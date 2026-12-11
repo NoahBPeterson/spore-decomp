@@ -52,7 +52,7 @@ struct Ctx {
     // slice functions
     void     FUN_0113bb30();
     bool     FUN_0113bb90(int);
-    bool     FUN_0113bc60();
+    bool     StartPlaying();
     void     FUN_0113bf10(int, uint32_t*);
     void     FUN_0113ca00(int, uint8_t*);
     void     FUN_0113cb20();

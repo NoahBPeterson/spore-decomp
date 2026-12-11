@@ -700,7 +700,7 @@ struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
 extern "C" Key g_16e12d8;                    // 0x016e12d8 the empty tool key
 void* FUN_00b3d420(void);                    // 0x00b3d420
 void* FUN_00b3d450(void);                    // 0x00b3d450
-void __fastcall FUN_00ac0cb0(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
+void __fastcall MakeInventoryItemFromSpecies(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
 class cSPToolManager : public IRefCounted {
 public:
     bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut);   // 0x0104e340 (ret 8)
@@ -1027,7 +1027,7 @@ public:
     uint32_t __thiscall FUN_00ffc2d0();                            // 0x00ffc2d0  [ecx+0xd8]
     void*    __thiscall FUN_0104f850(uint32_t key);                // 0x0104f850
     uint32_t __thiscall FUN_0104bff0();                            // 0x0104bff0  tool flag query
-    uint32_t __thiscall FUN_01050020();                            // 0x01050020  cSPSpaceToolData::GetUseCost
+    uint32_t __thiscall GetUseCost();                            // 0x01050020  cSPSpaceToolData::GetUseCost
     int      __thiscall FUN_0104cb70();                            // 0x0104cb70  cSPSpaceToolData::IsInContext
     uint8_t  __thiscall FUN_00feba90();                            // 0x00feba90  cSPTimer::IsRunning
     bool     __thiscall FUN_00c37170();                            // 0x00c37170  empire bool query
@@ -2282,7 +2282,7 @@ void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, 
         return;
 
     IToolSelection_s0104_e570* pSelection = nullptr;
-    FUN_00ac0cb0(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
+    MakeInventoryItemFromSpecies(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
     if (pSelection != nullptr) {
         bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
         if (*pnCount > 0 || bHandled) {
@@ -2859,7 +2859,7 @@ bool __fastcall FUN_0104fa90(CToolManager* pThis, int, CToolObject* pTool)
 }
 
 // @ 0x0104fbb0
-bool __stdcall FUN_0104fbb0(CToolObject* pTool)
+bool __stdcall ActivateTool(CToolObject* pTool)
 {
     CPropertyList* pList = 0;
     if (pTool->mPropertyID_178)
@@ -3043,7 +3043,7 @@ int32_t __fastcall FUN_0104fff0(CToolObject* pThis)
 }
 
 // @ 0x01050020
-void __fastcall FUN_01050020(CToolObject* pThis)
+void __fastcall GetUseCost(CToolObject* pThis)
 {
     CPropertyList* pList = GetToolProperty(pThis->mPropertyID_178);
     pList->vfn44(pThis->mEnergyCost_1a4);
@@ -3515,7 +3515,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     }
 
     have = ((tHost*)pEmpire)->FUN_00c30cb0();
-    cost = ((tHost*)pTool)->FUN_01050020();
+    cost = ((tHost*)pTool)->GetUseCost();
     if (have < cost) FUN_010527f0(pTool, 0x1999ea5fu, 1);
     if (pTool->m1a8 > pInv->m7f4) FUN_010527f0(pTool, 0xf04aa52au, 1);
     return 0;
@@ -3536,7 +3536,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
 
     if (((tHost*)pTool)->FUN_0104cb70() != 0) {
         uint32_t have = ((tHost*)pEmpire)->FUN_00c30cb0();
-        uint32_t cost = ((tHost*)pTool)->FUN_01050020();
+        uint32_t cost = ((tHost*)pTool)->GetUseCost();
         if (cost <= have) {
             cSpaceGame* pInv = (cSpaceGame*)((tHost*)FUN_00ffbe50())->FUN_00a1ad60();
             if (pTool->m1a8 <= pInv->m7f4) {

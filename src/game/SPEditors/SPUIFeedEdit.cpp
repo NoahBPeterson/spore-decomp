@@ -4634,7 +4634,7 @@ void __fastcall FUN_00ed5890(void* self_, int dummy, u32 newPage)
 }
 
 // @ 0x00ed5910
-void __fastcall FUN_00ed5910(Panel_s00ed_57e0* self)
+void __fastcall ShowCallout(Panel_s00ed_57e0* self)
 {
     switch (self->mMode)
     {
@@ -4873,7 +4873,7 @@ bool Panel_s00ed_57e0::SyncState()
 }
 
 // @ 0x00ed63a0
-void __fastcall FUN_00ed63a0(Panel_s00ed_57e0* self)
+void __fastcall UpdateModes(Panel_s00ed_57e0* self)
 {
     if (self->mpObj84 != 0)
         self->mpObj84->Reset(0);

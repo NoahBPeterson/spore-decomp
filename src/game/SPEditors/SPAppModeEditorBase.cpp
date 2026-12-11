@@ -4541,8 +4541,8 @@ struct cAppModeEditorBase_s0058_5330 {
 
     cLocalInputState* Input() { return (cLocalInputState*)((char*)this + 0xf8); }
     uint32_t SetModeModifiers();               // 0x005855b0
-    void FUN_00585830(int a, int b);  // 0x00585830 (cAppModeEditorBase::FUN_00585830)
-    void FUN_00585860(int a, int b);  // 0x00585860 (cAppModeEditorBase::FUN_00585860)
+    void OnKeyDown(int a, int b);  // 0x00585830 (cAppModeEditorBase::OnKeyDown)
+    void OnKeyUp(int a, int b);  // 0x00585860 (cAppModeEditorBase::OnKeyUp)
     bool OnKeyUp(uint32_t key, uint32_t mods);  // 0x00585890 (cAppModeEditorBase::OnKeyUp)
 };
 // ---- items of slice s00585330 end
@@ -11956,7 +11956,7 @@ void cBoolVec::EraseAll()
 }
 
 // @ 0x005810d0
-void FUN_005810d0()
+void DoInsertN()
 {}
 
 // @ 0x005812b0
@@ -12631,7 +12631,7 @@ void FUN_00584230()
 {}
 
 // @ 0x00585330
-void FUN_00585330()
+void HandleAnimatedEvent()
 {}
 
 namespace n5855b0 {
@@ -12754,14 +12754,14 @@ void FUN_005857c0()
 {}
 
 // @ 0x00585830
-void cAppModeEditorBase_s0058_5330::FUN_00585830(int a, int b)
+void cAppModeEditorBase_s0058_5330::OnKeyDown(int a, int b)
 {
     Input()->OnKeyDown(a, b);
     SetModeModifiers();
 }
 
 // @ 0x00585860
-void cAppModeEditorBase_s0058_5330::FUN_00585860(int a, int b)
+void cAppModeEditorBase_s0058_5330::OnKeyUp(int a, int b)
 {
     Input()->OnKeyUp(a, b);
     SetModeModifiers();

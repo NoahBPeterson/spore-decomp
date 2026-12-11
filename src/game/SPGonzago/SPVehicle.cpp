@@ -394,9 +394,9 @@ struct CStub_s00c9_ef20 : VehicleFields {
     // ---- 00c9fdc0
     float* FUN_00c9fdc0(Vec3& out);  // 0x00c9fdc0 (CStub::FUN_00c9fdc0)
     // ---- 00c9fe40
-    u8 FUN_00c9fe40(VehicleFields* p);  // 0x00c9fe40 (CStub::FUN_00c9fe40)
+    u8 CanTargetCity(VehicleFields* p);  // 0x00c9fe40 (CStub::CanTargetCity)
     // ---- 00c9fee0
-    void* FUN_00c9fee0();  // 0x00c9fee0 (CStub::FUN_00c9fee0)
+    void* GetChaseTarget();  // 0x00c9fee0 (CStub::GetChaseTarget)
     // ---- 00c9ff40
     void FUN_00c9ff40(int a, float* out1, float* out2);  // 0x00c9ff40 (CStub::FUN_00c9ff40)
     // ---- external callees declared as members
@@ -528,9 +528,9 @@ struct CStub : VehicleFields {
     // ---- 00c9fdc0
     float* FUN_00c9fdc0(float* out);
     // ---- 00c9fe40
-    u8 FUN_00c9fe40(VehicleFields* p);
+    u8 CanTargetCity(VehicleFields* p);
     // ---- 00c9fee0
-    void* FUN_00c9fee0();
+    void* GetChaseTarget();
     // ---- 00c9ff40
     void FUN_00c9ff40(int a, float* out1, float* out2);
     // ---- external callees declared as members
@@ -953,7 +953,7 @@ struct PathSolver {
     float WrapAngle(float a);          // 0x00ca11c0
     bool  Solve(PathRequest* p);       // 0x00ca1310
     void  FUN_00ca1c60(PathSplineData* p);                         // 0x00ca1c60
-    void  FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_s00ca_1310* out); // 0x00ca1dc0
+    void  Evaluate(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_s00ca_1310* out); // 0x00ca1dc0
     Vec3_s00ca_1310* FUN_00ca1210(Vec3_s00ca_1310* out, const PathSegment* seg, float angle); // 0x00ca1210
 };
 Vec3_s00ca_1310* FUN_0059aed0(Vec3_s00ca_1310* out, const Vec3_s00ca_1310* v, const void* orient);              // 0x0059aed0
@@ -1828,7 +1828,7 @@ struct cPlanetModel_s00ca_75e0 {
 };
 struct cCity_s00ca_75e0 {
     cSPVector3_s00ca_75e0* FUN_00fa0e00();  // 0x00fa0e00 GetPositionPtr
-    void*       FUN_00bd8210();  // 0x00bd8210 GetContinent
+    void*       GetContinent();  // 0x00bd8210 GetContinent
 };
 struct OrderMgr { void FUN_00bcae90(); };  // 0x00bcb2a0 ctor / 0x00bcae90 dtor
 struct RcObj    { void FUN_00ac65d0(); };                        // 0x00ac65d0
@@ -2015,7 +2015,7 @@ public:
     void ContinueAngryCrowdAttack(bool force);  // 0x00ca8120 (cVehicle::ContinueAngryCrowdAttack)
     void EndAngryCrowdAttack();  // 0x00ca8180 (cVehicle::EndAngryCrowdAttack)
     void FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d);
-    bool FUN_00ca8340(cCity_s00ca_75e0* city);
+    bool CanTarget(cCity_s00ca_75e0* city);
 };  // namespace Simulator
 }
 static void buildListName(eWstring* name, int key)
@@ -2904,7 +2904,7 @@ struct SimWorld {
     int        mB1c;                        // +0xb1c
     char       padB20[0xbcd - 0xb20];
     char       mbcd;                        // +0xbcd
-    float __thiscall FUN_00c9ffd0(float* p); // 0x00c9ffd0
+    float __thiscall GetGroundRadius(float* p); // 0x00c9ffd0
     float __thiscall FUN_00c9f380();        // 0x00c9f380
 };
 struct PathSlot {
@@ -3975,7 +3975,7 @@ float* CStub::FUN_00c9fdc0(float* out)
 // two vcall copies with swapped scratch pairs).
 
 // @ 0x00c9fe40
-u8 CStub::FUN_00c9fe40(VehicleFields* p)
+u8 CStub::CanTargetCity(VehicleFields* p)
 {
     PlanetStub* planet = (PlanetStub*)SP_PlanetModel0();
     if (planet == 0)
@@ -4005,7 +4005,7 @@ u8 CStub::FUN_00c9fe40(VehicleFields* p)
 }
 
 // @ 0x00c9fee0
-void* CStub::FUN_00c9fee0()
+void* CStub::GetChaseTarget()
 {
     if (mpB7c != 0) {
         _ReadWriteBarrier();
@@ -4042,7 +4042,7 @@ void CStub::FUN_00c9ff40(int a, float* out1, float* out2)
 }
 
 // @ 0x00c9ffd0
-float __fastcall FUN_00c9ffd0(float param_1)
+float __fastcall GetGroundRadius(float param_1)
 {
     // The helper takes the float's bits as its first argument and two out slots (only the first
     // is read back, as the float result).
@@ -4736,7 +4736,7 @@ void PathSolver::FUN_00ca1c60(PathSplineData* p)
 }
 
 // @ 0x00ca1dc0
-void PathSolver::FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_s00ca_1310* out)
+void PathSolver::Evaluate(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_s00ca_1310* out)
 {
     if (seg->mEndTime == 0.0f) {
         *pos = seg->mStartPos;
@@ -6039,7 +6039,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
 }
 
 // @ 0x00ca8340
-bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
+bool Simulator::cVehicle_s00ca_75e0::CanTarget(cCity_s00ca_75e0* city)
 {
     typedef cSPVector3_s00ca_75e0* (__thiscall *GetPosFn)(void*);
 
@@ -6057,7 +6057,7 @@ bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
             pos = ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034);
             cont = (uint8_t*)pm->FUN_00b88590(pos);
         }
-        return cont == city->FUN_00bd8210();
+        return cont == city->GetContinent();
     }
     if (mode == 1) {
         if (cont[pm->mI64] != 0) {
@@ -7113,7 +7113,7 @@ void Sim34d0::FUN_00cb34d0(NavObj* obj)
                     int off = 0;
                     do {
                         float* e = (float*)(p->mBegin + off);
-                        float len = world->FUN_00c9ffd0(e);
+                        float len = world->GetGroundRadius(e);
                         float x = e[0], y = e[1], z = e[2];
                         float inv = 1.0f / sqrtf(((x * x + y * y) + z * z) + 1e-08f);
                         e[0] = (x * inv) * len;
@@ -7123,7 +7123,7 @@ void Sim34d0::FUN_00cb34d0(NavObj* obj)
                     } while (--count != 0);
                 }
                 float* q = p->mPos;
-                float len = world->FUN_00c9ffd0(q);
+                float len = world->GetGroundRadius(q);
                 float x = q[0], y = q[1], z = q[2];
                 float inv = 1.0f / sqrtf(((x * x + y * y) + z * z) + 1e-08f);
                 q[0] = (x * inv) * len;

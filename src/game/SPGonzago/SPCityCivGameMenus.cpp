@@ -34,9 +34,9 @@ u8    __fastcall FUN_00bd7fc0(void* self, void* edx, s32 a);       // 0x00bd7fc0
 s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
 u8    __fastcall FUN_00bd7e20(void* self, void* edx);              // 0x00bd7e20
 s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
-u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
+u8    __fastcall CanTarget(void* self, void* edx, void* a);     // 0x00ca8340
 void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr
-u8    __fastcall FUN_00c9fe40(void* self, void* edx, void* a);     // 0x00c9fe40
+u8    __fastcall CanTargetCity(void* self, void* edx, void* a);     // 0x00c9fe40
 u8    __fastcall FUN_00c74550(void* self, void* edx, void* a);     // 0x00c74550
 u8    __fastcall FUN_00c73f10(void* self, void* edx, void* a);     // 0x00c73f10 cPlanet::IsSpeciesScanned
 void* __cdecl FUN_01021260();                        // 0x01021260 GetActivePlanet
@@ -53,7 +53,7 @@ void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMa
 void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
 extern "C" wchar_t g_13ec5a0[] = L"%-F%-p";   // 0x013ec5a0 L"%-F%-p"
-extern "C" void FUN_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString(double v, void* buf, int n, int a, int b);   // 0x008822e0
 void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
 void  __cdecl FUN_00435ed0(void* a, void* b, u32 c); // 0x00435ed0 KillSetiEffects
 void  __fastcall FUN_00ce8160(void* self, void* edx);
@@ -214,7 +214,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
     counts[idx]++;
     char* v = *(char**)(p + 0x10c);
     s32 pid = ((s32(__thiscall*)(void*))(*(void***)v)[0x84 / 4])(v);
-    u8 ok = FUN_00ca8340(noun, 0, (void*)pid);
+    u8 ok = CanTarget(noun, 0, (void*)pid);
     if (ok != 0) {
       bool counted = true;
       if (*(s32*)(noun + 0xb1c) == 1) {
@@ -327,7 +327,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
     if (sp != 0) {
       noun = (char*)((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0x137e8e0);
     }
-    u8 c = FUN_00c9fe40(noun, 0, *(void**)(p + 0x11c));
+    u8 c = CanTargetCity(noun, 0, *(void**)(p + 0x11c));
     if (c != 0) {
       counts[*(s32*)(noun + 0xb20)]++;
     }
@@ -353,7 +353,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       wchar_t out[0x40];
       out[0] = 0;
       u32 fmtArg = 0;
-      FUN_008822e0((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
+      SetMoneyString((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
       u32 fmtd[3];
       fmtd[0] = 0x01667bac;
       fmtd[1] = 0x01667bac;

@@ -273,7 +273,7 @@ public:
     bool  FUN_00bdb200(void* ctx);           // 0x00bdb200 (ret 4)
     int   FUN_00bd7fc0(int pid);             // 0x00bd7fc0 (ret 4)
     void  FUN_00be9850(int pid, float v);    // 0x00be9850 (ret 8)
-    int   FUN_00c9fee0();                    // 0x00c9fee0 (ret)
+    int   GetChaseTarget();                    // 0x00c9fee0 (ret)
 };
 class cCivilization : public RCObject
 {
@@ -373,7 +373,7 @@ struct RelMgr
 };
 RelMgr* RelationshipManager();                            // 0x00b3d2c0
 int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
-int FUN_00c9fee0(void* e);                                // 0x00c9fee0
+int GetChaseTarget(void* e);                                // 0x00c9fee0
 struct PlanetMdl
 {
     int   GetContinent(const Vec3* p);                    // 0x00b88590
@@ -652,7 +652,7 @@ public:
     int        mPad18;               // +0x18
     Map6C() : mnSize(0) {}
     Map6C* FUN_00bf3460(void* p);    // 0x00bf3460; tree assignment, returns this
-    Map6C* FUN_00bf4350(void* p);    // 0x00bf4350
+    Map6C* AttachCity(void* p);    // 0x00bf4350
 };
 template <class T>
 class Vec {
@@ -760,7 +760,7 @@ public:
     void RebuildToolPages();                         // 0x00bf6ee0
     void FUN_00bf4eb0();                             // 0x00bf4eb0
     void FUN_00bf45f0(void* p, int a);               // 0x00bf45f0
-    void FUN_00bf3b50(void* p);                      // 0x00bf3b50
+    void RefreshCityStatistics(void* p);                      // 0x00bf3b50
     int  FUN_00bf0f40();                             // 0x00bf0f40
     char city_on_continent(int continent, int b);    // 0x00bf00a0
 
@@ -1068,7 +1068,7 @@ int cCivilization::FUN_00bf0d10(cNounEntity* v)
     while (it != end) {
         cNounEntity* veh = *it;
         volatile int x = Slot08(&v->mSpatial120);
-        if (veh->FUN_00c9fee0() == x) ++count;
+        if (veh->GetChaseTarget() == x) ++count;
         ++it;
     }
     return count;
@@ -1472,7 +1472,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
             behavior = (char*)unit + 0x5d0;
         }
         ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(behavior);
-        FUN_00bf3b50(unit);
+        RefreshCityStatistics(unit);
         ((cGameNounManager_s00bf_78d0*)SP::NounManager())->RemoveNoun(unit);
         if (unit) unit->Release();
     }
@@ -1591,7 +1591,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
                 } else {
                     index = gNextRecordIndex++;
                 }
-                m6C.FUN_00bf4350(DAT_0168caf0 + index * 0x1c);
+                m6C.AttachCity(DAT_0168caf0 + index * 0x1c);
             }
             if (gNextRecordIndex == 3)
                 gNextRecordIndex = 1;

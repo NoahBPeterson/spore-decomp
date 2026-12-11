@@ -15,7 +15,7 @@ extern const float kZeroB; // 0x1522600
 #include <new>
 namespace App { struct intrusive_ptr; }
 namespace Simulator { struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
-    void FUN_0059b2f0(float, char);  // 0x0059b2f0
+    void SetTargetAngle(float, char);  // 0x0059b2f0
 }; }
 namespace App { struct TranslatorVector {  // defined in SPEngine/SPStringDetokenizer.cpp
     App::intrusive_ptr* erase(App::intrusive_ptr*);  // 0x006b5990
@@ -135,7 +135,7 @@ extern const Vec3 kUp;    // 0x15f70e8
 extern const Vec3 kFwd;   // 0x15f7164
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __fastcall FUN_0062cb90(void* self);  // 0x0062cb90 (stays in the slice: not this object's)
+void __fastcall ClearPathList(void* self);  // 0x0062cb90 (stays in the slice: not this object's)
 
 // ---- items of slice s0062da00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
@@ -228,13 +228,13 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
   dir.y = p->y - pos.y;
   dir.z = p->z - pos.z;
   float angle = -SignedDot(&dir, &fwd, &kUp);
-  ((Simulator::cAnimatedData*)d)->FUN_0059b2f0(angle, 0);
+  ((Simulator::cAnimatedData*)d)->SetTargetAngle(angle, 0);
 }
 
 // @ 0x0062ce00
 void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
 {
-  if (replace) FUN_0062cb90(this);
+  if (replace) ClearPathList(this);
   if (Empty(mPathList)) {
     unsigned id;
     void* vt = *(void**)mAnimCreature;

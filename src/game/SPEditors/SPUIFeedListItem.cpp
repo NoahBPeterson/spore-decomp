@@ -369,7 +369,7 @@ struct FeedItem {
     void       FUN_00667ae0();
     void       FUN_00667b00();
     bool       FUN_00668be0(wchar_t* dst);   // 0x00668be0 (GetHeaderMessage)
-    void       FUN_00668d90(Vec* out);   // 0x00668d90 (GetAssetList)
+    void       GetAssetList(Vec* out);   // 0x00668d90 (GetAssetList)
     int        FUN_006693c0();   // 0x006693c0 (item count)
 };
 #pragma pack(pop)
@@ -1291,7 +1291,7 @@ void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 }
 
 // @ 0x00668d90
-__declspec(noinline) void FeedItem::FUN_00668d90(Vec* out)
+__declspec(noinline) void FeedItem::GetAssetList(Vec* out)
 {
     int tag178 = mClassID;
 
@@ -1515,7 +1515,7 @@ __declspec(noinline) int FeedItem::FUN_006693c0()
     v.begin = 0;
     v.end = 0;
     v.cap = 0;
-    FUN_00668d90((Vec*)&v);
+    GetAssetList((Vec*)&v);
     int n = (int)(v.end - v.begin);
     if (v.begin && *(int*)((char*)v.begin - 4) != 0)
         operator delete[](v.begin);

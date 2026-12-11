@@ -132,7 +132,7 @@ public:
 // ---- items of slice s005002d0 end
 
 // @ 0x005001c0
-void FUN_005001c0()
+void ExportDummyStaticSkeleton()
 {}
 
 // @ 0x005002d0

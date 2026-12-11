@@ -6,7 +6,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8140@@YIXPAUcCity@@PAXH@Z  00bd8140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8170@@YIXPAUcCity@@PAXH@Z  00bd8170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8200@@YAXXZ  00bd8200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8210@@YIXPAUIObj@@PAX@Z  00bd8210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?GetContinent@@YIXPAUIObj@@PAX@Z  00bd8210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8240@@YIHPAUcCity@@PAX@Z  00bd8240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8280@@YIHPAUcCity@@PAX@Z  00bd8280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd82c0@@YIHPAUcCity@@PAX@Z  00bd82c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2156,7 +2156,7 @@ void  __cdecl FUN_008182c0(void* fn, void* arg);
 void  __cdecl FUN_0081a940(int a, int b, int c, int d);
 void  __cdecl FUN_00819ad0(void* a, void* b, void* c, int d);
 void  __cdecl FUN_00804ed0(void* a, void* b);
-void  __cdecl FUN_007c4180(void* a, void* b);
+void  __cdecl ProjectToScreen(void* a, void* b);
 void  __cdecl FUN_00805ea0(void* out);
 void  __cdecl FUN_00b7c790();
 void __cdecl PieMenuAcceptCallback(int param, int unused, char condition);  // 0x00b7c750
@@ -3311,7 +3311,7 @@ K12* FUN_00b72dc0(K12* first, K12* last, Pred12 pred)
 }
 
 // @ 0x00b72f10
-LNode* __stdcall FUN_00b72f10(LNode* p, const uint* key, uint)
+LNode* __stdcall FindNode(LNode* p, const uint* key, uint)
 {
     if (p) {
         do {
@@ -3640,7 +3640,7 @@ void cObstacle::SetFlag(bool b)
 }
 
 // @ 0x00b73e70
-void* __fastcall FUN_00b73e70(int self)
+void* __fastcall GetTransform(int self)
 {
     int mode = *(int*)(self + 0x88);
     if (mode >= 0 && (mode <= 3 || mode == 4)) {
@@ -3805,7 +3805,7 @@ struct SpawnedEffectObj {                 // the effect object the model world c
     char     mPad4c[0x58 - 0x4c];
     float    mAlpha;                      // +0x58
 };
-struct EffectDesc {                       // what FUN_00b73e70 hands back
+struct EffectDesc {                       // what GetTransform hands back
     char mPad00[4];
     char mSub04[0x10 - 0x04];             // +0x04
     int  mScale;                          // +0x10
@@ -3836,7 +3836,7 @@ unsigned char __stdcall SpawnEffectModel(int self)
                 if (bit < 0x40) {
                     obj->mTypeBits[bit >> 5] |= 1u << (bit & 0x1f);
                 }
-                EffectDesc* d = (EffectDesc*)FUN_00b73e70(self);
+                EffectDesc* d = (EffectDesc*)GetTransform(self);
                 FUN_00571d40(d->mSub04);
                 FUN_00571d20(d->mSub14);
                 result = 1;
@@ -7357,7 +7357,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         pt.z = (r->f5 + r->f2) * 0.5f;
         void* app = SP_App();
         void* app2 = ((void*(__thiscall*)(void*, void*, void*))VT(app, 0x58))(app, &out, &pt);
-        ((void(__fastcall*)(void*, int, void*, void*))FUN_007c4180)(app2, 0, &out, &pt);
+        ((void(__fastcall*)(void*, int, void*, void*))ProjectToScreen)(app2, 0, &out, &pt);
         FUN_00805ea0(&wa);
         f1 = ((out.x + 1.0f) * wa.mWidth) * 0.5f;
         f2 = ((1.0f - out.y) * wa.mHeight) * 0.5f;

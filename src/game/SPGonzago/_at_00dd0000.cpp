@@ -527,7 +527,7 @@ struct Swarm {
     int    pad0C[2];       // +0x0c
     void*  mpMgr;          // +0x14
 
-    int   FUN_00dda060(int id);                                      // 0x00dda060
+    int   GetLinkCount(int id);                                      // 0x00dda060
     void  FUN_00dda090(int id, char v);                              // 0x00dda090
     void  FUN_00dda0d0(int id);                                      // 0x00dda0d0
     void  FUN_00dd9750(Boid* e);                                     // 0x00dd9750
@@ -2029,7 +2029,7 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
 }
 
 // @ 0x00dda060
-int Swarm::FUN_00dda060(int id)
+int Swarm::GetLinkCount(int id)
 {
     int n = 0;
     Boid** p = mpBegin;

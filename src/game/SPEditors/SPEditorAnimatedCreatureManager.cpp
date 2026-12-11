@@ -109,15 +109,15 @@ public:
     float mField80;                 // +0x80
     bool mField84;                  // +0x84
 
-    void FUN_0059ae20(cAnimatingCreature* p, int a);   // 0x0059ae20
+    void Init(cAnimatingCreature* p, int a);   // 0x0059ae20
     void FUN_0059ae60();                               // 0x0059ae60
-    bool FUN_0059ae80();                               // 0x0059ae80
+    bool IsAnimationInterruptible();                               // 0x0059ae80
     void FUN_0059aea0(char b);                         // 0x0059aea0
     void* FUN_0059ace0();                              // 0x0059ace0
     void* FUN_0059b0b0(char flags);                    // 0x0059b0b0
-    void FUN_0059b2f0(float angle, char update);       // 0x0059b2f0
+    void SetTargetAngle(float angle, char update);       // 0x0059b2f0
     void FUN_0059b390();                               // 0x0059b390
-    void FUN_0059b420(bool b);                         // 0x0059b420
+    void SetLastAnimationPlayed(bool b);                         // 0x0059b420
     void SetTargetPosition(const float* pos, bool updatePosition, bool groundClamp);  // 0x0059b0f0
 };
 }
@@ -1145,7 +1145,7 @@ inline void AssignCreatureReference(Simulator::cAnimatingCreature*& destination,
 }
 
 // @ 0x0059ae20
-void Simulator::cAnimatedData::FUN_0059ae20(Simulator::cAnimatingCreature* p, int a)
+void Simulator::cAnimatedData::Init(Simulator::cAnimatingCreature* p, int a)
 {
     mField0c = a;
     AssignCreatureReference(mpCreature, p);
@@ -1165,7 +1165,7 @@ void Simulator::cAnimatedData::FUN_0059ae60()
 }
 
 // @ 0x0059ae80
-bool Simulator::cAnimatedData::FUN_0059ae80()
+bool Simulator::cAnimatedData::IsAnimationInterruptible()
 {
     if (mpCreature->IsSomething(0))
         return true;
@@ -1176,7 +1176,7 @@ bool Simulator::cAnimatedData::FUN_0059ae80()
 SP::cSPVector3 gCreatureRotationAxis;
 
 // @ 0x0059b2f0
-void Simulator::cAnimatedData::FUN_0059b2f0(float angle, char update)
+void Simulator::cAnimatedData::SetTargetAngle(float angle, char update)
 {
     mField44 = angle;
     if (update) {
@@ -1190,7 +1190,7 @@ void Simulator::cAnimatedData::FUN_0059b2f0(float angle, char update)
 }
 
 // @ 0x0059b420
-void Simulator::cAnimatedData::FUN_0059b420(bool b)
+void Simulator::cAnimatedData::SetLastAnimationPlayed(bool b)
 {
     Simulator::cAnimatingCreature* p = mpCreature;
     if (p) {

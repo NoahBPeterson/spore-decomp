@@ -50,7 +50,7 @@ extern EA::Random::RandomLinearCongruential sMathRandom;            // 0x0160176
 extern const float kTen;                                            // 0x01473c70
 
 // @ 0x00fefbb0
-void FUN_00fefbb0(void* param1, void* param2, int count, u32 param4, u32 param5)
+void AddInfectedAnimalsToHerd(void* param1, void* param2, int count, u32 param4, u32 param5)
 {
     cVO* u1 = FUN_00b3d480();
     SP::cPlanetModel* planet = (SP::cPlanetModel*)SP::PlanetModel();

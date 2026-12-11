@@ -557,7 +557,7 @@ extern "C" int   __cdecl FUN_00685520(int);                     // 0x00685520 Is
 extern "C" void* __cdecl FUN_0067de40();                        // 0x0067de40
 extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
-extern "C" void* __cdecl FUN_00b5b820();                        // 0x00b5b820 GetCurrentGameModeAlt
+extern "C" void* __cdecl GetCurrentGameModeAlt();                        // 0x00b5b820 GetCurrentGameModeAlt
 extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
 extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
@@ -2782,7 +2782,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
                     FUN_00e01620_impl(1, (int*)arg);
                     return true;
                 }
-                if (FUN_00b5b820() == (void*)0x01654c05) {
+                if (GetCurrentGameModeAlt() == (void*)0x01654c05) {
                     FUN_00e01620_impl(1, (int*)arg);
                     return true;
                 }

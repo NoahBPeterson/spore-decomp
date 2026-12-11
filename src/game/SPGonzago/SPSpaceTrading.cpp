@@ -2482,7 +2482,7 @@ bool SP::IsItemARare(uint32_t* pItemID)
 }
 
 // @ 0x0103a480
-void __stdcall FUN_0103a480(void** out, int* id, int count, float cost)
+void __stdcall CreateCommodityFromID(void** out, int* id, int count, float cost)
 {
     Commodity* item = (Commodity*)operator_new(0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
     Commodity* inst = item ? item->ctor_00c87660() : 0;
@@ -2758,7 +2758,7 @@ void FUN_0103ad50(void* self, int* p2, int a3, int a4)
         pos.z = 0.0f;
     }
     void* item = 0;
-    FUN_0103a480(&item, p2, a3, 0.0f);
+    CreateCommodityFromID(&item, p2, a3, 0.0f);
     void* id = ((VItem3*)item)->v18(*(int*)((char*)item + 0x10), 1, pos);
     FUN_00c731a0((int)self, 4, (int)id, 0);
     if (a4 != 0) {

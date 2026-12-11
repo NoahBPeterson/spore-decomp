@@ -2141,7 +2141,7 @@ void __cdecl FUN_006ff170(EA::IO::IStream* io)
 }
 
 // @ 0x006ff750
-void __cdecl FUN_006ff750(EA::IO::IStream* io)
+void __cdecl ReadTable(EA::IO::IStream* io)
 {
     VsTableRec* rec = &g_fragTable[1];
     for (; rec < &g_fragTable[0x100]; ++rec) {

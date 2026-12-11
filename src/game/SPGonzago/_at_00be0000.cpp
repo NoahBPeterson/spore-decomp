@@ -302,7 +302,7 @@ struct S {
   void  FUN_00becd70(char param_2);                           // 0x00becd70
   void* FUN_00bed1c0(void* p);                                // 0x00bed1c0  "City Wall" assign
   void  FUN_00bed200(void* pos, unsigned n, void* val);       // 0x00bed200 vector<0xc>::insert
-  void  FUN_00bed3c0(void* p);                                // 0x00bed3c0 Zone::FillPoints
+  void  FillPoints(void* p);                                // 0x00bed3c0 Zone::FillPoints
   void  FUN_00bed460();                                       // 0x00bed460 ScriptSetSeedOverride
 };
 struct Fill145 { void FUN_00473500(void* arg); };  // 0x00473500
@@ -944,7 +944,7 @@ static inline TerrainSphereStub* GetTerrainSphere()
     return ((PlanetMgrStub*)SP::NounManager())->FUN_00f67d90();
 }
 struct CityStub {
-    int FUN_00bd8210();                                // 0x00bd8210 GetContinent ret 0
+    int GetContinent();                                // 0x00bd8210 GetContinent ret 0
     int FUN_00bd81d0();                                // 0x00bd81d0 GetVehicleSpecialty ret 0
     int FUN_00bd9bf0();                                // 0x00bd9bf0 GetCivilization ret 0
     void* FUN_00bd92d0();                              // 0x00bd92d0 ret 0
@@ -1572,7 +1572,7 @@ void S::FUN_00bed200(void* pos, unsigned n, void* val)
 }
 
 // @ 0x00bed3c0
-void S::FUN_00bed3c0(void* p)
+void S::FillPoints(void* p)
 {
   ((Fill145*)p)->FUN_00473500((char*)this + 0x198);
 }

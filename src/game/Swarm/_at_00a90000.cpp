@@ -3444,7 +3444,7 @@ double __cdecl FUN_00a9af40(const float* p)
 }
 
 // @ 0x00a9aff0
-void __cdecl FUN_00a9aff0(float t, const void* list, const float* a, float* b)
+void __cdecl WigglePoint(float t, const void* list, const float* a, float* b)
 {
     float dx = b[0] - a[0];
     float dy = b[1] - a[1];

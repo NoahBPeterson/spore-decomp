@@ -1697,7 +1697,7 @@ struct cTabVec {
 struct cCreditsTab13 : cSettingsTab_s0060_2940 {
   char pad[0x9c - 0x24];
   int f9c;
-  void FUN_00600c00();            // 0x00600c00
+  void ReloadOptions();            // 0x00600c00
   void FUN_00600e80(int v);       // 0x00600e80
 };
 struct LayoutFindTab {
@@ -2526,11 +2526,11 @@ void OnlineTabStub::DoMessageTab()
 }
 
 // @ 0x00600ab0
-void FUN_00600ab0()
+void ShowWindow()
 {}
 
 // @ 0x00600c00
-void FUN_00600c00()
+void ReloadOptions()
 {}
 
 // @ 0x00600da0
@@ -2990,7 +2990,7 @@ bool cSPUISettings_s0060_2940::Init(int a)
       w->SetFlag(0x10, 1);
     }
   }
-  tab0->FUN_00600c00();
+  tab0->ReloadOptions();
   tab0->FUN_00600e80(tab0->f9c);
   if (rotated) SPUIHelpers::ResetScrollFrameColor(win);
 
@@ -3086,11 +3086,11 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
 }
 
 // @ 0x00603a10
-void FUN_00603a10()
+void on_data_changed()
 {}
 
 // @ 0x00603de0
-void FUN_00603de0()
+void SaveSettings()
 {}
 
 // ---- 00603f10 / 00603fe0: cGraphicsTab checkbox<->canvas sync ---------------------------
@@ -3649,7 +3649,7 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 }
 
 // @ 0x00604520
-void FUN_00604520()
+void set_profile()
 {}
 
 // @ 0x00604860

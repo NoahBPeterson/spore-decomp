@@ -40,13 +40,13 @@ extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];           // 0x0149cc34 ("Et")
 extern const char hkTtMultiSphereTri[];             // 0x014a4570 ("TtMultiSphereTri")
 class hkContactPoint_s010c_fcf0 { public: hkVector4 m_position; hkVector4 m_separatingNormal;
-    void FUN_010d0040(const hkVector4& normal, float w);   // w = distance
+    void setSeparatingNormal(const hkVector4& normal, float w);   // w = distance
     void setFlipped(const hkContactPoint_s010c_fcf0& other); };       // 0x010cecf0
 extern void* g_hkMemoryInstance;                 // 0x016e4178
 // ---- items of slice s010cfcf0 end
 
 // @ 0x010d0040
-void hkContactPoint_s010c_fcf0::FUN_010d0040(const hkVector4& normal, float w)
+void hkContactPoint_s010c_fcf0::setSeparatingNormal(const hkVector4& normal, float w)
 {
     m_separatingNormal.x = normal.x;
     m_separatingNormal.y = normal.y;

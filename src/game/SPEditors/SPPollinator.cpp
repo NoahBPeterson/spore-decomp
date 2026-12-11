@@ -2629,7 +2629,7 @@ void cPollinator_s0061_08a0::PostTxn0x18(void* a, void* b, void* c)
 }  // namespace SP
 
 // @ 0x00610d40
-void FUN_00610d40(void* self, void* a, void* b)
+void PostAddPending(void* self, void* a, void* b)
 { (void)self; (void)a; (void)b; }
 
 // @ 0x00610df0

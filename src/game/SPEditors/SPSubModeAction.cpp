@@ -51,7 +51,7 @@ struct cEditorGifRecord_583900 {  // defined in SPEditors/SPAppModeEditorBase.cp
     void FUN_00583900();  // 0x00583900
 };
 namespace Simulator { struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
-    void FUN_0059b2f0(float, char);  // 0x0059b2f0
+    void SetTargetAngle(float, char);  // 0x0059b2f0
 }; }
 namespace SP { struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
     float SetBabyCrouchAnimation(unsigned int);  // 0x00628860
@@ -427,10 +427,10 @@ struct cSPPlayMode {
     bool BabiesReachedTargetAngle();                           // 0x00629A90
     void SetAllBabyRotateSpeeds(float s);                      // 0x00629B30
     void ResetBabyRotation();                                  // 0x00628890
-    void FUN_00629960(int);              // 0x00629960
+    void UpdateBabyButtonEventState(int);              // 0x00629960
     void ForceBabiesToIdle(int idx);                           // 0x006296E0
     void SetAllBabyPhotoModes(int on);                         // 0x006288A0
-    bool FUN_00629590();                                 // 0x00629590
+    bool SwitchToCrouchAnim();                                 // 0x00629590
 };
 struct cCreatureStructure_s0063_9bd0 { char pad[0x4c]; float mRotateAccel; float mRotateSpeed; };  // +0x4C/+0x50
 struct cAnimatingCreature {
@@ -690,7 +690,7 @@ bool SP::cSPPlayModeSubModeAction_s0063_7f80::ReachedMomTargetAngle(uint32_t dtM
     float a = cs->f48;
     float b = cs->f50;
     float f = FUN_0069b840(a, mPlayMode->mMomCrouchChangeTime, b * ((float)dtMs * 0.001f));
-    ((Simulator::cAnimatedData*)cs)->FUN_0059b2f0(f, 1);
+    ((Simulator::cAnimatedData*)cs)->SetTargetAngle(f, 1);
     if (f == mPlayMode->mMomCrouchChangeTime) return true;
     return false;
 }
@@ -1202,7 +1202,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
     }
 
     UpdateBabyCelebrationTimes(deltaTime);
-    mPlayMode->FUN_00629960(deltaTime);
+    mPlayMode->UpdateBabyButtonEventState(deltaTime);
     mClickTime += fDeltaTime;
     mKeyClickTime += fDeltaTime;
 
@@ -1292,7 +1292,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         }
     } else if (mRandomIdleTimer > mNextRandomIdleTime) {
         EA::Random::RandomLinearCongruential_s0063_9bd0 rng;
-        if (!mPlayMode->FUN_00629590()) {
+        if (!mPlayMode->SwitchToCrouchAnim()) {
             float animLength = SetIdleAnimation(mAnimCreature, mCreatureID, 1, 1);
             uint32_t loops = rng.RandomUint32Uniform(2);
             if (loops == 0)

@@ -76,7 +76,7 @@ struct CSink {
     char     mPad11;         // +0x11
 
     CSink(EA::IO::IStream* stream, int endian);
-    void FUN_006b4f90(bool b);
+    void Accumulate(bool b);
     void FUN_006b4fa0(EA::Variant* v);
     void FUN_006b4fd0(EA::Variant* v);
     void FUN_006b5000();
@@ -569,7 +569,7 @@ CSink::CSink(EA::IO::IStream* stream, int endian)
 }
 
 // @ 0x006b4f90
-void CSink::FUN_006b4f90(bool b)
+void CSink::Accumulate(bool b)
 {
     mField10 = mField10 & b;
 }
@@ -1157,7 +1157,7 @@ struct WStrArgVec {
 };
 
 // @ 0x006bb4b0
-bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path, ...)
+bool __cdecl RunProcess(unsigned a, unsigned b, const wchar16_s006b_b1c0* path, ...)
 {
     (void)a; (void)b;
     wchar16_s006b_b1c0 buf[256];

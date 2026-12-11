@@ -43,7 +43,7 @@ namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
+void AddInfectedAnimalsToHerd(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 #pragma warning(disable : 4100)
@@ -320,7 +320,7 @@ extern "C" int   __cdecl FUN_00c03180(void* p);
 extern "C" void  __cdecl FUN_00c17350d(void* a, int b);         // 0x00c1735d raw 2-arg helper
 extern "C" void  __cdecl FUN_00b93c60(int n, void* p);
 extern "C" void* __cdecl FUN_00b21340(void* self, void* a, void* b, void* c, void* d, void* e);
-extern "C" void  __cdecl FUN_00fefbb0(void* ctx, void* animal, int n, void* herd, int eff);
+extern "C" void  __cdecl AddInfectedAnimalsToHerd(void* ctx, void* animal, int n, void* herd, int eff);
 extern "C" void  __cdecl FUN_00933960(void* ws);                              // 0x00933960
 extern "C" void  __cdecl FUN_004b5ad0(void* pos, void* val);    // 0x004b5ad0 SpVector<Vector3>::DoInsertValue
 extern "C" void  __cdecl FUN_00829110(void* out, void* a, void* b, void* c, void* d);  // 0x00829110
@@ -664,7 +664,7 @@ void cSPMissionEradicate_s00c4_ef00::ValidateHerds()
   uint political = mPoliticalID;
   void* elem = mVec220.mpBegin[g_1601760.RandomUint32Uniform(mVec220.size())];
   uint disease = GetDiseaseEffectID();
-  FUN_00fefbb0(mp16c, elem, total, political, disease);
+  AddInfectedAnimalsToHerd(mp16c, elem, total, political, disease);
 }
 
 // @ 0x00c4f320
@@ -1264,7 +1264,7 @@ void __fastcall FUN_00c505a0(void* ecx_this, void* edx)
 }
 
 // @ 0x00c50600
-void __fastcall FUN_00c50600(void* ecx_this, void* edx)
+void __fastcall OnPlanetActivate(void* ecx_this, void* edx)
 {
     (void)edx;
     Mob* self = (Mob*)ecx_this;
@@ -1343,7 +1343,7 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
                                     void* herd = FUN_00c04590d(ani);
                                     if (herd) {
                                         int eff = self->GetDiseaseEffectID(0);
-                                        FUN_00fefbb0((void*)ld32(ecx_this, 0x138), herd, 1,
+                                        AddInfectedAnimalsToHerd((void*)ld32(ecx_this, 0x138), herd, 1,
                                                      (void*)ld32(ecx_this, 0x1e0), eff);
                                     }
                                 }

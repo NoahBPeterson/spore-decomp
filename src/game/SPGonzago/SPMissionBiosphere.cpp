@@ -45,7 +45,7 @@ struct CS {  // defined in SPGonzago/_at_00c70000.cpp
     void FUN_00c7e2f0(char);  // 0x00c7e2f0
 };
 int GetTerraformableLevel(void*);  // 0x00c4b8f0
-void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
+void AddInfectedAnimalsToHerd(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 
@@ -1158,7 +1158,7 @@ void cBiosphereHandler_s00c4_cb90::DispatchMessage(u32 msg, void* arg)
                         if (ani && ani->mbFlag_b62 && ani->GetEmpireID() == (int)self->mPoliticalID_24) {
                             void* herd = ani->GetHerd();
                             if (herd)
-                                FUN_00fefbb0(self->mpTargetSpecies_16c, herd, 1,
+                                AddInfectedAnimalsToHerd(self->mpTargetSpecies_16c, herd, 1,
                                              self->mPoliticalID_24, self->GetDiseaseEffectID());
                         }
                     }

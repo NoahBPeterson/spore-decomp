@@ -804,7 +804,7 @@ struct FeedList {
     void  FUN_006624d0(int param);
     void  FUN_00662540();
     void  FUN_00660b90();
-    void  FUN_006625f0(int* param2, void* param3);
+    void  Init(int* param2, void* param3);
     void  FUN_00662750(int param2, int param3, char param4);
     bool  FUN_006627d0(void* a, int* msg);
     void  FUN_006628d0();
@@ -2066,7 +2066,7 @@ void FeedList::FUN_00662540()
 }
 
 // @ 0x006625f0
-void FeedList::FUN_006625f0(int* param2, void* param3)
+void FeedList::Init(int* param2, void* param3)
 {
     IWindow_s0066_1d10* old68 = m68;
     if (param2 != (int*)old68) {

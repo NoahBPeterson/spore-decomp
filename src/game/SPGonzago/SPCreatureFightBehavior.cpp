@@ -1260,7 +1260,7 @@ struct LocoState_s00d6_97a0 {
     int      mHasPath;      // +0x5c
     uint32_t pad60[(0x70 - 0x60) / 4];
     uint32_t mMoveFlags;    // +0x70
-    Vec3* GetPos();         // FUN_00c423c0
+    Vec3* GetPos();         // GetFallbackPoint
 };
 }
 namespace SP {

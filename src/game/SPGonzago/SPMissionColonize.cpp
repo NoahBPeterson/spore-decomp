@@ -5,7 +5,7 @@
 #include "game/types.h"
 #include "SP/cSPMission.h"
 namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
-    void* FUN_00c474b0(unsigned int);  // 0x00c474b0
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
 }; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
     HashTableCtl* Reset();  // 0x00ba7bd0
@@ -85,7 +85,7 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
     MissionOps_c4e440* ops = (MissionOps_c4e440*)ecx_this;
     u32 type = ops->ReadTargetPlanetType();
     if (type != 0x2ca33bdbu) {
-        void* rec = ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c474b0(type);
+        void* rec = ((SP::cSPMission_s00c4_6ab0*)ops)->GetPlanetRecordFromTargetType(type);
         if (rec)
             ops->FUN_00c47180(rec);
         if (ops->GetTargetPlanet() == 0) {

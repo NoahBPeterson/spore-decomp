@@ -809,9 +809,9 @@ struct BoxBoxDetector {
   void FUN_01108c30(ProcessCdPoint* cp, FeaturePair* fp,
                     FeaturePointCache* d);               // 0x01108c30
 
-  int  FUN_0110ad70(FeaturePairList* list, unsigned char* out,
+  int  findClosestPoint(FeaturePairList* list, unsigned char* out,
                     FeaturePointCache* d);
-  void FUN_0110b260(unsigned char* out, CdPoint* result);
+  void calculateClosestPoint(unsigned char* out, CdPoint* result);
 };
 static unsigned char PackSigns1(const float* dir, float scale)
 {
@@ -3119,7 +3119,7 @@ void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_
 }
 
 // @ 0x0110ad70
-int BoxBoxDetector::FUN_0110ad70(FeaturePairList* list, unsigned char* out, FeaturePointCache* d)
+int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, FeaturePointCache* d)
 {
   int counter = 8;
   do {
@@ -3227,7 +3227,7 @@ int BoxBoxDetector::FUN_0110ad70(FeaturePairList* list, unsigned char* out, Feat
 }
 
 // @ 0x0110b260
-void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
+void BoxBoxDetector::calculateClosestPoint(unsigned char* out, CdPoint* result)
 {
   FeaturePairList    list;
   FeaturePointCache  data;
@@ -3240,7 +3240,7 @@ void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
   FUN_010d93e0();
 
   if (FUN_01109460(&mInput) == 0) {
-    if (FUN_0110ad70(&list, pair.mFeature, &data) != 2) {
+    if (findClosestPoint(&list, pair.mFeature, &data) != 2) {
       *out = 0;
       return;
     }
@@ -3719,7 +3719,7 @@ void __cdecl hkGsk_getClosestPointFromSimplex(const hkVector4_s0110_cec0* vertic
 }
 
 // @ 0x0110fa20
-int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
+int hkGsk_closestPoints(int* q, unsigned char* shape, float* outA, float* outB)
 {
     float* matrix = (float*)q[1];
     void* objA = (void*)q[2];
@@ -3858,7 +3858,7 @@ void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
 struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(int idx); };
 
 // @ 0x0110fdd0
-void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work)
+void hkGskManifold_cleanup(unsigned char* p, hkRemovePointSink* work)
 {
     for (int i = 0; i < p[2]; i++) {
         unsigned short cur = *(unsigned short*)(p + 6 + i * 8);

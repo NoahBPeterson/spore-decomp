@@ -295,13 +295,13 @@ void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
                   RectF_s0095_c260 const* pClip);
 void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy,
                   float offx, float offy);
-void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
+void BltTiled(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sx, float sy, float offx, float offy);
 void FUN_0095c800(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sx, float offx);
 void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sy, float offy);
-void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
+void BltEdgeTiled(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float const* pSlices, float sx, float sy);
 // ---- items of slice s0095c260 end
 
@@ -396,7 +396,7 @@ void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095c5f0
-void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy)
+void BltTiled(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy)
 {
   float w = ((pUV->mRight - pUV->mLeft) * (float)pObj->mWidth) * sx;
   float h = ((pUV->mBottom - pUV->mTop) * (float)pObj->mHeight) * sy;
@@ -467,7 +467,7 @@ void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095ca40
-void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float const* pSlices, float sx, float sy)
+void BltEdgeTiled(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float const* pSlices, float sx, float sy)
 {
   float a = pSlices[0];
   float b = pSlices[1];
@@ -531,7 +531,7 @@ void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
   if (left != right && top != bottom) {
     RectF_s0095_c260 dstMid(left, top, right, bottom);
     RectF_s0095_c260 uvMid(ul, ut, ur, ub);
-    FUN_0095c5f0(pRenderer, &dstMid, &uvMid, pObj, sx, sy, 0.0f, 0.0f);
+    BltTiled(pRenderer, &dstMid, &uvMid, pObj, sx, sy, 0.0f, 0.0f);
   }
 }
 

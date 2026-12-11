@@ -391,8 +391,8 @@ void FUN_00854d10(cTerrainExport* p);
 void FUN_00854d40(cTerrainExport* p);
 void FUN_00854e70(cTerrainExport* p);
 __declspec(noinline) void* FUN_00854ed0(cTerrainExport* p);
-__declspec(noinline) void* FUN_00854f00(cTerrainExport* p);
-void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4);
+__declspec(noinline) void* jpeg_alloc_huff_table(cTerrainExport* p);
+void jpeg_add_quant_table(cTerrainExport* p, int a1, int* a2, int a3, int a4);
 void FUN_00855150(cTerrainExport* p);
 void FUN_008552d0(cTerrainExport* p);
 struct BlobTab { int v[0x40]; };
@@ -413,7 +413,7 @@ template <class Src>
 static __forceinline void FillBlob(cTerrainExport* p, int* slot, Src* src)
 {
     if (*slot == 0)
-        *slot = (int)FUN_00854f00(p);
+        *slot = (int)jpeg_alloc_huff_table(p);
     {
         int* buf = (int*)*slot;
         buf[0] = src->h0;
@@ -1799,7 +1799,7 @@ struct HuffMemoryMgr
 {
     void* (__cdecl* alloc_small)(cTerrainExport*, int, size_t);   // +0x00
 };
-__declspec(noinline) void* FUN_00854f00(cTerrainExport* p)
+__declspec(noinline) void* jpeg_alloc_huff_table(cTerrainExport* p)
 {
     HuffTable* tbl = (HuffTable*)(*((HuffMemoryMgr*)p->mAllocVtbl)->alloc_small)(p, 0, sizeof(HuffTable));
     tbl->sent_table = 0;
@@ -1807,7 +1807,7 @@ __declspec(noinline) void* FUN_00854f00(cTerrainExport* p)
 }
 
 // @ 0x00854f30
-void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4)
+void jpeg_add_quant_table(cTerrainExport* p, int a1, int* a2, int a3, int a4)
 {
     if (p->m010 != 100) {
         cJob* j = p->mJob;

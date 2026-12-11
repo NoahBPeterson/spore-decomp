@@ -535,7 +535,7 @@ FixedBoolVector::FixedBoolVector(unsigned count, int value)
 }
 
 // @ 0x0072d5a0
-extern "C" int __cdecl FUN_0072d5a0(GmeModel* obj, void* extent, void* arr, void* leaf, void* kd)
+extern "C" int __cdecl MakeKDTreeFromMesh(GmeModel* obj, void* extent, void* arr, void* leaf, void* kd)
 {
     GmePtrVec meshes;
     meshes.push_back(GmePtr(obj));

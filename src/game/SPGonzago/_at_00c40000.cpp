@@ -34,7 +34,7 @@ struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void RemoveToolVector194();  // 0x00c46160
 };
 namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
-    void* FUN_00c474b0(unsigned int);  // 0x00c474b0
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
 }; }
 struct cSPMissionMultiDelivery {  // defined in SPGonzago/SPMissionMultiDelivery.cpp
     void ReturnForRewards();  // 0x00c4b760
@@ -997,7 +997,7 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
         qjumps = numJumps;
 
         float hostPos[3];      // esp+0x30/34/38
-        void* civ = (void*)((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c474b0(0);      // esp+0x54
+        void* civ = (void*)((SP::cSPMission_s00c4_6ab0*)self)->GetPlanetRecordFromTargetType(0);      // esp+0x54
         (void)civ;
         float* cp = (float*)FUN_00c5c5e0x((int)p);     // GetCities -> float[3]
         hostPos[0] = cp[0];

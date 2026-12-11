@@ -2112,7 +2112,7 @@ void FUN_004eb980(void)
 }
 
 // @ 0x004eba00
-void FUN_004eba00(uint32_t* p)
+void ExpandValidity(uint32_t* p)
 {
     if (GetBit(p, 4)) {
         SetBit(p, 0x14, true);

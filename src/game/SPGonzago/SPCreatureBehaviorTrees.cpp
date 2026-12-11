@@ -71,7 +71,7 @@ struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
 };
 struct cSPCreatureBase_s00c1_5310 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void FUN_00c15dc0(float);  // 0x00c15dc0
+    void ApplyWave(float);  // 0x00c15dc0
 };
 struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
     cVObj* FUN_00c1d460(unsigned int, unsigned int);  // 0x00c1d460
@@ -2647,7 +2647,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         b->mExpectedAbilityType = (int)ab->mField_10;
         b->mState = 3;
         if ((c->mFlags_b58 >> 9) & 1) {
-            ((cSPCreatureBase_s00c1_5310*)c)->FUN_00c15dc0(ab->mFloat_104);
+            ((cSPCreatureBase_s00c1_5310*)c)->ApplyWave(ab->mFloat_104);
             cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
             ((Stimuli*)&tt->mStimuli_08)->Add(0x10000000, 0, kBehaviorFloatMax, 0);
             void* np = tt->mStimuli_08.Play(0x10000000, 0);

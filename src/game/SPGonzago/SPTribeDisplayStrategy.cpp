@@ -143,7 +143,7 @@ struct TribeStrategy {
     u32 FUN_00cc89f0(bool first);             // 0x00cc89f0
     void FUN_00cc8a30(void* pose, Citizen8a30* citizen); // 0x00cc8a30
     void FUN_00cc8aa0(bool show);             // 0x00cc8aa0
-    void FUN_00cc8ba0();                      // 0x00cc8ba0
+    void Call();                      // 0x00cc8ba0
 };
 template <class R>
 inline R V0(void* o, int off) {
@@ -501,7 +501,7 @@ struct CPosseSetOps {
     char  FUN_00cc9360();                             // 0x00cc9360
     void  FUN_00e21960();                             // 0x00e21960
     void  FUN_00cc8be0();                             // 0x00cc8be0
-    void* FUN_00e24c90(void* citizen);                // 0x00e24c90
+    void* FindItem(void* citizen);                // 0x00e24c90
     void* FUN_00cc88e0(u32 key);                      // 0x00cc88e0
     void* FUN_00cc90a0(u32 key);                      // 0x00cc90a0
     void  FUN_00cc90f0(void* a, void* b);             // 0x00cc90f0
@@ -625,7 +625,7 @@ struct S00e0ad00 { void __thiscall FUN_00e0ad00(int a); };
 struct S00e25b50 { };                 // cSPUIPosseItemTribeGhostShell ctor
 struct S00bfc5d0 { bool __thiscall FUN_00bfc5d0(); };
 struct S00cc8be0 { void __thiscall FUN_00cc8be0(); };
-struct S00e24c90 { void* __thiscall FUN_00e24c90(int a); };            // cSPUIPosse::FindItem
+struct S00e24c90 { void* __thiscall FindItem(int a); };            // cSPUIPosse::FindItem
 struct S00c8eae0 { uint32_t __thiscall FUN_00c8eae0(); };              // cTribe::GetMaxPopulation
 struct S00bfc5f0 { void* __thiscall FUN_00bfc5f0(); };                 // cGameNounManager::GetPlayerTribe
 struct S00cc9040 { void __thiscall FUN_00cc9040(void* key); };        // on this->[0x78]
@@ -831,7 +831,7 @@ float FUN_00c0b9c0(void* creature, i32 a, i32 b);                      // 0x00c0
 float FUN_00bfc490(void* contact, i32 a, i32 b);                       // 0x00bfc490
 void* FUN_00cc8ed0(void* posseSet, void* citizen);                     // 0x00cc8ed0
 u32   FUN_00cc88e0(void* posseSet, u32 key);                           // 0x00cc88e0
-void* FUN_00e24c90(void* child, void* citizen);                        // 0x00e24c90 FindItem
+void* FindItem(void* child, void* citizen);                        // 0x00e24c90 FindItem
 void  FUN_00ccb0f0(void* self, void* citizen);                         // 0x00ccb0f0
 void  FUN_00cc9460(void* self, void* tribe);                           // 0x00cc9460 MakeTribeIcon
 void  FUN_00cca880(void* self, void* citizen, u32 a);                  // 0x00cca880
@@ -1220,7 +1220,7 @@ void TribeStrategy::FUN_00cc8aa0(bool show)
 }
 
 // @ 0x00cc8ba0
-void TribeStrategy::FUN_00cc8ba0()
+void TribeStrategy::Call()
 {
     void** p = mChild;
     for (int i = 0; i < 6; ++i, ++p) {
@@ -1833,7 +1833,7 @@ void cTribeDisplayStrategy::FUN_00cc9e20(void* citizen)
         kind = 5;
     }
     void* pose = *(void**)((char*)ps + 8 + kind * 4);
-    void* item = POSSE(pose)->FUN_00e24c90(citizen);
+    void* item = POSSE(pose)->FindItem(citizen);
     if (citizen != 0 && item != 0) {
         (*(void(__thiscall**)(void*, u32, float, int, int))((char*)vtbl(item) + 0x80))(item, 0x3dea7f0, 0.0f, 1, 1);
     }
@@ -1855,7 +1855,7 @@ void TribeUIController_cca000::FUN_00cca000(void* a, float f)
         kind = 5;
     }
     void* pose = *(void**)((char*)ps + 8 + kind * 4);
-    void* item = POSSE(pose)->FUN_00e24c90(a);
+    void* item = POSSE(pose)->FindItem(a);
     if (a != 0 && item != 0) {
         (*(void(__thiscall**)(void*, u32, float, int, int))((char*)vtbl(item) + 0x80))(item, 0x3dea7f0, f, 1, 1);
     }
@@ -2315,7 +2315,7 @@ void cTribeDisplayStrategy::FUN_00ccaa80(void* arg)
             idx = 5;
         }
         void* pose = *(void**)((char*)ps + idx * 4 + 8);
-        void* item = POSSE(pose)->FUN_00e24c90(cit);
+        void* item = POSSE(pose)->FindItem(cit);
         if (key != 0 && item != 0) {
             u32 a = (u32)CIT(key)->FUN_00c22dc0();
             u32 bb = (u32)CIT(arg)->FUN_00c22dc0();
@@ -2368,7 +2368,7 @@ void cTribeDisplayStrategy::FUN_00ccab80()
             idx = 5;
         }
         void* pose = *(void**)((char*)ps + idx * 4 + 8);
-        void* item = POSSE(pose)->FUN_00e24c90(cit);
+        void* item = POSSE(pose)->FindItem(cit);
         if (key != 0 && item != 0) {
             (*(void(__thiscall**)(void*, int))((char*)vtbl(item) + 0xb8))(item, 2);
         }
@@ -2539,7 +2539,7 @@ void cTDS::FUN_00ccb2c0(float dt)
     }
     if (have > maxPop) {
         for (uint32_t i = maxPop; i < have; ++i) {
-            void* item = ((S00e24c90*)mpPosse)->FUN_00e24c90(0);
+            void* item = ((S00e24c90*)mpPosse)->FindItem(0);
             if (item) {
                 void* p2 = mpPosse;
                 (*(void (__thiscall*)(void*, void*, int))VF(p2, 0xa8))(p2, item, 1);
@@ -3184,7 +3184,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
                 slot = FUN_00cc88e0(posseSet, FUN_00c22dc0(observer));
 
             void* child = *(void**)((char*)posseSet + slot * 4 + 8);
-            void* item  = FUN_00e24c90(child, observer);
+            void* item  = FindItem(child, observer);
 
             if (observer != 0 && item != 0) {
                 // Refresh the selected item's parameter read-outs.

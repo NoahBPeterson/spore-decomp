@@ -209,8 +209,8 @@ public:
     void    __thiscall FUN_006b5240();                           // 0x006b5240 cString dtor
     void    __thiscall FUN_00de0670(uint8_t a, uint8_t b);       // 0x00de0670 cInterfaceState::BeginSequence
     void    __thiscall FUN_0093a2e0();                           // 0x0093a2e0 cDirectPropertyList::SetBoolProperty
-    void    __thiscall FUN_00de53d0(uint32_t a);                 // 0x00de53d0
-    void    __thiscall FUN_00de86d0(int a, int b);               // 0x00de86d0
+    void    __thiscall ShowPublish(uint32_t a);                 // 0x00de53d0
+    void    __thiscall ShowDialog(int a, int b);               // 0x00de86d0
     void    __thiscall FUN_00e00670(uint32_t a, void* b);        // 0x00e00670
     void    __thiscall FUN_00e00650(uint32_t a, void* b);        // 0x00e00650
     void    __thiscall FUN_00e00760(uint32_t a);                 // 0x00e00760 ShowContextSporepedia
@@ -399,8 +399,8 @@ struct GameEntry : EntryBase {
     void       BlowSavedGameUpRealGood();          // 0x00de3650
     void       FUN_de38b0(u32 id, u32 arg);        // 0x00de38b0
     void       ShowGalaxy(u32 on);                 // 0x00de5470
-    void       FUN_de53d0(u32 a);                  // 0x00de53d0
-    void       FUN_de86d0(u32 a, u32 b);           // 0x00de86d0
+    void       ShowPublish(u32 a);                  // 0x00de53d0
+    void       ShowDialog(u32 a, u32 b);           // 0x00de86d0
     void       FUN_de52d0();                       // 0x00de52d0
     void       FUN_e00650(u32 id, u32 arg);        // 0x00e00650
 };
@@ -2457,7 +2457,7 @@ struct cGalaxyEditorFlow {               // +0x628 member
     void* mpField64;                     // +0x64
     uint8_t mPad68[8];
     void* mpField70;                     // +0x70
-    cGalaxyEditorState* FUN_00de4610(int32_t nIndex);   // 0x00de4610
+    cGalaxyEditorState* GetStarRecord(int32_t nIndex);   // 0x00de4610
 };
 struct EditorMenuItem {
     uint32_t mField00;                   // +0x00
@@ -2486,7 +2486,7 @@ struct cRefObject {                      // refcounted object (+0x40 count, +0x0
     int32_t mRefCount;                   // +0x40
 };
 void* __cdecl FUN_0067cb30();                                        // 0x0067cb30
-void* __cdecl FUN_0080d710(void* pBox);                              // 0x0080d710
+void* __cdecl SetHighlight(void* pBox);                              // 0x0080d710
 void* __fastcall FUN_0080f730(void* pBox);                           // 0x0080f730
 void* __fastcall FUN_00bbaa60(void* pObject);                        // 0x00bbaa60
 void* __fastcall FUN_00b8d8e0(void* pObject);                        // 0x00b8d8e0
@@ -2623,7 +2623,7 @@ void* operator new(unsigned n, const char* file, unsigned line,
                    unsigned a, unsigned b);                                 // 0x00f473a0
 extern byte gDAT_16a0f08;      // 0x016a0f08
 struct PanelIDs_s00de_e450; extern PanelIDs_s00de_e450* gkGUI_PanelIDs_s00de_e450;   // 0x016a1344  (pointer global)
-void      FUN_00de53d0(unsigned a);                          // 0x00de53d0
+void      ShowPublish(unsigned a);                          // 0x00de53d0
 struct PanelIDs; extern PanelIDs* gkGUI_PanelIDs;   // 0x016a1344  (pointer global)
 void      FUN_00ded920(unsigned a, unsigned b);              // 0x00ded920
 char __stdcall FUN_00de5cb0(unsigned a);                     // 0x00de5cb0
@@ -2834,7 +2834,7 @@ struct PanelIDs {                     // kGUI_PanelIDs target (pointer at 0x016a
     byte     mFlag;                   // +0x1f5
 
     void FUN_00de5d00(void* a, void* b, void* c, void* d, void* e, void* f, void* g);
-    void FUN_00de53d0(uint32_t a);                    // 0x00de53d0
+    void ShowPublish(uint32_t a);                    // 0x00de53d0
 };
 
 // ---- items of slice s00def400 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3453,7 +3453,7 @@ Obj*  __cdecl SP_StarManager();                                         // 0x00b
 void  __cdecl FUN_00de3c70(void* p, float* a, float* b);                // 0x00de3c70 (ret 0xc)
 void  __cdecl FUN_00e00670(uint a, void* b);                            // 0x00e00670 (ret 8)
 void  __cdecl FUN_00e00650(uint a, void* b);                            // 0x00e00650 (ret 8)
-void  __cdecl FUN_00de86d0(uint a, int b);                              // 0x00de86d0 (ret 8)
+void  __cdecl ShowDialog(uint a, int b);                              // 0x00de86d0 (ret 8)
 void  __stdcall SP_cSPUISpace_KillSetiEffects(Obj* a, int flag);        // 0x00435ed0 (ret 8)
 bool  __cdecl FUN_005f2350(const float* v);                             // 0x005f2350
 Obj*  __cdecl FUN_00dd9190();                                           // 0x00dd9190
@@ -3462,7 +3462,7 @@ void  __fastcall FUN_00de9ec0(Obj* p);                                  // 0x00d
 struct Quat { float v[4]; };
 char   __fastcall FUN_007c4510(void* app, float a, float b, const float* qa, const float* qb); // 0x007c4510 (ret 0x10)
 float  __cdecl FUN_00698b30(const float* a, const float* b, const float* out);               // 0x00698b30 (ret 0xc)
-void   __fastcall FUN_007c4180(void* app, const float* in, float* out);                       // 0x007c4180 (ret 8)
+void   __fastcall ProjectToScreen(void* app, const float* in, float* out);                       // 0x007c4180 (ret 8)
 struct WinTextRef {
     void* m_p;                                          // +0x00
     WinTextRef& operator=(void* p);                     // 0x00b5f950 (ret 4)
@@ -3654,7 +3654,7 @@ struct Banner2 {                      // banner-list holder (panel manager entry
     void*     mp84;                   // +0x84
     char      pad088[0xac - 0x88];
     uint8_t   bAC;                    // +0xac
-    Banner2*  FUN_00de4610();         // 0x00de4610
+    Banner2*  GetStarRecord();         // 0x00de4610
     Banner2*  FUN_00bbaa60(int idx);  // 0x00bbaa60
     Vec3*     FUN_00b8d8e0();         // 0x00b8d8e0
 };
@@ -4416,7 +4416,7 @@ struct GlobalUI_s00de_1710 {
 };
 void  __cdecl SP_cSPUISpace_KillSetiEffects(int, int);      // 0x00435ed0
 void  __cdecl SP_cSPUIAssetBrowser_AdvancedLaunch(void*);   // 0x0064a990
-void  __cdecl FUN_00de53d0(int);                            // 0x00de53d0  (ecx = kGUI_PanelIDs)
+void  __cdecl ShowPublish(int);                            // 0x00de53d0  (ecx = kGUI_PanelIDs)
 void  __cdecl FUN_00644b10();                               // 0x00644b10
 int   __cdecl FUN_00644b60();                               // 0x00644b60
 void  __cdecl FUN_005dd750(void*);                          // 0x005dd750
@@ -4460,7 +4460,7 @@ struct SG {
     void  FUN_00de0ae0(int);                                // 0x00de0ae0  $E441
     void  FUN_00de0670(int, int);                           // 0x00de0670
     void  FUN_00de5330(int);                                // 0x00de5330
-    void  FUN_00de5260();                                   // 0x00de5260
+    void  ShowSaveDialog();                                   // 0x00de5260
     void  FUN_00de5300();                                   // 0x00de5300
     void  FUN_00dda090();                                   // 0x00dda090
     void  FUN_00de1a90(int);
@@ -5320,21 +5320,21 @@ public:
     bool   __thiscall FUN_00de44f0(float fA, float fB, uint32_t c);
     void   __thiscall FUN_00de4570(uint32_t nArg);
     void   __thiscall FUN_00de4590(void* pObj, uint32_t nArg);
-    uint32_t __thiscall FUN_00de4610();
-    void   __thiscall FUN_00de4630();
+    uint32_t __thiscall GetStarRecord();
+    void   __thiscall OnBrowserClosed();
     int    __thiscall FUN_00de46e0();
     void   __thiscall OnActivate();  // 0x00de4720
-    void   __thiscall FUN_00de4850();
+    void   __thiscall UpdateTitle();
     void   __thiscall FUN_00de4910();
-    void   __thiscall FUN_00de4a70();
-    void   __thiscall FUN_00de4b30();
+    void   __thiscall OnSaveAccepted();
+    void   __thiscall OnSaveRejected();
     void   __thiscall FUN_00de4c20(char bFlag);
     void  UpdateLoginButton(char bShowName);  // 0x00de5040
-    void  FUN_00de5260(void);           // 0x00de5260
+    void  ShowSaveDialog(void);           // 0x00de5260
     void  FUN_00de52d0(void);           // 0x00de52d0
     void  FUN_00de5300(void);           // 0x00de5300
     void  FUN_00de5330(char p);         // 0x00de5330
-    void  FUN_00de53d0(char p);         // 0x00de53d0
+    void  ShowPublish(char p);         // 0x00de53d0
     void  ShowGalaxy(char bShow);      // 0x00de5470
     OutKey3* FUN_00de56f0(OutKey3& pOut, KeyNode* key); // 0x00de56f0
     RbIter57 FUN_00de57b0(RbNode57* parent, Key2* key, char flag); // 0x00de57b0
@@ -6147,9 +6147,9 @@ struct cSpaceGame {
   char pad19c[0xd5];
   unsigned char m271;          // 0x271
   cUIHints* GetUIHints();                              // 0x0067cac0
-  void FUN_00de86d0(int a, int b);                     // 0x00de86d0
+  void ShowDialog(int a, int b);                     // 0x00de86d0
   void FUN_00de9ec0();                                 // 0x00de9ec0
-  void FUN_00de53d0(int a);                            // 0x00de53d0
+  void ShowPublish(int a);                            // 0x00de53d0
 };
 struct cUISingleton48 {
   char pad00[0x48];
@@ -6219,7 +6219,7 @@ extern "C" void  __cdecl FUN_0093a560_fn(void*, int, int);
 extern "C" void  __cdecl FUN_00f257b0(void*);
 extern "C" void  __cdecl FUN_00811fe0(void*);
 extern "C" void* __cdecl FUN_00ef19f0();
-extern "C" void  __cdecl FUN_00de4850(void*);
+extern "C" void  __cdecl UpdateTitle(void*);
 extern "C" void* __cdecl FUN_00401010();
 extern "C" char  __cdecl FUN_00f56f0(wchar_t c);
 extern "C" char  __cdecl FUN_005bf0e0(void* self, void** out);
@@ -9545,7 +9545,7 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     *(int*)(param_1 + 0x38) = 0;
     ((SG*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x198))->FUN_00de0670(1, 0);
     ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
-    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5260();
+    ((SG*)kGUI_PanelIDs_s00de_1710)->ShowSaveDialog();
     piVar4 = SP_MovieSystem();
     if (piVar4 != 0) {
         ((void(__thiscall*)(void*, int))((void**)(*(int**)piVar4))[0x40 / 4])(piVar4, 1);
@@ -9725,14 +9725,14 @@ bool SG::FUN_00de1ae0(int param_2, void* param_3)
             if (0x7a7ec60 < p) {
                 if (p < 0x7a7f79a) {
                     if (p == 0x7a7f799) {
-                        FUN_00de53d0(0);
+                        ShowPublish(0);
                         FUN_00644b10();
                         pPanelIDs = (int)kGUI_PanelIDs_s00de_1710;
                         nBrowserKind = 0x7edf94a2;
                         *(int*)(self + 0x38) = 0x7a7f799;
                     } else {
                         if (p != 0x7a7f798) return false;
-                        FUN_00de53d0(0);
+                        ShowPublish(0);
                         FUN_00644b10();
                         pPanelIDs = (int)kGUI_PanelIDs_s00de_1710;
                         nBrowserKind = 0x8f6443b2;
@@ -10441,9 +10441,9 @@ GameEntry* GameEntry::Ctor_de3370()
 // @ 0x00de33e0
 void GameEntry::OnModalWindowEnd(u32 a2, u32 a3)
 {
-    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(0);
+    ((GameEntry*)*(u32*)0x16a1344)->ShowPublish(0);
     if (mp48 == 0)
-        return ((GameEntry*)*(u32*)0x16a1344)->FUN_de86d0(2, 0);
+        return ((GameEntry*)*(u32*)0x16a1344)->ShowDialog(2, 0);
 
     for (u32 i = 0;
          i < (u32)(((s32)((*(GameEntry**)0x16a1344)->mn1DC -
@@ -10492,7 +10492,7 @@ void GameEntry::OnModalWindowEnd(u32 a2, u32 a3)
         Obj198Sub* sub = &g->mp198->mSub04;
         ((FnUP)(*(void***)sub)[4 / 4])(sub, 0x2ca298e9, &ctx);
     }
-    ((GameEntry*)*(u32*)0x16a1344)->FUN_de86d0(2, 0);
+    ((GameEntry*)*(u32*)0x16a1344)->ShowDialog(2, 0);
 }
 
 // @ 0x00de35d0
@@ -10583,7 +10583,7 @@ void __cdecl FUN_00de3930()
     void* movie = MovieSystem();
     if (movie != 0)
         ((Fn1)(*(void***)movie)[0x40 / 4])(movie, 1);
-    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(1);
+    ((GameEntry*)*(u32*)0x16a1344)->ShowPublish(1);
     for (void** p = (void**)(*(GameEntry**)0x16a1344)->mp1D8;
          p != (void**)(*(GameEntry**)0x16a1344)->mn1DC; ++p) {
         void* e = *p;
@@ -10629,7 +10629,7 @@ void __cdecl FUN_00de3ae0()
 {
     void* ms = MessageServer();
     ((Fn3)(*(void***)ms)[0x14 / 4])(ms, 0x695d2f5, 0, 0);
-    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(0);
+    ((GameEntry*)*(u32*)0x16a1344)->ShowPublish(0);
     GameEntry* g = *(GameEntry**)0x16a1344;
     for (void** p = (void**)g->mp1D8; p != (void**)g->mn1DC; ++p) {
         void* e = *p;
@@ -11003,13 +11003,13 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4590(void* pObj, uint32_t nArg)
 }
 
 // @ 0x00de4610
-uint32_t __thiscall cGalaxyGameEntryImpl::FUN_00de4610()
+uint32_t __thiscall cGalaxyGameEntryImpl::GetStarRecord()
 {
     return ((tBannerList*)FUN_00b3d2a0())->FUN_00ba6d80(m7c);
 }
 
 // @ 0x00de4630
-void __thiscall cGalaxyGameEntryImpl::FUN_00de4630()
+void __thiscall cGalaxyGameEntryImpl::OnBrowserClosed()
 {
     if (!mf0->FUN_00e205d0())
         return;
@@ -11070,7 +11070,7 @@ void __thiscall cGalaxyGameEntryImpl::OnActivate()
 }
 
 // @ 0x00de4850
-void __thiscall cGalaxyGameEntryImpl::FUN_00de4850()
+void __thiscall cGalaxyGameEntryImpl::UpdateTitle()
 {
     C3 archive;
     tFile* pFile = (tFile*)FUN_00688fa0(L"GGEUserData.dat.tmp");
@@ -11131,7 +11131,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4910()
 }
 
 // @ 0x00de4a70
-void __thiscall cGalaxyGameEntryImpl::FUN_00de4a70()
+void __thiscall cGalaxyGameEntryImpl::OnSaveAccepted()
 {
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x28, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5c80() : 0;
@@ -11144,7 +11144,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4a70()
 }
 
 // @ 0x00de4b00
-void __cdecl FUN_00de4b00()
+void __cdecl PreparePublish()
 {
     if (g_pDownloadDialogA != 0) {
         g_pDownloadDialogA->FUN_00df58f0();
@@ -11157,7 +11157,7 @@ void __cdecl FUN_00de4b00()
 }
 
 // @ 0x00de4b30
-void __thiscall cGalaxyGameEntryImpl::FUN_00de4b30()
+void __thiscall cGalaxyGameEntryImpl::OnSaveRejected()
 {
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x6c, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5940() : 0;
@@ -11189,7 +11189,7 @@ void __stdcall FUN_00de4bc0(char bFlag)
 }
 
 // @ 0x00de4c00
-bool __cdecl FUN_00de4c00()
+bool __cdecl IsPaused()
 {
     if (g_pDownloadDialogB != 0)
         return g_pDownloadDialogB->FUN_00df5420();
@@ -11353,7 +11353,7 @@ void cGalaxyGameEntryImpl::UpdateLoginButton(char bShowName)
 }
 
 // @ 0x00de5260
-void cGalaxyGameEntryImpl::FUN_00de5260(void)
+void cGalaxyGameEntryImpl::ShowSaveDialog(void)
 {
     if (mFlag1f5 == 0) {
         if (!FUN_00675250_0()->FUN_005c0dd0()) {
@@ -11419,7 +11419,7 @@ void cGalaxyGameEntryImpl::FUN_00de5330(char bEnable)
 }
 
 // @ 0x00de53d0
-void cGalaxyGameEntryImpl::FUN_00de53d0(char bEnable)
+void cGalaxyGameEntryImpl::ShowPublish(char bEnable)
 {
     if (bEnable != 0) {
         cGalaxyHandle** field = (cGalaxyHandle**)&mpHandleB;
@@ -13710,7 +13710,7 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
     ((cSPUIPopupMenuWin*)pMenu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)pFirst);
 
     void* pBox = AddBoundingBoxEx((uint8_t*)pMenu + 4, 1, 1);
-    FUN_0080d710(pBox);
+    SetHighlight(pBox);
 
     title.~cString_s00de_d5a0();
     return true;
@@ -13719,12 +13719,12 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
 // @ 0x00ded7d0
 void cGalaxyGameEntryUIStateMachine_s00de_d5a0::ShowPlanetModel()
 {
-    if (!mpEditorFlow->FUN_00de4610(0)->mIsActive)
+    if (!mpEditorFlow->GetStarRecord(0)->mIsActive)
         return;
 
     StarManager_s00de_d5a0();
 
-    cGalaxyEditorState* pEditor = mpEditorFlow->FUN_00de4610(0);
+    cGalaxyEditorState* pEditor = mpEditorFlow->GetStarRecord(0);
     void* pSelection = FUN_00bbaa60(pEditor);
     float* pPosition = (float*)FUN_00b8d8e0(pSelection);
 
@@ -14096,7 +14096,7 @@ char SP::GalaxyUI::FUN_00dee450(int msg, void* ctx)
 {
     if (msg == 0x625e26a) {
         if (mFlag70 != 0) {
-            FUN_00de53d0(1);
+            ShowPublish(1);
             float m[9];
             memcpy_(m, &gDAT_16a1580, sizeof(m));
             void*     em  = EffectsManagerPtr();
@@ -14119,7 +14119,7 @@ char SP::GalaxyUI::FUN_00dee450(int msg, void* ctx)
     }
     if (msg == 0x5b5c746) {
         if (f5e0 == 0) {
-            FUN_00de53d0(0);
+            ShowPublish(0);
             LaunchData_s00de_e450* d = (LaunchData_s00de_e450*)operator new(0x9c, "App", 0, 0, 0);
             if (d != 0) {
                 void* app = APP_Ptr();
@@ -14792,7 +14792,7 @@ void __thiscall cGalaxyGameEntryMode::FUN_00df0a40(uint32_t arg)
         EA::UTFWin::IWindow* w = sm->mLayout.FindWindowByID(0x5384881, 1);
         w->SetFlag(1, 1);
         ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)sm)->UpdateNavigationControls();
-        gkGUI_PanelIDs->FUN_00de53d0(1);
+        gkGUI_PanelIDs->ShowPublish(1);
     }
     EA::UTFWin::IWindow* w2 = ((cSPUILayout*)((char*)gkGUI_PanelIDs + 0x144))->FindWindowByID(0x615a5ff, true);
     if (w2 != 0)
@@ -16147,7 +16147,7 @@ void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
                 FUN_00e00650(id, p);
                 return;
             }
-            FUN_00de86d0(6, 1);
+            ShowDialog(6, 1);
             AudioSys* au = (AudioSys*)EA_Audio_GetSystemAT();
             if (au)
                 au->a20();
@@ -16204,7 +16204,7 @@ int cDownloadDialog::FUN_00df64c0(float a, float b, float c)
         if (best != 0) {
             Obj* app2 = SP_App();
             void* ctx2 = (*(void*(**)())(*(int*)app2 + 0x58))();
-            FUN_007c4180(ctx2, (const float*)(best + 0x80), qa.v);
+            ProjectToScreen(ctx2, (const float*)(best + 0x80), qa.v);
         }
     }
     return (int)best;
@@ -16261,9 +16261,9 @@ void WinA::FUN_00df6700(void* param)
 void WinA::FUN_00df6740()
 {
     if (mp8c == 0) return;
-    if (((Banner2*)m20.mp10)->FUN_00de4610()->bAC == 0) return;
+    if (((Banner2*)m20.mp10)->GetStarRecord()->bAC == 0) return;
 
-    Vec3 v3 = *((Banner2*)m20.mp10)->FUN_00de4610()->FUN_00bbaa60(0)->FUN_00b8d8e0();
+    Vec3 v3 = *((Banner2*)m20.mp10)->GetStarRecord()->FUN_00bbaa60(0)->FUN_00b8d8e0();
     int local18[6] = { 0, 0, 0, 0, 0, 0 };
     FUN_0080ea50(mp8c);
     if (FUN_00b3d360_s00df_6700()->FUN_00b7d4f0(&v3) != 0) {
@@ -16633,7 +16633,7 @@ bool cGalaxyGameEntryImpl_s00df_6db0::DoMessage(u32 msg, cMessage* pMsg)
     if (pMsg->mpWindow == a || pMsg->mpWindow == b) {
       if (g_16a1344->mpDisplayed->mEntryKind == 0) {
         g_16a1570->SetUserData(g_16a1344->mpDisplayed);
-        g_16a1344->FUN_00de86d0(4, 0);
+        g_16a1344->ShowDialog(4, 0);
       } else {
         g_16a1344->mp198->PushMatrix(&g_16a1344->mpDisplayed->mSub80[0]);
       }
@@ -16648,7 +16648,7 @@ bool cGalaxyGameEntryImpl_s00df_6db0::DoMessage(u32 msg, cMessage* pMsg)
         u32 handle = pAudio ? pAudio->GetHandle() : 0;
         KillSetiEffects(0x4e53ef11, (void*)handle);
         gpUISingleton->mp48 = g_16a1344->mpPending;
-        g_16a1344->FUN_00de86d0(0xb, 0);
+        g_16a1344->ShowDialog(0xb, 0);
         return true;
       }
     } else if (id == 0x375408c) {
@@ -16657,7 +16657,7 @@ bool cGalaxyGameEntryImpl_s00df_6db0::DoMessage(u32 msg, cMessage* pMsg)
       KillSetiEffects(0x4e53ef11, (void*)handle);
       g_16a1344->mpPending->mpLayout->SetUIState(1);
       gpGameEntryInstance->v5c((int)g_16a1344->mpPending);
-      g_16a1344->FUN_00de86d0(0xc, 0);
+      g_16a1344->ShowDialog(0xc, 0);
       return true;
     } else if (id == 0x3754098 || id == 0x3743e9c) {
       v60(0, 1);
@@ -16686,7 +16686,7 @@ void cGalaxyGameEntryImpl_s00df_6db0::SetPendingGame(cGalaxyGameEntry* pGame, ch
         cWin* w = pLayout->FindWindowByID(0x46ad82d, 1);
         if (w)
           w->SetVisible(1, 0);
-        g_16a1344->FUN_00de53d0(0);
+        g_16a1344->ShowPublish(0);
       }
     }
   }
@@ -18315,9 +18315,9 @@ void Big::Update()
     out[5] = mEndPosition.z;
     out[9] = 1;
     out[10] = 0;
-    FUN_00de4850(mpVtable);
+    UpdateTitle(mpVtable);
   } else {
-    FUN_00de4850(mpVtable);
+    UpdateTitle(mpVtable);
     out[0] = mStartPosition.x;
     out[1] = mStartPosition.y;
     out[2] = mStartPosition.z;

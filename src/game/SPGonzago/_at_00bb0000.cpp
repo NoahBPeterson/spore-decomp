@@ -93,7 +93,7 @@ public:
     void  FUN_00bbcf00(void* planet, float f2, float f3, int param_4);  // 0xbbcf00
     int*  FUN_00bbd0e0(int* node, int param_3, int** param_4);  // 0xbbd0e0
 };
-bool __cdecl FUN_00bbcd40(int param_1, int param_2);       // 0xbbcd40
+bool __cdecl CompareStarA(int param_1, int param_2);       // 0xbbcd40
 typedef bool (__cdecl *CmpFn)(int, int);
 void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp);   // 0xbbd180
 void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, CmpFn cmp);             // 0xbbd1f0
@@ -523,7 +523,7 @@ void TObj::FUN_00bbcb10(void* key, void* planet)
 }
 
 // @ 0x00bbcd40
-bool __cdecl FUN_00bbcd40(int param_1, int param_2)
+bool __cdecl CompareStarA(int param_1, int param_2)
 {
     return CountFaces(param_1) < CountFaces(param_2);
 }

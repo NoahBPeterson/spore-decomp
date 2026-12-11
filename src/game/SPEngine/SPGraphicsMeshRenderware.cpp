@@ -43,7 +43,7 @@ struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void CollectMaterials(unsigned int*, int, void**);  // 0x00714260
 void* FUN_00761650(int);  // 0x00761650
-void* FUN_00761840(int);  // 0x00761840
+void* CreateMesh(int);  // 0x00761840
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 namespace SP { struct cMeshData; }
@@ -2020,7 +2020,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
                 ib->Unlock(&il);
             }
 
-            RwMesh* rwMesh = (RwMesh*)FUN_00761840(1);
+            RwMesh* rwMesh = (RwMesh*)CreateMesh(1);
             rwMesh->SetVertexBuffer(0, lockedVB);
             rwMesh->SetIndexBuffer(ib);
             uint32_t nIdx;

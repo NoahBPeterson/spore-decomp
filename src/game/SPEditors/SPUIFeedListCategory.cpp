@@ -211,11 +211,11 @@ struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, IWinProc_s0066_3e50 {
     void*     md4;            // +0xd4
 
     bool FUN_00663be0(void* win, void* msg);   // 0x00663be0 DoMessage(IWindow*, const Message&)
-    void FUN_00663e50();
+    void Shutdown();
     void FUN_00663ef0(int param);
     void FUN_00664390(float a, float b, float c, float d);
     void FUN_00664440();
-    void FUN_00664480(bool expanded);
+    void Expand(bool expanded);
     void FUN_006644e0(bool b);
     bool FUN_00664550(bool b);
     void FUN_00664580(bool b);
@@ -510,7 +510,7 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
 
 
 // @ 0x00663e50
-void cSPUIFeedListCategory::FUN_00663e50()
+void cSPUIFeedListCategory::Shutdown()
 {
     if (md4) {
         ((Handler*)md4)->Reset();
@@ -593,7 +593,7 @@ void cSPUIFeedListCategory::FUN_00664440()
 
 
 // @ 0x00664480
-void cSPUIFeedListCategory::FUN_00664480(bool expanded)
+void cSPUIFeedListCategory::Expand(bool expanded)
 {
     if (expanded == m9c) return;
     m9c = expanded;
@@ -809,7 +809,7 @@ bool cSPUIFeedListCategory::FUN_00664a60(uint32_t id, void* msg)
         }
     };
     if (Local::find(Local::begin(this), Local::end(this), target) != Local::end(this))
-        FUN_00664480(true);
+        Expand(true);
     return false;}
 
 

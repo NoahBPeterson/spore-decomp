@@ -2566,7 +2566,7 @@ cInputManager_s005f_4310* InputManager_s005f_4310();  // 0x00804500
 namespace SP {
 class cRenderManager_s005f_4310 {
  public:
-  void FUN_0080d710(IWindow_s005f_4310* window, int a, int b);  // 0x0080d710 (SetHighlight, ret 12)
+  void SetHighlight(IWindow_s005f_4310* window, int a, int b);  // 0x0080d710 (SetHighlight, ret 12)
 };
 }
 namespace SP {
@@ -4768,9 +4768,9 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
                            (area.right - area.left) * 0.05f, (area.bottom - area.top) * 0.0f);
   }
 
-  AddBoundingBox()->FUN_0080d710(GetWindow(), 1, 1);
+  AddBoundingBox()->SetHighlight(GetWindow(), 1, 1);
   if (mCostWindow != 0)
-    AddBoundingBox()->FUN_0080d710(mCostWindow, 1, 1);
+    AddBoundingBox()->SetHighlight(mCostWindow, 1, 1);
 
   cSwatchMessage_s005f_4310 msg;
   msg.mpSwatch = this;
@@ -4850,9 +4850,9 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
         rollover = rollover2;
       rollover->Hide();
     }
-    AddBoundingBox()->FUN_0080d710(GetWindow(), 0, 1);
+    AddBoundingBox()->SetHighlight(GetWindow(), 0, 1);
     if (mCostWindow != 0)
-      AddBoundingBox()->FUN_0080d710(mCostWindow, 0, 1);
+      AddBoundingBox()->SetHighlight(mCostWindow, 0, 1);
     return;
   }
 

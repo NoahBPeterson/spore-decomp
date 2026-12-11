@@ -15,7 +15,7 @@ extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** 
 #include <string.h>
 namespace eastl { struct rbtree_node_base; }
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
-    void FUN_00663e50();  // 0x00663e50
+    void Shutdown();  // 0x00663e50
 };
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -279,7 +279,7 @@ void cSPUIFeedList::FUN_006634d0()
     char* p = (char*)this;
     int n = (int)((*(char**)(p + 0x3c) - *(char**)(p + 0x38)) >> 2);
     for (int i = 0; i < n; ++i)
-        ((cSPUIFeedListCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->FUN_00663e50();
+        ((cSPUIFeedListCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->Shutdown();
     ((VecAutoRef*)(p + 0x38))->erase(*(void**)(p + 0x38), *(void**)(p + 0x3c));
 
     if (*(void**)(p + 0x30) == 0)

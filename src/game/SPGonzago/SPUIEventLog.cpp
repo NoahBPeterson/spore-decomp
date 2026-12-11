@@ -31,7 +31,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct UIWindowInterface;
 void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
-void* FUN_007f9340(void**, void**);  // 0x007f9340
+void* SPUICreateAnimationSequence(void**, void**);  // 0x007f9340
 void ShutdownLayoutStack();  // 0x00dd5950
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
@@ -588,7 +588,7 @@ void cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
     IWindow* win = ev->mpItemLayout->FindWindowByID(0x4000548, 1);
     void* helper;
     AnimRaw anim;
-    FUN_007f9340((void**)&anim, &helper);
+    SPUICreateAnimationSequence((void**)&anim, &helper);
     float now = SPUIHelpers::GetElapsedSeconds();
     float dur = (ev->mFlags & 1) ? 0.0f : gAlphaFadeDuration;
     uint32_t key = ((uint32_t)win << 8) ^ 0x2b7a911;

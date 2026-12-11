@@ -1345,7 +1345,7 @@ void Tc::m_007a0110(void* pos, int n, void* value)
 }
 
 // @ 0x007a0360
-void FUN_007a0360(void* p1, void* p2)
+void CompileSplitModels(void* p1, void* p2)
 {
     VecBase* v1 = (VecBase*)p1;
     VecBase* v2 = (VecBase*)p2;

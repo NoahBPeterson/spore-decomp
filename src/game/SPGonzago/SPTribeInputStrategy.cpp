@@ -33,7 +33,7 @@ struct PropertyHolder;
 int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
-char FUN_00db5e80(void*, void*);  // 0x00db5e80
+char DomesticateAnimal(void*, void*);  // 0x00db5e80
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -880,7 +880,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         void* pTameState = FUN_00b3d4c0((uint8_t*)pAnimal + 0xb28, 0, 0);
         if (((S00ba3f90*)pTameState)->FUN_00ba3f90(0, 0, 0) == 6) {
             cTribe_s00cd_0aa0* pTribe = NounManager()->GetPlayerTribe();
-            if (!FUN_00db5e80(pAnimal, pTribe))
+            if (!DomesticateAnimal(pAnimal, pTribe))
                 return;
             SetTribeMode(0x19, pAnimal, 0);
             return;

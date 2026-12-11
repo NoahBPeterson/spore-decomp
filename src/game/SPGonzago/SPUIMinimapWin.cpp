@@ -323,7 +323,7 @@ struct cSPUIMinimapWin {
     void* mpField98C;                                  // 0x98c  ref-counted
 
     void  FUN_00e0b970();                              // 0x00e0b970
-    char  FUN_00e0bcb0(void* p2, float* out, void* p4); // 0x00e0bcb0
+    char  ProjectCenter(void* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
     u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
@@ -793,7 +793,7 @@ struct MinimapWin : MinimapVt, IWin_s00e0_df70 {
     void build_edge_offsets();                                        // 0xe840
     bool Init();                                                      // 0xeab0
     bool Initialize();                                                // 0xb1fbf0 UTFWin::Window::Initialize
-    void FUN_e0bcb0(const float* a, const float* b, float* c);        // 0xe0bcb0
+    void ProjectCenter(const float* a, const float* b, float* c);        // 0xe0bcb0
     void ComputeIconPositionFromMinimapCoords(const float* c, IWin_s00e0_df70* w, bool f);   // 0xe0bf40
     void FUN_e0d100(IWin_s00e0_df70* w, float f, const float* p, const float* q);            // 0xe0d100
 };
@@ -1379,7 +1379,7 @@ public:
     uint32_t pad_320[(0x364 - 0x320) / 4 - 1];
     bool mbTradeRoutesDirty;            // +0x364 (byte at +0x364)
 
-    void FUN_e0bcb0(const float* pos, const float* out, float* extra);     // 0x00e0bcb0
+    void ProjectCenter(const float* pos, const float* out, float* extra);     // 0x00e0bcb0
     void ComputeIconPositionFromMinimapCoords(const float* c, IWin_s00e1_00e0* w, bool f);   // 0x00e0bf40
     void FUN_e0d100(IWin_s00e1_00e0* w, float f, const float* p);                     // 0x00e0d100
     IWin_s00e1_00e0* SubWin() { return (IWin_s00e1_00e0*)((char*)this + 4); }
@@ -2249,7 +2249,7 @@ void cSPUIMinimapWin::FUN_00e0b970()
 }
 
 // @ 0x00e0bcb0
-char cSPUIMinimapWin::FUN_00e0bcb0(void* p2, float* out, void* p4)
+char cSPUIMinimapWin::ProjectCenter(void* p2, float* out, void* p4)
 {
     void* g = SP::PlanetModel();
     void* o = g ? *(void**)((char*)g + 0x24) : 0;
@@ -2785,7 +2785,7 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
         n.z = z * inv;
         *(Vector3*)it->vec = n;
         float f = 0.0f;
-        FUN_e0bcb0(it->vec, &n.x, flag ? &f : 0);
+        ProjectCenter(it->vec, &n.x, flag ? &f : 0);
         ComputeIconPositionFromMinimapCoords(&n.x, win, flag);
         if (flag)
             FUN_e0d100(win, f, &n.x, &n.x);
@@ -3526,7 +3526,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
     local.mY = n.y;
     local.mZ = n.z;
     float f = 0.0f;
-    FUN_e0bcb0(&local.mX, &n.x, flag ? &f : 0);
+    ProjectCenter(&local.mX, &n.x, flag ? &f : 0);
     ComputeIconPositionFromMinimapCoords(&n.x, win, false);
     if (!parent) {
         mIconInfos.At(id) = local;

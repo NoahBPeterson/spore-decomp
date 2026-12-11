@@ -81,7 +81,7 @@ public:
     void ReplacePathComponent(int param_2, int param_3, const wchar_t* src, bool flag);  // 0x00930fc0 (EA::IO::FilePath::ReplacePathComponent)
     void FUN_00931100(const wchar_t* src, bool flag);
     bool FUN_00930da0(const wchar_t* path);
-    wchar_t* FUN_00930f60(const wchar_t* src);
+    wchar_t* SetPath(const wchar_t* src);
 };
 }
 }
@@ -890,7 +890,7 @@ void FUN_00930dd0(const wchar_t* path, const wchar_t** outDir, const wchar_t** o
 
 // @ 0x00930f60
 namespace EA { namespace IO {
-wchar_t* FilePath_s0093_0180::FUN_00930f60(const wchar_t* src)
+wchar_t* FilePath_s0093_0180::SetPath(const wchar_t* src)
 {
     uint32 local_4;
     mPath[0] = 0;

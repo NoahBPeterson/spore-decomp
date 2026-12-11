@@ -1209,7 +1209,7 @@ void** __fastcall ReleaseRefMember(void** self);
 void* __cdecl FUN_00c77bf0(cTerrainEditor* pEditor, uint32_t id); // 0x00c77bf0
 void* __cdecl FUN_00c878d0(void* pObject);                        // 0x00c878d0
 void* __cdecl FUN_00ad2620(cArtifact* pArtifact, void* pOut);     // 0x00ad2620
-void __cdecl FUN_00ac0cb0(void* pList, void* pSpecies, int a, int b);  // 0x00ac0cb0
+void __cdecl MakeInventoryItemFromSpecies(void* pList, void* pSpecies, int a, int b);  // 0x00ac0cb0
 void* __cdecl FUN_00acd2d0(void* pObject, void* pArg);            // 0x00acd2d0
 void* __cdecl FUN_00b90410(void* pManager, void* pSpecies);       // 0x00b90410
 void* __cdecl FUN_0061df40(void* pList, void* pItem);             // 0x0061df40
@@ -4809,7 +4809,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                         void* pSpecies = pBuilding->FUN_00c0bc00(1, bHas);
                         void* pList = ReleaseRefMember(0);
                         void* pMgr = FUN_00b3d450();
-                        FUN_00ac0cb0(pList, pSpecies, 1, bHas);
+                        MakeInventoryItemFromSpecies(pList, pSpecies, 1, bHas);
                         if (pUFO->field714 == 0)
                             bFailed = true;
                     }

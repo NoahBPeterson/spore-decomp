@@ -98,7 +98,7 @@ struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
 };
 struct CStub {  // defined in SPGonzago/_at_00be0000.cpp
     void FUN_00befd80(float, unsigned char);  // 0x00befd80
-    void* FUN_00c9fee0();  // 0x00c9fee0
+    void* GetChaseTarget();  // 0x00c9fee0
 };
 struct RefOps {  // defined in SPGonzago/SPVehicle.cpp
     void* AssignA(RefOps*);  // 0x00ca0940
@@ -1216,7 +1216,7 @@ struct Obj_s00dc_57a0 {
 struct Self {
     char pad[0x508];
     Sub508 mSub;                // +0x508
-    Obj_s00dc_57a0* GetObj();              // thiscall, no args (FUN_00c9fee0)
+    Obj_s00dc_57a0* GetObj();              // thiscall, no args (GetChaseTarget)
     void Apply(Vec3f v);        // thiscall, Vec3f by value, callee pops 0xc (FUN_00c9fb40)
     void Take(Vec3f* p);        // thiscall, one pointer arg, callee pops 4 (FUN_00ca97a0)
 };
@@ -2756,7 +2756,7 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
 // @ 0x00dc54e0
 float FUN_00dc54e0(Obj* self)
 {
-    Obj* o = (Obj*)((CStub*)self)->FUN_00c9fee0();
+    Obj* o = (Obj*)((CStub*)self)->GetChaseTarget();
     if (!o)
         return 0.0f;
     Obj* r = (Obj*)((VfnPI)o->mpVtbl->mSlots[kVtB8])(o, 0x17f243b);
@@ -2794,7 +2794,7 @@ float FUN_00dc54e0(Obj* self)
 // @ 0x00dc5670
 char FUN_00dc5670(Obj* self, void* a1, void* a2, uint32_t flags)
 {
-    Obj* o = (Obj*)((CStub*)self)->FUN_00c9fee0();
+    Obj* o = (Obj*)((CStub*)self)->GetChaseTarget();
     if (!o)
         return 0;
     Obj* target = (Obj*)((VfnPI)o->mpVtbl->mSlots[kVtB8])(o, 0x13f94d4);
@@ -4054,7 +4054,7 @@ void FUN_00dcc610(BehaviorObj* self)
 
   switch (brain->mMode10) {
   case 1: {
-    void* nearby = ((CStub*)self)->FUN_00c9fee0();
+    void* nearby = ((CStub*)self)->GetChaseTarget();
     if (nearby != 0) {
       void* p = CallVArgP(nearby, 0xb8, 0xd0036e08);
       if (p != 0 && Flag388(p))

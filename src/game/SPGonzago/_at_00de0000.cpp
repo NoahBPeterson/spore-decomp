@@ -129,7 +129,7 @@ public:
 void* __cdecl RBTreeIncrement(void* node);
 void __cdecl RBTreeErase(void* a, void* b);
 struct S00de6e80 {
-    void FUN_00de6e80(int param_2);
+    void HandleMessage(int param_2);
 };
 struct ERBTree {
     void*         mpNode;    // +0x00
@@ -760,7 +760,7 @@ struct EffectNode : RbNode {
 };
 struct GlobalMgr {
 };
-void  FUN_00de4850(void* pThis);                    // 0x00de4850
+void  UpdateTitle(void* pThis);                    // 0x00de4850
 void* FUN_00df5f40();                               // 0x00df5f40
 void  RemoveHandler(void* pServer, void* pTarget, uint* pTable, uint nCount, uint nZero);   // 0x00571db0
 struct SimTeardown {
@@ -1429,7 +1429,7 @@ CGGEUserData* __fastcall FUN_00de6be0(CGGEUserData* p)
 }
 
 // @ 0x00de6e80
-void S00de6e80::FUN_00de6e80(int param_2)
+void S00de6e80::HandleMessage(int param_2)
 {
     void* out[2];
     struct Key {
@@ -1804,7 +1804,7 @@ void Ctl::Ctor()
 // @ 0x00de7eb0
 void SimTeardown::Teardown()
 {
-    FUN_00de4850(this);
+    UpdateTitle(this);
     ReleaseSlot(mpC174, 4);
     if (FUN_00df5f40())
         ((cGalaxyGameEntryScreen_s00df_8730*)FUN_00df5f40())->ClearGames();
@@ -1997,7 +1997,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
 }
 
 // @ 0x00de86d0
-void __fastcall FUN_00de86d0(GalaxyEntry* self, int /*edx*/, int value, char flag)
+void __fastcall ShowDialog(GalaxyEntry* self, int /*edx*/, int value, char flag)
 {
     if (flag) {
         int32_t& state = self->mn108;

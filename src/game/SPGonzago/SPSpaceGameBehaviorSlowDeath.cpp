@@ -192,8 +192,8 @@ struct Behavior {                               // large behaviour/editor subjec
     bool FUN_00abf640(int value);               // 0x00abf640
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
-    int  FUN_01033f50();
-    void FUN_01034260(int deathType);
+    int  Action();
+    void SetDeathType(int deathType);
     void FUN_01034950(int mode, int unused);
     void FUN_01034b90(void* star);
 
@@ -257,7 +257,7 @@ bool Behavior::FUN_01033ea0(int value)
 }
 
 // @ 0x01033f50
-int Behavior::FUN_01033f50()
+int Behavior::Action()
 {
     DeathView* self = (DeathView*)this;
     Queryable* q = self->pv22();
@@ -310,7 +310,7 @@ int Behavior::FUN_01033f50()
 }
 
 // @ 0x01034260
-void Behavior::FUN_01034260(int deathType)
+void Behavior::SetDeathType(int deathType)
 {
     DeathView* self = (DeathView*)this;
     self->m74 = deathType;

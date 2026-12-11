@@ -252,7 +252,7 @@ void*  SpaceGameGet();                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
-    void*  FUN_00ff3d40(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
+    void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
     float  FUN_0104bdc0();                                          // 0x0104BDC0
     bool   FUN_00feba90();                                          // 0x00FEBA90 IsRunning
     unsigned long long FUN_00bc3190() const;                        // 0x00BC3190 GetElapsedTime
@@ -736,7 +736,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->FUN_00ff3d40((void*)0x168d064);
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
                     int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
                     if (id != -1 && timer->FUN_00feba90()) {

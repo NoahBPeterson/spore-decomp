@@ -134,12 +134,12 @@ struct S {
   // Simulator::cPlantCargoInfo
   cPlantCargoInfo* FUN_00b8f690();                                          // 0x00b8f690
   cPlantCargoInfo* FUN_00b8f730(cPlantCargoInfo* other);                    // 0x00b8f730
-  void  FUN_00b8f7f0(void** out);                                           // 0x00b8f7f0
+  void  Duplicate(void** out);                                           // 0x00b8f7f0
   int   FUN_00b8f860();                                                     // 0x00b8f860
-  void  FUN_00b8f9b0(int* out);                                             // 0x00b8f9b0
+  void  GetImageID(int* out);                                             // 0x00b8f9b0
   char  FUN_00b8fa40(void* stream);                                         // 0x00b8fa40
   char  FUN_00b8fad0(void* stream);                                         // 0x00b8fad0
-  char  FUN_00b8fb70();                                                     // 0x00b8fb70
+  char  IsAvailableInCurrentPlanet();                                                     // 0x00b8fb70
   int   FUN_00b8fbb0(void* src);                                            // 0x00b8fbb0
   void* FUN_00b8fdd0(void** out, TreeNode* pos, int* key);                  // 0x00b8fdd0
   void  FUN_00b8ff60();                                                     // 0x00b8ff60
@@ -234,7 +234,7 @@ extern "C" void  SP_GetPropertyAsKey(void* obj, int key, void* out3); // 0x006a1
 extern "C" void* FUN_006bb5e0();                                 // 0x006bb5e0
 extern "C" int   FUN_00b90b10(int* arr, int top, int index, int* elem,
                               float kx, float ky, float kz);      // 0x00b90b10
-extern "C" char  FUN_00b931c0(void* self, int type, int id);     // 0x00b931c0
+extern "C" char  LoadScenario(void* self, int type, int id);     // 0x00b931c0
 extern "C" void  FUN_00b93a90(int* arr, int top, int end, int start,
                               int* elem, float kx, float ky, float kz); // 0x00b93a90
 extern "C" void  FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz); // 0x00b93cc0
@@ -1502,7 +1502,7 @@ struct StarWorld
 extern Vector3_s00b9_f9b0 g_starPos;                       // 0x01688890
 void __cdecl FUN_00bf55d0();                    // 0x00bf55d0
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
-void __cdecl FUN_00b9a4d0(void* p);             // 0x00b9a4d0
+void __cdecl SelectAll(void* p);             // 0x00b9a4d0
 void __cdecl FUN_00b96fa0(void* p);             // 0x00b96fa0
 void __cdecl FUN_00b93750(unsigned a, void* p); // 0x00b93750
 // ---- items of slice s00b9f9b0 end
@@ -1975,7 +1975,7 @@ struct CleanupHolder {
     void* m_ptr50;                                // +0x50
     void* m_ptr54;                                // +0x54
 
-    void FUN_00b9a630();                          // 0x00b9a630
+    void Cleanup();                          // 0x00b9a630
 };
 struct SpeciesArch {
     char pad0[0x14];
@@ -3028,7 +3028,7 @@ extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
     ((PlanetModelStub*)SP_PlanetModel())->FUN_00b7f190(quat, (void*)pos);
     ((Sub34*)(s + 0x34))->v3c(quat);
 
-    FUN_00b931c0((void*)s, -1, -1);
+    LoadScenario((void*)s, -1, -1);
 }
 
 // @ 0x00b94090
@@ -3054,7 +3054,7 @@ extern "C" int FUN_00b94090(void* a0, void* a1, int type, int id, int unused, in
 
     char r = 0;
     if (load != 0) {
-        if (FUN_00b931c0((void*)s, -1, -1) != 0)
+        if (LoadScenario((void*)s, -1, -1) != 0)
             r = 1;
     }
     if (out != 0)
@@ -4656,7 +4656,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
 }
 
 // @ 0x00b9a4d0
-void FUN_00b9a4d0(SelArg* arg)
+void SelectAll(SelArg* arg)
 {
     IntVec* entries = arg->FUN_00c71000();
     int index = 0;
@@ -4697,7 +4697,7 @@ FixedSlotVector* FixedSlotVector::Init(void* arg)
 }
 
 // @ 0x00b9a630
-void CleanupHolder::FUN_00b9a630()
+void CleanupHolder::Cleanup()
 {
     if (m_vec.m_end != m_vec.m_begin) {
         m_vec.m_end = m_vec.m_begin;
@@ -4734,7 +4734,7 @@ void CleanupHolder::FUN_00b9a630()
 }
 
 // @ 0x00b9a750
-int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
+int FindSpeciesArchetype(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
 {
     int chosen = 0;
     unsigned char flag = 0;
@@ -5226,7 +5226,7 @@ void FUN_00b9ff80(StarWorld* p)
 {
     FUN_00bf55d0();
     FUN_00b9fa40();
-    FUN_00b9a4d0(p);
+    SelectAll(p);
     StarVec* v = p->getVec();
     int i = 0;
     int n = p->count();

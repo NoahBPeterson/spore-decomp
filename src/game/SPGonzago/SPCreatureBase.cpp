@@ -770,7 +770,7 @@ public:
     IQueryTarget* mpTargetHolder;    // +0xe7c
 
     float FUN_00c0ce80(int a, int b);                               // 0x00c0ce80 (ret 8)
-    void FUN_00c15dc0(float f);                                     // 0x00c15dc0 (ret 4)
+    void ApplyWave(float f);                                     // 0x00c15dc0 (ret 4)
     void FUN_00c18b40(int arg);                                     // 0x00c18b40 (ret 4)
     void InterruptAnimation(uint32_t id, int a, int b);             // 0x00c12310 (ret 0xc)
     void FUN_00c1b020(int arg);
@@ -2104,7 +2104,7 @@ struct cSPCreatureBase_s00c1_5310 {
   u8    FUN_00c159c0(u32 a2, u32 a3, u8 a4);       // 0xc159c0
   void* FUN_00c15bd0(u32 a2, u8 a3, u32 a4);       // 0xc15bd0
   u8    FUN_00c15d50(u32 a2, u32 a3, u32 a4);      // 0xc15d50
-  void  FUN_00c15dc0(float a2);                    // 0xc15dc0
+  void  ApplyWave(float a2);                    // 0xc15dc0
 };
 struct SlotMessageVtbl {
 virtual void  pad00();
@@ -2710,7 +2710,7 @@ virtual void vac();
     uint32 mCurrentAttackIdx;                                         // 0xe8c
 
     int  FindIndex(int key);                                          // 0x00c0c080 (ret 4)
-    void FUN_00c15dc0(float f);                                       // 0x00c15dc0 (ret 4, ApplyWave)
+    void ApplyWave(float f);                                       // 0x00c15dc0 (ret 4, ApplyWave)
     void FUN_00c15bd0(int index, int a, int b);                       // 0x00c15bd0 (ret 0xc)
     float FUN_00c0ce80(int a, int b);                                 // 0x00c0ce80 (ret 8)
 
@@ -3025,7 +3025,7 @@ public:
     f32   FUN_00c0bb20();                                // 0x00c0bb20
     i32   FUN_00c0c080(i32 a);                           // 0x00c0c080
     void  FUN_00c0d9b0();                                // 0x00c0d9b0
-    void  FUN_00c15dc0(f32 a);                           // 0x00c15dc0
+    void  ApplyWave(f32 a);                           // 0x00c15dc0
     void  FUN_00c17350(u32 a, i32 b);                    // 0x00c17350
     void  FUN_00c19940(i32 a);                           // 0x00c19940
     void  FUN_00c151b0();                                // 0x00c151b0
@@ -3376,7 +3376,7 @@ public:
     cSampleC0();
     virtual void sc00();
     cCurveHolder* FUN_00c41ec0();     // 0x00c41ec0
-    cSampleRef*   FUN_00c421f0();     // 0x00c421f0
+    cSampleRef*   GetApproachPoint();     // 0x00c421f0
     void FUN_00c421b0(int value);  // 0x00c421b0
 
     char  mPad04[0x4c];      // +0x04
@@ -3850,7 +3850,7 @@ public:
     void  FUN_00c222f0(cSpeciesProfile_s00c2_2010* pNew);           // 0x00c222f0
     bool  FUN_00c22470(void* pArg);                      // 0x00c22470
     float GetBaseMaxHitPoints();                         // 0x00c22720
-    char  FUN_00c22750();                                // 0x00c22750
+    char  IsDefaultSpecies();                                // 0x00c22750
     void  FUN_00c227c0();                                // 0x00c227c0
     void  FUN_00c227f0(int x, int y, int z);            // 0x00c227f0
     int   FUN_00c22830(int nValue);                      // 0x00c22830
@@ -3861,7 +3861,7 @@ public:
     void  FUN_00c22a30();                                // 0x00c22a30
     char  FUN_00c22a80(cInteractionTarget_s00c2_2010* pTarget);     // 0x00c22a80
     void  FUN_00c22ae0();                                // 0x00c22ae0
-    char  FUN_00c22ca0(int nType);                       // 0x00c22ca0
+    char  PutAwayToolExceptFor(int nType);                       // 0x00c22ca0
     void  FUN_00c22cb0(uint32_t nVox);                   // 0x00c22cb0
     int   FUN_00c22dd0();                                // 0x00c22dd0
     void  FUN_00c22ee0(void* pObj);                      // 0x00c22ee0
@@ -11705,7 +11705,7 @@ u8 cSPCreatureBase_s00c1_5310::FUN_00c15d50(u32 a2, u32 a3, u32 a4)
 }
 
 // @ 0x00c15dc0
-void cSPCreatureBase_s00c1_5310::FUN_00c15dc0(float a2)
+void cSPCreatureBase_s00c1_5310::ApplyWave(float a2)
 {
   float cur = this->mWaveF_e58;
   float dec = a2;
@@ -11873,7 +11873,7 @@ float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
   float clamp = f1;                     // xmm0 holds the clamp here
   float waveArg = clamp * f2 * f1;
   (void)unusedDefault;
-  self->FUN_00c15dc0(waveArg);
+  self->ApplyWave(waveArg);
   return a2 - f1;
 }
 
@@ -12633,7 +12633,7 @@ int cSPCreatureBase_s00c1_8b40::FUN_00c18b40(int arg)
             operator_delete__(req.mpBegin);
     }
 
-    FUN_00c15dc0((float)arg);
+    ApplyWave((float)arg);
 
     if (!bLeap) {
         if (prof->mCount698 == 0)
@@ -12765,7 +12765,7 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a
     out.z = fz*v + (invd*az)*speedLim - vel->z;
 
     mBody.FUN_00c446d0(&out, 0);
-    FUN_00c15dc0((float)a3);
+    ApplyWave((float)a3);
 
     if (bLeap) {
         uint32 id = (prof->mCount698 == 0) ? 0x5261d56u : 0x77300f2u;
@@ -12806,7 +12806,7 @@ uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
         mask[index >> 5] |= 1u << (index & 0x1f);
     if (a2 || a3) {
         st->chargeLevel = 0.0f;
-        FUN_00c15dc0(ab->mCost);
+        ApplyWave(ab->mCost);
     }
     st->applied = false;
     mpAnimCreature->mField170 = 0;
@@ -12836,7 +12836,7 @@ void cSPCreatureBase_s00c1_8b40::FUN_00c197a0(uint32 index)
                 if (j == -1)
                     j = FindIndex(0x52);
                 if ((int)index != j)
-                    FUN_00c15dc0(ab->mCost);
+                    ApplyWave(ab->mCost);
             }
         }
     }
@@ -13145,7 +13145,7 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                                 acc.y = (up.y * vzc + (e.y * einv) * cap) - vel->y;
                                 acc.z = (up.z * vzc + (e.z * einv) * cap) - vel->z;
                                 me->FUN_00c446d0(&acc, false);
-                                FUN_00c15dc0((float)arg);
+                                ApplyWave((float)arg);
                                 if (bLeaping) {
                                     if (sp->m698 > 0u)
                                         InterruptAnimation(0x77300f2, -1, 0);
@@ -13755,7 +13755,7 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cdd0(i32 a)
 
     if (r != 0 && mb_bb1 != 0) {
         f32 t = (f32)((f64)(u32)a * (1.0f / 1.0f) * 0.001f) * *(f32*)((char*)r + 0x104);
-        FUN_00c15dc0(t);
+        ApplyWave(t);
         if (mf_e58 == _HK_REAL_ZERO)
             SetStealthed(0, 0);
     }
@@ -14941,7 +14941,7 @@ void cCreaturePart::FUN_00c1ffb0(char enable)
         mField19c &= 0xfffffffb;
 
         cCurveHolder* holder = samples->FUN_00c41ec0();
-        cSampleRef*   ref    = samples->FUN_00c421f0();
+        cSampleRef*   ref    = samples->GetApproachPoint();
         float         limit  = ref->mField0c;
 
         holder->mPoint14 = *mpCurveBeginA2c;

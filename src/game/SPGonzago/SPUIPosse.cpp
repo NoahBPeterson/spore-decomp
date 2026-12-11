@@ -695,7 +695,7 @@ struct PosseItemC { void SetBlinkerMotive(u32 a, u8 b); };  // modeled thiscall 
 void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
 void*  __cdecl FUN_00a206f0(void);                 // 0x00a206f0 EA::Audio::GetSystemAT
-void   __cdecl FUN_00e21700(void);                 // 0x00e21700
+void   __cdecl SPUIFrameCallbackA(void);                 // 0x00e21700
 void   __cdecl FUN_00e21720(void);                 // 0x00e21720
 typedef void* Ref;
 // ---- items of slice s00e23710 end
@@ -791,7 +791,7 @@ struct cSPUIPosse_s00e2_4700 {
   void      toggle_select_all();                            // 0x00e23d50
   ItemNode* find_item(int id);                              // 0x00e24ba0
 
-  void* FUN_00e24c90(int id);
+  void* FindItem(int id);
   char  FUN_00e24cc0(void* p2, void* p3, void* p4, void* p5, void* p6);
   char  FUN_00e24eb0(int p2, float p3, float p4, int p5, int p6);
   char  FUN_00e250a0(int p2, float p3, float p4, int p5, int p6);
@@ -1080,7 +1080,7 @@ struct cBuilding {
 // ---- items of slice s00e25710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00e25240(void*, int, int, int);
 extern "C" void  __cdecl FUN_00e253c0(void*, void*, void*);
-extern "C" void  __cdecl FUN_00e25df0(void*, void*, void*, void*);
+extern "C" void  __cdecl partition(void*, void*, void*, void*);
 extern "C" void  __cdecl FUN_00e25f40(void*, void*, void*);
 extern "C" void  __cdecl FUN_00e26410(void*, void*, int, void*);
 extern "C" void  __cdecl FUN_00bbf1a0(void*, void*, void*);
@@ -1464,7 +1464,7 @@ bool __fastcall cSPUIPosseItem_blink_for_a_motive(cSPUIPosseItem2* self, s32, vo
 }
 
 // @ 0x00e21700
-bool __cdecl FUN_00e21700(void* p)
+bool __cdecl SPUIFrameCallbackA(void* p)
 {
   VObj1* w = (VObj1*)p;
   ((void(__thiscall*)(VObj1*, int))w->vtbl[0xb8 / 4])(w, 1);
@@ -2540,12 +2540,12 @@ public:
 IPosseAudio_hn* __cdecl GetSystemAT_hn();   // 0x00a206f0
 
 // @ 0x00e23d50
-void __fastcall FUN_00e23d50(void* self, void* dummy)
+void __fastcall toggle_select_all(void* self, void* dummy)
 {
   (void)dummy;
   cSPUIPosse_s00e2_7310* posse = (cSPUIPosse_s00e2_7310*)self;
   void (*cb)(void) = FUN_00e21720;
-  if (posse->FUN_00e23250() != 0) cb = FUN_00e21700;
+  if (posse->FUN_00e23250() != 0) cb = SPUIFrameCallbackA;
   void** vt = *(void***)self;
   ((TFvpp)vt[0xa0 / 4])(self, (void*)cb, 0);
   IPosseAudio_hn* at = GetSystemAT_hn();
@@ -3026,7 +3026,7 @@ char cSPUIPosse_s00e2_4700::FUN_00e24b10()
 }
 
 // @ 0x00e24c90
-void* cSPUIPosse_s00e2_4700::FUN_00e24c90(int id)
+void* cSPUIPosse_s00e2_4700::FindItem(int id)
 {
   ItemNode* n = find_item(id);
   if (n != mFieldA8)
@@ -3514,7 +3514,7 @@ int cVec15b::f(void* pos, unsigned n, void* src)
 }
 
 // @ 0x00e25df0
-void __cdecl FUN_00e25df0(void* first, void* last, void* end, void* pred)
+void __cdecl partition(void* first, void* last, void* end, void* pred)
 {
   unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
   char* f = (char*)first; char* l = (char*)last;
@@ -3628,7 +3628,7 @@ void __cdecl FUN_00e26410(char* first, char* last, int depth, void* ctx)
     FUN_00e26410(mid, last, depth - 1, ctx);
     last = mid;
   }
-  if (depth == 0) FUN_00e25df0(first, last, last, ctx);
+  if (depth == 0) partition(first, last, last, ctx);
 }
 
 // 0x00e264b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e264b0/s00e264b0.cpp

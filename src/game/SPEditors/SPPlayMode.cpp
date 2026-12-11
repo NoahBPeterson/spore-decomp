@@ -397,10 +397,10 @@ class cSPPlayMode {
   void SetBabySocialCallState(uint32_t id, uint32_t anim, float f);
   float SetBabyCelebrationAnim();
   int GetMouthPartIdx();
-  bool FUN_00629590();
+  bool SwitchToCrouchAnim();
   void ForceBabiesToIdle(int param);
   void FUN_006298b0(uint32_t exceptId);
-  void FUN_00629960(int dt);
+  void UpdateBabyButtonEventState(int dt);
   bool BabiesReachedTargetAngle();
   void SetAllBabyRotateSpeeds(float speed);
   float FUN_00629bd0(CreatureStruct* s);
@@ -789,7 +789,7 @@ struct PlayModeCreature : RefCountObj {
   void AddPathTarget(PathT* p, bool replace);   // 0x0062ce00
 };
 PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x0062cb20
-void __fastcall FUN_0062cb90(void* self);                                                // 0x0062cb90
+void __fastcall ClearPathList(void* self);                                                // 0x0062cb90
 // ---- items of slice s0062ca80 end
 
 // @ 0x00628610
@@ -1158,7 +1158,7 @@ float cSPPlayMode::SetBabyCelebrationAnim()
 }
 
 // @ 0x00629590
-bool cSPPlayMode::FUN_00629590()
+bool cSPPlayMode::SwitchToCrouchAnim()
 {
   bool result = false;
   if (mNumBabies != 0) {
@@ -1255,7 +1255,7 @@ void cSPPlayMode::FUN_006298b0(uint32_t exceptId)
 }
 
 // @ 0x00629960
-void cSPPlayMode::FUN_00629960(int dt)
+void cSPPlayMode::UpdateBabyButtonEventState(int dt)
 {
   BabyVec& v = mEditor->babies;
   uint32_t n = v.size();
@@ -1426,7 +1426,7 @@ void cSPPlayMode_s0062_9c50::SetBabyPath(uint32_t id, float x, float y, float z)
   } else {
     return;
   }
-  FUN_0062cb90(c);
+  ClearPathList(c);
   PathT* t = FUN_0062cb20((const Vec3*)&x, 1.0f, 0, gHalf);
   t->mPriority = 1;
   mCreaturesBegin[i]->AddPathTarget(t, false);
@@ -1764,7 +1764,7 @@ extern SP::cDirectPropertyList_s006a_22a0* gPropList;   // 0x015fd918
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {
   wchar_t mBuf[0x204];
-  wchar_t* FUN_00930f60(const wchar_t* path);       // 0x00930f60
+  wchar_t* SetPath(const wchar_t* path);       // 0x00930f60
 };
 const wchar_t* __fastcall FUN_00930bf0(const wchar_t* path);   // 0x00930bf0
 } }
@@ -1850,7 +1850,7 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
   converted.destroy();
   if (((SP::cDirectPropertyList*)gPropList)->BoolProp(0x61b67b6)) {
     EA::IO::FilePath_s0093_0180 path;
-    path.FUN_00930f60(gifName.mpBegin);
+    path.SetPath(gifName.mpBegin);
     SP::cString_s006b_47a0 prefixText;
     SP::cString_s006b_47a0 movieText;
     SP::cString_s006b_47a0 suffixText;

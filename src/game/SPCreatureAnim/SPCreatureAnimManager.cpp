@@ -576,8 +576,8 @@ extern "C" int   FUN_009a37e0(int p);
 extern "C" int   FUN_009a3f50(int p, unsigned n);
 extern "C" void  FUN_00a007d0(int a);
 extern "C" void  FUN_00a01c70();
-extern "C" void  FUN_00a09890(int p);
-extern "C" void  FUN_00a09850(int p);
+extern "C" void  Destroy(int p);
+extern "C" void  Destroy(int p);
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -3075,8 +3075,8 @@ struct MapNodeB {                                                    // +0x14 = 
     void*     job;                                                   // +0x14
 };
 struct RefVecAe6970 { void FUN_00ae6970(); };                               // 0x00ae6970
-struct MapA { void FUN_00a09850(MapNodeA* n); };                          // 0x00a09850
-struct MapB { void FUN_00a09890(MapNodeB* n); };                          // 0x00a09890
+struct MapA { void Destroy(MapNodeA* n); };                          // 0x00a09850
+struct MapB { void Destroy(MapNodeB* n); };                          // 0x00a09890
 struct LayoutMgr {                                                   // 0x0166c06c
     uint32_t pad00;                                                  // +0x00
     void*    f04;                                                    // +0x04
@@ -7249,10 +7249,10 @@ void __stdcall FUN_00a09810(Rec* first, Rec* last)
 }
 
 // @ 0x00a09850
-void MapA::FUN_00a09850(MapNodeA* n)
+void MapA::Destroy(MapNodeA* n)
 {
     while (n != 0) {
-        FUN_00a09850(n->left);
+        Destroy(n->left);
         MapNodeA* next = n->right;
         if (n->obj != 0)
             ((StaticData*)n->obj)->Release();
@@ -7262,10 +7262,10 @@ void MapA::FUN_00a09850(MapNodeA* n)
 }
 
 // @ 0x00a09890
-void MapB::FUN_00a09890(MapNodeB* n)
+void MapB::Destroy(MapNodeB* n)
 {
     while (n != 0) {
-        FUN_00a09890(n->left);
+        Destroy(n->left);
         MapNodeB* next = n->right;
         if (n->job != 0)
             ((Job_s00a0_8b00*)n->job)->Release();
@@ -7954,8 +7954,8 @@ void SL71::v0aaa0()
     void* r = *(void**)(self + 0x50);
     if (r)
         ((vt_v)vfn(r, 4))(r);
-    ((MapB*)(self + 0x34))->FUN_00a09890(*(MapNodeB**)(self + 0x40));
-    ((MapA*)(self + 0x18))->FUN_00a09850(*(MapNodeA**)(self + 0x24));
+    ((MapB*)(self + 0x34))->Destroy(*(MapNodeB**)(self + 0x40));
+    ((MapA*)(self + 0x18))->Destroy(*(MapNodeA**)(self + 0x24));
     saAnimStaticData* pAnim = *(saAnimStaticData**)(self + 0x14);
     if (pAnim)
         pAnim->Release();

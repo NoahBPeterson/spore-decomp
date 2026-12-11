@@ -1215,7 +1215,7 @@ public:
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
-bool  FUN_00acca00(int* vec, int* val);
+bool  remove_1st(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
 struct AutoRefObj_acca00 { virtual void f0(); virtual void Release(); };
@@ -1228,7 +1228,7 @@ struct CopyImpl {
                                        AutoRef_s0067_75f0* dest);   // 0x006782c0
 };
 // @ 0x00acca00
-bool FUN_00acca00(int* vec, int* val)
+bool remove_1st(int* vec, int* val)
 {
     AutoRef_s0067_75f0* p = (AutoRef_s0067_75f0*)vec[0];
     AutoRef_s0067_75f0* end = (AutoRef_s0067_75f0*)vec[1];

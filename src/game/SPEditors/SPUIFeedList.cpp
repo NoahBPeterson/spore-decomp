@@ -15,7 +15,7 @@
 #include "EA/UTFWin/IWindow.h"
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void FUN_00664390(float, float, float, float);  // 0x00664390
-    void FUN_00664480(bool);  // 0x00664480
+    void Expand(bool);  // 0x00664480
 };
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
     float* GetIconKey(float*);  // 0x006665e0
@@ -99,7 +99,7 @@ struct FeedList {
     // defined in this slice
     void  FUN_006624d0(int param);
     void  FUN_00662540();
-    void  FUN_006625f0(int* param2, void* param3);
+    void  Init(int* param2, void* param3);
     void  FUN_00662750(int param2, int param3, char param4);
     bool  FUN_006627d0(void* a, int* msg);
     void  FUN_006628d0();
@@ -348,7 +348,7 @@ void FeedList::FUN_00662a90(void* arg)
 {
     int n = (int)((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {
-        ((cSPUIFeedListCategory*)m38[i])->FUN_00664480(arg);
+        ((cSPUIFeedListCategory*)m38[i])->Expand(arg);
     }
 }
 

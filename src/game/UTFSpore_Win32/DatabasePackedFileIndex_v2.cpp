@@ -56,11 +56,11 @@ struct PFHoleTable {
     void    FUN_006bfda0(uint32 a, uint32 b, uint32 c, uint32 d); // 0x6bfda0
     PFHoleTable* FUN_006bf5a0();                          // 0x6bf5a0
 };
-void FUN_006bf030(void* a, void* b);                 // 0x6bf030
-void FUN_006bf140(void* a, void* b);                 // 0x6bf140
+void DoInsertValue(void* a, void* b);                 // 0x6bf030
+void DoInsertValueImpl(void* a, void* b);                 // 0x6bf140
 void FUN_006bf1e0(void* a);                          // 0x6bf1e0
-void FUN_006bf240(void* a, void* b);                 // 0x6bf240
-void FUN_006bf2c0(void* a, void* b, void* c);        // 0x6bf2c0
+void partial_sort(void* a, void* b);                 // 0x6bf240
+void DoInsertValue(void* a, void* b, void* c);        // 0x6bf2c0
 void FUN_006bf430(void* a);                          // 0x6bf430
 void FUN_006bf5d0(void* a, void* b, void* c, void* d); // 0x6bf5d0
 void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
@@ -358,11 +358,11 @@ void PFHoleTable::FUN_006bef70(uint32 a, uint32 b)
 }
 
 // @ 0x006bf030
-void FUN_006bf030(void*, void*)
+void DoInsertValue(void*, void*)
 {}
 
 // @ 0x006bf140
-void FUN_006bf140(void*, void*)
+void DoInsertValueImpl(void*, void*)
 {}
 
 // @ 0x006bf1e0
@@ -370,11 +370,11 @@ void FUN_006bf1e0(void*)
 {}
 
 // @ 0x006bf240
-void FUN_006bf240(void*, void*)
+void partial_sort(void*, void*)
 {}
 
 // @ 0x006bf2c0
-void FUN_006bf2c0(void*, void*, void*)
+void DoInsertValue(void*, void*, void*)
 {}
 
 // @ 0x006bf370

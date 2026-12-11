@@ -442,7 +442,7 @@ static __forceinline void InvWriteUint32_ff3f20(EA::IO::IStream* stream, u32 val
 // ---- items of slice s01399700 end
 
 // @ 0x00ff3b30
-void __fastcall FUN_00ff3b30(Inv* ecx_this, void* edx, int n)
+void __fastcall AddCargoSlots(Inv* ecx_this, void* edx, int n)
 {
     ecx_this->BaseAddCargoSlots(n);
     int count = (int)((u32(__thiscall*)(void*))(*(void***)ecx_this)[0x88 / 4])(ecx_this);
@@ -503,7 +503,7 @@ bool __fastcall FUN_00ff3d10(Inv* ecx_this, void* edx, const void* pKey)
 }
 
 // @ 0x00ff3d40
-void* __fastcall FUN_00ff3d40(Inv* ecx_this, void* edx, const Key_s00ff3d40* pId)
+void* __fastcall GetToolFromToolID(Inv* ecx_this, void* edx, const Key_s00ff3d40* pId)
 {
     Item_s00ff3d40** it = (Item_s00ff3d40**)ecx_this->m34.mBegin;
     Item_s00ff3d40** end = (Item_s00ff3d40**)ecx_this->m34.mEnd;
@@ -624,7 +624,7 @@ void __fastcall FUN_00ff3ff0(Inv* ecx_this)
 }
 
 // @ 0x00ff4090
-int __fastcall FUN_00ff4090(GameData* ecx_this, void* edx, void* host)
+int __fastcall WriteAsText(GameData* ecx_this, void* edx, void* host)
 {
     int a = ecx_this->GetFieldValues(host);
 

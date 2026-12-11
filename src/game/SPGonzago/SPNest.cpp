@@ -430,7 +430,7 @@ void  __cdecl FUN_00babb70(void* end, u32 n, void* value); // 0x00babb70 vector:
 void* __cdecl FUN_00e25bd0(void* a, void* b);     // 0x00e25bd0 eastl::vector::erase
 float __cdecl FUN_00c6a180(float x);              // 0x00c6a180 herd-scale helper
 void  __cdecl FUN_00b18400(void* self, int, void*, void*, void*); // 0x00b18400 cGameData::Init
-void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
+void* __cdecl FindSpeciesArchetype(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
 void* __cdecl FUN_00401090(u32 a, u32 b);         // 0x00401090 GetSetting9
 void* __cdecl FUN_004e0050(void* self, u32 a);    // 0x004e0050 SpeciesManager::GetSpeciesArchetype
 void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
@@ -1835,7 +1835,7 @@ void* SP::cNest_s00c6_a550::AsInterface(int id)
 // @ 0x00c6b410
 // cNest's LoadModel override is reached through its cSpatialObject sub-object, so the incoming ecx is
 // the cSpatialObject (cNest + 0x34); AddFootprint is the cNest method at ecx - 0x34.
-bool __fastcall FUN_00c6b410(void* spatialThis, void* edx, SP::cIModelWorld * modelWorld)
+bool __fastcall LoadModel(void* spatialThis, void* edx, SP::cIModelWorld * modelWorld)
 {
     bool ok = ((bool(__thiscall*)(void*, void*))FUN_00c8a550)(spatialThis, modelWorld);
     if (ok)
@@ -2370,7 +2370,7 @@ void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
 }
 
 // @ 0x00c6e8f0
-u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, char* owner)
+u8 __fastcall SetDefinitionID(void* self, void* /*edx*/, void* def, void* keys, char* owner)
 {
   char* p = (char*)self;
   float p0, p1, p2;
@@ -2464,7 +2464,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
   u32 defArg = *(u32*)((char*)def + 8);
   u32 idA = *(u32*)(p + 0x8c);
   u8 localFlag = 0;
-  void* obj = FUN_00b9a750(idA, (void*)defArg, 0, 0, &localFlag);
+  void* obj = FindSpeciesArchetype(idA, (void*)defArg, 0, 0, &localFlag);
   *(void**)(p + 0xa4) = obj;
   void* arch = FUN_004e0050(FUN_00401090(defArg, 0), 0);
   FUN_00c6e200(self, arch, 0);
@@ -2505,7 +2505,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
       u32 kA = *(u32*)(p + 0x88);
       u32 kB = *(u32*)(p + 0x8c);
       u8 flag2 = 0;
-      void* obj2 = FUN_00b9a750(kB, (void*)kA, (int)(idx + 1), *(u32*)(p + 0xa4), &flag2);
+      void* obj2 = FindSpeciesArchetype(kB, (void*)kA, (int)(idx + 1), *(u32*)(p + 0xa4), &flag2);
       if (obj2 == 0) {
         *(u8*)(p + 0x85) = 0;
         break;

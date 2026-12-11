@@ -34,7 +34,7 @@ Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 void FUN_007a0410(void*);  // 0x007a0410
-void FUN_007a0360(void*, void*);  // 0x007a0360
+void CompileSplitModels(void*, void*);  // 0x007a0360
 using rw::graphics::CompiledState;
 
 // unnamed retail callees and globals (address in the comment)
@@ -696,7 +696,7 @@ void IModelSplitter::Split(int meshes, V12* out)
 {
     V12 tmp;
     Process(meshes, &tmp);
-    FUN_007a0360(&tmp, out);
+    CompileSplitModels(&tmp, out);
 }
 
 // @ 0x007a1000

@@ -349,7 +349,7 @@ public:
     void  FUN_00c222f0(cSpeciesProfile* pNew);           // 0x00c222f0
     bool  FUN_00c22470(void* pArg);                      // 0x00c22470
     float GetBaseMaxHitPoints();                         // 0x00c22720
-    char  FUN_00c22750();                                // 0x00c22750
+    char  IsDefaultSpecies();                                // 0x00c22750
     void  FUN_00c227c0();                                // 0x00c227c0
     void  FUN_00c227f0(int x, int y, int z);            // 0x00c227f0
     int   FUN_00c22830(int nValue);                      // 0x00c22830
@@ -360,7 +360,7 @@ public:
     void  FUN_00c22a30();                                // 0x00c22a30
     char  FUN_00c22a80(cInteractionTarget* pTarget);     // 0x00c22a80
     void  FUN_00c22ae0();                                // 0x00c22ae0
-    char  FUN_00c22ca0(int nType);                       // 0x00c22ca0
+    char  PutAwayToolExceptFor(int nType);                       // 0x00c22ca0
     void  FUN_00c22cb0(uint32_t nVox);                   // 0x00c22cb0
     int   FUN_00c22dd0();                                // 0x00c22dd0
     void  FUN_00c22ee0(void* pObj);                      // 0x00c22ee0
@@ -777,18 +777,18 @@ struct cCreatureBase_s00c2_3f80
     u32  FUN_00c23f80(u32 a, u32 b, u32 c, u32 d);
     void FUN_00c24040(u32 a);
     void FUN_00c242b0(u32 a);
-    i32  FUN_00c24480();
-    void* FUN_00c24400(u32 a);
+    i32  UpdateMotiveState();
+    void* Cast(u32 a);
     bool FUN_00c24430();
     bool FUN_00c24560();
     u32  FUN_00c245e0(u32 a1, u32 a2, f32 a3, u32 a4, u32 a5, u32 a6);
     u32  FUN_00c24680(u32 a1, u32 a2, f32 a3, u32 a4, void* a5, u32 a6);
     void FUN_00c24700(u32 a1, u32 a2, u32 a3);
     void FUN_00c24760();
-    void FUN_00c248d0(i32 a);
-    i32  FUN_00c24750();
-    i32  FUN_00c24c50();
-    void* FUN_00c24ce0(u32 a);
+    void Update(i32 a);
+    i32  GetCurrentBrainLevel();
+    i32  GetAbilitiesCount();
+    void* GetAbility(u32 a);
     f64  FUN_00c24df0();
 };
 // ---- items of slice s00c23f80 end
@@ -947,7 +947,7 @@ public:
     i32_s00c2_5a50   FUN_00c26170();  // 0x00c26170 (cSPCreatureCitizen::FUN_00c26170)
     void  FUN_00c26310(void* pTree);  // 0x00c26310 (cSPCreatureCitizen::FUN_00c26310)
     bool  IsWaitingForTool(i32_s00c2_5a50 nTool);  // 0x00c26380 (cSPCreatureCitizen::IsWaitingForTool)
-    void  FUN_00c26450();  // 0x00c26450 (cSPCreatureCitizen::FUN_00c26450)
+    void  ForceOrdersUpdate();  // 0x00c26450 (cSPCreatureCitizen::ForceOrdersUpdate)
 
     // fields
     u8   mPad_000[0x34];
@@ -1761,7 +1761,7 @@ float cSPCreatureBase::GetBaseMaxHitPoints()
 }
 
 // @ 0x00c22750
-char cSPCreatureBase::FUN_00c22750()
+char cSPCreatureBase::IsDefaultSpecies()
 {
     if (FUN_00c0c2d0() != 0 ||
         this->lo58() != 0 ||
@@ -1927,7 +1927,7 @@ int __stdcall FUN_00c22c40(int nType)
 }
 
 // @ 0x00c22ca0
-char cSPCreatureBase::FUN_00c22ca0(int nType)
+char cSPCreatureBase::PutAwayToolExceptFor(int nType)
 {
     return FUN_00c0e0c0(0x2c39200);
 }
@@ -2768,7 +2768,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24380(void* item)
 }
 
 // @ 0x00c24400
-void* cCreatureBase_s00c2_3f80::FUN_00c24400(u32 id)
+void* cCreatureBase_s00c2_3f80::Cast(u32 id)
 {
     if (id == 0x4f176642)
         return this;
@@ -2801,7 +2801,7 @@ bool cCreatureBase_s00c2_3f80::FUN_00c24430()
 }
 
 // @ 0x00c24480
-i32 cCreatureBase_s00c2_3f80::FUN_00c24480()
+i32 cCreatureBase_s00c2_3f80::UpdateMotiveState()
 {
     if (!mpField1014)
         return 0;
@@ -2896,7 +2896,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24700(u32 a1, u32 a2, u32 a3)
 }
 
 // @ 0x00c24750
-i32 cCreatureBase_s00c2_3f80::FUN_00c24750()
+i32 cCreatureBase_s00c2_3f80::GetCurrentBrainLevel()
 {
     return (mField1010 != 0) + 5;
 }
@@ -2956,7 +2956,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
 }
 
 // @ 0x00c248d0
-void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
+void cCreatureBase_s00c2_3f80::Update(i32 param_2)
 {
     if (!mField135)
         return;
@@ -3036,7 +3036,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
 }
 
 // @ 0x00c24c50
-i32 cCreatureBase_s00c2_3f80::FUN_00c24c50()
+i32 cCreatureBase_s00c2_3f80::GetAbilitiesCount()
 {    i32 n = mField102c - 1;
     i32 c = 0;
     switch (n)
@@ -3062,7 +3062,7 @@ i32 cCreatureBase_s00c2_3f80::FUN_00c24c50()
 }
 
 // @ 0x00c24ce0
-void* cCreatureBase_s00c2_3f80::FUN_00c24ce0(u32 param_2)
+void* cCreatureBase_s00c2_3f80::GetAbility(u32 param_2)
 {
     if (param_2 == 0xffffffff)
         return 0;
@@ -3140,7 +3140,7 @@ void __fastcall FUN_00c24e80(void* self_, int, float param_3)
 }
 
 // @ 0x00c24f40
-void __fastcall FUN_00c24f40(void* self_, int, u32 param_2, void* param_3)
+void __fastcall SetCurrentToolEffect(void* self_, int, u32 param_2, void* param_3)
 {
     Citizen48* self = (Citizen48*)self_;
     void* bt = param_3;
@@ -3583,7 +3583,7 @@ void SP::cSPCreatureCitizen::SetToolOnAnimEvent(SP::eTribeToolType nTool)
 }
 
 // @ 0x00c26450
-void cSPCreatureCitizen_s00c2_5a50::FUN_00c26450()
+void cSPCreatureCitizen_s00c2_5a50::ForceOrdersUpdate()
 {
     if (mpOwnerTribe_1014 == 0)
         return;
@@ -3995,7 +3995,7 @@ void* cCreatureCitizen::GiveOrder(void* pOrderInfo, void* pTarget, void* pParams
         pOrder->mn_34 = nZ;
     }
 
-    ((cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26450();
+    ((cSPCreatureCitizen_s00c2_5a50*)this)->ForceOrdersUpdate();
     if (pExisting != nullptr) {
         if (!saved.FUN_00bca180(pOrder))
             ((cStimuliQueue*)((uint8_t*)mpFieldB4C + 8))->PlayEx(0x4000, 0, g_fMaxFloat, nullptr);

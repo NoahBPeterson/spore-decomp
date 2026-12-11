@@ -59,7 +59,7 @@ class hkShape_s010c_fcf0 {  // 0xc bytes
 };
 struct hkCollisionInput_s010c_fcf0 { int pad[2]; float m_tolerance; };   // tolerance +8
 class hkContactPoint_s010c_fcf0 { public: hkVector4_s010c_fcf0 m_position; hkVector4_s010c_fcf0 m_separatingNormal;
-    void FUN_010d0040(const hkVector4_s010c_fcf0& normal, float w);   // w = distance
+    void setSeparatingNormal(const hkVector4_s010c_fcf0& normal, float w);   // w = distance
     void setFlipped(const hkContactPoint_s010c_fcf0& other); };       // 0x010cecf0
 struct hkCollideTriangleUtil
 {
@@ -2932,7 +2932,7 @@ void __fastcall FUN_010d0000(hkMultiSphereTriangleAgent* self)
 }
 
 // @ 0x010d0070
-void* __cdecl FUN_010d0070(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
+void* __cdecl createMultiSphereTriangleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
     void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
     hkAgent44* node = (hkAgent44*)mem;
@@ -2952,7 +2952,7 @@ void* __cdecl FUN_010d0070(const hkCdBody& bodyA, const hkCdBody& bodyB, const h
 }
 
 // @ 0x010d00d0
-void* __cdecl FUN_010d00d0(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
+void* __cdecl createTriangleMultiSphereAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
     void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
     hkAgent44* node = (hkAgent44*)mem;

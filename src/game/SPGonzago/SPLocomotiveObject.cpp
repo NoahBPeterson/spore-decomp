@@ -851,7 +851,7 @@ void cRoad::RemoveInt(int value)
 }
 
 // @ 0x00c421f0
-int* __fastcall FUN_00c421f0(cRoad* this_)
+int* __fastcall GetApproachPoint(cRoad* this_)
 {
     void* b = this_->mBegin1f4;
     if (b == this_->mEnd1f8)
@@ -929,7 +929,7 @@ void __fastcall FUN_00c42350(cRoad* this_)
 }
 
 // @ 0x00c423c0
-int* __fastcall FUN_00c423c0(cRoadTail* t)
+int* __fastcall GetFallbackPoint(cRoadTail* t)
 {
     uint8_t* e = t->mpEnd;
     if (t->mpBegin == e)

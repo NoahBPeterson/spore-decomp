@@ -34,7 +34,7 @@ extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 extern "C" bool __cdecl FUN_006b82a0(char, uint32_t*);
 struct CBig;
-void __cdecl FUN_006b8680(CBig*);
+void __cdecl GetSystemInfo(CBig*);
 extern uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 struct EStr {
@@ -100,13 +100,13 @@ extern "C" __declspec(dllimport) int __stdcall GetUserNameW(wchar_t*, DWORD*);
 extern "C" __declspec(dllimport) HMODULE __stdcall LoadLibraryA(const char*);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, const char*);
 extern "C" __declspec(dllimport) int __stdcall FreeLibrary(HMODULE);
-void __cdecl FUN_006b8680(CBig*);
+void __cdecl GetSystemInfo(CBig*);
 extern "C" __declspec(dllimport) DWORD __stdcall GetModuleFileNameA(HMODULE, char*, DWORD);
 extern "C" __declspec(dllimport) void* __stdcall LocalAlloc(DWORD, DWORD);
 extern CBig g_SystemInfoCache;   // 0x1605c98
 
 // @ 0x006b8680
-void __cdecl FUN_006b8680(CBig* out)
+void __cdecl GetSystemInfo(CBig* out)
 {
     if (gSystemInfoCached) {
         *out = g_SystemInfoCache;
@@ -216,7 +216,7 @@ uint32_t __cdecl FUN_006b8ca0(uint32_t drive)
 {
     if (gSystemInfoCached == 0) {
         CBig temp;
-        FUN_006b8680(&temp);
+        GetSystemInfo(&temp);
     }
     if (DAT_01605d34 != 0) return 0x64e4c607;
     uint32_t h = 0x811c9dc5;

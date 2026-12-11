@@ -347,7 +347,7 @@ struct CSet {
     char pad0[4];
     int*  mp4;      // +0x04
     int   m8;       // +0x08
-    int FUN_00ace170(int* p);
+    int TileAt(int* p);
 };
 struct GonzagoSub2 {
 virtual void g00();
@@ -1513,7 +1513,7 @@ void* FUN_00accec0(uchar* p, uchar* end, uchar* out);
 // declaration-only alias of the function defined below (0x00accec0): s00ad0510's FUN_00ad08f0 calls it out of line in the
 // retail build; the definition in this TU lets cl inline it
 void* FUN_00accf20(int end, int begin, int out);
-bool  FUN_00acca00(int* vec, int* val);
+bool  remove_1st(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
 // ---- items of slice s00ace5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2626,7 +2626,7 @@ void FUN_00acda30(int* self, int* p)
 }
 
 // @ 0x00ace170
-int CSet::FUN_00ace170(int* p)
+int CSet::TileAt(int* p)
 {
     int found[3];
     ((ThisCall*)this)->FUN_00ac9d30(found, p);

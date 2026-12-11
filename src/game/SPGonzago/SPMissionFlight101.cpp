@@ -25,7 +25,7 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
 struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
     void SetTutorialMissionState2(unsigned int);  // 0x00fede60
 };
-void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
+void AddInfectedAnimalsToHerd(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 
 namespace SP { class cPlanetRecord; }
 
@@ -541,7 +541,7 @@ void cSPMissionFlight101::ValidateHerds()
     cSubMission* pMission = mpEradicateMission;
     cHerd* pHerd = pBeginNow[nIndex];
     uint32_t nEffect = ((SP::cSPMissionEradicate*)pMission)->GetDiseaseEffectID();
-    FUN_00fefbb0(mpInfectionTarget, pHerd, 1, mMissionId, nEffect);
+    AddInfectedAnimalsToHerd(mpInfectionTarget, pHerd, 1, mMissionId, nEffect);
 }
 
 // @ 0x00c55d90

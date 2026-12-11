@@ -230,7 +230,7 @@ class cSPUIBehaviorTimeFunctionDampedPeriodic : public cSPUIBehaviorTimeFunction
 // ---- items of slice s007fc880_o2 end
 
 // @ 0x007f9340
-void* FUN_007f9340(void** p, void** out)
+void* SPUICreateAnimationSequence(void** p, void** out)
 {
     p[0] = (void*)0x13f6400;
     p[2] = (void*)0x13f63fc;

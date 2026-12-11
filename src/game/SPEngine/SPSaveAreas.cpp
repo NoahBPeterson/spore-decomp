@@ -741,7 +741,7 @@ void FUN_006b2400(uint32_t key)
 }
 
 // @ 0x006b2620
-bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
+bool CreateDirectorySave(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
 {
   const wchar_t* dir = SP::GetDirFromID(dirId);
   WString path(dir);

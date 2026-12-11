@@ -1746,7 +1746,7 @@ void __stdcall FUN_010cec10(int a, int b, int c, int d)
 }
 
 // @ 0x010cecf0
-void __fastcall FUN_010cecf0(ContactPoint* self, int, const ContactPoint* o)
+void __fastcall setFlipped(ContactPoint* self, int, const ContactPoint* o)
 {
     float d = o->n.v[3];
     self->p = o->p;
@@ -1806,7 +1806,7 @@ struct hkSymmetricBvTreeStreamAgent_s010c_eaf0 : public hkBvTreeStreamAgent_s010
 };
 
 // @ 0x010ceea0
-void* FUN_010ceea0(int a, int b, int* c, int d)
+void* createBvTreeShapeAgent(int a, int b, int* c, int d)
 {
     return new hkSymmetricBvTreeStreamAgent_s010c_eaf0(b, a, c, d);
 }
@@ -1836,13 +1836,13 @@ void __fastcall FUN_010cf090(MRayAgent* self, int)
 }
 
 // @ 0x010cf0d0
-void __fastcall FUN_010cf0d0(int, int, int* bodyA, int* bodyB, int* input, int* collector)
+void __fastcall getClosestPoints(int, int, int* bodyA, int* bodyB, int* input, int* collector)
 {
     mrClosestPoints(bodyA, bodyB, input, collector);
 }
 
 // @ 0x010cf470
-void __cdecl FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
+void __cdecl staticGetClosestPoints(int* bodyA, int* bodyB, int* input, int* collector)
 {
     mrClosestPoints(bodyA, bodyB, input, collector);
 }
@@ -1878,7 +1878,7 @@ MRayAgent* __fastcall FUN_010cf850(MRayAgent* self, int, int* a, int b, int c, i
 }
 
 // @ 0x010cf8d0
-void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* input, int** out)
+void __fastcall processCollision(MRayAgent* self, int, int* bodyA, int* bodyB, int* input, int** out)
 {
     int* shapeA = (int*)*bodyA;
     RayShape* shapeB = (RayShape*)*bodyB;
@@ -1946,7 +1946,7 @@ struct MRayAgentInit {
 };
 
 // @ 0x010cfc70
-void* FUN_010cfc70(int a, int b, int c, int d)
+void* createMultiRayConvexAgent(int a, int b, int c, int d)
 {
     // the original tests EAX (the allocation result) here, not this; it allocates through
     // [HKMEM]->v10(0x20, 0x1c) and hands the block straight to FUN_010cf850

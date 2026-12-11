@@ -76,7 +76,7 @@ struct cSPUIFeedEdit_s0065_df30 {  // defined in SPEditors/SPUIFeedEdit.cpp
     void ResetPanel();  // 0x0065e720
 };
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
-    void FUN_00664480(bool);  // 0x00664480
+    void Expand(bool);  // 0x00664480
 };
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
     void SetDefault(int);  // 0x00666490
@@ -409,7 +409,7 @@ struct cSPUIAssetBrowser {
 
     int  FUN_00645d90();                                  // 0x00645D90
     void FUN_00645db0(Elem* other);                       // 0x00645DB0
-    void FUN_00645e20();                                  // 0x00645E20
+    void ShowPublishDialog();                                  // 0x00645E20
     static Elem* FUN_00646030(Elem* first, Elem* last, uint32_t* key);   // 0x00646030
     static void FUN_006460b0(Elem* first, Elem* last, Elem* src);        // 0x006460B0
     static Elem* FUN_00646140(Elem* first, Elem* last, Elem* dst);       // 0x00646140
@@ -796,7 +796,7 @@ struct cSPUIAssetBrowser_s0064_9f60 {
     void LoadConfigFile(const cSPUIAssetBrowserLaunch& cfg, bool& flag); // 0x00645620
     void SetWebBrowserVisibility(bool visible, unsigned int id);         // 0x00644b90
     void FUN_00649f60(EA::UTFWin::IWindow* param_2, char param_3); // 0x00649f60
-    void FUN_0064a220();                        // 0x0064a220 Shutdown
+    void Shutdown();                        // 0x0064a220 Shutdown
     void SetVisibility(int a, int b, int c);    // 0x0064a400 (declared)
     void Update();                              // 0x0064ab20
 };
@@ -2450,7 +2450,7 @@ void cSPUIAssetBrowser::FUN_00645db0(Elem* other)
 { other->a = 0; }
 
 // @ 0x00645e20
-__declspec(noinline) void cSPUIAssetBrowser::FUN_00645e20()
+__declspec(noinline) void cSPUIAssetBrowser::ShowPublishDialog()
 { gPartialCall3(); }
 
 // @ 0x00645ff0
@@ -2557,7 +2557,7 @@ void cSPUIAssetBrowser::FUN_00646260()
     mb24d = true;
     IAuthMgr* auth = GetAuthMgr();
     if (auth->a22() && !auth->a9()) {
-        FUN_00645e20();
+        ShowPublishDialog();
         return;
     }
     GetAuthMgr()->a17();
@@ -3386,7 +3386,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
 }
 
 // @ 0x0064a220
-void cSPUIAssetBrowser_s0064_9f60::FUN_0064a220()
+void cSPUIAssetBrowser_s0064_9f60::Shutdown()
 {
     FUN_00648d90(0);
 
@@ -4200,7 +4200,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
         for (int i = 0; i < count; i++) {
             FeedCategory* c = feedList->FindCategory(arr[i].a);
             if (c)
-                ((cSPUIFeedListCategory*)c)->FUN_00664480(1);
+                ((cSPUIFeedListCategory*)c)->Expand(1);
         }
     }
     FeedMsg fm;

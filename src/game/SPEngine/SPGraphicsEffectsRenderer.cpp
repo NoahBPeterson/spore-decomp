@@ -52,7 +52,7 @@ bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
 struct Matrix44f;
 void EffectsDispatch(Matrix44f*, unsigned int);  // 0x005291f0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void* FUN_00761840(int);  // 0x00761840
+void* CreateMesh(int);  // 0x00761840
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void pushShaderDataNull();  // 0x00777bf0
 
@@ -6163,7 +6163,7 @@ bool cEffectsRendererSystem::Init() {
     }
     mInstancingVDesc = RW_GetVertexDescriptor("T0FT4FT4FT4FT4B");
     mInstancingVB = RW_CreateVertexBuffer(mInstancingVDesc, 0x9c4, 9, 0);
-    mInstancingMesh = (rw::graphics::Mesh*)FUN_00761840(3);
+    mInstancingMesh = (rw::graphics::Mesh*)CreateMesh(3);
     Mesh_SetFlags(mInstancingMesh, 0);
     Mesh_SetVB(mInstancingMesh, 1, mInstancingVB);
     Sys_InitDescs(this, 1);

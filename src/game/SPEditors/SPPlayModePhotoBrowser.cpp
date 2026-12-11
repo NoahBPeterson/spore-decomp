@@ -1041,7 +1041,7 @@ void __fastcall FUN_00630a50(void* self)
 }
 
 // @ 0x00630b30
-void __fastcall FUN_00630b30(void* self, int, int* pos, int* val)
+void __fastcall DoInsertValue(void* self, int, int* pos, int* val)
 {
   int* v = (int*)self;
   int* end = (int*)v[1];
@@ -1074,7 +1074,7 @@ void __fastcall FUN_00630b30(void* self, int, int* pos, int* val)
 }
 
 // @ 0x00630d10
-void __fastcall FUN_00630d10(void* self)
+void __fastcall UpdatePhotoCountText(void* self)
 {
   char* const esi = (char*)self;
   CString16 label;
@@ -1193,7 +1193,7 @@ void __fastcall FUN_00630f20(void* self)
     ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, emailLabel.GetText());
   }
 
-  FUN_00630d10(a);
+  UpdatePhotoCountText(a);
 
   ui->SetEditorUIGroupVisible(0x447c4e8, 1);
   ui->SetEditorUIGroupVisible(0x447c040, 1);

@@ -234,7 +234,7 @@ extern void* FUN_00b3d320(void);
 extern cEditorSvcA_s00d1_cdf0* FUN_00b3d3b0(void);   // 0x00b3d3b0
 extern cObstacleManager* FUN_00b3d3c0(void);  // 0x00b3d3c0
 extern cEditorSvcB_s00d1_cdf0* FUN_00b3d440(void);   // 0x00b3d440
-extern void* FUN_00b5b820(void);
+extern void* GetCurrentGameModeAlt(void);
 extern void* FUN_00bc30b0(void);
 extern char  FUN_00b7ec40(void);
 extern void  FUN_00bc2f00(float, float*);
@@ -277,7 +277,7 @@ static void* inner_24(void* p) { return *(void**)((char*)p + 0x24); }
 // ---- items of slice s00b930c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void _ReadWriteBarrier();
 extern "C" void* SP_NounManager();                              // 0x00b3d300
-extern "C" char  FUN_00b931c0(void* self, int type, int id);     // 0x00b931c0
+extern "C" char  LoadScenario(void* self, int type, int id);     // 0x00b931c0
 #pragma intrinsic(_ReadWriteBarrier)
 struct NounManagerStub {
     void FUN_00b225d0_RemoveNoun(int noun);                             // 0x00b225d0
@@ -490,7 +490,7 @@ public:
 // ---- items of slice s00d1afe0 end
 
 // @ 0x00b931c0
-extern "C" char FUN_00b931c0(void* selfp, int type, int id)
+extern "C" char LoadScenario(void* selfp, int type, int id)
 {
     int* self = (int*)selfp;
     if (self == 0)
@@ -892,14 +892,14 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
                 ((cInputSvc_s00d1_cdf0*)input)->SetPlanet((char*)pm + 8);
         }
         FUN_00b3d3b0()->FUN_00b2ec80(0);
-        void* m = FUN_00b5b820();
+        void* m = GetCurrentGameModeAlt();
         FUN_00b3d3b0()->FUN_00b2f350(m);
         SP::eGameMode gm = SP::GetCurrentGameMode();
         FUN_00b3d440()->HandleGameCommandMessage(gm);
         FUN_00b3d440()->Init();
         FUN_00b3d3c0()->Destroy();
         gEditState_169dca4 = 0;
-        SetupPlanetSpots((unsigned)FUN_00b5b820(), true);
+        SetupPlanetSpots((unsigned)GetCurrentGameModeAlt(), true);
     }
     int have = (int)FUN_00bc30b0();
     if (have != 0) {

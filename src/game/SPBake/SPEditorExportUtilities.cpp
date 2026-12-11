@@ -117,7 +117,7 @@ struct FlagObj {  // defined in SPEngine/_at_00730000.cpp
     void SetFlags(bool, bool);  // 0x0073a800
 };
 struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
-    int FUN_0077cb10(unsigned int, unsigned int);  // 0x0077cb10
+    int InsertResource(unsigned int, unsigned int);  // 0x0077cb10
 };
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -1694,23 +1694,23 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
     if (mi->kind == 4) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         int tex2 = GetTexResMgr()->GetResource(0x552a5077, 0, 0);
-        ((GfxConst*)shaderRes)->FUN_0077cb10(0, tex0);
+        ((GfxConst*)shaderRes)->InsertResource(0, tex0);
         ((ShaderState*)shaderRes)->setSlotU0(0, 3); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
-        ((GfxConst*)shaderRes)->FUN_0077cb10(1, tex1);
+        ((GfxConst*)shaderRes)->InsertResource(1, tex1);
         ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
-        ((GfxConst*)shaderRes)->FUN_0077cb10(2, tex2);
+        ((GfxConst*)shaderRes)->InsertResource(2, tex2);
         ((ShaderState*)shaderRes)->setSlotU0(2, 3); ((ShaderState*)shaderRes)->setSlotU1(2, 2); ((ShaderState*)shaderRes)->setSlotV0(2, 2); ((ShaderState*)shaderRes)->setSlotV1(2, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 7 || mi->kind == 5) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        ((GfxConst*)shaderRes)->FUN_0077cb10(0, tex0);
+        ((GfxConst*)shaderRes)->InsertResource(0, tex0);
         ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
-        ((GfxConst*)shaderRes)->FUN_0077cb10(1, tex1);
+        ((GfxConst*)shaderRes)->InsertResource(1, tex1);
         ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 6) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        ((GfxConst*)shaderRes)->FUN_0077cb10(0, tex0);
+        ((GfxConst*)shaderRes)->InsertResource(0, tex0);
         ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
         out->PushBack(shaderRes);
     }

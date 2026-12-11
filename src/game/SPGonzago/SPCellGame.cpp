@@ -73,7 +73,7 @@ void __fastcall FUN_00e82130(int*);  // 0x00e82130
 void FUN_00e82690(int, float);  // 0x00e82690
 void FUN_00e826b0(int, int, float);  // 0x00e826b0
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
-int* FUN_00e82730(int);  // 0x00e82730
+int* GetLayerCamera(int);  // 0x00e82730
 struct Vector3f;
 struct cCell;
 void FUN_00e6d790(cCell*, Vector3f*, float*);  // 0x00e6d790
@@ -5020,12 +5020,12 @@ void sInitGfx()
     int height = App()->GetWindowHeight();
 
     gspCellGfx_s00e5_dba0->mpSkyEffects = EffectsManager()->CreateWorld(0x1010000, "CellSkyboxEffectsWorld");
-    gspCellGfx_s00e5_dba0->mpSkyCamera = (ICamera*)FUN_00e82730(2);
+    gspCellGfx_s00e5_dba0->mpSkyCamera = (ICamera*)GetLayerCamera(2);
     gspCellGfx_s00e5_dba0->mpSkyCamera->SetViewport(height, width);
     gspCellGfx_s00e5_dba0->mpSkyEffects->AttachCamera(gspCellGfx_s00e5_dba0->mpSkyCamera);
 
     gspCellGfx_s00e5_dba0->mpBackEffects = EffectsManager()->CreateWorld(0x1010011, "CellBackgroundEffectsWorld");
-    gspCellGfx_s00e5_dba0->mpBackCamera = (ICamera*)FUN_00e82730(1);
+    gspCellGfx_s00e5_dba0->mpBackCamera = (ICamera*)GetLayerCamera(1);
     gspCellGfx_s00e5_dba0->mpBackCamera->SetViewport(height, width);
     gspCellGfx_s00e5_dba0->mpBackEffects->AttachCamera(gspCellGfx_s00e5_dba0->mpBackCamera);
 
@@ -5040,7 +5040,7 @@ void sInitGfx()
     gspCellGfx_s00e5_dba0->mpBeachEffects = EffectsManager()->CreateWorld(0x1010016, "CellBeachEffectsWorld");
     gspCellGfx_s00e5_dba0->mpBeachModels = ModelManager()->CreateWorld(0x1010015, "CellBeachModelWorld", 0);
     gspCellGfx_s00e5_dba0->mpBeachModels->SetLighting(gspCellGfx_s00e5_dba0->mpLighting, 0, 1);
-    gspCellGfx_s00e5_dba0->mpBeachCamera = (ICamera*)FUN_00e82730(0);
+    gspCellGfx_s00e5_dba0->mpBeachCamera = (ICamera*)GetLayerCamera(0);
     gspCellGfx_s00e5_dba0->mpBeachCamera->SetViewport(height, width);
     gspCellGfx_s00e5_dba0->mpBeachEffects->AttachCamera(gspCellGfx_s00e5_dba0->mpBeachCamera);
 
@@ -5053,7 +5053,7 @@ void sInitGfx()
     gspCellGfx_s00e5_dba0->mpMainLayer->AddEffectsWorld(gspCellGfx_s00e5_dba0->mpMainEffects);
 
     gspCellGfx_s00e5_dba0->mpFgEffects = EffectsManager()->CreateWorld(0x1010031, "CellForegroundEffectsWorld");
-    gspCellGfx_s00e5_dba0->mpFgCamera = (ICamera*)FUN_00e82730(4);
+    gspCellGfx_s00e5_dba0->mpFgCamera = (ICamera*)GetLayerCamera(4);
     gspCellGfx_s00e5_dba0->mpFgCamera->SetViewport(height, width);
     gspCellGfx_s00e5_dba0->mpFgEffects->AttachCamera(gspCellGfx_s00e5_dba0->mpFgCamera);
 

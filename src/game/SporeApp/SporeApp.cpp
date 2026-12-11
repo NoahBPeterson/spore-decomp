@@ -16,7 +16,7 @@
 struct IFocusTarget;
 namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
-    wchar_t* FUN_00930f60(wchar_t const*);  // 0x00930f60
+    wchar_t* SetPath(wchar_t const*);  // 0x00930f60
 }; } }
 struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
     void SetFocusObj(IFocusTarget*);  // 0x00813260
@@ -1252,7 +1252,7 @@ int EAMain(CommandLine* cmdLine) throw()
     ((ExceptionHandler_s0091_e650*)&handler)->SetBuildDescription("Spore");
     wchar_t reportDirectory[0x104];
     EA::IO::FilePath exePath;
-    ((EA::IO::FilePath_s0093_0180*)&exePath)->FUN_00930f60(cmdLine->GetArg(0)->mpBegin);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->SetPath(cmdLine->GetArg(0)->mpBegin);
     ((EA::IO::FilePath_s0093_0180*)&exePath)->GetDriveAndDirectory(reportDirectory, 0x104);
     handler.SetReportDirectory(reportDirectory);
     ((Holder*)&handler)->Set(2, -1);

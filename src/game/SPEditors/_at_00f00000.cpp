@@ -466,7 +466,7 @@ virtual void h30();
 virtual void h34();
   virtual cTutorialEntry* GetEntry();                     // +0x38
 };
-void __stdcall FUN_00efe930(uint32_t handle);             // 0x00efe930 ScenarioTutorials_SetSelectedWindow
+void __stdcall SetSelectedWindow(uint32_t handle);             // 0x00efe930 ScenarioTutorials_SetSelectedWindow
 void __stdcall FUN_00f00bd0(uint32_t handle);             // 0x00f00bd0 CommitPlacement
 extern "C" void __fastcall SetPlacement(void* thing);      // 0x00efccd0 (thing in eax, no arguments)
 extern "C" void __fastcall Finish(void* query);            // 0x00b16270 (query in ecx, no arguments)

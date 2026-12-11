@@ -130,7 +130,7 @@ void Btn::SetAlphaClamp(float a, float b)
 }
 
 // @ 0x00963780
-int __fastcall FUN_00963780(void* self, int, void* wnd, void* msg)
+int __fastcall HandleUIMessage(void* self, int, void* wnd, void* msg)
 {
     (void)self; (void)wnd;
     unsigned code = *(unsigned*)((char*)msg + 8);

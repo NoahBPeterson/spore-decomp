@@ -758,7 +758,7 @@ void __fastcall FUN_0062ca80(void* self)
 }
 
 // @ 0x0062cb90
-void __fastcall FUN_0062cb90(void* self)
+void __fastcall ClearPathList(void* self)
 {
   char* s = (char*)self;
   int n = (*(int*)(s + 0x40) - *(int*)(s + 0x3c)) >> 2;

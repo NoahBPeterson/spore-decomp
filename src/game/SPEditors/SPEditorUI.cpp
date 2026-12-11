@@ -2857,7 +2857,7 @@ void EditorUI2::DoSaveAndExit()
 }
 
 // @ 0x005dfbb0
-void FUN_005dfbb0(void* self)
+void OnFileDrop(void* self)
 { (void)self; }
 
 // @ 0x005dfd00
@@ -2865,7 +2865,7 @@ void FUN_005dfd00(void* self, int cmd)
 { (void)self; (void)cmd; }
 
 // @ 0x005e0000
-void FUN_005e0000(void* self)
+void DoMessage(void* self)
 { (void)self; }
 
 // @ 0x00de8ad0

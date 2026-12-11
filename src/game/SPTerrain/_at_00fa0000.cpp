@@ -20,7 +20,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include "rw/math/fpu/VectorTemplates.h"
 struct BoxElem;
 BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
-void* FUN_00761840(int);  // 0x00761840
+void* CreateMesh(int);  // 0x00761840
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void DestroyIndexBufferEntry(void*);  // 0x00762a30
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
@@ -1026,7 +1026,7 @@ void SP::InitTerrainAtmosphereMesh()
 {    if (SP::gTerrainAtmosphereMesh != 0)
         return;
 
-    SP::gTerrainAtmosphereMesh = (Mesh_s00fa_e800*)FUN_00761840(2);
+    SP::gTerrainAtmosphereMesh = (Mesh_s00fa_e800*)CreateMesh(2);
 
     VertexBuffer_s00fa_e800* secondVB = (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceB;
     SP::gTerrainAtmosphereVB = CreateVertexBuffer(SP::gTerrainDeviceA, 3, 0, 0);

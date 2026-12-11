@@ -11,10 +11,10 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
-int FUN_0110fa20(int*, unsigned char*, float*, float*);  // 0x0110fa20
+int hkGsk_closestPoints(int*, unsigned char*, float*, float*);  // 0x0110fa20
 struct hkRemovePointSink;
-void FUN_0110fdd0(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
-void FUN_0110fd70(unsigned char*, int);  // 0x0110fd70
+void hkGskManifold_cleanup(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
+void hkGskManifold_removePoint(unsigned char*, int);  // 0x0110fd70
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1746,7 +1746,7 @@ void hkLs_doSimpleCollisionResponse(hkWorld_s010e_f580* world, const hkToiEvent&
 }
 
 // @ 0x010f1350
-void FUN_010f1350(void* input, int priority, float time, hkArray<hkEntity_s010f_1350*>* toBeActivated, hkFixedArray<unsigned char>* flags, hkArray<hkEntity_s010f_1350*>* newEntities, hkArray<hkConstraintInstance_s010f_1350*>* newConstraints)
+void hkLs_toiActivateEntitiesAndCheckConstraints(void* input, int priority, float time, hkArray<hkEntity_s010f_1350*>* toBeActivated, hkFixedArray<unsigned char>* flags, hkArray<hkEntity_s010f_1350*>* newEntities, hkArray<hkConstraintInstance_s010f_1350*>* newConstraints)
 {
     if (toBeActivated->m_size <= 0)
         return;
@@ -1834,7 +1834,7 @@ void FUN_010f1350(void* input, int priority, float time, hkArray<hkEntity_s010f_
 }
 
 // @ 0x010f1690
-void FUN_010f1690(char* out, ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
 {
     char ok = 1;
     if (constraints->mSize > 0) {
@@ -1878,7 +1878,7 @@ void FUN_010f1690(char* out, ConstraintContext* ctx, ConstraintArray* constraint
 }
 
 // @ 0x010f17f0
-void FUN_010f17f0(int dtBits, Island* island, FlagList* flagList, ResultArray* out)
+void hkLs_backstepAndFreezeEntireIsland(int dtBits, Island* island, FlagList* flagList, ResultArray* out)
 {
     int i = 0;
     if (island->mBodyCount > 0) {
@@ -1909,7 +1909,7 @@ void FUN_010f17f0(int dtBits, Island* island, FlagList* flagList, ResultArray* o
 }
 
 // @ 0x010f18d0
-void FUN_010f18d0(Island* island, FlagList* flagList)
+void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList* flagList)
 {
     int i = 0;
     if (island->mBodyCount > 0) {
@@ -3010,7 +3010,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
             {
                 capsuleMode[i] = 0;
                 entry->m_userData &= ~(CAPSULE_MODE_A << i);
-                FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
+                hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
                 entry->m_numContactPoints = manifold[2];
                 *(hkUint32_s010f_df80*)manifold = 0;
             }
@@ -3019,7 +3019,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
         {
             capsuleMode[i] = 1;
             entry->m_userData |= (CAPSULE_MODE_A << i);
-            FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
+            hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
             entry->m_numContactPoints = manifold[2];
             *(hkUint32_s010f_df80*)manifold = 0;
         }
@@ -3119,11 +3119,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
                 info.m_shapeA     = input.m_bodyA->m_shape;
                 info.m_shapeB     = input.m_bodyB->m_shape;
                 info.m_tolerance  = input.m_input->m_tolerance;
-                int gsk = FUN_0110fa20((int*)&info, (unsigned char*)cache, (float*)separatingNormal, (float*)&sepOut);
+                int gsk = hkGsk_closestPoints((int*)&info, (unsigned char*)cache, (float*)separatingNormal, (float*)&sepOut);
                 if (gsk == 1)
                 {
                     if (manifold[2])
-                        FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
+                        hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
                     break;
                 }
             }
@@ -3185,7 +3185,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
                             }
                             if (remove)
                             {
-                                FUN_0110fd70(manifold, 0);
+                                hkGskManifold_removePoint(manifold, 0);
                                 cp = start;
                             }
                         }
@@ -3307,11 +3307,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
             info.m_shapeA     = input.m_bodyA->m_shape;
             info.m_shapeB     = input.m_bodyB->m_shape;
             info.m_tolerance  = input.m_input->m_tolerance;
-            int gsk = FUN_0110fa20((int*)&info, (unsigned char*)agentData, (float*)separatingNormal, (float*)&sepOut);
+            int gsk = hkGsk_closestPoints((int*)&info, (unsigned char*)agentData, (float*)separatingNormal, (float*)&sepOut);
             if (gsk == 1)
             {
                 if (manifold[2])
-                    FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
+                    hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
                 break;
             }
         }
@@ -3375,7 +3375,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
                             }
                             if (remove)
                             {
-                                FUN_0110fd70(manifold, 0);
+                                hkGskManifold_removePoint(manifold, 0);
                                 cp = start;
                             }
                         }

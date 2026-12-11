@@ -52,7 +52,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
 };
 struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
-    char FUN_00c22ca0(int);  // 0x00c22ca0
+    char PutAwayToolExceptFor(int);  // 0x00c22ca0
 };
 struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void SetToolTarget(float, float, float);  // 0x00c234a0
@@ -1091,7 +1091,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (FUN_00d724f0(u) == 0) {
                         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
-                    } else if (((cSPCreatureBase*)CITIZEN)->FUN_00c22ca0(8) == 0) {
+                    } else if (((cSPCreatureBase*)CITIZEN)->PutAwayToolExceptFor(8) == 0) {
                         if (CITIZEN->AnimationFinished(0)) {
                             iv = SUB34->Handle();
                             if (iv == 0) { pRec[0] = 6; B8(pRec, 0x29) = 0; }
@@ -1202,7 +1202,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     break; }
 
                 case 7: {
-                    if (((cSPCreatureBase*)CITIZEN)->FUN_00c22ca0(8) == 0)
+                    if (((cSPCreatureBase*)CITIZEN)->PutAwayToolExceptFor(8) == 0)
                         pRec[0] = (B8(pRec, 0x29) != 0 ? 7 : 0) + 1;
                     else
                         CITIZEN->SetToolOnAnimEvent(8);
