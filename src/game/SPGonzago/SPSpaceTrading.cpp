@@ -35,6 +35,24 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
+class cPropertyList;
+namespace SP { class cTerrainSphere; }
+namespace eastl { struct rbtree_node_base; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
+}; }
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -173,7 +191,7 @@ int __stdcall HasTradingItems(PropertyList* pList);                            /
 namespace SP {
 bool IsItemARare(uint32_t* pItemID);                                           // 0x0103a3c0
 }
-struct cMissionManager { bool IsRunning(); };                                // 0x00feba90
+struct cMissionManager { };                                // 0x00feba90
 cMissionManager* GetMissionManager();                                        // 0x00feb9f0
 struct cSpaceInventoryItem {
     enum { TYPE = 0x707459dd };
@@ -197,7 +215,7 @@ struct cSpaceInventoryItem {
     uint32_t pad34[(0x7c - 0x34) / 4];
     int mnToolCount;                                                         // +0x7c (tools only)
 
-    int GetUnitValue_006c0200();                                             // 0x006c0200
+    void SetPropList(cPropertyList*);  // 0x00c877f0
 };
 template <class T> struct intrusive_ptr {
     T* mpObject;
@@ -449,7 +467,6 @@ struct RareMapHeader {
     uint32_t mpParent;                                                       // +0x0c -> 0xac
     uint32_t mColor;                                                         // +0x10 -> 0xb0
     uint32_t mSize;                                                          // +0x14 -> 0xb4
-    void DoNukeSubtree(void* root);                                          // 0x009a9600
 };
 }
 namespace SP {
@@ -500,15 +517,10 @@ public:
     int ModifyTrade(bool bBuy, bool bProposal, cSpaceInventoryItem* pItem, bool bApply);  // 0x0103b950
     bool IsToolAvailableForTrading(uint32_t toolKey, uint32_t, uint32_t,
                                    PropertyList** ppProperty);               // 0x010398e0
-    int GetItemValue(cSpaceInventoryItem* pItem);                            // 0x01039b70
-    int GetTradeBalance();                                                   // 0x01039ca0
-    int AdjustTradeValue(int bSetCountToOne, cSpaceInventoryItem* pItem);    // 0x01039d20
-    cSpaceInventoryItem* FindStoreItem(cSpaceInventoryItem* pItem);          // 0x01039c00
     cSpaceInventoryItem* GetUserItem(uint32_t index);                        // 0x01039ab0
     cSpaceInventoryItem* GetNPCItem(uint32_t index);                         // 0x01039ad0
     bool HasTradingItems(PropertyList* pList);                                // 0x01039990
     bool AddTradingItems(PropertyList* pList, int param2);                    // 0x01039520
-    bool ToolConditionA(PropertyList* pList);                                // 0x0103b320
     void MapRareToSpiceKey(ResourceKey* pKey);                               // 0x01039690
     cSpaceInventoryItem* CreateCommodityFromID(void** out, int* id, int count, float cost);  // 0x0103a480
 };
@@ -634,7 +646,6 @@ struct RBTree {
     u8     mColor;        // +0x10
     u8     mPad11[3];
     u32    mSize;         // +0x14
-    void   DoNukeSubtree(void* root);   // 0x009a9600
     u32*   FUN_0103bc40(void* key0, void* key1, u8 flag);  // 0x0103bc40
     void   FUN_00c7f560(void** out, void* key);            // 0x00c7f560
     void   FUN_0103c6b0(void* node, void* key, void* key2, u32 flag);  // 0x0103c6b0
@@ -656,7 +667,6 @@ struct SpVector3 {
     Vector3* mpBegin;      // +0
     Vector3* mpEnd;        // +4
     Vector3* mpCapacity;   // +8
-    Vector3* erase(Vector3* first, Vector3* last);   // 0x0050f740
 };
 struct cNPCStoreVec {
     void* mpBegin;     // +0
@@ -794,8 +804,6 @@ struct cSpaceInventoryItem_s0103_e8e0 {
 };
 typedef intrusive_ptr_s0103_e8e0<cSpaceInventoryItem_s0103_e8e0> ItemPtr;
 struct cSPTimer_s0103_e8e0 {
-    uint64_t GetElapsedTime();                                               // 0x00bc3190
-    void Restart();                                                          // 0x00bc3130
 };
 struct cNPCStoreBase { virtual void _b0(); uint32_t pad04; };
 struct IRefCount_s0103_e8e0 {
@@ -848,7 +856,6 @@ struct NPCStoreVector {
     static NPCStorePtr* __cdecl CopyRange(NPCStorePtr* first, NPCStorePtr* last, NPCStorePtr* dest);   // 0x00ad73a0
 };
 struct cEmpire_s0103_e8e0 {
-    uint32_t* GetStars();                                                    // 0x00c308d0 (returns this+0x88)
 };
 struct cStarManager_s0103_e8e0 {
     cEmpire_s0103_e8e0* GetEmpireByID(uint32_t id);                                     // 0x00ba9370
@@ -900,8 +907,6 @@ public:
     int mLastNPCStoreIndex;                                                  // +0x9c
 
     void CreateCommodityFromID(ItemPtr& dst, const ResourceKey& id, int count, float cost);   // 0x0103a480
-    bool FUN_0103b320(PropertyList_s0103_e8e0* list);
-    void RefreshNPCSpiceCosts(cPlanetRef* planet);                           // 0x0103cd00
     void ConsiderBuyingRareGroup(ResourceKey key);                           // 0x0103d580
     void CreateCommodityEntry_0103d720(cEmpire_s0103_e8e0* empire, ResourceKey key);    // 0x0103d720
     void FUN_0103d9b0(cPlanetRef* planet, ResourceKey key);
@@ -947,7 +952,6 @@ public:
     void* __thiscall FUN_00baf700();                         // 0x00baf700
     void  __thiscall FUN_00733030(void* a, void* b);         // 0x00733030
     void* __thiscall FUN_00c71e30();                         // 0x00c71e30
-    void* __thiscall FUN_00f67d90();                         // 0x00f67d90 GetCurrentTerrainSphere
     char  __thiscall FUN_00c75650();                         // 0x00c75650 cTerrainSphere::Check
     void  __thiscall FUN_00fffdd0(int a, int b);             // 0x00fffdd0
     void* __thiscall FUN_00d06240(void* a);                  // 0x00d06240 cRelationshipManager::RecordEvent
@@ -1115,8 +1119,7 @@ virtual void z25();
 virtual void z26();
 virtual void z27();
              virtual void z28(); virtual bool v74(void* k); };
-struct Prop { char pad[0x12]; unsigned short type; float* GetFloat();   // 0x0041ea70
-};
+struct Prop { char pad[0x12]; unsigned short type;};
 struct VProp24 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
 virtual void z4();
 virtual void z5();
@@ -1160,7 +1163,6 @@ struct Commodity {
     int   mType;         // +0x14
     int   mCost;         // +0x18
     Commodity* ctor_00c87660();                 // thiscall ctor (ecx = item)
-    void SetPropertyList_00c877f0(void* list);  // thiscall
 };
 struct VItemRef { virtual void z0(); virtual int AddRef(); };   // AddRef at +4
 struct T540 {
@@ -1198,7 +1200,7 @@ struct B3Obj {
     int   get_ba9370(void* av);    // 0x00ba9370 (thiscall, ret 4)
 };
 struct NounObj { void* f_b8de30(); };   // 0x00b8de30 (thiscall)
-struct AvObj   { void* f_b1fdb0(); };   // 0x00b1fdb0 (thiscall)
+struct AvObj   { };   // 0x00b1fdb0 (thiscall)
 struct SPTrading {
     char pad0[0x2c];
     void** mBegin;   // +0x2c
@@ -1370,8 +1372,6 @@ struct Property_s0103_c3a0 {
     uint8_t mPad11;                     // +0x11
     uint16_t mType;                     // +0x12 (0x0a = uint, 0x0d = float)
 
-    float* GetFloatPtr();               // 0x0041ea70
-    uint32_t* GetUIntPtr();             // 0x0041ea00
 };
 struct PropertyList_s0103_c3a0 {
     virtual int AddRef();                                   // +0x00 0x00432be0
@@ -1898,7 +1898,6 @@ struct cSpaceInventoryItem_s0103_eff0 {
     uint32_t pad34[(0x7c - 0x34) / 4];
     int mnToolCount;                                                         // +0x7c (tools only)
 
-    int GetUnitValue_006c0200();
     bool IsStackable_0104cbc0();
 };
 struct cSpaceCommodityItem {
@@ -2007,7 +2006,7 @@ template <class T> struct uvector_s0103_eff0 {   // size() as size_type
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T& operator[](uint32_t i) { return mpBegin[i]; }
 };
-struct cSPTimer_s0103_eff0 { void Restart(); };                                         // 0x00bc3130
+struct cSPTimer_s0103_eff0 { };                                         // 0x00bc3130
 struct cGonzagoTimer_s0103_eff0 {
     cSPTimer_s0103_eff0 mTimer;
     uint32_t pad[7];
@@ -2055,9 +2054,9 @@ struct cAvatarSource { uint32_t GetAvatarEmpireID_00b1fdb0(); };
 cAvatarSource* GetAvatarSource_01021240();
 struct cToolManager { void CreateToolFromToolID(const ResourceKey& id, cSpaceInventoryItemPtr_s0103_eff0& dst); };  // 0x0104e340
 cToolManager* ToolManager();                                                 // 0x00b3d390
-struct cStats { void AddStat_00fe5430(int stat, int value); };
+struct cStats { };
 struct cBadgeTarget { uint32_t pad[7]; uint32_t mID; uint32_t mKind; };
-struct cBadgeUI { uint32_t pad[3]; cBadgeTarget* mpTarget; void SetMode_007eb820(int mode); };
+struct cBadgeUI { uint32_t pad[3]; cBadgeTarget* mpTarget; };
 struct cSpaceGame_s0103_eff0 {
     cSpaceInventory_s0103_eff0* GetPlayerInventory();                                   // 0x00a1ad60
     cStats* GetPlayerStats();                                                // 0x00bfc5f0
@@ -2126,7 +2125,6 @@ public:
     RareMap mRareMap;                                                        // +0xa0
     uvector_s0103_eff0<RareGroup> mRareGroups;                                          // +0xbc
 
-    int GetTradeBalance_01039ca0();
     void MarkRareFound_01039690(ResourceKey* key);
     void CreateCommodityFromID(cSpaceInventoryItemPtr_s0103_eff0& dst, const ResourceKey& id, int count, float cost);  // 0x0103a480
     cSpaceInventoryItem_s0103_eff0* FindStoreItem_01039c00(cSpaceInventoryItem_s0103_eff0* item);
@@ -2156,7 +2154,7 @@ int __stdcall SP::AddTradingItems(PropertyList* pList, bool bAddMissing)
               pStore->DoInsertValue((cSpaceInventoryItem*)item1);
     bool b1 = GetPropertyAsKeyInstance(pList, 0x510770b, &item2) &&
               pStore->DoInsertValue((cSpaceInventoryItem*)item2);
-    if (bAddMissing && GetMissionManager()->IsRunning()) {
+    if (bAddMissing && ((SP::cSPTimer*)GetMissionManager())->IsRunning()) {
         if (!b3) {
             cSpaceInventoryItem* pReplacement = pStore->GetReplacement((cSpaceInventoryItem*)item0);
             b3 = pReplacement == 0 || pStore->DoInsertValue(pReplacement);
@@ -2326,12 +2324,12 @@ int SP::cSPSpaceTrading::GetTradeBalance()
     int count = mUserItems.size();
     for (int i = 0; i < count; ++i) {
         cSpaceInventoryItem* pItem = mUserItems.mpBegin[i].get();
-        balance -= pItem->GetUnitValue_006c0200() * pItem->mItemCount;
+        balance -= ((SP::cCivData*)pItem)->GetColorID() * pItem->mItemCount;
     }
     count = mNPCItems.size();
     for (int i = 0; i < count; ++i) {
         cSpaceInventoryItem* pItem = mNPCItems.mpBegin[i].get();
-        balance += pItem->GetUnitValue_006c0200() * pItem->mItemCount;
+        balance += ((SP::cCivData*)pItem)->GetColorID() * pItem->mItemCount;
     }
     return balance;
 }
@@ -2499,7 +2497,7 @@ void __stdcall CreateCommodityFromID(void** out, int* id, int count, float cost)
     inst->mType = 4;
     inst->mItemCount = count;
     inst->mCost = (int)X87RoundToInt64(cost);
-    inst->SetPropertyList_00c877f0(local);
+    ((cSpaceInventoryItem*)inst)->SetPropList((cPropertyList*)local);
     ((VItemRef*)inst)->AddRef();
     *out = inst;
     if (local) local->Release();
@@ -2605,7 +2603,7 @@ int SPTrading::handleMessage(int msg, void* arg)
             keep = noun;
         }
         void* av = ((NounObj*)keep)->f_b8de30();
-        void* avatar = ((AvObj*)av)->f_b1fdb0();
+        void* avatar = ((SP::cGameNounManager*)av)->GetAvatar();
         int emp = ((B3Obj*)StarManager_s0103_a480())->get_ba9370(avatar);
         if (target == emp) {
             int n = (int)(mEnd - mBegin);
@@ -2685,7 +2683,7 @@ void Trading34::addRareCommodity(void* p2)
                 void* pr = 0;
                 if (local && ((VProp24*)local)->v24(0x34f1a4e, &pr) &&
                     *(short*)((char*)pr + 0x12) == 0xd) {
-                    float* f = ((Prop*)pr)->GetFloat();
+                    float* f = ((EA::Variant*)pr)->GetFloat();
                     chance = *f;
                 }
                 double roll = sMathRandom.RandomDoubleUniform();
@@ -3068,7 +3066,7 @@ SP::cSPSpaceTrading_s0103_b3e0::~cSPSpaceTrading_s0103_b3e0()
     mRareGroups.Destroy(mRareGroups.mpBegin, mRareGroups.mpEnd);
     if (mRareGroups.mpBegin != 0 && ArrayCapacity(mRareGroups.mpBegin) != 0)
         operator delete[](mRareGroups.mpBegin);
-    mRareMap.DoNukeSubtree((void*)mRareMap.mpParent);
+    ((WorldMapStorage*)&mRareMap)->DoNukeSubtree((eastl::rbtree_node_base*)mRareMap.mpParent);
     mNPCItems.DestroyAll();
     mUserItems.DestroyAll();
     mNPCStore.DestroyStore();
@@ -3086,7 +3084,7 @@ bool SP::cSPSpaceTrading_s0103_b3e0::AreBasicToolConditionsMet(PropertyList* pLi
     ResourceKey key = {0, 0, 0};
     GetPropertyAsKey(pList, 0x34f1a4f, &key);
     if (key.instance == 0x4edcc2bf) {
-        if (!ToolConditionA(pList))
+        if (!((TSx*)this)->f_b320((int*)pList))
             goto fail;
     }
     if (!HasTradingItems(pList))
@@ -3107,7 +3105,7 @@ int SP::cSPSpaceTrading_s0103_b3e0::ModifyTrade(bool bBuy, bool bProposal, cSpac
         return 1;
     if (!bBuy) {
         if (!bProposal) {
-            int money = pEmpire->GetMoney() + GetTradeBalance();
+            int money = pEmpire->GetMoney() + ((SP::cSPSpaceTrading*)this)->GetTradeBalance();
             if (money < FUN_006c0200(pItem))
                 return 2;
         }
@@ -3119,7 +3117,7 @@ int SP::cSPSpaceTrading_s0103_b3e0::ModifyTrade(bool bBuy, bool bProposal, cSpac
         uint32_t toolId = 0;
         GetPropertyAsKeyInstance(pItem->mpPropList, 0x35d5cb4, &toolId);
         if (toolId == 0) {
-            int need = AdjustTradeValue(1, pItem);
+            int need = ((SP::cSPSpaceTrading*)this)->AdjustTradeValue(1, pItem);
             if (pInv->GetCargoCount() < need)
                 return 3;
         }
@@ -3136,9 +3134,9 @@ int SP::cSPSpaceTrading_s0103_b3e0::ModifyTrade(bool bBuy, bool bProposal, cSpac
             void* made = FUN_00c463d0(&key, pItem->mItemCount, cost);
             cSpaceInventoryItem* created =
                 CreateCommodityFromID(&made, (int*)&key, pItem->mItemCount, cost);
-            value = GetItemValue(created);
+            value = ((SP::cSPSpaceTrading*)this)->GetItemValue(created);
         } else {
-            value = GetItemValue(pItem);
+            value = ((SP::cSPSpaceTrading*)this)->GetItemValue(pItem);
         }
         if (SpaceEconomyTuning()->GetMaxCargo() <= pItem->mItemCount + value)
             return 3;
@@ -3153,10 +3151,10 @@ int SP::cSPSpaceTrading_s0103_b3e0::ModifyTrade(bool bBuy, bool bProposal, cSpac
             if (!AreBasicToolConditionsMet(pItem->mpPropList, 0))
                 return 4;
         }
-        int money = pEmpire->GetMoney() + GetTradeBalance();
+        int money = pEmpire->GetMoney() + ((SP::cSPSpaceTrading*)this)->GetTradeBalance();
         if (money < FUN_006c0200(pItem))
             return 2;
-        cSpaceInventoryItem* found = FindStoreItem(pItem);
+        cSpaceInventoryItem* found = ((SP::cSPSpaceTrading*)this)->FindStoreItem(pItem);
         if (found != 0 && found->mItemCount <= pItem->mItemCount)
             return 1;
     } else {
@@ -3168,7 +3166,7 @@ int SP::cSPSpaceTrading_s0103_b3e0::ModifyTrade(bool bBuy, bool bProposal, cSpac
             if (maxSpice > store->mSpiceBought + pItem->mItemCount)
                 return 1;
         }
-        if (pItem->mItemCount >= GetItemValue(pItem))
+        if (pItem->mItemCount >= ((SP::cSPSpaceTrading*)this)->GetItemValue(pItem))
             return 1;
     }
     if (bApply) {
@@ -3603,10 +3601,10 @@ void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s0103_c3a0* plan
             if (props.get() != 0) {
                 if (bTradePost) {
                     if (props->GetProperty(0x68b657c, &pProp) && pProp->mType == 0x0d)
-                        value.mFloat = *pProp->GetFloatPtr();
+                        value.mFloat = *((EA::Variant*)pProp)->GetFloat();
                 } else {
                     if (props->GetProperty(0x68b657b, &pProp) && pProp->mType == 0x0d)
-                        value.mFloat = *pProp->GetFloatPtr();
+                        value.mFloat = *((EA::Variant*)pProp)->GetFloat();
                 }
             }
             break;
@@ -3621,7 +3619,7 @@ void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s0103_c3a0* plan
             uint32_t rareTag = 0;
             Property_s0103_c3a0* pProp = 0;
             if (props.get() != 0 && props->GetProperty(0x58cbb75, &pProp) && pProp->mType == 0x0a)
-                rareTag = *pProp->GetUIntPtr();
+                rareTag = *((EA::Variant*)pProp)->GetUint32();
             bTake = (rareTag == 0xcd3700);
         }
         if (bTake) {
@@ -3762,7 +3760,7 @@ void SP::cSPSpaceTrading_s0103_c3a0::ConsiderRareGroupRequest(uint32_t planetKey
 // @ 0x0103d380
 void FUN_0103d380(void* stream, RBTree* tree)
 {
-    tree->DoNukeSubtree(tree->mpRoot);
+    ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)tree->mpRoot));
     tree->mAnchorLeft  = &tree->mAnchorLeft;
     tree->mAnchorRight = &tree->mAnchorLeft;
     tree->mpRoot       = 0;
@@ -3871,11 +3869,11 @@ void cPaletteHost::FUN_0103dbd0(u8 param_2)
 // @ 0x0103dd20
 void cSPSpaceTrading_s0103_d380::ShutdownGonzagoSubsystem()
 {
-    mV34.erase(mV34.mpBegin, mV34.mpEnd);
-    mV20.erase(mV20.mpBegin, mV20.mpEnd);
+    ((Vec12*)&mV34)->erase((T12*)mV34.mpBegin, (T12*)mV34.mpEnd);
+    ((Vec12*)&mV20)->erase((T12*)mV20.mpBegin, (T12*)mV20.mpEnd);
     m48.clearRange(m48.mpBegin, m48.mpEnd);
     RBTree* t = &mTree;
-    t->DoNukeSubtree(t->mpRoot);
+    ((WorldMapStorage*)t)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)t->mpRoot));
     t->mAnchorLeft  = &t->mAnchorLeft;
     t->mAnchorRight = &t->mAnchorLeft;
     t->mpRoot       = 0;
@@ -3888,7 +3886,7 @@ void cSPSpaceTrading_s0103_d380::FUN_0103dd80()
 {
     m48.clearRange(m48.mpBegin, m48.mpEnd);
     RBTree* t = &mTree;
-    t->DoNukeSubtree(t->mpRoot);
+    ((WorldMapStorage*)t)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)t->mpRoot));
     t->mAnchorLeft  = &t->mAnchorLeft;
     t->mAnchorRight = &t->mAnchorLeft;
     t->mpRoot       = 0;
@@ -4142,7 +4140,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
     for (int i = 0; i < mNPCStore.size(); ++i) {
         cNPCStore_s0103_e8e0* store = mNPCStore[i].get();
         if (store->mPlanetKey == planetKey) {
-            if (store->mTimer.GetElapsedTime() > 1800000) {
+            if (((SP::cSPTimer*)&store->mTimer)->GetElapsedTime() > 1800000) {
                 NPCStorePtr& slot = mNPCStore[i];
                 slot = mNPCStore.back().get();
                 mNPCStore.pop_back();
@@ -4173,10 +4171,10 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
         mLastNPCStoreIndex = mNPCStore.size() - 1;
         pInventory = &pNew->mNPCInventory;
         pNew->mPlanetKey = planetKey;
-        pNew->mTimer.Restart();
+        ((SP::cSPTimer*)&pNew->mTimer)->Restart();
         pNew->mSpiceBought = 0;
         pNew->mbNeedsReset = 0;
-        RefreshNPCSpiceCosts(planet);
+        ((SP::cSPSpaceTrading_s0103_c3a0*)this)->RefreshNPCSpiceCosts((cPlanetRef_s0103_c3a0*)planet);
     }
 
     if (mNPCStore[mLastNPCStoreIndex]->mbNeedsReset) {
@@ -4196,7 +4194,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
             ResourceKey kind = {0, 0, 0};
             cSpaceInventoryItem_s0103_e8e0* item = (*pInventory)[j].get();
             GetPropertyAsKey(item->mpPropList, 0x34f1a4f, &kind);
-            if (kind.instance == 0x82af541 || (kind.instance == 0x4edcc2bf && !FUN_0103b320(item->mpPropList)))
+            if (kind.instance == 0x82af541 || (kind.instance == 0x4edcc2bf && !((TSx*)this)->f_b320((int*)((int*)item->mpPropList))))
                 item->mItemCount = 0;
             if (item->mItemCount > 0) {
                 ItemPtr placeholder;
@@ -4207,7 +4205,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
     }
 
     cEmpire_s0103_e8e0* empire = StarManager_s0103_e8e0()->GetEmpireByID(planet->GetAvatarHolder()->GetAvatarEmpireID());
-    empire->GetStars();
+    ((SP::cEmpire*)empire)->GetStars();
 
     for (int i = 0; i < numCommodities; ++i) {
         ResourceKey kind = {0, 0, 0};
@@ -4256,7 +4254,7 @@ void SP::cSPSpaceTrading_s0103_eff0::PerformTrade()
     cSpaceInventory_s0103_eff0* inventory = SpaceGameGet_s0103_eff0()->GetPlayerInventory();
     cSpaceInventoryItemPtr_s0103_eff0 pTool;
     cSpaceInventoryItemPtr_s0103_eff0 pCommodity;
-    int balance = GetTradeBalance_01039ca0();
+    int balance = ((SP::cSPSpaceTrading*)this)->GetTradeBalance();
 
     // Items the player sells.
     int count = field_74.size();
@@ -4319,10 +4317,10 @@ void SP::cSPSpaceTrading_s0103_eff0::PerformTrade()
             }
             pItem = pTool.get();
             cBadgeUI* ui = SpaceGameGet_s0103_eff0()->GetUI_01005180(0xf);
-            ui->SetMode_007eb820(9);
+            ((SP::cTelemetryItem*)ui)->SetDataSize(9);
             ui->mpTarget->mID = pItem->GetItemID().instance;
             ui->mpTarget->mKind = 4;
-            SpaceGameGet_s0103_eff0()->GetPlayerStats()->AddStat_00fe5430(0x1c, 1);
+            ((SP::cSPBadgeManager*)SpaceGameGet_s0103_eff0()->GetPlayerStats())->FUN_00fe5430(0x1c, 1);
         }
         inventory->AddItem(pItem, 0, true);
 
@@ -4334,10 +4332,10 @@ void SP::cSPSpaceTrading_s0103_eff0::PerformTrade()
             msg.SetValue(3, pItem->mItemCount);
             msg.SetValue(4, GetActivePlanetRecord()->GetCommContext());
             MessageServer()->SendMSG(msg.mMessageID, &msg, 0);
-            int value = pItem->GetUnitValue_006c0200() * pItem->mItemCount;
+            int value = ((SP::cCivData*)pItem)->GetColorID() * pItem->mItemCount;
             if (tradeType.instance == 0xb978c47a || tradeType.instance == 0x7ecbe6f5)
                 value = -value;
-            SpaceGameGet_s0103_eff0()->GetPlayerStats()->AddStat_00fe5430(0xd, value);
+            ((SP::cSPBadgeManager*)SpaceGameGet_s0103_eff0()->GetPlayerStats())->FUN_00fe5430(0xd, value);
         }
 
         // Take the sold amount out of the NPC store's own stock of the same item.
@@ -4403,7 +4401,7 @@ void SP::cSPSpaceTrading_s0103_eff0::PerformTrade()
                 } else {
                     mNPCStore[mLastNPCStoreIndex]->mNPCInventory.push_back(pStockItem);
                     mNPCStore[mLastNPCStoreIndex]->mNPCInventoryAges.push_back();
-                    mNPCStore[mLastNPCStoreIndex]->mNPCInventoryAges.back().mTimer.Restart();
+                    ((SP::cSPTimer*)&mNPCStore[mLastNPCStoreIndex]->mNPCInventoryAges.back().mTimer)->Restart();
                     cSpaceInventoryItemPtr_s0103_eff0 pPlaceholder;
                     CreateCommodityFromID(pPlaceholder, pItem->GetItemID(), 0, (float)pItem->mItemCost);
                     field_74.push_back(pPlaceholder);
@@ -4426,7 +4424,7 @@ void SP::cSPSpaceTrading_s0103_eff0::PerformTrade()
             ShowEventLog_00e39ab0(0xd12f991e, GetPlayerEmpire_s0103_eff0(), &a, &b,
                                   GetActivePlanetRecord()->GetCommContext(), pItem->mItemCount, &c, &d);
         }
-        SpaceGameGet_s0103_eff0()->GetPlayerStats()->AddStat_00fe5430(0xd, pItem->GetUnitValue_006c0200() * pItem->mItemCount);
+        ((SP::cSPBadgeManager*)SpaceGameGet_s0103_eff0()->GetPlayerStats())->FUN_00fe5430(0xd, ((SP::cCivData*)pItem)->GetColorID() * pItem->mItemCount);
     }
 
     cEmpire_s0103_eff0* empire = GetPlayerEmpire_s0103_eff0();
@@ -4480,7 +4478,7 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
     if (IsItemARare((uint32_t*)id)) {
         RareNode_s0103_eff0* node = mRareMap.find((ResourceKey*)&item->GetItemID()).mpNode;
         if (node == mRareMap.end() || node->mValue != 1) {
-            SpaceGameGet_s0103_eff0()->GetPlayerStats()->AddStat_00fe5430(0xb, 1);
+            ((SP::cSPBadgeManager*)SpaceGameGet_s0103_eff0()->GetPlayerStats())->FUN_00fe5430(0xb, 1);
             ResourceKey k0 = {0, 0, 0};
             ResourceKey k1 = {0, 0, 0};
             ResourceKey k2 = {0, 0, 0};
@@ -4530,7 +4528,7 @@ void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* p
         void* iVar8 = FUN_01021300_s0103_fe90();
         if (iVar5b != iVar8) {
             void* pcVar9 = FUN_00b3d300();
-            void* sphere = ((tHost*)pcVar9)->FUN_00f67d90();
+            void* sphere = ((SP::cTerrainEditor*)pcVar9)->GetCurrentTerrainSphere();
             char cVar3 = ((tHost*)sphere)->FUN_00c75650();
             if (cVar3 == 0) {
                 void* uVar10 = ((void*(__thiscall*)(void*, int))VFN(piVar7, 0x4c))(piVar7, 0x526e5d8);
@@ -4675,8 +4673,8 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040220()
 // @ 0x01040610
 void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040610()
 {
-    ((Vec12*)&mVec34)->erase((T12*)mVec34.mBegin, (T12*)mVec34.mEnd);
-    ((Vec12*)&mVec20)->erase((T12*)mVec20.mBegin, (T12*)mVec20.mEnd);
+    ((Vec12*)&mVec34)->erase((T12*)((T12*)mVec34.mBegin), (T12*)((T12*)mVec34.mEnd));
+    ((Vec12*)&mVec20)->erase((T12*)((T12*)mVec20.mBegin), (T12*)((T12*)mVec20.mEnd));
 
     void* local[3];
     local[0] = 0; local[1] = 0; local[2] = 0;

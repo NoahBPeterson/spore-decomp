@@ -38,6 +38,9 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
+    void TransformVectorByMatrix(float*);  // 0x007cdee0
+};
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -250,7 +253,6 @@ struct cVectorRange {
     Vector3 mMax;   // +0x0c
 };
 struct cRandomGlobal {
-    double RandomDouble();                   // 0x009360d0
 };
 extern cRandomGlobal gRandomGlobal;          // 0x016778dc
 Vector3 RandomVector3(const cVectorRange* range);   // 0x007cdbe0 (struct return by value)
@@ -982,7 +984,6 @@ struct RecVec {
     uint32_t capacity() const { return (uint32_t)((char*)mpCap - (char*)mpBegin) / 0x1c; }
 
     void    reserve(uint32_t n, const void* tag);            // 0x00a05830
-    void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v); // 0x00a99410
     Rec7*   AllocCopyN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a250
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
 
@@ -1048,7 +1049,6 @@ extern "C" void __cdecl FUN_00a79430(void* state, const void* key,
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s00a9_a630 {
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
@@ -1103,7 +1103,7 @@ struct Vec3_s00a9_bf20 {
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 namespace EA {
 namespace Random {
-struct RandomLinearCongruential_s00a9_bf20 { double RandomDoubleUniform(); };   // 0x009360d0
+struct RandomLinearCongruential_s00a9_bf20 { };   // 0x009360d0
 }
 }
 extern EA::Random::RandomLinearCongruential_s00a9_bf20 g_Random_s00a9_bf20;                // 0x016778dc (sRandom_Swarm)
@@ -1356,7 +1356,6 @@ struct cMetaParticle {
 struct cMetaParticlesEffect_s00a9_dc00 {
     bool UpdateParticle(cMetaParticle* p, float dt);        // 0x00a9dc00
     bool UpdateParticleCheap(cMetaParticle* p, float dt);   // 0x00a9b780
-    bool UpdateParticleFull(cMetaParticle* p, float dt);    // 0x00a9d640
 };
 // ---- items of slice s00a9dc00 end
 
@@ -1384,7 +1383,6 @@ struct Xform_s00a9_ddd0 {
     Vec3_s00a9_ddd0 t;              // +0x04
     float scale;         // +0x10
     float m[9];          // +0x14 (this+0x44)
-    void Transform(Vec3_s00a9_ddd0* v);   // FUN_007cdee0 (thiscall)
 };
 struct FxObj {
     virtual void v0();
@@ -1551,7 +1549,6 @@ struct ParticleEmitter_s00a9_ddd0 {
     uint32_t u238, u23c;         // +0x238
     uint32_t u240, u244;         // +0x240
 
-    bool CheckSpawn(Particle_s00a9_ddd0* p);          // FUN_00a9c710
     bool InitParticle(Particle_s00a9_ddd0* p);        // @ 0x00a9ddd0
 };
 static inline Vec3_s00a9_ddd0 V3Mul(float x, float y, float z, float s) { Vec3_s00a9_ddd0 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
@@ -1673,7 +1670,6 @@ struct Emitter {
     uint8_t    pad234[0x248 - 0x234];
     Emitter*   pool;                                      // +0x248 owned child emitter
 
-    bool InitParticle(Particle_s00a9_ef80* p);                       // FUN_00a9ddd0
     void FUN_00a9ef80(Particle_s00a9_ef80* p);                       // @ 0x00a9ef80
 };
 // ---- items of slice s00a9ef80 end
@@ -2279,7 +2275,7 @@ void cEffectSpawner::ResetParticle(cParticle* particle)
     cSpawnerDesc* desc = mpDesc;
     double lo = desc->mLifeMin;
     double hi = desc->mLifeMax;
-    double r = gRandomGlobal.RandomDouble();
+    double r = ((EA::Random::RandomLinearCongruential*)&gRandomGlobal)->RandomDoubleUniform();
     double v = r * (hi - lo) + lo;
     if (v < hi) {
         if (v < lo)
@@ -2294,7 +2290,7 @@ void cEffectSpawner::ResetParticle(cParticle* particle)
 
     double slo = desc->mSpeedMin;
     double shi = desc->mSpeedMax;
-    r = gRandomGlobal.RandomDouble();
+    r = ((EA::Random::RandomLinearCongruential*)&gRandomGlobal)->RandomDoubleUniform();
     double speed = r * (shi - slo) + slo;
     if (speed < shi) {
         if (speed < slo)
@@ -3179,7 +3175,7 @@ void RecVec::resize(uint32_t n)
     if (size() < n) {
         uint32_t extra = n - size();
         Rec7 tmp;
-        UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
+        ((Elem1CVec*)this)->insert((Elem1C*)mpEnd, extra, (Elem1C const*)&tmp);   // member helper bumps mpEnd internally
     } else {
         DestroyRangeRec7(mpBegin + n, mpEnd);
         mpEnd = mpBegin + n;
@@ -3588,7 +3584,7 @@ reset:
         else {
             double lo = (double)*(float*)(info + 0x1c);
             double hi = (double)*(float*)(info + 0x20);
-            double r = g_Random.RandomDoubleUniform();
+            double r = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform();
             double v = r * (hi - lo) + lo;
             if (hi <= v)
                 m_12c = (float)hi;
@@ -3640,7 +3636,7 @@ bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
         if (m_minHeight > h) return false;
         if (h > m_maxHeight) return false;
     } else if (Bit(flags, 7)) {
-        if (!(h > g_Random_s00a9_bf20.RandomDoubleUniform()))
+        if (!(h > ((EA::Random::RandomLinearCongruential*)&g_Random_s00a9_bf20)->RandomDoubleUniform()))
             return false;
     }
 
@@ -3904,7 +3900,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
         (*(uint32*)(desc + 8) & kTimestepFlags) == 0 &&
         !(*(float*)(desc + 0x168) * dt > 0.05f))
         return UpdateParticleCheap(p, dt);
-    return UpdateParticleFull(p, dt);
+    return ((ParticleEmitter*)this)->FUN_00a9d640((cParticle_s00a9_ce00*)p, dt);
 }
 
 // @ 0x00a9ddd0
@@ -3946,7 +3942,7 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
     }
 
     if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
-        if (!CheckSpawn(p))
+        if (!((SwarmEmitter*)this)->ConstrainLocal((Particle_s00a9_bf20*)p))
             return false;
     }
 
@@ -3995,8 +3991,8 @@ after_pos:
     if (sampler) {
         tmp = p->pos;
         if (b1a2) {
-            xf30.Transform(&tmp);
-            xf68.Transform(&tmp);
+            ((GroundCoverTransform*)&xf30)->TransformVectorByMatrix((float*)&tmp);
+            ((GroundCoverTransform*)&xf68)->TransformVectorByMatrix((float*)&tmp);
         }
         if (sampler->Contains(&tmp)) {
             sampler->Sample(&col, &p->pos);
@@ -4208,7 +4204,7 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
         pool->v2(0);
 
     if (Bit(d->flags[0], 0x1d))
-        pool->InitParticle(p);
+        ((ParticleEmitter_s00a9_ddd0*)pool)->InitParticle((Particle_s00a9_ddd0*)p);
 
     Emitter* em = pool;
     Particle_s00a9_ef80* first = (Particle_s00a9_ef80*)em->head;
