@@ -855,3 +855,22 @@ void SP::cViewer::Clear(unsigned int clearFlags) const
         flags = flags | kClearStencil;
     mCamera->Clear((RwRGBARealTag const*)&mClearColor, flags);
 }
+
+// @ 0x007c3cb0
+void SP::cViewer::SetRaster(rw::graphics::Raster* raster)
+{
+    mCamera->m_raster[0] = raster;
+}
+
+// @ 0x007c3cc0
+void SP::cViewer::SetDepthRaster(rw::graphics::Raster* raster)
+{
+    mCamera->m_zbuffer = raster;
+}
+
+// @ 0x007c3ce0
+void SP::cViewer::SetRenderType(int renderType, int variation)
+{
+    mRenderType = renderType;
+    mRenderTypeVariation = variation;
+}

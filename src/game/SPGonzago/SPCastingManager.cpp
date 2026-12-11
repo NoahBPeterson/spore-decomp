@@ -1066,3 +1066,18 @@ bool GetPropertyAsVector3Array(const cPropertyList* list, uint32_t id, int* coun
     return false;
 }
 }  // namespace SP
+
+// @ 0x006a07d0
+namespace SP {
+bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values)
+{
+    // The retail code reuses the list pointer as the out-parameter that receives the property.
+    const EA::Variant*& pProp = (const EA::Variant*&)list;
+    if (list && list->GetProperty(id, &pProp) && pProp->mTypeId == EA::Variant::kTypeInt32 && (pProp->mFlags & EA::Variant::kfCArray)) {
+        *count = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? pProp->mPointer.mElementCount : 1;
+        *values = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? (int*)pProp->mPointer.mpData : (pProp->mTypeId ? (int*)pProp : 0);
+        return true;
+    }
+    return false;
+}
+}  // namespace SP
