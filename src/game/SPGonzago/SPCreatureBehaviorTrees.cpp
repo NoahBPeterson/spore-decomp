@@ -30,37 +30,6 @@ using SP::cTribe;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-struct TuningObj {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    unsigned int GetAt(unsigned int);  // 0x004d3cd0
-};
-struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
-    void m4a0(int*, int*);  // 0x006ec4a0
-};
-struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
-    float func4140(int);  // 0x00c04140
-};
-struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* GetTargetAsCreature();  // 0x00c0ee70
-};
-struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
-};
-struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
-    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
-};
-namespace SP {
-struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
-    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
-}; }
-struct S {  // defined in SPGonzago/_at_00d90000.cpp
-    int FUN_00d9d840(int);  // 0x00d9d840
-};
-struct CardView {  // defined in SPGonzago/_at_00e30000.cpp
-    void hide();  // 0x00e31550
-};
-struct cSurfaceDecal {  // defined in SPGonzago/SurfaceDecalManager.cpp
-    void Emit(unsigned int, float);  // 0x00afef10
-};
 class cVObj;
 struct Stimulus;
 struct StimulusTarget;
@@ -69,7 +38,6 @@ namespace SP { class cSpatialObject; }
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
-    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
 };
 namespace SP {
 struct cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
@@ -81,7 +49,6 @@ struct SpeciesDB {  // defined in SPBake/SPEditorSpeciesManager.cpp
 };
 struct cUIHints {  // defined in Spui/SPHints.cpp
     void TriggerHint(unsigned int);  // 0x0067c830
-    void UnTriggerHint(unsigned int, bool);  // 0x0067c8c0
 };
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool QueryB(int);  // 0x00a02b70
@@ -303,12 +270,6 @@ static bool Anim_QueryB(Creature* c, int id) { return ((cAnimatingCreature_s00a0
 static bool Anim_GetProgress(Creature* c, int id, float* a, float* b) { return c->mpAnimating->GetProgress(id, a, b); }
 struct cSPUISocialRainbow {
     void StartFill(int side, int seg, float minRate, float rate, float frac, uint color, int p); // 0x00e33ab0 (ret 0x1c)
-    void SetCurrent(int, float);  // 0x00e319d0
-    bool HasAnim(int, char);  // 0x00e31aa0
-    void StartDrain(int, float, float);  // 0x00e32460
-    void Stop(int);  // 0x00e324f0
-    void Fwd();  // 0x00e31c90
-    void Mode(int);  // 0x00e31cb0
 };
 struct SocialWidget {
     bool  Check0(int a, int b);              // 0x00e31aa0 (ret 8)
@@ -1462,7 +1423,6 @@ struct NodeArgs {
 struct cAgentOrderManager {
     AgentNode* FindNode(u32 id, void* fn, NodeArgs* args);              // 0x00bca620 (ret 0xc)
     AgentNode* CreateNode(u32 id, u32 size, void* fn, const char* name); // 0x00bcb0b0 (ret 0x10)
-    unsigned int FindSlot(int, int, int, int);  // 0x00bca0c0
 };
 cAgentOrderManager* AgentOrderManager();           // returns FUN_00bc9b00()
 void __cdecl FUN_00da05f0();                       // 0x00da05f0
@@ -1473,7 +1433,6 @@ struct cTribeModeStrategy {
     cSPCreatureCitizen** mpBegin;                  // +0x94
     cSPCreatureCitizen** mpEnd;                    // +0x98
     static cTribeModeStrategy* Instance();         // 0x00cd40b0
-    bool IsObjectAllowed(unsigned int);  // 0x00cd6ef0
 };
 // ---- items of slice s00da5900 end
 
@@ -1620,7 +1579,7 @@ struct IntVec {                                      // eastl::vector<int> at +0
             if (p)
                 *p = v;
         } else {
-            ((S8*)this)->m4a0(mpEnd, (int*)v);
+            DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -2239,15 +2198,15 @@ struct X {
 // @ 0x00d9b010
 bool SocialValues::AnyActive()
 {
-    return ((cSPUISocialRainbow*)mpWidget)->HasAnim(1, 1) || ((cSPUISocialRainbow*)mpWidget)->HasAnim(0, 1);
+    return mpWidget->Check0(1, 1) || mpWidget->Check0(0, 1);
 }
 
 // @ 0x00d9b040
 void SocialValues::SetDrainDelay(bool v)
 {
     mbTimerRunning = v;
-    ((cSPUISocialRainbow*)mpWidget)->StartDrain(1, 0.5f, 0.0f);
-    ((cSPUISocialRainbow*)mpWidget)->StartDrain(0, 0.5f, 0.0f);
+    mpWidget->Fade(1, 0.5f, 0.0f);
+    mpWidget->Fade(0, 0.5f, 0.0f);
 }
 
 // @ 0x00d9b090
@@ -2269,12 +2228,12 @@ int cCreatureDisplayStrategy::Drain(Creature* c)
         case 1:
             self->mb40 = 0;
             if (self->mFlags58 & 1) {
-                ((cSPUISocialRainbow*)self->mpWidget38)->Stop(0);
+                self->mpWidget38->Clear(0);
                 self->mb24 = 0;
                 self->mb25 = 0;
             }
             {
-                int slot = ((cAgentOrderManager*)c->mpAgentOrders)->FindSlot(2, 1, 0, 0);
+                int slot = c->mpAgentOrders->FindSlot(2, 1, 0, 0);
                 bool found = slot != -1;
                 float f = h->mValue;
                 if (found) f = g_f2 * f;
@@ -2294,7 +2253,7 @@ int cCreatureDisplayStrategy::Drain(Creature* c)
             }
             break;
         }
-        ((Stimuli*)&c->mpBehaviorTreeData->mStimuli)->ClearAll(0x10000000, 0);
+        c->mpBehaviorTreeData->mStimuli.ClearAll(0x10000000, 0);
         return st;
     }
     return -1;
@@ -2445,7 +2404,7 @@ void SocialValues::Update(int a0, int a1, Creature* c0, Creature* c1)
                 r = (q > g_f1) ? g_f1 : q;
             }
         }
-        ((cSPUISocialRainbow*)mpWidget)->SetCurrent(0, r);
+        mpWidget->Set(0, r);
     }
     if (c1 != 0 && mHandle1 != 0) {
         float r;
@@ -2460,10 +2419,10 @@ void SocialValues::Update(int a0, int a1, Creature* c0, Creature* c1)
                 r = (q > g_f1) ? g_f1 : q;
             }
         }
-        ((cSPUISocialRainbow*)mpWidget)->SetCurrent(1, r);
+        mpWidget->Set(1, r);
     }
-    if (((cSPUISocialRainbow*)mpWidget)->HasAnim(0, 0) && c0 != 0) SetGlobalProperty(0xd02c025e, v0);
-    if (((cSPUISocialRainbow*)mpWidget)->HasAnim(1, 0) && c0 != 0) SetGlobalProperty(0xeb1b600f, v1);
+    if (mpWidget->Check0(0, 0) && c0 != 0) SetGlobalProperty(0xd02c025e, v0);
+    if (mpWidget->Check0(1, 0) && c0 != 0) SetGlobalProperty(0xeb1b600f, v1);
     (void)a0; (void)a1;
     return;
 }
@@ -2479,12 +2438,12 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
         target = 0;
     }
     TerrainSphere* sphere = ((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere();
-    ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x34220e8e);
-    void* avatar = ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+    ((NounManager_s00da_c77bf0*)sphere)->AddFlag(0x34220e8e);
+    void* avatar = ((NounManager_s00da_3b90*)SP::NounManager())->GetAvatar();
 
     void* group = (char*)c + 0xb28;
     int node = FUN_00b3d4c0()->Resolve(group, c, param);
-    int goal = ((CCM_s00c0_ddb0*)c)->e6a0();
+    int goal = c->GetSocialGoal();
     if (goal != 0) {
         int m;
         switch (node) {
@@ -2502,7 +2461,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
             float frac = (t >= 0.0f) ? t : 0.0f;
             int av = c->FUN_00c0c1a0();
             float dist = FUN_00c03440(*(int*)(av + 0x330)) * *(float*)(av + 0x328) * frac;
-            float total = ((CreatureBase_s00c0_45a0*)c)->func4140(1) + dist;
+            float total = c->func4140(1) + dist;
             NotifyEvent(total);
             ((cPlayer*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(total, 1);
             int msg[4];
@@ -2533,9 +2492,9 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
         typedef void (__thiscall *AudioFn4)(int*);
         ((AudioFn4)(*(void***)audio)[0x58 / 4])(audio);
     }
-    ((cSPUISocialRainbow*)mpWidget)->Fwd();
+    mpWidget->Reset();
     int n = FUN_00b3d4c0()->Resolve(group, c, param);
-    ((cSPUISocialRainbow*)mpWidget)->Mode(n);
+    mpWidget->SetNode(n);
     return result;
 }
 
@@ -2627,11 +2586,11 @@ float SOCIAL_RESPOND_memory_block::FUN_00d9c100(cSPCreatureBase* c, cAbility* ab
 // @ 0x00d9c1a0
 bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_RESPOND_memory_block* b, int, float dt)
 {
-    if (((Simulator_cCreatureBase*)c)->GetTargetAsCreature() != b->mpTarget || FUN_00d99470(b->mpTarget) == 0)
+    if (c->GetTargetAsCreature() != b->mpTarget || FUN_00d99470(b->mpTarget) == 0)
         return false;
     if ((c->mFlags_b58 >> 8) & 1) {
         cSPCreatureBase* av = ((cGameNounManager*)SP::NounManager())->GetAvatar();
-        if (((Simulator_cCreatureBase*)av)->GetTargetAsCreature() != b->mpTarget)
+        if (av->GetTargetAsCreature() != b->mpTarget)
             return false;
     }
     switch (b->mState) {
@@ -2667,7 +2626,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
             b->mAnimHandle = 0;
             cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
             ((Stimuli*)&tt->mStimuli_08)->Add(0x10000, 0, g_1486110, (StimulusTarget*)((StimulusTarget*)((StimulusTarget*)c)));
-            void* p = ((Stimuli*)&tt->mStimuli_08)->Find(0x10000, 0);
+            void* p = tt->mStimuli_08.Play(0x10000, 0);
             *(int*)((u8*)p + 0xc) = 1;
             if (b->mpTarget->FUN_d4() && b->mpTarget->GetSocialGoal() == 0)
                 return false;
@@ -2676,17 +2635,17 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         }
         break;
     case 2: {                                       // kWatching
-        void* p = ((Stimuli*)&c->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
+        void* p = c->mpTree_b4c->mStimuli_08.Play(0x10000000, 0);
         if (p == 0 || *(int*)((u8*)p + 0xc) != 0)
             break;
         u32 social = *(u32*)((u8*)p + 0x10);
         b->mSocialIdx = (int)social;
         if (social == 0xffffffff) {
-            ((Stimuli*)&c->mpTree_b4c->mStimuli_08)->ClearAll(0x10000000, 0);
+            c->mpTree_b4c->mStimuli_08.ClearAll(0x10000000, 0);
             return true;
         }
         cAbility* ab = (cAbility*)c->FUN_b4((int)social);
-        b->mAnimHandle = c->PlayAnimation(((TuningObj*)ab)->GetAt(0), 1, -1);
+        b->mAnimHandle = c->PlayAnimation(ab->GetAt(0), 1, -1);
         b->mAbilityType = ab->mField_08;
         b->mExpectedAbilityType = (int)ab->mField_10;
         b->mState = 3;
@@ -2694,7 +2653,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
             ((cSPCreatureBase_s00c1_5310*)c)->ApplyWave(ab->mFloat_104);
             cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
             ((Stimuli*)&tt->mStimuli_08)->Add(0x10000000, 0, kBehaviorFloatMax, 0);
-            void* np = ((Stimuli*)&tt->mStimuli_08)->Find(0x10000000, 0);
+            void* np = tt->mStimuli_08.Play(0x10000000, 0);
             *(int*)((u8*)np + 0xc) = 1;
             *(int*)((u8*)np + 0x10) = ab->mField_08;
             *(int*)((u8*)np + 0x14) = (int)ab->mField_10;
@@ -2708,13 +2667,13 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
                 int f = ((SpeciesDB*)e->mpDB_b20)->FindField10(ab->mField_10);
                 if (f != -1) {
                     ((Stimuli*)&tt->mStimuli_08)->Add(0x10000000, 0, g_1470f1c, 0);
-                    void* np2 = ((Stimuli*)&tt->mStimuli_08)->Find(0x10000000, 0);
+                    void* np2 = tt->mStimuli_08.Play(0x10000000, 0);
                     *(int*)((u8*)np2 + 0xc) = 0;
                     *(int*)((u8*)np2 + 0x10) = f;
                 }
             }
         }
-        ((Stimuli*)&c->mpTree_b4c->mStimuli_08)->ClearAll(0x10000000, 0);
+        c->mpTree_b4c->mStimuli_08.ClearAll(0x10000000, 0);
         return true;
     }
     case 3:                                         // kResponding
@@ -2722,7 +2681,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
             if ((c->mFlags_b58 >> 9) & 1) {
                 cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
                 ((Stimuli*)&tt->mStimuli_08)->Add(0x10000000, 0, kBehaviorFloatMax, 0);
-                void* np = ((Stimuli*)&tt->mStimuli_08)->Find(0x10000000, 0);
+                void* np = tt->mStimuli_08.Play(0x10000000, 0);
                 *(int*)((u8*)np + 0xc) = 2;
                 *(int*)((u8*)np + 0x10) = b->mAbilityType;
                 *(int*)((u8*)np + 0x14) = b->mExpectedAbilityType;
@@ -2852,7 +2811,7 @@ void cSocialBandPool::ReleaseObject(uint32_t nIndex)
                          0x80000000;
     mnHeadIndex = nIndex;
     if (mnTailIndex == nIndex)
-        mnTailIndex = ((S*)this)->FUN_00d9d840(nIndex);
+        mnTailIndex = GetNextFreeSlot(nIndex);
 }
 
 // @ 0x00d9ec20
@@ -3394,7 +3353,7 @@ void X::FUN_00d9ff00()
     ms->m2c(this, 0x41638ca, 0xffffd8f1);
     if (*(FlagTarget_00d9ff00**)(self + 0xe8) != 0)
         (*(FlagTarget_00d9ff00**)(self + 0xe8))->FUN_00e31160(0);
-    ((cUIHints*)Hints_00d9ff00::FUN_0067cac0())->UnTriggerHint(0xe807e90c, 1);
+    ((Hints_00d9ff00*)Hints_00d9ff00::FUN_0067cac0())->FUN_0067c8c0(0xe807e90c, 1);
 }
 
 // @ 0x00da0070
@@ -3475,15 +3434,15 @@ void X::FUN_00da01a0()
             *(char*)(pRec + 0x10) = 0;
             switch (nState) {
             case 4:
-                *(int*)(pRec + 4) = ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(0x5508f836, -1, 0);
+                *(int*)(pRec + 4) = pCreature->InterruptAnimation(0x5508f836, -1, 0);
                 ++nA;
                 break;
             case 5:
-                *(int*)(pRec + 4) = ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(0x7508f905, -1, 0);
+                *(int*)(pRec + 4) = pCreature->InterruptAnimation(0x7508f905, -1, 0);
                 ++nB;
                 break;
             case 6:
-                *(int*)(pRec + 4) = ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(0xb508f8da, -1, 0);
+                *(int*)(pRec + 4) = pCreature->InterruptAnimation(0xb508f8da, -1, 0);
                 ++nC;
                 break;
             }
@@ -3574,9 +3533,9 @@ void X::FUN_00da01a0()
                 *(int*)(pRec + 4) = 1;
                 nId = 0x95092408;
             }
-            *(int*)(pRec + 8) = ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(nId, -1, 0);
+            *(int*)(pRec + 8) = pCreature->InterruptAnimation(nId, -1, 0);
         } else {
-            *(int*)(pRec + 8) = ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(0x750923cf, -1, 0);
+            *(int*)(pRec + 8) = pCreature->InterruptAnimation(0x750923cf, -1, 0);
         }
     }
 
@@ -3790,7 +3749,7 @@ bool FUN_00da1c10(Creature_s00da_1330* c, int, int, int, ReactResult* res)
         res->f2 = 0;
         res->f3 = 0;
     }
-    void* block = ((Stimuli*)&c->mTribe->anim)->Find(0, 0x200000);
+    void* block = c->mTribe->anim.Play(0, 0x200000);
     if (!block)
         return false;
     Creature_s00da_1330* other = FUN_00d994c0_s00da_1330(WatchMemoryBlock(block));
@@ -3807,7 +3766,7 @@ bool FUN_00da1c10(Creature_s00da_1330* c, int, int, int, ReactResult* res)
     if (!node)
         return false;
     c->mTribe->FUN_00bcb480(node, c, res, fn);
-    SocialBand* band = (SocialBand*)((cSocialBandPool*)&g_socialBandPool)->GetObject(node->mBandId);
+    SocialBand* band = (SocialBand*)g_socialBandPool.GetObject(node->mBandId);
     band->AddOther(c);
     ((Stimuli*)&c->mTribe->anim)->Add(0, 0x2000000, kBehaviorFloatMax, 0);
     ((ReactRunner*)res)->FUN_00d9d100(c, band);
@@ -3887,7 +3846,7 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
                     if (anim != 0) {
                         int out;
                         e->FUN_00c0b2f0(anim, slot->mObj, &out);
-                        slot->mState = ((cSPCreatureBase_s00c1_2310*)e)->InterruptAnimation(out, -1, 0);
+                        slot->mState = e->InterruptAnimation(out, -1, 0);
                     }
                 }
                 if (mFlag58)
@@ -3933,7 +3892,7 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
         }
         mFlag51 = 1;
         mChosen = (uint32_t)(int)RandomInRange((const float*)(band + 0x98));
-        uint32_t idx = ((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(
+        uint32_t idx = g_random.RandomUint32Uniform(
             (uint32_t)(mCommands.mpEnd - mCommands.mpBegin));
         int cmd = mCommands.mpBegin[idx];
         uint32_t key = 0x9de794a4;
@@ -3956,7 +3915,7 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
             if (slot->mState == 5 || slot->mState == 4)
                 continue;
             slot->mState = 4;
-            ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x61e0675, -1, 0);
+            c->InterruptAnimation(0x61e0675, -1, 0);
             ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d460(key, 0x950a2438);
             RefToSkin ref(c);
             mSkins.Insert(ref);
@@ -4139,7 +4098,7 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
     cands.mpEnd = stackBuf;
     cands.mpCapacity = stackBuf + 3;
     cands.mpPool = stackBuf;
-    ((BigVec*)&cands)->resize(3);
+    cands.Resize(3);
 
     Creature_s00da_3b90* partner = mPartner;
     const Vec3_s00da_3b90* po = mOwner->loco.GetPosition();
@@ -4424,7 +4383,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
     if (pState->mFlag8 != 0) {
         if (FUN_00d99470(pMem->mpField04) == 0)
             return 0;
-        cSPCreatureBase_s00da_49f0* pTgt = (cSPCreatureBase_s00da_49f0*)((Simulator_cCreatureBase*)pMem->mpField04)->GetTargetAsCreature();
+        cSPCreatureBase_s00da_49f0* pTgt = (cSPCreatureBase_s00da_49f0*)pMem->mpField04->GetTargetAsCreature();
         if (pTgt != pCreature)
             return 0;
         if (*(int32_t*)((uint8_t*)pMem->mpField04->mpFieldb4c + 0x1d8) != (int32_t)0x941bd4bf)
@@ -4433,7 +4392,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
         if (pMem->mProgress.mpWidget->IsBusy() && pState->mState != 8) {
             int32_t anim = pMem->RewardPlayer(pCreature, pMem->mpField04);
             if (anim != -1) {
-                pState->mAnimHandle = ((CreatureBase*)pCreature)->PlayAnimation(anim, 1, -1);
+                pState->mAnimHandle = pCreature->PlayAnimation(anim, 1, -1);
                 pMem->FUN_00d9b230(pCreature, (void*)pB, anim);
             }
             pState->mState = 8;
@@ -4449,7 +4408,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
             if (pState->mFlag8 != 0) {
                 if (pMem->mField50 > 0) {
                     pMem->mField48 = 10.0f;                              // [0x01582f28] = 10.0f
-                    pState->mAnimHandle = ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(0x61e0673, -1, 0);
+                    pState->mAnimHandle = pCreature->InterruptAnimation(0x61e0673, -1, 0);
                     pState->mState = 2;
                 } else {
                     pState->mState = 4;
@@ -4465,7 +4424,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
             }
         }
         if (pState->mFlag8 == 0)
-            pState->mField0c = ((SocialRespond*)pMem)->Activate((Creature_s00da_3b90*)pCreature, pState->mField0c);
+            pState->mField0c = pMem->SocialRespond_Activate(pCreature, pState->mField0c);
         return 1;
     }
     case 1:
@@ -4473,7 +4432,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
     case 2:
         pMem->mField48 = pMem->mField48 - dt;
         if (pCreature->AnimationFinished(pState->mAnimHandle)) {
-            ((CreatureBase*)pCreature)->PlayAnimation(0x61e0674, 1, -1);
+            pCreature->PlayAnimation(0x61e0674, 1, -1);
             pState->mState = 3;
         }
         return 1;
@@ -4491,8 +4450,8 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
             void* pElem = pCreature->mpField1020[pMem->mField0c];
             void** pVtbl = pCreature->mpVTable;
             cTuningObj* pTune = (cTuningObj*)((void*(__thiscall*)(void*, void*))pVtbl[0xb4 / 4])(pCreature, pElem);
-            uint32_t v = ((TuningObj*)pTune)->GetAt(0);
-            pState->mAnimHandle = ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation((int32_t)v, -1, 0);
+            uint32_t v = pTune->GetAt(0);
+            pState->mAnimHandle = pCreature->InterruptAnimation((int32_t)v, -1, 0);
             pMem->mProgress.FUN_00d9b090((float)(uint)(pMem->mField54 + 1) * pTune->mField3c, pState->mAnimHandle);
             pMem->mField10 = pTune->mField08;
             pMem->mField14 = pTune->mField10;
@@ -4505,17 +4464,17 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
         if (pMem->mProgress.AnyActive())
             return 1;
         pMem->mProgress.SetDrainDelay(true);
-        pState->mAnimHandle = ((CreatureBase*)pCreature)->PlayAnimation(0x53685d8f, 1, -1);
+        pState->mAnimHandle = pCreature->PlayAnimation(0x53685d8f, 1, -1);
         pMem->FUN_00d9b230(pCreature, (void*)pB, 0x53685d8f);
         pState->mState = 8;
         return 1;
     }
     case 5: {
         BehaviorStimuli_s00da_49f0* pStim = (BehaviorStimuli_s00da_49f0*)((uint8_t*)*(void**)((uint8_t*)pCreature + 0xb4c) + 8);
-        void* pR = ((Stimuli*)pStim)->Find(0x10000000, 0);
+        void* pR = pStim->Play(0x10000000, 0);
         if (pR && *(int32_t*)((uint8_t*)pR + 0xc) == 3)
-            ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(*(int32_t*)((uint8_t*)pR + 0x10), -1, 0);
-        ((Stimuli*)pStim)->ClearAll(0x10000000, 0);
+            pCreature->InterruptAnimation(*(int32_t*)((uint8_t*)pR + 0x10), -1, 0);
+        pStim->ClearAll(0x10000000, 0);
         return 1;
     }
     case 6: {
@@ -4530,7 +4489,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
         if (!(flags & 1)) {
             if (pCreature->AnimationFinished(pState->mAnimHandle)) {
                 pMem->mField58 |= 1;
-                pState->mAnimHandle = ((CreatureBase*)pCreature)->PlayAnimation(0x61e0675, 1, -1);
+                pState->mAnimHandle = pCreature->PlayAnimation(0x61e0675, 1, -1);
                 pMem->FUN_00d9b230(pCreature, (void*)pB, 0x61e0675);
                 if (!(pMem->mField58 & 2))
                     pMem->mField44 = 10.0f;                              // [0x01582f20] = 10.0f
@@ -4547,11 +4506,11 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
         }
         if (pMem->mProgress.mbFailed != 0) {
             if (!((CCM*)pCreature)->e0c0(0x61e0670)) {
-                pState->mAnimHandle = ((CreatureBase*)pCreature)->PlayAnimation(0x61e0670, 1, -1);
+                pState->mAnimHandle = pCreature->PlayAnimation(0x61e0670, 1, -1);
                 pMem->FUN_00d9b230(pCreature, (void*)pB, 0x61e0670);
             }
         }
-        ((cCreatureDisplayStrategy*)pMem)->Drain((Creature*)pCreature);
+        pMem->FUN_00d9b110(pCreature);
         flags = pMem->mField58;
         if (!(flags & 1))
             return 1;
@@ -4564,7 +4523,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
             pState->mState = 4;
             return 1;
         }
-        pState->mAnimHandle = ((CreatureBase*)pCreature)->PlayAnimation(0x68d8f9c, 1, -1);
+        pState->mAnimHandle = pCreature->PlayAnimation(0x68d8f9c, 1, -1);
         pState->mState = 7;
         pMem->FUN_00d9b230(pCreature, (void*)pB, 0x68d8f9c);
         return 1;
@@ -5009,15 +4968,15 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
     if (c != 0)
         c->GetByHash(0xd0036e08);
 
-    void* block = ((Stimuli*)&c->mpBTree->mStimuli)->Find(0x10000, 0);
+    void* block = c->mpBTree->mStimuli.Play(0x10000, 0);
     pcVar6 = block != 0 ? (cSPCreatureCitizen*)FUN_00d994c0(WatchMemoryBlock(block)) : 0;
     if (pcVar6 == 0)
         return false;
 
-    playerTribe = ((SP::cGameNounManager*)NounManager())->GetPlayerTribe();
+    playerTribe = NounManager()->GetPlayerTribe();
     if (pcVar3 != 0)
-        playerTribe = ((SP::cSPCreatureCitizen*)pcVar3)->GetTribe();
-    otherTribe = ((SP::cSPCreatureCitizen*)pcVar6)->GetTribe();
+        playerTribe = pcVar3->GetTribe();
+    otherTribe = pcVar6->GetTribe();
 
     NodeArgs args;
     args.a = playerTribe;
@@ -5033,15 +4992,15 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
         node->mFn228 = (void*)&FUN_00d9f130;
         u32 bandIndex = gSocialBandPool.CreateObject();
         node->mBand = bandIndex;
-        ((CommunityApproach*)gSocialBandPool.GetObject(bandIndex))->Start((Community*)playerTribe, (Object2*)otherTribe, (Entity*)pcVar6, (Entity*)pcVar3);
+        gSocialBandPool.GetObject(bandIndex)->Start(playerTribe, otherTribe, pcVar6, pcVar3);
         ((Stimuli*)&pcVar6->mpBTree->mStimuli)->Add(0, 0x200000, 5.0f, (StimulusTarget*)c);
     }
 
     c->mpBTree->OrderOp(node, c, 0, (void*)&FUN_00d9f0a0);
-    ((SocialBand*)gSocialBandPool.GetObject(node->mBand))->AddCreature((Creature_s00da_1330*)c);
+    gSocialBandPool.GetObject(node->mBand)->Bind(c);
     c->SetInteractionTarget(0.0f);
 
-    if (pcVar3 != 0 && ((SP::cSPCreatureCitizen*)pcVar3)->IsLeader()) {
+    if (pcVar3 != 0 && pcVar3->IsLeader()) {
         cTribeModeStrategy* st = cTribeModeStrategy::Instance();
         cSPCreatureCitizen** it = st->mpBegin;
         cSPCreatureCitizen** end = st->mpEnd;
