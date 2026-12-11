@@ -259,7 +259,7 @@ void InvokeVariantOpChecked(int a, void* b, void* c, void* d, void* e, void* f)
 }
 
 // @ 0x00941bb0
-extern "C" __int64 GetTime64() throw(...)
+extern "C" __int64 GetTime64()
 {
     return _time64(0);
 }

@@ -4,6 +4,22 @@
 
 #include "game/types.h"
 #include <new>
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlKeyList(void*, char const*, int); }  // 0x00ae5700
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 
 // ---- items of slice s01313370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -44,7 +60,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -63,7 +78,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -106,7 +121,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -379,7 +394,7 @@ void InitGlobalAttributes()
     ADD_GBL(2, "mNumCitiesTotal",      0x04a37f39, 0xac, INT_ATTR)
     ADD_GBL(3, "mNumCitiesNotAppearedYet", 0x04a37f66, 0xb0, INT_ATTR)
     ADD_GBL(4, "mCityAppearanceInfo",  0x04a38663, 0x14,
-            Read_00ae6060, Write_00ae3930, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae39d0, ToXml_00ae5a20)
+            Read_00ae6060, Write_00ae3930, (void (__cdecl*)(const string8_s0131_3370&, void*))&NoOp, WriteText_00692fb0, Validate_00ae39d0, ToXml_00ae5a20)
 }
 }  // namespace Simulator
 

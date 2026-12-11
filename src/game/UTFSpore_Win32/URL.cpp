@@ -251,7 +251,6 @@ struct URL_s0094_bb50 {
     void Construct(const char* p);                 // 0x0094a560
     void Destroy();                                // 0x0060a100
     URL_s0094_bb50& Assign(const URL_s0094_bb50& o);                     // 0x0094a630
-    eastl::string_s0094_bb50* GetComponent(int index);        // 0x0094baf0
     bool ParseURL(eastl::string_s0094_bb50* pstr);            // 0x0094b760
     static void CanonicalizePath(const char* pszPath, eastl::string_s0094_bb50* pstr);  // 0x0094a7a0
 

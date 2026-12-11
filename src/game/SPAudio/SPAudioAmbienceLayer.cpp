@@ -6,6 +6,10 @@
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include <string.h>
 #include <math.h>
+struct node_00a1b6c0;
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -20,7 +24,6 @@ void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 using EA::Allocator::FixedAllocatorBase;
 
 // External runtime and engine helpers used by SPAudioAmbienceLayer.
-void  __cdecl EastlFree(void* ptr) throw();                                          // 0x00f47380
 void  __cdecl Memset32(void* dst, int value, int count);
 void* __cdecl MemCopyBytes(void* dst, const void* src, int bytes);                   // 0x011e0744
 extern "C" void  __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t handle,
@@ -30,7 +33,7 @@ void* __cdecl AllocResponsePrimitive(int size);                                 
 
 // External container / primitive helpers.
 extern "C" void  __cdecl UninitCopyBackward(void* first, void* last, void* dstEnd) throw(...);        // 0x00621d50
-extern "C" void  __cdecl FUN_00621d10(void* first, void* last, void* aux) throw(...);                // 0x00621d10
+extern "C" void  __cdecl FUN_00621d10(void* first, void* last, void* aux);                // 0x00621d10
 void  __cdecl FindPropertyMapEntry(void* map, uint32_t key, void* outIter, void* outBucket);
 void  __cdecl InsertPropertyMapEntry(void* map, void* entry, void* tag);             // 0x00a26ce0
 void* __fastcall EraseAmbRefPairRange(void* vec, uint32_t dummy, void* first, void* last); // 0x00621f50
@@ -85,7 +88,7 @@ struct PrimitiveAggregateObj : IAmbiencePrimitive, IAmbienceAggregate {
     int AddRef();
     int Release();
     static void* operator new(unsigned int size) { return AllocPrimitiveAggregate(size); }
-    static void  operator delete(void* ptr) { EastlFree(ptr); }
+    static void  operator delete(void* ptr) { operator delete[](ptr); }
     PrimitiveAggregateObj(void* owner);
     void SetId(uint32_t key);
 };
@@ -280,7 +283,7 @@ struct AmbRefPairStorage {
     ~AmbRefPairStorage()
     {
         if (mpBegin)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -310,7 +313,6 @@ struct AmbiencePropertyMap {
     void* mpFixedBuckets;                                  // +0x30 (layer +0xbc)
     uint8_t mStorage[0x1ac];                               // +0x34 (layer +0xc0..+0x26b)
     void* ctor(void* a, void* b);                          // 0x00a1e320
-    void DoFreeNodes(void* buckets, uint32_t n);           // 0x00a1b6c0
 };
 
 void* __cdecl AllocPrimitiveAggregate(int size);           // 0x00a366e0
@@ -622,7 +624,7 @@ void AmbienceTagVector::DoInsertValue(AmbienceTag** pos, AmbienceTag** value)
     AmbienceTag** oldEnd = mpEnd;
     AmbienceTag** tailCopy = (AmbienceTag**)MemCopyBytes(insertSlot + 1, pos, (int)oldEnd - (int)pos);
     if (mpBegin != 0)
-        EastlFree(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = dst;
     mpEnd = tailCopy + (((int)oldEnd - (int)pos) >> 2);
     mpCapacity = dst + count;
@@ -634,14 +636,14 @@ void cAmbienceLayer::Destroy()
     mHandlerVptr = 0x014530ac;
     mRefCountVptr = 0x014530a8;
     if (mLayerKey.mpCapacity - mLayerKey.mpBegin > 1 && mLayerKey.mpBegin != 0)
-        EastlFree(mLayerKey.mpBegin);
+        operator delete[](mLayerKey.mpBegin);
 
-    mProperties.DoFreeNodes(mProperties.mpBuckets, mProperties.mnBucketCount);
+    ((pool_00a1b6c0*)&mProperties)->FUN_00a1b6c0((node_00a1b6c0**)mProperties.mpBuckets, mProperties.mnBucketCount);
     void* buckets = mProperties.mpBuckets;
     mProperties.mnElementCount = 0;
     if (mProperties.mnBucketCount > 1 && buckets != mProperties.mpFixedBuckets) {
         if (buckets < mProperties.mpPoolBegin || mProperties.mpPoolEnd <= buckets) {
-            EastlFree(buckets);
+            operator delete[](buckets);
         } else {
             *(void**)buckets = mProperties.mpFreeList;
             mProperties.mpFreeList = buckets;
@@ -649,9 +651,9 @@ void cAmbienceLayer::Destroy()
     }
     mPrimitives.~AmbRefPairVec();
     if (mTags.mpBegin != 0)
-        EastlFree(mTags.mpBegin);
+        operator delete[](mTags.mpBegin);
     if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin != 0)
-        EastlFree(mName.mpBegin);
+        operator delete[](mName.mpBegin);
     if (mpConfig != 0)
         mpConfig->Release();
     mHandlerVptr = 0x013eb394;
@@ -733,7 +735,7 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
     AmbRefPair* newEnd = UninitCopyAmbRefPairs(pos, oldEnd, insertPos + 1);
     FUN_00621d10(pos, oldEnd, insertPos + 1);
     if (mpBegin != 0)
-        EastlFree(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = dst;
     mpEnd = newEnd;
     mpCapacity = dst + newCap;
@@ -996,7 +998,7 @@ struct ResponsePrimitive : IAmbiencePrimitive {
     uint8_t mStorage[0x38c - 4];
 
     static void* operator new(size_t size) { return AllocResponsePrimitive(static_cast<int>(size)); }
-    static void  operator delete(void* ptr) { EastlFree(ptr); }
+    static void  operator delete(void* ptr) { operator delete[](ptr); }
 
     ResponsePrimitive(cAmbienceLayer* owner);               // 0x00a37160
     void SetCurve(void* data, int count);                  // 0x00a171c0
@@ -1132,7 +1134,7 @@ bool cAmbienceLayer::Init()
     if (server)
         server->AddHandler(this, 0x3a127dc);
     if ((propName.mpEnd - propName.mpBegin) > 1 && propName.mpBegin)
-        EastlFree(propName.mpBegin);
+        operator delete[](propName.mpBegin);
     return true;
 }
 

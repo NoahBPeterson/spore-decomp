@@ -114,11 +114,11 @@ extern "C" unsigned int FNVHash(const char* s, unsigned int seed, int dummy); //
 extern void* g_sAppProperties;      // 0x015fd918
 extern "C" float atan2f_(float, float);
 extern "C" void Fill16a(void* begin, int n, void* tmp, const void* value);   // 0x0047cae0
-extern "C" void FUN_00b11580(void* begin, int n, void* tmp, const void* value) throw(...);   // 0x00b11580
+extern "C" void FUN_00b11580(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
 extern "C" void Fill18(void* dst, int n, const void* value, int m);          // 0x00511990
 extern "C" int  DoInsertValue(void* dst, const void* src, int n);            // 0x011e0744
 extern "C" void UninitFillN56(void* dst, int n, const void* value, const void* m);  // 0x0042e680
-extern "C" void FUN_00555b40(void* dst, int n, const void* value, const void* m) throw(...);  // 0x00555b40
+extern "C" void FUN_00555b40(void* dst, int n, const void* value, const void* m);  // 0x00555b40
 extern "C" void FUN_006ad050(int* p) throw(...);                                      // 0x006ad050
 extern "C" void FUN_006ad010(int* p) throw(...);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
@@ -287,7 +287,6 @@ struct Vec10s {
 struct Vec38b {
     void* begin; void* end; void* cap;
     Vec38b* Init(unsigned n, const void* value);
-    void Alloc(unsigned n, const void* value);   // 0x006a4130
 };
 struct VecU32 {
     uint32_t* mpBegin;
@@ -439,7 +438,6 @@ struct VariantLocal {
         mTypeId = 0;
         Set(type, flags, p, size, n);
     }
-    void Destruct(int);                                                            // 0x0093db80
     ~VariantLocal() { if (mFlags & kFlagCleanup) ((EA::Variant*)this)->Destruct(0); }
     bool Set(uint32_t type, int flags, const void* p, uint32_t size, uint32_t n);  // 0x0093dd80
     VariantLocal& operator=(const VariantLocal& x);                                // 0x00542b80
@@ -700,7 +698,6 @@ struct MsgBase {
     long mRefCount;
     MsgData d[5];
     MsgBase() { _InterlockedExchange(&mRefCount, 0); }
-    void Destruct();                                                // 0x00421cf0
 };
 struct PropMsg : MsgBase {
     virtual void m0();
@@ -2264,7 +2261,7 @@ struct PreloadQuery {
     virtual void q3(); virtual void q4(); virtual void q5();
     virtual bool Contains(Key* key, int flags);                        // +0x18
 };
-extern "C" PreloadQuery* __cdecl FUN_006abf00() throw(...);                               // 0x006abf00
+extern "C" PreloadQuery* __cdecl FUN_006abf00();                               // 0x006abf00
 extern "C" const Key* __cdecl DefaultKey() throw(...);                                    // 0x006bb640
 struct PreloadRes {
     virtual void r0();
@@ -3539,7 +3536,6 @@ struct W8Inl {
 };
 struct W16Inl {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    void Init(const wchar_t* p);                                // 0x00579a90 (thiscall)
     W16Inl(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(p); }
     void Append(const wchar_t* first, const wchar_t* last);     // 0x00429580 (thiscall)
     __forceinline void Append(const wchar_t* p)

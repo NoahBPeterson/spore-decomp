@@ -15,7 +15,6 @@ extern const wchar_t DAT_01409f64[];                                // 0x1409f64
 typedef unsigned int UINT;
 typedef void* HWND;
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(HWND, const char*, const char*, UINT);
-void __cdecl EASTL_dealloc(void*) throw();                                // 0x00f47380
 extern const char    g_emptyStrC[];                                 // 0x1667bac
 extern const wchar_t gEmptyString16[];                              // 0x1667bac
 extern const wchar_t DAT_01409f64[];                                // 0x1409f64
@@ -25,7 +24,7 @@ struct EStrC {
     char* mpCapacity;
     void* mpAllocator;
     EStrC() : mpBegin((char*)g_emptyStrC), mpEnd((char*)g_emptyStrC), mpCapacity((char*)g_emptyStrC + 1) {}
-    ~EStrC() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~EStrC() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 int __cdecl EStrC_sprintf(EStrC* s, const char* fmt, ...);
 struct EStrWInsert {
@@ -34,7 +33,7 @@ struct EStrWInsert {
     wchar_t* mpCapacity;
     void*    mpAllocator;
     void insert(wchar_t* dst, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
-    ~EStrWInsert() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~EStrWInsert() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 // ---- items of slice s006ba2f0 end
 

@@ -66,16 +66,14 @@ static const char kAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 bool     __cdecl String8Equals(const void* a, const void* b);                        // 0x00554fb0
-extern "C" void     __cdecl Sprintf(void* out, const char* fmt, ...) throw(...);                           // 0x00840c20
+extern "C" void     __cdecl Sprintf(void* out, const char* fmt, ...);                           // 0x00840c20
 void     __cdecl Output(void* pOut, const char* fmt, ...);                           // 0x00841000
 bool     __cdecl Text_WildcardMatch(const char* pStr, const char* pPattern, bool bCase); // 0x0093d5d0
-extern "C" void     __cdecl ErrorStringCtor(void* pBuf, const char* fmt, ...) throw(...);                   // 0x0052df30
+extern "C" void     __cdecl ErrorStringCtor(void* pBuf, const char* fmt, ...);                   // 0x0052df30
 __declspec(noreturn) void __cdecl ThrowException(void* pObj, void* pThrowInfo);      // 0x011e0912
-void*    __cdecl EAAllocate(unsigned n, const char* pName, int a, int b,
-                            const char* pFile, int line);                            // 0x00f473a0
 void     __cdecl PoolFree(void* p);                                                  // 0x00f47380
-extern "C" void*    __cdecl PollenWrapper(void* pDst, const char* pSrc) throw(...);                            // 0x0061dea0
-extern "C" bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth) throw(...); // 0x00840ec0
+extern "C" void*    __cdecl PollenWrapper(void* pDst, const char* pSrc);                            // 0x0061dea0
+extern "C" bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
 int      __cdecl Snprintf8(char* pOut, unsigned nSize, const char* pFmt, ...);       // 0x009384e0
 
 inline unsigned CharStrlen(const char* p)
@@ -145,7 +143,7 @@ struct cString8 : public basic_string<char, allocator> {
             n = static_cast<unsigned>(e - b);
         }
         if (n + 1 > 1) {
-            p = static_cast<char*>(EAAllocate(n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            p = static_cast<char*>(operator new[](n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = p + n + 1;
             mpBegin = p;
         } else {
@@ -188,7 +186,7 @@ struct cString8 : public basic_string<char, allocator> {
     __forceinline void AllocateSelfInline(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyStr;
@@ -259,7 +257,7 @@ struct cString8 : public basic_string<char, allocator> {
     void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyStr;
@@ -537,7 +535,7 @@ struct cParserExpression : public cExpression {
     void EvalExpectCharPtr(const char** p, char c);                  // 0x0083d240
 };
 
-extern "C" void MakeCaseInsensitiveChars(const char* s, cString8* out) throw(...);              // 0x00840cc0
+extern "C" void MakeCaseInsensitiveChars(const char* s, cString8* out);              // 0x00840cc0
 
 struct cMacroLine { int offset; int line; };
 
@@ -1887,7 +1885,7 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
     }
     cString8 streamName;
     {
-        char* pBuf = static_cast<char*>(EAAllocate(7, "ArgScript", 0, 0, kAllocFile, 0xd1));
+        char* pBuf = static_cast<char*>(operator new[](7, "ArgScript", 0, 0, kAllocFile, 0xd1));
         streamName.mpBegin = pBuf;
         streamName.mpCapacity = pBuf + 7;
         pBuf[0] = 's'; pBuf[1] = 't'; pBuf[2] = 'r';
@@ -2203,7 +2201,7 @@ void eastl::cPtrVector::DoInsertValue(void** pos, void* const& value)
     unsigned nPrev = static_cast<unsigned>(mpEnd - mpBegin);
     unsigned nNew = nPrev > 0 ? nPrev * 2 : 1;
     void** pNew = nNew != 0
-        ? static_cast<void**>(EAAllocate(nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<void**>(operator new[](nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     void** pNewEnd = eastl::uninitialized_copy_trivial(mpBegin, pos, pNew);
     ::new (static_cast<void*>(pNewEnd)) (void*)(value);
@@ -2235,7 +2233,7 @@ void eastl::cFixedBoolVector::DoInsertValue(bool* pPosition, const bool* pValue)
     unsigned nPrev = static_cast<unsigned>(pEnd - mpBegin);
     unsigned nNew = nPrev != 0 ? nPrev * 2 : 1;
     bool* pNew = nNew != 0
-        ? static_cast<bool*>(EAAllocate(nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<bool*>(operator new[](nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     unsigned nHead = static_cast<unsigned>(pPosition - mpBegin);
     bool* pMid = static_cast<bool*>(ByteCopy(pNew, mpBegin, nHead));

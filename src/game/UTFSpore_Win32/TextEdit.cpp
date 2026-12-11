@@ -217,7 +217,6 @@ struct Batch2D;
 }  // namespace EA
 
 struct RenderCtxStandIn {
-    EA::UTFWin::Batch2D* Begin2D(EA::UTFWin::IRenderMode* mode);   // 0x0095bc10
 };
 
 namespace eastl {

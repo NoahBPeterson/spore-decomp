@@ -834,7 +834,6 @@ struct cRetailEditorBlock {
     Bitset<60> mFlags;                             // +0xdc8
 
     int GetPartModelCount();                       // 0x0043c040
-    cPartModelInfo* GetPartModel(int index);       // 0x0043c270
     uint32_t GetPropertyValue(uint32_t id);        // 0x00435c20
     cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
     void InitNonDeformAnimations();                // 0x00448b10
@@ -3611,7 +3610,6 @@ struct cTransformVec {
     uint32_t mWords[(0xe18 - 4) / 4];
     __forceinline cTransformVec() { AllocTag t; Construct(t); }
     void Construct(const AllocTag&);               // 0x00540470
-    void Init();                                   // 0x00472b40
     void resize(int n);                            // 0x0041e3b0
     void Free();                                   // 0x0041e090
     cSPTransform* data() const { return mpBegin; }

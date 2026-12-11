@@ -621,13 +621,12 @@ public:
     virtual void EndBatch();     // +0x24
 };
 IUndoManager* GetUndoManager();  // 0x0068f4d0
-extern "C" void FUN_006ac0a0(int id, Result* result) throw(...);     // 0x006ac0a0
+extern "C" void FUN_006ac0a0(int id, Result* result);     // 0x006ac0a0
 inline bool IsPlayMode(int mode) { return mode >= 7 && mode <= 8; }
 class BlockLoader {
 public:
     void Update();
     void ApplyResult(Result* result, bool flag);    // 0x00402470
-    void Finish();                                  // 0x00402b30
 
     unsigned int mVTable;
     unsigned int mField4;
@@ -865,8 +864,6 @@ struct EditorResourceD : EdB0, EdB1 { virtual ~EditorResourceD(); EditorResource
 struct Property_s0042_f9d0 {
     char pad[0x12];
     uint16_t type;                                        // +0x12, 9 = int, 0xd = float
-    int*   GetInt();                                      // @ 0x0041E990
-    float* GetFloat();                                    // @ 0x0041EA70
 };
 struct IPropHost {
     virtual void _v0();
@@ -1304,7 +1301,6 @@ public:
     virtual void v14(); virtual void v18(); virtual void v1c();
     virtual bool Initialize();
     void Reset(int);          // 0x00411890
-    void LoadSettings();      // 0x004124b0
 
     unsigned int pad08[(0x30 - 0x08) / 4];
     BufferMap mBuffers;       // 0x30
@@ -1338,7 +1334,6 @@ struct LinearAllocator {
     char* mpCurrent;  // +0x0c
     char* mpLast;     // +0x10
 
-    bool Grow(unsigned int size);  // 0x00928ba0
     void* Allocate(unsigned int size, bool allowGrow);
 };
 namespace ArgScript {
@@ -1945,7 +1940,6 @@ struct BakeBatch {
     }
 };
 struct BakeQueue {
-    void Clear();                                  // 0x00402b30
     unsigned int mData[26];
 };
 struct BakeMap {
@@ -2177,7 +2171,6 @@ public:
     uint32_t mStorage[0x398 / 4 - 2];
     void* begin() const { return mpBegin; }
     void* end() const { return mpEnd; }
-    void* erase(void* first, void* last);                     // 0x004238c0
     void DoAssign(const void* first, const void* last);       // 0x00422d90
     void assign(const void* first, const void* last) { DoAssign(first, last); }
     FixedVectorB& operator=(const FixedVectorB& x)
@@ -2513,11 +2506,9 @@ struct WorldObject {
 };
 struct World {
     int GetObjectCount();                            // 0x4ACCF0
-    WorldObject* GetObject(int index);               // 0x4ACCB0
 };
 struct ObjectVector {
     WorldObject** begin; WorldObject** end; WorldObject** cap;
-    void Resize(int n);                              // 0x4207E0
     void Remove(WorldObject** it);                   // 0x422380
     int Size() const { return (int)(end - begin); }
 };
@@ -2679,14 +2670,10 @@ struct Obj {
     bool OnClear(int arg);      // 0x40e9c0 (message 0x029D252F)
     bool OnReset(int arg);      // 0x40eab0 (message 0x02458018)
     bool OnA(int arg);          // 0x40e5b0
-    bool Fn40eb70();
-    bool Fn40f110();
     bool Fn40f4a0(int);
     bool Fn40f820(MsgIn*);
     bool Fn40fc00(MsgIn*);
     bool Fn4103c0(int);
-    bool Fn410dd0(int);
-    bool Fn410f90(int);
 };
 struct Dispatcher {   // this = Obj + 4 (second base)
     char pad[0x255];
@@ -3024,7 +3011,7 @@ struct Owner {
 };
 IResourceManager_s0041_24b0* GetResourceManager_s0041_24b0();   // 0x0067de30
 struct IntVector;
-extern "C" void* FUN_00921240() throw(...);   // 0x00921240
+extern "C" void* FUN_00921240();   // 0x00921240
 void SortEntriesImpl(Entry* b, Entry* e, void* cmp, Tag tag);   // 0x0042bee0
 inline void SortEntries_s0041_24b0(Entry* b, Entry* e) { SortEntriesImpl(b, e, FUN_00921240(), Tag()); }
 bool GetArrayProp(IRefCounted_s0041_24b0* o, uint32_t id, int* count, Entry** data);    // 0x006a0ae0
@@ -3146,7 +3133,6 @@ struct IntVector_s0041_3cc0 {
     int* mpEnd;
     int* mpCapacity;
     IntVector_s0041_3cc0(int n, int value);                    // 0x00422740
-    void Free();                                    // 0x004c0b80
     ~IntVector_s0041_3cc0() { for (int* p = mpBegin; p < mpEnd; ++p) {} ((StrWriter*)this)->Free(); }
     int& operator[](int i) { return mpBegin[i]; }
 };
@@ -3205,7 +3191,6 @@ struct ResourceKey_s0041_45c0 {
 struct ExtraInfo { int a; unsigned short flags; unsigned short pad; };   // 8 bytes; low flag bits tested below
 struct Property_s0041_45c0 {
     char pad0[0x12]; unsigned short type;
-    int* GetInt();  // 0x0041e990 (Property::GetInt)
     bool* GetBool();
 };
 struct IPropList_s0041_45c0 : IRefCounted_s0041_45c0 {
@@ -3519,7 +3504,6 @@ struct Iter {
     }
     inline bool operator!=(const Iter& o) const { return !(*this == o); }
     inline Entry_s0041_6180* operator->() { return sub.Deref(); }
-    Iter& Next();                // 0x00421f00
 };
 struct EntryList {
     int pad[1];
@@ -3605,7 +3589,6 @@ struct Iter_s0041_6990 {
     }
     inline bool operator!=(const Iter_s0041_6990& o) const { return !(*this == o); }
     inline Entry_s0041_6990* operator->() { return sub.Deref(); }
-    Iter_s0041_6990& Next();                // 0x00421f00
 };
 struct EntryList_s0041_6990 {
     int pad[1];
@@ -3616,7 +3599,6 @@ struct EntryList_s0041_6990 {
     Iter_s0041_6990 EndCV();
     Iter_s0041_6990* Erase(Iter_s0041_6990* out, Iter_s0041_6990 it);   // 0x00420390
     Iter_s0041_6990 ErasePV(Iter_s0041_6990 it);
-    int Size();                        // 0x00420480
 };
 struct EditorMessage_s0041_6990 : Message {
     int unk38;
@@ -3730,7 +3712,6 @@ struct Variant {
         Store((bool*)&b);
     }
     void Store(bool* p);        // 0x00422e20
-    void Free(int a);           // 0x0093db80
     ~Variant() { if (flags & 4) ((EA::Variant*)this)->Destruct(0); }
     Variant* SetU32(unsigned int const*);  // 0x00422eb0
 };
@@ -4143,7 +4124,6 @@ struct PropertyListValue {
     uint32_t pad00[4];
     uint16_t pad10;
     uint16_t type;  // +0x12
-    float* GetFloat();  // 0x0041EA70
 };
 struct PropertyList_s0041_86c0 : Object {
     virtual void v08(); virtual void v0C(); virtual void v10(); virtual void v14();
@@ -4378,7 +4358,6 @@ struct TimeBudget {
     uint32_t pad[6];
     int64_t deadline;                      // +0x18
     void __thiscall Init(int ms, int flag);   // 0x0093A560
-    void __thiscall Arm(int a, int b);        // 0x0093A480
 };
 struct Transform_s0041_9000 {  // 0x5C bytes with 4-byte header
     uint32_t pad[0x17];
@@ -4466,7 +4445,6 @@ struct IPropertyList {                       // vtable only needs Release at +4
 };
 struct PropListPtr {                         // EA::AutoRefCount<PropertyList>
     IPropertyList* mp;
-    void** AsPPVoidParam();                  // 0x0041d870
 };
 struct IPropertyManager {                    // SP::PropertyManager() 0x0067de30
 virtual void v0();
@@ -4610,7 +4588,6 @@ virtual void v10();
 struct DatabasePackedFile : IPkgPrimary, IPkgSecondary {
     char pad[0x380];
     DatabasePackedFile(const wchar_t* path, void* alloc);                        // 0x008d9f80
-    bool SetHoleUse(int mode, float f);                                          // 0x008d8530
 };
 struct MemoryStream {
     uint32_t pad[9];
@@ -4749,7 +4726,6 @@ inline void AssignShared(Shared** pdst, Shared* src) {
 namespace A {
 struct Opaque4 {
     uint32_t pad;
-    void __thiscall Set(uint32_t);  // 0x0041d980
 };
 }
 namespace A {
@@ -4795,7 +4771,6 @@ namespace A {
 struct Range_s0041_1b90 {
     uint32_t* first;
     uint32_t* last;
-    void __thiscall Assign(uint32_t*, uint32_t*);   // 0x00423650
 };
 }
 namespace A {
@@ -4992,7 +4967,6 @@ bool __cdecl FindEntry(IKeyHolder*, uint32_t, uint32_t*);   // 0x6a1250
 namespace B {
 struct Str16 {
     uint32_t pad[4]; uint16_t kind; uint16_t flags;
-    Str16& Assign(const uint32_t& v);          // 0x00422eb0
     void   Destruct(bool);                     // 0x0093db80
 };
 }
@@ -5151,7 +5125,7 @@ public:
     void Init(void* p, int a, int b, bool c);   // 0x004ae260
     unsigned int GetCount();                    // 0x004accf0
 };
-extern "C" bool ApplyPaintThemeStub(const ResourceKey_s0040_63d0& key, EditorModel** ppModel, int flags) throw(...);  // 0x004badd0
+extern "C" bool ApplyPaintThemeStub(const ResourceKey_s0040_63d0& key, EditorModel** ppModel, int flags);  // 0x004badd0
 class Task_s0040_63d0 {
 public:
     int AddRef();     // 0x0068f950
@@ -5279,7 +5253,6 @@ struct RefVector_s0040_aeb0 {
     void  Construct(const void* tag);          // 0x00540470  (VSet ctor)
     bool  empty() const;                       // 0x00526430
     void  erase(void* first, void* last);      // 0x00426280
-    void  resize(int n);                       // 0x0041ee90
     void  push_back(void* const& value);       // 0x0041ef20
     int   size() const { return ((char*)mpEnd - (char*)mpBegin) >> 2; }
     void* at(int i) const { return ((void**)mpBegin)[i]; }
@@ -5346,7 +5319,6 @@ struct PartKeyVec {
 struct TransformVec2 {                         // 0x30-byte transform array (0x41d510)
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator;
     void Init(int count);                      // 0x0041d510
-    void Done();                               // 0x004222a0
 };
 class MaterialManager {
 public:
@@ -5535,7 +5507,7 @@ int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
 extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance) throw(...);
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
-extern "C" int   __cdecl FUN_0077d710(int tagEntry) throw(...);                             // 0x0077d710
+extern "C" int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
 void  __cdecl FUN_006c1ae0(void* baker, void* param);                 // 0x006c1ae0
 void  __fastcall FUN_00409930(void* self);                            // 0x00409930 (thiscall, ret)
@@ -5545,7 +5517,7 @@ void  __fastcall FUN_0041cc20(void* self, int, void* value);          // 0x0041c
 void  __fastcall FUN_0041ccc0(void* self, int, void* value);          // 0x0041ccc0 (thiscall, ret 4)
 bool __cdecl FUN_006a0ae0(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 namespace SP {
-extern "C" bool FUN_006a0c30(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms) throw(...);  // 0x006a0c30
+extern "C" bool FUN_006a0c30(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
 extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out) throw(...);  // 0x006a1250
 }
 void  __fastcall FUN_0041eb80(void* self);                            // 0x0041eb80 (thiscall, ret)
@@ -5855,7 +5827,6 @@ struct RangeVector {                 // 16-byte elements, pointer at +0xc of eac
 struct Timer {                       // 0x93a2e0 / 0x93a3a0 helpers
     uint8_t pad[0x14];
     float mScale;
-    void Update();                   // 0x0093a2e0
     int64_t Read();                  // 0x0093a3a0
 };
 struct TimeSource {                  // FUN_0067dd40, slot 10 (+0x28)
@@ -6057,7 +6028,6 @@ struct Preloader_s0041_11e0 {
 namespace ResetSel {
 struct Obj330 {
     void Release(int);     // 0x00692400
-    void Free();           // 0x00690120
     int AddRef();          // 0x0068f950
 };
 }
@@ -6325,15 +6295,13 @@ virtual void v21();
     virtual int FindHandler(ResKey* k);                    // +0x58
 };
 Manager_s0041_7210* GetManager_s0041_7210();                                      // 0x0067dcd0
-extern "C" int __cdecl FUN_004c0530(void* dst, const wchar_t* fmt, ...) throw(...); // 0x004c0530
+extern "C" int __cdecl FUN_004c0530(void* dst, const wchar_t* fmt, ...); // 0x004c0530
 void __cdecl CreateDirs(wchar_t* path);                     // 0x00932960
 Handler* __cdecl LookupHandler(int id);                     // 0x00422950
 void __cdecl RunProcess(const wchar_t* exe, const wchar_t* verb, const wchar_t* args, int wait); // 0x006bb4b0
 void __cdecl RunProcess(const wchar_t* exe, const wchar_t* a, const wchar_t* b, const wchar_t* c, int wait); // 0x006bb4b0
 struct WStringOps {
     int __thiscall Find(int ch, int pos);                   // 0x004f6ab0
-    void __thiscall Erase(int pos, int n);                  // 0x004228e0
-    void __thiscall Insert(int pos, const wchar_t* s);      // 0x00422880
 };
 // ---- items of slice s00417210 end
 
@@ -6362,7 +6330,6 @@ struct ResultList {
     ResultList(unsigned char* tag);      // @ 0x00540470
     void Destroy();                      // @ 0x0041EB80
     void Assign(ObjectRef* items, int count);  // @ 0x00426280
-    bool IsEmpty();                      // @ 0x00526430
     void Release2(ObjectRef* items, int count); // @ 0x004243E0
     void Free();                         // @ 0x00425990
     ObjectRef* begin() { return items + 0; }
@@ -6595,12 +6562,10 @@ struct BehaviorMessage {
     uint32_t pad34;
     uint32_t field38;
     inline MsgArg& Arg(int i) { return args[i]; }
-    void Init(int msgId);                    // 0x00423110
 };
 struct Variant_s0041_a0c0 {
     char data[16]; uint16_t flags; uint16_t type;
     void Assign(const Value& v);             // 0x00422f40
-    void Destruct(bool b);                   // 0x0093db80
 };
 struct Field13c_s0041_a0c0 {
     void Copy(void* src);                    // 0x004535d0
@@ -6798,7 +6763,6 @@ struct WString_s0042_f160 {
     WString_s0042_f160& AssignRange(const uint16_t* b, const uint16_t* e);    // 0x0042f920
     void Assign(const uint16_t* b, const uint16_t* e);         // 0x00423650
     void EraseRange(uint16_t* b, uint16_t* e);                 // 0x0042e2f0
-    void AppendRange(const uint16_t* b, const uint16_t* e);    // 0x0042f9d0
 };
 struct DequeElem {
     uint32_t data[12];
@@ -11350,9 +11314,6 @@ struct SceneObj_s0042_f9d0 {
     uint32_t mState;                                      // +0x18
     void Fn68f9b0(BakeSpritesResource* r);                // @ 0x0068F9B0
     void Fn432dc0(BakeSpritesResource* r);                // @ 0x00432DC0
-    void Fn691380(SceneObj_s0042_f9d0* o);                // @ 0x00691380
-    void Fn6909b0();                                      // @ 0x006909B0
-    void Fn690120();                                      // @ 0x00690120
 };
 struct ObjRef_s0042_f9d0 {
     SceneObj_s0042_f9d0* p;

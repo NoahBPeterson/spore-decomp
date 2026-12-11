@@ -344,7 +344,6 @@ struct RawMsgList {
     EA::Allocator::ICoreAllocator* mAlloc;
     uint32_t mAllocFlags;
 
-    void __thiscall InsertRange(ListNode* where, ListIter first, ListIter last, int tag);       // 0x009595e0
 };
 
 struct ModalWindowPair {
@@ -2337,7 +2336,7 @@ void MsgList::Swap(MsgList& other)
     tmp.mAnchor.mpPrev = &tmp.mAnchor;
     tmp.mAlloc = mAlloc;
     tmp.mAllocFlags = mAllocFlags;
-    tmp.InsertRange(&tmp.mAnchor, MakeIter(mAnchor.mpNext), MakeIter(&mAnchor), 0);
+    ((MsgList*)&tmp)->InsertRange(&tmp.mAnchor, MakeIter(mAnchor.mpNext), MakeIter(&mAnchor), 0);
     AssignFrom(&other);
     other.AssignFrom(reinterpret_cast<MsgList*>(&tmp));
     ListNode* p = tmp.mAnchor.mpNext;

@@ -7,6 +7,18 @@
 // unnamed retail callees and globals (address in the comment)
 #include <stdlib.h>
 #include <float.h>
+void NoOp();  // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace SP { class cIObjectDatabaseIStream; }
+void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // ---- items of slice s01335f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00c22e30(void) throw(...);                       // 0x00c22e30
@@ -76,7 +88,7 @@ struct Attribute {
         mKey = key;
         mpCurrentObject = 0;
         mpSetDefault = 0;
-        mpOffsetFn = FUN_00692ca0;
+        mpOffsetFn = (void (__cdecl*)())&Info_AddOffset;
         mpRead = read;
         mpWrite = write;
         mpReadText = readText;

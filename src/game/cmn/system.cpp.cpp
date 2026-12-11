@@ -36,8 +36,6 @@ struct Mutex
     Mutex* ctor(void* p, int recursive);   // @ 0x9222a0
     Mutex(void* p, int recursive);         // @ 0x9222a0
 
-    void   Lock(u32 id);                   // @ 0x9221b0
-    void   Unlock();                       // @ 0x922270
     void   dtor();                         // @ 0x922130
 };
 struct Voice

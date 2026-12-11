@@ -20,7 +20,7 @@
 // ---- items of slice s009215c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Thread {
-extern "C" unsigned FUN_0094d340() throw(...);              // 0x0094d340 (jmp GetTickCount)
+extern "C" unsigned FUN_0094d340();              // 0x0094d340 (jmp GetTickCount)
 }
 }
 namespace EA {

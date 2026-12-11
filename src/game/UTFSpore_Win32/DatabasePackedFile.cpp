@@ -342,7 +342,6 @@ class FilePath {
 public:
     FilePath(const wchar_t* pPath);                  // 0x00930f60
     void AppendDirectory();                          // 0x00930f90
-    const wchar_t* GetString() const;                // 0x00572590 (returns this)
 private:
     wchar_t mPath[0x204];
 };

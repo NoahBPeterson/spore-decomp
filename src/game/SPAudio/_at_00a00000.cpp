@@ -4,11 +4,13 @@
 #include "game/types.h"
 #include "EA/Audio/Command.h"
 #include <string.h>
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 
 typedef unsigned char u8;
 typedef unsigned int u32;
 
-void __cdecl FVec_free(void*) throw();   // 0x00f47380
 
 // Fixed-buffer vector; the buffer is heap-owned when the word before begin is non-zero.
 struct FVec {
@@ -18,7 +20,7 @@ struct FVec {
     u32 mFixedBegin, mFixedEnd;   // +0x0c: fixed-buffer bookkeeping, not touched by Swap
     FVec(const FVec& o);         // 0x473140
     void assign(const FVec& o);  // 0x6f6770
-    ~FVec() { if (mBegin && ((int*)mBegin)[-1] != 0) FVec_free(mBegin); }
+    ~FVec() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
     void Swap(FVec& o);
 };
 
@@ -39,7 +41,6 @@ struct CmdQueue {
     CmdQueue();
     void Swap(CmdQueue* o);
     void Grow(u32 n);
-    void ResizeBuffer(u32 n);               // 0x4c0410
     void Append(const void* data, u32 size);
     void AddFloat(u32 id, u32 v);
     void AddUint32(u32 id, u32 v);
@@ -126,7 +127,7 @@ void CmdQueue::Grow(u32 n)
     ToOffset(mCmdBase, mBegin);
     ToOffset(mSizePtr, mBegin);
     ToOffset(mCountPtr, mBegin);
-    ResizeBuffer(n);
+    ((D_004c0410*)this)->FUN_004c0410(n);
     mCapacity = n;
     if (mWrite) mWrite = mBegin + mWrite;
     if (mRead) mRead = mBegin + mRead;

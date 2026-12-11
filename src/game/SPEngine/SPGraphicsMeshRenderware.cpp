@@ -170,7 +170,7 @@ struct FixedSmallVector {
     }
     ~FixedSmallVector() {
         if (mpBegin && mpBegin != mpPoolBegin)
-            EA_FreeNoThrow(mpBegin);
+            operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
@@ -808,7 +808,6 @@ struct cKDBuildNode {
     cKDBuildNode(const cAABBox& bbox, uint32_t count)
     : mBBox(bbox), mFirst(0), mCount(count), mAxis(0), mpLeft(0), mpRight(0) { mSplit[0] = 0; mSplit[1] = 0; }
     ~cKDBuildNode() { delete mpLeft; delete mpRight; }
-    uint32_t Build(cAABBoxVector* pBoxes, uint32_t* pOrder, int maxLeafSize, int maxDepth); // @ 0x0072a8c0
 };
 void WriteKDTree(cKDBuildNode* pRoot, rw::collision::KDTree* pTree); // @ 0x00729990
 struct __declspec(align(16)) cAABBox4 {
@@ -1004,7 +1003,7 @@ struct FixedBoolVec {
     FixedBoolVec(int n, const char& value);                     // @ 0x0072c1e0
     ~FixedBoolVec() {
         if (mpBegin && mpBegin != mpFixed)
-            EA_FreeNoThrow(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -1478,7 +1477,7 @@ void __fastcall ReleaseSmallVector(int* self)
 {
     int* p = (int*)self[0];
     if (p != 0 && p != (int*)self[4])
-        EA_Free(p);
+        operator delete[](p);
 }
 
 // @ 0x0072a1a0
@@ -1590,9 +1589,9 @@ int BspNode::Build(Box* const* items, unsigned* idx, unsigned n, int depth)
 
             --depth;
             mpLeft->mLevel = mLevel + 1;
-            int c1 = mpLeft->Build(items, idx, n, depth);
+            int c1 = mpLeft->Build((Box* const const*)items, idx, n, depth);
             mpRight->mLevel = mpLeft->mLevel + c1 + 1;
-            int c2 = mpRight->Build(items, idx, n, depth);
+            int c2 = mpRight->Build((Box* const const*)items, idx, n, depth);
             return c2 + c1 + 2;
         }
     }
@@ -1650,7 +1649,7 @@ void Vec4::DoInsertValue(int* pos, const int* value)
         if (writePos) *writePos = *rd;
     }
     if (mpBegin && mpBegin != mpPool)
-        EA_Free(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = buf;
     mpEnd = writePos;
     mpCap = buf + newCap;
@@ -2177,7 +2176,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
         *pBBoxOut = bbox;
 
     cKDBuildNode root(bbox, numTris);
-    uint32_t numNodes = root.Build(&boxes, order.mpBegin, maxLeafSize, 0x20) + 1;
+    uint32_t numNodes = ((BspNode*)&root)->Build((Box* const const*)&boxes, order.mpBegin, maxLeafSize, 0x20) + 1;
     for (int i = 0; i < (int)numTris; i++) {
         if (order[i] < numTris)
             remap[order[i]] = i;
@@ -2404,7 +2403,7 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
             model->mElems.PushBack(GmeElem32(0x15, 0, 6, 8, res->GetView()));
             GmeElem32* last = model->mElems.mpEnd - 1;
             RefPtr<GmeMatList> mat;
-            CollectMaterials(res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), &mat);
+            CollectMaterials((unsigned int*)res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), (void**)&mat);
             if (mat.mpObject) {
                 mat.mpObject->Remove(last->mView.mVB.mpObject);
                 last->mView.mVB = mat.mpObject;

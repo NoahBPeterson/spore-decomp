@@ -303,10 +303,10 @@ struct ElemArray {
     int  FUN_00c710c0();                                                 // 0x00c710c0
     int  FUN_00c71030(int index);                                        // 0x00c71030 ret 4
 };
-struct IPos          { float* FUN_00572590(); };                         // 0x00572590
+struct IPos          { };                         // 0x00572590
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 using SP::sMathRandom;
-struct PropFloatStub { float* FUN_0041ea70(); };                         // 0x0041ea70
+struct PropFloatStub { };                         // 0x0041ea70
 struct CmpStub       { char FUN_00ac0730(void* a, void* b); };           // 0x00ac0730 ret 8
 typedef void (__thiscall *TCV)(void*);                                   // ret 0
 typedef char (__thiscall *TCC_k2)(void*, int, void**);                   // (key, out) ret 8
@@ -562,7 +562,6 @@ struct TerrainGrid {
     char  pad2[0x14];
     float m_cellScale;    // +0x4c
 
-    float SampleFaceUV(int* cell);                                        // 0xb917b0
     int   RingSearch(unsigned int mask, int* cell, float rmin, float rmax,
                      int f2, int f3, int f4, int f5, int lim, float* dir); // 0xb95630
     int   MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
@@ -588,10 +587,10 @@ int  operator_new(int size, const char* n, int a, int b, const char* path, int l
 extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, unsigned isLeft) throw(...);
 int FUN_00b95340(int a, int b, void* c, undefined4 d);
 int FUN_00b952e0(int a, int b, void* c, undefined4 d);
-extern "C" void FUN_00b3f260(int* out, int a, int b, int c, int d) throw(...);
-extern "C" void FUN_00ac4470(int a, int b, int c) throw(...);
+extern "C" void FUN_00b3f260(int* out, int a, int b, int c, int d);
+extern "C" void FUN_00ac4470(int a, int b, int c);
 void FUN_00ac4360(int a, int b, int c);
-extern "C" int  FUN_00ac2130(int a, int b, int c) throw(...);
+extern "C" int  FUN_00ac2130(int a, int b, int c);
 void* VectorInsert(void* dst, void* src, unsigned n);
 void DoNukeSubtree(void* node);
 void cArithmeticaProgram_ctor(void* p);
@@ -742,7 +741,6 @@ public:
     void*  mpAllocator;  // +0x2c
     Node*  mpSentinel;   // +0x30
 
-    void Realloc(u32 n);                                      // 0x00b95ef0
     Entry* InsertAt(Entry* pos, const Entry* e);              // 0x00b97140
     Entry* InsertShift(Entry* pos, const Entry* e);           // 0x00b96710
     InsertResult* Insert(InsertResult* out, const Entry* e);  // 0x00b98230
@@ -779,7 +777,6 @@ public:
     u32* mpBegin;
     u32* mpEnd;
     u32* mpCap;
-    void DoInsertKey4(u32* pos, const u32& value);    // 0x00b96600
 
     __forceinline void push_back(const u32& value)
     {
@@ -791,7 +788,7 @@ public:
         }
         else
         {
-            DoInsertKey4(mpEnd, value);
+            ((S96600*)this)->fn(mpEnd, (unsigned int*)value);
         }
     }
 };
@@ -837,7 +834,7 @@ public:
     const void* GetProfile(const Key& key);    // 0x004df550
 };
 cSPEditorSpeciesManager* GetSetting9();        // 0x00401090
-extern "C" void __cdecl FUN_00ae2ed0(void* obj, Key* key) throw(...);                          // 0x00ae2ed0
+extern "C" void __cdecl FUN_00ae2ed0(void* obj, Key* key);                          // 0x00ae2ed0
 struct Vector3_s00b9_81a0 { float x, y, z; };
 struct NounEmbedded {
 virtual void e00();
@@ -873,7 +870,6 @@ public:
 
     PtrInlineVector() : mpBegin(mInline), mpEnd(mInline), mpCap(mInline + 8), mSize(0) {}
 
-    void DoInsertKey4(void** pos, void* const& value);   // 0x00b96600
     u32  AllocFlagBefore() const { return ((const u32*)mpBegin)[-1]; }
 
     __forceinline void push_back(void* const& value)
@@ -886,7 +882,7 @@ public:
         }
         else
         {
-            DoInsertKey4(mpEnd, value);
+            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)((unsigned int*)value));
         }
     }
 };
@@ -902,11 +898,10 @@ public:
 cGameNounManager_s00b9_81a0* NounManager_s00b9_81a0();      // 0x00b3d300
 class cDirectPropertyList_s00b9_81a0 {
 public:
-    int GetIntProperty(u32 id) const; // 0x006a2660
 };
 extern cDirectPropertyList_s00b9_81a0* g_AppProperties;   // 0x015fd918
 extern RandomLinearCongruential g_Random;      // 0x016888e8
-extern "C" void __cdecl FUN_00d1bef0(int value) throw(...);          // 0x00d1bef0
+extern "C" void __cdecl FUN_00d1bef0(int value);          // 0x00d1bef0
 // ---- items of slice s00b981a0 end
 
 // ---- items of slice s00b9bed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -984,7 +979,7 @@ struct cArithmeticaProgram {
     void  Destroy();                           // 0x007f1d90
 };
 extern "C" bool __cdecl LoadArithmeticaFile_007f2240(void* a, void* b,
-                                            cArithmeticaProgram* prog) throw(...);   // 0x007f2240
+                                            cArithmeticaProgram* prog);   // 0x007f2240
 struct cSpawnHandle {
     void SetPosition(const float* pos);        // 0x00980c20
 };
@@ -1053,8 +1048,6 @@ struct Property {
     uint16_t mnFlags;  // +0x10
     uint16_t mnType;   // +0x12  (0xa = uint32, 0xd = float)
 
-    uint32_t* GetUInt();   // 0x0041ea00
-    float*    GetFloat();  // 0x0041ea70
 };
 __forceinline int PropertyItemCount(const Property* p)
 {
@@ -1103,7 +1096,7 @@ __forceinline bool GetPropertyUInt(PropertyList* list, uint32_t id, uint32_t& va
 {
     Property* p;
     if (list && list->GetProperty(id, p) && p->mnType == 0xa) {
-        value = *p->GetUInt();
+        value = *((EA::Variant*)p)->GetUint32();
         return true;
     }
     return false;
@@ -1444,7 +1437,7 @@ __forceinline bool GetSpawnFloat(PropertyList* list, uint32_t id, float& value)
 {
     Property* p;
     if (list->GetProperty(id, p) && p->mnType == 0xd) {
-        value = *p->GetFloat();
+        value = *((EA::Variant*)p)->GetFloat();
         return true;
     }
     return false;
@@ -2666,8 +2659,8 @@ void* FUN_00b935e0(void* out, int param_2, int param_3)
                 continue;
             for (int k = 0; k < nElem; ++k) {
                 int u = *(int*)(*(int*)(obj + 0x3c) + k * 4);
-                float* pa = ((IPos*)(void*)u)->FUN_00572590();
-                float* pb = ((IPos*)(void*)el)->FUN_00572590();
+                float* pa = ((float*)((UintArray*)(void*)u)->Self());
+                float* pb = ((float*)((UintArray*)(void*)el)->Self());
                 float dy = pb[1] - pa[1];
                 float dx = pb[0] - pa[0];
                 float dz = pb[2] - pa[2];
@@ -2967,7 +2960,7 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
         char ok3 = ((TCC_k2)(*(void***)temp2)[0x24 / 4])(
                        (void*)temp2, 0x4408ed7, (void**)&t3);
         if (ok3 != 0 && *(u16*)((char*)t3 + 0x12) == 0xd)
-            value = *((PropFloatStub*)(void*)t3)->FUN_0041ea70();
+            value = *((EA::Variant*)(void*)t3)->GetFloat();
     }
 
     if (temp2 != 0) {
@@ -3210,7 +3203,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
     bl = 0;
 
   if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
+    operator delete[](arr.begin);
 
   return bl;
 }
@@ -3313,7 +3306,7 @@ bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, 
     result = 0;
 
   if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
+    operator delete[](arr.begin);
 
   return result != 0;
 }
@@ -3532,7 +3525,7 @@ int TerrainGrid::FaceDistance(int* cell, float rmin, float rmax, float f2, float
                 float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
                 float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
                 float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-                float t = SampleFaceUV(cell);
+                float t = ((cCubeGrid*)this)->GetHeight(cell);
                 dir[0] = uv0 * t - dir[0];
                 dir[1] = uv1 * t - dir[1];
                 dir[2] = uv2 * t - dir[2];
@@ -3547,7 +3540,7 @@ int TerrainGrid::FaceDistance(int* cell, float rmin, float rmax, float f2, float
             float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
             float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
             float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-            float t = SampleFaceUV(cell);
+            float t = ((cCubeGrid*)this)->GetHeight(cell);
             dir[0] = uv0 * t - dir[0];
             dir[1] = uv1 * t - dir[1];
             dir[2] = uv2 * t - dir[2];
@@ -4201,7 +4194,7 @@ int S97140::fn(undefined4* param_2, undefined4* param_3)
             return iVar2 * 0x10 + *param_1;
         }
     } else {
-        ((S96710*)param_1)->fn(param_2, param_3);
+        ((S96710*)param_1)->fn((unsigned int*)param_2, (unsigned int*)((unsigned int*)param_3));
     }
     return iVar2 * 0x10 + *param_1;
 }
@@ -4466,7 +4459,7 @@ bool FUN_00b98c00(IOSource* source)
     Entry* last = g_SpawnTable.mpEnd;
     copy_705250((Quad16 const*)last, (Quad16 const*)last, (Quad16*)first);
     g_SpawnTable.mpEnd -= last - first;
-    g_SpawnTable.Realloc(count);
+    ((Vec16*)&g_SpawnTable)->Realloc(count);
 
     for (u32 i = 0; i < count; i++)
     {
@@ -4533,7 +4526,7 @@ bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
 
     if (objects.mpBegin != objects.mpEnd)
     {
-        int index = g_AppProperties->GetIntProperty(0x508662a);
+        int index = ((SP::cDirectPropertyList*)g_AppProperties)->GetIntProperty(0x508662a);
         if (index < 0 || index >= (int)(objects.mpEnd - objects.mpBegin))
             index = (int)g_Random.RandomUint32Uniform((u32)(objects.mpEnd - objects.mpBegin));
         FUN_00d1bef0(index);
@@ -4585,13 +4578,13 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
                 ReleaseObj(old);
             }
         }
-        Tribe* tribe = nm->GetPlayerTribe();
+        Tribe* tribe = ((Tribe*)((SP::cGameNounManager*)nm)->GetPlayerTribe());
         if (tribe) {
             Vector3_s00b9_9ed0 p(*pos);
             int type = tribe->GetType();
             city = (City*)SP::CreateCityObject((rw::math::fpu::Vector3Template<float, 0> const*)&p, 0);
             city->SetType(type);
-            civ = nm->GetPlayerCivilization();
+            civ = ((Civ*)((SP::cGameNounManager*)nm)->GetPlayerCivilization());
             ((CStub*)civ)->FUN_00befc40((CivObject*)tribe);
             WStr name;
             SpeciesProfile* sp = tribe->GetSlot0(0);
@@ -4626,7 +4619,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         }
     } else {
         city = (City*)SP::CreateCityObject((rw::math::fpu::Vector3Template<float, 0> const*)pos, 0);
-        civ = nm->GetPlayerCivilization();
+        civ = ((Civ*)((SP::cGameNounManager*)nm)->GetPlayerCivilization());
         civ->b8a = req->b25;
         WStr name;
         SpeciesProfile* sp = FUN_00401090_s00b9_9ed0()->GetAvatarProfile();
@@ -4638,10 +4631,10 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         city->F73d0(FUN_00bef920(req->f28), 0);
         ((cCommunityEditor*)civ)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
         city->FUN_00be8680(pos, f, pick, 0, 1, 0, 0, mode, rot, 1);
-        FUN_00b3d300()->RemoveNoun(FUN_00b993c0(req->id));
+        ((SP::cGameNounManager*)FUN_00b3d300())->RemoveNoun((SP::cGameData*)(FUN_00b993c0(req->id)));
         req->id = -1;
     }
-    ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->CreateVehicleFromTerrainSphere();
+    ((cCommunityEditor*)((Civ*)((SP::cGameNounManager*)FUN_00b3d300())->GetPlayerCivilization()))->CreateVehicleFromTerrainSphere();
     city->f324->b108 = 1;
     req->out = city->f324->f110[city->f324->f254];
     req->pos = Vector3_s00b9_9ed0(*pos);
@@ -4968,7 +4961,7 @@ void __cdecl FUN_00b9c5b0(TObj* p)
 // @ 0x00b9c5c0
 void TObj::FUN_00b9c5c0(void)
 {
-    F_b9a630();
+    ((CleanupHolder*)this)->FUN_00b9a630();
     struct RefObj_s00b9c5c0 { void* vt0; int rc; };   // AutoRefCount referent header
     void* r20 = mRef20;
     if (r20 != 0) {
@@ -5101,7 +5094,7 @@ void FUN_00b9caa0(void)
             placed += n;
     }
 
-    bool buildPaths = g_DebugProperties->GetBool(0x04d8f5e6);
+    bool buildPaths = ((SP::cDirectPropertyList*)g_DebugProperties)->BoolProp(0x04d8f5e6);
     uint32_t maxPaths = FUN_00ac8fa0((int*)(list.get()), 0xd914eed2, 3);
     float halfWidth = SP::GetPropertyFloat((SP::cPropertyList const*)(list.get()), 0x1d92aa9d, 1.0f) * 0.5f;
     float range = SP::GetPropertyFloat((SP::cPropertyList const*)(list.get()), 0x7f8d0f30, 250.0f);
@@ -5111,7 +5104,7 @@ void FUN_00b9caa0(void)
         SpatialPtrVector sites;
         sites.reserve(placed);
         GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                        (void*)FUN_00ace070, (void*)FUN_00b1e500,
+                                                        (void*)&FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
             cGameData* gd = *it;
@@ -5168,7 +5161,7 @@ void FUN_00b9caa0(void)
     uint32_t continent = planet->GetContinent(pos);
     continents.insert(continent);
     GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                                (void*)FUN_00ace070, (void*)FUN_00b1e500,
+                                                                (void*)&FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
     for (cGameData** it = sites.mpBegin, **itEnd = sites.mpEnd; it != itEnd; ++it) {
         cGameData* gd = *it;
@@ -5234,7 +5227,7 @@ void FUN_00b9ff80(StarWorld* p)
     int n = p->count();
     while (i < n)
     {
-        Vector3_s00b9_f9b0* pos = ((Vector3_s00b9_f9b0*)v->mpBegin[i]->mChildren.mpBegin[0])->Self();
+        Vector3_s00b9_f9b0* pos = ((Vector3_s00b9_f9b0*)((UintArray*)v->mpBegin[i]->mChildren.mpBegin[0])->Self());
         if (pos->x == g_starPos.x && pos->y == g_starPos.y && pos->z == g_starPos.z)
             p->remove(i);
         else

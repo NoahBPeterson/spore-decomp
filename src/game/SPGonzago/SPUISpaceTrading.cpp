@@ -23,7 +23,7 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-extern "C" void* FUN_00dd1ca0() throw(...);  // 0x00dd1ca0
+extern "C" void* FUN_00dd1ca0();  // 0x00dd1ca0
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
@@ -185,7 +185,6 @@ struct Vec3 {
     void* mpBegin;                                 // +0x00
     void* mpEnd;                                   // +0x04
     void* mpCap;                                   // +0x08
-    void Destroy();                                // 0x005c7f10
 };
 struct TradeItem {
 virtual void  p0();
@@ -601,7 +600,6 @@ struct cSPSpaceTrading_s0107_6540 {
     void CreateNPCInventory(uint32_t planet, uint32_t arg);   // 0x0103e8e0
     uint32_t Fn103b950(uint32_t a, uint32_t isUser, TradeItem_s0107_6540* item, uint32_t d);   // 0x0103b950
     void Fn103dbd0(uint32_t a);                               // 0x0103dbd0
-    TradeItemInfo* Fn1039c00(TradeItem_s0107_6540* item);                // 0x01039c00
     uint32_t Fn1039b70(TradeItem_s0107_6540* item);                      // 0x01039b70
     void* Fn103a540(TradeItem_s0107_6540* item);                         // 0x0103a540
 };
@@ -674,7 +672,7 @@ struct cSPUISpaceTrading_s0107_6540 {
     void AddNPCItems();                                       // 0x01076a00
     void AddUserItems();                                      // 0x01076a60
 };
-extern "C" char FUN_00807690(void* p, int v) throw(...);                                  // 0x00807690
+extern "C" char FUN_00807690(void* p, int v);                                  // 0x00807690
 struct LayoutVec_s0107_6540 {                                      // eastl::vector<cSPUILayout*> (begin, end, cap)
     cSPUILayout_s0107_6540** mpBegin;
     cSPUILayout_s0107_6540** mpEnd;
@@ -771,10 +769,8 @@ struct TooltipKey {
 struct cUITimedTooltip_s0107_7470 {
     u8   mPad00[0x30];
     char Init(TooltipKey key, u32 a4, int a5, int a6);          // 0x00e36b30
-    Obj* FindWindow(int id, bool flag);                          // 0x00e36650
 };
 struct cTerrainEditor {
-    SP::cPlayer_s00c7_7380* GetCurrentTerrainSphere(); // 0x00f67d90
 };
 struct cSPSpaceTrading_s0107_7470 {
     void CreateNPCInventory(void* planetRef, void* arg);   // 0x0103e8e0 (ret 8)

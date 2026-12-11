@@ -103,7 +103,6 @@ extern unsigned g_defaultUInt;      // 0x015d1164
 #pragma intrinsic(memset)
 typedef unsigned int size_type;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void  __cdecl EA_Free(void* p) throw();                                                                                       // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
 struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpAllocExtra;
@@ -125,7 +124,7 @@ struct FloatVec {
         memset(mpBegin, 0, n * 4);
         mpEnd = mpBegin + n;
     }
-    ~FloatVec() { if (mpBegin) { if (((int*)mpBegin)[-1]) EA_Free(mpBegin); } }
+    ~FloatVec() { if (mpBegin) { if (((int*)mpBegin)[-1]) operator delete[](mpBegin); } }
     FloatVec& operator=(const FloatVec& other);                   // out of line in retail (eastl::vector::operator=)
     float& operator[](size_type i) { return mpBegin[i]; }
     size_type size() const { return (size_type)(mpEnd - mpBegin); }

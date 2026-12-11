@@ -568,7 +568,6 @@ public:
 class cToolOwner {
 public:
     void* GetOwnerCreature();
-    Vec3* GetColor();
     void FUN_00bd7ed0();
 };
 class cPendingObject {
@@ -665,7 +664,6 @@ struct cBundleView_s00c2_3110 {                 // this = creature + 0x34
 };
 struct cOrder_s00c2_3750 { uint32_t mType; };
 struct cOrderMgr_s00c2_3750 {
-    cOrder_s00c2_3750* FUN_00bca2c0();          // 0x00bca2c0
 };
 struct cToolOwner_s00c2_3750 {                  // has its own vtable at +0
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -790,7 +788,6 @@ struct COps
     void* FUN_00bc97f0(u32 a, u32 b, f32 c, u32 d);  // 0x00bc97f0
     void* FUN_00bc9980(f32 a);                       // 0x00bc9980
     void  FUN_00c15bd0(u32 a, u32 b, u32 c);         // 0x00c15bd0
-    void* FUN_00ac79d0();                            // 0x00ac79d0
     void  FUN_00ac7de0(void* a, void* b);            // 0x00ac7de0
     void  FUN_00bca040(u32 a);                       // 0x00bca040 cAgentOrderManager::DeactivateSlot
     void  FUN_00b137d0(void* a);                     // 0x00b137d0 (GetTargetOrientation)
@@ -1041,7 +1038,6 @@ u32 DAT_0169ef30 = 0;                    // 0x0169ef30
 u32 DAT_0169f028 = 0;                    // 0x0169f028
 class cConstObj {
 public:
-    f32 FUN_0104bdb0();                     // 0x0104bdb0
     f32 FUN_00bfc490();                     // 0x00bfc490
 };
 extern "C" cConstObj g_1581208;                  // 0x01581208
@@ -1051,7 +1047,6 @@ public:
     int   GetToolEffect(u32 nTool);                     // 0x00c235e0
     bool  HasSpecializedTool(i32_s00c2_5a50 nTool);                // 0x00c236e0
     bool  IsLeader();                                   // 0x00c232d0
-    cConstObj* FUN_00c0ee60();                          // 0x00c0ee60
     void  PerformSocialAction(i32_s00c2_5a50 nMode, u32 nAnim);    // 0x00c23300
     void  InterruptAnimation(u32 id, i32_s00c2_5a50 a, i32_s00c2_5a50 b);     // 0x00c12310
     bool  AnimationFinished(u32 id);                    // 0x00c123f0
@@ -1060,7 +1055,6 @@ public:
     int   PlayAnimationWithTarget2(u32 id, i32_s00c2_5a50 a, i32_s00c2_5a50 b, i32_s00c2_5a50 c);  // 0x00c14940
     bool  WaitForAnimEventOrEnd(u32 a, void* out, u32 id, i32_s00c2_5a50 h, i32_s00c2_5a50 b); // 0x00c14ef0
     void  SetCurrentToolEffect(i32_s00c2_5a50 nTool, u32 a);       // 0x00c24f40
-    int   FUN_00c0f4f0();                               // 0x00c0f4f0
     char  FUN_00c0e0c0(i32_s00c2_5a50 nType);                      // 0x00c0e0c0
     void* FUN_00c0fa70(u32 a, u32* pOut);               // 0x00c0fa70
     u32   FUN_00c0f6b0();                               // 0x00c0f6b0
@@ -1150,7 +1144,6 @@ public:
 class cLocomotive {
 public:
     void ResetLocomotion();                     // 0x00c44040
-    void SetStrategy(void* pStrategy);          // 0x00c421b0
     void AddStrategy(void* pStrategy);          // 0x00c43fe0
     int32_t IsHidden();                         // slot 0x58 of the interface
 
@@ -1183,7 +1176,6 @@ public:
 };
 class cStarRecordVector {
 public:
-    void Destroy();                             // 0x00ae6970
     cStarRecordVector& CopyFrom(cStarRecordVector* pOther);
 
     void* mpBegin;                              // 0x000
@@ -1273,8 +1265,6 @@ public:
 };
 class cCitizenOrderManager {
 public:
-    cOrderData* FirstPending();                 // 0x00bca2c0
-    cOrderData* PushBack(void* pInfo, void* pTarget, int32_t nFlags);   // 0x00bcaf70 (ret 0xc)
 };
 class cStimuliQueue {
 public:
@@ -1292,7 +1282,6 @@ public:
 class cHitSphereOwner {
 public:
     void SetSphere(void* pPosition, float fRadius);   // 0x00c3f160 (ret 8)
-    void SetOwner(void* pOwner);                // 0x00c3f2d0 (ret 4)
 };
 class cCitizenQueue {
 public:
@@ -1435,7 +1424,6 @@ struct TriggerMgr {
     u8  pad_004[0x28];
     i32_s00da_7780 mField2c;                          // +0x2c
     u8  FUN_00adb360(void* o);
-    void goExit();
 };
 struct OrderMgr {
     void* vptr;                            // +0x00
@@ -1481,7 +1469,6 @@ struct Creature {
     PtrVec* V_90()    { return (*(PtrVec* (__thiscall**)(void*))(*(char**)this + 0x90))(this); }
 
     // methods (extern)
-    cTribe* GetTribe();
     Creature* FUN_00bc9b10();
     u32   FUN_00c0ee60();
     void  FUN_00c14750(i32_s00da_7780 a);
@@ -1585,7 +1572,6 @@ struct Citizen48
     u8     pad_1018[0x0102c - 0x01018];
     u32    mField102C;          // 0x0102c
 
-    int   FUN_00c0f4f0();                             // 0x00c0f4f0
     void  SetToolTarget(float, float, float);         // 0x00c234a0
     char  TestFlag(int);                              // 0x00c0e0c0
     char  PlayAnimation(int, int, void*);             // 0x00c12190
@@ -1809,7 +1795,6 @@ public:
 };
 class cGroundEditorRes {
 public:
-    void* getContainer();                       // 0x00ac79d0
     void  FUN_00ac79e0(void* pObj, void* pField);   // 0x00ac79e0
     void  FUN_00ac7de0(void* pObj, void* pContainer); // 0x00ac7de0
 };

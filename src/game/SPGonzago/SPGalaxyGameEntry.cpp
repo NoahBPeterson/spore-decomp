@@ -490,7 +490,6 @@ struct GameEntry : EntryBase {
     void       FUN_e00650(u32 id, u32 arg);        // 0x00e00650
 };
 struct Mgr {
-    u32  FUN_8013c0();              // 0x008013c0
     bool FindLocal(u32 id);         // 0x00801bb0
 };
 struct CursorCtx {
@@ -676,7 +675,6 @@ inline void FreeHeader(VecHeader& v)
 }
 struct cAchievements {
     bool FUN_00675e80(void);    // 0x00675e80 (hash-map lookup)
-    bool FUN_005c0dd0(void);    // 0x005c0dd0
     void AwardAchievement(void); // 0x00676710
 };
 cAchievements* __stdcall FUN_00675250(unsigned int a);   // 0x00675250
@@ -868,7 +866,7 @@ struct cString47a0 {
 };
 cAuth* __cdecl PollenAuthManager(void);                                    // 0x00607a60
 void   __cdecl ConvertToString16(WString16_s00de_5040* pOut, const wchar_t* pText);   // 0x0093c6d0
-extern "C" void   __cdecl AutoSizeWindowForText_00806e40(Wnd* pWnd, int nA, int nB) throw(...);           // 0x00806e40
+extern "C" void   __cdecl AutoSizeWindowForText_00806e40(Wnd* pWnd, int nA, int nB);           // 0x00806e40
 class cGalaxyGameEntryScreen_s00df_8730;
 cGalaxyGameEntryScreen_s00df_8730* __cdecl FUN_00df5f40_s00de_5040(void);   // 0x00df5f40
 union VariantPayload {
@@ -914,7 +912,6 @@ inline bool GetBoolProperty_s00de_5040(cPropertyList_s00de_5040* pPrefs, uint32_
     return true;
 }
 struct NetworkActivityProc {
-    NetworkActivityProc* Ctor();                     // 0x00e01690 (returns its this)
 };
 struct cWindowManager_s00de_5040 {
     virtual void* w04();                             // +0x04
@@ -1231,7 +1228,6 @@ public:
     virtual void*    v50();                                 // +0x50
     virtual bool     v54();                                 // +0x54
     virtual void     v58(uint32_t nArg, cUIMessage* pMsg);  // +0x58
-    void FUN_00e00670(uint32_t nA, uint32_t nB);            // 0x00e00670
 };
 class cSaveGameUI : public cUIObject {
 public:
@@ -1362,7 +1358,6 @@ public:
     uint32_t      mPad00;                       // +0x00
     cAssetBrowser mBrowser;                     // +0x04
 
-    void FUN_00de52d0();                        // 0x00de52d0
 };
 class cKeyTree {
 public:
@@ -1452,7 +1447,6 @@ public:
     uint32_t mnFlags10;                         // +0x10
 
     void FUN_005dd750(uint32_t* pOut);          // 0x005dd750
-    void Destruct(int32_t nFlag);               // 0x0093db80
 };
 class cPropertyList {
 public:
@@ -1660,7 +1654,7 @@ void* __cdecl FUN_0067dcd0();                          // 0x0067dcd0 -> Resource
 void* __cdecl FUN_00b3d240();                          // 0x00b3d240
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300
 void* __stdcall FUN_00b3d410(int a, int* pKey, int b);  // 0x00b3d410 (args ignored; returns mgr)
-extern "C" void* __cdecl FUN_00ad7db0() throw(...);                          // 0x00ad7db0
+extern "C" void* __cdecl FUN_00ad7db0();                          // 0x00ad7db0
 char  __fastcall FUN_00ad7e20(void* self);             // 0x00ad7e20
 struct ModalShim { };            // 0x00ad7e40  thiscall, ret 4
 char  __cdecl FUN_00805180();                          // 0x00805180
@@ -2040,7 +2034,6 @@ struct cStarName {
     WString mName;              // +0x18
     uint8_t pad28[0x17c];
     Vector3 mPos;               // +0x1a4
-    Vector3* GetPosition();     // 0x00b8d8e0
 };
 struct cGameInfo {
     WString mPath;              // +0x00
@@ -2172,7 +2165,7 @@ char   __cdecl IsWorldLayoutFlagSet_s00de_b840(int flag);     // 0x00685520
 void   __cdecl FUN_00de3be0(cGameInfo* gameInfo);  // 0x00de3be0
 char   __cdecl FUN_00550970(void* self);           // 0x00550970 (this in ecx)
 uint32_t __cdecl FUN_00556140(ResourceKey* key, uint32_t id);  // 0x00556140
-extern "C" void   __cdecl FUN_00e83910(ResourceKey* key, int a, int b, int c) throw(...); // 0x00e83910
+extern "C" void   __cdecl FUN_00e83910(ResourceKey* key, int a, int b, int c); // 0x00e83910
 void   __cdecl FUN_00eebf90(void* a, void* b);     // 0x00eebf90
 void   __cdecl FUN_005bf3a0(ResourceKey* key, const uint32_t* id, void** out, int flags); // 0x005bf3a0
 void   __cdecl FUN_005bf3a0(void* self, void* a, void** out, int b);  // 0x005bf3a0 (untyped spelling used by s00dfb5b0)
@@ -2214,8 +2207,6 @@ struct cSetting410 {
 struct NounMgr {
     uint8_t pad00[0x74];
     void* mpTerrainSphere;      // +0x74
-    void ResetEdits();          // 0x00b20fb0
-    cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
 struct cPlanetModel {
     bool SetPosition(Vector3* pos, int a, int b);   // 0x00b8d8a0
@@ -2233,7 +2224,6 @@ struct AssetBrowserObj {
     bool CloneModelAsset(ResourceKey key, ResourceKey* pOut, uint32_t id, bool flag); // 0x00646370
 };
 struct cSetting9 {
-    cAvatarProfile* GetAvatarProfile();   // 0x004df420
 };
 // ---- items of slice s00deb840 end
 
@@ -2589,7 +2579,7 @@ struct DSub {
     int32_t GetField10(int32_t nArg);                                // 0x00830cf0
 };
 void* __cdecl GlobalBoundingBox();                                   // 0x0067cad0 (no-arg form)
-extern "C" void* __cdecl Canvas_0067cad0(void* pOwner, int32_t nA, int32_t nB) throw(...); // 0x0067cad0 (3-arg form)
+extern "C" void* __cdecl Canvas_0067cad0(void* pOwner, int32_t nA, int32_t nB); // 0x0067cad0 (3-arg form)
 #define LAYOUT_WINDOW_IDS                                                      \
     0x07d275bb, 0x07d27876, 0x05384d05, 0x05933fe0, 0x05384eec, 0x05384fbb,    \
     0x05385002, 0x053f00c7, 0x053f06e1, 0x053f06ee, 0x053f06f5, 0x053f06fc,    \
@@ -2941,7 +2931,7 @@ struct cHashIterator {
 };
 }
 namespace eastl {
-extern "C" int __cdecl Locale_MakeLocaleAvailable(const wchar_t* pKey, cHashNode* pNode) throw(...); // 0x0087d9a0
+extern "C" int __cdecl Locale_MakeLocaleAvailable(const wchar_t* pKey, cHashNode* pNode); // 0x0087d9a0
 }
 namespace eastl {
 class cHashTable {
@@ -3027,9 +3017,7 @@ public:
 extern cRandomLC_s00df_1e70 gRandom;                                       // 0x01601760
 class cTimerList {
 public:
-    void Restart();                                             // 0x00571e80
     long long GetElapsedTime();                                 // 0x0093a5e0
-    void SetBoolProperty();                                     // 0x0093a2e0
     int32_t mnTimeLow;                                          // 0x000
     int32_t mnTimeHigh;                                         // 0x004
     uint8_t mPad008[0x10];                                      // 0x008
@@ -3245,8 +3233,6 @@ public:
     void UpdateSpecialitySummaryText();                         // 0x00df0190
     void UpdateNavigationControls();                            // 0x00def8c0
     void FillComboBoxes();                                      // 0x00df00b0
-    bool FUN_00dec4a0();                                        // 0x00dec4a0
-    void FUN_00dee2a0();                                        // 0x00dee2a0
     bool FUN_00ded0b0(Key* pKey);                               // 0x00ded0b0
     void FUN_00ded030();                                        // 0x00ded030
     bool FUN_00deee80(int32_t nState);                          // 0x00deee80
@@ -3553,7 +3539,7 @@ void  __fastcall FUN_00de9ec0(Obj* p);                                  // 0x00d
 struct Quat { float v[4]; };
 char   __fastcall FUN_007c4510(void* app, float a, float b, const float* qa, const float* qb); // 0x007c4510 (ret 0x10)
 float  __cdecl FUN_00698b30(const float* a, const float* b, const float* out);               // 0x00698b30 (ret 0xc)
-extern "C" void   __fastcall FUN_007c4180(void* app, const float* in, float* out) throw(...);                       // 0x007c4180 (ret 8)
+extern "C" void   __fastcall FUN_007c4180(void* app, const float* in, float* out);                       // 0x007c4180 (ret 8)
 struct WinTextRef {
     void* m_p;                                          // +0x00
     WinTextRef& operator=(void* p);                     // 0x00b5f950 (ret 4)
@@ -3938,8 +3924,8 @@ void  __cdecl FUN_00de3f00(void* win, void* key, void* z); // 0x00de3f00
 char  __cdecl FUN_00eed840(void* p);               // 0x00eed840
 char  __cdecl FUN_00eed920(void* a, void* b);      // 0x00eed920
 char  __cdecl FUN_00eed970(void* a, void* b);      // 0x00eed970
-extern "C" void  __cdecl MakeLaunchData(int, void*) throw(...);            // 0x006447c0
-extern "C" void  __cdecl FUN_0064a990(void*) throw(...);                 // 0x0064a990 AdvancedLaunch
+extern "C" void  __cdecl MakeLaunchData(int, void*);            // 0x006447c0
+extern "C" void  __cdecl FUN_0064a990(void*);                 // 0x0064a990 AdvancedLaunch
 void  __cdecl FUN_00ef7d90();                      // 0x00ef7d90
 int* __cdecl SP_MovieSystem();                    // 0x0067cb10
 void* __cdecl SP_MessageServer();                  // 0x0067dcc0
@@ -4048,7 +4034,7 @@ extern "C" void* __cdecl SP_AssetBrowser();
 extern "C" void* __cdecl SP_SporeGuide();
 extern "C" void  __cdecl sub_644b10(void*);
 extern "C" void  __cdecl sub_644b60(void*);
-extern "C" void  __cdecl ShowContextSensitiveSporepedia(void*) throw(...);
+extern "C" void  __cdecl ShowContextSensitiveSporepedia(void*);
 extern "C" void  __cdecl sub_ec5a60(void*, int, int);
 extern "C" void* __cdecl sub_67dcd0();                       // EA::ResourceMan::GetManager
 extern "C" int   __cdecl sub_dfa370();
@@ -4058,9 +4044,9 @@ extern "C" int   __cdecl sub_dd9190();                       // *(int*)0x16a0b08
 extern "C" int   __cdecl sub_401090();                       // GetSetting9
 extern "C" int   __cdecl sub_eed920(void*, void*);           // SetIntProperty(key, wstr)
 extern "C" int   __cdecl sub_de3f00(void*, void*, int);
-extern "C" void* __cdecl FUN_00dff2b0(void* src, void* srcEnd, void* dst) throw(...);
-extern "C" void* __cdecl FUN_00dff2f0(void* src, void* srcEnd, void* dst) throw(...);
-extern "C" void* __cdecl FUN_00dff4a0(void** slot, void* src, void* srcEnd, void* dst, void* extra) throw(...);
+extern "C" void* __cdecl FUN_00dff2b0(void* src, void* srcEnd, void* dst);
+extern "C" void* __cdecl FUN_00dff2f0(void* src, void* srcEnd, void* dst);
+extern "C" void* __cdecl FUN_00dff4a0(void** slot, void* src, void* srcEnd, void* dst, void* extra);
 extern "C" void* __cdecl sub_dff4e0(void** slot, void* src, void* srcEnd, void* dst, void* extra);
 extern "C" void  __cdecl sub_f47380(void* p);                // operator delete
 struct EC { char sub_ec4320(); };
@@ -4554,7 +4540,6 @@ struct SG {
     void  FUN_00de0670(int, int);                           // 0x00de0670
     void  FUN_00de5330(int);                                // 0x00de5330
     void  ShowSaveDialog();                                   // 0x00de5260
-    void  FUN_00de5300();                                   // 0x00de5300
     void  FUN_00dda090();                                   // 0x00dda090
     void  FUN_00de1a90(int);
     bool  FUN_00de1ae0(int, void*);
@@ -4798,7 +4783,6 @@ class cStarEntry;
 class cWindowManager {
 public:
     cUIWindow_s00de_23a0* FindWindowByID(uint32_t nID);    // 0x00e012b0
-    void* GetActiveXform();                     // 0x0093b6c0
 };
 class cSPUIGlobalUI_s00de_23a0 {
 public:
@@ -4917,7 +4901,6 @@ cLocalPlayer* __stdcall GetLocalPlayer(uint32_t nID);         // 0x0067cab0 (cal
 class cEffectSet {
 public:
     void SetFlag(int nFlag);                                  // 0x00df6850
-    void Highlight(int nFlag);                                // 0x00df6700
 };
 class cRolloverManager {
 public:
@@ -5133,8 +5116,6 @@ class tTriggerMgr {                                     // the trigger manager (
 public:
     uint8_t mPad00[0x2c];
     int32_t mn2c;                                       // +0x2c
-    void __thiscall FUN_00ad7dc0();                     // 0x00ad7dc0
-    void __thiscall FUN_00ad7d40();                     // 0x00ad7d40
     void __thiscall FUN_00adffd0();                     // 0x00adffd0
 };
 class tBannerList {
@@ -5162,7 +5143,6 @@ public:
     void __thiscall FUN_00df55b0(int nArg);             // 0x00df55b0
     void __thiscall FUN_00df5670(char bFlag);           // 0x00df5670
     uint32_t __thiscall FUN_00df5aa0(char bFlag);       // 0x00df5aa0
-    bool __thiscall FUN_00df5420();                     // 0x00df5420
     cDownloadDialog_s00de_41b0* __thiscall ctor5c80();             // 0x00df5c80
     cDownloadDialog_s00de_41b0* __thiscall ctor5940();             // 0x00df5940
     void __thiscall AddRef();                           // vtable slot 0
@@ -5209,7 +5189,6 @@ public:
     cVarListSerializer mSerializer;                     // +0x0c
     uint8_t mWork[0xa00];                               // +0x20
     C3*  __thiscall ctorB(tFile* pFile, void* pA, void* pB, void* pC);  // 0x00693d60
-    void __thiscall FUN_00692ea0();                     // 0x00692ea0
     void __thiscall FUN_00693900();                     // 0x00693900
 };
 class tRBNode {
@@ -5986,7 +5965,7 @@ extern IPrefs* g_sAppPreferences;               // 0x015fd91c
 void GetBoolProperty(IPrefs* p, uint32_t id, bool* out);   // 0x00407190
 int GetSaveArea(uint32_t id);                              // 0x006b1f90
 void SaveResource(void* prefs, int area, char flag);       // 0x006b1d50
-extern "C" IWinTextEdit* FUN_005febd0(IWindow_s00df_3be0* w) throw(...);   // 0x005febd0
+extern "C" IWinTextEdit* FUN_005febd0(IWindow_s00df_3be0* w);   // 0x005febd0
 struct cGalaxyGameEntryUIHost {
     uint8_t pad00[8];
     cGalaxyGameEntryUIStateMachine_s00df_3be0* mpState;              // +0x08
@@ -6295,7 +6274,7 @@ class cHintOwner {
 public:
   void ResetHints();                                   // 0x00dda0d0
 };
-extern "C" cHintOwner* __stdcall GalaxyStarLinks(int a) throw(...);           // 0x00dd9190
+extern "C" cHintOwner* __stdcall GalaxyStarLinks(int a);           // 0x00dd9190
 class cStarManager_s00df_6db0 {
 public:
   void SetStar();                                      // 0x00bbac80
@@ -6319,7 +6298,7 @@ extern "C" char  __cdecl FUN_00f56f0(wchar_t c);
 extern "C" char  __cdecl FUN_005bf0e0(void* self, void** out);
 extern "C" char  __cdecl FUN_006419f0(void* self);
 extern "C" uint32_t __cdecl FUN_00eecba0(void* self);
-extern "C" void  __cdecl CloneModelAsset(void*, void*, void*, void*, uint32_t, int) throw(...);
+extern "C" void  __cdecl CloneModelAsset(void*, void*, void*, void*, uint32_t, int);
 extern "C" void  __cdecl FUN_00ddb760();
 extern "C" void  __cdecl FUN_00dfab20(int);
 extern "C" void* __cdecl Vec38_AllocCopy(void* self, int n, void* first, void* last); // 0xdfb1b0
@@ -7270,7 +7249,7 @@ extern "C" void  __cdecl FUN_0093a480();
 extern "C" void  __cdecl FUN_004b5440();
 extern "C" void  __cdecl FUN_00de5ee0();
 extern "C" void* __cdecl FUN_00de0a90();
-extern "C" void  __cdecl ShowContextSensitiveSporepedia(void* arg) throw(...);
+extern "C" void  __cdecl ShowContextSensitiveSporepedia(void* arg);
 extern "C" double __cdecl cos(double);
 #pragma intrinsic(cos)
 extern "C" void  __cdecl FUN_0093a1a0_s00e0_0760();
@@ -7458,7 +7437,6 @@ virtual void _v1c();
 };
 cTextDisplayHost* TextDisplayHost();                                     // 0x0067de40
 struct cAchievementsController {
-    bool IsDisabled();                                                   // 0x005c0dd0
     void AwardAchievement(uint32_t id);                                   // 0x00676710
 };
 cAchievementsController* AchievementsController();                       // 0x00675250
@@ -7480,7 +7458,7 @@ struct cPollenManager {
     sp_vector<cPollenEntry> mEntries;                                    // +08
     void Refresh();                                                      // 0x00df95d0
 };
-extern "C" cPollenManager* PollenManager() throw(...);                                         // 0x00df5f40
+extern "C" cPollenManager* PollenManager();                                         // 0x00df5f40
 struct cEditorGlobal { void SetPaused(bool b); };                        // 0x00df53d0
 extern cEditorGlobal* gpEditorGlobal;                                    // 0x016a15f4
 struct cCalloutTarget { uint32_t pad; };
@@ -7493,10 +7471,10 @@ extern "C" const ResourceKey_s00de_8ad0 kCalloutError;                          
 extern "C" const ResourceKey_s00de_8ad0 kCalloutExitConfirm;                            // 0x015a389c
 extern "C" const ResourceKey_s00de_8ad0 kCalloutCloseConfirm;                           // 0x015a38a8
 void CalloutMessageBox(cCalloutTarget* target, const ResourceKey_s00de_8ad0* key);  // 0x00809db0
-extern "C" void ShowContextSensitiveSporeGuide() throw(...);                                   // 0x00e02200
-extern "C" void FUN_00e02c40() throw(...);                                                   // 0x00e02c40
+extern "C" void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
+extern "C" void FUN_00e02c40();                                                   // 0x00e02c40
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
-extern "C" cDialogOwner* FUN_00de46c0(void* key) throw(...);                                     // 0x00de46c0
+extern "C" cDialogOwner* FUN_00de46c0(void* key);                                     // 0x00de46c0
 struct cEditorDialog {
     uint32_t pad[0x3c / 4];
     int mResult;                                                         // +3c
@@ -7629,7 +7607,7 @@ struct cEntryVector {
     void DestroyRange(cPollenEntry* first, cPollenEntry* last);           // 0x00de5ee0
 };
 extern "C" cPollenEntry* FUN_00de6070(cPollenEntry* first, cPollenEntry* last,
-                                   cPollenEntry* dest) throw(...);                   // 0x00de6070
+                                   cPollenEntry* dest);                   // 0x00de6070
 void* __cdecl MessageAllocate(unsigned int size, const char* name, int flags,
                               int align, const char* file, int line);      // 0x00f473a0
 void __cdecl MessageFree(void* p);                                        // 0x00f47380
@@ -8181,7 +8159,6 @@ cAppSystem_s00df_47b0* AppSystem_s00df_47b0();   // 0x0067dd00
 struct cStarRecord_s00df_47b0 {
     uint32_t pad[0x16];
     uint32_t m58;
-    uint32_t Get58();                  // 0x00989360 (returns m58)
     void Reset(int flags);             // 0x00bbaa80
 };
 struct cStarManager_s00df_47b0 {
@@ -8724,7 +8701,6 @@ struct cStarManagerList {
 struct cStarManager_s00df_8730 {
     uint32_t pad[0x3c];
     cStarManagerList mList;                                // +0xf0
-    cStarManagerList* QueryList();                         // 0x00ba6300
 };
 cStarManager_s00df_8730* StarManager_s00df_8730();                               // 0x00b3d2a0
 // ---- items of slice s00df8730 end
@@ -8760,7 +8736,7 @@ extern void* g_appPrefs;         // 0x015fd91c
 extern char vtbl_147dc04, vtbl_149bad8, vtbl_13ec458, LAB_ad0e52;
 void  WString_Assign(void* a, void* b);     // 0x00423650
 void* operator_new(unsigned int n, const char* cat, int a, int b, const char* file, int line); // 0x00f473a0
-extern "C" void  FUN_00dfa3c0(void* a, void* b, void* c, void* d, int e) throw(...); // 0x00dfa3c0
+extern "C" void  FUN_00dfa3c0(void* a, void* b, void* c, void* d, int e); // 0x00dfa3c0
 struct Swarm;
 void   __fastcall FUN_00ddb760(Swarm* a);   // 0x00ddb760
 void* GetSaveArea_s00df_a5c0(int a, int b);            // 0x006b1f90
@@ -8809,7 +8785,6 @@ struct Obj_s00df_a5c0 {
     unsigned char M_ec5a60(int* pos, int a, int b); // 0x00ec5a60
     void* M_8105b0(int id, int flag);               // 0x008105b0
     unsigned char M_810590(int v);                  // 0x00810590
-    void  M_e3e350(int a, void* b, int c);          // 0x00e3e350
     void  M_93db80(int a);                          // 0x0093db80
     void  M_422e20(void* p);                        // 0x00422e20
     char* M_41e920();                               // 0x0041e920
@@ -10836,7 +10811,7 @@ void __cdecl FUN_00de3d40(Vec3i* out, Vec3iList* list, Vec3i* exclude)
 }
 
 // @ 0x00de3e00
-extern "C" u32 __cdecl sGetWindowImage_00de3e00(void* w) throw(...)
+extern "C" u32 __cdecl sGetWindowImage_00de3e00(void* w)
 {
     if (w != 0) {
         void* a = ((FnPP)(*(void***)w)[0xa8 / 4])(w);

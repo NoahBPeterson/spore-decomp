@@ -499,7 +499,6 @@ struct cSPPlayModeSubModePhoto_s0063_6560 {
     uint32_t pad00[0x50 / 4];
     cPhotoQueue mQueue;                                       // +0x50
     cPhotoQueue* GetQueue() { return &mQueue; }
-    void FUN_0063ece0(int a);                                 // 0x0063ECE0
 };
 struct cSPPlayMode_s0063_6560 {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
@@ -611,7 +610,6 @@ struct cSPEditorUI_s0063_73e0 {
 struct cSPUILayout_s0063_73e0 {
     char pad[0x18];
     bool IsVisible();                                         // 0x00810070
-    IWindow_s0063_73e0* FindWindowByID(uint32_t id, bool recurse);       // 0x008105B0
     void Shutdown(bool b);                                    // 0x00811AD0
 };
 struct IOther_s0063_73e0 {
@@ -889,7 +887,6 @@ struct UIObjVec {
 struct cSPUILayout_s0063_4490 {
     uint32_t pad[6];
     cSPUILayout_s0063_4490();                                   // 0x00810000
-    UIWin* FindWindowByID(uint32_t id, bool recurse);   // 0x008105b0
     UIObjVec* GetObjects();                          // 0x008100c0
 };
 struct cSPEditorNaming_s0063_4490 {

@@ -57,43 +57,10 @@ namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
-extern void S3800_F34A();   // 0x00b1fbf0
-extern void S3800_F34B();   // 0x00b1fbf0
-extern void S3800_F38A();   // 0x0057cde0
-extern void S3800_F38B();   // 0x00675ca0
-extern void U_01353800_0_34();   // 0x00b1fbf0
-extern void U_01353800_1_24();   // 0x00572810
-extern void U_01353800_1_28();   // 0x00572840
-extern void U_01353800_1_2c();   // 0x00692ff0
-extern void U_01353800_1_30();   // 0x00694ee0
-extern void U_01353800_2_24();   // 0x00572810
-extern void U_01353800_2_28();   // 0x00572840
-extern void U_01353800_2_2c();   // 0x00692ff0
-extern void U_01353800_2_30();   // 0x00694ee0
-extern void U_01353800_3_24();   // 0x00572810
-extern void U_01353800_3_28();   // 0x00572840
-extern void U_01353800_3_2c();   // 0x00693090
-extern void U_01353800_3_30();   // 0x00694f00
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
-extern void U_01353800_4_2c();   // 0x00693090
-extern void U_01353800_4_30();   // 0x00694fa0
-extern void U_01353800_4_34();   // 0x00b1fbf0
-extern void U_01353800_4_38();   // 0x0057ce00
-extern void U_01353800_6_24();   // 0x00572810
-extern void U_01353800_6_28();   // 0x00572840
-extern void U_01353800_6_2c();   // 0x00693090
-extern void U_01353800_6_30();   // 0x00694f00
-extern void U_01353800_7_24();   // 0x00572810
-extern void U_01353800_7_28();   // 0x00572840
-extern void U_01353800_7_2c();   // 0x00693090
-extern void U_01353800_7_30();   // 0x00694f00
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
-extern void U_01353800_8_2c();   // 0x00693090
-extern void U_01353800_8_30();   // 0x00694fa0
-extern void U_01353800_8_34();   // 0x00b1fbf0
-extern void U_01353800_8_38();   // 0x0057ce00
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -667,7 +634,7 @@ struct InvVec {
     }
 };
 extern "C" cSpaceInventoryItem_s00c8_7be0** FUN_0062ffd0(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last,
-                                cSpaceInventoryItem_s00c8_7be0** result) throw(...);   // 0x0062ffd0
+                                cSpaceInventoryItem_s00c8_7be0** result);   // 0x0062ffd0
 struct ItemPtrRef {
     cSpaceInventoryItem_s00c8_7be0* mpObject;
     ItemPtrRef(cSpaceInventoryItem_s00c8_7be0* p) throw() { mpObject = p; p->AddRef(); }

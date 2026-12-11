@@ -148,7 +148,6 @@ public:
     bool SetVisibility(bool visible);  // 0x00810590 (cSPUILayout::SetVisibility)
     bool Init(const wchar_t* pName, uint32_t instanceId, bool bFlag, uint32_t resourceId);  // 0x00812160 (cSPUILayout::Init)
     bool Init(const void* pKey, bool bFlag, uint32_t resourceId);  // 0x008120d0 (cSPUILayout::Init)
-    IWindow* FindWindowByID(uint32_t windowId, bool bRecursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
     void* Construct();                                             // 0x00810000 the constructor, run on raw memory; returns this
 
     // +0x00 vftable, rest opaque.
@@ -1036,7 +1035,6 @@ public:
     void*             mpd0;                     // +0x0d0
     void*             mpd4;                     // +0x0d4
 
-    int32_t GetNounType();                      // 0x00b8dab0
 };
 struct tArea {
     float x;                        // +0x00
@@ -1195,8 +1193,8 @@ struct cUICard_s00e1_2f80 {
   bool HandleMessage(int unused, void* msg);  // 0xe130b0
 };
 extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b) throw(...);   // 0x806e40
-extern "C" IWinExt*   __cdecl FUN_005e1fd0(IWindow_s00e1_2f80** ref) throw(...);                              // 0x5e1fd0
-extern "C" IWinButton* __cdecl FUN_005ca960(IWindow_s00e1_2f80* w) throw(...);                              // 0x5ca960
+extern "C" IWinExt*   __cdecl FUN_005e1fd0(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
+extern "C" IWinButton* __cdecl FUN_005ca960(IWindow_s00e1_2f80* w);                              // 0x5ca960
 AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, const Vec2& size,
                                                     float duration, float from, int type);   // 0x7f8230
 struct cUIMissionCard_s00e1_2f80 : cUICard_s00e1_2f80 {
@@ -1440,7 +1438,6 @@ virtual void m85();
     void SetFlag(bool v);                               // 0x00c44ed0 (declared only)
 };
 struct IMissionMultiStep : IMissionBase {
-    IMissionBase* GetCurrSubMission();                  // 0x00c59d90 (declared only)
 };
 struct CMissionView {                                   // object returned by q->GetView()
     char mPad[0x504];
@@ -2263,7 +2260,6 @@ public:
     virtual void Release();                                         // 0x08
     uint32_t d[5];
     cSPUILayout_s00e1_5c00();                                                  // 0x00810000
-    IWindow_s00e1_5c00* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0
     void Shutdown(int arg);                                         // 0x00811ad0
     void Init(const ResourceKey* key, int arg, uint32_t id);        // 0x008120d0
     bool SetParentWin(IWindow_s00e1_5c00* win, int arg, uint32_t id);          // 0x008121b0
@@ -2300,7 +2296,7 @@ template<class T> struct RefPtr {
 typedef RefPtr<cSPUIRelationshipStrip_s00e1_5c00> StripPtr;
 typedef RefPtr<cSPUILayout_s00e1_5c00> LayoutPtr;
 void SetImageFromLayout(IWindow_s00e1_5c00* w, void* cache, int layoutId, int flags);   // 0x00806a60 (cdecl)
-extern "C" IWinText* FUN_005994b0(IWindow_s00e1_5c00* w) throw(...);                                            // 0x005994b0 (cdecl)
+extern "C" IWinText* FUN_005994b0(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
 class cImageCacheOwner {
 public:
@@ -2428,7 +2424,6 @@ class cMissionLog {
 public:
     void  GetTitle(string16* out);        // 0x00f1b9b0
     void  GetObjectiveTitle(string16* out);   // 0x00f1ba00
-    int   GetEntryCount();                // 0x00f19bc0
     bool  IsEntryComplete(int i);         // 0x00f19be0
     void  GetEntryText(int i, string16* out);   // 0x00f1ba50
     bool  IsEntryNew(int i);              // 0x00f19c80
@@ -2847,7 +2842,6 @@ struct cIObject {
     virtual cSPMission* AsInterface(uint32_t iid);   // vtable +0x0c
 };
 struct cSPMission {
-    cPlanet* GetSourcePlanet();                      // 0x00c45ce0
 };
 struct cPlanet {
     char pad00[0x13c];
@@ -4958,7 +4952,6 @@ bool cSortMissions::operator()(int* a, int* b)
 // @ 0x00e19dd0
 // Item ordering in the current game mode: true when a's entry comes after b's.
 struct cOrderedItemSource {
-    void* GetOrderedItems();   // 0x009892e0
 };
 extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
 {

@@ -142,7 +142,7 @@ using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
-extern "C" void FUN_00563de0() throw(...);  // 0x00563de0
+extern "C" void FUN_00563de0();  // 0x00563de0
 struct VObj;
 void* FUN_00572730(VObj*);  // 0x00572730
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
@@ -448,7 +448,7 @@ extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 }
 }
 int __cdecl ClassifyRects(eastl::bitset<128> a, eastl::bitset<128> b);    // 0x4f3b40
-extern "C" uint32_t __cdecl FUN_004f3c40(int r) throw(...);           // 0x4f3c40
+extern "C" uint32_t __cdecl FUN_004f3c40(int r);           // 0x4f3c40
 struct cUIManager {
     void Show(uint32_t id);                       // 0x67c830
     void SetMode(int a, int b);                   // 0x67c420
@@ -457,7 +457,6 @@ cUIManager* __cdecl UIManager();                  // 0x67cac0
 struct cItem { void Update(); };                  // 0x436060
 struct cItemList {
     int GetCount();                               // 0x4accf0
-    cItem* GetAt(int i);                          // 0x4accb0
 };
 namespace SP {
 struct IWindow_s0057_18f0;
@@ -719,7 +718,6 @@ namespace SP {
  IWindowManager* WindowManager(); 
 }
 struct cCursorMgr {
-    uint32_t GetCursor();        // 0x8013c0
     void SetCursor(uint32_t id); // 0x801bb0
 };
 cCursorMgr* __cdecl CursorManager();   // 0x67cab0
@@ -842,7 +840,6 @@ struct cSPEditorHandle_s0057_3520 {
     PV4 PV2 PV
     virtual void SetState(int state, int b);      // +0x30
     cEditorBlock* GetBlock();                     // 0x47e6c0
-    int IsLocked();                               // 0x47ec20
 };
 }
 namespace SP {
@@ -2213,7 +2210,6 @@ TexSvc* __cdecl GetTexSvc();                      // 0x0067dd60
 void __cdecl Fn46d840(ModelRes* model, ThumbRes* thumb);   // 0x0046d840 (cdecl)
 struct ImgObj { void* GetPixels(); };             // 0x0046f260
 struct cImportExport {
-    bool CreateExportThumb(ModelRes* model, void* pixels, void* saveDb, int zero, bool flag);   // 0x005fa8d0 (ret 0x14)
 };
 extern "C" cImportExport* __cdecl GetImportExport() throw(...);         // 0x005f7930
 struct IAuth { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -2252,7 +2248,6 @@ public:
     bool HasSkin();                               // 0x577620
     void SaveSomething();                         // 0x577650
     bool LoadSomething(void* block);              // 0x577c40
-    int  FlushFactory(void* factory);             // 0x574a20 (ret 4)
     void Sub572430(ResKey3* key);                 // 0x572430 (ret 4)
     void SomeLoader();                            // 0x577dd0
 
@@ -2429,8 +2424,6 @@ struct TagMgr {
     virtual void Free(TagObj* o, unsigned flag);   // vtbl+0x170
 };
 struct VecStub {
-    void DtorStarRecordVec();                     // 0x00ae6970 ~vector<AutoRefCount<cStarRecord>>
-    void DtorSharedLibVec();                      // 0x005c7f10 ~vector<AutoRefCount<SharedLibrary>>
     void Fn5942e0();                              // 0x005942e0 (thiscall, no args)
 };
 struct RbTreeStub { };     // 0x009a9600
@@ -2537,7 +2530,7 @@ struct CritList { int FUN_004accf0(); };         // 0x004accf0, 0x004accb0
 struct CritItem { int FUN_00435b60(unsigned key); };                         // 0x00435b60
 struct Key3 { unsigned a, b, c; };
 bool GetPropertyAsKey(void* props, unsigned id, Key3* out);                  // 0x006a1250 (cdecl)
-extern "C" bool CheckRequiredParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004efb20 (cdecl)
+extern "C" bool CheckRequiredParts(void* p3, unsigned k, void* m48);                          // 0x004efb20 (cdecl)
 extern "C" bool CheckBlockParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004ef880 (cdecl)
 void FUN_004edf40(void* p4, Bits128* mask);                                  // 0x004edf40 (cdecl)
 extern void* g_015e4ef0;                         // 0x015e4ef0
@@ -2645,7 +2638,6 @@ struct cSPEditorHandle_s0057_af00 {                   // obtained from cMWModel:
     virtual uint32_t GetHandleType();      // +0x10
     cSPEditorBlock_s0057_af00* GetRigblock();         // 0x0047e6c0
     cMWModel_s0057_af00* GetModel();                  // 0x0047e680
-    int GetHandleState();                  // 0x0047ec20
 };
 enum { kHandleTypeBallConnector = 0x50e8e23 };
 template <class T> __forceinline T* interface_cast_inline(const AutoRefCount_s0057_af00<IUnknown32>& p)
@@ -3856,7 +3848,6 @@ struct Thumb {
 };
 Thumb* __cdecl GetThumb();                                          // 0x005F7930
 struct TokTrans {
-    void SetOldModelName(const wchar_t*);                           // 0x005D6090
 };
 extern TokTrans* gTokTrans;                                         // 0x015EEBEC
 struct Hints {
@@ -4408,12 +4399,6 @@ struct cSPEditorBlock_s0058_2250 {
     bool HasTwist() const      { return (mFlags >> 10) & 1; }
     bool HasState() const      { return (mFlags >> 11) & 1; }
 
-    void SetTwist(float v);                           // 0x0043eae0
-    cBlockState* GetState();                          // 0x0043c240
-    void SetState(cBlockState* s, float v, int a, int b);  // 0x0043c450
-    void StateChanged();                              // 0x00449ce0
-    void SetScaleTarget(float v, int b);              // 0x00440020
-    float GetHandleValue();                           // 0x0043eed0
 };
 }
 namespace SP {
@@ -4459,7 +4444,6 @@ struct cSPEditorSkeleton {                            // editor +0x14c
     uint32_t pad0[0xe8 / 4];
     cSPEditorBlock_s0058_2250* mpSymmetryRoot;                   // +0xe8
     cSPEditorBlock_s0058_2250* mpFirstBlock;                     // +0xec
-    void Update5d2790();                              // 0x005d2790
 };
 }
 namespace SP {
@@ -4480,7 +4464,6 @@ struct cSPEditorLimbStructure_s0058_2250 {
     ~cSPEditorLimbStructure_s0058_2250();                        // 0x00488900
     void Build(cSPEditorBlock_s0058_2250* limb, int a, int b);   // 0x004891a0
     void FixAllJoints();                              // 0x00489ae0
-    void Apply();                                     // 0x00488980
 };
 }
 namespace SP {
@@ -4602,10 +4585,7 @@ struct cEditorCreature {
     uint32_t pad158[(0x17c - 0x158) / 4];
     nSPCreatureAnim::RetailCreatureInstanceData* mp17c;                                                 // +0x17c
     cCreatureExtra* mpExtra;                                     // +0x180
-    void FUN_00a04a90(int a);                                    // 0x00a04a90
     void FUN_00a04ab0(int a);                                    // 0x00a04ab0
-    void FUN_00a04d00(int a);                                    // 0x00a04d00
-    void FUN_00a04ce0(uint32_t a);                               // 0x00a04ce0
 };
 struct cSPEditorAnimatedCreatureManager_s0058_2fe0 {
     uint32_t AddCreature(void* pCreature);                                    // 0x0059c9c0
@@ -5014,8 +4994,6 @@ struct ResManager {   // vslot 3 (+0xC) gets a resource
 ResManager* __cdecl GetManager_s0058_6b00();          // 0x0067DCD0
 struct Naming { };       // 0x005BFCC0
 struct TokenTranslator {
-    void SetOldModelName(const wchar_t* n);   // 0x005D6090
-    void FUN_005d60c0(const wchar_t* n);      // 0x005D60C0
 };
 extern TokenTranslator* gEditorTokenTranslator;     // 0x015EEBEC
 struct CreatureMgr {   // cSPEditorAnimatedCreatureManager
@@ -5045,10 +5023,6 @@ struct SPModel {   // cSPEditorModel
     void FUN_004adb20(float v);                           // 0x004ADB20
     void FUN_004adc00(float v);                           // 0x004ADC00
     void FUN_004ae260(uint a, uint b, int c, int d);      // 0x004AE260
-    void FUN_004adba0(uint v);                            // 0x004ADBA0
-    void FUN_004adbe0(uint v);                            // 0x004ADBE0
-    void FUN_004adb60(uint v);                            // 0x004ADB60
-    void FUN_004abad0(uint v);                            // 0x004ABAD0
     float FUN_004adb40();                                 // 0x004ADB40
     void FUN_004ad550(float* out, int a);                 // 0x004AD550
     void FUN_004adc20(int v);                             // 0x004ADC20
@@ -5264,7 +5238,6 @@ public:
 };
 class cRenderManager {
 public:
-    IModelWorld_s0058_7a20* GetUILayerModelWorld();   // 0x006c10e0
 };
 class cViewer_s0058_7a20 {
 public:
@@ -5911,7 +5884,6 @@ virtual void v18();
 virtual void v19();
                 virtual IFace2* GetCam(); };   // +0x50
 struct EditorUIEx : EditorUI_s0058_9ce0 {
-    bool FUN_005dc450();                       // 0x005DC450
     void FUN_005dd090(int a);                  // 0x005DD090
     void EnableBasicEditorButtons(int a, int b);   // 0x005DE690
     void FUN_005dd1d0();                       // 0x005DD1D0
@@ -6647,7 +6619,6 @@ public:
     cSPEditorModel_s0058_be50* GetEditorModel() const { return mpEditorModel; }
     cSPEditorSkinManager_s0058_be50::cSkin* GetSkin() { return mpSkinManager ? mpSkinManager->GetSkin(1) : 0; }
 
-    void OnIdleTimeout();                                             // @ 0x575120
     void StopFade();                                                  // @ 0x5724a0
     cSPEditorBlock_s0058_be50* GetCloningBlock();                                // @ 0x573a10
     float UpdateCurrentComplexityPercent();                           // @ 0x5745c0
@@ -7357,9 +7328,6 @@ class cSPEditorUI_s0059_1fa0 {
 public:
     IWindow_s0059_1fa0* FindWindowByID(uint32_t id);                   // 0x005dc310
     void ShowGeneralMessage(const wchar_t* text);           // 0x005dc460
-    bool IsPartsPaletteActive();                            // 0x005dc2e0
-    bool IsPaintPaletteActive();                            // 0x005dc2f0
-    bool IsEditorUIVisible();                               // 0x005dc450
     void HandleFileDrop(ResourceKey key);                   // 0x005df8f0
     void UpdateUIBasedOnModelSaveability();                 // 0x005dd7a0
     void ShowCreatureNameEdit();                            // 0x005dc560
@@ -7542,7 +7510,6 @@ namespace SP {
 class cEffectsWorld_s0059_1fa0 {
 public:
     void SetEffectTransform(uint32_t effectID, int flags, const XformMsg* xform, cSPEditorBlock_s0059_1fa0* block);  // 0x0045ac20
-    void StopEffect(uint32_t effectID, int flags);          // 0x0045ae10
 };
 }
 namespace SP {
@@ -7569,7 +7536,7 @@ namespace SP {
 extern "C" void SetMoneyString_008822e0(double amount, wchar_t* buf, int bufSize, const wchar_t* fmt, const wchar_t* currency) throw(...); // 0x008822e0
 }
 namespace SP {
-extern "C" bool FUN_004eb930(const ResourceKey* a, const ResourceKey* b) throw(...);  // 0x004eb930
+extern "C" bool FUN_004eb930(const ResourceKey* a, const ResourceKey* b);  // 0x004eb930
 }
 namespace SP {
 void UpdateModelValidity(uint32_t value, Flags128* validity);   // 0x004edf40
@@ -11019,7 +10986,7 @@ template <> void sp_byte_vector<char>::reserve(size_t n)
 
 // @ 0x0057cd40
 namespace SP {
-extern "C" void SetResourceName(cResourceTable* table, int index, const wchar_t* name) throw(...)
+extern "C" void SetResourceName(cResourceTable* table, int index, const wchar_t* name)
 {
     cEditorNamedResource* res = new ("App", 0, 0, 0, 0) cEditorNamedResource(name);
     if ((table->mValidMask & (1u << index)) && table->mSlots[index].mpResource)
@@ -12054,7 +12021,6 @@ struct cSerializer_580 {   // SP::cDataSerializerGeneric stand-in (12 bytes)
     cGen_580* mpGen;                                                    // +8
     cSerializer_580* ctorA(cJob_580* db, void* a, void* b, void* c);    // 0x00693cd0
     cSerializer_580* ctorB(cJob_580* job, void* a, void* b, void* c);   // 0x00693d60
-    void Init();                                                        // 0x00692ea0
     void Start(int version);                                            // 0x00692ec0
     void End();                                                         // 0x00693900
 };
@@ -12066,8 +12032,6 @@ struct cVarListSerializer_580 {
 };
 struct WStrAlloc_580 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAlloc;
     void RangeInitialize(void* src);   // 0x00579a90
-    void AllocateSelf(unsigned n);     // 0x00429760
-    void Assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
 };
 struct cDatabase_580 { cJob_580* FUN_008d9f80(const wchar_t* path, void* alloc); };   // 0x008d9f80
 struct cObjectDb_580 { cJob_580* FUN_0069fa60(cJob_580* db); };                               // 0x0069fa60

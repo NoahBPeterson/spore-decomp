@@ -593,7 +593,6 @@ struct S8_s0068_3f80 {
     char* mpEnd;
     char* mpCap;
     S8_s0068_3f80() { mpBegin = g_emptyStr; mpEnd = g_emptyStr; mpCap = g_emptyStr + 1; }
-    void Resize(int n, int ch);                     // 0x047bf30 (thiscall, ret 8)
 };
 struct V20_s0068_3f80 {
     char* mpBegin;
@@ -1106,7 +1105,6 @@ struct VecU8 {
     void clear() { erase(mpBegin, mpEnd); }
 
     void DoInsertValues(u8* pos, u32 n, const void* value);                  // 0x004c10e0
-    void resize(u32 n);                                                      // 0x004c0410
     void eraseAll();                                                         // 0x00631dc0
 
     void AssignFill(u32 count, const void* pval);

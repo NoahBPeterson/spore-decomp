@@ -11,6 +11,29 @@ bool gOwnsSharedAllocator;        // set when this module created the shared all
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
+struct Obj;
+bool FUN_00f25b60(Obj*, void*);  // 0x00f25b60
+class cOutStream;
+bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteKey(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3450
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlKeyList(void*, char const*, int); }  // 0x00ae5700
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 struct PL_s00f0_31a0 {  // defined in SPEditors/_at_00f00000.cpp
     void f03290();  // 0x00f03290
 };
@@ -70,7 +93,6 @@ bool  uk_00b1fbf0();                                   // shared "return true" s
 bool  u2_0057cde0(void*, const char*, int);
 bool  rd_00f2c950(void*, void*);
 bool  wr_00f268f0(void*, void*);
-void  rt_00c2e4e0(const void*, void*);
 void  wt_00692fb0(char*, void*);
 bool  uk_00f26990();
 bool  u2_00f29410(void*, const char*, int);
@@ -104,7 +126,7 @@ struct Attribute {
     id = i;
     pCurrentObject = 0;
     setDefaultFunction = 0;
-    offsetFunction = DefaultOffset;
+    offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
     readFunction = r;
     writeFunction = w;
     readTextFunction = rt;
@@ -121,7 +143,7 @@ struct Attribute {
     id = i;
     pCurrentObject = 0;
     setDefaultFunction = sd;
-    offsetFunction = DefaultOffset;
+    offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
     readFunction = r;
     writeFunction = w;
     readTextFunction = rt;

@@ -47,6 +47,19 @@ using eastl::sp_vector_allocator;
 #include "SP/PropertyHelpers.h"
 #include "SP/MathHelpers.h"
 #include "SP/StrWriter.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_4f396a66(Simulator::ISerializerReadStream*, void*); }  // 0x00aca090
+namespace eastl { class allocator; }
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 
@@ -437,7 +450,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 struct Attribute
@@ -453,7 +465,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -520,7 +532,6 @@ namespace Simulator {
 extern "C" bool FUN_00ac9f70(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac9f70
 }
 namespace Simulator {
-bool Read_00aca090(ISerializerReadStream* pStream, void* pData);   // 0x00aca090
 }
 namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00bca960
@@ -577,7 +588,7 @@ namespace Simulator {
 extern "C" bool FUN_00ac9110() throw(...);   // 0x00ac9110
 }
 namespace Simulator {
-extern "C" bool FUN_00cd6630() throw(...);   // 0x00cd6630
+extern "C" bool FUN_00cd6630();   // 0x00cd6630
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);   // 0x00b6f550
@@ -604,7 +615,6 @@ namespace Simulator {
 extern "C" bool FUN_00acbc10(void* pData, const char* pName, int depth) throw(...);   // 0x00acbc10
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
 }
 namespace Simulator {
 extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);   // 0x00c6c390
@@ -1014,7 +1024,7 @@ void InitMainAttributes()
 namespace Simulator {
 void InitVisualizedTribeAttributes()
 {
-    ADD_TRIBE(0, "mpTribe",      0x03acc4c7, 0x00, PTR_ATTR(Read_00aca090, FUN_00bca960, FUN_00b6f550, ToXml_00ac8050))
+    ADD_TRIBE(0, "mpTribe",      0x03acc4c7, 0x00, PTR_ATTR(Simulator::ReadObjectPtr_4f396a66, FUN_00bca960, FUN_00b6f550, Simulator::ToXmlObjectPtr))
     ADD_TRIBE(1, "mInUseMembers", 0x0510dd18, 0x04, PTR_ATTR(Read_00ce26c0, FUN_00aca730, FUN_00b6f860, FUN_00c6c390))
 }
 }  // namespace Simulator

@@ -12,7 +12,7 @@ extern "C" int util_ShortFracMul(int a, int b);                            // 0x
 extern "C" int util_EuclidianDistance(int a, int b);                       // 0x008d17d0
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
 extern "C" int __cdecl setjmp3(void* jb, int arg);                         // 0x011e0cac
-extern "C" unsigned int FUN_008abfb0(int unused, int d, int a) throw(...);   // 0x008abfb0
+extern "C" unsigned int FUN_008abfb0(int unused, int d, int a);   // 0x008abfb0
 extern "C" unsigned int fnt_RoundUpToGrid(int unused, int d, int a);       // 0x008ac010
 extern "C" unsigned int fnt_RoundToGrid(int unused, int d, int a);         // 0x008ac040
 extern "C" unsigned int fnt_RoundToHalfGrid(int unused, int d, int a);     // 0x008ac070

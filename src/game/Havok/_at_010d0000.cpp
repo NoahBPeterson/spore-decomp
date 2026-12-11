@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_010d4280() throw(...);
 extern "C" void FUN_010d4b00();
 extern "C" void FUN_010d4ed0();
 extern "C" void FUN_010ebc80();
@@ -30,6 +29,8 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
+void* hkCapsuleCapsuleAgent__create(void const*, void const*, void const*, void*);  // 0x010d4280
+void NoOp();  // 0x00c2e4e0
 #pragma intrinsic(__rdtsc)
 
 // ---- items of slice s010cfcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3416,7 +3417,7 @@ void __cdecl hkCapsuleCapsuleAgent__registerAgent(hkCollisionDispatcher_s010d_47
     hkAgentFuncs funcs;
     funcs.m_isFlipped = 0;
     funcs.m_isPredictive = 0;
-    funcs.m_createFunc = (hkAgentCreateFunc)FUN_010d4280;
+    funcs.m_createFunc = (hkAgentCreateFunc)(void (__cdecl*)())&hkCapsuleCapsuleAgent__create;
     funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc)FUN_010d4ed0;
     funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc)FUN_010d4b00;
     funcs.m_linearCastFunc = (hkAgentLinearCastFunc)FUN_010ebc80;
