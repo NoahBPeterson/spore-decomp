@@ -28,9 +28,6 @@ int Info_AddOffset(void* p);  // 0x00692ca0
 using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
-#include "SP/Accessor.h"
-#include "SP/GonzagoSystems.h"
-void __stdcall F8e720(int);  // 0x00c8e720
 using SP::cVarListSerializer;
 using rw::math::vpu::Quaternion;
 using SP::cInteractionTarget;
@@ -453,6 +450,8 @@ extern const float kHitGridWeight;                                      // 0x014
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
 bool  FUN_0059ab70(const void* p);                   // 0059ab70
 void* NounManager();                                 // 00b3d300
+void* PlanetModel_s00c9_c1b0();                                 // 00b3d350
+void* PropertyManager();                             // 0067de30
 struct cGameNounManager {
     void* CreateNoun(const void* key);               // 00b20c60
     void  RemoveNoun(void* pNoun);                   // 00b225d0
@@ -843,8 +842,11 @@ static const void* const kCitizenKey = (const void*)0x018eb4b7;
 void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
                                   void* pSource, int nType, void* pArg4,
                                   void* pArg5);      // 00bfcdd0
+void __stdcall FUN_00c8e720(int nId);                                 // 00c8e720
 void*       FUN_00b26930(void* pNoun);                               // 00b26930
 struct SAe3d40 { bool __thiscall FUN_00ae3d40(); };                      // on the noun's owner
+void*       EffectsManager();                                        // 0067ddd0
+void*       MessageServer();                                         // 0067dcc0
 void*       RelationshipManager();                                   // 00b3d2c0
 void*       FUN_00ac80d0(void* pObj, const void* pKey);               // 00ac80d0
 void*       FUN_00bc8000();                                           // 00bc8000 the hit grid
@@ -1030,7 +1032,7 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     ok = ok && vs.Serialize(*pStream);
     {
-        void* pm = SP::PlanetModel();
+        void* pm = PlanetModel_s00c9_c1b0();
         if (*(void**)((uint8_t*)pm + 0x24) != 0) {
             ISpatialRef* pSpatial = (ISpatialRef*)mSpatial;
             pSpatial->v38(pSpatial->v2c());
@@ -1092,7 +1094,7 @@ void cTribeTool::RefreshModelProps()
     mDamageLoP2 = key2; mDamageMdP2 = key2; mDamageHiP2 = key2; mDamageHiQ3 = key2;
 
     PropertyList* pList = 0;
-    IPropManager* pm = (IPropManager*)SP::PropertyManager();
+    IPropManager* pm = (IPropManager*)PropertyManager();
     if (!pm->GetPropertyList(key0, key2, &pList))
         goto done;
 
@@ -1139,7 +1141,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             // The hut is still standing: log the hit and let the citizens react.
             if (nSource != -1)
             {
-                F8e720(nSource);
+                FUN_00c8e720(nSource);
                 const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf04u, 1.0f);
                 ((cRelationshipManager*)RelationshipManager())
                     ->RecordEvent(nEvent, nSource, 0x530cf04u, 1.0f);
@@ -1241,7 +1243,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         msg.SetIRefCount(0, mpNoun);
         msg.SetIRefCount(1, this);
         msg.SetIRefCount(2, pTribe);
-        ((IHutMessageServer*)SP::MessageServer())->Send(msg.mnTag, &msg, 0);
+        ((IHutMessageServer*)MessageServer())->Send(msg.mnTag, &msg, 0);
         msg.Destruct();
         return;
     }
@@ -1262,7 +1264,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
     }
 
     IHutEffect* pEffect = 0;
-    IHutEffects* const pEffects = (IHutEffects*)SP::EffectsManager();
+    IHutEffects* const pEffects = (IHutEffects*)EffectsManager();
     if (pEffects->CreateEffect(0x87d89ca9u, 0, (void**)&pEffect))
     {
         // Spawn the destruction effect at the hut's world transform.
@@ -1305,7 +1307,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         msg.mnField40 = 0;
         msg.mpRefs[0] = mpNoun;
         msg.mnMask    = 0;
-        ((IHutMessageServer*)SP::MessageServer())->Send(msg.mnTag, &msg, 0);
+        ((IHutMessageServer*)MessageServer())->Send(msg.mnTag, &msg, 0);
         msg.Destruct();
     }
 

@@ -35,16 +35,6 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
-unsigned int SPIDFromName(char const*);  // 0x00571cf0
-void FUN_00e826e0(int);  // 0x00e826e0
-void FUN_00e66280(int, int);  // 0x00e66280
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-namespace EA { namespace Hash { unsigned int EA::Hash::FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-namespace SP { unsigned char FUN_00e82cc0(); }  // 0x00e82cc0
-int FUN_00e823a0(int, int*);  // 0x00e823a0
-char FUN_00e68630(int);  // 0x00e68630
-float FUN_00e563e0(void*);  // 0x00e563e0
-float SseClamp01(float);  // 0x005a6e00
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 Vector3 gCellWorldCenter;                         // 0x016b3c28 centre of the cell world (y at +4, z at +8)
 char gCellIdentityRotation[36];                   // 0x016b3dac identity rotation matrix, filled at startup
@@ -320,6 +310,7 @@ int   FUN_00e83470(void* a, int b);
 void  FUN_00e50680(int a, void* b);
 void  FUN_00e504b0(void* w, float v);
 void  FUN_00e50750(float* a, float* b, float* c);
+float FUN_005a6e00(float v);                           // Clamp01
 void  FUN_00e54880(int cell);
 char  FUN_00e52960(void* p);
 int __fastcall FUN_00e4ee60(void* self, void* p);      // SP::sGetSourceLevel
@@ -405,6 +396,7 @@ void  FUN_00e84600(int, int, char, void*, float, char, int, int);  // 0x00e84600
 void* __cdecl memset_thunk(void* p, int v, unsigned n);// 0x011e073e
 int   FUN_00e50620(int a, int b);                   // 0x00e50620
 int   FUN_00e4cce0(int a);                          // 0x00e4cce0
+int   FUN_00e823a0_s00e5_9640(int id, void* out);              // 0x00e4cc40
 void  FUN_00e51a40(int, int, void*, int);           // 0x00e51a40
 float FUN_006994a0(float*, float*, const void*);    // 0x006994a0
 void  FUN_00e56c30(float, float*, int*, int*);      // 0x00e56c30
@@ -903,6 +895,7 @@ extern "C" void  __cdecl sPartIntersectTarget(void*, void*, void*);             
 extern "C" int   __cdecl WStr_Format(wchar_t*, const wchar_t*, ...);                // 0x41e050
 extern "C" void  __cdecl FUN_00e627a0(int);
 extern "C" void  __cdecl FUN_00e5bd30(void*);
+extern "C" int   __cdecl EA_Hash_FNV1_String8(const char*, uint32_t, int);          // 0x932e80
 extern "C" void* __cdecl SP_CreateEffectSafe(int, int, int, int);                   // 0x628450
 extern "C" void* __cdecl FUN_0099efa0(void*, void*, void*);
 extern "C" void* __cdecl FUN_00e5c860(void*, void*, void*);
@@ -1078,6 +1071,7 @@ struct CellGfxObj {
 extern float  g_one_1485720;      // 0x01485720  1.0f
 
 extern "C" void  FUN_00e65a00(int* ref);                    // 0x00e65a00
+extern "C" void  FUN_00e826e0(int sound);                   // 0x00e826e0
 extern "C" void  FUN_00e4f680(int val);                     // 0x00e4f680
 extern "C" void  FUN_00e4ec30(int base, int idx);           // 0x00e4ec30
 extern "C" void* FUN_00e4cc40(int id, void* out);           // 0x00e4cc40  (thunk_FUN_00e823a0)
@@ -1125,6 +1119,7 @@ extern "C" int FUN_00e4cce0_s00e6_5ad0(int idx);                     // 0x00e4cc
 extern "C" void  __fastcall FUN_00743b50_s00e6_5ad0(void* ref);        // 0x00743b50
 extern "C" void  __fastcall FUN_00e82130_s00e6_5ad0(void* ref);        // 0x00e82130
 extern "C" void* CreateEffectSafe_s00e6_5ad0(void* world, u32 id, int flags, void* out); // 0x00628450
+extern "C" u32   FNV1_String8(const char* s, u32 seed, int one); // 0x00932e80
 void FUN_00e66280(int a, int b);
 void FUN_00e663b0(int map, int key);
 void FUN_00e665c0(int map, int id);
@@ -1178,6 +1173,8 @@ struct SoundMap {                      // at gspCellGfx + 0x184
 };
 extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, u8 flag); // lower_bound
 extern "C" void* __cdecl FUN_00e61830(void* first, void* last, void* key, u8 flag); // lower_bound
+extern "C" int   FUN_00e66280_s00e6_6980(u32 id, int flag);                  // 0x00e66280
+extern "C" int   FNV1_String8_s00e6_6980(const char* s, u32 seed, int one);  // 0x00932e80
 extern "C" void  __fastcall FUN_00743b50_s00e6_6980(void* self);             // 0x00743b50 (ecx init)
 extern "C" void  __fastcall FUN_00e82130_s00e6_6980(void* self);             // 0x00e82130 (ecx release)
 extern "C" void* CreateEffectSafe_s00e6_6980(void* world, u32 id, int flags, void* out); // 0x00628450
@@ -1450,6 +1447,7 @@ struct cCellGfx_s00e6_cbd0 {
 extern cCellGame_s00e6_cbd0* gspCellGame_s00e6_cbd0;   // 0x016b3c04
 extern cCellGfx_s00e6_cbd0* gspCellGfx_s00e6_cbd0;     // 0x016b3c08
 int  FUN_00e516c0(cCell* c);            // 0x00e516c0
+float FUN_00e563e0(cCell* c);           // 0x00e563e0
 bool FUN_00e5c460(int handle, int v);   // 0x00e5c460
 bool FUN_00e5c410(int handle, int v);   // 0x00e5c410
 void __fastcall FUN_00743b50(void* iter);          // 0x00743b50
@@ -2408,6 +2406,7 @@ struct RandomLCG_s00e7_6880 {                    // EA::Random::RandomLinearCong
     double RandomDoubleUniform();               // 0x009360d0
 };
 extern RandomLCG_s00e7_6880 gRandomLCG_s00e7_6880;          // 0x01601760
+char     FUN_00e68630_s00e7_6880(int cell);                                   // 0x00e68630
 int      FUN_00e69580(int* cell);                                  // 0x00e69580
 void     FUN_00e68000(int cell, int arg, cSPTransform_s00e7_6880* xf);        // 0x00e68000
 void     FUN_00e76660(int* cell, int arg, void* xf);               // 0x00e76660
@@ -2633,6 +2632,7 @@ extern "C" void   FUN_00e707d0(int cell, float dt);                        // 0x
 extern "C" void   FUN_00e6fbb0(int cell, float dt);                        // 0x00e6fbb0
 extern "C" void   FUN_00e6fd70(int cell, float dt);                        // 0x00e6fd70
 extern "C" void   FUN_00e6fce0(int cell, float dt);                        // 0x00e6fce0
+extern "C" int    SPIDFromName(const char* name);                          // 0x00571cf0
 extern "C" void   FUN_00e71f00(void* cell, int a);                         // 0x00e71f00
 extern "C" void   FUN_00e514c0(void);                                      // 0x00e514c0 emit
 extern "C" int    FUN_00e52a40(int a, int b, int c, float f, int d, int e); // 0x00e52a40
@@ -2681,6 +2681,7 @@ namespace SP {
 }
 extern "C" void*  FUN_00e52910_s00e7_a190(int handle);                                // 0x00e52910 resolve handle
 extern "C" void   FUN_00e6f800_s00e7_a190(int cell, int avatar, float dt, float f, int f40, int a, int b, int c); // 0x00e6f800
+extern "C" int    FNV1_String8_s00e7_a190(const char* s, unsigned seed, int one);     // 0x00932e80
 // ---- items of slice s00e7a190 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -2907,6 +2908,7 @@ typedef unsigned char  uint8_s00e8_0ba0;
 typedef unsigned int   uint32_s00e8_0ba0;
 #define B_s00e8_0ba0(p,o) (*(uint8_s00e8_0ba0*)((char*)(p) + (o)))
 char  FUN_00e7f630(int msg, uint32_s00e8_0ba0 flags);   // 0x00e7f630
+char  FUN_00e82cc0(void);              // 0x00e82cc0
 char  FUN_00e82900(int msg, uint32_s00e8_0ba0 flags);   // 0x00e82900
 struct LocaleMode {
     char RouteMessage(int msg, uint32_s00e8_0ba0 flags);   // 0x00697a50  (member of gspCellGameMode)
@@ -3967,7 +3969,7 @@ void sDropsWhichParts(unsigned int cellId, bool *const outParts)
   if (*(int*)(p + 0x358) != *pi) {
     char holder2[4];
     ((ObjHolder*)holder2)->Init();
-    char* q = (char*)FUN_00e823a0(*(int*)(p + 0x108), holder2);
+    char* q = (char*)FUN_00e823a0_s00e5_9640(*(int*)(p + 0x108), holder2);
     int s = *(int*)(q + 0xd4);
     if (s != 0) FUN_00e50680(s, outParts);
     ((ObjHolder*)holder2)->Cleanup();
@@ -4134,17 +4136,17 @@ void FUN_00e582c0(int param_1, float param_2)
     if (!enUp) {
       if (cur < cap) {
         if (*(float*)(param_1 + 0x10) > kf1485378)
-          *(float*)(param_1 + 0x10) = SseClamp01(*(float*)(param_1 + 0x10) - d);
+          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) - d);
         if (*(float*)(param_1 + 0x18) >= kf1485720) {
           v = param_2 * kf1470f1c + *(float*)(param_1 + 8);
           *(float*)(param_1 + 8) = v;
           if (*(float*)(param_1 + 0xc) <= v) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
         } else {
-          *(float*)(param_1 + 0x18) = SseClamp01(*(float*)(param_1 + 0x18) + d);
+          *(float*)(param_1 + 0x18) = FUN_005a6e00(*(float*)(param_1 + 0x18) + d);
         }
       } else if (cur == cap) {
         if (*(float*)(param_1 + 0x18) > kf1485378 && *(float*)(param_1 + 0x1c) > cur) {
-          *(float*)(param_1 + 0x10) = SseClamp01(*(float*)(param_1 + 0x10) - param_2);
+          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) - param_2);
         } else if (*(float*)(param_1 + 0x24) > kf1485378) {
           if (kf1485720 > en) {
             enUp = true;
@@ -4163,7 +4165,7 @@ void FUN_00e582c0(int param_1, float param_2)
         g = *(float*)(param_1 + 0x18);
         gPos = false;
         if (g > kf1485378) {
-          *(float*)(param_1 + 0x18) = SseClamp01(g - d);
+          *(float*)(param_1 + 0x18) = FUN_005a6e00(g - d);
           gPos = true;
         }
         if (*(float*)(param_1 + 0x10) >= kf1485720 || *(float*)(param_1 + 0x14) <= cur) {
@@ -4174,14 +4176,14 @@ void FUN_00e582c0(int param_1, float param_2)
             if (v <= *(float*)(param_1 + 0xc)) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
           }
         } else {
-          *(float*)(param_1 + 0x10) = SseClamp01(*(float*)(param_1 + 0x10) + d);
+          *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) + d);
         }
       }
     }
     if (enUp) {
       // energy rises toward 1.0 (clamped)
       *pe = en + d;
-      *pe = SseClamp01(*pe);
+      *pe = FUN_005a6e00(*pe);
       if (*(char*)(param_1 + 0x30) != 0) {
         if (!(*ph > *pe)) ph = pe;
         *pe = *ph;
@@ -4820,7 +4822,7 @@ int FUN_00e59d90(int id)
   if (c) {
     char obj[4];
     ((ObjHolder*)obj)->Init();
-    char* r = (char*)FUN_00e823a0(*(int*)(c + 0x108), obj);
+    char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(c + 0x108), obj);
     int v = *(int*)(r + 0xc0);
     if (v != 0) {
       ((ObjHolder*)obj)->Cleanup();
@@ -4935,9 +4937,9 @@ static void FUN_00e5a1a0(char* cell)
       char o1[4];
       char o2[4];
       ((ObjHolder*)o1)->Init();
-      char* r = (char*)FUN_00e823a0(*(int*)(cell + 0x108), o1);
+      char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(cell + 0x108), o1);
       ((ObjHolder*)o2)->Init();
-      FUN_00e823a0(*(int*)r, o2);
+      FUN_00e823a0_s00e5_9640(*(int*)r, o2);
       int state = *(int*)(r + 0xb4);
       if (state != 0 && state != 5) {
         FUN_00e51a40(0x16ae800, *(int*)cell, cell + 0x250, *(int*)(cell + 0x24c));
@@ -5168,9 +5170,9 @@ void __cdecl FUN_00e63bf0(int* pCell, int effKind, int* pEffect, uint16_t* xform
         if (*pEffect == 0) {
             uint32_t nameHash;
             if (*(int*)((char*)g_CellGame_s00e6_3ac0 + 0x411c) == *pCell)
-                nameHash = EA::Hash::FNV1_String8("cell_call_avatar", 0x811c9dc5, 1);
+                nameHash = EA_Hash_FNV1_String8("cell_call_avatar", 0x811c9dc5, 1);
             else
-                nameHash = EA::Hash::FNV1_String8("cell_call_mate", 0x811c9dc5, 1);
+                nameHash = EA_Hash_FNV1_String8("cell_call_mate", 0x811c9dc5, 1);
             SP_CreateEffectSafe(effKind, nameHash, 0, (int)pEffect);
             ((VObj*)*pEffect)->v02(0);
         }
@@ -5581,7 +5583,7 @@ void FUN_00e660e0(int part, int owner)
                 *slot = 0;
                 ((PFN_v)VT(old)[4 / 4])((void*)old);
             }
-            u32 id = EA::Hash::FNV1_String8("cell_death_continuous", 0x811c9dc5, 1);
+            u32 id = FNV1_String8("cell_death_continuous", 0x811c9dc5, 1);
             CreateEffectSafe_s00e6_5ad0(world, id, 0, slot);
             void* e = (void*)*slot;
             ((PFN_i)VT(e)[8 / 4])(e, 0);
@@ -6158,7 +6160,7 @@ void FUN_00e67510(int world, int* ppEffect, int a3, int a4, int a5, int a6, char
 {
     if (create != 0) {
         if (*ppEffect == 0) {
-            u32 id = EA::Hash::FNV1_String8("cell_eyegoo_flow", 0x811c9dc5, 1);
+            u32 id = FNV1_String8_s00e6_6980("cell_eyegoo_flow", 0x811c9dc5, 1);
             CreateEffectSafe_s00e6_6980((void*)world, id, 0, ppEffect);
             void* e = (void*)*ppEffect;
             ((PFN_i)VT(e)[8 / 4])(e, 0);
@@ -6196,7 +6198,7 @@ void FUN_00e67610(int id)
     FUN_00743b50_s00e6_6980(ref);
     int* list = (int*)FUN_00e4cc40(id, ref);
     for (int i = 0; i < *list; ++i)
-        FUN_00e66280(*(int*)(list[1] + i * 0x1c), 0);
+        FUN_00e66280_s00e6_6980(*(int*)(list[1] + i * 0x1c), 0);
     FUN_00e82130_s00e6_6980(ref);
 }
 
@@ -6204,27 +6206,27 @@ void FUN_00e67610(int id)
 void FUN_00e67670(void)
 {
     u32 h;
-    h = EA::Hash::FNV1_String8("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_background_color", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_propulsionJet", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_propulsionCilia", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_propulsionFlagella", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_charged", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_charged_multiple", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_call_avatar", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_call_mate", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("EDT_currency_text_cell_sellItem", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("EDT_currency_text_cell_buyItem", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_egg_L0_autohatch", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_secondaryBeam", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_primaryBeam", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_continuous", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_oneshot_small", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_oneshot_large", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_oneshot", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_break", 0x811c9dc5, 1); FUN_00e66280(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_eaten", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_background_color", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_propulsionJet", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_propulsionCilia", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_propulsionFlagella", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_attack_electrical_charged", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_attack_electrical_charged_multiple", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_call_avatar", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_call_mate", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("EDT_currency_text_cell_sellItem", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("EDT_currency_text_cell_buyItem", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_egg_L0_autohatch", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_attack_electrical_secondaryBeam", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_attack_electrical_primaryBeam", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_death_continuous", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_death_oneshot_small", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_death_oneshot_large", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_death_oneshot", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_death_break", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = FNV1_String8_s00e6_6980("cell_death_eaten", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
 }
 
 // @ 0x00e67890
@@ -6744,15 +6746,15 @@ void FUN_00e697e0(float dt)
 {
     if ((sHashInitFlags & 1) == 0) {
         sHashInitFlags |= 1;
-        sMoveStateId = EA::Hash::FNV1_String8("clg-move", 0x811c9dc5, 1);
+        sMoveStateId = EA_Hash_FNV1_String8("clg-move", 0x811c9dc5, 1);
     }
     if ((sHashInitFlags & 2) == 0) {
         sHashInitFlags |= 2;
-        sCarnivoreStateId = EA::Hash::FNV1_String8("clg-carnivore", 0x811c9dc5, 1);
+        sCarnivoreStateId = EA_Hash_FNV1_String8("clg-carnivore", 0x811c9dc5, 1);
     }
     if ((sHashInitFlags & 4) == 0) {
         sHashInitFlags |= 4;
-        sHerbivoreStateId = EA::Hash::FNV1_String8("clg-herbivore", 0x811c9dc5, 1);
+        sHerbivoreStateId = EA_Hash_FNV1_String8("clg-herbivore", 0x811c9dc5, 1);
     }
     if (*(char*)(*(int*)(g_CellGame + 0x5190) + 0xe0) == 0) {
         float f = dt + *(float*)(g_CellGame + 0x51c4);
@@ -8851,7 +8853,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
 void FUN_00e76880(void* cell, float dt)
 {
     B_s00e7_6880(cell, 0x1ac) = 0;
-    if (FUN_00e68630((int)cell)) {
+    if (FUN_00e68630_s00e7_6880((int)cell)) {
         B_s00e7_6880(cell, 0x1ac) = 1;
         int hSource = FUN_00e69580((int*)cell);
         int* res = GetCellResource(*(ResourceKey*)((char*)cell + 0xfc));
@@ -9719,7 +9721,7 @@ int FUN_00e7a4a0(int* cell, int p2, int p3, int p4, int p5, float p6)
     *(char*)((char*)cell + 0x113) = 1;
     int n = FUN_00e57340((int)cell);
     if (n < 2) {
-        int h = EA::Hash::FNV1_String8("cell_death_oneshot_small", 0x811c9dc5u, 1);
+        int h = FNV1_String8_s00e7_a190("cell_death_oneshot_small", 0x811c9dc5u, 1);
         FUN_00e66840((int)cell, h);
     } else {
         n = FUN_00e57340((int)cell);
@@ -9920,7 +9922,7 @@ void FUN_00e7aee0(int* cell, int* other, float dt)
     if (st == 7 || st == 8 || st == 9) return;
     if (*(char*)((char*)cell + 0x17c) != 0) return;
 
-    int h = EA::Hash::FNV1_String8("cell_death_break", 0x811c9dc5u, 1);
+    int h = FNV1_String8_s00e7_a190("cell_death_break", 0x811c9dc5u, 1);
     FUN_00e66840((int)cell, h);
 
     if (*(int*)((char*)cell + 0xfc) == 0) {
@@ -10726,7 +10728,7 @@ void FUN_00e7d880(int* a1, int* a2, int a3)
         FUN_00e780a0(*a2, 1, 0.0f, 0);
         return;
     }
-    u32 id = EA::Hash::FNV1_String8("cell_death_eaten", 0x811c9dc5, 1);
+    u32 id = FNV1_String8("cell_death_eaten", 0x811c9dc5, 1);
     FUN_00e66840((int)a2, id);
     char* rec = (char*)((cObjectPool*)(gCellGame + 0x1c))->Get(*a2);
     float f = FUN_00e6d200(rec, 0, 9, I(rec, 0x1b0));
@@ -11151,7 +11153,7 @@ char __stdcall FUN_00e818f0(int msg, uint32_s00e8_0ba0 flags)
         if ((flags & 2) == 0 || (both = 1, (flags & 4) == 0))
             both = 0;
 
-        char c = SP::FUN_00e82cc0();
+        char c = FUN_00e82cc0();
         if (c != 0 && msg != 0x42)
             return 0;
 

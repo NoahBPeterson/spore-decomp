@@ -11,10 +11,6 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
-struct E36;
-E36* Func_00781B80(E36*, E36*, E36*);  // 0x00781b80
-unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
-float SseClamp01(float);  // 0x005a6e00
 
 #pragma warning(disable:4035)
 #pragma intrinsic(_InterlockedExchangeAdd, sqrt, fabs, tan)
@@ -28,6 +24,7 @@ typedef cSPMatrix4 ShadowMat44;
 // unnamed retail callees and globals (address in the comment)
 extern void* FUN_0067dd50();
 extern "C" void* __cdecl FUN_0067dd60();                                                // 0x0067dd60
+extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
 extern "C" void  __cdecl F_6de020(void* tex, void* slot, int arg);                      // 0x006de020
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
@@ -103,6 +100,7 @@ struct Mat33 {
 extern const Mat33 g_IdentityRot;   // 0x01633d14
 
 namespace SP {
+unsigned int ColorRGBAToU32(const float* c);   // 0x004580c0
 }
 
 struct RasterRef {
@@ -570,6 +568,7 @@ struct IShadowManager {
 IShadowManager* GetShadowManager();                           // 0x0067dd50
 
 float SampleCurve(int size, const float* curve, float t);     // 0x0077eef0
+float Clamp01(float v);                                       // 0x005a6e00
 typedef rw::math::fpu::Matrix44Template<float, 0> ShadowM44Plain;
 struct ShadowPropertyList : cPropertyList {
     bool GetDescription(unsigned int) const; // 0x006a25a0
@@ -809,6 +808,7 @@ struct ShadowSub {
 
 void  EastlDeallocate(void* p, int a);
 void  __fastcall FUN_00781a60(Vec12* self, int dummy, const Vec12* src);
+E36*  FUN_00781b80(E36* first, E36* last, E36* dst);
 void  FUN_00781cb0(E36* first, E36* last, E36* dst);
 void  FUN_00782470(E36* first, E36* last, E36* dst);
 void  __fastcall FUN_00782270(Vec12* self, int dummy, const Vec12* src);
@@ -937,7 +937,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
     if (id == -1)
         return;
 
-    void* mgr = SP::MaterialManager();
+    void* mgr = F_67dd70();
     void* tex = ((void* (__thiscall*)(void*, int))
                      (*(void***)mgr)[0x28 / 4])(mgr, id);
 
@@ -952,7 +952,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
     }
 
     if (self->mFlag46c) {
-        void* mgr2 = SP::MaterialManager();
+        void* mgr2 = F_67dd70();
         void* tex2 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr2)[0x28 / 4])(mgr2, 0x52d76551);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b + 2], 1);
@@ -961,7 +961,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
             self->mOwner.F_7c3c10();
         }
 
-        void* mgr3 = SP::MaterialManager();
+        void* mgr3 = F_67dd70();
         void* tex3 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr3)[0x28 / 4])(mgr3, 0x356a4c94);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
@@ -1200,7 +1200,7 @@ void __cdecl FUN_0077fbb0()
             c0[1] = (cosf(b) + 1.0f) * g_1471064;
             c0[2] = (sinf(a) + 1.0f) * g_1471064;
             c0[3] = (sinf(b) + 1.0f) * g_1471064;
-            row0[i] = ColorRGBAToU32(c0);
+            row0[i] = SP::ColorRGBAToU32(c0);
 
             float d = a * g_1486110;
             float e = a * g_13f8698;
@@ -1209,7 +1209,7 @@ void __cdecl FUN_0077fbb0()
             c1[1] = (cosf(e) + 1.0f) * g_1471064;
             c1[2] = (sinf(d) + 1.0f) * g_1471064;
             c1[3] = (sinf(e) + 1.0f) * g_1471064;
-            row1[i] = ColorRGBAToU32(c1);
+            row1[i] = SP::ColorRGBAToU32(c1);
         }
 
         if ((ref->mFlags & 1u) == 0) {
@@ -1250,7 +1250,7 @@ void __cdecl FUN_0077fde0()
             c[1] = t * t;
             c[2] = t * t * t;
             c[3] = t * t * t * t;
-            row[i] = ColorRGBAToU32(c);
+            row[i] = SP::ColorRGBAToU32(c);
         }
 
         if ((ref->mFlags & 1u) == 0) {
@@ -1475,7 +1475,7 @@ void cShadowUpdater::UpdateShadows()
     if (!mRenderShadow->mDoBlur || mRenderShadow->mCounter % mRenderShadow->mNumShadowMaps == 0) {
         if (mConvolution) {
             if (mFocusMax > mFocusMin) {
-                float f = SseClamp01((dist - mFocusMin) / (mFocusMax - mFocusMin));
+                float f = Clamp01((dist - mFocusMin) / (mFocusMax - mFocusMin));
                 mFocus = 1.0f / SampleCurve(mFocusCurveSize, mFocusCurve, f);
             } else {
                 mFocus = SampleCurve(mFocusCurveSize, mFocusCurve, t);
@@ -1685,7 +1685,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
     int alloc = cap * sizeof(E36);
     E36* buf = (E36*)EastlAllocate(alloc, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    E36* e1 = Func_00781B80(vec->begin, (E36*)pos, buf);
+    E36* e1 = FUN_00781b80(vec->begin, (E36*)pos, buf);
     FUN_00781cb0(vec->begin, (E36*)pos, buf);
     if (e1) {
         e1->p0 = value->p0;
@@ -1695,7 +1695,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         e1->c = value->c;
     }
     E36* oldEnd = vec->end;
-    E36* e2 = Func_00781B80((E36*)pos, oldEnd, e1 + 1);
+    E36* e2 = FUN_00781b80((E36*)pos, oldEnd, e1 + 1);
     FUN_00781cb0((E36*)pos, oldEnd, e1 + 1);
     if (vec->begin && ((int*)vec->begin)[-1] != 0)
         EastlDeallocate(vec->begin, 0);

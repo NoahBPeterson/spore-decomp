@@ -15,10 +15,6 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
-namespace SP { class cSPUIAssetBrowser; }
-namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
-class PropertyList_s0040_6ac0;
-bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
 namespace SP { class cIConfigManager; }
 namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 using SP::cString;
@@ -173,6 +169,7 @@ typedef void  (__thiscall *FnVoidII)(void*, int, int);
 typedef void* (__thiscall *FnPtrV)(void*);
 typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 #define VT(p) (*(void***)(p))
+void* __cdecl SP_AssetBrowser();                              // 0x00401030
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
 void  __cdecl EASTL_allocator_deallocate(void* p);            // 0x00f47380
 void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
@@ -593,6 +590,7 @@ bool __cdecl GetPropertyAsText(void* pl, unsigned key, CStr* out);        // 0x0
 void __cdecl GetPropertyAsKeyInstance(void* pl, unsigned key, unsigned* out);  // 0x006a12a0
 void __cdecl GetPropertyAsKey(void* pl, unsigned key, unsigned* out);     // 0x006a1250
 void __cdecl GetPropertyAsUint32(void* pl, unsigned key, unsigned* out);  // 0x004af210
+void __cdecl GetBoolProp(void* pl, unsigned key, bool* out);              // 0x00407190
 void* AuthManager();                        // 0x00607a60
 struct LayoutObj {
   LayoutObj* Ctor();                        // 0x00810000 (cConnectionDialog ctor)
@@ -899,15 +897,15 @@ __forceinline void FeedItem::SetTargetColors(unsigned bgKey, unsigned textKey, c
 void FeedItem::FUN_006673a0(bool sel)
 {
     mIsSelected = sel;
-    void* b = SP::AssetBrowser();
+    void* b = SP_AssetBrowser();
     if (!b) return;
-    b = SP::AssetBrowser();
+    b = SP_AssetBrowser();
     if (!*(void**)((char*)b + 0x18)) return;
 
     FUN_00666cb0();
 
     if (mIsSelected) {
-        void* bb = SP::AssetBrowser();
+        void* bb = SP_AssetBrowser();
         ((P40Obj*)bb)->SetCallToActionMessage(mFeedHeader.mpBegin);
     }
 
@@ -920,10 +918,10 @@ void FeedItem::FUN_006673a0(bool sel)
     float v = 0.0f;
     e = mFeedType;
     if (e == 1 || e == 8 || e == 0xb) {
-        v = FUN_004e1c70(SP::AssetBrowser(), 0x34dbde45, g13f08c0);
+        v = FUN_004e1c70(SP_AssetBrowser(), 0x34dbde45, g13f08c0);
         if (mTxtSubscribers) mTxtSubscribers->SetFlag(1, mIsSelected);
     } else {
-        v = FUN_004e1c70(SP::AssetBrowser(), 0xc6bcae27, g13f08c0);
+        v = FUN_004e1c70(SP_AssetBrowser(), 0xc6bcae27, g13f08c0);
     }
 
     if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
@@ -1774,10 +1772,10 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
       CStr text2;
       if (GetPropertyAsText(propList, 0x5af1baf, &text2))
         s40.Append(text2.c_str());
-      GetBoolProperty(propList, 0x74b839b7, &b16);
-      GetBoolProperty(propList, 0x744717c8, &bc0);
+      GetBoolProp(propList, 0x74b839b7, &b16);
+      GetBoolProp(propList, 0x744717c8, &bc0);
       GetPropertyAsKey(propList, 0xf4906970, &key78);
-      GetBoolProperty(propList, 0xb5135387, &b141);
+      GetBoolProp(propList, 0xb5135387, &b141);
       GetPropertyAsKeyInstance(propList, 0x5e90865, &u150);
       GetPropertyAsKeyInstance(propList, 0x5e9086c, &u154);
       unsigned k = typeKey;
