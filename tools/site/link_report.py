@@ -13,10 +13,13 @@ The address comes from a matched function that uses the name (its fingerprint ho
 itself (FUN_00abcdef), from a manifest, symbols/ or data.txt row that names it, or from the address in a comment beside
 its declaration.
 
-  python3 tools/site/link_report.py --history FILE [--jobs 4]     adds today's point to FILE ({"days": {date: counts}})
+  python3 tools/site/link_report.py --history FILE [--jobs 4] [--list LIST]
+    adds today's point to FILE ({"days": {date: counts}}).  LIST gets one line per reference, tab-separated:
+    reason, address ("-" when unknown), the file that uses the name, the name, and (reason "name") the file that
+    defines the function and the name it defines it by ("-" when no manifest row gives it).
 
 Needs the compilers (tools/ci/setup_toolchain.sh), not the game.  link-report.yml runs it nightly and publishes the
-file on the `link-report` branch, which the site build reads.  Counts only: no names leave this script.
+file on the `link-report` branch, which the site build reads; the list is the run's `unresolved-references` artifact.
 """
 import argparse, bisect, collections, concurrent.futures as cf, datetime, glob, hashlib, json, os, re, struct
 import subprocess, sys, tempfile
@@ -161,7 +164,7 @@ def one(src, flags, prints, mine):
     return src, (defined, undefined, shared, adr)
 
 
-def measure(jobs):
+def measure(jobs, listing=None):
     prints = {int(d["va"], 16): d for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl")))}
     sizes = {v: d["size"] for v, d in prints.items()}
     per, flags, named = rows()
@@ -190,6 +193,12 @@ def measure(jobs):
         for n, v in r[3].items():
             adr[n] |= v
     have |= {va for f, l in per.items() if out.get(f) for _s, va in l}
+    home = {}                                                # address: (file, symbol) of the definition
+    for f, r in out.items():
+        if r:
+            for m in MARK.findall(open(os.path.join(ROOT, f), errors="replace").read()):
+                home.setdefault(int(m, 16), (f, "-"))
+    home.update({va: (f, s) for f, l in per.items() if out.get(f) for s, va in l})
     data_rows = collections.defaultdict(set)
     for p in glob.glob(os.path.join(ROOT, "src", "game", "**", "data.txt"), recursive=True):
         for l in open(p, errors="replace"):
@@ -212,20 +221,26 @@ def measure(jobs):
             if va is None and len(c) == 1:
                 va = next(iter(c))
         if va is None or not 0x401000 <= va < 0x02000000:
-            return "unknown"
+            return "unknown", None
         if va in have:
-            return "name"
+            return "name", va
         if va >= DATA_LO:
-            return "data"
+            return "data", va
         if va >= RUNTIME_LO or module(va) == B.LIBS:
-            return "library"
-        return "missing"
+            return "library", va
+        return "missing", va
 
-    n = collections.Counter()
+    n, lines = collections.Counter(), []
     for f, r in out.items():
         for name in r[1] if r else ():
             if name not in known:
-                n[reason(f, name, r[3].get(name, ()))] += 1
+                why, va = reason(f, name, r[3].get(name, ()))
+                n[why] += 1
+                lines.append("\t".join((why, "%08x" % va if va else "-", f, name,
+                                        *(home.get(va, ("-", "-")) if why == "name" else ()))))
+    if listing:
+        with open(listing, "w") as fh:
+            fh.write("".join(l + "\n" for l in sorted(lines)))
     done = B.current(sizes)
     eqv = B.current_equivalent(sizes, done)
     part = set()
@@ -245,9 +260,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--history", required=True)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--list", help="write one line per reference to this file")
     ap.add_argument("--date", help="the point's day (default: today, UTC)")
     a = ap.parse_args()
-    p = measure(a.jobs)
+    p = measure(a.jobs, a.list)
     p["sha"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     try:
         hist = json.load(open(a.history))
