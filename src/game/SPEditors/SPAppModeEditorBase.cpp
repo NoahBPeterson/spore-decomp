@@ -11467,11 +11467,9 @@ void cEditorBase::SaveMetadata()
     key.type = 0x30bdee3;
     ResHolder out;
     if (rm->GetResource(&key, &out.p, 0, 0, 0, 0)) {
-        IMeta* meta;
-        if (out.p == 0)
-            meta = 0;
-        else
-            meta = QueryAddRef(out.p);
+        IMeta* meta = out.p ? out.p->QueryMeta(0x30bdee3) : 0;
+        if (meta)
+            meta->AddRef();
         IModel* mdl = At<IModel*>(this, 0x98);
         const wchar_t* nm = At<INameProv>(this, 0xc).GetName5();
         ((SP::Pollen::PollinatorAssetMetadata*)meta)->UpdateMetadata((wchar_t const*)(mdl->V1()), (wchar_t const*)(mdl->V3()), nm);

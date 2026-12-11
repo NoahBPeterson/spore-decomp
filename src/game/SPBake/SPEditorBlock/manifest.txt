@@ -100,3 +100,5 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?RebuildPhysicsShape@cSPEditorBlock_s0045_1ef0@@QAEXXZ  00452040  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F40420@cSPEditorBlock_s0044_0110@SP@@QAEXMD@Z  00440420  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?Shutdown2@cSPEditorBlock_s0045_0f70@SP@@QAEXXZ  00451400  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?Cross@@YAPAUcSPVector3@@PAU1@PBU1@1@Z  0044e460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F_43bc70@cSPEditorBlock_s0043_bbc0@SP@@QAE_NMM@Z  0043bc70  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

@@ -1,7 +1,6 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 00628ca0 128 regalloc: SendButtonEventToBabies complete. Retail moves -1 (esi) into ebp only inside the loop test and keeps the vector base in esi; cl puts the element pointer in esi and the loop count in edi, and hoists the arg reload to ebp - and the loop index/count never take ebp without leaving a push ebp at entry. Tried: char* p walk, tElem48* p, end pointer local, n-- / n-1 / while(n), index*0x30 form, local eid.
 00628f10 142 SetMomToFaceBaby: complete; V3 temp/stack layout differs (orig frame 0x48, mine 0x3c) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
-006294e0 113 SetBabyCelebrationAnim: complete; orig keeps float result slot on stack and recomputes end-begin
 0062b000 177 FUN_0062b000: complete; virtual-call register scheduling / loop shape differs (no similar-size symbol)
 0062bdb0 196 FUN_0062bdb0: complete; vector<bool>-ish DoInsertValue erase loop and pointer/register scheduling differ
 00629c50 - regalloc: complete; same shape as retail; loop count in ecx vs eax and one operand load order

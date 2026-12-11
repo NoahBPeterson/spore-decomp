@@ -2432,7 +2432,7 @@ void EditorUI::FUN_005de9e0()
 {
     ((SP::cSPEditorUI_s005d_cd80*)this)->SetMode(0);
     ((SP::cAppModeEditorBase_s0058_cee0*)mApp)->NewModel(0);
-    Widget* w = FindWindow(this, 0xf019c2e7);
+    Widget* w = (Widget*)((SP::cSPEditorUI_s005d_cd80*)this)->FindWindowByID(0xf019c2e7);
     if (w) {
         Widget* p = w->GetChild(0x8ed27e7a);
         p->SetState(4, 1);

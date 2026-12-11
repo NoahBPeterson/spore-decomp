@@ -441,31 +441,28 @@ bool cSPSkinPaintDistributeParticlesCommand::Parse(const EA::ArgScript::Line& li
 // @ 0x0052f170
 void cSPSkinPaintDistributeParticlesCommand::OnEndParse(bool)
 {
-    ParticleSelectVector& select = mState->mDesc.mParticleSelect;
-    int count = select.count();
+    int count = mState->mDesc.mParticleSelect.count();
     if (count < 1)
         throw cError("no particles specified\n");
     if (!mState->mDesc.mParticleSelectIndependent) {
         float total = 0.0f;
         int unspecified = 0;
         for (int i = 0; i < count; ++i) {
-            float prob = select.mpBegin[i].second;
-            if (prob < 0.0f)
-                ++unspecified;
+            if (mState->mDesc.mParticleSelect.mpBegin[i].second >= 0.0f)
+                total += mState->mDesc.mParticleSelect.mpBegin[i].second;
             else
-                total += prob;
+                ++unspecified;
         }
         if (1.0001f < total)
             throw cError("total selection probability is greater than 1.0\n");
         for (int i = 0; i < count; ++i) {
-            float& prob = select.mpBegin[i].second;
-            if (prob < 0.0f)
-                prob = (1.0f - total) / unspecified;
+            if (mState->mDesc.mParticleSelect.mpBegin[i].second < 0.0f)
+                mState->mDesc.mParticleSelect.mpBegin[i].second = (1.0f - total) / unspecified;
         }
-        float acc = 0.0f;
+        total = 0.0f;
         for (int i = 0; i < count; ++i) {
-            acc += select.mpBegin[i].second;
-            select.mpBegin[i].second = acc;
+            total += mState->mDesc.mParticleSelect.mpBegin[i].second;
+            mState->mDesc.mParticleSelect.mpBegin[i].second = total;
         }
     }
 }
@@ -520,12 +517,14 @@ void cSPSkinPaintDistributeRegionCommand::Execute(cArguments* args)
 // @ 0x0052f6b0
 extern "C" void SPSkinPaintDistributeAddCommands(cIBlockCommand* inlineTarget, cIParser* parser) throw(...)
 {
-    cSPSkinPaintDistributeEffectCommand* effect =
-        new ("ArgScript/SPSkinPaintDistributeEffect", 0, 0, 0, 0) cSPSkinPaintDistributeEffectCommand();
-    parser->RegisterCommand(kDistributeEffectKeyword, effect);
-    cSPSkinPaintDistributeInlineCommand* inlineCmd =
-        new ("ArgScript/SPSkinPaintDistributeInline", 0, 0, 0, 0) cSPSkinPaintDistributeInlineCommand();
-    inlineTarget->RegisterCommand(kDistributeEffectKeyword, inlineCmd);
+    struct Pad {
+        static __forceinline void Slots() { unsigned slots[5]; }
+    };
+    parser->RegisterCommand(kDistributeEffectKeyword,
+        new ("ArgScript/SPSkinPaintDistributeEffect", 0, 0, 0, 0) cSPSkinPaintDistributeEffectCommand());
+    inlineTarget->RegisterCommand(kDistributeEffectKeyword,
+        new ("ArgScript/SPSkinPaintDistributeInline", 0, 0, 0, 0) cSPSkinPaintDistributeInlineCommand());
+    Pad::Slots();
 }
 
 // @ 0x0052f7c0
@@ -563,10 +562,13 @@ void cSPSkinPaintDistributeEffectCommand::Execute(cArguments* args)
 // @ 0x0052f9f0
 void cSPSkinPaintDistributeEffectCommand::OnEndBlock(bool error)
 {
+    struct Pad {
+        static __forceinline void Slots() { unsigned slots[4]; }
+    };
     if (!error) {
-        cSPSkinPaintDistributeDescription* made =
-            new ("Swarm/SkinPaint", 0, 0, 0, 0) cSPSkinPaintDistributeDescription(mDesc);
-        ((::DescInstaller*)mState)->InstallA(mDescName.c_str(), 0x23, (int)(made));
+        Pad::Slots();
+        ((::DescInstaller*)mState)->InstallA(mDescName.c_str(), 0x23,
+            (int)(new ("Swarm/SkinPaint", 0, 0, 0, 0) cSPSkinPaintDistributeDescription(mDesc)));
     }
     mDescName.clear();
 }

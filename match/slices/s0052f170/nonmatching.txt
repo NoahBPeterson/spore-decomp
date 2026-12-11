@@ -1,5 +1,2 @@
-0052f170 373 OnEndParse; complete but /Od layout/EH frame differs
-0052f6b0 210 AddCommands; complete but EH frame/layout differs
-0052f9f0 213 add-effect helper; complete but EH frame/layout differs; equiv: WEAK (ecx fixed; 48.5% coverage)
 0052fd80 130 command dtor; complete; 0x8c/0x94 buffer range, thiscall +0x38 description dtor, direct CmdDtor; equiv: PASS (217 valid, 87% coverage)
 0052fe20 508 inline command Execute; complete; thiscall DistributeInline_Execute, EffectGuard dtor builds SEH frame, effect options spacing/limit/cover/ordered; complete but /Od local-slot numbering differs; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /EHsc; equiv: UNSUPPORTED (0/2000 inputs valid, throws via _CxxThrowException unless real option args supplied)

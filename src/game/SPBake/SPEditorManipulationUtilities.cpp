@@ -6009,27 +6009,37 @@ cSPVector3_s0048_5b90* RotationRing::ComputeDistance(cSPVector3_s0048_5b90* out)
 // @ 0x00485eb0
 float RotationRing::ComputeBoundingRadius()
 {
+    struct H {
+        static __forceinline void SetPos(Transform_s0048_5b90& a, const Vec3_s0048_5b90& p) {
+            a.mPos = p;
+            a.mFlags |= 4;
+            a.mVersion++;
+        }
+        static __forceinline void SetRot(Transform_s0048_5b90& a, const Mat33& r) {
+            a.mRot = r;
+            a.mFlags |= 2;
+            a.mVersion++;
+        }
+        static __forceinline void P0() { char pad[4]; }
+        static __forceinline void P1() { char pad[0xa0]; }
+        static __forceinline void P2() { char pad[0x90]; }
+    };
     if (mBlock->mFlags.test(45)) {
         cSPBoundingBox_s0048_5b90 bb = mBlock->GetBBox(true, false, false);
-        Transform_s0048_5b90 t;
-        t.mPos = mField1c;
-        t.mFlags |= 4;
-        t.mVersion = (unsigned short)(t.mVersion + 1);
-        t.mRot = *(Mat33*)((char*)mBlock + 0x60);
-        t.mFlags |= 2;
-        t.mVersion = (unsigned short)(t.mVersion + 1);
-        bb.TransformBy(t);
+        Transform_s0048_5b90 a;
+        H::SetPos(a, mField1c);
+        H::P0();
+        H::SetRot(a, *(const Mat33*)((char*)mBlock + 0x60));
+        H::P1();
+        bb.TransformBy(a);
         return bb.mMin[2];
     } else {
         cSPBoundingBox_s0048_5b90 bb = mBlock->GetBBox(true, false, false);
-        Transform_s0048_5b90 t;
-        t.mPos = mField1c;
-        t.mFlags |= 4;
-        t.mVersion = (unsigned short)(t.mVersion + 1);
-        t.mRot = FUN_00488600(0);
-        t.mFlags |= 2;
-        t.mVersion = (unsigned short)(t.mVersion + 1);
-        bb.TransformBy(t);
+        Transform_s0048_5b90 a;
+        H::SetPos(a, mField1c);
+        H::SetRot(a, FUN_00488600(0));
+        H::P2();
+        bb.TransformBy(a);
         return bb.mMin[2];
     }
 }
