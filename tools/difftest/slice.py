@@ -228,10 +228,15 @@ def _choose_flags(sid, va, override=None):
         return override.split(), "override"
     for rva, _d, reason in read_rows(os.path.join(slice_dir(sid), "nonmatching.txt")):
         if rva == va:
+            # a complete list (naming /O1, /O2, /Od or /Ox) wins over one of extras: a note often lists flags it
+            # tried ("and the flags /Ow /Oa /Ob1 /Oy- /Os") before the real ones (issue #1198)
+            found = []
             for m in EXPLICIT_RE.finditer(reason):
                 f = flags_from_reason(m.group(1))
                 if f:
-                    return f, "reason"
+                    found.append((not any(t.startswith(("/O1", "/O2", "/Od", "/Ox")) for t in m.group(1).split()), f))
+            if found:
+                return min(found, key=lambda x: x[0])[1], "reason"
             break
     rows = manifest_rows(sid)
     for _src, _sym, mva, fl in rows:
