@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00c696a0.cpp  ?Update@cBehaviourOwner@@QAE_NMN@Z  00c696a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,0 +1,14 @@
+# source  symbol  va  flags
+../src/game/SPBake/MoreSmallFunctions.cpp  ?F@R00454970@@QAEXXZ  00454970  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?F@O_00472970@@QAEXXZ  00472970  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?UpdateBlocks@EditorLimbStructure_s0048_9cd0@@QAEXXZ  00489cd0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?UpdatePositions@EditorLimbStructure_s0048_b1c0@@QAEXXZ  0048b1c0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?FUN_48c030@cSPEditorLimbStructure_s0048_c030@@QAEXXZ  0048c030  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?FUN_004ada80@SPModel_s004a_da80@@QAEXM@Z  004ada80  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?FUN_004adac0@SPModel_s004a_dac0@@QAEXM@Z  004adac0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?FUN_004adae0@SPModel_s004a_dae0@@QAEXM@Z  004adae0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?FUN_004adb20@SPModel_s004a_db20@@QAEXM@Z  004adb20  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?FUN_004adc00@SPModel_s004a_dc00@@QAEXM@Z  004adc00  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ??0FV_00525cf0@@QAE@ABU0@@Z  00525cf0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ?F@R005333d0@@QAEXXZ  005333d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/MoreSmallFunctions.cpp  ??0V_00535da0@@QAE@ABU0@@Z  00535da0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

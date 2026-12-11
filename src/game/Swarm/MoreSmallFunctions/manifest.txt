@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/Swarm/MoreSmallFunctions.cpp  ?FUN_00a6b970@@YAPAXXZ  00a6b970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/MoreSmallFunctions.cpp  ?Destroy@cComponentVector_s00a8_9da0@@QAEXXZ  00a89da0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/Swarm/MoreSmallFunctions.cpp  ?FUN_00a983d0@@YAPAXPAX@Z  00a983d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

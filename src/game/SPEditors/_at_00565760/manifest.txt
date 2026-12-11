@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00565760.cpp  ??0Record50@@QAE@XZ  005658c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

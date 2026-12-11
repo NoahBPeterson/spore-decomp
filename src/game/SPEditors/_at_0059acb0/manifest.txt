@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_0059acb0.cpp  ?FUN_0059b390@cAnimatedData@Simulator@@QAEXXZ  0059b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

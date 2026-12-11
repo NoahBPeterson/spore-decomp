@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPMovie/_at_00fd6220.cpp  _vp6_frame_info  00fd6a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

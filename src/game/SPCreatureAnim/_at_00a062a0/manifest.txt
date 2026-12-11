@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPCreatureAnim/_at_00a062a0.cpp  @FUN_00a062a0@16  00a062a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
