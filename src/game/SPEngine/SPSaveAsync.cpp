@@ -458,7 +458,7 @@ bool Job6B::Finish(JobCtx6* c)
 }
 
 // @ 0x006b4730
-void FUN_006b4730()
+extern "C" void FUN_006b4730()
 {
   gSaveJobReady = 1;
   JobHolder6* p = &g_jobHolder6;
@@ -474,7 +474,7 @@ void FUN_006b4780()
 }
 
 // @ 0x006b47a0
-void __cdecl FUN_006b47a0(cJob* p)
+extern "C" void __cdecl FUN_006b47a0(cJob* p)
 {
     if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
@@ -557,7 +557,7 @@ bool AsyncSave::Finish(cJob* c)
 }
 
 // @ 0x006b4b60
-char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3)
+extern "C" char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3)
 {
     char result = 0;
     ResMgr* mgr = (ResMgr*)SP::ResourceManager();

@@ -79,41 +79,41 @@ struct SystemAT {
 }
 namespace EA {
 namespace Audio {
-SystemAT* __cdecl GetSystemAT();
+extern "C" SystemAT* __cdecl GetSystemAT();
 }
 }
 // ---- items of slice s005718f0 end
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void E209_1_24();   // 0x00aca090
-extern void E209_1_28();   // 0x00bca960
+extern "C" void FUN_00bca960();   // 0x00bca960
 extern void E209_1_2C();   // 0x00c2e4e0
 extern void E209_1_30();   // 0x00692fb0
-extern void E209_1_34();   // 0x00b6f550
+extern "C" void FUN_00b6f550();   // 0x00b6f550
 extern void E209_1_38();   // 0x00ac8050
-extern void E209_2_24();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430();   // 0x00ae3430
 extern void E209_2_28();   // 0x00ae3450
 extern void E209_2_2C();   // 0x00693150
 extern void E209_2_30();   // 0x00695080
-extern void E209_3_24();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430();   // 0x00ae3430
 extern void E209_3_28();   // 0x00ae3450
 extern void E209_3_2C();   // 0x00693150
 extern void E209_3_30();   // 0x00695080
-extern void E209_4_24();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430();   // 0x00ae3430
 extern void E209_4_28();   // 0x00ae3450
 extern void E209_4_2C();   // 0x00693150
 extern void E209_4_30();   // 0x00695080
-extern void E209_5_24();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430();   // 0x00ae3430
 extern void E209_5_28();   // 0x00ae3450
 extern void E209_5_2C();   // 0x00693150
 extern void E209_5_30();   // 0x00695080
 extern void E209_F34();    // 0x00b1fbf0
 extern void E209_F38();    // 0x00ae5720
 extern void E209_6_24();   // 0x00bd0cb0
-extern void E209_6_28();   // 0x00bca960
+extern "C" void FUN_00bca960();   // 0x00bca960
 extern void E209_6_2C();   // 0x00c2e4e0
 extern void E209_6_30();   // 0x00692fb0
-extern void E209_6_34();   // 0x00b6f550
+extern "C" void FUN_00b6f550();   // 0x00b6f550
 extern void E209_6_38();   // 0x00ac8050
 typedef unsigned int   u32;
 struct PropDesc {
@@ -894,7 +894,7 @@ struct cTribeHut_s00c9_c1b0 {
 // ---- items of slice s00c9c1b0 end
 
 // @ 0x00571f80
-void __cdecl Start3dSoundByName(uint32_t soundId, uint32_t objectId, float x, float y, float z)
+extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t objectId, float x, float y, float z)
 {
     EA::Audio::SystemAT* sys = EA::Audio::GetSystemAT();
     if (sys) {
@@ -1342,10 +1342,10 @@ void FUN_01356230(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_1_24;
-    d.mFn28 = (void*)E209_1_28;
+    d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)E209_1_2C;
     d.mFn30 = (void*)E209_1_30;
-    d.mFn34 = (void*)E209_1_34;
+    d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)E209_1_38;
     d.mType = 0x230;
     gTribePropDesc = d;
@@ -1355,7 +1355,7 @@ void FUN_01356230(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E209_2_24;
+    d.mFn24 = (void*)ReadKey_00ae3430;
     d.mFn28 = (void*)E209_2_28;
     d.mFn2C = (void*)E209_2_2C;
     d.mFn30 = (void*)E209_2_30;
@@ -1369,7 +1369,7 @@ void FUN_01356230(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E209_3_24;
+    d.mFn24 = (void*)ReadKey_00ae3430;
     d.mFn28 = (void*)E209_3_28;
     d.mFn2C = (void*)E209_3_2C;
     d.mFn30 = (void*)E209_3_30;
@@ -1383,7 +1383,7 @@ void FUN_01356230(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E209_4_24;
+    d.mFn24 = (void*)ReadKey_00ae3430;
     d.mFn28 = (void*)E209_4_28;
     d.mFn2C = (void*)E209_4_2C;
     d.mFn30 = (void*)E209_4_30;
@@ -1397,7 +1397,7 @@ void FUN_01356230(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)E209_5_24;
+    d.mFn24 = (void*)ReadKey_00ae3430;
     d.mFn28 = (void*)E209_5_28;
     d.mFn2C = (void*)E209_5_2C;
     d.mFn30 = (void*)E209_5_30;
@@ -1412,10 +1412,10 @@ void FUN_01356230(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)E209_6_24;
-    d.mFn28 = (void*)E209_6_28;
+    d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)E209_6_2C;
     d.mFn30 = (void*)E209_6_30;
-    d.mFn34 = (void*)E209_6_34;
+    d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)E209_6_38;
     d.mType = 0x234;
     gHitSpherePropDesc = d;

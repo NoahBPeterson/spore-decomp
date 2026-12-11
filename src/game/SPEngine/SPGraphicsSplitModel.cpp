@@ -14,7 +14,7 @@ struct SubmeshRef;
 void CompileSplitModelElement(PairVec*, SubmeshRef*);  // 0x0079b6b0
 struct Obj15;
 void Obj15_copyAssign(Obj15 const*, Obj15*);  // 0x007201d0
-void FUN_00799320(float*, float*);  // 0x00799320
+extern "C" void FUN_00799320(float*, float*);  // 0x00799320
 
 #pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
 
@@ -220,7 +220,7 @@ void  FUN_0079aaa0(int a, int b, int c);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
 void  FUN_0079b190(int a, int b, int c);
-void  FUN_0079b1c0(int a, int b, int c, int d, int e);
+extern "C" void  UninitCopyRecs2(int a, int b, int c, int d, int e);
 void  FUN_0079b2a0(int a, int b, int c, int d);
 void  FUN_0079b470(int a, int b, int c);
 void  FUN_0079f770(int a, int b, int c);
@@ -1183,7 +1183,7 @@ void Tc::m_0079fa70(int pos, int n, int value)
 }
 
 // @ 0x0079fd20
-void FUN_0079fd20(VecBase* v, VecBase* src)
+extern "C" void FUN_0079fd20(VecBase* v, VecBase* src)
 {
     v->mpBegin = 0; v->mpEnd = 0; v->mpCapacity = 0;
     SplitRefObject** srcBegin = (SplitRefObject**)src->mpBegin;
@@ -1328,14 +1328,14 @@ void Tc::m_007a0110(void* pos, int n, void* value)
         uint num = (uint)n;
         if (num < tail) {
             Elem14* hole = end - num;
-            FUN_0079b1c0((int)&value, (int)hole, (int)end, (int)end, (int)p);
+            UninitCopyRecs2((int)&value, (int)hole, (int)end, (int)end, (int)p);
             v->mpEnd = end + num;
             FUN_0079b470((int)p, (int)hole, (int)end);
             FUN_0079fcc0((int)p, (int)(p + num), (int)&tmp);
         } else {
             FUN_0079b2a0((int)end, (int)(num - tail), (int)&tmp, (int)p);
             v->mpEnd = end + (num - tail);
-            FUN_0079b1c0((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
+            UninitCopyRecs2((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
             v->mpEnd = v->mpEnd + tail;
             FUN_0079fcc0((int)p, (int)end, (int)&tmp);
         }

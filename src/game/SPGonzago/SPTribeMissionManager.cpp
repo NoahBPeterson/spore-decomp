@@ -354,7 +354,7 @@ void TM::F_cd3760(int a)
 }
 
 // @ 0x00cd37b0
-void ReadSTLMapT(void* stream, HashTable* map)
+extern "C" void ReadSTLMapT(void* stream, HashTable* map)
 {
     map->F_00961d60(map->mppBuckets, map->mnBucketCount);
     int count = 0;
@@ -410,7 +410,7 @@ void ReadSTLMapT(void* stream, HashTable* map)
 }
 
 // @ 0x00cd3920
-bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
+extern "C" bool WriteSTLMapT_00cd3920(void* stream, const char* name, HashTable* map)
 {
     uint32_t flags = 0;
     bool ok = true;

@@ -27,9 +27,9 @@ struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
     int MapFindB(char const*, int);  // 0x00a6eb60
     __int64 LookupRes(int, char const*);  // 0x00a6ec40
 }; } }
-int ParseEnum(char const*, int*);  // 0x00840bb0
+extern "C" int ParseEnum(char const*, int*);  // 0x00840bb0
 namespace eastl { struct string8_s0084_0250; }
-void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*);  // 0x008409b0
 
 // ---- items of slice s00a6f110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -319,7 +319,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
             char* e = name;
             while (*e) ++e;
             ((BasicString*)(ebp + 0x3c4))->assign(name, e);
-            MakeCaseInsensitive((eastl::string8_s0084_0250*)(ebp + 0x3c4));
+            MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)(ebp + 0x3c4));
             char* ep = ebp + 0xb8;
             void* local[3];
             {
@@ -609,7 +609,7 @@ void** HashTable::FindOrInsert(const EString_s00a6_f110__g7& key)
 void DescInstaller::InstallA(const char* name, int index, int arg)
 {
     ((BasicString*)&mName)->assign(name, name + strlen(name));
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesA[index];
     HashTable::iterator it = table->find(mName);
@@ -623,7 +623,7 @@ void DescInstaller::InstallA(const char* name, int index, int arg)
 void DescInstaller::InstallB(const char* name, int index, int arg)
 {
     ((BasicString*)&mName)->assign(name, name + strlen(name));
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesB[index];
     HashTable::iterator it = table->find(mName);

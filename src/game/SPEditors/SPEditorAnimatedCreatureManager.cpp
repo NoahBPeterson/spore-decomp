@@ -457,7 +457,7 @@ public:
     unsigned int                                mCurrentID;     // +0x44
 };
 }
-void* FUN_0067cb20();   // 0x0067cb20
+extern "C" void* ShadowWorld();   // 0x0067cb20
 struct Vector3M { float x, y, z; Vector3M() {} Vector3M(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct Matrix33T {
     Vector3M xAxis, yAxis, zAxis;                 // 9 floats
@@ -1225,13 +1225,13 @@ float WrapAngleToPi(float angle)
 void SP::cSPEditorAnimatedCreatureManager_s0059_b4b0::Init(SP::cIModelWorld_s0059_b4b0* pModelWorld, bool flag)
 {
     mModelWorld = pModelWorld;
-    void* pProps = FUN_0067cb20();
+    void* pProps = ShadowWorld();
     typedef void* (__thiscall* GetEditorFn)(void*, const wchar_t*);
     mAnimWorld = (SP::cISPCreatureAnimWorld_s0059_b4b0*)(*(GetEditorFn*)(*(char**)pProps + 0x20))(pProps, L"Editor");
     if (!mAnimWorld)
         return;
     if (*(int*)(*(int*)(*(int*)g_15fd918 + 0x3c) + 0x118) != 0) {
-        void* p2 = FUN_0067cb20();
+        void* p2 = ShadowWorld();
         typedef void (__thiscall* NotifyFn)(void*, unsigned int);
         NotifyFn notify = *(NotifyFn*)(*(char**)p2 + 0x3c);
         notify(p2, 0x4373c4f);
@@ -1264,7 +1264,7 @@ template CreatureMap::iterator CreatureMap::DoInsertValueImpl( eastl::rbtree_nod
 ;
 
 // @ 0x0059c410
-void __stdcall ReleaseAutoRefRange(EventRef* first, EventRef* last)
+extern "C" void __stdcall ReleaseAutoRefRange(EventRef* first, EventRef* last)
 {
     for (; first < last; ++first)
         first->~EventRef();

@@ -129,7 +129,7 @@ void UpdateBeamEffect(void* pView, void* pEffect, int a);
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-void  __cdecl FUN_00cf74c0();                                         // 0x00cf74c0
+extern "C" void  __cdecl CivModeStrategy();                                         // 0x00cf74c0
 void  __cdecl FUN_00cf74f0();                                         // 0x00cf74f0
 u8    __cdecl FUN_00cf1540();                                         // 0x00cf1540
 u8    __cdecl FUN_00c8e7c0();                                         // 0x00c8e7c0
@@ -910,7 +910,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
 
     u8 inGame = 0;
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        FUN_00cf74c0();
+        CivModeStrategy();
         FUN_00cf74f0();
         if (FUN_00cf1540())
             inGame = 1;
@@ -1134,7 +1134,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
 
     u8 inGame = 0;
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        FUN_00cf74c0();
+        CivModeStrategy();
         FUN_00cf74f0();
         if (FUN_00cf1540())
             inGame = 1;

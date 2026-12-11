@@ -66,7 +66,7 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?SerializeIt@Mgr@@QAEDPAX@Z  00b7b710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?SetSomething@cSPPieMenu@@QAEXH@Z  00b7c160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?PieMenuAcceptCallback@@YAXHHD@Z  00b7c750  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?cSPPieMenu_ContainsWindow@@YA_NPAX@Z  00b7c870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  _cSPPieMenu_ContainsWindow  00b7c870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?SetItemTextColor@ButtonVec@@QAEXHH@Z  00b7c890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?GetPosition@cPieMenuScreenPosition@@QAE_NPAM0@Z  00b7cb00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?OnPieMsg@ServerObj@@QAE_NHH@Z  00b7d420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

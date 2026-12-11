@@ -65,7 +65,7 @@ struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.
 };
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 class cSPUFOGfx;
@@ -75,7 +75,7 @@ namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cPropertyList; }
 namespace eastl { class allocator; }
-namespace SP { bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
 struct Ufo;
 void __fastcall FUN_00c37230(Ufo*, void*, unsigned int*, unsigned char*);  // 0x00c37230
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -2159,7 +2159,7 @@ namespace SP {
 bool NounFilter_00cd7d10(cPropertyObject_s00e9_bb40* pObject);
 }
 namespace SP {
-bool NounFilter_00d3d420(cPropertyObject_s00e9_bb40* pObject);
+extern "C" bool Fn_00d3d420(cPropertyObject_s00e9_bb40* pObject);
 }
 namespace SP {
 bool NounFilter_00ad4930(cPropertyObject_s00e9_bb40* pObject);
@@ -2192,7 +2192,7 @@ Vector3_s00e9_bb40 FUN_00c4bdc0(void* pVector, int param);          // 0x00c4bdc
 // ---- items of slice s00e9bb40 end
 
 // @ 0x00e98a40
-int __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet)
+extern "C" int __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet)
 {
     float orbitRadius = planet->mOrbitRadius540;
     float reference = planet->mOrbit508.GetRadius();
@@ -2453,7 +2453,7 @@ cEffectInfo* FUN_00e990f0(cEffectInfo* pSrc, cEffectInfo* pEnd, cEffectInfo* pDs
 }
 
 // @ 0x00e99140
-cEffectRecord* FUN_00e99140(cEffectRecord* pSrc, cEffectRecord* pEnd, cEffectRecord* pDst)
+extern "C" cEffectRecord* FUN_00e99140(cEffectRecord* pSrc, cEffectRecord* pEnd, cEffectRecord* pDst)
 {
     for (; pSrc != pEnd; pSrc++, pDst++) {
         *pDst = *pSrc;
@@ -3501,7 +3501,7 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
 {
     cGameNounManager_s00e9_bb40* manager = NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        NounFilter_00cd7d10, NounFilter_00d3d420, NounFilter_00ad4930,
+        NounFilter_00cd7d10, Fn_00d3d420, NounFilter_00ad4930,
         NounFilter_00b1e500, 0x2dd8c42);
     int count = (int)(nouns->mpEnd - nouns->mpBegin);
     Vector3List positions;

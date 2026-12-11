@@ -26,13 +26,13 @@ using rw::graphics::Raster;
 typedef cSPMatrix4 ShadowMat44;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* FUN_0067dd50();
+extern "C" void* Renderer_0067dd50();
 extern "C" void* __cdecl FUN_0067dd60();                                                // 0x0067dd60
 extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
-extern "C" void  __cdecl F_6de020(void* tex, void* slot, int arg);                      // 0x006de020
+extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg);                      // 0x006de020
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
-extern "C" void  __cdecl F_6a10c0(void* bag, int id, void* out1);                       // 0x006a10c0
+extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
 extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
@@ -321,7 +321,7 @@ struct BoolFlagHolder {
 
 extern cPropertyList* g_AppProperties; // 0x015fd918
 void* Graphics_67dd60();
-void* Graphics_67dda0();
+extern "C" void* GraphicsSystem_0067dda0();
 
 static void AssignRef(void** slot, void* p);  // 0x00780270
 
@@ -466,7 +466,7 @@ void ShadowWorld::Init(int)
 
     mShadowDB = CreateRaster(width, width, 1, 2, 0x50);
 
-    void* g = Graphics_67dda0();
+    void* g = GraphicsSystem_0067dda0();
     int rid[2];
     ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rid, width, width, 0x15, 0, 0xd24f7, 0);
     mShadowMapRectIDs[1].a = rid[0];
@@ -801,9 +801,9 @@ struct ShadowSub {
 
 void  EastlDeallocate(void* p, int a);
 void  __fastcall FUN_00781a60(Vec12* self, int dummy, const Vec12* src);
-E36*  FUN_00781b80(E36* first, E36* last, E36* dst);
-void  FUN_00781cb0(E36* first, E36* last, E36* dst);
-void  FUN_00782470(E36* first, E36* last, E36* dst);
+extern "C" E36*  Func_00781B80(E36* first, E36* last, E36* dst);
+extern "C" void  Func_00781CB0(E36* first, E36* last, E36* dst);
+extern "C" void  Func_00782470(E36* first, E36* last, E36* dst);
 void  __fastcall FUN_00782270(Vec12* self, int dummy, const Vec12* src);
 void  __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src);
 void  __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* value);
@@ -940,7 +940,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
     ((SP::cViewer*)&self->mOwner)->Clear(7);
     if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
         F_777ae0(0x201, 0, 0);
-        F_6de020(tex, w->mShadowMaps[0], c);
+        DrawFullscreenQuad(tex, w->mShadowMaps[0], c);
         ((SP::cViewer*)&self->mOwner)->EndUpdate();
     }
 
@@ -950,7 +950,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
                           (*(void***)mgr2)[0x28 / 4])(mgr2, 0x52d76551);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b + 2], 1);
         if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
-            F_6de020(tex2, w->mShadowBasisMaps[a][b], c);
+            DrawFullscreenQuad(tex2, w->mShadowBasisMaps[a][b], c);
             ((SP::cViewer*)&self->mOwner)->EndUpdate();
         }
 
@@ -959,7 +959,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
                           (*(void***)mgr3)[0x28 / 4])(mgr3, 0x356a4c94);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
         if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
-            F_6de020(tex3, w->mShadowBasisMaps[a][b + 2], c);
+            DrawFullscreenQuad(tex3, w->mShadowBasisMaps[a][b + 2], c);
             ((SP::cViewer*)&self->mOwner)->EndUpdate();
         }
     }
@@ -971,9 +971,9 @@ void ShadowCtx::FUN_0077f510(int v)
     if (f218 == v)
         return;
     if (f04 && f1b4) {
-        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)FUN_0067dd50();
+        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)Renderer_0067dd50();
         m->f50(f218);
-        m = (ShadowGraphicsMgr*)FUN_0067dd50();
+        m = (ShadowGraphicsMgr*)Renderer_0067dd50();
         m->f4c(f1b4, v, 0);
     }
     f218 = v;
@@ -998,11 +998,11 @@ void __fastcall FUN_0077f640(char* p)
 {
     if (p[0xd] && *(int*)(p + 0x1bc)) {
         if (p[0xc] && p[0xe]) {
-            ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)FUN_0067dd50();
+            ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)Renderer_0067dd50();
             m->f4c(*(int*)(p + 0x1bc), *(int*)(p + 0x220), 0);
             return;
         }
-        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)FUN_0067dd50();
+        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)Renderer_0067dd50();
         m->f50(*(int*)(p + 0x220));
     }
 }
@@ -1044,7 +1044,7 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
     if (!self->mReady)
         return;
 
-    F_6a10c0(bag, 0x27f36b9, &self->mF1c8);
+    GetPropertyAsVector2(bag, 0x27f36b9, &self->mF1c8);
     F_6a08b0(bag, 0x27f36ba, &self->mI1dc, &self->mI1e0);
     if (!self->mReady)
         return;
@@ -1056,9 +1056,9 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
         F_6a08b0(bag, 0x614a8f1, &self->mF1c8, &self->mI200);
 
     F_6a08b0(bag, 0x6148bad, &self->mI1fc, &self->mI200);
-    F_6a10c0(bag, 0x68ce755, &self->mI1d0);
+    GetPropertyAsVector2(bag, 0x68ce755, &self->mI1d0);
     F_40cf10(bag, 0x692e9aa, &self->mI1dc);
-    F_6a10c0(bag, 0x625e847, &self->mI1d4);
+    GetPropertyAsVector2(bag, 0x625e847, &self->mI1d4);
     F_40cf10(bag, 0x681a110, &self->mF204);
     F_40cf10(bag, 0x5879278, &self->mF208);
     F_40cf10(bag, 0x5879279, &self->mF20c);
@@ -1663,7 +1663,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         tmp.a = end[-1].a;
         tmp.b = end[-1].b;
         tmp.c = end[-1].c;
-        FUN_00782470((E36*)pos, end - 1, end);
+        Func_00782470((E36*)pos, end - 1, end);
         E36* dst = (E36*)pos;
         dst->p0 = value->p0;
         FUN_00782270(&dst->v, 0, &value->v);
@@ -1678,8 +1678,8 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
     int alloc = cap * sizeof(E36);
     E36* buf = (E36*)EastlAllocate(alloc, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    E36* e1 = FUN_00781b80(vec->begin, (E36*)pos, buf);
-    FUN_00781cb0(vec->begin, (E36*)pos, buf);
+    E36* e1 = Func_00781B80(vec->begin, (E36*)pos, buf);
+    Func_00781CB0(vec->begin, (E36*)pos, buf);
     if (e1) {
         e1->p0 = value->p0;
         FUN_00781a60(&e1->v, 0, &value->v);
@@ -1688,8 +1688,8 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         e1->c = value->c;
     }
     E36* oldEnd = vec->end;
-    E36* e2 = FUN_00781b80((E36*)pos, oldEnd, e1 + 1);
-    FUN_00781cb0((E36*)pos, oldEnd, e1 + 1);
+    E36* e2 = Func_00781B80((E36*)pos, oldEnd, e1 + 1);
+    Func_00781CB0((E36*)pos, oldEnd, e1 + 1);
     if (vec->begin && ((int*)vec->begin)[-1] != 0)
         EastlDeallocate(vec->begin, 0);
     vec->end = e2;

@@ -12,7 +12,7 @@ struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
 }; } }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
 
 // unnamed retail callees and globals (address in the comment)
 extern void* const vtbl_14599ec;                  // 0x014599ec

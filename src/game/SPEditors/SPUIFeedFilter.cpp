@@ -169,7 +169,7 @@ struct cSPUILayout_s0065_f970 {
     char pad[0x18 - 4];
 };
 void __cdecl EA_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00571db0
-IWindow_s0065_f970* __cdecl SPUIHelpers_SetWindowAreaToParent(IWindow_s0065_f970* w);                          // 0x00806bf0
+extern "C" IWindow_s0065_f970* __cdecl SetWindowAreaToParent_00806bf0(IWindow_s0065_f970* w);                          // 0x00806bf0
 struct FeedFilterA {
     int m0;              // +0x00
     int m4;              // +0x04
@@ -392,8 +392,8 @@ float __cdecl GetElapsedSeconds(float duration, int zero);                      
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindow_s0065_f970* win, float x, float y, float dur);   // 0x007f80d0
 AnimTarget* __cdecl CreateScaleTarget(AnimTarget* out, IWindow_s0065_f970* win, float scale, float dur);           // 0x007f81d0
 AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindow_s0065_f970* win, int alpha, float dur);        // 0x007f8290
-void  __cdecl SetWindowScale(IWindow_s0065_f970* w, float s);                               // 0x00808210
-void  __cdecl SetWindowAlpha(IWindow_s0065_f970* w, float a);                               // 0x00804fc0
+extern "C" void  __cdecl SetWindowScale_00808210(IWindow_s0065_f970* w, float s);                               // 0x00808210
+extern "C" void  __cdecl SetWindowAlpha(IWindow_s0065_f970* w, float a);                               // 0x00804fc0
 static __forceinline cSPUIAnimator_s0065_f970* CurrentAnimator() {
     return SP::AssetBrowser() ? *(cSPUIAnimator_s0065_f970**)((char*)SP::AssetBrowser() + 0x14) : 0;
 }
@@ -623,7 +623,7 @@ virtual void v30();
 virtual void v34();
     virtual void FindTemplates(KeyVecE* out, FMConstraintVec* pConstraints);   // 0x38
 };
-IObjectTemplateDB* __cdecl ObjectTemplateDB();       // 0x0067CB40
+extern "C" IObjectTemplateDB* __cdecl ObjectTemplateDB_0067cb40();       // 0x0067CB40
 namespace __equiv_ann1 {
 struct Blob14 {
     void Assign();   // 0x006609a0 (equiv t3)
@@ -735,7 +735,7 @@ void  __cdecl ReloadCallback(void* self, void* layout, char b);                 
 void  __cdecl FUN_00660b90(void* self);                                                  // 0x00660b90
 void  __cdecl FUN_00661900(void* a, void* b);                                            // 0x00661900
 IMessageServer* __cdecl SP_MessageServer();                                              // 0x0067dcc0
-void* __cdecl SP_GetSystemAT();                                                          // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT();                                                          // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);                                 // 0x00435ed0
 struct ElemA { int Method(void* arg); };   // 0x00664640
 struct Obj50 { virtual int AddRef(); virtual int Release(); void SetActive(bool); };  // 0x006673a0
@@ -932,13 +932,13 @@ CFPropMgr* __cdecl CF_PropertyManager();                                        
 bool      __cdecl CF_GetPropVec2(CFPlist* pl, uint32_t id, float* a, float* b);     // 0x006a0ae0
 bool      __cdecl CF_GetPropArray(CFPlist* pl, uint32_t id, int* count, CFKey** arr);    // 0x006a0ae0
 void      __cdecl CF_GetPropertyAsKey(CFPlist* pl, uint32_t id, CFKey* out);        // 0x006a1250
-bool      __cdecl CF_GetPropertyAsText(CFPlist* pl, uint32_t id, CFString* out);    // 0x006a1360
+extern "C" bool      __cdecl GetPropertyAsText(CFPlist* pl, uint32_t id, CFString* out);    // 0x006a1360
 void      __cdecl CF_GetPropertyAsKeyInstance(CFPlist* pl, uint32_t id, uint32_t* out);  // 0x006a12a0
-CFWin*    __cdecl CF_ButtonFromHandle(uint32_t h, int t, int key, CFVec2 pos, CFWin* parent);   // 0x00806780
-CFWin*    __cdecl CF_CreateButtonA(uint32_t a, int t, int key, CFVec2 pos, CFWin* parent);  // 0x00808930
-CFWin*    __cdecl CF_CreateButtonB(CFKey* k, int t, int key, CFVec2 pos, CFWin* parent);    // 0x00807a50
+extern "C" CFWin*    __cdecl CreateButtonWithDrawable(uint32_t h, int t, int key, CFVec2 pos, CFWin* parent);   // 0x00806780
+extern "C" CFWin*    __cdecl SPUIHelpers_SetButtonImages(uint32_t a, int t, int key, CFVec2 pos, CFWin* parent);  // 0x00808930
+extern "C" CFWin*    __cdecl CreateImageButton(CFKey* k, int t, int key, CFVec2 pos, CFWin* parent);    // 0x00807a50
 CFWin*    __cdecl CF_InterfaceCast(CFWinRef* r);                                    // 0x005c2570
-void*     __cdecl CF_AllocTooltipHeap();                                            // 0x009512c0
+extern "C" void*     __cdecl GetDefaultAllocator_009512c0();                                            // 0x009512c0
 void*     __cdecl CF_AllocTooltip(int size, int align, const char* name, void* heap);  // 0x009512d0
 struct CFTooltip {
     CFTooltip* Ctor(const wchar_t* name, uint32_t id, const wchar_t* text, float* off, int a, const void* b, int c);  // 0x00835e30
@@ -1089,7 +1089,7 @@ void __cdecl cSPUIFeedFilter_ReloadCallback(FeedFilterB* self, void* a, char b)
     }
     if (self->mWin6c) {
         self->mWin6c->SetReloadCallback(self);
-        SPUIHelpers_SetWindowAreaToParent(self->mWin6c);
+        SetWindowAreaToParent_00806bf0(self->mWin6c);
     }
 }
 
@@ -1143,7 +1143,7 @@ void EventLog::DoMessage()
             float x = it->f24 + it->f1c;
             cSPUIAnimator_s0065_f970* anim = CurrentAnimator();
             if (!anim) {
-                SetWindowScale(it->mWin, 1.0f);
+                SetWindowScale_00808210(it->mWin, 1.0f);
                 SetWindowAlpha(it->mWin, 1.0f);
                 it->mWin->SetLocation(x, y);
             } else {
@@ -1165,7 +1165,7 @@ void EventLog::DoMessage()
             it->mWin->SetFlag(0x10, true);
             cSPUIAnimator_s0065_f970* anim = CurrentAnimator();
             if (!anim) {
-                SetWindowScale(it->mWin, 1.52587890625e-05f);
+                SetWindowScale_00808210(it->mWin, 1.52587890625e-05f);
                 SetWindowAlpha(it->mWin, 0.0f);
             } else {
                 ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)it->mWin, -1);
@@ -1759,7 +1759,7 @@ char FUN_00661740(unsigned key, KeyVecE* out)
         else
             cons.push_back(FMConstraint(pa, kEquals, pb));
     }
-    ObjectTemplateDB()->FindTemplates(out, &cons);
+    ObjectTemplateDB_0067cb40()->FindTemplates(out, &cons);
     SortKeys(out->mpBegin, out->mpEnd);
     return 1;
 }
@@ -1898,7 +1898,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
             float o2c = 0, o30 = 0;
             CFWin* btn;
             if (CF_GetPropVec2(props, 0x7435a2d1, &o30, &o2c)) {
-                btn = CF_CreateButtonA(*(uint32_t*)&o2c, 3, key, pos, (CFWin*)m70);
+                btn = SPUIHelpers_SetButtonImages(*(uint32_t*)&o2c, 3, key, pos, (CFWin*)m70);
             } else {
                 CFKey k = {0, 0, 0};
                 CF_GetPropertyAsKey(props, 0x86ad309, &k);
@@ -1933,7 +1933,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                     bw.Assign(CF_InterfaceCast(&w));
                 }
                 if (w.p && bw.p) {
-                    btn = CF_ButtonFromHandle(w.p->GetHandle(), 3, key, pos, (CFWin*)m70);
+                    btn = CreateButtonWithDrawable(w.p->GetHandle(), 3, key, pos, (CFWin*)m70);
                     if (w.p->GetInner()->GetTypeId() == 0x7e0c110) {
                         float* r = w.p->GetArea();
                         node->rx = r[0];
@@ -1943,7 +1943,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                     }
                 } else {
                     CFKey k2 = {0xfa224478, 0x2f7d0004, 0x11c0bde};
-                    btn = CF_CreateButtonB(&k2, 3, key, pos, (CFWin*)m70);
+                    btn = CreateImageButton(&k2, 3, key, pos, (CFWin*)m70);
                     fallback = 1;
                 }
                 if (layout.p) layout.p->Release();
@@ -1954,14 +1954,14 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                 node->win.Assign(btn->GetInner());
                 btn->SetCmd(0x3436f351);
                 CFString str; str.Ctor();
-                if (CF_GetPropertyAsText(props, 0x7435a2d0, &str)) {
+                if (GetPropertyAsText(props, 0x7435a2d0, &str)) {
                     if (fallback) {
                         CFWin* in = btn->GetInner();
                         in->SetCaption(str.GetText());
                         btn->GetInner()->SetFlag2(0xaf14b67e);
                         btn->GetInner()->Finish();
                     } else {
-                        void* mem = CF_AllocTooltip(0x68, 4, "UI/Tooltip", CF_AllocTooltipHeap());
+                        void* mem = CF_AllocTooltip(0x68, 4, "UI/Tooltip", GetDefaultAllocator_009512c0());
                         CFTooltip* tt = 0;
                         if (mem) {
                             float off[2]; off[0] = 0.0f; off[1] = *(float*)0x14000fc;
@@ -2120,7 +2120,7 @@ bool FeedList::FUN_006627d0(void* a, int* msg)
 {
     (void)a;
     if (*(int*)((char*)msg + 8) != 0x287259f6) return false;
-    void* at = SP_GetSystemAT();
+    void* at = GetSystemAT();
     void* r = at ? ((AudioAT*)at)->Slot20() : 0;
     SP_KillSetiEffects(0x43ae5220, r);
     m18 = *(int*)((char*)msg + 0xc);

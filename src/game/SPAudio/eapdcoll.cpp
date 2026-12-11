@@ -5,7 +5,7 @@
 #include "game/types.h"
 #include <string.h>
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -233,8 +233,8 @@ struct AllocVtableArg {
 
 typedef void* (*PdClassNewExtFn)(t_symbol*, const char*, void*, int, int, int, int, int, int, void*, int);
 
-void      outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv); // 0xa49e40
-void      outlet_symbol(void* x, uint32_t a, uint32_t b);                       // 0xa49df0
+extern "C" void      outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv); // 0xa49e40
+extern "C" void      outlet_symbol(void* x, uint32_t a, uint32_t b);                       // 0xa49df0
 t_symbol* gensym(t_symbol* out, const char* s);                                 // 0xa675f0
 void*     class_new(uint32_t h, const char* n, void* fn, int a, int b, int c, int d, int e); // 0xa48ea0
 bool      class_addmethod(void* c, void* fn, uint32_t h, const char* n, int a1, int a2);     // 0xa48a80
@@ -244,8 +244,8 @@ bool      class_addsymbol(void* c, void* fn);                                   
 bool      class_addlist(void* c, void* fn);                                     // 0xa47f70
 void*     outlet_new(void* x, uint32_t s1, const char* s2);                     // 0xa49d30
 void*     pd_findbyclass(uint32_t a, const char* b, void* c);                   // 0xa671f0
-bool      pd_bind(void* x, uint32_t a, const char* b);                          // 0xa67620
-void      sys_vgui(void* x, uint32_t a, const char* b);                         // 0xa671b0
+extern "C" bool      pd_bind(void* x, uint32_t a, const char* b);                          // 0xa67620
+extern "C" void      sys_vgui_00a671b0(void* x, uint32_t a, const char* b);                         // 0xa671b0
 void      atom_string(Atom* a, Atom* b, int c);                                 // 0xa469b0
 struct CollIter {
     CollList* mpNode;
@@ -918,7 +918,7 @@ NOINLINE void* CollNew(void* arg1, int arg2, int count, Atom* atoms)
         pd_bind(o, o->mName.mHash, o->mName.mpName);
     void* v = pd_findbyclass(gBindSymbolA, gBindSymbolB, gCollClass);
     if (v)
-        sys_vgui(v, gBindSymbolA, gBindSymbolB);
+        sys_vgui_00a671b0(v, gBindSymbolA, gBindSymbolB);
     pd_bind(o, gBindSymbolA, gBindSymbolB);
     return o;
 }
@@ -929,10 +929,10 @@ namespace EA { namespace Audio { namespace Eapd {
 void coll_free(t_coll* x)
 {
     if (x->mName.mHash != gEmptySymbol.mHash)
-        sys_vgui(x, x->mName.mHash, x->mName.mpName);
+        sys_vgui_00a671b0(x, x->mName.mHash, x->mName.mpName);
     void* v = pd_findbyclass(gBindSymbolA, gBindSymbolB, gCollClass);
     if (v == x)
-        sys_vgui(x, gBindSymbolA, gBindSymbolB);
+        sys_vgui_00a671b0(x, gBindSymbolA, gBindSymbolB);
     x->mRecv.~CollRecv();
 }
 }}}  // namespace EA::Audio::Eapd

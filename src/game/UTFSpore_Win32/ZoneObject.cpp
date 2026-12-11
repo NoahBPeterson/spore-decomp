@@ -83,7 +83,7 @@ void* ZoneObject::operator new(unsigned size, char const* name, int flags, int, 
 
 // @ 0x00926060
 namespace EA { namespace Trace {
-void ZoneObject_delete(void* p)
+extern "C" void ZoneObject_delete(void* p)
 {
     if (p) {
         void* base = (char*)p - 8;

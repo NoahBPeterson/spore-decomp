@@ -385,7 +385,7 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
 }
 
 // @ 0x006de020
-void DrawFullscreenQuad(int compiledState, int arg2, int stats)
+extern "C" void DrawFullscreenQuad(int compiledState, int arg2, int stats)
 {
   int prevMode = DAT_016f9200;
   DAT_016f9200 = 3;

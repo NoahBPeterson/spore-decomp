@@ -23,7 +23,7 @@ namespace SP {
 struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
     void Append(float);  // 0x00d2d560
 }; }
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)

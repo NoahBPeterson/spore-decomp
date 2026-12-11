@@ -13,7 +13,7 @@ namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { void FUN_00a4a1e0(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_inlet*); } } }  // 0x00a4a1e0
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { void pd_free(::EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(::EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
@@ -212,7 +212,7 @@ t_symbol* gInletSym = 0;                    // 0x16758a0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_text* pd_checkobject(t_class** x);
+extern "C" t_text* pd_checkobject_00a4a1c0(t_class** x);
 }
 }
 }
@@ -225,7 +225,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   getbytes(int n, const char* tag);
+extern "C" void*   getbytes(int n, const char* tag);
 }
 }
 }
@@ -363,7 +363,7 @@ void    FUN_00a4a220(t_glist* x, t_outlet* o);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_rtext* glist_findrtext(t_glist* x, t_text* y);
+extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y);
 }
 }
 }
@@ -391,7 +391,7 @@ void    sys_gui(const char* fmt, ...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int     text_shouldvis(t_text* x, t_glist* g);
+extern "C" int     text_shouldvis(t_text* x, t_glist* g);
 }
 }
 }
@@ -784,7 +784,7 @@ __declspec(noinline) t_glist* glist_getcanvas(t_glist* x)
 
 // @ 0x00a4d440
 namespace EA { namespace Audio { namespace Eapd {
-void canvas_rminlet(t_glist* x, t_inlet* i)
+extern "C" void canvas_rminlet(t_glist* x, t_inlet* i)
 {
     t_glist* canvas = x->gl_owner;
     int redraw = (canvas && glist_isvisible(canvas) && !canvas->gl_isdeleting && glist_istoplevel(canvas));
@@ -842,7 +842,7 @@ void canvas_resortinlets(t_glist* x)
 
 // @ 0x00a4d610
 namespace EA { namespace Audio { namespace Eapd {
-void canvas_rmoutlet(t_glist* x, t_outlet* o)
+extern "C" void canvas_rmoutlet(t_glist* x, t_outlet* o)
 {
     t_glist* canvas = x->gl_owner;
     int redraw = (canvas && glist_isvisible(canvas) && !canvas->gl_isdeleting && glist_istoplevel(canvas));
@@ -999,7 +999,7 @@ void graph_getrect(t_gobj* z, t_glist* glist, int* xp1, int* yp1, int* xp2, int*
             int hadwindow = x->gl_havewindow;
             x->gl_havewindow = 0;
             for (g = x->gl_list; g; g = g->g_next) {
-                t_text* ob = pd_checkobject(&g->g_pd);
+                t_text* ob = pd_checkobject_00a4a1c0(&g->g_pd);
                 if (ob && !text_shouldvis(ob, x))
                     continue;
                 gobj_getrect(g, x, &hx1, &hy1, &hx2, &hy2);
@@ -1027,7 +1027,7 @@ void graph_select(t_gobj* z, t_glist* glist, int state)
     if (!x->gl_isgraph)
         text_widgetbehavior.w_selectfn(z, glist, state);
     else {
-        t_rtext* y = glist_findrtext(glist, &x->gl_obj);
+        t_rtext* y = glist_findrtext_00a4efb0(glist, &x->gl_obj);
         if (canvas_showtext(x))
             rtext_select(y, state);
         sys_gui(".x%lx.c itemconfigure %sR -fill %s\n", glist, rtext_gettag(y), (state ? "blue" : "black"));
@@ -1105,7 +1105,7 @@ void glist_delete(t_glist* x, t_gobj* y)
                 sprintf(buf, "graph%lx", y);
                 glist_eraseiofor(x, y, buf);
             } else {
-                FUN_00a514d0(y, x, rtext_gettag(glist_findrtext(x, (t_text*)y)));
+                FUN_00a514d0(y, x, rtext_gettag(glist_findrtext_00a4efb0(x, (t_text*)y)));
             }
         }
     }
@@ -1176,7 +1176,7 @@ t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
 
 // @ 0x00a4e0b0
 namespace EA { namespace Audio { namespace Eapd {
-t_outlet* canvas_addoutlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
+extern "C" t_outlet* canvas_addoutlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
 {
     t_outlet* op = outlet_new(x, b, c);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {

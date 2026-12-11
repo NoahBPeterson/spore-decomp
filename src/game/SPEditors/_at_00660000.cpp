@@ -397,7 +397,7 @@ unsigned CmpA680::operator()(int a, int b)
 }
 
 // @ 0x0066a800
-int GetElem0066a800(int i)
+extern "C" int GetElem0066a800(int i)
 {
   if (i >= 0 && i < (int)(g_vecEnd15fb1a0 - g_vecBegin15fb19c))
     return g_vecBegin15fb19c[i];

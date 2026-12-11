@@ -96,11 +96,11 @@ struct PgSymbol {              // t_symbol: by-value pair (hash, name pointer)
 extern PgSymbol gEmptySymbol;         // 0x0167589c
 extern PgSymbol gGroupOverrideSymbol; // 0x01675874
 
-PgSymbol* canvas_realizedollar2(PgSymbol* out, void* glist);    // 0x00a4a5d0
+extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist);    // 0x00a4a5d0
 void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
 PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
-void      pd_free(void* p);                                     // 0x00a493d0
+extern "C" void      pd_free(void* p);                                     // 0x00a493d0
 
 struct VirtualStlAllocator {
     virtual void  Slot0();
@@ -815,7 +815,7 @@ PgSymbol* GetGroupSymbol(PgSymbol* out)
     void* canvas = EA::Audio::Eapd::canvas_getcurrent();
     if (canvas != 0) {
         PgSymbol tmp;
-        PgSymbol* r = canvas_realizedollar2(&tmp, canvas);
+        PgSymbol* r = canvas_findtext(&tmp, canvas);
         PgSymbol v;
         v.mHash = r->mHash;
         v.mpName = r->mpName;

@@ -86,8 +86,8 @@ namespace EA {
 int* ConvertToString16(int* out, int str, int len);  // 0x0093c5a0
 namespace Audio {
 namespace Eapd {
-TrixieObject* pd_new(int klass);                                                          // 0x00a49390
-Trixie* getbytes(int size, const char* tag);                                              // 0x00a49610
+extern "C" TrixieObject* pd_new(int klass);                                                          // 0x00a49390
+extern "C" Trixie* getbytes(int size, const char* tag);                                              // 0x00a49610
 int outlet_new(TrixieObject* self, int a, int b);                                         // 0x00a49d30
 int* gensym(void* out, const char* name);                                                 // 0x00a675f0
 int class_new(int a, int b, void* ctor, void* dtor, int size, int x, int y, int z);       // 0x00a48ea0
@@ -103,7 +103,7 @@ EapdObj* ObjectError();                                            // 0x008de1a0
 }  // namespace Audio
 }  // namespace EA
 
-void trixie_read(void);  // 0x00a3f090
+extern "C" void trixie_read(void);  // 0x00a3f090
 void trixie_free(void);  // 0x00a3fdc0
 
 TrackEntry** __cdecl UninitCopyTrackEntriesOut(TrackEntry** out, TrackEntry* first, TrackEntry* last,
@@ -961,7 +961,7 @@ TrixieObject* trixie_new(int a, int b, int argc, const _atom* argv)
 }
 
 // @ 0x00a40e80
-bool SP_Audio_Trixie_Register()
+extern "C" bool SP_Audio_Trixie_Register()
 {
     int buf[2];
     int* __restrict g;

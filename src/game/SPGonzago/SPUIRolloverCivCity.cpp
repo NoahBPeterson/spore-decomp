@@ -52,7 +52,7 @@ struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     bool IsSoothingSongActive();  // 0x00c75650
 };
 struct WStr;
-void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
+extern "C" void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct IdVec;
 IdVec* GetRelationshipEvents();  // 0x00d026d0
@@ -1652,7 +1652,7 @@ void RelationshipIntrosortLoop(cAbsValueLess& less, uint32_t* pFirst, uint32_t* 
 }
 
 // @ 0x00e2d5f0
-void RelationshipSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
+extern "C" void RelationshipSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
 {
     if (pFirst == pLast)
         return;

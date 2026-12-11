@@ -79,18 +79,18 @@ struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
     void RemoveEvent(unsigned int, char);  // 0x00dd6d10
 };
 struct PropertyHolder;
-int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
 struct cSPVector2;
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsVector2Array(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
+namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
 struct IRefCounted;
-IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 struct cCreatureData;
 void DestroyCreature(cCreatureData*, unsigned int);  // 0x0102c340
 struct AmbAutoRefPair;
-AmbAutoRefPair* CopyAmbRefPairs(AmbAutoRefPair*, AmbAutoRefPair*, AmbAutoRefPair*);  // 0x00a35070
+extern "C" AmbAutoRefPair* CopyAmbRefPairs(AmbAutoRefPair*, AmbAutoRefPair*, AmbAutoRefPair*);  // 0x00a35070
 struct Vec3;
-void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
+extern "C" void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -448,7 +448,7 @@ void* __cdecl SP_TriggerManager();            // 0x00b3d4d0
 void* __cdecl SP_EventLog();                  // 0x00b3d3e0
 void* __cdecl FUN_00b3d240();                 // 0x00b3d240
 void* __cdecl FUN_00b3d480();                 // 0x00b3d480
-void  __cdecl ApplyFilterConstraints(void* a, char b);      // 0x0102c7f0
+extern "C" void  __cdecl ApplyFilterConstraints(void* a, char b);      // 0x0102c7f0
 void  __cdecl WriteUint32(void* stream, const u32* v, int n, int endian); // 0x0093aa70
 void  __fastcall FUN_00fc6f00(void* self, Vec3 pos, float a);// 0x00fc6f00
 void  __cdecl FUN_00aca360(void* self, void* o);            // 0x00aca360
@@ -958,7 +958,7 @@ struct cBehaviorStimuli_s00d5_0380 {
     void* Add(u32 a, u32 b, float c, u32 d);               // 0x00bc97f0 (ret 0x10)
     void  ClearAll(u32 a, u32 b);                          // 0x00bc98f0 (ret 8)
 };
-extern "C" void* __cdecl MapLowerBound(void* first, void* last, const u32* key, u32 flag); // 0x00d01260
+extern "C" void* __cdecl LowerBoundId(void* first, void* last, const u32* key, u32 flag); // 0x00d01260
 extern "C" void* __stdcall FUN_00d50040(u32 effectKey, float* pos, float a, float b); // 0x00d50040
 typedef void (__thiscall *VoidThunk)(void*);
 static inline void AddRefObj(void* o) { ((VoidThunk)(*(void***)o)[0])(o); }
@@ -1055,7 +1055,7 @@ extern "C" void FUN_00ac8780();
 extern "C" void FUN_00ac88f0();
 extern "C" void FUN_00acbb80();
 extern "C" void FUN_00ae3310();
-extern "C" void FUN_00ae3430();
+extern "C" void ReadKey_00ae3430();
 extern "C" void FUN_00ae3450();
 extern "C" void FUN_00ae3470();
 extern "C" void FUN_00ae3490();
@@ -1067,7 +1067,7 @@ extern "C" void FUN_00ba94e0();
 extern "C" void FUN_00baa2b0();
 extern "C" void FUN_00bca960();
 extern "C" void FUN_00c78ff0();
-extern "C" void FUN_00cd5980();
+extern "C" void WritePairsT();
 extern "C" void FUN_00cd92f0();
 extern "C" void FUN_00cdb4c0();
 extern "C" void FUN_00d4b390();
@@ -1658,7 +1658,7 @@ extern "C"
     char __cdecl LoadScenarioFn(RT::Scenario* s, int a, int b);                        // 0x00b931c0
     void __cdecl PlaceNewCreature(RT::Vec3_s00d5_12f0* pos, int infoId, int one, RT::Herd* h, int zero, int one2);  // 0x00c099e0
     void F_cd7d10(); // 0x00cd7d10
-    void F_d3d420(); // 0x00d3d420
+    extern "C" void Fn_00d3d420(); // 0x00d3d420
     void F_accbb0(); // 0x00accbb0
     void F_accc30(); // 0x00accc30
     void F_ace070(); // 0x00ace070
@@ -2127,7 +2127,7 @@ void SP::cSPDramaManager_s00d4_bc60::HandleMeteorImpact(void* impact)
 }
 
 // @ 0x00d4cce0
-void WriteSTLMapT(ISerializer* pIO, VecMapGD* pMap)
+extern "C" void WriteSTLMapT_00d4cce0(ISerializer* pIO, VecMapGD* pMap)
 {
     int n = (int)(pMap->mpEnd - pMap->mpBegin);
     void* stream = pIO->v20()->v18();
@@ -2943,7 +2943,7 @@ void __thiscall SP::cMeteorStrikeEvent_s00d4_e4a0::Clear()
         }
         void** first = v->mpBegin;
         void** last = v->mpEnd;
-        void** newEnd = (void**)CopyPtrs((IRefCounted**)((float*)last), (IRefCounted**)((float*)last), (IRefCounted**)((float*)first));
+        void** newEnd = (void**)CopyPtrs_0042f530((IRefCounted**)((float*)last), (IRefCounted**)((float*)last), (IRefCounted**)((float*)first));
         void** oldEnd = v->mpEnd;
         for (void** it = newEnd; it < oldEnd; ++it) {
             void* elem = *it;
@@ -3067,7 +3067,7 @@ void cUFOAbductionEvent_s00d4_f2e0::ShutdownEvent()
     u8* begin = m_gd5c.mpBegin;
     u8* end   = m_gd5c.mpEnd;
     u32 key   = 0;
-    u8* it = (u8*)MapLowerBound(begin, end, &key, m_gdSorted70);
+    u8* it = (u8*)LowerBoundId(begin, end, &key, m_gdSorted70);
     if (it == end || *(u32*)it > key) it = end;
     if (it == end || *(void**)(it + 4) == 0) return;
 
@@ -3090,7 +3090,7 @@ void cUFOAbductionEvent_s00d4_f2e0::TickEvent(float dt)
     u8* begin = m_gd5c.mpBegin;
     u8* end   = m_gd5c.mpEnd;
     u32 key   = 0;
-    u8* it = (u8*)MapLowerBound(begin, end, &key, m_gdSorted70);
+    u8* it = (u8*)LowerBoundId(begin, end, &key, m_gdSorted70);
     if (it == end || *(u32*)it > key) it = end;
     if (it == end || *(void**)(it + 4) == 0) return;
 
@@ -3293,7 +3293,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::LoadAndInitMeteorStrikeData(cPropertyLis
         m_timerB0.u[0] = ((u32*)pFloat)[0];
         m_timerB0.u[1] = ((u32*)pFloat)[1];
     }
-    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)pList, 0x9920c7ca, (int*)&nCount, (cSPVector2**)&pVec2)) {
+    if (SP::GetPropertyAsVector2Array_006a0920((SP::cPropertyList const*)pList, 0x9920c7ca, (int*)&nCount, (cSPVector2**)&pVec2)) {
         u32* src = (u32*)pVec2;
         m_rangeA0.u[0] = src[0];
         m_rangeA0.u[1] = src[1];
@@ -3443,7 +3443,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
     GDEntry* begin = (GDEntry*)m_gdBegin5c;
     GDEntry* end   = (GDEntry*)m_gdEnd60;
     u32 key = 0x5f115ab;
-    GDEntry* it = (GDEntry*)MapLowerBound(begin, end, &key, m_gdSorted70);
+    GDEntry* it = (GDEntry*)LowerBoundId(begin, end, &key, m_gdSorted70);
     if (it == end || it->mKey > key) it = end;
 
     if (it == end || it->mValue == 0) return;
@@ -3506,7 +3506,7 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
     GDEntry* begin = (GDEntry*)m_gdBegin5c;
     GDEntry* end   = (GDEntry*)m_gdEnd60;
     u32 key = 0x5f115ab;
-    GDEntry* it = (GDEntry*)MapLowerBound(begin, end, &key, m_gdSorted70);
+    GDEntry* it = (GDEntry*)LowerBoundId(begin, end, &key, m_gdSorted70);
     if (it == end || it->mKey > key) it = end;
 
     void* ctx = 0;
@@ -3562,7 +3562,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50e40(float dt)
     GDEntry* begin = (GDEntry*)m_gdBegin5c;
     GDEntry* end   = (GDEntry*)m_gdEnd60;
     u32 key = 0x5f11333;
-    GDEntry* it = (GDEntry*)MapLowerBound(begin, end, &key, m_gdSorted70);
+    GDEntry* it = (GDEntry*)LowerBoundId(begin, end, &key, m_gdSorted70);
     if (it == end || it->mKey > key) it = end;
     if (it == end || it->mValue == 0) return;
 
@@ -3720,7 +3720,7 @@ int RT::Task::Activate()
     {
         tmpKey = 0x5f10ce1;
         int idx = mCounters[tmpKey];
-        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, F_d3d420, F_accbb0, F_b1e500, 0x18c6d19);
+        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_accbb0, F_b1e500, 0x18c6d19);
         if ((int)(vec->mpEnd - vec->mpBegin) <= idx)
             return (int)&vec->mpBegin;
         species = (Species*)vec->mpBegin[idx];
@@ -3735,7 +3735,7 @@ int RT::Task::Activate()
     float bestDist = 90000.0f;
     int player = ((SP::cGameNounManager*)GetNounManager())->GetPlayerPoliticalID();
     {
-        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, F_d3d420, F_accc30, F_b1e500, 0x1be418e);
+        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_accc30, F_b1e500, 0x1be418e);
         Herd** p = (Herd**)vec->mpBegin;
         Herd** pEnd = (Herd**)vec->mpEnd;
         for (; p != pEnd; ++p)
@@ -3765,7 +3765,7 @@ int RT::Task::Activate()
     if (!best)
     {
         bestDist = 90000.0f;
-        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, F_d3d420, F_ace070, F_b1e500, 0x36be27e);
+        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_ace070, F_b1e500, 0x36be27e);
         Scenario** p = (Scenario**)vec->mpBegin;
         Scenario** pEnd = (Scenario**)vec->mpEnd;
         for (; p != pEnd; ++p)
@@ -4002,7 +4002,7 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00ae3430;
+    a.mpFn24   = (void*)&ReadKey_00ae3430;
     a.mpFn28   = (void*)&FUN_00ae3450;
     a.mpFn2c   = (void*)&ParseColorRGB;
     a.mpFn30   = (void*)&FormatColorRGB;
@@ -4017,7 +4017,7 @@ void init_15836c8()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00cdb4c0;
-    a.mpFn28   = (void*)&FUN_00cd5980;
+    a.mpFn28   = (void*)&WritePairsT;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&SP::AlwaysTrue;

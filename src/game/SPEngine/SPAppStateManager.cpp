@@ -610,7 +610,7 @@ struct RefEntryIt {
 };
 
 // @ 0x007e17a0
-RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest)
+extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest)
 {
     RefEntryIt result(dest);
     for (; first != last; ++first, ++result)

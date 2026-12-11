@@ -47,7 +47,7 @@ extern const float kOne;                             // 0x01485720 (1.0f)
 extern int gWindowNodeOffset;                        // 0x01440aec
 
 // UTFWin heap allocation helpers (retail MultiHeapObject pool).
-extern "C" void* __cdecl GetDefaultWinAllocator();                                             // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                             // 0x009512c0
 
 namespace EA {
 namespace Text {
@@ -938,7 +938,7 @@ void WinButton::Destroy()
 ButtonDrawablePod* BasicFactory_ButtonDrawableStandard::CreateInstance(uint32_t, void* heap)
 {
     if (heap == 0)
-        heap = GetDefaultWinAllocator();
+        heap = GetDefaultAllocator_009512c0();
     ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, (char const*)("UTFWin/EA::UTFWinControls::ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)heap);
     if (p != 0) {
@@ -958,7 +958,7 @@ ButtonDrawablePod* BasicFactory_ButtonDrawableStandard::CreateInstance(uint32_t,
 ButtonDrawablePod* BasicFactory_ButtonDrawableRadio::CreateInstance(uint32_t, void* heap)
 {
     if (heap == 0)
-        heap = GetDefaultWinAllocator();
+        heap = GetDefaultAllocator_009512c0();
     ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, (char const*)("UTFWin/EA::UTFWinControls::ButtonDrawableRadio"), (EA::Allocator::ICoreAllocator*)heap);
     if (p != 0) {
@@ -1046,7 +1046,7 @@ void* WinButton::ScalarDeletingDestructor(uint8_t flags)
 // @ 0x009671c0
 IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t buttonFlags, uint32_t groupId)
 {
-    void* heap = GetDefaultWinAllocator();
+    void* heap = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(sizeof(WinButton), 4, (char const*)("UTFWin/WinButton"), (EA::Allocator::ICoreAllocator*)heap);
     if (mem == 0)
         return 0;
@@ -1059,7 +1059,7 @@ IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t butto
         iface->SetButtonFlags(buttonFlags);
         iface->SetButtonGroupID(groupId);
 
-        void* drawableHeap = GetDefaultWinAllocator();
+        void* drawableHeap = GetDefaultAllocator_009512c0();
         ButtonDrawablePod* drawable = reinterpret_cast<ButtonDrawablePod*>(AllocAligned(
             sizeof(ButtonDrawablePod), 4, (char const*)("UTFWin/ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)drawableHeap));
         IButtonDrawable* drawableIface = 0;

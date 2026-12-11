@@ -212,7 +212,7 @@ static __declspec(noinline) void FUN_00e4def0(  // 0x00e4def0
 
 // @ 0x00e4ebe0
 namespace SP {
-void FluidParticlesUpdate(cSPFluidParticles * p, float a2)
+extern "C" void FluidParticlesUpdate(cSPFluidParticles * p, float a2)
 {
     FUN_00e4dde0((const FluidVec3Local*)p->position, (FluidPartGridLocal*)&p->partition,
                  (const FluidVec3Local*)p->velocity, p->density, 0x5dc);

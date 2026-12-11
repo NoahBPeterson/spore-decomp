@@ -305,7 +305,7 @@ namespace SP {
 struct cPlanet_s00b8_c330 { float GetTemperature(); };           // 0xc70a20
 struct cTerraformTuning { float GetIceThreshold(); }; // 0x1049c40
 cPlanet_s00b8_c330* __cdecl GetActivePlanet();                   // 0x1021260
-cTerraformTuning* __cdecl TerraformTuning();          // 0x1049a10
+extern "C" cTerraformTuning* __cdecl GetTerraformTuning();          // 0x1049a10
 struct cCurveParams {         // 20 bytes, copied from a static default
     const char* mpName;
     void* mpA;
@@ -1199,7 +1199,7 @@ public:
     virtual int  HandleKey(int key, int state);      // vtable +0x4c
 };
 cGameInputManager* GameInputManager();            // 0x00b3d250
-bool VerbTray_HandleKeyPress(int key);            // 0x00d4a4a0
+extern "C" bool VerbTray_HandleKeyPress(int key);            // 0x00d4a4a0
 struct SortEntry { void* mpObject; int32_t mnKey; };
 void HeapAdjustUp(SortEntry* v, int top, int hole, void* value, int key);   // 0x00d38c50
 void HeapAdjust(SortEntry* v, int top, int n, int hole, void* value, int key, int cmp); // 0x00d39d50
@@ -1400,7 +1400,7 @@ void RefreshUITooltips();  // 0x00b6c280
 void* __cdecl   EA_Audio_GetSystemAT();            // 0x00a206f0
 cDramaManagerStub* __cdecl FUN_00d51660();         // 0x00d51660 (drama manager singleton)
 void  __cdecl   FUN_00594ee0();                    // 0x00594ee0
-void* __cdecl   FUN_009512c0();                    // 0x009512c0
+extern "C" void* __cdecl   GetDefaultAllocator_009512c0();                    // 0x009512c0
 struct cPlanetStub { void** FUN_00c707e0(); };            // 0x00c707e0 (cPlanet::GetName, this in ecx)
 cPlanetStub* __cdecl FUN_01021260();                      // 0x01021260 (current planet)
 struct cGonzagoSubsystemBase { void* mpVtable; void* mpRefCountVtable; void ctor(); void dtor(); };   // 0x00b5b960 / 0x00b5b9a0
@@ -3719,7 +3719,7 @@ void cPlanetModel_s00b8_c330::UpdateMinimap(int arg0, int arg1, int modeOverride
 {
     if (GetActivePlanet()) {
         float temperature = GetActivePlanet()->GetTemperature();
-        mIsFrozen = temperature < TerraformTuning()->GetIceThreshold();
+        mIsFrozen = temperature < GetTerraformTuning()->GetIceThreshold();
     }
 
     if (mpISphere == 0)
@@ -3873,7 +3873,7 @@ void SetClampedValue(float value)
 }
 
 // @ 0x00d2e4a0
-void SetCreatureDisplayMode(int mode, char apply)
+extern "C" void SetCreatureDisplayMode(int mode, char apply)
 {
     int prev = gCreatureModeState.mMode;
     gCreatureModeState.mMode = mode;
@@ -3958,7 +3958,7 @@ void RecomputeZoom()
 }
 
 // @ 0x00d2e800
-double GetRecomputedZoom(cAvatar* avatar)
+extern "C" double GetRecomputedZoom(cAvatar* avatar)
 {
     if (avatar != 0 && ((unsigned char)(avatar->mFlagsB58.mFlag9) & 1))
         RecomputeZoom();
@@ -4328,7 +4328,7 @@ void __stdcall FUN_00d389d0(int param_1, int param_2)
 }
 
 // @ 0x00d38a30
-float __cdecl FUN_00d38a30(int mode, cSPCreatureBase* creature)
+extern "C" float __cdecl FUN_00d38a30(int mode, cSPCreatureBase* creature)
 {
     float radius = g_1485720;
 
@@ -4436,7 +4436,7 @@ void FUN_00d38ca0(void)
 }
 
 // @ 0x00d38cc0
-void FUN_00d38cc0(SP::cSPCreatureBase_s00d3_8930* param_1, int param_2)
+extern "C" void FUN_00d38cc0(SP::cSPCreatureBase_s00d3_8930* param_1, int param_2)
 {
   if (g_locatingCallDone != 1) {
     uint32_t n = (uint32_t)(g_locatingSlotsEnd - g_locatingSlotsBegin);
@@ -5051,7 +5051,7 @@ void RbtreeMap::DoNukeSubtree(RbtNode* node)
 }
 
 // @ 0x00d3b3c0
-void** CopyRefs(void** begin, void** end, void** out)
+extern "C" void** CopyRefs_00d3b3c0(void** begin, void** end, void** out)
 {
     while (begin != end)
     {
@@ -5554,7 +5554,7 @@ void FUN_00d3c430()
     int w = SseFloorToInt(r[2] - r[0]);
     int h = SseFloorToInt(r[3] - r[1]);
 
-    cMinimapAllocStub* mem = (cMinimapAllocStub*)FUN_009512d0(0x9a8, 8, g_147acf0, (void*)FUN_009512c0());
+    cMinimapAllocStub* mem = (cMinimapAllocStub*)FUN_009512d0(0x9a8, 8, g_147acf0, (void*)GetDefaultAllocator_009512c0());
     cMinimapWin* created = 0;
     if (mem != 0) {
         Vec3 dirA = { 0.0f, kRealOne, 0.0f };
@@ -5673,7 +5673,7 @@ cIntVector* cIntVector::Assign(cIntVector* pOther)
 }
 
 // @ 0x00d3ca90
-void Fn_00d3ca90(cPropertyObject* pObj)
+extern "C" void Fn_00d3ca90(cPropertyObject* pObj)
 {
     cProperty* pProp;
     if (pObj) {
@@ -5867,7 +5867,7 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
 }
 
 // @ 0x00d3d420
-void Fn_00d3d420(cLogHolder* p)
+extern "C" void Fn_00d3d420(cLogHolder* p)
 {
     cLogVec& list = p->mList;
     list.erase(list.mpBegin, list.mpEnd);
@@ -7912,7 +7912,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
 }
 
 // @ 0x00d48b50
-void* GetCreatureGUIWindow(uint32_t windowID)
+extern "C" void* GetCreatureGUIWindow(uint32_t windowID)
 {
     cSPUILayout* layout;
     switch (SP::GetCurrentGameMode())
@@ -7977,7 +7977,7 @@ void init_15833f0()
     g_creatureEditorAttributes[2] = a;
 }
 
-namespace SP { void* CreatureModeStrategy(); }
+namespace SP { extern "C" void* CreatureModeStrategy(); }
 
 // @ 0x00d38840
 void* SP::CreatureModeStrategy()

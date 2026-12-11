@@ -46,17 +46,17 @@ struct Handler {  // defined in Spui/_at_00820000.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct UIWindowInterface;
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 class PropertyList_s0040_6ac0;
 bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
 namespace SP { class cPropertyList; }
@@ -826,7 +826,7 @@ WidB::WidB(int p)
 : mC(p), m10(0), b14(false), b15(false) {}
 
 // @ 0x00666b20
-float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d)
+extern "C" float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d)
 {
   if (p) {
     Prop* q;
@@ -1575,7 +1575,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     AssignWin(&self->mWinB4, self->mLayout->FindWindowByID(0x548f3bf6, 1));
     if (self->mWinB4 && self->mIconKey[0]) {
-        SetWindowImage((UIWindowInterface*)self->mWinB4, (EA::ResourceMan::Key const*)self->mIconKey, 0);
+        SetWindowImage_00807bb0((UIWindowInterface*)self->mWinB4, (EA::ResourceMan::Key const*)self->mIconKey, 0);
         self->mWinB4->SetFlag(1, 1);
     }
 
@@ -1792,7 +1792,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
         s40.Append(text2.c_str());
       GetBoolProperty(propList, 0x74b839b7, &b16);
       GetBoolProperty(propList, 0x744717c8, &bc0);
-      SP::GetPropertyAsKey((SP::cPropertyList const*)propList, 0xf4906970, (EA::ResourceMan::Key*)&key78);
+      SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propList, 0xf4906970, (EA::ResourceMan::Key*)&key78);
       GetBoolProperty(propList, 0xb5135387, &b141);
       SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x5e90865, (unsigned int*)&u150);
       SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x5e9086c, (unsigned int*)&u154);

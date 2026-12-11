@@ -214,10 +214,10 @@ void     canvas_setgraph(t_glist* g, int n);                                // 0
 void*    guiconnect_new(void* sel_a, void* sel_b, void* target);            // 0x00a4e6c0
 void*    binbuf_new();                                                      // 0x00a46c20
 void*    getbytes(int n, const char* tag);                                  // 0x00a49610
-int      atom_getint_at(int i, int n, t_atom* a);                           // 0x00a46920
-int      obj_noutlets(t_gobj* o);                                           // 0x00a4a0b0
-int      obj_ninlets(t_gobj* o);                                            // 0x00a4a0d0
-void*    obj_outlet_connections(t_gobj* o, void* out, int n);               // 0x00a4a100
+extern "C" int      atom_getint_at(int i, int n, t_atom* a);                           // 0x00a46920
+extern "C" int      obj_noutlets(t_gobj* o);                                           // 0x00a4a0b0
+extern "C" int      obj_ninlets(t_gobj* o);                                            // 0x00a4a0d0
+extern "C" void*    FUN_00a4a100(t_gobj* o, void* out, int n);               // 0x00a4a100
 void     gobj_getrect(t_gobj* o, t_glist* g, int* x1, int* y1, int* x2, int* y2); // 0x00a4c630
 void     binbuf_realizedollsym(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int n, void* out); // 0x00a477a0
 void     canvas_loadbang(t_glist* g);                                       // 0x00a4a660
@@ -290,7 +290,7 @@ t_canvasenv* canvas_getenv(t_glist* x)
 }
 
 // @ 0x00a4a4b0
-void* canvas_getdollarzero()
+extern "C" void* canvas_getdollarzero()
 {
     t_glist* x = (t_glist*)pd_findbyclass(gHashXSymbol, gpCanvasClass);
     t_canvasenv* env = x ? canvas_getenv(x) : 0;
@@ -309,7 +309,7 @@ void canvas_getargs(int* out1, int* out2)
 }
 
 // @ 0x00a4a550
-void* canvas_realizedollar(void** out, void* env, void* a3, const char* s)
+extern "C" void* canvas_realizedollar(void** out, void* env, void* a3, const char* s)
 {
     if (s[0] == '$' && s[1] >= '0' && s[1] <= '9') {
         t_canvasenv* e = canvas_getenv((t_glist*)env);
@@ -326,7 +326,7 @@ void* canvas_realizedollar(void** out, void* env, void* a3, const char* s)
 }
 
 // @ 0x00a4a5d0
-void* canvas_findtext(int* __restrict out, void* x)
+extern "C" void* canvas_findtext(int* __restrict out, void* x)
 {
     t_glist* g = (t_glist*)x;
     while (g->gl_env == 0)
@@ -338,7 +338,7 @@ void* canvas_findtext(int* __restrict out, void* x)
 }
 
 // @ 0x00a4a6b0
-int canvas_loadbanghandler(t_glist* g)
+extern "C" int canvas_loadbanghandler(t_glist* g)
 {
     t_glist* c = (t_glist*)g->gl_obj.te_outlet;
     if ((c->gl_flags & 8) == 0) {
@@ -427,7 +427,7 @@ void* linetraverser_next(t_linetraverser* t)
                 }
             }
             t->tr_walked = t->tr_walked + 1;
-            conn = obj_outlet_connections(t->tr_obj, &t->tr_oc2, t->tr_walked - 1);
+            conn = FUN_00a4a100(t->tr_obj, &t->tr_oc2, t->tr_walked - 1);
             t->tr_outno = t->tr_walked - 1;
             if (conn != 0)
                 break;

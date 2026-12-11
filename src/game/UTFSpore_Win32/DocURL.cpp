@@ -168,7 +168,7 @@ static __forceinline wchar16* WEnd16(wchar16* text)
 }
 
 // @ 0x008e3fa0
-void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel)
+extern "C" void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel)
 {
     URLString* result = (URLString*)out;
 

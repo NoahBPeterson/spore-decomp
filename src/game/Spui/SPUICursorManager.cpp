@@ -320,7 +320,7 @@ struct CursorByteBuffer {
 };
 
 // External callees and vtables (retail addresses in comments)
-void* __stdcall UI_GetAllocator();                                                         // 0x009512c0
+extern "C" void* __stdcall GetDefaultAllocator_009512c0();                                                         // 0x009512c0
 ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
@@ -407,7 +407,7 @@ int cSPUICursorManager::Init()
 {
   if (mbInitialized)
     return 1;
-  CursorWindowAlloc* mem = (CursorWindowAlloc*)AllocAligned(0x20c, 4, "UI/UI/Cursor info parent window", (EA::Allocator::ICoreAllocator*)(UI_GetAllocator()));
+  CursorWindowAlloc* mem = (CursorWindowAlloc*)AllocAligned(0x20c, 4, "UI/UI/Cursor info parent window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
   ICursorWindow* win = 0;
   if (mem) {
     UI_Window_Ctor(mem);

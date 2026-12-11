@@ -4,7 +4,7 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Reset@cGrobShockSelection@@QAEXXZ  0100d9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Get@cGrobShockSelection@@QAE_NPAI@Z  0100da10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?sCompareGrobShockData@@YA_NPAX0@Z  0100da40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?DestroyTimerRange@@YAPAXPAX00@Z  0100daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  _DestroyTimerRange  0100daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@PirateRaidAllyEvent@@QAEHPAUIMission@@H@Z  0100e3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@BiosphereCollapseEvent@@QAEHPAUIPlanetMission@@H@Z  0100e690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?PickWeightedIndex@@YAHPAUIntVector@@@Z  0100e970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -19,7 +19,7 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UpdateEvent@UniverseEventClock@@QAEX_K@Z  01010730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010b30@@YAPAUtGrobShockData@@PAU1@00@Z  01010b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010e30@@YAPAUtGrobShockData@@PAU1@00@Z  01010e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010bb0@@YAPAUtGrobShockData@@PAU1@00@Z  01010bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01010bb0  01010bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010f70@@YAXPAUtGrobShockData@@0@Z  01010f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010ea0@@YAXPAUtGrobShockData@@HHU1@P6A_NABU1@2@Z@Z  01010ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UniverseMakeShockHeap@@YAXPAUtGrobShockData@@0P6A_NABU1@1@Z@Z  01012330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

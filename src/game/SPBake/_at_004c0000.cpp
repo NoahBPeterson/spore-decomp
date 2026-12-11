@@ -491,7 +491,7 @@ struct Str {
     void Init();                                // @ 0x4b5540
     void __cdecl sprintf(const char* fmt, ...); // @ 0x472fe0
 };
-bool __cdecl Check7af8b0(ARefArg a, ARefArg b);
+extern "C" bool __cdecl CopyAlphaChannelToGrayscale(ARefArg a, ARefArg b);
 inline TexData* DataOf(Tex* t) {
     if (!(t->mFlags & 1)) GetTexMgr()->Load(t);
     return t->mpData;
@@ -1081,7 +1081,7 @@ public:
 // ---- items of slice s004ca6e0 end
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_0052b340(void* p1, void* p2, void* p3, void* p4, void* vs,
+extern "C" void SkinPaintBuild(void* p1, void* p2, void* p3, void* p4, void* vs,
                              uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10);
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 void pushShaderDataNull();  // pushShaderDataNull
@@ -1785,7 +1785,7 @@ void Ed::Diag5980(const wchar_t* dir, const wchar_t* name)
     FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(num.mp)));
     uint32_t y = MakeKey();
     item = GetTexMgr()->CreateTexture(0x5e097c66, y, WidthOf(DataOf(num.mp)), HeightOf(DataOf(num.mp)), 1, 8, 0x1c, 0);
-    if (Check7af8b0(num, item)) {
+    if (CopyAlphaChannelToGrayscale(num, item)) {
         fl.sprintf("%ls/%ls__specular.tga", dir, name);
         FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(item.mp)));
     }
@@ -2182,7 +2182,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
     int  meshCount = (int)(mesh->mpPartEnd - mesh->mpPartBegin) / 0xc;
     mBuilder.FUN_004cd690(meshCount);
     float param = useScale ? fScale : g_01485378;
-    FUN_0052b340(&mBuilder, &mVec40, &mBones, &mVec68, &vs, mf38,
+    SkinPaintBuild(&mBuilder, &mVec40, &mBones, &mVec68, &vs, mf38,
                  (uint32_t)mesh, (uint32_t)res, prop, param);
     for (int* p = vs.mpBegin; p < vs.mpEnd; ++p) {}
     vs.FUN_00425990();

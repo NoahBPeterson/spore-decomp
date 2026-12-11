@@ -111,11 +111,11 @@ struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp
     void Reset(int, int);  // 0x009e3f70
 };
 struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 struct Float3;
-void FillFloat3N(Float3*, unsigned int, Float3 const*);  // 0x006e5760
+extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*);  // 0x006e5760
 struct Rec;
 Rec* FUN_00a09680(Rec*, Rec*, Rec*);  // 0x00a09680
 namespace EA { namespace IO { bool WriteCString(EA::IO::IStream*, char const*, int, int); } }  // 0x0093adb0
@@ -454,7 +454,7 @@ struct cAnimatingCreature_s00a0_3da0
 	void FUN_00a04ca0(unsigned char value);  // 0x00a04ca0 (cAnimatingCreature::FUN_00a04ca0)
 	void FUN_00a04cc0(unsigned char value);  // 0x00a04cc0 (cAnimatingCreature::FUN_00a04cc0)
 };
-float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out);              // 0x00a04590
+extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out);              // 0x00a04590
 void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, unsigned char param3);  // 0x00a04630
 #define g_softStateDirty      (*(uint32_t*)0x16f9528)
 #define g_transformType       (*(uint32_t*)0x16f96a0)
@@ -3245,7 +3245,7 @@ struct SubItemVec {                     // eastl::vector<Sub, sp_vector_allocato
     Sub_s00a0_bcf0* mpCapacity;                    // +0x08
     int  mAllocator;                    // +0x0c
 };
-SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init); // 0x00a0c090
+extern "C" SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init); // 0x00a0c090
 Sub_s00a0_bcf0* __cdecl ReverseCopySubs(Sub_s00a0_bcf0* first, Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* dst);                                          // 0x00a0c230
 struct AnimRefVecSmall {                // fixed-buffer eastl::vector<AnimReference, 16>
     AnimReference* mpBegin;
@@ -3567,7 +3567,7 @@ AnimGoal* __cdecl FindGoalByHandle(QueuedBlender* blender, uint32_t handle)
 }
 
 // @ 0x009ff750
-AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b)
+extern "C" AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b)
 {
     uint32_t a = b->mCurrent;
     if (a < 0x10) {
@@ -3585,14 +3585,14 @@ AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b)
 }
 
 // @ 0x009ff7a0
-int __cdecl FindGoalValue(QueuedBlender* blender, uint32_t handle)
+extern "C" int __cdecl FindGoalValue(QueuedBlender* blender, uint32_t handle)
 {
     AnimGoal* g = FindGoalByHandle(blender, handle);
     return g ? g->field_00 : 0;
 }
 
 // @ 0x009ff7c0
-bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
+extern "C" bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
 {
     int i;
     for (i = 0; i < 16; ++i) {
@@ -3621,7 +3621,7 @@ bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
 }
 
 // @ 0x009ffa00
-bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* g)
+extern "C" bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* g)
 {
     while ((uint32_t)g->mChildCount < 8) {
         int key = g->mChildren[g->mChildCount * 3];
@@ -3780,7 +3780,7 @@ int __cdecl ScaleGoalFieldD0(QueuedBlender_s009f_fa00* b, uint32_t handle, float
 }
 
 // @ 0x00a00450
-bool __cdecl SetGoalFieldE8(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo, int hi)
+extern "C" bool __cdecl SetGoalFieldE8(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo, int hi)
 {
     GoalPair p;
     ResolveGoalPair(&p, b, handle);
@@ -4930,7 +4930,7 @@ void FUN_00a03e80(DebugTarget* target, const float* m, const float* pos, float s
 }
 
 // @ 0x00a03f50
-void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5)
+extern "C" void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5)
 {
 	float m[9];
 	QuatToMatrix(m, body->m_qw, body->m_qx, body->m_qy, body->m_qz);
@@ -5009,7 +5009,7 @@ void cAnimatingCreature_s00a0_3da0::FUN_00a04550(int index, const float* value)
 }
 
 // @ 0x00a04590
-float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out)
+extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out)
 {
 	int mode = self->m_mode54;
 	if (mode == 4)
@@ -5633,7 +5633,7 @@ Vec28* Vec28::Construct(int count, int unused)
 }
 
 // @ 0x00a05890
-void* RotationAtoBWrap(void* out, float* a, float* b, uint32_t p4, uint32_t p5)
+extern "C" void* RotationAtoBWrap(void* out, float* a, float* b, uint32_t p4, uint32_t p5)
 {
     float nb[3];
     nb[0] = a[0]; nb[1] = a[1]; nb[2] = a[2];
@@ -6801,7 +6801,7 @@ bool __stdcall FUN_00a08540(IStream* s)
 }
 
 // @ 0x00a088e0
-void* __cdecl FUN_00a088e0(void* param)
+extern "C" void* __cdecl FUN_00a088e0(void* param)
 {
     void* result = 0;
     IStream* handle = 0;
@@ -7669,7 +7669,7 @@ void* SL71::v0a520(void* a2)
 }
 
 // @ 0x00a0a580
-int f0a580(unsigned* a1, unsigned* a2, int a3)
+extern "C" int f0a580(unsigned* a1, unsigned* a2, int a3)
 {
     if (a1 != a2) {
         do
@@ -8016,7 +8016,7 @@ void __cdecl saFillClips(saClip* pDest, uint32_t count, const saClip* pValue)
 }
 
 // @ 0x00a0af70
-saClip* __cdecl saCopyClipRange(saClip* pFirst, saClip* pLast, saClip* pDest)
+extern "C" saClip* __cdecl saCopyClipRange(saClip* pFirst, saClip* pLast, saClip* pDest)
 {
     for (; pFirst != pLast; ++pFirst, ++pDest)
         saCopyClip(pDest, pFirst);
@@ -8454,7 +8454,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
 }
 
 // @ 0x00a0c090
-SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init)
+extern "C" SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init)
 {
     out->mpBegin = init;
     for (; first != last; first = first + 1) {

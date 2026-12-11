@@ -16,7 +16,7 @@ struct PFRecordRead {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
     char ReadSpan(void*, unsigned int, unsigned int);  // 0x008dc3f0
     void EnsureLoaded();  // 0x008dc510
 };
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);

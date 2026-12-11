@@ -105,7 +105,7 @@ MIMEType MIMETypeStringToMIMEType(char const * begin, bool b, unsigned int len)
 // @ 0x0094a1b0
 namespace EA {
 namespace Internet {
-int MIMETypesToFileExtension(MIMEType type, MIMEType sub, wchar_t * out, unsigned int outLen)
+extern "C" int MIMETypesToFileExtension(MIMEType type, MIMEType sub, wchar_t * out, unsigned int outLen)
 {
     const wchar_t* ext = 0;
     switch (type) {

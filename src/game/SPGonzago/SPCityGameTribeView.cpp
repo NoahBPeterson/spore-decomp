@@ -44,7 +44,7 @@ struct cTribe_s00c9_0b40 {  // defined in SPGonzago/SPTribe.cpp
 struct cTribe_s00c9_a080 {  // defined in SPGonzago/SPTribe.cpp
     bool CheckToolsTimeout();  // 0x00c9a960
 };
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;

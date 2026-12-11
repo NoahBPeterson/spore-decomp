@@ -367,11 +367,11 @@ void* App();                                              // 0x0067dd10
 void* MessageServer();                                    // 0x0067dcc0
 void* EffectsManagerPtr();                                // 0x0067ddd0
 namespace SP { void* GraphicsSystem(); } // 0x0067dd40
-namespace SP { void* EffectsRenderer(); } // 0x0067de00
+namespace SP { extern "C" void* EffectsRenderer(); } // 0x0067de00
 void* __stdcall FUN_0067de00u(unsigned kind);             // 0x0067de00
 void* FUN_0067ddc0();                                     // 0x0067ddc0
 void* ModelManager();                                     // 0x0067dd80
-namespace SP { void* Renderer(); } // 0x0067dd50
+namespace SP { extern "C" void* Renderer_0067dd50(); } // 0x0067dd50
 void* FUN_0067dd50();
 void* SimTicker();                                        // 0x00b3d330
 cUIMissionCardPanel* FUN_00b3d400();                      // 0x00b3d400
@@ -1281,7 +1281,7 @@ inline uint32_t* VTableOf(void* pObject) { return *(uint32_t**)pObject; }
 
 // ---- items of slice s010021a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13eb428[];
-void* CopyImpl(void* first, void* last, void* dest);                                // 0x006782c0
+extern "C" void* FUN_00e99140(void* first, void* last, void* dest);                                // 0x006782c0
 extern "C" char g_15b6618[];
 extern "C" void FUN_00c8bc10(uint32_t p);                                          // 0x00c8bc10
 namespace SP { void DoEvolutionSim(uint32_t p); }
@@ -1830,7 +1830,7 @@ private:
 // ---- items of slice s0100a080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00ad48b0();
 extern "C" void FUN_00b1e500();
-extern "C" void FUN_00cd7d10();
+extern "C" void CreateGameDataVector();
 extern "C" void FUN_00d3d420();
 typedef unsigned __int64 u64;
 struct cSimEffectTimer {
@@ -2427,7 +2427,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
 
     void* pm = *(void**)((char*)PlanetModel() + 0x24);       // 0x00b3d350
     char* slot8c = (char*)*(void**)pm + 0x8c;
-    (*(PFNvp*)slot8c)(pm, SP::Renderer());                   // 0x0067dd50
+    (*(PFNvp*)slot8c)(pm, SP::Renderer_0067dd50());                   // 0x0067dd50
     FUN_00cfea20();                                          // 0x00cfea20
 }
 
@@ -3083,7 +3083,7 @@ void __fastcall FUN_01005d80(void* /*ecx*/, void* /*edx*/, u8 flag, u32 param)
 }
 
 // @ 0x010060d0
-void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/)
+extern "C" void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/)
 {
   cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)self;
   void* holder = 0;
@@ -3175,7 +3175,7 @@ struct ContentValidationEntry {
   uint32_t       mC;
   uint32_t       m10;
 };
-ContentValidationEntry* __cdecl FUN_010062d0(ContentValidationEntry* first, ContentValidationEntry* last, ContentValidationEntry* dst)
+extern "C" ContentValidationEntry* __cdecl FUN_010062d0(ContentValidationEntry* first, ContentValidationEntry* last, ContentValidationEntry* dst)
 {
   while (first != last) {
     if (dst != 0) {
@@ -4148,7 +4148,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
         cSPGameDataUFO_s0100_77e0* ufo = *cur;
         if (ufo->IsDestroyed()) {
             if (cur + 1 < self->mUFOsEnd)
-                CopyImpl(nxt, self->mUFOsEnd, cur);
+                FUN_00e99140(nxt, self->mUFOsEnd, cur);
             self->mUFOsEnd -= 1;
             cSPGameDataUFO_s0100_77e0* tail = *self->mUFOsEnd;
             if (tail)
@@ -4288,7 +4288,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::UpdateChasingUFOs(unsigned int param)
 }
 
 // @ 0x01008820
-UFOElem* TCopyForward(UFOElem* first, UFOElem* last, UFOElem* dst)
+extern "C" UFOElem* TCopyForward(UFOElem* first, UFOElem* last, UFOElem* dst)
 {    UFOElem* d = dst;
     if (first != last) {
         UFOElem* s = first;
@@ -4537,7 +4537,7 @@ void UpdateUFOStatusEffects()
 {
     cSpaceNounManager* manager = NounManager();
     cGameDataVectorOut* out = manager->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, 0x18ebadc);
+        (void*)CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, 0x18ebadc);
 
     cSpaceNounVector& nouns = out->mVec;
     cSpaceNoun** it = nouns.mpBegin;
@@ -5292,7 +5292,7 @@ void PropTableInit_d420()
     g_props_d420[5] = d;
 }
 
-namespace SP { void* SpaceGameGet(); }
+namespace SP { extern "C" void* SpaceGameGet(); }
 
 // @ 0x01002bd0
 void* SP::SpaceGameGet()

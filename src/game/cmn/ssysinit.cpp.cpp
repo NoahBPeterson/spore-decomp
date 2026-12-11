@@ -32,7 +32,7 @@ void* __fastcall Sys16_Alloc(void* self, int pad, unsigned size, const char* nam
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
 
 // @ 0x0113ec90
-void SNDMEMI_alloc(void* dst, int size)
+extern "C" void SNDMEMI_alloc(void* dst, int size)
 {
     unsigned char* p = (unsigned char*)dst;
     int n = size;

@@ -20,9 +20,9 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include "rw/math/fpu/VectorTemplates.h"
 struct BoxElem;
 BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
-void* CreateMesh(int);  // 0x00761840
+extern "C" void* CreateMesh(int);  // 0x00761840
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void DestroyIndexBufferEntry(void*);  // 0x00762a30
+extern "C" void DestroyIndexBufferEntry(void*);  // 0x00762a30
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -49,9 +49,9 @@ struct BoxElem {
     uint32_t mKey;                              // +0x0
     float mVal[4];                              // +0x4
 };
-BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
+extern "C" BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
 BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
-BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd);
+extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd);
 // ---- items of slice s00fac5c0 end
 
 // ---- items of slice s00fad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -645,7 +645,7 @@ void DecalHost::DetachDecal()
 }
 
 // @ 0x00fad040
-BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst)
+extern "C" BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst)
 {
     if (pFirst != pLast) {
         float* dstF = &pDst->mVal[2];
@@ -687,7 +687,7 @@ BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst
     return pDst;}
 
 // @ 0x00fad0f0
-BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd)
+extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd)
 {
     if (pLast != pFirst) {
         const float* srcF;

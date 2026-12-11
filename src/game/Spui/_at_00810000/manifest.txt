@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/Spui/_at_00810000.cpp  ?SetWindow@Zoom@@QAEXPAX@Z  00812a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?Transform@Zoom@@QAEXPBMPAM@Z  00812a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00810000.cpp  ?DispatchMouseMsg@@YA_NPAX0PAUQ12@@@Z  00812d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00810000.cpp  _DispatchMouseMsg  00812d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?Teardown@MainWin@@QAEXH@Z  00812d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?ScreenToClient@@YGXMM@Z  00812ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?ScaleXY@@YGXMMPAM0@Z  00813040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

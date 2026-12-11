@@ -68,7 +68,7 @@ extern void* g_cmdGameModel;                             // 0x0153d644
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
-extern "C" void __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int f); // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int f); // 0x009216a0
 void* operator new[](size_t size);
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -531,7 +531,7 @@ void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
 
 bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
-void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
+extern "C" void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
 void  sub_7d3670(void* vec, const void* elem);
@@ -716,7 +716,7 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if ((int*)((char*)node + 0x10) != 0)
         *(int*)((char*)node + 0x10) = *value;
-    RBTreeInsert(node, parent, (char*)this + 4, insertLeft);
+    RBTreeInsert_009216a0(node, parent, (char*)this + 4, insertLeft);
     void* o = *(void* volatile*)&out;
     ((volatile uint32_t*)this)[5] += 1;
     *(void**)o = node;
@@ -827,7 +827,7 @@ S68* CopyRange1320(S68* first, S68* last, S68* dst)
 }
 
 // @ 0x007d1380
-void AssignRange1380(S2C* first, S2C* last, S2C* src)
+extern "C" void AssignRange1380(S2C* first, S2C* last, S2C* src)
 {
     while (first != last) {
         first->a = src->a;
@@ -842,7 +842,7 @@ void AssignRange1380(S2C* first, S2C* last, S2C* src)
 }
 
 // @ 0x007d1450
-S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
+extern "C" S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
 {
     while (last != first) {
         --last;
@@ -859,7 +859,7 @@ S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
 }
 
 // @ 0x007d14b0
-void AssignRange14B0(S68* first, S68* last, S68* src)
+extern "C" void AssignRange14B0(S68* first, S68* last, S68* src)
 {
     while (first != last) {
         first->b0 = src->b0;
@@ -874,7 +874,7 @@ void AssignRange14B0(S68* first, S68* last, S68* src)
 }
 
 // @ 0x007d1510
-S68* CopyBack1510(S68* first, S68* last, S68* dst)
+extern "C" S68* CopyBack1510(S68* first, S68* last, S68* dst)
 {
     while (last != first) {
         --last;
@@ -1226,7 +1226,7 @@ Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
 }
 
 // @ 0x007d27d0
-void* ReadIntVector(void* stream, void* vec)
+extern "C" void* ReadIntVector(void* stream, void* vec)
 {
     int count;
     EA::IO::ReadInt32(stream, &count, 1, 0);

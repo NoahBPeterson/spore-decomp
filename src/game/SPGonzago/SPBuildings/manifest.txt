@@ -28,8 +28,8 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?Write@cGameData_s00bc_d2a0@@QAE_NPAX@Z  00bcd2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?Read@cGameData_s00bc_d2a0@@QAE_NPAX@Z  00bcd340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?SetFloat@cCommunityT@@QAEXM@Z  00bcd3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcd450@@YA_NIPAI@Z  00bcd450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcd480_@@YAMHMM@Z  00bcd480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  _FUN_00bcd450  00bcd450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  _FUN_00bcd480_  00bcd480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?SetOwnerCity2@cOwnerT@@QAEXPAX@Z  00bcd5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?RemoveOwner@cOwnerT@@QAEXXZ  00bcd5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?GetOwnerCivilization@cOwnerT@@QAEPAXXZ  00bcd630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

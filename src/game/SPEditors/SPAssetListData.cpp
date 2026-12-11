@@ -114,7 +114,7 @@ struct Hub3 {
 // ---- items of slice s00643b50 end
 
 // @ 0x004bbe20
-bool IsBakeableType(uint32_t type, uint8_t useSpecial)
+extern "C" bool IsBakeableType(uint32_t type, uint8_t useSpecial)
 {
     if (useSpecial && type == 0x366a930d)
         return true;

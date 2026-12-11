@@ -175,11 +175,11 @@ struct cWalkAroundInputStrategy
 Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
 CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
-SimGame*       SpaceGameGet();                          // 0x01002bd0
+extern "C" SimGame*       SpaceGameGet();                          // 0x01002bd0
 CNounManager*  GetNounManager();                        // 0x00b3d300
 CPlanet*       GetActivePlanet();                       // 0x01021260
 CToolManager* FUN_00b3d3d0();                           // 0x00b3d3d0
-void FUN_00c878d0(Vec3 key, CToolRef* pOut);            // 0x00c878d0 (cdecl)
+extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
 CUIEventLog* EventLog();                                // 0x00b3d3e0
 // ---- items of slice s0107c1e0 end
@@ -385,7 +385,7 @@ class cUniverseContext {
 public:
     bool IsAvailable();          // 0x00a98020
 };
-cUniverseContext* GetUniverseContext(); // 0x01015df0
+extern "C" cUniverseContext* GetHud(); // 0x01015df0
 // ---- items of slice s0107b260 end
 
 // ---- items of slice s0107d6a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -423,7 +423,7 @@ public:
 // @ 0x0107bf40
 bool cWalkAroundInputStrategy_s0107_b260::HandleMessage(uint32_t nMessage, cToolsEvent* pEvent)
 {
-    if (!GetUniverseContext()->IsAvailable())
+    if (!GetHud()->IsAvailable())
         return false;
 
     cMissionCard* pCard = 0;
@@ -483,7 +483,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     {
                         Vec3  pos;
                         Vec3* pPos = pNoun->FUN_00ad2620(&pos);
-                        FUN_00c878d0(*pPos, tool.FUN_00c463d0());
+                        CreateMultiDeliveryObject(*pPos, tool.FUN_00c463d0());
                         if (tool.mpTool != 0)
                             SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
                         if (tool.mpTool != 0)

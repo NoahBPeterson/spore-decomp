@@ -422,7 +422,7 @@ inline bool WorldKeyLess(const CWorldKey* key, const CWorldNode* node) {
         return key->mPartC < node->mPartC;
     return key->mPartB < node->mPartB;
 }
-void __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int side); // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side); // 0x9216a0
 struct CWorldContainer {
     ERBTree tree;       // +0x00
 
@@ -686,7 +686,7 @@ struct FeedbackWriter {
     virtual void End(const wchar_t* pName);         // +0x04
 };
 bool WriteKeyValue(void* pWriter, int nZero, const void* pKey, const wchar_t* pTypeName);
-bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap);
+extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap);
 struct WorldNode : RbNode {                         // node of map<Key, cSPUILayoutManager::cWorld>
     Key      mKey;                                  // +0x10
     uint32_t mValueA;                               // +0x1c
@@ -826,7 +826,7 @@ extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
 extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
-extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
+extern "C" void* __cdecl CopyPtrs_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl FUN_00804ed0(void* a, void* b);          // 0x804ed0
 extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
 extern "C" bool  __cdecl FUN_008d3200(int a, int b);              // 0x8d3200
@@ -1292,7 +1292,7 @@ void* CWorldContainer::Insert(void** out, CWorldNode* pos, CWorldKey* key, unsig
     if (WorldKeyLess(pos, key) && WorldKeyLess(key, next)) {
         if (pos->mpParent != 0) {
             void* node = NewNode(key);
-            RBTreeInsert(node, next, &tree.mpLeft, 0);
+            RBTreeInsert_009216a0(node, next, &tree.mpLeft, 0);
             tree.mCount++;
             *out = node;
             return out;
@@ -1575,7 +1575,7 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap)
 }
 
 // @ 0x00de7330
-bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap)
+extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap)
 {
     if (pMap->mCount == 0)
         return true;
@@ -1937,7 +1937,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
             if (*it)
                 VCall1(*it, 3, 1);               // vt +0x0c(1)
         }
-        void** newEnd = (void**)FUN_0042f530(last, last, first);
+        void** newEnd = (void**)CopyPtrs_0042f530(last, last, first);
         for (void** it = newEnd; it < self->mpEffectVecEnd; ++it) {
             if (*it)
                 VCall0(*it, 1);                  // vt +0x04

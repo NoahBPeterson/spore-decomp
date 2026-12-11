@@ -863,7 +863,7 @@ struct Rec_50 {
 };
 
 // @ 0x00a99350
-Elem1CIter Elem1C_ctor_range(Elem1CIter first, Elem1CIter last, Elem1C* dst)
+extern "C" Elem1CIter Elem1C_ctor_range(Elem1CIter first, Elem1CIter last, Elem1C* dst)
 {
     Elem1CIter out(dst);
     Elem1C* s = first.p;
@@ -892,7 +892,7 @@ struct Elem1CIter_b0 {
 };
 
 // @ 0x00a993b0
-Elem1CIter_b0 Elem1C_ctor_range_off14(Elem1CIter_b0 first, Elem1CIter_b0 last, Elem1C* dst)
+extern "C" Elem1CIter_b0 Elem1C_ctor_range_off14(Elem1CIter_b0 first, Elem1CIter_b0 last, Elem1C* dst)
 {
     Elem1CIter_b0 out(dst);
     Elem1C* s = first.p;

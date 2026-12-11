@@ -145,8 +145,8 @@ typedef unsigned int   u32;
 typedef int            s32;
 static inline void** VTP(void* p) { return *(void***)p; }
 void* __cdecl operator new(unsigned int size);
-void* __cdecl FUN_0067dda0();            // UI manager
-void* __cdecl FUN_0067dd50();            // window manager
+extern "C" void* __cdecl GraphicsSystem_0067dda0();            // UI manager
+extern "C" void* __cdecl Renderer_0067dd50();            // window manager
 struct cSPUITooltipPanel_s00ea_2a60 {
     cSPUITooltipPanel_s00ea_2a60* ctor(float fScale, void* layout, void* a, void* b);   // 0x00e36150
 };
@@ -539,7 +539,7 @@ bool LoadSaveMsgProc::HandleMessage(u32 type, LoadSaveMsg* msg)
                 ((cCityMusicLoadSave*)((char*)this - 0x10))->SaveThumbnail();
                 return true;
             }
-            void* pm = FUN_0067dda0();
+            void* pm = GraphicsSystem_0067dda0();
             ((void (__thiscall*)(void*, void*, void*))VTP(pm)[0x14 / 4])(pm, mpA_1c, mpB_20);
         }
     } else if (type == 0x5132389) {
@@ -606,7 +606,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     ((cSPUILayout*)mpLayout_1c)->SetParentWin(0, false, 0x5b598fa);
 
     // ask the window manager for the thumbnail-sized rect of the music viewer
-    void* pm = FUN_0067dda0();
+    void* pm = GraphicsSystem_0067dda0();
     u32 rect[2];
     ((void (__thiscall*)(void*, u32*, u32, s32, s32, s32, u32, u32))VTP(pm)[0x10 / 4])(
         pm, rect, 0x80, 0x80, 1, -1, 0, 0);
@@ -614,7 +614,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     mField_30 = rect[1];
 
     // create the "CityMusicThumbnail" property on the music object
-    void* pw = FUN_0067dda0();
+    void* pw = GraphicsSystem_0067dda0();
     ((void (__thiscall*)(void*, u32, u32, const char*))VTP(pw)[0x48 / 4])(
         pw, mField_2c, mField_30, "CityMusicThumbnail");
 
@@ -656,7 +656,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     msg.mPad_18[2] = 0;
     msg.mPad_18[3] = 0;
 
-    void* pmgr = FUN_0067dd50();
+    void* pmgr = Renderer_0067dd50();
     mField_2c = (u32)((void* (__thiscall*)(void*, void*, void*, void*))VTP(pmgr)[0x78 / 4])(
         pmgr, tooltip, 0, &msg);
     mFlag_26 = 1;

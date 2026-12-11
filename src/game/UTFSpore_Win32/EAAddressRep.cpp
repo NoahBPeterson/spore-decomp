@@ -20,7 +20,7 @@ namespace EA { namespace IO { void FUN_00930dd0(wchar_t const*, wchar_t const**,
 struct Range;
 Range* NormalizeSeparators(Range*);  // 0x00920f00
 wchar_t* SkipComponent(wchar_t*, wchar_t*);  // 0x00920c60
-namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
+namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 
 // unnamed retail callees and globals (address in the comment)
@@ -143,9 +143,9 @@ struct cAddressRepCache {
 struct cStrStub {
     void Sprintf(const char* pFormat, ...);                   // 0x0091a730
 };
-void* FUN_006abeb0(int nSize);                                        // 0x006abeb0
+extern "C" void* FUN_006abeb0(int nSize);                                        // 0x006abeb0
 void* __fastcall FUN_0091d480(void* pMem);                            // 0x0091d480
-void* __fastcall FUN_0091c210(void* pMem);                            // 0x0091c210
+extern "C" void* __fastcall MapCtorBig(void* pMem);                            // 0x0091c210
 void* __fastcall FUN_0091d7a0(void* pMem);                            // 0x0091d7a0
 void* __fastcall FUN_00919510(void* pMem);                            // 0x00919510
 void GetApplicationPath(wchar_t* buf);  // 0x00935d30
@@ -235,7 +235,7 @@ bool cAddressRepLookupSet::AddDatabaseFile(const void* pDatabase, void* pA, void
         }
         case 1: {
             void* pMem = FUN_006abeb0(0x58);
-            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_0091c210(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)MapCtorBig(pMem) : 0;
             p0 = pTmp;
             break;
         }

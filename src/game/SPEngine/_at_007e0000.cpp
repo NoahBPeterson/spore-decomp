@@ -16,7 +16,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { struct cSurfaceRec; } }
 namespace EA { namespace Swarm { EA::Swarm::cSurfaceRec* UninitCopySurfaceRecs(EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*); } }  // 0x00a88250
-char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
 // unnamed retail callees and globals (address in the comment)

@@ -136,8 +136,8 @@ virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virt
     virtual void s29();
     virtual void Submit(cPipeline* p, int zero, SubmitReq* req);          // +0x78
 };
-IGfxService* GetGfxService();                                            // 0x0067dd50
-IGfxDevice*  GetGfxDevice();                                             // 0x0067dda0
+extern "C" IGfxService* Renderer_0067dd50();                                            // 0x0067dd50
+extern "C" IGfxDevice*  GraphicsSystem_0067dda0();                                             // 0x0067dda0
 struct cFaceCamera {                                                      // a capture view (thiscall members)
     void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
     void SetClearColor(const float* rgba);                                // 0x007c3c20
@@ -399,8 +399,8 @@ cViewer* cViewer::UpdateTransforms(float* p)
 // @ 0x006e3100
 void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, float py, float pz, uint16_t size, char flip, int p9, int p10, int p11)
 {
-    IGfxService* service = GetGfxService();
-    IGfxDevice* device = GetGfxDevice();
+    IGfxService* service = Renderer_0067dd50();
+    IGfxDevice* device = GraphicsSystem_0067dda0();
 
     Handle created;
     Handle target;
@@ -710,7 +710,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
 }
 
 // @ 0x006e51b0
-void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z)
+extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z)
 {
     static const int faceMap[6] = { 5, 1, 4, 0, 3, 2 };
     __declspec(align(16)) Vec4 coeffs[25];

@@ -496,7 +496,7 @@ bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                      
 }  // namespace Layout
 
 namespace DOM {
-void ResolveRelativeURL(Layout::WString* pOut, const wchar_t* pBase, const wchar_t* pURL);  // 0x008e3fa0
+extern "C" void Fn8e3fa0(Layout::WString* pOut, const wchar_t* pBase, const wchar_t* pURL);  // 0x008e3fa0
 }  // namespace DOM
 
 }  // namespace XHTML
@@ -544,7 +544,7 @@ struct IntRange {
     int* mpEnd;
 };
 
-int IntRange_Equals(IntRange* a, IntRange* b);  // 0x008eba70
+extern "C" int IntRange_Equals(IntRange* a, IntRange* b);  // 0x008eba70
 
 namespace {
 
@@ -700,7 +700,7 @@ void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::Jo
 }
 
 // @ 0x008eba70
-int IntRange_Equals(IntRange* a, IntRange* b)
+extern "C" int IntRange_Equals(IntRange* a, IntRange* b)
 {
     if ((b->mpEnd - b->mpBegin) == (a->mpEnd - a->mpBegin)) {
         int* p = a->mpBegin;
@@ -1111,7 +1111,7 @@ void EA::XHTML::Layout::Page::LoadImage(EA::XHTML::Layout::ImageRequester* pRequ
     const wchar_t* pBase = mpDocument->mpBaseURI;
     if (!pBase)
         pBase = mpDocument->mpDocumentURI;
-    DOM::ResolveRelativeURL(&url, pBase, pURL);
+    DOM::Fn8e3fa0(&url, pBase, pURL);
 
     pRequester->mpNextLoading = mpImagesLoading;
     mpImagesLoading = pRequester;

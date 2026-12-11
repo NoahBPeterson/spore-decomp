@@ -50,7 +50,7 @@ struct cSPEditorModel_s004a_d550 {  // defined in Swarm/GameEffect.cpp
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
-bool NotEqual(void const*, void const*);  // 0x0041dd90
+extern "C" bool NotEqual(void const*, void const*);  // 0x0041dd90
 namespace SP { class cISPEditorTactilityManager; }
 namespace SP { ::SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 void KillSeti(int);  // 0x004a88d0
@@ -715,7 +715,7 @@ struct cSPEditorBlockStub {
 };
 }
 namespace SP {
-void* Sub_41DAF0(void* out, void* v, void* matrix);   // 0x0041DAF0: v * m, out by value return
+extern "C" void* Unchecked_idl0(void* out, void* v, void* matrix);   // 0x0041DAF0: v * m, out by value return
 }
 namespace SP {
 template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
@@ -1714,7 +1714,7 @@ Vector3_s0044_1440 operator*(const Vector3_s0044_1440& v, const float& s);      
 Vector3_s0044_1440 operator*(const float& s, const Vector3_s0044_1440& v);           // 0x0041de40
 Vector3_s0044_1440 operator-(const Vector3_s0044_1440& a, const Vector3_s0044_1440& b);         // 0x0041db10
 Vector3_s0044_1440 operator+(const Vector3_s0044_1440& a, const Vector3_s0044_1440& b);         // 0x0041dc10
-float VectorLength(const Vector3_s0044_1440& v);                          // 0x0040ae50
+extern "C" float VectorLength(const Vector3_s0044_1440& v);                          // 0x0040ae50
 Matrix33 Matrix33FromEulerXYZ(const Vector3_s0044_1440& eulerRadians);    // 0x00453920
 extern const Vector3_s0044_1440 kVector3Zero;      // 0x015d255c
 extern const Matrix3_s0044_1440 kMatrix3Identity;  // 0x015d2428
@@ -1856,8 +1856,8 @@ struct Property {
         return 0;
     }
 };
-const ResourceKey* GetDefaultKeyValue();   // 0x006bb640
-const Vector3_s0044_1440* GetDefaultVector3Value();   // 0x006bb5e0
+extern "C" const ResourceKey* DefaultKey();   // 0x006bb640
+extern "C" const Vector3_s0044_1440* DefaultVector3();   // 0x006bb5e0
 __forceinline const bool* GetValueBool(Property* p)
 {
     return (p->mnType == 1 || p->mnType == 0x10) ? (const bool*)p->GetValuePtr() : &kDefaultBoolValue;
@@ -1868,11 +1868,11 @@ __forceinline const float* GetValueFloat(Property* p)
 }
 __forceinline const ResourceKey* GetValueKey(Property* p)
 {
-    return (p->mnType == 0x20 || p->mnType == 0x10) ? (const ResourceKey*)p->GetValuePtr() : GetDefaultKeyValue();
+    return (p->mnType == 0x20 || p->mnType == 0x10) ? (const ResourceKey*)p->GetValuePtr() : DefaultKey();
 }
 __forceinline const Vector3_s0044_1440* GetValueVector3(Property* p)
 {
-    return (p->mnType == 0x31 || p->mnType == 0x10) ? (const Vector3_s0044_1440*)p->GetValuePtr() : GetDefaultVector3Value();
+    return (p->mnType == 0x31 || p->mnType == 0x10) ? (const Vector3_s0044_1440*)p->GetValuePtr() : DefaultVector3();
 }
 class cPropertyList_s0044_1440 {
 public:
@@ -1890,11 +1890,11 @@ public:
 };
 bool GetBoolProperty(cPropertyList_s0044_1440* list, uint32_t id, bool& value);              // 0x00407190
 bool GetFloatProperty(cPropertyList_s0044_1440* list, uint32_t id, float& value);            // 0x0040cf10
-bool TryGetUIntProperty(cPropertyList_s0044_1440* list, uint32_t id, uint32_t& value);       // 0x00410370
+extern "C" bool TryGetUIntProperty(cPropertyList_s0044_1440* list, uint32_t id, uint32_t& value);       // 0x00410370
 bool GetPropertyAsKey(cPropertyList_s0044_1440* list, uint32_t id, ResourceKey& value);      // 0x006a1250
 bool GetPropertyAsKeyInstance(cPropertyList_s0044_1440* list, uint32_t id, uint32_t& value); // 0x006a12a0
-bool GetPropertyAsVector3(cPropertyList_s0044_1440* list, uint32_t id, Vector3_s0044_1440& value);      // 0x006a1110
-bool GetPropertyAsChar8Ptr(cPropertyList_s0044_1440* list, uint32_t id, const char*& value); // 0x006a1450
+extern "C" bool GetPropertyAsVector3(cPropertyList_s0044_1440* list, uint32_t id, Vector3_s0044_1440& value);      // 0x006a1110
+extern "C" bool GetPropertyAsChar8Ptr(cPropertyList_s0044_1440* list, uint32_t id, const char*& value); // 0x006a1450
 inline bool GetIntProperty(cPropertyList_s0044_1440* list, uint32_t id, int& value)
 {
     Property* prop;
@@ -2505,7 +2505,7 @@ struct HandleList {
 };
 }
 namespace SP {
-void sub_458f60(void* a, void* b, Key3 key, int c);   // 0x00458f60
+extern "C" void InitNonDeformAnimations(void* a, void* b, Key3 key, int c);   // 0x00458f60
 }
 namespace SP {
 struct cIModelWorld_s0044_8380 {
@@ -5859,7 +5859,7 @@ Vec3* cSPEditorBlockStub::F3e080(Vec3* out)
     // socket connector position = (mSocketConnectorOffset(+0x40C) * mUniformScale(+0x1D8)) * orientation(+0x60)
     Vec3 rotated;  // the scaled offset turned by the block's orientation
     Vec3 scaled;   // the socket connector offset scaled by the block's uniform scale
-    Vec3* p = (Vec3*)Sub_41DAF0(&rotated,
+    Vec3* p = (Vec3*)Unchecked_idl0(&rotated,
                                 Sub_41DCA0(&scaled, &v40c, (const float*)((char*)this + 0x1D8)),
                                 (char*)this + 0x60);
     out->x = p->x;
@@ -7327,7 +7327,7 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
 }
 
 // @ 0x00446ff0
-int* __fastcall Sub_446ff0(int* p)
+extern "C" int* __fastcall Sub_446ff0(int* p)
 {
     if ((*(unsigned short*)((char*)p + 0x10) & 0x30) != 0) {
         return (int*)*p;
@@ -7636,7 +7636,7 @@ void cSPEditorBlock_s0044_8380::InitDeformAnimationsB(bool flag)
     Key3 key = { 0, 0, 0 };
     key.a = (int)mInstance;
     key.c = (int)mGroup;
-    sub_458f60(pTarget, mModelWorld, key, 0);
+    InitNonDeformAnimations(pTarget, mModelWorld, key, 0);
 }
 }  // namespace SP
 

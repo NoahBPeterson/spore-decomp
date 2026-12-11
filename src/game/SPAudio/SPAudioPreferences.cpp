@@ -45,7 +45,7 @@ namespace EditorUtils {
 void  SetGlobalProperty(int key, float value);
 namespace EA {
 namespace Audio {
-int* GetSystemAT();                                              // 0x00a206f0
+extern "C" int* GetSystemAT();                                              // 0x00a206f0
 }
 }
 namespace SP {

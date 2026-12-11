@@ -1573,7 +1573,7 @@ const SortKey& Median(const SortKey& a, const SortKey& b, const SortKey& c, KeyL
 }
 
 // @ 0x0047c400
-FloatKeyPair* get_partition(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPair pivotValue, FloatKeyLess compare)
+extern "C" FloatKeyPair* get_partition_0047c400(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPair pivotValue, FloatKeyLess compare)
 {
     for (; ; ++first) {
         while (compare(*first, pivotValue))
@@ -1590,7 +1590,7 @@ FloatKeyPair* get_partition(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPai
 }
 
 // @ 0x0047c4e0
-void partial_sort(FloatKeyPair* first, FloatKeyPair* middle, FloatKeyPair* last, FloatKeyLess compare)
+extern "C" void partial_sort_0047c4e0(FloatKeyPair* first, FloatKeyPair* middle, FloatKeyPair* last, FloatKeyLess compare)
 {
     make_heap(first, middle, compare);
     for (FloatKeyPair* i = middle; i < last; ++i) {

@@ -284,7 +284,7 @@ void  __cdecl   sub_f20620(int* a, int* b, void* c, float d);
 void  __cdecl   sub_f20350(void* p);
 struct RefreshState;
 void  __cdecl   sub_c889c0(int e, int b);
-void* __cdecl   sub_6bb640();
+extern "C" void* __cdecl   DefaultKey();
 void* __cdecl   sub_b3d300_id(int v);      // NounManager(nounId)
 void* __cdecl   sub_planetmodel(void* v);
 float* __cdecl  sub_59aed0(float* out, void* vec, void* mat);
@@ -568,7 +568,7 @@ extern "C" unsigned int DAT_016c83d0 = 0;      // key
 extern "C" unsigned int DAT_018c88e4;      // noun type id
 extern "C" char DAT_0148c398[] = "EP1_powerup_spawnerReincarnate";    // "EP1_powerup_spawnerReincarnate"
 typedef unsigned int uint;
-void* FUN_00ac8fa0(void* owner, unsigned int key, int d);               // 0x00ac8fa0
+extern "C" void* FUN_00ac8fa0(void* owner, unsigned int key, int d);               // 0x00ac8fa0
 void  FUN_00f21d30(void* pos, void* orient, float scale, unsigned int spid); // 0x00f21d30
 void  FUN_00f22630(void* noun, void* spid);                             // 0x00f22630
 void* SP_NounManager(void);                                             // 0x00b3d300
@@ -902,7 +902,7 @@ void  FUN_00f24ae0(int* a1, int a2, float a3);            // 0x00f24ae0
 // ---- items of slice s00f24b30 end
 
 // ---- items of slice s00f25a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   sub_0067dea0(void);
+extern "C" int   PackageManager(void);
 extern "C" void* __stdcall sub_PropertyManager(void*);
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 struct DataObj {
@@ -1148,7 +1148,7 @@ void __cdecl FUN_00f205d0(UIEntry* e)
 }
 
 // @ 0x00f20620
-void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, float param4)
+extern "C" void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, float param4)
 {
     float dir[3];
 
@@ -1306,7 +1306,7 @@ PropertyVector3 __cdecl FUN_00f20be0(V24* prop, int key, PropertyVector3 default
             else
                 value = found->type ? (const PropertyVector3*)found : 0;
         } else {
-            value = (const PropertyVector3*)sub_6bb640();
+            value = (const PropertyVector3*)DefaultKey();
         }
         return *value;
     }
@@ -1523,7 +1523,7 @@ void __cdecl FUN_00f211f0(int* self)
 }
 
 // @ 0x00f212c0
-int __cdecl FUN_00f212c0(float* a, float r, float* b)
+extern "C" int __cdecl FUN_00f212c0(float* a, float r, float* b)
 {    float dx = a[0] - b[0];
     float dy = a[1] - b[1];
     float dz = a[2] - b[2];
@@ -1590,7 +1590,7 @@ void __cdecl FUN_00f213f0(void* arg1, int* arg2)
 }
 
 // @ 0x00f21760
-void __cdecl FUN_00f21760(V0c* self)
+extern "C" void __cdecl FUN_00f21760(V0c* self)
 {
     if (self) {
         Noun* n = (Noun*)self->q(0x3a25119);
@@ -1689,7 +1689,7 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
 }
 
 // @ 0x00f238e0
-void* FUN_00f238e0(int* arg)
+extern "C" void* FUN_00f238e0(int* arg)
 {
     void* local = 0;
     unsigned int h = EA::Hash::FNV1_String8(DAT_0148c398, 0x811c9dc5u, 1);
@@ -1871,7 +1871,7 @@ unsigned int* EventTree::Insert(unsigned int* out, unsigned int* key, unsigned i
 }
 
 // @ 0x00f24190
-void FUN_00f24190(int* a, int* b)
+extern "C" void FUN_00f24190(int* a, int* b)
 {
     AutoRef refs[2];
     refs[0].p = a;
@@ -2114,7 +2114,7 @@ void FUN_00f24ae0(int* ev, int target, float dt)
 }
 
 // @ 0x00f24b30
-void fn24b30(EffectRoot* root, unsigned mode)
+extern "C" void fn24b30(EffectRoot* root, unsigned mode)
 {
   if (!root) return;
   EffectComp* comp = root->GetComponent(0x8367427);
@@ -2634,7 +2634,7 @@ char fn25af0(void* self)
 { (void)self; return 0; }
 
 // @ 0x00f25d80
-int fn25d80(void* a, void* b)
+extern "C" int fn25d80(void* a, void* b)
 { (void)a; (void)b; return 1; }
 
 // @ 0x00f25ed0
@@ -2692,7 +2692,7 @@ void fn26230(void* self)
 // @ 0x00f262e0
 bool Tray262e0::fn262e0()
 {
-  PtrVec* v = (PtrVec*)sub_0067dea0();
+  PtrVec* v = (PtrVec*)PackageManager();
   int* p = begin;
   int* e = end;
   while (p != e) {
@@ -2748,11 +2748,11 @@ float fn264b0(void* a)
 }
 
 // @ 0x00f264d0
-void* fn264d0(void* a, int b, int c)
+extern "C" void* fn264d0(void* a, int b, int c)
 { (void)a; (void)b; (void)c; return 0; }
 
 // @ 0x00f26ac0
-void fn26ac0(void* param)
+extern "C" void fn26ac0(void* param)
 {
   int* p = ((int*(*)(void*))*(void**)((char*)param + 0x20))(param);
   if ((g016c8474 & 1) == 0) {
@@ -2763,11 +2763,11 @@ void fn26ac0(void* param)
 }
 
 // @ 0x00f26b00
-void fn26b00(void* a, void* b)
+extern "C" void fn26b00(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x00f26c60
-void fn26c60(void* param)
+extern "C" void fn26c60(void* param)
 {
   int* p = ((int*(*)(void*))*(void**)((char*)param + 0x20))(param);
   if ((g016c847c & 1) == 0) {
@@ -2778,5 +2778,5 @@ void fn26c60(void* param)
 }
 
 // @ 0x00f26ca0
-void fn26ca0(void* a, void* b)
+extern "C" void fn26ca0(void* a, void* b)
 { (void)a; (void)b; }

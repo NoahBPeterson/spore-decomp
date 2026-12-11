@@ -93,14 +93,14 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cSPUIAssetBrowserLaunch;
-void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 void* FUN_010666a0();  // 0x010666a0
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
-void FUN_00e12fa0(void*, int);  // 0x00e12fa0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" void FUN_00e12fa0(void*, int);  // 0x00e12fa0
+extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00e14a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -434,7 +434,7 @@ extern "C" bool   FUN_00c44c80(void *mission);               // 0x00c44c80 cSPMi
 extern "C" void  *FUN_00febc70(void *mgr);                   // 0x00febc70
 extern "C" void  *GetMissionManager();                       // 0x00feb9f0
 extern "C" void  *FUN_00fedd50(void *mgr);                   // 0x00fedd50 GetMissionList
-extern "C" void  *SP_SpaceGameGet();                         // 0x01002bd0
+extern "C" void  *SpaceGameGet();                         // 0x01002bd0
 extern "C" void  *FUN_00bfc5f0(void *o);                     // 0x00bfc5f0 SetGameDataOwner2
 extern "C" void  *FUN_00575ea0(void *o);                     // 0x00575ea0 GetDefaultIconDrawable
 extern "C" bool   FUN_00e15cd0(void *panel, void *mission);  // 0x00e15cd0 HasMissionCard
@@ -754,8 +754,8 @@ public:
 };
 void __cdecl FUN_00c485d0();        // 0x00c485d0
 MissionList* __cdecl FUN_009892e0();                // 0x009892e0
-uint32_t __cdecl FUN_00d37cb0();                    // 0x00d37cb0
-uint32_t __cdecl FUN_00cd3440();                    // 0x00cd3440
+extern "C" uint32_t __cdecl GetCreatureMissionManager();                    // 0x00d37cb0
+extern "C" uint32_t __cdecl TribeMissionManager();                    // 0x00cd3440
 uint32_t __cdecl FUN_00d004b0();                    // 0x00d004b0
 void __cdecl FUN_00e1c7f0(cSPMission_s00e1_d020** ppMission);  // 0x00e1c7f0
 void __cdecl FUN_00e1c830(void** pSlots, void** pEnd, int32_t nSelected);   // 0x00e1c830
@@ -1169,7 +1169,7 @@ struct cUICard_s00e1_2f80 {
   IWindow_s00e1_2f80* DoVcallF0(int);               // 0xe13390
   bool HandleMessage(int unused, void* msg);  // 0xe130b0
 };
-extern "C" void __cdecl AutoSizeWindowForText(IWindow_s00e1_2f80* w, int a, int b);   // 0x806e40
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b);   // 0x806e40
 IWinExt*   __cdecl QueryWinExt(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
 IWinButton* __cdecl CastWinButton(IWindow_s00e1_2f80* w);                              // 0x5ca960
 AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, const Vec2& size,
@@ -2008,9 +2008,9 @@ struct CivStrategy {
     char mPad[0x148];
     uint8_t mFlag148;                                   // +0x148
 };
-CivStrategy* __cdecl GetCivStrategy();                   // 0x00cf74c0
+extern "C" CivStrategy* __cdecl CivModeStrategy();                   // 0x00cf74c0
 struct TribeStrategy { };       // 0x00cd44a0
-TribeStrategy* __cdecl GetTribeStrategy();               // 0x00cd40b0
+extern "C" TribeStrategy* __cdecl TribeModeStrategy();               // 0x00cd40b0
 struct SpaceUi { };                  // 0x01065e20
 struct ScrollHost { char mPad[0xb8]; int mCount; };      // +0xb8
 struct ScrollSource { int GetScrollPos(); };             // 0x00f3be30
@@ -2887,19 +2887,19 @@ struct cMissionPanelDerived : cUIMissionCardPanelStub
 // ---- items of slice s00e1b2d0 end
 
 // @ 0x00e12f80
-void FUN_00e12f80(void* p, int v)
+extern "C" void FUN_00e12f80(void* p, int v)
 {
   if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 1, v);
 }
 
 // @ 0x00e12fa0
-void FUN_00e12fa0(void* p, int v)
+extern "C" void FUN_00e12fa0(void* p, int v)
 {
   if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 2, v);
 }
 
 // @ 0x00e12fc0
-void FUN_00e12fc0(void* p, int v)
+extern "C" void FUN_00e12fc0(void* p, int v)
 {
   if (p) ((void(__thiscall*)(void*, int))Vt(p)[0x80 / 4])(p, v);
 }
@@ -3052,7 +3052,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   const Rect& area3c = p3c->GetArea();
   const Rect& cardArea = card->GetArea();
   const Rect& area44 = p44->GetArea();
-  AutoSizeWindowForText(p30, 0, 1);
+  AutoSizeWindowForText_00806e40(p30, 0, 1);
   const Rect& bgArea = p30->GetArea();
   float top0 = bgArea.top;
   float bottom0 = bgArea.bottom;
@@ -3255,9 +3255,9 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
         return true;
     case 0x5235138:
         if (ev->mType == 0x287259f6) {
-            if (SP::GetCurrentGameMode() == SP::kCivMode && GetCivStrategy()->mFlag148)
+            if (SP::GetCurrentGameMode() == SP::kCivMode && CivModeStrategy()->mFlag148)
                 return true;
-            if (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)GetTribeStrategy())->F_cd44a0())
+            if (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)TribeModeStrategy())->F_cd44a0())
                 return true;
             if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((T5d20*)FUN_010666a0())->isStateSpecial())
                 return true;
@@ -4861,7 +4861,7 @@ void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
         }
     }
     void *o = ((void *(__thiscall *)(void *))FUN_00575ea0)(
-        ((void *(__thiscall *)(void *))FUN_00bfc5f0)(SP_SpaceGameGet()));
+        ((void *(__thiscall *)(void *))FUN_00bfc5f0)(SpaceGameGet()));
     if (o != 0) {
         AddMissionCard((u32)o);
     }
@@ -4940,8 +4940,8 @@ extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
         int* pa = a ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)a) + 0xc))(a, 0x14066ce5) : 0;
         int* pb = b ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)b) + 0xc))(b, 0x14066ce5) : 0;
         void* src;
-        if (mode == 0x1654c01) src = (void*)FUN_00d37cb0();
-        else if (mode == 0x1654c02) src = (void*)FUN_00cd3440();
+        if (mode == 0x1654c01) src = (void*)GetCreatureMissionManager();
+        else if (mode == 0x1654c02) src = (void*)TribeMissionManager();
         else src = (void*)FUN_00d004b0();
         void* list = ((cOrderedItemSource*)src)->GetOrderedItems();
         int* cur = (int*)*(int*)list;
@@ -5750,16 +5750,16 @@ void cUIMissionCardPanel_s00e1_d020::Refresh()
 
     switch (mnMissionType) {
     case 0x1654c01:
-        AppendMissions(&mSlots, FUN_00d37cb0, false);
+        AppendMissions(&mSlots, GetCreatureMissionManager, false);
         break;
     case 0x1654c02:
-        AppendMissions(&mSlots, FUN_00cd3440, false);
+        AppendMissions(&mSlots, TribeMissionManager, false);
         break;
     case 0x1654c04:
         AppendMissions(&mSlots, FUN_00d004b0, false);
         break;
     case 0x1654c05:
-        AppendMissions(&mSlots, FUN_00d37cb0, true);
+        AppendMissions(&mSlots, GetCreatureMissionManager, true);
         if (mMissionButtonId == 0x67a2be0)
             FUN_00e1c9b0(mSlots.mpBegin, mSlots.mpEnd, mnSelected);
         else if (mMissionButtonId == 0x67a2b48)
@@ -5998,7 +5998,7 @@ void __cdecl UpdateProgessIcons(cSPUILayout_s00e2_e6e0* pLayout, tIWindowEx* pWi
 }
 
 // @ 0x00e2e8a0
-void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nKeyB)
+extern "C" void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nKeyB)
 {
     uint32_t* p = (uint32_t*)pBegin;
     uint32_t* pLast = (uint32_t*)pEnd;
@@ -6008,7 +6008,7 @@ void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nK
 }
 
 // @ 0x00e2e8d0
-void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag)
+extern "C" void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag)
 {
     float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
     float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;

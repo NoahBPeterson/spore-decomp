@@ -60,7 +60,7 @@ namespace Thread {
 void* GetThreadId();                                                // 0x00921cc0
 }
 }
-unsigned int GetCurrentThreadTime();                                // 0x00921d70
+extern "C" unsigned int GetCurrentThreadPriority();                                // 0x00921d70
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
@@ -1153,7 +1153,7 @@ void cJobManagerExt::CheckDependentPriority(cJobData* job, int priority)
 }
 
 // @ 0x00690b80
-void WaitingList1_Insert(void* vec, void* pos, void* value)
+extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value)
 {
     (void)vec; (void)pos; (void)value;
 }
@@ -1469,7 +1469,7 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
         return;
     void* tid = EA::Thread::GetThreadId();
     cJobThread* thread = 0;
-    SyncThreadTime(GetCurrentThreadTime());
+    SyncThreadTime(GetCurrentThreadPriority());
     JobWaitNode* node = 0;
     for (intrusive_list_node* t = mThreads.mAnchor.mpNext; t != &mThreads.mAnchor; t = t->mpNext) {
         cJobThread* ct = static_cast<cJobThread*>(static_cast<JobThreadNode*>(t));

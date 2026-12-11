@@ -70,8 +70,8 @@ struct StateBits {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct IRefCounted;
-IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
-bool FUN_006ad050(char*);  // 0x006ad050
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+extern "C" bool FUN_006ad050(char*);  // 0x006ad050
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
@@ -81,7 +81,7 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(::SP::cPropertyList const*, unsigned int, ::EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(::SP::cPropertyList const*, unsigned int, ::EA::ResourceMan::Key*); }  // 0x006a1250
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void RegisterGameModelWithBox(void*, unsigned int, unsigned int);  // 0x007544e0
 
@@ -194,7 +194,7 @@ public:
     virtual void v70();
     virtual void AddJob(cJobBase* pJob, int flags, JobDesc* pDesc);  // +0x74
 };
-IJobManager* JobManager();                                           // 0x0067dd50
+extern "C" IJobManager* Renderer_0067dd50();                                           // 0x0067dd50
 
 // Retail SP::cITextureManager vtable is shifted +1 slot vs dev SP/cITextureManager.h from GetTexture onward
 // (GetTexture(Key) +0x1c, GetTexture(uint,uint) +0x20, HasTexture(Key) +0x24, StallUntilLoaded +0x34,
@@ -706,7 +706,7 @@ inline void RTTSetTexture(cRTTBuffer* buf, int idx, Raster* raster)
 
 // Retail property / model helpers
 namespace SP {
-bool GetPropertyAsKey(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out); // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out); // 0x006a1250
 }
 float GetAppFloatProperty(uint32_t prop);                            // 0x006a2710
 void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
@@ -1288,7 +1288,7 @@ void cJobBase::Run(int, int, int, int)
         if (!mbDone) {
             JobDesc desc;
             desc.mPriority = 10;
-            JobManager()->AddJob(this, 0, &desc);
+            Renderer_0067dd50()->AddJob(this, 0, &desc);
         }
     } else {
         mbDone = true;
@@ -1311,7 +1311,7 @@ void cJobBase::Schedule()
     if (!mbDone) {
         JobDesc desc;
         desc.mPriority = 10;
-        JobManager()->AddJob(this, 0, &desc);
+        Renderer_0067dd50()->AddJob(this, 0, &desc);
     }
 }
 
@@ -2069,7 +2069,7 @@ struct VariantSplatView {
     uint16_t mTypeId;                                                // +0x12
     const EA::ResourceMan::Key* GetKeyArray();                       // 0x00446ff0
 };
-const EA::ResourceMan::Key* GetDefaultKeySingle();                   // 0x006bb640
+extern "C" const EA::ResourceMan::Key* DefaultKey();                   // 0x006bb640
 
 inline int OrTexFlags9640(int a, int b) { return a | b; }
 
@@ -2106,7 +2106,7 @@ inline const EA::ResourceMan::Key* ExtractSplatKey(const VariantSplatView& v)
 {
     if (v.mTypeId == 0x20 || v.mTypeId == 0x10)
         return const_cast<VariantSplatView&>(v).GetKeyArray();
-    return GetDefaultKeySingle();
+    return DefaultKey();
 }
 
 // @ 0x00519640
@@ -2279,7 +2279,7 @@ bool nSPSkinner::cPaintSplatAlphaJob::Render()
         if ((blocks[mBlock].mFlags & 1) != 0)
             continue;
         EA::ResourceMan::Key key;
-        if (SP::GetPropertyAsKey(aSkin->mBlockProps[mBlock].get(), 0x2424657, &key)) {
+        if (SP::GetPropertyAsKey_006a1250(aSkin->mBlockProps[mBlock].get(), 0x2424657, &key)) {
             SP::cTextureInstance* tex = GetTexMgrKeyByVal()->GetTexture(
                 key, OrTexFlags(SP::cITextureManager::kUseFlagKeepMIPS, SP::cITextureManager::kUseFlagImmediateLoad));
             if (tex != 0) {
@@ -2505,15 +2505,15 @@ void PaintRendererCtorView::PreloadTextures(bool deep)
             if ((pBlocks[j].mFlags & 1) == 0) {
                 SP::cPropertyList* propList = pSkin->mBlockProps[j].get();
                 EA::ResourceMan::Key key;
-                if (SP::GetPropertyAsKey(propList, 0x2424655, &key)) {
+                if (SP::GetPropertyAsKey_006a1250(propList, 0x2424655, &key)) {
                     mTextures.PushBack(PreloadTexRef(GetTextureManager()->GetTexture(key, 4)));
                     ScratchSlots<3>();
                 }
-                if (SP::GetPropertyAsKey(propList, 0x2424657, &key)) {
+                if (SP::GetPropertyAsKey_006a1250(propList, 0x2424657, &key)) {
                     mTextures.PushBack(PreloadTexRef(GetTextureManager()->GetTexture(key, 4)));
                     ScratchSlots<3>();
                 }
-                if (SP::GetPropertyAsKey(propList, 0x2424656, &key)) {
+                if (SP::GetPropertyAsKey_006a1250(propList, 0x2424656, &key)) {
                     mTextures.PushBack(PreloadTexRef(GetTextureManager()->GetTexture(key, 4)));
                     ScratchSlots<3>();
                 }
@@ -2675,7 +2675,7 @@ SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)
     if (pos + 1 < mpEnd) {
         char b0 = 0, b1 = 0, b2 = 0;
         (void)b0; (void)b1; (void)b2;
-        CopyPtrs((IRefCounted**)(pos + 1), (IRefCounted**)mpEnd, (IRefCounted**)pos);
+        CopyPtrs_0042f530((IRefCounted**)(pos + 1), (IRefCounted**)mpEnd, (IRefCounted**)pos);
     }
     --mpEnd;
     if (*mpEnd != 0)

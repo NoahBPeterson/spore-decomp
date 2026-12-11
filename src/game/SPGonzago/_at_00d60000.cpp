@@ -37,7 +37,7 @@ struct Node {
     u32  mFlags;                // +0x6c
     int  Parent();              // 0x00ff0420
 };
-Node* GetActiveNode();          // 0x00d51660
+extern "C" Node* DramaManagerInstance();          // 0x00d51660
 struct CreatureB {
 };
 struct StimSetB {
@@ -282,7 +282,7 @@ void FUN_00d61b20(Creature* c)
 // @ 0x00d61b50
 float FUN_00d61b50(int v)
 {
-    Node* n = GetActiveNode();
+    Node* n = DramaManagerInstance();
     if (((u8)(n->mFlags >> 4) & 1) != 0 && n->Parent() == v)
         return 1.0f;
     return 0.0f;
@@ -299,7 +299,7 @@ void FUN_00d61b80(CreatureB* c, int a2, int a3, int a4, int a5, int* out)
 // @ 0x00d61bb0
 float FUN_00d61bb0()
 {
-    Node* n = GetActiveNode();
+    Node* n = DramaManagerInstance();
     if (((u8)(n->mFlags >> 4) & 1) != 0 && n->Parent() != 0)
         return 1.0f;
     return 0.0f;
@@ -309,7 +309,7 @@ float FUN_00d61bb0()
 float FUN_00d61be0(void* a1)
 {
     AvatarN* avatar = ((NounMgr*)SP::NounManager())->GetAvatar();
-    Node* n = GetActiveNode();
+    Node* n = DramaManagerInstance();
     if (((u8)(n->mFlags >> 4) & 1) != 0) {
         int x = avatar->Get();
         int y = ((AvatarN*)a1)->Get();

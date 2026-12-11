@@ -45,7 +45,7 @@ extern void* g_016c8b44;
 
 // @ 0x00925cb0
 namespace EA { namespace Trace {
-void* GetDefaultAllocatorX()
+extern "C" void* GetDefaultAllocatorX()
 {
     if (!gpCoreAllocator) {
         if (!g_0154df84) {

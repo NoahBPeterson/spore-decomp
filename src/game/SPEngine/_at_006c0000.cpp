@@ -126,7 +126,7 @@ struct RBNode {
   int key0;  // +0x10
   int key1;  // +0x14
 };
-void RBTreeInsert(RBNode* node, RBNode* hint, RBNode* header, int side); // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBNode* node, RBNode* hint, RBNode* header, int side); // 0x009216a0
 struct RBTree {
   char pad0[0x14];
   int count;       // +0x14
@@ -574,7 +574,7 @@ Rec16* Rec16::CopyFrom(const Rec16* src)
 }
 
 // @ 0x006c2b10
-Rec16* CopyRange(Rec16* first, Rec16* last, Rec16* out)
+extern "C" Rec16* CopyRange_006c2b10(Rec16* first, Rec16* last, Rec16* out)
 {
     for (; first != last; ++first, ++out)
         new ((void*)out) Rec16(*first);
@@ -704,7 +704,7 @@ float* PackUV(TmpOut* out, const AxisBits& axis, float* normal, const float* sca
 
 // @ 0x006c3080
 
-bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, const float* scale, const void* obj)
+extern "C" bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, const float* scale, const void* obj)
 {
   StreamEntry* e = FindStreamEntry((const Model*)res, 3);
   if (e != 0) {
@@ -790,7 +790,7 @@ RBNode** RBTree::insert(RBNode** out, RBNode* hint, const int* key, bool flag)
     pKey[0] = key[0];
     pKey[1] = key[1];
   }
-  RBTreeInsert(node, hint, (RBNode*)((char*)this + 4), side);
+  RBTreeInsert_009216a0(node, hint, (RBNode*)((char*)this + 4), side);
   RBNode** pp = *(RBNode** volatile*)&out;
   *(volatile int*)&count += 1;
   *pp = node;

@@ -101,10 +101,10 @@ extern "C" {
 void*   SP_MessageServer();                                                     // 0x0067dcc0
 void*   EA_ResourceMan_GetManager();                                            // 0x0067dcd0
 void*   ZoneObject_operator_new6(int size, const char* name, int a, int b, int c, int d); // 0x00926020
-void    SP_Pixie_Register();                                                    // 0x00a3edb0
+extern "C" void    Pixie_Register();                                                    // 0x00a3edb0
 void    SP_Mixer_Register();                                                    // 0x00a3d380
-void    SP_Trixie_Register();                                                   // 0x00a40e80
-void    SP_SendGame_Register();                                                 // 0x00a3f000
+extern "C" void    SP_Audio_Trixie_Register();                                                   // 0x00a40e80
+extern "C" void    SendGame_Register();                                                 // 0x00a3f000
 void*   SPAudioVoiceManagerEAPD_ctor(void* self);                               // 0x00a465b0
 void*   __fastcall SP_ConstructcEmitterSndPlayer(void* self);                   // 0x00a398d0
 void*   __fastcall EA_CommandLine_ctor(void* self);                             // 0x0092b1d0 (EA::CommandLine::CommandLine)
@@ -132,7 +132,7 @@ void  operator delete[](void*);
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
 extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
 extern "C" void FUN_00a420d0();                     // 0x00a420d0 (ConstructcEmitterSndPlayer)
-extern "C" void FUN_00a42130();                     // 0x00a42130 (ConstructcEmitterEAPD)
+extern "C" void ConstructcEmitterEAPD();                     // 0x00a42130 (ConstructcEmitterEAPD)
 extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
 extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
 extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
@@ -609,7 +609,7 @@ void FUN_00a3cea0(); // 0x00a3cea0
 void FUN_00a37680(); // 0x00a37680
 void ReleaseGroupRef(void* pGroup, int unused);         // 0x00572020
 int* __fastcall GetSoundHandle(unsigned int name);                 // 0x005727b0
-void Start3dSoundByName(void* pSound, int nVoice, float x, float y, float z); // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(void* pSound, int nVoice, float x, float y, float z); // 0x00571f80
 
 namespace SP {
 namespace Audio {
@@ -1093,7 +1093,7 @@ static inline LARGE_INTEGER ReadPerformanceCounter()
     return li;
 }
 
-double FUN_00a41fc0()
+extern "C" double FUN_00a41fc0()
 {
     static LARGE_INTEGER start = ReadPerformanceCounter();
     static double secondsPerTick = 1.0 / (double)GetStopwatchFrequency();
@@ -1548,7 +1548,7 @@ void EapdSystemData::Play(const EapdGroupParam* pGroup)
     EA::Audio::AudioAT* pAudioAT = EA::Audio::GetAudioAT();
     if (pAudioAT)
         nVoice = pAudioAT->GetVoiceHandle();
-    Start3dSoundByName(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
+    Start3dSoundByName_00571f80(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
                        pGroup->mPosition.z);
 
     bool bForce = false;
@@ -1601,7 +1601,7 @@ void EapdSystemData::PlayOrStop(const EapdGroupParam* pGroup, bool bStart)
     playing.mnVoice = nVoice;
     mGroups.insert(playing);
 
-    Start3dSoundByName(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
+    Start3dSoundByName_00571f80(pSound, nVoice, pGroup->mPosition.x, pGroup->mPosition.y,
                        pGroup->mPosition.z);
 }
 
@@ -1995,7 +1995,7 @@ bool cAudioSystem::InitAT()
     cEventModifier_Init(mSystem.mpEventModifier.mpObject);
 
     uint32_t ids[3] = { 0x1a527db, 0x22d2c83, 0x7c05b331 };
-    uint32_t fns[3] = { (uint32_t)FUN_00a420d0, (uint32_t)FUN_00a42130, (uint32_t)FUN_00a42190 };
+    uint32_t fns[3] = { (uint32_t)FUN_00a420d0, (uint32_t)ConstructcEmitterEAPD, (uint32_t)FUN_00a42190 };
     for (int i = 0; i < 3; i++) {
         AudioHashIterator it;
         mSymbolTable.find(&it, &ids[i]);
@@ -2041,10 +2041,10 @@ bool cAudioSystem::InitAT()
         if (sys) {
             sys->SetValue5(mSystem.mTuneA);
             sys->SetValue6(mSystem.mTuneB);
-            SP_Pixie_Register();
+            Pixie_Register();
             SP_Mixer_Register();
-            SP_Trixie_Register();
-            SP_SendGame_Register();
+            SP_Audio_Trixie_Register();
+            SendGame_Register();
 
             ResourceObj* res = (ResourceObj*)ZoneObject_operator_new6(8, "Audio", 0, 0, 0, 0);
             if (res) {

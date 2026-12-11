@@ -115,8 +115,8 @@ struct cRenderTargetUser {
 cConfigManager* SP_ConfigManager();                        // 0x0067dd30
 void EA_Messaging_RemoveHandler(void* handler, void* owner, void* ids,
                                 void* extra, unsigned flags); // 0x00571db0
-extern "C" cNotifier67dd50* FUN_0067dd50();                // 0x0067dd50
-extern "C" cHSM67de40*      FUN_0067de40();                // 0x0067de40
+extern "C" cNotifier67dd50* Renderer_0067dd50();                // 0x0067dd50
+extern "C" cHSM67de40*      StatusDisplay();                // 0x0067de40
 extern uint8_t gForceTimelineMode;                         // @ 0x16acdf0
 struct cSPUITimeline {
     uint32_t         mVtbl;                                // +0x00
@@ -236,8 +236,8 @@ struct cSPUITimelineShutdown {
 // ---- items of slice s00e44200 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cNotifier67dd50* FUN_0067dd50();                // 0x0067dd50
-extern "C" cHSM67de40*      FUN_0067de40();                // 0x0067de40
+extern "C" cNotifier67dd50* Renderer_0067dd50();                // 0x0067dd50
+extern "C" cHSM67de40*      StatusDisplay();                // 0x0067de40
 
 // ---- items of slice s00e44d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float gkHalf;                                   // 0x01471064  (0.5f)
@@ -500,7 +500,7 @@ static inline cTimelinePanel* BASE(cSPUITimeline_s00e4_5760* self) {
 }
 struct VecContainer;                                        // 0x00e45fe0 (member: IsMember)
 struct VisNode;                                             // 0x00e46020 (member: SetVisibleRecursive)
-void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj);  // 0x00e45e90
+extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj);  // 0x00e45e90
 struct PropLayoutCtor;                                     // 0x00e46260 (member: Construct)
 struct VecContainer {
     uint8_t pad00[0xc0];                                    // +0x00
@@ -831,7 +831,7 @@ struct SPUIPropertyLayout {
     void  FUN_00e47300();           // dtor body
     void* FUN_00e47180(u8 flags);   // deleting destructor
 };
-void  __cdecl FUN_00806e40(void* win, int a, int b);             // 0x806e40
+extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b);             // 0x806e40
 PL*   __cdecl FUN_00b3d410();                                    // 0xb3d410
 // ---- items of slice s00e47520 end
 
@@ -1715,7 +1715,7 @@ bool cSPUITimeline::HandleTimelineMessage(uint32_t msgID, void* payload)
             return true;
         }
     } else {
-        FUN_0067dd50()->SetNotificationA(0x16, 2);
+        Renderer_0067dd50()->SetNotificationA(0x16, 2);
     }
     return true;
 }
@@ -1727,7 +1727,7 @@ void cSPUITimelineShutdown::Destroy()
 
     cSPUITimeline* body = Body();
     void* callback = body ? (void*)&mpCallbackTarget : (void*)0;
-    cRenderTargetUser* targets = FUN_0067de40()->GetRenderTargets();
+    cRenderTargetUser* targets = StatusDisplay()->GetRenderTargets();
     targets->SetCallbackTarget(callback);
 
     if (IFlaggedRelease* animator = mpAnimatorA) {
@@ -2285,7 +2285,7 @@ code_r0x00e45bff:
 }
 
 // @ 0x00e45e90
-void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj)
+extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj)
 {
     uint8_t* self = (uint8_t*)a1;
     bool bVar2 = (key == 0x1e4cfa6d) || (key == 0x94995d55u);
@@ -3092,7 +3092,7 @@ void PL::FUN_00e47520(int flag, PL* t)
         if (m80 != 0) {
             float* r1 = m80->Rect();
             float a = r1[3] - r1[1];
-            FUN_00806e40(m80, 0, 1);
+            AutoSizeWindowForText_00806e40(m80, 0, 1);
             float* r2 = m80->Rect();
             float b2 = (r2[3] - r2[1]) - a;
             float* r3 = m78->Rect();

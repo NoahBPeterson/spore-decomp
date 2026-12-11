@@ -36,7 +36,7 @@ void  memfill(void* d, int c, int n);                                          /
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int n, const char* tag);                                        // 0xa49610
+extern "C" void* getbytes(int n, const char* tag);                                        // 0xa49610
 }
 }
 }

@@ -146,7 +146,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 void ReadText_006930b0(const string8_s0132_0f20& text, void* pData);
@@ -206,7 +206,7 @@ namespace Simulator {
 #define FLOAT_ATTR Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Valid<TFloat>, ToXmlT<TFloat>
 }
 namespace Simulator {
-#define DOUBLE_ATTR Read4<double>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, ToXmlT<TDouble>
+#define DOUBLE_ATTR Read4<double>, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, ToXmlT<TDouble>
 }
 namespace Simulator {
 #define U8_ATTR    Read_00bb9cd0, Write_00bb9d00, ReadText_00693050, WriteText_00694f60, Valid<TU8>, ToXmlT<TU8>
@@ -284,19 +284,19 @@ void InitModelAttributes()
         sModelAttributes[4] = a;
     }
     {
-        Attribute a("mBaseRadius", 0x5ad9efa, 0x94, Read4<double>, Write_00ac88f0,
+        Attribute a("mBaseRadius", 0x5ad9efa, 0x94, Read4<double>, FUN_00ac88f0,
                     ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, ToXml_00acbb80,
                     FUN_00b8f8d0);
         sModelAttributes[5] = a;
     }
     {
-        Attribute a("mCanopyRadius", 0x5ad9f00, 0x98, Read4<double>, Write_00ac88f0,
+        Attribute a("mCanopyRadius", 0x5ad9f00, 0x98, Read4<double>, FUN_00ac88f0,
                     ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, ToXml_00acbb80,
                     FUN_00b8f8f0);
         sModelAttributes[6] = a;
     }
     {
-        Attribute a("mHeight", 0x5ad9f03, 0x9c, Read4<double>, Write_00ac88f0,
+        Attribute a("mHeight", 0x5ad9f03, 0x9c, Read4<double>, FUN_00ac88f0,
                     ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, ToXml_00acbb80,
                     FUN_00b8f910);
         sModelAttributes[7] = a;

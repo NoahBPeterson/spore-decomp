@@ -84,12 +84,12 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct String8;
-bool MapLookup(unsigned int, String8*);  // 0x00621460
+extern "C" bool MapLookup(unsigned int, String8*);  // 0x00621460
 namespace SP { namespace Pollen { class PollinatorAssetMetadata; } }
 namespace SP { namespace Pollen { bool GetParentServerID(SP::Pollen::PollinatorAssetMetadata*, unsigned __int64*, unsigned __int64*); } }  // 0x00552080
-bool FUN_006ad010(char*);  // 0x006ad010
+extern "C" bool FUN_006ad010(char*);  // 0x006ad010
 struct CacheHolder;
-bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
 struct IAddRef;
 struct ResourceKey_s0061_6360;
 struct SubOwner_s0061_6360;
@@ -960,7 +960,7 @@ struct KeyVec { ResourceKey_s0061_7130* mpBegin; ResourceKey_s0061_7130* mpEnd; 
 struct sTemplateDB {
     void** vtbl;
 };
-sTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
+extern "C" sTemplateDB* ObjectTemplateDB_0067cb40();                  // 0x0067cb40
 typedef void (__cdecl *QueryFn)(sTemplateDB*, KeyVec*, FunctionalMatch::Constraint, FunctionalMatch::Constraint);
 struct cGetAssetFeedTransaction {
     void** vtbl; int mnRef;
@@ -4183,7 +4183,7 @@ void RemoveFeedByName(const string8_s0061_7130* name)
     results.mpBegin = 0;
     results.mpEnd = 0;
     results.mpCapacity = 0;
-    sTemplateDB* db = ObjectTemplateDB();
+    sTemplateDB* db = ObjectTemplateDB_0067cb40();
     QueryFn* pQuery = (QueryFn*)((char*)db->vtbl + 0x34);
     const char* nm = name->mpBegin;
     (*pQuery)(db, &results, FunctionalMatch::Constraint(0x3cc89b1, 0, EA::Hash::FNV1_String8(nm, 0x811c9dc5, 0)),
@@ -4681,7 +4681,7 @@ void partial_sort(unsigned int* first, unsigned int* middle, unsigned int* last,
 struct FeedRevIter_s0061_9150 { FeedDescription* mIt; };
 
 // @ 0x006195d0
-FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter_s0061_9150 last, FeedRevIter_s0061_9150 first, FeedDescription* dest)
+extern "C" FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter_s0061_9150 last, FeedRevIter_s0061_9150 first, FeedDescription* dest)
 {  *ppResult = dest;
   while (last.mIt != first.mIt) {
     if (*ppResult) new (*ppResult) FeedDescription(*(last.mIt - 1));
@@ -4691,7 +4691,7 @@ FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter
   return ppResult;}
 
 // @ 0x00619650
-FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s0061_9150 last, FeedDescription* dest)
+extern "C" FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s0061_9150 last, FeedDescription* dest)
 {  while (first.mIt != last.mIt) {
     *dest = *(first.mIt - 1);
     --first.mIt;
@@ -5623,7 +5623,7 @@ bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void
 
 // @ 0x0061dea0
 namespace SP { namespace Pollen {
-int PollenWrapper(int a, int b)
+extern "C" int PollenWrapper(int a, int b)
 {
   SubHelper(a, b, -1, 0);
   return a;

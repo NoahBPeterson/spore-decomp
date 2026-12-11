@@ -2326,7 +2326,7 @@ float GetPropertyT_float(void* mgr, uint32_t id, float def);     // 0x004e1c70
 cPlanetModel* FUN_00b3d350();                                    // 0x00b3d350
 cSporeNounManager* NounManager_s00db_2fd0();                                // 0x00b3d300
 cEffectsManager* EffectsManagerPtr();                            // 0x0067ddd0
-void  SpawnLocatingCallResponse(void* a, void* b);               // 0x00d38cc0
+extern "C" void  FUN_00d38cc0(void* a, void* b);               // 0x00d38cc0
 char  Vector3_NotEqual(const float* a, const float* b);          // 0x0041dd30
 float* normalized_safe(float* out, const float* in);             // 0x00449c20
 void   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
@@ -6986,7 +6986,7 @@ f32 FUN_00da82f0(Creature* p, i32 v)
 }
 
 // @ 0x00da8370
-bool FUN_00da8370(Creature* p, i32 v, void* a)
+extern "C" bool FUN_00da8370(Creature* p, i32 v, void* a)
 {
     if (p != 0) {
         OrderRec* q = p->mpAgentOrders->FirstPending();
@@ -6999,7 +6999,7 @@ bool FUN_00da8370(Creature* p, i32 v, void* a)
 }
 
 // @ 0x00da83b0
-float TribeMemberStateFraction(Creature* pCreature, int state)
+extern "C" float TribeMemberStateFraction(Creature* pCreature, int state)
 {
     int count = 0;
     PtrVec* members = pCreature->V_90();
@@ -11205,7 +11205,7 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
         if (Vector3_NotEqual(state->mPos_08, &kInvalidPos) &&
             v2 * v2 <= dx * dx + dy * dy + dz * dz)
         {
-            SpawnLocatingCallResponse(creature, state->mPos_08);
+            FUN_00d38cc0(creature, state->mPos_08);
 
             // Effect 0xa86f8d7e: place the "travelling" visual effect at the goal
             // position, oriented by the loco's current quaternion.

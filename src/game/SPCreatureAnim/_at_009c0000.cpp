@@ -13,7 +13,7 @@ float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
 // ---- items of slice s009ccfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_0099c1a0(float* out, const float* q, const float* v);          // 0x0099c1a0 QuaternionVectorTransform
-void* __cdecl FUN_0099c310(float* out, const float* q, const float* v);          // 0x0099c310
+extern "C" void* __cdecl FUN_0099c310(float* out, const float* q, const float* v);          // 0x0099c310
 int   __cdecl nSPCreatureAnim_EvaluateContextTargetQuery(void* creature, int one, int key,
                                                          void* q, int z0, int z1);  // 0x009b2340
 struct RectF { void FUN_00572600(const void* src); };                                   // 0x00572600 EA::RectT<float>::operator= (ret 4)

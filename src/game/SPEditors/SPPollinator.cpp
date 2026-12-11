@@ -174,7 +174,7 @@ struct cAchievementsController {
 };
 }
 namespace SP {
-cAchievementsController* GetAchievementsController();  // 0x00675250
+extern "C" cAchievementsController* GetController_00675250();  // 0x00675250
 }
 namespace SP {
 struct cGameEventMessage {
@@ -468,7 +468,7 @@ struct QValue {
     QValue(const QValue& x)
         : mKey0(x.mKey0), mKey1(x.mKey1), mKey2(x.mKey2), mFlag0(x.mFlag0), mFlag1(x.mFlag1) {}
 };
-QValue* copy_705250(const QValue* first, const QValue* last, QValue* dest);   // 0x00705250 eastl copy
+extern "C" QValue* copy_705250(const QValue* first, const QValue* last, QValue* dest);   // 0x00705250 eastl copy
 struct UploadQueue {
     QValue* mpBegin;     // +0x0
     QValue* mpEnd;       // +0x4
@@ -1016,7 +1016,7 @@ virtual void v0b();
 };
 }
 namespace SP {
-IObjectTemplateDB* ObjectTemplateDB();  // 0x0067cb40
+extern "C" IObjectTemplateDB* ObjectTemplateDB_0067cb40();  // 0x0067cb40
 }
 namespace SP {
 struct U32Range { uint32_t* mpBegin; uint32_t* mpEnd; };
@@ -1055,7 +1055,7 @@ class cPollinator_s0061_2270 { public:
 };
 }
 namespace SP {
-cPollinator_s0061_2270* GetPollinator();  // 0x0067cb30
+extern "C" cPollinator_s0061_2270* Pollinator_0067cb30();  // 0x0067cb30
 }
 struct cMessageServer {
 virtual void s0();
@@ -1638,7 +1638,7 @@ struct cOnlineState {
 };
 }
 namespace SP {
-cOnlineState* OnlineState();                                     // 0x0067de90
+extern "C" cOnlineState* OnlineSystem();                                     // 0x0067de90
 }
 namespace SP {
 struct cHTTPClient { };          // 0x00943a30
@@ -1649,7 +1649,7 @@ struct cFeedManager {
 };
 }
 namespace SP {
-cFeedManager* FeedManager();                                     // 0x0061df20
+extern "C" cFeedManager* EditorModelCache();                                     // 0x0061df20
 }
 namespace SP {
 struct IMessageServer_s0061_1860 {
@@ -1904,7 +1904,7 @@ void cPollinator_s0060_c780::SetEnabledState(int nState)
 namespace SP {
 void __stdcall OnGameEvent(cGameEventMessage* pMessage)
 {
-  cAchievementsController* const pController = GetAchievementsController();
+  cAchievementsController* const pController = GetController_00675250();
   if (pController) {
     switch (pMessage->mnEventID) {
       case 0x2b978c46:
@@ -2783,7 +2783,7 @@ namespace SP {
 void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
 {
     mTransactionQueue.PopFront();
-    ((SP::Pollen::PollinatorAssetDirectory*)GetPollinator()->mpAsssetDirectory)->PurgePendingAssets();
+    ((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->PurgePendingAssets();
     void* const mem = FUN_00f473a0(0xa8, "Pollinator", 0, 0, 0, 0);
     cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0;
     if (t) {
@@ -2930,7 +2930,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         mbFlushQueue = true;
         ((TxnDeque_00610e90*)&mTransactionQueue)->Clear();
         ((HTTPClientImpl*)mpHTTPClient)->CancelAllJobs(1, 10000);
-        cFeedManager* pFeedManager = FeedManager();
+        cFeedManager* pFeedManager = EditorModelCache();
         if (pFeedManager) {
             uint32_t i = 0;
             pFeedManager->Init();
@@ -3024,10 +3024,10 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         break;
     case 0x46d05ee:
         if (mbPollinationEnabled) {
-            ISporepediaQuery* pQuery = OnlineState()->mpQuery;
+            ISporepediaQuery* pQuery = OnlineSystem()->mpQuery;
             if (pQuery && pQuery->GetCount() > 0) {
                 pQuery->Reset(0, 0);
-                mTransactionQueue.Add(new Pollen::cTransaction616660(pQuery, OnlineState()->mUserID), false);
+                mTransactionQueue.Add(new Pollen::cTransaction616660(pQuery, OnlineSystem()->mUserID), false);
             }
         }
         break;
@@ -3157,7 +3157,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
             filters.push_back(Constraint_s0061_2270(0x2dd90af, 0, *p));
 
         KeyVec results;
-        IObjectTemplateDB* const pDb = ObjectTemplateDB();
+        IObjectTemplateDB* const pDb = ObjectTemplateDB_0067cb40();
         bool bFound;
         {
             Constraint_s0061_2270 sentinel(0);
@@ -3191,7 +3191,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
 // @ 0x00612980
 bool FloodHandler::HandleMessage(uint32_t id, void* pMessage)
 {
-    SP::cPollinator_s0061_2270* pPollinator = SP::GetPollinator();
+    SP::cPollinator_s0061_2270* pPollinator = SP::Pollinator_0067cb30();
     if (id == 0x269c832) {
         if (mnFlood != 0) {
             pPollinator->mpAsssetDirectory->Flush();

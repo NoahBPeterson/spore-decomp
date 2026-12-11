@@ -654,7 +654,7 @@ IWindow_s005a_51c0* CreateImageWindow(const Key3& image, Pt2 pos, IWindow_s005a_
 }
 struct cPropertyList_s005a_51c0;
 bool GetPropertyAsKeyInstance(const cPropertyList_s005a_51c0* list, uint32_t id, uint32_t* out);   // 0x006a12a0 (cdecl)
-void* __cdecl FUN_009512c0();
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();
 struct WindowRaw { WindowRaw* Ctor(); };            // 0x00962a10 EA::UTFWin::Window::Window
 struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(unsigned id); };   // 0x00810620
 LayoutMgr* GetLayoutManager();   // 0x00805070
@@ -1205,7 +1205,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
     }
 
     WindowRaw* wr = 0;
-    void* mem = AllocAligned(0x20c, 4, "UI/Window", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+    void* mem = AllocAligned(0x20c, 4, "UI/Window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     IWindow_s005a_51c0* root = 0;
     if (mem) {
         wr = ((WindowRaw*)mem)->Ctor();
@@ -1256,7 +1256,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
                 ((cSPColorSwatch_s005a_4250*)this)->SetExpansionArea(false);
                 InflateEffect* inflate = 0;
                 {
-                    void* m = AllocAligned(0xb8, 8, "UI/InflateEffect", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+                    void* m = AllocAligned(0xb8, 8, "UI/InflateEffect", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
                     if (m) inflate = ((InflateEffect*)m)->Ctor();
                 }
                 if (inflate) {
@@ -1270,7 +1270,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
                 }
                 FadeEffect* fade = 0;
                 {
-                    void* m = AllocAligned(0x60, 8, "UI/FadeEffect", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+                    void* m = AllocAligned(0x60, 8, "UI/FadeEffect", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
                     if (m) fade = ((FadeEffect*)m)->Ctor();
                 }
                 if (fade) {

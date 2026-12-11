@@ -356,7 +356,7 @@ bool TooltipManager::LoadProps()
 struct TitleScreenBBoxMgr {
     void SetHighlight(void* win, int a, int b);  // 0x0080d710
 };
-TitleScreenBBoxMgr* __cdecl GetTitleScreenBBoxMgr();  // 0x0067cad0
+extern "C" TitleScreenBBoxMgr* __cdecl Canvas_0067cad0();  // 0x0067cad0
 
 // @ 0x00835660
 void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, uint32_t data)
@@ -373,7 +373,7 @@ void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, ui
     void* w = mpTooltipWindow;
     if (w) {
         VFn<void(__thiscall*)(void*, int, int)>(w, 0x7c)(w, 0x10, 1);
-        GetTitleScreenBBoxMgr()->SetHighlight(mpTooltipWindow, 0xe, 1);
+        Canvas_0067cad0()->SetHighlight(mpTooltipWindow, 0xe, 1);
         SetTooltipText(text, data);
     }
 }

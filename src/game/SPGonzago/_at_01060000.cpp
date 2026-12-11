@@ -29,7 +29,7 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl FUN_01002bd0();                          // 0x01002bd0 SP::SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet();                          // 0x01002bd0 SP::SpaceGameGet
 struct GameDataS {
     void* FUN_00bfc5f0();                              // 0x00bfc5f0 cGameData::SetGameDataOwner2
 };
@@ -202,7 +202,7 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
 void __fastcall FUN_01064080(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
-  char* game = (char*)FUN_01002bd0();
+  char* game = (char*)SpaceGameGet();
   char* tribe = (char*)((GameDataS*)game)->FUN_00bfc5f0();
 
   char* feed = (char*)((FeedListS*)*(void**)(p + 0x1a4))->FUN_00662960(0x62146e6d);

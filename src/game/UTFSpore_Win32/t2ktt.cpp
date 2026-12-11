@@ -209,7 +209,7 @@ i32   util_FixMul(i32 a, i32 b);                                                
 u16   GetUPEM(sfntClass* face);                                                  // 0x8ceb70
 sfnt_DirectoryEntry* GetTableDirEntry_sfntClass(sfntClass* face, u32 tag);       // 0x8cebe0
 void  fnt_Init(fnt_GlobalGraphicStateType* gs);                                  // 0x8af5e0
-void  fnt_Execute(fnt_ElementType* elements, u8* start, u8* end, fnt_GlobalGraphicStateType* gs, i32 unused); // 0x8ac600
+extern "C" void  fnt_Execute(fnt_ElementType* elements, u8* start, u8* end, fnt_GlobalGraphicStateType* gs, i32 unused); // 0x8ac600
 i32   fnt_RoundToGrid(void);                                                     // 0x8ac040
 void  setT2KScaleFactors(i32 ppem, i32 upem, T2KScaleFactor* out);               // 0x8cd1b0
 

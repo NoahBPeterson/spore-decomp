@@ -29,14 +29,14 @@ struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
     void AddElem(WindowListener*);  // 0x00815370
 };
 struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 struct UIWindowInterface;
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 void UpdateMouseFocus(int);  // 0x00804f50
 
 // unnamed retail callees and globals (address in the comment)
@@ -385,7 +385,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
       bool hasText = SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x6b8241c9, (SP::cString*)&s1);
       SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x4629edb4, (SP::cString*)&s2);
       ReadUIntProp(props.mp, 0x615a45e, m6c);
-      bool haveKey = SP::GetPropertyAsKey((SP::cPropertyList const*)props.mp, 0x61594ab, (EA::ResourceMan::Key*)&m60);
+      bool haveKey = SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props.mp, 0x61594ab, (EA::ResourceMan::Key*)&m60);
       if (haveKey)
         ok = mLayout.Init(EA::ResourceMan::Key(m60.instanceID, 0x510a95b, 0x40464100), b5c, 0x5b598f7);
       else
@@ -441,7 +441,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             dlg->SetPhysicalSize(rc.mRight - rc.mLeft, rc.mBottom - rc.mTop);
             dlg->InvalidateLayout();
             dlg->Invalidate();
-            AnchorWindowToWindow((UIWindowInterface*)dlg, (UIWindowInterface*)label, 0x300, 0);
+            AnchorWindowToWindow_00807340((UIWindowInterface*)dlg, (UIWindowInterface*)label, 0x300, 0);
           }
           if (hasText) {
             IWindow* title = dlg->GetChild(0x1510d07, true);

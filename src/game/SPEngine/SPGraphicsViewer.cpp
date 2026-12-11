@@ -86,7 +86,7 @@ struct Renderer {
     virtual void v1c();
     virtual void v20(int pageID, int allocID, EA::RectT<int>* out);
 };
-extern Renderer* GetRenderer();          // 0x0067dda0
+extern "C" Renderer* GraphicsSystem_0067dda0();          // 0x0067dda0
 struct Basis3 { };  // 0x006b9440
 
 // ---- Havok / Physics local types (no clean header or /Od codegen sensitive)
@@ -509,7 +509,7 @@ void SP::cViewer::GetTransform(cSPTransform*) const
 {}
 
 // @ 0x007c4180
-void FUN_007c4180(void* a, void* b, void* c)
+extern "C" void FUN_007c4180(void* a, void* b, void* c)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007c42a0
@@ -614,11 +614,11 @@ void SP::cViewer::SetFarClip(float a)
 // @ 0x007c4be0
 __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID const & id, bool setViewport)
 {
-    Renderer* r = GetRenderer();
+    Renderer* r = GraphicsSystem_0067dda0();
     mCamera->m_raster[0] = r->v18(id.mPageID, id.mAllocID);
     if (setViewport) {
         EA::RectT<int> rect;
-        Renderer* r2 = GetRenderer();
+        Renderer* r2 = GraphicsSystem_0067dda0();
         r2->v20(id.mPageID, id.mAllocID, &rect);
         SetViewport(rect);
     }

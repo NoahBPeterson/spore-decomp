@@ -35,7 +35,7 @@ void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 char* UInt64ToStrAuto(__int64, char*, int);  // 0x0092cff0
 char* UInt64ToStrNoSign(unsigned __int64, char*, int);  // 0x0092d040
 
@@ -149,7 +149,7 @@ static inline bool IsPathSeparator(wchar_t c) {
 // ---- items of slice s009323c0 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive);   // defined at 0x00932890, called earlier in the TU
+extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive);   // defined at 0x00932890, called earlier in the TU
 
 // ---- items of slice s009350f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int   __cdecl _wspawnv(int mode, const wchar_t* path, const wchar_t* const* argv);
@@ -600,12 +600,12 @@ namespace StdC {
 }
 namespace EA {
 namespace StdC {
-wchar_t* I64tow(int64_t value, wchar_t* buffer, int base);             // 0x0092d060
+extern "C" wchar_t* UInt64ToStrW(int64_t value, wchar_t* buffer, int base);             // 0x0092d060
 }
 }
 namespace EA {
 namespace StdC {
-wchar_t* U64tow(uint64_t value, wchar_t* buffer, int base);            // 0x0092d0d0
+extern "C" wchar_t* UInt64ToStrW2(uint64_t value, wchar_t* buffer, int base);            // 0x0092d0d0
 }
 }
 namespace EA {
@@ -1077,12 +1077,12 @@ __forceinline bool ConvertToString16(Variant_s0093_e5f0* pDest, Variant_s0093_e5
         }
         case Variant_s0093_e5f0::kTypeInt64: {
             const int64_t* p = (const int64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(StdC::I64tow(*p, buffer, 10));
+            if (p) *pDest = eastl::wstring(StdC::UInt64ToStrW(*p, buffer, 10));
             break;
         }
         case Variant_s0093_e5f0::kTypeUint64: {
             const uint64_t* p = (const uint64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::wstring(StdC::U64tow(*p, buffer, 10));
+            if (p) *pDest = eastl::wstring(StdC::UInt64ToStrW2(*p, buffer, 10));
             break;
         }
         case Variant_s0093_e5f0::kTypeFloat: {
@@ -1247,7 +1247,7 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 }
 
 // @ 0x00932890
-uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive)
+extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive)
 {
     wchar_t buf[260];
     if (recursive != 0) {

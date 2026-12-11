@@ -57,7 +57,7 @@ struct TextStyleManager {
     EA::Text::TextStyle* __thiscall GetStyle(uint32_t styleId, void* fallback); // 0x00894670
 };
 
-extern "C" void* __cdecl GetUTFWinAllocator(void);                                     // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(void);                                     // 0x009512c0
 extern "C" EA::Messaging::Server* __cdecl GetMessagingServer(void);                    // 0x00883860
 extern "C" TextStyleManager* __cdecl GetTextStyleManager(int createIfMissing);         // 0x00885bd0
 
@@ -381,7 +381,7 @@ bool Subtitles::SetWindow(IWinTextBase* window)
         Clear();
         mpWindow.Assign(window);
         RetailWindow* subWin = reinterpret_cast<RetailWindow*>(
-            new (AllocAligned(sizeof(RetailWindow), 4, (char const*)("UI/cSPUISubtitles"), (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()))) RawSubWin());
+            new (AllocAligned(sizeof(RetailWindow), 4, (char const*)("UI/cSPUISubtitles"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()))) RawSubWin());
         mpTextWin.Assign(subWin ? reinterpret_cast<IWindowBase*>(reinterpret_cast<char*>(subWin) + 4) : 0);
         static_cast<IWindowBase*>(mpTextWin.mpObject)->SetShadeColor(0xffffffff);
         static_cast<IWindowBase*>(mpTextWin.mpObject)->SetFlag(0x400, 1);
@@ -758,7 +758,7 @@ WinText* WinText::ScalarDeletingDtor(uint8_t flags)
 // @ 0x00989130
 IWinTextBase* WinText::CreateDefault(int color, uint32_t styleId)
 {
-    void* mem = AllocAligned(sizeof(WinText), 4, (char const*)("UTFWin/WinText"), (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
+    void* mem = AllocAligned(sizeof(WinText), 4, (char const*)("UTFWin/WinText"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (mem != 0) {
         WinText* text = static_cast<WinText*>(mem)->Construct();
         if (text != 0) {

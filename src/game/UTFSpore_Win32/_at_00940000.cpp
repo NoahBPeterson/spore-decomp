@@ -409,7 +409,7 @@ void SockIface_s0094d310::Forward(int code, int a, int b)
 }
 
 // @ 0x0094d350
-void __cdecl Socket_CloseRaw(unsigned s)
+extern "C" void __cdecl Socket_CloseRaw(unsigned s)
 {
     closesocket(s);
 }

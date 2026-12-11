@@ -65,7 +65,7 @@ inline void* operator new(size_t, void* p) { return p; }
 inline float Sqrt(float x) { volatile float r = static_cast<float>(sqrt(x)); return r; }
 inline const float& Vec3Component(const cSPVector3& v, int index) { return (&v.x)[index]; }
 void Vector3Divide(cSPVector3* out, const cSPVector3* in, const float* scalar); // 0x00453880
-cSPVector3* normalized(cSPVector3* out, const cSPVector3& in);              // 0x00539440
+extern "C" cSPVector3* normalized_00539440(cSPVector3* out, const cSPVector3& in);              // 0x00539440
 
 // ---- Retail ArgScript parser interface ----
 // Note: retail cIParser has one slot more than the dev PDB, at slot 19 (+0x4c, ParseStreamNoThrow), so
@@ -116,7 +116,7 @@ class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
 
 namespace EA {
 namespace Swarm {
-uint8_t ParseEnum(const char* value, const char** nameTable);
+extern "C" uint8_t ParseEnum(const char* value, const char** nameTable);
 float ParseRangedFloat(ArgScriptParserRetail* parser, const char* text, float lo, float hi);
 
 // No generated header exists for cEffectsParser yet.
@@ -174,7 +174,7 @@ void ResizeUIntVector(eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec, 
 EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEvalList* list);  // 0x0053a6d0
 EA::IO::IStream* WriteEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEvalList* list); // 0x0053a930
 EA::IO::IStream* ReadUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec);  // 0x0053bc90
-EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec); // 0x0053bd00
+extern "C" EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec); // 0x0053bd00
 
 // ---- Ref-counted particle description handle ----
 struct ParticleDescRef : public EA::AutoRefCount<cSPSkinPaintParticleDescription> {
@@ -472,7 +472,7 @@ void cSPSkinPaintParticlealignCommand::Execute(EA::ArgScript::cArguments& args)
     } else {
         cSPVector3 v = mParser->ParseVector3(argv[0]);
         cSPVector3 n;
-        normalized(&n, v);
+        normalized_00539440(&n, v);
         brush->mAlignTarget = n;
         if (args.HasFlag("bone"))
             brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
@@ -484,7 +484,7 @@ void cSPSkinPaintParticlealignCommand::Execute(EA::ArgScript::cArguments& args)
 }
 
 // @ 0x00539440
-cSPVector3* normalized(cSPVector3* out, const cSPVector3& in)
+extern "C" cSPVector3* normalized_00539440(cSPVector3* out, const cSPVector3& in)
 {
     float len = Vec3Component(in, 0) * Vec3Component(in, 0) +
                 Vec3Component(in, 1) * Vec3Component(in, 1) +
@@ -517,7 +517,7 @@ void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments& args
     } else {
         cSPVector3 v = mParser->ParseVector3(argv[0]);
         cSPVector3 n;
-        normalized(&n, v);
+        normalized_00539440(&n, v);
         brush->mInitialDirTarget = n;
         if (args.HasFlag("bone"))
             brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
@@ -565,7 +565,7 @@ void cSPSkinPaintParticleattractCommand::Execute(EA::ArgScript::cArguments& args
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetSpineRelative;
     } else {
         ScratchSlots<2>();
-        CopyVector3(&brush->mAttractTarget, normalized(&cSPVector3(), mParser->ParseVector3(argv[0])));
+        CopyVector3(&brush->mAttractTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
         if (args.HasFlag("bone"))
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
@@ -600,7 +600,7 @@ void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments& arg
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetSpineRelative;
     } else {
         ScratchSlots<2>();
-        CopyVector3(&brush->mAttractTarget, normalized(&cSPVector3(), mParser->ParseVector3(argv[0])));
+        CopyVector3(&brush->mAttractTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
         if (args.HasFlag("bone"))
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
@@ -1073,7 +1073,7 @@ EA::IO::IStream* ReadUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, ea
 }
 
 // @ 0x0053bd00
-EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec)
+extern "C" EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec)
 {
     uint32_t count = static_cast<uint32_t>(vec->mpEnd - vec->mpBegin);
     uint32_t index;

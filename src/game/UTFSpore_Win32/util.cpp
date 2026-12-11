@@ -279,7 +279,7 @@ int __fastcall FUN_008d1960(unsigned param_1)
 }
 
 // @ 0x008d1a00
-int* New_hashClass(int param_1, int param_2, int param_3, int param_4)
+extern "C" int* New_hashClass(int param_1, int param_2, int param_3, int param_4)
 {
     hashClass* h;
     int size;
@@ -369,7 +369,7 @@ int get_using_str_hashClass(TsiHashClass* h, const char* str, unsigned short* ou
 }
 
 // @ 0x008d1c50
-void put_hashClass(TsiHashClass* h, unsigned key, unsigned short value, const char* str)
+extern "C" void put_hashClass(TsiHashClass* h, unsigned key, unsigned short value, const char* str)
 {
     unsigned short* table = h->mpTable;
     unsigned short found;

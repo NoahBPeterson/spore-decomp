@@ -20,10 +20,10 @@ struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 double iat_floor(double);  // 0x011e0906
 
@@ -45,7 +45,7 @@ extern "C" void*    __stdcall sub_7f1980(unsigned n, const void* first, const vo
 extern "C" void*    __stdcall sub_7f1b90(unsigned n, const void* first, const void* last);  // 0x007f1b90 allocate strings and copy
 extern "C" void*    __cdecl sub_555aa0(void* scratch, void* first, void* last, void* dest, void* extra); // eastl::uninitialized_copy<basic_string>
 extern "C" bool     __cdecl sub_555020(const void* str, const char* key);   // eastl::operator==(string, const char*)
-extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy (8-byte elements)
+extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy_00edba80 (8-byte elements)
 extern "C" void*    __cdecl sub_76ffd0(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x0076ffd0 eastl::copy
 extern "C" void*    __cdecl sub_7f1890(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x007f1890 uninitialized copy of 16-byte elements
 extern "C" void*    __cdecl sub_898580(void* first, void* last, const void* value);          // 0x00898580 fill (16-byte elements)
@@ -254,7 +254,7 @@ static inline bool operator!=(const E16Iter_007f1890& a, const E16Iter_007f1890&
   return a.mp != b.mp;
 }
 // @ 0x007f1890
-E16Iter_007f1890 UninitCopy16(E16Iter_007f1890 first, E16Iter_007f1890 last, E16Iter_007f1890 result)
+extern "C" E16Iter_007f1890 UninitCopy16(E16Iter_007f1890 first, E16Iter_007f1890 last, E16Iter_007f1890 result)
 {
   E16Iter_007f1890 cur(result);
   for (; first != last; ++first, ++cur) {
@@ -264,7 +264,7 @@ E16Iter_007f1890 UninitCopy16(E16Iter_007f1890 first, E16Iter_007f1890 last, E16
 }
 
 // @ 0x007f18e0
-ResDerived* CreateResDerived()
+extern "C" ResDerived* CreateResDerived()
 {
   return new ("App", 0, 0, 0, 0) ResDerived;
 }
@@ -325,7 +325,7 @@ void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
     if (n < after) {
       sub_7f1890(slot, oldEnd - n, oldEnd, oldEnd, pos);
       e += n;
-      do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(oldEnd - n), (EA::Text::Typesetter::RunInfo*)oldEnd);
+      do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(oldEnd - n), (EA::Text::Typesetter::RunInfo*)oldEnd);
       sub_898580(pos, pos + n, &fill);
     } else {
       sub_88f820(oldEnd, n - after, &fill, pos);
@@ -435,7 +435,7 @@ void cArithmeticaProgram::Copy(const cArithmeticaProgram& other)
 }
 
 // @ 0x007f2240
-bool LoadArithmeticaFile(void* arg1, void* arg2)
+extern "C" bool LoadArithmeticaFile_007f2240(void* arg1, void* arg2)
 {
   (void)arg1;
   (void)arg2;
@@ -480,7 +480,7 @@ unsigned VarMap::GetTokenIndex(const char* name)
 }
 
 // @ 0x007f2500
-void __fastcall ArithReset(VarMap* self)
+extern "C" void __fastcall ArithReset(VarMap* self)
 {
   Vec4 emptyF;
   emptyF.b = emptyF.e = emptyF.c = 0;

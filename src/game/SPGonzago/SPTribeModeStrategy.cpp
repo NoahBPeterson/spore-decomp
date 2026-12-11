@@ -76,7 +76,7 @@ uint32_t FUN_00ccefb0(void*, void*);           // 0x00ccefb0  GetTribeCursorID
 void   FUN_00ad92d0(void*);                    // 0x00ad92d0  eastl vector dtor
 void*  FUN_00bca2c0();                         // 0x00bca2c0  cAgentOrderManager::FirstPending
 void*  FUN_006bb5e0();                         // 0x006bb5e0
-void*  FUN_00a206f0();                                      // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void*  GetSystemAT();                                      // 0x00a206f0 EA::Audio::GetSystemAT
 void*  FUN_00bfc5f0(void*);                                 // 0x00bfc5f0 (thiscall)
 void*  FUN_00b82fc0(void*, void*);                          // 0x00b82fc0 (thiscall)
 void*  FUN_00b88590(void*, void*);                          // 0x00b88590 (thiscall)
@@ -4337,12 +4337,12 @@ unsigned char __stdcall FUN_00cd0260(void* arg)
 void CInput::F_cd02d0(void* posf)
 {
     float* pos = (float*)posf;
-    void* auth = FUN_00a206f0();
+    void* auth = GetSystemAT();
     uint32_t uSound = 0;
     if (auth != 0)
         uSound = (uint32_t)((void*(__thiscall*)(void*)) (*(void***)auth)[0x20 / 4])(auth);
 
-    void* au = FUN_00a206f0();
+    void* au = GetSystemAT();
     if (au != 0) {
         ((void(__thiscall*)(void*, uint32_t)) (*(void***)au)[0x38 / 4])(au, 0x3475365);
         ((void(__thiscall*)(void*, uint32_t, uint32_t)) (*(void***)au)[0x40 / 4])(au, 0x3475381, 0xc45c1574);
@@ -5439,7 +5439,7 @@ void WriteSTLSequenceT(Stream* s, unsigned char* vec)
 }
 
 // @ 0x00cd5980
-void WritePairsT(Stream* s, unsigned char* vec)
+extern "C" void WritePairsT(Stream* s, unsigned char* vec)
 {
     unsigned char* begin = *(unsigned char**)vec;
     unsigned char* end = *(unsigned char**)(vec + 4);
@@ -5460,7 +5460,7 @@ void WritePairsT(Stream* s, unsigned char* vec)
 }
 
 // @ 0x00cd5a40
-ElemRef* CopyCtorRange(ElemRef* first, ElemRef* last, ElemRef* dst)
+extern "C" ElemRef* CopyCtorRange(ElemRef* first, ElemRef* last, ElemRef* dst)
 {
     while (first != last) {
         if (dst) {
@@ -5479,7 +5479,7 @@ ElemRef* CopyCtorRange(ElemRef* first, ElemRef* last, ElemRef* dst)
 }
 
 // @ 0x00cd5a90
-ElemRef* AssignRange(ElemRef* first, ElemRef* last, ElemRef* dst)
+extern "C" ElemRef* AssignRange_00cd5a90(ElemRef* first, ElemRef* last, ElemRef* dst)
 {
     while (first != last) {
         dst->m4 = first->m4;
@@ -5500,7 +5500,7 @@ ElemRef* AssignRange(ElemRef* first, ElemRef* last, ElemRef* dst)
 }
 
 // @ 0x00cd5af0
-ElemRef* CopyBackwardRange(ElemRef* first, ElemRef* last, ElemRef* dst)
+extern "C" ElemRef* CopyBackwardRange(ElemRef* first, ElemRef* last, ElemRef* dst)
 {
     while (last != first) {
         last--;
@@ -5848,7 +5848,7 @@ void HashElem::Clear()
 }
 
 // @ 0x00cd6680
-bool ClearEntryBlock(cOwner* owner, cEntry** entries)
+extern "C" bool ClearEntryBlock(cOwner* owner, cEntry** entries)
 {
     EA::ResourceMan::Record* inner = owner->GetInner();
     EA::IO::IStream* stream = inner->GetStream();
@@ -5904,7 +5904,7 @@ cPosseInfo* CopyRange(cPosseInfo* first, cPosseInfo* last, cPosseInfo* dst)
 }
 
 // @ 0x00cd67b0
-cPosseInfo* CopyRangeBackward(cPosseInfo* first, cPosseInfo* last, cPosseInfo* dst)
+extern "C" cPosseInfo* CopyRangeBackward_00cd67b0(cPosseInfo* first, cPosseInfo* last, cPosseInfo* dst)
 {
     while (last != first) {
         --last;
@@ -6143,7 +6143,7 @@ bool cTribeModeStrategy::IsObjectAllowed(unsigned int id)
 }
 
 // @ 0x00cd6f60
-bool __cdecl WriteTribeObjectArray(SP::cIObjectDatabaseOStream* stream, void* const* objects)
+extern "C" bool __cdecl WriteTribeObjectArray(SP::cIObjectDatabaseOStream* stream, void* const* objects)
 {
     void* record = ((void* (__thiscall*)(void*))(*(void***)stream)[8])(stream);
     void** recordVtable = *(void***)record;
@@ -6262,7 +6262,7 @@ bool cTribeModeStrategy_s00cd75f0::OnInput(int key, int modifiers)
 }
 
 // @ 0x00cd7d10
-Simulator::tGameDataVectorT* __cdecl CreateGameDataVector()
+extern "C" Simulator::tGameDataVectorT* __cdecl CreateGameDataVector()
 {
     Simulator::tGameDataVectorT* p = (Simulator::tGameDataVectorT*)operator_new(
         0x18, "Simulator/tGameDataVectorT", 0, 0, 0, 0);
@@ -8579,7 +8579,7 @@ void FUN_0135db90()
     g_0157f4ac = T("mbMatingAllowed", 0x68c86b2u, 0x3a3, fn_00692ca0, fn_00ac8750, fn_00ac8780, fn_00693090, fn_00694fa0, fn_00b1fbf0, fn_0057ce00);
 }
 
-namespace SP { void* TribeModeStrategy(); }
+namespace SP { extern "C" void* TribeModeStrategy(); }
 
 // @ 0x00cd40b0
 void* SP::TribeModeStrategy()

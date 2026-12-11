@@ -467,7 +467,7 @@ void ScaleColorForKind(int kind, float r, float g, float b, float* pR, float* pG
 }
 
 // @ 0x004e7610
-void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key)
+extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key)
 {
     int nCount = (int)(entries->mEnd - entries->mBegin);
     cSPEditorVerbIconData_s004e_6c60* a = 0;

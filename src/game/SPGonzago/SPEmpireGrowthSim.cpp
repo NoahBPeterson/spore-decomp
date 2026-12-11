@@ -44,7 +44,7 @@ struct GrowthState {  // defined in SPGonzago/_at_00fe0000.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 int Func6fe00(int);  // 0x00c6fe00
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
@@ -215,7 +215,7 @@ void* RelationshipManager(Vec* set);               // 0x00b3d2c0
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
 void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
-void* AllocateBehaviorRule(uint32_t size);         // 0x006abeb0
+extern "C" void* FUN_006abeb0(uint32_t size);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
 struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
@@ -907,7 +907,7 @@ uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list
         parser->Reset();
     parser->s08();
 
-    BehaviorRule* rule = (BehaviorRule*)AllocateBehaviorRule(0x10c);
+    BehaviorRule* rule = (BehaviorRule*)FUN_006abeb0(0x10c);
     if (rule) {
         rule = new (rule) BehaviorRule();
         rule->v0c();
@@ -1035,13 +1035,13 @@ extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 void Shared0_00692ca0();
 void Row0_00aff840();
 void Row0_00aff870();
-void Row0_00692fd0();
+extern "C" void ParseInt64_00692fd0();
 void Row0_00694ec0();
 void Shared1_00b1fbf0();
 void Shared2_00595a70();
 void Row1_00aff840();
 void Row1_00aff870();
-void Row1_00692fd0();
+extern "C" void ParseInt64_00692fd0();
 void Row1_00694ec0();
 void Row2_00572810();
 void Row2_00572840();
@@ -1053,14 +1053,14 @@ void Row3_00572810();
 void Row3_00572840();
 void Row3_00692ff0();
 void Row3_00694ee0();
-void Row4_00ac8750();
-void Row4_00ac8780();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
 void Row4_00693090();
 void Row4_00694fa0();
 void Shared5_00b1fbf0();
 void Shared6_0057ce00();
-void Row5_00ac8750();
-void Row5_00ac8780();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
 void Row5_00693090();
 void Row5_00694fa0();
 
@@ -1075,7 +1075,7 @@ void init_15b47b8()
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)Row0_00aff840;
     d.fn4 = (const void*)Row0_00aff870;
-    d.fn5 = (const void*)Row0_00692fd0;
+    d.fn5 = (const void*)ParseInt64_00692fd0;
     d.fn6 = (const void*)Row0_00694ec0;
     d.fn7 = (const void*)Shared1_00b1fbf0;
     d.fn8 = (const void*)Shared2_00595a70;
@@ -1088,7 +1088,7 @@ void init_15b47b8()
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)Row1_00aff840;
     d.fn4 = (const void*)Row1_00aff870;
-    d.fn5 = (const void*)Row1_00692fd0;
+    d.fn5 = (const void*)ParseInt64_00692fd0;
     d.fn6 = (const void*)Row1_00694ec0;
     d.fn7 = (const void*)Shared1_00b1fbf0;
     d.fn8 = (const void*)Shared2_00595a70;
@@ -1125,8 +1125,8 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row4_00ac8750;
-    d.fn4 = (const void*)Row4_00ac8780;
+    d.fn3 = (const void*)FUN_00ac8750;
+    d.fn4 = (const void*)FUN_00ac8780;
     d.fn5 = (const void*)Row4_00693090;
     d.fn6 = (const void*)Row4_00694fa0;
     d.fn7 = (const void*)Shared5_00b1fbf0;
@@ -1138,8 +1138,8 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row5_00ac8750;
-    d.fn4 = (const void*)Row5_00ac8780;
+    d.fn3 = (const void*)FUN_00ac8750;
+    d.fn4 = (const void*)FUN_00ac8780;
     d.fn5 = (const void*)Row5_00693090;
     d.fn6 = (const void*)Row5_00694fa0;
     d.fn7 = (const void*)Shared5_00b1fbf0;

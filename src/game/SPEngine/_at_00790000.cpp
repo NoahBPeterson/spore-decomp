@@ -272,7 +272,7 @@ struct PtrVec {
     void reserve(int n);                                   // 0x007658f0
     ~PtrVec() { DoFree(mpBegin); }
 };
-extern void __cdecl CompileToRwMeshes(void* model, int, PtrVec* out, int, int, int, int, int, int);   // 0x0072b630
+extern "C" void __cdecl BuildMeshRenderware(void* model, int, PtrVec* out, int, int, int, int, int, int);   // 0x0072b630
 struct Remap {                          // 0x10-byte index remap table
     int      pad0;
     char*    mpData;                    // +4
@@ -2633,7 +2633,7 @@ void Mgr::Notify(int param)
 }
 
 // @ 0x00799320
-void FUN_00799320(float *pDst, float *pSrc)
+extern "C" void FUN_00799320(float *pDst, float *pSrc)
 {
     float invLength = (float)(1.0 / sqrt(((double)pSrc[0] * pSrc[0] + (double)pSrc[1] * pSrc[1]) +
                                      ((double)pSrc[2] * pSrc[2] + (double)pSrc[3] * pSrc[3])));
@@ -2850,7 +2850,7 @@ struct UShortVecRecIter {
 };
 
 // @ 0x0079b1c0
-UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, UShortVecRecIter last, UShortVecRecIter dest)
+extern "C" UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, UShortVecRecIter last, UShortVecRecIter dest)
 {
     UShortVecRecIter cur(dest);
     for (; first != last; ++first, ++cur) {
@@ -2860,7 +2860,7 @@ UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, UShortVecRecIte
 }
 
 // @ 0x0079b2a0
-void __cdecl UninitFillRecs(UShortVecRecIter dest, unsigned n, const UShortVecRec& x)
+extern "C" void __cdecl UninitFillRecs(UShortVecRecIter dest, unsigned n, const UShortVecRec& x)
 {
     UShortVecRecIter cur(dest);
     for (; n > 0; --n, ++cur) {
@@ -2917,7 +2917,7 @@ void __cdecl CompileSplitModelElement(PairVec* out, SubmeshRef* ref)
     meshes.mpEnd = 0;
     meshes.mpCapacity = 0;
     meshes.reserve(((ModelHdr*)ref->mpModel)->mRecords.size());
-    CompileToRwMeshes(ref->mpModel, 0, &meshes, 0, 0, 0, 0, 0, -1);
+    BuildMeshRenderware(ref->mpModel, 0, &meshes, 0, 0, 0, 0, 0, -1);
     int count = meshes.mpEnd - meshes.mpBegin;
     for (int i = 0; i < count; ++i) {
         PairRec r;

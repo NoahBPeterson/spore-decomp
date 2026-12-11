@@ -435,12 +435,12 @@ struct Property {
     const ResourceKey* GetValueKey();               // inline body below
     const ResourceKey* GetKeyTPTR();                // 00454b10 VariantTypeTraits<Key>::GetTPTR
 };
-const ResourceKey* DefaultResourceKey();            // 006bb640
+extern "C" const ResourceKey* DefaultKey();            // 006bb640
 inline const ResourceKey* Property::GetValueKey()
 {
     if (mnType == 0x20 || mnType == 0x10)
         return (const ResourceKey*)GetValuePtr();
-    return DefaultResourceKey();
+    return DefaultKey();
 }
 struct PropertyList {
     virtual int AddRef();                           // +0x00
@@ -566,12 +566,12 @@ namespace SP {
 IPropManager* PropertyManager();                                              // 0067de30
 }
 namespace SP {
-bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut);           // 006a1360
+extern "C" bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut);           // 006a1360
 }
 namespace SP {
 bool ReadAbilityData(cCreatureAbility_s00c9_de50* pAbility, PropertyList* pList);         // 004d92b0
 }
-uint32_t TribeToolIntProperty(PropertyList* p, uint32_t id, int zero);        // 00ac8fa0
+extern "C" uint32_t FUN_00ac8fa0(PropertyList* p, uint32_t id, int zero);        // 00ac8fa0
 extern cTribeToolData_s00c9_de50* gTribeTools_s00c9_de50[12];     // 01699a14
 namespace SP {
 class cTribeTool_s00c9_de50 { public:
@@ -770,7 +770,7 @@ struct DefaultRefCounted {
 // ---- items of slice s00c9de50 end
 
 // @ 0x004e1c30
-int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue)
+extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue)
 {
     int value;
     int dummy;
@@ -1246,7 +1246,7 @@ bool cTribeTool_s00c9_de50::LoadTribeToolData()
                     t->mKey3.type = 0xb1b104;
                     if (pList.mpObject->HasProperty(kPropFloat40))
                         t->mFloat40 = *((EA::Variant*)pList.mpObject->GetProperty(kPropFloat40))->GetFloat();
-                    t->m20 = TribeToolIntProperty(pList.mpObject, kPropField20, 0);
+                    t->m20 = FUN_00ac8fa0(pList.mpObject, kPropField20, 0);
                     t->m28 = *pList.mpObject->GetProperty(kPropM28)->GetValueUInt32();
                     t->m2c = *pList.mpObject->GetProperty(kPropM2c)->GetValueUInt32();
                     t->m30 = *pList.mpObject->GetProperty(kPropM30)->GetValueUInt32();

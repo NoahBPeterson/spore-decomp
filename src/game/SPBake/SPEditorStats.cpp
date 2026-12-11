@@ -29,7 +29,7 @@ struct IconVec;
 void UpdateEntry6a10(EntryOwner*, IconVec*);  // 0x004e6a10
 struct EntryVec_s004e_6c60;
 struct RefVec_s004e_6c60;
-void BuildVerbIcons(EntryVec_s004e_6c60*, RefVec_s004e_6c60*, int);  // 0x004e7610
+extern "C" void BuildVerbIcons(EntryVec_s004e_6c60*, RefVec_s004e_6c60*, int);  // 0x004e7610
 struct VerbObject2;
 void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
 unsigned int GetEditorConfigValue(unsigned int);  // 0x004d1370
@@ -527,7 +527,7 @@ Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
 }
 
 // @ 0x004e5180
-bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType)
+extern "C" bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType)
 {
     Key3 key;
     GetVerbIconKeyForModelType(&key, modelType);
@@ -599,7 +599,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
 }
 
 // @ 0x004e5410
-char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
+extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
 {
     switch ((int)verbId) {
     // --- named-icon path: match the config name, then build by id -------------
@@ -706,7 +706,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
 }
 
 // @ 0x004e57f0
-bool IsCreatureVerbEnabled(VerbHost* self)
+extern "C" bool IsCreatureVerbEnabled(VerbHost* self)
 {
     if (self && self->IsAvailable() && !self->mDisabled.test(1) && !self->mDisabled.test(2))
         return true;
@@ -828,7 +828,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
 }
 
 // @ 0x004e6c10
-void BuildDispatch6c10(void* owner, VerbSink* sink)
+extern "C" void BuildDispatch6c10(void* owner, VerbSink* sink)
 {
     if (owner != 0) {
         SpineRefVec vec;
@@ -873,7 +873,7 @@ void FillRefVec18(RefVec_s004e_7990* out, uint32_t key)
 }
 
 // @ 0x004e7da0
-void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink)
+extern "C" void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink)
 {    if (owner) {
         struct LocalEntryVec : EntryVec {
             __forceinline ~LocalEntryVec() {
@@ -891,7 +891,7 @@ void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink)
     }}
 
 // @ 0x004e7eb0
-void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue)
+extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue)
 {
     if (rig) {
         SpeciesVecInit vecInit;
@@ -962,7 +962,7 @@ void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float mi
 }
 
 // @ 0x004e87f0
-void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, float c)
+extern "C" void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, float c)
 {
     uint32_t scratch[6];
     RefVec_s004e_7990 vec;

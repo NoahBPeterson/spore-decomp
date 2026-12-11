@@ -177,14 +177,14 @@ void FUN_010421c0(MinimapSource*, MinimapWin*);  // 0x010421c0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { void* CreateCityObject(rw::math::fpu::Vector3Template<float, 0> const*, void*); }  // 0x00bd9d70
-bool FUN_0102b690(int, int, unsigned int);  // 0x0102b690
+extern "C" bool FUN_0102b690(int, int, unsigned int);  // 0x0102b690
 struct ResourceKey;
 struct Vec3;
 class cSpaceNoun;
 class cZooMarkerMgr;
 namespace SP { void SetZooMarker(cZooMarkerMgr*, ResourceKey const*, Vec3 const*, cSpaceNoun*); }  // 0x01043fd0
 int FUN_00ff53f0(int);  // 0x00ff53f0
-char IsHostileToAll(void*);  // 0x0102c600
+extern "C" char IsHostileToAll(void*);  // 0x0102c600
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using rw::math::vpu::Quaternion;
 
@@ -255,7 +255,7 @@ int   __cdecl FUN_01021090();                     // 0x01021090
 void* __stdcall FUN_00b3d2a0(void* which);        // 0x00b3d2a0  SP::StarManager
 void* __stdcall FUN_00b3d430(void* which);        // 0x00b3d430  SP::TerraformingManager
 char  __cdecl FUN_00c6fe50(void* p);              // 0x00c6fe50
-int   __cdecl FUN_0102b010(void* a, char* b, char* c); // 0x0102b010  SP::sGetNumUFOs
+extern "C" int   __cdecl FUN_0102b010(void* a, char* b, char* c); // 0x0102b010  SP::sGetNumUFOs
 void* __cdecl FUN_010666a0_s00ff_4d50();                     // 0x010666a0
 struct cSPSimPlanetHighLOD {
     void** mpVtbl;                        // +0x00
@@ -650,10 +650,10 @@ extern void* __cdecl SP_StarManager(void* a);              // 0x00b3d2a0
 extern void* __cdecl SP_GetEmpireByID(void* sm);           // 0x00ba9370
 extern void* __cdecl SP_GetStarRecords(void* sm);          // 0x00bb1080
 extern void* __cdecl SP_GetStars(void* emp);               // 0x00c308d0
-extern void* __cdecl SP_GetUFOKey(void* emp);              // 0x00c326b0
-extern void* __cdecl SP_CreateUFO(int a, void* b, void* c);     // 0x0102acb0
+extern "C" void* __cdecl FUN_00c326b0(void* emp);              // 0x00c326b0
+extern "C" void* __cdecl SP_CreateUFO(int a, void* b, void* c);     // 0x0102acb0
 extern void* __cdecl SP_SpaceGameGet(void* ufo);           // 0x01002bd0
-extern void* __cdecl SP_GetSpaceCombatTuning();            // 0x01029940
+extern "C" void* __cdecl GetSpaceCombatTuning();            // 0x01029940
 extern void* __cdecl SP_EffectsManager();                  // 0x0067ddd0
 extern void* __cdecl SP_GetSystemAT();                     // 0x00a206f0
 extern void* __cdecl SP_GetUFOSimulator();                 // 0x00ffbe50
@@ -781,7 +781,7 @@ struct cSPSimPlanetHighLOD_s00ff_8460 {
     void SpawnRallyChargeup(void* pTarget, float* pPos);               // 0x00ff8e00
 };
 extern RCObject* __fastcall Simulator_alloc(void* mem);   // 0x00ff54e0
-extern void* __cdecl FUN_01021240_s00ff_8460();                       // 0x01021240  SimulatorUniverse::instance
+extern "C" void* __cdecl FUN_01021240();                       // 0x01021240  SimulatorUniverse::instance
 extern void* __cdecl FUN_010666a0_s00ff_8460();                       // 0x010666a0
 // ---- items of slice s00ff8460 end
 
@@ -1159,7 +1159,7 @@ namespace SP {
 EffectsManager* EffectsManagerPtr_s00ff_a2c0();      // 0x0067ddd0
 }
 namespace SP {
-AudioSystem* GetSystemAT();               // 0x00a206f0
+extern "C" AudioSystem* GetSystemAT();               // 0x00a206f0
 }
 namespace SP {
 TerrainSphere* GetActiveTerrainSphere();  // 0x00f48aa0
@@ -1192,7 +1192,7 @@ namespace SP {
 cSPSpaceCombatTuning* GetSpaceCombatTuning(); // 0x01029940
 }
 namespace SP {
-void DropLoot(Vec3_s00ff_a2c0);                      // 0x0102ba30
+extern "C" void FUN_0102ba30(Vec3_s00ff_a2c0);                      // 0x0102ba30
 }
 namespace SP {
 }
@@ -1612,7 +1612,7 @@ public:
     bool      FUN_00a98020();       // 0x00a98020
     tDOMNode* FUN_00ff0420();       // 0x00ff0420
 };
-tDOMWrapper* __cdecl FUN_01015df0();    // 0x01015df0
+extern "C" tDOMWrapper* __cdecl GetHud();    // 0x01015df0
 struct tStringKey {
     void* mpBegin;                      // +0x00
     void* mpEnd;                        // +0x04
@@ -2250,7 +2250,7 @@ void __stdcall FUN_00ff5b30(void* param_1)
 }
 
 // @ 0x00ff5b50
-void __cdecl FUN_00ff5b50()
+extern "C" void __cdecl FUN_00ff5b50()
 {
     CCityVisualizer* v = (CCityVisualizer*)FUN_00b3d480_0();
     v->setActiveVignette(g_1654c05);
@@ -2957,7 +2957,7 @@ void FUN_00ff84f0(int a, int b)
 }
 
 // @ 0x00ff8560
-void FUN_00ff8560(int param_1, float* param_2, unsigned param_3)
+extern "C" void FUN_00ff8560(int param_1, float* param_2, unsigned param_3)
 {
     void* pUniverse = FUN_01021260();
     int   taken     = (int)FUN_00b8e040(pUniverse, param_1) & 0xff;
@@ -3108,14 +3108,14 @@ cSPSimPlanetHighLOD_s00ff_8460* __fastcall cSPSimPlanetHighLOD_ctor(cSPSimPlanet
 // @ 0x00ff8ad0
 void FUN_00ff8ad0(void)
 {
-    void* self   = FUN_01021240_s00ff_8460();
+    void* self   = FUN_01021240();
     void* avatar = SP_StarManager(self);
     void* empire = SP_GetEmpireByID(SP_StarManager(avatar));
     if (empire == 0)
         return;
 
     float range = 10.0f;
-    if (SP_GetSpaceCombatTuning() != 0) {
+    if (GetSpaceCombatTuning() != 0) {
         float* pf = SP_GetPropertyAsFloat();
         if (pf) range = *pf;
     }
@@ -3125,12 +3125,12 @@ void FUN_00ff8ad0(void)
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)stars, 0x1601760u, 0);
 
     int count = 3;
-    if (SP_GetSpaceCombatTuning() != 0) {
+    if (GetSpaceCombatTuning() != 0) {
         float* pf = SP_GetPropertyAsFloat();
         if (pf) count = (int)*pf;
     }
 
-    void* ufoKey = SP_GetUFOKey(empire);
+    void* ufoKey = FUN_00c326b0(empire);
     for (int i = 0; i < count; ++i) {
         void* ufo = SP_CreateUFO(8, 0, ufoKey);
         SP_SpaceGameGet(ufo);
@@ -3503,7 +3503,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
         float chance = GetSpaceCombatTuning()->GetLootCityMoneyChance();
         if (r <= chance) {
             Vec3_s00ff_a2c0* p = ((Entity*)city)->Slot64();
-            DropLoot(*p);
+            FUN_0102ba30(*p);
         }
     }
     cGameNounManager_s00ff_a2c0* nm = NounManager();
@@ -4118,7 +4118,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
     msg.mpVtable = g_slotMessageVtable;
     msg.mnKey = g_ufoMessageKey;
     msg.mn38 = 0;
-    FUN_01015df0();
+    GetHud();
 
     tDOMWrapper* pNode = (tDOMWrapper*)0;
     tStringKey nString;

@@ -15,7 +15,7 @@ struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
     void Free();  // 0x004c0b80
 };
 struct IRefCounted;
-IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 #pragma intrinsic(strlen)
 
@@ -186,7 +186,7 @@ inline AutoRefCount_s0047_3e40* CopyRef_s0047_3e40(AutoRefCount_s0047_3e40* firs
     // eastl::copy's type-trait flags; the names only fix their /Od slot order.
     const bool from = false, left = false, pos = false;
     { uint32_t unused[2]; }
-    return (AutoRefCount_s0047_3e40*)CopyPtrs((IRefCounted**)first, (IRefCounted**)last, (IRefCounted**)dest);
+    return (AutoRefCount_s0047_3e40*)CopyPtrs_0042f530((IRefCounted**)first, (IRefCounted**)last, (IRefCounted**)dest);
 }
 template<class T, int A>
 struct vector_s0047_3e40 {

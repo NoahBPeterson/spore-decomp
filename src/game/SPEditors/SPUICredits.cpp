@@ -129,10 +129,10 @@ class cPropertyManager_s005f_e1d0 {
 namespace SP {
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
 }
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut);             // 0x006a1360
+extern "C" bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut);             // 0x006a1360
 }
 namespace SP {
 bool GetPropertyArrayText(cPropertyList_s005f_e1d0* list, uint32_t id, int* pCount, cLocalizedEntry** pArray);  // 0x006a0ae0
@@ -184,8 +184,8 @@ void cSPUICredits_s005f_e1d0::LoadNamesFromProp()
   GetPropertyUInt32(mCreditNamesProperties, 0x77384c4, mScrollSpeed);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe364, mLineSpacing);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe376, mFadeTime);
-  GetPropertyAsKey(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
-  GetPropertyAsKey(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
+  GetPropertyAsKey_006a1250(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
+  GetPropertyAsKey_006a1250(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
   GetPropertyAsText(mCreditNamesProperties, 0x7a55691, &mTitle);
   GetPropertyArrayText(mCreditNamesProperties, 0x463d294, &mNumCreditNames, &mCreditNames);
 }

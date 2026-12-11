@@ -117,16 +117,16 @@ bool GetCursorPosition(int*, int*);  // 0x008d2f30
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cGonzagoSystem; }
 namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
-void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
-unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
+extern "C" void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
+extern "C" unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
 int GetRecorderState();  // 0x00435e90
 void FUN_00e099d0(signed char);  // 0x00e099d0
-void FUN_00e09a50(signed char);  // 0x00e09a50
+extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00cf0cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -141,7 +141,7 @@ static inline void Release(void* p)
     if (p) { void** vt = *(void***)p; ((void (__thiscall*)(void*))vt[1])(p); }
 }
 void* __cdecl FUN_0067dcc0();                                     // 0x0067dcc0
-void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
+extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
 void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
 void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
@@ -771,7 +771,7 @@ struct Cursor {                                      // terrain cursor
     virtual void GetObjects(struct ObjVec* pOut, uint32_t type);   // +0x60
 };
 NounMgr*       __cdecl NounManager();             // 0x00b3d300
-CivModeStrategy* __cdecl GetCivModeStrategy();    // 0x00cf74c0
+extern "C" CivModeStrategy* __cdecl CivModeStrategy();    // 0x00cf74c0
 CommManager*   __cdecl GetCommManager();          // 0x00b3d4a0
 Planet*        __cdecl GetActivePlanet();         // 0x01021260
 void           __cdecl KillSetiEffects(uint32_t hash, uint32_t state);   // 0x00435ed0
@@ -883,10 +883,10 @@ virtual void s7();
 NounMgr_s00cf_3bf0*       __cdecl NounManager_s00cf_3bf0();             // 0x00b3d300
 EventLog*      __cdecl GetEventLog();             // 0x00b3d3e0
 CivModeStrategy_s00cf_3bf0* __cdecl GetCivModeStrategy_s00cf_3bf0();    // 0x00cf74c0
-AudioSystem*   __cdecl GetSystemAT();             // 0x00a206f0
+extern "C" AudioSystem*   __cdecl GetSystemAT();             // 0x00a206f0
 void*          __cdecl GetRecorderState_s00cf_3bf0();        // 0x00435e90
 void           __cdecl KillSetiEffects(uint32_t hash, void* state);          // 0x00435ed0
-void           __cdecl Start3dSoundByName(uint32_t hash, void* state, Vec3_s00cf_3bf0 pos);  // 0x00571f80
+extern "C" void           __cdecl Start3dSoundByName_00571f80(uint32_t hash, void* state, Vec3_s00cf_3bf0 pos);  // 0x00571f80
 Vehicle_s00cf_3bf0*       __cdecl CastVehicle_s00cf_3bf0(void** it);    // 0x00bd8440
 void*          __fastcall Func_BCE5C0(void* x, void* edx);   // 0x00bce5c0 (thiscall on x, no args)
 struct ObjVec_s00cf_3bf0 {                    // eastl::vector<AutoRefCount<cSpatialObject>, sp_vector_allocator>
@@ -921,11 +921,11 @@ struct CityInputStrategy_s00cf_3bf0 {
     int  FUN_00cf4440(uint32_t arg1, uint32_t messageId);  // 0x00cf4440
     bool FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos);                  // 0x00cf44c0
 };
-struct CVecHost {                                          // what FUN_00fd9c60 hands back (0x016d9938)
+struct CVecHost {                                          // what AppModeSpace hands back (0x016d9938)
     uint8_t mPad00[0x7c];                                  // +0x00
     Vec3_s00cf_3bf0    mVec;                                          // +0x7c
 };
-CVecHost* __cdecl FUN_00fd9c60();                          // 0x00fd9c60
+extern "C" CVecHost* __cdecl AppModeSpace();                          // 0x00fd9c60
 struct cGameTimeManager {
     int  GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
     void TogglePauseGate(uint32_t gate);                   // 0x00b32280
@@ -989,7 +989,7 @@ struct cSpeciesProfile {
 struct cPollinator {
     void UpdateProperty(uint32_t propertyId, const SpeciesProfileKey* key);   // 0x0060d860
 };
-cPollinator* __cdecl FUN_0067cb30();                       // 0x0067cb30
+extern "C" cPollinator* __cdecl Pollinator_0067cb30();                       // 0x0067cb30
 struct cAppGlobal {
 };
 cAppGlobal* __cdecl FUN_00b3d320_s00cf_3bf0();                        // 0x00b3d320
@@ -1969,7 +1969,7 @@ void CityInputStrategy_s00cf_2fd0::ToggleTribeBanning()
         return;
     }
     mBanId = -1;
-    ((Simulator::cCityDisplayStrategy*)GetCivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
+    ((Simulator::cCityDisplayStrategy*)CivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
     mBanMode = 1;
     Func_CF2B70();
     ToggleTribeBanMode(1);
@@ -1985,7 +1985,7 @@ void CityInputStrategy_s00cf_2fd0::ToggleCityBanning()
         return;
     }
     mBanId = -1;
-    ((Simulator::cCityDisplayStrategy*)GetCivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
+    ((Simulator::cCityDisplayStrategy*)CivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
     mBanMode = 2;
     Func_CF2D60();
     FUN_00e099d0(1);
@@ -2154,7 +2154,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         Obj* hall = VC0<Obj*>(mp10c, 0x30);
         City* city = hall ? (City*)hall->Cast(0xee9b2232) : 0;
         Sel* sel = mp10c;
-        ((CStub*)city->GetCivilization())->FUN_00befd80(GetCivModeStrategy()->Func_CF7A50() * sel->GetCostA(), false);
+        ((CStub*)city->GetCivilization())->FUN_00befd80(CivModeStrategy()->Func_CF7A50() * sel->GetCostA(), false);
         Obj* hall2 = VC0<Obj*>(mp10c, 0x30);
         City* city2 = hall2 ? (City*)hall2->Cast(0xee9b2232) : 0;
         ((cAgentAction*)city2)->DestroyAgent((cNoun*)mp10c);
@@ -2323,7 +2323,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                         KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
                 } else {
                     Vec3_s00cf_3bf0* p = VC0<Vec3_s00cf_3bf0*>((char*)pD + 0x34, 0x2c);
-                    Start3dSoundByName(0xc6f2fe9b, GetRecorderState_s00cf_3bf0(), *p);
+                    Start3dSoundByName_00571f80(0xc6f2fe9b, GetRecorderState_s00cf_3bf0(), *p);
                 }
             } else {
                 KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
@@ -2347,7 +2347,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                         KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
                     } else {
                         Vec3_s00cf_3bf0* p = VC0<Vec3_s00cf_3bf0*>(pEpos, 0x2c);
-                        Start3dSoundByName(0x5580e0f9, GetRecorderState_s00cf_3bf0(), *p);
+                        Start3dSoundByName_00571f80(0x5580e0f9, GetRecorderState_s00cf_3bf0(), *p);
                     }
                 } else {
                     KillSetiEffects(0x594303b7, GetRecorderState_s00cf_3bf0());
@@ -2400,7 +2400,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                         Vec3_s00cf_3bf0 p2 = *VC0<Vec3_s00cf_3bf0*>(src, 0x2c);
                         AudioSystem* at = GetSystemAT();
                         void* tok = at ? at->GetToken() : 0;
-                        Start3dSoundByName(0x8216c026, tok, p2);
+                        Start3dSoundByName_00571f80(0x8216c026, tok, p2);
                         if (pB)
                             ((cBuilding*)pB)->PushCoord(2);
                     }
@@ -2447,7 +2447,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
             ((Simulator::cVehicle_s00ca_75e0*)pV)->FUN_00ca80e0(0xb);
             AudioSystem* at = GetSystemAT();
             void* tok = at ? at->GetToken() : 0;
-            Start3dSoundByName(0x8541328e, tok, p);
+            Start3dSoundByName_00571f80(0x8541328e, tok, p);
             bTutorial = true;
         }
     }
@@ -2486,7 +2486,7 @@ int CityInputStrategy_s00cf_3bf0::FUN_00cf4440(uint32_t arg1, uint32_t messageId
 bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
 {
     Vec3_s00cf_3bf0 pos = *pPos;
-    FUN_00fd9c60()->mVec = pos;
+    AppModeSpace()->mVec = pos;
     mpRollover->Func_E35350();
 
     ((SP::cGameTimeManager*)GameTimeManager())->DecPauseGate(0x4bf38a6);
@@ -2510,7 +2510,7 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
     cSimSingleton::Instance()->Func_AE37C0(10, gSelectionPoint);
 
     void* profile = ((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)NounManager_s00cf_3bf0())->GetPlayerCivilization())->GetSpeciesProfile();
-    FUN_0067cb30()->UpdateProperty(0x3d1afc95, &((cSpeciesProfile*)profile)->mKey);
+    Pollinator_0067cb30()->UpdateProperty(0x3d1afc95, &((cSpeciesProfile*)profile)->mKey);
     ((PaintSystemHost*)FUN_00b3d320_s00cf_3bf0())->SetPlayMode(gAppNameTag);
     return true;
 }

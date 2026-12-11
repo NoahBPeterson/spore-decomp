@@ -41,9 +41,9 @@ struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
 struct TM {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void SetMission(void*);  // 0x00cd3bf0
 };
-void ShowSelection(void*, unsigned int, int, float, char);  // 0x00ccece0
+extern "C" void ShowSelection(void*, unsigned int, int, float, char);  // 0x00ccece0
 struct PropertyHolder;
-int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 char FUN_00db5e80(void*, void*);  // 0x00db5e80
@@ -358,7 +358,7 @@ public:
 };
 }
 cGameNounManager_s00cd_0aa0* __cdecl NounManager();         // 0x00b3d300
-cGameTerrainCursor* __cdecl SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" cGameTerrainCursor* __cdecl SP_GetGameTerrainCursor();  // 0x00b30d70
 cPlanet_s00cd_0aa0* __cdecl SP_GetActivePlanet();           // 0x01021260
 cTerrainCursorBuilder* __cdecl FUN_00b3d240();   // 0x00b3d240
 cPlanetSurface* __cdecl SP_PlanetModel();  // 0x00b3d350
@@ -371,7 +371,7 @@ int32_t __cdecl FUN_00c22dc0(void* pObject);     // 0x00c22dc0
 cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry);        // 0x00c9f000
 struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
 cTribeModeStrategy* __cdecl FUN_00cd3440();  // 0x00cd3440
-void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags);  // 0x00cce9b0
+extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags);  // 0x00cce9b0
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { void* __thiscall FUN_00c04590(); };   // 0x00c04590
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0

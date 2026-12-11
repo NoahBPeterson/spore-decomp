@@ -59,7 +59,7 @@ struct Wrapper {
     cSPUILayout_s00d1_df40* mpLayout;                             // +0x04
     cCity*       mpCity;                               // +0x08
 };
-int   __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...);   // 0x009399c0
+extern "C" int   __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...);   // 0x009399c0
 uint  __cdecl FUN_00b6f0c0(uint id);                // 0x00b6f0c0
 uint  __cdecl SP_ColorRGBToU32(uint rgb);           // 0x00458a40
 extern const char   kEditorAllocName[];// 0x013eb430

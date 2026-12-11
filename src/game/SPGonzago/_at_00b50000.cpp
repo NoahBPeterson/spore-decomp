@@ -586,7 +586,7 @@ struct Body {
     void FUN_0108dde0(void*);
 };
 int* __cdecl FUN_00b51e30(int*, unsigned);
-void __cdecl FUN_00b51e80(unsigned, float);
+extern "C" void __cdecl FUN_00b51e80(unsigned, float);
 void __cdecl FUN_00b51040(void*, float);
 void __cdecl FUN_00b520a0();
 int  __cdecl FUN_00b521f0(void*);
@@ -2203,7 +2203,7 @@ void RegisterHavokResourceFactory()
 }
 
 // @ 0x00b51040
-void* __cdecl FindNear(Cursor* c, float x)
+extern "C" void* __cdecl FindNear(Cursor* c, float x)
 {    NodeA* n;
     while ((n = c->cur) != c->end) {
         void* res = &n->value;
@@ -2219,7 +2219,7 @@ void* __cdecl FindNear(Cursor* c, float x)
 }
 
 // @ 0x00b510b0
-bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder)
+extern "C" bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder)
 {
     RefObj* res = 0;
     ResMan* mgr = GetResMan();
@@ -2681,7 +2681,7 @@ int* __cdecl FUN_00b51e30(int* out, unsigned a)
 }
 
 // @ 0x00b51e80
-void __cdecl FUN_00b51e80(unsigned a1, float a2)
+extern "C" void __cdecl FUN_00b51e80(unsigned a1, float a2)
 {
     int local[4];
     int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a1);
@@ -3913,7 +3913,7 @@ int* __cdecl FUN_00b54be0(int* param_1, int param_2)
 }
 
 // @ 0x00b54c40
-void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
+extern "C" void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
 {
     ExtRec ext;
     Key3   key;

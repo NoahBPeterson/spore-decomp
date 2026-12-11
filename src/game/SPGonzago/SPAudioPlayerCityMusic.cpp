@@ -2252,7 +2252,7 @@ ResMusic *ResMusic::ScalarDeletingDtor(u8 flags)
 }
 
 // @ 0x00eaf350
-void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
+extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
 {
     if (pDst == pEnd)
         return;
@@ -2271,7 +2271,7 @@ void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
 }
 
 // @ 0x00eaf410
-ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
 {
     if (pBegin != pEnd) {
         do {
@@ -2292,7 +2292,7 @@ ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
 }
 
 // @ 0x00eaf490
-ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
 {
     if (pEnd == pBegin)
         return pDst;
@@ -2570,7 +2570,7 @@ char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
 }
 
 // @ 0x00eafe40
-char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
+extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
 {
     // Serializer over a (begin,end) range of u32: BeginList(name), Write each
     // element as "uint32_t", EndList(name).

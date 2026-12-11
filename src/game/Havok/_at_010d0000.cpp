@@ -1117,7 +1117,7 @@ struct hkSymmetricAgent_hkConvexListAgent : hkConvexListAgent {
     HK_DECLARE_AGENT_ALLOCATOR
     virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
-extern void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input);                 // FUN_01103850
+extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input);                 // FUN_01103850
 extern void __cdecl hkAgent1nMachine_WarpTime(void* track, hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);   // FUN_01103930
 extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher_s010d_cd40* dispatcher, hkContactMgr* mgr);       // FUN_01104760
 extern void __cdecl hkGskManifold_cleanup(hkGskManifold* manifold, hkContactMgr* mgr);                    // _hkGskManifold_cleanup

@@ -39,7 +39,7 @@ using SP::cSPEditorBlock;
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EA 6-arg operator new (0x00f473a0)
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void RBTreeInsert(void* node, void* parent, void* anchor, int side);   // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side);   // 0x009216a0
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; } };
 typedef Vec3 Vec3C;
 inline void* operator new(size_t, void* p, int) { return p; }
@@ -646,7 +646,7 @@ PosMap::Iter PosMap::DoInsertValueImpl(void* hint, const Value& v, bool bForceTo
     char* node = (char*)operator new(0x20, "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     new (node + 0x10, 0) Value(v);
-    RBTreeInsert(node, hint, &anchor, side);
+    RBTreeInsert_009216a0(node, hint, &anchor, side);
     mnSize++;
     return Iter(node);
 }

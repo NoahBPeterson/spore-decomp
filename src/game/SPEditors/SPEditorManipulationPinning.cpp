@@ -487,7 +487,7 @@ namespace SP {
 cSPQuaternion_s005b_2d90 QuaternionFromMatrix3(const cSPMatrix3_s005b_2d90& m);          // 0x0046d660
 }
 namespace SP {
-cSPQuaternion_s005b_2d90 normalized(const cSPQuaternion_s005b_2d90& q);                  // 0x00799320
+extern "C" cSPQuaternion_s005b_2d90 FUN_00799320(const cSPQuaternion_s005b_2d90& q);                  // 0x00799320
 }
 namespace SP {
 class cSPEditorEffects {
@@ -734,11 +734,11 @@ class cSPEditorManipulationPinning_s005b_2d90 {
 // ---- items of slice s005b2d90 end
 
 // @ 0x005b1c80
-void Stub_005b1c80()
+extern "C" void Stub_005b1c80()
 {}
 
 // @ 0x005b1cd0
-void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t)
+extern "C" void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t)
 {
   struct Quat { float x, y, z, w; };
   Quat a = *(const Quat*)pa;
@@ -870,7 +870,7 @@ cSPEditorManipulationPinning::~cSPEditorManipulationPinning()
 }  // namespace SP
 
 // @ 0x005b2500
-cSPQuaternion_s005b_1e30 Slerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
+extern "C" cSPQuaternion_s005b_1e30 Slerp_005b2500(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
 {
   cSPQuaternion_s005b_1e30 q0(a);
   cSPQuaternion_s005b_1e30 q1(b);
@@ -889,10 +889,10 @@ cSPQuaternion_s005b_1e30 Slerp(const cSPQuaternion_s005b_1e30& a, const cSPQuate
 }
 
 // @ 0x005b26f0
-cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
+extern "C" cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
 {
   cSPQuaternionW r;
-  r = Slerp(a, b, t);
+  r = Slerp_005b2500(a, b, t);
   return r;
 }
 
@@ -920,7 +920,7 @@ void cSPEditorManipulationPinning::Update(float dt)
   }
   if (q.x != mTargetOrientation.x || q.y != mTargetOrientation.y || q.z != mTargetOrientation.z ||
       q.w != mTargetOrientation.w) {
-    q = Slerp(q, mTargetOrientation, dts * 12.0f);
+    q = Slerp_005b2500(q, mTargetOrientation, dts * 12.0f);
   }
 
   cSPMatrix3_s005b_1e30 rot;
@@ -1249,7 +1249,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   if (!shouldSnap && !mBlock->mpParent && originalParent) {
     cSPMatrix3_s005b_2d90 badPositionOrientation = mBlock->GetNeutralOrientation(dir);
-    mTargetOrientation = normalized(QuaternionFromMatrix3(badPositionOrientation));
+    mTargetOrientation = FUN_00799320(QuaternionFromMatrix3(badPositionOrientation));
   } else {
     mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mBaseOrientation, 0.0f).Normalized();
   }

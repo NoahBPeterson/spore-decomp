@@ -163,7 +163,7 @@ struct HMap {
 };
 struct HMapHolder { int pad; HMap m; };
 extern HMapHolder gTable;
-int FUN_007625d0(const char*);
+extern "C" int FUN_007625d0(const char*);
 // ---- items of slice s007c2ab0 end
 
 // @ 0x007c3af0
@@ -212,7 +212,7 @@ struct Viewer_007c6200 {
     void SetColor0(const ColorRGBA_007c6200& c); // 0x007c3c20
     void SetColor1(const ColorRGBA_007c6200& c); // 0x007c3d00
 };
-const ColorRGBA_007c6200* __cdecl GetDefaultColorRGBA_007c6200(); // 0x006bb610
+extern "C" const ColorRGBA_007c6200* __cdecl DefaultColor(); // 0x006bb610
 
 static inline const ColorRGBA_007c6200* VariantGetColorRGBA_007c6200(const EA::Variant* v)
 {
@@ -225,7 +225,7 @@ static inline const ColorRGBA_007c6200* VariantGetColorRGBA_007c6200(const EA::V
             p = (t != 0) ? (const void*)v : 0;
         return (const ColorRGBA_007c6200*)p;
     }
-    return GetDefaultColorRGBA_007c6200();
+    return DefaultColor();
 }
 
 // @ 0x007c6200
@@ -451,7 +451,7 @@ struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual CameraViewer_s007c_6750* Viewer();              // slot 0x58
 };
 CameraApp_s007c_6750* __cdecl App_007c6750();               // 0x0067dd10
-extern "C" void __cdecl FUN_00841000(void* host, const char* fmt, ...);   // 0x00841000 (host output: printf style)
+extern "C" void __cdecl Output_00841000(void* host, const char* fmt, ...);   // 0x00841000 (host output: printf style)
 typedef unsigned (__thiscall* HostParseFn)(void*, const char*);
 typedef const float* (__thiscall* HostColorFn)(void*, float* out, const char* text);
 typedef void* (__thiscall* PropListGetFn)(void*);
@@ -484,7 +484,7 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
 {
     SP::cCameraManager* mgr = mpManager;
     if (args->NumArguments() == 1) {
-        FUN_00841000(mpHost, "Current controller: %ls\n", CameraNameAt(mgr, mgr->ActiveControllerIndex()));
+        Output_00841000(mpHost, "Current controller: %ls\n", CameraNameAt(mgr, mgr->ActiveControllerIndex()));
         return;
     }
 
@@ -541,9 +541,9 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
                 desc = *(const wchar_t* const*)decoded;
             }
             if (nm != 0)
-                FUN_00841000(mpHost, " %s  %-40.40ls    '%ls'\n", marker, nm, desc);
+                Output_00841000(mpHost, " %s  %-40.40ls    '%ls'\n", marker, nm, desc);
             else
-                FUN_00841000(mpHost, " %s  0x%08x%-30.30s    '%ls'\n", marker, mgr->ControllerIDByIndex(i), "", desc);
+                Output_00841000(mpHost, " %s  0x%08x%-30.30s    '%ls'\n", marker, mgr->ControllerIDByIndex(i), "", desc);
         }
     }
 

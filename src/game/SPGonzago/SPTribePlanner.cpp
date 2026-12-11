@@ -1166,13 +1166,13 @@ extern "C" void fn_00675ca0();
 extern "C" void fn_00c2e4e0();
 extern "C" void fn_00692fb0();
 extern "C" void fn_00aca730();
-extern "C" void fn_00b6f860();
-extern "C" void fn_00c6c390();
+extern "C" void FUN_00b6f860();
+extern "C" void FUN_00c6c390();
 extern "C" void fn_00ac88f0();
 extern "C" void fn_006930b0();
 extern "C" void fn_00694fc0();
 extern "C" void fn_00acbb80();
-extern "C" void fn_00ac8750();
+extern "C" void FUN_00ac8750();
 extern "C" void fn_00ac8780();
 extern "C" void fn_00694fa0();
 extern "C" void fn_0057ce00();
@@ -1371,7 +1371,7 @@ WorkerIter& WorkerIter::Init(WorkerList_s00ce_1390* workers, const WorkerFilter*
 }
 
 // @ 0x00ce0b60
-bool FUN_00ce0b60(WorkerList* pWorkers, int iPlanId)
+extern "C" bool FUN_00ce0b60(WorkerList* pWorkers, int iPlanId)
 {
     // retail keeps the list bounds in registers across the filter check and re-reads the stored iterator only
     // after Advance (0xcdff70, ecx = the iterator); each worker's order manager (+0xb4c, thiscall 0xbca2c0)
@@ -1980,7 +1980,7 @@ wchar_t const * SP::cTribePlanner::GetStatString(SP::cGonzagoSimulator::eStatStr
 }
 
 // @ 0x00ce27a0
-void FUN_00ce27a0(int* pSerializer, PtrVector* pVector)
+extern "C" void FUN_00ce27a0(int* pSerializer, PtrVector* pVector)
 {
     ISerializer* pSer = (ISerializer*)pSerializer;
     memmove(pVector->mpBegin, pVector->mpEnd, 0);
@@ -2835,7 +2835,7 @@ PlannerStepVector_00ce4c40::PlannerStepVector_00ce4c40(const PlannerStepVector_0
 }
 
 // @ 0x00ce4ca0
-PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* pOut, PlannerGroup_s00ce_3eb0* pFirst, PlannerGroup_s00ce_3eb0* pLast, PlannerGroup_s00ce_3eb0* pOwner)
+extern "C" PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* pOut, PlannerGroup_s00ce_3eb0* pFirst, PlannerGroup_s00ce_3eb0* pLast, PlannerGroup_s00ce_3eb0* pOwner)
 {
     pOut->mOwnerId = (uint32_t)(intptr_t)pOwner;
     while (pFirst != pLast) {
@@ -2860,7 +2860,7 @@ PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* pOut, Planne
 }
 
 // @ 0x00ce4d60
-void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_s00ce_3eb0* pSrc)
+extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_s00ce_3eb0* pSrc)
 {
     for (int i = 0; i < nCount; ++i) {
         pDest->mOwnerId = pSrc->mOwnerId;
@@ -3335,9 +3335,9 @@ void FUN_0135e000()
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0x14;
     g_01580f0c = t;
     t.name = "mbCheck"; t.hash = 0x58b5366u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00ac8750; t.f[2]=fn_00ac8780; t.f[3]=fn_00693090; t.f[4]=fn_00694fa0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057ce00; t.off=0x18;
+    t.f[0]=fn_00692ca0; t.f[1]=FUN_00ac8750; t.f[2]=fn_00ac8780; t.f[3]=fn_00693090; t.f[4]=fn_00694fa0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057ce00; t.off=0x18;
     g_01580f48 = t;
     t.name = "mWorkers"; t.hash = 0x58b536fu; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=fn_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=fn_00b6f860; t.f[6]=fn_00c6c390; t.off=0x1c;
+    t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=fn_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=FUN_00b6f860; t.f[6]=FUN_00c6c390; t.off=0x1c;
     g_01580f84 = t;
 }

@@ -84,7 +84,7 @@ cSPCreatureBase* GetStimulusCreature(cStimulusContext*);  // 0x00d99a10
 namespace SP { struct SlotBody; }
 namespace SP { SP::SlotBody* GetFightSlotBody(unsigned int); }  // 0x00d66320
 struct cEmpire;
-int __fastcall cEmpireFUN_00c30c60(cEmpire*);  // 0x00c30c60
+extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire*);  // 0x00c30c60
 struct CCreature;
 unsigned char __fastcall FUN_00c13c60(CCreature*, void*, int*, unsigned char, unsigned char);  // 0x00c13c60
 namespace SP { class cPropertyList; }
@@ -1523,7 +1523,7 @@ namespace SP {
 void     FindGroup(cSPCreatureBase_s00d6_97a0* c);
 }
 namespace SP {
-void     FUN_00da8370(cSPCreatureBase_s00d6_97a0* c, int id, int handle);
+extern "C" void     FUN_00da8370(cSPCreatureBase_s00d6_97a0* c, int id, int handle);
 }
 namespace SP {
 TribeStrategy* Instance();                             // cTribeModeStrategy::Instance
@@ -1803,7 +1803,7 @@ void Variant::AssignFrom(const int* src)
 
 // @ 0x00d661a0
 namespace SP {
-cTribeFightSlots* CopyFightSlots(cTribeFightSlots* first, cTribeFightSlots* last, cTribeFightSlots* dst)
+extern "C" cTribeFightSlots* CopyFightSlots(cTribeFightSlots* first, cTribeFightSlots* last, cTribeFightSlots* dst)
 {
     for (; first != last; ++first, ++dst) {
         if (dst) {

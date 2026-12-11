@@ -20,7 +20,7 @@ struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
     int MapFindA(char const*);  // 0x00a6eaf0
 }; } }
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { class IStream; } }
@@ -569,7 +569,7 @@ struct cTerrainRegistrar {
 };
 
 // @ 0x00f63650
-void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* groupReg, cTerrainRegistrar* cmdReg)
+extern "C" void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* groupReg, cTerrainRegistrar* cmdReg)
 {
     void* obj = operator new[](0x124, "ArgScript/TerrainDistributeEffect", 0, 0, 0, 0);
     if (obj != 0)

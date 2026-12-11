@@ -232,7 +232,7 @@ extern "C" f32 g_13f9428;            // 0x013f9428
 extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" f64 g_1447a10;            // 0x01447a10
 extern "C" u8  g_168e65c;            // 0x0168e65c
-void* __cdecl   FUN_00f21760(void* obj, void* arg);                       // 0x00f21760
+extern "C" void* __cdecl   FUN_00f21760(void* obj, void* arg);                       // 0x00f21760
 extern "C" f64 pow(f64 base, f64 exp);
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
@@ -783,7 +783,7 @@ struct MWModelSlot {                                // a counted-reference slot 
     MWModel* mpModel;
     MWModelSlot& Assign(MWModel* pModel);           // 0x00478db0 (thiscall, ret 4)
 };
-void*   CopyRefs(void* pFirst, void* pLast, void* pOut); // 0x005f4e10 (eastl copy_impl::do_copy)
+extern "C" void*   copy_refs_005f4e10(void* pFirst, void* pLast, void* pOut); // 0x005f4e10 (eastl copy_impl::do_copy)
 extern const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
@@ -1293,7 +1293,7 @@ void __fastcall TP_RemoveOwner(TotemPole* pSelf)
 {
     MWModel** pBegin = pSelf->mModels.mBegin;
     MWModel** pEnd = pSelf->mModels.mEnd;
-    MWModel** pNewEnd = (MWModel**)CopyRefs(pEnd, pEnd, pBegin);
+    MWModel** pNewEnd = (MWModel**)copy_refs_005f4e10(pEnd, pEnd, pBegin);
     pSelf->mModels.DestroyValues(pNewEnd, pSelf->mModels.mEnd);
     unsigned int nCount = (unsigned int)(pEnd - pBegin);
     pSelf->mModels.mEnd -= nCount;
@@ -1339,7 +1339,7 @@ void __fastcall TP_ResetModels(SpatialBody* pSelf)
     {
         MWModel** pB = pList->mBegin;
         MWModel** pE = pList->mEnd;
-        MWModel** pW = (MWModel**)CopyRefs(pE, pE, pB);
+        MWModel** pW = (MWModel**)copy_refs_005f4e10(pE, pE, pB);
         pList->DestroyValues(pW, pList->mEnd);
         pList->mEnd = (MWModel**)((char*)pList->mEnd + ((char*)pB - (char*)pE));
     }

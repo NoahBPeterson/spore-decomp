@@ -12,7 +12,7 @@ extern "C" void*        __stdcall galloc(unsigned int size);                    
 extern "C" unsigned char __stdcall gfree(void* p);                                 // 0x0087d4c0
 extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);       // 0x0087d4e0
 extern "C" int          __stdcall gseek(void* h, long off, int whence);            // 0x0087d540
-extern "C" unsigned long long __stdcall glen(void* h);                             // 0x0087d560
+extern "C" unsigned long long __stdcall glen_0087d560(void* h);                             // 0x0087d560
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
 extern "C" char* __cdecl strcpy(char* dst, const char* src);                        // 0x011e0744
 #pragma function(memset)
@@ -27,7 +27,7 @@ extern "C" void*        __stdcall galloc(unsigned int size);                    
 extern "C" unsigned char __stdcall gfree(void* p);                                 // 0x0087d4c0
 extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);       // 0x0087d4e0
 extern "C" int          __stdcall gseek(void* h, long off, int whence);            // 0x0087d540
-extern "C" unsigned long long __stdcall glen(void* h);                             // 0x0087d560
+extern "C" unsigned long long __stdcall glen_0087d560(void* h);                             // 0x0087d560
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
 extern "C" char* __cdecl strcpy(char* dst, const char* src);                        // 0x011e0744
 // On-disk TGA header: packed, 18 bytes (retail loads cmap_first as a word at +3).
@@ -253,7 +253,7 @@ int __stdcall TGA_is(void* io)
     u32 r;
 
     gseek(io, 0, 0);
-    glen(io);
+    glen_0087d560(io);
     r = 0;
     if (gread(io, &h, 0x12) != 0) {
         if (h.cmap_type <= 1) {
@@ -317,7 +317,7 @@ void* __stdcall TGA_info(void* handle, int a2)
     int i;
 
     gseek(*(void**)((u8*)handle + 0x10), 0, 0);              // handle->io
-    len = glen(*(void**)((u8*)handle + 0x10));
+    len = glen_0087d560(*(void**)((u8*)handle + 0x10));
     if (gread(*(void**)((u8*)handle + 0x10), &h, 0x12) == 0)
         return NULL;
 

@@ -157,13 +157,13 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_1d70* list, uint32_t id, uint32_t* result);
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005c_1d70* list, uint32_t id, EA::ResourceMan::Key_s005c_1d70* result);
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_1d70* list, uint32_t id, EA::ResourceMan::Key_s005c_1d70* result);
 }
 namespace SP {
 bool GetPropertyKeys(cPropertyList_s005c_1d70* list, uint32_t id, int* count, EA::ResourceMan::Key_s005c_1d70** keys);
 }
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result);
+extern "C" bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result);
 }
 namespace SP {
 uint32_t kDefaultPaletteGroup = 0x406b0100;  // 0x01514dd0
@@ -253,9 +253,9 @@ bool cSPPaletteCategory_s005c_1d70::Init(const EA::ResourceMan::Key_s005c_1d70& 
   GetPropertyAsKeyInstance(list, 0xd20d4636, &mRegionFilter);
   GetPropUInt(list, 0x3e0a564, mSkinPaintIndex);
   EA::ResourceMan::Key_s005c_1d70 parentKey(0, 0, 0);
-  GetPropertyAsKey(list, 0xb35d7835, &parentKey);
+  GetPropertyAsKey_006a1250(list, 0xb35d7835, &parentKey);
   mParentCategory = parentKey.mInstance;
-  GetPropertyAsKey(list, 0xe6a31466, &mButtonImageKey);
+  GetPropertyAsKey_006a1250(list, 0xe6a31466, &mButtonImageKey);
   int numKeys = 0;
   GetPropertyKeys(list, 0x44f6c09, &numKeys, &mpButtonImageKeys);
   GetPropUInt(list, 0x35eeb8b5, mSequenceNumber);

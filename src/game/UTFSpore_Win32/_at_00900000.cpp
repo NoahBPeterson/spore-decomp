@@ -165,21 +165,21 @@ bool XmlTextReader::FUN_00901e40()
 }}  // namespace EA::XML
 
 // @ 0x009032e0
-void XML_SetUserData(int* p, int v)
+extern "C" void XML_SetUserData(int* p, int v)
 {
     if (p[1] == p[0]) { p[0] = v; p[1] = v; }
     else p[0] = v;
 }
 
 // @ 0x00903300
-void XML_SetElementHandler(char* p, int a, int b)
+extern "C" void XML_SetElementHandler(char* p, int a, int b)
 {
     *(int*)(p + 0x34) = a;
     *(int*)(p + 0x38) = b;
 }
 
 // @ 0x00903320
-void XML_SetCharacterDataHandler(char* p, int v)
+extern "C" void XML_SetCharacterDataHandler(char* p, int v)
 {
     *(int*)(p + 0x3c) = v;
 }
@@ -191,20 +191,20 @@ void FUN_00903330(char* p, int v)
 }
 
 // @ 0x00903340
-void FUN_00903340(char* p, int v)
+extern "C" void FUN_00903340(char* p, int v)
 {
     *(int*)(p + 0x44) = v;
 }
 
 // @ 0x00903350
-void FUN_00903350(char* p, int v)
+extern "C" void FUN_00903350(char* p, int v)
 {
     *(int*)(p + 0x50) = v;
     *(char*)(p + 0x134) = 1;
 }
 
 // @ 0x00903370
-void FUN_00903370(char* p, int a, int b)
+extern "C" void FUN_00903370(char* p, int a, int b)
 {
     *(int*)(p + 0x54) = a;
     *(int*)(p + 0x58) = b;

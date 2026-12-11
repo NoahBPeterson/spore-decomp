@@ -456,7 +456,7 @@ void glyph_StartLine(GlyphClass* g, int32 x, int32 y)
 }
 
 // @ 0x008b0480
-GlyphClass* New_EmptyGlyph(tsiMemObject* mem, int32 unused, int16 a, int16 b, int16 c)
+extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject* mem, int32 unused, int16 a, int16 b, int16 c)
 {
     GlyphClass* g = (GlyphClass*)tsi_FastAllocN(mem, 0x78, 0);
     g->field34 = 2;

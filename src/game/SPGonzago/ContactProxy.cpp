@@ -187,7 +187,7 @@ public:
 
     int* Find(int* out, int value);              // 0x00496140
 };
-void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
+extern "C" void FUN_00b669b0(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
                        cContactRecord* out, int zero);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
 class cContactProxy {
@@ -689,7 +689,7 @@ void cContactProxy::Update(bool useLocal, float extra)
     in.m_f14 = m_fAC;
     out.mpPoint = &buf;
 
-    SurfaceSweepQuery(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
+    FUN_00b669b0(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
     SetFromSource(&out);
 }
 

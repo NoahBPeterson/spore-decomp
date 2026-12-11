@@ -505,7 +505,7 @@ struct PropCtx {
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj,
                                int vbase, int vdisp);                         // 0x008f2550
 Property* CreateURLPropertyFunc(cStackAllocator* pool, PropCtx ctx, void* url); // 0x008f25f0
-Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
                                  int vbase, int vdisp, int arg);              // 0x008f25f0
 Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj,
                                    int vbase, int vdisp, float value);        // 0x008f3020
@@ -726,7 +726,7 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 }
 
 // @ 0x008f25f0
-Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg)
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg)
 {
     if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));

@@ -783,7 +783,7 @@ bool __fastcall Sub_8028e0(void* self)
 }
 
 // @ 0x00809db0
-char __cdecl FUN_00809db0(void* where, const void* key)
+extern "C" char __cdecl FUN_00809db0(void* where, const void* key)
 {
     MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
     MsgBox* box;
@@ -910,11 +910,11 @@ bool FUN_0080aa90(void* p)
 }
 
 // @ 0x0080ab00
-void FUN_0080ab00()
+extern "C" void FUN_0080ab00()
 { /* not reconstructed */ }
 
 // @ 0x0080acb0
-void FUN_0080acb0()
+extern "C" void FUN_0080acb0()
 { /* not reconstructed */ }
 
 // @ 0x0080b000
@@ -951,7 +951,7 @@ unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, fl
 }
 
 // @ 0x0080b2d0
-RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
+extern "C" RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
 {
     if (end != begin) {
         do {
@@ -1081,7 +1081,7 @@ void* Big3::method(int a)
 }
 
 // @ 0x0080b8f0
-void __fastcall Vec34Dtor(int* v)
+extern "C" void __fastcall Vec34Dtor(int* v)
 {
     E34* p = (E34*)v[0];
     E34* e = (E34*)v[1];
@@ -1093,7 +1093,7 @@ void __fastcall Vec34Dtor(int* v)
 }
 
 // @ 0x0080b930
-void __fastcall Vec42CDtor(int* v)
+extern "C" void __fastcall Vec42CDtor(int* v)
 {
     E42C* p = (E42C*)v[0];
     E42C* e = (E42C*)v[1];

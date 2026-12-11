@@ -139,7 +139,7 @@ void SetTableNext(int* cinfo, int value)
 }
 
 // @ 0x00850570
-void jpeg_finish_compress2(int* cinfo, int a2)
+extern "C" void jpeg_finish_compress2(int* cinfo, int a2)
 {
     if (cinfo[4] != 100) {
         *(int*)(cinfo[0] + 0x14) = 0x12;

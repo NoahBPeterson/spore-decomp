@@ -630,7 +630,7 @@ struct cAchievements {
     void AwardAchievement(void); // 0x00676710
 };
 cAchievements* __stdcall FUN_00675250(unsigned int a);   // 0x00675250
-cAchievements* __stdcall FUN_00675250_0(void);           // 0x00675250 (no-arg form)
+extern "C" cAchievements* __stdcall GetController_00675250(void);           // 0x00675250 (no-arg form)
 struct RBNode { char pad[0x10]; unsigned int id; };
 void* __cdecl RBTreeIncrement(void* n);   // 0x00921580
 struct MapItr { void* node; };
@@ -2472,7 +2472,7 @@ struct EditorMenuItem {
     int32_t mKind;                       // +0x68
     uint8_t mPad6C[4];
 };
-struct EditorMenuSource {                // FUN_0067cb30 result
+struct EditorMenuSource {                // Pollinator_0067cb30 result
     uint8_t mPad00[0xb4];
     EditorMenuItem* mpItemsB4;           // +0xb4
     EditorMenuItem* mpItemsB8;           // +0xb8
@@ -2490,7 +2490,7 @@ struct cRefObject {                      // refcounted object (+0x40 count, +0x0
     uint8_t mPad08[0x38];
     int32_t mRefCount;                   // +0x40
 };
-void* __cdecl FUN_0067cb30();                                        // 0x0067cb30
+extern "C" void* __cdecl Pollinator_0067cb30();                                        // 0x0067cb30
 void* __cdecl SetHighlight(void* pBox);                              // 0x0080d710
 void* __fastcall FUN_0080f730(void* pBox);                           // 0x0080f730
 void* __fastcall FUN_00bbaa60(void* pObject);                        // 0x00bbaa60
@@ -8708,7 +8708,7 @@ extern "C" char g_147d360[];
 extern "C" char g_147da94[];
 extern "C" char g_15a30b4[];
 extern "C" void* __cdecl SP_CheatManager();                      // 0x67de20
-extern "C" char  __cdecl FUN_006bb5e0();
+extern "C" char  __cdecl DefaultVector3();
 extern "C" void  __cdecl FUN_0083c800();
 extern "C" void  __cdecl FUN_00f2dde0_();
 extern "C" char  __cdecl FUN_006237d0();
@@ -8949,7 +8949,7 @@ char VecUpdate(void* self, void* prop)
             return 0;
         }
     } else {
-        FUN_006bb5e0();
+        DefaultVector3();
     }
     if (*(float*)((char*)self + 0xc) != v.x ||
         *(float*)((char*)self + 0x10) != v.y ||
@@ -11209,7 +11209,7 @@ void cGalaxyGameEntryImpl::UpdateLoginButton(char bShowName)
 void cGalaxyGameEntryImpl::ShowSaveDialog(void)
 {
     if (mFlag1f5 == 0) {
-        if (!FUN_00675250_0()->FUN_005c0dd0()) {
+        if (!GetController_00675250()->FUN_005c0dd0()) {
             for (RBNode* n = (RBNode*)mRbTree.root;
                  n != (RBNode*)((char*)this + 0x258);
                  n = (RBNode*)RBTreeIncrement(n)) {
@@ -13522,7 +13522,7 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
     MenuTextKey key1 = { 0xa10d844a, 0x510a95b, 0x40464100 };
     void* pFirst = pMenu->AddMenuItem3((uint32_t)&key1, 0, (uint32_t)title.GetText(), false);
 
-    EditorMenuSource* pSource = (EditorMenuSource*)FUN_0067cb30();
+    EditorMenuSource* pSource = (EditorMenuSource*)Pollinator_0067cb30();
     int32_t nItems = (int32_t)(pSource->mpItemsCC - pSource->mpItemsC8);
     if (nItems > 0) {
         for (int32_t i = 0; i < nItems; ++i) {
@@ -13536,7 +13536,7 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
         }
     }
 
-    pSource = (EditorMenuSource*)FUN_0067cb30();
+    pSource = (EditorMenuSource*)Pollinator_0067cb30();
     nItems = (int32_t)(pSource->mpItemsB8 - pSource->mpItemsB4);
     if (nItems > 0) {
         for (int32_t i = 0; i < nItems; ++i) {
@@ -15887,7 +15887,7 @@ void FUN_00df5f10()
 }
 
 // @ 0x00df5f50
-float* FUN_00df5f50(float* out, const float* r)
+extern "C" float* FUN_00df5f50(float* out, const float* r)
 {
     {
         double lo = r[0];
@@ -18742,7 +18742,7 @@ Sub028& Sub028::operator=(const Sub028& o)
 }
 
 // @ 0x00dfd4e0
-char** placeCopy188(char** cur, char* first, char* last, char* dst)
+extern "C" char** placeCopy188(char** cur, char* first, char* last, char* dst)
 {
     *cur = dst;
     for (; first != last; first += 0x188) {
@@ -19300,7 +19300,7 @@ Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
 }
 
 // @ 0x00dfeaa0
-void** UninitCopy238(void** dstp, int* first, int* last, int val)
+extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val)
 {
     char* cur = (char*)*dstp;
     *dstp = (void*)val;
@@ -19558,7 +19558,7 @@ V238* V238::Assign(V238* other)
 }
 
 // @ 0x00dff4e0
-void** UninitCopy27e8(void** dstp, int* first, int* last, int val)
+extern "C" void** UninitCopy27e8(void** dstp, int* first, int* last, int val)
 {
     *dstp = (void*)val;
     while (first != last) {

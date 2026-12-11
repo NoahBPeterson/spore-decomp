@@ -31,11 +31,11 @@ struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocato
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; } } }
 namespace EA { namespace XHTML { namespace Style { void EqualRange(EA::XHTML::Style::SymbolEntry const**, EA::XHTML::Style::SymbolEntry const*, EA::XHTML::Style::SymbolEntry const*, wchar_t const* const const*); } } }  // 0x008f3790
-void* Fn8e3fa0(void**, unsigned short*, unsigned short*);  // 0x008e3fa0
+extern "C" void* Fn8e3fa0(void**, unsigned short*, unsigned short*);  // 0x008e3fa0
 
 using EA::Allocator::StackAllocator;
 using EA::COM::IFactory;
@@ -77,12 +77,12 @@ void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);               
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
-extern "C" void  Fn829110(void*, void*, void*, void*, void*);                          // 0x00829110
+extern "C" void  UninitCopyRefs_00829110(void*, void*, void*, void*, void*);                          // 0x00829110
 extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
 extern "C" void  Fn8e2ae0();                                                           // 0x008e2ae0
-void* __fastcall Fn8e42d0_get(void* elem);                                       // 0x008e42d0
-char __fastcall  Fn8e42c0(void* p);                                                    // 0x008e42c0
+extern "C" void* __fastcall Fn8e42d0(void* elem);                                       // 0x008e42d0
+extern "C" char __fastcall  Fn8e42c0(void* p);                                                    // 0x008e42c0
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
 extern "C" void* Fn8f3900(void* self, int a, wchar_t* s);                              // 0x008f3900
 extern "C" void* Fn8f9db0(wchar_t* base);                                              // 0x008f9db0
@@ -786,15 +786,15 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
     if (n <= (unsigned)(mpCapacity - oldEnd)) {
         unsigned nExtra = oldEnd - pos;
         if (n < nExtra) {
-            Fn829110(&tmp, oldEnd - n, oldEnd, oldEnd, 0);
+            UninitCopyRefs_00829110(&tmp, oldEnd - n, oldEnd, oldEnd, 0);
             mpEnd += n;
             FUN_00ac97a0((RCObj**)pos, (RCObj**)(oldEnd - n), (RCObj**)oldEnd);
             Fn6782c0(first, last, pos);
         } else {
             Stylesheet** mid = first + nExtra;
-            Fn829110(&tmp, mid, last, oldEnd, 0);
+            UninitCopyRefs_00829110(&tmp, mid, last, oldEnd, 0);
             mpEnd += n - nExtra;
-            Fn829110(&tmp, pos, oldEnd, mpEnd, 0);
+            UninitCopyRefs_00829110(&tmp, pos, oldEnd, mpEnd, 0);
             mpEnd += nExtra;
             FUN_00ac97a0((RCObj**)first, (RCObj**)mid, (RCObj**)(pos + nExtra));
         }
@@ -813,7 +813,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
     unsigned headBytes = (char*)pos - (char*)mpBegin;
     memcpy(newBegin, mpBegin, headBytes);
     Stylesheet** headEnd = newBegin + (headBytes >> 2);
-    Fn829110(&tmp, first, last, headEnd, 0);
+    UninitCopyRefs_00829110(&tmp, first, last, headEnd, 0);
     unsigned tailBytes = (char*)mpEnd - (char*)pos;
     memcpy(tmp, pos, tailBytes);
     Stylesheet** newEnd = (Stylesheet**)tmp + (tailBytes >> 2);
@@ -1030,7 +1030,7 @@ void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
     Element* e = elem;
 
     if (e->mElementType == 7) {
-        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0_get(e);
+        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0(e);
         if (q == 0)
             return;
         Stylesheet* s = q->resolve(0x23faacf);
@@ -1071,7 +1071,7 @@ void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
         }
         if (!ok)
             return;
-        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0_get(e);
+        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0(e);
         if (q == 0)
             return;
         Stylesheet* s = q->resolve(0x23faacf);

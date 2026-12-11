@@ -12,7 +12,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
-Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 typedef EA::Audio::ResponseCurve::ResponseCurveData ResponseCurveData;
 
 // ---- items of slice s009515e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -101,7 +101,7 @@ struct ResponseCurve_s00a1_a590 {
 // ---- items of slice s00a1a590 end
 
 // @ 0x00951bb0
-Rec20* uninitialized_copy_Rec20(const Rec20* first, const Rec20* last, Rec20* dest)
+extern "C" Rec20* uninitialized_copy_Rec20(const Rec20* first, const Rec20* last, Rec20* dest)
 {
   for (; first != last; ++first, ++dest)
     ::new (dest) Rec20(*first);
@@ -109,7 +109,7 @@ Rec20* uninitialized_copy_Rec20(const Rec20* first, const Rec20* last, Rec20* de
 }
 
 // @ 0x00951bf0
-Rec20* copy_Rec20(const Rec20* first, const Rec20* last, Rec20* dest)
+extern "C" Rec20* copy_Rec20(const Rec20* first, const Rec20* last, Rec20* dest)
 {
   for (; first != last; ++first, ++dest)
     *dest = *first;

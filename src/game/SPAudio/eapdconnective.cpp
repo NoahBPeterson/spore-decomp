@@ -8,7 +8,7 @@
 #include <malloc.h>
 #include <intrin.h>
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
@@ -16,7 +16,7 @@ namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_inlet* floatinlet_new(::EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 void pd_send_float(::EA::Audio::Eapd::t_symbol, float);  // 0x00a67230
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -257,38 +257,38 @@ byte      __cdecl class_addanything(t_class* c, t_method fn);                   
 byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1);          // 0x00a48a30
 byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1, int a2);  // 0x00a48a80
 
-void*     __cdecl pd_new(t_class* cls);                                                     // 0x00a49390
-void*     __cdecl getbytes(int n, const char* tag);                                         // 0x00a49610
+extern "C" void*     __cdecl pd_new(t_class* cls);                                                     // 0x00a49390
+extern "C" void*     __cdecl getbytes(int n, const char* tag);                                         // 0x00a49610
 void*     __cdecl pd_findbyclass(t_symbol key, t_class* cls);                               // 0x00a671f0
 void*     __cdecl pd_findbyclass(uint32_t a, const char* b, t_class* cls);                  // 0x00a671f0
-void      __cdecl sys_vgui(void* obj, uint32_t a, const char* b);                           // 0x00a671b0
+extern "C" void      __cdecl sys_vgui_00a671b0(void* obj, uint32_t a, const char* b);                           // 0x00a671b0
 
 t_outlet* __cdecl outlet_new(void* obj, t_symbol sym);                                      // 0x00a49d30
-void      __cdecl outlet_bang(t_outlet* out);                                               // 0x00a49da0
-void      __cdecl outlet_symbol(t_outlet* out, t_symbol s);                                 // 0x00a49df0
-void      __cdecl outlet_list(t_outlet* out, t_symbol s, int argc, Atom* argv);             // 0x00a49e40
-void      __cdecl outlet_anything(t_outlet* out, t_symbol s, int argc, Atom* argv);         // 0x00a49eb0
-void      __cdecl obj_list(void* obj, t_symbol s, int argc, Atom* argv);                    // 0x00a49b40
+extern "C" void      __cdecl outlet_bang(t_outlet* out);                                               // 0x00a49da0
+extern "C" void      __cdecl outlet_symbol(t_outlet* out, t_symbol s);                                 // 0x00a49df0
+extern "C" void      __cdecl outlet_list(t_outlet* out, t_symbol s, int argc, Atom* argv);             // 0x00a49e40
+extern "C" void      __cdecl outlet_anything(t_outlet* out, t_symbol s, int argc, Atom* argv);         // 0x00a49eb0
+extern "C" void      __cdecl obj_list(void* obj, t_symbol s, int argc, Atom* argv);                    // 0x00a49b40
 
-void*     __cdecl inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2);             // 0x00a49740
-void*     __cdecl symbolinlet_new(void* obj, t_symbol* sp);                                 // 0x00a49ab0
+extern "C" void*     __cdecl inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2);             // 0x00a49740
+extern "C" void*     __cdecl symbolinlet_new(void* obj, t_symbol* sp);                                 // 0x00a49ab0
 
-void      __cdecl pd_send_bang(t_symbol sym);                                               // 0x00a67210
-void      __cdecl pd_send_symbol(t_symbol sym, t_symbol val);                               // 0x00a67250
-void      __cdecl pd_list_bindings(t_symbol sym, t_symbol s, int argc, Atom* argv);         // 0x00a67280
-void      __cdecl pd_typedmess_bindings(t_symbol sym, t_symbol s, int argc, Atom* argv);    // 0x00a672b0
+extern "C" void      __cdecl pd_send_bang(t_symbol sym);                                               // 0x00a67210
+extern "C" void      __cdecl pd_send_symbol(t_symbol sym, t_symbol val);                               // 0x00a67250
+extern "C" void      __cdecl pd_list_bindings(t_symbol sym, t_symbol s, int argc, Atom* argv);         // 0x00a67280
+extern "C" void      __cdecl pd_typedmess_bindings(t_symbol sym, t_symbol s, int argc, Atom* argv);    // 0x00a672b0
 
 float     __cdecl atom_getfloat(Atom* a);                                                   // 0x00a46760
-t_symbol* __cdecl atom_getsymbol(t_symbol* buf, Atom* a);                                   // 0x00a46790
+extern "C" t_symbol* __cdecl atom_getsymbol(t_symbol* buf, Atom* a);                                   // 0x00a46790
 float     __cdecl atom_getfloat_at(int i, int argc, Atom* argv);                            // 0x00a468f0
-t_symbol* __cdecl atom_getsymbol_at(t_symbol* buf, int i, int argc, Atom* argv);            // 0x00a46950
+extern "C" t_symbol* __cdecl atom_getsymbol_at(t_symbol* buf, int i, int argc, Atom* argv);            // 0x00a46950
 
 // ---- External connective / shared helpers ----
 void* pdint_new(float f);                                            // 0x00a598f0
 void  pdint_bang(t_pdfloat* o);                                      // 0x00a59940
 void  pdint_float(t_pdfloat* o, float v);                            // 0x00a599a0
 void  stub_vgui(void* o);                                            // 0x00a4c2e0
-void  inlet_float_all(void* o, float f);                             // 0x00a61460
+extern "C" void  inlet_float_all(void* o, float f);                             // 0x00a61460
 void  vinlet_list();                                                 // 0x00a614b0
 void  vinlet_anything();                                             // 0x00a614e0
 void  route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv);// 0x00a5a690
@@ -305,7 +305,7 @@ t_pdsymbol* pdsymbol_new(uint32_t unused, t_symbol s);               // 0x00a59c
 void        pdsymbol_symbol(t_pdsymbol* o);                          // 0x00a59ca0
 void        pdsymbol_anything(t_pdsymbol* o, t_symbol s);            // 0x00a59cc0
 t_object*   bang_new2();                                             // 0x00a59d70
-void        bang_bang(t_object* o);                                  // 0x00a59db0
+extern "C" void        bang_bang(t_object* o);                                  // 0x00a59db0
 void        send_bang(t_send* o);                                    // 0x00a59e90
 void        send_symbol(t_send* o, t_symbol s);                      // 0x00a59eb0
 void        send_anything(t_send* o, t_symbol s, int argc, Atom* argv);// 0x00a59ed0
@@ -313,7 +313,7 @@ t_send*     send_new(t_symbol s);                                    // 0x00a59f
 void        send_float(t_send* o, float f);                          // 0x00a5a000
 void        send_list(t_send* o, t_symbol s, int argc, Atom* argv);  // 0x00a5a020
 t_send*     forward_new(t_symbol s);                                 // 0x00a5a050
-void        receive_symbol(t_receive* o, t_symbol s);                // 0x00a5a140
+extern "C" void        receive_symbol(t_receive* o, t_symbol s);                // 0x00a5a140
 t_receive*  receive_new(t_symbol s);                                 // 0x00a5a160
 void        sel1_float(t_sel1* o, float v);                          // 0x00a5a280
 void        sel1_symbol(t_sel1* o, t_symbol s);                      // 0x00a5a2f0
@@ -488,7 +488,7 @@ t_object* bang_new2()
 
 // @ 0x00a59db0
 namespace EA { namespace Audio { namespace Eapd {
-void bang_bang(t_object* o)
+extern "C" void bang_bang(t_object* o)
 {
     outlet_bang(o->te_outlet);
 }
@@ -632,7 +632,7 @@ byte forward_setup()
 
 // @ 0x00a5a140
 namespace EA { namespace Audio { namespace Eapd {
-void receive_symbol(t_receive* o, t_symbol s)
+extern "C" void receive_symbol(t_receive* o, t_symbol s)
 {
     outlet_symbol(o->te_outlet, s);
     _ReadWriteBarrier();
@@ -1952,7 +1952,7 @@ void value_free(t_value* self)
     t_vcommon* p = static_cast<t_vcommon*>(pd_findbyclass(a, b, spVcommonClass));
     if (p != 0) {
         if (--p->refs == 0) {
-            sys_vgui(p, a, b);
+            sys_vgui_00a671b0(p, a, b);
             EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)p);
         }
     }

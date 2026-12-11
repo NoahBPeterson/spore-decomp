@@ -71,7 +71,7 @@ struct WString {  // defined in SPGonzago/_at_00420000.cpp
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
-namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
+namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 int FUN_006b8f00(char const*, int*);  // 0x006b8f00
@@ -963,7 +963,7 @@ void __fastcall FUN_00630930(void* self)
 }
 
 // @ 0x006309e0
-void* __cdecl FUN_006309e0(void* out, const short* lhs, const WStr* rhs)
+extern "C" void* __cdecl FUN_006309e0(void* out, const short* lhs, const WStr* rhs)
 {
   const short* p = lhs;
   while (*p) ++p;
@@ -1414,7 +1414,7 @@ struct JobManagerSlots {
 };
 extern "C" void __cdecl FUN_00633890();                                         // 0x00633890 job callback
 JobManagerSlots* __cdecl FUN_0068f4d0();                                        // 0x0068f4d0 job manager
-void* __cdecl FUN_009512c0();                                                   // 0x009512c0 allocator
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                   // 0x009512c0 allocator
 void* __fastcall FUN_00835e30(void* self, int, const wchar_t* group, unsigned id, const wchar_t* text, float* pos, unsigned a, const void* vtbl, unsigned b);   // 0x00835e30 tooltip ctor
 void __fastcall FUN_006338a0(void* self);
 
@@ -2340,7 +2340,7 @@ void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
     tooltipPos[1] = gTooltipY_013f6ad8;
     AutoRef_s0063_2780<IRefCount>* slot = self->mTooltip;
     for (int i = 0; i < 5; ++i) {
-        void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+        void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
         IRefCount* tip = 0;
         if (mem)
             tip = (IRefCount*)FUN_00835e30(mem, 0, L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", tooltipPos, 0, &vtbl_013fe4c4, 0);

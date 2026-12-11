@@ -2312,7 +2312,7 @@ SP::cSPAssetGridEntry_s0064_eb60* DestroyEntries(SP::cSPAssetGridEntry_s0064_eb6
 }
 
 // @ 0x0064f8d0
-void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, const SP::cSPAssetGridEntry_s0064_eb60* value)
+extern "C" void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, const SP::cSPAssetGridEntry_s0064_eb60* value)
 {
     while (n--) {
         if (dest)
@@ -3478,7 +3478,7 @@ void GridVec_s0065_35b0::DoInsertValue(GridEntry_s0065_35b0* position, const Gri
 }
 
 // @ 0x006536e0
-int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int* unused6, char* attr)
+extern "C" int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int* unused6, char* attr)
 {
     int* lo = keysBegin;
     for (; p != end; p += 4) {
@@ -3504,7 +3504,7 @@ int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int*
 }
 
 // @ 0x00653780
-void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* keysEnd, char* attr)
+extern "C" void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* keysEnd, char* attr)
 {
     for (; p != end; p += 4) {
         bool keep = true;

@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPAudio/SPAudioObjectMixer.cpp  ?SP_Audio_Mixer_Register@@YA_NXZ  00a3d380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectMixer.cpp  _SP_Audio_Mixer_Register  00a3d380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

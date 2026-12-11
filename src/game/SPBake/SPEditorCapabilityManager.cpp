@@ -78,7 +78,7 @@ static void ReleaseList(PropertyList*& p)
 // ---- items of slice s00458f60 end
 
 // @ 0x00458f60
-void InitNonDeformAnimations(int model, IModelIface* iface, uint32_t propGroup, uint32_t unused, uint32_t propName, char flag)
+extern "C" void InitNonDeformAnimations(int model, IModelIface* iface, uint32_t propGroup, uint32_t unused, uint32_t propName, char flag)
 {
     if (model == 0 || iface == 0) {
         return;

@@ -374,7 +374,7 @@ struct Elem78Iter {
     bool operator!=(const Elem78Iter& x) const { return mIterator != x.mIterator; }
 };
 struct Elem78False {};
-Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False);  // 0x7d5aa0
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False);  // 0x7d5aa0
 struct RBNodeBase { RBNodeBase* mpNodeRight; RBNodeBase* mpNodeLeft; RBNodeBase* mpNodeParent; int mColor; };
 struct RbMap {                                        // eastl::map copy-constructed from another map
     int pad0;
@@ -1155,7 +1155,7 @@ CtrlVec::~CtrlVec()
 }
 
 // @ 0x007d5aa0
-Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False)
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False)
 {    struct LocalElem {
         uint32_t mNextFree;
         cSplitInstance mData;
@@ -1293,7 +1293,7 @@ void* __stdcall AllocAndCopy78(unsigned n, char* first, char* last)
 }
 
 // @ 0x007d6250
-Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst)
+extern "C" Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst)
 {    struct LocalSplitInstance {
         uint8_t mFlags;
         cTransform mInstanceTransform;
@@ -1814,7 +1814,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
 }
 
 // @ 0x007db570
-void SP_AutomateEntry(int a, int b)
+extern "C" void SP_AutomateEntry(int a, int b)
 {
     if (!(gAutomateInitFlags & 1)) {
         gAutomateInitFlags |= 1;

@@ -18,7 +18,7 @@ struct SndParser {           // SNDI tag stream parser context
     const uint8_t* value;    // +0x0c
     uint32_t       size;     // +0x10
 };
-void SNDMEMI_alloc(void*, int);                       // 0x113ec90
+extern "C" void SNDMEMI_alloc(void*, int);                       // 0x113ec90
 int  FUN_01156bb0(SndParser*);                        // 0x1156bb0
 void FUN_01156c40(int, void*, void*, void*, void*);   // 0x1156c40
 void* FUN_0112e980(const char*, int);                 // 0x112e980

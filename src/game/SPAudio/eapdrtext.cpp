@@ -165,7 +165,7 @@ extern t_class*        gpCanvasClass;       // 0x1675490
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*     getbytes(int n, const char* tag);                            // 0xa49610
+extern "C" void*     getbytes(int n, const char* tag);                            // 0xa49610
 }
 }
 }
@@ -312,7 +312,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 __declspec(noinline)
-t_rtext* glist_findrtext(t_glist* x, t_text* y);                         // 0xa4efb0
+extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y);                         // 0xa4efb0
 }
 }
 }
@@ -340,7 +340,7 @@ void rtext_draw(t_rtext* x);                                             // 0xa4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void rtext_erase(t_rtext* x);                                            // 0xa4f080
+extern "C" void rtext_erase(t_rtext* x);                                            // 0xa4f080
 }
 }
 }
@@ -624,7 +624,7 @@ void rtext_retext(t_rtext* x)
 
 // @ 0x00a4efb0
 namespace EA { namespace Audio { namespace Eapd {
-__declspec(noinline) t_rtext* glist_findrtext(t_glist* x, t_text* y)
+__declspec(noinline) t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y)
 {
     t_rtext* rt = x->gl_editor->e_rtextlist;
     while (rt && rt->rt_owner != y)
@@ -670,7 +670,7 @@ void rtext_draw(t_rtext* x)
 
 // @ 0x00a4f080
 namespace EA { namespace Audio { namespace Eapd {
-void rtext_erase(t_rtext* x)
+extern "C" void rtext_erase(t_rtext* x)
 {
     SetSerializer(".x%lx.c delete %s\n", glist_getcanvas(x->rt_glist), x->rt_tag);
 }

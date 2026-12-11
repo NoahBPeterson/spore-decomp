@@ -14,7 +14,7 @@ struct EStr {  // defined in UTFSpore_Win32/HTTPServerPlugin.cpp
 };
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void SetGlobalProperty(int, float);  // 0x005ca880
-void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+extern "C" void AudioSetListener3(int, float, float, float);  // 0x009fbc50
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 
 using EA::Allocator::FixedAllocatorBase;
@@ -23,13 +23,13 @@ using EA::Allocator::FixedAllocatorBase;
 void  __cdecl EastlFree(void* ptr) throw();                                          // 0x00f47380
 void  __cdecl Memset32(void* dst, int value, int count);
 void* __cdecl MemCopyBytes(void* dst, const void* src, int bytes);                   // 0x011e0744
-void  __cdecl Start3dSoundByName(uint32_t soundId, uint32_t handle,
+extern "C" void  __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t handle,
                                  float x, float y, float z);                         // 0x00571f80
-void* __cdecl AllocPrimitiveFallback(int size);                                      // 0x006abeb0
+extern "C" void* __cdecl FUN_006abeb0(int size);                                      // 0x006abeb0
 void* __cdecl AllocResponsePrimitive(int size);                                      // 0x00a36f00
 
 // External container / primitive helpers.
-void  __cdecl UninitCopyBackwardPairs(void* first, void* last, void* dstEnd);        // 0x00621d50
+extern "C" void  __cdecl UninitCopyBackward(void* first, void* last, void* dstEnd);        // 0x00621d50
 void  __cdecl DestroyAmbRefPairs(void* first, void* last, void* aux);                // 0x00621d10
 void  __cdecl FindPropertyMapEntry(void* map, uint32_t key, void* outIter, void* outBucket);
 void  __cdecl InsertPropertyMapEntry(void* map, void* entry, void* tag);             // 0x00a26ce0
@@ -168,7 +168,7 @@ struct ISPAudioSystem {
     virtual ISPAudioListener* GetListener();               // +0x24
 };
 
-IAudioSystemAT* __cdecl GetAudioSystemAT();                // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" IAudioSystemAT* __cdecl GetSystemAT();                // 0x00a206f0 EA::Audio::GetSystemAT
 ISPApp*         __cdecl GetSPApp();                        // SP::App
 ISPAudioSystem* __cdecl GetSPAudioSystem();                // 0x0067cb00 SP::AudioSystem
 IMessageServer* __cdecl GetMessageServer();                // 0x00883860 EA::Messaging::GetServer
@@ -315,7 +315,7 @@ struct AmbiencePropertyMap {
 
 void* __cdecl AllocPrimitiveAggregate(int size);           // 0x00a366e0
 AmbRefPair* __cdecl UninitCopyAmbRefPairs(AmbRefPair* first, AmbRefPair* last, AmbRefPair* dst); // 0x00a34fd0
-AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAutoRefPair* last, AmbAutoRefPair* dst); // 0x00a35070
+extern "C" AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAutoRefPair* last, AmbAutoRefPair* dst); // 0x00a35070
 
 namespace SP {
 namespace Audio {
@@ -418,7 +418,7 @@ AmbRefPair* __cdecl UninitCopyAmbRefPairs(AmbRefPair* first, AmbRefPair* last, A
 }
 
 // @ 0x00a35070
-AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAutoRefPair* last, AmbAutoRefPair* dst)
+extern "C" AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAutoRefPair* last, AmbAutoRefPair* dst)
 {
     if (first != last) {
         do {
@@ -465,7 +465,7 @@ void cAmbienceLayer::CalculateWeightedAveragePosition()
 
     Memset32(&topPositions[1], 0, 8);
 
-    float* listenerPos = GetAudioSystemAT()->GetListenerPosition(0);
+    float* listenerPos = GetSystemAT()->GetListenerPosition(0);
     int tagCount = mTags.mpEnd - mTags.mpBegin;
     float tagCountFloat = (float)tagCount;
     if (tagCount < 0)
@@ -696,7 +696,7 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
             if (ref != 0)
                 ref->AddRef();
         }
-        UninitCopyBackwardPairs(pos, mpEnd - 1, mpEnd);
+        UninitCopyBackward(pos, mpEnd - 1, mpEnd);
         pos->first = value->first;
         IAmbiencePrimitive* srcRef = value->second;
         IAmbiencePrimitive* curRef = pos->second;
@@ -843,7 +843,7 @@ void cAmbienceLayer::EndUpdate()
     if (mbPlaying && !shouldPlay) {
         PostSoundMessage(mVoiceHandle, 0);
         uint32_t handle = mVoiceHandle;
-        IAudioSystemAT* sys = GetAudioSystemAT();
+        IAudioSystemAT* sys = GetSystemAT();
         if (sys)
             sys->DestroySoundHandle(handle);
         mVoiceHandle = 0;
@@ -871,10 +871,10 @@ void cAmbienceLayer::EndUpdate()
             return;
         }
         if (shouldPlay) {
-            IAudioSystemAT* sys = GetAudioSystemAT();
+            IAudioSystemAT* sys = GetSystemAT();
             uint32_t handle = sys ? sys->CreateSoundHandle() : 0;
             mVoiceHandle = handle;
-            Start3dSoundByName(mSoundNameId, handle, pos.x, pos.y, pos.z);
+            Start3dSoundByName_00571f80(mSoundNameId, handle, pos.x, pos.y, pos.z);
             mbPlaying = true;
             return;
         }
@@ -1074,7 +1074,7 @@ bool cAmbienceLayer::ConfigurePrimitives()
         }
 
         AmbienceAutoRef<IAmbiencePrimitive> sourcePrim;
-        if (GetAudioSystemAT()->GetPrimitive(sourceKey, sourcePrim.OutPtr())) {
+        if (GetSystemAT()->GetPrimitive(sourceKey, sourcePrim.OutPtr())) {
             if (responsePrim) {
                 responsePrim->SetSource(sourcePrim);
                 responsePrim->Init();
@@ -1089,7 +1089,7 @@ bool cAmbienceLayer::ConfigurePrimitives()
 // @ 0x00a36490
 bool cAmbienceLayer::ReadTuningValues()
 {
-    IAudioSystemAT* sys = GetAudioSystemAT();
+    IAudioSystemAT* sys = GetSystemAT();
     IAmbienceConfig* prevConfig = mpConfig;
     if (prevConfig) {
         mpConfig = 0;
@@ -1151,5 +1151,5 @@ void* __cdecl AllocPrimitiveAggregate(int size)
         } while (added);
         return 0;
     }
-    return AllocPrimitiveFallback(size);
+    return FUN_006abeb0(size);
 }

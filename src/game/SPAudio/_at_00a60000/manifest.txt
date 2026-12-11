@@ -1,8 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/_at_00a60000.cpp  ?function_inrange@Eapd@Audio@EA@@YAXPADMM@Z  00a604a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?function_outrange@Eapd@Audio@EA@@YAXPADMM@Z  00a604e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-  ../src/game/SPAudio/_at_00a60000.cpp  ?vinlet_new@Eapd@@YAPAXPAX0HPAUt_atom@1@@Z  00a613c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a60000.cpp  ?inlet_float_all@Eapd@@YAXPAUTX@1@M@Z  00a61460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+  ../src/game/SPAudio/_at_00a60000.cpp  _vinlet_new  00a613c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  _inlet_float_all  00a61460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?menu_free@Eapd@@YAXPAUTX@1@@Z  00a619c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?menu_list@Eapd@@YA_NPAUTX@1@Ut_symbol@1@HPAUt_atom@1@@Z  00a61ad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?menu_append@Eapd@@YA_NPAUTX@1@Ut_symbol@1@HPAUt_atom@1@@Z  00a61b10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -41,7 +41,7 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ??1OvfDtorView_a66830@@QAE@XZ  00a66830  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?Alloc@EapdSystemOverflow@@QAEPAXI@Z  00a66900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?Free@EapdSystemOverflow@@QAEXPAX@Z  00a66930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a60000.cpp  ?EapdHashString@@YAIPBD@Z  00a66970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  _EapdHashString  00a66970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?ClearBuckets@Hashtable@@QAEXPAPAUHashNode@@I@Z  00a660e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?FindEventSample@EapdMapBase@Eapd@Audio@EA@@QAE_NUSymKeyPair@234@UEventSampleKey_00a63900@234@PAI2@Z  00a63900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?fx_array_set_from_args@@YAXPAUFXTableBase@@IIHPAUAtomWords@Eapd@@@Z  00a62050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

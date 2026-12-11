@@ -387,7 +387,7 @@ namespace EA {
 namespace Swarm {
 
 extern const float kPi;                                      // 0x0156502c
-Vec2f SquareToCircle(Vec2f p);                                                                       // 0x00a7c630
+extern "C" Vec2f SquareToCircle(Vec2f p);                                                                       // 0x00a7c630
 void CubeToSphereSurface(float* out, const float* p);                                                // 0x00a88400
 void SquareToRing(float* out, float u, float v, float innerRadius);                                  // 0x00a88490
 struct Vec2Sret : public Vec2f {
@@ -2709,7 +2709,7 @@ void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
 #pragma warning(pop)
 
 namespace EA { namespace Swarm {
-cTransform* MulTransform(cTransform* out, const cTransform* a, const cTransform* b);                 // 0x007d5590
+extern "C" cTransform* CopyElem38(cTransform* out, const cTransform* a, const cTransform* b);                 // 0x007d5590
 }}  // namespace EA::Swarm
 
 struct cSPMatrix3NoAlias : public cSPMatrix3 {
@@ -4596,7 +4596,7 @@ BumpFlat110_s(step); BumpInline32(step); BumpInline32(step); BumpInline32(step);
             !(descTransform.mFlags & (cTransform::kHasRotation | cTransform::kHasTranslation)))
             applyDesc = false;
         if (applyDesc) {
-            PushSampleCall(mSamples, *sdb.Init(*EA::Swarm::MulTransform(&raw.Ref(), &descTransform, &sampleTransform), 0));
+            PushSampleCall(mSamples, *sdb.Init(*EA::Swarm::CopyElem38(&raw.Ref(), &descTransform, &sampleTransform), 0));
         } else {
             PushSampleCall(mSamples, *sda.Init(sampleTransform, 0));
         }

@@ -13,7 +13,7 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-int* ErrorStringCtor(int*, char const*, ...);  // 0x0052df30
+extern "C" int* ErrorStringCtor(int*, char const*, ...);  // 0x0052df30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 using EA::ResourceMan::KeyFilter;
@@ -28,7 +28,7 @@ typedef unsigned int  uint32;
 // unnamed retail callees and globals (address in the comment)
 extern uint32 g_DeformTable[];                                                        // 0x015506c8
 extern void   DoInsertValue(void* dst, void* src, int size);                          // 0x011e0744
-extern void   RBTreeInsert(void* node, void* where, void* head, int left);            // 0x009216a0
+extern "C" void   RBTreeInsert_009216a0(void* node, void* where, void* head, int left);            // 0x009216a0
 extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void   operator delete[](void* p);                                             // 0x00f47380
@@ -443,7 +443,7 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
         dst[1] = key[1];
         dst[2] = key[2];
     }
-    RBTreeInsert(node, where, &mHead, left);
+    RBTreeInsert_009216a0(node, where, &mHead, left);
     count = count + 1;
     *out = node;
     _ReadWriteBarrier();

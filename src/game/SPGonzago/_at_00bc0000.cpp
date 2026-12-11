@@ -112,7 +112,7 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed& Assign(void const*, void const*);  // 0x00836910
 };
-void FUN_006abeb0(void*);  // 0x006abeb0
+extern "C" void FUN_006abeb0(void*);  // 0x006abeb0
 namespace SP { class cGameCameraController; }
 namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 namespace SP { class cGameViewManager; }
@@ -427,7 +427,7 @@ void* GetSetting9();                                            // 0x00401090
 void* FUN_008414c0(void* a);                                    // 0x008414C0
 void* FUN_00b3d450(int hash);                                   // 0x00B3D450
 void  FUN_00bbf2b0(void* a);                                    // 0x00BBF2B0
-void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2);  // 0x00bc1b10 (defined below; used by a stub's inline body)
+extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2);  // 0x00bc1b10 (defined below; used by a stub's inline body)
 struct RcDisplay     { void  FUN_00bc08d0(int a);                             // 0x00BC08D0
                        void  FUN_00bc1b10(void* a);                           // 0x00BC1B10
                        void  FUN_00bbcf00(void* pmv, float f1);               // 0x00BBCF00
@@ -1275,7 +1275,7 @@ struct Planet {
 Planet* __cdecl GetPlanetModel();                  // 0x00b3d350 SP::PlanetModel
 void __cdecl Matrix3FromQuaternion(Mat3* out, void* q);                         // 0x0059c190
 struct Reg_s00bc_6360;
-void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f);   // slice s00bc34c0
+extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f);   // slice s00bc34c0
 struct Entry_s00bc_6360 {                                     // list node payload (node + 8)
     int key;                                       // +0x00
     V3_s00bc_6360 a;                                          // +0x04
@@ -2122,8 +2122,8 @@ void FUN_00bca670(void* p);                            // 0x00bca670
 void FUN_00bca6a0(void* p);                            // 0x00bca6a0
 void FUN_00bca6f0(void);                               // 0x00bca6f0
 bool FUN_00bca7a0(void* ser, char* list);              // 0x00bca7a0
-bool FUN_00bca7e0(void* a1, void** slot);              // 0x00bca7e0
-bool FUN_00bca960(void* a1, void** slot);              // 0x00bca960
+extern "C" bool FUN_00bca7e0(void* a1, void** slot);              // 0x00bca7e0
+extern "C" bool FUN_00bca960(void* a1, void** slot);              // 0x00bca960
 void FUN_00bca990(void* a1, char* list);               // 0x00bca990
 bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj);         // 0x00bcacb0
 // ---- items of slice s00bca040 end
@@ -2223,7 +2223,7 @@ struct Quad16_s00bc_b0b0 {
     uint32_t mPad;              // +0x04
     double mValue;              // +0x08
 };
-void* __cdecl copy_705250(void* dst, const void* first, const void* last);      // 0x00705250
+extern "C" void* __cdecl copy_705250(void* dst, const void* first, const void* last);      // 0x00705250
 struct QuadVec {                // lives at editor +0x5e8
     Quad16_s00bc_b0b0* mpBegin;            // +0x00
     Quad16_s00bc_b0b0* mpEnd;              // +0x04
@@ -2765,7 +2765,7 @@ void FUN_00bc1a50(void* first, void* last)
 }
 
 // @ 0x00bc1b10
-void __fastcall FUN_00bc1b10(void* thisptr, int, void* community)
+extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community)
 {
     void* ctx = FUN_008414c0(community);
     void* mgr = FUN_00b3d420();
@@ -3200,7 +3200,7 @@ void __thiscall C::update(float dt)
 }
 
 // @ 0x00bc3c20
-void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f)
+extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f)
 {
     float ax = *(float*)(obj + 4), ay = *(float*)(obj + 8), az = *(float*)(obj + 0xc);
     float bx = *(float*)(obj + 0x10), by = *(float*)(obj + 0x14), bz = *(float*)(obj + 0x18);
@@ -3263,7 +3263,7 @@ void __thiscall Reg::setFlag(int key, uint32_t v)
 }
 
 // @ 0x00bc3ec0
-Elem98* __cdecl FUN_00bc3ec0(Elem98* first, Elem98* last, Elem98* dst)
+extern "C" Elem98* __cdecl FUN_00bc3ec0(Elem98* first, Elem98* last, Elem98* dst)
 {
     while (first != last) {
         freeBuf(first->mpBegin);
@@ -3326,7 +3326,7 @@ void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int 
 }
 
 // @ 0x00bc4280
-void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src)
+extern "C" void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src)
 {    if (n > 0) {
         unsigned i = 0;
         do {
@@ -3345,7 +3345,7 @@ void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src)
 }
 
 // @ 0x00bc4310
-Elem98* __cdecl FUN_00bc4310(const Elem98* first, const Elem98* last, Elem98* dst)
+extern "C" Elem98* __cdecl FUN_00bc4310(const Elem98* first, const Elem98* last, Elem98* dst)
 {
     while (first != last) {
         if (dst) {
@@ -3368,7 +3368,7 @@ struct Elem98CIter {
 };
 
 // @ 0x00bc4370
-Elem98** __cdecl FUN_00bc4370(Elem98** out, Elem98CIter first, Elem98CIter last, Elem98* dst)
+extern "C" Elem98** __cdecl FUN_00bc4370(Elem98** out, Elem98CIter first, Elem98CIter last, Elem98* dst)
 {
     *out = dst;
     for (; first != last; ++first) {
@@ -5036,7 +5036,7 @@ void __cdecl Grid_Notify(char flag, char* obj, char* rec, unsigned p4, double d5
 }
 
 // @ 0x00bc85b0
-void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj)
+extern "C" void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj)
 {
     bool done = false;
     GridNode* hostNode = (GridNode*)host;
@@ -5101,7 +5101,7 @@ void __fastcall Grid_Shuffle(unsigned n, unsigned char* buf)
 }
 
 // @ 0x00bc86e0
-void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p3, unsigned* out, char* p4)
+extern "C" void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p3, unsigned* out, char* p4)
 {
     if (*(int*)p3 != -1) {
         Grid_WalkInsert(p2, when, p4, p1, p3 + 0x10);
@@ -5143,7 +5143,7 @@ bool __thiscall GridMask::FitsMask(unsigned m1, unsigned m2)
 template <class T> inline void SwapRef_s00bc87b0(T& a, T& b) { T t = a; a = b; b = t; }
 
 // @ 0x00bc87b0
-void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, unsigned a4, double a5)
+extern "C" void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, unsigned a4, double a5)
 {
     char* h = *(char**)(obj + 0x55);
     if (h != 0) {
@@ -5230,7 +5230,7 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
 }
 
 // @ 0x00bc8970
-double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5)
+extern "C" double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5)
 {
     float r = 0.0f;
     if (Grid_TryNode(node, a2, a5, ctx)) {
@@ -5250,7 +5250,7 @@ double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid
 }
 
 // @ 0x00bc8a00
-unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a4)
+extern "C" unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a4)
 {
     if (host == 0 || node == 0)
         return 0;
@@ -5431,7 +5431,7 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
 }
 
 // @ 0x00bc8fa0
-bool __cdecl Grid_HasValidIndex(cGridQueue* q)
+extern "C" bool __cdecl Grid_HasValidIndex(cGridQueue* q)
 {
     int count = 0;
     unsigned limit = 0;
@@ -6305,7 +6305,7 @@ bool FUN_00bca7a0(void* ser, char* list)
 }
 
 // @ 0x00bca7e0
-bool FUN_00bca7e0(void* a1, void** slot)
+extern "C" bool FUN_00bca7e0(void* a1, void** slot)
 {
     void* obj = *slot;
     if (obj != 0) {
@@ -6390,7 +6390,7 @@ u32 cAgentOrderManager::Activate(int tmplIdx, int type, IRefCount_s00bc_a040* p1
 }
 
 // @ 0x00bca960
-bool FUN_00bca960(void* a1, void** slot)
+extern "C" bool FUN_00bca960(void* a1, void** slot)
 {
     void* o = 0;
     if (*slot != 0) {

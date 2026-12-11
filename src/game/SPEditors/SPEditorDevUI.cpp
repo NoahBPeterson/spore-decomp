@@ -53,7 +53,7 @@ struct ScnRecBody {  // defined in SPEditors/_at_00ed0000.cpp
     void RemoveIcon(int);  // 0x00ed38a0
 };
 int FUN_00efe870(int*);  // 0x00efe870
-bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
@@ -144,7 +144,7 @@ struct V3Vector {                                          // eastl::sp_vector<V
 };
 struct cFillResult {
 };
-cFillResult* GetFillResult();                              // 0x005f7930
+extern "C" cFillResult* GetImportExport();                              // 0x005f7930
 struct cIconService {
   int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
 };
@@ -211,7 +211,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   grid.mpBegin = 0;
   grid.mpEnd = 0;
   grid.mpEndCapacity = 0;
-  ((HandlerStub*)GetFillResult())->ImportAssets(&grid, (VecHandle*)pObj);
+  ((HandlerStub*)GetImportExport())->ImportAssets(&grid, (VecHandle*)pObj);
   int32_t count = (int32_t)((uint8_t*)grid.mpEnd - (uint8_t*)grid.mpBegin) / 12;
   if (count == 0) {
     if (grid.mpBegin != 0 && ((int32_t*)grid.mpBegin)[-1] != 0)

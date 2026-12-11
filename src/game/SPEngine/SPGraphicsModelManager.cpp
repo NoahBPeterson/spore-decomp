@@ -82,7 +82,7 @@ struct CtrlHolder {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     void SetController(CtrlObj*);  // 0x0073ab40
 };
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
-char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 void pushShaderDataNull();  // 0x00777bf0
 void* translateTransform(void*, void*, void*);  // 0x006271a0
@@ -3251,7 +3251,7 @@ void SortAscUnguarded(Pair8* first, Pair8* last)
 }
 
 // @ 0x00743d90
-Elem28* UninitCopy(const Elem28* first, const Elem28* last, Elem28* dst)
+extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst)
 {
     for (; first != last; ++first, ++dst)
         new (dst) Elem28(*first);
@@ -4002,7 +4002,7 @@ void* Small7::Init()
 }
 
 // @ 0x007453d0
-bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags)
+extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags)
 {
     cModelInstance_s0074_4ad0* inst = (cModelInstance_s0074_4ad0*)EA_New(0xa0, "Graphics/ModelManager/Animations", 0, 0, 0, 0);
     if (inst)
@@ -4117,7 +4117,7 @@ struct SlotCountIterator {
 };
 
 // @ 0x00745660
-int SlotCount(SlotCountIterator first, SlotCountIterator last)
+extern "C" int SlotCount(SlotCountIterator first, SlotCountIterator last)
 {
     int n = 0;
     while (last.mpSlot != first.mpSlot) {
@@ -4233,7 +4233,7 @@ void DequeInit(int* self, unsigned count)
 }
 
 // @ 0x007459c0
-void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*))
+extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*))
 {
     if (first == last)
         return;
@@ -4257,7 +4257,7 @@ void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const 
 }
 
 // @ 0x00745ac0
-void Sort24(P6* first, P6* last, Compare24 compare)
+extern "C" void Sort24(P6* first, P6* last, Compare24 compare)
 {
     for (P6* i = first; i != last; ++i) {
         P6 temp(*i);
@@ -4286,7 +4286,7 @@ struct E20Copy_s0074_5bb0 {
             new (&v) Vec4_s0074_5bb0(o.v);
     }
 };
-E20* Copy20(E20* first, E20* last, E20* dest)
+extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest)
 {
     for (; first != last; first += 1, dest += 1)
         new (dest) E20Copy_s0074_5bb0(*(const E20Copy_s0074_5bb0*)first);
@@ -4365,7 +4365,7 @@ void PromotePairGt(Pair8* first, int topPosition, int heapSize, int position,
 // @ 0x00745e80
 // adjust_heap for the 8-byte pair with the less comparator.
 // promote_heap: the comparator is passed by value too (a 4-byte argument)
-void PromotePairLt(Pair8* first, int topPosition, int heapSize, int position,
+extern "C" void PromotePairLt(Pair8* first, int topPosition, int heapSize, int position,
                    Pair8 value, FloatKeyLess compare)
 {
     int childPosition = (2 * position) + 2;
@@ -5057,7 +5057,7 @@ void Stub00747270::F()
 }
 
 // @ 0x00747340
-void FUN_00747340(int param_1)
+extern "C" void FUN_00747340(int param_1)
 {
     unsigned char* b = (unsigned char*)param_1;
     int count = 0, data = 0;
@@ -5320,7 +5320,7 @@ Rec38* Rec38Stub::F(Rec38* src)
 }
 
 // @ 0x00747b70
-void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst)
+extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst)
 {
     res->cur = (int)dst;
     if (first != last) {
@@ -5352,7 +5352,7 @@ void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst)
 }
 
 // @ 0x00747c90
-void* FUN_00747c90(E3C* dst, int n, E3C* value)
+extern "C" void* FUN_00747c90(E3C* dst, int n, E3C* value)
 {
     // the original only computes eax after the n>0 test, so an n==0 call returns
     // the caller's incoming eax unchanged
@@ -5456,7 +5456,7 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748170
-void FUN_00748170(int* first, int* last, int* dst)
+extern "C" void FUN_00748170(int* first, int* last, int* dst)
 {
     for (; first != last; first += 0xf, dst += 0xf) {
         if (dst) {
@@ -5557,7 +5557,7 @@ void* FUN_00748380(void* out,
 }
 
 // @ 0x00748470
-int* FUN_00748470(int first, int last, int* dst)
+extern "C" int* FUN_00748470(int first, int last, int* dst)
 {
     if (last == first) return dst;
     int* result = dst;
@@ -7648,7 +7648,7 @@ uint32_t SlotVectorOccluder::create(const cOccluderInfo& item)
 }
 
 // @ 0x00750180
-void helper_50180(void* self)
+extern "C" void helper_50180(void* self)
 { (void)self; }
 
 template <>

@@ -99,12 +99,12 @@ struct cMeshBuilder {
 void __stdcall eh_vector_ctor(void* base, unsigned elemSize, unsigned count,
                               void* ctor, void* dtor);
 void __stdcall eh_vector_dtor(void* base, unsigned elemSize, unsigned count, void* dtor);
-void __cdecl elem_ctor_6e5790(void* self);   // shared element constructor
+extern "C" void __cdecl ZeroTriple(void* self);   // shared element constructor
 void __cdecl elem_dtor_4cddd0(void* self);
-void __cdecl elem_dtor_7a41a0(void* self);
+extern "C" void __cdecl FreeArrayBlock(void* self);
 void __cdecl elem_dtor_4e1bf0(void* self);
-void __stdcall release_range_714b40(void* first, void* last);
-void __stdcall clear_range_714f20(void* first, void* last);
+extern "C" void __stdcall DestroyRes50Range(void* first, void* last);
+extern "C" void __stdcall f714f20(void* first, void* last);
 void __cdecl release_vec_714d70(void* self);
 struct RefObj { void** vtbl; int* refcount; };
 // ---- items of slice s00714f20 end
@@ -575,8 +575,8 @@ cMeshBuilder::cMeshBuilder()
     mp1c = 0; mp20 = 0; mp24 = 0;
 
     // Two EH-constructed arrays of 0x14-byte elements.
-    eh_vector_ctor(arr30, 0x14, 4, (void*)elem_ctor_6e5790, (void*)elem_dtor_4cddd0);
-    eh_vector_ctor(arr80, 0x14, 2, (void*)elem_ctor_6e5790, (void*)elem_dtor_7a41a0);
+    eh_vector_ctor(arr30, 0x14, 4, (void*)ZeroTriple, (void*)elem_dtor_4cddd0);
+    eh_vector_ctor(arr80, 0x14, 2, (void*)ZeroTriple, (void*)FreeArrayBlock);
 
     mpa8 = 0; mpac = 0; mpb0 = 0;
     mpbc = 0; mpc0 = 0; mpc4 = 0;
@@ -602,8 +602,8 @@ cMeshBuilder::cMeshBuilder()
     mp19c = 0; mp1a0 = 0; mp1a4 = 0;
 
     // Second pair of EH-constructed arrays.
-    eh_vector_ctor(arr1b0, 0x14, 4, (void*)elem_ctor_6e5790, (void*)elem_dtor_4e1bf0);
-    eh_vector_ctor(arr200, 0x14, 2, (void*)elem_ctor_6e5790, (void*)elem_dtor_4e1bf0);
+    eh_vector_ctor(arr1b0, 0x14, 4, (void*)ZeroTriple, (void*)elem_dtor_4e1bf0);
+    eh_vector_ctor(arr200, 0x14, 2, (void*)ZeroTriple, (void*)elem_dtor_4e1bf0);
 
     // Zero the two trailing run arrays at +0x170..+0x180 and +0x180..+0x188.
     for (void** p = mp170; p != (void**)((char*)this + 0x180); ++p)
@@ -634,10 +634,10 @@ cMeshBuilder::~cMeshBuilder()
         }
     }
 
-    release_range_714b40(mp134, mp138);
+    DestroyRes50Range(mp134, mp138);
     ea_del(mp134);
 
-    clear_range_714f20(mp120, mp124);
+    f714f20(mp120, mp124);
     ea_del(mp120);
 
     ea_del(mp10c);
@@ -648,7 +648,7 @@ cMeshBuilder::~cMeshBuilder()
     ea_del(mpbc);
     ea_del(mpa8);
 
-    eh_vector_dtor(arr80, 0x14, 2, (void*)elem_dtor_7a41a0);
+    eh_vector_dtor(arr80, 0x14, 2, (void*)FreeArrayBlock);
     eh_vector_dtor(arr30, 0x14, 4, (void*)elem_dtor_4cddd0);
 
     ea_del(mp1c);

@@ -2831,7 +2831,7 @@ Vec38* Vec38::DoAllocate(unsigned n, void* a)
 }
 
 // @ 0x009d6a70
-void __cdecl FUN_009d6a70(char* first, char* last)
+extern "C" void __cdecl FUN_009d6a70(char* first, char* last)
 {
     for (; first != last; first += 0x38) {
         void* q = *(void**)(first + 4);
@@ -3134,7 +3134,7 @@ Item* __cdecl CopyItems(Item* first, Item* last, Item* dst)
 }
 
 // @ 0x009d7fa0
-Item* __cdecl CopyItemsBackward(Item* first, Item* last, Item* dst)
+extern "C" Item* __cdecl CopyItemsBackward(Item* first, Item* last, Item* dst)
 {
     if (last != first) {
         do {
@@ -3390,7 +3390,7 @@ void merge_by_key(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCmp2 cm
 }
 
 // @ 0x009d8be0
-Gait* select_median_subcount(Gait* a, Gait* b, Gait* c, GaitCmp1 cmp)
+extern "C" Gait* select_median_subcount(Gait* a, Gait* b, Gait* c, GaitCmp1 cmp)
 {
     if (cmp(*a, *b)) {
         if (cmp(*b, *c))
@@ -3408,7 +3408,7 @@ Gait* select_median_subcount(Gait* a, Gait* b, Gait* c, GaitCmp1 cmp)
 }
 
 // @ 0x009d8ce0
-Gait* select_median_key(Gait* a, Gait* b, Gait* c, GaitCmp2 cmp)
+extern "C" Gait* select_median_key(Gait* a, Gait* b, Gait* c, GaitCmp2 cmp)
 {
     if (cmp(*a, *b)) {
         if (cmp(*b, *c))
@@ -3559,7 +3559,7 @@ void merge_sort_key(Step* first, Step* last, Step* buffer, GaitCmp2 cmp)
 }
 
 // @ 0x009d9420
-void stable_sort_subcount(Step* first, Step* last, GaitCmp1 cmp)
+extern "C" void stable_sort_subcount(Step* first, Step* last, GaitCmp1 cmp)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
@@ -3575,7 +3575,7 @@ void stable_sort_subcount(Step* first, Step* last, GaitCmp1 cmp)
 }
 
 // @ 0x009d9520
-void stable_sort_key(Step* first, Step* last, GaitCmp2 cmp)
+extern "C" void stable_sort_key(Step* first, Step* last, GaitCmp2 cmp)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
@@ -3654,7 +3654,7 @@ S_s009d_9620& S_s009d_9620::operator=(const S_s009d_9620& o)
 }
 
 // @ 0x009d9840
-void __cdecl InsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last)
+extern "C" void __cdecl InsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last)
 {
     LessIdx_s009d_9620 predI;
     if (first != last) {
@@ -3674,7 +3674,7 @@ void __cdecl InsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last)
 }
 
 // @ 0x009d9970
-void __cdecl UnguardedInsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last)
+extern "C" void __cdecl UnguardedInsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last)
 {
     LessIdx_s009d_9620 predI;
     for (; first != last; ++first) {
@@ -3692,7 +3692,7 @@ void __cdecl UnguardedInsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last)
 }
 
 // @ 0x009d9a90
-void __cdecl InsertionSortWord(S_s009d_9620* first, S_s009d_9620* last)
+extern "C" void __cdecl InsertionSortWord(S_s009d_9620* first, S_s009d_9620* last)
 {
     LessWord_s009d_9620 predW;
     if (first != last) {
@@ -3712,7 +3712,7 @@ void __cdecl InsertionSortWord(S_s009d_9620* first, S_s009d_9620* last)
 }
 
 // @ 0x009d9bc0
-void __cdecl UnguardedInsertionSortWord(S_s009d_9620* first, S_s009d_9620* last)
+extern "C" void __cdecl UnguardedInsertionSortWord(S_s009d_9620* first, S_s009d_9620* last)
 {
     LessWord_s009d_9620 predW;
     for (; first != last; ++first) {
@@ -3754,7 +3754,7 @@ void __cdecl PushHeapWord(S_pushheap* first, int top, int hole, S_pushheap value
 }
 
 // @ 0x009d9f80
-void __cdecl SwapRecords(S_s009d_9620* a, S_s009d_9620* b)
+extern "C" void __cdecl SwapRecords(S_s009d_9620* a, S_s009d_9620* b)
 {    S_s009d_9620 tmp = *a;
     *a = *b;
     *b = tmp;}
@@ -3811,7 +3811,7 @@ void S_s009d_9620::FillGroups(void* y)
 }
 
 // @ 0x009da170
-void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int hole, S_s009d_9620 value)
+extern "C" void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int hole, S_s009d_9620 value)
 {
     LessIdx_s009d_9620 predI;
     int child = hole * 2 + 2;
@@ -3830,7 +3830,7 @@ void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int hole, S_s0
 }
 
 // @ 0x009da2d0
-void __cdecl AdjustHeapWord(S_s009d_9620* first, int top, int len, int hole, S_s009d_9620 value)
+extern "C" void __cdecl AdjustHeapWord(S_s009d_9620* first, int top, int len, int hole, S_s009d_9620 value)
 {
     LessWord_s009d_9620 predW;
     int child = hole * 2 + 2;
@@ -4010,7 +4010,7 @@ void FUN_009dafd0(Elem* first, Elem* last, int depth, Compare cmp)
 }
 
 // @ 0x009db0b0
-void FUN_009db0b0(Elem* first, Elem* last, Compare cmp)
+extern "C" void FUN_009db0b0(Elem* first, Elem* last, Compare cmp)
 {
     if (first != last) {
         int n = (int)((char*)last - (char*)first) / 0x104;
@@ -4031,7 +4031,7 @@ void FUN_009db0b0(Elem* first, Elem* last, Compare cmp)
 }
 
 // @ 0x009db140
-void FUN_009db140(Elem* first, Elem* last, Compare cmp)
+extern "C" void FUN_009db140(Elem* first, Elem* last, Compare cmp)
 {
     if (first != last) {
         int n = (int)((char*)last - (char*)first) / 0x104;

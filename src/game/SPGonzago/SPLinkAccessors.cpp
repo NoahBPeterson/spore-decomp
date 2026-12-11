@@ -51,10 +51,10 @@ SP::cEmpire * SP::GetPlayerEmpire()
 // The UTFWin default allocator (retail global 0x0166aab4).
 extern "C" void * g_166aab4;
 
-namespace EA { namespace UTFWin { void * GetDefaultAllocator(); } }
+namespace EA { namespace UTFWin { extern "C" void * GetDefaultAllocator_009512c0(); } }
 
 // @ 0x009512c0
-void * EA::UTFWin::GetDefaultAllocator()
+void * EA::UTFWin::GetDefaultAllocator_009512c0()
 {
     return g_166aab4;
 }
@@ -65,7 +65,7 @@ extern "C" cSPDramaManagerObject * g_169e43c;
 extern "C" char g_147b6d4[];   // allocation name string
 extern "C" cSPDramaManagerObject * __fastcall FUN_00d4ea90(void * self);   // the constructor (cDramaManagerCtor in SPDramaManager.cpp)
 
-namespace SP { cSPDramaManagerObject * DramaManagerInstance(); }
+namespace SP { extern "C" cSPDramaManagerObject * DramaManagerInstance(); }
 
 // @ 0x00d51660
 cSPDramaManagerObject * SP::DramaManagerInstance()
@@ -86,11 +86,11 @@ extern "C" cSPVector3 g_1606b50;       // the default zero vector
 extern "C" EA::ResourceMan::Key g_1531cdc;   // the default resource key
 
 namespace SP {
-void * GetOrderManager();
-void * GetImportExport();
-cSPVector3 const & DefaultVector3();
+extern "C" void * GetOrderManager();
+extern "C" void * GetImportExport();
+extern "C" cSPVector3 const & DefaultVector3();
 }
-namespace EA { namespace ResourceMan { Key const & DefaultKey(); } }
+namespace EA { namespace ResourceMan { extern "C" Key const & DefaultKey(); } }
 
 // @ 0x00bc9b00
 void * SP::GetOrderManager()
@@ -130,18 +130,18 @@ extern "C" void * g_169dca8;
 extern "C" int g_169e394;      // HUD hidden flag
 extern "C" float g_1606d44[];  // default colour
 namespace SP {
-void * SPUILayoutManager();
-void * GetUiCtl();
-void * PollenManager();
-void * CubemapState();
-void * PlanetGenerator();
-void * EditorModelCache();
-void * PackageManager();
-void * GetDefaultMode();
-void * SPGetSystem();
+extern "C" void * SPUILayoutManager();
+extern "C" void * GetUiCtl();
+extern "C" void * PollenManager();
+extern "C" void * CubemapState();
+extern "C" void * PlanetGenerator();
+extern "C" void * EditorModelCache();
+extern "C" void * PackageManager();
+extern "C" void * GetDefaultMode();
+extern "C" void * SPGetSystem();
 void * GetEditMode();
-int IsHUDHidden();
-float const * DefaultColor();
+extern "C" int IsHUDHidden();
+extern "C" float const * DefaultColor();
 }
 
 // @ 0x0080fee0
@@ -222,10 +222,10 @@ extern "C" char g_169e370[];     // creature mode flags
 extern "C" char g_169de30[];     // species archetype table
 
 namespace SP {
-void * EapdGetSingletonPtr();
-float GetCurrentDNA();
-void * CreatureFlags();
-void * SpeciesArchetypes();
+extern "C" void * EapdGetSingletonPtr();
+extern "C" float GetCurrentDNA();
+extern "C" void * CreatureFlags();
+extern "C" void * SpeciesArchetypes();
 }
 
 // @ 0x00a67c60
@@ -255,7 +255,7 @@ void * SP::SpeciesArchetypes()
 namespace SP {
 // An id-keyed table entry (8 bytes, sorted by mId).
 struct IdOffset { unsigned int mId; unsigned int mOffset; };
-IdOffset * LowerBoundId(IdOffset * first, IdOffset * last, unsigned int const * pId);
+extern "C" IdOffset * LowerBoundId(IdOffset * first, IdOffset * last, unsigned int const * pId);
 }
 
 // @ 0x00d01260

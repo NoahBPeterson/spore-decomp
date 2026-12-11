@@ -169,7 +169,7 @@ struct AutoRefCountPL {
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
 // carry these addresses/layouts yet)
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);                         // 0x0059c190 (cdecl)
-Quat* Slerp(Quat* out, const Quat* a, const Quat* b, float t);                       // 0x005b2500 (cdecl)
+extern "C" Quat* Slerp_005b2500(Quat* out, const Quat* a, const Quat* b, float t);                       // 0x005b2500 (cdecl)
 struct Transform {
     short mnFlags;                      // +0x00
     short mnTransformCount;             // +0x02
@@ -690,7 +690,7 @@ void cSmoothCameraController::OnUpdateTargetSet()
 }
 
 // @ 0x007dcb00
-void FUN_007dcb00(float* out, const float* a, const float* b)
+extern "C" void FUN_007dcb00(float* out, const float* a, const float* b)
 {
     float b1 = b[1], b2 = b[2], a1 = a[1], a2 = a[2];
     float b0 = b[0], a0 = a[0], b3 = b[3], a3 = a[3];
@@ -950,7 +950,7 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
 
     {
         Quat out;
-        Quat tmp = *Slerp(&out, &mRelativeOrientation.mCurrent, &mRelativeOrientation.mTarget, kLerpFactor);
+        Quat tmp = *Slerp_005b2500(&out, &mRelativeOrientation.mCurrent, &mRelativeOrientation.mTarget, kLerpFactor);
         mRelativeOrientation.mCurrent = tmp;
     }
 

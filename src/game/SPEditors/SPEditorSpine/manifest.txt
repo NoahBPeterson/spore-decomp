@@ -6,10 +6,10 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?SetEnabled@cSpineHelper@SP@@QAEXH@Z  005ce210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?ReleaseE8@cSpineHelper@SP@@QAEXXZ  005ce250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?GetHandle@cSpineHelper@SP@@QAEPAXH@Z  005ce270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSpine.cpp  ?CopyE20@@YA?AUE20Iter@SP@@U12@00@Z  005cf7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  _CopyE20  005cf7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?GetFirstLeg@cSPEditorSpine_s005d_02d0@SP@@QAEPAULeg@2@XZ  005d0ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?GetLastLeg@cSPEditorSpine_s005d_02d0@SP@@QAEPAULeg@2@XZ  005d0d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPEditorSpine.cpp  ?CopyElem24@SP@@YAPAUElem24@1@PAU21@00@Z  005d13f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  _CopyElem24  005d13f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?RelocateElem24Backward@SP@@YAPAUElem24@1@PAU21@00@Z  005d1450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?SetFlag@cSpine75@SP@@QAEX_NH@Z  005d1600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?SetTuning@cSpine76@SP@@QAEXH@Z  005d2740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

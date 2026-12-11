@@ -160,7 +160,7 @@ struct cSim {
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
 };
 s32 __cdecl GetPlayerEmpireID();                 // 0x01021090
-void __cdecl FUN_00b96f40(cNoun* noun, s32 level);        // 0x00b96f40
+extern "C" void __cdecl FUN_00b96f40(cNoun* noun, s32 level);        // 0x00b96f40
 struct GameTimeMgr {
 };
 struct RandomLCG {
@@ -600,7 +600,7 @@ void __cdecl c8b820(void* view, int id)
 }
 
 // @ 0x00c8b920
-bool __cdecl c8b920(void* view, int id)
+extern "C" bool __cdecl c8b920(void* view, int id)
 {
     Node2* node = (Node2*)view;
     if (node->GetType() == 5) {
@@ -650,7 +650,7 @@ bool __cdecl c8ba00(void* view)
 }
 
 // @ 0x00c8bb00
-bool FUN_00c8bb00(cSim* sim)
+extern "C" bool FUN_00c8bb00(cSim* sim)
 {
   PtrVec* nouns = sim->GetNouns();
   s32 nounCount = nouns->mpEnd - nouns->mpBegin;
@@ -676,7 +676,7 @@ bool FUN_00c8bb00(cSim* sim)
 }
 
 // @ 0x00c8bc10
-void FUN_00c8bc10(cSim* sim)
+extern "C" void FUN_00c8bc10(cSim* sim)
 {
   if (sim->FUN_00bb9c30())
     return;
@@ -873,8 +873,8 @@ void Row1_00692ff0();
 void Row1_00694ee0();
 void Row1_00b1fbf0();
 void Row1_0057cde0();
-void Row2_00ac8750();
-void Row2_00ac8780();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
 void Row2_00693090();
 void Row2_00694fa0();
 void Row2_00b1fbf0();
@@ -889,10 +889,10 @@ void Row4_00c8bfa0();
 void Row4_01006600();
 void Row4_00c2e4e0();
 void Row4_00692fb0();
-void Row4_00fd9e80();
+extern "C" void f9e80();
 void Row4_00ac8050();
-void Row5_00ac8750();
-void Row5_00ac8780();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
 void Row5_00693090();
 void Row5_00694fa0();
 void Row5_00b1fbf0();
@@ -942,8 +942,8 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &Row2_00ac8750;
-        d.mpWrite = &Row2_00ac8780;
+        d.mpRead = &FUN_00ac8750;
+        d.mpWrite = &FUN_00ac8780;
         d.mpParse = &Row2_00693090;
         d.mpTextWrite = &Row2_00694fa0;
         d.mpValid = &Row2_00b1fbf0;
@@ -980,7 +980,7 @@ void InitAttributeTable()
         d.mpWrite = &Row4_01006600;
         d.mpParse = &Row4_00c2e4e0;
         d.mpTextWrite = &Row4_00692fb0;
-        d.mpValid = &Row4_00fd9e80;
+        d.mpValid = &f9e80;
         d.mpToXml = &Row4_00ac8050;
         d.mOffset = 0x40;
         gAttributeTable[4] = d;
@@ -993,8 +993,8 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &Row5_00ac8750;
-        d.mpWrite = &Row5_00ac8780;
+        d.mpRead = &FUN_00ac8750;
+        d.mpWrite = &FUN_00ac8780;
         d.mpParse = &Row5_00693090;
         d.mpTextWrite = &Row5_00694fa0;
         d.mpValid = &Row5_00b1fbf0;

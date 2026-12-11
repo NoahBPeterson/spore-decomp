@@ -2,12 +2,12 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?TryCivModeTutorial@@YAXXZ  00c9e5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Find@cVehicle@@QAEPAU1@I@Z  00c9e610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?IsLocalPlayer@cLoco@@QAE_NXZ  00c9e690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?RadiusTableValue@@YAIHH@Z  00c9e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  _RadiusTableValue  00c9e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?UpdateDamageState@cVehicle@@QAEXXZ  00c9e700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?WriteAsText@cVehicle@@QAEXPAX@Z  00c9e760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?RemoveOwner@cVehicle@@QAE_NH@Z  00c9e790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetC3C@cVehicle@@QAEXPAUFloat3@@PAM1@Z  00c9e8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?TerrainFlagForType@@YA_NHH@Z  00c9e8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  _TerrainFlagForType  00c9e8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?CanOccupyTerrain@cVehicle@@QAE_NH@Z  00c9e960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?ModeRadiusScale@@YAMXZ  00c9eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetModeRadius@cVehicle@@QAEMXZ  00c9eb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -62,7 +62,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7250@StringOwner@@QAEXPAD@Z  00ca7250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7520@SpatialObject@@QAEXPAUModelKey@@@Z  00ca7520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca77b0@@YAXPAD0UcSPVector4_s00ca_75e0@@@Z  00ca77b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca7830@@YAXPAD0UcSPVector4_s00ca_75e0@@@Z  00ca7830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  _FUN_00ca7830  00ca7830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca80e0@cVehicle_s00ca_75e0@Simulator@@QAEXI@Z  00ca80e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?ContinueAngryCrowdAttack@cVehicle_s00ca_75e0@Simulator@@QAEX_N@Z  00ca8120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?EndAngryCrowdAttack@cVehicle_s00ca_75e0@Simulator@@QAEXXZ  00ca8180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -71,7 +71,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?Forward@ILocomotion_s00ca_8710@@QAE_NHMM@Z  00ca9770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Shutdown@SimPanel@@QAEXXZ  00cadb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SimPanelReset@@YAXPAUSimPanel@@@Z  00cadb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?ScaleNormalizedVec@@YAXPAUVec3_s00ca_cf40@@PBU1@PAUNormCtx@@@Z  00cadb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  _ScaleNormalizedVec  00cadb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ??0cFlyingLocomotion_s00ca_ded0@Simulator@@QAE@XZ  00caded0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cb1210@@YAPAUTraceCache@@I@Z  00cb1210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_01352460@@YAXXZ  01352460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

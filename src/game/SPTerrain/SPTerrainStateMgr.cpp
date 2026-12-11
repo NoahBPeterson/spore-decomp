@@ -29,11 +29,11 @@ struct cTerrainSphere_s00fa_3860 {  // defined in SPTerrain/SPTerrainSphere.cpp
 struct cSPVector4;
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
 struct cSPVector3;
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
-namespace SP { bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*); }  // 0x006a10c0
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*); }  // 0x006a10c0
 struct cSPVector2;
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsVector2Array(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
+namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
 float TerraStrengthPick(float, float, float);  // 0x00fc2300
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
@@ -324,18 +324,18 @@ namespace SP {
 IPropertyManagerRetail* PropertyManager();                    // 0x0067de30
 cTerrainEditor* TerrainEditor();                              // 0x00f48a70
 IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
-IEffectsRenderer* EffectsRenderer();                          // 0x0067de00
+extern "C" IEffectsRenderer* EffectsRenderer();                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
 }  // namespace SP
 
 bool __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
-bool GetPropertyArrayVector3(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data);// 0x006a0990
+extern "C" bool GetPropertyAsVector3Array_006a0990(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data);// 0x006a0990
 
 struct TerrainStateMgrLayout;
 Vec3* TransformRampColor(Vec3* out, float x, float y, float z, float a, float b);               // 0x00fb8fc0
 Vec3* TransformRampColor(Vec3* out, Vec3Copy c, float a, float b);                              // 0x00fb8fc0
 Vec3* InverseTransformRampColor(Vec3* out, float x, float y, float z, float a, float b);        // 0x00fb90b0
-float10 ComputeTerraScatter(void* scatter);                                                     // 0x00fc2ab0
+extern "C" float10 TerraScatter(void* scatter);                                                     // 0x00fc2ab0
 
 inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
 {
@@ -1123,7 +1123,7 @@ void TerrainStateMgrLayout::UpdateEffects()
     }
     fx->SetFlag(0xf, level);
 
-    float10 scatter = ComputeTerraScatter(&mRenderState.w168);
+    float10 scatter = TerraScatter(&mRenderState.w168);
     int on = (scatter < 21600.0f || ratio > 64800.0f) ? 1 : 0;
     fx->SetFlag(0x15, on);
 }
@@ -1406,17 +1406,17 @@ void TerrainStateMgrLayout::Initialize()
     Vec3* pVec3;
     Vec2* pVec2;
     for (int i = 0; i < 4; ++i) {
-        if (GetPropertyArrayVector3(mpPlanetProps, gTerrainVector3ArrayIDs[i], &count, &pVec3))
+        if (GetPropertyAsVector3Array_006a0990(mpPlanetProps, gTerrainVector3ArrayIDs[i], &count, &pVec3))
             mStateParms.mTerrainParms.mFogElev[i].assign(pVec3, pVec3 + count);
     }
 
-    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mpPlanetProps, 0xecdf0df2, &count, (cSPVector2**)&pVec2))
+    if (SP::GetPropertyAsVector2Array_006a0920((SP::cPropertyList const*)mpPlanetProps, 0xecdf0df2, &count, (cSPVector2**)&pVec2))
         mStateParms.mTerrainParms.mFogTime.assign(pVec2, pVec2 + count);
-    if (GetPropertyArrayVector3(mpPlanetProps, 0x8e35c36e, &count, &pVec3))
+    if (GetPropertyAsVector3Array_006a0990(mpPlanetProps, 0x8e35c36e, &count, &pVec3))
         mStateParms.mTerrainParms.mFogAtmo.assign(pVec3, pVec3 + count);
-    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mpPlanetProps, 0x57a0c0c2, &count, (cSPVector2**)&pVec2))
+    if (SP::GetPropertyAsVector2Array_006a0920((SP::cPropertyList const*)mpPlanetProps, 0x57a0c0c2, &count, (cSPVector2**)&pVec2))
         mStateParms.mTerrainParms.mFogBias.assign(pVec2, pVec2 + count);
-    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mpPlanetProps, 0x7578caba, &count, (cSPVector2**)&pVec2))
+    if (SP::GetPropertyAsVector2Array_006a0920((SP::cPropertyList const*)mpPlanetProps, 0x7578caba, &count, (cSPVector2**)&pVec2))
         mStateParms.mTexturingParms.mTable.assign(pVec2, pVec2 + count);
 }
 

@@ -50,9 +50,9 @@ struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPalett
     void Update(int);  // 0x005c28b0
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
 struct UIWindowInterface;
 float GetAlpha(UIWindowInterface*);  // 0x00805040
 
@@ -912,7 +912,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       else
         image = g_1516838;
     }
-    SetWindowImage((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)image, -1);
+    SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)image, -1);
   }
 }
 

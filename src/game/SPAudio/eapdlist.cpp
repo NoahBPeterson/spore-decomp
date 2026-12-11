@@ -8,7 +8,7 @@
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { void outlet_anything(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49eb0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void outlet_anything(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49eb0
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floatinlet_new(EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
@@ -156,7 +156,7 @@ void class_sethelpsymbol(t_class* cls, t_symbol name);                 // 0x00a4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(t_class* cls);                                           // 0x00a49390
+extern "C" void* pd_new(t_class* cls);                                           // 0x00a49390
 }
 }
 }
@@ -170,7 +170,7 @@ void* outlet_new(void* obj, t_symbol sel);                            // 0x00a49
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void outlet_list(void* outlet, t_symbol sel, int argc, t_atom* argv); // 0x00a49e40
+extern "C" void outlet_list(void* outlet, t_symbol sel, int argc, t_atom* argv); // 0x00a49e40
 }
 }
 }
@@ -183,7 +183,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* inlet_new(void* obj, void* target, t_symbol a, t_symbol b);      // 0x00a49740
+extern "C" void* inlet_new(void* obj, void* target, t_symbol a, t_symbol b);      // 0x00a49740
 }
 }
 }
@@ -196,14 +196,14 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* symbolinlet_new(void* obj, t_symbol* p);                        // 0x00a49ab0
+extern "C" void* symbolinlet_new(void* obj, t_symbol* p);                        // 0x00a49ab0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int size, const char* name);                           // 0x00a49610
+extern "C" void* getbytes(int size, const char* name);                           // 0x00a49610
 }
 }
 }

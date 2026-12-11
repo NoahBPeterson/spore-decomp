@@ -35,7 +35,7 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d980(bool);  // 0x00b8d980
 };
 struct Vertex3D;
-Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
+extern "C" Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
 struct AssetRef;
 struct ExtCall;
 bool FUN_00eeea50(AssetRef*, ExtCall*);  // 0x00eeea50
@@ -593,7 +593,7 @@ public:
 };
 }
 namespace SP {
-bool WriteSTLSequenceT(cOutStream* pStream, const cBuildingList* pBuildings);  // 0x00ff0f30
+extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings);  // 0x00ff0f30
 }
 // ---- items of slice s00feff80 end
 
@@ -1448,7 +1448,7 @@ bool F_01397ff0_5_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397ff0_5_2(const char*, void*);
 void F_01397ff0_5_3(char*, void*);
 bool F_01397ff0_5_4();
-bool F_01397ff0_5_5(void*, const char*, int);
+extern "C" bool FUN_00c6c4e0(void*, const char*, int);
 bool F_01398270_0_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398270_0_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398270_0_2(const char*, void*);
@@ -1701,11 +1701,11 @@ struct OrnamentVec {
 // ---- items of slice s00ff18a0 end
 
 // @ 0x00f26ef0
-void fn26ef0(void* a, void* b)
+extern "C" void fn26ef0(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x00f26fd0
-bool fn26fd0(Mgr695b40* self, int* range)
+extern "C" bool fn26fd0(Mgr695b40* self, int* range)
 {
   int* p = (int*)range[0];
   int* e = (int*)range[1];
@@ -1717,19 +1717,19 @@ bool fn26fd0(Mgr695b40* self, int* range)
 }
 
 // @ 0x00f27010
-void fn27010(void* a, void* b)
+extern "C" void fn27010(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x00f270f0
-int fn270f0(void* a, int* b)
+extern "C" int fn270f0(void* a, int* b)
 { (void)a; (void)b; return 1; }
 
 // @ 0x00f27170
-int fn27170(void* a, int b)
+extern "C" int fn27170(void* a, int b)
 { (void)a; (void)b; return 1; }
 
 // @ 0x00f27200
-void fn27200(void* a, void* b)
+extern "C" void fn27200(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x00f27430
@@ -1793,7 +1793,7 @@ void fn27e00(void* a)
 { (void)a; }
 
 // @ 0x00f27ee0
-void fn27ee0(void* a, void* b)
+extern "C" void fn27ee0(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x00f27fc0
@@ -1918,7 +1918,7 @@ int fn28780(void* ser, const char* name, int flag)
 }
 
 // @ 0x00f28880
-int fn28880(ISer* ser, const char* name, TextObj* obj)
+extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj)
 {
   if (obj != 0) {
     bool empty;
@@ -2042,7 +2042,7 @@ int TextObj::fn28c50(void* stream)
 }
 
 // @ 0x00f28ce0
-void fn28ce0(ISer* ser, int* vec)
+extern "C" void fn28ce0(ISer* ser, int* vec)
 {
   char* end = (char*)vec[1];
   char* pos;
@@ -2159,7 +2159,7 @@ void cCityData_s00fe_ff80::WriteRaw(cOutStream* pStream)
 
 // @ 0x00ff05d0
 namespace SP {
-bool sWriteUint16(cOutStream* pStream, const uint16_t* pValue)
+extern "C" bool sWriteUint16(cOutStream* pStream, const uint16_t* pValue)
 {
     EA::ResourceMan::Record* pWriter = pStream->GetWriter();
     uint16_t nWord = *pValue;
@@ -2357,7 +2357,7 @@ static inline void WriteWriterUint32(EA::ResourceMan::Record* pWriter, uint32_t 
 
 // @ 0x00ff0f30
 namespace SP {
-bool WriteSTLSequenceT(cOutStream* pStream, const cBuildingList* pBuildings)
+extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings)
 {
     uint32_t nCount = (uint32_t)(pBuildings->mpEnd - pBuildings->mpBegin);
     EA::ResourceMan::Record* pWriter = pStream->GetWriter();
@@ -2629,7 +2629,7 @@ void cCivData::EraseValue(int value)
 }
 
 // @ 0x00ff21d0
-void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
+extern "C" void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
 {
     vec->Erase(vec->mBegin, vec->mEnd);
 
@@ -2688,7 +2688,7 @@ void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
 }
 
 // @ 0x00ff23b0
-cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city)
+extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city)
 {
     ecx_this->mFlags = 0;
     ecx_this->mBeg = g_emptyString16_begin;
@@ -3070,7 +3070,7 @@ void __cdecl FUN_01397ff0()
     { Attribute_s0139_7890 a("mColorID", 0x5d6ab6b, 0x18, F_01397ff0_2_0, F_01397ff0_2_1, F_01397ff0_2_2, F_01397ff0_2_3, F_01397ff0_2_4, F_01397ff0_2_5); *(Attribute_s0139_7890*)&gAttr01397ff0[2] = a; }
     { Attribute_s0139_7890 a("mNumBuildings", 0x3718b19, 0x24, F_01397ff0_3_0, F_01397ff0_3_1, F_01397ff0_3_2, F_01397ff0_3_3, F_01397ff0_3_4, F_01397ff0_3_5); *(Attribute_s0139_7890*)&gAttr01397ff0[3] = a; }
     { Attribute_s0139_7890 a("mNumTurrets", 0x3718b1a, 0x20, F_01397ff0_4_0, F_01397ff0_4_1, F_01397ff0_4_2, F_01397ff0_4_3, F_01397ff0_4_4, F_01397ff0_4_5); *(Attribute_s0139_7890*)&gAttr01397ff0[4] = a; }
-    { Attribute_s0139_7890 a("mModelKeys", 0x4acca33, 0, F_01397ff0_5_0, F_01397ff0_5_1, F_01397ff0_5_2, F_01397ff0_5_3, F_01397ff0_5_4, F_01397ff0_5_5); *(Attribute_s0139_7890*)&gAttr01397ff0[5] = a; }
+    { Attribute_s0139_7890 a("mModelKeys", 0x4acca33, 0, F_01397ff0_5_0, F_01397ff0_5_1, F_01397ff0_5_2, F_01397ff0_5_3, F_01397ff0_5_4, FUN_00c6c4e0); *(Attribute_s0139_7890*)&gAttr01397ff0[5] = a; }
 }
 
 // @ 0x01398270

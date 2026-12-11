@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00b5b5d0_adjust@AdjustThunk_00b5b5d0@@QAEPAXI@Z  00b5b5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc4560@@YAXPAXMMM@Z  00dc4560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _FUN_00dc4560  00dc4560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc45a0@@YAXPAX@Z  00dc45a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc4610@@YAXPAX@Z  00dc4610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Reset@KeyLookup@@QAEXXZ  00dc4c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -15,7 +15,7 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7350@@YA_NHHHHHPAPAX@Z  00dc7350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7370@@YAXHHHHHPAPAUcRefBase@@@Z  00dc7370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7510@@YAXPAUcVehicle@@HHHHPAPAUcRefObj@@@Z  00dc7510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node76e0@@YAXPAURefHolder76e0@@@Z  00dc76e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _Node76e0  00dc76e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node77a0@@YAXPAUcVehicle@@HHHHPAUBufHolder@@@Z  00dc77a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc7dd0@cConvertCityOrder5@@QAEXPAUcSrc5@@@Z  00dc7dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Init@cConvertCityOrder5@@QAEXPAUcSrc5@@@Z  00dc7e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

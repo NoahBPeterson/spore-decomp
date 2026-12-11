@@ -16,10 +16,10 @@ struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
+extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**);  // 0x00d3b3c0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
@@ -299,7 +299,7 @@ extern "C" IConfigManagerOps* GetConfigManager();     // 0x0067dd30
 extern "C" IMessageServerOps* GetMessageServer();     // 0x0067dcc0
 extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
 
-extern bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out);          // 0x006a1360
+extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out);          // 0x006a1360
 extern void __cdecl GetPropertyAsKeyInstance(IPropertyListOps* pl, unsigned int id, unsigned int* out); // 0x006a12a0
 extern void __cdecl GetPropertyArray(IPropertyListOps* pl, unsigned int id, unsigned* count, Key** data); // 0x006a0ae0
 extern void __cdecl CreateImageFromResource(Key* key, void** ppOut, int a, int b, int c);        // 0x00806230
@@ -367,7 +367,7 @@ struct HintRef {
 
 
 cHint** HintVec::erase(cHint** first, cHint** last) {
-  cHint** r = (cHint**)CopyRefs((void**)last, (void**)mpEnd, (void**)first);
+  cHint** r = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)mpEnd, (void**)first);
   DestroyRange(r, mpEnd);
   *reinterpret_cast<int*>(&mpEnd) += (last - first) * -4;
   return first;
@@ -648,7 +648,7 @@ char cUIHints::ParseHints() {
   HintVec* vec = &mHintList;
   cHint** first = vec->mpBegin;
   cHint** last = vec->mpEnd;
-  cHint** pos = (cHint**)CopyRefs((void**)last, (void**)last, (void**)first);
+  cHint** pos = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)last, (void**)first);
   vec->DestroyRange(pos, vec->mpEnd);
   vec->mpEnd -= (last - first);
 
@@ -702,7 +702,7 @@ char cUIHints::ParseHints() {
     h->mbHasText = GetPropertyAsText(pl.p, 0x522de0e, &h->mText);
     GetPropertyAsKeyInstance(pl.p, 0x522de11, &h->mFlashInstance);
     GetPropertyAsKeyInstance(pl.p, 0x5234ce1, &h->mTypeInstance);
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)pl.p, 0x522de10, (EA::ResourceMan::Key*)&h->mIcon)) h->mIcon.mType = 0x2f7d0004;
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x522de10, (EA::ResourceMan::Key*)&h->mIcon)) h->mIcon.mType = 0x2f7d0004;
     ReadProp(pl, 0x522de12, 0xa, &h->mTextColor);
     h->mState = (h->mTypeInstance != 0x1f9e21e8);
 

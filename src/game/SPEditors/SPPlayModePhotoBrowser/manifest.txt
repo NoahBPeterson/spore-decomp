@@ -33,7 +33,7 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckGuidAndType@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NUwstring16_s0063_2780@@IH0@Z  00632780  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetHeaderInfo@@YGHPAXH@Z  0062fee0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetPhotoAt@cSPPlayModePhotoBrowser@@QAEPAUcPlayModePhoto@@I_N@Z  00630060  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_006309e0@@YAPAXPAXPBFPBUWStr@@@Z  006309e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  _FUN_006309e0  006309e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?DeleteSelected@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00632660  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?MoveSelected@cSPPlayModePhotoBrowser@SP@@QAEXXZ  006326f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ??_GcPlayModePhoto@SP@@UAEPAXI@Z  006308d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

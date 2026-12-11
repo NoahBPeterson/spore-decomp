@@ -10,7 +10,7 @@
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl CreateParser();                 // 0x008408d0 EA::ArgScript::CreateParser
 extern "C" bool __cdecl WildcardMatch(const char*, const char*, int);   // EA::Text::WildcardMatch
-extern "C" void __cdecl Output(void*, const char*, ...);                // 0x00841000 EA::ArgScript::Output
+extern "C" void __cdecl Output_00841000(void*, const char*, ...);                // 0x00841000 EA::ArgScript::Output_00841000
 #include <intrin.h>
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
@@ -85,7 +85,7 @@ void __cdecl operator delete(void*) throw();   // 0x00f47380
 #define EA_ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct NodeHdr { NodeHdr* right; NodeHdr* left; NodeHdr* parent; char color; char pad[3]; };
 extern "C" NodeHdr* __cdecl RBTreeIncrement(NodeHdr*);                       // 0x921580
-extern "C" void __cdecl RBTreeInsert(NodeHdr* node, NodeHdr* parent, NodeHdr* anchor, int left);  // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(NodeHdr* node, NodeHdr* parent, NodeHdr* anchor, int left);  // 0x9216a0
 extern "C" void __cdecl RBTreeErase(NodeHdr* node, NodeHdr* anchor);         // 0x921880
 struct ICmdRef {   // EA::ArgScript::cICommand: slot 3 AddRef, slot 4 Release
 virtual void s0();
@@ -798,7 +798,7 @@ void Cmd_eae0::Execute(HelpArgs* args)
     int n = ((int (__thiscall*)(void*, const char*, PtrVec*))VT(p10)[0x2c / 4])(p10, key, &list);
     int count = (int)(list.e - list.b);
     if (count == 0) {
-        Output(p4, "command not found\n");
+        Output_00841000(p4, "command not found\n");
         return;
     }
     int mode = 0;
@@ -815,10 +815,10 @@ void Cmd_eae0::Execute(HelpArgs* args)
         }
         if (mode == 0) {
             if (!desc) desc = "no description";
-            Output(p4, "%-20s: %s\n", list.b[i], desc);
+            Output_00841000(p4, "%-20s: %s\n", list.b[i], desc);
         } else {
             if (!desc) desc = "no description";
-            Output(p4, "%-20s\n%s\n", list.b[i], desc);
+            Output_00841000(p4, "%-20s\n%s\n", list.b[i], desc);
         }
     }
 }
@@ -940,7 +940,7 @@ void StrTree::InsertKey(InsResult* out, const EStr* key, char)
             int left;
             if (parent != &a && _stricmp(key->b, ((Node*)parent)->v.k.b) >= 0) left = 1; else left = 0;
             Node* nn = NewNodeFromKey(key);
-            RBTreeInsert(nn, parent, &a, left);
+            RBTreeInsert_009216a0(nn, parent, &a, left);
             count += 1;
             out->it = nn;
             out->ok = true;
@@ -952,7 +952,7 @@ void StrTree::InsertKey(InsResult* out, const EStr* key, char)
         int left;
         if (pos != &a && _stricmp(key->b, ((Node*)pos)->v.k.b) >= 0) left = 1; else left = 0;
         Node* nn = NewNodeFromKey(key);
-        RBTreeInsert(nn, pos, &a, left);
+        RBTreeInsert_009216a0(nn, pos, &a, left);
         count += 1;
         out->it = nn;
         out->ok = true;
@@ -968,7 +968,7 @@ NodeHdr** StrTree::InsertAt(NodeHdr** out, NodeHdr* at, const PairB* val, char f
     int left;
     if (!flag && at != &a && _stricmp(val->k.b, ((Node*)at)->v.k.b) >= 0) left = 1; else left = 0;
     Node* nn = NewNodeFromPair(val);
-    RBTreeInsert(nn, at, &a, left);
+    RBTreeInsert_009216a0(nn, at, &a, left);
     NodeHdr** pOut = out;
     count += 1;
     *pOut = nn;
@@ -992,7 +992,7 @@ void StrTree::InsertPair(InsResult* out, const PairB* val, char)
             int left;
             if (parent != &a && _stricmp(val->k.b, ((Node*)parent)->v.k.b) >= 0) left = 1; else left = 0;
             Node* nn = NewNodeFromPair(val);
-            RBTreeInsert(nn, parent, &a, left);
+            RBTreeInsert_009216a0(nn, parent, &a, left);
             count += 1;
             out->it = nn;
             out->ok = true;
@@ -1004,7 +1004,7 @@ void StrTree::InsertPair(InsResult* out, const PairB* val, char)
         int left;
         if (pos != &a && _stricmp(val->k.b, ((Node*)pos)->v.k.b) >= 0) left = 1; else left = 0;
         Node* nn = NewNodeFromPair(val);
-        RBTreeInsert(nn, pos, &a, left);
+        RBTreeInsert_009216a0(nn, pos, &a, left);
         count += 1;
         out->it = nn;
         out->ok = true;
@@ -1135,7 +1135,7 @@ NodeHdr** StrTree::InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* val, int
                 return out;
             }
             Node* nn = NewNodeFromPair(val);
-            RBTreeInsert(nn, next, anchor, 0);
+            RBTreeInsert_009216a0(nn, next, anchor, 0);
             count += 1;
             *out = nn;
             return out;
@@ -1150,7 +1150,7 @@ NodeHdr** StrTree::InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* val, int
         int left;
         if (last != anchor && _stricmp(val->k.b, ((Node*)last)->v.k.b) >= 0) left = 1; else left = 0;
         Node* nn = NewNodeFromPair(val);
-        RBTreeInsert(nn, last, anchor, left);
+        RBTreeInsert_009216a0(nn, last, anchor, left);
         count += 1;
         *out = nn;
         return out;

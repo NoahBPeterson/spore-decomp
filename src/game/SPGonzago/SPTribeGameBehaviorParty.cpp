@@ -49,7 +49,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void FUN_00d9aa20(void*);  // 0x00d9aa20
-void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -154,7 +154,7 @@ struct AgentArgs {
     U32   m10;               // +0x14
 };
 struct FnD7A020  { void   __thiscall f(AgentArgs args); };
-extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
+extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
 extern const char  gAllocFileName;     // 0x13ebb38
@@ -239,7 +239,7 @@ struct Comparator {
 // ---- items of slice s00d78ad0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
+extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side);
 
 // ---- items of slice s00d79470 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete[](void* p);   // 0x00f47380
@@ -640,7 +640,7 @@ virtual void v1c();
 }
 namespace SP {
 namespace EA_Audio {
-IAudioSystem* GetSystemAT();               // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT();               // 0x00a206f0
 }
 }
 namespace SP {
@@ -848,7 +848,7 @@ RBNode16** RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBV
     if (pDst != 0) {
         *pDst = *pValue;
     }
-    FUN_009216A0(pNode, pParent, &mAnchor, side);
+    RBTreeInsert_009216a0(pNode, pParent, &mAnchor, side);
     mSize++;
     *ppOut = pNode;
     return ppOut;
@@ -1108,7 +1108,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
             EA_Audio::IAudioSystem* pAudio = EA_Audio::GetSystemAT();
             mSoundHandle = pAudio ? pAudio->NewHandle() : 0;
             const cSPVector3& pos = pTarget->mSpatial.GetPosition();
-            Start3dSoundByName(0x19dc06df, mSoundHandle, pos.x, pos.y, pos.z);
+            Start3dSoundByName_00571f80(0x19dc06df, mSoundHandle, pos.x, pos.y, pos.z);
         }
         for (; !it2.IsDone(); ((AgentFilterRange*)&it2)->advance()) {
             cInteractionAgentObject* pAgent = it2.Get();

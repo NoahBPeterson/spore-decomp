@@ -139,7 +139,7 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 void Obj15_20070(void*);  // 0x00720070
-bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 unsigned char GetGlobalExportFlag();  // 0x00461510
 unsigned int GetTypeForCategory(unsigned int, unsigned char);  // 0x004bbd20
 bool FUN_006b2090(void*, char);  // 0x006b2090
@@ -1593,7 +1593,7 @@ namespace ArgScript {
     };
 }
 namespace ArgScript {
-    void PrintF(void* pOutput, const char* fmt, ...);  // 0x00841000
+    extern "C" void Output_00841000(void* pOutput, const char* fmt, ...);  // 0x00841000
 }
 namespace ArgScript {
     class ICommand_s0040_4660 {
@@ -2381,7 +2381,7 @@ extern void  __fastcall FUN_00420120(void* self, int, Iter28_s0040_a170* out, ui
 extern void  __fastcall FUN_004204f0(void* self, int, const KeyedRecord_s0040_a170* rec, uint32_t idx); // push front (ret 8)
 extern void  __fastcall FUN_004204d0(void* self, int, const KeyedRecord_s0040_a170* rec, uint32_t idx); // replace (ret 8)
 extern void  __fastcall FUN_00420390(void* self, int, Iter28_s0040_a170 it, void* out);                 // assign (ret 0x20)
-extern Iter28_s0040_a170* FUN_00422140(Iter28_s0040_a170* out, Iter28_s0040_a170 first,
+extern "C" Iter28_s0040_a170* FindIf(Iter28_s0040_a170* out, Iter28_s0040_a170 first,
                                        Iter28_s0040_a170 last, const KeyFlags* info,
                                        const ResourceKey* key);                          // find_if
 struct EditorList {
@@ -2500,7 +2500,7 @@ void GetWorldCenter(Vector3_s0040_a9c0* out, World* w);         // 0x46BFD0
 void SetWorldCenter(World* w, Vector3_s0040_a9c0 v, int flag);  // 0x4934D0
 void UpdateWorld(World* w);                          // 0x4B7660
 Vector3_s0040_a9c0 VectorSub(const Vector3_s0040_a9c0& a, const Vector3_s0040_a9c0& b);  // 0x41DB10
-float VectorLength(const Vector3_s0040_a9c0* v);
+extern "C" float VectorLength(const Vector3_s0040_a9c0* v);
 struct NearbyObjectList {
     char pad0[0x228]; uint32_t m_unk228;
     char pad1[4];     uint32_t m_unk230;
@@ -5491,7 +5491,7 @@ void  __fastcall FUN_0041ccc0(void* self, int, void* value);          // 0x0041c
 bool __cdecl FUN_006a0ae0(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 namespace SP {
 bool GetPropertyAsTransformArray(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
-bool GetPropertyAsKey(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out);  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out);  // 0x006a1250
 }
 void  __fastcall FUN_0041eb80(void* self);                            // 0x0041eb80 (thiscall, ret)
 void  __cdecl FUN_00732270(void* src, void* out);                     // 0x00732270
@@ -7360,7 +7360,7 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
     mKeyFilter = 0;
     mLimit = 0;
     if (((EA::ArgScript::cArguments*)&line)->NumArguments() == 1) {
-        ArgScript::PrintF(mpOutput, mOptions.GetUsage(line.GetArgumentAt(0), 1));
+        ArgScript::Output_00841000(mpOutput, mOptions.GetUsage(line.GetArgumentAt(0), 1));
         return;
     } else {
         mOptions.Parse(line, mpOutput);
@@ -7387,7 +7387,7 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
         if (pEditorModel) {
             ResourceKey_s0040_4660 modelKey = pEditorModel->mKey;
             if (modelKey == ResourceKey_s0040_4660(0, 0, 0)) {
-                ArgScript::PrintF(mpOutput, "No key -- you need to save the model first.\n");
+                ArgScript::Output_00841000(mpOutput, "No key -- you need to save the model first.\n");
                 return;
             }
             resourceKeys.push_back(pEditorModel->mKey);
@@ -7409,7 +7409,7 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
             numBakes++;
             resourceManager->GetFileName(key, displayName);
             GetDisplayName(key, displayName, 0);
-            ArgScript::PrintF(mpOutput, "queuing %ls for bake\n", displayName.c_str());
+            ArgScript::Output_00841000(mpOutput, "queuing %ls for bake\n", displayName.c_str());
             BakeRequest request;
             request.mID = 0x2ea8fb98;
             request.mFlags = 0;
@@ -7868,7 +7868,7 @@ void EditorList::ApplyEntry(const ResourceKey* key, const KeyFlags* info)
 
     FUN_00420270(sm, 0, &last, info->index);        // upper_bound(idx)
     FUN_00420120(sm, 0, &first, info->index);       // lower_bound(idx)
-    FUN_00422140(&cur, first, last, info, key);     // find_if over [first,last)
+    FindIf(&cur, first, last, info, key);     // find_if over [first,last)
     FUN_00420270(sm, 0, &endIter, info->index);     // upper_bound(idx) again (the "end")
 
     bool exists = (cur.v[0] == endIter.v[0]) &&
@@ -8053,7 +8053,7 @@ void NearbyObjectList::Refresh(void* listener)
 }
 
 // @ 0x0040ae50
-float VectorLength(const Vector3_s0040_a9c0* v)
+extern "C" float VectorLength(const Vector3_s0040_a9c0* v)
 {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 }
@@ -8483,7 +8483,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
         }
 
         EA::ResourceMan::Key keyPos;
-        if (SP::GetPropertyAsKey(props, 0xf1fae962, &keyPos)) {
+        if (SP::GetPropertyAsKey_006a1250(props, 0xf1fae962, &keyPos)) {
             const int kPartTag = (int)0xc045a9a3;
             int partCount = mgr->GetPartCount(model);        // vtable +0x84
             PartKeyVec keyVec;
@@ -9476,7 +9476,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
 }  // namespace A
 
 // @ 0x00413cc0
-Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const void* b, Vector3_s0041_3cc0 c)
+extern "C" Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const void* b, Vector3_s0041_3cc0 c)
 {
     Vector3_s0041_3cc0 tmp;
     Vector3_s0041_3cc0 v = *CrossLike(&tmp, b, a);
@@ -9487,7 +9487,7 @@ Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const 
 }
 
 // @ 0x00413d60
-float MinComponent(Vector3_s0041_3cc0* v)
+extern "C" float MinComponent(Vector3_s0041_3cc0* v)
 {
     return min_ref(min_ref((*v)[0], (*v)[1]), (*v)[2]);
 }
@@ -11250,7 +11250,7 @@ bool __cdecl BakeSpritesLoadAndBuild(void* p1, uint32_t resA, uint32_t resB, uin
 }
 
 // @ 0x0042ff00
-void __cdecl BakeSpritesCreateThunk(RefVector* vecA, uint32_t f24, uint32_t f28, uint32_t f20, RefVector* vecB, Vector8* v8, Elem24Vec* elems, TransformVec* xf)
+extern "C" void __cdecl BakeSpritesCreateThunk(RefVector* vecA, uint32_t f24, uint32_t f28, uint32_t f20, RefVector* vecB, Vector8* v8, Elem24Vec* elems, TransformVec* xf)
 {
     BakeSpritesCreate(vecA, f24, f28, f20, vecB, v8, elems, xf);
 }

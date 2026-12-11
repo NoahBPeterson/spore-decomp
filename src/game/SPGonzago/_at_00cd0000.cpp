@@ -20,7 +20,7 @@ namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 // unnamed retail callees and globals (address in the comment)
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void*  FUN_00cd40b0();                         // 0x00cd40b0  cTribeModeStrategy::Instance
+extern "C" void*  TribeModeStrategy();                         // 0x00cd40b0  cTribeModeStrategy::Instance
 void   FUN_00b11870(void*, uint32_t);          // 0x00b11870
 void*  FUN_00bfc5f0(void*);                                 // 0x00bfc5f0 (thiscall)
 void   FUN_00af1450(void*);                                 // 0x00af1450 (thiscall, 0 args)
@@ -160,7 +160,7 @@ void CInput::F_cd0950()
         void* cam = SP::ActiveGameCamera();
         if (cam != 0)
             ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(cam, 0xcf0a771b);
-        LocalVtbl* inst = (LocalVtbl*)FUN_00cd40b0();
+        LocalVtbl* inst = (LocalVtbl*)TribeModeStrategy();
         str.mpBegin = 0;
         str.mpEnd = 0;
         str.mpCapacity = 0;
@@ -172,7 +172,7 @@ void CInput::F_cd0950()
     }
 
     *(int*)((char*)this + 0xc8) = 1;
-    LocalVtbl* inst = (LocalVtbl*)FUN_00cd40b0();
+    LocalVtbl* inst = (LocalVtbl*)TribeModeStrategy();
     str.mpBegin = 0;
     str.mpEnd = 0;
     str.mpCapacity = 0;

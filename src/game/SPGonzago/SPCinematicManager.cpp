@@ -169,7 +169,7 @@ class cAudioSystem {
   PV_s005c_a070(17) PV_s005c_a070(18) PV_s005c_a070(19) PV_s005c_a070(20) PV_s005c_a070(21)
   virtual void Flush();                    // +0x58
 };
-cAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" cAudioSystem* GetSystemAT();  // 0x00a206f0
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];   // 0x01667BAC
@@ -721,7 +721,7 @@ void DStr_s0045_df90::resize(unsigned int n)
 }
 
 // @ 0x0045ec30
-float __cdecl FUN_0045ec30(const float* m)
+extern "C" float __cdecl FUN_0045ec30(const float* m)
 {
     return
         m[0] * ((m[10] * m[15] - m[11] * m[14]) * m[5]

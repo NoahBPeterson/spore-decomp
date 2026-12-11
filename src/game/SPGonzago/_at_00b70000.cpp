@@ -459,7 +459,7 @@ struct GameModeMgr {
     cPropertyList* Fn1(void* mode, int flag);                // 0x00b1daf0
 };
 GameModeMgr* __cdecl GameModeManager();                      // 0x00b3d320 SP::GameModeManager
-bool   __cdecl SP_GetPropertyAsVector3(cPropertyList* pList, uint32_t id, void* pOut); // 0x006a1110
+extern "C" bool   __cdecl GetPropertyAsVector3(cPropertyList* pList, uint32_t id, void* pOut); // 0x006a1110
 bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
                                      const float* pB0, const float* pB1,
                                      float fa, float fb, float* pOutA, float* pOutB); // 0x00698fa0
@@ -1126,7 +1126,7 @@ struct Spawner {
 };
 typedef uint16_t u16;
 struct Quad16 { float x, y, z, w; };   // 16-byte element, see copy_705250<Quad16>
-Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* dst);   // 0x00705250 cdecl
+extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* dst);   // 0x00705250 cdecl
 struct QuadVec {
     Quad16* mpBegin;    // +0x00
     Quad16* mpEnd;      // +0x04
@@ -1405,7 +1405,7 @@ void __cdecl FUN_00b779c0(int* begin, int* end, float x, float y, float z); // 0
 void* __cdecl PlanetModelGet();                                           // 0xb3d350
 void* __stdcall NounManager(unsigned key);                                // 0xb3d300
 void* __fastcall CreateNoun(void* self);                                  // 0xb20c60
-void __cdecl CopyPtrs(void* first, void* last, void* dst);                // 0x5f4e10
+extern "C" void __cdecl copy_refs_005f4e10(void* first, void* last, void* dst);                // 0x5f4e10
 float __cdecl QuatDist(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* c);                              // 0x698b30
 void __fastcall FUN_00b74130(cObstacleManager* self);                                // 0xb74130
 #define OB_COUNT_TEST(q)                                                      \
@@ -1807,9 +1807,9 @@ extern "C" void* __cdecl SP_GameInputManager();
 extern "C" void* __cdecl SP_App();
 extern "C" void __cdecl sub_805ea0(float* out);                        // 0x00805ea0
 extern "C" bool __cdecl sub_41dd30(const void* a, const void* b);   // 0x0041dd30
-extern "C" bool __cdecl sub_41dd90(const void* a, const void* b);   // 0x0041dd90
+extern "C" bool __cdecl NotEqual(const void* a, const void* b);   // 0x0041dd90
 extern "C" bool __cdecl sub_b78880(void* a, void* b, void* c, int d); // 0x00b78880
-extern "C" void __cdecl sub_5f4e10(void* src, void* end, void* dst); // 0x005f4e10
+extern "C" void __cdecl copy_refs_005f4e10(void* src, void* end, void* dst); // 0x005f4e10
 extern "C" void __cdecl FUN_f47380(void* p);                        // 0x00f47380 operator delete
 extern "C" void __cdecl sub_b75240(void* a, void* b, int c);        // 0x00b75240
 extern "C" int g_01687af0;      // 0x01687af0
@@ -2338,7 +2338,7 @@ virtual void v1c();
     virtual void v20();
     virtual bool GetProperty(uint32_t id, Property_s00b7_8880*& result);           // 0x24
 };
-bool GetPropertyAsVector2Array(cPropertyList_s00b7_8880* list, uint32_t id, int* count, Vector2** out);  // 0x006a0920
+extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList_s00b7_8880* list, uint32_t id, int* count, Vector2** out);  // 0x006a0920
 namespace eastl {
 struct sp_vector_allocator_s00b7_8880 { uint32_t mData[2]; };
 }
@@ -2899,7 +2899,7 @@ void __cdecl Fn_00b71ee0(int nMilliseconds)
 }
 
 // @ 0x00b71fb0
-void* __cdecl Fn_00b71fb0(cFeedbackEvent* pSource, uint32_t arg)
+extern "C" void* __cdecl Fn_00b71fb0(cFeedbackEvent* pSource, uint32_t arg)
 {
     void* pNoun = SP_NounManager()->CreateNoun(0x6ef0f11);
     cFeedbackEvent* pEvent = pNoun ? (cFeedbackEvent*)((IStream*)pNoun)->Cast(0x6ef0ec9) : 0;
@@ -3152,7 +3152,7 @@ void cModeTuning::UpdateFromGameMode(void* pArg)
     if (pList->GetProperty(0x27b6d2a, &pProp) && pProp->mType == 0xd)
         mField5488 = *pProp->GetFloat();
 
-    SP_GetPropertyAsVector3(pList, 0x27b6d44, &mField548c);
+    GetPropertyAsVector3(pList, 0x27b6d44, &mField548c);
 
     if (pList->GetProperty(0x55c1350, &pProp) && pProp->mType == 0xd)
         mField5498 = *pProp->GetFloat();
@@ -5142,7 +5142,7 @@ void __cdecl FUN_00b76b80(const Vec3_s00b7_5f70* a, const Vec3_s00b7_5f70* b, vo
 }
 
 // @ 0x00b76d20
-void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a5, char a6)
+extern "C" void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a5, char a6)
 {
     if (p[0] == gBoxOrigin.x && p[1] == gBoxOrigin.y && p[2] == gBoxOrigin.z) return;
     char* vv = self + 0x4908;
@@ -5977,7 +5977,7 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
         sp_fixed_vector<Vector3, 256> points;
         int count = 0;
         Vector2* pPoints;
-        if (GetPropertyAsVector2Array(model->mpPropList, 0x0637d439, &count, &pPoints) && count > 2) {
+        if (GetPropertyAsVector2Array_006a0920(model->mpPropList, 0x0637d439, &count, &pPoints) && count > 2) {
             float scale = footprint->mScale;
             Property_s00b7_8880* prop = 0;
             if (model->mpPropList->GetProperty(0x00fba611, prop))
@@ -6256,7 +6256,7 @@ void cObstacleManager::Destroy()
     int cnt = ((FnCount)vt[0xb0 / 4])(sub, &arr);
 
     mModelsAwaitingLoad.Resize(cnt);
-    CopyPtrs(arr, (char*)arr + cnt * 4, mModelsAwaitingLoad.begin);
+    copy_refs_005f4e10(arr, (char*)arr + cnt * 4, mModelsAwaitingLoad.begin);
 
     ReplaceModelsAwaitingLoad(this);
 
@@ -6934,7 +6934,7 @@ void cSPPieMenu::sub_b7bd50(int a, int b)
         PieObject* m = (PieObject*)*it;
         if (!m) {
             void** end = mItems.mpEnd;
-            if (it + 1 < end) sub_5f4e10(it + 1, end, it);
+            if (it + 1 < end) copy_refs_005f4e10(it + 1, end, it);
             end -= 1;
             mItems.mpEnd = end;
             RefObject* tail = (RefObject*)*end;
@@ -7095,7 +7095,7 @@ void* cSPPieMenu::sub_b7c360(cSpatialObject* obj, void* res)
         void* node = it.node;
         if (!sub_41dd30((char*)node + 8, &obj->mXf.mVec04) &&
             NodeValue(node)->mXf.mF10 == x &&
-            !sub_41dd90((char*)node + 0x18, &obj->mXf.mVec14)) {
+            !NotEqual((char*)node + 0x18, &obj->mXf.mVec14)) {
             return NodeValue(node);
         }
     }
@@ -7201,7 +7201,7 @@ void __cdecl cSPPieMenu_ReleaseAndInput(int param)
 }
 
 // @ 0x00b7c870
-bool __cdecl cSPPieMenu_ContainsWindow(void* hwnd)
+extern "C" bool __cdecl cSPPieMenu_ContainsWindow(void* hwnd)
 {
     if (g_bPieMenuVisible) {
         return g_pPieWinProc->ContainsWindow(hwnd);
@@ -7486,7 +7486,7 @@ bool ServerObj::OnPieMsg(int msg, int arg)
 }
 
 // @ 0x00b7d440
-void __stdcall FUN_00b7d440(int value, int a2, unsigned flags, int* p4, int* p5, int* p6, int a7, int* p8, int* p9)
+extern "C" void __stdcall FUN_00b7d440(int value, int a2, unsigned flags, int* p4, int* p5, int* p6, int a7, int* p8, int* p9)
 {
     int val = value;
     int zero = 0;
@@ -7498,7 +7498,7 @@ void __stdcall FUN_00b7d440(int value, int a2, unsigned flags, int* p4, int* p5,
 }
 
 // @ 0x00b7d4f0
-int __stdcall FUN_00b7d4f0(int* p)
+extern "C" int __stdcall FUN_00b7d4f0(int* p)
 {
     int u1 = p[0];
     unsigned u2 = (unsigned)p[2];
@@ -7514,7 +7514,7 @@ int __stdcall FUN_00b7d4f0(int* p)
 }
 
 // @ 0x00b7d580
-void __stdcall FUN_00b7d580(int p)
+extern "C" void __stdcall FUN_00b7d580(int p)
 {
     int* a = (int*)FUN_00c713e0((void*)p);
     if (*a == 0)

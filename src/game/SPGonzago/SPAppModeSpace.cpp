@@ -266,7 +266,7 @@ namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void SetGlobalProperty(int, float);  // 0x005ca880
 void FUN_00e099d0(signed char);  // 0x00e099d0
-void FUN_00e09a50(signed char);  // 0x00e09a50
+extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cPropertyList;
@@ -330,7 +330,7 @@ struct AppMode {
     void f9de0();
     void f9ea0(int key, int param3);
 };
-char f9e80(int a, int* p);   // free callback
+extern "C" char f9e80(int a, int* p);   // free callback
 // ---- items of slice s00fd90c0 end
 
 // ---- items of slice s00fd9f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1291,7 +1291,7 @@ extern "C" void  FUN_00ffd390(...);                                            /
 extern "C" void  FUN_01003690();                                               // 0x01003690
 extern "C" void* FUN_00b21080();                                               // 0x00b21080
 extern "C" void* FUN_00b236c0();                                               // 0x00b236c0
-extern "C" void* FUN_00cd7d10();                                               // 0x00cd7d10
+extern "C" void* CreateGameDataVector();                                               // 0x00cd7d10
 extern "C" void* FUN_00d3d420();                                               // 0x00d3d420
 extern "C" void* FUN_00acdff0();                                               // 0x00acdff0
 extern "C" void* FUN_00ae5ea0();                                               // 0x00ae5ea0
@@ -1918,7 +1918,7 @@ namespace SP {
 cCommunity_s00fe_2ec0* FindCommunity(void* a, uint32 id); // 0xac9dd0
 }
 namespace SP {
-void DoCommunityReaction(cCommunity_s00fe_2ec0* c, float f, uint32 id); // 0xff5270
+extern "C" void SP_DoCommunityReaction(cCommunity_s00fe_2ec0* c, float f, uint32 id); // 0xff5270
 }
 namespace SP {
 void* GetCreatureFromStimulus(uint32 s);    // 0xc032a0
@@ -3838,7 +3838,7 @@ void AppMode::f9de0()
 }
 
 // @ 0x00fd9e80
-char f9e80(int a, int* p)
+extern "C" char f9e80(int a, int* p)
 {
     if (*p != 0) {
         void* q = (void*)*p;
@@ -4830,7 +4830,7 @@ void cAppModeSpace_s00fd_bd60::LoadNewGamePlanet()
 }
 
 // @ 0x00fdc340
-void UpdateSpaceGrid(cAppModeSpace_s00fd_bd60* pMode, float fRadius, const Vec3* pCenter)
+extern "C" void UpdateSpaceGrid(cAppModeSpace_s00fd_bd60* pMode, float fRadius, const Vec3* pCenter)
 {
     void* pGrid = GetActiveTerrainSphere();
     UpdateGridCells(pGrid, 0, fRadius);
@@ -6140,7 +6140,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
     ((cTerraformingManager*)FUN_00b3d430())->FUN_00bc1450(planet);
 
     cGameNounManager_s00fd_f9f0* nm = (cGameNounManager_s00fd_f9f0*)SP::NounManager();
-    cDataVec* dv = (cDataVec*)nm->FUN_00b21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    cDataVec* dv = (cDataVec*)nm->FUN_00b21340((void*)CreateGameDataVector, (void*)FUN_00d3d420,
                                                (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
     void*** pB = &dv->mpBegin;
     for (u32 i = 0; i < (u32)(pB[1] - pB[0]); ++i) {
@@ -6153,7 +6153,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
 void* cAppModeSpace_s00fd_f9f0::FUN_00fdfb10()
 {
     cGameNounManager_s00fd_f9f0* nm = (cGameNounManager_s00fd_f9f0*)SP::NounManager();
-    void* dvp = nm->FUN_00b21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    void* dvp = nm->FUN_00b21340((void*)CreateGameDataVector, (void*)FUN_00d3d420,
                                  (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, (void*)0x0403df5c);
 
     cSPSimulatorSpaceGame_s00fd_f9f0* sim = (cSPSimulatorSpaceGame_s00fd_f9f0*)FUN_00ffbe50();
@@ -6933,7 +6933,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
             if (community && !community->m120.IsDestroyed()) {
                 ((CStub*)community)->FUN_00bdbf10();
                 float f = RelationshipManager()->RecordEvent(community->GetOwnerID(), GetPlayerEmpireID(), 0x526e53c, 1.0f);
-                DoCommunityReaction(community, f, combatant->GetSelf()->GetID());
+                SP_DoCommunityReaction(community, f, combatant->GetSelf()->GetID());
             }
             return true;
         }

@@ -392,8 +392,8 @@ struct SnprintfContext16 {
     int    mnMaxCount;        // +8
 };
 int StringWriter16(const wchar_t* pData, int nCount, void* pContext);  // 0x00939910
-int EcvtBuf(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer);   // 0x0092ce80
-int FcvtBuf(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer);   // 0x0092cef0
+extern "C" int EcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer);   // 0x0092ce80
+extern "C" int FcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer);   // 0x0092cef0
 static int Strlen16(const short* s) {
     const short* p = s;
     while (*p) ++p;
@@ -1214,7 +1214,7 @@ static short* WriteDouble16(FormatData16* fd, double dValue, short* pBufferEnd)
             default:
             case 'g':
             case 'G': {
-                EcvtBuf(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
+                EcvtW(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
                 nExponent = nDecimalPoint - 1;
                 if (!fd->mbAlternativeForm) bStripTrailingZeroes = true;
                 bStripPointlessDecimal = true;
@@ -1229,7 +1229,7 @@ static short* WriteDouble16(FormatData16* fd, double dValue, short* pBufferEnd)
             }
             case 'e':
             case 'E': {
-                EcvtBuf(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
+                EcvtW(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
                 nExponent = nDecimalPoint - 1;
                 if (dValue == 0) nExponent = 0;
                 bExponentForm = true;
@@ -1262,7 +1262,7 @@ static short* WriteDouble16(FormatData16* fd, double dValue, short* pBufferEnd)
             }
             *--pCurrent = pBufferCvt[0];
         } else {
-            FcvtBuf(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
+            FcvtW(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
             nBufferLength = Strlen16(pBufferCvt);
             if (fd->mbAlternativeForm && (nDecimalPoint >= nBufferLength) && !bStripPointlessDecimal)
                 *--pCurrent = '.';
@@ -1528,7 +1528,7 @@ int Vsnprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, va_
 }
 
 // @ 0x009399c0
-int Sprintf16(short* pDestination, const wchar_t* pFormat, ...)
+extern "C" int Sprintf16(short* pDestination, const wchar_t* pFormat, ...)
 {
     va_list arguments;
     va_start(arguments, pFormat);
@@ -1547,7 +1547,7 @@ int Sprintf16(short* pDestination, const wchar_t* pFormat, ...)
 }
 
 // @ 0x00939a30
-int Snprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, ...)
+extern "C" int Snprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, ...)
 {
     va_list arguments;
     va_start(arguments, pFormat);

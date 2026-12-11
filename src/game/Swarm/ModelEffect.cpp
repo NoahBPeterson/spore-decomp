@@ -111,7 +111,7 @@ struct cAnimationCurve {                                   // size 0x28
         return *this;
     }
 };
-long double __cdecl RandomCurveLength(cAnimationCurve* curve);          // 0x007cdb90
+extern "C" long double __cdecl cConfigManagerUnnamedB90(cAnimationCurve* curve);          // 0x007cdb90
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04
@@ -435,7 +435,7 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
                     return;
                 } else {
                     info->v0 = 0.0f;
-                    float r = (float)RandomCurveLength(curve);
+                    float r = (float)cConfigManagerUnnamedB90(curve);
                     if (r > 0.0)
                         info->v1 = g_one / r;
                     else

@@ -84,15 +84,15 @@ namespace SP { namespace Audio {
 struct SoundHashTable {  // defined in SPAudio/SPAudioEventModifier.cpp
     void DoFreeNodes(void**, unsigned int);  // 0x00a39c20
 }; } }
-int* Unique(int*, int*);  // 0x0050e4b0
-bool StripCommentsAndWhiteSpace(unsigned char*, int*, int*);  // 0x00840ec0
+extern "C" int* Unique(int*, int*);  // 0x0050e4b0
+extern "C" bool StripCommentsAndWhiteSpace(unsigned char*, int*, int*);  // 0x00840ec0
 void SortDefault(int*, int*);  // 0x0050f0d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 int StringConvert(int*, int*, char*);  // 0x008409f0
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 char FUN_008476b0(void*, void*);  // 0x008476b0
@@ -119,8 +119,8 @@ extern "C" void Fill18(void* dst, int n, const void* value, int m);          // 
 extern "C" int  DoInsertValue(void* dst, const void* src, int n);            // 0x011e0744
 extern "C" void UninitFillN56(void* dst, int n, const void* value, const void* m);  // 0x0042e680
 extern "C" void UninitFillN16(void* dst, int n, const void* value, const void* m);  // 0x00555b40
-extern "C" void VariantRelease(int* p);                                      // 0x006ad050
-extern "C" void VariantHold(int* p);                                         // 0x006ad010
+extern "C" void FUN_006ad050(int* p);                                      // 0x006ad050
+extern "C" void FUN_006ad010(int* p);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
 extern "C" void* MemcpyThunk_011e0744(void* d, const void* s, unsigned n);   // 0x011e0744
 extern "C" void Atexit_011e07ef(void* fn);                                   // 0x011e07ef
@@ -210,8 +210,8 @@ public:
     int   mState;       // +0xc
     void OnRegister(void* parser, int b);   // 0x0083c7f0
 };
-void MakeCaseInsensitive(const char* src, void* dst);   // 0x00840cc0
-void SprintfAppend(eastl::string8* out, const char* fmt, ...);  // 0x00840c70
+extern "C" void MakeCaseInsensitiveChars(const char* src, void* dst);   // 0x00840cc0
+extern "C" void SprintfAppend(eastl::string8* out, const char* fmt, ...);  // 0x00840c70
 }
 }
 
@@ -537,7 +537,7 @@ void SPKeyFromName(Key* key, const char* name, uint32_t defType, uint32_t defGro
 namespace SP {
 cSPMatrix3 Matrix3FromEulerXYZ(const cSPVector3& euler);   // 0x005f4e80
 }
-void SetLocalizedString(uint32_t tableID, uint32_t instanceID, const wchar_t* text,
+extern "C" void FUN_006b5040(uint32_t tableID, uint32_t instanceID, const wchar_t* text,
                         LocalizedStringBuffer* out);       // 0x006b5040
 
 #define CheckArgCount(count, nMin, nMax) \
@@ -553,7 +553,7 @@ static __forceinline void SetArray(VariantLocal* out, uint32_t type, Vec& values
 }
 
 __declspec(noalias) cSPVector3 GetEulerAngles(const cSPMatrix3& m);   // 0x006a3920
-const cSPVector3* GetDefaultVector3();            // 0x006bb5e0
+extern "C" const cSPVector3* DefaultVector3();            // 0x006bb5e0
 
 class IResourceManager {
 public:
@@ -619,7 +619,7 @@ public:
     {
         if (mnType == 0x31 || mnType == 0x10)
             return (const cSPVector3*)GetValueInl();
-        return GetDefaultVector3();
+        return DefaultVector3();
     }
 };
 
@@ -645,7 +645,7 @@ template <class T> struct AutoRef {
     void reset() { if (p) { T* q = p; p = 0; q->Release(); } }
 };
 
-void __cdecl Output(void* out, const char* fmt, ...);                         // 0x00841000
+extern "C" void __cdecl Output_00841000(void* out, const char* fmt, ...);                         // 0x00841000
 bool __cdecl WildcardMatch(const char* str, const char* pattern, int flags);  // 0x0093d5d0
 void __cdecl GetVariantTypeDescription(const VariantLocal& v, String8Local& out); // 0x006a5690
 void __cdecl GetVariantValueDescription(Property* p, String8Local* out);      // 0x006a8610
@@ -955,7 +955,7 @@ struct StreamBuffer {
     void Dtor();                                        // 0x093b5a0 (thiscall)
 };
 
-int  ParseEnum(const char* s, int* table);                                             // 0x0840bb0
+extern "C" int  ParseEnum(const char* s, int* table);                                             // 0x0840bb0
 bool Fun_006a3f00(int* p);                                                             // 0x006a3f00
 int  Fun_006a32c0(const char* s);                                                      // 0x006a32c0
 uint32_t ReadLine(void* stream, char* buf, size_t n);                                  // 0x093a8b0
@@ -1029,7 +1029,7 @@ unsigned int SP::cPropertyManager::GetSupportedTypes(unsigned int * p, unsigned 
 extern const float g_13f9428;   // 0.001f
 
 // @ 0x006a3430
-float* EulerFromMatrix(float* out, const float* m)
+extern "C" float* EulerFromMatrix(float* out, const float* m)
 {
     double len = sqrt((double)(m[0] * m[0] + m[1] * m[1]));
     if (len > g_13f9428) {
@@ -1165,7 +1165,7 @@ struct PropertyListRefView {
     void* vftable;
     volatile long mRefCount;              // +0x04
 };
-const Key* __cdecl GetDefaultKey();       // 0x006bb640
+extern "C" const Key* __cdecl DefaultKey();       // 0x006bb640
 
 struct cPropertyManagerOps : public cPropertyManager {
     void ApplyParentProperty(SP::cPropertyList* list);   // 0x006a3dd0
@@ -1223,8 +1223,8 @@ void cPropertyListCommand::OnEndParse(bool bFailed)
         EA::ResourceMan::Manager* pManager = GetManager();
         EA::AutoRefCount<SP::cPropertyList> existing;
         if (pManager->GetLoadedResource(mPropList.mpObject->mKey, (EA::ResourceMan::Resource**)&existing.mpObject))
-            VariantRelease((int*)existing.mpObject);
-        VariantHold((int*)mPropList.mpObject);
+            FUN_006ad050((int*)existing.mpObject);
+        FUN_006ad010((int*)mPropList.mpObject);
     }
     mPropList.Reset();
 }
@@ -1347,7 +1347,7 @@ void cPropertyManagerOps::ApplyParentProperty(SP::cPropertyList* list)
         else
             pKey = (const Key*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
     } else {
-        pKey = GetDefaultKey();
+        pKey = DefaultKey();
     }
     Key key = *pKey;
     unsigned int group = key.mGroup ? key.mGroup : list->mKey.mGroup;
@@ -1739,7 +1739,7 @@ void cPropertyManagerOps::FUN_006a59f0(int* v)
     char ok = (*(char (__thiscall**)(void*, int*, int**))(**(int**)&mResourceManager + 0x14))(
         mResourceManager, args, (int**)&held.p);
     if (ok)
-        VariantRelease((int*)held.p);
+        FUN_006ad050((int*)held.p);
     unsigned long long key = (unsigned long long)(unsigned)args[0] | ((unsigned long long)(unsigned)args[2] << 32);
     ((HMap*)&mPropertyLists)->EraseKey(&key);
 }
@@ -1758,7 +1758,7 @@ void cPropertyManagerOps::FUN_006a5a90(int a, int count, int* p)
         held.reset();
         if ((*(char (__thiscall**)(void*, Key*, IRefObj**))(**(int**)&mResourceManager + 0x14))(
                 mResourceManager, &key, &held.p))
-            VariantRelease((int*)held.p);
+            FUN_006ad050((int*)held.p);
         unsigned __int64 k2 = ((unsigned __int64)key.mGroup << 32) | key.mInstance;
         ((HMap*)&mPropertyLists)->EraseKey(&k2);
     }
@@ -1775,7 +1775,7 @@ void cPropertyManagerOps::FUN_006a5b80(int count, int* p)
             held.reset();
             if ((*(char (__thiscall**)(void*, int*, IRefObj**))(**(int**)&mResourceManager + 0x14))(
                     mResourceManager, p, &held.p))
-                VariantRelease((int*)held.p);
+                FUN_006ad050((int*)held.p);
             unsigned __int64 key = ((unsigned __int64)(unsigned)p[2] << 32) | (unsigned)p[0];
             table->EraseKey(&key);
             p += 3;
@@ -1865,7 +1865,7 @@ Vec38b* Vec38b::Init(unsigned n, const void* volatile value)
 bool cPropertyManager::GetIDFromName(const char* name, unsigned int* out)
 {
     void* iter = 0;
-    EA::ArgScript::MakeCaseInsensitive(name, &mLCName);
+    EA::ArgScript::MakeCaseInsensitiveChars(name, &mLCName);
     HMap* map = (HMap*)&mPropertyNameToIDMap;
     map->Find(&iter, &mLCName);
     if (iter != map->mpBuckets[map->mnBucketCount]) {
@@ -1928,7 +1928,7 @@ void cPropertyManagerOps::FUN_006a61c0(SP::cPropertyList* obj, unsigned a, unsig
     struct Key3 { uint32_t instance, type, group; };
     Key3 k = { a, 0xb1b104, b };
     *(Key3*)&obj->mKey = k;
-    VariantHold((int*)obj);
+    FUN_006ad010((int*)obj);
     unsigned __int64 key = ((unsigned __int64)b << 32) | a;
     void** slot = (void**)((HashMapKey8*)&mPropertyLists)->operator[](&key);
     void* old = *slot;
@@ -1943,7 +1943,7 @@ void cPropertyManagerOps::FUN_006a61c0(SP::cPropertyList* obj, unsigned a, unsig
 // @ 0x006a6240
 bool cPropertyManager::GetIDFromNameLocal(const char* name, unsigned int* out)
 {
-    EA::ArgScript::MakeCaseInsensitive(name, &mLCName);
+    EA::ArgScript::MakeCaseInsensitiveChars(name, &mLCName);
     if (isdigit((unsigned char)*name)) {
         *out = (uint32_t)strtoul(name, 0, 0);
         return true;
@@ -2031,7 +2031,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         if (count > 1)
             SPKeyFromName(&key, args[1], 0, 0);
         LocalizedStringBuffer text;
-        SetLocalizedString(key.mGroup, key.mInstance, EA::ConvertToString16_6340(args[0]).c_str(), &text);
+        FUN_006b5040(key.mGroup, key.mInstance, EA::ConvertToString16_6340(args[0]).c_str(), &text);
         *out = VariantLocal(0x22, VariantLocal::kSetFlagsCopy, &text, sizeof(LocalizedStringBuffer), 1);
         return true;
     }
@@ -2136,7 +2136,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
             key.mInstance = 0xffffffff; key.mType = 0xffffffff; key.mGroup = 0xffffffff;
             if (n > 1)
                 SPKeyFromName(&key, a[1], 0, 0);
-            SetLocalizedString(key.mGroup, key.mInstance, EA::ConvertToString16_6340(a[0]).c_str(), &values[i]);
+            FUN_006b5040(key.mGroup, key.mInstance, EA::ConvertToString16_6340(a[0]).c_str(), &values[i]);
         }
         *out = VariantLocal(0x22, VariantLocal::kSetFlagsCopy, values.data(), sizeof(LocalizedStringBuffer), count);
         out->mFlags |= VariantLocal::kFlagArray;
@@ -2258,7 +2258,7 @@ struct PreloadQuery {
     virtual bool Contains(Key* key, int flags);                        // +0x18
 };
 PreloadQuery* __cdecl GetPreloadQuery();                               // 0x006abf00
-const Key* __cdecl GetDefaultKey();                                    // 0x006bb640
+extern "C" const Key* __cdecl DefaultKey();                                    // 0x006bb640
 struct PreloadRes {
     virtual void r0();
     virtual void r1();
@@ -2348,7 +2348,7 @@ static __forceinline const Key* PreloadKeyOf(const Variant* v)
             return (const Key*)v->mPointer.mpData;
         return v->mTypeId ? (const Key*)v : 0;
     }
-    return GetDefaultKey();
+    return DefaultKey();
 }
 // @ 0x006a7e40
 void SP::cPropertyManager::PreloadPropertyLists()
@@ -2390,7 +2390,7 @@ void SP::cPropertyManager::PreloadPropertyLists()
                 void** lvt = *(void***)pl;
                 EA::IO::IStream* stream = res.p->GetStream();
                 if (((bool(__thiscall*)(cPropertyList*, EA::IO::IStream*))lvt[0x3c / 4])(list.p, stream)) {
-                    VariantHold((int*)list.p);
+                    FUN_006ad010((int*)list.p);
                     AutoRef<cPropertyList>& slot = *(AutoRef<cPropertyList>*)((HashMapKey8*)&mPropertyLists)->operator[](&key64);
                     slot = list.p;
                     if (list.p->HasProperty(0x00b2cccb)) {
@@ -2421,7 +2421,7 @@ void SP::cPropertyManager::PreloadPropertyLists()
                 k2 = sub->mTypeId ? (const Key*)sub : 0;
             keyPtr = k2;
         } else {
-            keyPtr = GetDefaultKey();
+            keyPtr = DefaultKey();
         }
         Key ref = *keyPtr;
         if (ref.mGroup == 0)
@@ -2818,12 +2818,12 @@ void cListPropsCheat::Execute(cArguments* args)
 
             if (name && (!wild || WildcardMatch(name, wild, 0))) {
                 if (!ids)
-                    Output(mParser, "%s = %s (%s) %s\n", name, valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
+                    Output_00841000(mParser, "%s = %s (%s) %s\n", name, valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
                 else
-                    Output(mParser, "%s [0x%08x] = %s (%s) %s\n", name, v.mpBegin[i], valueDesc.c_str(),
+                    Output_00841000(mParser, "%s [0x%08x] = %s (%s) %s\n", name, v.mpBegin[i], valueDesc.c_str(),
                            typeDesc.c_str(), suffix.c_str());
             } else if (!wild) {
-                Output(mParser, "0x%08x = %s %s %s\n", v.mpBegin[i], valueDesc.c_str(), typeDesc.c_str(),
+                Output_00841000(mParser, "0x%08x = %s %s %s\n", v.mpBegin[i], valueDesc.c_str(), typeDesc.c_str(),
                        suffix.c_str());
             }
         }
@@ -2879,7 +2879,7 @@ void cPropCheat::Execute(cArguments* args)
         String8Local valueDesc;
         GetVariantValueDescription(prop, &valueDesc);
         String8Local suffix;
-        Output(mParser, "%s = %s (%s) %s \n", argv[0], valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
+        Output_00841000(mParser, "%s = %s (%s) %s \n", argv[0], valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
     }
 }
 
@@ -3102,7 +3102,7 @@ struct cPropertyManagerRetail {
 // @ 0x006aa3f0
 void cPropertyManagerRetail::RegisterPropertyName(const char* name, unsigned int id)
 {
-    EA::ArgScript::MakeCaseInsensitive(name, &mLCName);
+    EA::ArgScript::MakeCaseInsensitiveChars(name, &mLCName);
     mPropertyNameToIDMap[mLCName] = (int)id;
     String8Local* s = mPropertyIDToNameMap[id];
     s->assign(name);
@@ -3157,7 +3157,7 @@ void cPropertyManagerRetail::InsertPropertyEntry(uint32_t key, VariantLocal* val
 // @ 0x006aa5e0
 void cPropertyManagerRetail::RegisterPropertyNameLocal(const char* name, unsigned int id)
 {
-    EA::ArgScript::MakeCaseInsensitive(name, &mLCName);
+    EA::ArgScript::MakeCaseInsensitiveChars(name, &mLCName);
     mLocalPropertyNameToIDMap[mLCName] = (int)id;
     String8Local* s = mLocalPropertyIDToNameMap[id];
     s->assign(name);

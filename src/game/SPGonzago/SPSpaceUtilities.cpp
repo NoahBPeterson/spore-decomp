@@ -132,20 +132,20 @@ public:
     cPlayerInventory* GetPlayerInventory();             // 0x00a1ad60
 };
 cSPSimulatorSpaceGame* GetUFOSimulator();               // 0x00ffbe50
-cSPSimulatorSpaceGame* SpaceGameGet();                  // 0x01002bd0
+extern "C" cSPSimulatorSpaceGame* SpaceGameGet();                  // 0x01002bd0
 class cSpaceCombatTuning {
 public:
     float GetReticleRange();                            // 0x0102a450
 };
-cSpaceCombatTuning* GetSpaceCombatTuning();             // 0x01029940
+extern "C" cSpaceCombatTuning* GetSpaceCombatTuning();             // 0x01029940
 class cUniverseState {
 public:
     bool IsInCutscene();                                // 0x00a98020
 };
-cUniverseState* FUN_01015df0();                         // 0x01015df0
+extern "C" cUniverseState* GetHud();                         // 0x01015df0
 void* GetUniverseContext();                             // 0x01021080
 void* FUN_00ff3f00(cPlayerInventory* pInventory);       // 0x00ff3f00
-bool  FUN_0102af80(void* pContext, uint32_t uId);       // 0x0102af80
+extern "C" bool  FUN_0102af80(void* pContext, uint32_t uId);       // 0x0102af80
 uint32_t SPIDFromName(const char* pName);               // 0x00571cf0
 class cSpaceTarget {
 public:
@@ -433,7 +433,7 @@ unsigned int ColorRGBAToU32(const float* c)
 }
 
 // @ 0x01042080
-void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win)
+extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win)
 {
     if (src == 0 || win == 0)
         return;
@@ -568,7 +568,7 @@ long double FUN_010434c0(float* pA, float* pB)
 }
 
 // @ 0x010434e0
-long double FUN_010434e0(float* pA, float* pB)
+extern "C" long double FUN_010434e0(float* pA, float* pB)
 {
     float fDx = pA[0] - pB[0];
     long double fDy = (long double)pA[1] - (long double)pB[1];
@@ -651,7 +651,7 @@ void FUN_01043770(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect)
 }
 
 // @ 0x01043860
-void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce)
+extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce)
 {
     if (!pTarget)
         return;
@@ -672,7 +672,7 @@ void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
         void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
         uint32_t uWeapon = pTarget->GetProperty(0x017f243b);
         bool bArmed = FUN_0102af80(pShip, uWeapon);
-        if (!bHostile && bInRange && !FUN_01015df0()->IsInCutscene() &&
+        if (!bHostile && bInRange && !GetHud()->IsInCutscene() &&
             (bArmed || !GetUniverseContext())) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_targetInAir_SPGPlanet");
             uint32_t uAttack = SPIDFromName("UI_common_reticle_attackInAir_SPGPlanet");
@@ -702,7 +702,7 @@ void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
 }
 
 // @ 0x01043a50
-void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce)
+extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce)
 {
     if (!pTarget)
         return;
@@ -724,7 +724,7 @@ void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
         bool bInRange = fRange > fDist;
         void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
         bool bArmedTarget = FUN_0102af80(pShip, FUN_00ae66d0(pTarget));
-        if (!bArmed && bInRange && !FUN_01015df0()->IsInCutscene()) {
+        if (!bArmed && bInRange && !GetHud()->IsInCutscene()) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_preTargetInAir_SPGPlanet");
             uint32_t uAttack = SPIDFromName("UI_common_reticle_preAttackInAir_SPGPlanet");
             uReticle = bArmedTarget ? uAttack : uTarget;
@@ -780,7 +780,7 @@ void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
 }
 
 // @ 0x01043d10
-void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector* pOut)
+extern "C" void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector* pOut)
 {
     float fDx = pTo[0] - pFrom[0];
     float fDy = pTo[1] - pFrom[1];

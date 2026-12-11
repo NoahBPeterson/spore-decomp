@@ -21,7 +21,7 @@ extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
 #include "SP/Accessor.h"
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
+extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using EA::Variant;
 

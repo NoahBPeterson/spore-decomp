@@ -2421,7 +2421,7 @@ void* cGameNounManager_s0103_93a0::CreatePlanetaryArtifact()
 }
 
 // @ 0x0103a0e0
-void eastl_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare)
+extern "C" void eastl_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare)
 {
     if (pBegin == pEnd)
         return;
@@ -2437,7 +2437,7 @@ void eastl_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr
 }
 
 // @ 0x0103a1b0
-void eastl_unguarded_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare)
+extern "C" void eastl_unguarded_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare)
 {
     for (cSpaceInventoryItemPtr* i = pBegin; i != pEnd; ++i) {
         cSpaceInventoryItemPtr value = *i;
@@ -2453,7 +2453,7 @@ void eastl_unguarded_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInvent
 }
 
 // @ 0x0103a280
-void eastl_adjust_heap(cSpaceInventoryItemPtr* pFirst, int topIndex, int holeIndex, cSpaceInventoryItemPtr value, ItemPtrCompare pCompare)
+extern "C" void eastl_adjust_heap(cSpaceInventoryItemPtr* pFirst, int topIndex, int holeIndex, cSpaceInventoryItemPtr value, ItemPtrCompare pCompare)
 {
     int parent = (holeIndex - 1) / 2;
     while (holeIndex > topIndex && pCompare(pFirst[parent].get(), value.get())) {
@@ -2465,7 +2465,7 @@ void eastl_adjust_heap(cSpaceInventoryItemPtr* pFirst, int topIndex, int holeInd
 }
 
 // @ 0x0103a330
-void eastl_iter_swap(cSpaceInventoryItemPtr& a, cSpaceInventoryItemPtr& b)
+extern "C" void eastl_iter_swap(cSpaceInventoryItemPtr& a, cSpaceInventoryItemPtr& b)
 {
     cSpaceInventoryItemPtr temp = a;
     a = b;
@@ -2906,7 +2906,7 @@ bool TSx::f_b320(int* prop)
 }
 
 // @ 0x0103b3e0
-void random_shuffle(ResourceKey* first, ResourceKey* last, RandomLinearCongruential* rng)
+extern "C" void random_shuffle(ResourceKey* first, ResourceKey* last, RandomLinearCongruential* rng)
 {
     ResourceKey* i = first + 1;
     if (i >= last)
@@ -3227,7 +3227,7 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
 }
 
 // @ 0x0103bd10
-int* FUN_0103bd10(int* first, int* last, int* pred, int (*fn)(int, int))
+extern "C" int* FUN_0103bd10(int* first, int* last, int* pred, int (*fn)(int, int))
 {
     for (;;) {
         while (fn(*first, (int)pred) != 0)
@@ -3245,7 +3245,7 @@ int* FUN_0103bd10(int* first, int* last, int* pred, int (*fn)(int, int))
 }
 
 // @ 0x0103bd90
-void FUN_0103bd90(int* first, int* mid, int* last, int (*cmp)(int, int))
+extern "C" void FUN_0103bd90(int* first, int* mid, int* last, int (*cmp)(int, int))
 {
     FUN_0103b640(first, mid, (int)cmp);
     for (int* it = mid; it < last; ++it) {
@@ -3304,7 +3304,7 @@ bool SP::cSPSpaceTrading_s0103_b3e0::FUN_0103bef0(ResourceKey_s0103_b3e0 key)
 }
 
 // @ 0x0103bf70
-int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b)
+extern "C" int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b)
 {
     cSPSpaceTrading_s0103_b3e0* t1 = (cSPSpaceTrading_s0103_b3e0*)FUN_00b3d3d0(1, 1, a, 0);
     int ra = t1->ModifyTrade(true, true, a, false);
@@ -3508,7 +3508,7 @@ void QuickSortImpl(ItemPtr_s0103_c3a0* first, ItemPtr_s0103_c3a0* last, int dept
 }
 
 // @ 0x0103c8a0
-KeyVecEntry* CopyKeyVecRange(KeyVecEntry* first, KeyVecEntry* last, KeyVecEntry* out)
+extern "C" KeyVecEntry* CopyKeyVecRange(KeyVecEntry* first, KeyVecEntry* last, KeyVecEntry* out)
 {
     while (first != last) {
         *out = *first;

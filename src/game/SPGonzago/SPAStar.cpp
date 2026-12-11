@@ -16,7 +16,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 void operator delete[](void*);  // 0x00f47380
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
 
 // ---- items of slice s005718f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
@@ -152,7 +152,7 @@ struct TWString {
 TWString* __cdecl ConvertToString16W(TWString* pOut, const char* pSrc, int nLen);          // 0x0093C5A0
 TWString* __cdecl ConvertToString16FromW(TWString* pOut, const TWString* pSrc);             // 0x0093C6D0
 void      __cdecl TypedValueToString16(TWString* pOut, const void* pValue);                 // 0x00694F00
-bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
+extern "C" bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
                           const wchar_t* pType);
 // ---- items of slice s006755c0 end
 
@@ -212,7 +212,7 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
 }
 
 // @ 0x00675990
-bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue, const wchar_t* pType)
+extern "C" bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue, const wchar_t* pType)
 {
     TWString strValue;                                  // formatted value
     strValue.mpBegin = gEmptyString16;                  // the retail empty-string triple: the capacity
@@ -272,7 +272,7 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
             ++pSrc;
         if (pLast != 0)
             *pLast = *(mpEnd - 1);
-        do_copy((EA::Text::Typesetter::RunInfo*)pPos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pPos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
         *pPos = *pSrc;
         ++mpEnd;
         return;

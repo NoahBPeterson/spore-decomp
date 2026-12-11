@@ -10,11 +10,11 @@
 ../src/game/SPGonzago/MemoryMan.cpp  ?HandleUIMessage@cSPUIChoiceDialog@@UAE_NPAVIWindow_s005f_e1d0@UTFWin@EA@@ABVMessage_s005f_e1d0@34@@Z  005fe8e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?OnLayoutReload@cSPUIChoiceDialog@@SAXPAXI_N@Z  005fe970  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?Init@cSPUIChoiceDialog@@QAEXI_N@Z  005fea60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPGonzago/MemoryMan.cpp  ?FUN_006abeb0@@YAXPAX@Z  006abeb0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  _FUN_006abeb0  006abeb0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00900900@@YAPAXPAFPAVStackAllocator_s0090_0410@Allocator@EA@@@Z  00900900  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ??1XmlReader@@QAE@XZ  009009e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?DeletingDtor@XmlReader@@QAEPAXD@Z  00900ab0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00900b10@@YAXPAXI@Z  00900b10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  _FUN_00900b10  00900b10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ??0XmlTextReader@@QAE@PAX@Z  00900b30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?MapError@XmlTextReader@@QAEHH@Z  00900ba0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?IsAtEnd@XmlReader@@QAEHXZ  00900d90  /O2 /MD /Gy /TP /GS- /Isrc/game/include

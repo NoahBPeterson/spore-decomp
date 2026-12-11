@@ -391,7 +391,7 @@ WuContext* WU_open()
 }
 
 // @ 0x006e1d50
-int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, void* pixels, int stride)
+extern "C" int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, void* pixels, int stride)
 {
     WuData* d = ctx->data;
     if (desc->bpp != 0x20)
@@ -405,7 +405,7 @@ int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, void* pixels, 
 }
 
 // @ 0x006e1db0
-void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount)
+extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount)
 {
     WuData* data = ctx->data;
     WuBox* boxes = (WuBox*)galloc(nColors * sizeof(WuBox));

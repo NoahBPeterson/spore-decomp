@@ -50,8 +50,8 @@ struct Point2D_tmp {
     Point2D_tmp(const Point2D_tmp &o) : mX(o.mX), mY(o.mY) {}
 };
 namespace Drawing {
-void BltTiled(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, Point2D_tmp, Point2D_tmp);          // 0x0095c5f0
-void BltEdgeTiled(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp);   // 0x0095ca40
+extern "C" void FUN_0095c5f0(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, Point2D_tmp, Point2D_tmp);          // 0x0095c5f0
+extern "C" void FUN_0095ca40(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp);   // 0x0095ca40
 void BltEdgeStretch(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp); // 0x0095d000
 }  // namespace Drawing
 }}  // namespace EA::UTFWin
@@ -511,11 +511,11 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
             EA::UTFWin::Drawing::BltEdgeStretch(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
             return;
         case 3:
-            EA::UTFWin::Drawing::BltTiled(draw, rect, uvRect, image, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y),
+            EA::UTFWin::Drawing::FUN_0095c5f0(draw, rect, uvRect, image, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y),
                                           EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
             return;
         case 4:
-            EA::UTFWin::Drawing::BltEdgeTiled(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
+            EA::UTFWin::Drawing::FUN_0095ca40(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
             return;
         }
         return;

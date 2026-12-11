@@ -61,9 +61,9 @@ void*  FUN_00c0f8a0(void*, uint32_t);                 // 0x00c0f8a0 thiscall (Ge
 char   FUN_00c0b860(void*, void*);                    // 0x00c0b860 thiscall
 char   FUN_00c0e8d0(void*, void*, int);               // 0x00c0e8d0 thiscall
 char   FUN_00c02600(void*, void*);                    // 0x00c02600 thiscall (IsValidNeighbourEntry)
-void   FUN_00b3d850(void*);                           // 0x00b3d850 thiscall
+extern "C" void   FUN_00b3d850(void*);                           // 0x00b3d850 thiscall
 char   FUN_00c03520(void*, void*);                    // 0x00c03520 thiscall (second neighbour filter)
-void   FUN_00b3d870(void*);                           // 0x00b3d870 thiscall (advance with FUN_00c03520)
+extern "C" void   FUN_00b3d870(void*);                           // 0x00b3d870 thiscall (advance with FUN_00c03520)
 char   FUN_00d6e1a0(void*, void*);                    // 0x00d6e1a0 cdecl
 char   FUN_00c12400(void*, int);                      // 0x00c12400 thiscall (AnimationFinished)
 struct PlanetModelStub {
@@ -260,7 +260,7 @@ public:
 // ---- items of slice s00d6e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;                         // 0x01470f1c 2.0f
 void* FUN_004d47d0(void*, int);                 // 0x004d47d0 thiscall, one stack arg
-void* FUN_00bc9b00(uint32_t, void*, void*);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
+extern "C" void* GetOrderManager(uint32_t, void*, void*);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
 void* FUN_00bca620(void*);                      // 0x00bca620 thiscall
 char  FUN_00c0b770(void*);                      // 0x00c0b770 thiscall
 char  FUN_00d6dcf0();                           // 0x00d6dcf0 SP::PLAY_FIGHT_Activate
@@ -331,7 +331,7 @@ float __cdecl PLAY_FIGHT_Decide(Creature_s00d6_e2e0* self, int a1, int a2, int a
 
     if (TCS(void*, (void*, int), FUN_004d47d0)(self->mpSpecies, 0x1f)
         && !(g_1470f1c > ((Species*)self->mpSpecies)->mf58c)) {
-        void* it = ((void*(__stdcall*)(uint32_t, void*, void*)) FUN_00bc9b00)(
+        void* it = ((void*(__stdcall*)(uint32_t, void*, void*)) GetOrderManager)(
                         (uint32_t)0x53031f1, (void*)FUN_00d6dcf0, (void*)self);
         void* node = TCS(void*, (void*), FUN_00bca620)(it);
         if (node == 0) {

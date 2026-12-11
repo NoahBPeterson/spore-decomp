@@ -37,8 +37,8 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 void AudioSetFlag(void*, char);  // 0x009fbd10
 char AudioQueryA(int);  // 0x009fbdd0
 void AudioQueryB(int);  // 0x009fbe00
-void AudioSetEvent1(void*, int);  // 0x009fbd50
-void AudioSetEvent10(void*, int);  // 0x009fbcf0
+extern "C" void AudioSetEvent1(void*, int);  // 0x009fbd50
+extern "C" void AudioSetEvent10(void*, int);  // 0x009fbcf0
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 int FeedbackLookupName(char const*);  // 0x009fc0f0
 void AudioSetListener2(int, char);  // 0x009fbd70
@@ -110,7 +110,7 @@ uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int c
 }
 
 Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
-Vec3f* QuaternionVectorTransformInverse(Vec3f* out, const Quat4f* q, const Vec3f* v);  // 0x0099c310
+extern "C" Vec3f* FUN_0099c310(Vec3f* out, const Quat4f* q, const Vec3f* v);  // 0x0099c310
 Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v);                   // 0x0099c1a0
 Vec3f QuaternionVectorTransformPtr(const float* q, const float* v);                    // 0x0099c1a0
 Mat33f QuaternionToMatrix(const Quat4f& q);                                            // 0x009a46a0
@@ -155,10 +155,10 @@ struct PollenKey {
 };
 
 const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x00552580
-int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                // 0x009399c0
+extern "C" int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                // 0x009399c0
 void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
-float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x009a4f10
+extern "C" float* __cdecl checkerlib_matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x009a4f10
 void __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
 int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
 void __fastcall FUN_009b3010(void* caps);                                   // 0x009b3010 (thiscall)
@@ -329,7 +329,7 @@ struct PartCaps {
   void Set(unsigned long fourcc, int flag);  // 0x009b3090
 };
 
-void __cdecl BehaviorTableDedup(PartCaps* caps);  // 0x009fc220
+extern "C" void __cdecl BehaviorTableDedup(PartCaps* caps);  // 0x009fc220
 Vec3f* __cdecl ScaledOffset(Vec3f* out, RetailBodyStaticData* b, float t);  // 0x009b53f0
 
 // Retail creature_body_static_data (0x468 bytes)
@@ -538,7 +538,7 @@ inline void EffectFreeList::push_back(CreatureEffect* const& value) {
     DoInsertValue(mpEnd, value);
 }
 
-void SetEffectColor(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
+extern "C" void AudioSetEvent9(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
 
 bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
                                RetailCreatureInstanceData* owner, RetailCreatureInstanceData* creature,
@@ -934,7 +934,7 @@ void cBlockBlockCommandOnEnd::OnEndBlock(bool bCancel)
         d.x = s->position.x - (&b->rest_center.x)[(b2 + b3) - 2 * bx];
         d.y = s->position.y - c.y;
         d.z = s->position.z - c.z;
-        r = QuaternionVectorTransformInverse(&tmp, &b->rest_orientation, &d);
+        r = FUN_0099c310(&tmp, &b->rest_orientation, &d);
     }
     b->local_original_r.x = r->x;
     b->local_original_r.y = r->y;
@@ -1288,7 +1288,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                 if (eff->event_flags & 0x1000)
                     AudioSetEvent1(fx, scalar);
                 if (eff->event_flags & 0x2000) {
-                    SetEffectColor(fx, &colorPos);
+                    AudioSetEvent9(fx, &colorPos);
                     AudioSetEvent10(fx, 1.0f);
                 }
             }
@@ -2029,7 +2029,7 @@ struct CreatureAssetResource {
 };
 
 // @ 0x009cbee0
-char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAssetResource* r)
+extern "C" char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAssetResource* r)
 {
     uint32_t boneMap[255];
 
@@ -2103,7 +2103,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
             m[k + 6] = sb->rotRows[k][2];
         }
         float qbuf[4];
-        float* q = matrix_to_quaternion(qbuf, m);
+        float* q = checkerlib_matrix_to_quaternion(qbuf, m);
         b->rest_orientation = MakeQuat(q[0], q[1], q[2], q[3]);
 
         Vec3f halfMid = MakeVec3((e3 + e0) * 0.5f, (e4 + e1) * 0.5f, (e5 + e2) * 0.5f);
@@ -2208,7 +2208,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
                 m[k + 6] = w->rotRows[k][2];
             }
             float qbuf[4];
-            float* q = matrix_to_quaternion(qbuf, m);
+            float* q = checkerlib_matrix_to_quaternion(qbuf, m);
             e->rot.x = q[0];
             e->rot.y = q[1];
             e->rot.z = q[2];
@@ -2253,7 +2253,7 @@ void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
 }
 
 // @ 0x009cd110
-int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath)
+extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath)
 {
     char parsedOk = 0;
     char headerLine[16];

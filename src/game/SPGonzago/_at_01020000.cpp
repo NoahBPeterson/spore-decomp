@@ -20,7 +20,7 @@ namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
-void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
+extern "C" void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace EA { namespace Messaging { class IHandler; } }
@@ -108,7 +108,7 @@ struct Vec3 {
     float mY;
     float mZ;
 };
-void* ObjectTemplateDB();
+extern "C" void* ObjectTemplateDB_0067cb40();
 void ConstraintInit(void* pOut, uint32_t nA, int nB, uint32_t nC);
 void FilterApply(void* pOut, uint32_t nCount);
 void FilterEvaluate(void* pA, void* pB);
@@ -262,7 +262,7 @@ void*          ConfigManager();                        // 0x00401010
 struct cAppPropertyList {
 };
 extern cAppPropertyList* gAppProperties;               // 0x015fd918
-void           LayoutCreate(int key, Triple* out);     // 0x00bf4a60
+extern "C" void           SetModelTypeKey(int key, Triple* out);     // 0x00bf4a60
 struct cSPSpaceEconomyTuning {
     char pad0[8];
     cPropertyList* mPropList;                             // +8
@@ -339,7 +339,7 @@ void AdvanceBackgroundSim(int32_t nDelta)
 }
 
 // @ 0x0102c7f0
-void ApplyFilterConstraints(void* pUnused, char bSecond)
+extern "C" void ApplyFilterConstraints(void* pUnused, char bSecond)
 {
     (void)pUnused;
     Vec3 filter;
@@ -347,7 +347,7 @@ void ApplyFilterConstraints(void* pUnused, char bSecond)
     filter.mY = 0.0f;
     filter.mZ = 0.0f;
 
-    void* pDatabase = ObjectTemplateDB();
+    void* pDatabase = ObjectTemplateDB_0067cb40();
     (void)pDatabase;
     uint8_t constraint[0x30];
     ConstraintInit(constraint, 0x2dd90af, 0, 0x476a98c7);
@@ -513,7 +513,7 @@ bool cSlotPool_s0102_f0d0::f0102f5a0(int arg)
     }
     Triple* e = &mEntries[slot * 7];
     for (int j = 0; j < 0x1c; j += 4) {
-        LayoutCreate(g_ProtoKeys[j / 4], e);
+        SetModelTypeKey(g_ProtoKeys[j / 4], e);
         ++e;
     }
     mSlotMask &= ~(1 << slot);
@@ -574,12 +574,12 @@ void cSlotPool_s0102_f0d0::Reset()
         if ((uint)mSlotMask & (1u << slot)) {
             Triple* p = entry;
             for (int i = 7; i != 0; --i) {
-                ((VtableProto*)ObjectTemplateDB())->p58(p, 0);
+                ((VtableProto*)ObjectTemplateDB_0067cb40())->p58(p, 0);
                 ++p;
             }
         }
         if ((uint)mCacheMask & (1u << slot))
-            ((VtableProto*)ObjectTemplateDB())->p58(cache, 0);
+            ((VtableProto*)ObjectTemplateDB_0067cb40())->p58(cache, 0);
         ++cache;
         ++slot;
         entry += 7;
@@ -642,7 +642,7 @@ cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
 }
 
 // @ 0x0102f820
-int f0102f820(cEmpire* e)
+extern "C" int f0102f820(cEmpire* e)
 {
     cEmpire* player = GetPlayerEmpire();
     if (e == player) {
@@ -716,7 +716,7 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
 }
 
 extern char gSpaceEconomyTuning[];
-namespace SP { void* GetSpaceEconomyTuning(); }
+namespace SP { extern "C" void* GetSpaceEconomyTuning(); }
 
 // @ 0x0102f810
 void* SP::GetSpaceEconomyTuning()

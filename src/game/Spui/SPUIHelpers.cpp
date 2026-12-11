@@ -100,7 +100,7 @@ extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea
 extern "C" void  WindowAreaCB(UIWindowInterface* w, void* user);
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
 extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
-void  AnchorWindowToWindow(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other); // 0x00807340
+extern "C" void  AnchorWindowToWindow_00807340(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other); // 0x00807340
 extern "C" char  CreateImageFromResource(const void* key, void** out, char flag, int a, int b); // 0x00806230
 extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx);  // 0x00806aa0
 extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
@@ -579,7 +579,7 @@ struct RolloverSlot {
 
 static __forceinline void AnchorTo(UIWindowInterface* parent, UIWindowInterface* child, int f)
 {
-    AnchorWindowToWindow(parent, child, f, 0);
+    AnchorWindowToWindow_00807340(parent, child, f, 0);
 }
 
 struct RolloverRefCount {
@@ -754,12 +754,12 @@ static inline void  vcall2(void* o, int off, void* a, void* b) { ((void (__thisc
 
 // ---- forward declarations for internal helpers ------------------------------
 
-bool VisitWindowTreeDepthFirst(UIWindowInterface* w, bool (*fn)(UIWindowInterface*, void*), void* ctx);
+extern "C" bool VisitWindowTreeDepthFirst(UIWindowInterface* w, bool (*fn)(UIWindowInterface*, void*), void* ctx);
 char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);
 char SetWindowIconImage(UIWindowInterface* w, int idx, void* img);
 void InitButtonWindow(cButtonWin* win, int a, int b, UIPoint* pos, UIWindowInterface* parent);
 void* SetWindowSPShader(UIWindowInterface* w, unsigned char flag, IUnknown32* shader);
-void* GetImageFromLayout(cSPUILayout* layout, int id);
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id);
 char CreateImageFromResource2(const Key* key, void** out, char flag, int a, int b);
 float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);
 
@@ -779,7 +779,7 @@ void ScreenToWindow(float x, float y, float* outX, float* outY)
 
 // @ 0x00804fc0
 namespace SPUIHelpers {
-void SetWindowAlpha(EA::UTFWin::IWindow* w, float a)
+extern "C" void SetWindowAlpha(EA::UTFWin::IWindow* w, float a)
 {
     if (w == 0) return;
     UIWindowInterface* win = reinterpret_cast<UIWindowInterface*>(w);
@@ -878,7 +878,7 @@ static Xform* FindByKey(UIWindowInterface* self, int key)
 }
 
 // @ 0x00805200
-float AttrF14(UIWindowInterface* p)
+extern "C" float AttrF14(UIWindowInterface* p)
 {
     if (p != 0) {
         Xform* q = FindByKey(p, 0x3ec2e62);
@@ -888,7 +888,7 @@ float AttrF14(UIWindowInterface* p)
 }
 
 // @ 0x00805230
-float AttrF18(UIWindowInterface* p)
+extern "C" float AttrF18(UIWindowInterface* p)
 {
     if (p != 0) {
         Xform* q = FindByKey(p, 0x3ec2e62);
@@ -908,7 +908,7 @@ F4* AttrP1c(UIWindowInterface* p)
 }
 
 // @ 0x00805290
-float AttrF0c(UIWindowInterface* p)
+extern "C" float AttrF0c(UIWindowInterface* p)
 {
     if (p != 0) {
         Xform* q = FindByKey(p, 0x3ec2e62);
@@ -918,7 +918,7 @@ float AttrF0c(UIWindowInterface* p)
 }
 
 // @ 0x008052c0
-float AttrF10(UIWindowInterface* p)
+extern "C" float AttrF10(UIWindowInterface* p)
 {
     if (p != 0) {
         Xform* q = FindByKey(p, 0x3ec2e62);
@@ -950,7 +950,7 @@ bool CreditsTabInit(const Key& key, unsigned id, UIWindowInterface** out)
 }
 
 // @ 0x008053b0
-int IsSomething()
+extern "C" int IsSomething()
 {
     WMgr* wm = SP_WindowManager();
     UIWindowInterface* p = wm->GetFocus(0);
@@ -1023,7 +1023,7 @@ void InitAlloc()
 }
 
 // @ 0x00805510
-void* ChooseAlloc(char b)
+extern "C" void* ChooseAlloc(char b)
 {
     if (b != 0) return GetUIAllocator();
     return GetDefaultAllocator();
@@ -1043,7 +1043,7 @@ void F4::Bounds(F4* a, F4* b)
 }
 
 // @ 0x008055c0
-int Feq(F4* a, F4* b)
+extern "C" int Feq_008055c0(F4* a, F4* b)
 {
     if (a->x == b->x && a->y == b->y && a->z == b->z && a->w == b->w) return 1;
     return 0;
@@ -1252,7 +1252,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
 }
 
 // @ 0x008061c0
-void* GetImageFromLayout(cSPUILayout* layout, int id)
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id)
 {
     if (layout == 0) return 0;
     UIWindowInterface* w = LayoutFindWin(layout, id, true);
@@ -1402,7 +1402,7 @@ void InitButtonWindow(cButtonWin* win, int a, int b, UIPoint* pos, UIWindowInter
 }
 
 // @ 0x00806780
-cButtonWin* CreateButtonWithDrawable(void* drawable, int a, int b, UIPoint pos, UIWindowInterface* parent)
+extern "C" cButtonWin* CreateButtonWithDrawable(void* drawable, int a, int b, UIPoint pos, UIWindowInterface* parent)
 {
     void* alloc = GetUIAllocator();
     WinButtonObj* mem = static_cast<WinButtonObj*>(AllocUIObject(0x888, 4, "UI/WinButton", alloc));
@@ -1431,7 +1431,7 @@ void* GetWindowDrawableImage(UIWindowInterface* w, int index)
 }
 
 // @ 0x00806880
-void* GetWindowIconImage(UIWindowInterface* w, int index)
+extern "C" void* GetWindowIconImage(UIWindowInterface* w, int index)
 {
     if (w == 0) return 0;
     UIWindowInterface* d = w->GetDrawable();
@@ -1496,7 +1496,7 @@ char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex)
 // @ 0x00806a60
 char SetWindowImageFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex)
 {
-    void* img = GetImageFromLayout(layout, id);
+    void* img = GetImageFromLayout_008061c0(layout, id);
     if (img == 0) return 0;
     if (stateIndex == -1) stateIndex = 0;
     return SetWindowDrawableImage(w, img, stateIndex);
@@ -1546,7 +1546,7 @@ char SetWindowIconStyles(UIWindowInterface* w, int param2, int param3)
 }
 
 // @ 0x00806bf0
-void SetWindowAreaToParent(UIWindowInterface* w)
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface* w)
 {
     if (w == 0) return;
     UIWindowInterface* p = w->GetParent();
@@ -1576,7 +1576,7 @@ void CenterWindowAtPoint(UIWindowInterface* w, float x, float y)
 }
 
 // @ 0x00806d10
-void Pollinator(UIWindowInterface* w, float* r)
+extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* r)
 {
     if (w == 0) return;
     WindowAreaVec4* p = w->GetArea();
@@ -1613,7 +1613,7 @@ void SetTooltipText(UIWindowInterface* w, void* text)
 }
 
 // @ 0x00806e40
-void AutoSizeWindowForText(UIWindowInterface* w, int param2)
+extern "C" void AutoSizeWindowForText_00806e40(UIWindowInterface* w, int param2)
 {
     if (w == 0) return;
     WindowAreaVec4* a = w->GetArea();
@@ -1669,7 +1669,7 @@ void ResetWindowScale(UIWindowInterface* w)
 }
 
 // @ 0x00807040
-void ResetWindowRotation(UIWindowInterface* w)
+extern "C" void ResetWindowRotation(UIWindowInterface* w)
 {
     if (w == 0) return;
     UIWindowInterface* p = reinterpret_cast<UIWindowInterface*>(FindWinProcByKey(0x3ec2e62));
@@ -1728,7 +1728,7 @@ void AnchorWindowToScreen(float* rect, UIWindowInterface* win, int flags, UIWind
 void AnchorWindowToScreenOOL(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other); // 0x008070d0
 
 // @ 0x00807340
-void AnchorWindowToWindow(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other)
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other)
 {
     const WindowAreaVec4* a = w->GetArea();
     float x = a->x, z = a->z, y = a->y, h = a->w;
@@ -1774,7 +1774,7 @@ char DestroyRolloverFrame(UIWindowInterface* w)
 }
 
 // @ 0x00807590
-void RemoveWindowCallback(UIWindowInterface* w, int cb)
+extern "C" void RemoveWindowCallback(UIWindowInterface* w, int cb)
 {
     if (w == 0 || cb == 0) return;
     for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
@@ -1787,7 +1787,7 @@ void RemoveWindowCallback(UIWindowInterface* w, int cb)
 }
 
 // @ 0x00807600
-void* FUN_00807600(void* p1, void* p2, void* p3)
+extern "C" void* FUN_00807600(void* p1, void* p2, void* p3)
 {
     void* rootWin = 0;
     void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
@@ -1940,7 +1940,7 @@ UIWindowInterface* CreateImageWindow(const Key* key, float x, float y, UIWindowI
 }
 
 // @ 0x00807a50
-cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
+extern "C" cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
 {
     Key reqKey;
     reqKey.mInstance = key->mInstance;
@@ -1989,7 +1989,7 @@ cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
 }
 
 // @ 0x00807bb0
-unsigned char SetWindowImage(UIWindowInterface* w, const Key* res, int flag)
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface* w, const Key* res, int flag)
 {
     if (w == 0) return 0;
     RefOutPtr<Image> img;
@@ -2006,7 +2006,7 @@ unsigned char SetWindowImage(UIWindowInterface* w, const Key* res, int flag)
 // @ 0x00807c70
 char SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex)
 {
-    void* img = GetImageFromLayout(layout, id);
+    void* img = GetImageFromLayout_008061c0(layout, id);
     if (img == 0) return 0;
     if (stateIndex == -1) stateIndex = 0;
     return SetWindowIconImageC(w, img, stateIndex);
@@ -2026,7 +2026,7 @@ unsigned char SetWindowIconFromResource(UIWindowInterface* w, const Key* res, in
 }
 
 // @ 0x00807d30
-bool VisitWindowTreeDepthFirst(UIWindowInterface* w, bool (*fn)(UIWindowInterface*, void*), void* ctx)
+extern "C" bool VisitWindowTreeDepthFirst(UIWindowInterface* w, bool (*fn)(UIWindowInterface*, void*), void* ctx)
 {
     if (!fn(w, ctx)) return 0;
     ChildNode* cur;
@@ -2144,7 +2144,7 @@ void SetWindowScaleXY(UIWindowInterface* w, float a, float b)
 }
 
 // @ 0x00808210
-void SetWindowScale(UIWindowInterface* w, float s)
+extern "C" void SetWindowScale_00808210(UIWindowInterface* w, float s)
 {
     SetWindowScaleXY(w, s, s);
 }
@@ -2275,7 +2275,7 @@ void AddWindowCallback(UIWindowInterface* w, void* fn, int ctx, void* a, void* b
 }
 
 // @ 0x00808660
-int OpenRecordAsStream(char useSearch, int* rec, void* stream)
+extern "C" int OpenRecordAsStream_00808660(char useSearch, int* rec, void* stream)
 {
     int result = -1;
     if (useSearch != 0) {
@@ -2339,7 +2339,7 @@ __declspec(noinline) void ComputeBoundingScreenRect(float* out, UIWindowInterfac
 }
 
 // @ 0x00808930
-cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, int b, UIPoint v, UIWindowInterface* c)
+extern "C" cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, int b, UIPoint v, UIWindowInterface* c)
 {
     if (images == 0)
         return 0;
@@ -2377,7 +2377,7 @@ cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, int b, UIPo
 }
 
 // @ 0x00808ad0
-void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface* w, int material, int shader)
+extern "C" void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface* w, int material, int shader)
 {
     MatContainer* c = w->GetSPMaterial();
     Mat* m;
@@ -2434,7 +2434,7 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
 }
 
 // @ 0x00808d20
-float* SPUIHelpers_GetBoundingScreenRect(float* out, UIWindowInterface* w, char useChildren)
+extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, UIWindowInterface* w, char useChildren)
 {
     ComputeBoundingScreenRect(out, w, useChildren);
     return out;
@@ -2443,7 +2443,7 @@ float* SPUIHelpers_GetBoundingScreenRect(float* out, UIWindowInterface* w, char 
 void AnchorWindowToScreenOOL(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other); // 0x008070d0
 
 // @ 0x00808d40
-bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, float p4, float p5, bool showAll, float scale)
+extern "C" bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, float p4, float p5, bool showAll, float scale)
 {
     if (w == 0)
         return false;
@@ -2551,7 +2551,7 @@ bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, f
 }
 
 // @ 0x00809370
-void UpdateRolloverFrameDefaultSize(UIWindowInterface* w, float a, float b, int c, float d)
+extern "C" void UpdateRolloverFrameDefaultSize(UIWindowInterface* w, float a, float b, int c, float d)
 {
     UpdateRolloverFrame(w, a, b, -1.0f, -1.0f, c, d);
 }
@@ -2595,7 +2595,7 @@ UIWindowInterface* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, fl
 }
 
 // @ 0x00809700
-bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, bool (__cdecl* pred)(UIWindowInterface*, void*), void* ctx)
+extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, bool (__cdecl* pred)(UIWindowInterface*, void*), void* ctx)
 {
     FixedList008097 list;
     FixedListCtor00809670(&list);

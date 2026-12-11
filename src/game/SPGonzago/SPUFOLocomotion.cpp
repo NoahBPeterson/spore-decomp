@@ -308,7 +308,7 @@ struct cGameDataVector {
 };
 cGameDataVector* __cdecl FindGameDataVector(void* pContext, void* pFilter); // 0x00b21340
 void* __cdecl FindGameDataContext();                                      // 0x00b3d300
-cUFOKinestheticsTuning* __cdecl GetKinestheticsTuning();                  // 0x00c37360
+extern "C" cUFOKinestheticsTuning* __cdecl GetUFOKinestheticsTuning();                  // 0x00c37360
 int32_t __cdecl GetUniverseContext();                                     // 0x01021080
 cUniverseContext* __cdecl GetUniverseContextObject();                     // 0x01021230
 cGameContext* __cdecl GetGameContext();                                   // 0x00b3d4d0
@@ -338,7 +338,7 @@ cSPVector3_s0105_f2d0* __cdecl ClosestPointOnSegment(cSPVector3_s0105_f2d0* pOut
                                           const cSPVector3_s0105_f2d0* pA,
                                           const cSPVector3_s0105_f2d0* pB,
                                           const cSPVector3_s0105_f2d0* pP);           // 0x00698e00
-cUFOView* __cdecl GetSolarView();                                         // 0x0067de00
+extern "C" cUFOView* __cdecl EffectsRenderer();                                         // 0x0067de00
 class cUFOLocomotion_s0105_f2d0 {
 public:
     void UpdateSolarGalaxyLocomotion(cUFOState* pState, int32_t nDeltaMs);   // @ 0x0105f2d0
@@ -347,7 +347,7 @@ public:
                              cSPVector3_s0105_f2d0* pTarget);                           // 0x0105eeb0
     void UpdateSolarCourse(cUFOShipState* pShip, cSPVector3_s0105_f2d0* pTarget);       // 0x0105d200
 };
-void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude,
+extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude,
                           int32_t nDeltaMs);                             // @ 0x0105f760
 cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut,
                                       cUFOShipState* pShip);             // @ 0x0105fbc0
@@ -422,7 +422,7 @@ Quaternion_s0106_0df0 operator*(const Quaternion_s0106_0df0& a, const Quaternion
 Vector3_s0106_0df0    RotateVector(const Vector3_s0106_0df0& v, const Quaternion_s0106_0df0& q);                     // 0x0059AED0
 Vector3_s0106_0df0    Normalize(const Vector3_s0106_0df0& v);                                             // 0x00436CE0
 Quaternion_s0106_0df0 Normalize(const Quaternion_s0106_0df0& q);                                          // 0x00799320
-Quaternion_s0106_0df0 Slerp(const Quaternion_s0106_0df0& from, const Quaternion_s0106_0df0& to, float t);            // 0x005B26F0
+extern "C" Quaternion_s0106_0df0 SlerpWrap(const Quaternion_s0106_0df0& from, const Quaternion_s0106_0df0& to, float t);            // 0x005B26F0
 template <typename T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 template <typename T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 inline float Clamp(float v, float lo, float hi)
@@ -700,16 +700,16 @@ cPlanetModel_s0106_0df0*      PlanetModel();                  // 0x00B3D350
 namespace SP {
 }
 namespace SP {
-cSpaceGame*        SpaceGameGet();                 // 0x01002BD0
+extern "C" cSpaceGame*        SpaceGameGet();                 // 0x01002BD0
 }
 namespace SP {
 cUFOSimulator*     GetUFOSimulator_s0106_0df0();              // 0x00FFBE50
 }
 namespace SP {
-void  GameDataTypeFn0();                           // 0x00CD7D10
+extern "C" void  CreateGameDataVector();                           // 0x00CD7D10
 }
 namespace SP {
-void  GameDataTypeFn1();                           // 0x00D3D420
+extern "C" void  Fn_00d3d420();                           // 0x00D3D420
 }
 namespace SP {
 void  GameDataTypeFn2();                           // 0x00ACDFF0
@@ -945,7 +945,7 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
     cSPSimulatorSpaceGame_s0105_f2d0* pSimulator = pState->GetSimulator();
     void* pPlayer = pSimulator->GetPlayerInventory();
     bool bIsPlayer = (pShip == pPlayer);
-    cUFOKinestheticsTuning* pTuning = GetKinestheticsTuning();
+    cUFOKinestheticsTuning* pTuning = GetUFOKinestheticsTuning();
 
     cSPVector3_s0105_f2d0 target;
     target.mX = g_fSolarZeroX;
@@ -1069,12 +1069,12 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
         }
     }
 
-    cUFOView* pView = GetSolarView();
+    cUFOView* pView = EffectsRenderer();
     pView->mpVTable->mpPushBody(pView, &target, 500.0f, 1);
 }
 
 // @ 0x0105f760
-void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int32_t nDeltaMs)
+extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int32_t nDeltaMs)
 {
     if (!g_bSolarAvoidEnabled) {
         pShip->mSolarPosition.mX = pShip->mSolarDestination.mX;
@@ -1309,7 +1309,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float minDistSq = 3.402823466e+38F;
         SP::cNearbyNoun* pNearest = NULL;
         SP::tGameDataVector_s0106_0df0* pVec = SP::NounManager()->GetGameDataVector(
-            (void*)SP::GameDataTypeFn0, (void*)SP::GameDataTypeFn1, (void*)SP::GameDataTypeFn2,
+            (void*)SP::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)SP::GameDataTypeFn2,
             (void*)SP::GameDataTypeFn3, &SP::kNearbyNounTypeData);
         for (SP::cNearbyNoun** it = pVec->mpBegin; it != pVec->mpEnd; ++it) {
             SP::cNearbyNoun* pNoun = *it;
@@ -1536,7 +1536,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
     if (bTurn) {
         float t = Min(pTuning->GetRotationRate() * dt, 1.0f);
-        ufo->mNextOrientation = Slerp(ufo->mNextOrientation, targetOrientation, t);
+        ufo->mNextOrientation = SlerpWrap(ufo->mNextOrientation, targetOrientation, t);
     }
 
     // ---- nose tilt from forward speed and climb rate

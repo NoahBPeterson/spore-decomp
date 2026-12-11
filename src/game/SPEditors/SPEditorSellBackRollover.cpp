@@ -83,7 +83,7 @@ class cSellBackTextControl {
   virtual void SetShown(bool shown);     // +0x1c
 };
 cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window);   // 0x005994b0 (cdecl)
-void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
+extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
 
 extern const float g_13f8698 = 7.0f;   // 0x013f8698 (7.0f)
 extern const float g_13f8734 = 9.0f;   // 0x013f8734 (9.0f)
@@ -110,7 +110,7 @@ void SP::cSPEditorSellBackRollover::Show(wchar_t const * text, int price, bool b
   sym[0] = mCurrencyChar;
   sym[1] = 0;
   wchar_t buf[40];
-  SetMoneyString((double)mCurrentPrice, buf, 0x28, L"%-F%-p", sym);
+  SetMoneyString_008822e0((double)mCurrentPrice, buf, 0x28, L"%-F%-p", sym);
   mWinPrice->SetText(buf);
   mWinPriceShadow->SetText(buf);
   FUN_005994b0(mWinPrice)->SetShown(false);

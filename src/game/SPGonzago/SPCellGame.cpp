@@ -428,7 +428,7 @@ extern CellGame_s00e5_9640* gspCellGame_s00e5_9640;   // 0x016b3c04  SP::cCellGa
 void  FUN_00e57a10(void* cell, int x);             // 0x00e57a10
 float FUN_00e51720(int a, int b);                   // 0x00e51720
 void  FUN_00e4fac0(void* o);                        // 0x00e4fac0
-void  FUN_00e84600(int, int, char, void*, float, char, int, int);  // 0x00e84600
+extern "C" void  FUN_00e84600(int, int, char, void*, float, char, int, int);  // 0x00e84600
 void* __cdecl memset_thunk(void* p, int v, unsigned n);// 0x011e073e
 int   FUN_00e50620(int a, int b);                   // 0x00e50620
 int   FUN_00e4cce0(int a);                          // 0x00e4cce0
@@ -1154,7 +1154,7 @@ extern "C" void  __fastcall FUN_00743b50_s00e6_5ad0(void* ref);        // 0x0074
 extern "C" void  __fastcall FUN_00e82130_s00e6_5ad0(void* ref);        // 0x00e82130
 extern "C" void* CreateEffectSafe_s00e6_5ad0(void* world, u32 id, int flags, void* out); // 0x00628450
 extern "C" u32   FNV1_String8(const char* s, u32 seed, int one); // 0x00932e80
-void FUN_00e66280(int a, int b);
+extern "C" void FUN_00e66280(int a, int b);
 void FUN_00e663b0(int map, int key);
 void FUN_00e665c0(int map, int id);
 struct EffEntry { int a, b, type; int pad; };
@@ -2900,7 +2900,7 @@ void  FUN_00e5daf0(void);                                       // 0x00e5daf0
 void  FUN_00e56950(void);                                       // 0x00e56950
 void  FUN_00e57d10(int a, int b, int c);                        // 0x00e57d10
 void  sDoEnd(void* self, float dt, int a2, int a3);             // 0x00e7e130
-void  sUpdateInteraction(void* self, float dt);                 // 0x00e7e6c0
+extern "C" void  sUpdateInteraction(void* self, float dt);                 // 0x00e7e6c0
 // ---- items of slice s00e7dd90 end
 
 // ---- items of slice s00e7f630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3149,7 +3149,7 @@ static void FUN_00e51930(char* self)
 }
 
 // @ 0x00e51990
-void FUN_00e51990(char* ctx, char* vec)
+extern "C" void FUN_00e51990(char* ctx, char* vec)
 {
   for (int i = 0; i < (*(int*)(vec + 0xb4) - *(int*)(vec + 0xb0)) >> 2; ++i) {
     void* o = *(void**)(*(int*)(vec + 0xb0) + i * 4);
@@ -5638,7 +5638,7 @@ void FUN_00e661c0(int* p)
 }
 
 // @ 0x00e66280
-void FUN_00e66280(int a, int b)
+extern "C" void FUN_00e66280(int a, int b)
 {
     if ((a | b) == 0)
         return;
@@ -7102,7 +7102,7 @@ void FUN_00e6b370(void* cell)
 }
 
 // @ 0x00e6b500
-bool FUN_00e6b500(void* cell)
+extern "C" bool FUN_00e6b500(void* cell)
 {
     int avatar = I(gCellGame, 0x411c);
     if (avatar != 0 && I(cell, 0) != avatar) {
@@ -8917,7 +8917,7 @@ void FUN_00e76a80(void* cell, float dt)
 }
 
 // @ 0x00e76af0
-int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5)
+extern "C" int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5)
 {
     float facing[3];
     facing[0] = gOrientUp[0];
@@ -11079,7 +11079,7 @@ void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3)
 }
 
 // @ 0x00e7e6c0
-void sUpdateInteraction(void* self, float dt)
+extern "C" void sUpdateInteraction(void* self, float dt)
 {
     F(self, 0x1c) = F(self, 0x1c) - dt;
     if (FUN_00e59c10(self, dt) == 0) {

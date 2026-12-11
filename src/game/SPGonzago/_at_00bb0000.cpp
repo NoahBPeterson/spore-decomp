@@ -46,7 +46,7 @@ struct CubeMapBuffer {  // defined in SPTerrain/SPTerrainMap.cpp
     void SetSize(int, int);  // 0x00f921d0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned int TerraDistClass(float, float);  // 0x00fc2080
+extern "C" unsigned int TerraDistClass(float, float);  // 0x00fc2080
 using SP::cPropertyList;
 #pragma warning(disable: 4100)
 
@@ -106,7 +106,7 @@ public:
 };
 bool __cdecl CompareStarA(int param_1, int param_2);       // 0xbbcd40
 typedef bool (__cdecl *CmpFn)(int, int);
-void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp);   // 0xbbd180
+extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp);   // 0xbbd180
 void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, CmpFn cmp);             // 0xbbd1f0
 static inline int CountFaces(int p) {
     return (*(int*)(p + 0x358) - *(int*)(p + 0x354) >> 2) +
@@ -183,7 +183,7 @@ extern "C" void* g_EAAllocSite;                                                 
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
 extern "C" void* GetSpaceCombatTuning();               // 0x0102940
-extern "C" void* FUN_01049a10();                       // TerraformTuning getter
+extern "C" void* GetTerraformTuning();                       // TerraformTuning getter
 extern "C" void* TerraformingManager();                // 0x00b3d430
 extern "C" int FUN_00fc2080(uint32_t a, uint32_t b);
 extern "C" int FUN_00c70e00(void* p);
@@ -449,7 +449,7 @@ bool CityLessBuildings(void* a, void* b)
 }
 
 // @ 0x00bbc700
-void** RecordMinSelect(void** first, void** last, RecordKeyLess less)
+extern "C" void** RecordMinSelect(void** first, void** last, RecordKeyLess less)
 {
     if (first != last) {
         void** best = first;
@@ -481,7 +481,7 @@ void RecordInsertionSort(void** first, void** last, bool (__cdecl* cmp)(void*, v
 }
 
 // @ 0x00bbc7c0
-void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*))
+extern "C" void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*))
 {
     if (cmp(*a, *b)) {
         if (cmp(*b, *c))
@@ -562,7 +562,7 @@ int* TObj::FUN_00bbd0e0(int* node, int param_3, int** param_4)
 }
 
 // @ 0x00bbd180
-void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp)
+extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp)
 {
     int iVar3;
     int iVar1;
@@ -1083,19 +1083,19 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
             cVar10 += 1;
         switch (cVar10) {
         case 0: return 1;
-        case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
-        case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
-        case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+        case 1: return ((cTerraformTuning*)GetTerraformTuning())->GetMaxBuildingsForT1Colony();
+        case 2: return ((cTerraformTuning*)GetTerraformTuning())->GetMaxBuildingsForT2Colony();
+        case 3: return ((cTerraformTuning*)GetTerraformTuning())->GetMaxBuildingsForT3Colony();
         }
     }
 
     if ((record->flags2c & 0x800) != 0)
         return 1;
     int tier = ((ViewRecord*)record)->FUN_00bbce40();
-    if (tier == 1) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
-    if (tier == 2) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
+    if (tier == 1) return ((cTerraformTuning*)GetTerraformTuning())->GetMaxBuildingsForT1Colony();
+    if (tier == 2) return ((cTerraformTuning*)GetTerraformTuning())->GetMaxBuildingsForT2Colony();
     if (tier != 3) return 1;
-    return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+    return ((cTerraformTuning*)GetTerraformTuning())->GetMaxBuildingsForT3Colony();
 }
 
 // @ 0x00bbe740
@@ -1179,7 +1179,7 @@ void SimListHelper::FUN_00bbe910(int head, int* payload)
 }
 
 // @ 0x00bbe970
-void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*))
+extern "C" void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*))
 {
     for (RefObj** cur = begin + 1; cur != end; ++cur) {
         RefObj* val = *cur;
@@ -1377,7 +1377,7 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
     if ((record->flags2c & 0x800) != 0) {
         if (out) *out = 0;
         int limit = 100;
-        void* tun = FUN_01049a10();
+        void* tun = GetTerraformTuning();
         void* sub = *(void**)tun;
         if (sub != 0) {
             int ok = (*(int(**)(void*, uint8_t*, int))(*(int*)sub + 0x24))(sub, &flag, 0x05469bf8);
@@ -1656,7 +1656,7 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
 }
 
 // @ 0x00bbfa30
-void insertion_sort(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
+extern "C" void insertion_sort_00bbfa30(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
 {
     if (first != last) {
         for (Elem12* i = first + 1; i != last; ++i) {
@@ -1686,7 +1686,7 @@ void insertion_sort(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cl
 }
 
 // @ 0x00bbfb10
-void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
+extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
 {
     for (; first != last; ++first) {
         Elem12 value = *first;
@@ -1715,7 +1715,7 @@ void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocN
 }
 
 // @ 0x00bbfbf0
-Elem12* median(Elem12* a, Elem12* b, Elem12* c, KeyIntern intern, AllocNode* cleanup)
+extern "C" Elem12* median_00bbfbf0(Elem12* a, Elem12* b, Elem12* c, KeyIntern intern, AllocNode* cleanup)
 {
     if (*intern.intern(a) > *intern.intern(b)) {
         if (*intern.intern(b) > *intern.intern(c)) {

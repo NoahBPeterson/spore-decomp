@@ -53,7 +53,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, uint);
 extern "C" void F_00692fb0();
 extern "C" void F_00693150();
 extern "C" void F_00695080();
-extern "C" void F_00ae3430();
+extern "C" void ReadKey_00ae3430();
 extern "C" void F_00ae3450();
 extern "C" void F_00b1fbf0();
 extern "C" void F_00b5cb60();
@@ -217,11 +217,11 @@ void E649()
 
 	Slot t;
 	t.name = "sPlanetKey"; t.hash = 0x56e4a8b; t.zero18 = 0; t.zero1c = 0;
-	t.f20 = F_011874d0; t.f24 = F_00ae3430; t.f28 = F_00ae3450; t.f2c = F_00693150; t.f30 = F_00695080; t.f34 = KeyInit_00b1fbf0; t.zero38 = 0;
+	t.f20 = F_011874d0; t.f24 = ReadKey_00ae3430; t.f28 = F_00ae3450; t.f2c = F_00693150; t.f30 = F_00695080; t.f34 = KeyInit_00b1fbf0; t.zero38 = 0;
 	t.data = D_016870e4;
 	G_0156a118 = t;
 	t.name = "sAvatarSpecies"; t.hash = 0x56e4a9b; t.zero18 = 0; t.zero1c = 0;
-	t.f20 = F_011874d0; t.f24 = F_00ae3430; t.f28 = F_00ae3450; t.f2c = F_00693150; t.f30 = F_00695080; t.f34 = KeyInit_00b1fbf0; t.zero38 = 0;
+	t.f20 = F_011874d0; t.f24 = ReadKey_00ae3430; t.f28 = F_00ae3450; t.f2c = F_00693150; t.f30 = F_00695080; t.f34 = KeyInit_00b1fbf0; t.zero38 = 0;
 	t.data = D_016870f0;
 	G_0156a154 = t;
 	t.name = "sGameViewManagerContainer"; t.hash = 0x56e361d; t.zero18 = 0; t.zero1c = 0;

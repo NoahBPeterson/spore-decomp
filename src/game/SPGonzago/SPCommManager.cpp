@@ -830,7 +830,7 @@ namespace Simulator {
 template<typename T> bool ToXmlUInt(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00ae97b0(ISerializerReadStream* pStream, void* pData);
@@ -845,13 +845,13 @@ namespace Simulator {
 bool Read_00aeba50(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ae9e60(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_5a50& text, void* pData);
@@ -869,7 +869,7 @@ namespace Simulator {
 bool Validate_00ae9ed0();
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550();
 }
 namespace Simulator {
 bool ToXml_0057ce00(void* pData, const char* pName, int depth);
@@ -896,7 +896,7 @@ namespace Simulator {
 #define INT_ATTR(T) Read4<T>, Write4<int>, ReadText_00692ff0, WriteTextInt<T>, AlwaysValid<T>, ToXmlInt<T>
 }
 namespace Simulator {
-#define BOOL_ATTR  Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
+#define BOOL_ATTR  FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
 }
 namespace Simulator {
 #define PTR_ATTR(T, R, W, V)  /* T: pointee, for reading only */ R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXml_00ac8050
@@ -932,13 +932,13 @@ namespace Simulator {
 bool Read_00aeabe0(ISerializerReadStream* pStream, void* pData);   // 0x00aeabe0
 }
 namespace Simulator {
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData); // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData); // 0x00aca730
 }
 namespace Simulator {
-bool Validate_00b6f860();   // 0x00b6f860
+extern "C" bool FUN_00b6f860();   // 0x00b6f860
 }
 namespace Simulator {
-bool ToXml_00c6c390(void* pData, const char* pName, int depth);   // 0x00c6c390
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);   // 0x00c6c390
 }
 namespace Simulator {
 extern AttrSlot s_CommAttributes[2];   // 0x01566cf8
@@ -952,8 +952,8 @@ namespace Simulator {
 namespace Simulator {
 void InitCommAttributes()
 {
-    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, Read_00ae9dd0, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050)
-    ADD_COMM(1, "mListCommEvents",   0x0361c379, 0x24, Read_00aeabe0, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390)
+    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, Read_00ae9dd0, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
+    ADD_COMM(1, "mListCommEvents",   0x0361c379, 0x24, Read_00aeabe0, FUN_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f860, FUN_00c6c390)
 }
 }  // namespace Simulator
 
@@ -967,12 +967,12 @@ void InitCommEventAttributes()
     ADD(3,  "mPlanetKey", 0x037add3d, 0x34, UINT_ATTR(UInt_mPlanetKey))
     ADD(4,  "mFileID", 0x037add3e, 0x38, INT_ATTR(Int_mFileID))
     ADD(5,  "mDialogID", 0x037add3f, 0x3c, INT_ATTR(Int_mDialogID))
-    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, Read_00ae97b0, Write_00bca960, Validate_00b6f550))
+    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, Read_00ae97b0, FUN_00bca960, FUN_00b6f550))
     ADD(7,  "mPriority", 0x037add41, 0x44, INT_ATTR(Int_mPriority))
-    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Read_00ae9e00, Write_00bca960, Validate_00b6f550))
-    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Read_00ae9e00, Write_00bca960, Validate_00b6f550))
-    ADD(10, "mpTargetCivilization", 0x037add45, 0x2c, PTR_ATTR(cCivilization, Read_00ae9e30, Write_00bca960, Validate_00b6f550))
-    ADD(11, "mpSourceCivilization", 0x037add46, 0x28, PTR_ATTR(cCivilization, Read_00ae9e30, Write_00bca960, Validate_00b6f550))
+    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Read_00ae9e00, FUN_00bca960, FUN_00b6f550))
+    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Read_00ae9e00, FUN_00bca960, FUN_00b6f550))
+    ADD(10, "mpTargetCivilization", 0x037add45, 0x2c, PTR_ATTR(cCivilization, Read_00ae9e30, FUN_00bca960, FUN_00b6f550))
+    ADD(11, "mpSourceCivilization", 0x037add46, 0x28, PTR_ATTR(cCivilization, Read_00ae9e30, FUN_00bca960, FUN_00b6f550))
     ADD(12, "mbVisibleInGalaxy", 0x037add47, 0x30, BOOL_ATTR)
     ADD(13, "mDynamicResponses", 0x037add42, 0x50, LIST_ATTR)
     ADD(14, "mDuration", 0x037add48, 0x48, UINT2_ATTR(UInt_mDuration))

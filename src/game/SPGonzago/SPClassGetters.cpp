@@ -406,10 +406,10 @@ extern "C" void * g_169e230;   // the creature mission manager
 extern "C" void * g_169b27c;   // the tribe mission manager
 
 namespace SP {
-void * AppModeSpace();
-void * GetHud();
-void * GetCreatureMissionManager();
-void * TribeMissionManager();
+extern "C" void * AppModeSpace();
+extern "C" void * GetHud();
+extern "C" void * GetCreatureMissionManager();
+extern "C" void * TribeMissionManager();
 unsigned int PropValF(int);
 }
 

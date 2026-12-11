@@ -484,52 +484,52 @@ namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);   // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);   // 0x00ac8750
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData); // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData); // 0x00ac8780
 }
 namespace Simulator {
-bool Read_00ac87c0(ISerializerReadStream* pStream, void* pData);   // 0x00ac87c0
+extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);   // 0x00ac87c0
 }
 namespace Simulator {
-bool Write_00ac87f0(ISerializerWriteStream* pStream, void* pData); // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData); // 0x00ac87f0
 }
 namespace Simulator {
-bool Read_00ad0710(ISerializerReadStream* pStream, void* pData);   // 0x00ad0710
+extern "C" bool FUN_00ad0710(ISerializerReadStream* pStream, void* pData);   // 0x00ad0710
 }
 namespace Simulator {
 bool Write_00ac8820(ISerializerWriteStream* pStream, void* pData); // 0x00ac8820
 }
 namespace Simulator {
-bool Read_00acda30(ISerializerReadStream* pStream, void* pData);   // 0x00acda30
+extern "C" bool FUN_00acda30(ISerializerReadStream* pStream, void* pData);   // 0x00acda30
 }
 namespace Simulator {
-bool Write_00ac9df0(ISerializerWriteStream* pStream, void* pData); // 0x00ac9df0
+extern "C" bool FUN_00ac9df0(ISerializerWriteStream* pStream, void* pData); // 0x00ac9df0
 }
 namespace Simulator {
-bool Read_00ad0d90(ISerializerReadStream* pStream, void* pData);   // 0x00ad0d90
+extern "C" bool FUN_00ad0d90(ISerializerReadStream* pStream, void* pData);   // 0x00ad0d90
 }
 namespace Simulator {
-bool Write_00ac9040(ISerializerWriteStream* pStream, void* pData); // 0x00ac9040
+extern "C" bool FUN_00ac9040(ISerializerWriteStream* pStream, void* pData); // 0x00ac9040
 }
 namespace Simulator {
-bool Read_00aca620(ISerializerReadStream* pStream, void* pData);   // 0x00aca620
+extern "C" bool FUN_00aca620(ISerializerReadStream* pStream, void* pData);   // 0x00aca620
 }
 namespace Simulator {
-bool Write_00ac9f70(ISerializerWriteStream* pStream, void* pData); // 0x00ac9f70
+extern "C" bool FUN_00ac9f70(ISerializerWriteStream* pStream, void* pData); // 0x00ac9f70
 }
 namespace Simulator {
 bool Read_00aca090(ISerializerReadStream* pStream, void* pData);   // 0x00aca090
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData); // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData); // 0x00bca960
 }
 namespace Simulator {
 bool Read_00ce26c0(ISerializerReadStream* pStream, void* pData);   // 0x00ce26c0
 }
 namespace Simulator {
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData); // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData); // 0x00aca730
 }
 namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);   // 0x00572810
@@ -553,7 +553,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);        // 0x00694fa0
 }
 namespace Simulator {
-void WriteText_00694c10(char* pBuffer, void* pData);        // 0x00694c10
+extern "C" void AssignVariantString8(char* pBuffer, void* pData);        // 0x00694c10
 }
 namespace Simulator {
 void WriteText_00692fb0(char* pBuffer, void* pData);        // 0x00692fb0
@@ -571,19 +571,19 @@ namespace Simulator {
 bool Validate_00ac9000();   // 0x00ac9000
 }
 namespace Simulator {
-bool Validate_00ac9ef0();   // 0x00ac9ef0
+extern "C" bool FUN_00ac9ef0();   // 0x00ac9ef0
 }
 namespace Simulator {
-bool Validate_00ac9110();   // 0x00ac9110
+extern "C" bool FUN_00ac9110();   // 0x00ac9110
 }
 namespace Simulator {
 bool Validate_00cd6630();   // 0x00cd6630
 }
 namespace Simulator {
-bool Validate_00b6f550();   // 0x00b6f550
+extern "C" bool FUN_00b6f550();   // 0x00b6f550
 }
 namespace Simulator {
-bool Validate_00b6f860();   // 0x00b6f860
+extern "C" bool FUN_00b6f860();   // 0x00b6f860
 }
 namespace Simulator {
 bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
@@ -592,31 +592,31 @@ namespace Simulator {
 bool ToXml_00acbbc0(void* pData, const char* pName, int depth);   // 0x00acbbc0
 }
 namespace Simulator {
-bool ToXml_00ca85c0(void* pData, const char* pName, int depth);   // 0x00ca85c0
+extern "C" bool FUN_00ca85c0(void* pData, const char* pName, int depth);   // 0x00ca85c0
 }
 namespace Simulator {
-bool ToXml_00acb1b0(void* pData, const char* pName, int depth);   // 0x00acb1b0
+extern "C" bool FUN_00acb1b0(void* pData, const char* pName, int depth);   // 0x00acb1b0
 }
 namespace Simulator {
-bool ToXml_00acb340(void* pData, const char* pName, int depth);   // 0x00acb340
+extern "C" bool FUN_00acb340(void* pData, const char* pName, int depth);   // 0x00acb340
 }
 namespace Simulator {
-bool ToXml_00acbc10(void* pData, const char* pName, int depth);   // 0x00acbc10
+extern "C" bool FUN_00acbc10(void* pData, const char* pName, int depth);   // 0x00acbc10
 }
 namespace Simulator {
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
 }
 namespace Simulator {
-bool ToXml_00c6c390(void* pData, const char* pName, int depth);   // 0x00c6c390
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);   // 0x00c6c390
 }
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
 }
 namespace Simulator {
-#define BOOL_ATTR   Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00
+#define BOOL_ATTR   FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00
 }
 namespace Simulator {
-#define BOOL2_ATTR  Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, Validate2_00b1fbf0, ToXml_00acbbc0
+#define BOOL2_ATTR  FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, ToXml_00acbbc0
 }
 namespace Simulator {
 #define PTR_ATTR(R, W, V, X) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, X
@@ -996,17 +996,17 @@ unsigned int SP::cPropertyList::GetModificationCount() const
 namespace Simulator {
 void InitMainAttributes()
 {
-    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
-    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
-    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, Validate2_00b1fbf0, ToXml_00acbbc0)
+    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
+    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
+    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, ToXml_00acbbc0)
     ADD_MAIN(3, "mVisualizedTribes",       0x03acc836, 0x0a8,
-             Read_00ad0710, Write_00ac8820, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9000, ToXml_00ca85c0)
+             FUN_00ad0710, Write_00ac8820, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9000, FUN_00ca85c0)
     ADD_MAIN(4, "mAnimalStageMap",         0x05008fd9, 0x0c0,
-             Read_00acda30, Write_00ac9df0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9ef0, ToXml_00acb1b0)
+             FUN_00acda30, FUN_00ac9df0, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ac9ef0, FUN_00acb1b0)
     ADD_MAIN(5, "mCastMap",                0x04206671, 0x088,
-             Read_00ad0d90, Write_00ac9040, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9110, ToXml_00acb340)
+             FUN_00ad0d90, FUN_00ac9040, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ac9110, FUN_00acb340)
     ADD_MAIN(6, "mInUseAnimals",           0x0656812e, 0x0e0,
-             Read_00aca620, Write_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00cd6630, ToXml_00acbc10)
+             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00cd6630, FUN_00acbc10)
 }
 }  // namespace Simulator
 
@@ -1014,8 +1014,8 @@ void InitMainAttributes()
 namespace Simulator {
 void InitVisualizedTribeAttributes()
 {
-    ADD_TRIBE(0, "mpTribe",      0x03acc4c7, 0x00, PTR_ATTR(Read_00aca090, Write_00bca960, Validate_00b6f550, ToXml_00ac8050))
-    ADD_TRIBE(1, "mInUseMembers", 0x0510dd18, 0x04, PTR_ATTR(Read_00ce26c0, Write_00aca730, Validate_00b6f860, ToXml_00c6c390))
+    ADD_TRIBE(0, "mpTribe",      0x03acc4c7, 0x00, PTR_ATTR(Read_00aca090, FUN_00bca960, FUN_00b6f550, ToXml_00ac8050))
+    ADD_TRIBE(1, "mInUseMembers", 0x0510dd18, 0x04, PTR_ATTR(Read_00ce26c0, FUN_00aca730, FUN_00b6f860, FUN_00c6c390))
 }
 }  // namespace Simulator
 
@@ -1054,7 +1054,7 @@ bool GetPropertyAsFloatArray(const cPropertyList* list, uint32_t id, int* count,
 
 // @ 0x006a0990
 namespace SP {
-bool GetPropertyAsVector3Array(const cPropertyList* list, uint32_t id, int* count, float** values)
+extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t id, int* count, float** values)
 {
     // The retail code reuses the list pointer as the out-parameter that receives the property.
     const EA::Variant*& pProp = (const EA::Variant*&)list;

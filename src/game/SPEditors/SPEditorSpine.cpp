@@ -66,7 +66,7 @@ struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
-Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 struct hkTransform_s005c_cc90;
 void FUN_005cd670(hkTransform_s005c_cc90*, int);  // 0x005cd670
 namespace SP { namespace EditorUtils { float GetExactSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5bd0
@@ -1549,7 +1549,7 @@ struct PathIntersection {
   Vector2 mPosition;     // +0x8
   int mFlags;            // +0x10
 };
-int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result);  // below
+extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result);  // below
 struct Circle_s005d_53e0 {
   Vector2 mCenter;
   float mRadius;
@@ -1904,7 +1904,7 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
 
 
 // @ 0x005ce7b0
-int FUN_005ce7b0(void*, float*, int, char, float*, void*)
+extern "C" int FUN_005ce7b0(void*, float*, int, char, float*, void*)
 { return 0; }
 
 // @ 0x005ce9b0
@@ -2132,7 +2132,7 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
 }
 
 // @ 0x005cf7a0
-SP::E20Iter CopyE20(SP::E20Iter first, SP::E20Iter last, SP::E20Iter dest)
+extern "C" SP::E20Iter CopyE20(SP::E20Iter first, SP::E20Iter last, SP::E20Iter dest)
 {
   SP::E20Iter currentDest(dest);
   for (; first != last; ++first, ++currentDest)
@@ -2406,7 +2406,7 @@ cSpine75* cSpine75::RecordBlockCoordinates(const cSpine75& other)
 
 // @ 0x005d13f0
 namespace SP {
-Elem24* CopyElem24(Elem24* first, Elem24* last, Elem24* dest)
+extern "C" Elem24* CopyElem24(Elem24* first, Elem24* last, Elem24* dest)
 {
   if (first != last) {
     do {
@@ -3727,7 +3727,7 @@ float cPathShape::FindNextIntersection(const Vector2& point, bool clockwise, Pat
 }
 
 // @ 0x005d5630
-int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result)
+extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result)
 {
   float x2 = p2.x - center.x;
   float x1 = p1.x - center.x;

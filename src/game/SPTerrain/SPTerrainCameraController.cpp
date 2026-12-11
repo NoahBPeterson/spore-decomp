@@ -344,7 +344,7 @@ float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6)
 }
 
 // @ 0x00b0fd00
-void RotateTowards(float* out, float* a, float* b, float t)
+extern "C" void RotateTowards_00b0fd00(float* out, float* a, float* b, float t)
 {
   (void)out; (void)a; (void)b; (void)t;
 }

@@ -766,7 +766,7 @@ extern "C" void  __cdecl FUN_00dcec60(void*, void*, void*);
 extern "C" void* __cdecl FUN_00dcd6e0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
 extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
-extern "C" void  __cdecl FUN_00cd7d10();
+extern "C" void  __cdecl CreateGameDataVector();
 extern "C" void  __cdecl FUN_00d3d420();
 extern "C" void  __cdecl FUN_00ace0f0();
 extern "C" void  __cdecl FUN_00b1e500();
@@ -2047,7 +2047,7 @@ struct SlotVec {
 };
 }
 namespace SP {
-float CircleRadius(float entityRadius, int count);   // 0x00af9e20 (cdecl)
+extern "C" float FUN_00af9e20(float entityRadius, int count);   // 0x00af9e20 (cdecl)
 }
 namespace SP {
 class cActionCircle_s00dc_f2e0 {
@@ -2495,7 +2495,7 @@ void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720**
 }
 
 // @ 0x00dc4560
-void __cdecl FUN_00dc4560(void* name, float x, float y, float z)
+extern "C" void __cdecl FUN_00dc4560(void* name, float x, float y, float z)
 {
     void* sys = EA_GetSystemAT();
     void* h = sys != 0 ? (void*)VC0(sys, 0x20) : 0;
@@ -3311,7 +3311,7 @@ void __fastcall Node7540(RemoveList* self)
 }
 
 // @ 0x00dc7590
-void __cdecl PopToNearestValidSpot(SpotHolder* self, cActionCircle* circle, bool flag)
+extern "C" void __cdecl PopToNearestValidSpot(SpotHolder* self, cActionCircle* circle, bool flag)
 {
     if (flag)
         ((SP::cActionCircle_s00af_ab70*)circle)->ClearSlots();
@@ -3346,7 +3346,7 @@ void __cdecl PopToNearestValidSpot(SpotHolder* self, cActionCircle* circle, bool
 }
 
 // @ 0x00dc76e0
-void Node76e0(RefHolder76e0* self)
+extern "C" void Node76e0(RefHolder76e0* self)
 {
     cRefObj* p = *(cRefObj**)self->mpIndirect;
     cRefObj* old = self->mp58;
@@ -4619,7 +4619,7 @@ void TObj::FUN_00dceca0()
     char* d = (char*)this;
     ((TObj*)(d + 0x38))->F_b48e40(*(void**)(d + 0x38), *(void**)(d + 0x3c));
     TObj* nm = (TObj*)FUN_00b3d300();
-    char* vec = (char*)nm->F_b21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    char* vec = (char*)nm->F_b21340((void*)CreateGameDataVector, (void*)FUN_00d3d420,
                                    (void*)FUN_00ace0f0, (void*)FUN_00b1e500, &DAT_018eb45e);
     void** begin = *(void***)(vec + 4);
     void** end = *(void***)(vec + 8);
@@ -4785,7 +4785,7 @@ void cVehicleGroupOrder_s00dc_f2e0::FormationMoveToTargets(int)
                     if (pCircle->mSlots.mpBegin == pCircle->mSlots.mpEnd) {
                         cSPVector3 d = pTarget->GetPosition() - dst;
                         cSPVector3 dir = d.Normalized();
-                        float radius = CircleRadius(pFormation->mEntityRadius, (int)(pFormation->mpEntEnd - pFormation->mpEntBegin));
+                        float radius = FUN_00af9e20(pFormation->mEntityRadius, (int)(pFormation->mpEntEnd - pFormation->mpEntBegin));
                         pCircle->Setup(dst, radius, dir, 0.0f);
                         ((SP::cActionCircle_s00af_d1c0*)pCircle)->SetSpiralSlots(pFormation->mEntityRadius, (int)(pFormation->mpEntEnd - pFormation->mpEntBegin));
                         pFormation->mpSlotValidationFunc(pFormation, pCircle, 1);

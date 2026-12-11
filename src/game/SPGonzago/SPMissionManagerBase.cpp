@@ -431,7 +431,7 @@ void __thiscall MissionMgr::NotifyTicker()
 }
 
 // @ 0x00b6f4f0
-ARCObj* __cdecl FUN_00b6f4f0(ARCObj* first, ARCObj* last, ARCObj* dest, IRefLite** skip)
+extern "C" ARCObj* __cdecl FUN_00b6f4f0(ARCObj* first, ARCObj* last, ARCObj* dest, IRefLite** skip)
 {
     for (; first != last; ++first) {
         IRefLite* p = first->p;
@@ -449,7 +449,7 @@ ARCObj* __cdecl FUN_00b6f4f0(ARCObj* first, ARCObj* last, ARCObj* dest, IRefLite
 }
 
 // @ 0x00b6f550
-bool __cdecl FUN_00b6f550(unsigned a, IRefLite** p)
+extern "C" bool __cdecl FUN_00b6f550(unsigned a, IRefLite** p)
 {
     if (*p) (*p)->Notify(a);
     return true;
@@ -577,7 +577,7 @@ void __thiscall MMgr::ClearCard(void* p)
 }
 
 // @ 0x00b6f860
-bool __cdecl FUN_00b6f860(unsigned a, ARCObj** vec)
+extern "C" bool __cdecl FUN_00b6f860(unsigned a, ARCObj** vec)
 {
     ARCObj* last = vec[1];
     for (ARCObj* p = vec[0]; p != last; p++)
@@ -652,7 +652,7 @@ int __thiscall StratMapErase::Erase(unsigned* key)
 }
 
 // @ 0x00b6fb20
-void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map)
+extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map)
 {
     ((HashOps*)map)->DoFreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;
@@ -689,7 +689,7 @@ void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map)
 }
 
 // @ 0x00b6fc90
-void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map)
+extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map)
 {
     unsigned count = map->mnElementCount;
     WriteUint32(s->GetStreamHolder()->GetStream(), &count, 1, 0);
@@ -810,7 +810,7 @@ IRefLite** __thiscall HashUIntARC::Lookup(unsigned* key)
 }
 
 // @ 0x00b6ffa0
-void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map)
+extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map)
 {
     unsigned count = map->mnElementCount;
     IStreamHandle* stream = s->GetStreamHolder()->GetStream();
@@ -876,7 +876,7 @@ void __thiscall MissionMgr::OnStrategyGone(unsigned id)
 }
 
 // @ 0x00b70290
-void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map)
+extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map)
 {
     ((TriOps*)map)->FreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;
@@ -904,7 +904,7 @@ void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map)
 }
 
 // @ 0x00b70410
-bool __cdecl FUN_00b70410(void* nameObj, unsigned name, HashTripleARC* map)
+extern "C" bool __cdecl FUN_00b70410(void* nameObj, unsigned name, HashTripleARC* map)
 {
     bool result = true;
     if (map->mnElementCount != 0) {

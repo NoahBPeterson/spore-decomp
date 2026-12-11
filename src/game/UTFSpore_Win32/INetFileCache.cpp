@@ -135,7 +135,7 @@ bool __cdecl StrEqual(const str8* a, const str8* b);   // eastl::operator==<char
 bool __cdecl StrEqualC(const str8* a, const char* b);  // 0x555020 eastl::operator==<char>(const basic_string&, const char*)
 namespace EA {
 namespace IO {
-bool __cdecl ConcatenatePathComponents(wchar_t* out, const wchar_t* dir, const wchar_t* name);  // 0x92fe60
+extern "C" bool __cdecl ConcatenatePathComponents(wchar_t* out, const wchar_t* dir, const wchar_t* name);  // 0x92fe60
 }
 }
 namespace EA {
@@ -355,7 +355,7 @@ bool __cdecl MIMEStringToMIMETypes(const char* b, int* a, int* c, unsigned len);
 }
 namespace EA {
 namespace Internet {
-bool __cdecl MIMETypesToFileExtension(int a, int b, wchar_t* out, unsigned cap);   // 0x94a1b0
+extern "C" bool __cdecl MIMETypesToFileExtension(int a, int b, wchar_t* out, unsigned cap);   // 0x94a1b0
 }
 }
 namespace EA {
@@ -889,7 +889,7 @@ bool INetFileCache_s0094_7d50::GetNewCacheFileName(int a, int b, wstr16* out)
 
 // @ 0x00948780
 namespace EA { namespace Internet {
-Pair __cdecl PairConstructByValue(str8 key, Info_s0094_7d50 info)
+extern "C" Pair __cdecl PairConstructByValue(str8 key, Info_s0094_7d50 info)
 {
     return Pair(key, info);
 }

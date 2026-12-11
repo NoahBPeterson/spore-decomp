@@ -35,7 +35,7 @@
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
-char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 void CalcConeZH(float, float*);  // 0x007831d0
 void CalcHemisphereZH(float*);  // 0x00783380
 void CalcConeZH(float, float*);  // 0x007831d0
@@ -1121,16 +1121,16 @@ inline const EA::ResourceMan::Key& AsKey(EA::Variant* p)
 }
 
 namespace SP {
-bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, cSPColorRGB* out);             // 0x006A11B0
-bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out);               // 0x006A10C0
+extern "C" bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, cSPColorRGB* out);             // 0x006A11B0
+extern "C" bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out);               // 0x006A10C0
 bool GetPropertyAsVector4(const cPropertyList* list, uint32_t key, cSPVector4* out);               // 0x006A1160
 bool GetPropertyArrayVector3(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out);// 0x006A0990
 bool GetPropertyArrayColorRGB(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);// 0x006A0A70
 bool GetPropertyArrayVector4(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out);// 0x006A0A00
-void RemoveNormalizationConstants(int numBands, SseVec4* coeffs);                                  // 0x00783830
+extern "C" void RemoveNormalizationConstants(int numBands, SseVec4* coeffs);                                  // 0x00783830
 void ApplyNormalizationConstants(int numBands, SseVec4* coeffs);                                   // 0x00783590
 void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, SseVec4* coeffs);  // 0x00783FB0
-void FindSHCoeffsFromHDRCubeMap(EA::ResourceMan::IResource* res, int numBands, SseVec4* coeffs);   // 0x00795EC0
+extern "C" void FindSHCoeffsFromHDRCubeMap(EA::ResourceMan::IResource* res, int numBands, SseVec4* coeffs);   // 0x00795EC0
 void CalcAtmosphereZH(int count, const cSPVector4* phases, int numBands, float* zh);               // 0x00796420
 void RotateZHToSH(const cSPVector3& dir, int numBands, const float* zh, SseVec4* coeffs);          // 0x00794E60
 void RotateZHToSHAdd(const cSPVector3& dir, int numBands, const SseVec4& color, const float* zh,
@@ -1854,7 +1854,7 @@ void BigF8::set_7051b0(const Fog98* src)
 { fog = *src; }
 
 // @ 0x007051e0
-V32* copy_7051e0(const V32* first, const V32* last, V32* out)
+extern "C" V32* copy_7051e0(const V32* first, const V32* last, V32* out)
 {
     for (; first != last; ++first, ++out) {
         if (out) {
@@ -1866,7 +1866,7 @@ V32* copy_7051e0(const V32* first, const V32* last, V32* out)
 }
 
 // @ 0x00705220
-V32* copy_backward_705220(const V32* first, const V32* last, V32* out)
+extern "C" V32* copy_backward_705220(const V32* first, const V32* last, V32* out)
 {
     while (last != first) {
         --last;
@@ -2204,14 +2204,14 @@ void CfgPool::Init(unsigned nElements)
 }
 
 // @ 0x00705e90
-void fill_705e90(__m128* first, __m128* last, const __m128* value)
+extern "C" void fill_705e90(__m128* first, __m128* last, const __m128* value)
 {
     for (; first != last; ++first)
         *first = *value;
 }
 
 // @ 0x00705ec0
-void fill_705ec0(__m128* first, unsigned n, const __m128* value)
+extern "C" void fill_705ec0(__m128* first, unsigned n, const __m128* value)
 {
     // the cursor copy makes the entry load `first` land in eax before the count test,
     // which is what retail leaves in eax for n == 0
@@ -2493,7 +2493,7 @@ void CfgPool::push(const CfgRec* src)
 }
 
 // @ 0x00706c80
-E9** FUN_00706c80(E9** out, E9* first, E9* last, E9* dst)
+extern "C" E9** FUN_00706c80(E9** out, E9* first, E9* last, E9* dst)
 {
     *out = dst;
     if (first != last) {
@@ -2534,7 +2534,7 @@ Vec10* Vec10::init(int n, int unused)
 }
 
 // @ 0x00706d60
-int FUN_00706d60(E144* first, E144* last, int result)
+extern "C" int FUN_00706d60(E144* first, E144* last, int result)
 {
     if (first != last) {
         do {
@@ -3151,7 +3151,7 @@ void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100
 }
 
 // @ 0x00708500
-void* CopyConstructRange(void* first, void* last, void* dst)
+extern "C" void* CopyConstructRange_00708500(void* first, void* last, void* dst)
 {
     (void)first;
     (void)last;
@@ -3519,7 +3519,7 @@ struct LightingCfgSH {
     Vec4 mSHCoeffs;   // +0xbc
 };
 namespace SP {
-bool GetPropertyAsColorRGB(const cPropertyList* props, unsigned key, cSPColorRGB* out);   // 0x006a11b0
+extern "C" bool GetPropertyAsColorRGB(const cPropertyList* props, unsigned key, cSPColorRGB* out);   // 0x006a11b0
 bool GetPropertyAsVector3(const cPropertyList* props, unsigned key, cSPVector3* out);     // 0x006a1110
 void MultiplySH(int order, const void* a, const void* b, void* out);                      // 0x00783f40
 }

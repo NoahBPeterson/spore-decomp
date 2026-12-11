@@ -605,7 +605,7 @@ ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook t
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_IO_ReadInt32(void* stream, void* out, int, int);          // (0x93a780)
-extern void* EA_IO_ReadString16(void* stream, void* out);                 // (0x5302b0)
+extern "C" void* ReadString_005302b0(void* stream, void* out);                 // (0x5302b0)
 extern void FUN_00a97830();                                               // (0xa97830)
 extern void FUN_00a78e90();                                               // (0xa78e90)
 extern void FUN_006e95a0();                                               // (0x6e95a0)
@@ -801,8 +801,8 @@ extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
 extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
 extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
 extern void Sub_ReadVec0C(void* stream, void* dst);                // 0x7ed920
-extern void Sub_ReadFVec(void* stream, void* dst);                 // 0x7d27d0
-extern void __cdecl Elem1C_Write1(void* stream, void* elem);     // 0xa79710
+extern "C" void ReadIntVector(void* stream, void* dst);                 // 0x7d27d0
+extern "C" void __cdecl WriteRec_00a79710(void* stream, void* elem);     // 0xa79710
 extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
 int  __cdecl EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
 struct Elem1C {
@@ -848,9 +848,9 @@ struct LightEffectSub {
     void Read(void* stream, int n);
     void Install(char flag);
 };
-Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst);
+extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst);
 void    Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v);
-void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v);
+extern "C" void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v);
 void* Elem1C_write_vector(void* stream, Elem1CVec* vec);
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec);
 extern "C" void FUN_006fd140(void*, void*, void*);                      // 0x006fd140
@@ -971,7 +971,7 @@ extern "C" Rec7* __cdecl CopyRec7(Rec7* first, Rec7* last, Rec7* out);       // 
 extern "C" void  __cdecl Rec7_ShiftBack(Rec7* first, Rec7* last, Rec7* out); // 0x006fd250
 extern "C" void  __cdecl DestroyRangeRec7(Rec7* first, Rec7* last);          // 0x00d73090
 extern "C" void  __cdecl FillRec7(Rec7* first, Rec7* last, const Rec7* v);   // 0x006fd140
-extern "C" Rec7  __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
+extern "C" Rec7  __cdecl Elem1C_ctor_range_off14(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
 extern "C" Rec7* __cdecl AllocCopy(Rec7* dst, uint32_t n, const Rec7* v, Rec7* pos); // 0x00a99240
 struct RecVec {
     Rec7* mpBegin;      // 0x00
@@ -1144,7 +1144,7 @@ struct Particle_s00a9_bf20 {
 };
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
 float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
-void* CopyElem38(void* self, void* a, const void* src);  // 0x007d5590 (copy matrix + update)
+extern "C" void* CopyElem38(void* self, void* a, const void* src);  // 0x007d5590 (copy matrix + update)
 void FUN_00a7ab40(int count, const float* data, float scale, void* params, void* extra);  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
     uint32_t pad0[2];
@@ -1498,7 +1498,7 @@ struct SpawnRec {
 };
 bool FUN_00a79660(void* base, void* v);                   // cdecl
 Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f);         // cdecl
-Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in);                  // cdecl
+extern "C" Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in);                  // cdecl
 Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in);                  // cdecl
 float FUN_00a78f80(float f);                              // cdecl
 float* QuatFromMatrix33(float* out, float* m, float z);   // 0x472b80 cdecl
@@ -2896,7 +2896,7 @@ void FUN_00a97f90(void* stream, int unusedVersion, SwarmDesc* desc)
 
 	EA_IO_ReadInt32(stream, &desc->mn18, 1, 0);
 	EA_IO_ReadInt32(stream, &desc->mn1c, 1, 0);
-	EA_IO_ReadString16(stream, &desc->mStr);
+	ReadString_005302b0(stream, &desc->mStr);
 	EA_IO_ReadInt32(stream, &desc->mf30, 1, 0);
 }
 
@@ -2947,8 +2947,8 @@ void LightEffectSub_Read(void* stream, int n, LightEffectSub* self)
         Sub_ReadByte(stream, s + 0x14, 1, 0);
     }
     Sub_ReadVec0C(stream, s + 0x18);
-    Sub_ReadFVec(stream, s + 0x2c);
-    Sub_ReadFVec(stream, s + 0x40);
+    ReadIntVector(stream, s + 0x2c);
+    ReadIntVector(stream, s + 0x40);
     Sub_ReadInt32(stream, s + 0x54, 1, 0);
 }
 
@@ -2981,7 +2981,7 @@ LightEffectSub* LightEffectSub_CreateAndRead(void* stream, int n)
 }
 
 // @ 0x00a99190
-Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst)
+extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst)
 {
     for (; first != last; ++first, ++dst) {
         if (dst) {
@@ -3025,7 +3025,7 @@ void Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v)
 }
 
 // @ 0x00a99240
-void Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v)
+extern "C" void Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v)
 {
     struct Sub {
         float w[4];
@@ -3048,7 +3048,7 @@ void* Elem1C_write_vector(void* stream, Elem1CVec* vec)
     unsigned int tmp = n;
     EA_IO_WriteUint32(stream, &tmp, 1, 0);
     for (unsigned int i = 0; i < n; ++i) {
-        Elem1C_Write1(stream, &vec->mpBegin[i]);
+        WriteRec_00a79710(stream, &vec->mpBegin[i]);
     }
     return stream;}
 
@@ -3134,7 +3134,7 @@ void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
         uint32_t room = (uint32_t)((char*)mpEnd - (char*)pos) / 0x1c;
         if (n < room) {
             Rec7* split = mpEnd - n;
-            RotateCopy2(split, mpEnd, mpEnd);
+            Elem1C_ctor_range_off14(split, mpEnd, mpEnd);
             Rec7* e = mpEnd;
             mpEnd += n;
             Rec7_ShiftBack(pos, split, e);
@@ -3144,7 +3144,7 @@ void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
             AllocCopy(mpEnd, extra, &tmp, pos);
             Rec7* e = mpEnd;
             mpEnd += extra;
-            RotateCopy2(pos, e, mpEnd);
+            Elem1C_ctor_range_off14(pos, e, mpEnd);
             mpEnd += room;
             FillRec7(pos, e, &tmp);
         }
@@ -3429,7 +3429,7 @@ void __cdecl FUN_00a9ae50(const float* m, float* v)
 }
 
 // @ 0x00a9af40
-double __cdecl FUN_00a9af40(const float* p)
+extern "C" double __cdecl FUN_00a9af40(const float* p)
 {
     float b = (float)fabs((double)p[1]) + 1.0e-10f;
     float a = (float)fabs((double)p[0]);

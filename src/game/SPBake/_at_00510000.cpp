@@ -87,7 +87,7 @@ struct ItemVec {
     RC** mBegin; RC** mEnd;
 };
 float Frac(float v, float* whole);                                    // 0x004fa520 (cdecl)
-Vec3f HSVtoRGB(Vec3f hsv);                                            // 0x0052a030 (cdecl)
+extern "C" Vec3f HSVtoRGB(Vec3f hsv);                                            // 0x0052a030 (cdecl)
 extern S6 g_default6;                                                 // 0x013f1c20
 extern Vec3f g_palette[];                                             // 0x015df204
 static inline float WrapHue(float h)

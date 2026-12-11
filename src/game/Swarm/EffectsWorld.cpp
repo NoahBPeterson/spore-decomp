@@ -32,7 +32,7 @@ struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void v0a360(void*, void*);  // 0x00a0a360
 };
 void operator delete[](void*);  // 0x00f47380
-void* CopyElem38(void*, void*, void const*);  // 0x007d5590
+extern "C" void* CopyElem38(void*, void*, void const*);  // 0x007d5590
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)

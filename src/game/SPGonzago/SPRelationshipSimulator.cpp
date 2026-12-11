@@ -523,7 +523,7 @@ extern "C" void fn_00d00ff0();
 extern "C" void fn_00d00c00();
 extern "C" void fn_00d03a40();
 extern "C" void fn_00c761c0();
-extern "C" void fn_00eafe40();
+extern "C" void PlayerMusic_FromString();
 typedef void (__cdecl *fp)();
 struct T {
     const char* name;
@@ -828,7 +828,7 @@ __declspec(noinline) u8 __fastcall FUN_00d01f50(cRelationshipManager* self, void
 }
 
 // @ 0x00d01fb0
-u8 __fastcall FUN_00d01fb0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b)
+extern "C" u8 __fastcall FUN_00d01fb0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b)
 {
   u32 x = self->FUN_00d01ab0((u32)a, (u32)b, (u32)a, (u32)b);
   cRelObj32* y = (cRelObj32*)self->FUN_00d01410(x);
@@ -922,7 +922,7 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
 }
 
 // @ 0x00d022e0
-u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree)
+extern "C" u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree)
 {
   u8 result = 1;
   if (tree->f14 == 0)
@@ -999,7 +999,7 @@ void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
 }
 
 // @ 0x00d02570
-u8 __cdecl FUN_00d02570(cCmdCtx* ctx, u32 key, cTree* tree)
+extern "C" u8 __cdecl FUN_00d02570(cCmdCtx* ctx, u32 key, cTree* tree)
 {
   u8 result = 1;
   if (tree->f14 == 0)
@@ -1524,7 +1524,7 @@ void __thiscall cCountedSlot::FUN_00d06c30(int first, int value)
 void FUN_013621a0()
 {
     gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
-    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, fn_00c761c0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00eafe40);
+    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, fn_00c761c0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, PlayerMusic_FromString);
 }
 
 // @ 0x00d038a0

@@ -89,16 +89,16 @@ namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);  // 0x00572810
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
 }
 namespace Simulator {
 bool Write_00572840(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
 }
 namespace Simulator {
-bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0133_6df0& text, void* pData);  // 0x00692ff0
@@ -143,10 +143,10 @@ namespace Simulator {
 bool Read_00c362d0(ISerializerReadStream* pStream, void* pData);  // 0x00c362d0
 }
 namespace Simulator {
-bool Write_00c364e0(ISerializerWriteStream* pStream, void* pData);  // 0x00c364e0
+extern "C" bool FUN_00c364e0(ISerializerWriteStream* pStream, void* pData);  // 0x00c364e0
 }
 namespace Simulator {
-bool Validate_00c35d90();  // 0x00c35d90
+extern "C" bool FUN_00c35d90();  // 0x00c35d90
 }
 namespace Simulator {
 struct AttrStorage { char data[sizeof(Attribute)]; };
@@ -189,14 +189,14 @@ void InitItemAttributes()
 {
     {
         Attribute a("mAmountInBundle", 0x22553f2, 0x134,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
+                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
                   Validate_00b1fbf0, ToXml_00acbb80);
         *(Attribute*)&cItem_sAttributes[0] = a;
     }
     {
         Attribute a("mpContainer", 0x22553f3, 0x128,
-                  Read_00c362d0, Write_00c364e0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00c35d90, ToXml_00ac8050);
+                  Read_00c362d0, FUN_00c364e0, ReadText_00c2e4e0, WriteText_00692fb0,
+                  FUN_00c35d90, ToXml_00ac8050);
         *(Attribute*)&cItem_sAttributes[1] = a;
     }
     {
@@ -213,7 +213,7 @@ void InitItemAttributes()
     }
     {
         Attribute a("mLoose", 0x6c3d90d, 0x124,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0_3, ToXml_0057ce00);
         *(Attribute*)&cItem_sAttributes[4] = a;
     }

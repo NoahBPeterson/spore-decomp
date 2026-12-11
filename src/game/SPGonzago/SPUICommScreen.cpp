@@ -79,7 +79,7 @@ struct cSPUISpaceTrading_s0107_7470 {  // defined in SPGonzago/SPUISpaceTrading.
 }; }
 void* FUN_010666a0();  // 0x010666a0
 struct UIWindowInterface;
-float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
+extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float*, UIWindowInterface*, char);  // 0x00808d20
 class tIWindow;
 void FUN_00e2e6e0(unsigned int, tIWindow*);  // 0x00e2e6e0
 namespace EA { namespace Messaging { class IHandler; } }
@@ -462,7 +462,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-void*  FUN_0067ddc0();                                       // 0x0067ddc0
+extern "C" void*  TextureManager_0067ddc0();                                       // 0x0067ddc0
 }
 namespace SP {
 void*  FUN_0067cac0();                                       // 0x0067cac0
@@ -482,10 +482,10 @@ namespace SP {
 void*  FUN_00b3d4f0();                                       // 0x00b3d4f0
 }
 namespace SP {
-void*  FUN_00a206f0();                                       // 0x00a206f0
+extern "C" void*  GetSystemAT();                                       // 0x00a206f0
 }
 namespace SP {
-cCivModeStrategy* FUN_00cf74c0();                            // 0x00cf74c0
+extern "C" cCivModeStrategy* CivModeStrategy();                            // 0x00cf74c0
 }
 namespace SP {
 cAppObj* FUN_010666a0();                                     // 0x010666a0
@@ -496,7 +496,7 @@ float  FUN_00bd80d0(void* p);                                // 0x00bd80d0
 namespace SP {
 }
 namespace SP {
-void   FUN_006572f0(void* a, void* b);                       // 0x006572f0
+extern "C" void   LogEvent_673a567(void* a, void* b);                       // 0x006572f0
 }
 namespace SP {
 void   FUN_00571db0(void* a, void* b, void* c, void* d, void* e); // 0x00571db0
@@ -883,7 +883,7 @@ template <class T> struct Ref {                             // EA::AutoRefCount
     T* operator->() const { return p; }
     operator T*() const { return p; }
 };
-IWindow* __cdecl CreateScrollFrameVertical(const wchar_t* name, Ref<IWindow>* out, int flag);   // 0x00807600
+extern "C" IWindow* __cdecl FUN_00807600(const wchar_t* name, Ref<IWindow>* out, int flag);   // 0x00807600
 void* operator new(unsigned size, const char* name, int a, int b, int c, int d);                 // 0x00f473a0
 static __forceinline void HideWindow(cSPUILayout_s00dd_3ed0* layout, uint32_t id)
 {
@@ -935,7 +935,7 @@ struct LayoutArea {
     uint32_t mF24;                                          // +0x24
     uint32_t mF28;                                          // +0x28
 };
-IWindow* SPUIHelpers_SetButtonImages(void* images, int a, int b, Float2 pt, void* p); // 0x00808930
+extern "C" IWindow* SPUIHelpers_SetButtonImages(void* images, int a, int b, Float2 pt, void* p); // 0x00808930
 class cSPUICommScreen_s00dd_3ed0 {
 public:
     void* vtbl;                                             // +0x00 IWinProc
@@ -1020,8 +1020,8 @@ Simulator* GetUFOSimulator_s00dd_3ed0();                               // 0x00ff
 StarMgr* StarManager_s00dd_3ed0();                                     // 0x00b3d2a0
 cRelationshipManager* RelationshipManager_s00dd_3ed0();                // 0x00b3d2c0
 cGameNounManager* GetNounManager();                         // 0x00b3d300
-void FUN_00cd7d10();                                        // 0x00cd7d10
-void FUN_00d3d420();                                        // 0x00d3d420
+extern "C" void CreateGameDataVector();                                        // 0x00cd7d10
+extern "C" void Fn_00d3d420();                                        // 0x00d3d420
 void FUN_00ad48b0();                                        // 0x00ad48b0
 void FUN_00b1e500();                                        // 0x00b1e500
 static float SubFloat(void* pSub)
@@ -1201,7 +1201,7 @@ struct cSPSimulatorSpaceGame {
     uint32_t pad00[6];                                             // +0x00
     cSPUISpace* mpSpace;                                           // +0x18
 };
-cSPSimulatorSpaceGame* __cdecl SpaceGameGet();                     // 0x01002bd0
+extern "C" cSPSimulatorSpaceGame* __cdecl SpaceGameGet();                     // 0x01002bd0
 struct cUFOSimulator {
     void FUN_010019a0();                                           // 0x010019a0
 };
@@ -1729,7 +1729,7 @@ void cSPUICommScreen::FUN_00dd2820()
         }
     }
 
-    void* sys = FUN_00a206f0();
+    void* sys = GetSystemAT();
     Vec3 vec;
     const Vec3* p;
     if (sys != 0)
@@ -1751,7 +1751,7 @@ void cSPUICommScreen::FUN_00dd2820()
     }
 
     if (mpObjC0 != 0)
-        FUN_006572f0((void*)0xedf69848, mpObjC0->pv13());
+        LogEvent_673a567((void*)0xedf69848, mpObjC0->pv13());
 
     char* dc = (char*)this + 4;
     void* msg = SP::MessageServer();
@@ -1901,7 +1901,7 @@ void cSPUICommScreen::FUN_00dd2d30()
     if (o == 0 || o->pv04() == 0) return;
 
     float rect[4];
-    SPUIHelpers_GetBoundingScreenRect(rect, (UIWindowInterface*)(mpObj18->pv04()), 0);
+    SPUIHelpers_GetBoundingScreenRect_00808d20(rect, (UIWindowInterface*)(mpObj18->pv04()), 0);
 
     SList* begin;
     SList* local;
@@ -1913,7 +1913,7 @@ void cSPUICommScreen::FUN_00dd2d30()
     {
         float r2[4];
         IWin* node = (IWin*)(gAnimBase + (uint32_t)cur);
-        SPUIHelpers_GetBoundingScreenRect(r2, (UIWindowInterface*)node, 0);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(r2, (UIWindowInterface*)node, 0);
 
         bool vis;
         if (rect[0] >= r2[2] || r2[0] >= rect[2] || rect[1] >= r2[3] || r2[1] >= rect[3])
@@ -1956,8 +1956,8 @@ void cSPUICommScreen::Show()
     if (em->AddEffect(0x4c4ba0a9, 0, (void**)&mpButtons_2c))
         ((IEffectWin*)mpButtons_2c)->SetVisible(0);
 
-    ((IWin*)FUN_0067ddc0())->pv16();
-    ((IShadowWorldIface*)FUN_0067ddc0())->pv10(0);
+    ((IWin*)TextureManager_0067ddc0())->pv16();
+    ((IShadowWorldIface*)TextureManager_0067ddc0())->pv10(0);
 
     SP::eGameMode mode = SP::GetCurrentGameMode();
     void* win = 0;
@@ -1968,7 +1968,7 @@ void cSPUICommScreen::Show()
     }
     else if (mode == SP::kCivMode)
     {
-        win = ((cCivModeB*)FUN_00cf74c0()->FUN_00cf7500())->FUN_00ce8db0();
+        win = ((cCivModeB*)CivModeStrategy()->FUN_00cf7500())->FUN_00ce8db0();
     }
 
     if (mLayout_0c != 0)
@@ -2557,9 +2557,9 @@ void cSPUICommScreen_s00dd_3ed0::Init(const void* key)
                       (float)floor((double)(pa.y2 - (rc.y2 - rc.y1))));
 
     mTextScrollRoot = 0;
-    mScrollHolder = CreateScrollFrameVertical(L"ScrollFrameVerticalGeneric", &mTextScrollRoot, 1);
+    mScrollHolder = FUN_00807600(L"ScrollFrameVerticalGeneric", &mTextScrollRoot, 1);
     mButtonsRoot = 0;
-    mButtonsHolder = CreateScrollFrameVertical(L"ScrollFrameVerticalGeneric", &mButtonsRoot, 1);
+    mButtonsHolder = FUN_00807600(L"ScrollFrameVerticalGeneric", &mButtonsRoot, 1);
 
     IWindow* w1 = mLayout->FindWindowByID(0x4ade899, true);
     w1->AddWindow(mScrollHolder);
@@ -2679,7 +2679,7 @@ bool cSPUICommScreen_s00dd_3ed0::GetResponseText(void* pTarget, uint32_t* pOutTe
         return true;
 
     GameDataVector* v = GetNounManager()->GetGameDataVector(
-        (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ad48b0,
+        (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ad48b0,
         (void*)&FUN_00b1e500, (void*)0x018ebadc);
     int count = (int)(v->mpEnd - v->mpBegin);
     for (int i = 0; i < count; ++i) {

@@ -38,7 +38,7 @@ int sendgame_new(int a, int b);  // 0x00a3eef0 (stays in the slice: not this obj
 void sendgame_anything(int self, int sym, int b, int argc, int* argv);  // 0x00a3ef30 (stays in the slice: not this object's)
 
 // @ 0x00a3f000
-bool SendGame_Register(void)
+extern "C" bool SendGame_Register(void)
 {    int buf[2];
     int* p = EA::Audio::Eapd::gensym(buf, "sendgame");   // "sendgame"
     int cls = EA::Audio::Eapd::class_new((void*)p[0], (void*)p[1],

@@ -460,7 +460,7 @@ struct ChartIt {
 };
 
 // @ 0x006de850
-ChartIt ChartUninitCopy(ChartIt first, ChartIt last, ChartIt dest)
+extern "C" ChartIt ChartUninitCopy(ChartIt first, ChartIt last, ChartIt dest)
 {
     ChartIt result(dest);
     for (; first != last; ++first, ++result)
@@ -469,7 +469,7 @@ ChartIt ChartUninitCopy(ChartIt first, ChartIt last, ChartIt dest)
 }
 
 // @ 0x006de8f0
-void ChartFillN(ChartIt first, unsigned n, const ChartElem& value)
+extern "C" void ChartFillN(ChartIt first, unsigned n, const ChartElem& value)
 {
     ChartIt cur(first);
     for (; 0 < n; --n, ++cur)
@@ -477,7 +477,7 @@ void ChartFillN(ChartIt first, unsigned n, const ChartElem& value)
 }
 
 // @ 0x006de980
-void AdjustHeapKeyGT_Body(int arr, int top, int size, int hole, int value, int)
+extern "C" void AdjustHeapKeyGT_Body(int arr, int top, int size, int hole, int value, int)
 {
     int child;
     while (true)
@@ -501,7 +501,7 @@ void AdjustHeapKeyGT_Body(int arr, int top, int size, int hole, int value, int)
 }
 
 // @ 0x006de9f0
-void AdjustHeapKeyLT_Body(int arr, int top, int size, int hole, int value, int)
+extern "C" void AdjustHeapKeyLT_Body(int arr, int top, int size, int hole, int value, int)
 {
     int child;
     while (true)
@@ -525,7 +525,7 @@ void AdjustHeapKeyLT_Body(int arr, int top, int size, int hole, int value, int)
 }
 
 // @ 0x006dea60
-void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, int size, int hole, SP::cClusterRect_s006d_eee0 value)
+extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, int size, int hole, SP::cClusterRect_s006d_eee0 value)
 {
     int child;
     while (true)
@@ -575,7 +575,7 @@ void ChartSet::ScaleCluster(Cluster* cluster, float factor)
 }
 
 // @ 0x006dede0
-void InsertionSortCR_Body(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last)
+extern "C" void InsertionSortCR_Body(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last)
 {
     if (first == last)
         return;
@@ -736,7 +736,7 @@ void PartialSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_ee
 }
 
 // @ 0x006df700
-RefPtr* CopyRefPtr(RefPtr* first, RefPtr* last, RefPtr* dest)
+extern "C" RefPtr* CopyRefPtr(RefPtr* first, RefPtr* last, RefPtr* dest)
 {
     if (first != last) {
         do {

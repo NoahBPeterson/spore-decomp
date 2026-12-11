@@ -266,13 +266,13 @@ class cSPUILayout_s005e_e480 {
   uint32_t mData[5];
 };
 namespace SPUIHelpers {
-void SetWindowAreaToParent(IWindow_s005e_e480* window);              // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005e_e480* window);              // 0x00806bf0
 }
 namespace SPUIHelpers {
-void SetWindowScale(IWindow_s005e_e480* window, float scale);        // 0x00808210
+extern "C" void SetWindowScale_00808210(IWindow_s005e_e480* window, float scale);        // 0x00808210
 }
 namespace SPUIHelpers {
-void SetWindowAlpha(IWindow_s005e_e480* window, float alpha);        // 0x00804fc0
+extern "C" void SetWindowAlpha(IWindow_s005e_e480* window, float alpha);        // 0x00804fc0
 }
 namespace SPUIHelpers {
 RectT_s005e_e480 GetWindowScreenArea(IWindow_s005e_e480* window);               // 0x00805fe0
@@ -519,8 +519,8 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* i
     mSelectedLayout->SetParentWin(mWinBase, true, 0x5b598fa);
     IWindow_s005e_e480* pWindow = mSelectedLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) {
-      SPUIHelpers::SetWindowAreaToParent(pWindow);
-      SPUIHelpers::SetWindowScale(pWindow, 0.8f);
+      SPUIHelpers::SetWindowAreaToParent_00806bf0(pWindow);
+      SPUIHelpers::SetWindowScale_00808210(pWindow, 0.8f);
       mWinBase->AddWindow(pWindow);
       if (pThumbnail) mWinBase->AddWindow(pThumbnail);
       pWindow->SetFlag(1, false);
@@ -529,7 +529,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* i
     if (!mWinThumbnail) {
       mWinThumbnail = SPUIHelpers::CreateImageWindow(item->mThumbnailKey, EA::Point2DT<float>(0.0f, 0.0f), window);
       if (mWinThumbnail) {
-        SPUIHelpers::SetWindowAreaToParent(mWinThumbnail);
+        SPUIHelpers::SetWindowAreaToParent_00806bf0(mWinThumbnail);
         mWinThumbnail->SetFlag(2, false);
         mWinThumbnail->SetFlag(0x10, true);
       }
@@ -552,8 +552,8 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* i
     mRolloverLayout->SetParentWin(mWinThumbnail, true, 0x5b598fa);
     pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) {
-      SPUIHelpers::SetWindowAreaToParent(pWindow);
-      SPUIHelpers::SetWindowScale(pWindow, 0.8f);
+      SPUIHelpers::SetWindowAreaToParent_00806bf0(pWindow);
+      SPUIHelpers::SetWindowScale_00808210(pWindow, 0.8f);
       pWindow->SetFlag(1, false);
     }
     cSPPaletteItemUISelectable_s005e_e480::Init(item, window, a, info, mPaintGroupId);
@@ -586,17 +586,17 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Update(float)
         t = t * 2.0f;
         SPUIHelpers::SetWindowAlpha(mWinBase, 0.0f);
         SPUIHelpers::SetWindowAlpha(mWinNewItem, t);
-        SPUIHelpers::SetWindowScale(mWinNewItem, t * t * (1.2f - 0.25f) + 0.25f);
+        SPUIHelpers::SetWindowScale_00808210(mWinNewItem, t * t * (1.2f - 0.25f) + 0.25f);
       } else if (t < 1.0f) {
         t = (t - 0.5f) * 2.0f;
         SPUIHelpers::SetWindowAlpha(mWinBase, t);
         SPUIHelpers::SetWindowAlpha(mWinNewItem, (1.0f - t) * (1.0f - 0.65f) + 0.65f);
-        SPUIHelpers::SetWindowScale(mWinNewItem, (1.0f - t * t) * (1.2f - 0.9f) + 0.9f);
+        SPUIHelpers::SetWindowScale_00808210(mWinNewItem, (1.0f - t * t) * (1.2f - 0.9f) + 0.9f);
       } else {
         mLocked = false;
         SPUIHelpers::SetWindowAlpha(mWinBase, 1.0f);
         SPUIHelpers::SetWindowAlpha(mWinNewItem, 0.65f);
-        SPUIHelpers::SetWindowScale(mWinNewItem, 0.9f);
+        SPUIHelpers::SetWindowScale_00808210(mWinNewItem, 0.9f);
         ((EA::Stopwatch*)&mUnlockTimer)->Stop();
       }
     }

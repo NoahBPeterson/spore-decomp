@@ -120,8 +120,8 @@ struct NounVector {
     SpaceObject** mpBegin;                                  // +0x04
     SpaceObject** mpEnd;                                    // +0x08
 };
-bool FUN_00cd7d10(PropertyObject* object);
-bool FUN_00d3d420(PropertyObject* object);
+extern "C" bool CreateGameDataVector(PropertyObject* object);
+extern "C" bool Fn_00d3d420(PropertyObject* object);
 bool FUN_00ad48b0(PropertyObject* object);
 bool FUN_00b1e500(PropertyObject* object);
 typedef bool (*NounFilter)(PropertyObject*);
@@ -133,7 +133,7 @@ struct GameNounManager {
                                   NounFilter f4, unsigned id);     // 0x00b21340
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
-int   FUN_0102f820(float value);                             // 0x0102f820
+extern "C" int   f0102f820(float value);                             // 0x0102f820
 void* GetPlayerEmpire();                                     // 0x01021300
 struct cEmpireS {
     int FUN_00c30cb0();                                      // 0x00c30cb0
@@ -345,7 +345,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     float factor = 0.0f;
     GetPropertyAsFloatArray(mProperties.mpObject, 0x5e90ecf, &count, &values);
     if (count > 0) {
-        int index = FUN_0102f820(amount);
+        int index = f0102f820(amount);
         int last = count - 1;
         factor = values[(index < last) ? index : last];
     }
@@ -354,7 +354,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        FUN_00cd7d10, FUN_00d3d420, FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
+        CreateGameDataVector, Fn_00d3d420, FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
     for (SpaceObject** object = nouns->mpBegin; object != nouns->mpEnd; ++object) {
         SpaceObject* noun = *object;
         if (noun->mType714 == 3) {
@@ -393,7 +393,7 @@ float FUN_01034630(int index, float value, char reuse)
 }
 
 // @ 0x01034680
-int FUN_01034680(View* view)
+extern "C" int FUN_01034680(View* view)
 {
     if (view->FUN_c71540()) {
         return 1;

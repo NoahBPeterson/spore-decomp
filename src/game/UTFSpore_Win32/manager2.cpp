@@ -59,7 +59,7 @@ void FreeRenderableListChunks(RLChunk*, RLChunk*);  // 0x00956e30
 void FreeDisplayListEntry(int*);  // 0x00956e90
 struct DLNode;
 void FreeDisplayListEntries(DLNode*);  // 0x00956fa0
-void ListUnlink(int*, int*);  // 0x0075d8d0
+extern "C" void ListUnlink(int*, int*);  // 0x0075d8d0
 struct DisplayList;
 DisplayList* AllocDisplayListEntry();  // 0x00956ff0
 
@@ -75,7 +75,7 @@ static const float g_zeroFloat = -1.0f;                       // 0x013eb1bc (0.0
 extern const float g_twoFloat;                        // 0x01470f1c (2.0f)
 uint32_t g_messageMaskTable[29] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 64, 64, 2, 4, 8, 8, 264, 1024, 1024, 16, 32, 512, 32, 1, 1, 1, 1, 64, 64 };               // 0x01440748
 
-extern EA::Allocator::ICoreAllocator* __cdecl GetUTFWinAllocator();                                             // 0x009512c0
+extern "C" EA::Allocator::ICoreAllocator* __cdecl GetDefaultAllocator_009512c0();                                             // 0x009512c0
 extern void __cdecl ProcessPendingTextures();                                                                   // 0x00957d30
 extern uint32_t __cdecl ModulateARGB32(uint32_t a, uint32_t b);                                                 // 0x0095f8c0
 
@@ -164,7 +164,7 @@ public:
     virtual ~IWindowIface();                                   // slot 2  (0x08)
     virtual void* AsInterface(uint32_t iid);                   // slot 3  (0x0c)
     virtual IWindowIface* GetParent();                         // slot 4  (0x10)
-    virtual void* GetManager();                                // slot 5  (0x14)
+    virtual void* GetManager_00957f30();                                // slot 5  (0x14)
     virtual uint32_t GetInstanceId();                          // slot 6  (0x18)
     virtual uint32_t GetId();                                  // slot 7  (0x1c)
     virtual uint32_t GetCommandId();                           // slot 8  (0x20)
@@ -540,34 +540,34 @@ public:
 class RetailWindowMgr : public IWindowMgrBase {
 public:
     __forceinline uint32_t InitMsgQueues() {
-        EA::Allocator::ICoreAllocator* a0 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a0 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q0 = &mMessageQueue;
         q0->mAlloc = a0; q0->mAllocFlags = 0; q0->mAnchor.mpNext = &q0->mAnchor; q0->mAnchor.mpPrev = &q0->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a1 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a1 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q1 = &mMessageQueueActive;
         q1->mAlloc = a1; q1->mAllocFlags = 0; q1->mAnchor.mpNext = &q1->mAnchor; q1->mAnchor.mpPrev = &q1->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a2 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a2 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q2 = &mMessageQueueProcessing;
         q2->mAlloc = a2; q2->mAllocFlags = 0; q2->mAnchor.mpNext = &q2->mAnchor; q2->mAnchor.mpPrev = &q2->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a3 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a3 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q3 = &mMessageQueueFinished;
         q3->mAlloc = a3; q3->mAllocFlags = 0; q3->mAnchor.mpNext = &q3->mAnchor; q3->mAnchor.mpPrev = &q3->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a4 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a4 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q4 = &mMessageQueueFree;
         q4->mAlloc = a4; q4->mAllocFlags = 0; q4->mAnchor.mpNext = &q4->mAnchor; q4->mAnchor.mpPrev = &q4->mAnchor;
         return 0;
     }
     __forceinline uint8_t InitModalQueue() {
-        EA::Allocator::ICoreAllocator* a5 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a5 = GetDefaultAllocator_009512c0();
         mModalWindowQueue.mAlloc = a5;
         mModalWindowQueue.mAllocFlags = 0;
         ListNode* anc = &mModalWindowQueue.mAnchor;
@@ -2166,8 +2166,8 @@ void RetailWindowMgr::PostMsg(IWindowIface* src, IWindowIface* dst, const Window
 // @ 0x0095aa80
 void RetailWindowMgr::ProcessMessages()
 {
-    AllocWrapper allocA(GetUTFWinAllocator());
-    AllocWrapper allocB(GetUTFWinAllocator());
+    AllocWrapper allocA(GetDefaultAllocator_009512c0());
+    AllocWrapper allocB(GetDefaultAllocator_009512c0());
     MsgList active(allocA);
     MsgList recycled(allocB);
 
@@ -2690,10 +2690,10 @@ void EA::UTFWin::RenderableListChunk::Swap(EA::UTFWin::RenderableListChunk& othe
 
 namespace EA { namespace UTFWin { class IWindowMgr; }}
 EA::UTFWin::IWindowMgr* gUTFWinManager;  // 0x0166b18c
-namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); }}
+namespace EA { namespace UTFWin { extern "C" EA::UTFWin::IWindowMgr* GetManager_00957f30(); }}
 
 // @ 0x00957f30
-EA::UTFWin::IWindowMgr* EA::UTFWin::GetManager()
+EA::UTFWin::IWindowMgr* EA::UTFWin::GetManager_00957f30()
 {
     return gUTFWinManager;
 }

@@ -14,7 +14,7 @@ typedef void (__thiscall* FnPv)(IVt*, const void*);
 // ---- items of slice s0071c900 end
 
 // @ 0x0071d0d0
-void SP_CreateArrowheadMesh(IVt* self, const float* p)
+extern "C" void SP_CreateArrowheadMesh(IVt* self, const float* p)
 {
     void** vt = self->mpVtbl;
     ((Fn0)vt[3])(self);

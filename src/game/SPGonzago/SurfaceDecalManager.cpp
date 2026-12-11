@@ -61,7 +61,7 @@ struct cSlotVec {  // defined in SPGonzago/SPFormationUtilities.cpp
 };
 void FUN_00afa510(float*, float const*, float);  // 0x00afa510
 void ShuffleSlots(int*, int*, void*);  // 0x00afb8a0
-void SquareToCircle(float*, float, float);  // 0x00a7c630
+extern "C" void SquareToCircle(float*, float, float);  // 0x00a7c630
 #pragma intrinsic(sqrt)
 
 
@@ -76,10 +76,10 @@ extern const float DAT_01470f1c;      // emitter 3 spacing scale
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
 float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
 float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
-extern "C" void Func_afc500();   // 0x00afc500  quicksort pass setup
-extern "C" void Func_afb230();   // 0x00afb230  partition
-extern "C" void Func_afb340();   // 0x00afb340  partition (upper half)
-extern "C" void Func_afc4b0(void* self, void* key);   // 0x00afc4b0
+extern "C" void FUN_00afc500();   // 0x00afc500  quicksort pass setup
+extern "C" void SortSlotsByDistanceA();   // 0x00afb230  partition
+extern "C" void SortSlotsByDistanceB();   // 0x00afb340  partition (upper half)
+extern "C" void FUN_00afc4b0(void* self, void* key);   // 0x00afc4b0
 struct DecalRec { u8 m_hdr; u8 m_pad0[3]; void* m_ptr; void* m_pad1; float m_x, m_y, m_z; };  // 0x18
 struct RandomLCG { };                  // 0x00a68fb0
 extern RandomLCG g_sMathRandom;                                                       // 0x01601760
@@ -528,7 +528,7 @@ void __fastcall RemoveEntity(void* selfv, void* /*edx*/, void* key)
 {
 	char* self = (char*)selfv;
 
-	Func_afc4b0(self, &key);
+	FUN_00afc4b0(self, &key);
 	((ArrayVT*)(self + 0x38))->removeByKey(&key);
 	*(u32*)((char*)key + 0x1a4) = 0;
 }
@@ -544,13 +544,13 @@ void FUN_00afee20(char* first, char* last, SortCtx ctx)
 	for (int t = n; t != 0; t >>= 1)
 		++passes;
 
-	((SortFn)Func_afc500)(first, last, passes * 2 - 2, ctx);
+	((SortFn)FUN_00afc500)(first, last, passes * 2 - 2, ctx);
 
 	if (n > 0x1c) {
-		((SortFn)Func_afb230)(first, first + 0x70, 0, ctx);
-		((SortFn)Func_afb340)(first + 0x70, last, 0, ctx);
+		((SortFn)SortSlotsByDistanceA)(first, first + 0x70, 0, ctx);
+		((SortFn)SortSlotsByDistanceB)(first + 0x70, last, 0, ctx);
 	} else {
-		((SortFn)Func_afb230)(first, last, 0, ctx);
+		((SortFn)SortSlotsByDistanceA)(first, last, 0, ctx);
 	}
 }
 

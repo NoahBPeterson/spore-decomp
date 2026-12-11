@@ -88,7 +88,7 @@ template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 // ---- FPU vector helpers (non-manifest 0x004b3e10) ----
 struct Vec3Result : cSPVector3 {};
 Vec3Result operator-(const cSPVector3& a, const cSPVector3& b);                                     // 0x0041db10
-float VectorLength(const cSPVector3& v);                                                            // 0x0040ae50
+extern "C" float VectorLength(const cSPVector3& v);                                                            // 0x0040ae50
 
 // ---- Paint theme region map (retail 0x11c-byte fixed_vector_map<int, SP::tSPEditorPaint, 8>) ----
 // Note: SP/cSPEditorPaintTheme.h and SP/cSPEditorBlock.h have dev-PDB eastl::map (0x1c bytes)
@@ -2143,7 +2143,7 @@ struct LoadedEditorModel {
 };
 
 // @ 0x004badd0
-bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity)
+extern "C" bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity)
 {
     LoadResourceMgr* mgr = (LoadResourceMgr*)SP::ResourceManager();
     LoadedResource* stream = 0;

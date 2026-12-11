@@ -110,20 +110,20 @@ extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);             
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
 extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
-extern "C" SPRenderer2* __cdecl FUN_0067cad0();                                         // 0x67cad0
+extern "C" SPRenderer2* __cdecl Canvas_0067cad0();                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
 extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
-extern "C" void __cdecl FUN_00951d10(void*);                                  // 0x951d10
-extern "C" bool __cdecl Check2DSystemReady(int);                                        // 0x9568c0
+extern "C" void __cdecl SetFontMgr(void*);                                  // 0x951d10
+extern "C" bool __cdecl InternalInit2DSystem(int);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
 extern "C" void* __cdecl CopyVec4Range(void* src, void* srcEnd, void* dst);             // 0xc7ea30
-extern "C" void __cdecl CopyBackwardVec4(void* pos, void* last, void* end);             // 0xedba80
+extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end);             // 0xedba80
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" void __cdecl _ReadWriteBarrier(void);
-extern "C" MapEntry* __cdecl RunInfoCopy(MapEntry* first, MapEntry* last, MapEntry* result); // 0x705250
+extern "C" MapEntry* __cdecl copy_705250(MapEntry* first, MapEntry* last, MapEntry* result); // 0x705250
 PropertyManager* __cdecl GetPropertyManager();                                          // 0x67de30
 extern bool __cdecl GetPropertyAsUint32Array(PropertyList* list, uint32_t id, uint32_t& count, uint32_t*& arr); // 0x6a0840
 void LayerProcDraw(void* a1, void* a2, int a3);                                         // 0x0082e300
@@ -611,10 +611,10 @@ void RenderLayer(void* p)
         unsigned u = o->mLayerParam;
         if (o->mUseDrawC) {
             void* v = o->mpVtx;
-            FUN_0067cad0()->DrawC(o->mpQuad, v, u);
+            Canvas_0067cad0()->DrawC(o->mpQuad, v, u);
         } else {
             void* v = o->mpVtx;
-            FUN_0067cad0()->Draw(o->mpQuad, v, u);
+            Canvas_0067cad0()->Draw(o->mpQuad, v, u);
         }
     }
 }
@@ -713,7 +713,7 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
         return;
 
     int saved = proxy->mLayerId;
-    SPRenderer2* r = FUN_0067cad0();
+    SPRenderer2* r = Canvas_0067cad0();
     if (saved != ((SP::cCityData*)r)->GetSize())
         return;
 
@@ -907,7 +907,7 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
             v = (Vec4*)((char*)v + 0x10);
         if (end)
             end[0] = end[-1];
-        CopyBackwardVec4(pos, end - 1, end);
+        do_copy_00edba80(pos, end - 1, end);
         *pos = *v;
         mpEnd = end + 1;
         return;
@@ -1022,7 +1022,7 @@ __declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self,
 }
 
 // @ 0x0082f630
-cSPUIShaderProxy* AcquireShaderProxy()
+extern "C" cSPUIShaderProxy* AcquireShaderProxy()
 {
     struct AllocHelper {
         static void* Pop(void* a) {
@@ -1070,7 +1070,7 @@ cSPUIShaderProxy* GetShaderProxy()
 }
 
 // @ 0x0082f760
-bool Init2DSystem()
+extern "C" bool Init2DSystem()
 {
     if (g_bShaderInited)
         return true;
@@ -1110,10 +1110,10 @@ bool Init2DSystem()
         if (p->Init())
             ok = true;
     }
-    FUN_00951d10(GetShaderProxy());
+    SetFontMgr(GetShaderProxy());
     if (ok) {
         int x = FUN_0067de10();
-        if (Check2DSystemReady(x))
+        if (InternalInit2DSystem(x))
             return true;
     }
     return false;
@@ -1164,7 +1164,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
         MapEntry* f = (MapEntry*)pm->mpBegin;
         MapEntry* l = (MapEntry*)pm->mpEnd;
-        RunInfoCopy(l, l, f);
+        copy_705250(l, l, f);
         pm->mpEnd = (uint32_t*)(l - (l - f));
     }
     Str8 s8;

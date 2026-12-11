@@ -32,13 +32,13 @@ struct IResourceManager {
 
 // ---- items of slice s0080d670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
-void  __cdecl  VisitTree(void*, void*, void*);    // 0x807d30 SPUIHelpers::VisitWindowTreeDepthFirst
+extern "C" void  __cdecl  VisitWindowTreeDepthFirst(void*, void*, void*);    // 0x807d30 SPUIHelpers::VisitWindowTreeDepthFirst
 // ---- items of slice s0080d670 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 u8 __cdecl FUN_0080d6b0(void* p, u8* p2)  // 0x0080d6b0 (stays in the slice: not this object's)
 {
-    VisitTree(p, 0, (void*)*(int*)(p2 + 4));
+    VisitWindowTreeDepthFirst(p, 0, (void*)*(int*)(p2 + 4));
     return *p2;
 }
 
@@ -74,7 +74,7 @@ bool __cdecl WStrEquals(const WStrEmpty* s, const wchar_t* lit);  // 006ab760
 void* __cdecl SP_StringDetokenizer();                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
-bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out); // 00410370
+extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out); // 00410370
 void __cdecl SetNumberStringD(double v, wchar_t* buf, unsigned cap, int flags);  // 00881ea0
 void __cdecl SetNumberStringI(__int64 v, wchar_t* buf, unsigned cap);             // 00881ae0
 struct cTokenTranslator : cTranslatorBase {
@@ -94,12 +94,12 @@ void ResourceManager(uint32_t param)
 }
 
 // @ 0x0080d710
-void __stdcall SetHighlight(void* a, int b, u8 c)
+extern "C" void __stdcall SetHighlight(void* a, int b, u8 c)
 {
     u8 local[8];
     local[0] = c;
     *(int*)(local + 4) = b;
-    VisitTree(a, (void*)FUN_0080d6b0, local);
+    VisitWindowTreeDepthFirst(a, (void*)FUN_0080d6b0, local);
 }
 
 // @ 0x00b324f0
@@ -306,25 +306,25 @@ SP::cIPropertyManager* SP::PropertyManager()
 }
 
 void* gCanvas;  // 0x015fcc58
-namespace SP { void* Canvas(); }
+namespace SP { extern "C" void* Canvas_0067cad0(); }
 
 // @ 0x0067cad0
-void* SP::Canvas()
+void* SP::Canvas_0067cad0()
 {
     return gCanvas;
 }
 
 void* gCursorManager;  // 0x015fcc60
-namespace SP { void* CursorManager(); }
+namespace SP { extern "C" void* CursorManager_0067caf0(); }
 
 // @ 0x0067caf0
-void* SP::CursorManager()
+void* SP::CursorManager_0067caf0()
 {
     return gCursorManager;
 }
 
 void* gShadowWorld;  // 0x015fcc6c
-namespace SP { void* ShadowWorld(); }
+namespace SP { extern "C" void* ShadowWorld(); }
 
 // @ 0x0067cb20
 void* SP::ShadowWorld()
@@ -334,54 +334,54 @@ void* SP::ShadowWorld()
 
 namespace SP { class cPollinator; }
 SP::cPollinator* gPollinator;  // 0x015fcc70
-namespace SP { SP::cPollinator* Pollinator(); }
+namespace SP { extern "C" SP::cPollinator* Pollinator_0067cb30(); }
 
 // @ 0x0067cb30
-SP::cPollinator* SP::Pollinator()
+SP::cPollinator* SP::Pollinator_0067cb30()
 {
     return gPollinator;
 }
 
 void* gObjectTemplateDB;  // 0x015fcc74
-namespace SP { void* ObjectTemplateDB(); }
+namespace SP { extern "C" void* ObjectTemplateDB_0067cb40(); }
 
 // @ 0x0067cb40
-void* SP::ObjectTemplateDB()
+void* SP::ObjectTemplateDB_0067cb40()
 {
     return gObjectTemplateDB;
 }
 
 void* gRenderer;  // 0x015fd8c0
-namespace SP { void* Renderer(); }
+namespace SP { extern "C" void* Renderer_0067dd50(); }
 
 // @ 0x0067dd50
-void* SP::Renderer()
+void* SP::Renderer_0067dd50()
 {
     return gRenderer;
 }
 
 namespace SP { class cIGraphicsSystem; }
 SP::cIGraphicsSystem* gGraphicsSystem;  // 0x015fd8d4
-namespace SP { SP::cIGraphicsSystem* GraphicsSystem(); }
+namespace SP { extern "C" SP::cIGraphicsSystem* GraphicsSystem_0067dda0(); }
 
 // @ 0x0067dda0
-SP::cIGraphicsSystem* SP::GraphicsSystem()
+SP::cIGraphicsSystem* SP::GraphicsSystem_0067dda0()
 {
     return gGraphicsSystem;
 }
 
 void* gTextureManager;  // 0x015fd8dc
-namespace SP { void* TextureManager(); }
+namespace SP { extern "C" void* TextureManager_0067ddc0(); }
 
 // @ 0x0067ddc0
-void* SP::TextureManager()
+void* SP::TextureManager_0067ddc0()
 {
     return gTextureManager;
 }
 
 namespace SP { class cIEffectsRenderer; }
 SP::cIEffectsRenderer* gEffectsRenderer;  // 0x015fd8f4
-namespace SP { SP::cIEffectsRenderer* EffectsRenderer(); }
+namespace SP { extern "C" SP::cIEffectsRenderer* EffectsRenderer(); }
 
 // @ 0x0067de00
 SP::cIEffectsRenderer* SP::EffectsRenderer()
@@ -390,7 +390,7 @@ SP::cIEffectsRenderer* SP::EffectsRenderer()
 }
 
 void* gStatusDisplay;  // 0x015fd8f8
-namespace SP { void* StatusDisplay(); }
+namespace SP { extern "C" void* StatusDisplay(); }
 
 // @ 0x0067de40
 void* SP::StatusDisplay()
@@ -399,16 +399,16 @@ void* SP::StatusDisplay()
 }
 
 void* gIDGenerator;  // 0x015fd900
-namespace SP { void* IDGenerator(); }
+namespace SP { extern "C" void* IDGenerator_0067de60(); }
 
 // @ 0x0067de60
-void* SP::IDGenerator()
+void* SP::IDGenerator_0067de60()
 {
     return gIDGenerator;
 }
 
 void* gOnlineSystem;  // 0x015fd910
-namespace SP { void* OnlineSystem(); }
+namespace SP { extern "C" void* OnlineSystem(); }
 
 // @ 0x0067de90
 void* SP::OnlineSystem()

@@ -435,7 +435,7 @@ class CombFilter { public:
 namespace rw {
 namespace audio {
 namespace core {
-CombFilter* CombFilterReset(CombFilter* self);     // 0x0114dca0
+extern "C" CombFilter* CombFilterReset(CombFilter* self);     // 0x0114dca0
 }
 }
 }
@@ -584,7 +584,7 @@ class FastFirEngine { public:
 namespace rw {
 namespace audio {
 namespace core {
-void* FFT_Free(void** handle); // 0x0115e3c0
+extern "C" void* FFT_Free(void** handle); // 0x0115e3c0
 }
 }
 }
@@ -815,7 +815,7 @@ void SndDecoder::DecodeMul(int srcs, int n)
 }
 
 // @ 0x011405e0
-int F_011405e0(int a, int val)
+extern "C" int F_011405e0(int a, int val)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
     int handle = Sub_1141150(a);
@@ -831,7 +831,7 @@ int F_011405e0(int a, int val)
 }
 
 // @ 0x01140650
-void FUN_01140650(int a)
+extern "C" void FUN_01140650(int a)
 {
     int o = a * 0x84 + D;
     int tbl = A32(0x16e804c) + a * 0x18;
@@ -961,7 +961,7 @@ void* CombFilterApply(CombFilter* self, s32 count, s32 src, s32 /*channel*/, Tap
 
 // @ 0x0114dca0
 namespace rw { namespace audio { namespace core {
-CombFilter* CombFilterReset(CombFilter* self)
+extern "C" CombFilter* CombFilterReset(CombFilter* self)
 {
     self->mfState = 0.0f;
     return self;

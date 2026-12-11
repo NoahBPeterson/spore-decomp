@@ -10,14 +10,14 @@
 #include <math.h>
 
 // @ 0x00743910
-uint8_t __cdecl FlagsNotBit0(int param_1)
+extern "C" uint8_t __cdecl FlagsNotBit0(int param_1)
 {
     uint8_t v = *(uint8_t*)(param_1 + 4);
     return (uint8_t)(~v) & 1;
 }
 
 // @ 0x00743920
-int __cdecl CompareFloatAt10(int param_1, int param_2)
+extern "C" int __cdecl CompareFloatAt10(int param_1, int param_2)
 {
     return *(float*)(param_1 + 0x10) > *(float*)(param_2 + 0x10);
 }

@@ -552,7 +552,7 @@ IMessageServer* MessageServer_s00f4_7ed0();                                    /
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
 IMovie* GetMovieSystem();                                             // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
-void* GetAllocator();                                               // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0();                                               // 0x009512c0
 void __cdecl SetProfilerGlobal(cProfilerStub* p);                   // 0x0067cc60
 IObj67dde0* Fn67dde0();                                             // 0x0067dde0
 IObj67dd20* Fn67dd20();                                             // 0x0067dd20
@@ -560,7 +560,7 @@ unsigned __int64 GetStopwatchFrequency();                           // 0x0093a47
 void __cdecl GetFolderPath(unsigned id, WString_s00f4_7ed0* out, int a);       // 0x00688830
 struct DemoFlag { bool v; };
 void __cdecl BuildStringTokenTranslator(DemoFlag demo, WString_s00f4_7ed0* out);    // 0x00f47ca0
-void CreateMouseCameraController();                                 // 0x007da790
+extern "C" void SP_CreateMouseCameraController();                                 // 0x007da790
 void CreateSmoothCameraController();                                // 0x007df710
 extern cDirectPropertyList* sAppProperties;                         // 0x015fd918
 extern CommandLine* gCommandLine;                                   // 0x015fd920
@@ -1035,9 +1035,9 @@ void BuildStringTokenTranslator(bool demo, eastl::basic_string<wchar_t, eastl::a
 }
 
 namespace EA { namespace IO {
-wchar_t* FUN_009309b0(wchar_t* out, const wchar_t* path, const wchar_t* base, int flags);   // 0x009309b0
+extern "C" wchar_t* FUN_009309b0(wchar_t* out, const wchar_t* path, const wchar_t* base, int flags);   // 0x009309b0
 } }
-namespace SP { const wchar_t* GetDataDir(); }                                                   // 0x00688cb0
+namespace SP { extern "C" const wchar_t* GetDataDir(); }                                                   // 0x00688cb0
 
 // @ 0x00f47d80
 void cSporeApp_s00f4_7ed0::SetupShipDirsFromCommandLine()
@@ -1153,7 +1153,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         cMouseCameraController* mouse = new("App", 0, 0, 0, 0) cMouseCameraController(0);
         cameras->RegisterController(0xa2f095, mouse, L"mouse");
         cameras->Fn34(0xa2f095);
-        cameras->RegisterFactory(0xedd3bb, CreateMouseCameraController);
+        cameras->RegisterFactory(0xedd3bb, SP_CreateMouseCameraController);
         cameras->RegisterFactory(0xf47a49, CreateSmoothCameraController);
     }
     if (mAudioSystem.mpObject) {
@@ -1171,7 +1171,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         mMovieSystem->Fn04();
         SetMovieGlobal(mMovieSystem);
     }
-    mUIMainWin = new(8, "UI/MainWin", GetAllocator()) cSPUIMainWin();
+    mUIMainWin = new(8, "UI/MainWin", GetDefaultAllocator_009512c0()) cSPUIMainWin();
     mUIMainWin.mpObject->SetMode(3);
     mUIMainWin.mpObject->Fn18();
     ((SPUIMainWin*)mUIMainWin.mpObject)->SetFocusObj((IFocusTarget*)app);

@@ -20,7 +20,7 @@ namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl SP_GetGameTerrainCursor();             // 0x00b30d70
+extern "C" void* __cdecl SP_GetGameTerrainCursor();             // 0x00b30d70
 s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
 void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
 void  __fastcall FUN_00b7c890(void* self, void* edx, u32 id, u32 color); // 0x00b7c890 ButtonVec::SetItemTextColor
@@ -48,13 +48,13 @@ void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cStri
 void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
 void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
 void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
-void* __cdecl FUN_00a206f0();                        // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT();                        // 0x00a206f0 EA::Audio::GetSystemAT
 void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
 void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
 extern "C" wchar_t g_13ec5a0[] = L"%-F%-p";   // 0x013ec5a0 L"%-F%-p"
-extern "C" void SetMoneyString(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
 void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
 void  __cdecl FUN_00435ed0(void* a, void* b, u32 c); // 0x00435ed0 KillSetiEffects
 void  __fastcall FUN_00ce8160(void* self, void* edx);
@@ -353,7 +353,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       wchar_t out[0x40];
       out[0] = 0;
       u32 fmtArg = 0;
-      SetMoneyString((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
+      SetMoneyString_008822e0((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
       u32 fmtd[3];
       fmtd[0] = 0x01667bac;
       fmtd[1] = 0x01667bac;
@@ -450,7 +450,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
         return 0;
       }
     }
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     void* s = 0;
     if (audio != 0) {
       s = (void*)((void*(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);

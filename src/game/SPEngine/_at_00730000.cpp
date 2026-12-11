@@ -836,7 +836,7 @@ void FUN_00733e90(int param_1, int param_2, int param_3)
 }
 
 // @ 0x00733ed0
-void FUN_00733ed0(int param_1)
+extern "C" void FUN_00733ed0(int param_1)
 {
     int count = (*(int*)(param_1 + 0xc) - *(int*)(param_1 + 8)) >> 5;
     for (int i = 0; i < count; ++i)
@@ -1029,7 +1029,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
 }
 
 // @ 0x007345c0
-void FUN_007345c0(int param_1)
+extern "C" void FUN_007345c0(int param_1)
 {
     FUN_00734380(param_1, 3, 0.5f);
     FUN_00734380(param_1, 2, 0.5f);
@@ -1144,7 +1144,7 @@ void RefPtr::Release()
 }
 
 // @ 0x0073a850
-int ScaleMat(const Mat43In* src, Mat44Out* dst)
+extern "C" int ScaleMat(const Mat43In* src, Mat44Out* dst)
 {
     const float s = src->scale;
     dst->r[0][0] = src->r[0][0] * s;

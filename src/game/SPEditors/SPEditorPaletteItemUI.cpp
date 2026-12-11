@@ -44,7 +44,7 @@ struct UIWindowInterface;
 namespace EA { namespace ResourceMan { class Key; } }
 UIWindowInterface* CreateImageWindow(EA::ResourceMan::Key const*, float, float, UIWindowInterface*);  // 0x00807880
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // 0x00f473a0
@@ -689,7 +689,7 @@ namespace SP {
 uint64_t MakeKey64(uint32_t hi, uint32_t lo);                                // 0x00593980
 }
 namespace SP {
-void* GetUIAllocator();                                                     // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0();                                                     // 0x009512c0
 }
 namespace SP {
 UIWindow* CreateWindowFor(UIWindow* parent);                                // 0x00806370
@@ -700,7 +700,7 @@ namespace SP {
 void SetImageIcon(UIWindow* w, void* image, int a);                         // 0x00806aa0
 }
 namespace SP {
-void CenterWindowInRect(UIWindow* w, Rect4* r);                             // 0x00806d10
+extern "C" void Pollinator_00806d10(UIWindow* w, Rect4* r);                             // 0x00806d10
 }
 namespace SP {
 void* GetImageFromLayout(uint32_t id);                                      // 0x00458de0
@@ -1039,7 +1039,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
         r.y1 = r.y1 - r.y0;
         r.x0 = 0.0f;
         r.y0 = 0.0f;
-        CenterWindowInRect(win, &r);
+        Pollinator_00806d10(win, &r);
         UIWindow* child = win->FindWindowByID(0x4976e19, false);
         if (child && iconValue) {
           child->SetFlag(0x10, true);
@@ -1075,7 +1075,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
       pos.x = 5.0f;
       pos.y = -15.0f;
       cString_s005c_7500 text(0x496bfb26, 0x538602b, 0);
-      cSPUITooltipWinProc* tip = new (4, "UI/Tooltip", GetUIAllocator())
+      cSPUITooltipWinProc* tip = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
           cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(), &pos, 0, &g_data13f80fc, 0);
       if (tip)
         tip->AddRef();

@@ -172,7 +172,7 @@ struct SweepOut {
 };
 Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
-float __cdecl FUN_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r);
+extern "C" float __cdecl f_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r);
 bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
 void* __cdecl FUN_00ae6760(void* o);
 void* __cdecl FUN_00cb1210(void* o);
@@ -462,7 +462,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     velV = *v;
                     r1d = f_00c297d0((Vec3_s00c289b0 const*)origin, (Vec3_s00c289b0 const*)&vel, (Vec3_s00c289b0 const*)pos, (Vec3_s00c289b0 const*)&velV);
                     if (1.5258789e-05f >= r1d || r1d > 10.0f) continue;
-                    if (FUN_00c29880(origin, &vel, pos, &velV, r1d) > rr) continue;
+                    if (f_00c29880(origin, &vel, pos, &velV, r1d) > rr) continue;
                     if (AT(void*, FUN_00cb1210(other2), 4) == self) continue;
                     moving = (velV.z * velV.z + velV.y * velV.y) + velV.x * velV.x > 1.5258789e-05f;
                     flagB = false;
@@ -517,7 +517,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                             sc.z = vel.z * f;
                             float rl = f_00c297d0((Vec3_s00c289b0 const*)origin, (Vec3_s00c289b0 const*)&sc, (Vec3_s00c289b0 const*)pos, (Vec3_s00c289b0 const*)&velV);
                             if ((1.5258789e-05f >= rl || rl > 10.0f) ||
-                                FUN_00c29880(origin, &sc, pos, &velV, rl) > rr) {
+                                f_00c29880(origin, &sc, pos, &velV, rl) > rr) {
                                 out->hitObj = other;
                                 out->hitFrac = f;
                                 out->hitFlag = !flagB;

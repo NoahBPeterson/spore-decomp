@@ -47,14 +47,14 @@ namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, un
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-void* CopyElem38(void*, void*, void const*);  // 0x007d5590
+extern "C" void* CopyElem38(void*, void*, void const*);  // 0x007d5590
 namespace eastl { class allocator; }
 void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace Swarm { struct cTransform; } }
 void* Ser1F0(EA::IO::IStream*, EA::Swarm::cTransform const*);  // 0x007d01f0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 
 // ---- items of slice s00a81110 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -688,7 +688,7 @@ void* __fastcall FUN_00a81530(void* table)
     return table;}
 
 // @ 0x00a81580
-float* FUN_00a81580(float* p, float* box)
+extern "C" float* FUN_00a81580(float* p, float* box)
 {
     float cx = (box[3] + box[0]) * 0.5f;
     float cy = (box[4] + box[1]) * 0.5f;
@@ -711,7 +711,7 @@ float* FUN_00a81580(float* p, float* box)
 }
 
 // @ 0x00a816d0
-void FUN_00a816d0(float* out, float* box)
+extern "C" void FUN_00a816d0(float* out, float* box)
 {
     float x, y, z;
     do {
@@ -725,7 +725,7 @@ void FUN_00a816d0(float* out, float* box)
 }
 
 // @ 0x00a817c0
-void FUN_00a817c0(float* out, float* box, float radius)
+extern "C" void FUN_00a817c0(float* out, float* box, float radius)
 {
     float x, y, z, len, t;
     do {

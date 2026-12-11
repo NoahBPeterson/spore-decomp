@@ -196,8 +196,8 @@ Vector3* __cdecl FUN_00699600(Vector3* out, const Vector3* a, const Vector3* b, 
 void __cdecl FUN_0069b840(float a, float b, float c);
 void __cdecl FUN_0069b760(int a, int b, int c);
 void __cdecl FUN_00699730(float a, float b);
-Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing, const Vector3* up);
-Quaternion* __cdecl FUN_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f);
+extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up);
+extern "C" Quaternion* __cdecl Slerp_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f);
 struct T9f0 { };
 // ---- items of slice s00623f90 end
 
@@ -648,7 +648,7 @@ RandomOwner::RandomOwner()
 // @ 0x006249d0
 Quaternion* __stdcall w_6249d0(Quaternion* out, const Vector3* facing, const Vector3* up)
 {
-    QuaternionFromFacingAndUp(out, facing, up);
+    QuaternionFromFacingAndUp_0069b600(out, facing, up);
     return out;
 }
 
@@ -733,7 +733,7 @@ Quaternion* __stdcall w_624df0(Quaternion* out, const Vector3* axis, float angle
 Quaternion* __stdcall w_624e40(Quaternion* out, const Vector3* a, const Vector3* b, float f)
 {
     Quaternion tmp;
-    Quaternion* p = FUN_005b2500(&tmp, a, b, f);
+    Quaternion* p = Slerp_005b2500(&tmp, a, b, f);
     out->x = p->x;
     out->y = p->y;
     out->z = p->z;

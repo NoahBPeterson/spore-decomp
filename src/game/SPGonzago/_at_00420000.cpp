@@ -1357,7 +1357,7 @@ void Item12Vec::push_back(const Item12& v)
 }
 
 // @ 0x00422140
-RecIter FindIf(RecIter first, RecIter last, RecMatcher pred)
+extern "C" RecIter FindIf(RecIter first, RecIter last, RecMatcher pred)
 {
     while (IterNotEqual(first, last) && !pred(*first))
         Advance(first);
@@ -1483,7 +1483,7 @@ WString& WString::Erase(uint32_t pos, uint32_t n)
 }
 
 // @ 0x00422950
-int QueryByHolder(QueryHolder* holder)
+extern "C" int QueryByHolder(QueryHolder* holder)
 {
     int result;
     if (holder)
@@ -1670,7 +1670,7 @@ Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110* out, const Vector3_s004
 }
 
 // @ 0x00423250
-uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b)
+extern "C" uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b)
 {
     int eq;
     if (a->rows[0] == b->rows[0] && a->rows[1] == b->rows[1] && a->rows[2] == b->rows[2])

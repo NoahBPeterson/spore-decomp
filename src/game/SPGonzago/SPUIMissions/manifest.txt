@@ -1,7 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e12f80@@YAXPAXH@Z  00e12f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e12fa0@@YAXPAXH@Z  00e12fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e12fc0@@YAXPAXH@Z  00e12fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  _FUN_00e12f80  00e12f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  _FUN_00e12fa0  00e12fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  _FUN_00e12fc0  00e12fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Toggle@cUICard_s00e1_2f80@@QAEXXZ  00e12fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e13000@@YIXPAX@Z  00e13000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e13160@@YG_NPAX0@Z  00e13160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -43,8 +43,8 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?CreateMissionButton@cUIMissionButton@SP@@QAEXPAX000@Z  00e1cc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?ShutdownList@cUIMissionButton@SP@@QAEXXZ  00e1cfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?UpdateProgessIcons@@YAXPAVcSPUILayout_s00e2_e6e0@@PAVtIWindowEx@@@Z  00e2e790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e2e8a0@@YAPAXPAX0II@Z  00e2e8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e2e8d0@@YAXMMMPAUtRectEdge@@PAM1PAI@Z  00e2e8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  _FUN_00e2e8a0  00e2e8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  _FUN_00e2e8d0  00e2e8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e2eba0@@YAPADPAVcSimNoun@@@Z  00e2eba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??0cSPUIRelationshipStrip@@QAE@XZ  00e2ec40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?SetSlot@cUIMissionCardPanel_s00e1_d020@@QAEXPAX@Z  00e1d610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -127,7 +127,7 @@ extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
                              void* sections, void* desc, void* mgr);                    // 0x011e3f20
 
 // @ 0x006c2060
-void CreateRenderObjects(u32* out, u32* in, const char* name)
+extern "C" void CreateRenderObjects(u32* out, u32* in, const char* name)
 {    for (u32 i = 0; i < 4; ++i) {
         u32 a = in[i * 2];
         u32 b = in[i * 2 + 1];
@@ -139,7 +139,7 @@ void CreateRenderObjects(u32* out, u32* in, const char* name)
     }}
 
 // @ 0x006c20b0
-void DestroyRenderObjects(u32* arr)
+extern "C" void DestroyRenderObjects(u32* arr)
 {
     for (u32 i = 0; i < 4; ++i) {
         u32 p = arr[i];
@@ -151,7 +151,7 @@ void DestroyRenderObjects(u32* arr)
 }
 
 // @ 0x006c20e0
-void DestroySomeRenderObjects(u32* arr)
+extern "C" void DestroySomeRenderObjects(u32* arr)
 {
     for (u32 i = 0; i < 4; ++i) {
         if (i == 1 || i == 3) {

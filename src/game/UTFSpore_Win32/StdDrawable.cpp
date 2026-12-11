@@ -43,8 +43,8 @@ struct Point2D_tmp {
     Point2D_tmp(const Point2D_tmp& o) : mX(o.mX), mY(o.mY) {}
 };
 namespace Drawing {
-void BltTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, Point2D_tmp, Point2D_tmp);              // 0x0095c5f0
-void BltEdgeTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);      // 0x0095ca40
+extern "C" void FUN_0095c5f0(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, Point2D_tmp, Point2D_tmp);              // 0x0095c5f0
+extern "C" void FUN_0095ca40(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);      // 0x0095ca40
 void BltEdgeStretch(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);    // 0x0095d000
 void DrawStdButton(Draw2D&, const RectT<float>&, int, int, float);                                             // 0x0095d780
 void DrawBevel(Draw2D&, const RectT<float>&, int, float);                                                      // 0x0095da40
@@ -234,10 +234,10 @@ void StdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<fl
         EA::UTFWin::Drawing::BltEdgeStretch(draw2D, rect, uvRect, img, edge, mScale);
         return;
     case 3:
-        EA::UTFWin::Drawing::BltTiled(draw2D, rect, uvRect, img, mScale, EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
+        EA::UTFWin::Drawing::FUN_0095c5f0(draw2D, rect, uvRect, img, mScale, EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
         return;
     case 4:
-        EA::UTFWin::Drawing::BltEdgeTiled(draw2D, rect, uvRect, img, edge, mScale);
+        EA::UTFWin::Drawing::FUN_0095ca40(draw2D, rect, uvRect, img, edge, mScale);
         return;
     }
 }

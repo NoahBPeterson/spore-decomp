@@ -226,9 +226,9 @@ struct cTerrainBrushDescription : cTerrainBrushDescriptionBase {
 typedef char sizeof_check_cTerrainBrushDescription[(sizeof(cTerrainBrushDescription) == 0x108) ? 1 : -1];
 
 bool WriteUint32(IStream* s, const void* p, int a, int b);            // 0x0093aa70
-char  ParseEnum(const char* s, const void* table);                    // 0x00840bb0
-bool  ParseName(const char* s, const void* table, int* out);          // 0x008407c0
-float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
+extern "C" char  ParseEnum(const char* s, const void* table);                    // 0x00840bb0
+extern "C" bool  LookupName8(const char* s, const void* table, int* out);          // 0x008407c0
+extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
 
 // Retail cEffectsParser has one extra vtable slot before ParseBool (+0x94) compared to dev cIParser (+0x90).
 struct cEffectsParser {
@@ -529,7 +529,7 @@ void cBrushCommand::Filter(cArguments* args)
         int unused;
         mDesc->mDesc.mDoFiltering = true;
         int skip = 1;
-        if (ParseName(a[0], kTable18, &unused))
+        if (LookupName8(a[0], kTable18, &unused))
             skip = 0;
         mDesc->mDesc.mKernelType = ParseEnum(a[1 - skip], kSmoothTable);
         if (mDesc->mDesc.mKernelType == 0)

@@ -768,7 +768,7 @@ struct WStringLocal {   // eastl::basic_string<wchar_t> local with an inline def
     ~WStringLocal();   // 0x933960 (SP::QualifyNameWithGroup in the name table: really the string dtor)
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void* __cdecl FUN_009512c0();
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();
 struct IQuery {
     virtual void q0();
     virtual void q1();
@@ -1634,7 +1634,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             break;
         }
         if (_wcsicmp(pType, gValText) == 0) {
-            void* pMem = AllocAligned(0x658, 8, "UTFWin/WinXHTML/WinTextEdit", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+            void* pMem = AllocAligned(0x658, 8, "UTFWin/WinXHTML/WinTextEdit", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             WinTextEditObj* pEdit = pMem ? ::new (pMem) WinTextEditObj() : 0;
             ITextCtl* pText = &pEdit->mText;
             win.Assign(pText->GetWindow());
@@ -1715,7 +1715,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
 
     case 0x1a: {   // <textarea>
         const wchar_t* pDisabled = pCtl->GetAttrValue(gAttrDisabled);
-        void* pMem = AllocAligned(0x658, 8, "UTFWin/WinXHTML/WinTextEdit", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+        void* pMem = AllocAligned(0x658, 8, "UTFWin/WinXHTML/WinTextEdit", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
         WinTextEditObj* pEdit = pMem ? ::new (pMem) WinTextEditObj() : 0;
         ITextCtl* pText = &pEdit->mText;
         win.Assign(pText->GetWindow());

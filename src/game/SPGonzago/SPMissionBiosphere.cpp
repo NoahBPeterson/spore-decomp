@@ -296,13 +296,13 @@ extern "C" void* __cdecl FUN_01021260();                   // the active planet
 extern "C" void* __cdecl FUN_01021080();                   // living-universe context
 extern "C" void* __cdecl FUN_00b3d480();                   // the global cargo manager
 extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
-extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet();                   // SpaceGameGet
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
 extern "C" void* __cdecl FUN_00c4bdc0(void* tmp, void* vec, void* arg);
 extern "C" int   __cdecl FUN_00c17350(void* creature, int eff, int one);
 extern "C" void  __cdecl FUN_00aca360(void* p);            // (reached through cCargoManager::FUN_00aca360)
-extern "C" void  __cdecl FUN_006a1250(void* prop, int key, void* out);   // SP::GetPropertyAsKey
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* prop, int key, void* out);   // SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_00feff80(void* species, int n, int a, int b, int c, int eff, void* herds);
 extern "C" void* __cdecl FUN_00ae33b0(void* p);            // OnAbduction helper
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
@@ -955,7 +955,7 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
                     key[0] = 0;
                     key[1] = 0;
                     key[2] = 0;
-                    FUN_006a1250(mpPropList_180, 0x7a2db2dd, key);
+                    GetPropertyAsKey_006a1250(mpPropList_180, 0x7a2db2dd, key);
                     eff = key[0];
                 }
                 FUN_00c17350(a, eff, 1);
@@ -1014,7 +1014,7 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
         key[0] = 0;
         key[1] = 0;
         key[2] = 0;
-        FUN_006a1250(mpPropList_180, 0x7a2db2dd, key);
+        GetPropertyAsKey_006a1250(mpPropList_180, 0x7a2db2dd, key);
         eff = key[0];
     }
     cHerd** it = mHerds_248.mpBegin;
@@ -1056,7 +1056,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
     case 2:
         UpdateEventLog(3, 0x90b73292);
         {
-            cTribe* tribe = ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe();
+            cTribe* tribe = ((cSpaceGame*)SpaceGameGet())->GetPlayerTribe();
             if (tribe)
                 ((SP::cSPBadgeManager*)tribe)->FUN_00fe5430(9, 1);
         }
@@ -1126,7 +1126,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
             if (GetTargetPlanet()->FUN_00c70fb0() < (int)mEventID_1f4)
                 break;
             UpdateEventLog(3, 0x90b73292);
-            cTribe* tribe = ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe();
+            cTribe* tribe = ((cSpaceGame*)SpaceGameGet())->GetPlayerTribe();
             if (tribe)
                 ((SP::cSPBadgeManager*)tribe)->FUN_00fe5430(9, 1);
             ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);

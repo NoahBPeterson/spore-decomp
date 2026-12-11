@@ -171,7 +171,7 @@ inline float GetFloatOr(cPropertyList_s00ce_6af0* pl, uint32_t id, float default
     return defaultValue;
 }
 struct cSPVector2_s00ce_6af0 { float x, y; };
-bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value);           // 0x006a10c0
+extern "C" bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value);           // 0x006a10c0
 bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
 class cTerrainEditor { };   // 0x00f67d90
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0

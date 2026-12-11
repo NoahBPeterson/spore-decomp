@@ -194,8 +194,8 @@ struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void v0a360(void*, void*);  // 0x00a0a360
 };
 void operator delete[](void*);  // 0x00f47380
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
-unsigned int TerraDistClass(float, float);  // 0x00fc2080
+extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" unsigned int TerraDistClass(float, float);  // 0x00fc2080
 void NoOp();  // 0x00c2e4e0
 struct Blk28;
 Blk28* FUN_01068610(Blk28*, Blk28*, Blk28*);  // 0x01068610
@@ -204,7 +204,7 @@ Blk28** FUN_010684b0(Blk28**, Blk28*, Blk28*, Blk28*);  // 0x010684b0
 int GetRecorderState();  // 0x00435e90
 struct Blk28;
 Blk28* FUN_01068710(Blk28*, Blk28*, Blk28*);  // 0x01068710
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
 char __stdcall FUN_0106b7e0(void*, void*);  // 0x0106b7e0
 void* FUN_01021370();  // 0x01021370
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -397,7 +397,7 @@ void* __stdcall FUN_00b3d3e0(int a);                 // 0x00b3d3e0  EventLog (ca
 void*     FUN_00b8de30(void* p, float v);             // 0x00b8de30  BioProtectorSort::operator()
 void      FUN_00c8b820(void* a, void* b);             // 0x00c8b820
 float     FUN_00c8c7f0(void* p, int* out);            // 0x00c8c7f0
-float     FUN_00c8c5d0(void* p, int* out);            // 0x00c8c5d0
+extern "C" float     FUN_00c8c5d0(void* p, int* out);            // 0x00c8c5d0
 void*     FUN_00e2f5c0(void* w, void* key);           // 0x00e2f5c0  SetImageFromKey
 void*     FUN_01065ba0(int i);                        // (see cSPUISpace::FUN_01065ba0)
 namespace SPUIHelpers { float GetElapsedSeconds(); }   // 0x00805080
@@ -1067,16 +1067,16 @@ extern uint32_t DAT_01667bae;   // 0x01667bae
 
 extern void* FUN_00b3d3f0(int a, int b);                                // 0xb3d3f0
 extern void* FUN_00b3d3e0(int,int,int,int,int,int);                     // 0xb3d3e0 SP::EventLog
-extern void* FUN_00a206f0();                                            // 0xa206f0 EA::Audio::GetSystemAT
+extern "C" void* GetSystemAT();                                            // 0xa206f0 EA::Audio::GetSystemAT
 extern void  FUN_00807cb0(void* a, void* b);                            // 0x807cb0
 void SPUIHelpers_BeginModal();   // 0x008099a0
 extern void* FUN_0067cac0(int a, int b);                                // 0x67cac0
 
-extern void  FUN_006a1360(void* prop, int key, void* out);              // 0x6a1360 SP::GetPropertyAsText
+extern "C" void  GetPropertyAsText(void* prop, int key, void* out);              // 0x6a1360 SP::GetPropertyAsText
 extern void  FUN_006a12a0(void* prop, int key, void* out);              // 0x6a12a0 SP::GetPropertyAsKeyInstance
 extern void  FUN_00806230(void* res, void** out, int a, int b, int c);  // 0x806230 CreateImageFromResource2
 
-extern void* FUN_009512c0();                                            // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0();                                            // 0x9512c0
 extern void* FUN_009512d0(int a, int b, const char* name, void* c);     // 0x9512d0
 extern void* FUN_00c37230(void* a, void* b, void* c);                     // 0xc37230
 extern void* __stdcall FUN_00ffbe50(int a, int b);                      // 0xffbe50 SP::GetUFOSimulator (callee cleans)
@@ -1181,7 +1181,7 @@ struct ToolKeyOut { uint32_t mHash; uint32_t mPad0; uint32_t mPad1; };
 struct InputMgr_s0106_c930 {
     char IsActiveMode();                 // 0x00fd9d00  input manager mode test
 };
-InputMgr_s0106_c930* FUN_00fd9c60();                // 0x00fd9c60  InputManager::Get
+extern "C" InputMgr_s0106_c930* AppModeSpace();                // 0x00fd9c60  InputManager::Get
 struct EffectsMgr_s0106_c930 {
     char FUN_00b5ca60();                 // 0x00b5ca60
 };
@@ -1896,7 +1896,7 @@ struct SoundMgr {                                                 // singleton 0
     void Play(Key3 key, const void* p, int a, float f0, float f1, float f2, void* cb, int b);  // 0x0067aaf0 (ret 0x28)
 };
 struct Hlp00c71 { char pad[0x84]; int mField84; };
-int      __cdecl SpaceGameGet();         // 0x01002bd0 (value unused)
+extern "C" int      __cdecl SpaceGameGet();         // 0x01002bd0 (value unused)
 int      __cdecl GetUniverseContext();   // 0x01021080
 Planet*  __cdecl GetActivePlanet_s0107_43a0();      // 0x01021260
 CommMgr* __cdecl CommManager();          // 0x00b3d4a0
@@ -1910,7 +1910,7 @@ MissionMgr_s0107_43a0* __cdecl GetMissionManager(); // 0x00feb9f0
 TimeMgr* __cdecl GameTimeManager();      // 0x00b3d380
 void* __cdecl NounManager();             // 0x00b3d300
 SoundMgr* __cdecl GetSoundMgr();         // 0x0067caf0
-UISoundHelper* __cdecl GetUISoundHelper();   // 0x01015df0
+extern "C" UISoundHelper* __cdecl GetHud();   // 0x01015df0
 UIObj1046* __cdecl GetUIObj1046();       // 0x01046fc0
 float    __cdecl GetElapsedSeconds();    // 0x00805080
 void     __cdecl operator_delete_arr(void* p);   // 0x00f47380
@@ -3197,7 +3197,7 @@ namespace SP {
 cSimObject* FUN_01036e20();                                          // 0x01036E20
 }
 namespace SP {
-cSpaceStar* FUN_0067dd50();                                          // 0x0067DD50
+extern "C" cSpaceStar* Renderer_0067dd50();                                          // 0x0067DD50
 }
 namespace SP {
 cEmpire_s0106_91e0* FUN_01021300();                                             // 0x01021300 (player empire)
@@ -3980,7 +3980,7 @@ struct BaseRes   { virtual ~BaseRes() {} };                        // GmeEditorR
 struct BaseCount { virtual ~BaseCount() {} int mnRefCount; };      // RefCountVTemplate<int> at +4
 struct BaseMsg   { virtual ~BaseMsg() {} };                        // IMsgHandler at +0xc
 struct UIMgrA; struct UIMgrB;
-UIMgrA* FUN_0067de40();                                            // cdecl, no args
+extern "C" UIMgrA* StatusDisplay();                                            // cdecl, no args
 struct UIMgrB { virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
 virtual void p04();
 virtual void p05();
@@ -5232,7 +5232,7 @@ void*    GetGlobalImageKey(void* empire, void* arg); // 0x00dd1ca0, cdecl, 2 arg
 uint32_t ColorRGBToU32(void* color);                 // 0x00458a40, cdecl, 1 arg
 uint8_t  FUN_00eed840(const void* key);              // 0x00eed840, cdecl, 1 arg
 uint8_t  FUN_00eed970(const void* a, const void* b); // 0x00eed970, cdecl, 2 args
-uint8_t  FUN_004eb930(void* out, void* in);          // 0x004eb930, cdecl, 2 args
+extern "C" uint8_t  FUN_004eb930(void* out, void* in);          // 0x004eb930, cdecl, 2 args
 void     ForwardWindowMessage_7590(uint32_t a, uint32_t b);  // 0x00fe7590, cdecl, 2 args
 namespace SP {
 struct Vec3i { uint32_t mX, mY, mZ; };
@@ -5916,7 +5916,7 @@ unsigned int Lerp(unsigned int c1, unsigned int c2, float t)
 }  // namespace EA::UTFWin::Color
 
 // @ 0x00b188b0
-u8 KindIsActive(IObj* o)
+extern "C" u8 KindIsActive(IObj* o)
 {
   switch (o->GetKind()) {
     case 0xe9cb8ba:
@@ -7757,7 +7757,7 @@ Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
 }
 
 // @ 0x01068530
-void FUN_01068530(Blk28* dst, u32 count, const Blk28* src)
+extern "C" void FUN_01068530(Blk28* dst, u32 count, const Blk28* src)
 {
     if (count == 0) return;
     do {
@@ -8241,7 +8241,7 @@ void SP::cSPUISpace_s0106_91e0::UpdateStarRollover(SP::cStarRecord_s0106_91e0* p
             }
             mStarRolloverText.Clear();
         } else {
-        int* pRows = SP::FUN_0067dd50()->GetRowSpan();
+        int* pRows = SP::Renderer_0067dd50()->GetRowSpan();
         float fRow = (float)pRows[2] - 1.0f;
         float fCol = (float)pRows[3] - 1.0f;
         bShow = true;
@@ -8866,7 +8866,7 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
     if (((Engine*)tribe)->FUN_00fe3df0((int)this->mSetiId) != 0)
         return;
 
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     uint32_t audiofx = audio != 0 ? ((VFn_u)VSLOT(audio, 0x20))(audio) : 0;
     RecordEvent2(0xed858785, audiofx);
 
@@ -8928,7 +8928,7 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
         ((VFn_vpp4)VSLOT(pmgr, 0x2c))(pmgr, slot, (void*)0x34d97fa, (int)&prop, 0, 0);
         if (prop != 0) {
             BadgeNameBuf str;
-            FUN_006a1360(prop, 0x3068d95d, &str);
+            GetPropertyAsText(prop, 0x3068d95d, &str);
             void* c = ((VFn_pii)VSLOT(win, 0xf0))(win, i + 0x664a9d6, 1);
             ((VFn_vii)VSLOT(c, 0x7c))(c, 1, 1);
             ((VFn_vi)VSLOT(c, 0x80))(c, (int)str.mBegin);
@@ -9006,7 +9006,7 @@ void cSPUISpace_s0106_ada0::ManageSeti(void* civ, int unusedArg)
         if (maxz >= z) {
             char  ok = ((Engine*)civ)->FUN_00bb9fb0();
             void* h  = this->mSetiHandle;
-            void* audio = FUN_00a206f0();
+            void* audio = GetSystemAT();
             bool  playing = false;
             if (audio != 0)
                 playing = ((VFn_ci)VSLOT(audio, 0x28))(audio, (int)h) != 0;
@@ -9036,10 +9036,10 @@ void cSPUISpace_s0106_ada0::ManageSeti(void* civ, int unusedArg)
 
     // ---- shared tail --------------------------------------------------------
     void* h = this->mSetiHandle;
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     if (audio != 0 && ((VFn_ci)VSLOT(audio, 0x28))(audio, (int)h) != 0) {
         FUN_00572020(h, 1);
-        void* sys = FUN_00a206f0();
+        void* sys = GetSystemAT();
         uint32_t v = sys != 0 ? ((VFn_u)VSLOT(sys, 0x20))(sys) : 0;
         RecordEvent2(0x17b6fd56, v);
     }
@@ -9060,7 +9060,7 @@ void cSPUISpace_s0106_ada0::FUN_0106b500(void* item)
         found = ((Engine*)this->mPosse)->FUN_00fe24c90(0);
     }
 
-    void* res   = FUN_009512c0();
+    void* res   = GetDefaultAllocator_009512c0();
     void* p     = FUN_009512d0(0x14c, 4, "UI/PosseItem", res);
     void* space = p != 0 ? ((Engine*)p)->FUN_00e259d0(item) : 0;
     ((VFn_vi)VSLOT(this->mPosse, 0xa4))(this->mPosse, (int)space);
@@ -9134,10 +9134,10 @@ void cSPUISpace_s0106_ada0::FUN_0106b630()
     void* hints = FUN_0067cac0(1, 1);
     ((cUIHints*)hints)->SetEnabled(1, 1);
 
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     void* value = audio ? ((VFn_p)VSLOT(audio, 0x20))(audio) : 0;
 
-    void* sys = FUN_00a206f0();
+    void* sys = GetSystemAT();
     if (sys == 0)
         return;
     ((VFn_vi)VSLOT(sys, 0x38))(sys, 0x3475365);
@@ -9245,7 +9245,7 @@ int cSPUISpace_s0106_ada0::FUN_0106b9b0(int key, int index)
 // @ 0x0106c930
 void cSPUISpace_s0106_c930::FUN_0106c930()
 {
-    if (FUN_00fd9c60()->IsActiveMode())
+    if (AppModeSpace()->IsActiveMode())
         return;
 
     int id = 0x1002;
@@ -9333,7 +9333,7 @@ void SP::cSPUISpace_s0106_cab0::FUN_0106cab0()
     }
 
     Win_s0106_cab0* window = mpGlobalUI->FindWindowByID(0x5d42af0);
-    window->SetVisible(1, active && !GetUISoundHelper()->GetFlag());
+    window->SetVisible(1, active && !GetHud()->GetFlag());
 }
 
 // @ 0x0106cbd0
@@ -9921,7 +9921,7 @@ cSPUISpace_s0106_f5b0::~cSPUISpace_s0106_f5b0()
 {
     delete mp568;
     mp568 = 0;
-    FUN_0067de40()->Get()->Set(g_16e0d08);
+    StatusDisplay()->Get()->Set(g_16e0d08);
     g_16e0d08 = 0;
 }
 }  // namespace SP
@@ -10911,7 +10911,7 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
     TerrainEditor_s0107_1a00* te = GetNounManager()->GetCurrentTerrainSphere();
     int n = te->mField;
     while ((int)(mpPosse->mpEnd - mpPosse->mpBegin) < n) {
-        void* raw = FUN_009512d0(0x14c, 4, "UI/PosseItem", FUN_009512c0());
+        void* raw = FUN_009512d0(0x14c, 4, "UI/PosseItem", GetDefaultAllocator_009512c0());
         void* item = raw != 0 ? ((cSPUIPosseItemSpace_s00e2_5710*)raw)->ctor(0) : 0;
         VT1(void, mpPosse, 0xa4, item);
         VT1(void, mpPosse, 0xc0, 1);
@@ -10968,7 +10968,7 @@ void*    VCallP1(void* o, uint32_t off, uint32_t a) { return ((FnPU1)Vt(o)[off /
 
 uint32_t AudioSlot8()
 {
-    void* at = FUN_00a206f0();
+    void* at = GetSystemAT();
     return at ? VCall0(at, 0x20) : 0;
 }
 
@@ -11540,7 +11540,7 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
         FUN_010691e0();
         IWindow_s0107_43a0* w = mpGlobalUI->FindWindowByID(0x2c38ab9);
         if (w)
-            w->SetVisible(1, GetUISoundHelper()->GetFlag());
+            w->SetVisible(1, GetHud()->GetFlag());
         break;
     }
     case 1:

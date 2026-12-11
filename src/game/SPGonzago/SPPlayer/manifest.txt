@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00ba2c70@@YGEHPAX@Z  00ba2c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?FreeNodes@VecHdr@@QAEXPAXI@Z  00ba2e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlayer.cpp  ?eastl_lower_bound@@YAPAXHHPAI@Z  00ba2e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  _eastl_lower_bound_00ba2e50  00ba2e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Destroy@PlayerPlanetData@@QAEXXZ  00ba2f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?LoadPlanetAsset@cPlanet@@QAE_NXZ  00c75460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c754e0@@YGXPAUcGameNounManager@@@Z  00c754e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -56,7 +56,7 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?Insert3@cHashtableHeader@@QAEPAPAXPAPAXPBI_N@Z  00c77700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?WriteElem20Vector@@YAXPAUISerializer@@AAU?$cVector@UCElem20@@@@@Z  00c76100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?erase@tPairVec@@QAEPAUtPair28@@PAU2@0@Z  00c798a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlayer.cpp  ?WriteU32Vector@@YAXPAUISerializer@@AAU?$cVector@I@@@Z  00c761c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  _WriteU32Vector  00c761c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?HasFlagOrInsert@cPlayer_s00c7_7380@SP@@QAE_NI@Z  00c77bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?WriteTimerSequence@@YAXPAUISerializer@@AAU?$cVector@UcTimerPair@@@@@Z  00c75e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?WriteKeyBoolMap@@YAXPAUISerializer@@AAU?$cVector@UcKeyBoolPair@@@@@Z  00c76010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

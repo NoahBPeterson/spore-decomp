@@ -1,7 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021240@@YAHXZ  01021240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _FUN_01021240  01021240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?Read@cSPBackgroundSimManager@@QAEXPAVcVarListSerializer@@@Z  010220e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?SortPlanetsByDistance@@YAXPAUcPlanetRange@@@Z  01022510  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _SortPlanetsByDistance  01022510  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?SortPlanetsByRadius@@YAXPAUcPlanetRange@@@Z  01022530  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?StopBackgroundSim@@YAXXZ  01022550  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?StartBackgroundSim@@YAXXZ  01022580  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -12,4 +12,4 @@
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021370@@YAPAXXZ  01021370  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?QuickSortPlanets@@YAXPAPAX0HP6AHPAX1@Z@Z  01021fd0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021d40@@YAXXZ  01021d40  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021180@@YAPAHPAH00P6AHHH@Z@Z  01021180  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _FUN_01021180  01021180  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -19,7 +19,7 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 void operator delete[](void*);  // 0x00f47380
 struct ARCObj;
 struct IRefLite;
-ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)

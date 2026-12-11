@@ -20,14 +20,14 @@ namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*,
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 bool FUN_006b4f40(char const*);  // 0x006b4f40
 namespace eastl { class allocator; }
-namespace SP { bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 unsigned int FUN_006b8ca0(unsigned int);  // 0x006b8ca0
 using SP::cDirectPropertyList;
 
@@ -200,7 +200,7 @@ bool ReadPropRecords(void* src, int dflt) {
                 ResKey K = {0, 0, 0};
                 GetPropertyAsUint32(pl.p, 0x6ef59e7, &key);
                 if (!GetPropertyAsUint32(pl.p, 0x6ef59e7, &key)) {
-                    if (SP::GetPropertyAsKey((SP::cPropertyList const*)pl.p, 0x6ef59e7, (EA::ResourceMan::Key*)&K))
+                    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x6ef59e7, (EA::ResourceMan::Key*)&K))
                         key = K.instance;
                 }
                 if (ok) {

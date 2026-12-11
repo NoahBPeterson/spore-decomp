@@ -184,13 +184,13 @@ namespace Simulator {
 bool Read_00acdf10(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00bab620(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00b02570(ISerializerWriteStream* pStream, void* pData);
@@ -220,7 +220,7 @@ namespace Simulator {
 bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
@@ -298,7 +298,7 @@ namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00fe4be0(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00fe4be0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 void SetDefault_00b269b0(Attribute* pAttr);
@@ -319,7 +319,7 @@ namespace Simulator {
 #define SHORT_ATTR    Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0
 }
 namespace Simulator {
-#define BOOL_ATTR     Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
+#define BOOL_ATTR     FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
 }
 namespace Simulator {
 #define STATIC_INT_ATTR  Read4<int>, Write4<int>, ReadTextInt<int>, WriteText_00694f00, AlwaysValid<int>
@@ -364,13 +364,13 @@ namespace Simulator {
 #define NOUNS_ATTR    Read_00b1fbf0, Write_00b1fbf0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b20230, ToXml_00ac8050
 }
 namespace Simulator {
-#define OBJCOUNT_ATTR Read_00bab620, Write_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, ToXml_00fe4be0
+#define OBJCOUNT_ATTR FUN_00bab620, Write_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, FUN_00fe4be0
 }
 namespace Simulator {
 #define TIMESTAMP_ATTR Read_00b26970, Write_00b26990, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00ac8050
 }
 namespace Simulator {
-#define PLANETKEY_ATTR Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValid<int>, ToXml_00ae5720
+#define PLANETKEY_ATTR ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValid<int>, ToXml_00ae5720
 }
 namespace Simulator {
 #define ADD_SNAP(IDX, ...)     { Attribute a(__VA_ARGS__); *(Attribute*)&GameSnapshot_sAttributes[IDX] = a; }
@@ -392,7 +392,7 @@ void InitGameSnapshotAttributes()
 {
     ADD_SNAP(0, "mFileVersionMajor", 0x4162d88, 0xc, Read4i<0>, Write4i<0>, ReadTexti<0>, WriteTexti<0>, AlwaysValidi<0>, ToXmli<0>)
     ADD_SNAP(1, "mFileVersionMinor", 0x4162d89, 0x10, Read4i<1>, Write4i<1>, ReadTexti<1>, WriteTexti<1>, AlwaysValidi<1>, ToXmli<1>)
-    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, Read_00bab620, Write_00ba7590, ReadTexti<2>, WriteTexti<2>, Validate_00d011e0, ToXml_00fe4be0)
+    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, FUN_00bab620, Write_00ba7590, ReadTexti<2>, WriteTexti<2>, Validate_00d011e0, FUN_00fe4be0)
     ADD_SNAP(3, "mTimeStamp", 0x4162d8b, 0x30, Read_00b26970, Write_00b26990, ReadTexti<3>, WriteTexti<3>, AlwaysValidi<3>, ToXml_00ac8050)
     {
         Attribute a;
@@ -411,8 +411,8 @@ void InitGameSnapshotAttributes()
         a.offset = 0x54;
         *(Attribute*)&GameSnapshot_sAttributes[4] = a;
     }
-    ADD_SNAP(5, "mbSnapshot", 0x64bc1cf, 0x58, Read_00ac8750, Write_00ac8780, ReadTexti<5>, WriteText_00694fa0, AlwaysValidi<5>, ToXml_0057ce00, SetDefault_00b269d0)
-    ADD_SNAP(6, "mCurrentPlanetKey", 0x64be534, 0x5c, Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValidi<6>, ToXml_00ae5720)
+    ADD_SNAP(5, "mbSnapshot", 0x64bc1cf, 0x58, FUN_00ac8750, FUN_00ac8780, ReadTexti<5>, WriteText_00694fa0, AlwaysValidi<5>, ToXml_0057ce00, SetDefault_00b269d0)
+    ADD_SNAP(6, "mCurrentPlanetKey", 0x64be534, 0x5c, ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValidi<6>, ToXml_00ae5720)
     g_0167e068 = 0;
 }
 }  // namespace Simulator

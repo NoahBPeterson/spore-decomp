@@ -10,8 +10,8 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
-void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
-void AudioSetEvent1(void*, int);  // 0x009fbd50
+extern "C" void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
+extern "C" void AudioSetEvent1(void*, int);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
 #pragma intrinsic(sqrt, fabs)
@@ -420,7 +420,7 @@ QuatRect& QuatRect::RotC(float c, float s)
 }
 
 // @ 0x009a4f10
-void checkerlib_matrix_to_quaternion(float* q, const float* m)
+extern "C" void checkerlib_matrix_to_quaternion(float* q, const float* m)
 {
     float m00 = m[0], m11 = m[4], m22 = m[8];
     float trace = m00 + m11 + m22;
@@ -1091,7 +1091,7 @@ void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* cr
 }
 
 // @ 0x009a6cc0
-void UpdateFootsteps(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature)
+extern "C" void UpdateFootsteps(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature)
 {
     if (!creature->mbFootstepsEnabled || !creature->mbField270)
         return;

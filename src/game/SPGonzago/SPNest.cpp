@@ -45,9 +45,9 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
-float FUN_00c0b440(unsigned int);  // 0x00c0b440
+extern "C" float FUN_00c0b440(unsigned int);  // 0x00c0b440
 class cAvatar;
-double GetRecomputedZoom(cAvatar*);  // 0x00d2e800
+extern "C" double GetRecomputedZoom(cAvatar*);  // 0x00d2e800
 
 // ---- items of slice s00c69300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -697,7 +697,7 @@ namespace Simulator {
 bool Write_00572840(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
 }
 namespace Simulator {
 bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88c0
@@ -1642,7 +1642,7 @@ void __fastcall FUN_00c6ad60(void* ecx_this, void* edx)
 
 // @ 0x00c6adc0
 namespace SP {
-void __cdecl FUN_00c6adc0(void* obj, void** vec)
+extern "C" void __cdecl FUN_00c6adc0(void* obj, void** vec)
 {
     int elementCount = (int)((char*)vec[1] - (char*)vec[0]) / 0xc;
     IOStream* stream = (IOStream*)obj;
@@ -1658,7 +1658,7 @@ void __cdecl FUN_00c6adc0(void* obj, void** vec)
 
 // @ 0x00c6ae30
 namespace SP {
-void __cdecl FUN_00c6ae30(void* obj)
+extern "C" void __cdecl FUN_00c6ae30(void* obj)
 {
     struct Cb { char pad[0x20]; u32* (__cdecl* fn)(void*); };
     u32* out = ((Cb*)obj)->fn(obj);
@@ -2016,7 +2016,7 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
 }
 
 // @ 0x00c6c390
-u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
@@ -2054,7 +2054,7 @@ u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
 }
 
 // @ 0x00c6c4e0
-u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
@@ -2092,7 +2092,7 @@ u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
 }
 
 // @ 0x00c6c630
-u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     u8 ok = 1;
@@ -2209,7 +2209,7 @@ struct Reader_s00c6ce30 {
 };
 
 // @ 0x00c6ce30
-void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec)
+extern "C" void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec)
 {
     Reader_s00c6ce30* stream = (Reader_s00c6ce30*)pstream;
     vec->clear();
@@ -2562,7 +2562,7 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mOwnedByAvatar", 0x021e6dae, 0x084,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[2] = a;
     }
@@ -2634,7 +2634,7 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mbEggStatusChanged", 0x021e6dad, 0x0fc,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[14] = a;
     }
@@ -2676,7 +2676,7 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mbEggsInNest", 0x021e6db1, 0x198,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[21] = a;
     }
@@ -2688,7 +2688,7 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mbEnabled", 0xd2ae8fdc, 0x218,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[23] = a;
     }
@@ -2712,7 +2712,7 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mbCheckedForWateringHole", 0x04cfbbf9, 0x208,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[27] = a;
     }
@@ -2724,7 +2724,7 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mbCheckedForForests", 0x04cfcaee, 0x07c,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[29] = a;
     }
@@ -2793,25 +2793,25 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mbShouldEvolve", 0x0517ad97, 0x085,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[39] = a;
     }
     {
         Attribute a("mbBestFriends", 0x342dfbf3, 0x191,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[40] = a;
     }
     {
         Attribute a("mbExtinction", 0xf42dfbf4, 0x190,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[41] = a;
     }
     {
         Attribute a("mbTransientHerd", 0x05c82085, 0x192,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  Read_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cHerd_sAttributes[42] = a;
     }

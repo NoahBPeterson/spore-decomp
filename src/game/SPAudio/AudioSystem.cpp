@@ -138,7 +138,7 @@ struct Playlist {  // defined in SPAudio/_at_00a10000.cpp
     bool Clear();  // 0x00a147b0
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
@@ -4971,7 +4971,7 @@ bool __stdcall MakeSound(Sound2** out)
 }
 
 // @ 0x00a20df0
-bool Less1(SoundOrd* s, bool flag, OrdInfo* info)
+extern "C" bool Less1(SoundOrd* s, bool flag, OrdInfo* info)
 {
     if (s->Flag(-1, 0) && !flag)
         return true;
@@ -6298,7 +6298,7 @@ struct E20_a24750_It {
 };
 
 // @ 0x00a24750
-E20_a24750_It E20_a24750_UninitCopy(E20_a24750_It first, E20_a24750_It last, E20_a24750_It dest)
+extern "C" E20_a24750_It E20_a24750_UninitCopy(E20_a24750_It first, E20_a24750_It last, E20_a24750_It dest)
 {
     E20_a24750_It result(dest);
     for (; first != last; ++first, ++result)

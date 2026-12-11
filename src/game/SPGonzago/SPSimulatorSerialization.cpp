@@ -195,7 +195,7 @@ bool ReadUint8(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00ae3430
-bool ReadKey(ISerializerReadStream* stream, void* data)
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* stream, void* data)
 {
     FUN_00ae2ed0(stream, data);
     return true;
@@ -366,7 +366,7 @@ bool WriteInt32x4(ISerializerWriteStream* stream, void* data)
 }
 
 // @ 0x00bb9d00
-bool WriteUint8(ISerializerWriteStream* stream, void* data)
+extern "C" bool WriteUint8_00bb9d00(ISerializerWriteStream* stream, void* data)
 {
     EA::ResourceMan::Record* record = stream->GetRecord();
     uint8_t value = *static_cast<uint8_t*>(data);

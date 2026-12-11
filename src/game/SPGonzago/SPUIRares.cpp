@@ -62,9 +62,9 @@ void*  FUN_00b3d3f0();
 void*  PropertyManager_67de30();
 void   RemoveHandler_571db0(void*, void*, void*, void*, void*);
 void   KillSetiEffects_435ed0(void* a, int id);
-void*  GetSystemAT_a206f0();
+extern "C" void*  GetSystemAT();
 class cString12;
-bool   GetPropertyAsText_6a1360(void* prop, int id, cString12* out);
+extern "C" bool   GetPropertyAsText(void* prop, int id, cString12* out);
 class SimSlot
 {
 public:
@@ -194,7 +194,7 @@ struct CEvent
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-void  __cdecl FUN_00e0a640(void* self);                // 0x00e0a640
+extern "C" void  __cdecl FUN_00e0a640(void* self);                // 0x00e0a640
 void  __cdecl FUN_00e18a30(void* self);                // 0x00e18a30
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
 // ---- items of slice s01063a10 end
@@ -384,14 +384,14 @@ void cEmpire::PopulateLeft_01064b60()
 
     void* w1 = mpLayout->FindWindowByID(0x51a37b8, 1);
     cString12 s1;
-    bool ok1 = GetPropertyAsText_6a1360(res, 0x3068d95d, &s1);
+    bool ok1 = GetPropertyAsText(res, 0x3068d95d, &s1);
     if (ok1)
         ((Tc1p)VTS(w1, 0x80))(w1, (void*)s1.GetText_6b55c0());
     ((Tc2ii)VTS(w1, 0x7c))(w1, 1, ok1 ? 1 : 0);
 
     void* w2 = mpLayout->FindWindowByID(0x51a37b9, 1);
     cString12 s2;
-    bool ok2 = GetPropertyAsText_6a1360(res, 0x4cad19b, &s2);
+    bool ok2 = GetPropertyAsText(res, 0x4cad19b, &s2);
     if (ok2)
     {
         ((Tc2ii)VTS(w2, 0x7c))(w2, 1, 1);
@@ -478,7 +478,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
         int t = ((TcRi)VTS(obj, 0x20))(obj);
         if (t == 0x51aff90)
         {
-            void* sys = GetSystemAT_a206f0();
+            void* sys = GetSystemAT();
             if (sys != 0)
                 sys = ((TcRp)VTS(sys, 0x20))(sys);
             KillSetiEffects_435ed0(sys, 0x8821b509);
@@ -493,7 +493,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
         {
             int v = ((TcRi)VTS(obj, 0x1c))(obj);
             m44 = (void*)v;
-            void* sys = GetSystemAT_a206f0();
+            void* sys = GetSystemAT();
             if (sys != 0)
                 sys = ((TcRp)VTS(sys, 0x20))(sys);
             KillSetiEffects_435ed0(sys, 0x806318da);

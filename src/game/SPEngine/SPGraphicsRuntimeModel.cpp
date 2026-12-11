@@ -117,7 +117,7 @@ struct Inst {
 struct Builder { };                // ret 4
 extern Builder g_builder_1630b68;
 void FUN_007740f0();
-int FUN_006ac0a0(int a, void* p);
+extern "C" int FUN_006ac0a0(int a, void* p);
 bool FUN_00757d20(void* p);
 void FUN_0072fff0(void* p, RefVec* out);
 int FUN_0071ddc0(void* m, int a, int b, int c, int d);
@@ -322,7 +322,7 @@ struct Elem20Full {
 // ---- items of slice s00774f80 end
 
 // @ 0x0076fb10
-int __cdecl BakeToArena(int baker)
+extern "C" int __cdecl BakeToArena(int baker)
 {
     if (baker == 0)
         return 0;
@@ -375,7 +375,7 @@ bool __cdecl HelperFC20(FC20A* a, FC20B* b, int** c)
 }
 
 // @ 0x0076fc90
-void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a7)
+extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a7)
 {
     A_1630b68 = a1; A_1630b6c = a3; A_1630b70 = count; A_1630b74 = a2;
     A_1630b7c = a5; A_1630b80 = a6; A_1630b78 = a7;
@@ -581,7 +581,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
 }
 
 // @ 0x007756b0
-void PushElem20(void* self, Elem20* src)
+extern "C" void PushElem20(void* self, Elem20* src)
 {
     Elem20Full tmp(src);
     ((Vec20*)((char*)self + 8))->push_back(*(const Elem20*)&tmp);

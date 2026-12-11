@@ -99,7 +99,7 @@ struct IAudioSystem {
     }
 };
 
-IAudioSystem* __cdecl GetSystemAT();  // 0xa206f0 EA::Audio::GetSystemAT
+extern "C" IAudioSystem* __cdecl GetSystemAT();  // 0xa206f0 EA::Audio::GetSystemAT
 
 struct __declspec(novtable) EmIface0 {
     virtual void e0();

@@ -9,7 +9,7 @@
 #include "rw/math/vpu/Vector3.h"
 void operator delete[](void*);  // 0x00f47380
 struct E8;
-E8* UninitCopy8Destruct(E8*, E8*, E8*);  // 0x004763a0
+extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*);  // 0x004763a0
 struct E12;
 E12* UninitCopy12(E12*, E12*, E12*);  // 0x00475ef0
 void* RelocateCommit(void*, void*, void*);  // 0x00510080
@@ -33,7 +33,7 @@ inline bool KeyLess(Keyed* value, Keyed* cur, uint8_t desc)
     else
         return a > b;
 }
-void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc);   // 0x0050f950
+extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc);   // 0x0050f950
 Keyed** MedianCmp(Keyed** a, Keyed** b, Keyed** c, uint8_t d1, uint8_t d2);  // 0x005111b0
 Keyed** GetPartitionCmp(Keyed** first, Keyed** last, Keyed* pivot);     // 0x005114f0
 void PartialSortCmp(Keyed** first, Keyed** middle, Keyed** last, uint8_t desc);  // 0x00511670
@@ -699,10 +699,10 @@ namespace Simulator {
 bool Read_00badf20(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00bab080(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab080(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
@@ -711,13 +711,13 @@ namespace Simulator {
 bool Read_00ba7420(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00ba8250(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00bab200(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab200(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00ba66d0(ISerializerReadStream* pStream, void* pData);
@@ -753,7 +753,7 @@ namespace Simulator {
 bool Read_00b04e00(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00c761c0(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool WriteU32Vector(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00bb19d0(ISerializerReadStream* pStream, void* pData);
@@ -762,7 +762,7 @@ namespace Simulator {
 bool Write_00ba7510(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00bab620(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ba7590(ISerializerWriteStream* pStream, void* pData);
@@ -795,13 +795,13 @@ namespace Simulator {
 void WriteText_00694bd0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Validate_00b6f860();
+extern "C" bool FUN_00b6f860();
 }
 namespace Simulator {
 bool Validate_00ba7450();
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550();
 }
 namespace Simulator {
 bool Validate_00ba6690();
@@ -813,7 +813,7 @@ namespace Simulator {
 bool ToXml_00c51440(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00c6c390(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
@@ -828,13 +828,13 @@ namespace Simulator {
 bool ToXml_00bab380(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00eafe40(void* pData, const char* pName, int depth);
+extern "C" bool PlayerMusic_FromString(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00bab4d0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00bab740(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00bab740(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 extern uint32_t cStarManager_sGameTimeManagerContainer;       // 0x01689644
@@ -855,10 +855,10 @@ namespace Simulator {
 #define GRID_ATTR     Read_00bb67d0, Write_00ba73b0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00c51440
 }
 namespace Simulator {
-#define STARVEC_ATTR  Read_00badf20, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
+#define STARVEC_ATTR  Read_00badf20, FUN_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f860, FUN_00c6c390
 }
 namespace Simulator {
-#define HOMEVEC_ATTR  Read_00bab080, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0
+#define HOMEVEC_ATTR  FUN_00bab080, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0
 }
 namespace Simulator {
 #define ID_ATTR       Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00, AlwaysValid<uint32_t>, ToXml_00675ca0
@@ -959,7 +959,7 @@ T12* UninitRelocate12(T12* first, T12* last, T12* dest)
 }
 
 // @ 0x0050f950
-void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc)
+extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc)
 {
     while (((int)(last - first) > 0x1c) && (n > 0)) {
         Keyed** p = MedianCmp(first, first + ((last - first) - ((int)(last - first) >> 31)) / 2, last - 1, desc, desc);
@@ -990,7 +990,7 @@ void InsertionSortCmp(Keyed** first, Keyed** last, uint8_t desc)
 }
 
 // @ 0x0050fb30
-void InsertionSortSimpleCmp(Keyed** first, Keyed** last, uint8_t desc)
+extern "C" void InsertionSortSimpleCmp(Keyed** first, Keyed** last, uint8_t desc)
 {
     for (Keyed** current = first; current != last; ++current) {
         Keyed** end = current;
@@ -1693,19 +1693,19 @@ void InitStarManagerAttributes()
     ADD(3,  "mBlackHoles", 0x055ceb62, 0x104, STARVEC_ATTR)
     ADD(4,  "mEmpireHomeStarRecords", 0x04274872, 0x12c, HOMEVEC_ATTR)
     ADD(5,  "mPossibleStartLocations", 0x0563c450, 0x118, STARVEC_ATTR)
-    ADD(6,  "mSol", 0x03f5bbc2, 0x148, Read_00ba7420, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050)
-    ADD(7,  "mpGlobalCLGItems", 0x044ee63e, 0x220, Read_00ba8250, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050)
+    ADD(6,  "mSol", 0x03f5bbc2, 0x148, Read_00ba7420, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
+    ADD(7,  "mpGlobalCLGItems", 0x044ee63e, 0x220, Read_00ba8250, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
     ADD(8,  "mNextPoliticalID", 0x044ee640, 0x1d4, Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00, AlwaysValid<uint32_t>, ToXml_00675ca0)
     ADD(9,  "mGrobID", 0x044ee641, 0x1d8, Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00, AlwaysValid<uint32_t>, ToXml_00675ca0)
-    ADD(10, "mEmpires", 0x052c47aa, 0x150, Read_00bab200, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0)
+    ADD(10, "mEmpires", 0x052c47aa, 0x150, FUN_00bab200, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0)
     ADD(11, "mTradeRouteManager", 0x05528d40, 0x1e0, Read_00ba66d0, Write_00ba66f0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba6690, ToXml_00ac8050)
     ADD(12, "sGameTimeManagerContainer", 0x0579f61c, &cStarManager_sGameTimeManagerContainer, Read_00b5cb60, Write_00b5cb80, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>)
     ADD(13, "sRelationshipManagerContainer", 0x056e616c, &cStarManager_sRelationshipManagerContainer, Read_00ba6710, Write_00ba6730, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>)
     ADD(14, "sNameCountMap", 0x05d55277, &cStarManager_sNameCountMap, Read_00bb1660, Write_00ba8280, ReadTextMap<int>, WriteText_00694bd0, AlwaysValid<void*>)
     ADD(15, "mTransactionLog", 0x05d55278, 0x208, Read_00bb1830, Write_00ba7490, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00bab380)
-    ADD(16, "mAvailableStarterWorlds", 0x0563c451, 0xa0, Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00eafe40)
+    ADD(16, "mAvailableStarterWorlds", 0x0563c451, 0xa0, Read_00b04e00, WriteU32Vector, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, PlayerMusic_FromString)
     ADD(17, "mEmpireNamesInUse", 0x06b94eb9, 0x16c, Read_00bb19d0, Write_00ba7510, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00bab4d0)
-    ADD(18, "mAdventureIDs", 0x0799479d, 0x184, Read_00bab620, Write_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, ToXml_00bab740)
+    ADD(18, "mAdventureIDs", 0x0799479d, 0x184, FUN_00bab620, Write_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, FUN_00bab740)
 }
 }  // namespace Simulator
 
@@ -1746,7 +1746,7 @@ extern "C" void FUN_00693090();
 extern "C" void FUN_006930b0();
 extern "C" void FUN_006930f0();
 extern "C" void FUN_00693150();
-extern "C" void FUN_00694c10();
+extern "C" void AssignVariantString8();
 extern "C" void FUN_00694c80();
 extern "C" void FUN_00694ee0();
 extern "C" void FUN_00694f00();
@@ -1763,7 +1763,7 @@ extern "C" void FUN_00ac88f0();
 extern "C" void FUN_00acbb80();
 extern "C" void FUN_00acbba0();
 extern "C" void FUN_00acbbc0();
-extern "C" void FUN_00ae3430();
+extern "C" void ReadKey_00ae3430();
 extern "C" void FUN_00ae3450();
 extern "C" void FUN_00ae5720();
 extern "C" void FUN_00b1fbf0();
@@ -1771,11 +1771,11 @@ extern "C" void FUN_00b26970();
 extern "C" void FUN_00b26990();
 extern "C" void FUN_00b6e3a0();
 extern "C" void FUN_00bb9cd0();
-extern "C" void FUN_00bb9d00();
+extern "C" void WriteUint8_00bb9d00();
 extern "C" void FUN_00bc3270();
 extern "C" void FUN_00bc3470();
 extern "C" void FUN_00c2e4e0();
-extern "C" void FUN_00ff05d0();
+extern "C" void sWriteUint16();
 
 // @ 0x013277d0
 void __cdecl FUN_013277d0(void)
@@ -1785,16 +1785,16 @@ void __cdecl FUN_013277d0(void)
     ROW(&g_156cb70[1], g_145bc18, 0x3d58bf1, 0x3c, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00acbba0)
     ROW(&g_156cb70[2], g_14665d4, 0x3e95e04, 0x48, FUN_00572810, FUN_00572840, FUN_00692ff0, FUN_00694ee0, FUN_0057cde0)
     ROW(&g_156cb70[3], g_14665c8, 0x3d58bf6, 0x4c, FUN_00572810, FUN_00572840, FUN_00692ff0, FUN_00694ee0, FUN_0057cde0)
-    ROW(&g_156cb70[4], g_1411e88, 0x3d58bf4, 0x60, FUN_00ac87c0, FUN_00ac87f0, FUN_00694c80, FUN_00694c10, FUN_00acbbc0)
+    ROW(&g_156cb70[4], g_1411e88, 0x3d58bf4, 0x60, FUN_00ac87c0, FUN_00ac87f0, FUN_00694c80, AssignVariantString8, FUN_00acbbc0)
     ROW(&g_156cb70[5], g_145ca9c, 0x3d58bf3, 0x5c, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
-    ROW(&g_156cb70[6], g_14665b4, 0x3d58bf5, 0x74, FUN_00ae3430, FUN_00ae3450, FUN_00693150, FUN_00695080, FUN_00ae5720)
+    ROW(&g_156cb70[6], g_14665b4, 0x3d58bf5, 0x74, ReadKey_00ae3430, FUN_00ae3450, FUN_00693150, FUN_00695080, FUN_00ae5720)
     ROW(&g_156cb70[7], g_14665a4, 0x3d58bf7, 0x58, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
     ROW(&g_156cb70[8], g_1466598, 0x3f1389b, 0x54, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
     ROW(&g_156cb70[9], g_1466584, 0x3f1389a, 0x0c, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
     ROW(&g_156cb70[10], g_1466570, 0x3f1389c, 0x18, FUN_00b26970, FUN_00b26990, FUN_00c2e4e0, FUN_00692fb0, FUN_00ac8050)
     ROW(&g_156cb70[11], g_1466558, 0x3f1389d, 0x10, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
     ROW(&g_156cb70[12], g_1466540, 0x3f1389e, 0x14, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
-    ROW(&g_156cb70[13], g_1466534, 0x51a1188, 0xac, FUN_00bb9cd0, FUN_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00595a50)
+    ROW(&g_156cb70[13], g_1466534, 0x51a1188, 0xac, FUN_00bb9cd0, WriteUint8_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00595a50)
 }
 
 // @ 0x01328ee0
@@ -1803,10 +1803,10 @@ void __cdecl FUN_01328ee0(void)
     SimAttr attr;
     ROWF(&g_156cfe0[0], g_14667b8, 0x4e3b373, 0x00, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
     ROWF(&g_156cfe0[1], g_14667a8, 0x4e3b37d, 0x04, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00b1fbf0, FUN_00acbba0)
-    ROWF(&g_156cfe0[2], g_145ca9c, 0x4e3b37e, 0x28, FUN_00bb9cd0, FUN_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00b1fbf0, FUN_00595a50)
-    ROWF(&g_156cfe0[3], g_1466798, 0x4e3b37f, 0x12, FUN_00bb9cd0, FUN_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00b1fbf0, FUN_00595a50)
-    ROWF(&g_156cfe0[4], g_1466790, 0x4e3b380, 0x10, FUN_00bc3270, FUN_00ff05d0, FUN_00693030, FUN_00694f40, FUN_00b1fbf0, FUN_00bc3470)
+    ROWF(&g_156cfe0[2], g_145ca9c, 0x4e3b37e, 0x28, FUN_00bb9cd0, WriteUint8_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00b1fbf0, FUN_00595a50)
+    ROWF(&g_156cfe0[3], g_1466798, 0x4e3b37f, 0x12, FUN_00bb9cd0, WriteUint8_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00b1fbf0, FUN_00595a50)
+    ROWF(&g_156cfe0[4], g_1466790, 0x4e3b380, 0x10, FUN_00bc3270, sWriteUint16, FUN_00693030, FUN_00694f40, FUN_00b1fbf0, FUN_00bc3470)
     ROWF(&g_156cfe0[5], g_1466788, 0x5c41511, 0x14, FUN_00572810, FUN_00ac88f0, FUN_006930b0, FUN_00694fc0, FUN_00b1fbf0, FUN_00acbb80)
     ROWF(&g_156cfe0[6], g_1466778, 0x5d0f859, 0x18, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
-    ROWF(&g_156cfe0[7], g_1465750, 0x5de82a2, 0x1c, FUN_00ae3430, FUN_00ae3450, FUN_00693150, FUN_00695080, FUN_00b1fbf0, FUN_00ae5720)
+    ROWF(&g_156cfe0[7], g_1465750, 0x5de82a2, 0x1c, ReadKey_00ae3430, FUN_00ae3450, FUN_00693150, FUN_00695080, FUN_00b1fbf0, FUN_00ae5720)
 }

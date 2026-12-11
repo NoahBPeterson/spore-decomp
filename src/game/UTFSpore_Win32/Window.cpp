@@ -64,7 +64,7 @@ extern "C" wchar_t sEmptyStringEnd[];                                           
 extern void (*gOperatorDeleteThunk)(void*);                                             // 0x016f4aec (IAT operator delete)
 
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
-extern EA::Allocator::ICoreAllocator* GetDefaultUTFWinAllocator();                      // 0x009512c0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0();                      // 0x009512c0
 extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
 extern int IntersectRects(EA::RectT<float>* dst, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
 
@@ -1864,7 +1864,7 @@ void ChildCacheTable::Reset()
   mnElementCount = 0;
   if (mnBucketCount > 1)
     mpAllocator->Free(mpBucketArray, mnBucketCount * sizeof(ChildCacheNode*) + sizeof(ChildCacheNode*));
-  mpAllocator = GetDefaultUTFWinAllocator();
+  mpAllocator = GetDefaultAllocator_009512c0();
   mfMaxLoadFactor = 1.0f;
   mfGrowthFactor = 2.0f;
   mAllocFlags = 0;

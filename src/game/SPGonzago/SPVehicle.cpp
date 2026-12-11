@@ -131,7 +131,7 @@ struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
 }; }
 struct cSPVector3;
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
 void FUN_00c9f130(void*);  // 0x00c9f130
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -1580,7 +1580,7 @@ struct EastlString {
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
 void* __cdecl FUN_00401090(void);                       // editor species manager
-void* __cdecl FUN_00a206f0(void);                       // EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT(void);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
 void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
@@ -2359,7 +2359,7 @@ struct NounMgr {
     GameDataVec* GetGameDataVector(GameDataFn a, GameDataFn b, GameDataFn c, GameDataFn d, void* type);  // 0x00b21340
 };
 void __cdecl fnA();     // 0x00cd7d10
-void __cdecl fnB();     // 0x00d3d420
+extern "C" void __cdecl Fn_00d3d420();     // 0x00d3d420
 void __cdecl fnC();     // 0x00ae72d0
 void __cdecl fnD();     // 0x00b1e500
 void __cdecl fnE();     // 0x00acdff0
@@ -3023,7 +3023,7 @@ extern void E611_24();     // 0x00bceb00
 extern void E611_28();     // 0x00bd1780
 extern void E611_2C();     // 0x00c2e4e0
 extern void E611_30();     // 0x00692fb0
-extern void E611_34();     // 0x00c87090
+extern "C" void WriteSingleItem();     // 0x00c87090
 extern void E611_38();     // 0x00ac8050
 extern "C" int   __cdecl lib_atexit(void (__cdecl*)());   // 0x011e07ef
 typedef int            s32;
@@ -3177,7 +3177,7 @@ bool cLoco::IsLocalPlayer()
 }
 
 // @ 0x00c9e6d0
-uint32_t RadiusTableValue(int a, int b)
+extern "C" uint32_t RadiusTableValue(int a, int b)
 {
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         return kRadiusTable1[b];
@@ -3233,7 +3233,7 @@ void cVehicle::GetC3C(Float3* out, float* a, float* b)
 }
 
 // @ 0x00c9e8e0
-bool TerrainFlagForType(int type, int data)
+extern "C" bool TerrainFlagForType(int type, int data)
 {
     cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     switch (type) {
@@ -3381,7 +3381,7 @@ int WeaponClassFromHash(uint32_t hash)
 }
 
 // @ 0x00c9ed80
-int WeaponSlotFromHash(uint32_t hash)
+extern "C" int WeaponSlotFromHash(uint32_t hash)
 {
     switch (hash) {
     case 0x8f963dcb: case 0x98e03c0d: case 0x441cd3e6: case 0x7d433fad:
@@ -5170,7 +5170,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
 }
 
 // @ 0x00ca4600
-void ShiftClosest(RefCounted_s00ca_4600** slot, int pos, Vec4_s00ca_4600 p)
+extern "C" void ShiftClosest(RefCounted_s00ca_4600** slot, int pos, Vec4_s00ca_4600 p)
 {
     RefCounted_s00ca_4600** it = (RefCounted_s00ca_4600**)pos;
 
@@ -5360,7 +5360,7 @@ void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
 }
 
 // @ 0x00ca6db0
-void __fastcall FUN_00ca6db0(Self6db0* self)
+extern "C" void __fastcall FUN_00ca6db0(Self6db0* self)
 {
     int* game = (int*)G_GAME_DATA;
     int* settings = *(int**)((char*)game + 0x78);
@@ -5472,7 +5472,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
 
         ((SP::cSPTimer*)&mTimer2)->Restart();
         unsigned audio = 0;
-        void* sys = FUN_00a206f0();
+        void* sys = GetSystemAT();
         if (sys)
             audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
         RecordEvent2(g_1474b10[mB20], audio);
@@ -5498,14 +5498,14 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
     }
 
     unsigned audio = 0;
-    void* sys = FUN_00a206f0();
+    void* sys = GetSystemAT();
     if (sys)
         audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
     RecordEvent2(g_1474af8[mB20], audio);
 }
 
 // @ 0x00ca71d0
-void* __fastcall FUN_00ca71d0(Object71d0* self)
+extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self)
 {
     int one = 1;
     if ((g_list_b_flags & one) == 0) {
@@ -5733,7 +5733,7 @@ void __cdecl FUN_00ca77b0(char* begin, char* end, cSPVector4_s00ca_75e0 v)
 extern "C" void  __cdecl FUN_00ca4600(void* begin, void* end, Vec4c_ca77 v);                           // 0x00ca4600 heap pop
 
 // @ 0x00ca7830
-void __cdecl FUN_00ca7830(char* begin, char* end, cSPVector4_s00ca_75e0 v)
+extern "C" void __cdecl FUN_00ca7830(char* begin, char* end, cSPVector4_s00ca_75e0 v)
 {
     void** first = (void**)begin;
     for (void** last = (void**)end; (last - first) > 1; --last)
@@ -6090,7 +6090,7 @@ bool __cdecl FUN_00ca8470(cListArchive* a, int key, UIntDeque* d)
 }
 
 // @ 0x00ca85c0
-bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v)
+extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v)
 {
     if (v[0] == v[1])
         return true;
@@ -6114,7 +6114,7 @@ bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v)
 }
 
 // @ 0x00ca8710
-bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range)
+extern "C" bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range)
 {
     bool ok = true;
     if (range->mpBegin != range->mpEnd) {
@@ -6467,7 +6467,7 @@ void Agent34::Update()
         range = mSenseRange;
 
     // 1. all other tribes
-    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, fnB, fnC, fnD, &kTypeTribes)->vec;
+    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, Fn_00d3d420, fnC, fnD, &kTypeTribes)->vec;
     void** it = gv->mBegin;
     void** end = gv->mEnd;
     if (it != end) {
@@ -6505,7 +6505,7 @@ void Agent34::Update()
     if (GetCivStrategy()) {
         float bestDist = 3.40282346e+38f;
         Tribe* best = 0;
-        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, fnB, fnE, fnD, &kTypeTribes2)->vec;
+        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, Fn_00d3d420, fnE, fnD, &kTypeTribes2)->vec;
         int n = (int)(gv2->mEnd - gv2->mBegin);
         for (int i = 0; i < n; ++i) {
             Tribe* t = (Tribe*)gv2->mBegin[i];
@@ -6671,7 +6671,7 @@ void SimPanelReset(SimPanel* panel)
 }
 
 // @ 0x00cadb90
-void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* v, NormCtx* ctx)
+extern "C" void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* v, NormCtx* ctx)
 {
     float scale = ctx->GetScale(*v);
     float inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + kNormalizeEps);
@@ -6714,7 +6714,7 @@ bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const Vec3_s00ca_cf40* target,
 }
 
 // @ 0x00cadd50
-void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, float dt)
+extern "C" void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, float dt)
 {
     if (dt < b->mTimer && !(a->mFlags & 0xb))
     {
@@ -7486,7 +7486,7 @@ void FUN_01357eb0(void)
     d.mFn28 = E611_28;
     d.mFn2C = E611_2C;
     d.mFn30 = E611_30;
-    d.mFn34 = E611_34;
+    d.mFn34 = WriteSingleItem;
     d.mFn38 = E611_38;
     d.mType = 0x0;
     g_157ca50 = d;

@@ -33,4 +33,4 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda9a0@ObjA@@QAEXXZ  00dda9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?ResetDefaults@cInterfaceState@@QAE_NH@Z  00ddfaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddc8d0@@YAXXZ  00ddc8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?GalaxyStarLinks@SP@@YAPAXXZ  00dd9190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  _GalaxyStarLinks  00dd9190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

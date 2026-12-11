@@ -257,12 +257,12 @@ struct TestWin {
 
     void Refresh();
 };
-TribeStrategy* TribeInstance();                    // 0x00cd40b0
+extern "C" TribeStrategy* TribeModeStrategy();                    // 0x00cd40b0
 Target* GetDefaultTarget();                        // 0x00e5c4f0
 struct Key64 { uint32 lo, hi; };
 Key64 __cdecl MakeKey(uint32 hi, uint32 lo);   // 0x00593980
 const uint32* __cdecl LookupKeyTriple(uint32 i);   // 0x00c9cec0
-void __cdecl SetWindowImage(Window* w, void* img, int idx);  // 0x00807bb0
+extern "C" void __cdecl SetWindowImage_00807bb0(Window* w, void* img, int idx);  // 0x00807bb0
 struct Dispatcher {
     void Post(uint32 a, uint32 b, uint32 c, uint32 d, uint32 e);  // 0x00e30e20 (ret 0x14)
 };
@@ -333,7 +333,7 @@ void TestWin::Refresh()
         break;
     }
     case 0x1654c02:
-        if (id != 0x6722bd6) target = TribeInstance()->selected;
+        if (id != 0x6722bd6) target = TribeModeStrategy()->selected;
         break;
     }
     {
@@ -377,14 +377,14 @@ void TestWin::Refresh()
                     ++idx;
                 }
             } else if (id == 0x6722bd6) {
-                TribeStrategy* t = TribeInstance();
+                TribeStrategy* t = TribeModeStrategy();
                 TribeNode** pb = t->buckets;
                 TribeNode* n = *pb;
                 if (!n) {
                     do { ++pb; } while (!*pb);
                     n = *pb;
                 }
-                t = TribeInstance();
+                t = TribeModeStrategy();
                 TribeNode* endNode = t->buckets[t->nBuckets];
                 uint32 idx = 0;
                 while (n != endNode) {
@@ -439,7 +439,7 @@ void TestWin::Refresh()
         Window* c = win->FindWindowByID(0x60b1040, false);
         if (c) {
             c->SetFlag(1, has);
-            if (has) SetWindowImage(c, (char*)obj + 0x18, -1);
+            if (has) SetWindowImage_00807bb0(c, (char*)obj + 0x18, -1);
         }
         c = win->FindWindowByID(0x60b0f50, false);
         if (c) c->SetFlag(1, !has);
@@ -457,7 +457,7 @@ void TestWin::Refresh()
     }
     group->Release();
 }
-TribeStrategy* TribeInstance();                    // 0x00cd40b0 (decl above)
+extern "C" TribeStrategy* TribeModeStrategy();                    // 0x00cd40b0 (decl above)
 Target* __cdecl GetPlayerTribe(NounMgr* mgr);      // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe)
 bool __cdecl IsHerbivoreTribe();                   // 0x00c8e850
 uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
@@ -592,7 +592,7 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
 typedef          short s16;
-void* __cdecl FUN_0067cad0();        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
+extern "C" void* __cdecl Canvas_0067cad0();        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
 void* __cdecl FUN_006c10e0();        // 0x006c10e0 Sound/Audio::GetSystemAT
 void  __cdecl FUN_00478db0(void*);   // 0x00478db0
 void* __cdecl FUN_0080fac0(void*, void*, int);  // 0x0080fac0 cSPUILayeredObject::MethodFAC0
@@ -608,7 +608,7 @@ static inline void Transform_Assign(void* dst, const void* src) { ((void*(__this
 void  __cdecl FUN_006bac90(void*, void*);          // 0x006bac90
 void  __cdecl FUN_006b9440(void*);                 // 0x006b9440 Basis3::Build
 void  __cdecl FUN_004e0850(void*, const wchar_t*, ...); // 0x004e0850 wstring format
-void  __cdecl FUN_0077d1d0(void*);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
+extern "C" void  __cdecl FUN_0077d1d0(void*);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
 void* __cdecl FUN_004558a0(void*, void*, int); // 0x004558a0 VectorInsertU32
 void  __cdecl FUN_0061df40(void*);   // 0x0061df40 MessageBasicRC ctor wrapper
 void  __cdecl WStr_Append(void*, const wchar_t*); // 0x00429580
@@ -1420,7 +1420,7 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());   // Sound/Audio get
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());   // Sound/Audio get
   void* ob  = ((void*(__thiscall*)(void*, void*, int))(*(void***)sys)[0xa8 / 4])(sys, model, -1);
   if (!ob)
     return;
@@ -1495,7 +1495,7 @@ void __cdecl FUN_00e210b0(void* effect)
   } else {
     ((void(__thiscall*)(void*, void**, void**))FUN_004558a0)((char*)ca + 8, cur, &mdv);
   }
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());
   ((void(__thiscall*)(void*, void*, void*, int))(*(void***)sys)[0xa4 / 4])(sys, effect, ca, -1);
 }
 

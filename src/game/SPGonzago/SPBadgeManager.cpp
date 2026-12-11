@@ -51,11 +51,11 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
@@ -555,10 +555,10 @@ GMgr* GetGMgr();           // 0xb3d3d0
 MissionCardPanel* GetCardPanel();  // 0xb3d400
 EventLogT* EventLog();             // 0xb3d3e0
 GNamed* GetGNamed();             // 0xb3d4d0
-SpaceGame* SpaceGameGet();         // 0x1002bd0
+extern "C" SpaceGame* SpaceGameGet();         // 0x1002bd0
 UFOSim* GetUFOSimulator();         // 0xffbe50
 Empire* GetPlayerEmpire();         // 0x1021300
-Achievements* AchievementsController();   // 0x675250
+extern "C" Achievements* GetController_00675250();   // 0x675250
 MsgServer* MessageServer();        // 0x67dcc0
 MsgServer* GetMessagingServer();   // 0x883860
 void FUN_00fe3d30(int index, uint32 v);                           // 0xfe3d30 cdecl
@@ -1101,7 +1101,7 @@ uint8_t FUN_00fe4aa0(cOutStream* pStream, const char* pszName, tU32Tree* pMap)
 }
 
 // @ 0x00fe4be0
-void __cdecl FUN_00fe4be0()
+extern "C" void __cdecl FUN_00fe4be0()
 {
 }
 
@@ -1116,7 +1116,7 @@ void __cdecl FUN_00fe4e80()
 }
 
 // @ 0x00fe4fa0
-void __fastcall cSPBadgeManagerCtor(void* this_, int unused)
+extern "C" void __fastcall cSPBadgeManagerCtor(void* this_, int unused)
 {
     (void)this_;
 }
@@ -1173,12 +1173,12 @@ ResourceKey* __thiscall cSPBadgeManager::GetBadgeImageKey(ResourceKey* pOut, uin
     switch (*mEventCounts[&nBadge]) {
     case 0:
     case 1:
-        SP::GetPropertyAsKey((SP::cPropertyList const*)(*mBadgeMap.FUN_00dd85c0((Property**)&nBadge)), 0x02cb228a, (EA::ResourceMan::Key*)pOut);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(*mBadgeMap.FUN_00dd85c0((Property**)&nBadge)), 0x02cb228a, (EA::ResourceMan::Key*)pOut);
         break;
     case 2:
     case 3:
     case 4:
-        SP::GetPropertyAsKey((SP::cPropertyList const*)(*mBadgeMap.FUN_00dd85c0((Property**)&nBadge)), 0x02cb2286, (EA::ResourceMan::Key*)pOut);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(*mBadgeMap.FUN_00dd85c0((Property**)&nBadge)), 0x02cb2286, (EA::ResourceMan::Key*)pOut);
         break;
     }
     if (pOut->typeID == 0x0252408e)
@@ -1306,7 +1306,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     } else {
         ((SP::cSPSpaceTrading*)GetGMgr())->MarkNPCStores(0);
     }
-    AchievementsController()->AutoTest(0xb379fbce, 1);
+    GetController_00675250()->AutoTest(0xb379fbce, 1);
 
     if (badge == 0x4dc4aacb) {
         void** vt = (void**)0x13eb844;
@@ -1337,18 +1337,18 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         case 17: id = 0xf48bdca4; break;
         case 18: id = 0x7dca8049; break;
         }
-        AchievementsController()->AwardAchievement(id);
-        if (AchievementsController()->IsAwarded(0xa9afd0df) &&
-            AchievementsController()->IsAwarded(0x53f9ee27) &&
-            AchievementsController()->IsAwarded(0xad1f3843) &&
-            AchievementsController()->IsAwarded(0xdc2042dc) &&
-            AchievementsController()->IsAwarded(0x13ebce3c) &&
-            AchievementsController()->IsAwarded(0x39b4e19a) &&
-            AchievementsController()->IsAwarded(0x278f32d4) &&
-            AchievementsController()->IsAwarded(0x33f68284) &&
-            AchievementsController()->IsAwarded(0xf48bdca4) &&
-            AchievementsController()->IsAwarded(0x7dca8049))
-            AchievementsController()->AwardAchievement(0xbc6a0553);
+        GetController_00675250()->AwardAchievement(id);
+        if (GetController_00675250()->IsAwarded(0xa9afd0df) &&
+            GetController_00675250()->IsAwarded(0x53f9ee27) &&
+            GetController_00675250()->IsAwarded(0xad1f3843) &&
+            GetController_00675250()->IsAwarded(0xdc2042dc) &&
+            GetController_00675250()->IsAwarded(0x13ebce3c) &&
+            GetController_00675250()->IsAwarded(0x39b4e19a) &&
+            GetController_00675250()->IsAwarded(0x278f32d4) &&
+            GetController_00675250()->IsAwarded(0x33f68284) &&
+            GetController_00675250()->IsAwarded(0xf48bdca4) &&
+            GetController_00675250()->IsAwarded(0x7dca8049))
+            GetController_00675250()->AwardAchievement(0xbc6a0553);
     }
 }
 

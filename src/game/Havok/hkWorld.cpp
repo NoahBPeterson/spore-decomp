@@ -608,7 +608,7 @@ public:
 };
 void hkArrayUtil_reserveExact(void* arr, int newCap, int elemSize);   // 0x0107f4a0
 void hkArrayUtil_reserveGrow(void* arr, int elemSize);                // 0x0107f530
-void worldUpdatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
+extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
 class hkTypedBroadPhaseDispatcher_s0108_4cf0 {
 public:
     void addPairs(void* pairs, int numPairs, const void* filter);   // 0x010cc410
@@ -1220,7 +1220,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* ph
     hkTimerEnd("StUpdateOverlaps");
     for (int i = 0; i < overlaps.m_size; i++) {
         if (overlaps.m_data[i].m_b != handle)
-            worldUpdatePhantomOverlap(phantom, overlaps.m_data[i].m_b->owner(), m_collisionFilter);
+            hkWorld_updatePhantomOverlap(phantom, overlaps.m_data[i].m_b->owner(), m_collisionFilter);
     }
 
     if (mode != 0) {
@@ -1270,7 +1270,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
             char* owner = (char*)overlaps.m_data[i].m_b->owner();
             if (owner[0x18] == 2) {
                 int* collidable = (int*)(owner + *(int*)(owner + 0x10));
-                worldUpdatePhantomOverlap(collidable, &entity->m_collidable, m_collisionFilter);
+                hkWorld_updatePhantomOverlap(collidable, &entity->m_collidable, m_collisionFilter);
                 if (collectionMode != 0)
                     (*(void(**)(void))(*collidable + 0x28))();
                 overlaps.m_size -= 1;

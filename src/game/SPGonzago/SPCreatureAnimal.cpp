@@ -145,7 +145,7 @@ namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
@@ -160,7 +160,7 @@ namespace Simulator {
 bool Validate_00ae3310();
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550();
 }
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
@@ -169,7 +169,7 @@ namespace Simulator {
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);      // 0x00ae3430
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);      // 0x00ae3430
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);    // 0x00ae3450
@@ -199,7 +199,7 @@ namespace Simulator {
 bool Write_00bd17b0(ISerializerWriteStream* pStream, void* pData);    // 0x00bd17b0
 }
 namespace Simulator {
-bool Validate_00bcd450();                                             // 0x00bcd450
+extern "C" bool FUN_00bcd450();                                             // 0x00bcd450
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
@@ -226,11 +226,11 @@ void InitSPCreatureAnimalAttributes()
            Read_00572810_r0, Write_00572840_r0, ReadText_00692ff0_r0, WriteText_00694ee0,
            Validate_00b1fbf0_r0, ToXml_0057cde0)
     ADD_TO(cSPCreatureAnimal_sAttributes, 1, "mNextSpecies", 0x03f6565d, 0x1004,
-           Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
+           ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
            Validate_00b1fbf0_r1, ToXml_00ae5720)
     ADD_TO(cSPCreatureAnimal_sAttributes, 2, "mHerd", 0x72ae9fe0, 0x1674,
-           Read_00b20540, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
-           Validate_00b6f550, ToXml_00ac8050)
+           Read_00b20540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
+           FUN_00b6f550, ToXml_00ac8050)
     ADD_TO(cSPCreatureAnimal_sAttributes, 3, "mNoDamageTimer", 0x05c02449, 0xfc0,
            Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0,
            Validate_00ae3310, ToXml_00ac8050)
@@ -260,6 +260,6 @@ void InitSPCreatureAnimalAttributes()
            Validate_00b1fbf0_r11, ToXml_00acbb80_r11)
     ADD_TO(cSPCreatureAnimal_sAttributes, 12, "mpCharmer", 0x06664454, 0x1698,
            Read_00bd0d50, Write_00bd17b0, ReadText_00c2e4e0, WriteText_00692fb0,
-           Validate_00bcd450, ToXml_00ac8050)
+           FUN_00bcd450, ToXml_00ac8050)
 }
 }  // namespace Simulator

@@ -50,7 +50,7 @@ virtual void v16();
 virtual void v17();
     virtual void v18(cRenderTargetRectID id, const char* name);                                    // +0x48
 };
-RwDevice* GetDevice();                 // 0x0067dda0
+extern "C" RwDevice* GraphicsSystem_0067dda0();                 // 0x0067dda0
 void FreeObj(void* p);                 // 0x00f47410
 void SetRenderState(int state, uint32_t value);       // 0x00529350
 struct VPi {
@@ -160,7 +160,7 @@ struct DrawCtx {
 // ---- items of slice s005288f0 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-void EffectsDispatch(Matrix44f* m, uint32_t type);   // defined at 0x005291f0, called earlier in the TU
+extern "C" void EffectsDispatch(Matrix44f* m, uint32_t type);   // defined at 0x005291f0, called earlier in the TU
 
 // ---- items of slice s005296b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t DAT_016f9238, DAT_016f923c, DAT_016f9218, DAT_016f9244;
@@ -196,10 +196,10 @@ cRTTBuffer_s0052_88f0::cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h)
     mHeight = h;
     mTexture = 0;
     short flags = 0;
-    RwDevice* dev = GetDevice();
+    RwDevice* dev = GraphicsSystem_0067dda0();
     mRTTRect = dev->v04(w, h, g_140e35c, flags, 0xffffffffu, 0);
-    GetDevice()->v18(mRTTRect, "SkinPaint");
-    mTexture = (void*)GetDevice()->v06(mRTTRect);
+    GraphicsSystem_0067dda0()->v18(mRTTRect, "SkinPaint");
+    mTexture = (void*)GraphicsSystem_0067dda0()->v06(mRTTRect);
     mCamera = GetCamera();
     SetViewport((uint16_t)mHeight, (uint16_t)mWidth, 0, 0, 1.0f, 0.0f, mCamera);
     SetProjType(mCamera, 2);
@@ -226,7 +226,7 @@ cRTTBuffer_s0052_88f0::cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h)
 namespace nSPSkinner {
 void cRTTBuffer_s0052_88f0::Destroy()
 {
-    GetDevice()->v05(mRTTRect);
+    GraphicsSystem_0067dda0()->v05(mRTTRect);
     FreeObj(mCamera);
 }
 }  // namespace nSPSkinner
@@ -256,7 +256,7 @@ inline void SetRasterDeltaState(int mode)
 namespace nSPSkinner {
 bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 {
-    RwDevice* dev = GetDevice();
+    RwDevice* dev = GraphicsSystem_0067dda0();
     dev->v13(mRTTRect.mPageID, mRTTRect.mAllocID, mCamera, 1);
     if (!mCamera->Check())
         return false;
@@ -289,7 +289,7 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 }  // namespace nSPSkinner
 
 // @ 0x005291f0
-void EffectsDispatch(Matrix44f* m, uint32_t type)
+extern "C" void EffectsDispatch(Matrix44f* m, uint32_t type)
 {
     g_softStateDirty |= 1;
     g_transformType = type;

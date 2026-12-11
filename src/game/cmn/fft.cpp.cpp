@@ -61,7 +61,7 @@ int FFT_Alloc(int n, char flag, FftPair* out)
 }
 
 // @ 0x0115e3c0
-int FFT_Free(FftPair* out)
+extern "C" int FFT_Free(FftPair* out)
 {
     ((rw::audio::core::System*)gAudioSystem)->Free(out->table, 0);
     out->table = 0;

@@ -30,7 +30,7 @@ struct Vector3;
 void __cdecl FUN_00ff51f0(void* param_1, float param_2, const Vector3& param_3);  // 0x00ff51f0 (stays in the slice: not this object's)
 
 // @ 0x00ff5270
-void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, const Vector3& param_3)
+extern "C" void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, const Vector3& param_3)
 {
     CNounManagerA* mgr = (CNounManagerA*)SP::NounManager();
     int empire = ((SP::cGameNounManager*)mgr)->GetPlayerPoliticalID();

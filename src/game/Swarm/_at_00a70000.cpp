@@ -112,7 +112,7 @@ float __stdcall cMapInfo_One(void*);                                     // 0x00
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_ResetGrid(void* a, uint32_t* b);                      // 0x00a75390
+extern "C" void  __cdecl   cMapInfo_ResetGrid(void* a, uint32_t* b);                      // 0x00a75390
 }
 }
 namespace EA {
@@ -436,7 +436,7 @@ float g_HalfPi = 0.7853982f;                                           // 0x0155
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
 typedef unsigned int uint32;
-double __cdecl cConfigManagerUnnamedB90(float* pair);            // 0x007cdb90 random float of a pair
+extern "C" double __cdecl cConfigManagerUnnamedB90(float* pair);            // 0x007cdb90 random float of a pair
 namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00a7_8ce0 {                                  // 0x009360d0
@@ -495,7 +495,7 @@ static __forceinline double Clamp(double v, double lo, double hi)
 // ---- items of slice s00a78ce0 end
 
 // ---- items of slice s00a7b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* ReadIntVector(void* s, void* vec);                     // 0x7d27d0
+extern "C" void* ReadIntVector(void* s, void* vec);                     // 0x7d27d0
 struct RcObj {                   // slot 2 = deleting destructor, counter at +4
     virtual void v0();
     virtual void v1();
@@ -758,7 +758,7 @@ void cMapInfo::NormalizeRound()
 
 // @ 0x00a75390
 namespace EA { namespace Swarm {
-void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b)
+extern "C" void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b)
 {
     void* p = *(void**)((char*)a + 8);
     int n = *(int*)((char*)a + 0xc);
@@ -2088,7 +2088,7 @@ void ReadRec(IStream_s00a7_8ce0* s, KeyRec* r)
 }
 
 // @ 0x00a79710
-void WriteRec(IStream_s00a7_8ce0* s, KeyRec* r)
+extern "C" void WriteRec_00a79710(IStream_s00a7_8ce0* s, KeyRec* r)
 {
     WriteFloat32(s, r->f0);
     s->Write(&r->a, 0xc);
@@ -2104,7 +2104,7 @@ void ReadRecB(IStream_s00a7_8ce0* s, KeyRecB* r)
 }
 
 // @ 0x00a797a0
-void WriteRecB(IStream_s00a7_8ce0* s, KeyRecB* r)
+extern "C" void WriteRecB(IStream_s00a7_8ce0* s, KeyRecB* r)
 {
     s->Write(&r->a, 0xc);
     s->Write(&r->b, 0xc);

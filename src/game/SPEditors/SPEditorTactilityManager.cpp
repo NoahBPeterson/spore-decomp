@@ -58,7 +58,7 @@ cSPQuaternion_s005d_87a0 QuaternionFromMatrix33(const cSPMatrix3_s005d_87a0& m, 
 }
 }
 }
-cSPQuaternion_s005d_87a0 Slerp(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t);    // 0x005B2500
+extern "C" cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t);    // 0x005B2500
 namespace SP {
 cSPMatrix3_s005d_87a0 Matrix3FromQuaternion(const cSPQuaternion_s005d_87a0& q);                        // 0x0059C190
 }
@@ -1118,7 +1118,7 @@ bool __stdcall SP::cSPEditorTactilityManager::UpdateComponent(SP::cSPEditorTacti
     qTo = rw::math::fpu::QuaternionFromMatrix33(pComponent->mFinalValue.mRotation, 0.0f);
     cSPVector3_s005d_87a0 pos = pComponent->mHistoryValue.mTranslation;
     const cSPVector3_s005d_87a0 to = pComponent->mFinalValue.mTranslation;
-    q = Slerp(q, qTo, t);
+    q = Slerp_005b2500(q, qTo, t);
     pos = (to - pos) * t + pos;
     pValue->SetRotation(SP::Matrix3FromQuaternion(q));
     pValue->SetTranslation(pos);

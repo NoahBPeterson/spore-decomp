@@ -22,13 +22,13 @@ struct cPropLayout {  // defined in Spui/_at_00820000.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 struct UIWindowInterface;
 bool Contains(UIWindowInterface*, UIWindowInterface*);  // 0x00805150
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace SP { class cIConfigManager; }
@@ -169,7 +169,7 @@ struct D4Obj {
 struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
 struct PredObj { bool FUN_00a98020(); };
-void* __cdecl SP_GetSystemAT();                               // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT();                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
 void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
 void  __stdcall FUN_00662b00(void* p);                        // 0x00662b00
@@ -246,7 +246,7 @@ extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH;
 extern "C" void  FUN_00665000(void*, void*, void*);
 extern "C" void  FUN_00665050(void*, void*, void*);
 extern "C" void  FUN_00664ad0(void*, int, int, int);
-extern "C" char  FUN_006a1360(void* obj, int k, void* out);
+extern "C" char  GetPropertyAsText(void* obj, int k, void* out);
 extern "C" char  FUN_006a0ae0(void* obj, int k, void** ptr, int* count);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
@@ -494,7 +494,7 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
     if (sub != (int)0xb3c6efc2 && sub != (int)0xb48e2560) return false;
     bool nv = (m98 == 0);
     m98 = nv;
-    void* at = SP_GetSystemAT();
+    void* at = GetSystemAT();
     void* r = at ? ((AudioAT*)at)->Slot20() : 0;
     uint32_t id = nv ? 0xea0588f8u : 0x2dd00402u + 0xea0588f8u;
     SP_KillSetiEffects(id, r);
@@ -1050,7 +1050,7 @@ void cSPUIFeedListCategory_s0066_4c90::Populate()
     if (!*(void**)(p + 0x7c) || !*(void**)(p + 0xb8)) return;
     SP::cString str;
     if (*(void**)(p + 0x78)) {
-        if (FUN_006a1360(*(void**)(p + 0xb8), 0x744717c2, &str)) {
+        if (GetPropertyAsText(*(void**)(p + 0xb8), 0x744717c2, &str)) {
             void* obj = *(void**)(p + 0x78);
             const wchar_t* s = str.c_str();
             ((void(__thiscall*)(void*, const wchar_t*))Vslot(obj, 0x80))(obj, s);

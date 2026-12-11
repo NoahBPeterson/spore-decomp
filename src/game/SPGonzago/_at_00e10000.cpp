@@ -288,7 +288,7 @@ void* FUN_010666a0();                                   // 0x010666a0
 void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
 void  EA_Messaging_RemoveHandler(void* s, void* a, void* b, void* c, void* d); // 0x00571db0
-void  eastl_RBTreeInsert(void* node, void* pos, void* header, int flag); // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* pos, void* header, int flag); // 0x009216a0
 void  FUN_00c58360(void* key);                          // 0x00c58360
 void* FUN_00e1f390();   // ctor of badges layout (0xe1f390)
 void* FUN_00e1b2d0();   // ctor (0xe1b2d0)
@@ -406,7 +406,7 @@ public:
 
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
-bool __cdecl FUN_004f56f0(wchar_t wc);                          // 0x004f56f0
+extern "C" bool __cdecl FUN_004f56f0(wchar_t wc);                          // 0x004f56f0
 void* __cdecl FUN_00e39ab0(uint32_t nType, int32_t nA, void* pB, void* pC,
                            int32_t nD, int32_t nE, void* pF, void* pG);    // 0x00e39ab0
 struct cTradeUIBase_s00e1dae0 { void* mpVtbl0; };
@@ -627,7 +627,7 @@ struct SearchDlg {
 // ---- items of slice s00e1df10 end
 
 // ---- items of slice s00e1eab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00a206f0();                       // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT();                       // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" bool  __fastcall FUN_00c8e850(void* tribe);          // 0x00c8e850 tribe herbivore test (ecx)
 extern "C" void* __fastcall FUN_00bfc5f0(void* nouns);          // 0x00bfc5f0 cGameNounManager::GetPlayerTribe (ecx)
 extern "C" void* __cdecl FUN_0041ea00(void* prop);              // 0x0041ea00 Property::GetUInt
@@ -980,7 +980,7 @@ cFeedbackTree::iterator cFeedbackTree::FUN_00e18d40(void* pos, int* value, char 
         if (rc)
             ((FeedbackValueRef*)rc)->AddRef();
     }
-    eastl_RBTreeInsert(node, pos, &mAnchor, b);
+    RBTreeInsert_009216a0(node, pos, &mAnchor, b);
     ++mSize2;
     return iterator(node);
 }
@@ -1575,7 +1575,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 }
 
 // @ 0x00e1de60
-bool __stdcall FUN_00e1de60(WString* pString)
+extern "C" bool __stdcall FUN_00e1de60(WString* pString)
 {
     bool bChanged = false;
     WString temp;
@@ -1884,7 +1884,7 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
 }
 
 // @ 0x00e1e6d0
-void __cdecl pairInsertionSort(Pair* first, Pair* last) // 0x00e1e6d0
+extern "C" void __cdecl pairInsertionSort(Pair* first, Pair* last) // 0x00e1e6d0
 {
     struct PairVal {
         uint32_t mKey;
@@ -1919,7 +1919,7 @@ void __cdecl pairInsertionSort(Pair* first, Pair* last) // 0x00e1e6d0
 }
 
 // @ 0x00e1e7d0
-void __cdecl pairMakeHeap(Pair* first, Pair* last) // 0x00e1e7d0
+extern "C" void __cdecl pairMakeHeap(Pair* first, Pair* last) // 0x00e1e7d0
 {
     if (first == last)
         return;
@@ -2151,7 +2151,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
         return;
     }
 
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     uint32_t audioObj = audio ? (*(uint32_t (__thiscall**)(void*))(*(char**)audio + 0x20))(audio) : 0;
     RecordEvent2(0x8821b509, audioObj);
 

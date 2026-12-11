@@ -197,7 +197,7 @@ void WriteClearDescriptionCommand(cSPSkinPaintClearDescription* params, IStream*
 }
 
 // @ 0x0052df30
-int* ErrorStringCtor(int* out, const char* fmt, ...)
+extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...)
 {    struct LocalStr {
         __forceinline static void Assign(EastlString* self, const char* p) {
             unsigned int scratch[1];

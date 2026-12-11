@@ -46,7 +46,7 @@ extern "C" void FUN_006ddee0();
 // ---- items of slice s00fb39b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);                              // 0x011e0744
 extern "C" int   __cdecl atexit(void (*)());                                                // 0x011e07ef
-extern "C" void __cdecl   FUN_00762a30(int);                       // 0x00762a30
+extern "C" void __cdecl   DestroyIndexBufferEntry(int);                       // 0x00762a30
 extern "C" void  __cdecl FUN_013c9d50(void);                                                    // 0x013c9d50
 extern "C" int   __cdecl FUN_00762c60(void* pool, unsigned a, unsigned b, int c, int d, int e); // 0x00762c60
 unsigned        sScratchIndicesGuard;       // function-local static guard bit for sScratchIndices
@@ -246,7 +246,7 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
         unsigned count = (unsigned)((int)sScratchIndices.end - (int)sScratchIndices.begin) >> 1;
 
         if (idxBuf != 0 && *(int*)(idxBuf + 8) != (int)count) {
-            FUN_00762a30(idxBuf);
+            DestroyIndexBufferEntry(idxBuf);
             param_2[1] = 0;
         }
         if (param_2[1] == 0) {
@@ -265,7 +265,7 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
     }
 
     if (param_2[1] != 0) {
-        FUN_00762a30((int)param_2[1]);
+        DestroyIndexBufferEntry((int)param_2[1]);
         param_2[1] = 0;
     }
     return 1;

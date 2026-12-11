@@ -7,7 +7,7 @@
 ../src/game/SPAudio/eapdconnective.cpp  ?pdsymbol_symbol@Eapd@Audio@EA@@YAXPAUt_pdsymbol@123@@Z  00a59ca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?pdsymbol_setup@Eapd@Audio@EA@@YAEXZ  00a59cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?bang_new2@Eapd@Audio@EA@@YAPAUt_object@123@XZ  00a59d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/eapdconnective.cpp  ?bang_bang@Eapd@Audio@EA@@YAXPAUt_object@123@@Z  00a59db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  _bang_bang  00a59db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?bang_setup@Eapd@Audio@EA@@YAEXZ  00a59dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?send_bang@Eapd@Audio@EA@@YAXPAUt_send@123@@Z  00a59e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?send_symbol@Eapd@Audio@EA@@YAXPAUt_send@123@Ut_symbol@123@@Z  00a59eb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -18,7 +18,7 @@
 ../src/game/SPAudio/eapdconnective.cpp  ?send_list@Eapd@Audio@EA@@YAXPAUt_send@123@Ut_symbol@123@HPAUAtom@123@@Z  00a5a020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?forward_new@Eapd@Audio@EA@@YAPAUt_send@123@Ut_symbol@123@@Z  00a5a050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?forward_setup@Eapd@Audio@EA@@YAEXZ  00a5a0a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/eapdconnective.cpp  ?receive_symbol@Eapd@Audio@EA@@YAXPAUt_receive@123@Ut_symbol@123@@Z  00a5a140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  _receive_symbol  00a5a140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?receive_new@Eapd@Audio@EA@@YAPAUt_receive@123@Ut_symbol@123@@Z  00a5a160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?receive_setup@Eapd@Audio@EA@@YAEXZ  00a5a1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?sel1_symbol@Eapd@Audio@EA@@YAXPAUt_sel1@123@Ut_symbol@123@@Z  00a5a2f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

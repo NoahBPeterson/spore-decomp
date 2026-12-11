@@ -173,7 +173,7 @@ void __stdcall ArgScript_cCommandBase_OnRegister(void* self, void* p1, void* p2)
 struct AppPropsFieldsOps {
     void ctor();                                                             // 0x0083cdd0
 };
-unsigned char __cdecl ArgScript_ParseEnum(const char* s, const void* tbl);   // 0x840bb0
+extern "C" unsigned char __cdecl ParseEnum(const char* s, const void* tbl);   // 0x840bb0
 inline void* EAAlloc(unsigned int n, const char* name)
 {
     return operator new[](n, name, 0, 0, 0, 0);
@@ -530,7 +530,7 @@ void ArgCommand::ExecuteType(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
     const char** a = args->MainArguments(1);
-    unsigned char e = ArgScript_ParseEnum(a[0], g_str_ambient);
+    unsigned char e = ParseEnum(a[0], g_str_ambient);
     unsigned char* sub = (unsigned char*)p0c;
     sub[0x10] = e;
     if (sub[0x10] == 4) {

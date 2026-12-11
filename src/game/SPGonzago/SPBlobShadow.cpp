@@ -25,7 +25,7 @@ struct cPaintSystemBusyView {  // defined in SPBake/SPSkinnerPaintSystem.cpp
 void operator delete[](void*);  // 0x00f47380
 struct Vector3_s0042_3110;
 Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110*, Vector3_s0042_3110 const*, float const*);  // 0x00423160
-bool NotEqual(void const*, void const*);  // 0x0041dd90
+extern "C" bool NotEqual(void const*, void const*);  // 0x0041dd90
 
 // unnamed retail callees and globals (address in the comment)
 extern void* vtbl_cCreatureAbility[];
@@ -91,7 +91,7 @@ struct RcHolderRef { RcHolder* p; RcHolderRef* Assign(RcHolder* n); RcHolderRef*
 // ---- items of slice s0041d490 end
 
 // ---- items of slice s0041dd90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool __cdecl PtrEqual(const void* a, const void* b);                     // FUN_00423250
+extern "C" bool __cdecl Matrix3Equal(const void* a, const void* b);                     // FUN_00423250
 struct Matrix3 {
     float m[3][3];
     float* operator[](int i) { return m[i]; }
@@ -619,7 +619,7 @@ void FixedVec896::Init()
 }
 
 // @ 0x0041daf0
-int __cdecl Unchecked_idl0(int a, int b, int c)
+extern "C" int __cdecl Unchecked_idl0(int a, int b, int c)
 {
     TransformVector3((Vector3_s0042_3110*)a, (Vector3_s0042_3110 const*)b, (float const*)c);
     return a;
@@ -633,7 +633,7 @@ rw::math::fpu::Vector3Value rw::math::fpu::operator-(const Vector3Template<float
 }
 
 // @ 0x0041dba0
-Vector3* ScaleInPlace(Vector3* v, const float* s)
+extern "C" Vector3* ScaleInPlace(Vector3* v, const float* s)
 {
     v->Set(v->x * *s, v->y * *s, v->z * *s);
     return v;
@@ -660,13 +660,13 @@ bool rw::math::fpu::operator!=(const Vector3Template<float, 0>& a, const Vector3
 }
 
 // @ 0x0041dd90
-bool __cdecl NotEqual(const void* a, const void* b)
+extern "C" bool __cdecl NotEqual(const void* a, const void* b)
 {
-    return !PtrEqual(a, b);
+    return !Matrix3Equal(a, b);
 }
 
 // @ 0x0041ded0
-Mat3Target* __cdecl Matrix3_Transposed(Mat3Target* out, const Matrix3* src)
+extern "C" Mat3Target* __cdecl Matrix3_Transposed(Mat3Target* out, const Matrix3* src)
 {
     Matrix3 m;
     for (int i = 0; i < 3; i++)

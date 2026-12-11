@@ -16,7 +16,7 @@
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104fe10@@YIXPAUCToolObject@@@Z  0104fe10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104fe50@@YI_NPAUCToolObject@@@Z  0104fe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104feb0@@YI_NPAUCToolObject@@@Z  0104feb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104fff0@@YIHPAUCToolObject@@@Z  0104fff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  @FUN_0104fff0@4  0104fff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?GetUseCost@@YIXPAUCToolObject@@@Z  01050020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_01050a60@@YIMPAUcSPToolManager_s0105_0070@@@Z  01050a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?NeedsCharges@cSPSpaceToolData_s0104_bcc0@SP@@QAE_NXZ  0104e320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

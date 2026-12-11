@@ -398,8 +398,8 @@ extern "C" {
   bool __cdecl LoadAndSelectPS(void* self, const char* name);                        // 0x006fb860
   int __cdecl BinaryFindPixelShader(const char* key, const PSEntry* base, unsigned count); // 0x006fdab0
   void __cdecl FillPixelShader(void* a, const char* key, PSEntry* e);                // 0x006fb310
-  unsigned __cdecl GetShaderByteSize(IPixelShader* ps);                              // 0x00777740
-  void __cdecl GetShaderBytes(IPixelShader* ps, unsigned size, void* dst);           // 0x00777720
+  extern "C" unsigned __cdecl FUN_00777740(IPixelShader* ps);                              // 0x00777740
+  extern "C" void __cdecl FUN_00777720(IPixelShader* ps, unsigned size, void* dst);           // 0x00777720
   bool __cdecl DispatchVSCB(void* shader);                                           // 0x006fef70
   void __cdecl ResetVSAttributeState();                                              // 0x011f7850
   void __cdecl ResetPSState();                                                       // 0x011f6920
@@ -538,7 +538,7 @@ bool ShaderNameMatches(const char** name)
 }
 
 // @ 0x006fa2c0
-void FragmentDeclAssign(int activeState, const char* in)
+extern "C" void FragmentDeclAssign(int activeState, const char* in)
 {
   int idx = 0;
   if (*(int*)0x16f6dac != 0) {
@@ -862,7 +862,7 @@ void AddPixelFragmentDeclarations(int a, char* out)
 }
 
 // @ 0x006fb310
-void GeneratePixelShader(void* a, void* b)
+extern "C" void GeneratePixelShader(void* a, void* b)
 {
   (void)a;
   (void)b;
@@ -1082,7 +1082,7 @@ inline bool WriteBytesStream(EA::IO::IStream* s, const void* p, unsigned n) {
 }
 
 // @ 0x006fbf70
-void WriteShaderCache(EA::IO::IStream* s)
+extern "C" void WriteShaderCache(EA::IO::IStream* s)
 {
   uint32_t v = 0;
   EA::IO::WriteUint32(s, &v, 1, 0);
@@ -1095,9 +1095,9 @@ void WriteShaderCache(EA::IO::IStream* s)
     uint32_t w;
     WriteBytesStream(s, e, 0x20);
     if (e->mpPS != 0) {
-      unsigned sz = GetShaderByteSize(e->mpPS);
+      unsigned sz = FUN_00777740(e->mpPS);
       buf.Fit(sz);
-      GetShaderBytes(e->mpPS, sz, buf.mpBegin);
+      FUN_00777720(e->mpPS, sz, buf.mpBegin);
       w = sz;
       EA::IO::WriteUint32(s, &w, 1, 0);
       WriteBytesStream(s, buf.mpBegin, sz);
@@ -1126,7 +1126,7 @@ void WriteShaderCache(EA::IO::IStream* s)
 }
 
 // @ 0x006fc1f0
-void ReadShaderCache(EA::IO::IStream* s)
+extern "C" void ReadShaderCache(EA::IO::IStream* s)
 {
   int version, count;
   EA::IO::ReadInt32(s, &version, 1, 0);
@@ -1401,7 +1401,7 @@ void __cdecl ShutdownShaders()
 }
 
 // @ 0x006fd7d0
-int __cdecl CommitGraphicsState()
+extern "C" int __cdecl CommitGraphicsState()
 {
   TexTable* tbl = g_texTable;
   if (tbl != 0) {

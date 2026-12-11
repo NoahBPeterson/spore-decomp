@@ -98,7 +98,7 @@ struct SlotIter {
 };
 
 // @ 0x00ac03f0
-void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target)
+extern "C" void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target)
 {
     SlotIter it;
     it.mpOwner = begin;

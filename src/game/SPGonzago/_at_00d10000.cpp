@@ -34,7 +34,7 @@ struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool GetFlagValue(unsigned int, int*);  // 0x00c77380
 }; }
 struct Spatial;
-void __fastcall F8a420(Spatial*);  // 0x00c8a420
+extern "C" void __fastcall F8a420(Spatial*);  // 0x00c8a420
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
@@ -876,7 +876,7 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 }
 
 // @ 0x00d1fa20
-unsigned char F_d1fa20(int* p)
+extern "C" unsigned char F_d1fa20(int* p)
 {
     if (p[3] == 4)
         return FUN_00d1f400(p);

@@ -835,7 +835,7 @@ void SP_ClearCellAtPos(const SP::cSPVector3* pos, unsigned index)
 }
 
 // @ 0x00d72770
-void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index)
+extern "C" void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index)
 {
     if (s != 0) {
         if (index < (unsigned)s->mCells.size())
@@ -845,7 +845,7 @@ void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index)
 }
 
 // @ 0x00d727b0
-int SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out)
+extern "C" int SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out)
 {
     *out = 0xffffffff;
     unsigned count = (unsigned)s->mCells.size();

@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 int FUN_01132fe0(unsigned char*);  // 0x01132fe0
-namespace rw { namespace audio { namespace core { int SndStream_destroy(int); } } }  // 0x01132a10
+namespace rw { namespace audio { namespace core { extern "C" int SndStream_destroy(int); } } }  // 0x01132a10
 
 // ---- items of slice s00fc7430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vtbl { void* p[64]; };
@@ -55,8 +55,8 @@ struct ReleaseIface {
   virtual void Release(void* p, int v);
 };
 int  FUN_01133020(int a, int b);                    // 0x01133020
-int  FUN_01132fb0(void* stream, void* params, int a, int b, void* buf, int c); // 0x01132fb0
-int  FUN_01132f90(int handle, int flag, int request); // 0x01132f90
+extern "C" int  FUN_01132fb0(void* stream, void* params, int a, int b, void* buf, int c); // 0x01132fb0
+extern "C" int  FUN_01132f90(int handle, int flag, int request); // 0x01132f90
 // ---- items of slice s00fc7430 end
 
 // @ 0x00fc7ce0

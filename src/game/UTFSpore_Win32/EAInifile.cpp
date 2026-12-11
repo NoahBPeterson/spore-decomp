@@ -52,7 +52,7 @@ extern "C" int Vsscanf16(void*, void*, void*);
 extern "C" int EA_Text_ConvertEncoding8(void*, int, int, void*);
 extern "C" void CharString_append(void*, const char*, const char*);
 extern "C" int CompareWideStringRanges_005e9260(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*);
-extern "C" void LinkRBTreeNode_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
 extern "C" void* RbtreeFind(void* tree, const void* key);
 extern void* IniFile_vtable;                                     // 0x0143e7d8
 extern wchar_t gEmptyWString[];                                  // 0x01667bac
@@ -736,7 +736,7 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
     node_type* const node = static_cast<node_type*>(
         operator new[](sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
     ::new (&node->mValue) PairPos(value);
-    LinkRBTreeNode_009216a0(node, parent, &mAnchor, side);
+    RBTreeInsert_009216a0(node, parent, &mAnchor, side);
     ++mnSize;
     return InsertIterator(node);
 }

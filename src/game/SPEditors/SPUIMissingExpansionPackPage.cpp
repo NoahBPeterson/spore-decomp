@@ -26,11 +26,11 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
 struct String8;
-bool GetURL(unsigned int, String8*);  // 0x006214c0
+extern "C" bool GetURL(unsigned int, String8*);  // 0x006214c0
 struct Key;
 struct KeyVec;
 bool GetListOfUnknownPartsAndPaints(Key const*, KeyVec*, KeyVec*);  // 0x004f5c60
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s006708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
@@ -100,7 +100,7 @@ struct AssetDirectory {
 };
 struct DownloadMgr_s0067_1840 { char pad[0x58]; AssetDirectory* mpAssets; };
 IAuthManager_s0067_1840* __cdecl Pollen_AuthManager();                     // 0x00607a60
-DownloadMgr_s0067_1840* __cdecl FUN_0067cb30();                            // 0x0067cb30
+extern "C" DownloadMgr_s0067_1840* __cdecl Pollinator_0067cb30();                            // 0x0067cb30
 // ---- items of slice s00671840 end
 
 // @ 0x006715d0
@@ -209,7 +209,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     GetURL(0xf4a5bd1e, (String8*)&url);
     bool first = true;
     unsigned long long serverID;
-    if (FUN_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
+    if (Pollinator_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
         url.AppendString(kUrlAssetIdParam);
         url.sprintf(kUrlAssetIdFormat, (unsigned)serverID, (unsigned)(serverID >> 32));
         first = false;

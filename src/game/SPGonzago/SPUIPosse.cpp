@@ -75,10 +75,10 @@ struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 class cSPUILayout;
-void* GetImageFromLayout(cSPUILayout*, int);  // 0x008061c0
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout*, int);  // 0x008061c0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 struct UIWindowInterface;
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
@@ -527,7 +527,7 @@ namespace SP {
 cMessageServer* __cdecl MessageServer_s00e2_1880();                   // 0x0067dcc0
 uint32_t        __cdecl GetModifierState();                // 0x008d2db0
 bool            __cdecl Contains(const uint32_t* pContainer, const uint32_t* pValue);   // 0x00805150
-float*          __cdecl GetBoundingScreenRect(float* pOut, IWindow* pWindow, char bArg);   // 0x00808d20
+extern "C" float*          __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* pOut, IWindow* pWindow, char bArg);   // 0x00808d20
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
 // ---- items of slice s00e21880 end
 
@@ -847,7 +847,7 @@ struct EaVec8 {
 };
 char     g_1654c02;              // 0x01654c02  game-mode tag compared by pointer
 float    gMinWindowHeight;             // 0x016ac288  minimum window height
-void* SP_cTribeModeStrategy_Instance();      // 0x00cd40b0
+extern "C" void* TribeModeStrategy();      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
 void  EA_Audio_GetSystem();                  // 0x00e23250  thiscall, returns uint
@@ -1394,7 +1394,7 @@ void __fastcall FUN_00e21530(void* self_, void*, int id, void* layout, void* ext
   int cur = *(int*)((char*)self_ + 0x6c);
   if (id == cur)
     return;
-  void* img = GetImageFromLayout((cSPUILayout*)layout, id);
+  void* img = GetImageFromLayout_008061c0((cSPUILayout*)layout, id);
   ((void(__thiscall*)(void*, int, void*, void*))(*(void***)self_)[0xa0 / 4])(self_, id, img, extra);
 }
 
@@ -1648,7 +1648,7 @@ void cSPUIPosseItem_s00e2_1880::SetBlinkerMotive(int32_t nMotive, char bForce)
                         pOldParent->v0dc(pMotive);
                     pContainer->v0dc(pMotive);
                 }
-                AnchorWindowToWindow((UIWindowInterface*)pContainer, (UIWindowInterface*)pMotive, 0x300, 0);
+                AnchorWindowToWindow_00807340((UIWindowInterface*)pContainer, (UIWindowInterface*)pMotive, 0x300, 0);
                 pMotive->v07c(true, true);
                 pMotive->v004();
                 return;
@@ -1720,8 +1720,8 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundReposition(bool bShow)
 
         float aBehind[2];
         float aBars[2];
-        GetBoundingScreenRect(aBehind, pMotiveBg, 0);
-        GetBoundingScreenRect(aBars, pBackground, 0);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(aBehind, pMotiveBg, 0);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(aBars, pBackground, 0);
 
         for (int32_t i = 0; i < 2; ++i) {
             int32_t nIndex = aIndices[i];
@@ -3755,9 +3755,9 @@ void cSPUIPosse::UpdateCaption()
 void cSPUIPosse::ToggleSelectedButton(bool flag)
 {
     if (flag && SP::GetCurrentGameMode() == SP::kTribeMode) {
-        void* s = SP_cTribeModeStrategy_Instance();
+        void* s = TribeModeStrategy();
         if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
-            void* s2 = SP_cTribeModeStrategy_Instance();
+            void* s2 = TribeModeStrategy();
             void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
             ((void(__thiscall*)(void*)) FUN_00cca0a0)(r);
             return;
@@ -3774,9 +3774,9 @@ void cSPUIPosse::ToggleSelectedButton(bool flag)
 
     char cond = 0;
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        void* s = SP_cTribeModeStrategy_Instance();
+        void* s = TribeModeStrategy();
         if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
-            void* s2 = SP_cTribeModeStrategy_Instance();
+            void* s2 = TribeModeStrategy();
             void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
             cond = ((char(__thiscall*)(void*)) FUN_00cca090)(r);
         }

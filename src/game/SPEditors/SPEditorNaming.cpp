@@ -95,7 +95,7 @@ class Key_s005b_eaf0 {
 };
 }
 }
-bool IsReservedID(unsigned short id);  // FUN_004f56f0
+extern "C" bool FUN_004f56f0(unsigned short id);  // FUN_004f56f0
 struct cResourceFilter {
   // @ 0x005BF8C0
   bool IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, const EA::ResourceMan::Key_s005b_eaf0* key);
@@ -130,7 +130,7 @@ struct MouseMessage {
 };
 }
 namespace SP {
-bool IsMouseCaptured();  // FUN_008053b0
+extern "C" bool IsSomething();  // FUN_008053b0
 }
 namespace SP {
 }
@@ -418,7 +418,7 @@ class ISystem {
 }
 }
 namespace SP {
-Audio::ISystem* GetAudioSystem();  // EA::Audio::GetSystemAT (0x00a206f0)
+extern "C" Audio::ISystem* GetSystemAT();  // EA::Audio::GetSystemAT (0x00a206f0)
 }
 namespace SP {
 class cISPEditorNameProvider_s005b_fb90 {
@@ -504,7 +504,7 @@ struct cSPEditorNaming_s0064_dbd0 {
 // @ 0x005bf8c0
 bool cResourceFilter::IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, const EA::ResourceMan::Key_s005b_eaf0* key)
 {
-  if (key->mGroup == 5 && !IsReservedID(*(unsigned short*)((char*)key + 0x10)))
+  if (key->mGroup == 5 && !FUN_004f56f0(*(unsigned short*)((char*)key + 0x10)))
     return true;
   return false;
 }
@@ -544,7 +544,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
     case 0x1ee1001:
       if (mIsExpanded) {
         MouseMessage::Msg* msg = ((MouseMessage*)message)->mpMsg;
-        if (msg->mType == 5 && msg->mId == 0x3e8 && msg->mButton == 1 && !IsMouseCaptured()) {
+        if (msg->mType == 5 && msg->mId == 0x3e8 && msg->mButton == 1 && !IsSomething()) {
           float px, py;
           ScreenToWindow((float)msg->mX, (float)msg->mY, &px, &py);
           float pt[2];
@@ -710,7 +710,7 @@ bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, con
   switch (msg->mType) {
     case 0x287259f6:
       if (msg->mParam1 == 2) {
-        Audio::ISystem* sys = GetAudioSystem();
+        Audio::ISystem* sys = GetSystemAT();
         RecordEvent2(0xa03e74b2, sys ? sys->GetSoundContext() : 0);
         eastl::wstring name = NameGenerator()->GenerateName(mNameType);
         SetDisplayText(name.c_str());

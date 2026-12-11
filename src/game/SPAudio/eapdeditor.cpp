@@ -226,7 +226,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* inlet_new(void* x, void* dest, t_symbol s1, t_symbol s2);
+extern "C" void* inlet_new(void* x, void* dest, t_symbol s1, t_symbol s2);
 }
 }
 }
@@ -240,7 +240,7 @@ void sys_gui(const char* fmt, ...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int n, const char* tag);
+extern "C" void* getbytes(int n, const char* tag);
 }
 }
 }
@@ -309,7 +309,7 @@ t_object* pd_checkobject(t_gobj* x);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int text_shouldvis(t_object* x, t_glist* glist);
+extern "C" int text_shouldvis(t_object* x, t_glist* glist);
 }
 }
 }
@@ -392,20 +392,14 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int obj_noutlets(t_object* x);   // 0xa4a0b0
+extern "C" int obj_noutlets(t_object* x);   // 0xa4a0b0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int obj_ninlets(t_object* x);    // 0xa4a0d0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
+extern "C" int obj_ninlets(t_object* x);    // 0xa4a0d0
 }
 }
 }
@@ -430,7 +424,13 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void text_setto(t_gobj* x, t_glist* glist, char* buf, int bufsize);   // 0xa51510
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern "C" void text_setto(t_gobj* x, t_glist* glist, char* buf, int bufsize);   // 0xa51510
 }
 }
 }

@@ -275,14 +275,14 @@ struct SceneKey {
 };
 int __cdecl GetUniverseContext();                                    // 0x1021080
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
-bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
+extern "C" bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
 struct GameNounManagerObj {
 };
 struct CivModeStrategyObj {
     bool IsValid();                                                  // 0x00cf7a90 (thiscall)
 };
-CivModeStrategyObj* __cdecl CivModeStrategy();                       // 0x00cf74c0
+extern "C" CivModeStrategyObj* __cdecl CivModeStrategy();                       // 0x00cf74c0
 struct cString_s006b_47a0 {                             // SP::cString, retail 0x14 bytes
     uint32_t d[5];
     cString_s006b_47a0();                               // 0x006b5060
@@ -359,8 +359,8 @@ struct IHaveProp12 {
     PV8 PV4
     virtual void GetPropertyAt12(void* a, void* b, int c);   // +0x30 (slot 12)
 };
-void* __cdecl Mgr67de40();                              // 0x0067de40
-void* __cdecl GetPropertyAsKey(void* pHandle, uint32_t key, void* pOut);   // 0x006a1250
+extern "C" void* __cdecl StatusDisplay();                              // 0x0067de40
+extern "C" void* __cdecl GetPropertyAsKey_006a1250(void* pHandle, uint32_t key, void* pOut);   // 0x006a1250
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
 void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
 void* __fastcall FUN_00b8de30(void* p);                        // 0x00b8de30 (ecx=p)
@@ -378,10 +378,10 @@ struct TerrainSphereObj {
 struct NounObj {
 };
 void* __cdecl GameNounManager_GetAvatar(void* pNoun);                     // 0x00b1fdb0
-void* __cdecl GetStringFromId(void* out, uint32_t id, int flag, void* pString);   // 0x00b6ec50
+extern "C" void* __cdecl LoadColorNames(void* out, uint32_t id, int flag, void* pString);   // 0x00b6ec50
 void* __cdecl FUN_00401090();                               // 0x00401090 (no arguments)
 void* __fastcall FUN_004df400(void* pData);                 // 0x004df400 (ecx=pData)
-unsigned char __cdecl FUN_004eb930(void* pA, void* pB);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
+extern "C" unsigned char __cdecl FUN_004eb930(void* pA, void* pB);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
 extern wchar_t gEmptyString16[];                            // 0x01667bac
 class AssetDiscovery_Data {
 public:
@@ -554,7 +554,7 @@ extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 float DAT_016a0b28[9];
 extern void* FUN_0067dd50();                            // 0x0067dd50
-extern void* FUN_0067cb40();                            // 0x0067cb40
+extern "C" void* ObjectTemplateDB_0067cb40();                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
 struct Vec3; struct Vec4;
@@ -709,7 +709,7 @@ static __forceinline Quat MakeQuat(float x, float y, float z, float w)
 {
     Quat q; q.x = x; q.y = y; q.z = z; q.w = w; return q;
 }
-Quat* QuatMul(Quat* out, const Quat* a, const Quat* b);                // 0x007dcb00 (cdecl)
+extern "C" Quat* FUN_007dcb00(Quat* out, const Quat* a, const Quat* b);                // 0x007dcb00 (cdecl)
 struct RandomLinearCongruential
 {
 };
@@ -1049,8 +1049,8 @@ struct ILayerMgr {
     V4(a0) V4(a1)                                                 // slots 0..7
     virtual ILayer* GetLayer(const wchar_t* name);                // +0x20
 };
-IModelWorld* ModelWorld();                       // 0x0067dd50
-ILayerMgr* LayerManager();                       // 0x0067cb20
+extern "C" IModelWorld* Renderer_0067dd50();                       // 0x0067dd50
+extern "C" ILayerMgr* ShadowWorld();                       // 0x0067cb20
 inline void FreeArray(void* p)
 {
     if (p) {
@@ -1220,7 +1220,7 @@ struct IAudioAT_s00dd_fbe0 {
     PV PV PV PV PV                                                // slots 17..21
     virtual void Commit();                                        // +0x58
 };
-IAudioAT_s00dd_fbe0* GetSystemAT();                               // 0x00a206f0
+extern "C" IAudioAT_s00dd_fbe0* GetSystemAT();                               // 0x00a206f0
 struct cViewer_s00dd_fbe0 {
     void SetViewAngle(float fAngle);                              // 0x007c5350
 };
@@ -1584,7 +1584,7 @@ uint32_t* AssetDiscovery_Data::GetSceneKeyOut(uint32_t* pOut)
             pOld->Release();
         }
         pm->GetProperty(0x120b89ceu, (void**)&prop);
-        GetPropertyAsKey(prop, 0x287652bu, pOut);
+        GetPropertyAsKey_006a1250(prop, 0x287652bu, pOut);
         if (prop != 0)
             prop->Release();
     }
@@ -1605,7 +1605,7 @@ uint32_t* AssetDiscovery_Data::GetStatKeyOut(uint32_t* pOut)
     pOut[0] = 0;
     pOut[1] = 0;
     pOut[2] = 0;
-    GetPropertyAsKey(prop, 0x1a0553ceu, pOut);
+    GetPropertyAsKey_006a1250(prop, 0x1a0553ceu, pOut);
     if (prop != 0)
         prop->Release();
     return pOut;
@@ -1741,7 +1741,7 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
                 return 0;
             }
             {
-                IMgr67de40* pMgr = (IMgr67de40*)Mgr67de40();
+                IMgr67de40* pMgr = (IMgr67de40*)StatusDisplay();
                 IPropertyHandle* pH = pMgr->v20();
                 ((IHaveProp12*)pH)->GetPropertyAt12(&mString, 0, 1);
             }
@@ -1752,9 +1752,9 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
             eastl_wstring local;
             WString_FromCStr(&local, pText->mpBegin);
             if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
-                GetStringFromId(&local, mField_88, 0xe, &mString);
+                LoadColorNames(&local, mField_88, 0xe, &mString);
             else
-                GetStringFromId(&local, mField_88, 0, &mString);
+                LoadColorNames(&local, mField_88, 0, &mString);
             ((WideStr*)&local)->DeallocateSelf();
             return mString.GetText();
         }
@@ -1763,9 +1763,9 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
             eastl_wstring local;
             WString_FromCStr(&local, pText->mpBegin);
             if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
-                GetStringFromId(&local, mField_88, 0xd, &mString);
+                LoadColorNames(&local, mField_88, 0xd, &mString);
             else
-                GetStringFromId(&local, mField_88, 1, &mString);
+                LoadColorNames(&local, mField_88, 1, &mString);
             ((WideStr*)&local)->DeallocateSelf();
             return mString.GetText();
         }
@@ -2387,7 +2387,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
     v.b = 0;
     v.e = 0;
     v.c = 0;
-    void* obj = FUN_0067cb40();
+    void* obj = ObjectTemplateDB_0067cb40();
 
     S9 t1, t2;
     ((Dest*)&t1)->FUN_00558830(0);
@@ -2490,7 +2490,7 @@ void Swarm_s00dd_be40::SpawnOne()
             float c2 = cosf(half2);
             Quat q2 = MakeQuat(boid->mAxis.x * s2, boid->mAxis.y * s2, boid->mAxis.z * s2, c2);
             Quat tmp;
-            boid->mRot.Assign(QuatMul(&tmp, &boid->mRot, &q2));
+            boid->mRot.Assign(FUN_007dcb00(&tmp, &boid->mRot, &q2));
 
             int cnt = 0;
             Vec3_s00dd_be40 off;
@@ -2597,21 +2597,21 @@ void cModelSetup::Setup()
     mLight->SetName(0x74d2735b);
 
     mModelA = modelMgr->GetModel(0x07b6877e, 0, 0);
-    IModelWorld* w1 = ModelWorld(); w1->SetModelType(mModelA->GetModelType(0x14, 0));
+    IModelWorld* w1 = Renderer_0067dd50(); w1->SetModelType(mModelA->GetModelType(0x14, 0));
     mModelA->SetFlag(1);
     mModelA->Attach(mLight.mp, 0, 1);
 
     mModelB = modelMgr->GetModel(0x07d23d15, 0, 0);
-    IModelWorld* w2 = ModelWorld(); w2->SetModelType(mModelB->GetModelType(0x1a, 0));
+    IModelWorld* w2 = Renderer_0067dd50(); w2->SetModelType(mModelB->GetModelType(0x1a, 0));
     mModelB->SetFlag(1);
     mModelB->Attach(mLight.mp, 0, 1);
 
     mModelC = modelMgr->GetModel(0x07d23d13, 0, 0);
-    IModelWorld* w3 = ModelWorld(); w3->SetModelType(mModelC->GetModelType(0xd, 0));
+    IModelWorld* w3 = Renderer_0067dd50(); w3->SetModelType(mModelC->GetModelType(0xd, 0));
     mModelC->SetFlag(1);
     mModelC->Attach(mLight.mp, 0, 1);
 
-    mLayer = LayerManager()->GetLayer(kLayerName);
+    mLayer = ShadowWorld()->GetLayer(kLayerName);
     mLayer->AddModel(mModelA.mp, 1, 1, 1, 0);
 
     const char** n;
@@ -2794,7 +2794,7 @@ void cInterfaceState::UpdateFade(float fDelta)
     }
 }
 
-namespace SP { void* GalaxyStarLinks(); }
+namespace SP { extern "C" void* GalaxyStarLinks(); }
 
 // @ 0x00dd9190
 void* SP::GalaxyStarLinks()

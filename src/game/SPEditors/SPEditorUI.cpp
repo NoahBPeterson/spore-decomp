@@ -109,7 +109,7 @@ struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -120,7 +120,7 @@ namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 void KillSeti(int);  // 0x004a88d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 void FUN_00e02c40();  // 0x00e02c40
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
 int FUN_004f3c40(int);  // 0x004f3c40
 using EA::Messaging::IHandlerRC;
 
@@ -685,7 +685,7 @@ void* GetLayoutManager();
 }
 namespace SP {
 namespace SPUIHelpers {
-void CenterWindowInRect(IWindow_s005d_cd80* w, const Math::Rectangle& r);
+extern "C" void Pollinator_00806d10(IWindow_s005d_cd80* w, const Math::Rectangle& r);
 }
 }
 namespace SP {
@@ -800,7 +800,7 @@ class IGameCamera {
 };
 }
 namespace SP {
-IGameCamera* CameraManager();  // FUN_0067dd50
+extern "C" IGameCamera* Renderer_0067dd50();  // FUN_0067dd50
 }
 namespace SP {
 class cRenderer_s005d_cd80 {
@@ -1055,7 +1055,7 @@ struct TooltipProc {
     void Ctor();                       // 0x00835cc0
 };
 void* AllocTooltip(int size, const char* name, int a, void* pool);   // 0x009512d0 (cdecl)
-void* GetTooltipPool();                                // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0();                                // 0x009512c0
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
 WMgr* WindowManager_s005d_dd60();                                 // 0x0067caa0
 struct LayoutMgr { Widget* GetWorldMainWindow(unsigned id); };    // 0x00810620
@@ -1301,12 +1301,12 @@ struct AppBase {
 ResMgr* __cdecl GetManager();   // 0x67dcd0
 MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
 ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
-AudioSys* __cdecl GetSystemAT();   // 0xa206f0
+extern "C" AudioSys* __cdecl GetSystemAT();   // 0xa206f0
 struct Obj67 { };
 Obj67* FUN_0067cac0();
 struct Obj45 { void FUN_0045ae10(uint32_t id, int flags); };
 Obj45* FUN_00401050();
-bool __cdecl FUN_004f3d60(Key16 a, Key16 b);
+extern "C" bool __cdecl FUN_004f3d60(Key16 a, Key16 b);
 extern Key12 g1519958, g1519964, g1519970, g151997c, g1519988, g15199a0, g15199b8, g15199c4,
     g15199dc, g15199e8, g15199f4, g1519a0c, g1519a3c, g15199d0, g15199ec, g1519994, g1519a00;
 struct EditorResOps : EditorRes { void FUN_004bac30(Key16* out, Key16 k, int f); };
@@ -1403,12 +1403,12 @@ struct cTextDisplayHost {
     virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
     virtual cTextDisplay* GetTextDisplay();                               // 20
 };
-cTextDisplayHost* TextDisplayHost();                                     // 0x0067de40
+extern "C" cTextDisplayHost* StatusDisplay();                                     // 0x0067de40
 struct cAchievementsController {
     bool IsDisabled();                                                   // 0x005c0dd0
     void AwardAchievement(uint32_t id);                                   // 0x00676710
 };
-cAchievementsController* AchievementsController();                       // 0x00675250
+extern "C" cAchievementsController* GetController_00675250();                       // 0x00675250
 struct cStarManager {
     void SaveState();                                                    // 0x00bb6650
     void LoadStarDatabase();                                             // 0x00bb8b20
@@ -1426,7 +1426,7 @@ struct cPollenManager {
     uint32_t pad00[2];
     sp_vector<cPollenEntry> mEntries;                                    // +08
 };
-cPollenManager* PollenManager();                                         // 0x00df5f40
+extern "C" cPollenManager* PollenManager();                                         // 0x00df5f40
 struct cEditorGlobal { void SetPaused(bool b); };                        // 0x00df53d0
 cEditorGlobal* gpEditorGlobal = 0;                                    // 0x016a15f4
 struct cCalloutTarget { uint32_t pad; };
@@ -1437,7 +1437,7 @@ extern const ResourceKey kCalloutSaveConfirm;                            // 0x01
 extern const ResourceKey kCalloutExit;                                   // 0x015a3884
 extern const ResourceKey kCalloutError;                                  // 0x015a3890
 extern const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
-void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
+extern "C" void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
 cDialogOwner* FindDialog(void* key);                                     // 0x00de46c0
 struct cEditorDialog {
@@ -2006,7 +2006,7 @@ void cSPEditorUI_s005d_cd80::OpenModalLayout()
       SP::WindowManager()->SetCapture(0, blocker);
     }
     if (dialog->GetParent()) {
-      SPUIHelpers::CenterWindowInRect(dialog, SP::WindowManager()->GetMainWindow()->GetArea());
+      SPUIHelpers::Pollinator_00806d10(dialog, SP::WindowManager()->GetMainWindow()->GetArea());
       dialog->GetParent()->BringToFront(dialog);
     }
     mpModalLayout->FindWindowByID(0x864a77d, true);
@@ -2025,7 +2025,7 @@ void cSPEditorUI_s005d_cd80::SetPaintMode(bool paint)
     ((cUIHints*)Renderer())->SetEnabled(!paint, true);
     SPUIHelpers::GetLayoutManager();
     if (paint) {
-      CameraManager()->PushInputMode(0x16, 2);
+      Renderer_0067dd50()->PushInputMode(0x16, 2);
       AudioState()->Push(0x4c4ba0a9, 1, 0, 0x4c4ba0a9);
       ((SP::cSPEditorUI_s005d_bd20*)this)->SetWindowVisibility(0x47bc920, true);
       ((SP::cSPEditorUI_s005d_bd20*)this)->SetWindowVisibility(0x65e561d, true);
@@ -2037,7 +2037,7 @@ void cSPEditorUI_s005d_cd80::SetPaintMode(bool paint)
       ((SP::cSPEditorUI_s005d_bd20*)this)->SetWindowVisibility(0x47bc920, false);
       ((SP::cSPEditorUI_s005d_bd20*)this)->SetWindowVisibility(0x65e561d, false);
       AudioState()->Pop(0x4c4ba0a9);
-      CameraManager()->PopInputMode(0x16, 2);
+      Renderer_0067dd50()->PopInputMode(0x16, 2);
     }
   }
 }
@@ -2245,7 +2245,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         FUN_005dc5a0(0x58a3350);
         Widget* tip = FindWindow(this, 0x612efea);
         if (tip) {
-            void* mem = AllocTooltip(0x68, "UI/Tooltip", 4, GetTooltipPool());
+            void* mem = AllocTooltip(0x68, "UI/Tooltip", 4, GetDefaultAllocator_009512c0());
             TooltipProc* tp = 0;
             if (mem) {
                 tp = (TooltipProc*)mem;
@@ -3061,7 +3061,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         }
         cString text;
         text.Load(0xd7f9d626, textID, L"*error message*");
-        TextDisplayHost()->GetTextDisplay()->ShowText(text.c_str(), 0);
+        StatusDisplay()->GetTextDisplay()->ShowText(text.c_str(), 0);
         mDialogState = 6;
         FUN_00809db0(&gCalloutTarget, &kCalloutError);
         return true;
@@ -3116,7 +3116,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x6579712:
-        if (!mbAchievementSent && !AchievementsController()->IsDisabled()) {
+        if (!mbAchievementSent && !GetController_00675250()->IsDisabled()) {
             mPendingMessages.insert((cMessage*)pMessage);
             if (!gbSkipSave)
                 ShowSaveDialog();
@@ -3136,7 +3136,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
     case 0x7ca274b:
         ++mUndoCount;
         if (mUndoCount == 10)
-            AchievementsController()->AwardAchievement(0xb5e59f);
+            GetController_00675250()->AwardAchievement(0xb5e59f);
         break;
 
     case 0x8085c4c:

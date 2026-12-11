@@ -69,7 +69,7 @@ struct FruitState;
 void SP_DropFruitTarget(void*, FruitState*);  // 0x00d75700
 struct LayoutTableManager;
 LayoutTableManager* CreateLayoutManager();  // 0x00af13b0
-int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
+extern "C" int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
 
 // unnamed retail callees and globals (address in the comment)
 extern const float kZeroX;          // 0x0169ef40
@@ -448,7 +448,7 @@ static inline void ReleaseRef(IRefObj*& r) { IRefObj* p = r; if (p) { r = 0; p->
 // ---- items of slice s00d76000 end
 
 // @ 0x00d754b0
-void SP_BindFruitNode(cGameObject* a1, FruitState* a2, cGameObject* a3)
+extern "C" void SP_BindFruitNode(cGameObject* a1, FruitState* a2, cGameObject* a3)
 {
     if (a3 != 0 && a2->m08.mpRef == a3)
     {
@@ -635,7 +635,7 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
 }
 
 // @ 0x00d75870
-uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2)
+extern "C" uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2)
 {
     Vector3 base;
     cPlanetModel* pm = PlanetModel((float*)&base, (float*)&a2->mPos10);
@@ -899,7 +899,7 @@ cGameObject* SP_GetClosestGroundFruit(cGameObject* a1, float radius)
 }
 
 // @ 0x00d75f40
-char SP_PickFruitTarget(cGameObject* a1, FruitState* a2)
+extern "C" char SP_PickFruitTarget(cGameObject* a1, FruitState* a2)
 {
     cGameObject* o = SP_GetClosestGroundFruit(a1, kFive);
 

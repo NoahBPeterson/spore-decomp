@@ -75,7 +75,7 @@ void  menu_clear(TX* x);                                              // 0x00a61
 
 // @ 0x00a61b60
 namespace Eapd {
-byte x_menu_setup(void)
+extern "C" byte x_menu_setup(void)
 {
     t_symbol s;
     t_symbol* p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "menu");

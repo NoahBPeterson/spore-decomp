@@ -43,7 +43,7 @@ struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -203,7 +203,7 @@ struct HoleSet {
     ~HoleSet();                      // 0x8db390
     int Alloc(int size);             // 0x8dbf20
 };
-IAlloc* GetDefaultAllocator();                                  // 0x925cb0
+extern "C" IAlloc* GetDefaultAllocatorX();                                  // 0x925cb0
 struct DBase {
     void* volatile vt0;                 // +0
     void* volatile vt4;                 // +4
@@ -1859,7 +1859,7 @@ RbNode** RecMap::insert(RbNode** out, const PFPair* v, int unused)
 // @ 0x008d9f80
 DatabasePackedFile::DatabasePackedFile(const wchar_t* path, IAlloc* alloc)
 : mbInitialized(false),
-      mpAllocator(alloc ? alloc : GetDefaultAllocator()),
+      mpAllocator(alloc ? alloc : GetDefaultAllocatorX()),
       mnAccessFlags(0),
       mnAutoOpenAccessFlags(0),
       mbEnableReadOnCorruptFiles(false),

@@ -51,7 +51,7 @@ bool GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** d
 struct cEmpire;
 struct Tribe { };                    // 0x00fe42a0
 struct cGameData { Tribe* GetPlayerTribe(); };          // 0x00bfc5f0
-void* SpaceGameGet();                                   // 0x01002bd0
+extern "C" void* SpaceGameGet();                                   // 0x01002bd0
 struct VtableDtor2 {
     virtual void e00();
     virtual void e04();
@@ -75,7 +75,7 @@ struct cSPSpaceEconomyTuning {
 void  GetTurretAndBuildingCounts(int placeBits, int* turrets, int* buildings);   // 0x00c70380
 void* __stdcall GetStarManagerForEmpire(cEmpire* e);     // 0x00b3d2a0, ret 4
 struct StarManagerObj { void* GetHomeStar(); };          // 0x00baf700, thiscall(ecx=mgr)
-float f010307a0(void* props, uint idA, uint idB);        // 0x010307a0
+extern "C" float f010307a0(void* props, uint idA, uint idB);        // 0x010307a0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyBlock;
@@ -223,7 +223,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
 }
 
 // @ 0x010307a0
-float f010307a0(void* props, uint idA, uint idB)
+extern "C" float f010307a0(void* props, uint idA, uint idB)
 {
     float value = g_1;
     if (props == 0)

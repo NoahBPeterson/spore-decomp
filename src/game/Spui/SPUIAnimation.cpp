@@ -104,13 +104,13 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 };
 
 // External SPUI / EASTL helpers.
-void* __cdecl GetUIAllocator();                                                   // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                   // 0x009512c0
 void __cdecl WindowAnimRefAdd(IWindowMethods* win);                               // 0x007fd140
 void __cdecl WindowAnimRefRelease(IWindowMethods* win);                           // 0x007fcff0
-float __cdecl SPUIHelpers_GetWindowOffsetX(IWindowMethods* win);                  // 0x00805290
-float __cdecl SPUIHelpers_GetWindowOffsetY(IWindowMethods* win);                  // 0x008052c0
-float __cdecl SPUIHelpers_GetWindowScaleX(IWindowMethods* win);                   // 0x00805200
-float __cdecl SPUIHelpers_GetWindowScaleY(IWindowMethods* win);                   // 0x00805230
+extern "C" float __cdecl AttrF0c(IWindowMethods* win);                  // 0x00805290
+extern "C" float __cdecl AttrF10(IWindowMethods* win);                  // 0x008052c0
+extern "C" float __cdecl AttrF14(IWindowMethods* win);                   // 0x00805200
+extern "C" float __cdecl AttrF18(IWindowMethods* win);                   // 0x00805230
 Vector4f* __cdecl SPUIHelpers_GetWindowRotation(IWindowMethods* win);             // 0x00805260
 void __cdecl SPUIHelpers_SetWindowOffset(IWindowMethods* win, float x, float y);  // 0x008082f0
 void __cdecl SPUIHelpers_SetWindowScale(IWindowMethods* win, float sx, float sy); // 0x00808190
@@ -397,7 +397,7 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
     AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win,
     uint32_t target, AnimationTimerStorage* timer);
 AnimInfoStorage* CopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);
-AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
+extern "C" AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
     AnimationTimerStorage* dest, float duration, float param3, int type);
 
 // @ 0x007f5f70
@@ -433,7 +433,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
 {
     out->vptr = &g_cAnimationTimerVtable;
     out->mpTimeFunction = 0;
-    void* alloc = GetUIAllocator();
+    void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x48, 4, "SPUICreateAnimationTimerRamp", (EA::Allocator::ICoreAllocator*)alloc);
     RampTimeFunction* obj = mem ? static_cast<RampTimeFunction*>(mem)->Construct() : 0;
     cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
@@ -453,7 +453,7 @@ cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
     float duration, float easeIn, float easeOut, float preDelay, float postDelay)
 {
     cSPUIAnimator::cAnimationTimer timer;
-    void* alloc = GetUIAllocator();
+    void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x48, 4, "cSPUIBehaviorTimeFunctionSmoothRamp", (EA::Allocator::ICoreAllocator*)alloc);
     SmoothRampTimeFunction* obj = mem ? static_cast<SmoothRampTimeFunction*>(mem)->Construct(easeIn, easeOut) : 0;
     timer.mpTimeFunction = obj;
@@ -468,7 +468,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerDampedPeriodic(
 {
     out->vptr = &g_cAnimationTimerVtable;
     out->mpTimeFunction = 0;
-    void* alloc = GetUIAllocator();
+    void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x50, 4, "cSPUIBehaviorTimeFunctionDampedPeriodic", (EA::Allocator::ICoreAllocator*)alloc);
     DampedPeriodicTimeFunction* obj = mem ? static_cast<DampedPeriodicTimeFunction*>(mem)->Construct(damping) : 0;
     cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
@@ -618,9 +618,9 @@ bool WindowTargetOffsetUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         IWindowMethods* o = anim->mData.mpWin;
         WindowAnimRefAdd(o);
         o = anim->mData.mpWin;
-        anim->mData.mFromPos.x = SPUIHelpers_GetWindowOffsetX(o);
+        anim->mData.mFromPos.x = AttrF0c(o);
         o = anim->mData.mpWin;
-        anim->mData.mFromPos.y = SPUIHelpers_GetWindowOffsetY(o);
+        anim->mData.mFromPos.y = AttrF10(o);
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
@@ -654,9 +654,9 @@ bool WindowTargetScaleUpdate(AnimationInstance<WindowScaleAnimData>* anim,
         IWindowMethods* o = anim->mData.mpWin;
         WindowAnimRefAdd(o);
         o = anim->mData.mpWin;
-        anim->mData.mFromScaleX = SPUIHelpers_GetWindowScaleX(o);
+        anim->mData.mFromScaleX = AttrF14(o);
         o = anim->mData.mpWin;
-        anim->mData.mFromScaleY = SPUIHelpers_GetWindowScaleY(o);
+        anim->mData.mFromScaleY = AttrF18(o);
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
@@ -1364,7 +1364,7 @@ AnimInfoStorage* FillCopyBackwardAnimInfoRange(AnimInfoStorage* first, AnimInfoS
 }
 
 // @ 0x007f7eb0
-AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
+extern "C" AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
     AnimationTimerStorage* dest, float duration, float param3, int type)
 {
     float elapsed = SPUIHelpers::GetElapsedSeconds();

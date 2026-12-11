@@ -45,9 +45,9 @@ float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
 // unnamed retail callees (address in the comment)
-extern "C" void* __cdecl UTFWin_GetManager();                                             // 0x00957f30
-extern void* GetUTFWinAllocator();                                                        // 0x009512c0
-extern "C" void* FactoryAllocCtx();                                                       // 0x009512c0
+extern "C" void* __cdecl GetManager_00957f30();                                             // 0x00957f30
+extern "C" void* GetDefaultAllocator_009512c0();                                                        // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0();                                                       // 0x009512c0
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
@@ -473,14 +473,14 @@ void WinComboBox::InvalidateAll()
 // @ 0x009679c0
 bool WinComboBox::ShutdownCombo()
 {
-    void* mgr = UTFWin_GetManager();
+    void* mgr = GetManager_00957f30();
     if (mgr != 0) {
-        void* m2 = UTFWin_GetManager();
+        void* m2 = GetManager_00957f30();
         void* combo = reinterpret_cast<void*>(VCALL0R(m2, 0x84));
         if (combo != 0) {
             if (VCALL1R(combo, 0x0c, 0xaf1ee902)) {
                 if (VCALL0R(combo, 0x1c) == reinterpret_cast<uint32_t>(this)) {
-                    void* m3 = UTFWin_GetManager();
+                    void* m3 = GetManager_00957f30();
                     ((void (__thiscall*)(void*, void*, int))
                         (*reinterpret_cast<void***>(m3))[0x78 / 4])(m3, combo, 0);
                 }
@@ -841,7 +841,7 @@ void WinComboBox::ShowListBox()
     if (!VCALL0R(this->mpWinMgr, 4))
         return;
 
-    void* grid = AllocAligned(0xa90, 8, "UTFWin/WinGrid", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
+    void* grid = AllocAligned(0xa90, 8, "UTFWin/WinGrid", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (grid)
         grid = WinGrid_Ctor(grid);
     void* gridIface = grid ? reinterpret_cast<char*>(grid) + 0x20c : 0;
@@ -1031,7 +1031,7 @@ void* __stdcall ComboBoxDrawable::CreateInstance(void* unused, void* ctx)
 {
     (void)unused;
     if (ctx == 0)
-        ctx = FactoryAllocCtx();
+        ctx = GetDefaultAllocator_009512c0();
     ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(AllocAligned(sizeof(ComboBoxDrawable), 4, (char const*)g_szComboBoxDrawable, (EA::Allocator::ICoreAllocator*)ctx));
     if (p) {
         p->mpSerializableTable = g_vtbl_ResourceAsync;

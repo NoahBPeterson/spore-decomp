@@ -24,7 +24,7 @@ void operator delete[](void*);  // 0x00f47380
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
-void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
+extern "C" void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
 int FUN_007c3af0(char const*);  // 0x007c3af0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
@@ -71,9 +71,9 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 extern "C" void  EXT_6de350(...);
 struct PtrVecRaw {
 };
-extern "C" void* EXT_720200(...);
+extern "C" void* Obj15_20200(...);
 extern "C" void  EXT_762a00(...);
-extern "C" void  EXT_762a30(...);
+extern "C" void  DestroyIndexBufferEntry(...);
 extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
 extern "C" void* EXT_f473a0(...);
@@ -183,7 +183,7 @@ cStaticBuffer::~cStaticBuffer()
   int nIndex = (int)(mDrawVector.mpBegin - mVertexBuffers.mpBegin);
   for (int i = 0; i < nIndex; ++i) {
     if (mDrawVector.mpBegin[i].v0 != 0) {
-      EXT_762a30((void*)mDrawVector.mpBegin[i].v0);
+      DestroyIndexBufferEntry((void*)mDrawVector.mpBegin[i].v0);
     }
     mDrawVector.mpBegin[i].v0 = 0;
   }
@@ -273,7 +273,7 @@ void MeshVector::grow(MeshElement* at, MeshElement* src)
   MeshElement* const fresh =
       (MeshElement*)EXT_f473a0(count * 0x18, "Graphics", 0, 0,
                                "EASTL/allocator.h", 0xd1);
-  MeshElement* ins = (MeshElement*)EXT_720200(fresh, at, mpEnd);
+  MeshElement* ins = (MeshElement*)Obj15_20200(fresh, at, mpEnd);
   if (ins != 0) {
     ins->v0 = src->v0;
     ins->v1 = src->v1;
@@ -282,7 +282,7 @@ void MeshVector::grow(MeshElement* at, MeshElement* src)
     ins->v4 = src->v4;
     ins->v5 = src->v5;
   }
-  MeshElement* const newEnd = (MeshElement*)EXT_720200(at, mpEnd, ins + 6);
+  MeshElement* const newEnd = (MeshElement*)Obj15_20200(at, mpEnd, ins + 6);
   if (mpBegin != 0) {
     operator delete[](mpBegin);
   }

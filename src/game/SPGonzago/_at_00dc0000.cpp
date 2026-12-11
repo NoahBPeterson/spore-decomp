@@ -92,7 +92,7 @@ struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 struct cGridQueue;
-bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
+extern "C" bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
 struct Vec3;
 Vec3* FUN_00dc00a0(Vec3*, unsigned int, void*);  // 0x00dc00a0
 struct sStimulusFlat;
@@ -137,10 +137,10 @@ namespace SP {
 cPlanetModel_s00dc_18e0* PlanetModel();                                   // 0x00b3d350: cdecl, no args
 }
 namespace SP {
-int    GetBestUFOTarget_s00dc_18e0(void* self, unsigned int flag, int zero);  // 0x0102bc90: cdecl, 3 args
+extern "C" int    FUN_0102bc90(void* self, unsigned int flag, int zero);  // 0x0102bc90: cdecl, 3 args
 }
 namespace SP {
-int    Fun_102c460(void* self);                                // 0x0102c460: cdecl, 1 arg
+extern "C" int    PickCombatTarget(void* self);                                // 0x0102c460: cdecl, 1 arg
 }
 namespace SP {
 int    Fun_cc15b0(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
@@ -152,13 +152,13 @@ namespace SP {
 float* Fun_59aed0(void* out, const void* a, const void* b);    // 0x0059aed0: cdecl, 3 args
 }
 namespace SP {
-float* Fun_b0fd00(void* out, const void* a, const void* b, float t);  // 0x00b0fd00 RotateTowards: cdecl, 4 args
+extern "C" float* RotateTowards_00b0fd00(void* out, const void* a, const void* b, float t);  // 0x00b0fd00 RotateTowards: cdecl, 4 args
 }
 namespace SP {
-void   QuaternionFromFacingAndUp(void* out, const void* facing, const void* up);  // 0x0069b600: cdecl
+extern "C" void   QuaternionFromFacingAndUp_0069b600(void* out, const void* facing, const void* up);  // 0x0069b600: cdecl
 }
 namespace SP {
-float* Fun_5b2500(const void* a, const void* b, const void* c, float t);          // 0x005b2500 Slerp: cdecl
+extern "C" float* Slerp_005b2500(const void* a, const void* b, const void* c, float t);          // 0x005b2500 Slerp: cdecl
 }
 namespace SP {
 }
@@ -633,8 +633,8 @@ struct FilterObj {
 struct GroundObj {
     void SetPosition(float* pos);                 // 0x00c3be70
 };
-void F_00cd7d10();                                 // 0x00cd7d10
-void F_00d3d420();                                 // 0x00d3d420
+extern "C" void CreateGameDataVector();                                 // 0x00cd7d10
+extern "C" void Fn_00d3d420();                                 // 0x00d3d420
 void F_00ad48b0();                                 // 0x00ad48b0
 void F_00b1e500();                                 // 0x00b1e500
 void F_00ad4930();                                 // 0x00ad4930
@@ -642,12 +642,12 @@ void F_00acdff0();                                 // 0x00acdff0
 void F_00dc3250();                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
-void*  SP_SpaceGameGet();                                          // 0x01002bd0
+extern "C" void*  SpaceGameGet();                                          // 0x01002bd0
 int    FUN_00c38b00(void* self);                                   // 0x00c38b00
 int    FUN_00c38b80(void* self);                                   // 0x00c38b80
 void*  FUN_010212a0();                                             // 0x010212a0
-char   FUN_01029a10(void* self, int target);                       // 0x01029a10
-void   FUN_00c37130(void* self, int a);                            // 0x00c37130
+extern "C" char   FUN_01029a10(void* self, int target);                       // 0x01029a10
+extern "C" void   FUN_00c37130(void* self, int a);                            // 0x00c37130
 void   FUN_00c3b630(void* self, void* a);                          // 0x00c3b630
 void   FUN_00dc3170(int a, int b, float x, float y, float z);      // 0x00dc3170
 void   FUN_00b93c60(void* self, int count, void* src);             // 0x00b93c60
@@ -672,7 +672,7 @@ extern uint8_t DAT_01654c10;   // 0x01654c10
 uint8_t gSpecialModeInitDone;
 uint8_t gDefaultModeInitDone;
 static const float DAT_01470f1c = 2.0f;   // 0x01470f1c
-extern void* SP_GetCivModeStrategy();            // 0xcf74c0
+extern "C" void* CivModeStrategy();            // 0xcf74c0
 extern void* GetTriggerMgr();                    // 0xb3d4d0
 extern void* FUN_00d99420(void* a, int b);       // 0xd99420
 #pragma pack(push,1)
@@ -1147,7 +1147,7 @@ bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float
     normal[2] = p6[2] * invTargetLength;
 
     float steer[3];
-    Fun_b0fd00(steer, normal, dir, rate);
+    RotateTowards_00b0fd00(steer, normal, dir, rate);
     p6[0] = steer[0] * targetLength;
     p6[1] = steer[1] * targetLength;
     p6[2] = steer[2] * targetLength;
@@ -1165,7 +1165,7 @@ bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float
   combined[2] = extraVec[2] + p6[2];
 
   float facing[3];
-  Fun_b0fd00(facing, pos, combined, *reinterpret_cast<const float*>(0x013ec4b4));
+  RotateTowards_00b0fd00(facing, pos, combined, *reinterpret_cast<const float*>(0x013ec4b4));
   ((UFO*)this)->func3dae0(facing);
 
   float orientRate = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f4)) * p8;
@@ -1173,7 +1173,7 @@ bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float
     orientRate = kOne;
 
   float slerpResult[4];
-  float* quat = Fun_5b2500(slerpResult, orient, finalBody->orient, orientRate);
+  float* quat = Slerp_005b2500(slerpResult, orient, finalBody->orient, orientRate);
   orient[0] = quat[0];
   orient[1] = quat[1];
   orient[2] = quat[2];
@@ -1319,7 +1319,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
       fStack_5c = 1.0f / (float)sqrt((double)(f58 * f58 + (f88 * f88 + f84 * f84)));
       float N[3] = {f58 * fStack_5c, f88 * fStack_5c, f84 * fStack_5c};
       float buf54[4];
-      float* r = Fun_b0fd00(buf54, N, W, rate1);
+      float* r = RotateTowards_00b0fd00(buf54, N, W, rate1);
       float len = fStack_64;
       p6[0] = len * r[0];
       p6[1] = len * r[1];
@@ -1330,7 +1330,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
     float rate2 = (k2 <= 1.0f) ? k2 : 1.0f;
     float N2[3] = {V3x + p6[0], V3y + p6[1], V3z + p6[2]};
     float buf28[4];
-    Fun_b0fd00(buf28, pos, N2, rate2);
+    RotateTowards_00b0fd00(buf28, pos, N2, rate2);
     ((UFO*)this)->func3dae0(buf28);
 
     float k3 = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f4)) * p7;
@@ -1351,8 +1351,8 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
     float fa = 1.0f / (float)sqrt((double)(f58b * f58b + (f88b * f88b + f84b * f84b)) + 1e-08);
     float N3[3] = {fa * f58b, fa * f88b, fa * f84b};
     float Q[4];
-    QuaternionFromFacingAndUp(Q, F, N3);
-    float* pq = Fun_5b2500(N3, orient, Q, rate3);
+    QuaternionFromFacingAndUp_0069b600(Q, F, N3);
+    float* pq = Slerp_005b2500(N3, orient, Q, rate3);
     float q0 = pq[0], q1 = pq[1], q2 = pq[2], q3 = pq[3];
     orient[0] = q0;
     orient[1] = q1;
@@ -1376,9 +1376,9 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   }
 
   // Target selection and final dispatch.
-  int target = GetBestUFOTarget_s00dc_18e0(this, (p3 >> 12) & 1u, 0);
+  int target = FUN_0102bc90(this, (p3 >> 12) & 1u, 0);
   if (i714 == 2 && target == 0) {
-    target = Fun_102c460(this);
+    target = PickCombatTarget(this);
   }
   unsigned char* u80b = reinterpret_cast<unsigned char*>(&uStack_80);
   if (u80b[3] != 0 && target == 0) {
@@ -1501,7 +1501,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     void* self = owner;
     out[4] = kRingWeightA;
     cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
@@ -1562,7 +1562,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
     if (((char(__thiscall*)(void*, void*, int))VFN(o, 0x1c))(
             o, (void*)((char*)self + 0x780), 0) == 0)
         return 1;
-    void* av = ((SP::cGameNounManager*)SP_SpaceGameGet())->GetAvatar();
+    void* av = ((SP::cGameNounManager*)SpaceGameGet())->GetAvatar();
     ((Avatar*)av)->Notify(0x638207a);
     IntVec* vec = NounManager_s00dc_3940()->GetSomething();
     int** p = vec->mData.mpBegin;
@@ -1608,7 +1608,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     float ny = pos[1] * inv;
     float nz = pos[2] * inv;
     cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
@@ -1641,7 +1641,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
 double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                         (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
@@ -1664,7 +1664,7 @@ double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 double __cdecl FUN_00dc3eb0()
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                         (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
     int n = v.size();
@@ -1680,7 +1680,7 @@ double __cdecl FUN_00dc3eb0()
 double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                         (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
     int count = v.size();
@@ -1699,7 +1699,7 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
         float dist = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
         if (best < dist)
             continue;
-        IntVec* v2 = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+        IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                            (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
         NounVec& v2d = v2->mData;
         int n2 = v2d.size();
@@ -1732,7 +1732,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
     if (FUN_00c38b80(self) != 0)
         return 0.0;
     cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* list = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+    IntVec* list = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                          (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
     void* buf[1];
@@ -1765,7 +1765,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
         float dz = b[2] - q[2];
         bestd = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
     }
-    IntVec* v2 = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+    IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                        (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
     void* nearest = pick;
     p = v2->mData.mpBegin;
@@ -1801,7 +1801,7 @@ double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
     Empire* e = SP_StarManager()->GetEmpireByID(VC0(self, 0x4c));
     if (e != 0 && e->IsHostileToPlayer()) {
         cGameNounManager* nm = NounManager_s00dc_3940();
-        IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+        IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                                        (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
         NounVec& v = vec->mData;
         int** p = v.mpBegin;
@@ -1829,7 +1829,7 @@ char __cdecl FUN_00dc4460(void* self)
         pm->ToGround(&pos);
         if (D(self, 0x714) == 6) {
             cGameNounManager* nm = NounManager_s00dc_3940();
-            IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
+            IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                                            (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
             if (v.mpBegin != v.mpEnd) {
@@ -1980,7 +1980,7 @@ char FUN_00dc4940(Obj* self)
 // @ 0x00dc4990
 char FUN_00dc4990(Obj* self)
 {
-    CivMode* mode = (CivMode*)SP_GetCivModeStrategy();
+    CivMode* mode = (CivMode*)CivModeStrategy();
     if (mode->IsCivTriggerActive())
         return 1;
     self->Caa900();

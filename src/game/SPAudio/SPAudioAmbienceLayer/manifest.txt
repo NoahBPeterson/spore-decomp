@@ -6,7 +6,7 @@
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?PushBack@AmbRefPairVec@@QAEXPAUAmbRefPair@@@Z  00a35ef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?UpdatePrimitives@cAmbienceLayer@Audio@SP@@QAEXMH@Z  00a34ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?BeginUpdate@cAmbienceLayer@Audio@SP@@QAEXXZ  00a35c00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?CopyAmbRefPairs@@YAPAUAmbAutoRefPair@@PAU1@00@Z  00a35070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  _CopyAmbRefPairs  00a35070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?ReadTuningValues@cAmbienceLayer@Audio@SP@@QAE_NXZ  00a36490  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?EndUpdate@cAmbienceLayer@Audio@SP@@QAEXXZ  00a35d20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?ConnectPrimitive@cAmbienceLayer@Audio@SP@@QAEXIPAUIAmbiencePrimitive@@@Z  00a36070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

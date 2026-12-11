@@ -1,2 +1,2 @@
 # 0x0105a050: c2's choices that make cl 15.00 build retail's bytes from SPToolStrategies.cpp (tools/c2force/c2force.py)
-scratch ?DefaultAoEOnHit@SP@@YG_NPAVcSpaceToolData_s0105_93e0@@PBUVector3_s0105_93e0@@HH@Z t86 edx
+scratch _DefaultAoEOnHit@16 t86 edx

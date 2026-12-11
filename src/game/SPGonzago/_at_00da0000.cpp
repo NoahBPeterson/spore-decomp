@@ -42,8 +42,8 @@ void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10
 void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
 void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
 Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
-void* __cdecl FUN_00b0fd00(void* out, void* v, void* dir, float f);       // 0x00b0fd00 RotateTowards
-Quat* __cdecl FUN_0069b600(Quat* out, const Vec3* f, const Vec3* u);      // 0x0069b600 QuaternionFromFacingAndUp
+extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f);       // 0x00b0fd00 RotateTowards
+extern "C" Quat* __cdecl QuaternionFromFacingAndUp_0069b600(Quat* out, const Vec3* f, const Vec3* u);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
@@ -826,7 +826,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
     dz *= inv;
 
     hres->GetPos();
-    FUN_00b0fd00(&dir, &dir, &dir, 2.0f);
+    RotateTowards_00b0fd00(&dir, &dir, &dir, 2.0f);
 
     if ((float)sqrt(dx * dx + dy * dy + dz * dz) > 1.5258789e-05f) {
         if ((float)sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z) > 1.5258789e-05f) {
@@ -838,7 +838,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
                 dir.z = f.z * n;
             }
             Quat out;
-            FUN_0069b600(&out, &dir, &dir);
+            QuaternionFromFacingAndUp_0069b600(&out, &dir, &dir);
             c->mSpat.SetOrientation(&out);
         }
     }

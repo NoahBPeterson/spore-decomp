@@ -23,7 +23,7 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 namespace eastl { struct string8_s0084_0250; }
-void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*);  // 0x008409b0
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace Swarm { struct cAttractor; } }
@@ -32,10 +32,10 @@ namespace EA { namespace Swarm { struct cRandomWalk; } }
 void ReadRecordA(EA::IO::IStream*, EA::Swarm::cRandomWalk*);  // 0x00a7b9a0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
 struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec*);  // 0x007ecc30
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned int  u32;
@@ -69,8 +69,8 @@ void ReadInt32(void* r, void* d, int n, int f);
 void ReadTriple(void* r, void* d, int n, int f);
 }
 namespace ArgScript {
-float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
-Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* text, float minValue, float maxValue); // 0x00840e10
+extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
+extern "C" Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* text, float minValue, float maxValue); // 0x00840e10
 
 // Keep const-qualified wrapper for cPinCommand/cScoutCommand/cStrengthCommand/cStrengthExCommand/cCloudAlphaCommand
 // (EA/ArgScript/cArguments.h has non-const HasFlag/OptionArguments, and 00f54c00.c2force keys on cArguments_s00f5_4af0).
@@ -301,7 +301,7 @@ public:
 }
 }
 
-float* ParseVector2(float* out, cArgParser* eval, const char*** p, int count);
+extern "C" float* ParseVector2_006930d0(float* out, cArgParser* eval, const char*** p, int count);
 
 struct EffectParams {
     uint32_t m00[2];
@@ -896,7 +896,7 @@ long long cEffectsParser::EffectsMapID(const char* s)
     const char* end = s + strlen(s);
     EString* nameStr = (EString*)mName;
     ((BasicString*)nameStr)->assign(s, end);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)nameStr);
     if (strcmp(kTerrain, s) == 0)
         return 0;
     if (strcmp(kWater, s) == 0)
@@ -936,7 +936,7 @@ int cEffectsParser::MapFindC(const char* s, int idx)
     const char* end = s + strlen(s);
     EString& name = *(EString*)mName;
     ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
     int off = idx << 5;
     char* arr = (char*)m78;
     EffectNameMap_00a6ebd0::iterator it = ((EffectNameMap_00a6ebd0*)(arr + off))->find(name);
@@ -952,7 +952,7 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
     const char* p = s;
     do { } while (*p++ != 0);
     ((BasicString*)nameStr)->assign(s, p - 1);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)nameStr);
     if (idx < 0x13) {
         HT_00a6e9e0* ep = (HT_00a6e9e0*)(mEditors + idx * 0x20);
         HT_00a6e9e0::iterator found = ep->find(reinterpret_cast<const char* const&>(nameStr->mpBegin));
@@ -1036,14 +1036,14 @@ void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, EffectParams& o
     const char* const* q = args->OptionArguments("delay", &count, 1, 0x7fffffff);
     if (q != 0) {
         float vec[2];
-        float* v = ParseVector2(vec, &eval, (const char***)&q, count);
+        float* v = ParseVector2_006930d0(vec, &eval, (const char***)&q, count);
         out.m_delayX = v[0];
         out.m_delayY = v[1];
     }
     q = args->OptionArguments("trigger", &count, 1, 0x7fffffff);
     if (q != 0) {
         float vec[2];
-        float* v = ParseVector2(vec, &eval, (const char***)&q, count);
+        float* v = ParseVector2_006930d0(vec, &eval, (const char***)&q, count);
         out.m_triggerX = v[0];
         out.m_triggerY = v[1];
     }

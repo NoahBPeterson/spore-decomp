@@ -59,11 +59,11 @@ void FUN_00777c10();  // 0x00777c10
 struct EffectReleaseRecord;
 EffectReleaseRecord* f94a0(EffectReleaseRecord*, EffectReleaseRecord*, EffectReleaseRecord*);  // 0x006e94a0
 struct CacheHolder;
-bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
 struct Matrix44f;
-void EffectsDispatch(Matrix44f*, unsigned int);  // 0x005291f0
+extern "C" void EffectsDispatch(Matrix44f*, unsigned int);  // 0x005291f0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void* CreateMesh(int);  // 0x00761840
+extern "C" void* CreateMesh(int);  // 0x00761840
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void pushShaderDataNull();  // 0x00777bf0
 
@@ -1651,7 +1651,7 @@ struct E7 {
 };
 void __stdcall f990(char* p1, char* p2);             // 0x6eb990
 void f9d0(uint* p1, uint* p2, int extra);            // 0x6eb9d0
-uint* fbe50(uint* p1, uint* p2, uint v);             // 0x6ebe50
+extern "C" uint* fbe50(uint* p1, uint* p2, uint v);             // 0x6ebe50
 void fbea0(uint* p1, uint* p2, uint* p3, int p4);    // 0x6ebea0
 extern void f_ac2060(uint*, int, int, int, uint, uint, int);
 extern void f_ac3fa0(uint*, uint*, int);
@@ -2018,7 +2018,7 @@ struct S8 {
     void md1a0(int idx, char v);                            // 0x6ed1a0
     void md210(int idx);                                    // 0x6ed210
 };
-int  __cdecl f6d0(int p1, int p2, int p3);     // 0x6ec6d0
+extern "C" int  __cdecl f6d0_006ec6d0(int p1, int p2, int p3);     // 0x6ec6d0
 void __stdcall fca50(char* p1, char* p2);      // 0x6eca50
 void f5b0(uint* p1, int p2, int p3, int p4);   // 0x6ec5b0
 // ---- items of slice s006ec0c0 end
@@ -4812,7 +4812,7 @@ S7* S7::m6ebb80(void* src)
 }
 
 // @ 0x006ebe50
-uint* fbe50(uint* p1, uint* p2, uint v)
+extern "C" uint* fbe50(uint* p1, uint* p2, uint v)
 {    struct Elem { uint k, v; };
     for (;; p1 += 2) {
         while (*p1 > v)
@@ -5048,7 +5048,7 @@ WStrFixed::WStrFixed(const WStrRange* src) : WStrBase(mBuf)
 }
 
 // @ 0x006ec6d0
-int __cdecl f6d0(int p1, int p2, int p3)
+extern "C" int __cdecl f6d0_006ec6d0(int p1, int p2, int p3)
 {
     if (p1 != p2) {
         do {

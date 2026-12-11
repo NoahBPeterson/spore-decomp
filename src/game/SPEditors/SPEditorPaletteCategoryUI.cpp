@@ -214,10 +214,10 @@ class cPackageManager {
 };
 }
 namespace SP {
-cPackageManager* PackageManager();  // FUN_0067dea0
+extern "C" cPackageManager* PackageManager();  // FUN_0067dea0
 }
 namespace SP {
-bool KeysEqual(const EA::ResourceMan::Key_s005c_1d70* a, const EA::ResourceMan::Key_s005c_1d70* b);  // FUN_004eb930
+extern "C" bool FUN_004eb930(const EA::ResourceMan::Key_s005c_1d70* a, const EA::ResourceMan::Key_s005c_1d70* b);  // FUN_004eb930
 }
 namespace SP {
 class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<int>, public EA::COM::IUnknown32_s005c_1d70 {
@@ -534,7 +534,7 @@ struct tSPEditorPaint_s005c_2d30 {
 };
 }
 namespace SP {
-bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result);                // 0x006a11b0
+extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result);                // 0x006a11b0
 }
 namespace SP {
 bool GetPropertyColors(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
@@ -618,7 +618,7 @@ namespace SP {
 struct cSwatchMaterialSlot;
 }
 namespace SP {
-cSwatchMaterialSlot* AddBoundingBox(cSwatchMaterial* material, int index);  // 0x0067cad0
+extern "C" cSwatchMaterialSlot* Canvas_0067cad0(cSwatchMaterial* material, int index);  // 0x0067cad0
 }
 namespace SP {
 class cSwatchMaterialSlot { public: void* GetModel(); /* FUN_006c10e0 */ };
@@ -695,7 +695,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-IAudioSystem* GetSystemAT();
+extern "C" IAudioSystem* GetSystemAT();
 }
 }
 namespace EA {
@@ -913,7 +913,7 @@ bool __cdecl CreateImageFromResource(const void* key, void** image, int a, int b
 namespace SPUIHelpers {
 void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
 }
-void* __cdecl TooltipHeap();  // 0x9512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();  // 0x9512c0
 struct AppProps {
   char pad[0x118];
   int mFlag118;
@@ -1101,7 +1101,7 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
     TipString str;
     str.append(p->name.c_str());
     cSPUITooltipWinProc_s005c_4500* tip = 0;
-    void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(TooltipHeap()));
+    void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (mem) {
       Vec2 off;
       off.x = 0.0f;
@@ -2009,7 +2009,7 @@ bool cSPPaletteCategoryUI_s005c_1d70::IsPackUnique(int index)
   PackDescription* target = PackageManager()->GetPackDescription(index);
   for (int i = 0; i < index; i++) {
     PackDescription* p = PackageManager()->GetPackDescription(i);
-    if (SameDescription(p, target) && KeysEqual(&p->mKey, &target->mKey) &&
+    if (SameDescription(p, target) && FUN_004eb930(&p->mKey, &target->mKey) &&
         wcscmp(p->mName.c_str(), target->mName.c_str()) == 0)
       return false;
   }
@@ -2203,7 +2203,7 @@ void cSPPaletteCategoryUI_s005c_2d30::UpdatePreviewSwatch()
     material->SetColor(kSwatchColor);
     material->SetAlpha(1.0f);
     material->mLayer = 7;
-    SP::EditorUtils::CreateAndSetPaintMaterial(paint, AddBoundingBox(material, -1)->GetModel());
+    SP::EditorUtils::CreateAndSetPaintMaterial(paint, Canvas_0067cad0(material, -1)->GetModel());
   }
 }
 }  // namespace SP

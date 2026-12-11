@@ -686,7 +686,7 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
 }
 
 // @ 0x008ca5b0
-void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w)
+extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w)
 {
     int len = FUN_008c9c40_s008c_9e00__g7(2 * ydir, 2 * xdir);
     int s = (len == 0) ? 0x10000 : util_FixDiv(2 * w, len);

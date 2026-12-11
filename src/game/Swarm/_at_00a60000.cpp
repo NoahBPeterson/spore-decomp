@@ -30,9 +30,9 @@ namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_ba
 struct StringSlice;
 bool CompareStringSlices(StringSlice const*, StringSlice const*);  // 0x00812210
 struct Float3;
-void FillFloat3N(Float3*, unsigned int, Float3 const*);  // 0x006e5760
+extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*);  // 0x006e5760
 namespace eastl { struct string8_s0084_0250; }
-void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*);  // 0x008409b0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- items of slice s00a6dfc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -337,7 +337,7 @@ int cEffectsParser::MapFindA(const char* s)
     const char* end = s + strlen(s);
     EString& name = *(EString*)((char*)this + 0x3c4);
     ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
     EffectNameMap& map = *(EffectNameMap*)((char*)this + 0x24);
     EffectNameMap::iterator it = map.find(name);
     if (it.mpNode != map.mpBucketArray[map.mnBucketCount])
@@ -370,7 +370,7 @@ int cEffectsParser::MapFindB(const char* s, int idx)
     const char* end = s + strlen(s);
     EString& name = *(EString*)((char*)this + 0x3c4);
     ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
     int off = idx << 5;
     char* arr = (char*)m44;
     EffectNameMap_00a6eb60::iterator it = ((EffectNameMap_00a6eb60*)(arr + off))->find(name);

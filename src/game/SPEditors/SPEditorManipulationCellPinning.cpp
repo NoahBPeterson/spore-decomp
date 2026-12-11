@@ -877,7 +877,7 @@ void __stdcall ClampToPinned(Vec3* out, float a, float y, float z, cBlockSet* se
 }
 
 // @ 0x005aa740
-AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBlock>* last, AutoRef<cBlock>* dest, const AutoRef<cBlock>* value)
+extern "C" AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBlock>* last, AutoRef<cBlock>* dest, const AutoRef<cBlock>* value)
 {
     for (; first != last; ++first) {
         if (first->p != value->p) {

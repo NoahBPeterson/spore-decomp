@@ -16,7 +16,7 @@ struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
 };
 struct cSPColorRGB;
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
+namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
 using EA::COM::IUnknown32;
 
 // unnamed retail callees and globals (address in the comment)
@@ -83,7 +83,7 @@ struct cSPEditorBlock {
     uint32_t mInstance;           // +0x1c
 };
 void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
-void   GetPropertyAsKey(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
+extern "C" void   GetPropertyAsKey_006a1250(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
 struct Property {
     char pad[0x12];
     uint16_t mType;               // +0x12
@@ -324,8 +324,8 @@ void cSPEditorHandle::LoadProps()
                 this->mDefaultScale = *f;
             }
         }
-        GetPropertyAsKey(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
-        GetPropertyAsKey(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
+        GetPropertyAsKey_006a1250(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
+        GetPropertyAsKey_006a1250(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
         if (this->mPropList) {
             Property* local = 0;
             bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc33e, (void**)&local);

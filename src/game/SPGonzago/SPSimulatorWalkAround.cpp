@@ -12,7 +12,7 @@
 struct cObstacle {  // defined in SPGonzago/_at_00b70000.cpp
     void SetFlag(bool);  // 0x00b73de0
 };
-void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+extern "C" void AudioSetListener3(int, float, float, float);  // 0x009fbc50
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1471064;
@@ -32,11 +32,11 @@ void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
 void* __cdecl   FUN_010408b0();                         // 0x010408b0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
-void* __cdecl   FUN_00fd9c60();                         // 0x00fd9c60
+extern "C" void* __cdecl   AppModeSpace();                         // 0x00fd9c60
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
 void*  __cdecl  FUN_00c0ee60_dummy();
-void*  __cdecl  SP_SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)
-void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)
+extern "C" void*  __cdecl  SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)
+extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)
 void*  __cdecl   FUN_00b3d420_p();                     // 0x00b3d420 (0-arg getter)
 void*  __cdecl   FUN_00401090_p();                     // 0x00401090 (0-arg getter)
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
@@ -384,10 +384,10 @@ void cSPSimulatorWalkAround::FUN_01016950()
     if (av2 != 0)
         (**(void(__thiscall**)(void*, int))(*(void***)av2 + 3))(av2, 0x303154cd);
     mIsWalkingAround = false;
-    if (((void*)FUN_00fd9c60()) != 0) {
+    if (((void*)AppModeSpace()) != 0) {
         void* cm = SP::ConfigManager();
         void* v = (**(void*(__thiscall**)(void*, int))(*(void***)cm + 0xc))(cm, 0x679b880);
-        void* x = ((void*(__stdcall*)(void*))FUN_00fd9c60)(v);
+        void* x = ((void*(__stdcall*)(void*))AppModeSpace)(v);
         (**(void(__thiscall**)(void*))(*(void***)x + 0))(x);
     }
     mBeamingState = 0;
@@ -403,7 +403,7 @@ void cSPSimulatorWalkAround::FUN_01016950()
         inv->StartPlayerDeathSequence();
     void* r = FUN_010408b0();
     (**(void(__thiscall**)(void*))(*(void***)r + 0))(r);
-    void* sg = SP_SpaceGameGet(0xe);
+    void* sg = SpaceGameGet(0xe);
     (**(void(__thiscall**)(void*))(*(void***)sg + 0))(sg);
 }
 

@@ -159,7 +159,7 @@ public:
 void __fastcall cSpatialObjectView_DestroyAllEffects(void* obj, void* edx, int flag);   // 0x00c8b0a0
 bool __fastcall FUN_00c8b220(void* obj, void* edx, u32 key, u32 id, int flag, float* out);   // 0x00c8b220
 void* __fastcall FUN_00bd9480(void* self, void* edx, float* out);                  // 0x00bd9480
-bool __fastcall FUN_00bd8240(void* self, void* edx);                              // 0x00bd8240
+extern "C" bool __fastcall FUN_00bd8240(void* self, void* edx);                              // 0x00bd8240
 bool __fastcall FUN_00bfc600(void* self, void* edx);                              // 0x00bfc600
 void* __fastcall FUN_00bce5c0(void* self, void* edx);                             // 0x00bce5c0
 void* __fastcall FUN_00fc7e50(void* self, void* edx);                             // 0x00fc7e50
@@ -355,7 +355,7 @@ float g_f_16c4bc4 = 0.0f;      // 0x016c4bc4  unit vector z
 extern void* vtbl_citywalls[];   // 0x01486290
 extern void* vtbl_turret[];      // 0x014608ec
 extern void* vtbl_cultural[];    // 0x01486310
-extern void*         GetSystemAT();           // 0x00a206f0
+extern "C" void*         GetSystemAT();           // 0x00a206f0
 extern "C" double fabs(double);
 extern "C" double ceil(double);
 #pragma warning(disable : 4100)
@@ -375,7 +375,7 @@ Matrix3 g_mtx_16c4b98;    // 0x016c4b98  default orientation
 void* operator new(unsigned int, const char*, int, int, int, int);
 void  operator delete(void*);
 void  operator delete[](void*);
-extern void          Start3dSoundByName(u32, u32, float, float, float);  // 0x00571f80
+extern "C" void          Start3dSoundByName_00571f80(u32, u32, float, float, float);  // 0x00571f80
 struct IObj {
     virtual void   v00();
     virtual void   v04();
@@ -799,7 +799,7 @@ struct cCombatantQI { bool sub_c3f540(); };      // 0x00c3f540 (ecx = QI(0xE9CB8
 struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
 struct cNounRef { bool sub_ac8d60(void* who); };     // 0x00ac8d60
 cHolder*       GetHolder();                           // 0x00cf74c0
-cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
+extern "C" cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
 void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = ref)
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
@@ -1466,13 +1466,13 @@ struct cCityTerritoryView_s00e8_97a0 {
 float g_1486370 = 512.0f;           // 0x01486370
 typedef int            i32;
 void* FUN_00b3d300();                                                  // 0x00b3d300 SP::NounManager
-void* FUN_00a206f0();                                                  // 0x00a206f0 GetSystemAT
-void FUN_01043860(void* p, void* pRef, bool b);                        // 0x01043860
-void FUN_01043a50(void* p, void* pRef, bool b);                        // 0x01043a50
+extern "C" void* GetSystemAT();                                                  // 0x00a206f0 GetSystemAT
+extern "C" void FUN_01043860(void* p, void* pRef, bool b);                        // 0x01043860
+extern "C" void FUN_01043a50(void* p, void* pRef, bool b);                        // 0x01043a50
 void FUN_00e87600(void* pView);                                        // 0x00e87600 UpdateCloudTendril
-void* FUN_00cf74c0();                                                  // 0x00cf74c0 cCivModeStrategy::Get
-void FUN_00cd7d10();                                                   // 0x00cd7d10
-void FUN_00d3d420();                                                   // 0x00d3d420
+extern "C" void* CivModeStrategy();                                                  // 0x00cf74c0 cCivModeStrategy::Get
+extern "C" void CreateGameDataVector();                                                   // 0x00cd7d10
+extern "C" void Fn_00d3d420();                                                   // 0x00d3d420
 void FUN_00ae72d0();                                                   // 0x00ae72d0
 void FUN_00b1e500();                                                   // 0x00b1e500
 __forceinline void* vcall0(void* p, u32 off)
@@ -1570,7 +1570,7 @@ struct cItemInfo {              // returned by FUN_00ca71d0
     char  pad04[0x10 - 0x04];
     i32   m10;                  // +0x10
 };
-void* __fastcall FUN_00ca71d0(void* pItem, void* edx);   // 0x00ca71d0
+extern "C" void* __fastcall FUN_00ca71d0(void* pItem, void* edx);   // 0x00ca71d0
 class cSpatialObjectView_s00e8_b7a0 {
 public:
     void** mpVtbl;              // +0x00
@@ -2529,7 +2529,7 @@ u32 SP::cCulturalTargetView::FUN_00e89e50(u32 id, u32 key, Float3* p)
     else
         snd = 0;
     *mSoundMap.lookup(key) = snd;
-    Start3dSoundByName(id, snd, p->x, p->y, p->z);
+    Start3dSoundByName_00571f80(id, snd, p->x, p->y, p->z);
     return snd;
 }
 
@@ -3062,12 +3062,12 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
                    (isCivMode &&
                     (pCtx == 0 || !vbool0((char*)pCtx + 0x34, 0x58)))) {
             // ---- civ-mode strategy block ----
-            if (FUN_00cf74c0() != 0
-                && ((cCivStrategy*)FUN_00cf74c0())->FUN_00cf74f0() != 0
-                && ((cCivStrategy*)FUN_00cf74c0())->FUN_00cf74f0()->mp80 != 0
-                && ((cCivSub*)((cCivStrategy*)FUN_00cf74c0())->FUN_00cf74f0()->mp80)
+            if (CivModeStrategy() != 0
+                && ((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0() != 0
+                && ((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0()->mp80 != 0
+                && ((cCivSub*)((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0()->mp80)
                        ->FUN_00d09660() != 0
-                && !((cCommunityEditor_s00d0_91c0*)((cCivStrategy*)FUN_00cf74c0())->FUN_00cf74f0()->mp80)->FUN_00d096e0(pCtx)) {
+                && !((cCommunityEditor_s00d0_91c0*)((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0()->mp80)->FUN_00d096e0(pCtx)) {
                 pInfo->mFlags04 |= 8u;
                 pInfo->mState5c = 2;
             } else {
@@ -3087,11 +3087,11 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
     // ---- distance to the reference point (player/system position) ----
     float* pPos = (float*)vcall0(mpObject, 0x2c);
     bool bNear = false;
-    if (FUN_00a206f0() != 0) {
+    if (GetSystemAT() != 0) {
         float px = pPos[0];
         float py = pPos[1];
         float pz = pPos[2];
-        float* pRef = (float*)vcall1(FUN_00a206f0(), 0x10, (void*)1);
+        float* pRef = (float*)vcall1(GetSystemAT(), 0x10, (void*)1);
         float dx = pRef[0] - px;
         float dy = pRef[1] - py;
         float dz = pRef[2] - pz;
@@ -3114,9 +3114,9 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
             m3c = pO2[2];
             m40 = pO2[3];
             if (m44 == 0) {
-                void* pSys = FUN_00a206f0();
+                void* pSys = GetSystemAT();
                 m44 = pSys != 0 ? vint0(pSys, 0x20) : 0;
-                Start3dSoundByName(0x556b8c45, m44, pPos[0], pPos[1], pPos[2]);
+                Start3dSoundByName_00571f80(0x556b8c45, m44, pPos[0], pPos[1], pPos[2]);
             }
         } else {
             if (m44 != 0) {
@@ -3136,7 +3136,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
     u32 v1 = (pCtx->m684 > 0 || pCombat->FUN_00bfc600()) ? 1 : 0;
     if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x39ff8e9e, 0x4acb33c, v1, 0)) {
         cPtrVec* pVec = (cPtrVec*)((cNounMgr*)FUN_00b3d300())->FUN_00b21340(
-            (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ae72d0,
+            (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0,
             (void*)&FUN_00b1e500, (void*)0x018c6de8u);
         int n = (int)(pVec->mpEnd - pVec->mpBegin);
         for (int i = 0; i < n; ++i) {

@@ -18,7 +18,7 @@ namespace EA {
 namespace UTFWinControls {
 
 // No canonical header declares these yet, so they are declared here by their retail addresses.
-int   __cdecl FUN_009512c0();                                                  // 0x009512c0
+extern "C" int   __cdecl GetDefaultAllocator_009512c0();                                                  // 0x009512c0
 
 struct FloatSink {
 };
@@ -100,7 +100,7 @@ void* __fastcall FUN_009700b0(char* self)
 void* BasicFactory_GlideEffect::CreateInstance(int, void* allocator)
 {
     if (allocator == 0)
-        allocator = (void*)FUN_009512c0();
+        allocator = (void*)GetDefaultAllocator_009512c0();
     char* obj = (char*)AllocAligned(0x70, 8,
                                     "UTFWin/EA::UTFWinControls::GlideEffect", (EA::Allocator::ICoreAllocator*)allocator);
     if (obj != 0) {

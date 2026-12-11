@@ -46,7 +46,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
-namespace EA { namespace IO { wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
+namespace EA { namespace IO { extern "C" wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 void* FUN_006b22f0(void*);  // 0x006b22f0
@@ -59,7 +59,7 @@ extern "C" char g_allocTag[];                                            // 0x01
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void __cdecl RBTreeInsert(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
@@ -74,7 +74,7 @@ extern "C" char g_allocTag[];                                            // 0x01
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void __cdecl RBTreeInsert(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
@@ -909,7 +909,7 @@ typedef unsigned char  u8;
 typedef wchar_t        wch;
 extern "C" void* Sub932df0(void* a, u32 b, u32 c, u32 d, u32 e);     // 0x0932df0
 extern "C" int   WriteUint32_s0068_d840(void* io, void* p, int n, int f);       // 0x093aa70
-void  GetUptime(u32* out);                                                      // 0x091ff50
+extern "C" void  GetUptime(u32* out);                                                      // 0x091ff50
 extern "C" u8    gSerTag[];                                                    // 0x140369c
 typedef bool (__thiscall *StreamFn2)(void* self, const void* p, int n);
 extern "C" u32  gMaskTable[];        // 0x1403618
@@ -1495,7 +1495,7 @@ RNode** MapV::InsertPair(RNode** pOut, RNode* pos, int* key, bool bAllowEquiv)
     else
         bIns = 0;
     RNode* nNew = CreateNode(key);
-    RBTreeInsert(nNew, pos, &mAnchor, bIns);
+    RBTreeInsert_009216a0(nNew, pos, &mAnchor, bIns);
     // Preserve the native output-argument load before the count update.
     RNode** output = static_cast<RNode** volatile&>(pOut);
     static_cast<volatile uint32_t&>(mnSize) += 1;
@@ -1523,7 +1523,7 @@ void MapV::InsertUnique(PairOut* pOut, const int* key, AllocArg alloc)
         } else {
             int bIns = (pos != (RNode*)&mAnchor && *key >= pos->mKey);
             RNode* nNew = CreateNode(key);
-            RBTreeInsert(nNew, pos, &mAnchor, bIns);
+            RBTreeInsert_009216a0(nNew, pos, &mAnchor, bIns);
             ++mnSize;
             pOut->first = nNew;
             pOut->second = true;
@@ -1533,7 +1533,7 @@ void MapV::InsertUnique(PairOut* pOut, const int* key, AllocArg alloc)
     if (pos->mKey < *key) {
         int bIns = (found != (RNode*)&mAnchor && *key >= found->mKey);
         RNode* nNew = CreateNode(key);
-        RBTreeInsert(nNew, found, &mAnchor, bIns);
+        RBTreeInsert_009216a0(nNew, found, &mAnchor, bIns);
         ++mnSize;
         pOut->first = nNew;
         pOut->second = true;
@@ -1686,7 +1686,7 @@ Iter1 Map1::InsertHint(Iter1 hintIt, const PairC30& value, TrueTag1)
     }
     side = side || pos == anchor || *key < pos->mKey;
     Node1* nNew = (Node1*)CreateNode1(key);
-    RBTreeInsert(nNew, pos, anchor, side);
+    RBTreeInsert_009216a0(nNew, pos, anchor, side);
     ++mnSize;
     return Iter1(nNew);
 }
@@ -1724,7 +1724,7 @@ Node2** Map2::InsertHint(Node2** out, Node2* hint, int* key, char flag)
     else
         bIns = 0;
     Node2* nNew = CreateNode(key);
-    RBTreeInsert(nNew, hint, &mpAnchor, bIns);
+    RBTreeInsert_009216a0(nNew, hint, &mpAnchor, bIns);
     Node2** output = static_cast<Node2** volatile&>(out);
     static_cast<volatile uint32_t&>(mnSize) += 1;
     *output = nNew;
@@ -1752,7 +1752,7 @@ void Map2::InsertUnique(PairOut2* pOut, const int* key, AllocArg)
         } else {
             int bIns = (pos != (Node2*)&mpAnchor && *key >= pos->mKey);
             Node2* nNew = (Node2*)CreateNode(key);
-            RBTreeInsert(nNew, pos, &mpAnchor, bIns);
+            RBTreeInsert_009216a0(nNew, pos, &mpAnchor, bIns);
             ++mnSize;
             pOut->first = nNew;
             pOut->second = true;
@@ -1762,7 +1762,7 @@ void Map2::InsertUnique(PairOut2* pOut, const int* key, AllocArg)
     if (pos->mKey < *key) {
         int bIns = (found != (Node2*)&mpAnchor && *key >= found->mKey);
         Node2* nNew = (Node2*)CreateNode(key);
-        RBTreeInsert(nNew, found, &mpAnchor, bIns);
+        RBTreeInsert_009216a0(nNew, found, &mpAnchor, bIns);
         ++mnSize;
         pOut->first = nNew;
         pOut->second = true;
@@ -1938,7 +1938,7 @@ NodeY** MapY::InsertPair(NodeY** out, NodeY* pos, int* key, char flag)
     if (flag == 0 && pos != (NodeY*)&anchor && *key >= pos->key) bIns = 1;
     else bIns = 0;
     NodeY* n = CreateNode(key);
-    RBTreeInsert(n, pos, (NodeY*)&anchor, bIns);
+    RBTreeInsert_009216a0(n, pos, (NodeY*)&anchor, bIns);
     NodeY** o = *(NodeY** volatile*)&out;
     ++size;
     *o = n;
@@ -1967,7 +1967,7 @@ void MapY::InsertUnique(void* pairOut, const int* key, int)
         } else {
             int bIns = (pos != (NodeY*)&anchor && *key >= pos->key);
             NodeY* nNew = CreateNode(key);
-            RBTreeInsert(nNew, pos, &anchor, bIns);
+            RBTreeInsert_009216a0(nNew, pos, &anchor, bIns);
             ++size;
             pOut->first = nNew;
             pOut->second = true;
@@ -1977,7 +1977,7 @@ void MapY::InsertUnique(void* pairOut, const int* key, int)
     if (pos->key < *key) {
         int bIns = (found != (NodeY*)&anchor && *key >= found->key);
         NodeY* nNew = CreateNode(key);
-        RBTreeInsert(nNew, found, &anchor, bIns);
+        RBTreeInsert_009216a0(nNew, found, &anchor, bIns);
         ++size;
         pOut->first = nNew;
         pOut->second = true;
@@ -2247,7 +2247,7 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
         } else {
             int bIns = (mpAnchor == anchor || *key < mpAnchor->mKey) ? 0 : 1;
             NodeB* n = CreateNode(pair);
-            RBTreeInsert(n, mpAnchor, anchor, bIns);
+            RBTreeInsert_009216a0(n, mpAnchor, anchor, bIns);
             ++mnSize;
             *out = n;
             return;
@@ -2261,7 +2261,7 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
             return;
         } else {
             NodeB* n = CreateNode(pair);
-            RBTreeInsert(n, next, anchor, 0);
+            RBTreeInsert_009216a0(n, next, anchor, 0);
             ++mnSize;
             *out = n;
             return;
@@ -2280,7 +2280,7 @@ void* Map844::insert(void** out, void* at, int* key, char flag)
 {
     int f = (!flag && at != (char*)this + 4 && *key >= *(int*)((char*)at + 0x10)) ? 1 : 0;
     void* node = allocNode(key);
-    RBTreeInsert(node, at, (char*)this + 4, f);
+    RBTreeInsert_009216a0(node, at, (char*)this + 4, f);
     // Preserve the native output-argument load before updating the count.
     void** output = static_cast<void** volatile&>(out);
     static_cast<volatile uint32_t&>(count) += 1;
@@ -2310,7 +2310,7 @@ void MapC::InsertUnique(void* pairOut, const void* pair, char)
         } else {
             int bIns = (pos != (NodeC*)&mpAnchor && *key >= pos->mKey);
             NodeC* nNew = CreateNode(pair);
-            RBTreeInsert(nNew, pos, &mpAnchor, bIns);
+            RBTreeInsert_009216a0(nNew, pos, &mpAnchor, bIns);
             ++mnSize;
             pOut->first = nNew;
             pOut->second = true;
@@ -2320,7 +2320,7 @@ void MapC::InsertUnique(void* pairOut, const void* pair, char)
     if (pos->mKey < *key) {
         int bIns = (found != (NodeC*)&mpAnchor && *key >= found->mKey);
         NodeC* nNew = CreateNode(pair);
-        RBTreeInsert(nNew, found, &mpAnchor, bIns);
+        RBTreeInsert_009216a0(nNew, found, &mpAnchor, bIns);
         ++mnSize;
         pOut->first = nNew;
         pOut->second = true;
@@ -2398,7 +2398,7 @@ void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
         } else {
             int bIns = (mpAnchor == anchor || *key < mpAnchor->mKey) ? 0 : 1;
             NodeC* n = CreateNode(pair);
-            RBTreeInsert(n, mpAnchor, anchor, bIns);
+            RBTreeInsert_009216a0(n, mpAnchor, anchor, bIns);
             ++mnSize;
             *out = n;
             return;
@@ -2412,7 +2412,7 @@ void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
             return;
         } else {
             NodeC* n = CreateNode(pair);
-            RBTreeInsert(n, next, anchor, 0);
+            RBTreeInsert_009216a0(n, next, anchor, 0);
             ++mnSize;
             *out = n;
             return;
@@ -2785,7 +2785,7 @@ SetNode** RBSet::Insert(SetNode** pOut, SetNode* pos, const int* val, char bAllo
         pKey[0] = val[0];
         pKey[1] = val[1];
     }
-    RBTreeInsert(n, pos, &aRight, canInsert);
+    RBTreeInsert_009216a0(n, pos, &aRight, canInsert);
     // Keep the output-argument load before the count update, as in the native tail.
     SetNode** pp = *(SetNode** volatile*)&pOut;
     *(volatile uint32_t*)&mnSize += 1;

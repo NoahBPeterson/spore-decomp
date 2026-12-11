@@ -1591,7 +1591,7 @@ virtual void v05c();
 };
 void  __cdecl FUN_00be2440(void* pThis, int32_t nA, int32_t nB);   // 0x00be2440
 void  __cdecl FUN_00be2070(void* pNoun, int32_t nFlags);    // 0x00be2070
-void  __cdecl FUN_00d5aae0(void* pContainer, void** ppOut, void* pArg);   // 0x00d5aae0
+extern "C" void  __cdecl EraseRefValue(void* pContainer, void** ppOut, void* pArg);   // 0x00d5aae0
 void  __cdecl FUN_009360d0();                               // 0x009360d0
 void* __cdecl operator_new(uint32_t nSize, const char* pFile, int32_t a, int32_t b,
                            const char* pAlloc, int32_t nLine);      // 0x00f473a0
@@ -3133,7 +3133,7 @@ extern void* operator new(unsigned int, const char* pName, int flags, unsigned d
 void __cdecl FUN_00c50ad0(void* first, void* last, void* dst);      // 0x00c50ad0 (copy_backward, 0x14 elems)
 void* __cdecl FUN_00bdaa00(void* src, void* dst, void* out);        // 0x00bdaa00 (uninitialized_copy, 0x50 elems)
 void* __cdecl FUN_00b115c0(void* src, void* dst, void* out);        // 0x00b115c0 (uninitialized_copy, 0x10 elems)
-RunInfo* do_copy(RunInfo* first, RunInfo* last, RunInfo* result);  // 0x00edba80 (copy_backward, RunInfo)
+extern "C" RunInfo* do_copy_00edba80(RunInfo* first, RunInfo* last, RunInfo* result);  // 0x00edba80 (copy_backward, RunInfo)
 struct CityVec50 { char pad[4]; CityBubble* e; CityBubble* cap;
     CityBubble* CopyBack(CityBubble* dst, CityBubble* src); };
 struct CityElem60 {
@@ -3193,7 +3193,7 @@ struct cTerrainSphereStub { int FUN_00c75420(); };                // 0x00c75420
 struct cTerrainEditor { cTerrainSphereStub* GetCurrentTerrainSphere(); };       // 0x00f67d90
 extern RandomLCG  gMathRandom;             // 0x01601760
 bool   __cdecl Vector3_NotEqual(const float* a, const float* b);         // 0x0041dd30
-uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0
+extern "C" uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0
 // ---- items of slice s00bdde70 end
 
 // ---- items of slice s00bdee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5280,7 +5280,7 @@ void FUN_00bd6e00(cCheatObject* obj)
 }
 
 // @ 0x00bd8140
-void __fastcall FUN_00bd8140(cCity* ecx_this, void* edx, int v)
+extern "C" void __fastcall FUN_00bd8140(cCity* ecx_this, void* edx, int v)
 {
     ecx_this->u2f4 = v;
     if (v < 0) {
@@ -5314,7 +5314,7 @@ void __fastcall GetContinent(IObj* ecx_this, void* edx)
 }
 
 // @ 0x00bd8240
-int __fastcall FUN_00bd8240(cCity* ecx_this, void* edx)
+extern "C" int __fastcall FUN_00bd8240(cCity* ecx_this, void* edx)
 {
     if (ecx_this->mTimer230.IsRunning() == 0) {
         return 0;
@@ -6406,7 +6406,7 @@ cAutoRef12* DestroyRefPairsReturn(cAutoRef12* pSrc, cAutoRef12* pEnd, cAutoRef12
 }
 
 // @ 0x00bda980
-cAutoRef12* AssignRefPairRange(cAutoRef12* pSrc, cAutoRef12* pEnd, cAutoRef12* pDst)
+extern "C" cAutoRef12* AssignRefPairRange(cAutoRef12* pSrc, cAutoRef12* pEnd, cAutoRef12* pDst)
 {
     while (pSrc != pEnd) {
         cAutoRefData* pNew = pSrc->mpFirst;
@@ -6454,7 +6454,7 @@ ElevRecord* CopyBucket28(ElevRecord* pSrc, ElevRecord* pEnd, ElevRecord* pDst)
 }
 
 // @ 0x00bdaae0
-cAutoRef12* AssignRefPairRangeBackward(cAutoRef12* pFirst, cAutoRef12* pLast, cAutoRef12* pDstEnd)
+extern "C" cAutoRef12* AssignRefPairRangeBackward(cAutoRef12* pFirst, cAutoRef12* pLast, cAutoRef12* pDstEnd)
 {
     if (pLast == pFirst)
         return pDstEnd;
@@ -7288,7 +7288,7 @@ void __fastcall FUN_00bdd2f0(Obj2f0* self)
 }
 
 // @ 0x00bdd350
-bool __cdecl FUN_00bdd350(void* self, void** other)
+extern "C" bool __cdecl FUN_00bdd350(void* self, void** other)
 {
     int value = 0;
     void* obj = *other;
@@ -7989,7 +7989,7 @@ void Vec10::DoInsertValue(RunInfo* pos, RunInfo* value)
             end->c = end[-1].c;
             end->d = end[-1].d;
         }
-        do_copy(pos, e - 1, e);
+        do_copy_00edba80(pos, e - 1, e);
         *(RunInfoRaw*)pos = *(RunInfoRaw*)value;
         ++e;
         return;
@@ -8770,7 +8770,7 @@ int* IntMap::GetOrInsert(const int* key)
 }
 
 // @ 0x00be0b90
-void RebuildAnalysisFromStream(IStreamProvider* owner, AnalysisVec* vec)
+extern "C" void RebuildAnalysisFromStream(IStreamProvider* owner, AnalysisVec* vec)
 {
     vec->erase(vec->mpBegin, vec->mpEnd);
     unsigned count = 0;
@@ -8840,7 +8840,7 @@ void CopyInfoRecs(InfoRec* first, InfoRec* last, InfoRec* dst)
 }
 
 // @ 0x00be0e80
-InfoRec* CopyInfoRecsFwd(InfoRec* first, InfoRec* last, InfoRec* dst)
+extern "C" InfoRec* CopyInfoRecsFwd(InfoRec* first, InfoRec* last, InfoRec* dst)
 {
     for (; first != last; ++first, ++dst)
         *dst = *first;
@@ -9368,7 +9368,7 @@ void cAgentAction::DestroyAgentsOfType(uint32_t nUnused, int32_t nType)
 void cAgentAction::RemoveSlotAgent(cNoun* pNoun)
 {
     cNoun* pResult;
-    FUN_00d5aae0(mField308, (void**)&pResult, pNoun);
+    EraseRefValue(mField308, (void**)&pResult, pNoun);
     cNoun* pAgent = pResult;
     mCircleB450.RemoveAgent(pAgent);
     SP_NounManager()->RemoveNoun((SP::cGameData*)pAgent);
@@ -10573,7 +10573,7 @@ void Sim::sub_be9980(int a1)
 }
 
 // @ 0x00be9b20
-void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int a6, int a7)
+extern "C" void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int a6, int a7)
 {
     float fv;
     int   iv;
@@ -11146,7 +11146,7 @@ void Sim_s00be_b6d0::sub_beb6d0()
 }
 
 // @ 0x00bebc90
-uint32_t GetClassId(int a, int b)
+extern "C" uint32_t GetClassId(int a, int b)
 {
     switch (a) {
     case 1:
@@ -11783,7 +11783,7 @@ static void Be4kVecPush(Be4kVec* v, void* obj)
 }
 
 // @ 0x00be45b0
-void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter)
+extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter)
 {
   void* mgr = FUN_00b3d300();
   int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(

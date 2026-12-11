@@ -556,7 +556,7 @@ IActionSink* GetActionSink();           // 0x0067dd60
 INotifier* GetNotifier();               // 0x0067dcc0
 void FindObject(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out);    // 0x007aff00
 uint32_t LookupString(uint32_t hash);     // 0x006b1f90
-void LogResource(EditorSink* base, ResourceRef* ref, uint32_t str, int flag);   // 0x007b10d0
+extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag);   // 0x007b10d0
 struct EditorHandler {
     uint8_t pad0[0x228];
     uint32_t mTargetId;                 // +0x228
@@ -586,7 +586,7 @@ struct EditorHandler {
 // ---- items of slice s0040fe00 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out);   // defined at 0x00410370, called earlier in the TU
+extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out);   // defined at 0x00410370, called earlier in the TU
 
 // ---- items of slice s00437b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Bits32_s0043_7b00 {
@@ -863,7 +863,7 @@ namespace Simulator {
 bool Read_00572810(ISerializerReadStream*, void*);   // raw 4 bytes
 }
 namespace Simulator {
-bool Read_00ae3430(ISerializerReadStream*, void*);   // ResourceKey
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*);   // ResourceKey
 }
 namespace Simulator {
 bool Read_00b04d20(ISerializerReadStream*, void*);
@@ -968,7 +968,7 @@ namespace Simulator {
 #define INT_ATTR   Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0, ToXml_0057cde0
 }
 namespace Simulator {
-#define KEY_ATTR   Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Validate_00b1fbf0, ToXml_00ae5720
+#define KEY_ATTR   ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Validate_00b1fbf0, ToXml_00ae5720
 }
 namespace Simulator {
 #define TREES_ATTR Read_00b04d20, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
@@ -998,16 +998,16 @@ namespace Simulator {
 bool Write_00aff810(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream*, void*);
+extern "C" bool FUN_00bca960(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
 bool Write_00b00450(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-bool Write_00c761c0(ISerializerWriteStream*, void*);
+extern "C" bool WriteU32Vector(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550();
 }
 namespace Simulator {
 bool ToXml_00ac8050(void*, const char*, int);
@@ -1306,7 +1306,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
     if (obj.mpObject && ((SP::cDirectPropertyList*)GetLogger())->BoolProp(0x26cd3c9)) {
         ResourceRef ref;
         InitRef(&ref, mTargetId, 0x2f4e681c, uiFlags);
-        LogResource(mpOwner.get(), &ref, LookupString(0x11ac1ac), 1);
+        SP_RegisterImagesAsTexture(mpOwner.get(), &ref, LookupString(0x11ac1ac), 1);
         GetActionSink()->SetTarget(obj.mpObject, 0);
     }
     mpOwner = 0;
@@ -1324,7 +1324,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
 }
 
 // @ 0x00410370
-bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out)
+extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out)
 {
     if (map) {
         uint32_t dead[1];
@@ -1345,7 +1345,7 @@ void Model::SetFlag(bool v)
 
 // @ 0x005f4e10
 namespace SP {
-AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs(AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* first, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* last, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* out)
+extern "C" AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs_005f4e10(AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* first, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* last, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* out)
 {
   for (; first != last; ++first, ++out)
     *out = *first;
@@ -1398,7 +1398,7 @@ void* GetDefaultValue_B(void)
 }
 
 // @ 0x00b02610
-void FUN_00b02610(void* obj)
+extern "C" void FUN_00b02610(void* obj)
 {
     void* t = (*(void*(*)(void*))(*(void**)((char*)obj + 0x20)))(obj);
     void* d = GetDefaultValue_B();
@@ -1430,10 +1430,10 @@ void InitFruitAttributes()
     cSPTransform defaultTransform;
     ADD_FR(3, "mTransform", 0x4bda4ab, 0x58, Read_00aff7e0, Write_00aff810, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<Tag_mTransform>, ToXml_00ac8050, SetDefault_00b02610, StoreTransform(defaultTransform))
     ADD_FR(4, "mFlags", 0x4bda4ac, 0x90, Read_00b00430, Write_00b02570, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<Tag_mFlags2>, ToXml_00ac8050)
-    ADD_FR(5, "mSpeciesKey", 0x4bda4ad, 0x94, Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValid<Tag_mSpeciesKey>, ToXml_00ae5720)
-    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Read_00b02540, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050)
+    ADD_FR(5, "mSpeciesKey", 0x4bda4ad, 0x94, ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValid<Tag_mSpeciesKey>, ToXml_00ae5720)
+    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Read_00b02540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
     ADD_FR(7, "mFruitTransforms", 0x62073d2, 0xa4, Read_00b06e10, Write_00b00450, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<Tag_mFruitTransforms>, ToXml_00f29b90)
-    ADD_FR(8, "mFruitDistEffectIdxs", 0x62073d8, 0x19c, Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<Tag_mFruitDistEffectIdxs>, ToXml_00eafe40)
+    ADD_FR(8, "mFruitDistEffectIdxs", 0x62073d8, 0x19c, Read_00b04e00, WriteU32Vector, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<Tag_mFruitDistEffectIdxs>, ToXml_00eafe40)
     // "field_name" sentinel: a static record (id -1, no callbacks) built in place at table slot 9.
     new (&cFruit_sAttributes[9]) Attribute("field_name", 0xffffffff, (void*)0, 0, 0, 0, 0, 0);
 }

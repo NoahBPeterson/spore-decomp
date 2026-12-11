@@ -914,7 +914,7 @@ struct cCreatureInvuln {
 extern void  __cdecl AnchorWindowToWindow(void* a, void* b, int c, int d);                        // 0x00807340
 extern const wchar_t kRolloverInvulnName[] = L"Rollover_ScenarioInvulnerableImage";   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
 extern float kProbeLimit;                // 0x013eb1bc
-extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate)
+extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate_00b687d0)
 extern float __cdecl FUN_00b685e0(int* value);         // 0x00b685e0
 extern void* __cdecl operator_new(unsigned n, const char* file, int a, int b, int c, int d);  // FUN_00f473a0
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
@@ -2316,7 +2316,7 @@ int __cdecl FUN_00b63f70(int base, int n)
 }
 
 // @ 0x00b63fb0
-int __cdecl FUN_00b63fb0(void* a)
+extern "C" int __cdecl FUN_00b63fb0(void* a)
 { (void)a; return 0; }
 
 // @ 0x00b64040
@@ -2342,7 +2342,7 @@ hkShapeBuilderMap* GetShapeBuilderMap()
 }
 
 // @ 0x00b64870
-bool BuildMeshGroup(cModelInstance* model, int index, const cSPTransform_s00b6_4470* xf, MGRef* out, int unusedA, int unusedB, int* numVerts, int* numTris)
+extern "C" bool BuildMeshGroup(cModelInstance* model, int index, const cSPTransform_s00b6_4470* xf, MGRef* out, int unusedA, int unusedB, int* numVerts, int* numTris)
 {
     RefVec3 meshes;
     meshes.mpBegin = 0;
@@ -2522,7 +2522,7 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
 }
 
 // @ 0x00b65b10
-void __cdecl FUN_00b65b10(const RadialRay* r, hkWorld_s00b6_5b10* world, RayObj* obj, bool useWorld, uint32_t filterInfo, RayHitResult* out)
+extern "C" void __cdecl FUN_00b65b10(const RadialRay* r, hkWorld_s00b6_5b10* world, RayObj* obj, bool useWorld, uint32_t filterInfo, RayHitResult* out)
 {
     const hkReal h0 = r->m_h0;
     const hkReal h1 = r->m_h1;
@@ -2823,7 +2823,7 @@ void __cdecl FUN_00b668c0(RadialRay* r, cPlanetModel* planet, hkWorld_s00b6_5b10
 }
 
 // @ 0x00b669b0
-void __cdecl FUN_00b669b0(RadialRay* r, cPlanetModel* planet, hkWorld_s00b6_5b10* world, RayObjList* list, bool useWorld, RayHitResult* out, bool adjust)
+extern "C" void __cdecl FUN_00b669b0(RadialRay* r, cPlanetModel* planet, hkWorld_s00b6_5b10* world, RayObjList* list, bool useWorld, RayHitResult* out, bool adjust)
 {
     RayHitResult hit;
     hkVector4_s00b6_5b10 normal;
@@ -3916,7 +3916,7 @@ int __cdecl FindWindow(unsigned char flags)
 }
 
 // @ 0x00b687d0
-int __cdecl FindOrCreate(int* value)
+extern "C" int __cdecl FindOrCreate_00b687d0(int* value)
 {
     int key = gManager->GetPriority();
     int* o;
@@ -4020,7 +4020,7 @@ void FUN_00b68910(void* pOwner, Obj_s00b6_8720* self)
 }
 
 // @ 0x00b68aa0
-int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
+extern "C" int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
 {
     int handle = FUN_00b687d0(param_1);
     Obj_s00b6_8720* rec = gManager->Make(handle);
@@ -4367,7 +4367,7 @@ void FUN_00b69890(void)
 }
 
 // @ 0x00b69930
-void FUN_00b69930(IV_s00b6_94a0* o, float f, char b)
+extern "C" void FUN_00b69930(IV_s00b6_94a0* o, float f, char b)
 {
     Label_s00b6_94a0* e = FUN_00b68aa0(o, FUN_00b67c70(o), f);
     if (!e) return;
@@ -4376,7 +4376,7 @@ void FUN_00b69930(IV_s00b6_94a0* o, float f, char b)
 }
 
 // @ 0x00b69990
-void FUN_00b69990(IV_s00b6_94a0* o)
+extern "C" void FUN_00b69990(IV_s00b6_94a0* o)
 {
     if (!o) return;
     void* trig = GetTriggerMgr();
@@ -4995,7 +4995,7 @@ void FUN_00b6b1a0(cConvSelf* self, cConvTarget* obj)
 }
 
 // @ 0x00b6b810
-EStr* FUN_00b6b810(EStr* result, void* obj)
+extern "C" EStr* FUN_00b6b810(EStr* result, void* obj)
 {
     cCreature* creature = 0;
     if (obj != 0)
@@ -5048,7 +5048,7 @@ EStr* FUN_00b6b810(EStr* result, void* obj)
 }
 
 // @ 0x00b6ba50
-EStr* FUN_00b6ba50(EStr* result, void* obj)
+extern "C" EStr* FUN_00b6ba50(EStr* result, void* obj)
 {
     if (obj != 0) {
         cConvInfo* info = (cConvInfo*)((cObjBase*)obj)->b0c(0x4e3faaf);
@@ -5074,7 +5074,7 @@ EStr* FUN_00b6ba50(EStr* result, void* obj)
 }
 
 // @ 0x00b6baf0
-cVar ResolveVar(VObj* obj)
+extern "C" cVar ResolveVar(VObj* obj)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10)
     {
@@ -5424,7 +5424,7 @@ void UpdateUIContexts(float dt)
 }
 
 // @ 0x00b6c870
-void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5)
+extern "C" void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5)
 {
     int mode = SP::GetCurrentGameMode();
 
@@ -5724,7 +5724,7 @@ void FUN_00b6dbd0(float dt)
 }
 
 // @ 0x00b6e050
-void FUN_00b6e050()
+extern "C" void FUN_00b6e050()
 {
     uint32_t cur = g_slot01687968;
     if (cur < 0x53dbcf3)
@@ -5757,7 +5757,7 @@ void* cSimUIObject::GetInterface(uint32_t id)
 }
 
 // @ 0x00b6e250
-int FUN_00b6e250()
+extern "C" int FUN_00b6e250()
 {
     if (g_pSimState != 0 && g_flag0156b0cc != 0)
         return 1;
@@ -5944,7 +5944,7 @@ ColorNode** ColorMap::DoInsertValueImpl(ColorNode** out, ColorNode* parent, cons
 }
 
 // @ 0x00b6ec50
-void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, cString_s00b6_e3d0* str)
+extern "C" void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, cString_s00b6_e3d0* str)
 {
   cString_s00b6_e3d0 s;
   s.Load(0xcdf005ab, key, L"!!!Color Name");
