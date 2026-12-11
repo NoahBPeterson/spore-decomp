@@ -51,26 +51,31 @@ extern "C" bool __cdecl FUN_00da6270(Creature* pCreature, int reason);
 float __cdecl FUN_00d9c5a0(Creature* pCreature)
 {
     void* pRecord = pCreature->mpStim->mQueue.Play(0x8000000, 0);
+    Creature* pTarget;
+    TreeBlock* pBlock;
     if (!pRecord)
-        return 0.0f;
-    Creature* pTarget = FUN_00d99500(FUN_00d999d0(pRecord));
+        goto fail;
+    pTarget = FUN_00d99500(FUN_00d999d0(pRecord));
     if (!pTarget) {
         FUN_00da6270(pCreature, 0x14);
-        return 0.0f;
+        goto fail;
     }
-    TreeBlock* pBlock = pCreature->mpStim->mpBlock;
+    pBlock = pCreature->mpStim->mpBlock;
     if (!pBlock || pBlock->mField1ac != 0)
-        return 0.0f;
+        goto fail;
     const Vec3* pTargetPos = ((Locomotion*)&pTarget->mpLoco)->GetPosition();
     const Vec3* pPos = ((Locomotion*)&pCreature->mpLoco)->GetPosition();
     float dx = pPos->x - pTargetPos->x;
     float dy = pPos->y - pTargetPos->y;
     float dz = pPos->z - pTargetPos->z;
-    float myDist = dx * dx + dy * dy + dz * dz;
+    float myDist = dx * dx + dy * dy;
+    myDist += dz * dz;
     for (unsigned int i = 0; i < pBlock->mCount; ++i) {
         Member* pMember = &pBlock->mMembers[i];
-        if (pMember->mActive && pMember->mpCreature != pCreature) {
-            const Vec3* pOther = ((Locomotion*)&pMember->mpCreature->mpLoco)->GetPosition();
+        if (pMember->mActive) {
+            Creature* pMem = pMember->mpCreature;
+            if (pMem == pCreature) continue;
+            const Vec3* pOther = ((Locomotion*)&pMem->mpLoco)->GetPosition();
             float ox = pOther->x - pTargetPos->x;
             float oy = pOther->y - pTargetPos->y;
             float oz = pOther->z - pTargetPos->z;
@@ -79,4 +84,6 @@ float __cdecl FUN_00d9c5a0(Creature* pCreature)
         }
     }
     return 1.0f;
+fail:
+    return 0.0f;
 }
