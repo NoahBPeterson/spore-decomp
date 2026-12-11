@@ -8827,21 +8827,24 @@ bool Obj::OnA(int)
 bool Dispatcher::Handle(uint32_t id, int arg)
 {
 #define OBJ ((Obj*)((char*)this - 4))
+#define PARTLIST ((EditorPartList*)((char*)this - 4))
+#define HOST1 ((EditorHost*)((char*)this - 4))
+#define HOST2 ((EditorHost2*)((char*)this - 4))
     switch (id) {
     case 0x29D252F: return OBJ->OnClear(arg);
     case 0x2458018: return OBJ->OnReset(arg);
-    case 0x67B65F1: return ((EditorPartList*)OBJ)->ProcessBatch();
-    case 0x67B65F2: return ((EditorPartList*)OBJ)->Rescan();
+    case 0x67B65F1: return PARTLIST->ProcessBatch();
+    case 0x67B65F2: return PARTLIST->Rescan();
     case 0x245801E: return OBJ->Fn40f3f0(arg);
     case 0x522264D: return OBJ->Fn40f4a0(arg);
     case 0x52DEB99: return OBJ->Fn40f820(arg);
     case 0x5302B02: return OBJ->Fn40fc00(arg);
     case 0x530781E: return OBJ->Fn40fe00(arg);
     case 0x52DEB9E: return OBJ->Fn4103c0(arg);
-    case 0x29D3C4C: return ((EditorHost*)OBJ)->OnUpdate(arg);
+    case 0x29D3C4C: return HOST1->OnUpdate(arg);
     case 0x29D57F4:
         if (enabled)
-            return ((EditorHost2*)OBJ)->OnFrame(arg);
+            return HOST2->OnFrame(arg);
         else
             return false;
         break;
