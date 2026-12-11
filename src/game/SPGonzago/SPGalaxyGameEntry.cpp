@@ -4348,9 +4348,6 @@ void* __fastcall FUN_00e20780(void* mem);                                       
 extern cModelSetup* gSimulator;       // 0x016a0b08
 inline void* VFn(void* p, int off) { return *(void**)(*(char**)p + off); }
 struct PanelOps {
-    void M4450(int a, float b, float c, int d);   // 0x00de4450
-    void M44a0(int a, float b, float c, int d);   // 0x00de44a0
-    void M44f0(float a, float b, int c);          // 0x00de44f0
     void M8760(float a, float b);                 // 0x00de8760
     void Ma200();                                 // 0x00dea200
     int  M81b0();                                 // 0x00de81b0
@@ -8967,7 +8964,7 @@ int __fastcall FUN_00ddda30(void* self)
 // @ 0x00dddaa0
 char __stdcall FUN_00dddaa0(int a1, float a2, float a3, int a4)
 {
-    ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M4450(a1, a2, a3, a4);
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de4450(a1, a2, a3, a4);
     if (kGUI_PanelIDs_s00dd_cdc0->mState == 4)
         return 1;
     if (a1 == 0x3ea) {
@@ -8982,7 +8979,7 @@ char __stdcall FUN_00dddaa0(int a1, float a2, float a3, int a4)
 char __stdcall FUN_00dddb10(int a1, float a2, float a3, int a4)
 {
     if (kGUI_PanelIDs_s00dd_cdc0 != 0)
-        ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M44a0(a1, a2, a3, a4);
+        ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de44a0(a1, a2, a3, a4);
     if (kGUI_PanelIDs_s00dd_cdc0->mState == 4)
         return 1;
     if (a1 == 0x3ea) {
@@ -8998,7 +8995,7 @@ char __stdcall FUN_00dddb10(int a1, float a2, float a3, int a4)
 // @ 0x00dddba0
 void __stdcall FUN_00dddba0(float a1, float a2, int a3)
 {
-    ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M44f0(a1, a2, a3);
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de44f0(a1, a2, a3);
 }
 
 // @ 0x00dddbd0
@@ -9522,13 +9519,13 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
 
     *(int*)(param_1 + 0x38) = 0;
     ((SG*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x198))->FUN_00de0670(1, 0);
-    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
-    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5260();
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5260();
     piVar4 = SP_MovieSystem();
     if (piVar4 != 0) {
         ((void(__thiscall*)(void*, int))((void**)(*(int**)piVar4))[0x40 / 4])(piVar4, 1);
     }
-    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
     *(int*)(param_1 + 0xa8) = 0;
     *(char*)(param_1 + 0x21) = 0;
     *(char*)(param_1 + 0xd0) = 0;
@@ -9777,7 +9774,7 @@ bool SG::FUN_00de1ae0(int param_2, void* param_3)
             }
         }
     } while (0);
-    ((SG*)self)->FUN_00de0ae0(p);
+    ((cGalaxyGameEntryImpl*)self)->FUN_00de0ae0(p);
     return false;
 }
 
@@ -10388,8 +10385,8 @@ void GameEntry::FUN_de3300()
     ((Fn2)(*(void***)p)[0x60 / 4])(p, 0, 1);
     p = FUN_00df5f40();
     ((Fn1)(*(void***)p)[0x5c / 4])(p, 0);
-    ((GameEntry*)*(u32*)&g_16a1344)->ShowGalaxy(0);
-    ((GameEntry*)*(u32*)&g_16a1344)->ShowGalaxy(1);
+    ((cGalaxyGameEntryImpl*)*(u32*)&g_16a1344)->ShowGalaxy(0);
+    ((cGalaxyGameEntryImpl*)*(u32*)&g_16a1344)->ShowGalaxy(1);
     ((GameEntry*)*(u32*)&g_16a1344)->mp198->Do();
     mp48 = 0;
     p = FUN_00df5f40();
@@ -10419,7 +10416,7 @@ GameEntry* GameEntry::Ctor_de3370()
 // @ 0x00de33e0
 void GameEntry::OnModalWindowEnd(u32 a2, u32 a3)
 {
-    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(0);
+    ((cGalaxyGameEntryImpl*)*(u32*)0x16a1344)->FUN_00de53d0(0);
     if (mp48 == 0)
         return ((GameEntry*)*(u32*)0x16a1344)->FUN_de86d0(2, 0);
 
@@ -10548,7 +10545,7 @@ void GameEntry::FUN_de38b0(u32 id, u32 arg)
         void* audio = EA_Audio_GetSystemAT();
         KillSetiEffects(0x5da7b944,
                         audio != 0 ? ((FnU)(*(void***)audio)[0x20 / 4])(audio) : 0);
-        ((GameEntry*)*(u32*)&g_16a1344)->FUN_de52d0();
+        ((cGalaxyGameEntryImpl*)*(u32*)&g_16a1344)->FUN_00de52d0();
     }
     FUN_e00650(id, arg);
 }
@@ -10561,7 +10558,7 @@ void __cdecl FUN_00de3930()
     void* movie = MovieSystem();
     if (movie != 0)
         ((Fn1)(*(void***)movie)[0x40 / 4])(movie, 1);
-    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(1);
+    ((cGalaxyGameEntryImpl*)*(u32*)0x16a1344)->FUN_00de53d0(1);
     for (void** p = (void**)(*(GameEntry**)0x16a1344)->mp1D8;
          p != (void**)(*(GameEntry**)0x16a1344)->mn1DC; ++p) {
         void* e = *p;
@@ -10607,7 +10604,7 @@ void __cdecl FUN_00de3ae0()
 {
     void* ms = MessageServer();
     ((Fn3)(*(void***)ms)[0x14 / 4])(ms, 0x695d2f5, 0, 0);
-    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(0);
+    ((cGalaxyGameEntryImpl*)*(u32*)0x16a1344)->FUN_00de53d0(0);
     GameEntry* g = *(GameEntry**)0x16a1344;
     for (void** p = (void**)g->mp1D8; p != (void**)g->mn1DC; ++p) {
         void* e = *p;
@@ -16289,7 +16286,7 @@ bool WinA::FUN_00df68c0(uint32_t msg, void* pMsgArg)
         }
         if (((MsgArg*)pMsgArg)->m08 == 4) {
             ((PanelMgr*)g_p16a1344)->FUN_00de9ec0();
-            ((PanelMgr*)g_p16a1344)->FUN_00de5330(0);
+            ((cGalaxyGameEntryImpl*)g_p16a1344)->FUN_00de5330(0);
         }
         return true;
     }
@@ -17493,7 +17490,7 @@ void GGUI::FUN_00dfa460(int* pPosition, unsigned char bFlag)
 void UI_s00df_a5c0::FUN_a5c0(int a)
 {
     mSelectedSlot = a;
-    ((Obj_s00df_a5c0*)g_panels)->M_de53d0(0);
+    ((cGalaxyGameEntryImpl*)g_panels)->FUN_00de53d0(0);
     void* out = 0;
     F_6447c0(0, &out);
     unsigned int* pQuad = (unsigned int*)((char*)out + 0x24);
@@ -17595,7 +17592,7 @@ void UI_s00df_a5c0::FUN_a790(char on)
 // @ 0x00dfa810
 void UI_s00df_a5c0::FUN_a810()
 {
-    ((Obj_s00df_a5c0*)g_panels)->M_de5470(1);
+    ((cGalaxyGameEntryImpl*)g_panels)->ShowGalaxy(1);
     cSPUILayout* lay = &mLayout;
     for (unsigned int i = 0; i < 0x80; i += 4) {
         void* w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
@@ -17884,7 +17881,7 @@ void UI_s00df_a5c0::FUN_b040(int key, int nUnused)
         KillSetiEffects2((void*)0xebadb118, r);
         ((Obj_s00df_a5c0*)g_panels->mpState198)->M_de0890();
         ((Obj_s00df_a5c0*)g_panels)->M_de86d0(2, 0);
-        ((Obj_s00df_a5c0*)g_panels)->M_de5330(1);
+        ((cGalaxyGameEntryImpl*)g_panels)->FUN_00de5330(1);
     } else {
         FUN_9ad0();
         mState = 0;
@@ -18022,7 +18019,7 @@ void UI_s00df_a5c0::FUN_b450()
 void UI_s00df_a5c0::FUN_b470(int a)
 {
     (void)a;
-    ((Obj_s00df_a5c0*)g_panels)->M_de5470(0);
+    ((cGalaxyGameEntryImpl*)g_panels)->ShowGalaxy(0);
     FUN_a710(1);
     void* w = ((Obj_s00df_a5c0*)((char*)g_panels->mLayout144))->M_8105b0(0x615a5ff, 1);
     if (w != 0)
@@ -20034,7 +20031,7 @@ bool cEditorModeUI_s00df_f790::sub_e002b0(int msg, int* params)
         }
         if (a == 2) {
             mode = 0;
-            ((GObj2*)*(int*)0x16a1344)->sub_de5470(0);
+            ((cGalaxyGameEntryImpl*)*(int*)0x16a1344)->ShowGalaxy(0);
             return true;
         }
         if (a == 5) {
@@ -20105,7 +20102,7 @@ void __stdcall e00560(int dummy)
         int* mm = *(int**)&DAT_016c7AA4;
         EC* ec = *(EC**)((char*)mm + 0x1c);
         if (!ec->sub_ec4320()) {
-            (*(GObj**)&g_16a1344)->sub_de52d0();
+            (*(cGalaxyGameEntryImpl**)&g_16a1344)->FUN_00de52d0();
         }
     }
 }
