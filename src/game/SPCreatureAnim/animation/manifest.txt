@@ -10,3 +10,4 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?f@S99f050@@QAEXXZ  0099f050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_0099efd0@@YAHPADH@Z  0099efd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_0099f8b0@@YAPAUvariant_helper@nSPCreatureAnim@@PAU12@PAUbind_record_helper@2@@Z  0099f8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?Add@ChannelAccum@nSPCreatureAnim@@QAE_NIIMM@Z  0099c4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
