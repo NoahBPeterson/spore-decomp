@@ -1,12 +1,12 @@
 // Functions near 0x00426430 whose own source file is not known yet.
 #include "types.h"
-void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 extern "C" void* __cdecl memcpy(void*, const void*, uint32_t);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint32_t);
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
+void* __cdecl AllocatorAllocate(void* alloc, uint32_t size, uint32_t align, uint32_t flags);  // FUN_0042dee0
 void  __cdecl AllocatorDeallocate(void* block);                                               // EASTL_allocator_deallocate
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -155,7 +155,7 @@ struct ByteVector
     char* mCapacity;
     ArrayAllocator mAllocator;   // +0x0c
 
-    char* DoAllocate(uint32_t n) { return n ? (char*)EASTL_Allocate(&mAllocator, n, 1, 0) : 0; }
+    char* DoAllocate(uint32_t n) { return n ? (char*)AllocatorAllocate(&mAllocator, n, 1, 0) : 0; }
     void DoFree(char* p, uint32_t n)
     {
         if (p)

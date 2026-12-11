@@ -1,8 +1,5 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
-struct cSPUISearchBox {  // defined in SPEditors/SPUISearchBox.cpp
-    void EmptySearch();  // 0x006720e0
-};
 struct IObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* Cast(unsigned int t); };
 
 struct IObjV {
@@ -331,6 +328,7 @@ struct VObj {
     virtual void* v255(unsigned int id) = 0;
 };
 
+extern void __cdecl EASTL_allocator_deallocate(void*);
 
 extern "C" {
 void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int) throw();
@@ -548,7 +546,7 @@ struct VecStub_s005c_7f10 { E_005c7f10* b; E_005c7f10* e; void DtorSharedLibVec(
 void VecStub_s005c_7f10::DtorSharedLibVec() {
  E_005c7f10* last = e;
  for (E_005c7f10* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) operator delete[](b);
+ if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
 }
 
 // @ 0x005c8480
@@ -584,7 +582,7 @@ void V_005c8480::f(IP_005c8480* pos, const IP_005c8480& v) {
     int d2 = (char*)e - (char*)pos;
     np = (IP_005c8480*)memcpy(np, pos, d2);
     np += d2 >> 2;
-    if (b && ((int*)b)[-1]) operator delete[](b);
+    if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
     b = nb; e = np; c = nb + n;
   }
 }
@@ -600,7 +598,7 @@ struct C_005c9c30 { E_005c9c30* b; E_005c9c30* e; void Run(); };
 void C_005c9c30::Run() {
  E_005c9c30* last = e;
  for (E_005c9c30* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) operator delete[](b);
+ if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
 }
 
 // @ 0x005ca900
@@ -748,7 +746,7 @@ void list_0060c4a0::clear_0060c4a0() {
     while ((void*)p != (void*)this) {
         node_0060c4a0* q = p; p = p->mpNext;
         obj_0060c4a0* o = q->mpObj; if (o) o->v2();
-        operator delete[](q);
+        EASTL_allocator_deallocate(q);
     }
 }
 
@@ -798,9 +796,9 @@ struct cSPPaletteItem_s0064_1770 { char pad[0x28]; int field; int GetPriority();
 int cSPPaletteItem_s0064_1770::GetPriority() { return field; }
 
 // @ 0x0064f310
-struct M_0064f310_006720e0 { };
+struct M_0064f310_006720e0 { void FUN_006720e0(); };
 struct cSPUIAssetGrid_s0064_f310 { char pad[228]; M_0064f310_006720e0* p; void Repopulate(); };
-void cSPUIAssetGrid_s0064_f310::Repopulate() { if (p) ((cSPUISearchBox*)p)->EmptySearch(); }
+void cSPUIAssetGrid_s0064_f310::Repopulate() { if (p) p->FUN_006720e0(); }
 
 // @ 0x0065cd30
 struct I_0065cd30 { virtual void v0();  virtual void Release(); };
@@ -809,7 +807,7 @@ struct C_0065cd30 { E_0065cd30* b; E_0065cd30* e; void Run(); };
 void C_0065cd30::Run() {
  E_0065cd30* last = e;
  for (E_0065cd30* i = b; i < last; ++i) { I_0065cd30* q = i->p; if (q) q->Release(); }
- if (b && ((int*)b)[-1]) operator delete[](b);
+ if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
 }
 
 // @ 0x00661380

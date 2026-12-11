@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00cf8d70.cpp  ?SetCameraTrackObject@cCivModeStrategy@SP@@QAEXPAUcSpatialObject@2@@Z  00cf8d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

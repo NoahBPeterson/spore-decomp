@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00ecfb40.cpp  ?Shutdown@cEditorPage@@QAEXXZ  00ed0660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include

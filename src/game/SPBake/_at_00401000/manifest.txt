@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00401000.cpp  ?GetSetting0@@YAHXZ  00401000  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  ?SetSetting5@@YAXH@Z  00401100  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  ?SetSetting6@@YAXH@Z  00401110  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  ?SetSetting7@@YAXH@Z  00401120  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  ?SetSetting8@@YAXH@Z  00401130  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  ?SetSetting9@@YAXH@Z  00401140  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  ?SetSetting10@@YAXH@Z  00401150  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

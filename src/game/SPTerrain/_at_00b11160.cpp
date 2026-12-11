@@ -1,12 +1,10 @@
 // Functions near 0x00b11160 whose own source file is not known yet.
 #include <intrin.h>
-struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
-    void ReloadZoomProgram();  // 0x00b108b0
-};
 
 extern "C" unsigned char __cdecl LoadArithmeticaFileImpl(void* a, void* b, void* c); // 0x007f2240
 
 struct cTerrainCameraCtlZoom {
+    void ReloadZoomProgram();                                        // 0x00b108b0
 };
 
 extern void* const DAT_0167bc78;
@@ -58,7 +56,7 @@ void cTerrainCameraController::LoadZoomProgram(void* handle)
     *(void**)(s + 0x308) = handle;
     if (handle != 0) {
         LoadArithmeticaFileImpl(handle, (void*)((const char*)0x024a4f5a), (void*)&DAT_0167bc78);
-        ((cTerrainCameraController_s00b1_0200*)s)->ReloadZoomProgram();
+        ((cTerrainCameraCtlZoom*)s)->ReloadZoomProgram();
     }
 }
 

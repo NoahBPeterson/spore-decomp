@@ -4,9 +4,6 @@ extern "C" char g_16d6d70[];
 
 #include "types.h"
 #include <math.h>
-struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
-    RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00*);  // 0x00ac9480
-};
 
 typedef unsigned int uint32_t;
 
@@ -43,6 +40,7 @@ struct TerrainMgr {
 };
 
 struct SubAt20c {                           // the +0x20c sub-object FUN_00ac9480 is called on
+    void Apply(const int* entry);           // 0xac9480 (__thiscall, 1 arg)
 };
 
 static const void* const kMatrixSrc  = (const void*)0x016d6db0;
@@ -62,7 +60,7 @@ void TerrainMgr::Select5c0(int idx)
     if ((unsigned)idx >= kMax)
         return;
     mSel5c0 = idx;
-    ((RefPtr_s00ac_8d00*)((char*)this + 0x20c))->assign((RefPtr_s00ac_8d00*)((int*)((char*)g_16d6d30 + idx * 4)));
+    ((SubAt20c*)((char*)this + 0x20c))->Apply((int*)((char*)g_16d6d30 + idx * 4));
 }
 
 // @ 0x00fbaf50

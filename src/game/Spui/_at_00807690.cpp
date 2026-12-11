@@ -1,6 +1,3 @@
-struct SFV {  // defined in Spui/SPUIHelpers.cpp
-    void Update(bool);  // 0x0082a500
-};
 // Functions near 0x00807690 whose own source file is not known yet.
 struct il2c_vc0 {
     virtual void s0();
@@ -64,7 +61,7 @@ struct il2c_vc3 {
     virtual int s1();
 };
 
-struct C_0082a500 { };
+struct C_0082a500 { void FUN_0082a500(unsigned int); };
 
 // @ 0x00807690
 extern "C" bool __cdecl FUN_00807690(int a4, int a8)
@@ -90,7 +87,7 @@ extern "C" bool __cdecl FUN_00807690(int a4, int a8)
             ((il2c_vc2*)(t1015))->s0();
             t1019 = (int)((int)(a8));
             t1020 = (int)(t1012);
-            ((SFV*)(t1020))->Update((unsigned int)(t1019));
+            ((C_0082a500*)(t1020))->FUN_0082a500((unsigned int)(t1019));
             t1026 = (int)(t1012);
             ((il2c_vc3*)(t1026))->s1();
             t1030 = true;

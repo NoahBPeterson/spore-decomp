@@ -313,9 +313,9 @@ struct FV_0051d0d0 : VB_0051d0d0 { char buf[768]; FV_0051d0d0(); };
 FV_0051d0d0::FV_0051d0d0() : VB_0051d0d0(Al_0051d0d0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 768); }
 
 // @ 0x0051e380
-struct M_0051e380 { };
+struct M_0051e380 { void Release(); };
 struct O_0051e380 { char pad[4]; M_0051e380 m; void F(); };
-void O_0051e380::F() { unsigned unused[3]; ((O_0051e380*)&m)->F(); }
+void O_0051e380::F() { unsigned unused[3]; m.Release(); }
 
 // @ 0x00522b20
 #pragma pack(push, 1)

@@ -11,17 +11,9 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
-struct Node00eb6280;
-struct Tree00eb6280 {  // defined in SPGonzago/SPLinkMissingB.cpp
-    void Erase(Node00eb6280*);  // 0x00eb6280
-};
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-    void AllocateSelf(unsigned int);  // 0x00429760
 };
 int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
 struct cStrCmp;
@@ -49,6 +41,7 @@ typedef wchar_t wch;
 extern "C" {
 int __cdecl atexit(void(__cdecl*)());
 void* MemcpyT(void* dst, const void* src, unsigned n);
+void EASTL_dealloc(void* p);
 void* EASTL_alloc6(unsigned sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 void RBTreeErase(void* node, void* anchor);
 int MakeLocaleAvailable(void* a, void* b);
@@ -215,13 +208,13 @@ struct WStr {
     }
     void RangeInit(const wch* b, const wch* e) {
         unsigned n = (unsigned)(e - b);
-        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        AllocateSelf(n + 1);
         mpEnd = (wch*)((char*)MemcpyT(mpBegin, b, n * 2) + n * 2);
         *mpEnd = 0;
     }
     ~WStr() {
         if (((int)((char*)mpEndCap - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            operator delete[](mpBegin);
+            EASTL_dealloc(mpBegin);
     }
 };
 
@@ -231,6 +224,7 @@ struct VariantView {
     u16 mTypeId;
 
     void Assign(const void* src);
+    void Destruct(int b);                       // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
     VariantView& operator=(unsigned v);
     void CtorFromValue(unsigned v);             // 0x00689e80
@@ -238,7 +232,7 @@ struct VariantView {
 struct VariantL : VariantView {
     VariantL() { mFlags = 0; mTypeId = 0; }
     VariantL(int a, int b, int c, int d, int e) { mFlags = 0; mTypeId = 0; Init(a, b, c, d, e); }
-    ~VariantL() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
+    ~VariantL() { if (mFlags & 4) Destruct(0); }
 };
 struct PairUV { u32 key; VariantView val; };
 struct VMapNode {
@@ -294,8 +288,8 @@ struct VMap {
             VMapNode* next = p->mpNodeLeft;
             VariantView* pv = &p->mValue;
             if (pv->mFlags & 4)
-                ((EA::Variant*)pv)->Destruct(0);
-            operator delete[](p);
+                pv->Destruct(0);
+            EASTL_dealloc(p);
             p = next;
         }
     }
@@ -361,7 +355,7 @@ struct ParameterMapHolder {
 };
 struct DefaultVariantHolder {
     VariantView v;
-    ~DefaultVariantHolder() { if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0); }
+    ~DefaultVariantHolder() { if (v.mFlags & 4) v.Destruct(0); }
 };
 struct cCommandParameterSetObj : cCommandParameterSetBase0, cCommandParameterSetBase1 {
     u32 mRefCount;
@@ -379,7 +373,7 @@ struct GenStringVec {
     ~GenStringVec() {
         DestroyValues(mpBegin, mpEnd);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator delete[](mpBegin);
+            EASTL_dealloc(mpBegin);
     }
 };
 struct IGenEmptySet { virtual void Slot0(); virtual void Release(); };
@@ -466,7 +460,7 @@ struct WVec16L {
     ~WVec16L() {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            EASTL_dealloc(mpBegin);
     }
 };
 
@@ -509,6 +503,7 @@ struct RbTreeBase {
     RbNode mAnchor;
     uint32 mnSize;
 
+    void DoNuke(RbNode* node);
     void Find(void* out, void* key);
     void* Insert(void* a, void* b, void* c);
     __forceinline void reset() {
@@ -607,7 +602,7 @@ struct UintVec {
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
-            ((SpUIntVector*)this)->DoInsertValue(e, v);
+            DoInsertValue(e, v);
         }
     }
 };
@@ -626,7 +621,7 @@ public:
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
     struct GenSet : RbTreeBase {
-        ~GenSet() { ((Tree00eb6280*)this)->Erase((Node00eb6280*)mAnchor.mpParent); }
+        ~GenSet() { DoNuke(mAnchor.mpParent); }
     };
 
     CmdMap mCommandInfoMap;
@@ -667,13 +662,14 @@ struct CmdInfoMapView {
     void* mpRoot;
     uint8 mTail[8];
     void DestroyNodes(void* node);
-    ~CmdInfoMapView() { ((CommandServerImpl::CmdMap*)this)->DestroyNodes((RbNode*)mpRoot); }
+    ~CmdInfoMapView() { DestroyNodes(mpRoot); }
 };
 struct CmdGenSetView {
     uint8 mAnchor[0xc];
     void* mpRoot;
     uint8 mTail[8];
-    ~CmdGenSetView() { ((Tree00eb6280*)this)->Erase((Node00eb6280*)((Node00eb6280*)mpRoot)); }
+    void DoNuke(void* node);
+    ~CmdGenSetView() { DoNuke(mpRoot); }
 };
 struct CmdSrvDtorBase { virtual void v0(); ~CmdSrvDtorBase() { (void)this; } };
 struct CommandServerDtorView : CmdSrvDtorBase {
@@ -1031,8 +1027,8 @@ void CommandParamSet::AdjustParameterCount(u32 n)
         RBTreeErase(node, &mParameterMap.aRight);
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
-            ((EA::Variant*)pv)->Destruct(0);
-        operator delete[](node);
+            pv->Destruct(0);
+        EASTL_dealloc(node);
     }
 }
 
@@ -1053,8 +1049,8 @@ void CommandParamSet::RemoveParameter(u32 id)
         RBTreeErase(node, &map->aRight);
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
-            ((EA::Variant*)pv)->Destruct(0);
-        operator delete[](node);
+            pv->Destruct(0);
+        EASTL_dealloc(node);
     }
 }
 
@@ -1139,7 +1135,7 @@ bool CommandServerView::UnregisterCommandGenerator(void* gen)
         RBTreeErase(node, &set->aRight);
         if (node->mValue)
             ((void(__thiscall*)(void*))VFN(node->mValue, 4))(node->mValue);
-        operator delete[](node);
+        EASTL_dealloc(node);
     }
     if (gen)
         ((void(__thiscall*)(void*))VFN(gen, 4))(gen);
@@ -1154,11 +1150,11 @@ int CommandServerView::ExecuteCommandFormatted(const wch* fmt, ...)
     if (s.mpBegin != s.mpEnd) {
         int r = ((int(__thiscall*)(CommandServerView*, WStr*))VFN(this, 0x50))(this, &s);
         if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-            operator delete[](s.mpBegin);
+            EASTL_dealloc(s.mpBegin);
         return r;
     }
     if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-        operator delete[](s.mpBegin);
+        EASTL_dealloc(s.mpBegin);
     return 2;
 }
 
@@ -1226,7 +1222,7 @@ bool CommandParamSet::ExecuteCommand(int cmd, void* a, void* b)
         r = MakeLocaleAvailable(chosen, a);
     }
     if (var.mFlags & 4)
-        ((EA::Variant*)&var)->Destruct(0);
+        var.Destruct(0);
     return r != 0;
 }
 
@@ -1352,7 +1348,7 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
                     unsigned v = (unsigned)pSet->GetValue(idx);
                     struct VarTmp : VariantView {
                         VarTmp(unsigned x) { CtorFromValue(x); }
-                        ~VarTmp() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
+                        ~VarTmp() { if (mFlags & 4) Destruct(0); }
                     } temp(v);
 
                     wchar_t* s;
@@ -1417,7 +1413,7 @@ bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStr*
             out->push_back(' ');
         ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
         if (temp.mFlags & 4)
-            ((EA::Variant*)&temp)->Destruct(0);
+            temp.Destruct(0);
     }
     return true;
 }
@@ -1539,7 +1535,7 @@ bool CommandServerImpl::Shutdown()
     }
     struct GenClear {
         static __forceinline void clear(RbTreeBase* p) {
-            ((Tree00eb6280*)p)->Erase((Node00eb6280*)p->mAnchor.mpParent);
+            p->DoNuke(p->mAnchor.mpParent);
             p->reset();
         }
     };
@@ -1613,9 +1609,9 @@ __declspec(noinline) VariantView* VarMap::GetPos(uint32* key)
         v2 = *(uint32*)key;
         y = (RbNode*)Insert(y, key, &v2);
         if (v2.mFlags & 4)
-            ((EA::Variant*)&v2)->Destruct(0);
+            v2.Destruct(0);
         if (v1.mFlags & 4)
-            ((EA::Variant*)&v1)->Destruct(0);
+            v1.Destruct(0);
     }
     return (VariantView*)((char*)y + 0x14);
 }
@@ -1698,7 +1694,7 @@ CommandServerCtor_0068c040::CommandServerCtor_0068c040()
 {
 }
 
-namespace SP { extern "C" void* GetCommandServer() throw(...); }
+namespace SP { void* GetCommandServer(); }
 
 // @ 0x006895b0
 void* SP::GetCommandServer()

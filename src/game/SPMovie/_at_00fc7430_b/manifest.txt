@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/SPMovie/_at_00fc7430_b.cpp  ?FUN_00fc80f0@@YA_NPAPAIPAI1@Z  00fc80f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/_at_00fc7430_b.cpp  ?FUN_00fc8120@@YA_NPAPAIPAI1@Z  00fc8120  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/_at_00fc7430_b.cpp  ?FUN_00fc8150@@YA_NPAPAEPAIPAUBlob38@@@Z  00fc8150  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/_at_00fc7430_b.cpp  ?FUN_00fc8180@@YA_NPAPAEPAIPAUBlob28@@@Z  00fc8180  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/_at_00fc7430_b.cpp  ?FUN_00fc81b0@@YA_NPAPAIPAIPAUBlob10@@@Z  00fc81b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/_at_00fc7430_b.cpp  ??0StreamD@@QAE@XZ  00fc8350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

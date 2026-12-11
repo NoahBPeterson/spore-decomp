@@ -22,6 +22,7 @@ struct B { bool b; };
 
 typedef unsigned int size_t;
 
+void EASTL_allocator_deallocate(void* p);
 
 struct N { N* l; N* r; };
 
@@ -143,7 +144,7 @@ void pool_00a1b6c0::FUN_00a1b6c0(node_00a1b6c0** p, size_t n) {
             node_00a1b6c0* pCur = pNode; pNode = pNode->mpNext;
             if (pCur != (node_00a1b6c0*)mpSkip) {
                 if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
-                else operator delete[](pCur);
+                else EASTL_allocator_deallocate(pCur);
             }
         }
         p[i] = 0;
@@ -190,7 +191,7 @@ void pool_00a42fe0::FUN_00a42fe0(node_00a42fe0** p, size_t n) {
             node_00a42fe0* pCur = pNode; pNode = pNode->mpNext;
             if (pCur != (node_00a42fe0*)mpSkip) {
                 if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
-                else operator delete[](pCur);
+                else EASTL_allocator_deallocate(pCur);
             }
         }
         p[i] = 0;

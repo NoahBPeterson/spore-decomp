@@ -1,9 +1,5 @@
 // Functions near 0x00e15c00 whose own source file is not known yet.
 #include "types.h"
-namespace SP {
-struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
-    void UpdateCardPositions();  // 0x00e14b70
-}; }
 
 typedef wchar_t char16;
 
@@ -150,6 +146,7 @@ public:
     void FUN_00e15de0(float f);                         // 0x00e15de0
     void FUN_00e15e40(uint32_t mode, int ms);           // 0x00e15e40
     void FUN_00e15e70(float f);                         // 0x00e15e70
+    void UpdateCardPositions();                         // 0x00e14b70
     cSPUILayout* GetPanelLayout();                      // 0x00e14c70
 };
 
@@ -225,7 +222,7 @@ bool cUIMissionCardPanel::RemoveBadgeCard(uint32_t badgeId)
         CardRef& popped = *mCards.mpEnd;
         if (popped.p)
             popped.p->v04();
-        ((SP::cUIMissionCardPanel*)this)->UpdateCardPositions();
+        UpdateCardPositions();
         return true;
     }
     return false;

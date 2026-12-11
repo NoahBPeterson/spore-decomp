@@ -1,10 +1,6 @@
 // Functions near 0x005962e0 whose own source file is not known yet.
 #include "types.h"
 #include <string.h>
-namespace SP {
-struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
-    bool IsItemUnlocked(unsigned __int64);  // 0x00595110
-}; }
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 void  operator delete[](void* p); // 0x00f47380
@@ -741,6 +737,7 @@ public:
     char pad_6d74[0x6d80 - 0x6d74];
     eastl::list<ItemId> mNewItems;        // +0x6d80
 
+    bool IsItemUnlocked(uint64_t id);                         // 0x00595110
     uint64_t GetItemCategory(uint64_t id);                    // 0x00595040
     int GetItems(sp_vector<uint64_t>& out, const bool* pUnlocked, const int* pRowIndex);
     bool CountSetItems(uint64_t setId, int* pUnlocked, int* pAvailable, int maxLevel, bool* pAllAtLevel);
@@ -799,7 +796,7 @@ void cCollectableItems::LockItem(uint64_t id)
 // @ 0x00596da0
 bool cCollectableItems::UnlockItem(uint64_t id, int cost)
 {
-    if (!((SP::cCollectableItems_s0059_3840*)this)->IsItemUnlocked(id)) {
+    if (!IsItemUnlocked(id)) {
         const int points = mUnlockPoints - cost;
         if (!cost || points >= 0) {
             mUnlockPoints = points;

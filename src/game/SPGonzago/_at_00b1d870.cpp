@@ -1,10 +1,5 @@
 // Functions near 0x00b1d870 whose own source file is not known yet.
 #include "types.h"
-namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 
 void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 
@@ -37,7 +32,7 @@ struct SubObj {
 struct TerrainSphere {
     int FUN_00C75420();
 };
-struct cTerrainEditor { };
+struct cTerrainEditor { TerrainSphere* GetCurrentTerrainSphere(); };
 cTerrainEditor* SP_NounManager();   // 0x00b3d300
 
 struct TerrainMgr {
@@ -53,7 +48,7 @@ int TerrainMgr::Fn1(int id, bool flag) {
     int idx = 1;
     if (flag) {
         cTerrainEditor* te = SP_NounManager();
-        TerrainSphere* s = ((TerrainSphere*)((SP::cTerrainEditor*)te)->GetCurrentTerrainSphere());
+        TerrainSphere* s = te->GetCurrentTerrainSphere();
         if (s)
             idx = s->FUN_00C75420();
     }
@@ -69,7 +64,7 @@ int TerrainMgr::Fn2() {
     void* id = mId;
     int idx = 1;
     cTerrainEditor* te = SP_NounManager();
-    TerrainSphere* s = ((TerrainSphere*)((SP::cTerrainEditor*)te)->GetCurrentTerrainSphere());
+    TerrainSphere* s = te->GetCurrentTerrainSphere();
     if (s)
         idx = s->FUN_00C75420();
     if ((unsigned)((int)id - 0x1654c00) <= 6)

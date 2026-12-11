@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00928b00_b.cpp  ?FUN_00928fc0@BigFile@Allocator@EA@@QAE_JXZ  00928fc0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00928b00_b.cpp  ?FUN_009290c0@BigFile@Allocator@EA@@QAEDXZ  009290c0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00928b00_b.cpp  ?FUN_00929290@BigFile@Allocator@EA@@QAEDXZ  00929290  /O2 /MD /Gy /TP /Isrc/game/include

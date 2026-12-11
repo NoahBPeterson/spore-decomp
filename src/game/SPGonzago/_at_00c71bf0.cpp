@@ -4,10 +4,6 @@
 #include "sse_helpers.h"
 #include <math.h>
 #include <string.h>
-#include "SP/GonzagoSystems.h"
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
 
 struct PlanetData;
 struct CPlanet;
@@ -49,6 +45,7 @@ struct PlanetData {
     void* fn_00b8dec0(int i);
     void  fn_00b8df80(int i);
     void  fn_00b8dfe0(int i);
+    int   fn_00b8dab0();
     void* fn_00b8dad0();
     bool  fn_00b8dac0();
     void* fn_00b8da70();
@@ -130,12 +127,13 @@ public:
     cEmpire* GetEmpireByID(unsigned int empireID) const; // 0x00ba9370
 };
 }
+SP::cStarManager* GetPlanetStarManager_s00c7_1e30(); // 0x00b3d2a0
 
 // @ 0x00c71e30
 void* CPlanet::FUN_00c71e30()
 {
-    if (mpPlanet != 0 && ((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5) {
-        return SP::StarManager()->GetEmpireByID(
+    if (mpPlanet != 0 && mpPlanet->fn_00b8dab0() == 5) {
+        return GetPlanetStarManager_s00c7_1e30()->GetEmpireByID(
             reinterpret_cast<PlanetEmpireIDView_s00c7_1e30*>(&mpGDvptr)->GetEmpireID());
     }
     return 0;

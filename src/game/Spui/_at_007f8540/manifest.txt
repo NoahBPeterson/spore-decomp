@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Spui/_at_007f8540.cpp  ?erase@Vec8c@@QAEPAUAInfo8c@@PAU2@0@Z  007f8540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
