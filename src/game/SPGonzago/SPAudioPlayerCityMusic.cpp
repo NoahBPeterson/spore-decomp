@@ -13,6 +13,8 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
+#include <new>
+#include "eastl/memory.h"
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void NoOp();  // 0x00c2e4e0
@@ -3433,3 +3435,6 @@ void InitMusicDataAttributes()
 // globals this file uses, with the values the game starts with
 int32_t g_1488414[3] = { 1179248664, 2140472587, -1937810501 };  // 0x01488414
 namespace Simulator { AttrSlot cMusicData_sAttributes[8]; }  // 0x015a9198
+
+// @ 0x00eaf3d0
+template ResMusic* eastl::uninitialized_copy_ptr<ResMusic>(ResMusic*, ResMusic*, ResMusic*);

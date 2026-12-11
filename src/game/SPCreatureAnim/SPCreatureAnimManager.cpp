@@ -46,6 +46,8 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include <new>
+#include "eastl/memory.h"
 struct VT3_00a02d80;
 void FUN_00a02d80(VT3_00a02d80*);  // 0x00a02d80
 struct creature_mesh_instance_data;
@@ -9677,3 +9679,6 @@ float g_kNegOne_13eb1bc = -1.0f;  // 0x013eb1bc
 u32 g_animMsgIds[2] = { 0xf62addu, 0x22d1adcu };  // 0x0155182c
 EntryMap gEntryMap;  // 0x01551a68
 uint32 g_164dc58;  // 0x0164dc58
+
+// @ 0x00a095f0
+template Rec* eastl::uninitialized_copy_ptr<Rec>(Rec*, Rec*, Rec*);

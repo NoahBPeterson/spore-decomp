@@ -43,6 +43,7 @@ extern "C" char g_16ca404[];
 using SP::cViewer;
 using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
+#include "eastl/memory.h"
 void operator delete[](void*);  // 0x00f47380
 using EA::Audio::Allocator;
 using EA::Variant;
@@ -10868,3 +10869,6 @@ void DecalHost::AttachDecal()
         mpMesh->mFaces[face]->AddDecal(this);
     mFlags |= 0x10;
 }
+
+// @ 0x00fb65b0
+template Blob110* eastl::copy<Blob110>(Blob110*, Blob110*, Blob110*);

@@ -17,6 +17,7 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+#include "eastl/memory.h"
 struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
     V_006a40a0* init(unsigned int, int);  // 0x006a40a0
 };
@@ -1760,3 +1761,6 @@ void* MakeState(void* a, int b)
     ReadDescription(a, b, (cGameModelDescription*)d);
     return d;
 }
+
+// @ 0x007d1230
+template S1140* eastl::uninitialized_copy_ptr<S1140>(S1140*, S1140*, S1140*);

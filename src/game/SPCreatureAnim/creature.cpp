@@ -19,6 +19,8 @@
 #include <stddef.h>
 #include "checkerlib/matrix_3x3.h"
 #include <xmmintrin.h>
+#include <new>
+#include "eastl/memory.h"
 float* NormalizeVec3(float*, float const*, float*);  // 0x009a49d0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 
@@ -8694,3 +8696,6 @@ creature_instance_data::creature_instance_data()
     RefCount = 0;
     Clear(true);
 }
+
+// @ 0x009bf580
+template Body2bc* eastl::uninitialized_copy_ptr<Body2bc>(Body2bc*, Body2bc*, Body2bc*);

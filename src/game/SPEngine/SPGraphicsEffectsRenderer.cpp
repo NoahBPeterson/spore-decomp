@@ -31,6 +31,7 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+#include "eastl/memory.h"
 void operator delete[](void*);  // 0x00f47380
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
@@ -7048,3 +7049,9 @@ extern "C" int g140afc4 = 1065353216;  // 0x0140afc4
 extern "C" int g_16f921c = 0;  // 0x016f921c
 extern "C" uint32_t g_140aef8 = 0x3f800000u;  // 0x0140aef8
 extern "C" float g_16f96b4 = 0.0f;  // 0x016f96b4
+
+// @ 0x006e93d0
+template C9230* eastl::uninitialized_copy_ptr<C9230>(C9230*, C9230*, C9230*);
+
+// @ 0x006eba70
+template RenderEntity* eastl::uninitialized_copy_ptr<RenderEntity>(RenderEntity*, RenderEntity*, RenderEntity*);
