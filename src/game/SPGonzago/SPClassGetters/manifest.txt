@@ -1,0 +1,1 @@
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetOwnerEmpire@cSPMission@SP@@QBEPAVcEmpire@2@XZ  00c451e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

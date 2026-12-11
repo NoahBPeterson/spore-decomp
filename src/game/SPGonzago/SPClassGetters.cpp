@@ -36,6 +36,8 @@
 #include "SP/cEmpire.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cBuilding.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cStarManager.h"
 #include "EA/Text/Font.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/UTFWin/CustomWinProc.h"
@@ -439,4 +441,12 @@ void * SP::TribeMissionManager()
 unsigned int SP::PropValF(int bits)
 {
     return bits;
+}
+
+// @ 0x00c451e0
+SP::cEmpire * SP::cSPMission::GetOwnerEmpire() const
+{
+    if (mpOwnerEmpire.mpObject == 0 && mOwnerEmpireID != 0xffffffff)
+        const_cast<SP::cSPMission*>(this)->mpOwnerEmpire = SP::StarManager()->GetEmpireByID(mOwnerEmpireID);
+    return mpOwnerEmpire.mpObject;
 }
