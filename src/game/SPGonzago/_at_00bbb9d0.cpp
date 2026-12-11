@@ -62,16 +62,5 @@ void StarGridInsertMeasure(const int* self, int index, const float* pa, const fl
 int StarGridAllocRecord(int* self, int key, const float* pa, const float* pb, int key2);
 
 
-inline void KeySink::Store3B(int a, int b, int c)
-{
-    char* s = (char*)this;
-    *(int*)(s + 0x7c) = g_dw168a488;
-    *(int*)(s + 0x80) = g_dw168a48c;
-    *(int*)(s + 0x88) = a;
-    *(int*)(s + 0x84) = g_dw168a490;
-    *(int*)(s + 0x8c) = b;
-    *(int*)(s + 0x90) = c;
-}
-
 void __stdcall CargoSlotsUpdate(int* k, void* planetArg);
 

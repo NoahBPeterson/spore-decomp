@@ -392,13 +392,6 @@ P_007d4590& P_007d4590::assign(O_007d4590* q) {
   return *this;
 }
 
-struct HT_007e2ea0 {
-    struct node { const char* key; unsigned int pad[4]; node* mpNext; };
-    struct iterator { node* mpNode; node** mpBucket; iterator(node* n, node** b) : mpNode(n), mpBucket(b) {} iterator(node** b) : mpNode(*b), mpBucket(b) {} iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {} };
-    unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
-    static bool __cdecl eq(const char* const&, node*);
-    iterator find(const char* const& k);
-};
 // @ 0x007eaf20
 #pragma pack(push, 1)
 struct cTelemetry_s007e_af20 { char pad[0x38]; bool field; void Configure(bool a0); };

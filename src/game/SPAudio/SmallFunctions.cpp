@@ -135,11 +135,6 @@ struct Obj_s00a1_b3f0 { char pad[0xc90]; int field; int Check(); };
 #pragma pack(pop)
 int Obj_s00a1_b3f0::Check() { return field; }
 
-struct node_00a1b6c0 { unsigned int pad[2]; node_00a1b6c0* mpNext; };
-struct pool_00a1b6c0 {
-    unsigned int p0[7]; void* mpHead; unsigned int p1[1]; char* mpBegin; char* mpEnd; unsigned int p2; void* mpSkip;
-    void FUN_00a1b6c0(node_00a1b6c0** p, size_t n);
-};
 // @ 0x00a21bf0
 struct V_00a21bf0 { virtual void s0(); virtual void D();};
 struct NodeDtor_s00a2_1bf0 { char pad[12]; V_00a21bf0* p; void D(); };

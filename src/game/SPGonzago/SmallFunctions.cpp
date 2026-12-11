@@ -2204,10 +2204,6 @@ struct V_00b8ef00 { unsigned* b; unsigned* e; unsigned* c; void ins(unsigned*, c
 struct O_00b8ef00 { char pad[368]; V_00b8ef00 v; void push(unsigned x); };
 void O_00b8ef00::push(unsigned x) { v.push_back(x); }
 
-extern const char s_013ebb38[]; extern const char s_013f09b4[];
-struct V_00b93c60 { char* b; char* e; char* c;
-  V_00b93c60* init(size_t n, int a);
-};
 // @ 0x00ba6300
 struct cStarManagerList;
 #pragma pack(push, 1)
@@ -2782,8 +2778,6 @@ extern "C" void* FUN_00c0c3c0(VObj* p) throw(...) {
 struct S_00c0f4f0 { char pad[3648]; struct E { char b[36]; } *mBegin; E *mEnd; int Count() const; };
 int S_00c0f4f0::Count() const { return (int)(mEnd - mBegin); }
 
-void FUN_00c0e170();
-void FUN_00c0e2c0();
 // @ 0x00c227a0
 #pragma pack(push, 1)
 struct CCitizen_s00c2_27a0 { char pad[0xff8]; int field; void UpdateEntry(int a0); };
@@ -3416,7 +3410,6 @@ struct M_00c8b550_00801920 { void FUN_00801920(); };
 struct cStar_s00c8_b550 { char pad[72]; M_00c8b550_00801920* p; void GetType(); };
 void cStar_s00c8_b550::GetType() { p->FUN_00801920(); }
 
-struct S_00c8b770 { char pad[64]; int v; void Init(); int Get(); };
 // @ 0x00c8e7c0
 struct FnC8E7C0_s00c8_e7c0 { char pad[0x554]; bool field; bool f(); };
 bool FnC8E7C0_s00c8_e7c0::f() { return field; }
@@ -3440,7 +3433,6 @@ struct City_s00c8_e810 { char pad[0x340]; int field; Vec* GetMembers(); };
 #pragma pack(pop)
 Vec* City_s00c8_e810::GetMembers() { return (Vec*)&field; }
 
-struct S_00c8e820 { unsigned pad[1587]; unsigned a[1]; unsigned get(int i) const; };
 // @ 0x00c8ea30
 #pragma pack(push, 1)
 struct C_00c8ea30 { char pad[0x2d8]; int field; void Set(int a0); };
@@ -3775,8 +3767,6 @@ extern "C" void* FUN_00cf7d20(VObj* p) throw(...) {
 extern unsigned int g_0169d3cc;
 unsigned int FUN_00d004b0() { return g_0169d3cc; }
 
-extern const char n_00d01790[];
-struct V_00d01790 { unsigned *b, *e, *c; void f(unsigned n); };
 // @ 0x00d01a40
 struct T_00d01a40 {
   int pad; Anc2 a; unsigned size;
@@ -3816,10 +3806,6 @@ struct CommunityEditor_s00d0_9660 { char pad[0x40]; int field; bool IsActive(); 
 #pragma pack(pop)
 bool CommunityEditor_s00d0_9660::IsActive() { return field != 0; }
 
-struct Obj00d0c930 { virtual void v0(){}
-    virtual void rel(){} };
-struct Node00d0c930 { Node00d0c930* l; Node00d0c930* r; char pad[12]; Obj00d0c930* o; };
-struct Tree00d0c930 { void Erase(Node00d0c930* n); };
 // @ 0x00d15330
 void* FUN_00d15330(VObj* const& p) {
     if (p) return p->v46(0x036be278u);
@@ -3974,10 +3960,6 @@ void* FUN_00e19cf0(VObj* p) {
     return 0;
 }
 
-struct W00e1c7f0 { int pad; P* b; P* e;
-  void Ins(P* pos, const P& v);
-  void FUN_00e1c7f0(const P& v);
-};
 // @ 0x00e205d0
 bool __fastcall FUN_00e205d0(void* p) { return *(int*)((char*)p + 60) == 1; }
 
@@ -4062,10 +4044,6 @@ void V_00eb0230::FUN_00eb0230(unsigned n) {
   else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
 
-struct Obj00eb6280 { virtual void v0(){}
-    virtual void rel(){} };
-struct Node00eb6280 { Node00eb6280* l; Node00eb6280* r; char pad[8]; Obj00eb6280* o; };
-struct Tree00eb6280 { void Erase(Node00eb6280* n); };
 // @ 0x00ec0250
 extern "C" void* FUN_00ec0250(VObj* p) throw(...) {
     if (p) return p->v23(0x0175cdc9u);
