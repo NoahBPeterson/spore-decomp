@@ -2064,6 +2064,22 @@ uint32_t cSPPaletteCategoryUI_s005c_2d30::GetSkinPaintIndex()
 }
 }  // namespace SP
 
+// @ 0x005c2e50
+struct E_005c2e50 { int v; int p; };
+struct V_005c2e50 {
+    E_005c2e50* b;
+    E_005c2e50* e;
+    int size() const { return e - b; }
+    E_005c2e50& operator[](int i) { return b[i]; }
+};
+struct C_005c2e50 { unsigned pad0[34]; V_005c2e50 m; int At(int i); };
+int C_005c2e50::At(int i)
+{
+    if (i >= 0 && i < m.size())
+        return m[i].v;
+    return 0;
+}
+
 // @ 0x005c2e80
 namespace SP {
 bool cSPPaletteCategoryUI_s005c_2d30::IsColor1Default()

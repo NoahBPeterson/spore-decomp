@@ -791,6 +791,10 @@ float GetAlpha(UIWindowInterface* p)
     return 1.0f;
 }
 
+// @ 0x00805070
+void FUN_0080fee0();
+void FUN_00805070() { FUN_0080fee0(); }
+
 // @ 0x00805080
 namespace SPUIHelpers {
 float GetElapsedSeconds()

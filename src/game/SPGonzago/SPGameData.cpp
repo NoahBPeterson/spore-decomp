@@ -500,6 +500,20 @@ bool cGameData_s00b1_81d0::Init(void* a, int, int)
   return false;
 }
 
+// @ 0x00b18460
+struct C_00b18460 { void* Cast(unsigned int type) const; };
+void* C_00b18460::Cast(unsigned int type) const
+{
+    if (type == 0xee3f516eu)
+        return (void*)this;
+    else if (type == 0x0179c807u)
+        return (void*)this;
+    else if (type == 0x017f243bu)
+        return (void*)this;
+    else
+        return 0;
+}
+
 // @ 0x00b18490
 RefHolder* RefHolder::Ctor(u32 a, u32 b, IRef* o)
 {

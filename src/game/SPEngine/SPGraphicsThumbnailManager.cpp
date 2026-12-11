@@ -4154,6 +4154,11 @@ inline cFilterRes_s007c_13f0* NewFilterRes()
 }
 // ---- items of slice s007c13f0 end
 
+// @ 0x005725a0
+extern char g_013ec458[];
+struct S_005725a0 { int v; void f(); };
+void S_005725a0::f() { v = (int)g_013ec458; }
+
 // @ 0x007b2600
 void partial_007b2600(void*)
 {}

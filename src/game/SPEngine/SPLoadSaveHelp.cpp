@@ -688,6 +688,21 @@ void ParseColorRGB(eastl::string8& source, void* pData)
   sscanf(source.c_str(), "0x%08x,0x%08x,0x%08x", out, out + 2, out + 1);
 }
 
+// @ 0x00693230
+struct node_00693230 { unsigned pad[2]; node_00693230* mpNext; };
+void __stdcall FUN_00693230(node_00693230** ppBuckets, unsigned nBuckets)
+{
+    for (unsigned i = 0; i < nBuckets; ++i) {
+        node_00693230* pNode = ppBuckets[i];
+        while (pNode) {
+            node_00693230* pCur = pNode;
+            pNode = pNode->mpNext;
+            operator delete[](pCur);
+        }
+        ppBuckets[i] = 0;
+    }
+}
+
 // @ 0x00693280
 extern "C" __declspec(noinline) void SortHeapSift(Elem* first, int topPosition, int heapSize, int position, Elem value, int cmp)
 {

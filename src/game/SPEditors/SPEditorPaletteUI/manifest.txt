@@ -12,3 +12,4 @@
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?ShutdownCategories@cSPUIFeedList@@QAEXXZ  00663490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?SetVisibleChunk@cSPPaletteUI@@QAEXH@Z  005cadb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteUI.cpp  ?erase@VecAutoRef@@QAEPAXPAX0@Z  00663430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteUI.cpp  ?At@C_005cae30@@QAEHH@Z  005cae30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

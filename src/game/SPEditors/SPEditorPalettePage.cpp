@@ -293,6 +293,21 @@ cSPPalettePage_s005c_7500::cSPPalettePage_s005c_7500() : mItems(eastl::NoInit_s0
 }
 }  // namespace SP
 
+void operator delete[](void*);  // 0x00f47380
+// @ 0x005c7f10
+struct V_005c7f10 { virtual void v0(); virtual void v1(); virtual void f(); };
+struct E_005c7f10 { V_005c7f10* p; };
+struct C_005c7f10 { E_005c7f10* b; E_005c7f10* e; void Run(); };
+void C_005c7f10::Run()
+{
+    E_005c7f10* last = e;
+    for (E_005c7f10* i = b; i < last; ++i)
+        if (i->p)
+            i->p->f();
+    if (b && ((int*)b)[-1])
+        operator delete[](b);
+}
+
 // @ 0x005c7ff0
 namespace SP {
 void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c_7500& pageName, const EA::ResourceMan::Key_s005c_7500& moduleName, uint32_t thumbnailGroupID)

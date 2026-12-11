@@ -162,6 +162,23 @@ bool ReadInt32(ISerializerReadStream* stream, void* data)
     return true;
 }
 
+} // namespace Simulator
+void operator delete[](void*);  // 0x00f47380
+// @ 0x00ae6970
+struct V_00ae6970 { virtual void v0(); virtual void f(); };
+struct E_00ae6970 { V_00ae6970* p; };
+struct C_00ae6970 { E_00ae6970* b; E_00ae6970* e; void Run(); };
+void C_00ae6970::Run()
+{
+    E_00ae6970* last = e;
+    for (E_00ae6970* i = b; i < last; ++i)
+        if (i->p)
+            i->p->f();
+    if (b && ((int*)b)[-1])
+        operator delete[](b);
+}
+namespace Simulator {
+
 // @ 0x00b6e3a0
 bool ReadInt32x3(ISerializerReadStream* stream, void* data)
 {

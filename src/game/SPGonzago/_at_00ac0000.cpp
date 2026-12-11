@@ -1083,6 +1083,10 @@ void __fastcall FUN_00ac0270(int self, void* str)
     }
 }
 
+// @ 0x00ac0320
+struct C_00ac0320 { void* F(unsigned t); };
+void* C_00ac0320::F(unsigned t) { return t == 0x102a041au ? this : 0; }
+
 // @ 0x00ac0570
 void ThiscallStub::Object_Cast(int* entity)
 {

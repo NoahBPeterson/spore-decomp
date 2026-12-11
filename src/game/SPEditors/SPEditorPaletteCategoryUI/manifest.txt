@@ -34,3 +34,4 @@
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?erase@PageUIVec@SP@@QAEPAUPageUIEntry_s005c_3cb0@2@PAU32@0@Z  005c4330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?insert@PageUIVec@SP@@QAEXPAUPageUIEntry_s005c_3cb0@2@ABU32@@Z  005c4390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?ClearPalettes@cSPPaletteCategoryUI_s005c_4500@SP@@QAEXXZ  005c4df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?At@C_005c2e50@@QAEHH@Z  005c2e50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

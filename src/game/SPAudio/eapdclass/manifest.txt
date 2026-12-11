@@ -18,3 +18,7 @@
 ../src/game/SPAudio/eapdclass.cpp  ?class_new@Eapd@Audio@EA@@YAPAUt_class@123@Ut_symbol@123@PAX1HHH@Z  00a48e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  ?class_new@Eapd@Audio@EA@@YAPAUt_class@123@Ut_symbol@123@PAX1HHHH@Z  00a48ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  ?class_new@Eapd@Audio@EA@@YAPAUt_class@123@Ut_symbol@123@PAX1HHHHH@Z  00a48f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  ?FUN_00a47f10@@YA_NPAUS_00a47f10@@PAX@Z  00a47f10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  ?FUN_00a47f30@@YA_NPAUS_00a47f30@@PAX@Z  00a47f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  ?FUN_00a47f70@@YA_NPAUS_00a47f70@@PAX@Z  00a47f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  ?FUN_00a47f90@@YA_NPAUS_00a47f90@@PAX@Z  00a47f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
