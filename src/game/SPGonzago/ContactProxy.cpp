@@ -236,7 +236,7 @@ void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0
 
 // ---- items of slice s00af9aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fOne;          // 0x1485720 = 1.0f
-float g_f200 = 200.0f;          // 0x1477fbc = 200.0f
+static const float g_f200 = 200.0f;          // 0x1477fbc = 200.0f
 float g_fPiOver3 = 1.0471976f;      // 0x1567344 = 1.0471976f
 int g_n16 = 16;           // 0x1567338 = 16
 extern float g_fFLTMax;       // 0x145c45c = FLT_MAX

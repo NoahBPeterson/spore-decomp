@@ -8,7 +8,7 @@
 #include "SP/cPlanetModel.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_fEps;           // 0x13ec4b8 = 1e-8f
+static const float g_fEps = 1e-08f;           // 0x13ec4b8 = 1e-8f
 static const float g_fNegOne = -1.0f;        // 0x13eb1bc = -1.0f
 extern float g_defCenter[3];   // 0x167aec4
 extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
@@ -196,7 +196,7 @@ extern float    g_f8c5448;          // 0x01485548
 extern const float kUnsetFloat = -1.0f;   // 0x013eb1bc
 int32_t g_nSlots = 1;           // 0x0156734c
 extern void*    g_pSlotVtable;      // 0x0154df28
-extern float    g_f1_48;            // 0x01485720  (1.0f)
+static const float g_f1_48 = 1.0f;            // 0x01485720  (1.0f)
 struct tFloat4 {
     float       x;
     float       y;
@@ -377,8 +377,8 @@ extern float g_fOne;          // 0x1485720 = 1.0f
 extern float g_f200;          // 0x1477fbc = 200.0f
 extern float g_fPiOver3;      // 0x1567344 = 1.0471976f
 extern int   g_n16;           // 0x1567338 = 16
-float g_fFLTMax = 3.402823466e+38f;       // 0x145c45c = FLT_MAX
-extern float g_fEps;          // 0x13ec4b8 = 1e-8f
+static const float g_fFLTMax = 3.402823466e+38f;       // 0x145c45c = FLT_MAX
+// 0x13ec4b8 = 1e-8f
 extern float g_quatIdent[4];  // 0x156737c = {0,0,0,1}
 extern float g_defFacing[4];  // 0x167af08
 extern float g_defCenter[3];  // 0x167aec4

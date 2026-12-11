@@ -167,7 +167,7 @@ namespace SP {
 void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
 }
 namespace SP {
-extern const float kA_13ec4b4;     // 0x13ec4b4
+static const float kA_13ec4b4 = 0.9f;     // 0x13ec4b4
 }
 namespace SP {
 extern const float kA_169edd0;     // 0x169edd0
@@ -179,13 +179,13 @@ namespace SP {
 extern const float kA_169edd8;     // 0x169edd8
 }
 namespace SP {
-extern const float kA_147bcd8;     // 0x147bcd8
+static const float kA_147bcd8 = 3.402823466e+38f;     // 0x147bcd8
 }
 namespace SP {
-extern const float kOne;           // 0x1485720
+static const float kOne = 1.0f;           // 0x1485720
 }
 namespace SP {
-extern const float kTwo;           // 0x1470f1c
+static const float kTwo = 2.0f;           // 0x1470f1c
 }
 namespace SP {
 struct SlotDCArg {
@@ -416,8 +416,8 @@ struct Arg1 {
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
 extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
-float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
-float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
+static const float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
+static const float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
 extern float gFloat_1572070;      // 0x1572070
 typedef unsigned char    U8;
 typedef unsigned int     U32;

@@ -183,6 +183,29 @@ extern "C" void FUN_00694f00();
 extern "C" void FUN_00b1fbf0();
 extern "C" void FUN_00c2e4e0();
 
+// Rows name their own callback instance: retail's per-type instances are folded by the linker (ICF) and only
+// the offset getter is shared, so only it is kept in a register.
+void Row0_00c2e4e0();
+void Row0_00692fb0();
+void Row1_00b1fbf0();
+void Row2_00572810();
+void Row2_00572840();
+void Row2_00b1fbf0();
+void Row3_00572810();
+void Row3_00572840();
+void Row3_00693090();
+void Row3_00694f00();
+void Row3_00b1fbf0();
+void Row3_00675ca0();
+void Row4_00572810();
+void Row4_00572840();
+void Row4_00693090();
+void Row4_00694f00();
+void Row4_00b1fbf0();
+void Row4_00675ca0();
+void Row5_00c2e4e0();
+void Row5_00692fb0();
+
 // @ 0x0136da30
 void init_15a38b8()
 {
@@ -195,8 +218,8 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de6840;
     a.mpFn28   = (void*)&FUN_00de4c80;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
-    a.mpFn30   = (void*)&FUN_00692fb0;
+    a.mpFn2c   = (void*)&Row0_00c2e4e0;
+    a.mpFn30   = (void*)&Row0_00692fb0;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de70a0;
     a.mLocation = 0x254;
@@ -211,7 +234,7 @@ void init_15a38b8()
     a.mpFn28   = (void*)&FUN_00ac87f0;
     a.mpFn2c   = (void*)&FUN_00694c80;
     a.mpFn30   = (void*)&FUN_00694c10;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&Row1_00b1fbf0;
     a.mpFn38   = (void*)&FUN_00acbbc0;
     a.mLocation = 0xd0;
     g_spaceGameDataAttributes[1] = a;
@@ -221,11 +244,11 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&FUN_00572840;
+    a.mpFn24   = (void*)&Row2_00572810;
+    a.mpFn28   = (void*)&Row2_00572840;
     a.mpFn2c   = (void*)&FUN_00692ff0;
     a.mpFn30   = (void*)&FUN_00694ee0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn34   = (void*)&Row2_00b1fbf0;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0xe0;
     g_spaceGameDataAttributes[2] = a;
@@ -235,12 +258,12 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&FUN_00572840;
-    a.mpFn2c   = (void*)&FUN_00693090;
-    a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
-    a.mpFn38   = (void*)&FUN_00675ca0;
+    a.mpFn24   = (void*)&Row3_00572810;
+    a.mpFn28   = (void*)&Row3_00572840;
+    a.mpFn2c   = (void*)&Row3_00693090;
+    a.mpFn30   = (void*)&Row3_00694f00;
+    a.mpFn34   = (void*)&Row3_00b1fbf0;
+    a.mpFn38   = (void*)&Row3_00675ca0;
     a.mLocation = 0x1f8;
     g_spaceGameDataAttributes[3] = a;
 
@@ -249,12 +272,12 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&FUN_00572840;
-    a.mpFn2c   = (void*)&FUN_00693090;
-    a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
-    a.mpFn38   = (void*)&FUN_00675ca0;
+    a.mpFn24   = (void*)&Row4_00572810;
+    a.mpFn28   = (void*)&Row4_00572840;
+    a.mpFn2c   = (void*)&Row4_00693090;
+    a.mpFn30   = (void*)&Row4_00694f00;
+    a.mpFn34   = (void*)&Row4_00b1fbf0;
+    a.mpFn38   = (void*)&Row4_00675ca0;
     a.mLocation = 0x1fc;
     g_spaceGameDataAttributes[4] = a;
 
@@ -265,8 +288,8 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de4d10;
     a.mpFn28   = (void*)&FUN_00de4d50;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
-    a.mpFn30   = (void*)&FUN_00692fb0;
+    a.mpFn2c   = (void*)&Row5_00c2e4e0;
+    a.mpFn30   = (void*)&Row5_00692fb0;
     a.mpFn34   = (void*)&FUN_00de46a0;
     a.mpFn38   = (void*)&FUN_00ac8050;
     a.mLocation = 0x3c;

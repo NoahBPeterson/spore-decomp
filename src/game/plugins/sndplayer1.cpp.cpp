@@ -716,7 +716,7 @@ void __fastcall FUN_011e7b70(void* p);                                         /
 // ---- items of slice s0112dca0 end
 
 // ---- items of slice s01137aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_one;                        // 0x01485720
+static const float g_one = 1.0f;                        // 0x01485720
 extern const float g_reqHandleMax = 4194304.0f;               // 0x014ab748
 extern const int g_codecTable[8] = { 1482781488, 1162621744, 1345733168, 1163423024, 1482781489, 1162621745, 1278423632, 1278423635 };               // 0x014ab6f8
 extern "C" int FUN_01137cd0(void* rec);          // 0x01137cd0

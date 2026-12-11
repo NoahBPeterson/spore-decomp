@@ -44,12 +44,12 @@ static const float kColorScale = 255.0f;       // 0x013eecd4  1/255
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
-extern const float kThresh144;     // 0x014998fc  144.0f
-extern const float kThresh500;     // 0x01465544  500.0f
+static const float kThresh144 = 144.0f;     // 0x014998fc  144.0f
+static const float kThresh500 = 500.0f;     // 0x01465544  500.0f
 extern const float kPickA;  // 0x016df344
 extern const float kPickB;  // 0x016df348
 extern const float kPickC;  // 0x016df34c
-extern const float kViewAngle;                         // 0x014998d4
+static const float kViewAngle = 50.0f;                         // 0x014998d4
 
 // ---- items of slice s01036830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -239,8 +239,8 @@ extern const Matrix3 kIdentityMatrix;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
-extern const float kThresh144;     // 0x014998fc  144.0f
-extern const float kThresh500;     // 0x01465544  500.0f
+// 0x014998fc  144.0f
+// 0x01465544  500.0f
 extern const float kPickA;  // 0x016df344
 extern const float kPickB;  // 0x016df348
 extern const float kPickC;  // 0x016df34c
@@ -446,7 +446,7 @@ struct cModelNodeValue {
     uint8_t pad00[0x58];
     float   mf58;                                      // +0x58
 };
-extern const float kViewAngle;                         // 0x014998d4
+// 0x014998d4
 struct cSubSys {
     PV4 PV2
     virtual void* GetViewer();                         // +0x1c

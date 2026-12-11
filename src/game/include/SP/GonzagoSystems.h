@@ -3,7 +3,7 @@
 #ifndef GAME_SP_GONZAGOSYSTEMS_H
 #define GAME_SP_GONZAGOSYSTEMS_H
 
-namespace SP { class cAStar; class cBlobShadowManager; class cBundleManager; class cCheatObjectManager; class cGameBehaviorManager; class cGameCameraController; class cGameInputManager; class cGameModeManager; class cGameNounManager; class cGamePersistenceManager; class cGamePlantManager; class cGameTimeManager; class cGameViewManager; class cGonzagoPhysics; class cGonzagoSystem; class cObstacleManager; class cPlanetImpostorManager; class cPlanetModel; class cSPLivingUniverse; class cSPSimTicker; class cSPSpaceGfx; class cSPSpaceTrading; class cSPToolManager; class cSPUIEventLog; class cStarManager; }
+namespace SP { class cAStar; class cBlobShadowManager; class cBundleManager; class cCheatObjectManager; class cGameBehaviorManager; class cGameCameraController; class cGameInputManager; class cGameModeManager; class cGameNounManager; class cGamePersistenceManager; class cGamePlantManager; class cGameTimeManager; class cGameViewManager; class cGonzagoPhysics; class cGonzagoSystem; class cObstacleManager; class cPlanetImpostorManager; class cPlanetModel; class cSPLivingUniverse; class cSPSimTicker; class cSPSpaceGfx; class cSPSpaceTrading; class cSPToolManager; class cSPUIEventLog; class cStarManager; class cTerraformingManager; }
 
 namespace SP {
 // The Gonzago subsystems, each held by gGonzagoSystems.
@@ -31,6 +31,19 @@ cGamePlantManager* GamePlantManager();  // 0x00b3d3b0
 cObstacleManager* ObstacleManager();  // 0x00b3d3c0
 cSPSpaceTrading* SpaceTrading();  // 0x00b3d3d0
 cSPUIEventLog* EventLog();  // 0x00b3d3e0
+void* MissionUI();  // 0x00b3d3f0
+void* Timeline();  // 0x00b3d400
+void* Adjectives();  // 0x00b3d410
+void* PlantSpeciesManager();  // 0x00b3d420
+cTerraformingManager* TerraformingManager();  // 0x00b3d430
+void* FruitManager();  // 0x00b3d440
+void* AnimalSpeciesManager();  // 0x00b3d450
+void* CastingManager();  // 0x00b3d480
+void* GetCommManager();  // 0x00b3d4a0
+void* SpeciesRelationshipManager();  // 0x00b3d4c0
+void* TribeRelationshipManager();  // 0x00b3d4d0
+void* CinematicManager();  // 0x00b3d4e0
+void* VignetteManager();  // 0x00b3d4f0
 cSPLivingUniverse* LivingUniverse();  // 0x00b3d460
 cSPSpaceGfx* SpaceGfx();  // 0x00b3d470
 }  // namespace SP

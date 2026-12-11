@@ -7,7 +7,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
-extern const float  gConst1486110;    // 0x01486110
+static const float gConst1486110 = 5.0f;    // 0x01486110
 uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };   // 0x01487198
 uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
 #include <math.h>
@@ -25,7 +25,7 @@ using SP::cGameNounManager;
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float  gConst13ec478;    // 0x013ec478
-extern const double gConst140ebb0;    // 0x0140ebb0
+static const double gConst140ebb0 = 10.0;    // 0x0140ebb0
 typedef unsigned int uintptr_t;
 typedef unsigned int uint;
 #define PVCAT2(a, b) a##b

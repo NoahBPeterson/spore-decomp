@@ -151,14 +151,14 @@ extern float gEmitR;                     // 0x01679158
 extern float gEmitG;                     // 0x0167915c
 extern float gEmitB;                     // 0x01679160
 extern const float kFloat2 = 2.0f;              // 0x01470f1c
-extern const float kFloat1;              // 0x01485720
-extern const float kFloatMinus1;         // 0x013eb1bc
-extern const float kFloatHundredth;      // 0x013eb960
+static const float kFloat1 = 1.0f;              // 0x01485720
+static const float kFloatMinus1 = -1.0f;         // 0x013eb1bc
+static const float kFloatHundredth = 0.01f;      // 0x013eb960
 extern const float kFloat30 = 30.0f;             // 0x014853bc
 extern const float kFloatNeg1e9 = -1e+09f;         // 0x01457d54
 extern const float kFloatNeg1e4 = -10000.0f;         // 0x01418f90
 extern const float kFloatPos1e4 = 10000.0f;         // 0x013f0620
-extern const float kFloat5;              // 0x01486110
+static const float kFloat5 = 5.0f;              // 0x01486110
 extern const float kFloatQuarter = 0.25f;        // 0x013eb8a0
 
 struct cSurfaceElementTail {

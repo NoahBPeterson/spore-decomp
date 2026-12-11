@@ -353,7 +353,6 @@ struct HelperTablePtr {
 }
 namespace EA {
 namespace Trace {
-extern const float g_01485720;
 }
 }
 namespace EA {
@@ -759,7 +758,7 @@ namespace EA { namespace Trace {
 TempTraceHelperMap_s0092_5770* TempTraceHelperMap_s0092_5770::Init()
 {
     mMutex.Init(0, true);
-    ht.mMaxLoad = g_01485720;
+    ht.mMaxLoad = 1.0f;
     ht.mGrowth = g_01470f1c;
     ht.mNextResize = 0;
     ht.mBucketCount = 1;
