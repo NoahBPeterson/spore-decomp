@@ -3126,7 +3126,7 @@ Item& Item::operator=(const Item& o)
 }
 
 // @ 0x009d7f20
-Item* __cdecl CopyItems(Item* first, Item* last, Item* dst)
+Item* __cdecl CopyAnimItems(Item* first, Item* last, Item* dst)
 {
     if (first != last) {
         do {
@@ -3891,7 +3891,7 @@ void Anim_s009d_a640::A640(void* ctx)
             ((S_s009d_9620*)p)->FillGroups(ctx);
             ((Ops*)p)->F5b0(ctx);
             ((Ops*)p)->F84f0();
-            ((nSPCreatureAnimDynamics*)p)->computeBounds((AnimBone**)(this + 0x24));
+            ((nSPCreatureAnimDynamics*)p)->computeBounds((AnimBone**)((char*)this + 0x24));
             off += 0x104;
             --count;
         } while (count != 0);
@@ -4164,7 +4164,7 @@ int Anim_s009d_a640::A590(void* a, void* b, int c)
         }
         r = 2;
     }
-    ((PathSection*)e)->Setup((WaypointList*)(this + 0x38), (Waypoint*)a, (Waypoint*)b);
+    ((PathSection*)e)->Setup((WaypointList*)((char*)this + 0x38), (Waypoint*)a, (Waypoint*)b);
     return r;
 }
 

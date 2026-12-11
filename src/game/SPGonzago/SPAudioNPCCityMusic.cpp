@@ -512,7 +512,7 @@ public:
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::FindNode(uint32_t key) {
+inline ChannelNode* ChannelMap::FindNode(uint32_t key) {
     if (!mnBucketCount)
         return 0;
     ChannelNode* node = mpBucketArray[key % mnBucketCount];
@@ -524,7 +524,7 @@ ChannelNode* ChannelMap::FindNode(uint32_t key) {
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::InsertNode(uint32_t key) {
+inline ChannelNode* ChannelMap::InsertNode(uint32_t key) {
     if (!mnBucketCount) {
         mnBucketCount = 8;
         mpBucketArray = new ChannelNode*[8]();

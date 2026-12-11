@@ -305,15 +305,6 @@ struct cEventModifierPrimitive_s00a3_9ce0 : RefCountBase, IEventModifier {
 }
 namespace SP {
 namespace Audio {
-bool cEventModifierPrimitive_s00a3_9ce0::ReadTuningValues(const ResourceKey* key) {
-    if (key->instanceID == mKey.instanceID && key->typeID == mKey.typeID &&
-        key->groupID == mKey.groupID) {
-        AudioSystem* sys = GetSystemAT();
-        mConfiguration.Reset();
-        return sys->GetConfiguration(mKey.instanceID, &mConfiguration, 0x21407ee);
-    }
-    return false;
-}
 }
 }
 namespace SP {

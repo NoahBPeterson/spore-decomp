@@ -23,6 +23,10 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x004af210
+class PropertyList_s0040_6ac0;
+bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
 struct HintConditionVector;
 struct cUIHints {  // defined in Spui/SPHints.cpp
     bool All(HintConditionVector*);  // 0x0067af10
@@ -72,8 +76,6 @@ unsigned char __cdecl FUN_00678050(void* win, void* ctx);   // 0x00678050 visito
 void  FUN_00ac9480();   // 0x00ac9480  thiscall(self, void* out)
 void  FUN_006a0840();   // 0x006a0840  cdecl GetPropertyAsUint32Array(props,key,out1,out2)
 extern "C" char  GetPropertyAsString16() throw(...);   // 0x006a1400  cdecl GetPropertyAsString16(props,key,outStr)
-void  FUN_004af210();   // 0x004af210  cdecl GetPropertyAsUint32(props,key,outU32)
-void  FUN_00407190();   // 0x00407190  cdecl GetBoolProperty(props,key,outBool)
 char  FUN_0064f350();   // 0x0064f350  cdecl (props,key,int)
 void* FUN_0041ea00();   // 0x0041ea00  thiscall(prop) -> uint*
 void* FUN_0041ea70();   // 0x0041ea70  thiscall(prop) -> float*
@@ -839,11 +841,11 @@ char Container::ModifyBool(Elem* elem)
             toTail = true;
         } else {
             unsigned v = 0;
-            ((void (__cdecl*)(void*, unsigned, void*))FUN_004af210)(pProp, 0x615a45eu, &v);
+            ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&SP::GetPropertyAsUint32)(pProp, 0x615a45eu, &v);
             if (v == 0 && elem->mpFunc130)
                 v = elem->mpFunc130(pProp);
             bool b = false;
-            ((void (__cdecl*)(void*, unsigned, void*))FUN_00407190)(pProp, 0x761fbbdu, &b);
+            ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&GetBoolProperty)(pProp, 0x761fbbdu, &b);
             if (v == 0 && !b) { result = 0; break; }
             char c = ((char (__cdecl*)(void*, unsigned, int))FUN_0064f350)(pProp, 0x6280c2fu, 0);
             ModifyCtx ctx;

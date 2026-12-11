@@ -16,7 +16,7 @@ static float AbsFloat(float v)
     bits.u &= 0x7fffffffu;
     return bits.f;
 }
-Vector3 operator*(const Vector3& a, const Vector3& b)
+inline Vector3 operator*(const Vector3& a, const Vector3& b)
 {
     Vector3 r;
     r.x = a.x * b.x;

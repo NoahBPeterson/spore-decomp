@@ -1889,7 +1889,7 @@ Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const Vec3_s00
 // ---- items of slice s0074f200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_renderStateDirty;                                         // 0x016fa38c
 extern uint32_t g_016f9244;
-extern uint32_t g_rasterDelta;  // 0x016f921c
+extern uint32_t gSkinnerRasterDelta;  // 0x016f921c
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete[](void* p);
 struct cFeedbackEvent;
@@ -7454,7 +7454,7 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
         SetBlendMode(bAlpha ? 0x60005 : 0x10002);
         g_renderStateDirty |= 0x40100;
         g_016f9244 = 8;
-        g_rasterDelta = 0;
+        gSkinnerRasterDelta = 0;
     }
 
     if (!(flags & 0x8000)) {

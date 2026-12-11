@@ -795,7 +795,7 @@ bool cSO::func7Ch(char a4, float* out)
 }
 
 // @ 0x00c89d60
-extern "C" void __fastcall F89d60(Spatial* s, int, const SpatialXform* parent) throw(...)
+extern "C" void __fastcall FUN_00c89d60(Spatial* s, int, const SpatialXform* parent) throw(...)
 {
     if (s->vecBegin == s->vecEnd) return;
 
@@ -916,7 +916,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
 }
 
 // @ 0x00c8a420
-extern "C" void __fastcall F8a420(Spatial* s) throw(...)
+extern "C" void __fastcall FUN_00c8a420(Spatial* s) throw(...)
 {
     s->vt = (void**)g_1473758;
     ((cSO*)s)->funcA4h();

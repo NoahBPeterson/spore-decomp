@@ -359,7 +359,6 @@ struct MgrCard {
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
-    void applyFrame(FrameValue* fv);   // 0x00e2fcb0
 };
 struct Card {
     void** vt0;    // +0x00
@@ -916,11 +915,6 @@ public:
     virtual void AddRef0();                      // +0x00
     virtual void Release1();                     // +0x04
     virtual void Release2();                     // +0x08
-    void Shutdown(uint32_t nFlags);              // 0x00811ad0
-    void SetVisibility(bool bVisible);           // 0x00810590
-    bool IsVisible();                            // 0x00810070
-    void* FindWindowByID(uint32_t nId, bool bFlag);            // 0x008105b0
-    bool SetParentWin(void* pWin, bool bFlag, uint32_t nId);   // 0x008121b0
     bool Init(const void* pKey, bool bFlag, uint32_t nId);     // 0x008120d0
     void SetReloadCallback(void (__cdecl* pCallback)(void*, cSPUILayout_s00e3_6150*,
                                                      bool),
@@ -1645,7 +1639,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
             ((RefPtr_s00ac_8d00*)&fv->mProp)->assign((RefPtr_s00ac_8d00*)((void**)&prop));
-            applyFrame(fv);
+            ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((int*)fv);
             el->f18 = (uint32_t)fv;
         }
     }

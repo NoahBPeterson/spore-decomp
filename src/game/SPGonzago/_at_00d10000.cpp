@@ -38,7 +38,7 @@ struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool GetFlagValue(unsigned int, int*);  // 0x00c77380
 }; }
 struct Spatial;
-extern "C" void __fastcall F8a420(Spatial*) throw(...);  // 0x00c8a420
+extern "C" void __fastcall FUN_00c8a420(Spatial*) throw(...);  // 0x00c8a420
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
@@ -513,7 +513,7 @@ void cRotationBall::FiniBall()
     mName_110.FreeIfOwned();
     if (mpModel_108)
         (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
-    F8a420((Spatial*)sp);
+    FUN_00c8a420((Spatial*)sp);
     cGameData_dtor(this);
 }
 

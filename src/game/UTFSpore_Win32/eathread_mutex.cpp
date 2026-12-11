@@ -241,7 +241,7 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock += n;
             mConditionData.mUnblockLock.Unlock();
-            mConditionData.mSemaphoreBlockQueue.Post(n);
+            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
             return true;
         }
         ++mConditionData.mnWaitersToUnblock;
@@ -265,7 +265,7 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock = n;
             mConditionData.mUnblockLock.Unlock();
-            mConditionData.mSemaphoreBlockQueue.Post(n);
+            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
             return true;
         }
         mConditionData.mnWaitersToUnblock = 1;
@@ -273,7 +273,7 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
     }
     _InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, -1);
     mConditionData.mUnblockLock.Unlock();
-    mConditionData.mSemaphoreBlockQueue.Post(n);
+    ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
     return true;
 }
 }}  // namespace EA::Thread

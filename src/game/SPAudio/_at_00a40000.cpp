@@ -105,7 +105,7 @@ public:
 }
 namespace EA {
 namespace Audio {
-ResponseCurve_s00a4_1c40::~ResponseCurve_s00a4_1c40() throw()
+inline ResponseCurve_s00a4_1c40::~ResponseCurve_s00a4_1c40() throw()
 {
     if (mpData && mpData != mpAllocation)
         operator delete(mpData);
@@ -137,7 +137,7 @@ struct TeString
     }
     ~TeString() throw();
 };
-TeString::~TeString() throw()
+inline TeString::~TeString() throw()
 {
     if ((const char*)mpCapacity - (const char*)mpBegin > 1 && mpBegin)
         operator delete((void*)mpBegin);

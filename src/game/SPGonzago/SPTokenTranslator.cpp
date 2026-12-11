@@ -10,6 +10,11 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cKey3;
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     cKey3* FUN_00b8e090();  // 0x00b8e090
@@ -92,7 +97,7 @@ void*    InterfaceCast(void* obj, int kind);          // EA::COM::interface_cast
 int      PlantCargoKind(void* cargo);                 // FUN_00b8f860
 int      SpeciesDietKind(void* species);              // cSpeciesProfile::mHasRoots
 int      CountListElems(void* list);                  // FUN_00acd9d0
-int      CountNounList(void* mgr);                    // FUN_00ace2c0
+extern "C" int      FUN_00ace2c0(void* mgr) throw(...);                    // FUN_00ace2c0
 void     BuildUnlockList(uint32_t key, void* outVector);// FUN_00b3d3d0 + FUN_0103d110
 void     FormatUnlockLine(cString* out, const wchar_t* fmt, const wchar_t* name);
 bool     MissionTranslateToken(void* mission, uint32_t hash, const wchar_t* token, cString* out);
@@ -223,7 +228,6 @@ struct cGameNounManager
 };
 struct cPlanetRecord_s0104_9040
 {
-	int GetCategory();                                          // 0x00b8dab0
 	cGameNounManager* GetNounManager();                         // 0x00b8de30
 };
 struct cStarManager
@@ -243,7 +247,6 @@ struct cSPEditorSpeciesManager
 {
 	cSpeciesProfile_s0104_9040* GetProfile(cKey3* key);                    // 0x004df550
 };
-cSPEditorSpeciesManager* GetEditorSpeciesManager();             // 0x00401090
 namespace Simulator {
 class cCivTokenTranslator
 {
@@ -300,9 +303,9 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 	((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(kEmptyString16, kEmptyString16);
 	if (mpPlanet)
 	{
-		if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() > 1)
+		if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() > 1)
 		{
-			if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() == 5)
+			if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5)
 			{
 				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)StarManager()->GetEmpireByID(
 				                    (int)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager()->GetAvatar());
@@ -312,7 +315,7 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 			else
 			{
 				cSpeciesProfile_s0104_9040* profile =
-				    GetEditorSpeciesManager()->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
+				    ((cSPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
 				if (profile)
 					profile->GetUiName(out);
 			}
@@ -614,7 +617,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         outNumber(out, CountListElems(0));
         return true;
     case 0x834ff9d4u:                         // count of the noun manager list
-        outNumber(out, CountNounList(0));
+        outNumber(out, FUN_00ace2c0(0));
         return true;
     case 0xf0ad1a9bu:                         // inventory list count
         outNumber(out, CountToolList(SpaceGameGet(0)));

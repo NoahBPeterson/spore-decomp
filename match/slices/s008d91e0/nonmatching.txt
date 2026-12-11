@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 008d91e0 262 CompressRecordData: complete; cl hoists the Refpack vtable store/0xffff constant differently and orders flag stores differently; difftest PASS (after annotating kStrPackedRecord and declaring memcpy extern "C") [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
-008d94a0 40 CloseInternal: complete; structure matches but cl spills the result bool to the stack and keeps zero in ebx instead of bl/edi
 008d95f0 300 WriteIndexRecord: complete; original has a partial prologue (ebx pushed only inside the dirty-index branch, mov al,1 hoisted)
 008d9850 91 TryCompress: complete; register assignment size/pOutSize (ebx/ebp) swapped vs original
 008d9a10 900 CloseRecord: complete; large function, many scheduling and register differences; difftest FAIL is a checker artifact: the original reuses its own incoming 'rec' arg slot as the rbtree::find result iterator while ours uses a frame local, and the checker normalises only pointers below esp at entry as STK; all 5 mismatches are this find argument, and with the arg slots normalised too (scratch copy of the checker) it reports no mismatch (WEAK, 296 valid, 14% coverage)

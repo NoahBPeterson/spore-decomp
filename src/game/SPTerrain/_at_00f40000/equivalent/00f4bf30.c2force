@@ -1,3 +1,0 @@
-# 0x00f4bf30: c2's choices that make cl 15.00 build retail's bytes from _at_00f40000.cpp (tools/c2force/c2force.py)
-scratch ?DoInsertValue@?$vector_s00f4_baa0@UcBrushVertex_s00f4_baa0@SP@@Usp_vector_allocator_s00f4_baa0@eastl@@@eastl@@QAEXPAUcBrushVertex_s00f4_baa0@SP@@ABU34@@Z t402 eax
-scratch ?DoInsertValue@?$vector_s00f4_baa0@UcBrushVertex_s00f4_baa0@SP@@Usp_vector_allocator_s00f4_baa0@eastl@@@eastl@@QAEXPAUcBrushVertex_s00f4_baa0@SP@@ABU34@@Z t423 ecx

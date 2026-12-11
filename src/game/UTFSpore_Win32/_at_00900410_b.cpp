@@ -160,15 +160,6 @@ namespace EA { namespace Text {
 uint32 ConvertEncoding(uint8* src, uint32 srcLen, int srcEnc, WStr* dst); // 0x0093cfb0
 }}
 
-// @ 0x00900d90
-int XmlReader::IsAtEnd()
-{
-    XmlReader* t = this;
-    if (t->mpCurrentToken == 0 && *(char*)((char*)t + 0x70) != 0)
-        return 1;
-    return 0;
-}
-
 // @ 0x00900720
 int XmlReader::FUN_00900720(const uint16* s)
 {
@@ -207,7 +198,6 @@ void XmlReader::FUN_009007b0()
 
 void* FUN_00900900(short* s, EA::Allocator::StackAllocator* a);
 
-// @ 0x00900d90 
 static void AppendTok(XmlTextReader* t, Token* p)
 {
     if (t->mpLastToken != 0) {

@@ -211,7 +211,6 @@ struct cVarMap {
 };
 struct cSearchMap {
     int32_t GetPriority();          // 0x00e31100
-    void Remove(void* pKey);        // 0x00b72260
 };
 struct cEntryNode {
     void* mpKey;          // +0x00
@@ -497,7 +496,6 @@ void* ZoneObjectNew(int size, const char* name, int a, int b, int c, int d); // 
 void  FUN_00e4b390(void* h);                     // 0x00e4b390  SP::sFileInfo
 void* FUN_00b1c220(void);                        // 0x00b1c220  map<string,int>::operator[]
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
-    void Dtor(void* p);                                 // 0x009276c0
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
 };
 struct EaString {
@@ -580,7 +578,6 @@ struct CtxVec {
     void** mpBegin_00;
     void** mpEnd_04;
     void** mpCap_08;
-    void   DoInsertValue(void** pEnd, void* const& v);  // 0x00a80dd0  SimpleVector::DoInsertValue
 };
 struct cResourceWriteLock_s00e4_ba40 {
     void* mpHandle_00;                  // +0x00

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00e2d220/s00e2d220.cpp  _FUN_00e2d220  00e2d220  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

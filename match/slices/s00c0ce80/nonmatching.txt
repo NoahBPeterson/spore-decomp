@@ -3,7 +3,6 @@
 00c0d0c0  229  PASS         set/clear fa4 bits + adjust +0xfa0; complete; PASS (368 valid, 100%); param_3 raw-char compare
 00c0d240  172  PASS         IsAnimationQueuedOrCurrent; complete; PASS (381 valid, 100%); Release on contained ptr
 00c0d3a0  120  WEAK         time-based terrain callback; complete
-00c0d440  214  UNSUPPORTED  UpdateHunger; complete; 0 valid inputs (fake-arity)
 00c0d560  225  WEAK         proximity check (distance vs threshold); complete; WEAK (394 valid, 41.5% cov)
 00c0d660  453  WEAK         target position (between/offset); complete; WEAK (175 valid, 38.5% cov); double-deref of variant id
 00c0d860  189  WEAK         forward-offset position; complete; WEAK (191 valid, 100% cov)

@@ -917,7 +917,7 @@ void cSafeDynamicKernelStorage::SetOrigin(const cSPVector3_s007d_f780& a, const 
     }
     throw cError_s007d_f780("Either type not specified or type does not support this parameter");
 }
-void cSafeDynamicKernelStorage::SetRadius(float a, float b)
+inline void cSafeDynamicKernelStorage::SetRadius(float a, float b)
 {
     if (mKernelType == 1) {
         *(float*)((char*)mKernelData + 0xc) = a;

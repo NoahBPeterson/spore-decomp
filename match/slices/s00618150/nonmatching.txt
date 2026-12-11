@@ -3,7 +3,6 @@
 00618670  120  upload ConstructRequest (retail layout): complete; AddRef/Release xadd scheduling and one null-check on the failure Release
 006188f0  186  eastl string append_sprintf_va_list: arg loads hoisted before the empty-string branch; equiv WEAK (60.8% cov)
 006189e0  130  EASTL unguarded partition on index array (descending by int64 key at entry+0x30): swap temp reloaded instead of CSE'd
-00618a60  41   EASTL make_heap: comparator reloaded from stack in loop instead of kept in ebp
 00618aa0  55   EASTL sort_heap (pop_heap loop): value load/store order
 00618da0  74   cFeedTransactionBase ctor (string arg): same scheduling issue [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 00618f60  362  feed-entry asset ConstructRequest: complete; register allocation (this in edi, doc in ebp originally)

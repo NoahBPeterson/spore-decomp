@@ -322,7 +322,7 @@ namespace Audio {
 }
 namespace SP {
 namespace Audio {
-void cMixMode_s00ea_8f90::ConfigurePrimitive()
+inline void cMixMode_s00ea_8f90::ConfigurePrimitive()
 {
     bool restart = (((Fnf0) VT(this, 0x1c))(this) != 0.0f);
     if (restart)

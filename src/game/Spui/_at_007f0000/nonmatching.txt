@@ -5,5 +5,4 @@
 007fcff0 - regalloc: RefCountRelease rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 007fd090 - regalloc: RefMap::FindInsert rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 007fd140 - regalloc: RefCountAdd rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-007ff9f0 - regalloc: PredState::Ctor calls the base ctor 0x007fbb20, stores both vtables and the five fields; bytes not yet compared flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 007ffa50 - regalloc: PredState::Refresh rewritten from retail; the four lookup modes (root, ancestor chain, event window, find by id) and the id check are reproduced; bytes not yet compared flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

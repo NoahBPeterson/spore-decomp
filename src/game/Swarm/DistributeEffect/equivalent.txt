@@ -1,6 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/Swarm/DistributeEffect.cpp  ?GetResourceID@cDistributeEffect@Swarm@EA@@QAE_JXZ  00a88220  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Swarm/DistributeEffect.cpp  ?insert@cSurfaceRecVector@Swarm@EA@@QAEXPAUcSurfaceRec@23@ABU423@@Z  00a8c540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8e7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8dea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateClusteredMatchingSamples2D@cDistributeEffect@Swarm@EA@@QAEXPAUcSubdivBoundsVector@23@@Z  00a8f6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

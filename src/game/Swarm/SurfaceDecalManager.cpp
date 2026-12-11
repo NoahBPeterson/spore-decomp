@@ -53,8 +53,8 @@ extern "C" Vec3* normalized_00539440(Vec3* out, const Vec3* in) throw(...);  // 
 }  // namespace EA
 
 float gSinCosAngleScale = 0.0f;         // 0x01677804
-float gSinCosInvStep = 0.0f;            // 0x01677768
-float gSinCosStep = 0.0f;               // 0x016777f0
+float gDecalSinCosInvStep = 0.0f;            // 0x01677768
+float gDecalSinCosStep = 0.0f;               // 0x016777f0
 extern "C" float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
 extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
 static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
@@ -225,9 +225,9 @@ static inline void FastSinCos(float a, float& s, float& c) {
     float f;
     int i;
   } cvt;
-  cvt.f = a * gSinCosInvStep + 12582912.0f;
+  cvt.f = a * gDecalSinCosInvStep + 12582912.0f;
   int bits = cvt.i;
-  float r = a - (float)(bits - 0x4b400000) * gSinCosStep;
+  float r = a - (float)(bits - 0x4b400000) * gDecalSinCosStep;
   int idx = (bits & 0xf) * 2;
   float s0 = gSinCosTable[idx];
   float c0 = gSinCosTable[idx + 1];

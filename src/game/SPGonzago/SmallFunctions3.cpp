@@ -275,7 +275,7 @@ struct T_00b962d0 {
     Nd* __thiscall copy(Nd*, Nd*);
     T_00b962d0& operator=(const T_00b962d0& x);
 };
-T_00b962d0& T_00b962d0::operator=(const T_00b962d0& x) {
+inline T_00b962d0& T_00b962d0::operator=(const T_00b962d0& x) {
         if (this != &x) {
             nuke(root);
             h_l = (Nd*)&h_l; h_r = (Nd*)&h_l; root = 0; color = 0; n = 0;

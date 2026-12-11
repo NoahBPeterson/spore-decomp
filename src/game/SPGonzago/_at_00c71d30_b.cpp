@@ -7,7 +7,7 @@ struct il2c_gm0 { void m(unsigned int, unsigned int); };
 typedef void (il2c_gm0::*il2c_gp0)(unsigned int, unsigned int);
 
 struct C_00b8d8e0 { };
-extern "C" int __cdecl FUN_00f48a80(...);
+extern "C" int __cdecl FUN_00f48a80(...) throw(...);
 
 extern "C" float __fastcall FUN_00c71d30(char* self, int edx_unused)
 {

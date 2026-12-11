@@ -108,7 +108,7 @@ namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct Spatial;
-extern "C" void __fastcall F8a420(Spatial*) throw(...);  // 0x00c8a420
+extern "C" void __fastcall FUN_00c8a420(Spatial*) throw(...);  // 0x00c8a420
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace SP { class cGameNounManager; }
@@ -1297,7 +1297,7 @@ void S::FUN_00bec890()
   FreeVec(*(int*)(self + 0x124));
   FreeVec(*(int*)(self + 0x110));
   ReleaseThis(*(void**)(self + 0x10c));
-  F8a420((Spatial*)edi);
+  FUN_00c8a420((Spatial*)edi);
   ((SP::cGameData*)self)->SP::cGameData::~cGameData();
 }
 

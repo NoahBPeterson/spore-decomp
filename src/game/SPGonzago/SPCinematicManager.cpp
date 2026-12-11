@@ -64,7 +64,6 @@ extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 struct Holder {
     uint32_t pad[3];
     uint32_t mValue;
-    void Apply(uint32_t a, uint32_t b);      // 0x0083c7f0
     void Set(uint32_t a, uint32_t b);
 };
 struct MessageHeader { uint32_t data[10]; uint32_t arg; };
@@ -249,8 +248,6 @@ struct VecHdr {                         // vector header + sp_vector_allocator (
     void dtor8();                       // 0x45daf0  (8-byte elements)
     void dtor12();                      // 0x5156b0  (12-byte elements: Vector3)
     void dtor16();                      // 0x554b10  (16-byte elements: Vector4f)
-    void dtor64();                      // 0x45d750  (64-byte elements: Matrix4)
-    void dtorVec3();                    // 0x540520  (out-of-line vector<Vector3> dtor)
 };
 struct PadVec {                         // 0x14: vector whose allocator is constructed separately
     void*    mpBegin;                   // +0x00
@@ -258,7 +255,6 @@ struct PadVec {                         // 0x14: vector whose allocator is const
     void*    mpCapacity;                // +0x08
     AllocObj mAllocator;                // +0x0c
     PadVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAllocator.ctor(VAlloc()); }
-    void dtor64();                      // 0x45d750
 };
 struct WString_s0045_aa70 {
     void*    mpBegin;                   // +0x00
@@ -465,7 +461,7 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
 }
 
 // @ 0x00423650
-template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
 {
     const unsigned n = (unsigned)(last - first);
     if (n <= (unsigned)(mpEnd - mpBegin)) {

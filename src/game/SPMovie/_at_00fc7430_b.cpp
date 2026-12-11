@@ -39,18 +39,6 @@ struct Blob10 { uint32_t m[4]; };
 
 typedef void (__cdecl* FnCB5)(int, int, int, int, int);
 
-// @ 0x00fc7f80
-namespace Simulator {
-struct cBuilding {
-  float GetCost();
-};
-}
-
-float Simulator::cBuilding::GetCost()
-{
-  return 0.0f;
-}
-
 struct StreamFrame {
   int mField0;
   int mField4;

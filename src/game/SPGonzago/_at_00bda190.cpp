@@ -210,7 +210,7 @@ extern "C" bool ContainsInt(const cPtrVec* pVec, const int32_t* pValue) throw(..
 
 void __stdcall DestroyRefPairs(cAutoRef12* pFirst, cAutoRef12* pLast);
 
-void __thiscall cRefOps::CopyTransform50Obj(const void* pSrc)
+inline void __thiscall cRefOps::CopyTransform50Obj(const void* pSrc)
 {
     void* pDst = this;
     const uint32_t* pS = (const uint32_t*)pSrc;

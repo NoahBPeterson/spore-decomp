@@ -188,7 +188,7 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const
+inline s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const
 {
     if (count == 0)
         return 0;
@@ -211,7 +211,7 @@ s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const
+inline void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const
 {
     f32* dst = p->mpCursor - backOffset;
     if (dst < p->mpStart || p->mpEnd <= dst)
@@ -230,7 +230,7 @@ void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffs
 namespace rw {
 namespace audio {
 namespace core {
-f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const
+inline f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const
 {
     taps[0].miSelect = 0;
     if (tapCount == 2) {
@@ -268,7 +268,7 @@ f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
+inline void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
 {
     if (miCleanCursor >= miCapacity)
         return;
@@ -300,7 +300,7 @@ void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
 namespace rw {
 namespace audio {
 namespace core {
-s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c)
+inline s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c)
 {
     ChannelPointers ptrs;
     TapRecord taps[2];
@@ -331,7 +331,7 @@ s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* 
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
+inline void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
 {
     ChannelPointers ptrs;
     CalcChannelPointers(&ptrs, channel, 0);
@@ -343,7 +343,7 @@ void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src)
+inline void DelayLine::ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src)
 {
     f32 ramp[128];
     if (mbFilterChanged) {

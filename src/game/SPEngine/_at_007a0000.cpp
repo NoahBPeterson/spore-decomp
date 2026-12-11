@@ -90,7 +90,7 @@ static inline int count14(void* beg, void* end) {
 static inline bool spNeedsDelete(void* p) {
   return p != 0 && *((int*)p - 1) != 0;
 }
-void Tc::m_0079fa20(int first, int last) {
+inline void Tc::m_0079fa20(int first, int last) {
   VecBase* v = (VecBase*)this;
   char* res = (char*)FUN_0079ab00(last, (int)v->mpEnd, first);  // relink tail
   ((Tc*)this)->m_01023030((int)res, (int)v->mpEnd);                     // destroy range

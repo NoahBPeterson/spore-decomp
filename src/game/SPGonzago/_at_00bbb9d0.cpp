@@ -13,9 +13,9 @@ extern "C" {
     int   GetUniverseContext();        // 0x1021080
     int   TerraDistClass(float a, float b);         // 0xfc2080
     int   GetSetting9();               // 0x401090
-    uint32_t g_dw168a488;              // 0x168a488 empty-key sentinel
-    uint32_t g_dw168a48c;              // 0x168a48c
-    uint32_t g_dw168a490;              // 0x168a490
+    extern uint32_t g_dw168a488;              // 0x168a488 empty-key sentinel
+    extern uint32_t g_dw168a48c;              // 0x168a48c
+    extern uint32_t g_dw168a490;              // 0x168a490
 }
 
 struct SpeciesProfile {
@@ -61,18 +61,6 @@ void StarGridInsertMeasure(const int* self, int index, const float* pa, const fl
 
 int StarGridAllocRecord(int* self, int key, const float* pa, const float* pb, int key2);
 
-// @ 0x00bbc410
-
-void KeySink::Store3B(int a, int b, int c)
-{
-    char* s = (char*)this;
-    *(int*)(s + 0x7c) = g_dw168a488;
-    *(int*)(s + 0x80) = g_dw168a48c;
-    *(int*)(s + 0x88) = a;
-    *(int*)(s + 0x84) = g_dw168a490;
-    *(int*)(s + 0x8c) = b;
-    *(int*)(s + 0x90) = c;
-}
 
 void __stdcall CargoSlotsUpdate(int* k, void* planetArg);
 

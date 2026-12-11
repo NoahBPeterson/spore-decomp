@@ -12,7 +12,6 @@
 #include "SP/cString.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "SP/eLayoutJustification.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
@@ -21,6 +20,16 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "cSPUILayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
+struct cSPEditorVerbIcon_s005e_1f90 {  // defined in SPEditors/SmallFunctions.cpp
+    void SetIgnoreKeyPress(bool);  // 0x005e1f90
+};
+struct cSPEditorVerbIcon_s005e_1fc0 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetState();  // 0x005e1fc0
+};
+struct cSPEditorVerbIcon_s005e_2ca0 {  // defined in SPEditors/SmallFunctions.cpp
+    void RefreshLevel();  // 0x005e2ca0
+};
+void operator delete[](void*);  // 0x00f47380
 namespace Math { struct Rectangle; }
 namespace SP {
 struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
@@ -52,7 +61,6 @@ struct Rectangle {
   float Height() const { return y2 - y1; }
 };  // namespace Math
 }
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 namespace eastl {
 union EmptyString {
   uint32_t mUint32;
@@ -101,7 +109,7 @@ class wstring {
   }
   void DoFree(wchar_t* p) {
     if (p)
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 }
@@ -682,12 +690,10 @@ class cSPEditorVerbIcon_s005e_7830 {
   cSPEditorVerbIcon_s005e_7830();                                 // 0x5e2000
   void FUN_005e3920();                                 // 0x5e3920
   float FUN_005e1f80();                                // 0x5e1f80
-  void FUN_005e1f90(bool value);                       // 0x5e1f90
   void FUN_005e2890(Math::Rectangle_s005e_7830* out);             // 0x5e2890
   void SetArea(Math::Rectangle_s005e_7830 area);                  // 0x5e2960
   void SetState2();                                    // 0x5e3d40
   struct IconData* GetData();                          // 0x5e2d00
-  int GetState();                                      // 0x5e1fc0
   IWindow_s005e_7830* GetWindow();                     // 0x7f54d0
 };
 }
@@ -731,7 +737,6 @@ struct IconVector : IconVectorBase_s005e_7400 {
 };
 }
 namespace SP {
-void EASTL_allocator_deallocate(void* p);              // 0xf47380
 }
 namespace SP {
 void IconCopy(AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>** out, AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>* first,
@@ -1259,7 +1264,7 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
       v = ((SP::cSPEditorVerbIcon_s005e_2470*)mVerbIcons.mpBegin[i].mpObject)->GetLevel(true);
     level = level + v;
     changed = changed || animated;
-    if (mVerbIcons.mpBegin[i].mpObject->GetState() == 1) {
+    if (((cSPEditorVerbIcon_s005e_1fc0*)mVerbIcons.mpBegin[i].mpObject)->GetState() == 1) {
       mWinIconPanel->RemoveWindow(mVerbIcons.mpBegin[i].mpObject->GetWindow());
       mVerbIcons.mpBegin[i].mpObject->LayoutShutdown();
       mVerbIcons.mpBegin[i] = 0;
@@ -1371,7 +1376,7 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
   const int tailBytes = (int)((char*)mpEnd - (char*)pos);
   T* const newEnd = (T*)FUN_011e0744(tailDst, pos, tailBytes) + (tailBytes >> 2);
   if (mpBegin && ((int*)mpBegin)[-1] != 0)
-    EASTL_allocator_deallocate(mpBegin);
+    operator delete[](mpBegin);
   mpBegin = buf;
   mpEnd = newEnd;
   mpCapacity = buf + cap;
@@ -1409,7 +1414,7 @@ void cSPEditorVerbIconTray_s005e_7830::Shutdown()
     }
   }
   if (mAbilityArray) {
-    EASTL_allocator_deallocate(mAbilityArray);
+    operator delete[](mAbilityArray);
     mAbilityArray = 0;
   }
   mVerbIcons.erase(mVerbIcons.mpBegin, mVerbIcons.mpEnd);
@@ -1621,7 +1626,7 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
         p->mpObject->Release();
     }
     if (temp.mpBegin != 0 && ((uint32_t*)temp.mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(temp.mpBegin);
+      operator delete[](temp.mpBegin);
   }
 
   AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>& slot = mVerbIcons.mpBegin[index];
@@ -1646,7 +1651,7 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
                         mIconsHaveChargeDials);
     icon->mField17c = mField11c;
     ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->SetEnabled(mIsEnabled);
-    icon->FUN_005e1f90(mIgnoreKeyPress);
+    ((cSPEditorVerbIcon_s005e_1f90*)icon)->SetIgnoreKeyPress(mIgnoreKeyPress);
     if (mVerbIconAspectRatio == -1.0f) {
       mVerbIconAspectRatio = icon->FUN_005e1f80();
       ((SP::cSPEditorVerbIconTray_s005e_5d40*)this)->SetVerbIconSize();

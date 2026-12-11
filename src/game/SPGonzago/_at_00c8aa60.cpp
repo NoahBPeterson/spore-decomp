@@ -85,7 +85,7 @@ struct XformMsg {
 
 #pragma optimize("", on)
 
-bool __cdecl c8b450(int k) {
+inline bool __cdecl c8b450(int k) {
     if (k == 0) return false;
     if (k <= 6) return false;
     if (k > 0xc) return false;

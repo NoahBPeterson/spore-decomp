@@ -1,4 +1,3 @@
-010a22b0  379  size 485 vs 501; statistics-collector block layout/regalloc; equiv UNSUPPORTED (unresolved ?hkNullName@@3QBDB)
 010a2590  279  size 634 vs 632; cl 13.10.3052 rotates the action-link scan loop; equiv WEAK (268 valid, 29.8% coverage, no mismatch)
 010a2810  150  size 173 vs 172; vptr/refcount store scheduling and 16-bit load narrowing; equiv PASS 400 valid inputs 100% coverage [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]
 010a2ac0  195  size 362 vs 374; monitor-stream timer tail-call/regalloc layout; equiv FAIL 5/5: leaves ecx where original tail-calls out of it

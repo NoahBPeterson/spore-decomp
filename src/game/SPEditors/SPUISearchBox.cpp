@@ -38,8 +38,8 @@ typedef void (__thiscall *FnV2ii)(void*, int, int);
 typedef void (__thiscall *FnV2ip)(void*, int, void*);
 typedef void* (__thiscall *FnV0)(void*);
 typedef void* (__thiscall *FnV1p)(void*, void*);
-void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
-void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
+inline void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
+inline void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
 
 // IUnknown/RefCount slots shared by every window and layout object (the non-matching bodies keep raw offsets).
 enum {

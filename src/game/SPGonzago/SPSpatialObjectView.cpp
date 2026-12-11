@@ -54,8 +54,8 @@ uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
 cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
-void* FUN_00ae66d0(void* p);                                             // 0x00ae66d0
-void* FUN_00efe5a0();                                                    // 0x00efe5a0
+extern "C" void* FUN_00ae66d0(void* p) throw(...);                                             // 0x00ae66d0
+extern "C" void* FUN_00efe5a0() throw(...);                                                    // 0x00efe5a0
 extern float g_defaultColorR;   // 0x15a89c0
 extern float g_defaultColorG;   // 0x15a89c4
 extern float g_defaultColorB;   // 0x15a89c8
@@ -219,7 +219,7 @@ public:
     cIVisualEffect* mDamageEffect;                       // +0x68
 };
 void*    b767760(void* a);                            // 0x00767760 (ecx = &local)
-cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
+inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 {
 }
 // ---- items of slice s00e92ca0 end
@@ -372,8 +372,9 @@ struct CamInfo {
 
 // ---- items of slice s00c8aa60 begin
 extern "C" char g_1695244[];
-extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
+extern "C" void __cdecl FUN_00c88d10(void* first, void* last, void* dst) throw(...);
 extern "C" void __cdecl sub_c8a890(void* self);
+extern "C" void __cdecl EraseEffect(void* self) throw(...);          // eastl vector<tEffectInfo>::erase(first, last)
 extern "C" void __cdecl FUN_00c8a890(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
 typedef unsigned char  u8;
@@ -610,7 +611,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                 it = (tEffectInfo*)((char*)it + 0x3c);
             } else {
                 if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd)
-                    sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
+                    FUN_00c88d10((char*)it + 0x3c, mEffects.pEnd, it);
                 mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
                 if (mEffects.pEnd->mpEffect)
                     ((SpatialEffect*)mEffects.pEnd->mpEffect)->e04();
@@ -674,7 +675,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                 dead->e04();
             }
             if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd)
-                sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
+                FUN_00c88d10((char*)it + 0x3c, mEffects.pEnd, it);
             mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
             if (mEffects.pEnd->mpEffect)
                 ((SpatialEffect*)mEffects.pEnd->mpEffect)->e04();
@@ -912,7 +913,7 @@ bool Simulator::cSpatialObject::sub_b220(int param2, int id, char create, void**
             }
         }
         if ((tEffectInfo*)((char*)it + 0x3c) < mEffects.pEnd) {
-            sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
+            FUN_00c88d10((char*)it + 0x3c, mEffects.pEnd, it);
         }
         mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
         if (mEffects.pEnd->mpEffect) {

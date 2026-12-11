@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 008dd510 298 complete: Resource::FindEmbeddedPackageHeader; parse/scan flow reconstructed; buffer handling differs
 
-008dd250 386 complete: CopyDatabaseRecord; type-check, OpenRecord on source, alloc, ReadRecordRaw->WriteRecordRaw, then Record Read/Unlock/Release fallback; flags /O2 /MD /Gy /TP /GS- /arch:SSE; equiv UNSUPPORTED (0/400 valid: fake-arity 257, fault read 143)

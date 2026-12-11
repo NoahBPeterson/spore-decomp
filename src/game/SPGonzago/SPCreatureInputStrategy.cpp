@@ -256,7 +256,7 @@ struct ParserPtrVector {
       ++mpEnd;
       if (p) *p = value;
     } else {
-      ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)value);
+      ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)&value);
     }
   }
 };

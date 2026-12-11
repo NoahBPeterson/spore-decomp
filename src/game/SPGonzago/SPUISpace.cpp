@@ -6089,7 +6089,7 @@ void KeySink::Store3(int a, int b, int c)
 }
 
 // 0x00bbc460: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bbc460/s00bbc460.cpp
-void KeySink::Store3B(int a, int b, int c)
+inline void KeySink::Store3B(int a, int b, int c)
 {
     char* s = (char*)this;
     *(int*)(s + 0x7c) = g_dw168a488;

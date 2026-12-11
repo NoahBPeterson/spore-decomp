@@ -18,3 +18,4 @@ slices/s00edbfc0/s00edbfc0.cpp  ?FUN_00edcec0@@YAHPAH0PAI@Z  00edcec0  /O2 /MD /
 slices/s00edbfc0/s00edbfc0.cpp  ?setHandler@ObjCD30@@QAEXH@Z  00edcd30  /O2 /MD /Gy /TP /arch:SSE
 slices/s00edbfc0/s00edbfc0.cpp  ?FUN_00edcbc0@@YG_NHPAH@Z  00edcbc0  /O2 /MD /Gy /TP /arch:SSE
 slices/s00edbfc0/s00edbfc0.cpp  ?FUN_00edcf30@@YA_NPAH@Z  00edcf30  /O2 /MD /Gy /TP /arch:SSE
+slices/s00edbfc0/s00edbfc0_lift.cpp  @FUN_00edbfc0@16  00edbfc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
