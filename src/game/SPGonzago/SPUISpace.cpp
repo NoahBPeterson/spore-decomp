@@ -50,6 +50,7 @@ using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
+#include "SP/GameMode.h"
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 unsigned int TerraDistClass(float, float);  // 0x00fc2080
 void NoOp();  // 0x00c2e4e0
@@ -2292,7 +2293,6 @@ struct cB3d320 {
   u8 mFlag28;
 };
 cB3d320* __cdecl GetB3d320();  // 0x00b3d320
-unsigned __cdecl GetCurrentGameMode();  // 0x00b5b800
 struct cCreatureModeStrategy {
   bool F();  // 0x00d38880
   static cCreatureModeStrategy* Instance();  // 0x00d38840
@@ -5941,7 +5941,7 @@ bool __stdcall KeyDownHandler(int key, int mod)
   if (flag28)
     return true;
   bool handled = false;
-  switch (GetCurrentGameMode()) {
+  switch (SP::GetCurrentGameMode()) {
     case 0x1654c01:
       handled = cCreatureModeStrategy::Instance()->F();
       break;
@@ -5981,7 +5981,7 @@ bool __stdcall KeyDownHandler(int key, int mod)
     toGuide = true;
   }
   if (toGuide) {
-    if (GetCurrentGameMode() != 0x1654c00) {
+    if (SP::GetCurrentGameMode() != SP::kCellMode) {
       if (!SporeGuide()->mFlag) {
         MessageServer()->Post5(0x5120263, 0, 0);
         return true;
@@ -5995,16 +5995,16 @@ bool __stdcall KeyDownHandler(int key, int mod)
     if (key != 0x53) {
       if (key != 0x48)
         return false;
-      if (GetCurrentGameMode() == 0x1654c00)
+      if (SP::GetCurrentGameMode() == SP::kCellMode)
         return false;
       void* w = WindowManager_s00b1_81d0()->Get4();
       cWinObj* wo = w ? (cWinObj*)((char*)w - 4) : 0;
       wo->Set(!wo->Test());
       return false;
     }
-    if (GetCurrentGameMode() == 0x1654c00)
+    if (SP::GetCurrentGameMode() == SP::kCellMode)
       return false;
-    if (GetCurrentGameMode() == 0x1654c10)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
       return false;
     if (AssetBrowser()->mFlag)
       return false;
@@ -6014,7 +6014,7 @@ bool __stdcall KeyDownHandler(int key, int mod)
       return false;
     if (FUN_00b2f740())
       return false;
-    if (GetCurrentGameMode() == 0x1654c02) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
       if (cTribeModeStrategy::Instance()->G())
         return false;
     }
@@ -6025,7 +6025,7 @@ bool __stdcall KeyDownHandler(int key, int mod)
     return false;
   }
   if (key == 0x42) {
-    if (GetCurrentGameMode() != 0x1654c00) {
+    if (SP::GetCurrentGameMode() != SP::kCellMode) {
       if (!AssetBrowser()->mFlag) {
         MessageServer()->Post5(0x5120264, 0, 0);
         return true;
@@ -6036,12 +6036,12 @@ bool __stdcall KeyDownHandler(int key, int mod)
   } else if (key == 0x54) {
     if (WindowManager_s00b1_81d0()->Get84() == 0) {
       if (!GetB3d4d0()->F() &&
-          (GetCurrentGameMode() != 0x1654c04 || !cCivModeStrategy::Get()->mFlag148)) {
-        if (GetCurrentGameMode() == 0x1654c02) {
+          (SP::GetCurrentGameMode() != SP::kCivMode || !cCivModeStrategy::Get()->mFlag148)) {
+        if (SP::GetCurrentGameMode() == SP::kTribeMode) {
           if (cTribeModeStrategy::Instance()->G())
             return true;
         }
-        if (GetCurrentGameMode() == 0x1654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
           if (GetC10666a0()->F())
             return true;
         }

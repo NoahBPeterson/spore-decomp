@@ -15,7 +15,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern int32_t gkSpaceEffects[16];               // 0x016c6340
 extern int32_t gkPlanetEffects[16];              // 0x016c6380
-extern char gGameModeSpace;                      // 0x01654c10
 #include <math.h>
 #include "SP/cViewer.h"
 #include "EA/ResourceMan/Manager.h"
@@ -36,6 +35,7 @@ using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
@@ -493,7 +493,6 @@ float __cdecl FUN_00c37510();                    // 0x00c37510
 float __cdecl FUN_00c37520();                    // 0x00c37520
 float __cdecl FUN_00c37530();                    // 0x00c37530
 float __cdecl FUN_00c37540();                    // 0x00c37540
-cPlanet* __cdecl SP_GetCurrentGameMode();        // 0x00b5b800
 void __cdecl SP_PlanetModel(void* pOut, const Vector3* pDir);      // 0x00b3d350
 void __cdecl SP_Matrix3FromQuaternion(void* pOut, const void* pQuat);
 class cPlanetModel {
@@ -1149,7 +1148,6 @@ cModelManager* ModelManager();                                           // 0x00
 class cEmpire { public: void GetColor(Vector3_s00e9_a7c0* out); };                  // 0x00c32cd0
 class cStarManager { public: cEmpire* GetEmpireByID(int id); };          // 0x00ba9370 (ret 4)
 cStarManager* StarManager();                                             // 0x00b3d2a0
-uint32_t GetCurrentGameMode();                                           // 0x00b5b800
 int GetUniverseContext();                                                // 0x01021080
 class cSpatialObject_s00e9_a7c0 {
 public:
@@ -2618,7 +2616,7 @@ cSPUFOGfx* __stdcall FUN_00e994f0(void* pOwner)
 
     pGfx->S24(pOwner);
     cRenderInstance* pRender = pGfx->GetRenderS2c();
-    if (SP_GetCurrentGameMode() != (cPlanet*)&gGameModeSpace)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
         pRender->m_nFlags |= 0x20;
     return pGfx;
 }
@@ -3233,7 +3231,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
     if (model) {
         model->mRefCount++;
         SetModel(model, world);
-        if (GetCurrentGameMode() != 0x1654c10)
+        if (SP::GetCurrentGameMode() != 0x1654c10)
             model->mFlags |= 0x20;
         model->mFlags |= 0x10;
         model->mMask[0] = 0;

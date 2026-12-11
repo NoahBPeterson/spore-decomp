@@ -30,6 +30,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 namespace SP { class cIModelWorld; }
@@ -138,7 +139,6 @@ extern const float kTenth = 0.1f;         // 0x01488874 (0.1f)
 extern void* vtbl_cCityTerritory;       // 0x01486208
 extern void* vtbl_cCitySoundLoopView;   // 0x0148625c
 extern char g_allocTag_013f6b3c;               // 0x013f6b3c (allocation tag)
-extern "C" void* GetCurrentGameMode();                    // 0x00b5b800
 void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
 extern "C" void* PropertyManager();                       // 0x0067de30
 extern char  g_gameModeCity_1654c10;                      // 0x01654c10
@@ -778,7 +778,6 @@ struct cCamera { void GetRight(Vec3* out); };
 struct cCombatantQI { bool sub_c3f540(); };      // 0x00c3f540 (ecx = QI(0xE9CB8BA) obj)         // 0x00b13900 (ret 4)
 struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
 struct cNounRef { bool sub_ac8d60(void* who); };     // 0x00ac8d60
-int            GetCurrentGameMode_s00e8_a510();                  // 0x00b5b800
 cHolder*       GetHolder();                           // 0x00cf74c0
 cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
 void*          EffectsManager();                      // 0x0067ddd0
@@ -834,7 +833,7 @@ static cOwnerLink* TribeLink()
 }
 static cOwnerLink* SpaceLink()
 {
-    if (GetCurrentGameMode_s00e8_a510() != 0x1654c05) return 0;
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode) return 0;
     if (!SpaceGameGet()) return 0;
     if (!SpaceGameGet()->mpLink) return 0;
     return SpaceGameGet()->mpLink;
@@ -1027,7 +1026,6 @@ struct cPlayerInventory {
 struct cSPSimulatorSpaceGame {
     cPlayerInventory* GetPlayerInventory();                     // 0x00a1ad60
 };
-u32 __cdecl GetCurrentGameMode_s00e8_7cf0();                                              // 0x00b5b800
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
 cSPSpaceColonyTuning* __cdecl GetSpaceColonyTuning();                          // 0x01029790
 cPlanetModel* __cdecl PlanetModel();                                           // 0x00b3d350
@@ -1461,7 +1459,6 @@ struct cCityTerritoryView_s00e8_97a0 {
 // ---- items of slice s00e8b7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_1486370 = 512.0f;           // 0x01486370
 typedef int            i32;
-u32  GetCurrentGameMode_s00e8_b7a0();                                             // 0x00b5b800
 void* FUN_00b3d300();                                                  // 0x00b3d300 SP::NounManager
 void* FUN_00a206f0();                                                  // 0x00a206f0 GetSystemAT
 void FUN_01043860(void* p, void* pRef, bool b);                        // 0x01043860
@@ -1804,7 +1801,7 @@ void cCityTerritoryView::UpdateSelection()
         second.mp->AddRef();
 
     if (ring == 0) {
-        if (GetCurrentGameMode_s00e8_7cf0() == 0x1654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             u32 effectKey;
             if (mPlacementState == 2) {
                 effectKey = 0x849a5ac3;
@@ -1966,7 +1963,7 @@ cCityWallsView_s00e8_7cf0* __stdcall MakeCityWallsView(void* owner)
     Vector3 pos;
     p->mLastPos = *p->mpCity->GetPosition(&pos);
     void* r = ((IViewVtbl*)p)->GetVisible();
-    if (GetCurrentGameMode_s00e8_7cf0() != 0x1654c10)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
         ((IRenderable*)r)->mFlags |= 0x20;
     return p;
 }
@@ -1978,7 +1975,7 @@ void cCityWallsView_s00e8_7cf0::HandleSimulationUpdate(void* a, void* b)
     IRenderable* r = (IRenderable*)((IViewVtbl*)this)->GetVisible();
     if (r) {
         Vector3 v;
-        if (GetCurrentGameMode_s00e8_7cf0() == 0x1654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cCivilization* civ = mpCity->mpInfo->GetCivilization();
             v = civ->mPos;
         } else {
@@ -2187,7 +2184,7 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
     if (p2 != 0)
         p = (cBuildingData*)VC1(void*, p2, 0xc, u32, 0xe9cb8ba);
 
-    if (GetCurrentGameMode() == &g_gameModeCity_1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         mColor = g_cityColor_15a87b4;
     } else {
         Vec3* w = (Vec3*)VC0(void*, p, 0x84);
@@ -2703,7 +2700,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
     else
         C = 0;
 
-    if (GetCurrentGameMode_s00e8_a510() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         UpdateSpaceCaptureEffects();
         sub_e893a0();
     }
@@ -2758,14 +2755,14 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     if (!VC0(u8, this, 0x1c)) return;
 
-    isSpace = (GetCurrentGameMode_s00e8_a510() == 0x1654c05);
+    isSpace = (SP::GetCurrentGameMode() == SP::kSpaceMode);
 
     {
         cOwnerLink* l = TribeLink();
         hasG = (l != 0) && l->Check9660();
     }
 
-    if (GetCurrentGameMode_s00e8_a510() != 0x1654c10) {
+    if (SP::GetCurrentGameMode() != 0x1654c10) {
         if (FU8(mpObject, 0x6e)) {
             FU32(R, 4) |= 8;
             FU8(R, 0x5c) = 1;
@@ -2822,7 +2819,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     H = (char*)VC0(void*, C, 0x84);
     bool r1 = false, r2 = false;
-    if (GetCurrentGameMode_s00e8_a510() != 0x1654c10) {
+    if (SP::GetCurrentGameMode() != 0x1654c10) {
         r1 = LinkMatches(H, true);
         // second chain has no Check9670 requirement
         r2 = LinkMatches(H, false);
@@ -2935,7 +2932,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     if (!isSpace) {
         while (((cBuilding_s00e8_a510*)C)->sub_bd1080()) {}
-        if (VC0(int, C, 0x20) == 0x18ea1eb && GetCurrentGameMode_s00e8_a510() != 0x1654c10) {
+        if (VC0(int, C, 0x20) == 0x18ea1eb && SP::GetCurrentGameMode() != 0x1654c10) {
             bool facing = false;
             if (GetCamera()) {
                 Vec3 camv;
@@ -3045,7 +3042,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
 {
     cSpatialObjectView_s00e8_b7a0::HandleSimulationUpdate(param_2, param_3);
 
-    u32 gameMode = GetCurrentGameMode_s00e8_b7a0();
+    u32 gameMode = SP::GetCurrentGameMode();
     bool isCivMode = (gameMode == 0x1654c05);
     tViewInfo* pInfo = (tViewInfo*)vcall0(this, 0x2c);
     if (mpObject == 0)

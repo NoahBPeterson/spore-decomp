@@ -24,7 +24,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned GetCurrentGameMode();          // 0xb5b800
 extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
 extern float FUN_00b685e0(void* obj);                                // 0x00b685e0, cdecl
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
@@ -44,12 +43,12 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <math.h>
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 bool FUN_00b673c0(void*);  // 0x00b673c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
-extern unsigned GetCurrentGameMode();          // 0xb5b800
 extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
 extern float FUN_00b685e0(void* obj);                                // 0x00b685e0, cdecl
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
@@ -233,7 +232,6 @@ struct HostileEntry {
 };
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
-void*  GetCurrentGameMode_s00bf_cc80();                                    // 0x00B5B800
 void*  SpaceGameGet();                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
@@ -500,7 +498,7 @@ void VtObj::GameDataCenter(Vec3* out)
 // @ 0x00bfc900
 static bool TrikeCheck(VtObj* self, int arg)
 {
-    switch (GetCurrentGameMode()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c01:
     case 0x1654c10: {
         if (self == 0)
@@ -596,7 +594,7 @@ extern ModeMgr_00bfcb10* g_16c7aa4; // 0x016c7aa4
 double Sim::SimValue()
 {
     float saved = this->m_02c;
-    if (GetCurrentGameMode() == 0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (g_16c7aa4->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
             int g = ((Opaque*)o)->F_b18530();
@@ -724,7 +722,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         void* o = ((GetAccessor)(*(void***)source)[3])(source);     // vtable +0x0c
         char destroyed = ((GetChar)(*(void***)o)[0xb])(o);          // +0x2c
         if (destroyed == 0) {
-            if (GetCurrentGameMode_s00bf_cc80() == (void*)0x1654c05) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
                     ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->FUN_00ff3d40((void*)0x168d064);
@@ -753,7 +751,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
     }
     if (self->mByte80 != 0)
         return;
-    if (GetCurrentGameMode_s00bf_cc80() == (void*)0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         void* gd = ((GetAccessor2)(*(void***)self)[0x17])(self, (void*)0x17f243b);   // +0x5c
         if (gd != 0) {
             void* d = ((ThisCall*)gd)->FUN_00b18530();
@@ -764,7 +762,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
     if (self->mField34 == 2)
         return;
 
-    if (GetCurrentGameMode_s00bf_cc80() != (void*)0x1654c05 || type != 10) {
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode || type != 10) {
         self->mDamageState3c = (uint32_t)(uintptr_t)source;
         self->mField74 = dir->x;
         self->mField78 = dir->y;

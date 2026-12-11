@@ -41,6 +41,7 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cPropertyManager.h"
 #include "SP/cEmpire.h"
 #include "SP/cStarManager.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -216,7 +217,6 @@ virtual void s35();
 extern u32 gItemPropertyListIDByType[];                        // 0x01578c1c
 ArtifactPropertyManager* __cdecl PropertyManager();            // 0x0067de30
 bool __cdecl GetPropertyAsKey(ArtifactPropertyList*, u32, ArtifactKey*); // 0x006a1250
-u32 __cdecl GetCurrentGameMode();                              // 0x00b5b800
 struct cArtifact {
     u8  mPad0000[0x34];
     ArtifactModel mModel;                  // 0x034 (embedded, virtual)
@@ -403,7 +403,7 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
     if (mPropertyList != 0 && mPropertyList->GetProperty(0x49593334u, &value) && value->mTypeId == 0xd)
         mPlumpScale = *value->GetFloat();
 
-    mAbductable = (GetCurrentGameMode() == 0x1654c05u);
+    mAbductable = (SP::GetCurrentGameMode() == SP::kSpaceMode);
 
     ArtifactKey modelKey;
     modelKey.mType = 0;

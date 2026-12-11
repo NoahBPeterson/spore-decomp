@@ -63,6 +63,7 @@ char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
 #include "SP/cAttachment.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 void FUN_00cbcc40(float, float, float, float, float, float, void*);  // 0x00cbcc40
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -1167,7 +1168,6 @@ extern "C" void   FUN_00722c60(float*);
 extern "C" void   FUN_00cb3f80(float*, float*, float*, float*, float*, float*);
 extern "C" void   operator_delete__(void*);
 extern "C" void   eastl_copy_range(void*, void*);
-extern "C" void*  GetCurrentGameMode();
 extern "C" float  RandomDoubleUniform(void*);
 extern "C" void   PlanetModelDtor();
 struct IObj {
@@ -6925,10 +6925,10 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
             }
 
             if (param_7 == 1) {
-                void* gm = GetCurrentGameMode();
+                SP::eGameMode gm = SP::GetCurrentGameMode();
                 local_36c = fStack_33c * 1.1f;
                 float* psel = &fStack_378;
-                if (gm == (void*)g_game_mode) {
+                if (gm == 0x1654c10) {
                     fStack_378 = fStack_3a0 * 0.1f;
                     if (fStack_3a0 * 0.1f <= local_36c) psel = &local_36c;
                     fStack_374 = *psel;
@@ -7589,7 +7589,7 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
         ApplyDamageShake(pPosition);
     }
 
-    if (GetCurrentGameMode() == &gGameModeTribe) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         void* pWeapon = mpWeapon504;
         uint32_t nOwner = 0xffffffffu;
         int nTarget = 0;

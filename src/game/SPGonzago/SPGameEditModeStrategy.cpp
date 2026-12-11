@@ -22,6 +22,7 @@ using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
 using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
+#include "SP/GameMode.h"
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 void FUN_00ba1280();  // 0x00ba1280
 using EA::UTFWin::IWindow;
@@ -234,7 +235,6 @@ extern void  FUN_00c83c90(void*, void*, void*);
 extern char  FUN_00dc6640(void*, void*);   // 0x00dc6640 IsFormationMember (cdecl)
 extern void* SP_PlanetModel(void);
 extern void* SP_App(void);
-extern void* SP_GetCurrentGameMode(void);
 extern "C" void SetupPlanetSpots(unsigned id, bool bFlag);   // 0x00ba0770
 extern float gDefVec_169dd94;
 extern float gCached_169dd78;
@@ -888,8 +888,8 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
         FUN_00b3d3b0()->FUN_00b2ec80(0);
         void* m = FUN_00b5b820();
         FUN_00b3d3b0()->FUN_00b2f350(m);
-        void* gm = SP_GetCurrentGameMode();
-        FUN_00b3d440()->HandleGameCommandMessage(gm);
+        SP::eGameMode gm = SP::GetCurrentGameMode();
+        FUN_00b3d440()->HandleGameCommandMessage((void*)gm);
         FUN_00b3d440()->Init();
         FUN_00b3d3c0()->Destroy();
         gEditState_169dca4 = 0;

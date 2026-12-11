@@ -53,6 +53,7 @@ extern "C" char g_1579e2c[];
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 float StarSpanRadius(int);  // 0x00c84420
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -497,7 +498,6 @@ extern float __cdecl GetStarRotationRate(void* star);                           
 extern float __cdecl GetStarRadius(void* star);                                       // 0x00c84120
 extern float __cdecl GetStarMass(void* star);
 extern float __cdecl RandomDoubleUniform();                                           // 0x00e1a5a0
-extern int   __cdecl FUN_00b5b800();                            // 0x00b5b800
 extern void* __cdecl FUN_00b3d300();                            // 0x00b3d300
 extern void* __cdecl FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0
 extern void  __cdecl FUN_00c72770(float f);                     // 0x00c72770
@@ -1754,7 +1754,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
         return;
 
     Vector3 target;
-    if (FUN_00b5b800() == (int)&g_mode_01654c01) {
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         void* mgr = FUN_00b3d300();
         void* avatar = mgr ? FUN_00b1fdb0(mgr) : 0;
         if (avatar) {

@@ -65,6 +65,7 @@ using SP::cSPUIAssetBrowserCallback;
 #include "EA/Messaging/IHandlerRC.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 using EA::Variant;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
@@ -4031,7 +4032,6 @@ void __fastcall FUN_00df9a70(GGUI* p);
 // ---- items of slice s00dff790 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl SP_AssetBrowser();
 extern "C" void* __cdecl SP_SporeGuide();
-extern "C" void* __cdecl SP_GetCurrentGameMode();
 extern "C" void  __cdecl sub_644b10(void*);
 extern "C" void  __cdecl sub_644b60(void*);
 extern "C" void  __cdecl sub_e02040(void*);
@@ -7381,7 +7381,6 @@ extern const ResourceKey_s00de_8ad0 kCalloutError;                              
 extern const ResourceKey_s00de_8ad0 kCalloutExitConfirm;                            // 0x015a389c
 extern const ResourceKey_s00de_8ad0 kCalloutCloseConfirm;                           // 0x015a38a8
 void CalloutMessageBox(cCalloutTarget* target, const ResourceKey_s00de_8ad0* key);  // 0x00809db0
-int GetCurrentGameMode();                                                // 0x00b5b800
 void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
 void OpenSporepedia();                                                   // 0x00e02c40
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
@@ -7584,7 +7583,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x5120264:
-        if (GetCurrentGameMode() == 0x2ccd1d2) {
+        if (SP::GetCurrentGameMode() == SP::kMainMenuMode) {
             ShowDialog(7, 1);
             return false;
         }
@@ -20133,7 +20132,7 @@ void __cdecl e005b0()
 {
     Scope_e005b0 scope;
     scope.Init();
-    if ((int)SP_GetCurrentGameMode() == 0x2ccd1d2) {
+    if (SP::GetCurrentGameMode() == SP::kMainMenuMode) {
         scope.mb24 = 0;
         int* q = (int*)operator_new(0x14, k_szSporepedia, 0, 0, 0, 0);
         if (q) {

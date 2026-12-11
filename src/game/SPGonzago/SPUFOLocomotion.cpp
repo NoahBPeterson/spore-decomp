@@ -28,6 +28,7 @@ extern const float kRadiusForOtherKinds;   // 0x015b8e14
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
+#include "SP/GameMode.h"
 using rw::math::vpu::Quaternion;
 using SP::cSPTimer;
 using SP::cCivData;
@@ -696,7 +697,6 @@ namespace SP {
 cPlanetModel_s0106_0df0*      PlanetModel();                  // 0x00B3D350
 }
 namespace SP {
-int                GetCurrentGameMode();           // 0x00B5B800
 }
 namespace SP {
 cSpaceGame*        SpaceGameGet();                 // 0x01002BD0
@@ -1417,7 +1417,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
                 Vector3_s0106_0df0 targetDir = Normalize(target);
                 Vector3_s0106_0df0 posDir = Normalize(ufo->mNextPosition);
                 if ((posDir - targetDir).SquaredLength() <= 0.25f &&
-                    SP::GetCurrentGameMode() != 0x1654C01 && SP::GetCurrentGameMode() != 0x1654C02) {
+                    SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != SP::kTribeMode) {
                     seekSpeed = maxSpeed;
                     bSeek = true;
                 }

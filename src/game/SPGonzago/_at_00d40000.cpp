@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00d40000.obj.
 
 #include "game/types.h"
+#include "SP/GameMode.h"
 void F_d1fe00(unsigned int);  // 0x00d1fe00
 void* FUN_00d1e610();  // 0x00d1e610
 
@@ -10,7 +11,6 @@ void* FUN_00d1e610();  // 0x00d1e610
 
 void operator delete(void* p);                                              // 0x00f47380
 void* operator new(uint32_t size, const char* name, int, int, int, int);   // 0x00f473a0
-int GetCurrentGameMode();                                                   // 0x00b5b800
 void UseAbility(void* user, int index);                                     // 0x00d1e930
 
 // Game modes compared in InitButtonTable and SelectAbility.
@@ -100,7 +100,7 @@ cCreatureTokenTranslator::cCreatureTokenTranslator()
 void InitButtonTable()
 {
     gButtonTable = (ButtonTable*)operator new(0xd8, "Simulator", 0, 0, 0, 0);
-    switch (GetCurrentGameMode())
+    switch (SP::GetCurrentGameMode())
     {
     case kGameModeCreatureEditor:
     case kGameModeCreatureGame:
@@ -149,6 +149,6 @@ void SelectAbility(int index)
         UseAbility(user, index);
         return;
     }
-    if (GetCurrentGameMode() == kGameModeTribeStage)
+    if (SP::GetCurrentGameMode() == SP::kTribeMode)
         F_d1fe00(index - count);
 }

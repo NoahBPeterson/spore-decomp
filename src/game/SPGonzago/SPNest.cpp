@@ -23,6 +23,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cCombatant.h"
 #include "SP/cGonzagoTimer.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 void UnregisterCell(void*, int);  // 0x00b530e0
 float FUN_00c0b440(unsigned int);  // 0x00c0b440
 class cAvatar;
@@ -43,7 +44,6 @@ struct cVec3 {
     float mZ;                     // 0x08
 };
 u32 __stdcall SP_PlanetModel(u32 a, u32 b, u32 c);            // 0x00b3d350
-u32 GetCurrentGameMode();                                     // 0x00b5b800
 cCreatureModeStrategy* __stdcall GetCreatureModeStrategy(u32 key);  // 0x00d38840
 static inline bool VT_2C_0(void* p)
 {
@@ -1257,7 +1257,7 @@ void cHerd::SetTarget(const cVec3* v)
 bool cHerd::ShouldActivate()
 {
     if (mState15c == 9) {
-        if (GetCurrentGameMode() == 0x01654c01u) {
+        if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
             cCreatureModeStrategy* strategy = GetCreatureModeStrategy(0x7aee5ee7);
             return strategy->HasCreatureTutorialOccurred() == false;
         }

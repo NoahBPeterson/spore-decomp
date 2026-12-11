@@ -34,6 +34,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #include "SP/cGonzagoSubsystem.h"
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
+#include "SP/GameMode.h"
 float __stdcall FUN_01005c60(unsigned int);  // 0x01005c60
 using EA::Random::RandomLinearCongruential;
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
@@ -1126,7 +1127,6 @@ void* StarManager_s0103_a480();                                                 
 void* NounManager();                                                           // 0x00b3d300
 void* PlanetModel();                                                           // 0x00b3d350
 void* GetPlayerEmpire();                                                       // 0x01021300
-int   GetCurrentGameMode();                                                    // 0x00b5b800
 void* RBTreeIncrement(void* node);                                             // 0x00921580
 void  FUN_00ae2e40(void* a, void* b);                                          // 0x00ae2e40
 void  FUN_00c731a0(int a, int b, int c, int d, int e, int f, int g, int h, int i);  // 0x00c731a0
@@ -2644,7 +2644,7 @@ bool FUN_0103a930(int* list)
 void Trading34::addRareCommodity(void* p2)
 {
     int count = (int)(((char*)mEnd - (char*)mBegin) / 0xc);
-    if (GetCurrentGameMode() != 0x1654c05) return;
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode) return;
     if (*(int*)((char*)p2 + 0x28) <= 1) return;
     if (((RareNoun*)p2)->f_b8d970()) return;
     if (GetPlayerEmpire() == 0) return;

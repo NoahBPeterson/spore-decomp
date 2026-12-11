@@ -23,6 +23,7 @@ extern "C" void FUN_00d3d420();
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
+#include "SP/GameMode.h"
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 void* FUN_00befc00(void*, void*);  // 0x00befc00
 void* FUN_00befbc0(void*, void*);  // 0x00befbc0
@@ -185,7 +186,6 @@ cRangeOut __cdecl ForEachNode(cCivNode** first, cCivNode** last, cRangeOut actio
 // ---- items of slice s00cf8d70 end
 
 // ---- items of slice s00cf9ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_GetCurrentGameMode();          // 0x00b5b800
 extern "C" void* __cdecl SP_GameTimeManager();             // 0x00b3d380
 extern "C" void* __cdecl SP_EffectsManager();              // 0x0067ddd0
 extern "C" void* __cdecl SP_PropertyManager();             // 0x0067de30
@@ -661,7 +661,6 @@ struct cGameNounManager_s00cf_d3a0 {
     cCivilization_s00cf_d3a0* GetPlayerCivilization();   // 0x00b25fb0
 };
 cGameNounManager_s00cf_d3a0* NounManager_s00cf_d3a0();           // 0x00b3d300
-uint32_t GetCurrentGameMode();             // 0x00b5b800
 struct cTerrainSphereHelper { void SetSpecies(const ResourceKey* key); };   // 0x00cf6dc0
 struct cGonzagoModelWorld {
 virtual void v00();
@@ -2015,7 +2014,7 @@ cRangeOut __cdecl ForEachNode(cCivNode** first, cCivNode** last, cRangeOut actio
 // @ 0x00cf9ba0
 void Strat::CheckEvents()
 {
-    if ((void*)SP_GetCurrentGameMode() != (void*)0x01654c04)
+    if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
     HintObj* obj = (HintObj*)FUN_00d004b0();
     if (obj == 0)
@@ -2428,7 +2427,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
 // @ 0x00cfa990
 void Strat::DoNext(int id, char rerun)
 {
-    if ((void*)SP_GetCurrentGameMode() != (void*)0x01654c04)
+    if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
     Strat* s = this;
     if (s->HasCivTutorialOccurred(id))
@@ -2488,7 +2487,7 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
         if (((CommunityEditor*)*(void**)((char*)e + 0x80))->IsActive() == 0) {
             Strat* s = this;
             if (s->HasCivTutorialOccurred(0x64e6674)) {
-                if ((void*)SP_GetCurrentGameMode() == (void*)0x01654c04) {
+                if (SP::GetCurrentGameMode() == SP::kCivMode) {
                     if (!s->HasCivTutorialOccurred(0x64e6676)) {
                         if (FUN_00d004b0() != 0) {
                             ((UIHints*)SP_0067cac0())->Show2(0xdb5f195a, 1);
@@ -2560,7 +2559,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         if (p) {
             switch (msg->mParam0) {
             case 1:
-                GetCurrentGameMode();
+                SP::GetCurrentGameMode();
                 return false;
             case 3:
                 FUN_cfd220(p);
@@ -2576,7 +2575,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     case 0x164b4eb: {
         cCivilization_s00cf_d3a0* civ = NounManager_s00cf_d3a0()->GetPlayerCivilization();
         if (civ && civ->GetTribes()->empty()) {
-            if (GetCurrentGameMode() == kGameCivNoTutorial)
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode)
                 break;
             if (msg) {
                 MessageServer()->PostDelayed(0x6130eb9, 0, 0, 0);
@@ -2642,7 +2641,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x44f1189: {
-        if (GetCurrentGameMode() != kGameCiv)
+        if (SP::GetCurrentGameMode() != SP::kCivMode)
             break;
         uint32_t id = msg->mParam0;
         if (id == MessageManager()->GetTransitionID("TRG2CVG_CivStart")) {
@@ -2810,7 +2809,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x5dfb786: {
-        if (GetCurrentGameMode() != kGameCiv)
+        if (SP::GetCurrentGameMode() != SP::kCivMode)
             break;
         cCivFlagsTarget* target = NounManager_s00cf_d3a0()->GetPlayerCivilization()->mpFlagsTarget;
         if (target && target->mbFlag4) {
@@ -2852,7 +2851,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         break;
 
     case 0x679c40d:
-        if (GetCurrentGameMode() == kGameCiv) {
+        if (SP::GetCurrentGameMode() == SP::kCivMode) {
             mpInputStrategy->SetMode(ConfigManager()->GetConfig(0x679b873));
             GameInputManager_s00cf_d3a0()->SetHandler(mpInputStrategy->mHandler, 0, 0);
         }

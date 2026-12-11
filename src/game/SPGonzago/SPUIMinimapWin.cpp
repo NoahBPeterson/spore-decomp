@@ -695,7 +695,6 @@ int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
 DistGrid*   __cdecl DebugDrawGrid();                 // 0xf48aa0
-int         __cdecl GetCurrentGameMode();            // 0xb5b800
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
 Vector3*    __cdecl normalized_safe(Vector3* out, const Vector3* in);   // 0x449c20
 void        __cdecl FUN_00957c20(Image* img, int a);
@@ -889,7 +888,6 @@ struct PlanetModel_s00e0_d100 {
     Vec3* DirectionToSurfacePosition(const Vec3* pDir, Vec3* pOut);     // 0xb815a0 (thiscall ret 8)
 };
 PlanetModel_s00e0_d100* GetPlanetModel();                                           // 0xb3d350 (SP::PlanetModel)
-extern "C" unsigned int GetCurrentGameMode_s00e0_d100();                            // 0xb5b800 (SP::GetCurrentGameMode)
 extern "C" Vec2* ProjectToUV(Vec2* out, MapSet* ms, const Vec3* pos, const Vec3* a, const Vec3* b, float scale, int flag); // 0x00e0b580
 struct MinimapWin_s00e0_d100 {
     char pad0[0x23c];
@@ -1801,7 +1799,6 @@ struct cFeedbackEvent_s00e1_00e0__g7 {
     void*        mpCity;                // +0x28
 };
 struct cIconInfo;
-void* __cdecl SP_GetCurrentGameMode();                          // 0x00b5b800
 void* __cdecl SP_NounManager(void*);                            // 0x00b3d300
 float* __cdecl SP_PlanetModel_DirectionToSurfacePosition(void* model, float* out, float* dir);  // 0x00b815a0
 void* __cdecl cSPUIPropertyLayout_GetRootWindow(void* layout);  // 0x00828100
@@ -2561,7 +2558,7 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
         t2 = *ProjectToUV(&tmp, ter->GetTerrainMapSet(), &r, &mAxisA, &mAxisB, mScale, 0);
 
         float rx, ry;
-        unsigned int mode = GetCurrentGameMode_s00e0_d100();
+        unsigned int mode = SP::GetCurrentGameMode();
         bool plain = true;
         if (mode == 0x1654c05 || mode == 0x1654c04) {
             t1.x = WrapNearest(t1.x, t0.x);
@@ -2677,7 +2674,7 @@ uint32_t cMinimapOverlay::OnTick()
             RefreshEffects(g_fxData, g_fxA, g_fxB, 1);
     }
 
-    unsigned int mode = GetCurrentGameMode_s00e0_d100();
+    unsigned int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c01 && mode != 0x1654c05 && mode != 0x1654c02)
         return 1;
 
@@ -2871,8 +2868,8 @@ void MinimapWin::Update()
     enum { kUndecided, kRefresh, kScroll } path = kUndecided;
     if (flags & 4) {
         if (gs != 0) {
-            int mode = GetCurrentGameMode();
-            if (mode == 0x1654c01 || GetCurrentGameMode() == 0x1654c02 || GetCurrentGameMode() == 0x1654c10) {
+            int mode = SP::GetCurrentGameMode();
+            if (mode == 0x1654c01 || SP::GetCurrentGameMode() == SP::kTribeMode || SP::GetCurrentGameMode() == 0x1654c10) {
                 m358 = 0x10;
                 FUN_00e0c820((const float*)gs, g_16a40c8, 0, 0x80, m338, m350, (m35c & 3) != 0);
             } else {
@@ -2920,7 +2917,7 @@ void MinimapWin::Update()
         char outb[8];
         const float* rr = FUN_00e0b580(outb, 0, &v3, m338, m344, m350, 0);
         int rot = FtoI(rr[0] * g_13f1160) - 0x40;
-        if ((rot != m360 && GetCurrentGameMode() != 0x1654c02) || g_16a40b8 != 0 || (g_16a40c0 & 1) != 0) {
+        if ((rot != m360 && SP::GetCurrentGameMode() != SP::kTribeMode) || g_16a40b8 != 0 || (g_16a40c0 & 1) != 0) {
             m360 = rot;
             float f12 = gs->f3c;
             int pv = FtoI((f12 + g_1485720) * g_141021c);
@@ -2933,7 +2930,7 @@ void MinimapWin::Update()
             int b = FtoI(fp[2] * g_13f2100);
             unsigned col1 = (((unsigned)r << 8) | g) << 8 | b;
             unsigned col2;
-            if (GetCurrentGameMode() == 0x1654c10) {
+            if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
                 const float* fp2 = DebugDrawGrid()->f52();
@@ -3405,7 +3402,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                 break;
             u32 fl = *(u32*)((char*)it + 0x24);
             if (fl & 1) {
-                if (SP_GetCurrentGameMode() == &g_modeCityHall) {
+                if (SP::GetCurrentGameMode() == SP::kCivMode) {
                     void* layout = *(void**)((char*)self + 0x988);
                     (*(void (__thiscall**)(void*, unsigned))(*(u32*)layout + 0x28))(layout, 0x5b598f6);
                     FUN_00bdde70(layout, city);
@@ -3432,8 +3429,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                     FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
                 }
             } else if (fl & 0x20) {
-                SP_GetCurrentGameMode();
-                if (SP_GetCurrentGameMode() == &g_modeTribe) {
+                if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                     void* win = (*(void* (__thiscall**)(void*, u32, int))(*(u32*)((char*)self + 4) + 0xf0))((char*)self + 4, key10, 1);
                     if (win) {
                         void* city2 = FUN_00b1fc00(*(u32*)((char*)it + 0x28));

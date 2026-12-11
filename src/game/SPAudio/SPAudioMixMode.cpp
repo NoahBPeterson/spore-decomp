@@ -9,6 +9,7 @@
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+#include "SP/GameMode.h"
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cRelationshipManager; }
@@ -63,7 +64,6 @@ void* SP_PlanetModel();                                                         
 void* SP_MessageServer();                                                             // 0x0067dcc0
 void* SP_NounManager();                                                               // 0x00b3d300
 void* SP_RelationshipManager2();                                                      // 0x00b3d3c0
-u32   SP_GetCurrentGameMode();                                                        // 0x00b5b800
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
@@ -643,7 +643,7 @@ void Prim::Update0(float dt, u32 id)
     }
     if (avatar == (void*)-1)
         return;
-    if (SP_GetCurrentGameMode() == 0xdbdba1)
+    if (SP::GetCurrentGameMode() == SP::kEditorMode)
         return;
     if (SP::RelationshipManager() == 0)
         return;

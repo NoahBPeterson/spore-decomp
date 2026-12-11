@@ -17,6 +17,7 @@
 #include <string.h>
 using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
+#include "SP/GameMode.h"
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
@@ -91,7 +92,6 @@ struct cTribe {
 typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*);  // 0x00b30d70 result vftable slot 0x5c
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8
 void   FUN_00ad92d0(void* vec);              // 0x00ad92d0 eastl::vector<>::~vector
-void*  GetCurrentGameMode();                 // 0x00b5b800
 void*  NounManager();                        // 0x00b3d300
 // ---- items of slice s00d1f650 end
 
@@ -273,7 +273,7 @@ public:
 // @ 0x00d201f0
 unsigned char F_d201f0(AbilityInfo* ability)
 {
-    if (GetCurrentGameMode() != (void*)&g_gameModeTribe2)
+    if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return 1;
     if (ability->mFieldC == 4)
         return 1;

@@ -34,6 +34,7 @@ extern "C" char g_1601760[];
 #include "SP/cAnimatingCreature.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/GameMode.h"
 using SP::cAnimatingCreature;
 using SP::cCity;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -212,7 +213,6 @@ public:
     void SetCurrentToolEffect(int a, int b);            // 0x00c24f40
     void FUN_00c0d0c0(int a, int b);                    // 0x00c0d0c0
 };
-void* GetCurrentGameMode();                             // 0x00b5b800
 struct cLocoWrapper { void FUN_00b45410(cLocomotiveObject_s00d9_0640* p); }; // 0x00b45410
 cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
 // ---- items of slice s00d90640 end
@@ -1353,7 +1353,7 @@ namespace SP {
 void RunFromDanger_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 {
     p->SetSprinting(0);
-    if (GetCurrentGameMode() == (void*)0x01654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         p->SetMode9c(0);
         int r = p->mpB4C->mStimuli.Play(4, 0);
         if (r == 0) {
@@ -2137,7 +2137,7 @@ bool FUN_00d92cc0(Creature_s00d9_22f0* c, int, int, int, int, DangerState* st)
     c->MoveToPointAtSpeed(2, &dest, 1.0f, 2.0f);
     c->SetSprinting(1);
 
-    if (GetCurrentGameMode() == (void*)0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         c->SetState(4);
         if (st->mEmpire == GetPlayerEmpireID()) {
             if (c->GetCity() != 0) {

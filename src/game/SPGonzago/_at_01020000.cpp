@@ -11,6 +11,7 @@ using SP::cVarListSerializer;
 #include "SP/cStar.h"
 using SP::cStar;
 #include "SP/cPropertyList.h"
+#include "SP/GameMode.h"
 using SP::cPropertyList;
 
 extern char g_014996a8[];                       // 0x14996a8 vtable
@@ -85,7 +86,6 @@ public:
     void Tick(int32_t nDelta);
 };
 void SimulateBackgroundTick(void* pStar, int32_t nDelta);
-int32_t GetCurrentGameMode();
 float g_fBackgroundTickScale = 0.001f;                      // 0x13f9428
 // ---- items of slice s01021e50 end
 
@@ -308,7 +308,7 @@ void SimulateBackground(void* pStar, int32_t nDelta)
 // @ 0x01022920
 void AdvanceBackgroundSim(int32_t nDelta)
 {
-    if (GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         cSPBackgroundSimManager* pManager = g_pBackgroundSim;
         SimulateBackground(pManager->mpSimulator, nDelta);
     }

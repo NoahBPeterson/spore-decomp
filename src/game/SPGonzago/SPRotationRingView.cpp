@@ -17,6 +17,7 @@ extern "C" char g_1486b1c[];
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
@@ -166,7 +167,6 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
 V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def); // 0x00e914f0
 int __cdecl GetPropertyI(uint32_t group, int a, uint32_t prop, int def);      // 0x00bda3b0
 
-void* __cdecl GetCurrentGameMode();                                      // 0x00b5b800
 void* Matrix3FromFacingAndUp(void* out, const void* facing, const void* up); // 0x0069b440
 void* Mat3MulV3(void* out, const void* m, const void* v);                // 0x0059aed0
 struct cSPTransformOps {
@@ -524,7 +524,7 @@ cRotationRingView::~cRotationRingView()
 // @ 0x00e91ce0
 float cRotationRingView_s00e9_1ce0::GetRingAnimationPercentage(float param)
 {
-    if (GetCurrentGameMode() == (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         cRotationRing* obj = mpObject;
         if (obj != 0)
             return VC0(float, obj, 0x68) * 0.01f;
@@ -575,7 +575,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     GetPropertyV3a(&ringOffset, id("CommunityEditor"), 0,
                    id("CityRotationRingOffset"), *(V3*)0x016c5ac0);
 
-    if (GetCurrentGameMode() != (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() != 0x1654c10) {
         void* pi = (void*)VC0(void*, mpObject, 0x70);
         if (pi != 0 && VC1(int, pi, 0xc, uint32_t, 0x4f396a66) != 0) {
             ringScale = FUN_00bcea30(SPIDFromName("CommunityEditor"), 0,

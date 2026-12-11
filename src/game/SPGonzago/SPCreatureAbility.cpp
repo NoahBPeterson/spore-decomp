@@ -22,6 +22,7 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/cTribe.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/GonzagoCreatureHelpers.h"
+#include "SP/GameMode.h"
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using SP::cCommunity;
 
@@ -143,7 +144,6 @@ struct AvatarProfile {
     uint8_t   pad00[0x6d4];
     uint32_t* mpIds;                                   // +0x6d4
 };
-void* __cdecl SP_GetCurrentGameMode();              // 0x00b5b800
 void* __cdecl SP_NounManager();                     // 0x00b3d300
 void* __cdecl FUN_00d51660();                       // 0x00d51660
 SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
@@ -341,7 +341,6 @@ float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
 int    FUN_00d1e5c0(void* a, void* b);       // 0x00d1e5c0 cdecl
-void*  GetCurrentGameMode();                 // 0x00b5b800
 void*  NounManager();                        // 0x00b3d300
 unsigned char AbilityIsBeingTaughtToBaby(int a); // 0x00d1e6c0 cdecl
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
@@ -369,7 +368,7 @@ int __cdecl FUN_00d1e530(TuningObj* param_1, IVtbl* param_2, cCreature* param_3,
 {
     if (param_4 == 0)
         return 3;
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         IVtbl* x = (IVtbl*)param_4->SlotC();
         int a = x->Slot4c();
         int b = param_2->Slot4c();
@@ -401,7 +400,7 @@ int __cdecl FUN_00d1e5c0(IVtbl* param_1, int param_2)
 void* __cdecl FUN_00d1e610(void)
 {
     void* result = 0;
-    switch ((uintptr_t)SP_GetCurrentGameMode()) {
+    switch ((uintptr_t)SP::GetCurrentGameMode()) {
     case 0x1654c01:
     case 0x1654c10:
         result = static_cast<NounMgr*>(SP_NounManager())->GetAvatar();
@@ -494,14 +493,14 @@ void* __cdecl FUN_00d1e830(int param_1)
         int n = p->SlotB0();
         if (param_1 < n)
             return (void*)(uintptr_t)p->SlotB4(param_1);
-        if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
+        if (SP::GetCurrentGameMode() == SP::kTribeMode) {
             int d = param_1 - n;
             if (d >= 6)
                 return 0;
             return (void*)(uintptr_t)gTable169de64[d];
         }
     }
-    if (SP_GetCurrentGameMode() != (void*)0x1654c01 && SP_GetCurrentGameMode() != (void*)0x1654c10)
+    if (SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != 0x1654c10)
         return 0;
     AvatarProfile* profile = ((SpeciesMgr*)GetSetting9())->GetAvatarProfile();
     return (void*)(uintptr_t)profile->mpIds[param_1];
@@ -623,7 +622,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x11: {
         if (self->mB137 == 0)
             break;
-        if (SP_GetCurrentGameMode() == (void*)&g_1654c10
+        if (SP::GetCurrentGameMode() == 0x1654c10
             && ((self->mB58 >> 9) & 1) != 0
             && *(unsigned int*)((char*)self->mPtrB20 + 0x610) > 2) {
             self->FUN_00c13650();
@@ -718,7 +717,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
                 break;
             if (!(entry2->GetBound(1) > result))
                 break;
-            if (SP_GetCurrentGameMode() == (void*)&g_1654c01)
+            if (SP::GetCurrentGameMode() == SP::kCreatureMode)
                 ((cUIHints*)FUN_0067cac0())->TriggerHint(0xc30cd054);
             return;
         }
@@ -829,7 +828,7 @@ unsigned int F_d1f650(AbilityCreature* self, int abilityId)
         return 0;
 
     case 0x31: case 0x32: case 0x33:
-        if (GetCurrentGameMode() != (void*)&g_gameModeTribe)
+        if (SP::GetCurrentGameMode() != SP::kCreatureMode)
             return 1;
         if (FUN_00d1f400(info) == 0)
             return 10;
@@ -838,7 +837,7 @@ unsigned int F_d1f650(AbilityCreature* self, int abilityId)
         return 0;
 
     case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39:
-        if (GetCurrentGameMode() != (void*)&g_gameModeTribe2)
+        if (SP::GetCurrentGameMode() != SP::kTribeMode)
             return 1;
         if (FUN_00d1f400(info) == 0)
             return 10;

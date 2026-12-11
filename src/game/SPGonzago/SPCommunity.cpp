@@ -27,6 +27,7 @@ char gLanePayloadVarList[0xb8];
 #include "SP/cISPEditorNameProvider.h"
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
+#include "SP/GameMode.h"
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cIPropertyManager; }
@@ -364,7 +365,6 @@ extern "C" char g_13eb90c[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/v
 extern "C" char g_13eb844[];  // 0x013eb844
 typedef unsigned int u32;
 typedef unsigned __int64 u64;
-u32  SP_GetCurrentGameMode();                        // 0x00b5b800
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
 void* SP_GetSpaceCombatTuning();                     // 0x01029940
@@ -867,8 +867,8 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     };
     Scratch scratch;
 
-    bool isCivilizationMode = SP_GetCurrentGameMode() == 0x1654c02;
-    bool isSpaceMode        = SP_GetCurrentGameMode() == 0x1654c04;
+    bool isCivilizationMode = SP::GetCurrentGameMode() == SP::kTribeMode;
+    bool isSpaceMode        = SP::GetCurrentGameMode() == SP::kCivMode;
 
     if (isCivilizationMode ||
         !((bool (__thiscall*)(void*, int))FUN_00c004c0)(self, (int)type)) {
@@ -952,7 +952,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
         }
     }
 
-    if (SP_GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void* record = SP_GetActivePlanetRecord();
         if (((int (__thiscall*)(void*))FUN_00b8dab0)(record) == 5) {
             float now = (float)(((u64 (__thiscall*)(void*))FUN_00b316c0)

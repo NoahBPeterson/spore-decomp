@@ -863,7 +863,6 @@ static void  vcall2i(void* o, int slot, void* a, int b)  { ((Void2IntFn)vc(o, sl
 void  __cdecl FUN_00ac97f0(void* a, void* b, void* c);
 void  __cdecl FUN_00ac89a0(void* a, void* b, void* c);
 void* __cdecl FUN_00b33f40();
-void* __cdecl FUN_00b5b800_s00ac_c140();
 void* __cdecl FUN_01021260();
 struct CStage {
     uchar mPad00[0x24];               // +0x000 (vtable pointer and unknown fields)
@@ -3204,8 +3203,8 @@ void __stdcall FUN_00acc800(KeyVec* v)
 
     Planet* planet = lu->mpPlanet;
     int n = (int)(planet->mpKeyEnd - planet->mpKeyBegin);
-    void* mode = FUN_00b5b800_s00ac_c140();
-    if (mode == DAT_01654c04) n = 5;
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kCivMode) n = 5;
 
     v->reserve((int)(v->mpEnd - v->mpBegin) + n);
     if (n <= 0) return;

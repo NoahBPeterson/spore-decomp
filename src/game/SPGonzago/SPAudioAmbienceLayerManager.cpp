@@ -14,6 +14,7 @@
 #include <new.h>
 #include <new>
 #include "EA/Audio/ResponseCurve.h"
+#include "SP/GameMode.h"
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
@@ -561,7 +562,6 @@ struct PlanetModelT
     cPlanetSurface* mpSurface;                           // +0x24
 };
 PlanetModelT* PlanetModelObj();                           // 0x00b3d350
-uint32_t SP_GetCurrentGameMode();                        // 0x00b5b800
 struct SampleVec
 {
     cTerrainSample** mpBegin;                            // +0x00
@@ -1173,8 +1173,8 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
             mStateFlags |= 2;
         else
             mStateFlags &= ~2u;
-        if (SP_GetCurrentGameMode() == 0xffffffffu || SP_GetCurrentGameMode() == 0x2ccd1d2
-            || SP_GetCurrentGameMode() == 0xdbdba1)
+        if (SP::GetCurrentGameMode() == SP::kNoActiveGameMode || SP::GetCurrentGameMode() == SP::kMainMenuMode
+            || SP::GetCurrentGameMode() == SP::kEditorMode)
             mStateFlags |= 4;
         else
             mStateFlags &= ~4u;

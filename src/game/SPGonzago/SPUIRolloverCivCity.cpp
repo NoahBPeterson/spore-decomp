@@ -18,6 +18,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cStarManager;
 
@@ -334,7 +335,6 @@ struct cRelationshipManager {
     int   GetLevel(int a, int b, int c);   // FUN_00d00a70
     void  GetThresholds(float* a, float* b, float* c, float* d);  // FUN_00d00750
 };
-const void* GetCurrentGameMode();
 cGameNounManager* NounManager();
 cStarManager* StarManager();   // 0x00b3d2a0
 cRelationshipManager* RelationshipManager();
@@ -1659,9 +1659,9 @@ void RelationshipSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
 // @ 0x00e2d6a0
 void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* anchor, int empireId, int anchorMode)
 {
-    const void* mode = GetCurrentGameMode();
+    SP::eGameMode mode = SP::GetCurrentGameMode();
     Civ* playerCiv = 0;
-    if (mode == &kGameModeB) playerCiv = NounManager()->GetPlayerCivilization();
+    if (mode == SP::kCivMode) playerCiv = NounManager()->GetPlayerCivilization();
     Civ* otherCiv = 0;
     if (!StarManager()->GetEmpireByID(empireId)) otherCiv = NounManager()->FindCivById(empireId);
 
@@ -1673,7 +1673,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 
     int myEmpire;
     cGameNounManager* nm = NounManager();
-    if (mode == &kGameModeA) myEmpire = nm->GetPlayerTribe()->GetEmpireId();
+    if (mode == SP::kTribeMode) myEmpire = nm->GetPlayerTribe()->GetEmpireId();
     else myEmpire = GetPlayerEmpireOrMinus1();
 
     float rel;
@@ -1681,7 +1681,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
     else rel = RelationshipManager()->CalculateRelationshipAbsolute(empireId, myEmpire, 0);
 
     int n = 0;
-    if (mode == &kGameModeB) {
+    if (mode == SP::kCivMode) {
         if (otherCiv && otherCiv != playerCiv) {
             float f = RelationshipManager()->CalculateRelationshipPersonality(otherCiv, playerCiv);
             if (f >= 0.1f || f <= -0.1f) n = 1;
@@ -1692,7 +1692,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
             f = RelationshipManager()->Relation4(otherCiv, playerCiv);
             if (f >= 0.1f || f <= -0.1f) n++;
         }
-    } else if (mode == &kGameModeC) {
+    } else if (mode == SP::kSpaceMode) {
         if (empireId != myEmpire && rel < 0.0f) {
             if (NounManager()->GetCurrentTerrainSphere()->Check()) n = 1;
         }
@@ -1716,7 +1716,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 
     int pass = 0;
     do {
-        if (mode == &kGameModeB && otherCiv && otherCiv != playerCiv) {
+        if (mode == SP::kCivMode && otherCiv && otherCiv != playerCiv) {
             float f = RelationshipManager()->CalculateRelationshipPersonality(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
                 AddRow(this, rows, mPersonality[playerCiv->Index()].GetText(), f);
@@ -1738,7 +1738,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
                 rows++;
             }
         }
-        if (pass == 0 && mode == &kGameModeC && empireId != myEmpire) {
+        if (pass == 0 && mode == SP::kSpaceMode && empireId != myEmpire) {
             if (rel < 0.0f && NounManager()->GetCurrentTerrainSphere()->Check()) {
                 AddRow(this, rows, mTerrain.GetText(), -rel);
                 rows++;

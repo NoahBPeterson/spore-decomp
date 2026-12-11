@@ -16,6 +16,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+#include "SP/GameMode.h"
 void MarkNearestColors();  // 0x00b6f180
 char FUN_00b6e1e0(int);  // 0x00b6e1e0
 void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
@@ -92,7 +93,6 @@ int  __cdecl SP_UniverseContext();                   // 0x01021080
 char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
 Obj*  __cdecl SP_FUN_01021300();                                                       // 0x01021300
 Obj*  __cdecl SP_FUN_01021240();                                                       // 0x01021240
-int   __cdecl SP_GetCurrentGameMode();                                                 // 0x00b5b800
 void  __cdecl GetPropertyAsIntArray(void* prop, int key, int* a, int* b);              // 0x006a07d0
 struct IStream {
 virtual void v0();
@@ -1331,7 +1331,7 @@ bool __fastcall cEmpireWrite(cEmpire* self, IStream* p)
     uint magic = 0x1805e75;
     EA::IO::WriteUint32(out->GetStream(), &magic, 1, 0);
     bool ok = ((cTail*)((char*)self + 0xc))->m_b6e2d0((Obj*)p);
-    switch (SP_GetCurrentGameMode()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c00: *(int*)((char*)self + 0x4c) = 0; break;
     case 0x1654c01: *(int*)((char*)self + 0x4c) = 1; break;
     case 0x1654c02: *(int*)((char*)self + 0x4c) = 2; break;

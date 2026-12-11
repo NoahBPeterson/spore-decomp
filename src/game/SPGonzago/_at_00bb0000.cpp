@@ -12,6 +12,7 @@
 #include "SP/cSPGameDataUFO.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 using SP::cPropertyList;
 #pragma warning(disable: 4100)
 
@@ -159,7 +160,6 @@ extern "C" void  operator_delete__(void* p);                                    
 extern "C" void* g_EAAllocSite;                                                          // 0x013ebb38
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
-extern "C" void* GetCurrentGameMode();                 // 0x00b5b800
 extern "C" void* GetSpaceCombatTuning();               // 0x0102940
 extern "C" void* FUN_01049a10();                       // TerraformTuning getter
 extern "C" void* TerraformingManager();                // 0x00b3d430
@@ -1097,7 +1097,7 @@ int SimSelf::FUN_00bbe740(PlanetRecord* record)
     if (record == 0)
         record = GetActivePlanet();
 
-    if (FUN_00c70e00(record) == 5 && GetCurrentGameMode() == (void*)0x01654c05) {
+    if (FUN_00c70e00(record) == 5 && SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void* emp = GetPlayerEmpire();
         FUN_00c308e0(emp, (void*)record->p_13c);
         PlanetRecord* active = GetActivePlanet();

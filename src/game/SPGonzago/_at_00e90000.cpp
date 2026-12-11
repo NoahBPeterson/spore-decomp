@@ -12,6 +12,7 @@ extern "C" char g_14869bc[];
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+#include "SP/GameMode.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -24,7 +25,6 @@ struct cGameNounManager_s00e8_ffa0 {
     char* GetObject(int id);                          // 0x00b25f40 (thiscall, ret 4)
     void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
-int                GetCurrentGameMode();               // 0x00b5b800
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 namespace SP {
 class cSpatialObjectView {
@@ -213,7 +213,7 @@ void SP::cPlaceholderColonyEditorCursorAttachment::HandleSimulationUpdate_c40(in
 {
     cSpatialObjectView::HandleSimulationUpdate(a, b);
 
-    if (GetCurrentGameMode() != 0x1654c05)
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
 
     (void)VCall0(this, 0x2c);

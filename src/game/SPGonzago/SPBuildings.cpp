@@ -43,6 +43,7 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+#include "SP/GameMode.h"
 struct Vector3;
 Vector3* FUN_00bcebc0();  // 0x00bcebc0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -671,7 +672,6 @@ struct Tuning {
 struct RelMgr { float RecordFoughtEnemyEvent(uint pid, uint att, uint ev, float w); };   // 0x00d06270, ret 0x10
 struct NounMgr { int F00b1f9d0(); };                                                      // 0x00b1f9d0 player empire or -1
 namespace SP {
-unsigned __cdecl GetCurrentGameMode();                         // 0x00b5b800
 }
 namespace SP {
 int __cdecl GetPlayerEmpireID();                               // 0x01021090 (cSPLivingUniverse)
@@ -1211,7 +1211,6 @@ virtual void h4c();
     virtual void* Slot54();                       // +0x54
 };
 namespace SP {
- void* GetCurrentGameMode_s00bd_2840();   // 0x00b5b800
 }
 class cGameNounManager_s00bd_2840 {
 public:
@@ -2039,7 +2038,7 @@ bool __cdecl FUN_00bcd450(u32 param_1, u32* param_2)
 // @ 0x00bcd480
 float __cdecl FUN_00bcd480_(int empireID, float fallback, float value)
 {
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (empireID == (int)FUN_01021090()) {
             int divisor = 1;
             int activePlanet = *(int*)((u8*)FUN_01021260() + 0x13c);
@@ -2865,7 +2864,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
 
     if (src && src->Cast(0x436f315))
         return;
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         ShipInfo* si = F00ae3370(src);
         if (si && si->mKind == 3)
             att = SP::GetPlayerEmpireID();
@@ -2876,7 +2875,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
     if (att == (uint)SP::GetPlayerEmpireID())
         b->GetOwnerCity()->F00bdbf10();
 
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         Inventory* inv = SP::GetUFOSimulator()->GetPlayerInventory();
         Combatant* pc = inv ? (Combatant*)((char*)inv + 0x508) : 0;
         if (src == pc) {
@@ -2885,11 +2884,11 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         }
     }
 
-    if (SP::GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (SP::GetActivePlanet()->F00c70e00() != 4 || (int)att == SP::GetPlayerEmpireID()) {
             City* city = b->GetOwnerCity();
             int player = SP::GetPlayerEmpireID();
-            if (SP::GetCurrentGameMode() == 0x1654c05 && SP::GetActivePlanet()->F00c70e00() == 4 && (int)att == player)
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode && SP::GetActivePlanet()->F00c70e00() == 4 && (int)att == player)
                 goto base;
             if (city->mField74c == (int)att && !(city->mField748 < 100.0f))
                 goto base;
@@ -2917,7 +2916,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         }
     }
 
-    if ((int)att != -1 && SP::GetCurrentGameMode() == 0x1654c04 && 0.0f < damage
+    if ((int)att != -1 && SP::GetCurrentGameMode() == SP::kCivMode && 0.0f < damage
         && (int)b->GetPoliticalID() != (int)att) {
         SP::RelationshipManager()->RecordFoughtEnemyEvent(b->GetPoliticalID(), att, 0x526e501, 1.0f);
         if ((int)att == SP::NounManager()->F00b1f9d0()) {
@@ -3307,7 +3306,7 @@ void cCommunity_s00bd_2840::SetDirection(float* dir)
     cCommunity_s00bd_2840* self = this;
     cPlacedModel* owner = (cPlacedModel*)((char*)self - 0x34);
     float offset = g_f1486110;
-    if (SP::GetCurrentGameMode_s00bd_2840() == (void*)0x01654c10)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
         offset = 0.0f;
 
     if (owner->Slot84() != 0) {

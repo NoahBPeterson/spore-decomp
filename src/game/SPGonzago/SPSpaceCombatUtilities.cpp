@@ -19,6 +19,7 @@ extern "C" char g_1499570[];
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/SPUISpaceFuncs.h"
+#include "SP/GameMode.h"
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 int FUN_01021240();  // 0x01021240
@@ -371,7 +372,6 @@ void* StarManager();                                        // 0x00b3d2a0
 void* NounManager();                                        // 0x00b3d300
 void* GetPlanetModel();                                     // 0x00b3d350
 void* GetUFOSimulator();                                    // 0x00ffbe50
-int   GetCurrentGameMode();                                 // 0x00b5b800
 void* GetMissionManager();                                  // 0x00feb9f0
 void* GetUniverseContext();                                 // 0x01021080
 struct GameNounMgr {
@@ -502,7 +502,6 @@ struct cCreatureData {
 };
 void* GetCreatureDataVector();
 void* GetCombatantDataVector();
-void* GetCurrentGameMode_s0102_be20();
 void* BeginGameModeIteration();
 void* SpaceGameGet();
 void* SpaceGameGet(uint32_t nA, int nB);
@@ -577,7 +576,7 @@ int FUN_010299c0()
 // @ 0x01029a10
 bool FUN_01029a10(int empireId, int planetId)
 {
-    if (GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (empireId == -1) return false;
         if (empireId == ((cStarManager*)StarManager())->m_885c90()) return false;
         if (((cStarManager*)StarManager())->GetEmpireByID(empireId) == 0) return false;
@@ -925,7 +924,7 @@ void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3)
             void* orientPtr = pm->BuildSurfaceOrientation(&orient, &tmp.v);
             d->SetOrientation(&scaled, orientPtr);
         }
-        if (GetCurrentGameMode() == 0x1654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             IconSource* src = (IconSource*)FUN_010666a0();
             CreateMinimapIcon(d, src->GetMinimapParam());
         }
@@ -1591,7 +1590,7 @@ void DestroyCreature(cCreatureData* pCreature, uint32_t nFlags)
         (void)pResult;
     }
 
-    if (GetCurrentGameMode_s0102_be20() == (void*)0x01654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void* pGame = SpaceGameGet();
         if (pGame != nullptr) {
             void* pSub = *(void**)((uint8_t*)pGame + 0x18);
@@ -1698,7 +1697,7 @@ CheckPrevention:
 
 // @ 0x0102c720
 char GetCreatureColorProperty(void* pObject, void* pOut)
-{    if (GetCurrentGameMode_s0102_be20() != (void*)0x01654c05)
+{    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return 0;
     if (pObject == nullptr)
         return 0;

@@ -11,6 +11,7 @@
 #include "rw/math/vpu/Quaternion.h"
 #include "SPGonzago/NodePool.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SP/GameMode.h"
 bool FUN_00c0be70(int);  // 0x00c0be70
 bool FUN_00c0bea0(int);  // 0x00c0bea0
 void* GetTableValue(void*);  // 0x00b532b0
@@ -87,7 +88,6 @@ extern float gF_150c8d0, gF_150c8d4, gF_150c8cc_, gF_1582df0, gF_15d992c, gF_15d
 extern "C" char g_1654c10[];
 void* g_168d828 = 0;                                 // cached reflection object
 unsigned g_168d82c = 0;                              // its init guard
-void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
 void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
@@ -395,13 +395,13 @@ int __thiscall CreatureBase_s00c0_45a0::GetAbilitiesCount()
   CreatureBase_s00c0_45a0* self = this;
   SpeciesProfile* sp = (SpeciesProfile*)mpSpeciesProfile;
   int n = sp->mAbilities.Count();
-  void* gm = SP_GetCurrentGameMode();
-  if (GetBit(mFlags0b58, 9) && gm == (void*)0x1654c01)
+  SP::eGameMode gm = SP::GetCurrentGameMode();
+  if (GetBit(mFlags0b58, 9) && gm == SP::kCreatureMode)
     n += 3;
   else if (((C_s00c0_bd70*)self)->Flag388() &&
-           (gm == (void*)0x1654c04 || gm == (void*)0x1654c05))
+           (gm == SP::kCivMode || gm == SP::kSpaceMode))
     n -= -2;
-  else if (((C_s00c0_bd70*)self)->Flag388() && gm == (void*)0x1654c10)
+  else if (((C_s00c0_bd70*)self)->Flag388() && gm == 0x1654c10)
     n += 2;
   return n;
 }
@@ -420,7 +420,7 @@ int __thiscall CreatureBase_s00c0_45a0::GetAbility(unsigned index)
     if (k >= 3) return 0;
     return *(int*)((char*)FUN_00d1e660() + k * 4);
   }
-  if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+  if (SP::GetCurrentGameMode() == 0x1654c10) {
     if (k >= 2) return 0;
     return *(int*)((char*)FUN_00d1e660() + 0x14 + k * 4);
   }
@@ -447,7 +447,7 @@ extern "C" char g_1654c10[];   // 0x01654c10: the creature game mode object (Get
 // @ 0x00c04750
 void* __thiscall CreatureBase_s00c0_45a0::Sub4750()
 {
-  if (SP_GetCurrentGameMode() == (void*)g_1654c10) {
+  if (SP::GetCurrentGameMode() == 0x1654c10) {
     int g = ((GameDataStub*)this)->GetObjectData();
     if (g != 0) {
       int idx = ((ThingMgrStub*)*(int*)((char*)g_16c7aa4 + 0x74))->GetThing();
@@ -473,7 +473,7 @@ int __thiscall CreatureBase_s00c0_45a0::Sub4790()
 int __thiscall CreatureBase_s00c0_45a0::Sub47d0()
 {  struct Helper {
     static __forceinline void* Get(CreatureBase_s00c0_45a0* self) {
-      if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+      if (SP::GetCurrentGameMode() == 0x1654c10) {
         int g = ((GameDataStub*)self)->GetObjectData();
         if (g != 0) {
           int idx = ((ThingMgrStub*)*(int*)((char*)g_16c7aa4 + 0x74))->GetThing();
@@ -680,7 +680,7 @@ void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()
 // @ 0x00c04dd0
 void __thiscall CreatureBase_s00c0_45a0::Sub4dd0(int mode)
 {
-  if (SP_GetCurrentGameMode() == (void*)g_1654c10) {
+  if (SP::GetCurrentGameMode() == 0x1654c10) {
     ((CreatureBase_c22210*)this)->FUN_00c22210(mode);
     return;
   }
@@ -769,7 +769,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
 {
   if (*(char*)((char*)this + 0x137) != 0)
     (*(FnVoid)(*(char**)this + 0x58))(this);
-  if (SP_GetCurrentGameMode() != (void*)0x1654c10)
+  if (SP::GetCurrentGameMode() != 0x1654c10)
     return;
   if ((((unsigned)mFlags0b58 >> 9) & 1) == 0)
     return;
@@ -904,7 +904,7 @@ void CB::func58h(float dt)
         if (t > (unsigned long long)*(uint32_t*)0x150c884)
             ((FnTimer*)timer)->Stop();
     }
-    if (SP_GetCurrentGameMode() != (void*)0x1654c10)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
         ((Fn4e50*)self)->f(dt);
     ((Fn17de0*)self)->f(dt);
     if (*(int*)(self + 0xeac) == 2) {
@@ -970,8 +970,8 @@ void CB::func58h(float dt)
 void CB::func5a8h(int param_2)
 {
     char* self = (char*)this;
-    void* gm = SP_GetCurrentGameMode();
-    if (gm == (void*)0x1654c01) {
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    if (gm == SP::kCreatureMode) {
         char* body = self + 0xc0;
         typedef char (__thiscall *VtFn)(void*);
         VtFn vt0 = (VtFn)((*(void***)body)[0x58 / 4]);
@@ -1013,8 +1013,8 @@ float CB::func5bf0()
 {
     char* self = (char*)this - 0x5a8;
     float base = (*(float(__thiscall**)(void*))((*(void***)self)[0x7c / 4]))(self);
-    void* gm = SP_GetCurrentGameMode();
-    if (gm != (void*)0x1654c10) {
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    if (gm != 0x1654c10) {
         float f = gF_1582e80;
         if (!((*(uint32_t*)((char*)this + 0x5b0) >> 9) & 1))
             f = gF_1485720;
@@ -1025,7 +1025,7 @@ float CB::func5bf0()
             f = gF_1582f50 * f;
         return f * base;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         void* gd = FUN_00b18530(self);
         if (gd) {
             int* e = (int*)(FUN_00f3c0e0(*(void**)((char*)g_16c7aa4 + 0x74)) * 0x4e0 + *(int*)((char*)gd + 0x70));

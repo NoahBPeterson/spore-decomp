@@ -775,7 +775,6 @@ extern void* g_vtbl_GB1c;   // 0x01465d78
 extern void* g_vtbl_GB1d;   // 0x01465d70
 typedef unsigned int  uint;
 void* __cdecl SP_GetActivePlanet();                         // 0x00b3d240
-void* __cdecl SP_GetCurrentGameMode();                      // 0x00b5b800
 void* __cdecl SP_AchievementsController();                  // 0x00675250
 void* __cdecl FUN_0067cb30();                               // 0x0067cb30
 void* __cdecl FUN_00c0bc00();                               // 0x00c0bc00
@@ -950,7 +949,6 @@ struct VecElem {
 int __cdecl FUN_00b21340(...);                              // 0x00b21340 (thiscall, 5 args)
 void __cdecl FUN_00b93c60(...);                             // 0x00b93c60
 void __cdecl FUN_00829110(...);                             // 0x00829110
-int __cdecl SP_GetCurrentGameMode_s00ba_47b0();                     // 0x00b5b800
 int __cdecl FUN_00ba3f90(int, int*, int);                // 0x00ba3f90
 void* __cdecl FUN_00675250(uint, int);                   // 0x00675250
 void* __cdecl FUN_00d37cb0();                            // 0x00d37cb0
@@ -2589,8 +2587,8 @@ int Goal::Resolve(const void* key, void* a_, void* b_)
     char* a = (char*)a_;
     char* b = (char*)b_;
     const uint* k = (const uint*)key;
-    void* mode = SP_GetCurrentGameMode();
-    if (mode == &g_1654c10) {
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == 0x1654c10) {
         if ((a == 0 || ((*(uint*)(a + 0xb58) >> 9) & 1)) &&
             (b == 0 || ((*(uint*)(b + 0xb58) >> 9) & 1)))
             return 6;
@@ -2830,7 +2828,7 @@ void __cdecl FUN_00ba46f0(void* obj, int flag)
     if (obj == 0) return;
     CreatureRef_ba46f0* o = ((CastObj_ba46f0*)obj)->Cast(0xd0036e08);
     if (o == 0) return;
-    if ((char)flag != 0 && SP_GetCurrentGameMode() == &DAT_01654c01)
+    if ((char)flag != 0 && SP::GetCurrentGameMode() == SP::kCreatureMode)
         ((ContObj*)SP_AchievementsController())->AutoTest(0x19d844e6, 1);
     NounElem_ba46f0* cm = o->Get();
     NounMgr_ba46f0* nm = (NounMgr_ba46f0*)SP_NounManager();
@@ -2975,7 +2973,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     char scanned = SetSpeciesAsScanned(planet);
     if (scanned)
         return 0;
-    void* mode = (void*)SP_GetCurrentGameMode_s00ba_47b0();
+    void* mode = (void*)SP::GetCurrentGameMode();
     if (mode == &DAT_01654c10)
         return 0;
     char c = (char)((int(__thiscall*)(void*))((void**)*(void**)((char*)obj + 0xc0))[0x16])((char*)obj + 0xc0);
@@ -2988,7 +2986,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     void* p3 = FUN_00c0bc00();
     FUN_00b3d4c0(p3);
     int state = FUN_00ba3f90((int)p3, obj, 0);
-    void* mode2 = (void*)SP_GetCurrentGameMode_s00ba_47b0();
+    void* mode2 = (void*)SP::GetCurrentGameMode();
     if (mode2 == &DAT_01654c10) {
         ((void(__thiscall*)(void*))((void**)*obj)[0xb])(obj);
     } else {
@@ -3005,7 +3003,7 @@ int __cdecl FUN_00ba4f30(int* obj)
                 int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)&p3);
                 *s = state;
                 FUN_00ba5e10(obj, 5);
-                void* mode3 = (void*)SP_GetCurrentGameMode_s00ba_47b0();
+                void* mode3 = (void*)SP::GetCurrentGameMode();
                 if (mode3 == &DAT_01654c01) {
                     void* q = FUN_00d37cb0();
                     ((void(__thiscall*)(void*, int))((void**)*(void**)q)[0xa])(q, 0);
@@ -3024,7 +3022,7 @@ int __cdecl FUN_00ba4f30(int* obj)
     FUN_00ba5e10(obj, (e ? 6 : 0) + 1);
     FUN_00b3d4f0(p3);
     FUN_00e30d20(p3);
-    void* mode4 = (void*)SP_GetCurrentGameMode_s00ba_47b0();
+    void* mode4 = (void*)SP::GetCurrentGameMode();
     if (mode4 == &DAT_01654c01) {
         FUN_00675250(0xd35d68dd, 1);
         FUN_00675370();
@@ -3051,7 +3049,7 @@ void __cdecl FUN_00ba51f0()
 // @ 0x00ba5220
 int __cdecl FUN_00ba5220()
 {
-    int mode = SP_GetCurrentGameMode_s00ba_47b0();
+    int mode = SP::GetCurrentGameMode();
     switch (mode) {
     case 0x1654c00: return 7;
     case 0x1654c01: return 8;
@@ -3379,7 +3377,7 @@ int FUN_00ba6f20(BannerList* self, int obj)
 // @ 0x00ba7050
 void GMStub::M50(int a, int b)
 {
-  if ((void*)SP::GetCurrentGameMode() == &g_1654c05) {
+  if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
     void* o = *(void**)((char*)this + 0x204);
     int* vt = *(int**)o;
     ((void(__thiscall*)(void*, int, int))vt[3])(o, a, b);

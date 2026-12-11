@@ -38,6 +38,7 @@ extern float g_f1569648;   // 0x01569648
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include <intrin.h>
 #include <stddef.h>
+#include "SP/GameMode.h"
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
 int FUN_00921340(unsigned int);  // 0x00921340
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -481,7 +482,6 @@ public:
 cPropertyRegistry* __cdecl GetPropertyRegistry();       // 0x00b3d310
 cSPProperty* __cdecl FindProperty(void* self, uint32_t id);     // 0x00ac80d0
 uint32_t __cdecl HashName(const void* pName);                   // 0x00f21a90
-int __cdecl GetCurrentGameMode();                               // 0x00b5b800
 void* __fastcall CastObject(void* p);                           // 0x00c90460
 struct AttackObject {
     G22 virtual void Release();            // +0x5c
@@ -1326,7 +1326,6 @@ extern float g_167eb94;      // 0x0167eb94  zero vector z
 extern float g_1461154;      // 0x01461154  squared-length epsilon
 int gObjectsPerTickBudget = 5;   // per-tick object budget (game mode 0x01654c10)
 extern char  g_1601760;      // 0x01601760  random LCG instance
-extern void* __cdecl FUN_00b5b800();                                    // GetCurrentGameMode
 extern void* __cdecl FUN_00b41ee0(void* a, void* b);
 extern void  __cdecl FUN_00b539e0(void* p);
 extern void  __cdecl FUN_00b43710(void* p);
@@ -1736,7 +1735,6 @@ struct ObjectFinder {
     void Query(const V3* dir, void* out, uint32_t mask, float radius, int flag, const V3* p);   // 0x00b79c30
 };
 ObjectFinder* GetObjectFinder();                // 0x00b3d3c0
-void* GetCurrentGameMode_s00b4_98d0();                     // 0x00b5b800
 void FUN_00b48f20(ActionCtx* ctx, float a, void* b, float c);   // 0x00b48f20
 // ---- items of slice s00b498d0 end
 
@@ -2093,7 +2091,6 @@ extern float g_thr400;    // 0x01569aec  (400.0f)
 extern float g_thr10000;  // 0x01569af0  (10000.0f)
 extern float g_thr50;     // 0x01569af4  (50.0f)
 u32   __cdecl GetSystemAT();                          // 0x00a206f0 EA::Audio::GetSystemAT
-u32   __cdecl GetCurrentGameMode_s00b4_e1d0();                   // 0x00b5b800 SP::GetCurrentGameMode
 u32   __cdecl AudioSystem();                          // 0x0067cb00 SP::AudioSystem
 void  __cdecl Simulator_OnEvent(void* info);          // 0x00f31220 Simulator_OnEvent
 void  __cdecl FUN_00b4d470(char* dst, char* src);     // 0x00b4d470 repack into a dense record
@@ -3180,7 +3177,7 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
 
     case 0x18eb45e:
         if ((FindProperty(self, 0x18eb45e)->mFlagsB58 >> 9) & 1)
-            if (GetCurrentGameMode() == 0x1654c05)
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode)
                 key = 0xd8c67022;
         break;
 
@@ -4867,7 +4864,7 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
 // @ 0x00b48920
 void cSim_s00b4_8110::Fn_00b48920()
 {
-    int  nAmount = (FUN_00b5b800() == (void*)0x01654c10) ? gObjectsPerTickBudget : 10;
+    int  nAmount = (SP::GetCurrentGameMode() == 0x1654c10) ? gObjectsPerTickBudget : 10;
     int  nCur    = mObjIndex;
     int  nTarget = nCur + nAmount;
     int  nCount  = (int)(mpObjEnd - mpObjBegin);
@@ -5167,7 +5164,7 @@ void FUN_00b493e0(void* param_1)
     if (*(int*)((char*)x + 0x20) == 0) {
       // 0xb49569 : idle-animation driven target
       if (((*(unsigned int*)((char*)p3 + 0xb58) >> 8) & 1) == 0
-          && FUN_00b5b800() == (void*)0x1654c01) {
+          && SP::GetCurrentGameMode() == SP::kCreatureMode) {
         int r = ((int (__thiscall*)(void*, int, int))FUN_00bc96a0)(
             (void*)(*(int*)((char*)p3 + 0xb4c) + 8), 0x4000000, 0);
         if (r != 0) {
@@ -5256,7 +5253,7 @@ void FUN_00b49730(void* pAgent)
 
     float scale = 0.5f;
     if (((*(unsigned int*)((char*)esi + 0xb58) >> 9) & 1) != 0) {
-      if (FUN_00b5b800() == (void*)0x1654c05) scale = 5.0f;
+      if (SP::GetCurrentGameMode() == SP::kSpaceMode) scale = 5.0f;
       else scale = 0.5f;
     }
 
@@ -5302,7 +5299,7 @@ void FUN_00b498d0(ActionCtx* param_1)
     if (GetSim_s00b4_98d0()->m_20 != 0
         || BitTest(&c->m_b58, 9)
         || c->Flag388()
-        || GetCurrentGameMode_s00b4_98d0() == &g_Mode_1654c05)
+        || SP::GetCurrentGameMode() == SP::kSpaceMode)
     {
         uint32_t slot;                                  // placeholder for the f temp slot
         float f = param_1->m_creature->GetRadius();
@@ -5715,7 +5712,7 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
 
     if (*(int*)(s + 0x20) == 1 &&
         ((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0) == 0x3ed8573u) {
-        if (FUN_00b5b800() != (void*)0x01654c05) {
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
             uint u = ((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0);
             uint r = (uint)(-(int)(u != 0x3ed8573u)) & (uint)obj;
             if (*(int*)(r + 0x64) >= 0) {
@@ -6891,7 +6888,7 @@ void __cdecl FUN_00b4e620(u32 a1, float a2, float a3, u32 a4, float a5, float a6
 void __cdecl FUN_00b4e820(char* a1, char a2, char a3, float* a4)
 {
     if (a3 != 0) {
-        if (GetCurrentGameMode_s00b4_e1d0() == 0x1654c10u) {
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
             cCollisionInfo info;
             FUN_00b4d470((char*)&info, (char*)a4);
             info.collisionType = 0;
@@ -6978,7 +6975,7 @@ __forceinline char* GetTarget(char* obj)
 void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
 {
     if (a3 != 0) {
-        if (GetCurrentGameMode_s00b4_e1d0() == 0x1654c10u) {
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
             cCollisionInfo info;
             FUN_00b4d470((char*)&info, (char*)a4);
             info.collisionType = 2;

@@ -46,6 +46,7 @@ using SP::cGonzagoTimer;
 using SP::cSPTimer;
 using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
+#include "SP/GameMode.h"
 bool FUN_0102b690(int, int, unsigned int);  // 0x0102b690
 struct ResourceKey;
 struct Vec3;
@@ -1202,7 +1203,6 @@ float g_defaultVector[3];    // 0x016db418
 extern char     g_szUFOString[];       // 0x015b60ec
 extern void*    g_slotMessageVtable[]; // 0x013eb844
 extern void*    g_slotMessageBaseVtable[]; // 0x013eb90c
-extern uint32_t g_gameModeGalaxy;      // 0x01654c05
 extern uint32_t g_ufoMessageKey;       // 0x019d6324
 extern float g_kRealZero;           // 0x01485378
 void __cdecl FUN_00cd7d10();           // 0x00cd7d10
@@ -1457,7 +1457,6 @@ namespace Messaging {
  tMessageServer* __cdecl GetServer();   // 0x00883860
 }
 }
-uint32_t        __cdecl GetCurrentGameMode();       // 0x00b5b800
 class tBombKey {
 public:
     virtual void v00();             // +0x00
@@ -3945,7 +3944,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::CheckForCityDestruction()
         if (pRef != 0)
             pRef->Release();
 
-        if (GetCurrentGameMode() == (uint32_t)g_gameModeGalaxy)
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         {
             if (bInside)
             {
@@ -4046,7 +4045,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
         }
     }
 
-    if (GetCurrentGameMode() == (uint32_t)g_gameModeGalaxy && mb158)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && mb158)
         FUN_00ff7530(nTimeLo, nTimeHi);
 
     tVector3 vPos;

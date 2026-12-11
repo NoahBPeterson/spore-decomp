@@ -17,6 +17,7 @@ using SP::cSPEditorPhysicsWorld;
 using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;
@@ -794,7 +795,6 @@ extern float g_15695fc;              // 0x015695fc
 #define G52 G51 virtual void z52();
 #define G53 G52 virtual void z53();
 struct V20 { G7  virtual void      f20(void* a, unsigned id); };
-void* __cdecl SP_GetCurrentGameMode();       // 0x00b5b800
 void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl SP_MessageServer();             // 0x0067dcc0
 void RegisterHavokResourceFactory();  // 0x00b50ff0
@@ -2261,14 +2261,14 @@ void B::Setup()
 // @ 0x00b3cf00
 float C101::M_cf00()
 {
-    void* m = SP_GetCurrentGameMode();
-    if (m == (void*)0x01654c01)
+    SP::eGameMode m = SP::GetCurrentGameMode();
+    if (m == SP::kCreatureMode)
         return f14;
-    if (m == (void*)0x01654c02)
+    if (m == SP::kTribeMode)
         return f1c;
-    if (m == (void*)0x01654c04)
+    if (m == SP::kCivMode)
         return f24;
-    if (m == (void*)0x01654c05)
+    if (m == SP::kSpaceMode)
         return f2c;
     return 1000.0f;
 }

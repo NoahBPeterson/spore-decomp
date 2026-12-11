@@ -42,6 +42,7 @@ extern "C" char g_145ef78[];
 #include "SP/cTribePlanner.h"
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
+#include "SP/GameMode.h"
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cStarManager; }
@@ -56,7 +57,6 @@ extern void* gVtblPressureC;
 
 // ---- items of slice s00b1d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-int GetCurrentGameMode();   // 0x00b5b800
 int GetPlayerEmpireID();    // 0x1021090
 struct cGenericPressureEvent { void ctor(); };
 bool __stdcall CheckGonzagoSubsystemInitState(int mode);   // 0x00b5b840 (ecx = the listener)
@@ -1269,7 +1269,6 @@ extern uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector ca
 uint8_t  g_classKey18c6d19;             // 0x018c6d19 the class the noun lookup walks
 uint8_t  g_gameModeAssembling;          // 0x01654c01
 uint8_t  g_gameModeAdventuring;         // 0x01654c02
-void*    __cdecl GetCurrentGameMode_s00b2_30b0();                              // 0x00b5b800
 void     __cdecl FUN_00b215a0();                                    // 0x00b215a0
 void     __cdecl FUN_00c6ace0(void* pNoun, int32_t nMode);          // 0x00c6ace0
 int32_t  __cdecl ClassifyA(void* pObject);                          // 0x00b1fe40
@@ -2158,7 +2157,7 @@ public:
 unsigned int SP::cGameNounManager::GetPlayerPoliticalID()
 {
     int id = -1;
-    switch (GetCurrentGameMode()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c01:
     case 0x1654c02:
     case 0x1654c04:
@@ -3454,8 +3453,8 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23940(float* pPosition, ui
         mPart.mRef054 = pNoun;
     }
 
-    void* pMode = GetCurrentGameMode_s00b2_30b0();
-    if (pMode == &g_gameModeAssembling || pMode == &g_gameModeAdventuring)
+    SP::eGameMode pMode = SP::GetCurrentGameMode();
+    if (pMode == SP::kCreatureMode || pMode == SP::kTribeMode)
         FUN_00c6ace0(pNoun, 0);
 
     return pNoun;

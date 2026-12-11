@@ -28,6 +28,7 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/cVehicle.h"
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void AudioSetListener3(int, float, float, float);  // 0x009fbc50
@@ -293,7 +294,6 @@ void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i);      
 extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x01601760
 
 // ---- items of slice s00e94b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b5b800(void);                            // 0x00b5b800 SP::GetCurrentGameMode
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
 extern const char aSimulatorCVehicleView[] = "Simulator/cVehicleView";                       // 0x01460cdc "Simulator/cVehicleView"
@@ -306,7 +306,6 @@ float DAT_016c6288[9];                  // 0x016c6288 identity matrix source
 uint32_t DAT_015a8a48 = 0x3f800000;                  // 0x015a8a48
 uint32_t DAT_015a8a4c = 0x3f800000;                  // 0x015a8a4c
 uint32_t DAT_015a8a50 = 0x3f800000;                  // 0x015a8a50
-extern void*  DAT_01654c10;                    // 0x01654c10 space game-mode singleton
 struct Vec3_s00e9_4b60 {
     float x, y, z;
     Vec3_s00e9_4b60() {}
@@ -437,7 +436,6 @@ namespace SP {
 uint32_t gVehicleSpeedSoundParam = 0x26341ede; // 0x015A8AB0
 }
 namespace SP {
-uint32_t GetCurrentGameMode();                                        // 0x00B5B800
 }
 namespace SP {
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion& q);    // 0x0059C190
@@ -1151,7 +1149,7 @@ void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
                 ((void(__thiscall*)(void*, void*, void*))VFN(pNew, 0x28))(pNew, param_1, model);
                 void* r = ((void*(__thiscall*)(void*))VFN(pNew, 0x2c))(pNew);
                 if (r != 0) {
-                    if (FUN_00b5b800() == DAT_01654c10) {
+                    if (SP::GetCurrentGameMode() == 0x1654c10) {
                         *(uint32_t*)((char*)r + 4) &= 0xfffffffb;
                         pNew->mColor.x = *(float*)&DAT_015a8a48;
                         pNew->mColor.y = *(float*)&DAT_015a8a4c;
@@ -1363,13 +1361,13 @@ namespace SP {
 void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float deltaTime)
 {
     cVehicle_s00e9_56f0* vehicle = mpObject ? (cVehicle_s00e9_56f0*)mpObject->Cast(0x137e8e0) : 0;
-    uint32_t gameMode = GetCurrentGameMode();
+    uint32_t gameMode = SP::GetCurrentGameMode();
 
     if (mpObject->HasModelChanged() && mpObject->GetModel()) {
         Vector3 pos = vehicle->GetSelectionPosition();
         mPosition = pos;
         mpObject->GetModel()->mSelectionPosition = pos;
-        if (GetCurrentGameMode() == kScenarioMode) {
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
             mpObject->GetModel()->mFlags &= ~0x800;
             mpObject->GetModel()->mFlags &= ~4;
         } else {
@@ -1400,7 +1398,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     else
         tutorialActive = false;
 
-    if (GetCurrentGameMode() != kScenarioMode && model) {
+    if (SP::GetCurrentGameMode() != 0x1654c10 && model) {
         bool highlight = false;
         if (tutorialActive) {
             if (vehicle->mLocomotive.IsPlayerOwned() &&
@@ -1483,7 +1481,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     bool bobbing = (vehicle->mFlags & 0x1000) == 0x1000;
     if (locomotion == kVehicleWater && !PlanetModel()->mbIsRetro && bobbing) {
         float roll, amplitude;
-        if (GetCurrentGameMode() == kScenarioMode) {
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
             roll = gWobbleAmplitude * 0.002f;
             amplitude = 0.002f;
         } else {
@@ -1516,7 +1514,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         float angle = WobbleAngle(half + half / 4);
         float s = (float)sin(angle);
         float c = (float)cos(angle);
-        float k = GetCurrentGameMode() == kScenarioMode ? 0.02f : 1.0f;
+        float k = SP::GetCurrentGameMode() == 0x1654c10 ? 0.02f : 1.0f;
         Vector3 v1 = { kWobbleAxisSin.x * s * k, kWobbleAxisSin.y * s * k, kWobbleAxisSin.z * s * k };
         transform.PreTranslate(v1);
         Vector3 v2 = { kWobbleAxisCos.x * c * k, kWobbleAxisCos.y * c * k, kWobbleAxisCos.z * c * k };

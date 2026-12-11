@@ -42,6 +42,7 @@ using SP::cSPEditorBudget;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
 int WeaponClassFromHash(unsigned int);  // 0x00c9ed00
@@ -208,8 +209,6 @@ public:
     void PlayMelody(int bLoop);
     uint8_t mPad14[0x20c];
 };
-void* GetCurrentGameMode();
-extern uint8_t gGameModeSpace;
 class cCommunityEditor : public cEditorObject {
 public:
     // Editor flags used by the city-reduction paths.
@@ -270,7 +269,6 @@ typedef float          f32;
 typedef void* (__thiscall* FnP1)(void*, u32);
 typedef void* (__thiscall* FnP0)(void*);
 typedef void  (__thiscall* Fn3S)(void*, u32, const char*);
-extern "C" u32   __cdecl SP_GetCurrentGameMode();                    // 0x00b5b800
 extern "C" void* __cdecl GameTimeManager_s00d0_84d0();                          // 0x00b3d380
 extern "C" void* __cdecl FUN_0067cac0_s00d0_84d0();                             // 0x0067cac0
 extern "C" u32   __cdecl SP_GetPlayerEmpireID();                     // 0x01021090
@@ -1963,7 +1961,6 @@ namespace SP {
 const void* FUN_00b6f0c0(uint32_t colorID);
 }
 namespace SP {
-uint32_t GetCurrentGameMode();                            // 0x00b5b800
 }
 namespace SP {
 enum { kGameModeCiv_s00d0_e170 = 0x1654c04, kGameModeSpace_s00d0_e170 = 0x1654c05 };
@@ -2492,7 +2489,6 @@ void* GlobalManagerB();                                                      // 
 void* GlobalManagerC();                                                      // 0x00b3d280
 void* GlobalManagerD();                                                      // 0x00b3d250
 SP::cGameNounManager* GlobalManagerE();                                      // 0x00b3d300
-u32   FUN_00b5b800();                                                        // 0x00b5b800
 void* PropertyServer();                                                      // 0x0067de30
 void  FUN_006a12a0(void* pSelf, u32 key, void* pArg);                        // 0x006a12a0
 void  FUN_0064aba0(void* p);                                                 // 0x0064aba0
@@ -3649,7 +3645,6 @@ struct Fixed32 {
     mpBegin = mBuf; mpEnd = mBuf; mpPool = mBuf; mpCap = mBuf + 32;
   }
 };
-unsigned __cdecl GetCurrentGameMode_s00d0_fcc0();                  // 0x00b5b800
 Any* NounManager_s00d0_fcc0();                                     // 0x00b3d300
 Any* GetActivePlanet_s00d0_fcc0();                                 // 0x01021260
 void __cdecl FUN_00d49450();                            // 0x00d49450
@@ -4215,7 +4210,7 @@ void cCommunityEditor::CreateVehicleFromModelType(cCity* pCity, const Vec3* pPos
     for (int i = 0; i < nCount; ++i) {
         cCity* pEntry = mpCitiesBegin[i];
         if (pEntry->mCityKind == nLevel &&
-            (GetCurrentGameMode() == &gGameModeSpace || pEntry->mCityLevel == nKind)) {
+            (SP::GetCurrentGameMode() == SP::kSpaceMode || pEntry->mCityLevel == nKind)) {
             ((IRefCounted_s00bf_4170*)pEntry->GetIcon())->Query(pPosition);
         }
     }
@@ -4395,7 +4390,7 @@ void FUN_00d08ad0(void* obj)
         return;
     if (!FUN_00b673c0(obj))
         return;
-    u32 mode = SP_GetCurrentGameMode();
+    u32 mode = SP::GetCurrentGameMode();
     if (mode == 0x1654c02)
         return;
     if ((u32)(mode + 0xfe9ab3fc) <= 1) {
@@ -4448,7 +4443,7 @@ void Editor8B50::Setup(u32 modelType, u32 p3, u32 p4, u32 p5, u8 p6)
     launch.mb14 = 1;
     launch.mn38 = (u32)((char*)this + 4);
     launch.mn30 = 0xad0e52;
-    launch.mn04 = SP_GetCurrentGameMode();
+    launch.mn04 = SP::GetCurrentGameMode();
     launch.mn18 = p3;
     launch.mn1C = p4;
     launch.mn00 = h;
@@ -4571,9 +4566,9 @@ void cCommunityEditor_s00d0_91c0::FUN_00d091c0(uint32_t modelType)
     cCity_s00d0_91c0* city = AsCity(mpCommunity);
     if (!city) return;
 
-    bool inSpace = (SP_GetCurrentGameMode() == kGameModeSpace);
+    bool inSpace = (SP::GetCurrentGameMode() == SP::kSpaceMode);
 
-    if (SP_GetCurrentGameMode() == kGameModeCiv &&
+    if (SP::GetCurrentGameMode() == SP::kCivMode &&
         (modelType == 0x441cd3e6 || modelType == 0x449c040f || modelType == 0x1a4e0708)) {
         cTerrainSphere* ts = NounManager()->GetCurrentTerrainSphere();
         FUN_00c77bf0(ts);
@@ -4737,7 +4732,7 @@ uint32_t cCommunityEditor_s00d0_91c0::GetCameraZoomProgramID()
 const Vector3* cCommunityEditor_s00d0_91c0::GetCommunityCenter()
 {
     if (mpCommunity) {
-        if (SP_GetCurrentGameMode() == kGameModeSpace && mpCommunity) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && mpCommunity) {
             cCommunity* comm = mpCommunity;
             cCity_s00d0_91c0* city = comm ? (cCity_s00d0_91c0*)comm->Cast(TYPE_cCity) : 0;
             if (city && city->GetCityHall()) {
@@ -4835,7 +4830,7 @@ void cCommunityEditor_s00d0_91c0::RemoveObjectFromCommunity(cSpatialObject* obj)
     if (f1 && city) { FUN_00be2070(f1, 0); return; }
     if (f2 && city) {
         FUN_00be33e0(f2);
-        if (SP_GetCurrentGameMode() == kGameModeSpace) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cSPLivingUniverse* lu = GetActivePlanetOwner_01021260();
             if (!lu->FUN_00c70b50()) {
                 cGameNounManager* sg = (cGameNounManager*)SpaceGameGet_01002bd0(0, -1);
@@ -4958,7 +4953,7 @@ void cCommunityEditor_s00d0_a160::UpdateLimitMeter(s32 mode)
   if (mpCommunity_40 != 0) {
     void* p = mpCommunity_40->Slot0c(0xee9b2232);
     if (p != 0) {
-      if (GetCurrentGameMode() == (void*)0x1654c05) {
+      if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         want = (mode != 1) ? 3u : 4u;
       } else if (mode == 1 || mode == 0) {
         want = 2;
@@ -5014,8 +5009,8 @@ void cCommunityEditor_s00d0_a160::UpdateLimitMeter(s32 mode)
 // @ 0x00d0a390
 void cCommunityEditor_s00d0_a160::RefreshTooltip()
 {
-  if ((uint32_t)SP_GetCurrentGameMode() != 0x1654c04 &&
-      (uint32_t)SP_GetCurrentGameMode() != 0x1654c05)
+  if (SP::GetCurrentGameMode() != SP::kCivMode &&
+      SP::GetCurrentGameMode() != SP::kSpaceMode)
     return;
   struct TooltipLocals {
     cString mStr_00;
@@ -6511,7 +6506,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
 {
   int i;
   if (community != 0) {
-  if (GetCurrentGameMode_s00d0_fcc0() == 0x1654c05) {
+  if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
     if (NounManager_s00d0_fcc0() != 0) {
       Any* civ = NounManager_s00d0_fcc0()->GetPlayerCivilization();
       if (civ != 0 && GetActivePlanet_s00d0_fcc0() != 0) {
@@ -6529,7 +6524,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
       }
     }
   } else {
-    if (GetCurrentGameMode_s00d0_fcc0() == 0x1654c02)
+    if (SP::GetCurrentGameMode() == SP::kTribeMode)
       FUN_00d49450();
   }
   reason = reasonArg;
@@ -7493,7 +7488,7 @@ u8 Class12::FUN_00d12d00(void* pMsg, int nType)
         void* other = 0;
         void* srv = PropertyServer();
         VCall2(srv, 0x30, (void*)0x6b3f727b, &out);
-        u32 g = FUN_00b5b800() - 0x1654c02;
+        u32 g = SP::GetCurrentGameMode() - 0x1654c02;
         if (g == 0)      FUN_006a12a0(out, 0xd3a9b56, &other);
         else if (g == 2) FUN_006a12a0(out, 0x5ca318f3, &other);
         else if (g == 3) FUN_006a12a0(out, 0x2fd9f52e, &other);
@@ -7678,7 +7673,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             pData->mUsePlanetColors = false;
             pData->mCallerData = (RefObject*)cTribeModeStrategy::Instance()->mTribeText;
         } else if (pCity) {
-            if (GetCurrentGameMode() == 0x1654c05) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 pData->mCallerID = 0x66787bc;
                 pData->mAlternateName = GetPlayerEmpire_s00d1_30d0()->mNames.GetText(0x11);
                 pData->mAllowNaming = true;
@@ -7765,12 +7760,12 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
     case 0x44ef2b8: {
         int category = mpPaletteUI->FindCategoryIndex();
         if (mpRotationRing && mpPaletteUI) {
-            GetCurrentGameMode();
+            SP::GetCurrentGameMode();
             mpRotationRing->SetVisibility(category == 3);
         }
         UpdateLimitMeter(category);
         SetCameraTarget(*GetCommunityCenter(0));
-        if (GetCurrentGameMode() == 0x1654c05)
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
             return false;
         if (!pCity)
             return false;
@@ -7786,7 +7781,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             MessageServer_s00d1_30d0()->PostMessage(pMsg->mMessageID, pMsg, 0);
         } else if (category == 1) {
             NounManager_s00d1_30d0()->GetCurrentTerrainSphere()->ShowUIHint(0x566492c);
-            if (GetCurrentGameMode() == 0x1654c05)
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode)
                 return false;
             if (sBuildingHintShown)
                 return false;
@@ -7894,7 +7889,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 ((cBuildingModel*)pBuilding->GetModel())->SetRadius(pObject->SetScale(kToolScale));
             SetManipulatedObject(pObject);
             cursorID = 0x3e81;
-            if (GetCurrentGameMode() == 0x1654c05) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 cSpaceInventory* pInventory = SpaceGame()->GetInventory(0x12);
                 pInventory->SetMode(8);
                 pInventory->mpData->mValue =
@@ -7959,7 +7954,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 mPlacedVehicles.push_back(pRef);
             }
             SetBeingPlaced(pVehicle, true);
-            if (GetCurrentGameMode() == 0x1654c05) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 pVehicle->SetJustEyeCandy(true);
                 IBehaviorManager* pBehaviors = BehaviorManager();
                 if (pBehaviors)
@@ -8018,7 +8013,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     pNoun->mbIsBeingPlaced = true;
                     pObject->SetModelKey(pCity->GetCivilization()->GetModelTypeKey(modelType));
                     pCity->AddBuilding(pNoun, 0);
-                    if (GetCurrentGameMode() == 0x1654c05) {
+                    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                         cSpaceInventory* pInventory = SpaceGame()->GetInventory(0x11);
                         pInventory->SetMode(8);
                         pInventory->mpData->mValue =

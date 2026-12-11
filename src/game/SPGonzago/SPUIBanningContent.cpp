@@ -32,6 +32,7 @@ extern "C" char g_147f5f4[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGrid.h"
 #include "cRefObject.h"
+#include "SP/GameMode.h"
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -405,7 +406,6 @@ AutoRefCount<IWinX> gBanDialogWindowRef;                // 0x015a2908
 void __fastcall FUN_00b5f950(AutoRefCount<IWinX>* pRef, int unused, IWinX* pObject);   // 0x00b5f950 (AutoRefCount::operator=)
 }
 namespace SP {
-void* __cdecl GetCurrentGameMode();                     // 0x00b5b800
 }
 namespace SP {
 class cGameTimeManager {
@@ -771,7 +771,7 @@ void cUIBanningContent::SetModeWindows(bool show)
     if (!gBanModeWindowRef.get())
         return;
     gBanModeWindowRef.get()->SetFlag(1, show);
-    if (GetCurrentGameMode() != &gSpaceGameMode)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
         return;
     IWinX* pPlanetName = gBanLayout.get()->FindWindowByID(0x7d8ccf0, true);
     IWinX* pHint = gBanLayout.get()->FindWindowByID(0x7d8ccc8, true);
@@ -804,7 +804,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
         pKey[1] == (int)pProfile->mBanKey.mGroup && pKey[2] == (int)pProfile->mBanKey.mName)
         result = 3;
 
-    if (GetCurrentGameMode() == &gSpaceGameMode) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)FUN_00ffbe50();
         cPlayerInventory* pInventory = pSpaceGame->GetPlayerInventory();
         bool bSame = pInventory->mKey.mId == (uint32_t)pKey[0] &&
@@ -1016,7 +1016,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
     int state = GetBannabilityState(pKey);
     if (state == 0 || state == 2) {
         tUiKey* pMessage;
-        if (GetCurrentGameMode() == &gSpaceGameMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
             pMessage = state ? &gBanSpaceBanned : &gBanSpaceOk;
         else
             pMessage = state ? &gBanGalaxyBanned : &gBanGalaxyOk;

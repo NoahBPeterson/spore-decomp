@@ -17,6 +17,7 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameNounManager; }
 namespace SP {
 cGameNounManager* NounManager();  // 0x00b3d300
@@ -398,7 +399,6 @@ struct cGameState { uint32_t pad[0x2c / 4]; int mMode; };
 cGameState* __cdecl GameState();                                  // 0x00B3D4D0
 struct cInputState { bool IsBusy(); };                            // 0x00B5CA60
 cInputState* __cdecl InputState();                                // 0x00B3D230
-uint32_t __cdecl GetCurrentGameMode();                            // 0x00B5B800
 enum { kGameCiv = 0x1654C04 };
 struct cCivToolInfo { bool IsToolActive(); bool IsTargetTool(); };  // 0x00CF0FE0 / 0x00CF0E10
 struct cCivModeStrategy {
@@ -442,7 +442,7 @@ static __declspec(noinline) void ShowObjectRollover(cGameObject* obj)
     int mode = GameState()->mMode;
     if (mode == 1 || mode == 2)
         return;
-    if (GetCurrentGameMode() == kGameCiv) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         if (IsCreature(obj))
             return;
         if (IsTribe(obj) && !IsTribeMember(obj))
@@ -653,7 +653,7 @@ void HandleAssetSwatchObject(void* pObject)
     int state = GameState()->mMode;
     if (state == 1 || state == 2)
         return;
-    if (GetCurrentGameMode() == kGameCiv) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         if (FUN_00b188b0(pObject))
             return;
         if (FUN_00b18740(pObject) && !FUN_00b18760(pObject))
@@ -780,7 +780,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             if (selectable)
                 ShowObjectRollover(selectable);
 
-            bool isCiv = GetCurrentGameMode() == kGameCiv;
+            bool isCiv = SP::GetCurrentGameMode() == SP::kCivMode;
             if (isCiv && CivModeStrategy()->GetToolInfo()->IsToolActive()) {
                 cursorMgr->SetLocalCursor(0x600cd69);
                 return true;
@@ -927,7 +927,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 mpSelectionVerbCursor->SetObject(0);
             }
 
-            if (ufo && GetCurrentGameMode() == kGameCiv && selectionMode == 1) {
+            if (ufo && SP::GetCurrentGameMode() == SP::kCivMode && selectionMode == 1) {
                 eastl::vector_s00e3_5370<ObjectRef> selection;
                 terrainCursor->GetSelection(selection, 0x137e8e0);
                 Vector3 pos = ufo->mSpatial.GetPosition();

@@ -33,13 +33,13 @@ using SP::cVarListSerializer;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "SP/GameMode.h"
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
-extern "C" void  *SP_GetCurrentGameMode();          // 0x00b5b800
 extern "C" void  *SP_NounManager();                 // 0x00b3d300
 extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManager::GetAvatar
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
@@ -56,7 +56,6 @@ typedef unsigned short u16;
 typedef int            i32;
 #define FORCEINLINE __forceinline
 extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
-extern "C" void  *SP_GetCurrentGameMode();          // 0x00b5b800
 extern "C" void  *SP_NounManager();                 // 0x00b3d300
 extern "C" u8     FUN_00c0b770(void *o);            // 0x00c0b770
 extern "C" i32    FUN_00bca0c0(int a, int b, int c, int d); // 0x00bca0c0
@@ -566,7 +565,6 @@ extern "C" void* __cdecl FUN_00921580(void* node);                              
 extern "C" void  __cdecl FUN_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_00a35070(void* dst, void* end, void* src);           // 0xa35070 vector erase shift
 extern "C" void* __cdecl FUN_0067de30();                                          // 0x67de30 SP::PropertyManager
-extern "C" void* __cdecl FUN_00b5b800();                                          // 0xb5b800 SP::GetCurrentGameMode
 extern "C" void* __cdecl FUN_00920090();                                          // 0x920090 property-event factory owner
 extern "C" void* __cdecl FUN_00b3d300();                                          // 0xb3d300 SP::NounManager
 extern char gVtbl_cSPDramaManager0[];  // 0x0147b5ec
@@ -1896,7 +1894,7 @@ bool Thresholded::IsBelowZero()
 // @ 0x00d4bbd0
 Vec3 * __stdcall FUN_00d4bbd0(Vec3 *out)
 {
-    u8 *mode = (u8 *)SP_GetCurrentGameMode();
+    u8 *mode = (u8 *)SP::GetCurrentGameMode();
     if (mode == &gModeA || mode == &gModeB) {
         void *src = (mode == &gModeA)
             ? (u8 *)((void *(__thiscall *)(void *))FUN_00b1fdb0)(SP_NounManager()) + 0xc0
@@ -1972,7 +1970,7 @@ void* __stdcall FUN_00d4c1b0(Vec3* pos, float scale, char flag)
     Vec3 n; n.x = x; n.y = y; n.z = z;
     ufo->FUN_00c3aa40(&n, &orient);
 
-    if (SP_GetCurrentGameMode() == &gGameModeA) {
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         *(u32*)((u8*)ufo->mCreature6c8 + 0x5fc) |= 1u;
     }
     return ufo;
@@ -2256,7 +2254,7 @@ void SP::cDramaEventInstanceData_s00d4_bc60::PostLoadEvent(void* arg)
     if (mFlag0c != 0) {
         void* gd = FUN_00d4cf10(0, 0xb033b403);
         if (gd != 0) {
-            if (SP_GetCurrentGameMode() == &gGameModeA) SetGlobalProperty(0xdca3b514, 1.0f);
+            if (SP::GetCurrentGameMode() == SP::kCreatureMode) SetGlobalProperty(0xdca3b514, 1.0f);
             void* obj = *(void**)((u8*)gd + 0x6c8);
             ((cSPCreatureBase_s00d4_bc60*)((u8*)obj + 8))->PlayWith(2, 0, mActivationType2c, 0);
         }
@@ -2708,7 +2706,7 @@ cSPDramaManager_s00d4_d5c0::~cSPDramaManager_s00d4_d5c0() // modelled as the cto
 // @ 0x00d4e070
 void cSPDramaManager_s00d4_d5c0::Init()
 {
-    u8* mode = (u8*)FUN_00b5b800();
+    u8* mode = (u8*)SP::GetCurrentGameMode();
     u32 sig;
     if (mode == &gModeA)      sig = 0xebcfbc7;
     else if (mode == &gModeB) sig = 0xe7ca1f54;

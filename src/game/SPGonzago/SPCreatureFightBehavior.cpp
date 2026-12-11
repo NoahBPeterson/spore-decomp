@@ -14,6 +14,7 @@ extern "C" char g_1601760[];
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/SpeciesManagerTypes.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
@@ -686,7 +687,6 @@ struct FieldHolder {        // object owning a dword at +0x3f8
     U32 mField3F8;
 };
 void* __cdecl memcpy(void* dst, const void* src, U32 n);
-extern "C" U32   FUN_00b5b800();
 struct FnNukeTree { void __thiscall f(void* node); };
 struct FnClearSlot { void __thiscall f(const void* src); };
 struct FnMoveSlot  { void __thiscall f(const void* src); };
@@ -1136,7 +1136,6 @@ namespace SP {
 extern char DAT_013f94d4[];
 }
 namespace SP {
-void* GetCurrentGameMode();                            // 0xb5b800
 }
 namespace SP {
 const uint32_t kTypeCreatureAnimal = 0x18eb4b7;
@@ -1213,7 +1212,7 @@ namespace SP {
 cLocomotiveObject_s00d6_7d30* FUN_00bfc6c0(TargetObj_s00d6_7d30* t);
 }
 namespace SP {
-static __forceinline bool IsCreatureGame() { return GetCurrentGameMode() == &g_CreatureGameMode; }
+static __forceinline bool IsCreatureGame() { return SP::GetCurrentGameMode() == 0x1654c10; }
 }
 // ---- items of slice s00d67d30 end
 
@@ -2509,7 +2508,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
     if (((c->mFlagsB58 >> 8) & 1) != 0) {
         void* played = ((FnSpotPlay*)&c->mpB4C->mStimuli)->f(0x10, 0);
         if (played != 0) {
-            if (FUN_00b5b800() != 0x1654c10) {
+            if (SP::GetCurrentGameMode() != 0x1654c10) {
                 void* animal = SP_GetAnimalFromStimulus(played);
                 if (animal != 0 && ((Creature*)animal)->mFlagB5E == 0) {
                     combatant = (void*)&((Creature*)animal)->mCombatant;

@@ -43,7 +43,6 @@ char FUN_00e00ac0_impl();  // 0x00e00ac0
 class cEffectsManager;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl SP_GetCurrentGameMode();                // 0xb5b800
 extern "C" void* __cdecl SP_MessageServer();                     // 0x67dcc0
 extern "C" void* __cdecl SP_WindowManager();                     // 0x67caa0
 extern "C" void* __cdecl SP_GameTimeManager();                   // 0xb3d380
@@ -358,7 +357,7 @@ static void PauseGateOnce() {
     g_bPaused = 1;
 }
 static void SpaceUniverseTransition() {
-    if ((uint32_t)SP_GetCurrentGameMode() == (uint32_t)kModeC05 &&
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
         SP_GetUniverseContext() == 0) {
         ((cAppModeSpace*)FUN_00fd9c60(0))->TransitionFromPlanetToSolar();
     }
@@ -836,11 +835,11 @@ void on_ban_content_button()
 bool IsGameModeAllowed()
 {
     bool allowed =
-        ((uint32_t)SP_GetCurrentGameMode() != kModeC05 ||
+        (SP::GetCurrentGameMode() != SP::kSpaceMode ||
          FUN_01021080_s00e0_0760() == 1 || FUN_01021080_s00e0_0760() == 2) &&
-        ((uint32_t)SP_GetCurrentGameMode() != kModeC02 ||
+        (SP::GetCurrentGameMode() != SP::kTribeMode ||
          !((TC*)FUN_00cd40b0())->F_00cd44a0()) &&
-        ((uint32_t)SP_GetCurrentGameMode() != kModeC10 ||
+        (SP::GetCurrentGameMode() != 0x1654c10 ||
          ((GlobalState*)g_16c7aa4)->mFieldCC == 1);
     if (allowed)
         return true;
@@ -851,7 +850,7 @@ bool IsGameModeAllowed()
 int MenuKind()
 {
     int r = 0x80;
-    if (SP_GetCurrentGameMode() != (void*)0x1654c00) {
+    if (SP::GetCurrentGameMode() != SP::kCellMode) {
         r += 1;
     }
     return r;
@@ -911,13 +910,13 @@ void FUN_00e00bf0_impl()
     } else if (FUN_00e09540()) {
         ((MsgSrv*)SP_MessageServer())->send(0x620222b, 0, 0);
     }
-    FUN_006035d0(SP_GetCurrentGameMode());
+    FUN_006035d0((void*)SP::GetCurrentGameMode());
 }
 
 // @ 0x00e00c40
 char FUN_00e00c40_impl()
 {    char prop = (char)((TC*)(uint32_t)g_15fd918)->F_006a25a0(0xd5797c10);
-    bool m = (SP_GetCurrentGameMode() == (void*)0x1654c05);
+    bool m = (SP::GetCurrentGameMode() == SP::kSpaceMode);
     bool b0 = m && (((TC*)SP_SpaceGameGet())->F_00b18e40() != 0);
     bool b2 = m && (((TC*)FUN_01015df0())->F_00a98020() != 0);
     bool b1 = m && (((TC*)((char*)((TC*)FUN_00ffbe50())->F_00a1ad60() + 0x508))->F_008e7f80() == 2);
@@ -933,9 +932,9 @@ extern char g_spaceModeTag_1654c05;  // 0x01654c05 SPACE game-mode tag
 // @ 0x00e00d20
 char FUN_00e00d20_impl()
 {
-    if (SP_GetCurrentGameMode() != (void*)&g_gameModeTag_1654c00 && !FUN_00e00c40_impl()) {
+    if (SP::GetCurrentGameMode() != SP::kCellMode && !FUN_00e00c40_impl()) {
         if (((TC*)(uint32_t)g_15fd918)->F_006a25a0(0xd5797c10) ||
-            SP_GetCurrentGameMode() != (void*)&g_spaceModeTag_1654c05 ||
+            SP::GetCurrentGameMode() != SP::kSpaceMode ||
             !((TC*)FUN_01015df0())->F_00a98020())
             return 1;
     }
@@ -1039,10 +1038,10 @@ void OptObj::Dtor()
 // @ 0x00e00fe0
 void OptObj::Reset()
 {
-    void* mode = SP_GetCurrentGameMode();
+    SP::eGameMode mode = SP::GetCurrentGameMode();
     OptLayout* lay = (OptLayout*)this;
     if (lay->mWin1c != 0) {
-        if (mode == (void*)0x1654c00) {
+        if (mode == SP::kCellMode) {
             ((VFnVV)VSLOT(lay->mWin1c, 0x108))(lay->mWin1c, this);
         }
         if (lay->mWin1c != 0) {
@@ -1052,7 +1051,7 @@ void OptObj::Reset()
         }
     }
     if (lay->mWin20 != 0) {
-        if (mode == (void*)0x1654c00) {
+        if (mode == SP::kCellMode) {
             void* r = ((VFnP)VSLOT(lay->mWin20, 0x10))(lay->mWin20);
             ((VFnVV)VSLOT(r, 0x108))(r, this);
         }
@@ -1063,7 +1062,7 @@ void OptObj::Reset()
         }
     }
     if (lay->mWin14 != 0) {
-        if (mode != (void*)0x1654c00) {
+        if (mode != SP::kCellMode) {
             ((VFnVV)VSLOT(lay->mWin14, 0x108))(lay->mWin14, this);
         }
         if (lay->mWin14 != 0) {
@@ -1240,19 +1239,19 @@ char FUN_00e01390_impl()
     void* wm = SP_WindowManager();
     if (((VFnP)VSLOT(wm, 0x84))(wm) != 0) return 0;
     if (FUN_00e00c40_impl()) return 0;
-    if (SP_GetCurrentGameMode() == (void*)0x1654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         if (((uint8_t*)FUN_00cf74c0())[0x148] != 0) return 0;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         if (((TC*)FUN_00cd40b0())->F_00cd44a0()) return 0;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (((TC*)FUN_010666a0())->F_01065e20()) return 0;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (((uint8_t*)((TC*)SP_SpaceGameGet())->F_00bfc5f0())[0xa0] != 0) return 0;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (*(int*)((char*)g_16c7aa4 + 0xcc) == 2) {
             int v = *(int*)((char*)*(void**)((char*)g_16c7aa4 + 0x78) + 0x90);
             if (v == 6 || v == 5) return 0;
@@ -1280,16 +1279,16 @@ char FUN_00e014a0_impl()
             }
         }
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         if (((uint8_t*)FUN_00cf74c0())[0x148] != 0) return 0;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         if (((TC*)FUN_00cd40b0())->F_00cd44a0()) return 0;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (((TC*)FUN_010666a0())->F_01065e20()) return 0;
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (((uint8_t*)((TC*)SP_SpaceGameGet())->F_00bfc5f0())[0xa0] != 0) return 0;
     }
     return bl;
@@ -1403,7 +1402,7 @@ void cSPUIGlobalOptions::Enable(char on)
     if (mWin1c != 0)
         mWin1c->v07c(1, on);
 
-    uint32_t mode = (uint32_t)SP_GetCurrentGameMode();
+    uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
     if (on) {
         if (mode != (uint32_t)kModeC00)
             SPUIHelpers_BeginModal(mWin14, 0, 0);
@@ -1437,7 +1436,7 @@ void cSPUIGlobalOptions::Update()
     AssignWindow(&mWin14, mLayout->FindWindowByID(0xffffffffu, 1));
     AssignWindow(&mWin18, mLayout->FindWindowByID(0x615b50du, 1));
 
-    uint32_t mode = (uint32_t)SP_GetCurrentGameMode();
+    uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
     if (mode == (uint32_t)kModeC00) {
         cVtblObj* a = mLayout->FindWindowByID(0x62025f9u, 1);
         if (a) MakeTooltip(a, 0x678c04a);
@@ -1447,7 +1446,7 @@ void cSPUIGlobalOptions::Update()
 
     AssignWindow(&mWin1c, mLayout->FindWindowByID(0x64c23f8u, 1));
 
-    mode = (uint32_t)SP_GetCurrentGameMode();
+    mode = (uint32_t)SP::GetCurrentGameMode();
     {
         cVtblObj* attach = 0;
         if (mode == (uint32_t)kModeC00 && mWin1c != 0)       attach = mWin1c;
@@ -1568,7 +1567,7 @@ void ShowContextSensitiveSporepedia(void* arg)
     ((cSporeLaunchCtx*)&launch)->Init(arg);
 
     uint32_t hash = 0u;
-    uint32_t mode = (uint32_t)SP_GetCurrentGameMode();
+    uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
     bool launchNow = false;
     bool lookupName = false;
     if ((int)mode < 0x1654c11) {
@@ -1646,17 +1645,17 @@ void ShowContextSensitiveSporeGuide(void* /*arg*/)
     cBrowser* browser = (cBrowser*)SP::AssetBrowser();
     if (browser->CanSporepediaShowSporeGuide()) {
         bool toBig = false;
-        if ((uint32_t)SP_GetCurrentGameMode() == (uint32_t)kModeC04 &&
+        if (SP::GetCurrentGameMode() == SP::kCivMode &&
             ((CivStrategyData*)SP_CivModeStrategyGet())->mField148 != 0) {
             toBig = true;
         }
         if (!toBig &&
-            (uint32_t)SP_GetCurrentGameMode() == (uint32_t)kModeC02 &&
+            SP::GetCurrentGameMode() == SP::kTribeMode &&
             ((cTribeStrategy*)SP_TribeModeStrategyInstance())->TerrainNotHasKey()) {
             toBig = true;
         }
         if (!toBig) {
-            if ((uint32_t)SP_GetCurrentGameMode() != (uint32_t)kModeC05) {
+            if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
                 browser->ShowSporeGuide();
                 return;
             }
@@ -1670,7 +1669,7 @@ void ShowContextSensitiveSporeGuide(void* /*arg*/)
     uint32_t hash    = 0;
     cVtblObj* keyed  = 0;
     bool launchAlways = false;
-    uint32_t mode = (uint32_t)SP_GetCurrentGameMode();
+    uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
     if ((int)mode < 0x1654c11) {
         if (mode == (uint32_t)kModeC10) {
             hash = 0xa1167bc4;
@@ -1832,7 +1831,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
     if (w1 != 0) {
         ((VF2)(*(void***)w1)[0x7c / 4])(w1, 2, cVar2);
         if (cVar2 == 0) {
-            if (SP::GetCurrentGameMode() == 0x01654c10) {
+            if (SP::GetCurrentGameMode() == 0x1654c10) {
                 void* g = g16c7aa4;
                 if (*(int*)((char*)g + 0xcc) == 2 && *(int*)((char*)g + 0xd0) == 2)
                     ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
@@ -2184,7 +2183,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             on_ban_content_button();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
-            if (SP::GetCurrentGameMode() != 0x01654c10) {
+            if (SP::GetCurrentGameMode() != 0x1654c10) {
                 if (m5c->m04->m0c == 0) {
                     m24 = 10; FUN_00e01d00();
                     return 0;
@@ -2775,7 +2774,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
             }
         } else if (msg < 0x05120263) {
             if (msg == 0x05120262) {
-                if (SP::GetCurrentGameMode() != 0x01654c10) {
+                if (SP::GetCurrentGameMode() != 0x1654c10) {
                     FUN_00e01620(1, arg);
                     return true;
                 }

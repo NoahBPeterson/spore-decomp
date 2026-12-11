@@ -20,6 +20,7 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "SP/cSpatialObject.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
@@ -41,7 +42,6 @@ struct Quat { float x, y, z, w; };
 extern const Vec3     kDefaultOffset;                        // 0x016c5c70
 float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
-void*  GetCurrentGameMode();                                 // 0x00b5b800
 Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
 namespace SP {
 class cSpatialObjectView;
@@ -445,8 +445,8 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
 {
     bool sel = mpObject->Slot24();
     cEffectsView* e = mpObject->SlotAC();
-    void* mode = GetCurrentGameMode();
-    if (mode == &gGameModeSentinel && e != 0)
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kCivMode && e != 0)
     {
         bool cursor = false;
         void* cur = SP_GetGameTerrainCursor();
@@ -630,8 +630,8 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         }
     }
 
-    void* mode3 = GetCurrentGameMode();
-    if (mode3 == &gGameModeSentinel)
+    SP::eGameMode mode3 = SP::GetCurrentGameMode();
+    if (mode3 == SP::kCivMode)
     {
         if (gSimSingleton == 0)
         {

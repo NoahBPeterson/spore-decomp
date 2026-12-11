@@ -113,6 +113,7 @@ using SP::cSPTimer;
 using EA::Stopwatch;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 void __fastcall FUN_00afdfe0(void*, float);  // 0x00afdfe0
 void* FUN_00d598d0(void*, void*, void*);  // 0x00d598d0
@@ -170,7 +171,6 @@ extern "C" void  ReadInt32(void* s, void* v, int one, int zero);     // 0x93a780
 extern "C" void* SP_NounManager();                                   // 0xb3d300
 extern "C" void  SP_cGameNounManager_RemoveNoun(void* mgr, int noun);// 0xb225d0
 extern "C" void* SP_cSPLivingUniverse_GetActivePlanet();             // 0x1021260
-extern "C" void* SP_GetCurrentGameMode();                            // 0xb5b800
 extern "C" void* FUN_00b33f40();                                     // 0xb33f40
 extern "C" void  FUN_00acc9b0(int n);                                // 0xacc9b0
 extern "C" int   FUN_00ac9310(int a, void* b, bool c);               // 0xac9310
@@ -292,7 +292,6 @@ float g_RingMax = 0.5f;             // 0x1565d58
 float g_CullRadiusX = 100.0f;         // 0x1565d5c
 float g_CullRadiusZ = 250.0f;         // 0x1565d60
 extern uint8_t g_FaceAxes[];        // 0x145a090 : 3 axis indices per cube-face pair, stride 4
-extern void* g_ModeSpecial;         // 0x1654c04
 struct RefObj {
     virtual void AddRef();
     virtual void Release();
@@ -455,7 +454,6 @@ cPlanetModel*     SP_PlanetModel();                                 // 0xb3d350
 cGameNounManager* SP_NounManager_s00ac_f4c0();                                 // 0xb3d300
 cTerrainCameraController* GetTerrainCameraController();             // 0xb3d280
 cPlanet*          GetActivePlanet();                                // 0x1021260
-void*             GetCurrentGameMode();                             // 0xb5b800
 extern Vector3 g_InvalidPos;        // 0x167a390
 extern cDirectPropertyList* g_AppProperties;   // 0x15fd918
 struct FixedFloatVec {
@@ -1232,7 +1230,6 @@ struct Viz {
     void UpdateBackgroundNoise();  // 0xd5b0c0
     void Update(u64 elapsed);
 };
-extern u32 SP_GetCurrentGameMode_s00d5_fb60();         // 0xb5b800
 extern SimGlobal* FUN_00b3d4d0();
 extern void FUN_00b4b040(void* p, u32 t, int one);
 extern SpaceGame* SP_SpaceGameGet();        // 0x1002bd0
@@ -2499,7 +2496,7 @@ void CCreature::FUN_00acd790()
     CPlanet* planet = (CPlanet*)SP_cSPLivingUniverse_GetActivePlanet();
     int* tree = (int*)planet->mTree;
     int count = (*(int*)((char*)tree + 0xd4) - *(int*)((char*)tree + 0xd0)) / 0xc;
-    int mode = (int)SP_GetCurrentGameMode();
+    int mode = (int)SP::GetCurrentGameMode();
     if (mode == (int)0x1654c04) count = 5;
     else if (count < 1) return;
     ((VO*)this)->FUN_00acc9b0(count);
@@ -2673,8 +2670,8 @@ void NounVisibility::Update(int unused, uint32_t dt)
     gStat2 = 0;
     gStat1 = 0;
     gStat0 = 0;
-    bool bModeA = (int)GetCurrentGameMode() == 0x1654c01;
-    bool bModeB = (int)GetCurrentGameMode() == 0x1654c01;
+    bool bModeA = SP::GetCurrentGameMode() == SP::kCreatureMode;
+    bool bModeB = SP::GetCurrentGameMode() == SP::kCreatureMode;
     int playerID;
     if (pMgr->GetPlayerTribe())
         playerID = pMgr->GetPlayerTribe()->GetID();
@@ -3153,7 +3150,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
         char* treeData = *(char**)((char*)planet + 0x13c);
         bool singlePerCell = ((*(uint32_t*)(treeData + 0x2c) >> 11) & 1) != 0;
         uint32_t plantTypes = (uint32_t)((*(int*)(treeData + 0xd4) - *(int*)(treeData + 0xd0)) / 12);
-        if (GetCurrentGameMode() == g_ModeSpecial)
+        if (SP::GetCurrentGameMode() == SP::kCivMode)
             plantTypes = 5;
 
         ISphereLevel* lvl = model->mpISphere->GetLevel();
@@ -4293,7 +4290,6 @@ struct SimGlobal_s00d5_b0c0 {
     char pad[0x2c];
     int mode;                                        // +0x2c
 };
-u32 SP_GetCurrentGameMode_s00d5_b0c0();                         // 0x00b5b800
 SimGlobal_s00d5_b0c0* FUN_00b3d4d0_s00d5_b0c0();                           // 0x00b3d4d0
 void __cdecl Start3dSoundByName(u32 snd, u32 handle, float x, float y, float z);   // 0x00571f80
 extern u32 g_tab147ba00[];                           // 0x0147ba00
@@ -5011,7 +5007,7 @@ void* cCastingManager::findEntry(int a, int b)
             return list->vec.begin[idx].ptr8;
         }
     }
-    int mode = (int)GetCurrentGameMode();
+    int mode = (int)SP::GetCurrentGameMode();
     if ((uint)(mode + 0xfe9ab3ff) > 1u)
         return 0;
     setup((void*)0x18eb45e, count * 2);
@@ -5024,7 +5020,7 @@ void __fastcall FUN_00ad2200(cCastingManager* self)
 {
     if (self->mField100 != 0)
         return;
-    if (GetCurrentGameMode() != (void*)0x1654c01) {
+    if (SP::GetCurrentGameMode() != SP::kCreatureMode) {
         if ((g_167a4b8 & 1) == 0) {
             g_167a4b8 |= 1;
             g_167a4b4 = g_1565d08 * 20;
@@ -5040,7 +5036,7 @@ void __fastcall FUN_00ad2200(cCastingManager* self)
     }
     self->setup((void*)0x18eb45e, g_1565d00);
     self->mField100 = 1;
-    int m1 = (int)GetCurrentGameMode();
+    int m1 = (int)SP::GetCurrentGameMode();
     void* m2 = GetCurrentGameModeAlt();
     int c = (m1 == 0x1654c01 || m1 == 0x1654c02) ? 1 : 0;
     self->mField101 = (char)c;
@@ -5150,12 +5146,12 @@ void cCastingManager::f_2560(int arg)
 // @ 0x00ad25e0
 void cCastingManager::f_25e0(void* a, void* b)
 {
-    if (GetCurrentGameMode() == (void*)0x1654c10)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
         return;
-    void* mode = GetCurrentGameMode();
-    if (mode == (void*)0x1654c06)
-        mode = GetCurrentGameModeAlt();
-    f_23c0(mode, (int)a, (int)b);
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kLevelEditMode)
+        mode = (SP::eGameMode)(int)GetCurrentGameModeAlt();
+    f_23c0((void*)mode, (int)a, (int)b);
 }
 
 // @ 0x00af9f60
@@ -7013,7 +7009,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
     }
 
     Vec* members = CITY->GetMembers();
-    if ((u32)((members->end - members->begin) >> 2) < 2 && SP_GetCurrentGameMode_s00d5_b0c0() == 0x1654c05)
+    if ((u32)((members->end - members->begin) >> 2) < 2 && SP::GetCurrentGameMode() == SP::kSpaceMode)
         noise = 0;
 
     u32 h = F<u32>(this, 0xb50);
@@ -8069,7 +8065,7 @@ void Viz::Update(u64 t)
     if (F<int>(this, 0xa44) != -1) flags |= 0x10000;
     if (F<bool>(this, 0xa48)) flags |= 0x20000;
 
-    u32 mode = SP_GetCurrentGameMode_s00d5_fb60();
+    u32 mode = SP::GetCurrentGameMode();
     if (mode == 0x1654c04) {
         city = F<City*>(this, 0xaf0);
         city->FUN_00bdf880((char*)this + 0xb94);
@@ -8110,7 +8106,7 @@ void Viz::Update(u64 t)
     }
     F<float>(this, 0xa20) = speed;
 
-    float height = (SP_GetCurrentGameMode_s00d5_fb60() == 0x1654c05) ? 15.0f : 3.0f;
+    float height = (SP::GetCurrentGameMode() == SP::kSpaceMode) ? 15.0f : 3.0f;
 
     if (dt > 0.0f) {
         for (int i = 0; i < n; i++) {
@@ -8153,7 +8149,7 @@ void Viz::Update(u64 t)
                         break;
                     }
                 }
-                if (SP_GetCurrentGameMode_s00d5_fb60() == 0x1654c05 && SP_SpaceGameGet() && SP_SpaceGameGet()->GetAvatar()) {
+                if (SP::GetCurrentGameMode() == SP::kSpaceMode && SP_SpaceGameGet() && SP_SpaceGameGet()->GetAvatar()) {
                     void* head = SP_SpaceGameGet()->GetAvatar()->FUN_00ff5b80();
                     for (float** node = *(float***)head; node != (float**)head; node = (float**)*node) {
                         void* rp = (char*)F<void*>(this, 0xaf0) + 0x120;

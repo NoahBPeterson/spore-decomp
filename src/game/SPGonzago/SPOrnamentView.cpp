@@ -19,6 +19,7 @@ extern "C" char g_13f6b3c[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace SP { class cSPLivingUniverse; }
 namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace SP { class cIModelWorld; }
@@ -525,7 +526,6 @@ struct cGameNounManager_s00e8_ffa0 {
     void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
 struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
-int                GetCurrentGameMode();               // 0x00b5b800
 cPlanetModel_s00e8_ffa0*      PlanetModel();                      // 0x00b3d350
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 char*              GetActivePlanet();                  // 0x01021260
@@ -1187,7 +1187,7 @@ void cInteractableObjectView::Update(void* a, void* b)
 void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
 {
     HandleSimulationUpdateBase(a, b);
-    int mode = GetCurrentGameMode();
+    int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c04 && mode != 0x1654c05) {
         if (!PlanetModel()->sub_b7e3e0((const Vec3*)VC0(void*, mpObject, 0x2c)) &&
             !mpObject->GetEffect(0x4652727)) {

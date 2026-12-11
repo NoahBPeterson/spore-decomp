@@ -39,6 +39,7 @@
 using SP::cSPMission;
 #include "EA/Text/Typesetter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameNounManager; class cGamePlantManager; }
 namespace SP {
 cGameNounManager* NounManager();  // 0x00b3d300
@@ -1253,7 +1254,6 @@ class cEffectsManager;
 class cEffectInstance;
 class cEffectFactory;
 cGameNounManager_s0105_b960* NounManager_s0105_b960();                                     // 0x00b3d300
-void* GetCurrentGameMode();                                          // 0x00b5b800
 cSpaceGame* SpaceGameGet_s0105_b960();                                          // 0x01002bd0
 cPlanetModel_s0105_b960* PlanetModel_s0105_b960();                                         // 0x00b3d350 (getter)
 class cGameTerrainCursor* GetGameTerrainCursor();                     // 0x00b30d70
@@ -5270,7 +5270,7 @@ bool cCropCirclesToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, co
 {
     if (cSPDefaultProjectileWeapon::DoToolAction(pTool, position, a3, 0)) {
         cSpaceGame* game = SpaceGameGet_s0105_b960();
-        if (game && GetCurrentGameMode() == &g_spaceMode) {
+        if (game && SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cEffectFactory* factory = EffectsManagerPtr()->GetFactory(0x3701a5c);
             void* key = 0;
             GetPropertyAsKeyInstance(pTool->mpToolProperties, 0x719f6876, &key);
@@ -5300,7 +5300,7 @@ bool cSPGenesisDeviceToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool
 {
     if (cSPDefaultProjectileWeapon::DoToolAction(pTool, position, a3, 0)) {
         cSpaceGame* game = SpaceGameGet_s0105_b960();
-        if (game && GetCurrentGameMode() == &g_spaceMode) {
+        if (game && SP::GetCurrentGameMode() == SP::kSpaceMode) {
             game->GetAvatar()->FUN_00ff6450(position);
             return true;
         }

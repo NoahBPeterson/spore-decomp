@@ -30,6 +30,7 @@ using SP::cGameNounManager;
 using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -127,7 +128,6 @@ void UpdateBeamEffect(void* pView, void* pEffect, int a);
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-void* __cdecl GetCurrentGameMode_s00cc_3220();                                   // 0x00b5b800
 void  __cdecl FUN_00cf74c0();                                         // 0x00cf74c0
 void  __cdecl FUN_00cf74f0();                                         // 0x00cf74f0
 u8    __cdecl FUN_00cf1540();                                         // 0x00cf1540
@@ -498,7 +498,6 @@ namespace SP {
 extern cGameMode kCivGameMode;   // 0x01654c04
 }
 namespace SP {
-cGameMode* GetCurrentGameMode(); // 0x00b5b800
 }
 namespace SP {
 struct cCivModeTribe { bool f1540(); };                    // 0x00cf1540
@@ -916,7 +915,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
         r = VT_B8_1(mpObject, 0x4f76f08);
 
     u8 inGame = 0;
-    if (GetCurrentGameMode_s00cc_3220() == (void*)0x1654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         FUN_00cf74c0();
         FUN_00cf74f0();
         if (FUN_00cf1540())
@@ -1140,7 +1139,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
     HandleSimulationUpdate(fbits, f2);
 
     u8 inGame = 0;
-    if (GetCurrentGameMode_s00cc_3220() == (void*)0x1654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         FUN_00cf74c0();
         FUN_00cf74f0();
         if (FUN_00cf1540())
@@ -1360,7 +1359,7 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
 
     {
         bool hidden;
-        if (GetCurrentGameMode() == &kCivGameMode && cCivModeStrategy::Get()->f74f0()->f1540())
+        if (SP::GetCurrentGameMode() == SP::kCivMode && cCivModeStrategy::Get()->f74f0()->f1540())
             hidden = true;
         else
             hidden = false;
