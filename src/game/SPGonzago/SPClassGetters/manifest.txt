@@ -1,0 +1,9 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetAvatar@cGameNounManager@SP@@QAEPAVcSPCreatureAnimal@2@XZ  00b1fdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetPlayerTribe@cGameNounManager@SP@@QBEPAVcTribe@2@XZ  00bfc5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetPlayerInventory@cSPSimulatorSpaceGame@SP@@QAEPAUcSPPlayerInventory@@XZ  00a1ad60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetDamageState@cCombatant@SP@@QBE?AW4eDamageState@12@XZ  008e7f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?IsRunning@cSPTimer@SP@@QBE_NXZ  00feba90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetTribe@cSPCreatureCitizen@SP@@QBEPAVcTribe@2@XZ  00c22f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetTargetPlanet@cSPMission@SP@@QBEPAVcPlanet@2@XZ  00970b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetSpeciesProfile@cSPCreatureBase@SP@@QBEPBUcSpeciesProfile@2@XZ  00c0bbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
