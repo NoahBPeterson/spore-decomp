@@ -33,7 +33,13 @@ jobs:
       - name: Fetch the history
         run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
       - name: Compile src/game and count
-        run: python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4
+        run: python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4 --list "$RUNNER_TEMP/unresolved.tsv"
+      - name: The list of references that do not resolve
+        uses: actions/upload-artifact@v4
+        with:
+          name: unresolved-references
+          path: ${{ runner.temp }}/unresolved.tsv
+          retention-days: 14
       - name: Publish to the link-report branch
         env:
           GH_TOKEN: ${{ github.token }}
