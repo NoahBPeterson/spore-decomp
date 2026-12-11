@@ -15,6 +15,7 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "SP/cInteraction.h"
 #include "SP/cPlanetModel.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
@@ -269,7 +270,6 @@ struct Mgr2 { void Done(Creature* c); };                     // 0x00aca360 ret 4
 Mgr2*  FUN_00b3d480();
 struct EventLogT { void PostFeedbackEvent(uint id, uint a, int b, int c, int d, int e); };  // ret 0x18
 EventLogT* EventLog();                                       // 0x00b3d3e0
-int    GetCurrentGameMode();                                 // 0x00b5b800
 struct Inventory;
 struct Sim { Inventory* GetPlayerInventory(); };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
@@ -774,7 +774,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
         mgr->Fire(evA, &pos, &dir);
     }
     if (evB) {
-        if (GetCurrentGameMode() == 0x1654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             void* inv = this->mInventory;
             if (inv == GetUFOSimulator()->GetPlayerInventory())
                 EventLog()->PostFeedbackEvent(evB, 0x131a9f54, 0, 0, 1, 0);

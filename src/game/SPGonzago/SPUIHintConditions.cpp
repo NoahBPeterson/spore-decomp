@@ -7,6 +7,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
 #include "SP/cSpeciesProfile.h"
+#include "SP/GameMode.h"
 double GetTerrainHeight();  // 0x00d2e360
 
 // ---- items of slice s00e07e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -255,7 +256,6 @@ struct cObj_b3d4a0 { bool FUN_00ae9390(); };
 struct cObj_b3d4d0 { bool FUN_00ac80f0(); };
 struct cObj_67caf0 { bool FUN_00678ed0(); };
 bool                  FUN_00de4380();
-int                   SP_GetCurrentGameMode();                      // 0x00b5b800
 cSporeGuide*          SP_SporeGuide();                              // 0x00401040
 cGameTimeManager*     SP_GameTimeManager();                         // 0x00b3d380
 cGameNounManager*     SP_NounManager();                             // 0x00b3d300
@@ -319,17 +319,17 @@ bool GonzagoHintConditions(unsigned int condition)
         return FUN_00de4380();
 
     if (condition == 0x29930bb7)
-        return SP_GetCurrentGameMode() == kGameModeEditor;
+        return SP::GetCurrentGameMode() == SP::kEditorMode;
     if (condition == 0x3d97a8ef)
-        return SP_GetCurrentGameMode() == kGameModeCell;
+        return SP::GetCurrentGameMode() == SP::kCellMode;
     if (condition == 0x2b978c55)
-        return SP_GetCurrentGameMode() == kGameModeCreature;
+        return SP::GetCurrentGameMode() == SP::kCreatureMode;
     if (condition == 0x256ca1de)
-        return SP_GetCurrentGameMode() == kGameModeTribe;
+        return SP::GetCurrentGameMode() == SP::kTribeMode;
     if (condition == 0x27978581)
-        return SP_GetCurrentGameMode() == kGameModeCiv;
+        return SP::GetCurrentGameMode() == SP::kCivMode;
     if (condition == 0x297079fb)
-        return SP_GetCurrentGameMode() == kGameModeSpace;
+        return SP::GetCurrentGameMode() == SP::kSpaceMode;
 
     if (condition == 0x3158bf4f)
     {
@@ -347,7 +347,7 @@ bool GonzagoHintConditions(unsigned int condition)
         return false;
 
     // ---------------------------------------------------------------- creature stage
-    if (SP_GetCurrentGameMode() == kGameModeCreature)
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode)
     {
         if (condition == 0x3481f823)
             return false;
@@ -406,7 +406,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
 
     // ---------------------------------------------------------------- civ stage
-    if (SP_GetCurrentGameMode() == kGameModeCiv)
+    if (SP::GetCurrentGameMode() == SP::kCivMode)
     {
         if (condition == 0x3481f823)
             return false;
@@ -522,7 +522,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
 
     // ---------------------------------------------------------------- tribe stage
-    if (SP_GetCurrentGameMode() == kGameModeTribe)
+    if (SP::GetCurrentGameMode() == SP::kTribeMode)
     {
         cHintTracker* hints = SP_NounManager()->GetHintTracker();
 
@@ -651,7 +651,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
 
     // ---------------------------------------------------------------- space stage
-    if (SP_GetCurrentGameMode() != kGameModeSpace)
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return false;
 
     uint32_t hintId;

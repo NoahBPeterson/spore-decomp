@@ -92,7 +92,6 @@ typedef Vec3f Vec3_s00c1_bad0;
 // ---- items of slice s00c0bd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  gF_1687a10, gF_1572040;
 extern uint8_t g_169e37c;
-void* __cdecl SP_GetCurrentGameMode();                 // 0xb5b800
 void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
 SP::cGameNounManager* __cdecl SP_NounManager();         // 0xb3d300
 void* __cdecl SP_PlanetModel();                        // 0xb3d350
@@ -297,7 +296,7 @@ struct F_terrain { char __thiscall q(int, void*); };        // 0x00b1daf0 result
 struct F_d9030 {
     int* __thiscall f(void*);                              // 0x004d9030
 };
-void* __cdecl FUN_00b3d320(void*);                         // 0x00b3d320
+void* __cdecl FUN_00b3d320(SP::eGameMode);                         // 0x00b3d320
 float* __cdecl FUN_0099c1a0(void*, void*, void*);          // 0x0099c1a0
 struct F_timer {
     bool      __thiscall IsRunning();                     // 0x00feba90
@@ -639,7 +638,6 @@ struct StateObj { uint8_t pad[0x2c]; int mState; };
 StateObj* FUN_00b3d4d0();                                    // 0x00b3d4d0 (cdecl)
 void* StarManager();                                         // 0x00b3d2a0 (cdecl)
 bool FUN_00ba6650(uint32_t id);                              // 0x00ba6650 (cdecl)
-uint32_t GetCurrentGameMode();                               // 0x00b5b800 (cdecl)
 int FUN_00ac80d0(CBase* b, uint32_t id);                     // 0x00ac80d0 (cdecl)
 void Vector3_Normalize(Vec3f* out, const Vec3f* in);     // 0x00436ce0 (cdecl)
 RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker); // 0x00c11690 (cdecl)
@@ -1447,7 +1445,6 @@ class RandomLinearCongruential_s00c0_acd0 {
 #define GRAND ((EA::Random::RandomLinearCongruential_s00c0_acd0*)g_1601760)
 bool __cdecl SP_GetPropertyAsUint32Array(unsigned int prop, unsigned int arg,
                                          int* count, int** data);
-int  __cdecl SP_GetCurrentGameMode_s00c0_acd0();
 struct AgentOrderManager {
   void __thiscall Tick(float);
   void __thiscall Activate(int, int, void*, float, void*, void*);
@@ -1688,8 +1685,6 @@ RandomLinearCongruential RandomGet();
 void CreatureUpdateTransform(const Vec3* pPosition, int bFlag);
 Vec3* RotateVectorAround(Vec3* pOut, const Vec3* pVector, const Vec3* pAxis);
 bool IsVectorValid(const Vec3* pVector);
-void* GetCurrentGameMode_s00c0_eae0();
-extern uint8_t gGameModeTribe;
 extern uint8_t gGameModeCity;
 void CreatureAddRelation(cCombatant* pTarget);
 uint32_t GetOwnPoliticalID(cSpatialObject* pObject);
@@ -4643,7 +4638,7 @@ struct M
 	int*  FUN_00c70110(void* src);            // 0xc70110 smartptr assign
 	char  FUN_00c13db0(int a, int b);         // 0xc13db0 swap two entries
 	void  FUN_00421cf0();                     // 0x421cf0 SlotMessage::Destruct
-	void* FUN_00b1daf0(void* gameMode, int a);   // 0xb1daf0 GameModeMgr::Fn1
+	void* FUN_00b1daf0(SP::eGameMode gameMode, int a);   // 0xb1daf0 GameModeMgr::Fn1
 	void  FUN_00c1b790(void* pSrc);           // 0xc1b790 cGoalVector::Assign
 	void  FUN_00b47520(void* p);              // 0xb47520 EraseWaypoint
 	void* FUN_00ac4570(void* first, void* last);   // 0xac4570 SpVec3c::erase
@@ -5343,7 +5338,6 @@ struct CreatureBase_s00c1_4350 {
 };
 int    FUN_009ff6f0_s00c1_4350(void* a, void* b);                                                        // 0x009ff6f0
 void   Matrix3FromQuaternion(Matrix3* out, const Quaternion_s00c1_4350* q);                              // 0x0059c190
-void*  GetCurrentGameMode_s00c1_4350();                                                                  // 0x00b5b800
 void*  InterfaceCast(void* obj);                                                              // 0x00ac8960
 void   VtFind(void* self, void* out, uint32_t* key);                                          // 0x00645ed0
 void   ExitHandler(void);                                                                     // 0x013c3590
@@ -6040,7 +6034,7 @@ void FUN_00b4c730(void* ctx);        // 0x00b4c730
 void CB_s00c0_53b0::func6500()
 {
     void* self = this;
-    SP_GetCurrentGameMode();
+    SP::GetCurrentGameMode();
     *(uint32_t*)((char*)self + 0x2b0) = 0;
     char* body = (char*)self + 0xc0;
     void* v = (void*)FUN_00c06000_tc(FUN_00b3d310());
@@ -6053,7 +6047,7 @@ void CB_s00c0_53b0::func6500()
         ((Fn43fe0*)body)->f((void*)&FUN_00b498d0);
     }
     bool on = ((*(uint32_t*)((char*)self + 0xb58) >> 9) & 1) != 0;
-    if (on && SP_GetCurrentGameMode() == (void*)0x01654c05) {
+    if (on && SP::GetCurrentGameMode() == SP::kSpaceMode) {
         ((Fn43fe0*)body)->f((void*)&FUN_00b49730);
         ((Fn43fe0*)body)->f((void*)&FUN_00b493e0);
         ((Fn43fe0*)body)->f((void*)&FUN_00b4c730);
@@ -6320,8 +6314,8 @@ void __thiscall CTick::Tick()
     char* self = (char*)this;
     if (((this->m_b58 >> 9) & 1) != 0) return;
     void* ebp = 0;
-    void* gm = SP_GetCurrentGameMode();
-    if (gm == (void*)0x1654c10) {
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    if (gm == 0x1654c10) {
         void* d = ((M*)self)->FUN_00b18530();
         if (d != 0) {
             void* p = *(void**)0x16c7aa4;
@@ -6491,7 +6485,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (mCharmDamage >= (IsEpic() ? kCharmThresholdEpic : kCharmThreshold)) {
             mCharmTime = kCharmDuration;
             mCharmDamage = 0.0f;
-            if (GetCurrentGameMode() == kGameCiv
+            if (SP::GetCurrentGameMode() == SP::kCivMode
                 && attackerPoliticalID == GameNounManager()->GetPlayerPoliticalID()
                 && IsEpic())
             {
@@ -6530,7 +6524,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
     mNoDamageTimer.Restart();
     SetStealthed(0, 0);
 
-    if (GetCurrentGameMode() == kScenarioMode) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (bIsAvatar) {
             {
                 cDamageMessage msg(0x7C6551E);
@@ -6614,13 +6608,13 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (pAttackerAnimal) {
             if (bIsAvatar)
                 RelationshipManager()->ApplyEvent(1, &pAttackerAnimal->mSpeciesKey, pAttackerAnimal);
-            if (pAttackerAnimal->IsEpic() && GetCurrentGameMode() == kGameTribe)
+            if (pAttackerAnimal->IsEpic() && SP::GetCurrentGameMode() == SP::kTribeMode)
                 AudioManager()->PlayForSpecies(0x6E77F36F, &pAttackerAnimal->GetSpeciesProfile()->mCreatureKey);
         }
 
         eventType = 0x80000;
         pExclude = pAttackerAnimal;
-        if (bIsAvatar && GetCurrentGameMode() == kGameCreature) {
+        if (bIsAvatar && SP::GetCurrentGameMode() == SP::kCreatureMode) {
             cKillInfo info;
             info.mpVictim = this;
             info.field_4 = 0;
@@ -6657,7 +6651,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
             }
         }
 
-        if (GetCurrentGameMode() == kGameCiv
+        if (SP::GetCurrentGameMode() == SP::kCivMode
             && attackerPoliticalID == GameNounManager()->GetPlayerPoliticalID()
             && IsEpic())
         {
@@ -6713,14 +6707,14 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
             }
         }
 
-        if (GetCurrentGameMode() == kGameTribe) {
+        if (SP::GetCurrentGameMode() == SP::kTribeMode) {
             TribeReactions()->React(0xB9D14C31, GetPosition(),
                                     pAttackerCreature->GetBoundingRadius() + GetBoundingRadius(),
                                     5.0f, pAttackerCreature, this);
         }
     }
 
-    if (bIsAvatar && GetCurrentGameMode() == kGameCreature)
+    if (bIsAvatar && SP::GetCurrentGameMode() == SP::kCreatureMode)
         CreatureModeStrategy()->SignalCreatureEvent(0x533535DE);
 }
 
@@ -7309,7 +7303,7 @@ bool __cdecl FUN_00c0b1c0(unsigned int arg, unsigned int* out, unsigned int prop
 // @ 0x00c0b220
 bool __cdecl FUN_00c0b220(unsigned int arg, unsigned int* out)
 {
-  int mode = SP_GetCurrentGameMode_s00c0_acd0();
+  int mode = SP::GetCurrentGameMode();
   if ((mode >= 0x1654c00 && mode < 0x1654c07) || mode == 0x1654c10) {
     int index = mode - 0x1654c00;
     if (mode == 0x1654c10) index = 6;
@@ -7322,7 +7316,7 @@ bool __cdecl FUN_00c0b220(unsigned int arg, unsigned int* out)
 // @ 0x00c0b270
 bool __stdcall FUN_00c0b270(unsigned int arg, unsigned int* out)
 {
-  int mode = SP_GetCurrentGameMode_s00c0_acd0();
+  int mode = SP::GetCurrentGameMode();
   if ((unsigned int)(mode - 0x1654c00) > 6) return false;
   int count = 0;
   int* data = 0;
@@ -7337,7 +7331,7 @@ bool __stdcall FUN_00c0b270(unsigned int arg, unsigned int* out)
 // @ 0x00c0b2f0
 bool __stdcall FUN_00c0b2f0(unsigned int arg, unsigned int index, unsigned int* out)
 {
-  int mode = SP_GetCurrentGameMode_s00c0_acd0();
+  int mode = SP::GetCurrentGameMode();
   if ((unsigned int)(mode - 0x1654c00) > 6) return false;
   int count = 0;
   int* data = 0;
@@ -7799,8 +7793,8 @@ float __thiscall C_s00c0_bd70::Speed1(char b)
 
 // @ 0x00c0c200
 void __thiscall C_s00c0_bd70::C200(float f)
-{  void* gm = SP_GetCurrentGameMode();
-  if (gm == (void*)0x1654c10 && *(int*)((char*)g_16c7aa4 + 0xcc) == 2) {
+{  SP::eGameMode gm = SP::GetCurrentGameMode();
+  if (gm == 0x1654c10 && *(int*)((char*)g_16c7aa4 + 0xcc) == 2) {
     cSim* sim = (cSim*)g_16c7aa4;
     sim->FUN_00ef1930(this ? (int)((char*)this + 0x5a8) : 0, f);
   }}
@@ -7816,7 +7810,7 @@ int __thiscall C_s00c0_bd70::C0c250_()
   }
   if ((bool)((mGeneralFlags >> 7) & 1) || b ||
       ((*(bool(__thiscall*)(void*))((*(void***)this)[0xd0/4]))(this) &&
-       SP_GetCurrentGameMode() != (void*)0x1654c10))
+       SP::GetCurrentGameMode() != 0x1654c10))
     return 1;
   return 0;
 }
@@ -7882,7 +7876,7 @@ C_s00c0_bd70* __thiscall C_s00c0_bd70::QuatHalf(float a)
 
 // @ 0x00c0c5b0
 bool __cdecl C5b0(int obj, int b, int* out)
-{  if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+{  if (SP::GetCurrentGameMode() == 0x1654c10) {
     int r = FUN_00ebfd50(obj, b);
     *out = r;
     return r != b;
@@ -8047,7 +8041,7 @@ char __cdecl FUN_00c0ccc0(float* p, float dt)
 // @ 0x00c0cdb0
 int __thiscall C_s00c0_bd70::Cdb0()
 {  int result = 0;
-  if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+  if (SP::GetCurrentGameMode() == 0x1654c10) {
     void* obj = this ? (*(void*(__thiscall*)(void*, int))((*(void***)this)[0xc/4]))(this, 0xd0036e08) : 0;
     GameModeResult* r = (GameModeResult*)((GameModeObject*)obj)->Get();
     if (r) return (int)(unsigned int)r->m490;
@@ -8076,9 +8070,9 @@ float __thiscall CCB_s00c0_ce80::ce80(int index, int flag)
 {
     if (index == 0) return 0.0f;
     int speedState = ((F_ce30*)this)->f(index, flag);
-    void* gm = SP_GetCurrentGameMode();
+    SP::eGameMode gm = SP::GetCurrentGameMode();
     float baseSpeed;
-    if (gm == (void*)0x1654c10) {   // needs the dword at 0x1654c10 (DAT_01654c10)
+    if (gm == 0x1654c10) {   // needs the dword at 0x1654c10 (DAT_01654c10)
         void* r = FUN_00c03260(this, speedState);
         baseSpeed = ((F_f31500*)r)->f();
     } else {
@@ -8306,7 +8300,7 @@ void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
 {
     if (!(*(char(__thiscall**)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) return;
     if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) return;
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) return;
+    if (SP::GetCurrentGameMode() == 0x1654c10) return;
     F_timer* pcVar1 = (F_timer*)((char*)this + 0xb90);
     float hunger = 0.0f;
     bool setHunger = true;
@@ -8481,7 +8475,7 @@ int __thiscall CCB_s00c0_ce80::db60()
 // @ 0x00c0db80
 float __cdecl FUN_00c0db80(float amount, int creature)
 {
-    void* a = FUN_00b3d320(SP_GetCurrentGameMode());
+    void* a = FUN_00b3d320(SP::GetCurrentGameMode());
     void* t = ((F_b1daf0*)a)->f();
     float factorA = GF(0x13ec4d0);
     float factorB = GF(0x1486114);
@@ -8509,7 +8503,7 @@ float __cdecl FUN_00c0db80(float amount, int creature)
 }
 
 struct CreatureModePropertyManager {
-    const SP::cPropertyList* GetProperties(void* mode, bool usePlanet); // 0x00b1daf0
+    const SP::cPropertyList* GetProperties(SP::eGameMode mode, bool usePlanet); // 0x00b1daf0
 };
 CreatureModePropertyManager* __cdecl GetCreatureModePropertyManager(); // 0x00b3d320
 extern const float kCreatureSizeReduction; // 0x013eb8a0
@@ -8523,7 +8517,7 @@ struct CreatureSizeProperty {
 float __cdecl FUN_00c0dcb0(float size)
 {
     const SP::cPropertyList* properties =
-        GetCreatureModePropertyManager()->GetProperties(SP_GetCurrentGameMode(), true);
+        GetCreatureModePropertyManager()->GetProperties(SP::GetCurrentGameMode(), true);
     CreatureSizeProperty value;
     value.mReduction = kCreatureSizeReduction;
     if (properties) {
@@ -8790,7 +8784,7 @@ double SP::cSPCreatureBase::GetTime()
 // @ 0x00c0e4f0
 float __thiscall CCM::e4f0()
 {
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10
+    if (SP::GetCurrentGameMode() == 0x1654c10
         && *(int*)(G32((int)&g_16c7aa4) + 0xcc) == 2
         && this != 0) {
         int r = (int)((VQuery3*)this)->Query(0xd0036e08);
@@ -8828,7 +8822,7 @@ void __thiscall CCM_s00c0_ddb0::e5f0(float newValue)
     char* p = *(char**)((char*)this + 0xa94);
     if (p != 0) {
         GF(p + 0x3c) = newValue;
-        SP_GetCurrentGameMode();
+        SP::GetCurrentGameMode();
     }
     if (newValue != GF((char*)this + 0x64)) {
         GF((char*)this + 0x64) = newValue;
@@ -8889,11 +8883,11 @@ struct F_c04790 { int __thiscall f(); };      // 0x00c04790
 char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
     SP::cSPCreatureBase* other = (SP::cSPCreatureBase*)otherAddr;
     CB* creature = (CB*)this;
-    if ((mProfile == other->mProfile && SP_GetCurrentGameMode() != (void*)0x1654c10)
+    if ((mProfile == other->mProfile && SP::GetCurrentGameMode() != 0x1654c10)
         || (((mGeneralFlags >> 8) & 1) != 0
             && (((other->mGeneralFlags >> 8) & 1) != 0 || ((other->mGeneralFlags >> 9) & 1) != 0)))
         return 1;
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (((mGeneralFlags >> 9) & 1) != 0 && ((other->mGeneralFlags >> 8) & 1) != 0)
             return 1;
     } else {
@@ -8903,7 +8897,7 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
     F_ba3f90* ebx = (F_ba3f90*)FUN_00b3d4c0();
     if (ebx == 0) return 0;
     if (((mGeneralFlags >> 8) & 1) != 0) {
-        if (SP_GetCurrentGameMode() == (void*)0x1654c10
+        if (SP::GetCurrentGameMode() == 0x1654c10
             && ((other->mGeneralFlags >> 9) & 1) == 0
             && ((mGeneralFlags >> 9) & 1) == 0) {
             char* s = (char*)FUN_00ac8960((void*)otherAddr);
@@ -9004,7 +8998,7 @@ void Simulator_cCreatureBase::SetCreatureTarget(cCombatant* pTarget, bool bFlag,
 
     if (IsVisible() && mpCombatantTarget != nullptr) {
         uint32_t nTargetPolitical = mpCombatantTarget->GetPoliticalID();
-        if (nTargetPolitical != GetOwnPoliticalID(this) && GetCurrentGameMode_s00c0_eae0() == &gGameModeTribe) {
+        if (nTargetPolitical != GetOwnPoliticalID(this) && SP::GetCurrentGameMode() == SP::kTribeMode) {
             CreatureAddRelation(pTarget);
             CreaturePlayAttackAnimation();
         }
@@ -11030,7 +11024,7 @@ void CreatureBase_s00c1_4350::UpdateLocomotion(int useStopMode)
     if (anim->mpField184 == 0)
         return;
 
-    if (GetCurrentGameMode_s00c1_4350() == (void*)0x1654c10 && *(uint32_t*)((char*)0x16c7aa4 + 0xcc) == 1) {
+    if (SP::GetCurrentGameMode() == 0x1654c10 && *(uint32_t*)((char*)0x16c7aa4 + 0xcc) == 1) {
         void* state = ((M*)InterfaceCast(this))->FUN_00c04750();
         if (state && *(uint8_t*)((char*)state + 2) != 0)
             return;
@@ -11889,7 +11883,7 @@ u8 __cdecl FUN_00c16100_impl(void* a1)
 // @ 0x00c161f0
 float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
 {
-  void* gm = SP_GetCurrentGameMode();
+  SP::eGameMode gm = SP::GetCurrentGameMode();
   void* mgr = FUN_00b3d320();
   PropsMgrVtbl* pm = (PropsMgrVtbl*)((M*)mgr)->FUN_00b1daf0(gm, 1);
 
@@ -12967,7 +12961,7 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
     CBase* base = Base();
     if (base->IsProtected())
         return;
-    if (GetBit(mFlags8, 9) && GetCurrentGameMode() == 0x1654c05)
+    if (GetBit(mFlags8, 9) && SP::GetCurrentGameMode() == SP::kSpaceMode)
         return;
 
     CLoco* loco = Loco();
@@ -12977,13 +12971,13 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
             return;
     }
 
-    if (GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         StarManager();
         if (FUN_00ba6650(attackerPID) && (base->mpOverride == 0 || base->mpOverride[0x388] == 0))
             damage = 10000.0f;
     }
 
-    if (GetCurrentGameMode() == 0x1654c10 && damageType != 7) {
+    if (SP::GetCurrentGameMode() == 0x1654c10 && damageType != 7) {
         bool fired = false;
         if (mpProfile->mCount668 > 0) {
             float r = FUN_00c0db80(damage, base);
@@ -13033,15 +13027,15 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
 
     if (GetDamageState() == 2) {
         mFlags8 &= 0xffffefff;
-        if (GetCurrentGameMode() == 0x1654c10)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
             base->FUN_00c19940(0);
         CAgent* agent = Agent();
         bool skip = false;
         if (agent->GetTypeObj() != 0 && agent->GetTypeObj()->GetType() == 0x3cdbbe9)
             skip = true;
         if (skip || (damageType != 0 && damageType != 1)) {
-            if (GetCurrentGameMode() != 0x1654c01 && GetCurrentGameMode() != 0x1654c02 &&
-                FUN_00ac80d0(base, 0x18eb45e) == 0 && GetCurrentGameMode() != 0x1654c04)
+            if (SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != SP::kTribeMode &&
+                FUN_00ac80d0(base, 0x18eb45e) == 0 && SP::GetCurrentGameMode() != SP::kCivMode)
                 ((void (__thiscall*)(CBase*, int))(*(void***)base)[0xc8 / 4])(base, 0);
         } else if (damageType == 0) {
             tmp.x = -dir.x; tmp.y = -dir.y; tmp.z = -dir.z;
@@ -13054,7 +13048,7 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
     }
     if (damageType != 0)
         return;
-    if ((mpOverride == 0 || mpOverride[0x388] == 0) && GetCurrentGameMode() != 0x1654c10) {
+    if ((mpOverride == 0 || mpOverride[0x388] == 0) && SP::GetCurrentGameMode() != 0x1654c10) {
         Vector3_Normalize(&tmp, loco->GetVector());
         const float k2 = 2.0f;
         const float tx = tmp.x * k2, ty = tmp.y * k2, tz = tmp.z * k2;

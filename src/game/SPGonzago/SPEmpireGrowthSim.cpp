@@ -30,6 +30,7 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include <math.h>
+#include "SP/GameMode.h"
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -197,7 +198,6 @@ public:
     int mPropListModCount;            // +0x94
     RuleVector mRuleSet[3];           // +0x98 (0x990 bytes)
 };
-void* GetCurrentGameMode();                       // 0x00b5b800
 int GetUniverseContext();                         // 0x01021080
 void* GetPlayerEmpire();                          // 0x01021300
 void FUN_00d04080(void* rp);                       // 0x00d04080
@@ -706,7 +706,7 @@ void RuleVector::resize(uint32_t newSize)
 // @ 0x00fea510
 void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 {
-    if (GetCurrentGameMode() != &sGameModeSpace)
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
     if (IsPlayerProtected() && mForcedTurnCount == 0)
         return;

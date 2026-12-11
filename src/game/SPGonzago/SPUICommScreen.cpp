@@ -29,6 +29,7 @@ extern "C" char g_1667bae[];
 #include "SP/cPlanet.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void* FUN_01021370();  // 0x01021370
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -424,7 +425,6 @@ namespace SP {
 void*  GetUFOSimulator();                                    // 0x00ffbe50
 }
 namespace SP {
-void*  GetCurrentGameMode();                                 // 0x00b5b800
 }
 namespace SP {
 void*  FUN_00b3d400();                                       // 0x00b3d400
@@ -732,7 +732,6 @@ public:
     unsigned short* mpArrayF0;     // +0xf0
     unsigned short* mpArrayF4;     // +0xf4
 };
-void*        GetCurrentGameMode();                          // 0x00b5b800
 cUIHints_s00dd_30d0*    FUN_0067cac0_s00dd_30d0();                                // 0x0067cac0
 cGlobalUI*   FUN_010666a0_s00dd_30d0();                                // 0x010666a0
 cUIWindow*   FUN_00b3d400_s00dd_30d0();                                // 0x00b3d400
@@ -1514,7 +1513,7 @@ void __stdcall FUN_00dd2240(void* param_1, void* param_2)
 namespace SP {
 void* FUN_00dd22f0()
 {
-    if (GetCurrentGameMode() == &kGameModeB)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         return FUN_010666a0()->mpGlobalUI_224->FindWindowByID(0x64e7368);
     return 0;
 }
@@ -1941,14 +1940,14 @@ void cSPUICommScreen::Show()
     ((IWin*)FUN_0067ddc0())->pv16();
     ((IShadowWorldIface*)FUN_0067ddc0())->pv10(0);
 
-    void* mode = GetCurrentGameMode();
+    SP::eGameMode mode = SP::GetCurrentGameMode();
     void* win = 0;
-    if (mode == &kGameModeB)
+    if (mode == SP::kSpaceMode)
     {
         win = FUN_010666a0()->mpGlobalUI_224->FindWindowByID(0x5e66e88);
         FUN_010666a0()->FUN_01068330();
     }
-    else if (mode == &kGameModeA)
+    else if (mode == SP::kCivMode)
     {
         win = ((cCivModeB*)FUN_00cf74c0()->FUN_00cf7500())->FUN_00ce8db0();
     }
@@ -2006,7 +2005,7 @@ void cSPUICommScreen_s00dd_30d0::Hide()
     if (mbShown40 != 0) {
         FUN_0067cac0_s00dd_30d0()->SetFlag(1, 1);
 
-        if (GetCurrentGameMode() == &g_01654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             FUN_010666a0_s00dd_30d0()->FUN_01068300();
         }
 
@@ -2025,7 +2024,7 @@ void cSPUICommScreen_s00dd_30d0::Hide()
         w = mpLayout->FindWindowByID(0x6429c80, 1);
         if (w != 0) w->SetState(1, 0);
 
-        if (GetCurrentGameMode() == &g_01654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cUIWindow* g = FUN_010666a0_s00dd_30d0()->mpFinder224->FindWindowByID(0x64e7368);
             if (g != 0) g->v10()->SetState(1, 0);
         }
@@ -2730,7 +2729,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
     if (wTint)
         wTint->SetColor(color);
 
-    if ((uint32_t)GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         IWindow_s00dd_4b20* gw = TutorialManager()->mpGlobalUI->FindWindowByID(0x64e7368);
         if (gw) {
             IWindow_s00dd_4b20* host = gw->GetChildHost();
@@ -2881,7 +2880,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         // Civ-relationship rollover shown for the clicked empire.
         IGameObject* target = (IGameObject*)msg->mpTarget;
         if (target->GetType() == 0x4501222) {
-            if ((uint32_t)GetCurrentGameMode() == 0x1654c04) {
+            if (SP::GetCurrentGameMode() == SP::kCivMode) {
                 if (mpOwnerWindow != 0 && cCivModeStrategy_s00dd_4b20::Get() != 0 &&
                     cCivModeStrategy_s00dd_4b20::Get()->GetState() != 0 &&
                     cCivModeStrategy_s00dd_4b20::Get()->GetState()->mpAssetView != 0) {
@@ -2889,7 +2888,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
                     state->mpAssetView->ShowRelationship((int)target,
                                                          mpOwnerWindow->GetSelectionState(0));
                 }
-            } else if ((uint32_t)GetCurrentGameMode() == 0x1654c05) {
+            } else if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 cCommEvent* commEvent = CommManager_s00dd_4b20()->GetEvent();
                 if (commEvent) {
                     int empireId = commEvent->GetID();
@@ -2906,9 +2905,9 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         // Civ-relationship rollover hidden again.
         IGameObject* target = (IGameObject*)msg->mpTarget;
         if (target->GetType() == 0x4501222) {
-            if ((uint32_t)GetCurrentGameMode() == 0x1654c04) {
+            if (SP::GetCurrentGameMode() == SP::kCivMode) {
                 cCivModeStrategy_s00dd_4b20::Get()->GetState()->mpAssetView->HideRelationship();
-            } else if ((uint32_t)GetCurrentGameMode() == 0x1654c05) {
+            } else if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 cCommEvent* commEvent = CommManager_s00dd_4b20()->GetEvent();
                 if (commEvent && commEvent->GetID() != -1)
                     TutorialManagerRel()->mpRollover->HideRelationshipRollover();

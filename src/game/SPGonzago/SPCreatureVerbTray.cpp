@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameMode.h"
 float F_d200a0(int);  // 0x00d200a0
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 void* FUN_00d1e610();  // 0x00d1e610
@@ -14,7 +15,6 @@ void SelectAbility(int);  // 0x00d48b00
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* SP_GetCurrentGameMode(void);               // 0x00b5b800
 extern "C" int   FUN_00d2e490(void);                        // 0x00d2e490
 extern "C" int   FUN_00d1f650(void* p, int a);              // 0x00d1f650
 extern "C" void* GetImageFromLayout(void* img);             // 0x00458de0
@@ -313,21 +313,21 @@ bool FUN_00d48f20(CmpObj* param_1)
     case 0x3d: case 0x3e: case 0x40: case 0x41: case 0x42: case 0x48: case 0x49:
     case 0x4a: case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f: case 0x50:
     case 0x51: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
-        return SP_GetCurrentGameMode() == (void*)0x1654c10;
+        return SP::GetCurrentGameMode() == 0x1654c10;
     case 5: case 6: case 7:
     case 0x2b: case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39:
     case 0x3a: case 0x3b:
-        return SP_GetCurrentGameMode() == (void*)0x1654c02;
+        return SP::GetCurrentGameMode() == SP::kTribeMode;
     default:
         return false;
     }
-    return SP_GetCurrentGameMode() == (void*)0x1654c01 ||
-           SP_GetCurrentGameMode() == (void*)0x1654c10;
+    return SP::GetCurrentGameMode() == SP::kCreatureMode ||
+           SP::GetCurrentGameMode() == 0x1654c10;
 }
 
 // @ 0x00d48ff0
 int FUN_00d48ff0(CmpObj* param_1)
-{    switch ((int)SP_GetCurrentGameMode()) {
+{    switch ((int)SP::GetCurrentGameMode()) {
     case 0x1654c02:
         switch (param_1->mType) {
         case 6: case 0x37: case 0x38: case 0x39: case 0x3a:
@@ -426,7 +426,7 @@ void FUN_00d491b0(char param)
 int FUN_00d49270(int param_1)
 {    GUIWidget* p = (GUIWidget*)FUN_00d1e610();
     if (p != 0) {
-        if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
             AttackTargeter* f = (AttackTargeter*)g_16c7aa4->mField78;
             cGameNounManager* mgr = SP_NounManager();
             Avatar* av = mgr->GetAvatar();
@@ -442,7 +442,7 @@ int FUN_00d49270(int param_1)
             }
             return FUN_00d1f650(p, param_1);
         }
-        if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
+        if (SP::GetCurrentGameMode() == SP::kTribeMode) {
             param_1 -= n;
             if (param_1 < 6) {
                 return F_d1fb30(param_1);
@@ -524,7 +524,7 @@ void FUN_00d49450(void)
             }
         }
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         struct Slot {
             CmpObj* p;
             CmpObj* get() const { return p; }
@@ -553,7 +553,7 @@ float FUN_00d49560(int idx)
                 return p->mBegin[idx].mValue;
             }
         }
-        if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
+        if (SP::GetCurrentGameMode() == SP::kTribeMode) {
             return F_d200a0(idx);
         }
     }
@@ -624,7 +624,7 @@ void sPlayerUseAbility(int param)
         return;
     case 3:
     case 4:
-        if (SP_GetCurrentGameMode() != (void*)0x1654c10) {
+        if (SP::GetCurrentGameMode() != 0x1654c10) {
             FUN_0067cac0(0xcf540d88)->FUN_0067c830();
             return;
         }
@@ -636,7 +636,7 @@ void sPlayerUseAbility(int param)
         FUN_0067cac0(0x5b8e12c)->FUN_0067c830();
         return;
     case 10:
-        if (SP_GetCurrentGameMode() == (void*)0x1654c01) {
+        if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
             FUN_0067cac0(0x55e2f180)->FUN_0067c830();
             return;
         }
@@ -675,7 +675,7 @@ bool FUN_00d49920(unsigned param)
 // @ 0x00d49b60
 void FUN_00d49b60(unsigned int nWinProc) {
   cSPUILayout_s00d49b60* root;
-  switch ((unsigned int)SP_GetCurrentGameMode()) {
+  switch ((unsigned int)SP::GetCurrentGameMode()) {
     case 0x01654c01u:
       root = FUN_00d39000();
       break;
@@ -783,7 +783,7 @@ extern "C" i32* __cdecl PickButtonField(cButtonRec2* rec, char* base)
 // @ 0x00d4a4a0
 bool VerbTray_HandleKeyPress(int key)
 {
-    switch ((int)SP_GetCurrentGameMode()) {
+    switch ((int)SP::GetCurrentGameMode()) {
     case 0x1654c10: {
         int verb = FUN_00d4a370(FUN_00d2e490(), key, 0);
         VerbIcon* icon = ((cGameNounManager_s00d4_a4a0*)SP_NounManager_s00d4_a4a0())->GetAvatar()->SlotB4(verb);

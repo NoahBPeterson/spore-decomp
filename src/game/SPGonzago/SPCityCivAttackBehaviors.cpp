@@ -27,6 +27,7 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 #include "SP/cPlanet.h"
 using SP::cSPTimer;
 #include "eastl/allocator.h"
+#include "SP/GameMode.h"
 using eastl::sp_vector_allocator;
 using EA::Random::RandomLinearCongruential;
 
@@ -1081,7 +1082,6 @@ struct cFirePattern {
     void DestroyFirePattern();                                  // 0x00540520
 };
 namespace SP {
-void* GetCurrentGameMode();                                         // 0x00b5b800
 }
 namespace SP {
 class cSPLivingUniverse {
@@ -1741,7 +1741,7 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
 namespace SP {
 int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
 {
-    if (GetCurrentGameMode() == (void*)0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (cSPLivingUniverse::GetActivePlanet()->GetToolMode() == 4)
             return 1;
     }

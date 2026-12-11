@@ -46,6 +46,7 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cGameNounManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
+#include "SP/GameMode.h"
 float RandomSigned(float);  // 0x00572a60
 
 // ---- items of slice s00dc0040 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -639,7 +640,6 @@ uint8_t gDefaultModeInitDone;
 static const float DAT_01470f1c = 2.0f;   // 0x01470f1c
 extern void* SP_GetCivModeStrategy();            // 0xcf74c0
 extern void* GetTriggerMgr();                    // 0xb3d4d0
-extern void* SP_GetCurrentGameMode();            // 0xb5b800
 extern void  SP_GridHasValidIndex(void* p);      // 0xbc8fa0
 extern void* FUN_00d99420(void* a, int b);       // 0xd99420
 extern void  FUN_00d996e0(void* a, void* b);     // 0xd996e0
@@ -2057,8 +2057,8 @@ char FUN_00dc4b50(void)
 // @ 0x00dc4b70
 void FUN_00dc4b70(Obj* self)
 {
-    void* mode = SP_GetCurrentGameMode();
-    if (mode != &DAT_01654c10) {
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode != 0x1654c10) {
         if (gDefaultModeInitDone == 0) {
             SP_GridHasValidIndex(&DAT_015a2560);
             gDefaultModeInitDone = 1;

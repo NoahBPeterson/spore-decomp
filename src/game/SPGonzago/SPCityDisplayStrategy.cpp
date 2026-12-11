@@ -25,6 +25,7 @@ extern const float kNodeRatioThreshold;
 #include "cSPUIPosse.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -540,7 +541,6 @@ struct IVertexSink {
 struct GameState { uint8_t pad[0x2c]; int m_mode; };
 GameState* FUN_00b3d4d0();                                  // 0x00b3d4d0
 cPlanetModel* PlanetModel();                                // SP::PlanetModel 0x00b3d350
-uint32_t GetCurrentGameMode();                              // 0x00b5b800
 cApp* App();                                                // SP::App 0x0067dd10
 ITerrainCursor* GetGameTerrainCursor();                     // 0x00b30d70
 const Vector3* normalized_safe(Vector3* out, const Vector3* in);                       // 0x00449c20
@@ -1094,7 +1094,6 @@ public:
 extern "C" cGameNounManager* __cdecl NounManager_s00b8_bb70();                    // 0x00b3d300
 extern "C" cEffMgr* __cdecl GetEffMgr();                               // 0x00b26930
 extern "C" cPlaceholder* __cdecl FindPlaceholder(int nID);             // 0x00b993c0
-extern "C" void* __cdecl GetCurrentGameMode_s00b8_bb70();                         // 0x00b5b800
 // ---- items of slice s00b8bb70 end
 
 // ---- items of slice s00ce8160 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1216,7 +1215,7 @@ void cPlanetModel_s00b8_bb70::AddResourceNodes()
 
     Reset();
 
-    if (GetCurrentGameMode_s00b8_bb70() != (void*)0x1654c04)
+    if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
 
     int nSlots = GetEffMgr()->mnSlotCount;
@@ -2712,7 +2711,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
         return;
 
     cPlanetModel* planet = PlanetModel();
-    bool terrainMode = (GetCurrentGameMode() == kGameModeTerrain);
+    bool terrainMode = (SP::GetCurrentGameMode() == SP::kTribeMode);
     bool hasCamera = false;
 
     TransformVec transforms;

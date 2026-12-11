@@ -23,6 +23,7 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
@@ -236,7 +237,6 @@ struct E207Obj {
 // ---- items of slice s00d1df40 end
 
 // ---- items of slice s00d1e930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* SP_GetCurrentGameMode();                               // 0x00b5b800 cdecl
 void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
 char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
 char  FUN_00685520(int);                                     // 0x00685520 cdecl
@@ -300,7 +300,6 @@ struct cGameNounManager_s00d1_f650 {
 struct cTribe {
     int   GetToolOfType(int type);             // 0x00c8f6e0
 };
-void*  GetCurrentGameMode();                 // 0x00b5b800
 void*  NounManager();                        // 0x00b3d300
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
 // ---- items of slice s00d1f650 end
@@ -808,17 +807,19 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
     uint32_t nameA;
     uint32_t nameB;
 
-    void* mode = SP_GetCurrentGameMode();
-    if (mode == (void*)&g_1654c01) {
-        nameA = 0x5ff7927;
-        nameB = 0x5ff7928;
-        FUN_00555e80(sphere->mpListA, &vec);
-    } else if (mode == (void*)&g_1654c02) {
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kTribeMode:
         nameA = 0x5ff7baf;
         nameB = 0x5ff7bb6;
         FUN_00555e80(sphere->mpListA, &vec);
         FUN_00555e80(sphere->mpListB, &vec);
-    } else {
+        break;
+    case SP::kCreatureMode:
+        nameA = 0x5ff7927;
+        nameB = 0x5ff7928;
+        FUN_00555e80(sphere->mpListA, &vec);
+        break;
+    default:
         if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
             operator delete[](vec.mpBegin);
         return false;
@@ -826,17 +827,11 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 
     bool okA = sphere->GetFlagValue(nameA, (int*)&foundA);
     if (okA == 0 || sphere->GetFlagValue(nameB, (int*)&foundB) == 0) {
-        void* mode2 = SP_GetCurrentGameMode();
-        uint32_t n = (uint32_t)(vec.mpEnd - vec.mpBegin);
+        uint32_t n;
         uint32_t flags = 0;
-        if (mode2 == (void*)&g_1654c01) {
-            for (uint32_t i = 0; i < n; i++) {
-                uint32_t id = vec.mpBegin[i];
-                if (id == 0xe4237bd6)          flags |= 0x20000;
-                else if (id == 0x03419db6)     flags |= 0x40000;
-                else if (id == 0x630ad0eb)     flags |= 0x80000;
-            }
-        } else if (mode2 == (void*)&g_1654c02) {
+        switch (SP::GetCurrentGameMode()) {
+        case SP::kTribeMode:
+            n = (uint32_t)(vec.mpEnd - vec.mpBegin);
             for (uint32_t i = 0; i < n; i++) {
                 int id = (int)vec.mpBegin[i];
                 if (id < -0x11f3edc6) {
@@ -847,6 +842,16 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
                 } else if (id == 0x27cb4512)       flags |= 0x2000000;
                 else if (id == 0x5961d110)         flags |= 0x400000;
             }
+            break;
+        case SP::kCreatureMode:
+            n = (uint32_t)(vec.mpEnd - vec.mpBegin);
+            for (uint32_t i = 0; i < n; i++) {
+                uint32_t id = vec.mpBegin[i];
+                if (id == 0xe4237bd6)          flags |= 0x20000;
+                else if (id == 0x03419db6)     flags |= 0x40000;
+                else if (id == 0x630ad0eb)     flags |= 0x80000;
+            }
+            break;
         }
         foundA = flags;
         foundB = 0;
@@ -870,7 +875,7 @@ unsigned char F_d1fa20(int* p)
 {
     if (p[3] == 4)
         return FUN_00d1f400(p);
-    if (GetCurrentGameMode() == (void*)&g_gameModeTribe2) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)NounManager())->GetPlayerTribe();
         switch (p[2]) {
         case 5:  return tribe->GetToolOfType(4) != 0;

@@ -37,6 +37,7 @@ extern "C" char g_14613b8[];
 using SP::cGonzagoTimer;
 using SP::cSpeciesProfile;
 #include "eastl/map.h"
+#include "SP/GameMode.h"
 using eastl::rbtree_node_base;
 using SP::cStringTokenTranslator;
 
@@ -638,7 +639,6 @@ void  __cdecl FUN_00b65660(C103* a, C103* b, C103* dst);
 void* __fastcall FUN_010c3770(void* mem, int, float radius);
 void* __fastcall Collector_DeletingDtor(void* self, int, char flag);
 typedef int (__thiscall *HashFn)(void*);
-void* __cdecl SP_GetCurrentGameMode(void);
 u32   __cdecl ResourceKeyToIcon(u32 key);
 struct ModeObj { char pad[0x74]; void* m_table; };
 struct ModeTable { int __thiscall FUN_00f3e900(u32 key); };
@@ -875,7 +875,6 @@ extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCrea
 extern float __cdecl FUN_00b685e0(int* value);         // 0x00b685e0
 extern void* __cdecl operator_new(unsigned n, const char* file, int a, int b, int c, int d);  // FUN_00f473a0
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
-extern void* __cdecl GetCurrentGameMode();              // FUN_00cd40b0
 extern int   __cdecl TribeModeStrategyInstance();       // 0x00cd40b0 SP::cTribeModeStrategy::Instance
 extern const wchar_t kLayout_TribeTool[];               // L"Rollover_TribeTool"          0x01464b2c
 extern const wchar_t kLayout_TribeCitizen[];            // L"Rollover_TribeCitizen"       0x01464b54
@@ -1465,7 +1464,6 @@ struct Planet {
     int GetState();                              // 0x00C70E00
 };
 struct UniCtx;
-int GetCurrentGameMode_s00b6_baf0();                                       // 0x00B5B800
 UniCtx* GetUniverseContext();                                   // 0x01021080
 Planet* GetActivePlanet();                                      // 0x01021260
 Herd* GetDesiredAvatarHerd(bool b);                             // 0x00D40B40
@@ -1664,7 +1662,7 @@ __declspec(noinline) static void RemoveUISlot(int key)
     if (!pCtx || !pCtx->mSubLayout)
         return;
 
-    if (GetCurrentGameMode_s00b6_baf0() == 0x1654c02 && pCtx->mObj->GetVarID() == 0xee02c7)
+    if (SP::GetCurrentGameMode() == SP::kTribeMode && pCtx->mObj->GetVarID() == 0xee02c7)
     {
         TribeModeStrategy* pStrategy = TribeModeStrategyInstance_s00b6_baf0();
         pCtx->mSubWindow->OnLayoutChange(pStrategy ? &pStrategy->mData : 0);
@@ -3264,7 +3262,7 @@ void __cdecl FUN_00b676a0(void)
 // @ 0x00b677a0
 u32 __cdecl FUN_00b677a0(u32 key)
 {
-    if (SP_GetCurrentGameMode() == (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         ModeObj* o = *(ModeObj**)g_16c7aa4;
         ModeTable* t = (ModeTable*)o->m_table;
         u32 k = key;
@@ -3280,7 +3278,7 @@ Vec3 FUN_00b677e0(Obj* o)
 {
 	Vec3 out;
 
-	if (SP_GetCurrentGameMode() == &DAT_01654c10)
+	if (SP::GetCurrentGameMode() == 0x1654c10)
 	{
 		switch ((int)FUN_00eec990(o))
 		{
@@ -3563,12 +3561,12 @@ int FUN_00b68090(Obj* o)
 	}
 
 	int player;
-	if (SP_GetCurrentGameMode() == &DAT_01654c02)
+	if (SP::GetCurrentGameMode() == SP::kTribeMode)
 	{
 		Obj* t = (Obj*)((NounMgr*)SP_NounManager())->Func_bfc5f0();
 		player = t->vt->m4c(t);
 	}
-	else if (SP_GetCurrentGameMode() == &DAT_01654c05)
+	else if (SP::GetCurrentGameMode() == SP::kSpaceMode)
 	{
 		player = FUN_01021090();
 	}
@@ -3718,7 +3716,7 @@ int FUN_00b682a0(Obj* o)
 	case 0x137e8e0:
 		{
 			Obj* p = (Obj*)o->vt->query(o, 0x137e8e0);
-			if (SP_GetCurrentGameMode() == (void*)0x01654c10)
+			if (SP::GetCurrentGameMode() == 0x1654c10)
 				return 0;
 			void* v = ((NounMgr*)SP_NounManager())->Func_b25f40(p->vt->m4c(p));
 			if (v == 0)
@@ -3842,7 +3840,7 @@ static void FUN_00b686a0(int* entry)
 	if (e == 0 || e[0x50 / 4] == 0)
 		return;
 
-	if (SP_GetCurrentGameMode() == &DAT_01654c02)
+	if (SP::GetCurrentGameMode() == SP::kTribeMode)
 	{
 		Obj* o = (Obj*)e[1];
 		if (o->vt->type(o) == 0xee02c7)
@@ -4025,7 +4023,7 @@ int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
             (*(void(__thiscall**)(int*))(old[0] + 8))(old);      // slot 2
     }
 
-    void* mode = GetCurrentGameMode();
+    SP::eGameMode mode = SP::GetCurrentGameMode();
     unsigned flags;
     const wchar_t* name;
     switch (param_2) {
@@ -4035,10 +4033,10 @@ int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
     case 5:  flags = 0x5b598f6;  name = kLayout_TribeMinimap;     break;
     case 6:
         flags = 0xe9f70df9;
-        name = (mode == (void*)0x01654c10) ? kLayout_ScenarioVehicle : kLayout_CivVehicle;
+        name = (mode == 0x1654c10) ? kLayout_ScenarioVehicle : kLayout_CivVehicle;
         break;
     case 7:
-        if (mode == (void*)0x01654c05) {
+        if (mode == SP::kSpaceMode) {
             flags = 0x5b598f6;  name = kLayout_CityMinimap;
         } else {
             flags = 0xe9f70df9;  name = kLayout_SharedHealthBar;
@@ -4046,13 +4044,13 @@ int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
         break;
     case 8:
         flags = 0xe9f70df9;
-        name = (mode == (void*)0x01654c05) ? kLayout_SpaceCity : kLayout_SharedHealthBar;
+        name = (mode == SP::kSpaceMode) ? kLayout_SpaceCity : kLayout_SharedHealthBar;
         break;
     case 9:  flags = 0xe9f70df9; name = kLayout_Building;         break;
     case 11: flags = 0xe9f70df9; name = kLayout_UFO;              break;
     case 12:
         flags = 0xe9f70df9;
-        name = (mode == (void*)0x01654c01 || mode == (void*)0x01654c10) ? kLayout_Creature : kLayout_SharedHealthBar;
+        name = (mode == SP::kCreatureMode || mode == 0x1654c10) ? kLayout_Creature : kLayout_SharedHealthBar;
         break;
     case 14: flags = 0x5b598f6;  name = kLayout_CRGMinimap;       break;
     case 16: flags = 0xe9f70df9; name = kLayout_FixedObject;      break;
@@ -4105,7 +4103,7 @@ int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
 
     int* wac = (int*)lay->FindWindowByID(0x4d039a8, 1);
     rec->mac = (int)wac;
-    if (wac != 0 && GetCurrentGameMode() == (void*)0x01654c02) {
+    if (wac != 0 && SP::GetCurrentGameMode() == SP::kTribeMode) {
         int gm = (*(int(__thiscall**)(int*))(*param_1 + 0x38))(param_1);
         if (gm == 0xee02c7) {
             int inst = TribeModeStrategyInstance();
@@ -4363,7 +4361,7 @@ void FUN_00b69990(IV_s00b6_94a0* o)
     if (c->Check()) {
         IV_s00b6_94a0* wm = (IV_s00b6_94a0*)WindowManager();
         IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int))VT(wm, 0x48))(wm, 1);
-        if (GetCurrentGameMode() != DAT_01654c02_s00b6_94a0 && GetCurrentGameMode() != DAT_01654c01_s00b6_94a0)
+        if (SP::GetCurrentGameMode() != SP::kTribeMode && SP::GetCurrentGameMode() != SP::kCreatureMode)
             return;
         if (!win) return;
         int t = ((int(__thiscall*)(IV_s00b6_94a0*))VT(win, 0x1c))(win);
@@ -4372,7 +4370,7 @@ void FUN_00b69990(IV_s00b6_94a0* o)
     }
     Label_s00b6_94a0* e = FUN_00b68aa0(o, FUN_00b67c70(o), g_neg1);
     if (!e) return;
-    if (GetCurrentGameMode() == DAT_01654c02_s00b6_94a0 && e->f44 == g_0f) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode && e->f44 == g_0f) {
         void* t = FUN_00b676e0(o);
         if (t && ((bool(__thiscall*)(void*))VT((char*)t + 0x34, 0x58))((char*)t + 0x34)) {
             int r = GetRecorderState();
@@ -4558,7 +4556,7 @@ bool FUN_00b6a200(IV_s00b6_94a0* o, Vec2* out)
         c = 0;
     if (!GetUniverseContext_s00b6_94a0()) {
         char* p = c ? (char*)c + 0x34 : 0;
-        if (GetCurrentGameMode() == DAT_01654c10_s00b6_94a0)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
             return FUN_00b69cf0((IV_s00b6_94a0*)p, out, 0);
         return FUN_00b67ef0(p, out, 0);
     }
@@ -4618,7 +4616,7 @@ bool FUN_00b6a420(Obj_s00b6_a420* obj, float* p2, float* p3)
         return false;
     }
     IV_s00b6_94a0* c = (IV_s00b6_94a0*)obj->Cast(0x1186577);
-    if (SP_GetCurrentGameMode() == (void*)DAT_01654c10_s00b6_a420)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
         return FUN_00b69cf0(c, (Vec2*)p2, (Vec2*)p3);
     return FUN_00b67ef0(c, p2, p3);
 }
@@ -4707,11 +4705,11 @@ void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, 
         FUN_00b693b0(l->p70, l->p68, l->f30, l->f2c);
         FUN_00b693b0(l->p70, l->p6c, l->f28, l->f24);
     }
-    void* mode = SP_GetCurrentGameMode();
+    SP::eGameMode mode = SP::GetCurrentGameMode();
     int r = -1;
-    if (mode == (void*)DAT_01654c01 || mode == (void*)DAT_01654c10_s00b6_a420) {
+    if (mode == SP::kCreatureMode || mode == 0x1654c10) {
         r = FUN_00b67530(b2, 0);
-    } else if (mode == (void*)DAT_01654c02_s00b6_a420 || mode == (void*)DAT_01654c05_s00b6_a420) {
+    } else if (mode == SP::kTribeMode || mode == SP::kSpaceMode) {
         r = FUN_00b674d0(b2);
     }
     IV* w90 = l->p90;
@@ -4825,7 +4823,7 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
     WStr_Format(buf, L"%d / %d", c, d);
     ((void(__thiscall*)(IV*, const wchar_t*))VT(e->pA8, 0x80))(e->pA8, buf);
 
-    if (SP_GetCurrentGameMode() == (void*)DAT_01654c02_s00b6_a420) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         bool show = false;
         if (e->mpObj) {
             Obj_s00b6_a420* t = (Obj_s00b6_a420*)e->mpObj->Cast(0xee02c7);
@@ -4872,7 +4870,7 @@ void FUN_00b6b0a0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
     wchar_t buf[128];
     WStr_Format(buf, L"%d / %d", b, c);
     ((void(__thiscall*)(IV*, const wchar_t*))VT(e->pA8, 0x80))(e->pA8, buf);
-    if (SP_GetCurrentGameMode() == (void*)DAT_01654c02_s00b6_a420 && e->mpObj)
+    if (SP::GetCurrentGameMode() == SP::kTribeMode && e->mpObj)
         ((void(__thiscall*)(Obj_s00b6_a420*))VT(e->mpObj, 0x20))(e->mpObj);
     if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e))
         FUN_00b686a0((int*)e->mpObj0);
@@ -5053,7 +5051,7 @@ EStr* FUN_00b6ba50(EStr* result, void* obj)
 // @ 0x00b6baf0
 cVar ResolveVar(VObj* obj)
 {
-    if (GetCurrentGameMode_s00b6_baf0() == 0x1654c10)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
     {
         Rec* rec = gGlobals16c7aa4->m74->Find(obj);
         Str12 v;
@@ -5162,7 +5160,7 @@ cVar ResolveVar(VObj* obj)
             break;
 
         case 0x1007ae63:
-            if (GetCurrentGameMode_s00b6_baf0() == 0x1654c05)
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode)
             {
                 VObj* a = obj->Cast(0x1007ae63);
                 if (a)
@@ -5198,7 +5196,7 @@ cVar ResolveVar(VObj* obj)
     {
         VObj* bld = obj->Cast(0xe9cb8ba);
         VObj* oth = obj->Cast(0x436f315);
-        int mode = GetCurrentGameMode_s00b6_baf0();
+        int mode = SP::GetCurrentGameMode();
         Civ* civ = 0;
         City* city;
         switch (mode)
@@ -5403,7 +5401,7 @@ void UpdateUIContexts(float dt)
 // @ 0x00b6c870
 void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5)
 {
-    int mode = GetCurrentGameMode_s00b6_baf0();
+    int mode = SP::GetCurrentGameMode();
 
     if (mode == 0x1654c01)
     {

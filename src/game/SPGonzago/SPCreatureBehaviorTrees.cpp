@@ -27,6 +27,7 @@
 using EA::COM::IRefCount;
 using SP::cTribe;
 #include "EA/Text/GlyphLayoutInfo.h"
+#include "SP/GameMode.h"
 void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 void SetGlobalProperty(int, float);  // 0x005ca880
 void FUN_00d9aa20(void*);  // 0x00d9aa20
@@ -255,7 +256,6 @@ struct SocialProposeBlock {
     int RewardPlayer(Creature* c, uint param);           // 0x00d9bc70 (ret 8)
 };
 void*  SP_NounManager();                                  // 0x00b3d300
-void*  SP_GetCurrentGameMode();                           // 0x00b5b800 (returns &DAT_01654c10)
 void*  EA_Audio_GetSystemAT();                            // 0x00a206f0
 void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
 void*  FUN_00d37cb0();                                    // 0x00d37cb0
@@ -277,7 +277,6 @@ struct OriginCompare {
 
 // ---- items of slice s00d9bee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b3d300();                       // SP::NounManager
-extern "C" void* __cdecl FUN_00b5b800();                       // SP::GetCurrentGameMode
 extern "C" int   __cdecl FUN_00d99470(void* p);
 extern "C" float __cdecl FUN_00d99ac0(void* a, void* b, int c);
 extern "C" float g_1470f1c;    // 0x01470f1c  2.0f
@@ -2005,7 +2004,6 @@ BehaviorMemory* FUN_00bc9b00();                                  // 0x00bc9b00 (
 void FUN_00da1010(Obj*** targets, int count);                     // 0x00da1010
 void* FUN_005e1fc0(void* object);                                 // 0x005e1fc0
 CreatureModeStrategy* FUN_00d38840();                             // 0x00d38840
-void* GetCurrentGameMode();                                       // 0x00b5b800
 // ---- items of slice s00da3b90 end
 
 // ---- items of slice s00d9fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2436,7 +2434,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
         typedef void (__thiscall *Fn)(int*, int);
         ((Fn)(*(void***)ip)[0x28 / 4])(ip, 0);
     }
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         gSomeGlobal->mpPB->FireType4(c);
     }
     int* audio = (int*)EA_Audio_GetSystemAT();
@@ -2567,7 +2565,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         if (d < kArrivalDistance || (arrived && c->mLoco_c0.IsNearGoal())) {
             c->mLoco_c0.FUN_ec();
             if ((c->mFlags_b58 >> 9) & 1) {
-                if (FUN_00b5b800() == (void*)0x1654c10)
+                if (SP::GetCurrentGameMode() == 0x1654c10)
                     b->mAnimHandle = c->PlayAnimation(0x7a3d058, 1, -1);
                 else
                     b->mAnimHandle = c->PlayAnimation(0xb4212a07, 1, -1);
@@ -4291,9 +4289,9 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     const float duration = (float)(unsigned int)weightSum;
     const unsigned int startTime = self->mStartTime;
 
-    void* mode = GetCurrentGameMode();
+    SP::eGameMode mode = SP::GetCurrentGameMode();
     SocialGoalRuntime* runtime;
-    if (mode == (void*)0x01654c10) {
+    if (mode == 0x1654c10) {
         runtime = (SocialGoalRuntime*)FUN_005e1fc0(gSomeGlobal->mObject);
     } else {
         CreatureModeStrategy* strategy = FUN_00d38840();

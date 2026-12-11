@@ -39,6 +39,7 @@ extern "C" char g_148be14[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SPEditors/EditorHelpers.h"
+#include "SP/GameMode.h"
 int GetRecorderState();  // 0x00435e90
 namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
 void FUN_00ef73c0();  // 0x00ef73c0
@@ -3263,7 +3264,6 @@ struct cGameTimeManager_s00f1_c690 { void Resume(uint gateID); };               
 cGameTimeManager_s00f1_c690* GameTimeManager_s00f1_c690();                      // 0x00b3d380
 struct cScenarioCinematicState { char pad[0x3c4]; int mResult; };
 cScenarioCinematicState* GetCinematicState();             // 0x00b3d4d0
-uint GetCurrentGameMode();                                // 0x00b5b800
 enum { kGameSpace = 0x01654c05, kScenarioMode = 0x01654c10 };
 struct cScenarioDialog                   // 0x44 bytes
 {
@@ -7928,7 +7928,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
     switch (messageID)
     {
     case 0x044f1189:
-        if (GetCurrentGameMode() != kScenarioMode)
+        if (SP::GetCurrentGameMode() != 0x1654c10)
             break;
         if (mCurrentPlayModeState == 1)
         {
@@ -8069,7 +8069,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         break;
 
     case 0x0750d732:   // any dialog left after the current one?
-        if (GetCurrentGameMode() == kScenarioMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             DialogVector& dialogs = CurrentDialogs(this);
             int idx = mCurrentDialogBoxIndex;
@@ -8095,7 +8095,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         break;
 
     case 0x0754ae8a:   // advance to the next dialog box
-        if (GetCurrentGameMode() == kScenarioMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             ++mCurrentDialogBoxIndex;
             DialogVector& dialogs = CurrentDialogs(this);
@@ -8141,7 +8141,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
     }
 
     case 0x07688cad:
-        if (GetCurrentGameMode() == kScenarioMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             int result = 0;
             cCreatureBase* creature = GetClassCreature(field_CC);
@@ -8157,7 +8157,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         break;
 
     case 0x07aaa58c:   // dialog finished?
-        if (GetCurrentGameMode() == kScenarioMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             int result = 0;
             DialogVector& dialogs = CurrentDialogs(this);
@@ -8226,7 +8226,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         break;
 
     case 0x07c7945f:
-        if (GetCurrentGameMode() == kScenarioMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             int result = 0;
             if (field_CC && field_CC->Cast(0xce9f6639))
@@ -8240,7 +8240,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         break;
 
     case 0x07d0c530:   // size class of the cast member
-        if (GetCurrentGameMode() == kScenarioMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             cBoundingBox* box = GetClassModel(field_CC)->GetBoundingBox();
             float height = box->mMaxZ - box->mMinZ;
@@ -8254,7 +8254,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         break;
 
     case 0x07da0410:   // result of the first non-empty dialog box
-        if (GetCurrentGameMode() == kScenarioMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
         {
             int result = 0;
             DialogVector& dialogs = CurrentDialogs(this);

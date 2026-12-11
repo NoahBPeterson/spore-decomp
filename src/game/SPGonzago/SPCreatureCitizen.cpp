@@ -43,6 +43,7 @@ extern "C" char g_146ad60[];
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cSPUIEventLog; }
@@ -102,7 +103,6 @@ bool ReadInt32(void* pStream, int* pValue, uint32_t nCount, int nSomething);    
 }
 void*   FUN_00b3d2b0();                                   // 0x00b3d2b0  global getter
 void*   FUN_00401090();                                   // 0x00401090  species manager getter
-void*   GetCurrentGameMode();                             // 0x00b5b800
 float GetSkinLevelValue(int level);  // 0x004d12a0
 int*    FUN_00c9cec0(int nId);                            // 0x00c9cec0
 char    FUN_006a08b0(void* pGlobal, uint32_t nHash, int* pCount, void** ppArray);  // 0x006a08b0
@@ -383,7 +383,6 @@ public:
 };
 extern cScaleContext gSpeciesScaleContext;       // 0x01581208
 float FUN_00c0b440(int nLevel);                  // 0x00c0b440
-extern void* gCreatureToolContext;
 extern float gMaxFloat;
 typedef int intptr_t;
 #define nullptr 0
@@ -1766,8 +1765,8 @@ char cSPCreatureBase::FUN_00c22750()
 {
     if (FUN_00c0c2d0() != 0 ||
         this->lo58() != 0 ||
-        GetCurrentGameMode() == (void*)0x1654c02 ||
-        GetCurrentGameMode() == (void*)0x1654c04)
+        SP::GetCurrentGameMode() == SP::kTribeMode ||
+        SP::GetCurrentGameMode() == SP::kCivMode)
         return 1;
     return 0;
 }
@@ -2548,7 +2547,7 @@ char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
     if (bApplied == 0 || fDamage <= 0.0f)
         return bApplied;
 
-    if (GetCurrentGameMode() != &gCreatureToolContext)
+    if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return bApplied;
     if (!(**(uint8_t (__stdcall***)(void))((uint8_t*)this + 0x58))())
         return bApplied;

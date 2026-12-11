@@ -1171,7 +1171,6 @@ cUIHints*       __cdecl UIHints();                   // 0x0067cac0
 cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
 cAudioSystem*   __cdecl GetSystemAT();               // 0x00a206f0
 int             __cdecl GetRecorderState();          // 0x00435e90
-int             __cdecl GetCurrentGameMode();        // 0x00b5b800
 void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200
 struct cVerbIconTray {
 virtual void v0();
@@ -5732,7 +5731,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
     }
 
     case 0x43b72d0:
-        ShowSettingsWindow(GetCurrentGameMode());
+        ShowSettingsWindow(SP::GetCurrentGameMode());
         return false;
 
     case 0x447060a:

@@ -27,6 +27,7 @@ int Info_AddOffset(void* p);  // 0x00692ca0
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
+#include "SP/GameMode.h"
 using SP::cVarListSerializer;
 using rw::math::vpu::Quaternion;
 using SP::cInteractionTarget;
@@ -289,7 +290,6 @@ virtual void h58();
 virtual void h5c();
     virtual void h60(int id, void* a, void* b);                   // +0x60
 };
-void* __cdecl GetCurrentGameMode();                              // 0x00b5b800
 EventMgr* __cdecl FUN_00b3d240();                                // 0x00b3d240
 int   __stdcall GetPlayerEmpireID(int a, void* b, int c);       // 0x01021090
 // ---- items of slice s00c9afb0 end
@@ -298,7 +298,6 @@ int   __stdcall GetPlayerEmpireID(int a, void* b, int c);       // 0x01021090
 extern const uint32_t kHutDamageHi;                  // 0157c3a0
 extern const uint32_t kHutDamageMd;                  // 0157c39c
 extern const uint32_t kHutDamageLo;                  // 0157c398
-extern const uint32_t kGameModeHut;                  // 01654c04
 extern const uint32_t kGameMode1654c02;              // 01654c02
 extern const uint32_t kGameMode1654c05;              // 01654c05
 namespace EA {
@@ -917,7 +916,7 @@ void cTribeHut::SetRefCountDelta(char on)
 void cTribeHut::UpdateEmpireColor()
 {
     cGameData::Func80();
-    if (GetCurrentGameMode() == &g_TribeGameMode)
+    if (SP::GetCurrentGameMode() == SP::kTribeMode)
         return;
     if (!PlanetModel()->IsWaterPoint((const Vector3*)GetPosition()))
         return;
@@ -1045,7 +1044,7 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
 // @ 0x00c9c500
 void cTribeTool::SetupTribeHut(int arg)
 {
-    if (GetCurrentGameMode() == &kGameModeHut && mStrikeCount240 == 0) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode && mStrikeCount240 == 0) {
         void* pNoun = ((cGameNounManager*)NounManager())->CreateNoun((const void*)0x2e72cae);
         void* pHut = 0;
         if (pNoun != 0)
@@ -1055,7 +1054,7 @@ void cTribeTool::SetupTribeHut(int arg)
             ((S00c3f2d0*)mpNoun)->FUN_00c3f2d0(mSpatial);
     }
     ((cCommunity*)this)->func54h(arg);
-    if (GetCurrentGameMode() == &kGameModeHut) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         ((S00c3f160*)mpNoun)->FUN_00c3f160(0, 0.0f);
     }
     if (mDamageMdP2 != 0) {
@@ -1126,13 +1125,13 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
     // already-destroyed branch below.
     const bool bIntact = mCombatant.mfField38 > 1.5258789e-05f;   // 01474390
 
-    if (GetCurrentGameMode() == &kGameMode1654c05)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         fDamage *= 20.0f;                                         // 013eecd8
 
     Combatant_TakeHit(&mCombatant, 0, fDamage, (void*)nSource, (int)nParam3,
                       (void*)nParam4, pInteract);
 
-    if (GetCurrentGameMode() == &kGameMode1654c02)
+    if (SP::GetCurrentGameMode() == SP::kTribeMode)
     {
         if (mpNoun == 0)
             return;
@@ -1251,14 +1250,14 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
 
     // ---------------------------------------------------------------- modes
     // 0x1654c04 (hut mini-game) and 0x1654c05 (planet tool mode).
-    if (GetCurrentGameMode() != &kGameModeHut &&        // 01654c04
-        GetCurrentGameMode() != &kGameMode1654c05)
+    if (SP::GetCurrentGameMode() != SP::kCivMode &&        // 01654c04
+        SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
 
     if (mCombatant.mfField38 > 0.0f || mpNoun == 0)
         return;
 
-    if (GetCurrentGameMode() == &kGameModeHut)
+    if (SP::GetCurrentGameMode() == SP::kCivMode)
     {
         if (!((SAe3d40*)FUN_00b26930(mpNoun))->FUN_00ae3d40())
             return;
@@ -1288,7 +1287,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         pEffect->Release();
     }
 
-    if (GetCurrentGameMode() == &kGameMode1654c05)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
     {
         void* const pPlanet = GetActivePlanet();
         if (pPlanet != 0)

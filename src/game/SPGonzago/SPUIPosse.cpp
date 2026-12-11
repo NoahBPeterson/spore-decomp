@@ -39,6 +39,7 @@ extern "C" char g_16ac2c8[];
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
+#include "SP/GameMode.h"
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
 
@@ -820,7 +821,6 @@ struct EaVec8 {
 };
 char     g_1654c02;              // 0x01654c02  game-mode tag compared by pointer
 float    gMinWindowHeight;             // 0x016ac288  minimum window height
-void* SP_GetCurrentGameMode();               // 0x00b5b800
 void* SP_cTribeModeStrategy_Instance();      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
@@ -868,7 +868,6 @@ typedef signed int         i32;
 static inline void AddRefI(void* p)  { ((void (__thiscall*)(void*))VT(p)[0])(p); }
 static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p); }
 void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
-void* __cdecl FUN_00b5b800();                              // 0x00b5b800
 void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
 void* __cdecl FUN_00cd40b0();                              // 0x00cd40b0
@@ -3748,7 +3747,7 @@ void cSPUIPosse::UpdateCaption()
 // @ 0x00e26a90
 void cSPUIPosse::ToggleSelectedButton(bool flag)
 {
-    if (flag && SP_GetCurrentGameMode() == (void*)&g_1654c02) {
+    if (flag && SP::GetCurrentGameMode() == SP::kTribeMode) {
         void* s = SP_cTribeModeStrategy_Instance();
         if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
             void* s2 = SP_cTribeModeStrategy_Instance();
@@ -3767,7 +3766,7 @@ void cSPUIPosse::ToggleSelectedButton(bool flag)
         return;
 
     char cond = 0;
-    if (SP_GetCurrentGameMode() == (void*)&g_1654c02) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         void* s = SP_cTribeModeStrategy_Instance();
         if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
             void* s2 = SP_cTribeModeStrategy_Instance();
@@ -4031,7 +4030,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
 
     cSPUIPosse_s00e2_7310* posse = mpPosse;
     do {
-        if (FUN_00b5b800() == (void*)0x1654c02)
+        if (SP::GetCurrentGameMode() == SP::kTribeMode)
         {
             void* strat = FUN_00cd40b0();
             void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
@@ -4052,7 +4051,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
             break;
 
         u8 c = 0;
-        if (FUN_00b5b800() == (void*)0x1654c02)
+        if (SP::GetCurrentGameMode() == SP::kTribeMode)
         {
             void* strat = FUN_00cd40b0();
             void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
@@ -4220,8 +4219,8 @@ u8 cSPUIPosse_s00e2_7310::OnCtrlActivated(void* ctrl, u32 a2, u32 id, u32 a4)
     if (id != 0x3dae412)
         return 0;
 
-    void* mode = FUN_00b5b800();
-    if (mode == (void*)0x1654c02 || mode == (void*)0x1654c04)
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kTribeMode || mode == SP::kCivMode)
     {
         Msg40* obj = new (g_13f6b3c, 0, 0, 0, 0) Msg40(0x61ed580);
         obj->mData[0] = (uint32_t)this;

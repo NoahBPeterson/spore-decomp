@@ -45,6 +45,7 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+#include "SP/GameMode.h"
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 namespace SP { class cStarManager; }
@@ -151,7 +152,6 @@ void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
 void* __fastcall Fn_00bebe10(void* pThis, void* pEdx);                 // 0x00bebe10
 void  __fastcall Fn_00bd15a0(void* pThis, void* pEdx, int n);          // 0x00bd15a0
-void* GetCurrentGameMode();                                            // 0x00b5b800
 void* NounManager();                                                   // 0x00b3d300
 extern "C" void _ReadWriteBarrier(void);
 struct cWString {
@@ -993,9 +993,9 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
         }
     }
 
-    void* pGameMode = GetCurrentGameMode();
+    SP::eGameMode pGameMode = SP::GetCurrentGameMode();
     int nLevel = 0;
-    if (pGameMode == (void*)gAppTag)
+    if (pGameMode == SP::kSpaceMode)
     {
         u32 nEmpireId = pArg->mpVtbl->GetEmpireId(pArg, 0);
         void* pStarManager = SP::StarManager();
@@ -1008,7 +1008,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
     cBehaviorMgr* pBehaviorMgr = (cBehaviorMgr*)SP::BehaviorManager();
     pBehaviorMgr->mpVtbl->Fn38(pBehaviorMgr, 0, &mBehaviorList);
 
-    if (pGameMode == (void*)gAppTag)
+    if (pGameMode == SP::kSpaceMode)
     {
         void* pEffectArg = (mpF688 != 0) ? (void*)&mpF688->mF1f4 : 0;
         mBehaviorList.mpVtbl->Fn0c(&mBehaviorList, 0, gBehaviorId, pEffectArg, 0);

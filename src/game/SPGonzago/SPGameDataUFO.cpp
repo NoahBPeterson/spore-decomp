@@ -45,6 +45,7 @@ using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/list.h"
+#include "SP/GameMode.h"
 bool FUN_0102af80(void*, void*);  // 0x0102af80
 double RandomRange(float);  // 0x0059da80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -1036,7 +1037,6 @@ namespace SP {
 struct cMessageRouter { void Post(uint32_t id, const cMessageData& data); };   // 0xae09b0
 }
 namespace SP {
-void* GetCurrentGameMode();                                 // 0xb5b800
 }
 namespace SP {
 bool  IsGamePaused();                                       // 0x1041d10
@@ -3222,7 +3222,7 @@ cSPGameDataUFO::cSPGameDataUFO()
 namespace SP {
 void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, int damageType, const Vector3_s00c3_cd60& direction, cCombatant_s00c3_cd60* pAttacker)
 {
-    if (GetCurrentGameMode() == &gGameModeSpace && mUFOType == 0)
+    if (SP::GetCurrentGameMode() == 0x1654c10 && mUFOType == 0)
         return;
 
     if (damageType == 10) {
@@ -3318,7 +3318,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         }
     }
 
-    if (GetCurrentGameMode() == &gGameModeSpaceAlt && attackerPoliticalID == GetPlayerEmpireID()) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == GetPlayerEmpireID()) {
         cMission* mission = GetMissionByID(mOwnerMission);
         if (!mission || !mission->mbIgnoreAwareness)
         {
@@ -3411,7 +3411,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         }
     }
 
-    if (GetCurrentGameMode() == &gGameModeSpaceAlt && attackerPoliticalID == GetPlayerEmpireID() && destroyed)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == GetPlayerEmpireID() && destroyed)
         AchievementsController()->AutoTest(0x2a7c313d, 1);
 
     if (mUFOType == 0 && IsOnMission()) {

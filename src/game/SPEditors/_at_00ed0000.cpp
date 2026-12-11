@@ -15,6 +15,7 @@
 extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
 #include "EA/Text/Typesetter.h"
+#include "SP/GameMode.h"
 void FUN_00efe510(float);  // 0x00efe510
 int FUN_00efcd90();  // 0x00efcd90
 void LogEvent_3475365(unsigned int);  // 0x006572b0
@@ -134,7 +135,6 @@ void* __cdecl eastl_RBTreeDecrement(void*);              // 0x009215c0
 void  __cdecl RemoveHandler(void*, int, int, int, int);  // 0x00571db0
 void* __cdecl FUN_006447c0(int, void**);                 // 0x006447c0
 void* __fastcall FUN_00644b10(void*, int);               // 0x00644b10
-int   __cdecl GetCurrentGameMode();                      // 0x00b5b800
 void  __cdecl FUN_0064a990(void*);                       // 0x0064a990
 struct Singleton;
 struct RBNode {
@@ -1690,7 +1690,7 @@ void SimPalette::Launch(void* resource, char flag)
             mp44 = (Obj44*)FUN_00644b10(mp44, 0);
         mp44->mFlag14 = 0;
         mp44->mpAddr30 = (void*)0x00ad0e52;
-        mp44->mGameMode = GetCurrentGameMode();
+        mp44->mGameMode = SP::GetCurrentGameMode();
         mp44->mHash = hash;
         mp44->mpLookup0c = res->mEmbed08.mpVtbl->mSlot0c(&res->mEmbed08, 0xee3f516e);
         mp44->mRec0 = v0;

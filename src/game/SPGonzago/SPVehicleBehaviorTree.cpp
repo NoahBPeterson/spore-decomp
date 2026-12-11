@@ -59,6 +59,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 float fn264b0(void*);  // 0x00f264b0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cCombatant;
@@ -334,7 +335,6 @@ struct cTicker {
     double RandomDoubleUniform();                                  // 0x009360d0
 };
 extern Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
-void* __cdecl SP_GetCurrentGameMode();                             // 0x00b5b800
 void __cdecl operator delete(void*);                               // 0x00f47380
 void Start3dSoundByName(void* name, void* sys, float x, float y, float z);   // 0x00571f80
 void KillSetiEffects(void* space, void* a, void* sys);             // 0x00435ed0
@@ -1456,7 +1456,6 @@ struct DecalManager {
 // ---- items of slice s00dc7eb0 end
 
 // ---- items of slice s00dca100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*              __cdecl GetCurrentGameMode();            // 0x00b5b800
 struct Vector3_s00dc_a100 {
     float x, y, z;
     Vector3_s00dc_a100() {}
@@ -2484,7 +2483,7 @@ void __cdecl FUN_00dc4560(void* name, float x, float y, float z)
 void __cdecl FUN_00dc45a0(void* self)
 {
     float* p = (float*)VC0((char*)self + 0x34, 0x2c);
-    if (SP_GetCurrentGameMode() == &g_mode_1654c10)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
         return;
     void* sys = EA_GetSystemAT();
     void* h = sys != 0 ? (void*)VC0(sys, 0x20) : 0;
@@ -3072,7 +3071,7 @@ bool Node7080(cVehicle* self, int, int, int, int, NodeState7080* st)
     if (!st->mpObj)
         return false;
     st->mPos = g_169fa68;
-    if (SP_GetCurrentGameMode() == &g_1654c10)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
         FUN_00dc4610(self);
     return true;
 }
@@ -3168,8 +3167,8 @@ bool Node7150(cVehicle* self, int, NodeState7150* st)
         if (p0 && *(int*)((char*)p0 - 4) != 0)
             operator delete(p0);
     }
-    void* mode = SP_GetCurrentGameMode();
-    if (mode == &g_1654c10) {
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == 0x1654c10) {
         const Vector3& p = self->mLoco.GetPosition();
         void* sys = EA_Audio_GetSystemAT();
         void* h = sys ? VCall1(sys, 0x20) : 0;
@@ -3712,7 +3711,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
 namespace SP { namespace VehicleTree {
 bool OfferToBuyCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, TradeMem* mem, int, float)
 {
-    bool bGameMode = (GetCurrentGameMode() == (void*)0x1654c04);
+    bool bGameMode = (SP::GetCurrentGameMode() == SP::kCivMode);
 
     if (self->mPathFlags & 8)
         return Fail(self, "(36) BC: path failure");
@@ -3833,8 +3832,8 @@ uint32_t FUN_00dcb8e0(BehaviorObj* self, CombatCtx* ctx, float dt)
   float dist = sqrtf(dx * dx + dy * dy + dz * dz);
   float limit = 0.0f;
 
-  void* mode = SP_GetCurrentGameMode();
-  if (mode == &DAT_01654c10) {
+  SP::eGameMode mode = SP::GetCurrentGameMode();
+  if (mode == 0x1654c10) {
     limit = fn264b0(self);
     if (dist <= limit) {
       ctx->mTimer = 0.0f;
@@ -3867,7 +3866,7 @@ uint32_t FUN_00dcbe00(BehaviorObj* self, TimerCtx* ctx, float dt)
   ctx->mTimer = ctx->mTimer + dt;
 
   float threshold;
-  if (SP_GetCurrentGameMode() == &DAT_01654c10)
+  if (SP::GetCurrentGameMode() == 0x1654c10)
     threshold = 0.0f;
   else
     threshold = 3.0f;

@@ -40,6 +40,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "SP/cGonzagoTimer.h"
 #include "SP/cCombatant.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/GameMode.h"
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cGameBehaviorManager; }
@@ -183,7 +184,6 @@ struct cSpeciesKey {
 extern char g_civAttributes[];                             // 0x0156faa8
 int g_civUpdateCounter = 0;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
-extern int   g_civSuperweaponMode;                        // 0x01654c04
 struct Vec3 { float x, y, z; };
 struct RandomLCG { uint32_t RandomUint32Uniform(uint32_t limit); };   // 0x00a68fb0
 extern RandomLCG sMathRandom;                                          // 0x01601760
@@ -343,7 +343,6 @@ struct RelMgr
 };
 RelMgr* RelationshipManager();                            // 0x00b3d2c0
 int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
-int GetCurrentGameMode();                                 // 0x00b5b800
 int FUN_00c9fee0(void* e);                                // 0x00c9fee0
 struct PlanetMdl
 {
@@ -530,7 +529,6 @@ extern wchar_t gEmptyString16b[];   // 0x01667bae
 extern char  DAT_018c43e8;                  // table descriptor handed to GetGameDataVector
 typedef unsigned char    uint8;
 typedef unsigned int     uint32;
-void*  GetCurrentGameMode_s00bf_78d0();                   // 0x00b5b800
 int    FUN_00b6e050();                         // 0x00b6e050
 void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
 void*  FUN_01021260_s00bf_78d0();                         // 0x01021260  GetActivePlanet
@@ -1134,7 +1132,7 @@ void cCivilization::UpdateCityMusicPosition()
 
     CityMusic* mus = (CityMusic*)mpCityMusic;
     mus->v30((void*)GetPos(&o->mSpatial120));
-    if (GetCurrentGameMode() == g_civSuperweaponMode)
+    if (SP::GetCurrentGameMode() == SP::kCivMode)
         mus->v2c(Slot08(&o->mSpatial120));
 }
 
@@ -1535,7 +1533,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
         return;
     m88 = 1;
     m89 = playerOwned;
-    if (GetCurrentGameMode_s00bf_78d0() == &DAT_01654c04)
+    if (SP::GetCurrentGameMode() == SP::kCivMode)
         m8A = (m89 == 0);
     else
         m8A = 0;
@@ -1561,7 +1559,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
 
     SetPoliticalID(ownerId);
     if (!playerOwned) {
-        if (GetCurrentGameMode_s00bf_78d0() != &DAT_01654c05) {
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
             if (FUN_01021260_s00bf_78d0() == 0
                 || ((PlanetStub*)FUN_01021260_s00bf_78d0())->m13C != (int)FUN_01021370()) {
                 gNextRecordIndex = 1;

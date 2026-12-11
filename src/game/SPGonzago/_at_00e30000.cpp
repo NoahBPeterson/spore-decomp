@@ -29,6 +29,7 @@ extern "C" char g_13f6b3c[];
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 class cSPUIShaderProxy;
 cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -165,7 +166,6 @@ void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pF
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void operator_delete__(void* pMemory);
 void* MessageServer();
-uint32_t GetCurrentGameMode();
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
 void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
 void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c, float fAngle,
@@ -1204,7 +1204,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                     bounds.y = 0.0f;
                     bounds.z = 0.0f;
                     bounds.w = 0.0f;
-                    uint32_t nMode = GetCurrentGameMode();
+                    uint32_t nMode = SP::GetCurrentGameMode();
                     if (nMode == (uint32_t)(intptr_t)&gGameModeSpace)
                         GetTutorialArea(&bounds);
                     else if (nMode == (uint32_t)(intptr_t)&gGameModeTribe)

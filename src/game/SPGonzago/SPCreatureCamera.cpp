@@ -20,6 +20,7 @@
 #include <new>
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameInputManager; class cIApp; }
 namespace SP {
 cIApp* App();  // 0x0067dd10
@@ -98,7 +99,6 @@ struct tCamCtrl {
     void   FUN_00d20910(float f);                       // 0x00d20910
     void   FUN_00d20950(unsigned n);                    // 0x00d20950
 };
-void* __cdecl GetCurrentGameMode(void);          // 0x00b5b800  SP::GetCurrentGameMode
 void* __cdecl CreatureModeStrategy_Instance(void); // 0x00d38840  SP::cCreatureModeStrategy::Instance
 struct cModeTarget {
     char          pad_00[0x54];
@@ -569,7 +569,7 @@ virtual void v10();
 struct Vec2_s00d2_47f0 { float x, y; inline void Scale(float s) { x = x * s; y = y * s; } };
 cPropertyManager_s00d2_47f0* PropertyManager();                     // 0x0067de30
 struct TerrainMgr {
-    cPropertyList_s00d2_47f0* Fn1(void* mode, bool flag);              // 0x00b1daf0 (ret 8)
+    cPropertyList_s00d2_47f0* Fn1(SP::eGameMode mode, bool flag);              // 0x00b1daf0 (ret 8)
 };
 TerrainMgr* FUN_00b3d320();                              // 0x00b3d320 (no arguments)
 void GetPropertyAsVector2(cPropertyList_s00d2_47f0* p, uint32_t id, Vec2_s00d2_47f0* out);   // 0x006a10c0
@@ -1526,7 +1526,7 @@ unsigned char FUN_00d20970(void)
 {    extern cGlobalMgr* g_16c7aa4;
     struct LocalStrat { char pad[0x64]; EA::AutoRefCount<cModeTarget> m64; };
     unsigned char r = 0;
-    if (GetCurrentGameMode() == (void*)0x01654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         r = 1;
     } else if (((LocalStrat*)CreatureModeStrategy_Instance())->m64.get() != 0) {
         r = ((LocalStrat*)CreatureModeStrategy_Instance())->m64->m54;
@@ -1664,8 +1664,8 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
     case 0x4d9686f:
     case 0xd33b6aa2:
     case 0xf3327645: {
-        void* mode = GetCurrentGameMode();
-        if (mode == &gModeCreatureB || mode == &gModeCreatureA) {
+        SP::eGameMode mode = SP::GetCurrentGameMode();
+        if (mode == SP::kCreatureMode || mode == 0x1654c10) {
             ((cUiObject*)FUN_0067cab0())->Set40(true);
             ((cUiObject*)FUN_0067cab0())->Set(false);
             mb314 = false;
@@ -2144,7 +2144,7 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     cPropertyManager_s00d2_47f0* pm = PropertyManager();
     p = 0;
     uint32_t keyA = 0xd03a25cf, keyB = 0xad56080c;
-    if (GetCurrentGameMode() == &g_Mode_1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         keyA = 0x70ec1123; keyB = 0x408a0100;
         loc.dead = (const void*)kDead_b1b104;
     }
@@ -2235,7 +2235,7 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PB(0x306536a3, g_169de84);
     }
     {
-        cPropertyList_s00d2_47f0* np = FUN_00b3d320()->Fn1(GetCurrentGameMode(), true);
+        cPropertyList_s00d2_47f0* np = FUN_00b3d320()->Fn1(SP::GetCurrentGameMode(), true);
         if (np != p) {
             cPropertyList_s00d2_47f0* old = p;
             if (np) np->AddRef();
@@ -2246,7 +2246,7 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PF(0x2648458, g_15827f4, );
     PF(0x3d03d69, g_15827f8, );
     PF(0x556a736a, g_15827fc, );
-    gRayCastCollision = GetCurrentGameMode() == &g_Mode_1654c01;
+    gRayCastCollision = SP::GetCurrentGameMode() == SP::kCreatureMode;
     if (p) p->Release();
 }
 }  // namespace SP

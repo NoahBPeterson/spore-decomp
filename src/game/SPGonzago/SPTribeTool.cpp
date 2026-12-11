@@ -36,6 +36,7 @@ extern "C" char g_14747c0[];
 #include "SP/cLocomotiveObject.h"
 #include "SP/cString.h"
 #include "SP/cVehicle.h"
+#include "SP/GameMode.h"
 
 // ---- items of slice s004e12c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyHolder {
@@ -103,7 +104,6 @@ struct cVarListSerializer {
     bool SerializeRead(Stream* s);                                    // 0x00693e10 (reader variant)
     uint8_t pad[0xa14];
 };
-uint32_t GetCurrentGameMode();                     // 0x00b5b800
 struct Worm {                                      // object at cPlanetModel +0x24
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20)
@@ -1054,7 +1054,7 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
 
     combatant.TakeHit(dmg, a, b, c, d);
 
-    if (GetCurrentGameMode() != 0x1654c02)
+    if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return;
     if (!combatant.mpOwner)
         return;

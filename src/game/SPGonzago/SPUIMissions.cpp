@@ -37,6 +37,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cCelestialBody.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
+#include "SP/GameMode.h"
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00e14a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -286,7 +287,6 @@ enum eGameMode {
     eGameModeSpg = 0x1654c05,
     eGameModeScenario = 0x1654c10,
 };
-uint32_t GetCurrentGameMode();
 int GetRecorderState();
 void* FindGameData();
 struct cScenarioProgressBar;
@@ -352,7 +352,6 @@ bool IsJournalOpen();
 // ---- items of slice s00e14a30 end
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  *SP_GetCurrentGameMode();                  // 0x00b5b800
 extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
 extern "C" float  SPUI_GetElapsedSeconds();                 // 0x00805080
 extern "C" bool   FUN_007f6340(void *animator);             // 0x007f6340 cSPUIAnimator::Empty
@@ -1214,7 +1213,6 @@ virtual void w64();
 virtual void w65();
     virtual void SetOwner(void* owner);                 // +0x108
 };
-int __cdecl GetCurrentGameMode_s00e1_3b50();                                  // 0x00b5b800
 struct AnimBuf {
     uint32_t d[0x80 / 4];
     void Destroy();                                     // 0x0059a1e0
@@ -3052,7 +3050,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   const Rect& bgArea = p30->GetArea();
   float top0 = bgArea.top;
   float bottom0 = bgArea.bottom;
-  if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+  if (SP::GetCurrentGameMode() == 0x1654c10) {
     IWindow_s00e1_2f80* a = DoVcallF0(0x7f453b8);
     IWindow_s00e1_2f80* b = DoVcallF0(0x7f5abd0);
     b->GetArea();
@@ -3077,7 +3075,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   }
   IWindow_s00e1_2f80* cw = p34;
   cw->SetLayoutLocation(cw->GetArea().left, y);
-  bool notMode = SP_GetCurrentGameMode() != (void*)0x1654c10;
+  bool notMode = SP::GetCurrentGameMode() != 0x1654c10;
   IWinExt* ext = QueryWinExt(&p34);
   if (notMode) ext->SetOption(true);
   const Rect& c = p34->GetArea();
@@ -3251,11 +3249,11 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
         return true;
     case 0x5235138:
         if (ev->mType == 0x287259f6) {
-            if (GetCurrentGameMode_s00e1_3b50() == 0x1654c04 && GetCivStrategy()->mFlag148)
+            if (SP::GetCurrentGameMode() == SP::kCivMode && GetCivStrategy()->mFlag148)
                 return true;
-            if (GetCurrentGameMode_s00e1_3b50() == 0x1654c02 && GetTribeStrategy()->TerrainNotHasKey())
+            if (SP::GetCurrentGameMode() == SP::kTribeMode && GetTribeStrategy()->TerrainNotHasKey())
                 return true;
-            if (GetCurrentGameMode_s00e1_3b50() == 0x1654c05 && GetSpaceUi()->IsSomething())
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetSpaceUi()->IsSomething())
                 return true;
             GetMissionPanel(-14, mpMission)->OpenPanel();
         }
@@ -3266,7 +3264,7 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
             if (q) {
                 EventCtx ctx;
                 ctx.Init();
-                switch (GetCurrentGameMode_s00e1_3b50() - 0x1654c00) {
+                switch (SP::GetCurrentGameMode() - 0x1654c00) {
                 case 0: ctx.mColor = 0x817d7b6d; break;
                 case 1: ctx.mColor = 0x710c185a; break;
                 case 2: ctx.mColor = 0x8799ddcb; break;
@@ -3632,7 +3630,7 @@ bool cUICard::Init(bool bVisible)
         return false;
 
     const wchar_t* pLayoutName = nullptr;
-    uint32_t gameMode = GetCurrentGameMode();
+    uint32_t gameMode = SP::GetCurrentGameMode();
     switch (gameMode) {
     case eGameModeClg:
         pLayoutName = L"ClgMissionCard";
@@ -4426,7 +4424,7 @@ void cUIMissionCard::UpdateDetails(char flag)
 {    if (m_mission == 0) {
         return;
     }
-    u32 mode = (u32)(unsigned long)SP_GetCurrentGameMode();
+    u32 mode = (u32)(unsigned long)SP::GetCurrentGameMode();
     switch (mode) {
     case 0x1654c05: {
         void *pc = m_mission;
@@ -4543,7 +4541,7 @@ void cUIMissionCard::Update()
             ((void (__thiscall *)(void *))FUN_007f63b0)(m_animator);
         }
     }
-    if ((u32)(unsigned long)SP_GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void *sub;
         if (m_mission != 0) {
             sub = ((void *(__thiscall *)(void *, u32))(*(void ***)m_mission)[0x0c / 4])(m_mission, 0x2aa5ada);
@@ -4800,7 +4798,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
             return 0;
         }
         if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0)) {
-            if ((u32)(unsigned long)SP_GetCurrentGameMode() == 0x1654c05) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 self->SetupMissionCard(mission, 1, 1, 0);
             } else {
                 u8 r = ((u8 (__thiscall *)(void *))(*(void ***)mission)[0x180 / 4])(mission);
@@ -4809,7 +4807,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
             return 0;
         }
         if (((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
-            if ((u32)(unsigned long)SP_GetCurrentGameMode() == 0x1654c05) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 self->SetupMissionCard(mission, 1, 1, 0);
             } else {
                 self->SetupMissionCard(mission, 1, 0, 0);
@@ -4835,7 +4833,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
 // @ 0x00e184d0
 void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
 {
-    if ((u32)(unsigned long)SP_GetCurrentGameMode() != 0x1654c05) {
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
         return;
     }
     void *list = ((void *(__thiscall *)(void *))FUN_00fedd50)(GetMissionManager());
@@ -4912,7 +4910,7 @@ struct cOrderedItemSource {
 };
 extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
 {
-    int mode = (int)SP_GetCurrentGameMode();
+    int mode = (int)SP::GetCurrentGameMode();
     switch (mode) {
     case 0x1654c05: {
         int* pa = a ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)a) + 0xc))(a, 0x2aa5ada) : 0;

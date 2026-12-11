@@ -10,6 +10,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSpatialObject.h"
+#include "SP/GameMode.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double sqrt(double);
@@ -313,7 +314,6 @@ public:
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
 cGameNounManager_s00dc_2720* NounManager();                              // 0x00b3d300
-int  GetCurrentGameMode();                                    // 0x00b5b800
 class cBehaviorStimuli {
 public:
     void ClearAll(int zero, int flags);                       // 0x00bc98f0
@@ -400,7 +400,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
 {
     // ---- pick the leader -------------------------------------------------
     cSpatialObject_s00dc_2720* leader;
-    int mode = GetCurrentGameMode();
+    int mode = SP::GetCurrentGameMode();
     if (mode == kGameCreature) {
         leader = NounManager()->GetAvatar();
     } else if (mode == kGameTribe) {

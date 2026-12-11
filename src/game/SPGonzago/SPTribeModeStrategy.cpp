@@ -51,6 +51,7 @@ using SP::cPropertyList;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "SP/GameMode.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -2442,7 +2443,6 @@ struct NounMgr {
     Tribe* GetPlayerTribe();                                         // 0xbfc5f0
 };
 NounMgr* NounManager_s00cc_dd70();                                              // 0xb3d300
-void* __cdecl GetCurrentGameMode();                                  // 0x00b5b800
 struct TerrainCursor                                                 // the hovered terrain cursor
 {
     void SetMode(int mode);                                          // 0x00b2fba0 (ret 4)
@@ -3975,7 +3975,7 @@ u32 cSPUITCCCursorStrategy::FUN_00cceae0(void* obj, u32 mode, void* arg3)
 
 // @ 0x00ccec20
 void cSPUITCCCursorStrategy::FUN_00ccec20(u32 flag)
-{    if (GetCurrentGameMode() != (void*)0x1654c02)
+{    if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return;
     TcModeObject* mode = (TcModeObject*)V0<void*>(mpTerrain, 0x6c);
     mode->F00cc93b0(flag);

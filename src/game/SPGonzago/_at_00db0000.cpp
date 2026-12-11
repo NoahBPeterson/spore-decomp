@@ -7,6 +7,7 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "SP/GameMode.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
@@ -121,7 +122,6 @@ struct MissionRecord {
 struct StarMgrObj {
     Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
 };
-void*  __cdecl GetCurrentGameMode();          // 0x00b5b800
 int    __cdecl GetPlayerEmpireID();           // 0x01021090
 RelMgr* __cdecl RelationshipMgr();            // 0x00b3d2c0
 TriggerMgr* __cdecl GetTriggerMgr();          // 0x00b3d4d0
@@ -328,7 +328,7 @@ static const uint32 kSetiByType[9] = {
 float __cdecl FUN_00dbec30()
 {
     float r;
-    if (GetCurrentGameMode() == (void*)0x1654c05) r = kOne;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) r = kOne;
     else r = 0.0f;
     return r;
 }
@@ -337,8 +337,8 @@ float __cdecl FUN_00dbec30()
 float __cdecl FUN_00dbec60()
 {
     float r;
-    if (GetCurrentGameMode() == (void*)0x1654c01
-        || GetCurrentGameMode() == (void*)0x1654c02) r = kOne;
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode
+        || SP::GetCurrentGameMode() == SP::kTribeMode) r = kOne;
     else r = 0.0f;
     return r;
 }

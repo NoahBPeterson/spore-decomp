@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
+#include "SP/GameMode.h"
 
 // ---- items of slice s00e8d0e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -105,7 +106,6 @@ public:
     cGamePlantView* Create(cSpatialObject* pObject);
 };
 void* operator new(size_t nSize, void* pPlace);
-char* GetCurrentGameMode();
 void* GonzagoModelWorld(void* pFirst, void* pSecond);
 void* GonzagoModelWorld();
 void* GetEffectManager();
@@ -193,7 +193,7 @@ void cGamePlantView::UpdateEffectScale(cPlant_e8d1e0* pPlant)
 // @ 0x00e8d260
 void cGamePlantView::HandleSimulationUpdate(void* pParam2, uint32_t nParam3)
 {
-    if (GetCurrentGameMode() == (char*)0x01654c05)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         return;
     if (mpObject == nullptr)
         return;

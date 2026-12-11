@@ -15,6 +15,7 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/cVarListSerializer.h"
 #include "EA/IO/StreamAdapter.h"
 #include <math.h>
+#include "SP/GameMode.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
@@ -200,7 +201,6 @@ struct Entry {
 };
 struct NounMgr { Noun* GetAvatar(); };               // 0x00b1fdb0
 NounMgr* NounManager();                              // 0x00b3d300
-const void* GetCurrentGameMode();                    // 0x00b5b800
 struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816f0 (ret 8)
 PlanetModelT* PlanetModel();                         // 0x00b3d350
 void FUN_00d99e20(const Vec3* pos, Vec3* res);       // cdecl
@@ -711,7 +711,7 @@ Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
 
     SortEntries(mpBegin, mpEnd, F52c90_s00d5_3b50);
 
-    bool planet = (GetCurrentGameMode() == &gPlanetMode);
+    bool planet = (SP::GetCurrentGameMode() == 0x1654c10);
     Entry** cursor = mpBegin;
     Entry* chosen = 0;
     float ring = kRingRadius;
@@ -770,9 +770,9 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
 {
     // A creature joins the avatar's posse (capped at three) unless it is an enemy or already a
     // member; joining drops the creature's UI selection, herd membership and target.
-    const void* pMode = GetCurrentGameMode();
+    SP::eGameMode pMode = SP::GetCurrentGameMode();
     bool bEnemy = false;
-    if (pMode != &gPlanetMode)
+    if (pMode != 0x1654c10)
         bEnemy = true;
     if (!NounManager()->GetAvatar())
         return 0;

@@ -21,6 +21,7 @@ extern "C" char g_14803ac[];
 #include <stddef.h>
 #include <math.h>
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 
@@ -251,7 +252,6 @@ void* SP_EffectsManager();                              // 0x0067ddd0
 void* SP_CheatManager();                                // 0x0067de20
 void* SP_MessageServer();                               // 0x0067dcc0
 void* EA_Audio_GetSystemAT();                           // 0x00a206f0
-int   SP_GetCurrentGameMode();                          // 0x00b5b800
 void* GET_CivModeStrategy();                            // 0x00cf74c0
 void* SP_TribeModeStrategy_Instance();                  // 0x00cd40b0
 void* FUN_010666a0();                                   // 0x010666a0
@@ -1088,14 +1088,14 @@ void cPanel::FUN_00e190c0(void* p)
         FUN_00e19010();
         return;
     }
-    if (SP_GetCurrentGameMode() == (int)0x1654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         if (*(char*)((char*)GET_CivModeStrategy() + 0x148)) return;
     }
-    if (SP_GetCurrentGameMode() == (int)0x1654c02) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         cTribeStrategy* t = (cTribeStrategy*)SP_TribeModeStrategy_Instance();
         if (t->FUN_00cd44a0()) return;
     }
-    if (SP_GetCurrentGameMode() == (int)0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (((cSporepediaObj*)FUN_010666a0())->FUN_01065e20()) return;
     }
     FUN_00e18dd0(p, 0);

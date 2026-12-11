@@ -89,7 +89,6 @@ static inline char* vpt(void* o) { return *(char**)o; }
 void* __stdcall SP_PlanetModel(int a);                 // 0x00b3d350 ret 4
 void* __stdcall SP_PlanetModel0();                     // 0x00b3d350 no-arg
 void* __stdcall SP_NounManager(int id);                // 0x00b3d300 ret 4
-void* __cdecl   GetCurrentGameMode();                  // 0x00b5b800
 void* __cdecl   FUN_00cf74c0();                        // 0x00cf74c0 returns manager
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
@@ -706,7 +705,6 @@ void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond); 
 // ---- items of slice s00c9ffd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __stdcall FUN_00c9ff40(int, float*, float*);     // 0x00c9ff40
 extern "C" void* __cdecl FUN_00eed0b0(void*, float*, float*);       // 0x00eed0b0 PropertyPairRead
-extern "C" void* __cdecl SP_GetCurrentGameMode();                   // 0x00b5b800
 extern "C" void* __cdecl SP_PlanetModel();                          // 0x00b3d350
 extern "C" int   __cdecl SP_GetAverageRadius(void*, const void*);   // 0x00b7e840
 extern "C" void* __cdecl SP_LayerManager();                         // 0x0067cb20
@@ -749,7 +747,6 @@ struct IDummy {
 extern "C" bool  __cdecl SP_GetPropertyAsVector3(void*, uint32_t, void*); // 0x006a1110
 extern const float g_1485720_s00c9_ffd0;   // 1.0f
 extern const float g_13ec4b8_s00c9_ffd0;   // 1e-08f
-static void* g_01654c10 = (void*)0x01654c10;   // game-mode sentinel
 #define REF_CALL(p, slot)  do { void* _p = (p); \
     if (_p) (*(TFnV)VTFN(_p, slot))(_p); } while(0)
 #define IOREF_ADDREF(p)  REF_CALL(p, 0x18)
@@ -3091,7 +3088,6 @@ struct GameGlobal
     GameGlobalAt78* m_at78;                            // +0x78
 };
 extern GameGlobal* gpGameGlobal;                       // 0x016c7aa4
-int GetCurrentGameMode_s00ca_4320();                              // 0x00b5b800
 struct cVehicle_s00ca4320
 {
     uint8_t m_pad0[0xaf0];                             // +0x0000
@@ -3157,7 +3153,7 @@ cVehicle* cVehicle::Find(uint32_t id)
 // @ 0x00c9e690
 bool cLoco::IsLocalPlayer()
 {
-    const uint8_t* pMode = (const uint8_t*)GetCurrentGameMode();
+    const uint8_t* pMode = (const uint8_t*)SP::GetCurrentGameMode();
     if (pMode == &gModeTen)
         return false;
     int empire = NounManager()->GetPlayerEmpireOrMinus1();
@@ -3169,7 +3165,7 @@ bool cLoco::IsLocalPlayer()
 // @ 0x00c9e6d0
 uint32_t RadiusTableValue(int a, int b)
 {
-    if (GetCurrentGameMode() == &gModeFive)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         return kRadiusTable1[b];
     return kRadiusTable2[a * 3 + b];
 }
@@ -3177,7 +3173,7 @@ uint32_t RadiusTableValue(int a, int b)
 // @ 0x00c9e700
 void cVehicle::UpdateDamageState()
 {
-    if (GetCurrentGameMode() != &gModeFour)
+    if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
     if (!mLoco.Slot58())
         return;
@@ -3291,7 +3287,7 @@ int cVehicle::GetMode()
 // @ 0x00c9eb60
 float ModeRadiusScale()
 {
-    if (GetCurrentGameMode() == &gModeTen)
+    if (SP::GetCurrentGameMode() == 0x1654c10)
         return kModeScaleC;
     return kModeScaleB;
 }
@@ -3306,7 +3302,7 @@ float cVehicle::GetModeRadius()
     if (type == 2) {
         if (GetMode() == 7)
             return kModeScaleD;
-        if (GetCurrentGameMode() == &gModeTen)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
             radius = kModeScaleC;
         else
             radius = kModeScaleB;
@@ -3378,7 +3374,7 @@ int WeaponSlotFromHash(uint32_t hash)
         return 0;
     case 0xbc1041e6: case 0xc15695da: case 0x2090a11b:
         // the retail code resolves the game mode here; both outcomes are 0
-        if (GetCurrentGameMode() == &gModeTen)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
             return 0;
         return 0;
     case 0x9ad7d4aa: case 0x1f2a25b6: case 0x449c040f:
@@ -3557,7 +3553,7 @@ void CStub_s00c9_ef20::FUN_00c9f2d0(int a)
 float CStub_s00c9_ef20::FUN_00c9f330()
 {
     float k = g_1485720;
-    if (GetCurrentGameMode() == &g_1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         void* f = *(void**)((char*)g_16c7aa4 + 0x74);
         int r = (int)((FieldStub*)f)->FUN_00f3f950(this);
         if (r != 0)
@@ -3570,7 +3566,7 @@ float CStub_s00c9_ef20::FUN_00c9f330()
 float CStub_s00c9_ef20::FUN_00c9f380()
 {
     float k = g_1485720;
-    if (GetCurrentGameMode() == &g_1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         void* f = *(void**)((char*)g_16c7aa4 + 0x74);
         int r = (int)((FieldStub*)f)->FUN_00f3f950(this);
         if (r != 0)
@@ -3678,7 +3674,7 @@ u8 CStub::FUN_00c9f490(void* a, void* b)
 // @ 0x00c9f5c0
 void CStub_s00c9_ef20::FUN_00c9f5c0()
 {
-    if (GetCurrentGameMode() != &g_1654c04)
+    if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
     if (!mLoco.v58())
         return;
@@ -3732,7 +3728,7 @@ void CStub_s00c9_ef20::FUN_00c9f6c0()
 void CStub::FUN_00c9f750(char on)
 {
     if (on != 0) {
-        if (!((IVehicleIface*)this)->v50() && GetCurrentGameMode() == &g_1654c04) {
+        if (!((IVehicleIface*)this)->v50() && SP::GetCurrentGameMode() == SP::kCivMode) {
             int m = (int)FUN_00cf74c0();
             if (*(char*)(m + 0x148) != 0) {
                 if (!((CivMgrStub*)FUN_00cf74c0())->FUN_00cf7830((void*)0x64e6678))
@@ -4058,7 +4054,7 @@ int __thiscall Obj::GetAltTarget()
 bool __thiscall Obj::BringGoalToAltitude(float* target)
 {
     Obj* o = this;
-    if (o->mLocomotion == 2 && SP_GetCurrentGameMode() == g_01654c10) return false;
+    if (o->mLocomotion == 2 && SP::GetCurrentGameMode() == 0x1654c10) return false;
 
     SP_PlanetModel();
     float* pos = (*(TFnPF)VTFN(&o->vptr34, 0x2c / 4))(&o->vptr34);
@@ -4831,8 +4827,8 @@ void SP::cVehicle::CreateDefaultTool()
 // @ 0x00ca2e80
 void cVehicle_s00ca_2210::FUN_00ca2e80(void)
 {
-    void* gm = GetCurrentGameMode();
-    bool  flag = (gm == SIM_MODE_ADDR);
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    bool  flag = (gm == 0x1654c10);
     float f;
 
     switch (mB1c) {
@@ -5070,8 +5066,8 @@ void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b,
             operator delete(block.mpBuffer74);
     }
     float scale = g_1485720_s00ca_3030;
-    void* mode = GetCurrentGameMode();
-    if (mode == (void*)0x01654c10) {
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == 0x1654c10) {
         void* w = FUN_00f3f950((char*)this - 0x34, 0);
         if (w != 0)
             scale = *(float*)((char*)w + 0x490);
@@ -5147,7 +5143,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
                 item->SetOwner(param);
                 mpInventoryD94->AddItem(item, 0, 1);
 
-                if (GetCurrentGameMode_s00ca_4320() == 0x1654c10)
+                if (SP::GetCurrentGameMode() == 0x1654c10)
                     gpGameGlobal->m_at78->Func(this, param);
                 item->Func8();
                 return true;
@@ -5454,7 +5450,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
         FUN_00421cf0(&msg);
     }
 
-    if (SP::GetCurrentGameMode() == 0x01654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if ((*(unsigned*)((char*)mpAf0 + 0x5fc) & 0x3000) == 0)
             return;
         if (mTimer2.GetElapsedTime() <= 10000)
@@ -6445,13 +6441,13 @@ void SP::cVehicle::DestroyVehicle(bool a1, unsigned int a2)
 void Agent34::Update()
 {
     BaseUpdate();
-    if (GetCurrentGameMode() == &kGameModeA) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         OwnerInfo* info = ((OwnerInfo*(__thiscall*)(void*))VSLOT(this, 0x68))(this);
         mOwnerValue = info->v14;
         mTracker.Update();
     }
     float range;
-    if (GetCurrentGameMode() != &kGameModeA)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
         range = mGauge.GetBaseRange() + 60.0f;
     else
         range = mSenseRange;
@@ -6579,9 +6575,9 @@ void Agent34::Update()
                 void* q4 = CastOrNull(np, 0xb033b403);
                 if (!q1 && !q2 && !q3 && !q4) {
                     bool add = false;
-                    const void* mode = GetCurrentGameMode();
+                    SP::eGameMode mode = SP::GetCurrentGameMode();
                     int (__thiscall *getOwner)(void*) = (int (__thiscall*)(void*))VSLOT(c, 0x10);
-                    if (mode == &kGameModeA) {
+                    if (mode == 0x1654c10) {
                         add = getOwner(c) != myId;
                     } else {
                         int v = getOwner(c);

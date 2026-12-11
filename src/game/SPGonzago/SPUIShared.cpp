@@ -12,6 +12,7 @@
 #include "SP/cSPAssetData.h"
 #include "SP/cSPUIAssetView.h"
 #include <intrin.h>
+#include "SP/GameMode.h"
 
 // unnamed retail callees and globals (address in the comment)
 char g_szStripLayout[] = "UI/cSPUIRelationshipStripLayout";        // 0x01481838 "UI/cSPUIRelationshipStripLayout"
@@ -22,7 +23,6 @@ extern uint32_t g_uiImageKey;           // 0x00ef3c47cf
 
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  g_stripListenerVtable[];  // 0x014817a8 the message listener the strip registers
-uint32_t __cdecl GetCurrentGameMode();                                 // 0x00b5b800
 class tIWindow;
 class tIWindowEx;
 class tIWindow {
@@ -393,7 +393,7 @@ void cSPUIRelationshipStrip::Init(tIWindow* pParent)
     tIWindowEx* pWindow = (tIWindowEx*)mp08->FindWindowByID(0x956d74f6, 1);
     if (pWindow != 0)
     {
-        if (GetCurrentGameMode() != 0x1654c02)
+        if (SP::GetCurrentGameMode() != SP::kTribeMode)
             pWindow->v5c(-1);
         else
             pWindow->v5c(0xff372829);
@@ -797,7 +797,7 @@ void cSPUIAssetDiscoveryCard::Init()
 
     if (mpAssetData == nullptr) {
         cSPAssetData* pData = nullptr;
-        uint32_t nMode = GetCurrentGameMode();
+        uint32_t nMode = SP::GetCurrentGameMode();
         void* pMemory = nullptr;
         if (nMode == 0 || (nMode + 0xfe9ab3fcu) < 2)
             pMemory = (void*)(intptr_t)operator new[](0x9c, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
@@ -819,7 +819,7 @@ void cSPUIAssetDiscoveryCard::Init()
 
     mpAssetData->v14();
     if (mpAssetData->IsDiscovered()) {
-        uint32_t nMode = GetCurrentGameMode();
+        uint32_t nMode = SP::GetCurrentGameMode();
         if (nMode != (uint32_t)(intptr_t)&gGameModeSpace) {
             void* pController = Controller_Award(0xbde3bf2fu);
             AwardAchievement(pController, 0xbde3bf2fu);

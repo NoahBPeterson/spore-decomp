@@ -21,6 +21,7 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
+#include "SP/GameMode.h"
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 using SP::cSPTimer;
 
@@ -31,7 +32,6 @@ typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct Quat { float x, y, z, w; };
 void* __cdecl FUN_00b3d510();                      // 0x00b3d510: returns a global
-void* __cdecl FUN_00b5b800();                      // 0x00b5b800: GetCurrentGameMode
 void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
 void* __cdecl FUN_00d994c0(void* block);           // 0x00d994c0
 void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
@@ -890,7 +890,7 @@ float __cdecl FUN_00da64b0(cSPCreatureCitizen* c)
 float __cdecl FUN_00da6510(cSPCreatureCitizen* c)
 {
     cSPCreatureCitizen* cCopy = c;
-    if (FUN_00b5b800() != (void*)0x1654c02)
+    if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return 0.0f;
     cTribe* t = cCopy->GetTribe();
     if (t == 0)

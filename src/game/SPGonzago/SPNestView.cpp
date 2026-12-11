@@ -12,6 +12,7 @@
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 using SP::cAnimatingCreature;
@@ -98,7 +99,6 @@ public:
     cEggView();
 };
 extern void* gVtableEgg;
-char* GetCurrentGameMode();
 struct cToolOwner_s00e8_df50 {
     int GetCreatureAllowedState();                      // 0x0113ae10
 };
@@ -454,7 +454,6 @@ void* __stdcall GonzagoModelWorld(void* pModel);                                
 cEffect* __cdecl CreateEffectById(uint32_t effectID, uint32_t b);                 // 0xc8ad30
 void __cdecl DestroyEffectById(uint32_t effectID, int a);                         // 0xc89d60
 void __cdecl FinishEffect(uint32_t effectID);                                     // 0xc8aa60
-uint8_t* __cdecl GetCurrentGameMode_s00e8_e0d0();                                            // 0xb5b800
 bool __cdecl IsInteractionMode();                                                 // 0xc6a020
 void __cdecl SetOtherState(int value, int a);                                     // 0xb3d310
 void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);              // 0xb48770
@@ -478,7 +477,7 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
     key.mInstance = 0;
     key.mGroup = 0;
 
-    if (GetCurrentGameMode() == (char*)0x01654c01) {
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         void* pAvatarProfile = ((cSpeciesMgr_s00e8_df50*)FUN_00401090())->GetAvatarProfile();
         if (pNest->GetSpeciesProfile() == pAvatarProfile) {
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
@@ -676,7 +675,7 @@ void __thiscall cEggView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
         transform.mMask |= 2;
         transform.mOrientationMask += 2;
 
-        if (GetCurrentGameMode_s00e8_e0d0() == &gGameModePlanet && pOwner->IsHighlighted()) {
+        if (SP::GetCurrentGameMode() == SP::kCreatureMode && pOwner->IsHighlighted()) {
             DestroyEffectById(mEffectA, 0);
         }
         DestroyEffectById(mEffectA, 1);

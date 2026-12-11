@@ -40,6 +40,7 @@ using EA::UTFWin::Image;
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 void UpdateCreatureToolInteractions(void*);  // 0x00c238b0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -832,7 +833,6 @@ char   __cdecl FUN_00da6b10(void* a, void* b);        // 0x00da6b10
 void*  __cdecl FUN_00af13b0(void* a, u32 b, void* c);  // 0x00af13b0 CreateLayoutManager
 s32    __cdecl FUN_00af0bd0(void* a, u32 b, void* c);  // 0x00af0bd0 LayoutMgr::LookupB
 void*  __cdecl FUN_00b3d2c0(void);                    // 0x00b3d2c0 RelationshipManager
-void*  __cdecl FUN_00b5b800(void);                    // 0x00b5b800 SP::GetCurrentGameMode
 void*  __cdecl FUN_00ffbe50(void);                    // 0x00ffbe50 SP::GetUFOSimulator
 void*  __cdecl FUN_00a1ad60(void* self);              // 0x00a1ad60 GetPlayerInventory (thiscall)
 s32    __cdecl FUN_00c38990(void* self, u32 a);       // 0x00c38990 (thiscall)
@@ -2902,7 +2902,6 @@ namespace SP {
 int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, int nDefault); // 0x4e1c30
 }
 namespace SP {
-int   GetCurrentGameMode();                                   // 0xb5b800
 }
 namespace SP {
 void* AchievementsController();                               // 0x675250
@@ -3205,7 +3204,6 @@ public:
 };
 cGameModeManager* GameModeManager();                               // 0x00b3d320
 namespace SP {
-uint32 GetCurrentGameMode_s00e1_1ab0();                                       // 0x00b5b800
 }
 namespace SP {
 class cCivilization_s00e1_1ab0;
@@ -7282,8 +7280,8 @@ F10 __cdecl FUN_00da9900(void* p)
 // @ 0x00da9a00
 F10 __cdecl FUN_00da9a00(void* p, u32, u32, u8 param_4, void* stim, u8* outflag)
 {
-  void* gm = FUN_00b5b800();
-  if (gm == (void*)0x01654c02) return 0.0f;
+  SP::eGameMode gm = SP::GetCurrentGameMode();
+  if (gm == SP::kTribeMode) return 0.0f;
 
   float fStack_4 = 0.0f;
   if ((char)FUN_00c0b7a0(p) == 0) return 0.0f;
@@ -7314,8 +7312,8 @@ F10 __cdecl FUN_00da9a00(void* p, u32, u32, u8 param_4, void* stim, u8* outflag)
 // @ 0x00da9ad0
 F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
 {
-  void* gm = FUN_00b5b800();
-  if (gm == (void*)0x01654c02) return 0.0f;
+  SP::eGameMode gm = SP::GetCurrentGameMode();
+  if (gm == SP::kTribeMode) return 0.0f;
 
   float fStack_4 = 0.0f;
   void* tribe = FUN_00c22f50(p);
@@ -7357,8 +7355,8 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
 F10 __cdecl FUN_00da9c10(void* p, u32, u32, u8 param_4)
 {
   if ((char)((TCi_p)FUN_00c0b780)(p) == 0) return 0.0f;
-  void* gm = FUN_00b5b800();
-  if (gm == (void*)0x01654c02) return 0.0f;
+  SP::eGameMode gm = SP::GetCurrentGameMode();
+  if (gm == SP::kTribeMode) return 0.0f;
 
   void* fStack = 0;
   void* mgr = FUN_00af13b0(p, 3, &fStack);
@@ -9869,7 +9867,7 @@ void FUN_00dafd90(cCreature* a1, void* a2, void* a3, void* a4, void* a5, DeactSt
     a1->pv33(0, 0, 0);
     if (a6->m04.mpRef != 0)
         a6->m04.mpRef->FUN_00c9d020();
-    if (a6->m14 != 0 && FUN_00b5b800() == &DAT_01654c02 && a1->mLoco_c0.pv22() != 0)
+    if (a6->m14 != 0 && SP::GetCurrentGameMode() == SP::kTribeMode && a1->mLoco_c0.pv22() != 0)
     {
         if (FUN_00cd3440(0x7d7315c8)->FUN_00b6fa60() != 0)
             FUN_00cd40b0(0x7d7315c8)->FUN_00cd6980();
@@ -13342,7 +13340,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
         pSubject->mCombat.PartialRepair(fFullReach * fHealScale);
 
         if (pSubject->mCombat.mHealth >= pSubject->mCombat.GetMaxHealth() && pSelf->IsAlive()
-            && pSubj->IsAlive() && GetCurrentGameMode() == 0x1654c02) {
+            && pSubj->IsAlive() && SP::GetCurrentGameMode() == SP::kTribeMode) {
             void* pController = AchievementsController();
             if (!HasAchievement(pController, 0x90ec8983)) {
                 int* pCounter = cTribeModeStrategy_Instance()->mCounters.Find(pSubject->mSpeciesKey);
@@ -14017,7 +14015,7 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
     }
 
     case 0x3ac86ad:   // game paused: freeze attack animations
-        if (SP::GetCurrentGameMode_s00e1_1ab0() == kModeCiv && !mbPaused) {
+        if (SP::GetCurrentGameMode() == SP::kCivMode && !mbPaused) {
             mbPaused = true;
             float now = SPUIHelpers::GetElapsedSeconds();
             IWindow* pChild = 0;
@@ -14044,7 +14042,7 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         break;
 
     case 0x3ac86b5:   // game resumed
-        if (SP::GetCurrentGameMode_s00e1_1ab0() == kModeCiv && mbPaused) {
+        if (SP::GetCurrentGameMode() == SP::kCivMode && mbPaused) {
             mbPaused = false;
             float now = SPUIHelpers::GetElapsedSeconds();
             IWindow* pChild = 0;
@@ -14070,7 +14068,7 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         break;
 
     case 0x44448ed: {
-        uint32 mode = SP::GetCurrentGameMode_s00e1_1ab0();
+        uint32 mode = SP::GetCurrentGameMode();
         if (mode == kModeEditor || mode == kModeCiv) {
             mPendingFlags |= 2;
         }

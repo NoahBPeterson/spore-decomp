@@ -31,6 +31,7 @@
 #include "SP/cConfigManager.h"
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
+#include "SP/GameMode.h"
 int GetRecorderState();  // 0x00435e90
 void SetCreatureDisplayMode(int, char);  // 0x00d2e4a0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
@@ -356,7 +357,6 @@ struct cNounManager {
 };
 struct cTerrainSphere { bool FUN_00c773d0(uint32_t id); };   // 0x00c773d0
 cNounManager* __cdecl NounManager();             // 0x00b3d300
-int  __cdecl GetCurrentGameMode();               // 0x00b5b800
 bool __cdecl FUN_00f0a690(ObjHdr* o);
 struct cObjB { char pad[0x38]; int mF38; };
 cObjB* __cdecl FUN_00bd8460(ObjHdr* o);
@@ -424,7 +424,6 @@ uint32_t gnDoubleClickThreshold;
 // ---- items of slice s00d30830 end
 
 // ---- items of slice s00d311b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SP_GetCurrentGameMode(void);               // 0x00b5b800
 extern "C" int   FUN_00d30830(void* p);                     // 0x00d30830
 #define PV_s00d3_11b0 virtual void PVCAT(pv_, __COUNTER__)();
 #define PV1 PV_s00d3_11b0
@@ -1095,7 +1094,6 @@ namespace SP {
 cApp* App_s00d3_5190();                                  // 0x0067dd10
 }
 namespace SP {
-uint32_t GetCurrentGameMode();                // 0x00b5b800
 }
 namespace SP {
 cUIManagerA* UIManagerA();                    // 0x00b3d4d0
@@ -1252,7 +1250,7 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
   cCreatureAnimal_s00d3_5190* nearest = 0;
   const Vector3_s00d3_5190& avatarPos = avatar->mLoco.GetPosition();
 
-  if (GetCurrentGameMode() == 0x1654c10) {
+  if (SP::GetCurrentGameMode() == 0x1654c10) {
     // Creature game: pick the best enemy in the camera cone.
     float bestScore = kFloatMax;
     float bestForward = kFloatMax;
@@ -1367,7 +1365,7 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
   if (targetAnimal)
     Tutorial()->Select(targetAnimal);
   avatar->SetCreatureTarget(target, true, 0);
-  if (targetAnimal && GetCurrentGameMode() != 0x1654c10)
+  if (targetAnimal && SP::GetCurrentGameMode() != 0x1654c10)
     cCreatureModeStrategy_s00d3_5190::Instance()->SignalCreatureEvent(0x533535db);
   return true;
 }
@@ -2584,13 +2582,13 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
     switch (obj->GetTypeID()) {
     case 0x18c88e4: {
         cObjB* ob = FUN_00bd8460(obj);
-        if (GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
+        if (SP::GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
         if (ob->mF38 != 0xf) return NotHandled(pHandled);
         // falls through into the shared interaction lookup
     }
     case 0x70703b3:
     case 0x18c6de8:
-        inGameS = GetCurrentGameMode() == 0x1654c10;
+        inGameS = SP::GetCurrentGameMode() == 0x1654c10;
         if (inGameS && FUN_00f0a690(obj)) return 0x12;
         flagS = 0;
         idxS = inGameS ? gInteraction->mpState->FUN_00f1a320(avatar, obj, &flagS) : avatar->FUN_00c0f780();
@@ -2613,7 +2611,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         bool isTarget = (c == tgt);
         bool sameTeam = (c->mB20 == avatar->mB20);
         if (avatar == c) {
-            if (GetCurrentGameMode() == 0x1654c10) return 0x1c;
+            if (SP::GetCurrentGameMode() == 0x1654c10) return 0x1c;
             int idx = avatar->FUN_00c0f780();
             if (idx == -1) return 0;
             ObjHdr* o = FUN_00ae66d0(avatar->FUN_00c0f8a0(idx));
@@ -2624,7 +2622,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         bool b = false;
         if (c->FUN_00c04750() && c->FUN_00c04750()->mB2 != 0) b = true;
-        bool inGame = GetCurrentGameMode() == 0x1654c10;
+        bool inGame = SP::GetCurrentGameMode() == 0x1654c10;
         if (inGame && (c->mB5E == 0 || b)) {
             if (FUN_00f0a690(obj)) return 0x12;
         }
@@ -2635,7 +2633,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             }
             if (sameTeam) return 0;
             if (!(c->FUN_00c0bb10() > 0.0f)) return 0;
-            if (GetCurrentGameMode() == 0x1654c10) return 0;
+            if (SP::GetCurrentGameMode() == 0x1654c10) return 0;
             return 8;
         }
         char flag = 0;
@@ -2663,7 +2661,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             if (FUN_00b3d4c0()->FUN_00ba3f90(c->FUN_00c0bc00(), c, avatar) == 5 &&
                 c->mpB48->FUN_00bca0c0(2, 1, 0, 0) == -1)
                 return 0xe;
-            if (GetCurrentGameMode() == 0x1654c10 && c->FUN_00c0c0e0()) return 0xe;
+            if (SP::GetCurrentGameMode() == 0x1654c10 && c->FUN_00c0c0e0()) return 0xe;
             if (c->GetSocialGoal() == 0 && c->VSlotD4()) return 0x10;
             return 0xf;
         }
@@ -2691,9 +2689,9 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (o->mF50 & 0x100) {
             return avatar->FUN_00c0f8f0(o) != -1 ? 0x18 : 0;
         }
-        if (GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
+        if (SP::GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
         if (o->mF70 == 0) return NotHandled(pHandled);
-        if (avatar->FUN_00c13c60((int)o, 0, GetCurrentGameMode() != 0x1654c10)) {
+        if (avatar->FUN_00c13c60((int)o, 0, SP::GetCurrentGameMode() != 0x1654c10)) {
             if (avatar->FUN_00c0f620() == -1) {
                 int idx = avatar->FUN_00c0f780();
                 if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
@@ -2848,7 +2846,7 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const Vec3_s
 // @ 0x00d317e0
 bool FUN_00d317e0(int param_1)
 {
-    if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         return false;
     }
     switch (FUN_00d30830((void*)param_1)) {
@@ -3125,7 +3123,7 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
 
     float angle = 0.0f;
     float turnSpeed = g_TurnSpeed;
-    uint32_t mode = GetCurrentGameMode();
+    uint32_t mode = SP::GetCurrentGameMode();
     switch (mode) {
     case kGameSpace:
       turnSpeed = g_TurnSpeedSpace;

@@ -17,6 +17,7 @@ extern "C" char g_16c45b4[];
 #include <string.h>
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
+#include "SP/GameMode.h"
 float SseClamp01(float);  // 0x005a6e00
 extern int* gListSentinel;        // 0x016b44f0
 extern int* gField_15fd918;               // 0x015fd918
@@ -28,7 +29,6 @@ typedef int            i32;
 extern void* g_vtbl_014863cc[];   // 0x014863cc  SP::cCreatureView vftable
 extern void* g_vtbl_01455648[];   // 0x01455648  view base vftable
 extern u32   g_15a881c;           // 0x015a881c
-u32  GetCurrentGameMode();                                             // 0x00b5b800
 void* operator new(u32 size, const char* pName, int flags, unsigned dbgFlags,
                    const char* pFile, int line);                       // 0x00f473a0
 void  operator delete(void* p);                                        // 0x00f47380
@@ -179,7 +179,6 @@ struct cPlanetModel_s00e8_c120 {
     const Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in);   // 0x00b815a0
 };
 cPlanetModel_s00e8_c120* PlanetModel();                      // 0x00b3d350
-int  GetCurrentGameMode_s00e8_c120();                        // 0x00b5b800
 bool Vector3Equal(const Vec3* a, const Vec3* b);  // 0x004232c0 (cdecl)
 float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
 bool GetFloatProperty(const void* obj, u32 id, float* out); // 0x0040cf10 (cdecl)
@@ -631,7 +630,7 @@ void SP::cCreatureView::FUN_00e8c030()
 void SP::cCreatureView::CreatureCitizenUpdate(cCreature* p)
 {
     UpdateInteractionEffects();
-    if (GetCurrentGameMode() == 0x1654c05) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         bool v = (p->mB62 != 0) && (p->mB5e == 0);
         mpCreature->FUN_00c201a0(v, g_15a881c, 0x372a3c5);
     }
@@ -695,13 +694,13 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
     else if (distSq > gFadeNearSq)
         alpha = 1.0f - (distSq - gFadeNearSq) / (gFadeFarSq - gFadeNearSq);
 
-    if (GetCurrentGameMode_s00e8_c120() != 0x1654c10 || gGameState->mMode != 1) {
+    if (SP::GetCurrentGameMode() != 0x1654c10 || gGameState->mMode != 1) {
         if (!IsOverheadActive())
             SetOverheadActive(true);
         SetOverheadShown(alpha > 0.0f);
     }
 
-    int mode = GetCurrentGameMode_s00e8_c120();
+    int mode = SP::GetCurrentGameMode();
     if (mode >= 0x1654c01 && (mode <= 0x1654c02 || mode == 0x1654c10))
         mbShowOverhead = false;
 
@@ -863,7 +862,7 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
     if (!c || c->GetType() != 0x18eb45e)
         c = 0;
 
-    bool early = GetCurrentGameMode_s00e8_c120() == 0x1654c01;
+    bool early = SP::GetCurrentGameMode() == SP::kCreatureMode;
     bool r;
     if (early)
         r = !c->IsActive() && !c->mbB5E && !c->FUN_00c0c0e0();
@@ -873,7 +872,7 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
 
     HandleSimulationUpdate(a, b);
 
-    if (GetCurrentGameMode_s00e8_c120() == 0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (c->IsActive())
             FUN_00e92a10(c);
         if (c->m330 & 1) {

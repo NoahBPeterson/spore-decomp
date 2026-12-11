@@ -34,6 +34,7 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/cOrnament.h"
 #include "SP/cSpatialObject.h"
 #include "EA/UTFWin/Transform.h"
+#include "SP/GameMode.h"
 int FUN_00b3d550(float*);  // 0x00b3d550
 using EA::UTFWin::Transform;
 
@@ -204,7 +205,6 @@ public:
     void FUN_00bc97f0(u32 a, u32 b, f32 c, void* d);   // 0x00bc97f0
 };
 void* __cdecl FUN_00b3d310();                   // 0x00b3d310
-void* __cdecl GetCurrentGameMode();             // 0x00b5b800
 void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00ac80d0(void* pObj, void* pType);  // 0x00ac80d0
 void* __fastcall FUN_00c423c0(void* pSelf);     // 0x00c423c0
@@ -626,7 +626,6 @@ struct ArrObj {
     ~ArrObj() { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
 };
 extern Vector3 g_168dd78_s00c2_d220;
-unsigned GetCurrentGameMode_s00c2_d220();   // 0xb5b800
 void F2a190(Ctx* ctx, Creature* c);   // 0xc2a190
 void F28290(Creature* c, Vector3* p, float* dist);   // 0xc28290
 Info532b0* F0b532b0(Loco* l);   // 0xb532b0
@@ -1247,9 +1246,9 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
 u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self)
 {
     u8 bResult = 0;
-    void* pMode = GetCurrentGameMode();
+    SP::eGameMode pMode = SP::GetCurrentGameMode();
     u32 nFlags = self->m330;
-    bool bMode10 = (pMode == (void*)&DAT_01654c10);
+    bool bMode10 = (pMode == 0x1654c10);
 
     if ((nFlags & 0xb) == 0)
         return bResult;
@@ -1387,12 +1386,12 @@ u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos, i32* pVec)
 
     bool bFlag = false;
     if (self->Flag388()) {
-        void* pMode = GetCurrentGameMode();
-        if (pMode == (void*)&DAT_01654c04)
+        SP::eGameMode pMode = SP::GetCurrentGameMode();
+        if (pMode == SP::kCivMode)
             bFlag = true;
         else {
-            pMode = GetCurrentGameMode();
-            if (pMode == (void*)&DAT_01654c05)
+            pMode = SP::GetCurrentGameMode();
+            if (pMode == SP::kSpaceMode)
                 bFlag = true;
         }
     }
@@ -2131,7 +2130,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
     if (dist < 1.5258789e-05f)
         return dist;
 
-    if (GetCurrentGameMode_s00c2_d220() != kScenarioMode)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
     {
         int level = creature->GetAvoidanceLevel();
         if (level == 0 && !creature->mLocomotion.IsMoving())
@@ -2284,7 +2283,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         case kInteractiveOrnament:
         {
             if (bPlayer) {
-                if (GetCurrentGameMode_s00c2_d220() != kScenarioMode)
+                if (SP::GetCurrentGameMode() != 0x1654c10)
                     continue;
                 float ourScale = creature->mLocomotion.GetScale();
                 if (ourScale / obj->GetScale() <= 0.1f)
@@ -2589,7 +2588,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
     if (!loco->IsLocomotionEnabled())
         terrainFlags = 7;
     else if (bPlayer) {
-        uint32_t mode = GetCurrentGameMode_s00c2_d220();
+        uint32_t mode = SP::GetCurrentGameMode();
         terrainFlags = (mode == 0x01654c04 || mode == kGameSpace) ? 7 : 1;
     }
     if (curDist > 0.25f)
@@ -2616,7 +2615,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
     }
 
     // planet surface (space stage)
-    if (bIgnoreObjects && GetCurrentGameMode_s00c2_d220() == kGameSpace && curDist > 0.25f)
+    if (bIgnoreObjects && SP::GetCurrentGameMode() == SP::kSpaceMode && curDist > 0.25f)
         SweepSphereVsPlanet(pos, dir, 1.0f, result, &curDist);
 
     return curDist;
@@ -2888,7 +2887,7 @@ void __stdcall F00c2d220(Ctx* ctx)
     uint8_t flagA = F(uint8_t, c, 0x137);
     bool flagB = (F(unsigned, c, 0x110) & 0x1000) == 0x1000;
     St* st = ctx->obj->GetState();
-    bool isMode = GetCurrentGameMode_s00c2_d220() == 0x1654c10;
+    bool isMode = SP::GetCurrentGameMode() == 0x1654c10;
 
     if (!flagA) {
         if (!flagB) {
@@ -3169,7 +3168,7 @@ void __stdcall F00c2d220(Ctx* ctx)
             ctx->out.x = dir.x * speed;
             ctx->out.y = dir.y * speed;
             ctx->out.z = dir.z * speed;
-        } else if (GetCurrentGameMode_s00c2_d220() == 0x1654c05) {
+        } else if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             const float* m = (speed > g_169e384) ? &g_169e384 : &speed;
             ctx->out.x = *m * dir.x;
             ctx->out.y = *m * dir.y;

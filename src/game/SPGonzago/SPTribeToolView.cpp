@@ -12,6 +12,7 @@
 #include <math.h>
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
+#include "SP/GameMode.h"
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cGameTimeManager; }
@@ -185,7 +186,6 @@ public:
 };
 }
 namespace SP {
-    void  *GetCurrentGameMode(void);     // 0x00b5b800
 }
 namespace SP {
     void  *GonzagoModelWorld(void);      // 0x00b3d520
@@ -366,7 +366,6 @@ class cBabySackView : public cTribeToolView_s00e9_2ca0 {
 public:
     void HandleSimulationUpdate(int a, int b);           // 0x00e939c0
 };
-int      GetCurrentGameMode_s00e9_2ca0();                        // 0x00b5b800
 void*    GonzagoModelWorld(void* key);                // 0x00b3d520
 void*    GetGameTerrainCursor();                      // 0x00b30d70
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
@@ -407,7 +406,7 @@ void SP::cTribeToolView::UpdateModel(void)
     desc.param0 = 0;
     desc.param1 = 0xf37c24e6;
 
-    if (GetCurrentGameMode() != &DAT_01654c02) {
+    if (SP::GetCurrentGameMode() != SP::kTribeMode) {
         switch (GetModeVariant()) {
         case 0: desc.id = 0x9ce9ce8c; break;
         case 1: desc.id = 0x9ce9ce8f; break;
@@ -596,7 +595,7 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
         }
     }
 
-    if (GetCurrentGameMode_s00e9_2ca0() == 0x1654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         if (g_pSimSingleton == 0)
             g_pSimSingleton = new("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
         if (ae3d40(g_pSimSingleton, sub_c9d9e0(obj)))
@@ -670,7 +669,7 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
     else
         FU32(t, 4) &= ~2u;
 
-    if (GetCurrentGameMode_s00e9_2ca0() == 0x1654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         uint8_t s = 0;
         void* cur = GetGameTerrainCursor();
         if (cur)

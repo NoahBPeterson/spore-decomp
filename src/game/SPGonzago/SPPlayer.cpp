@@ -38,6 +38,7 @@ extern "C" void FUN_00c76300();
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/GameMode.h"
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cSPSpaceGfx; }
@@ -283,7 +284,6 @@ void*  __cdecl FUN_00c76740(void* pDst, void* pSrc, uint32_t nBytes);          /
 uint32_t __cdecl FUN_00c227e0();                                               // 0x00c227e0 get the ban-pick mode
 void   __cdecl FUN_00c227d0(uint32_t nMode);                                   // 0x00c227d0 set the ban-pick mode
 void   __cdecl FUN_00ba5bc0(void* pEmpire, uint32_t nArg);                     // 0x00ba5bc0
-void*  __cdecl SP_GetCurrentGameMode();                                         // 0x00b5b800
 void*  __cdecl SP_SpaceGameGet();                                               // 0x01002bd0
 uint32_t __cdecl SP_GetPlayerEmpireOrMinus1();                                  // 0x00b1f9d0
 uint32_t __cdecl SP_GetPlayerEmpireID();                                        // 0x01021090
@@ -1393,7 +1393,6 @@ class cStarRecordRef {
 public:
     uint32_t GetCommContext();                      // 0x00ce6950
 };
-void*   __cdecl GetCurrentGameMode();                                           // 0x00b5b800
 void*   __cdecl SpaceGameGet();                                                 // 0x01002bd0
 void*   __cdecl GetPlayerTribe(void* pGame);                                    // 0x00bfc5f0
 void    __cdecl TribeCheatDisable(uint32_t nA, uint32_t nB);                    // 0x00fe5430
@@ -1890,7 +1889,6 @@ bool __cdecl GetPropertyAsFloatArray(void* pList, uint32_t nId, int32_t* pCount,
 // ---- items of slice s00c75c30 end
 
 // ---- items of slice s00c75cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int __cdecl SP_GetCurrentGameMode_s00c7_5cc0();
 struct cPropertyObject_s00c7_5cc0 {
     char mPad_0000[0x10fc];
     int  mProperty10fc;                 // +0x10fc
@@ -2446,7 +2444,7 @@ void cPropertyObject_s00c7_5cc0::FUN_00c75cc0(int key, int value)
     default: break;
     }
 
-    if (SP_GetCurrentGameMode_s00c7_5cc0() == 0x1654c05)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         Refresh();
 }
 
@@ -3290,7 +3288,7 @@ bool SP::cPlayer_s00c7_7380::HasEntryInSet(const uint32_t* pKey)
 // @ 0x00c77c90
 void SP::cPlayer_s00c7_7380::LatchCheatDetected()
 {
-    if (GetCurrentGameMode() != (void*)0x01654c05)
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
     if (mbCheatLatched != 0)
         return;
@@ -4014,7 +4012,7 @@ void cPlayer::SetBanModePickPriorities(uint32_t nMode, tUintVec* pVec)
     uint32_t* pBegin = pVec->mpBegin;
     uint32_t* pEnd = pVec->mpEnd;
 
-    if (SP_GetCurrentGameMode() == (void*)&g_gameModeEntry) {
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         cNounMgr* pNM = (cNounMgr*)SP::NounManager();
         cTribe* pTribe = (cTribe*)pNM->GetPlayerTribe();
         if (pTribe != 0) {

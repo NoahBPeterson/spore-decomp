@@ -50,6 +50,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "SP/GameMode.h"
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -631,7 +632,6 @@ public:
     unsigned char    mTail[0xa14 - 0x44];
 };
 void  SetGlobalProperty(unsigned int id, float value);   // 0x005ca880
-void* GetCurrentGameMode();                              // 0x00b5b800
 struct GoalMgrStub { void FUN_00ba4350(void* p, int mode); };   // 0x00ba4350 Goal::Set10 (pops 8)
 GoalMgrStub* FUN_00b3d4c0();                              // 0x00b3d4c0 (takes no argument)
 double GetTerrainHeight();                               // 0x00d2e360  (this file)
@@ -3290,7 +3290,6 @@ public:
     cTerrainSphere_s00d4_8010* GetCurrentTerrainSphere();       // 0x00f67d90
 };
 cNounManager_s00d4_8010* NounManager_s00d4_8010();                         // 0x00b3d300
-int GetCurrentGameMode_s00d4_8010();                            // 0x00b5b800
 void* CastGameObject(void* obj, uint32_t typeID);   // 0x00ac80d0 (cdecl)
 class cGlobalMood   // returned by 0x00b3d4c0
 {
@@ -3901,7 +3900,7 @@ void SetCreatureDisplayMode(int mode, char apply)
         if (target != 0) {
             FUN_00b3d4c0()->FUN_00ba4350(target->mCombatDataB28, mode);
         }
-        if (GetCurrentGameMode() == &g_01654c01)
+        if (SP::GetCurrentGameMode() == SP::kCreatureMode)
             GetBanningModeUi()->FUN_0028(0);
     }
     if (apply) {
@@ -3928,7 +3927,7 @@ void RefreshViewScale()
     if (gCreatureModeState.mPrevX != gLastAvatarPosX || gCreatureModeState.mPrevY != gLastAvatarPosY
         || gCreatureModeState.mPrevZ != gLastAvatarPosZ) {
         if (!GetAchievements()->FUN_00675e80(0x4913ee1)
-            && GetCurrentGameMode() != &g_01654c10) {
+            && SP::GetCurrentGameMode() != 0x1654c10) {
             const Vector3_s00d2_dd20* pos = avatar->mLocomotive.GetPosition();
             double dx = (double)gCreatureModeState.mPrevX - (double)pos->x;
             double dy = (double)gCreatureModeState.mPrevY - (double)pos->y;
@@ -4007,7 +4006,7 @@ void cCreatureModeStrategy::NotifyEvent(float amount)
 
         NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mHeight += amount;
 
-        if (GetCurrentGameMode() != &g_01654c10) {
+        if (SP::GetCurrentGameMode() != 0x1654c10) {
             cCreatureModeStrategy* inst = Instance();
             if (inst != 0) {
                 inst->mpSink->Update(amount);
@@ -7854,7 +7853,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
         bool eligible = true;
         int a = -1;
         uint32_t b = 1;
-        if (GetCurrentGameMode_s00d4_8010() == 0x1654c05)
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
             eligible = false;
 
         cSporeCreature* target = 0;
@@ -7931,7 +7930,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
 void* GetCreatureGUIWindow(uint32_t windowID)
 {
     cSPUILayout* layout;
-    switch (GetCurrentGameMode_s00d4_8010())
+    switch (SP::GetCurrentGameMode())
     {
     case 0x1654c01: layout = FUN_00d39000(); break;
     case 0x1654c02: layout = FUN_00cc8990(); break;

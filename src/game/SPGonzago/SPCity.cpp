@@ -2557,7 +2557,6 @@ struct tCultureTargetInfo_s00bd_a190 {
     char    mPad7c[4];                                      // +0x7c
 };
 
-void* __cdecl GetCurrentGameMode();                         // 0x00b5b800
 void* __cdecl BuildSurfaceOrientation2(void* pOut, const Vector3* pDirection, const Vector3* pPosition);  // 0x00b7f250
 const float    kSqrtEpsilon_s00bd_a190       = 1.0e-8f;                // 0x013ec4b8 (0x322bcc77)
 const float    kCultureScaleSpace = 1.3f;                   // 0x013ef578 (0x3fa66666)
@@ -2920,7 +2919,6 @@ RBNode* RBTreeIncrement(RBNode* p);                                    // 0x0092
 struct cCombatant_s00bd_de70 { int GetDamageState(); };                           // 0x008e7f80
 struct cCitizen { char pad[0x588]; cCombatant_s00bd_de70 mCombatant; };           // +0x588
 cGameNounManager_s00bd_de70* NounManager_s00bd_de70();                                       // 0x00b3d300
-int GetCurrentGameMode_s00bd_de70();                                              // 0x00b5b800
 float GetRelationshipValue(int otherEmpire, int myEmpire);             // 0x00d00d00 (cdecl, float in st0)
 static const char kEastlFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -4823,7 +4821,6 @@ struct SimSingleton {                                // 0xc8 bytes
     SimSingleton();                                  // 0x00ae5c30
     static SimSingleton* Create(void* mem) { return new (mem) SimSingleton(); }
 };
-extern char gAppNameTag_s00be_6f90[];                           // 0x01654c05
 extern SimSingleton* gSimSingleton;                  // 0x0167a60c
 void  __cdecl FUN_00cac360(float x, float y, float z, float r);  // 0x00cac360
 // ---- items of slice s00be6f90 end
@@ -6572,7 +6569,7 @@ void cSimObject::UpdateAggregationRadius()
         return;
     if (!mpCityHall->GetHallTarget())
         return;
-    if (GetCurrentGameMode() == (void*)kSpaceGameModeID) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         float fRadius = mpCityHall->mTransform34.GetRadius() * kCultureScaleSpace;
         mpCityHall->GetHallTarget()->mRadius = fRadius;
         return;
@@ -7610,7 +7607,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
         }
     }
 
-    int mode = GetCurrentGameMode_s00bd_de70();
+    int mode = SP::GetCurrentGameMode();
     unsigned int titleId = mode == kGameModeSpace ? 0x68c71fb : 0x653ea92;
     gCivModeStrategy->SetSelectedCity(this);
     cString title;
@@ -7623,7 +7620,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
     IColorable* pIncomeText = pWindow ? pWindow->Cast(0xf15f4bd) : 0;
 
     int income = mFinalIncome;
-    if (GetCurrentGameMode_s00bd_de70() != kGameModeSpace) {
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
         if (mPartyOn && mfHappiness > 50.0f)
             income = income * 2;
         if (mRiotOn && mfHappiness < 50.0f)
@@ -7692,7 +7689,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
         FreeWStr(nameText);
     }
 
-    if (GetCurrentGameMode_s00bd_de70() == kGameModeCiv) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         unsigned int icon;
         switch (mVehicleSpecialty) {
         case 0: icon = 0x2cf2f38; break;
@@ -7701,7 +7698,7 @@ void cCity_s00bd_de70::UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI)
         default: icon = 0; break;
         }
         pUI->SetSpecialtyIcon(icon);
-    } else if (GetCurrentGameMode_s00bd_de70() == kGameModeSpace) {
+    } else if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         pUI->SetSpecialtyIcon(0);
     }
 
@@ -7844,7 +7841,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
         Key3 key;
         int* kp = ((CivView*)mpCivilization)->FUN_00bf9770(RadiusTableValue(spec2, which));
         key.a = kp[0]; key.b = kp[1]; key.c = kp[2];
-        int isTag = (GetCurrentGameMode_s00bd_de70() == (int)(long)&gAppNameTag);
+        int isTag = (SP::GetCurrentGameMode() == SP::kSpaceMode);
         int* city = pBestCity->FUN_00bddda0(spec2, which, key, isTag);
         if (!city)
             return 0;
@@ -10232,7 +10229,7 @@ void __thiscall City::Fn6f90()
     FnBDaea0();
     FnBD88c0();
 
-    if (GetCurrentGameMode() == (void*)gAppNameTag_s00be_6f90) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (gSimSingleton == 0) {
             void* mem = EAAllocate(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
             gSimSingleton = mem ? SimSingleton::Create(mem) : 0;
@@ -10595,14 +10592,14 @@ void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int a6, int a7)
         alt->FUN00ff03b0(iv);
         alt->FUN00ff03c0(nv);
     }
-    if (GetCurrentGameMode() != (void*)&DAT_01654c05
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode
         || (a1->FUN00b8dab0() == 4 && a6 != GetPlayerEmpireID_s00be_9850())) {
         sim->sub_be9980(a7);
         return;
     }
     if (nv < 100.0f)
         return;
-    if (GetCurrentGameMode() == (void*)&DAT_01654c05 && sim != 0 && iv == GetPlayerEmpireID_s00be_9850()) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && sim != 0 && iv == GetPlayerEmpireID_s00be_9850()) {
         float r = GetForeignCityMood(a1);
         if (r > 0.0f && (float)_sMathRandom.RandomDoubleUniform() < r)
             SpaceGameGet()->GetAvatar()->FUN00ffa900(sim, iv);
@@ -10832,7 +10829,7 @@ void Sim_s00be_a930::sub_beaa30()
         return;
     if (this->f750 < 100.0f)
         return;
-    if ((void*)GetCurrentGameMode() == (void*)&DAT_01654c04) {
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
         cGameNounManager_s00be_a930* nm = GetNounManager_s00be_a930();
         void* civ = nm->GetPlayerCivilization();
         if (civ == this->p590) {
@@ -11110,7 +11107,7 @@ void Sim_s00be_b6d0::sub_beb6d0()
         }
     }
 
-    if (GetCurrentGameMode() != (void*)0x01654c05) {
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
         for (void** p = f340; p != f344; ++p) {
             void* o = *p;
             float f = FUN_00b685e0(o);
