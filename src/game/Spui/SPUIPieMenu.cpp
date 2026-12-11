@@ -27,6 +27,12 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+namespace SP { struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
+    int Contains(float const*);  // 0x005f2350
+}; }
+struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
+    float* GetImageIconOffset(float*, unsigned int);  // 0x00830d60
+};
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -93,7 +99,6 @@ struct PieRect : public EA::RectT<float> {
         mLeft = o.mLeft; mTop = o.mTop; mRight = o.mRight; mBottom = o.mBottom;
         return *this;
     }
-    int Contains(const float* pt);                                                      // 0x005f2350
 };
 
 struct PieRectZero : public EA::RectT<float> {
@@ -197,7 +202,6 @@ struct PieTextComponent : public EA::COM::IUnknown32 {
 };
 
 struct PieDrawableAnchor : public EA::COM::IUnknown32 {
-    float* GetAnchorOffset(float* out, int index);                      // 0x00830d60
 };
 
 struct IScreenTracker : public EA::COM::IUnknown32 {
@@ -896,7 +900,7 @@ void cSPUIPieMenuItem::Update()
             : 0;
         if (anchor) {
             anchor->AddRef();
-            const float* pr = anchor->GetAnchorOffset(&rc.mLeft, 0);
+            const float* pr = ((SPUIStdDrawable*)anchor)->GetImageIconOffset(&rc.mLeft, 0);
             off.x = pr[0];
             off.y = pr[1];
         }
@@ -982,7 +986,7 @@ bool cSPUIPieMenu::DoMessage(PieWindow* /*win*/, PieMessage* msg)
             area.mTop -= ht;
             area.mRight += wd;
             area.mBottom += ht;
-            if (!mpScreenObj.p->IsValid() || !area.Contains(&o2.x)) {
+            if (!mpScreenObj.p->IsValid() || !((SP::cSPSwatchPlanner*)&area)->Contains(&o2.x)) {
                 mpScreenObj.p->Drop();
                 Hide();
             }

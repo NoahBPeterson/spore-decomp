@@ -16,6 +16,18 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPEditorBlock_s0048_8600; }
+namespace SP { class cSPEditorLimbJoint_s0048_8600; }
+namespace SP { struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
+    void UpdateSymmetryModels(bool, bool);  // 0x0048ae30
+}; }
+namespace SP { struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/_at_00480000.cpp
+    void UpdateSymmetry();  // 0x00488a50
+    void UpdateTargetPositions(bool);  // 0x00488d00
+    void MoveToBlock(SP::cSPEditorBlock_s0048_8600*);  // 0x00488e80
+    void RelocateTargets(SP::cSPEditorLimbJoint_s0048_8600*, SP::cSPEditorLimbJoint_s0048_8600*);  // 0x00488fe0
+    void Refresh(bool);  // 0x004890e0
+}; }
 struct RefObj_s004a_7c30;
 struct SocketUintVector;
 void ReleaseRefs(RefObj_s004a_7c30*, SocketUintVector*);  // 0x004a8860
@@ -329,7 +341,6 @@ class EditorLimbStructure {
   ~EditorLimbStructure();                                                // 0x00488900
   void Clear();                                                          // 0x00488980
   void Rebuild();                                                        // 0x0048a4c0
-  void Finalize();                                                       // 0x00488a50
   EditorBlock* GetRootBlock();                                           // 0x007f99a0
   BlockRefVector* GetBlocks();                                           // 0x00402ab0
   EditorBlock* GetEndBlock();                                            // 0x0048c700
@@ -337,7 +348,6 @@ class EditorLimbStructure {
   EditorLimbJoint* GetJoint(EditorBlock* block);                         // 0x0048b2c0
   float GetMinHeight();                                                  // 0x0048bca0
   void Attach(EditorBlock* block);                                       // 0x0048a560
-  void SetHighlighting(bool b);                                          // 0x004890e0
   bool ClampJoints(JointVector* joints);                                 // 0x0048ae60
   void ResolveJoints(JointVector* joints);                               // 0x0048af00
   bool CheckJoints(JointVector* joints);                                 // 0x0048b080
@@ -350,11 +360,7 @@ class EditorLimbStructure {
   void SetHandsTargets(bool b);                                          // 0x0048bbb0
   void UpdateFeetTargets();                                              // 0x0048bdd0
   void UpdateBlocks();                                                   // 0x00489cd0
-  void UpdateAnimation(int a, int b);                                    // 0x0048ae30
-  void SolveJoint(EditorLimbJoint* joint, EditorLimbJoint* end);         // 0x00488fe0
-  void ResetJoints(bool b);                                              // 0x00488d00
   int GetFootCount();                                                    // 0x00488a20
-  void Settle(EditorBlock* block);                                       // 0x00488e80
 };
 
 class EditorAnimatedEventInfo {
@@ -711,14 +717,14 @@ bool cSPEditorManipulationLimb::OnMouseUp(int button, float x, float y, int modi
     }
   }
   mLimbStructure->Rebuild();
-  mLimbStructure->Finalize();
+  ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->UpdateSymmetry();
   if (mSymmetricLimbStructure) {
     mSymmetricLimbStructure->Rebuild();
-    mSymmetricLimbStructure->Finalize();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->UpdateSymmetry();
   }
   if (mMirrorLimbStructure) {
     mMirrorLimbStructure->Rebuild();
-    mMirrorLimbStructure->Finalize();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->UpdateSymmetry();
   }
   mBlock->OnManipulationEnd();
   EditorUtils::SetSymmetricBlocksUIState(rootBlock, 0, 0);
@@ -1014,11 +1020,11 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
   origin = origin + mMouseOffset;
 
   bool usingSymmetry = model->IsUsingSymmetry();
-  mLimbStructure->SetHighlighting(true);
+  ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->Refresh(true);
   if (mSymmetricLimbStructure)
-    mSymmetricLimbStructure->SetHighlighting(true);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->Refresh(true);
   if (mMirrorLimbStructure)
-    mMirrorLimbStructure->SetHighlighting(true);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->Refresh(true);
   HighlightVector* highlights = HighlightsView();
   HighlightVector* symHighlights = SymHighlightsView();
   highlights->clear();
@@ -1079,11 +1085,11 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       SetOutsideBounds(tooLong || blocked);
       mLimbStructure->SetFeetTargets(false);
       mLimbStructure->UpdateBlocks();
-      mLimbStructure->UpdateAnimation(0, 0);
+      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       if (mSymmetricLimbStructure) {
         mSymmetricLimbStructure->SetFeetTargets(false);
         mSymmetricLimbStructure->UpdateBlocks();
-        mSymmetricLimbStructure->UpdateAnimation(0, 0);
+        ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->UpdateSymmetryModels(0, 0);
       }
       if (signChanged) {
         ClearSymmetricHighlights();
@@ -1151,14 +1157,14 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         for (int i = 0; i < n; i++) {
           EditorLimbJoint* joint = mManipulatingJoints[i];
           if (joint->mJointType != 2)
-            mLimbStructure->SolveJoint(joint, joint);
+            ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
         }
         if (mSymmetricLimbStructure) {
           n = mSymmetricJoints.size();
           for (int i = 0; i < n; i++) {
             EditorLimbJoint* joint = mSymmetricJoints[i];
             if (joint->mJointType != 2)
-              mSymmetricLimbStructure->SolveJoint(joint, joint);
+              ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
           }
         }
         if (mMirrorLimbStructure) {
@@ -1166,7 +1172,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
           for (int i = 0; i < n; i++) {
             EditorLimbJoint* joint = mMirrorJoints[i];
             if (joint->mJointType != 2)
-              mMirrorLimbStructure->SolveJoint(joint, joint);
+              ((SP::cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
           }
         }
       }
@@ -1196,11 +1202,11 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         RefreshHighlights(highlights);
         RefreshHighlights(symHighlights);
       }
-      mLimbStructure->UpdateAnimation(0, 0);
+      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       FinishUpdate();
       UpdateSkin(mBlock, mLimbStructure->GetBlocks(), mIsStacking, mSkin, 0, 0, 1, 1);
       if (mManipType != 2 && !hasFeet)
-        mLimbStructure->Settle(mBlock);
+        ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->MoveToBlock((SP::cSPEditorBlock_s0048_8600*)mBlock);
       return;
     }
 
@@ -1253,7 +1259,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       count = mManipulatingJoints.size();
       for (int i = 0; i < count; i++) {
         EditorLimbJoint* joint = mManipulatingJoints[i];
-        mLimbStructure->SolveJoint(joint, joint);
+        ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)joint, (SP::cSPEditorLimbJoint_s0048_8600*)joint);
       }
       UpdateSymmetricJointPositions();
       int newSign = mManipulatingJoints[0]->GetSign(true);
@@ -1300,9 +1306,9 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         RefreshHighlights(highlights);
         RefreshHighlights(symHighlights);
       }
-      mLimbStructure->UpdateAnimation(0, 0);
+      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       if (mSymmetricLimbStructure)
-        mSymmetricLimbStructure->UpdateAnimation(0, 0);
+        ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->UpdateSymmetryModels(0, 0);
       FinishUpdate();
       UpdateSkin(mBlock, mLimbStructure->GetBlocks(), mIsStacking, mSkin, 0, 0, 1, 1);
       mIsStacking = !notPlaced;
@@ -1380,18 +1386,18 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         int count = mManipulatingJoints.size();
         for (int i = 0; i < count; i++) {
           mManipulatingJoints[i]->mTargetPosition = target;
-          mLimbStructure->SolveJoint(mManipulatingJoints[i], mManipulatingJoints[i]);
+          ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)mManipulatingJoints[i], (SP::cSPEditorLimbJoint_s0048_8600*)mManipulatingJoints[i]);
         }
         UpdateSymmetricJointPositions();
         if (mSymmetricLimbStructure) {
           int n = mSymmetricJoints.size();
           for (int i = 0; i < n; i++)
-            mSymmetricLimbStructure->SolveJoint(mSymmetricJoints[i], mSymmetricJoints[i]);
+            ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->RelocateTargets((SP::cSPEditorLimbJoint_s0048_8600*)mSymmetricJoints[i], (SP::cSPEditorLimbJoint_s0048_8600*)mSymmetricJoints[i]);
         }
       } else {
-        mLimbStructure->ResetJoints(false);
+        ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->UpdateTargetPositions(false);
         if (mSymmetricLimbStructure)
-          mSymmetricLimbStructure->ResetJoints(false);
+          ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->UpdateTargetPositions(false);
       }
 
       EditorVec3 oldTarget = mManipulatingJoints[0]->mTargetPosition;
@@ -1424,12 +1430,12 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       bool floating = mBlock->mpParent == 0;
       mLimbStructure->UpdateAllLengths(floating);
       mLimbStructure->UpdateBlocks();
-      mLimbStructure->UpdateAnimation(0, 0);
+      ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       if (mSymmetricLimbStructure) {
         mSymmetricLimbStructure->UpdateFeetTargets();
         mSymmetricLimbStructure->UpdateAllLengths(floating);
         mSymmetricLimbStructure->UpdateBlocks();
-        mSymmetricLimbStructure->UpdateAnimation(0, 0);
+        ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->UpdateSymmetryModels(0, 0);
       }
       if (signChanged) {
         ClearSymmetricHighlights();

@@ -24,6 +24,10 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct sp_vector_allocator; }
@@ -880,7 +884,6 @@ class cArguments_s007d_f780 { public:
 namespace EA {
 namespace Swarm {
 class cEffectsParser { public:
-    void AddDescription(void* args, const char* name, int type, int flag);   // 0x00a6fc30
     void AddAnonDescription(void* args, int type, void* desc, int flag);     // 0x00a6fd40
 };
 }
@@ -1956,7 +1959,7 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
     int count;
     const char** av = args->MainArguments(&count, 0, 1);
     if (count == 1) {
-        ((EA::Swarm::cEffectsParser*)mParser)->AddDescription(args, av[0], 0x29, 0);
+        ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
         return;
     }
     void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);

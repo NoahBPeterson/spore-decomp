@@ -16,6 +16,17 @@ extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+class hkPhantom_s0108_2350;
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    int calcMaxIslandSizeEstimate() const;  // 0x01082ca0
+    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350*);  // 0x01083320
+};
+struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
+    void addWorldDeletionListener(void*);  // 0x01083530
+};
+struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
+    void overlapPushBack(void*);  // 0x0108e4a0
+};
 struct Ctx;
 int FUN_010a8b90(Ctx*);  // 0x010a8b90
 #if _MSC_VER >= 1400
@@ -318,7 +329,6 @@ public:
 class hkPhantom_s010a_22b0 : public hkWorldObject_s010a_22b0
 {
 public:
-    void addOverlapListener(void* listener);        // 0x0108E4A0
     void removeOverlapListener(void* listener);     // 0x0108E450
     uint32_t m_pad0c[0x34 / 4 - 3];
     uint8_t  m_phantomType;                         // +0x34
@@ -413,9 +423,7 @@ public:
     hkAabb_s010a_22b0               m_broadPhaseBorder;            // +0x2c0
     int                  m_broadPhaseNumMarkers;        // +0x2e0
 
-    void addWorldDeletionListener(hkWorldDeletionListener_s010a_22b0* listener);   // 0x01083530
     void removeWorldDeletionListener(hkWorldDeletionListener_s010a_22b0* listener);   // 0x01082A40
-    hkPhantom_s010a_22b0* addPhantom(hkPhantom_s010a_22b0* phantom);          // 0x01083320
     void removePhantomBatch(hkPhantom_s010a_22b0** phantoms, int numPhantoms);     // 0x01086500
     void removeEntity(void* tmp, hkEntity_s010a_22b0* entity);     // 0x01083110
     void updateCollisionFilterOnWorld(int updateMode, int updateShapeCollections);   // 0x010869E0
@@ -639,7 +647,6 @@ class hkMultiThreadLock_s010a_32c0 { public: unsigned int m_threadId; int m_lock
 class hkWorld_s010a_32c0 : public hkReferencedObject_s010a_32c0             // 0x2f0
 {
 public:
-    int calcMaxIslandSizeEstimate() const;                                // 0x01082ca0
     hkSimulation_s010a_32c0*                     m_simulation;                 // +0x08
     hkReal                            m_currentTime;                // +0x0c
     hkReal                            m_timeOfNextFrame;            // +0x10
@@ -2142,7 +2149,7 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld_s010a_22b0* world, BroadPhaseBord
     m_world = world;
     m_behaviour = behaviour;
     addReference();
-    world->addWorldDeletionListener(this);
+    ((hkWorld_s0108_3400*)world)->addWorldDeletionListener(this);
 
     const hkAabb_s010a_22b0& bounds = world->m_broadPhaseBorder;
     const hkReal minX = bounds.m_min.x, minY = bounds.m_min.y, minZ = bounds.m_min.z;
@@ -2156,7 +2163,7 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld_s010a_22b0* world, BroadPhaseBord
             phantom->m_memSizeAndFlags = 0xa0;
             new ((void*)phantom) hkAabbPhantom(aabb, 0);
             phantom->m_phantomType = 3;
-            phantom->addOverlapListener(owner);
+            ((hkPhantom_s0108_e080*)phantom)->overlapPushBack(owner);
             return phantom;
         }
     };
@@ -2164,27 +2171,27 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld_s010a_22b0* world, BroadPhaseBord
     hkAabb_s010a_22b0 aabb;
     hkAabb_set(aabb, maxX, minY, minZ, maxX, maxY, maxZ);
     m_phantoms[0] = PhantomFactory::create(aabb, this);
-    world->addPhantom(m_phantoms[0]);
+    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[0]);
 
     hkAabb_set(aabb, minX, minY, minZ, minX, maxY, maxZ);
     m_phantoms[1] = PhantomFactory::create(aabb, this);
-    world->addPhantom(m_phantoms[1]);
+    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[1]);
 
     hkAabb_set(aabb, minX, maxY, minZ, maxX, maxY, maxZ);
     m_phantoms[2] = PhantomFactory::create(aabb, this);
-    world->addPhantom(m_phantoms[2]);
+    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[2]);
 
     hkAabb_set(aabb, minX, minY, minZ, maxX, minY, maxZ);
     m_phantoms[3] = PhantomFactory::create(aabb, this);
-    world->addPhantom(m_phantoms[3]);
+    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[3]);
 
     hkAabb_set(aabb, minX, minY, maxZ, maxX, maxY, maxZ);
     m_phantoms[4] = PhantomFactory::create(aabb, this);
-    world->addPhantom(m_phantoms[4]);
+    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[4]);
 
     hkAabb_set(aabb, minX, minY, minZ, maxX, maxY, minZ);
     m_phantoms[5] = PhantomFactory::create(aabb, this);
-    world->addPhantom(m_phantoms[5]);
+    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)m_phantoms[5]);
 }
 
 // @ 0x010a32c0
@@ -2212,7 +2219,7 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
             if (world->m_timeOfNextFrame > world->m_timeOfNextPsi)
                 break;
 
-            const int islandSizeEstimate = world->calcMaxIslandSizeEstimate();
+            const int islandSizeEstimate = ((hkWorld_s0108_2350*)world)->calcMaxIslandSizeEstimate();
             const hkThreadMemory_s010a_32c0* threadMemory = hkThreadMemory_s010a_32c0::getInstance();
             const int largestFreeChunk = threadMemory->m_freeListCount[0] - (int)threadMemory->m_freeListHead[0];
             if (largestFreeChunk - 0x10 < islandSizeEstimate)

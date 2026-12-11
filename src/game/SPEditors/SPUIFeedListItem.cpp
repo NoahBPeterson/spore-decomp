@@ -15,6 +15,30 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+struct Rect;
+struct cPropLayout {  // defined in Spui/_at_00820000.cpp
+    void SetRect2(Rect const*, bool);  // 0x008294c0
+    Rect* GetRectLocal(Rect*);  // 0x00829690
+    void UpdateLayout(bool);  // 0x00829160
+};
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+struct wstring16 {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
+    unsigned int find_first_of(wchar_t const*, unsigned int) const;  // 0x00630630
+};
+struct Browser {  // defined in SPEditors/SPUIAssetBrowser.cpp
+    void SetCallToActionMessage(short const*);  // 0x006455b0
+};
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    bool FUN_00664550(bool);  // 0x00664550
+};
+struct Handler {  // defined in Spui/_at_00820000.cpp
+    void Reset();  // 0x00829d30
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct UIWindowInterface;
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
@@ -47,9 +71,6 @@ struct Obj184 {
   char padA[5];
   bool b9;
   bool bA;
-  void SomeMethod();
-  void SetKey(const float* v, int a);
-  void GetKey(float* out);
 };
 class cSPUILayout_s0066_5d30 { public:
   virtual void v0();
@@ -60,7 +81,6 @@ class cSPUILayout_s0066_5d30 { public:
   void SetParentWin(void* w, int a, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
 };
 struct Obj90 {
-  bool Method(int);
 };
 struct CFeed {
   char pad00[0x14];
@@ -199,7 +219,7 @@ class cSPUILayout_s0066_6cb0 { public:
     void Shutdown(bool);                           // 0x00811ad0
     void* FindWindowByID(unsigned id, int flag);   // 0x008105b0
 };
-struct P40Obj  { void SetCallToActionMessage(void* p); }; // 0x006455b0
+struct P40Obj  { }; // 0x006455b0
 struct Sub54   { unsigned char FUN_0054eac0(int v); };     // 0x0054eac0
 struct IRefFI { virtual void AddRef(); virtual void Release(); };
 struct IAudioSysFI {
@@ -237,21 +257,17 @@ struct MessageBasicRC5 {       // 0x40-byte refcounted message object
     uint32_t  mReserved34;     // +0x34
     uint32_t  mnRCFlags;       // +0x38
     uint32_t  mReserved3c;     // +0x3c
-    void Destruct();           // 0x00421cf0
 };
 struct RefObj {                                      // vtable-refcounted helper (the FeedHelper at +0x184)
     virtual void v0();
     virtual void AddRef();                          // +0x04
     virtual void Release();                         // +0x08
-    void Cancel();                                  // 0x00829d30
-    void FUN_00829160(int v);                       // 0x00829160
 };
 struct IOwnerRef {                                   // the object at +0x90: AddRef is slot 2, Release slot 3
     virtual void v0();
     virtual void v1();
     virtual void AddRef();
     virtual void Release();
-    bool FUN_00664550(bool b);                      // 0x00664550 (cSPUIFeedListCategory)
 };
 struct FillBuf {
   int a0, a1, a2, a3, a4, a5, m18;
@@ -571,7 +587,6 @@ struct FStr {                               // eastl::basic_string<wchar_t> (16 
   ~FStr() { Dealloc(); }
   void Append(const wchar_t* p);            // 0x005c3d90
   void AppendStr(const FStr* o);            // 0x00667c40
-  int FindA(const wchar_t* p, int pos);     // 0x00630630
   int FindB(const wchar_t* p, int pos);     // 0x00608340
   FStr* Substr(FStr* out, int pos, int n);  // 0x00453d20 (ret 0xc)
   void MakeLower();                         // 0x005e8e80
@@ -587,7 +602,6 @@ struct Prop_s0066_9f50 {
   char pad[0x12];
   unsigned short type;
   bool* GetBool();                          // 0x0041e920
-  unsigned* GetUInt();                      // 0x0041ea00
 };
 struct NarrowStr {
   void Assign(const void* o);               // 0x00579c60 basic_string<char>::operator=
@@ -683,7 +697,7 @@ void CFeed::SetDefault(int unused)
 void CFeed::Teardown()
 {
   if (m184) {
-    m184->SomeMethod();
+    ((Handler*)m184)->Reset();
     Obj184* p = m184;
     if (p) { m184 = 0; p->v2(); }
   }
@@ -703,7 +717,7 @@ void CFeed::Teardown()
 void CFeed::SetIconKey(const float* v)
 {
   if (m184 && (m184->b9 || m184->bA)) {
-    m184->SetKey(v, 1);
+    ((cPropLayout*)m184)->SetRect2((Rect const*)v, 1);
     return;
   }
   m68 = v[0];
@@ -716,7 +730,7 @@ void CFeed::SetIconKey(const float* v)
 float* CFeed::GetIconKey(float* out)
 {
   if (m184 && (m184->b9 || m184->bA)) {
-    m184->GetKey(out);
+    ((cPropLayout*)m184)->GetRectLocal((Rect*)out);
     return out;
   }
   out[0] = m68;
@@ -738,7 +752,7 @@ void CFeed::Reserve(int a, int b)
 bool CFeed::CheckFlag(bool b)
 {
   if (b) {
-    return m14 && m90 && ((Obj90*)m90)->Method(1);
+    return m14 && m90 && ((cSPUIFeedListCategory*)m90)->FUN_00664550(1);
   }
   return m14;
 }
@@ -911,7 +925,7 @@ void FeedItem::FUN_006673a0(bool sel)
 
     if (mIsSelected) {
         void* bb = SP::AssetBrowser();
-        ((P40Obj*)bb)->SetCallToActionMessage(mFeedHeader.mpBegin);
+        ((Browser*)bb)->SetCallToActionMessage((short const*)mFeedHeader.mpBegin);
     }
 
     if (!mWinRoot) return;
@@ -1142,14 +1156,14 @@ void FeedItem::FUN_006678f0()
 void FeedItem::FUN_00667ac0()
 {
     FUN_00666cb0();
-    if (mpFeedHelper) mpFeedHelper->FUN_00829160(1);
+    if (mpFeedHelper) ((cPropLayout*)mpFeedHelper)->UpdateLayout(1);
 }
 
 // @ 0x00667ae0
 void FeedItem::FUN_00667ae0()
 {
     FUN_00666cb0();
-    if (mpFeedHelper) mpFeedHelper->FUN_00829160(0);
+    if (mpFeedHelper) ((cPropLayout*)mpFeedHelper)->UpdateLayout(0);
 }
 
 // @ 0x00667b00
@@ -1189,10 +1203,10 @@ void FeedItem::FUN_00667b00()
         extra.mpVtbl = vtMessage5;
         extra.mnRCFlags = 0;
         ms->PostMessage((int)extra.mnId, &extra, 0);
-        extra.Destruct();
+        ((SlotMessage*)&extra)->Destruct();
     }
 
-    if (mpFeedHelper) mpFeedHelper->FUN_00829160(1);
+    if (mpFeedHelper) ((cPropLayout*)mpFeedHelper)->UpdateLayout(1);
     if (buf.mpItem) ((IRefFI*)buf.mpItem)->Release();
 }
 
@@ -1524,7 +1538,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     if (!reload) {
         if (self->mWinRoot) self->mWinRoot->RemoveWinProc(self);
         if (self->mpHelper) {
-            self->mpHelper->Cancel();
+            ((Handler*)self->mpHelper)->Reset();
             RefObj* p = self->mpHelper;
             if (p) {
                 self->mpHelper = 0;
@@ -1651,7 +1665,7 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
 {
     FeedItem* item = (FeedItem*)((char*)this - 4);
     if (!mIsVisible) return false;
-    if (!item->mpOwner || !item->mpOwner->FUN_00664550(true)) return false;
+    if (!item->mpOwner || !((cSPUIFeedListCategory*)item->mpOwner)->FUN_00664550(true)) return false;
     if (mClassID != 0x11f44f6b) return false;
     if (messageID != 0x064e5bda && messageID != (int)0x9421c619) return false;
 
@@ -1768,7 +1782,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
     if (propList != 0 &&
         ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, 0x6678df3, &prop) &&
         prop->type == 10)
-      u188 = *prop->GetUInt();
+      u188 = *((EA::Variant*)prop)->GetUint32();
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c3, (unsigned int*)&typeKey);
     if (typeKey != 0xffffffff) {
       CStr text1;
@@ -1836,7 +1850,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
           } else if (kind == 3) {
             FStr tmp;
             tmp.Append((const wchar_t*)b[6]);
-            if (tmp.FindA(L"Assets tagged", 0) != -1) {
+            if (((wstring16*)&tmp)->find_first_of(L"Assets tagged", 0) != -1) {
               FStr sub;
               s18.AppendStr(tmp.Substr(&sub, 0xf, (int)(tmp.me - tmp.mb) - 0x10));
             }

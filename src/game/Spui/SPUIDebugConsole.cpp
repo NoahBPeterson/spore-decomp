@@ -8,6 +8,13 @@
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+};
+struct LayoutHelper {  // defined in Spui/SPUILayout.cpp
+    void DestroyLayout();  // 0x00811fe0
+};
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_164bee8;
@@ -19,7 +26,6 @@ extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], g_13eb938[];
 void SetComboAlpha(float v);  // 0x00969ae0
 struct RCObj { virtual void r0(); virtual void Release(); };
 class cSPUILayout_s0080_2a30 { public:
-  void* FindWindowByID(uint32_t id, int recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   bool Init();
   void Shutdown(bool recursive);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
@@ -40,7 +46,7 @@ struct Dbg {
 struct C_802b80 { char data[0x50]; void f(); };
 struct DbgOut { void Output(const char* a, const char* b); void Forward(const char* a); };
 struct FixedBufferAlloc_803140 { void destroy_shared(); };          // 0x004bca10
-struct cSPUILayout_803140 { void dtor(); };                          // 0x00811fe0
+struct cSPUILayout_803140 { };                          // 0x00811fe0
 struct WStrVec_803140 {
   void* mpBegin; void* mpEnd;
   void DoDestroyValues(void* b, void* e);                            // 0x0084aad0
@@ -89,7 +95,7 @@ void __cdecl DebugConsole_Output(void* self, char* a, char* b)
 void Dbg_s0080_2a30::Show(int show)
 {
   char* p = (char*)this;
-  void* w = ((cSPUILayout_s0080_2a30*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
+  void* w = ((cSPUILayout*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
   if (!w)
     return;
   if (((void* (__thiscall*)(void*))VFN(w, 0x1c))(w) != (void*)0x14a4606)
@@ -97,7 +103,7 @@ void Dbg_s0080_2a30::Show(int show)
   if (!w)
     return;
   ((void (__thiscall*)(void*, int, int))VFN(w, 0x7c))(w, 1, show);
-  void* w2 = ((cSPUILayout_s0080_2a30*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
+  void* w2 = ((cSPUILayout*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
   if (!w2)
     w2 = 0;
   else if (((void* (__thiscall*)(void*))VFN(w2, 0x1c))(w2) != (void*)0x14a4608)
@@ -120,7 +126,7 @@ void Dbg_s0080_2a30::Show(int show)
 // @ 0x00802b20
 bool Dbg_s0080_2a30::IsEnabled()
 {  char* p = (char*)this;
-  void* w = ((cSPUILayout_s0080_2a30*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
+  void* w = ((cSPUILayout*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
   if (w) {
     void* target;
     if (((void* (__thiscall*)(void*))VFN(w, 0x1c))(w) == (void*)0x14a4606)
@@ -219,7 +225,7 @@ void C_803140::Dtor()
     operator delete[](v->mpBegin);
   if (*(void**)(p + 0x2c)) ((RCObj*)*(void**)(p + 0x2c))->Release();
   if (*(void**)(p + 0x28)) ((RCObj*)*(void**)(p + 0x28))->Release();
-  ((cSPUILayout_803140*)(p + 0x10))->dtor();
+  ((LayoutHelper*)(p + 0x10))->DestroyLayout();
   *(void**)(p + 8) = (void*)g_13ec458;
   *(void**)(p + 4) = (void*)g_13eb938;
   *(void**)p = (void*)g_13eb938;

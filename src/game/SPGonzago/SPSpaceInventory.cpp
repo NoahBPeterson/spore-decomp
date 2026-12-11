@@ -43,6 +43,10 @@ extern "C" void FUN_00c87630();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+    void FUN_0104cbd0(int);  // 0x0104cbd0
+    void FUN_0104cc00(int);  // 0x0104cc00
+}; }
 namespace SP { class cString; }
 namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
@@ -536,8 +540,6 @@ struct IResourceManager {
 struct ToolMethods {
     bool ToolCheck();               // 0x0104cbc0
     int  ToolCount();               // 0x00a02d30
-    void ToolSetCount(int n);       // 0x0104cc00
-    void ToolSetCount2(int n);      // 0x0104cbd0
 };
 void FUN_00ba57f0(const ResourceKey& key, int action);  // 0x00ba57f0
 void FUN_00ba5650(const ResourceKey& key, int action);  // 0x00ba5650
@@ -1226,9 +1228,9 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
         if ((pTool && ((ToolMethods*)pTool)->ToolCheck()) || pOut) {
             int n = ((ToolMethods*)pTool)->ToolCount();
             if (n >= amount)
-                ((ToolMethods*)pTool)->ToolSetCount(amount);
+                ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
             if (pOutItem)
-                ((ToolMethods*)pOutItem)->ToolSetCount2(amount);
+                ((SP::cSPSpaceToolData_s0104_bcc0*)pOutItem)->FUN_0104cbd0(amount);
             return true;
         }
     }
@@ -1260,7 +1262,7 @@ bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, 
                     if (!bAdd)
                         return true;
                     int n = ((ToolMethods*)pToolB)->ToolCount();
-                    ((ToolMethods*)pToolA)->ToolSetCount2(n);
+                    ((SP::cSPSpaceToolData_s0104_bcc0*)pToolA)->FUN_0104cbd0(n);
                     return true;
                 }
             }

@@ -24,6 +24,11 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+struct cMeshCtx;
+struct cMeshDrawObj;
+namespace SP { struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+    void DispatchMesh(cMeshDrawObj*, unsigned int, int, cMeshCtx*);  // 0x0073ede0
+}; }
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void pushShaderDataNull();  // 0x00777bf0
@@ -277,7 +282,6 @@ struct SplitMgrData { char pad[0x40]; SplitInstList* mb; SplitInstList* me; };
 struct ModelInstance {
     void GetMeshes(MeshList* out);                                   // 0x73eb90
     void SetTransform(const void* xf, int a);                        // 0x73eca0
-    void DrawMesh(int mesh, int material, int b, int a);             // 0x73ede0
 };
 struct SplitDrawImpl {
     int pad0[3];
@@ -746,7 +750,7 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
                 ElemList* el = (ElemList*)((char*)*pVec + off);
                 unsigned cnt = (unsigned)(el->e - el->b);
                 for (unsigned j = 0; j < cnt; ++j)
-                    model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
+                    ((SP::cModelInstanceRetail*)model)->DispatchMesh((cMeshDrawObj*)(el->b[j].mesh), el->b[j].material, b, (cMeshCtx*)a);
                 off += 0x14;
                 --n;
             } while (n != 0);
@@ -767,7 +771,7 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
                         model->SetTransform(it->xform, a);
                         unsigned cnt = (unsigned)(el->e - el->b);
                         for (unsigned j = 0; j < cnt; ++j)
-                            model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
+                            ((SP::cModelInstanceRetail*)model)->DispatchMesh((cMeshDrawObj*)(el->b[j].mesh), el->b[j].material, b, (cMeshCtx*)a);
                         do {
                             ++it;
                         } while (it != last && it->key != -2);

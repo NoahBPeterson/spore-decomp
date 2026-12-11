@@ -24,6 +24,24 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cAgentOrderManager {  // defined in SPGonzago/_at_00bc0000.cpp
+    unsigned int FindSlot(int, int, int, int);  // 0x00bca0c0
+};
+struct cSPCreatureBase_s00c1_7de0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateNetDirection();  // 0x00c18370
+};
+struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int FUN_00c196a0(unsigned int, bool, bool);  // 0x00c196a0
+};
+namespace sl_s00c1_e460 { namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
+}; } }
+struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void* GiveOrder(void*, void*, void*);  // 0x00c275b0
+};
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using SP::cCommunity;
 
@@ -132,7 +150,6 @@ struct DataLink {
     SocialData* mpData;                                // +0xb4c
 };
 struct OrderMgr {
-    int FindSlot(int a, int b, int c, int d);          // 0x00bca0c0
 };
 struct OrderLink {
     uint8_t  pad00[0xb48];
@@ -163,7 +180,6 @@ struct cTerrainEditor {
     void* mpListB;                        // +0x1100
     bool  GetFlagValue(uint32_t id, int* outValue);      // 0x00c77380
     void  SetFlagValue(uint32_t id, uint32_t value);     // 0x00c79f00
-    bool  HasFlagOrInsert(uint32_t id);                  // 0x00c77bf0
 };
 char g_1654c01;                           // 0x01654c01  game-mode tag
 struct cAbilityEntry;
@@ -196,7 +212,6 @@ struct Variant {
     void     Destruct(int freeFlag);                         // 0x0093db80
 };
 struct cCitizen {
-    void* GiveOrder(void* a, void* b, void* c);              // 0x00c275b0
 };
 struct cAbilityEntry {
     char  _p000[0x08];
@@ -229,9 +244,7 @@ struct cCreatureBase {
     int   mE70;                                              // +0xe70
     int   mE74;                                              // +0xe74
 
-    int   FUN_00c196a0(int a, int b, int c);                 // 0x00c196a0
     void  FUN_00c1b020(int a);                               // 0x00c1b020
-    void  FUN_00c18370();                                    // 0x00c18370
     void  FUN_00c13650();                                    // 0x00c13650
     void  FUN_00c03c20(int a);                               // 0x00c03c20
     void  FUN_00c03190(unsigned int a, unsigned int b, float c, int d, int e, int f, int g); // 0x00c03190
@@ -239,7 +252,6 @@ struct cCreatureBase {
     int   FUN_00c0c130();                                    // 0x00c0c130
     void  SetSprinting(int on);                              // 0x00c1ad10
     void  SetStealthed(int a, int b);                        // 0x00c1aed0
-    void  Attack(int target, int flags);                     // 0x00c1e460
     void* FUN_00c0ee60();                                    // 0x00c0ee60
     void* GetTargetAsCreature();                             // 0x00c0ee70
     int   FUN_00c0e0c0(int a);                               // 0x00c0e0c0
@@ -455,7 +467,7 @@ int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2)
         return 4;
     void* key = param_2->FUN_00c0bc00();
     int res = FUN_00b3d4c0()->FUN_00ba3f90(key, param_2, param_1);
-    if (res == 5 && ((OrderLink*)param_2)->mpOrder->FindSlot(2, 1, 0, 0) == -1)
+    if (res == 5 && ((cAgentOrderManager*)((OrderLink*)param_2)->mpOrder)->FindSlot(2, 1, 0, 0) == -1)
         return 1;
     if (param_2->mFlagB5e != 0)
         return 1;
@@ -556,7 +568,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x28: {
         if (self->GetTargetAsCreature() == 0)
             break;
-        self->FUN_00c196a0(index, 1, 0);
+        ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 1, 0);
         return;
     }
 
@@ -569,7 +581,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetSprinting(0);
         } else {
-            self->FUN_00c196a0(index, 0, 1);
+            ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1);
             self->SetSprinting(1);
             cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
@@ -588,7 +600,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
                 (*it)->SetStealthed(0, 0);
             return;
         }
-        if (self->FUN_00c196a0(index, 0, 1) != (unsigned int)index)
+        if (((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1) != (unsigned int)index)
             break;
         self->SetStealthed(1, 0);
         cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
@@ -603,14 +615,14 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
         cTerrainEditor* sphere =
             (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
-        sphere->HasFlagOrInsert(0x52da1fa);
+        ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fa);
         return;
     }
 
     // ---- 0x53 ------------------------------------------------------------
     case 0x53: {
         if (((self->mB58 >> 9) & 1) != 0) {
-            self->FUN_00c18370();
+            ((cSPCreatureBase_s00c1_7de0*)self)->UpdateNetDirection();
             return;
         }
         if (self->mB137 != 0 || (self->mLoco.mFlags50 & 0x1000) != 0)
@@ -685,7 +697,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x48: case 0x49: case 0x4a: case 0x4b: {
         cTerrainEditor* sphere =
             (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
-        sphere->HasFlagOrInsert(0x52da1fe);
+        ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fe);
         if (self->FUN_00c0ee60() == 0)
             break;
         cAbilityEntry* entry2 = vt->fnB4(self, index);
@@ -742,7 +754,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             break;
         Variant v;
         v.SetInt(index);
-        citizen->GiveOrder((void*)0x16, 0, &v);
+        ((cCreatureCitizen*)citizen)->GiveOrder((void*)0x16, 0, &v);
         if ((v.mFlags & 4) != 0)
             v.Destruct(0);
         return;
@@ -755,7 +767,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     if (tail == TailUse)
         self->FUN_00c1b020((int)entry->mF104);
     else if (tail == TailAttack)
-        self->Attack(index, 0);
+        ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(index, 0);
 }
 
 // @ 0x00d1f650

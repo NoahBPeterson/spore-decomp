@@ -10,6 +10,20 @@
 #include "Spui/SPUIHelpers.h"
 #include <math.h>
 #include <intrin.h>
+struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_006628d0();  // 0x006628d0
+};
+struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_00663350(int);  // 0x00663350
+    void ReloadCallback(void*, int, int, void*);  // 0x00663860
+};
+struct cGrid {  // defined in SPGonzago/_at_00e00000.cpp
+    void* Init();  // 0x00e0a390
+    void Destroy();  // 0x00e0a400
+};
+struct VecHolder {  // defined in SPGonzago/_at_00e30000.cpp
+    void remove_head(unsigned int);  // 0x00e30a60
+};
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 
@@ -51,7 +65,6 @@ public:
 class E30Obj
 {
 public:
-    void Method_e30a60(int v);
 };
 class CSfv
 {
@@ -73,12 +86,9 @@ class CFeedList
 {
 public:
     CFeedList* Construct();            // 0x00663040 (cSPUIFeedList::Ctor)
-    void  FUN_00663860(void* pWindow, uint32_t nKey, int a, int b);   // 0x00663860 (ReloadCallback)
-    void  FUN_006628d0();
     void  FUN_00662920(int on);
     void* FUN_00662a20(int a);
     void  FUN_00662c10(void* item);
-    void  FUN_00663350(int a);
     unsigned FUN_00664600();
     void* FUN_00664610(unsigned idx);
 };
@@ -102,10 +112,8 @@ public:
 class cEmpire;
 struct Sub48
 {
-    void  Init_00e0a390();
     bool  FUN_00e0a4c0(void* pWindow, float* pVec);   // 0x00e0a4c0
     void  FUN_00e0a5c0();
-    void  FUN_00e0a400();
     bool  FUN_00e0a780(int a, void* b);
     void* FUN_00e09c90(int a, int b, int c);
     char  mBody[0x70];
@@ -261,8 +269,8 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
 
   char* fl2 = *(char**)(p + 0xd0);
   void* ww = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00660, true);
-  ((CFeedList*)fl2)->FUN_00663860(ww, 0xee896903, 0, 0);
-  ((CFeedList*)fl2)->FUN_00663350(0);
+  ((cSPUIFeedList*)fl2)->ReloadCallback(ww, 0xee896903, 0, 0);
+  ((cSPUIFeedList*)fl2)->FUN_00663350(0);
   ((CFeedList*)fl2)->FUN_00662920(0);
   if (wc != 0) {
     (*(void(__thiscall**)(char*))(*(void***)wc + 1))(wc);
@@ -274,7 +282,7 @@ void cEmpire::Destroy_01064990()
 {
     if (mpFeedList != 0)
     {
-        mpFeedList->FUN_006628d0();
+        ((FeedList*)mpFeedList)->FUN_006628d0();
         if (mpFeedList != 0)
         {
             CFeedList* p = mpFeedList;
@@ -301,7 +309,7 @@ void cEmpire::OnWinProcAdd_01064a00(int arg)
 {
     OnWinProcAdd_010829f0(arg);
     if (mb40 != 0)
-        mpFeedList->FUN_00663350(arg);
+        ((cSPUIFeedList*)mpFeedList)->FUN_00663350(arg);
 }
 
 // @ 0x01064a30
@@ -313,7 +321,7 @@ cEmpire::cEmpire()
     mpVtbl2 = gVtbl2_0149c0c4;
     mb40 = 0;
     m44 = 0;
-    m48.Init_00e0a390();
+    ((cGrid*)&m48)->Init();
     mpSFV = 0;
     mpMsgServer = 0;
     mpIdentity = 0;
@@ -347,7 +355,7 @@ cEmpire::~cEmpire()
     }
     if (mpSFV != 0)
         ((RefObj*)mpSFV)->Release();
-    m48.FUN_00e0a400();
+    ((cGrid*)&m48)->Destroy();
     BaseDestroy2_00e18980();
 }
 
@@ -486,7 +494,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
             KillSetiEffects_435ed0(sys, 0x806318da);
             empireFromB(this)->PopulateLeft_01064b60();
             void* sim = FUN_00b3d3f0();
-            ((E30Obj*)((SimSlot*)sim)->mpE30)->Method_e30a60(v);
+            ((VecHolder*)((SimSlot*)sim)->mpE30)->remove_head(v);
         }
     }
     return false;

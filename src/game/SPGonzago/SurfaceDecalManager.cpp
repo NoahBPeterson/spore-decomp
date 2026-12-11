@@ -47,6 +47,13 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+class tSlot;
+struct cSearchHost {  // defined in SPGonzago/SPFormationUtilities.cpp
+    int* FindAndInsert(void const*);  // 0x00afc030
+};
+struct cSlotVec {  // defined in SPGonzago/SPFormationUtilities.cpp
+    tSlot* EraseRange(tSlot*, tSlot*);  // 0x00afc0d0
+};
 void FUN_00afa510(float*, float const*, float);  // 0x00afa510
 void ShuffleSlots(int*, int*, void*);  // 0x00afb8a0
 void SquareToCircle(float*, float, float);  // 0x00a7c630
@@ -73,8 +80,6 @@ struct RandomLCG { u32 __thiscall RandomUint32Uniform(u32 range); };            
 extern RandomLCG g_sMathRandom;                                                       // 0x01601760
 struct ArrayVT
 {
-	void  __thiscall clear(void* a, void* b);          // 0x00afc0d0
-	void* __thiscall pushBack(void* value);            // 0x00afc030
 	void  __thiscall reserve(int n);                   // 0x00afbe80
 	void  __thiscall constructAt(void* zero);          // 0x00afc150
 	void  __thiscall eraseOne(void* key);              // 0x00afc4b0
@@ -162,7 +167,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 	ArrayVT* decals = (ArrayVT*)(self + 0x50);
 
 	*(u32*)(self + 0x24) = 3;
-	decals->clear(*(void**)(self + 0x54), *(void**)(self + 0x50));
+	((cSlotVec*)decals)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
 
 	if (SP::PlanetModel() == 0)
 		return;
@@ -329,7 +334,7 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 	float p1 = oy - step1 * cnt;
 	float p2 = oz - step2 * cnt;
 
-	decals->clear(*(void**)(self + 0x54), *(void**)(self + 0x50));
+	((cSlotVec*)decals)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
 
 	if (count <= 0)
 		return;
@@ -399,7 +404,7 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 
 	// clear the decal vector and drop the surface point at the origin
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
-	vec->clear(*(void**)(self + 0x54), *(void**)(self + 0x50));
+	((cSlotVec*)vec)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
 	decalAppend(self, ox, oy, oz);
 
 	// step = 2 * spacing
@@ -465,7 +470,7 @@ void __fastcall FUN_00afec00(void* selfv, void* /*edx*/, int** sel, float scale)
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
 
 	*(u32*)(self + 0x24) = 6;
-	vec->clear(*(void**)(self + 0x50), *(void**)(self + 0x54));
+	((cSlotVec*)vec)->EraseRange((tSlot*)(*(void**)(self + 0x50)), (tSlot*)(*(void**)(self + 0x54)));
 	*(float*)(self + 0x10) = scale;
 
 	int* first = sel[0];
@@ -495,7 +500,7 @@ void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
 		void** vt = *(void***)ref;
 		((void(__thiscall*)(void*))vt[0xbc / 4])(ref);   // addRef
 	}
-	vec->pushBack(&ref);
+	((cSearchHost*)vec)->FindAndInsert(&ref);
 	if (ref) {
 		void** vt = *(void***)ref;
 		((void(__thiscall*)(void*))vt[0xc0 / 4])(ref);   // release
@@ -507,7 +512,7 @@ void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
 	rec[1] = gSurfaceOrigin[0]; rec[2] = gSurfaceOrigin[1]; rec[3] = gSurfaceOrigin[2];
 	rec[4] = gSurfaceOrigin[0]; rec[5] = gSurfaceOrigin[1]; rec[6] = gSurfaceOrigin[2];
 
-	void* at = vec->pushBack(rec);
+	void* at = ((cSearchHost*)vec)->FindAndInsert(rec);
 	void* dst = at;
 	for (int i = 0; i < 7; ++i)
 		((u32*)dst)[i] = ((u32*)rec)[i];

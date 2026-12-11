@@ -10,6 +10,10 @@
 #include "EA/Audio/VoiceContainer.h"
 #include <stdlib.h>
 #include <new>
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -92,7 +96,6 @@ struct CmdQueue {
 // ---- items of slice s00a102e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gFreeNodeList;
 struct TreeBase {
-    void Nuke(void*);
 };
 struct Serializer {
     uint8_t* mpBase;      // 0x00
@@ -597,7 +600,7 @@ bool Ability::q4c(int a, int b, int c)
 void Ability::q0c(void* p, char flag)
 {
     if (flag) {
-        ((TreeBase*)p)->Nuke(*(void**)((char*)p + 0xc));
+        ((WorldMapStorage*)p)->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)((char*)p + 0xc)));
         *(void**)((char*)p + 4) = (char*)p + 4;
         *(void**)((char*)p + 8) = (char*)p + 4;
         *(void**)((char*)p + 0xc) = 0;

@@ -11,6 +11,15 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
+    void ClearSelection();  // 0x00bcb430
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
@@ -33,11 +42,9 @@ struct ThisStub {                                        // every member is a th
     int FUN_00bc96a0(int, int);   // 0x00bc96a0
     void* FUN_00c04590();   // 0x00c04590
     char FUN_00c42e20();   // 0x00c42e20
-    uint32_t FUN_00a68fb0(uint32_t n);   // 0x00a68fb0
     int FUN_00c149c0(uint32_t anim, void* target, int, int);   // 0x00c149c0
     char FUN_00bc9b50();   // 0x00bc9b50
     void* FUN_00c6acc0();   // 0x00c6acc0
-    void FUN_00c14750(int);   // 0x00c14750
     char FUN_00c0e0c0(int);   // 0x00c0e0c0
     void FUN_00c14940(int anim, void* target, int, int);   // 0x00c14940
 };
@@ -198,7 +205,6 @@ bool __cdecl PATROL_TOOFAR_Decide(cBehaviorActor* pActor, int param, int32_t* pR
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 struct cBehaviorStimuliOwner {
-    void ClearSelection();
 };
 class ICombatant {
 public:
@@ -287,7 +293,7 @@ struct NeighborList {
 void __cdecl FUN_00d6ddd0(ICombatant* creature)
 {
     creature->SetCreatureTarget(0, 0, 0);
-    creature->mpBehavior->ClearSelection();
+    ((cVarListEditor*)creature->mpBehavior)->ClearSelection();
 }
 
 // @ 0x00d6de00
@@ -402,10 +408,10 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
             ((void*)self, pa, 1, 0);
         ((void(__thiscall*)(void*, void*, int, int)) (*(void***)partner)[0x84 / 4])
             ((void*)partner, (void*)&self->mSub5a8, 1, 0);
-        uint32_t r = ((ThisStub*)((void*)g_1601760))->FUN_00a68fb0(2);
+        uint32_t r = ((EA::Random::RandomLinearCongruential*)((void*)g_1601760))->RandomUint32Uniform(2);
         int animA = 0x530282c - (uint32_t)(r != 0);
         st->mAnim0 = ((ThisStub*)((void*)self))->FUN_00c149c0(animA, (void*)&partner->mLoco, -1, -1);
-        uint32_t r2 = ((ThisStub*)((void*)g_1601760))->FUN_00a68fb0(2);
+        uint32_t r2 = ((EA::Random::RandomLinearCongruential*)((void*)g_1601760))->RandomUint32Uniform(2);
         int animB = 0x530282e - (uint32_t)(r2 != 0);
         st->mAnim1 = ((ThisStub*)((void*)partner))->FUN_00c149c0(animB, (void*)&self->mLoco, -1, -1);
         return 1;
@@ -656,7 +662,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
     if (((ThisStub*)((void*)&self->mLoco))->FUN_00c42e20())
         return 0;
     if (self->mByteB5C == 0 && (self->mFlagsB58 & 0x1000) == 0) {
-        ((ThisStub*)((void*)self))->FUN_00c14750(0);
+        ((CreatureBase_s00c1_4350*)((void*)self))->UpdateLocomotion(0);
         return 1;
     }
     if (((ThisStub*)((void*)self))->FUN_00c0e0c0(0x26f1f86))

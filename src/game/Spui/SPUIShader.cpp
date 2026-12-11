@@ -14,6 +14,19 @@
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/Accessor.h"
+struct SkinOut;
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool BeginUpdate() const;  // 0x007c4fd0
+}; }
+struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
+    RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0
+};
+struct SkinBuilder {  // defined in UTFSpore_Win32/Draw2D.cpp
+    bool FUN_009528d0(SkinOut*, int);  // 0x009528d0
+};
+struct S962d10 {  // defined in UTFSpore_Win32/_at_00960000.cpp
+    void f();  // 0x00962d10
+};
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 struct IFontMgr;
@@ -143,11 +156,10 @@ struct SPRenderer2 {
     void DrawC(void*, void*, unsigned);
     int FUN_00a1ad10();                        // 0xa1ad10
 };
-struct UpdObj { void Update(); };               // 0x7c4fd0
+struct UpdObj { };               // 0x7c4fd0
 struct BlobObj {
     void* mpData[9];
     unsigned Init();                            // 0x962da0
-    void Shutdown();                            // 0x962d10
     bool InitWithTag(void*, int);               // 0x9630e0
     void Reset();                               // 0xc2e4e0
 };
@@ -343,7 +355,6 @@ struct IterCopy {
     void* end;                           // +0x08
     void* f0c, *f10, *f14, *f18, *f1c;   // +0x0c..
     IterCopy* Set(int* src);             // 0x00951dc0
-    bool Next(IterData* out, uint8_t hasPrev); // 0x009528d0
 };
 
 static inline int ToInt(float f) { return (int)f; }
@@ -359,7 +370,6 @@ struct FixedStr16   // eastl::fixed string of 32 wchar_t (0x54 bytes)
 {
     wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc; wchar_t* pool; wchar_t buf[32];
     void assign(const wchar_t* first, const wchar_t* last);   // 0x672750
-    FixedStr16* AssignCStr(const wchar_t* s);                  // 0x8369e0
 };
 struct MemberStr16  // the string at this+0x120 (other fixed allocator instance)
 {
@@ -520,7 +530,7 @@ Chunk* Pool5::Pop5(int, int, int, int, int)
 void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* param)
 {
     (void)dummy;
-    ((UpdObj*)g_pField164e8fc)->Update();
+    ((SP::cViewer*)g_pField164e8fc)->BeginUpdate();
     self->flag0 = (uint8_t)self->mBatchState.Init();
     self->countB = 0;
     self->count = 0;
@@ -730,7 +740,7 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
     bool changed = false;
     if (range.begin != range.end) {
         do {
-            if (!range.Next(&it, (uint8_t)(count > 0))) {
+            if (!((SkinBuilder*)&range)->FUN_009528d0((SkinOut*)&it, (uint8_t)(count > 0))) {
                 Flush();
                 changed = false;
                 continue;
@@ -1114,8 +1124,8 @@ void Shutdown2DSystem()
     FUN_00956a30();
     SPUIShader2D* o = g_pShader2D;
     if (--*(int*)((char*)o + 0xc60) == 0)
-        ((BlobObj*)((char*)o + 0xc28))->Shutdown();
-    GetShaderProxy()->Shutdown();
+        ((S962d10*)((char*)o + 0xc28))->f();
+    ((S962d10*)GetShaderProxy())->f();
     cSPUIShaderProxy* q = g_pShaderProxy;
     if (q) {
         g_pShaderProxy = 0;
@@ -1124,7 +1134,7 @@ void Shutdown2DSystem()
     operator delete[](g_pShader2D);
     g_pShader2D = 0;
     g_bShaderInited = 0;
-    g_fixedAlloc->Shutdown();
+    ((S962d10*)g_fixedAlloc)->f();
 }
 
 // @ 0x0082f930
@@ -1173,7 +1183,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         if (count > 0)
         {
             Str16 t;
-            fs.AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
+            ((RawFixed*)&fs)->AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
             if (t.c - t.b > 1 && t.b) operator delete[](t.b);
             if (count > 1)
             {

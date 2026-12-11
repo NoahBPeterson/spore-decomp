@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include "rw/audio/core/Collection.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
@@ -14,7 +18,6 @@ class System
 {
 public:
 	void* Alloc(int size, const char* name, int align, int flags);   // 0x0112c820
-	void  Free(void* p, int flags);                                  // 0x0112c850
 };
 struct CollNode
 {
@@ -201,7 +204,7 @@ bool __fastcall FUN_01133c90(Collection* c)
 			c->mBlockCount--;
 		}
 		c->mCapacity -= blk->count;
-		((System*)g_sys)->Free(blk, 0);
+		((rw::audio::core::System*)g_sys)->Free(blk, 0);
 		r = 1;
 	}
 	return r;

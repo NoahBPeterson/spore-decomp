@@ -14,6 +14,9 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
+    void Invert();  // 0x0040efa0
+};
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cISPEditorTactilityManager; }
@@ -270,7 +273,6 @@ struct cSPTransform_s0048_1f00 {
     float    mScale;               // +0x10
     Mat3_s0048_1f00     mRotation;            // +0x14
     cSPTransform_s0048_1f00(const cSPTransform_s0048_1f00& src);     // 0x0040ce80 (copy ctor)
-    void Invert();                             // 0x0040efa0
     void TransformPoint(Vector3& p);           // 0x0044d4f0
     // cSPTransform::SetTranslation / SetRotation (inline in the original)
     void SetTranslation(const Vector3& v)
@@ -594,7 +596,7 @@ void RotHandle::Update()
         mTriangleRelativeDirection = *GetHandlePos(&pos, mRadius);
 
         cSPTransform_s0048_1f00 xform(mBlock->mModel->mTransform);
-        xform.Invert();
+        ((PartTransform*)&xform)->Invert();
 
         mBasePositionOffset = mTriangleRelativeDirection;
         xform.TransformPoint(mBasePositionOffset);

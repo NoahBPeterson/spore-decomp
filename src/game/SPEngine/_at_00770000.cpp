@@ -25,6 +25,9 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
@@ -628,7 +631,6 @@ struct cViewer {
     ~cViewer();   // 0x7c4000
     void Copy(uint32_t v, int a, int b);   // 0x7c50b0
     void GetXform(Xform* out);             // 0x7c40f0
-    void SetXform(const Xform* in);        // 0x7c4d00
     bool Update();                         // 0x7c4fd0
     void Finish();                         // 0x7c3c10
     void Init(int a);                      // 0x7c4dd0
@@ -1959,7 +1961,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         xf.m.Assign(&g_identityB);
         viewer->GetXform(&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
-        viewer->SetXform(&xf);
+        ((cViewerOps*)viewer)->SetBasisPtr(&xf);
     }
     uint16_t mode = g.a.mode;
     CompiledState* cs = slots.mpBegin[mode]->cs;

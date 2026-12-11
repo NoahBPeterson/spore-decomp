@@ -19,6 +19,10 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    void Destruct(bool);  // 0x0093db80
+}; }
 struct EntryFindData;
 void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
 struct cJob;
@@ -175,7 +179,6 @@ struct D20 {
   unsigned short mType;
   unsigned short mType2;
   void SetValue(const void* src);
-  void Destroy(int);
   D20(const void* b) : mType(0), mType2(0) { SetValue(b); }
 };
 }
@@ -694,7 +697,6 @@ namespace Pollen {
 struct IPropertyValue {
   uint8_t pad[0x12];
   uint16_t mType;  // +0x12
-  uint32_t* GetUInt();  // 0x0041ea00
 };
 }
 }
@@ -928,7 +930,7 @@ namespace SP { namespace Pollen {
 O96* O96::DeletingDtor(unsigned int flags)
 {
   D20& v20 = m20;
-  if (v20.mType & 4) v20.Destroy(0);
+  if (v20.mType & 4) ((EA::Variant*)&v20)->Destruct(0);
   *(void**)((char*)this + 4) = V_13ef094;
   *(void**)this = V_13eb938;
   if (flags & 1) operator delete[](this);
@@ -1651,12 +1653,12 @@ bool cPollinatorPoller::Init()
   PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, &props.AsOutParam());
   if (props.mpObject) {
     IPropertyValue* value;
-    if (props.mpObject->GetProperty(0x609d3a2, &value) && value->mType == 10) mnTimeoutSecs = *value->GetUInt();
+    if (props.mpObject->GetProperty(0x609d3a2, &value) && value->mType == 10) mnTimeoutSecs = *((EA::Variant*)value)->GetUint32();
   }
   uint32_t secs = 300;
   if (props.mpObject) {
     IPropertyValue* value;
-    if (props.mpObject->GetProperty(0x609d3d5, &value) && value->mType == 10) secs = *value->GetUInt();
+    if (props.mpObject->GetProperty(0x609d3d5, &value) && value->mType == 10) secs = *((EA::Variant*)value)->GetUint32();
   }
   SetPeriod(secs * 1000);
   if (FUN_00688830(0x60ba02f, mBuffer, 0)) {

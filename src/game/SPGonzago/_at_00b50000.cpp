@@ -46,6 +46,23 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+struct Vec4;
+struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
+    void ReleaseOwner();  // 0x00aef2f0
+    void AddVelocity(Vec4 const*);  // 0x00aef570
+};
+namespace SP { struct cHavokLocomotiveController {  // defined in SPGonzago/_at_00ae0000.cpp
+    void FUN_00aefae0();  // 0x00aefae0
+}; }
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
+    void deallocateChunk(void*, int, int);  // 0x0107db10
+};
+struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
+    void addCollisionListener(void*);  // 0x010834f0
+};
 void* __fastcall FUN_00b4d540(char*);  // 0x00b4d540
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 namespace SP { class cIModelWorld; }
@@ -725,7 +742,6 @@ virtual void* m44();
     void   d530(const void*, int);
     void   d7e0(const void*);
     int    d2e0();
-    void   d570(const void*);
     void   d8ae0();
 };
 extern HT HT_167ed58, HT_16801a8, HT_1682a48, HT_16852e8, HT_1569cb8;
@@ -1219,7 +1235,6 @@ struct hkWorld_s00b5_a260 {
     void*   field80;                // +0x80
     hkWorld_s00b5_a260* __thiscall CreateWorld(const HKWorldCinfo*, u32);      // 0x010840e0
     void __thiscall setCollisionFilter(void*, hkBool_s00b5_a260, int, int);    // 0x01086f80
-    void __thiscall addCollisionListener(void*);                               // 0x010834f0
 };
 struct hkGroupFilter {
     hkGroupFilter* __thiscall ctor();                    // 0x010c3cb0
@@ -1614,7 +1629,7 @@ extern int* g_1686a1c;   // vector end
 extern int* g_1686a20;   // vector capacity
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 memmove
 extern int g_1686a24;                                                  // vector allocator
-struct SPVector_00b96600 { void FUN_00b96600(void* pos, const void* key); };  // 0x00B96600
+struct SPVector_00b96600 { };  // 0x00B96600
 struct EastlIntVector
 {
     int* mpBegin;      // +0x00
@@ -1857,13 +1872,10 @@ struct CollectorOps {
     void* Destroy(u8 flags);                                             // 0x00b53790
 };
 struct ObjLike {
-    void dtorA();           // 0x00aef2f0
-    void dtorB();           // 0x00aefae0
 };
 void __cdecl PairCleanup(void* key, void* value);                        // 0x00b4f6d0
 void __cdecl RBTreeInsert(void* node, void* parent, void* header, int right);   // 0x009216a0
 struct HKThreadMemory {
-    void deallocateBlock(void* p, int nbytes, int align);                // 0x0107db10
 };
 extern u32 g_tlsIndex;                                                   // 0x016e4174
 extern void* (__stdcall* g_TlsGetValue)(u32);                            // 0x013cc2bc
@@ -1898,7 +1910,7 @@ public:
         mpVtable = (void*)0x0146144c;
         if (c >= 0) {
             void* tls = g_TlsGetValue(g_tlsIndex);
-            ((HKThreadMemory*)tls)->deallocateBlock(mpBegin, (c & 0x3fffffff) << 4, 0x14);
+            ((hkThreadMemory*)tls)->deallocateChunk(mpBegin, (c & 0x3fffffff) << 4, 0x14);
         }
     }
     void reset()
@@ -3184,8 +3196,8 @@ void UnregisterCell(void* key, int kind)
             void* v = (void*)it.mpNode->mValue;
             ((HashTable*)0x0167ed58)->erase(&it, it);
             if (v) {
-                ((ObjLike*)v)->dtorA();
-                ((ObjLike*)v)->dtorB();
+                ((cDebugBehavior*)v)->ReleaseOwner();
+                ((SP::cHavokLocomotiveController*)v)->FUN_00aefae0();
                 operator delete[](v);
             }
         }
@@ -3308,7 +3320,7 @@ void* CollectorOps::Destroy(u8 flags)
     if (((u32)mnCapacity & 0x80000000u) == 0) {
         int cap = (int)((u32)mnCapacity & 0x3fffffffu);
         void* tls = g_TlsGetValue(g_tlsIndex);
-        ((HKThreadMemory*)tls)->deallocateBlock(mpBegin, cap << 4, 0x14);
+        ((hkThreadMemory*)tls)->deallocateChunk(mpBegin, cap << 4, 0x14);
     }
     *(void**)this = (void*)g_13ef534;
     if (flags & 1) {
@@ -3619,7 +3631,7 @@ extern "C" void FUN_00b54340(void* p, float* v, char a3)
                     float m = ((CObj*)(*(int*)((char*)e + 0x58)))->getMass();
                     vv.x *= m; vv.y *= m; vv.z *= m; vv.w *= m;
                 }
-                ((CObj*)val)->d570(&vv);
+                ((cDebugBehavior*)val)->AddVelocity((Vec4 const*)&vv);
             }
             return;
         }
@@ -4270,7 +4282,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
         ((cPoolHolderC*)((uint8_t*)obj + 0x1858))->Init((int)&buf, (int)&buf);
     }
     DAT_0167ecdc = obj;
-    ((hkWorld_s00b5_a260*)DAT_0167ecd0)->addCollisionListener(obj);
+    ((hkWorld_s0108_3400*)DAT_0167ecd0)->addCollisionListener(obj);
 }
 
 // @ 0x00b5a750
@@ -4591,7 +4603,7 @@ void FUN_00b5b6f0(int v)
     }
     else
     {
-        ((SPVector_00b96600*)&g_1686a18)->FUN_00b96600(g_1686a1c, &v);
+        ((S96600*)&g_1686a18)->fn((unsigned int*)g_1686a1c, (unsigned int*)&v);
     }}
 
 // @ 0x00b5b730

@@ -23,6 +23,9 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
+    bool CheckFlag(bool);  // 0x008e29e0
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
@@ -450,7 +453,6 @@ struct DomDocument {
   uint32_t mUnk3c;  // +0x3c
   DomElement* mpRoot;  // +0x40
   void DestroyFormControls();  // 0x008e2890
-  bool FUN_008e29e0(bool b);   // 0x008e29e0
 };
 }
 }
@@ -1528,7 +1530,7 @@ namespace SP { namespace Pollen {
 bool cXHTMLWin::OnKeyDown(int a, int key, int c)
 {
   if (key == 9) {
-    if (!mpDocument || mpDocument->FUN_008e29e0(true)) return false;
+    if (!mpDocument || ((DocumentExt*)mpDocument)->CheckFlag(true)) return false;
     return FocusNextControl();
   }
   if (key == 0xd) {

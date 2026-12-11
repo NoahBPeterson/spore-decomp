@@ -14,6 +14,9 @@ extern char gSprintfBuf[];      // 0x0164f780
 extern char gSprintfAppendBuf[];  // 0x0164fb80
 #include "eastl/allocator.h"
 #include "EA/ArgScript/cError.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 using EA::ArgScript::cError;
 
 // ---- items of slice s00840250 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -29,7 +32,6 @@ namespace eastl {
 struct string8_s0084_0250 {
     char* mpBegin; char* mpEnd; char* mpCapacity; allocator_s0084_0250 mAllocator;
     string8_s0084_0250() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    void assign(const char* first, const char* last);
     void append(const char* first, const char* last);
     void resize(unsigned n, char c);
     void append_sprintf_va_list(const char* fmt, void* args);
@@ -71,7 +73,7 @@ int __cdecl ParseEnum(const char* name, int* table)
 void __cdecl Sprintf(eastl::string8_s0084_0250* out, const char* fmt, ...)
 {    char* args = (char*)&fmt + 4;
     Vsnprintf8(gSprintfBuf, 0x400, fmt, args);
-    out->assign(gSprintfBuf, gSprintfBuf + strlen(gSprintfBuf));
+    ((BasicString*)out)->assign(gSprintfBuf, gSprintfBuf + strlen(gSprintfBuf));
 }
 
 // @ 0x00840c70

@@ -8,6 +8,10 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
+struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void Stop(char, char);  // 0x00a00670
+    void Reset();  // 0x00a00490
+};
 void AdvanceTimer(void*, float);  // 0x009fbb80
 
 // ---- items of slice s009ffa00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -189,7 +193,6 @@ struct QueuedBlender_s00a0_0980 {
                               uint a6, uint a7, float a8); // 00a010c0
 };
 struct XC {
-    void  FUN_00a00490();
     void* FUN_009a34a0();
     void  FUN_0099c970();
     void  FUN_009a3630();
@@ -278,7 +281,6 @@ public:
 
     void  Reset();              // 0xa00490
     char  Test();               // 0x9ff020
-    void  Set670(int a, int b); // 0xa00670
 };
 class RefObj {
 public:
@@ -383,7 +385,7 @@ void QueuedBlender_s00a0_0980::ClearQueued()
     do {
         uint v = *p;
         if (v != 0xffffffffu && v != mDefault)
-            ((XC*)&mCommands[v])->FUN_00a00490();
+            ((AnimGoal_s009f_fa00*)&mCommands[v])->Reset();
         *p = 0xffffffffu;
         p++;
         n--;
@@ -408,15 +410,15 @@ uint FUN_00a009e0(QueuedBlender_s00a0_0980* b)
             AnimCommand* c = &b->mCommands[best];
             if (c->mAnim == 0) {
                 uint h = c->mHandle;
-                if (h == 0) { ((XC*)c)->FUN_00a00490(); return (uint)best; }
+                if (h == 0) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
                 AnimCommand* s = &b->mCommands[(h & 0xff) - 1];
-                if (s->mSeqGen != (h >> 8)) { ((XC*)c)->FUN_00a00490(); return (uint)best; }
+                if (s->mSeqGen != (h >> 8)) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
                 if (s->mAnim == 0) {
                     uint h2 = s->mLinkedHandle;
-                    if (h2 == 0) { ((XC*)c)->FUN_00a00490(); return (uint)best; }
+                    if (h2 == 0) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
                     AnimCommand* s2 = &b->mCommands[(h2 & 0xff) - 1];
-                    if (s2->mSeqGen != (h2 >> 8)) { ((XC*)c)->FUN_00a00490(); return (uint)best; }
-                    if (s2->mAnim == 0) { ((XC*)c)->FUN_00a00490(); return (uint)best; }
+                    if (s2->mSeqGen != (h2 >> 8)) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
+                    if (s2->mAnim == 0) { ((AnimGoal_s009f_fa00*)c)->Reset(); return (uint)best; }
                 }
             }
         }
@@ -445,7 +447,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
     uint idx = FUN_00a009e0(b);
     if (idx >= 0x10) return 0;
     AnimCommand* c = &b->mCommands[idx];
-    ((XC*)c)->FUN_00a00490();
+    ((AnimGoal_s009f_fa00*)c)->Reset();
     if (gAnimObjectFreeList[0] == gAnimObjectFreeList[1]) {
         void* p = operator new[](0xe0, "Anim/aid", 0, 0, 0, 0);
         void* nv = p ? ((XC*)p)->FUN_009a34a0() : 0;
@@ -501,7 +503,7 @@ void QueuedBlender_s00a0_0980::FUN_00a00c40(uint param)
             AnimCommand* s = &mCommands[(h & 0xff) - 1];
             if ((h & 0xff) - 1 < 0x10 && s->mSeqGen == (h >> 8))
                 s->mHandle = dst->mSeqGen * 0x100 + 1 + (mDefault & 0xff);
-            ((XC*)dst)->FUN_00a00490();
+            ((AnimGoal_s009f_fa00*)dst)->Reset();
         } else {
             dst->mLinkedHandle = src->mSeqGen * 0x100 + 1 + (v & 0xff);
             src->mLinkedHandle = dst->mSeqGen * 0x100 + 1 + (mDefault & 0xff);
@@ -786,7 +788,7 @@ void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
                 unsigned int old = qb->field_FA8;
                 if (old < 16 && old != (unsigned int)index) {
                     if (qb->queries[old].Test())
-                        qb->queries[old].Set670(1, 0);
+                        ((AnimGoal_s009f_fa00*)&qb->queries[old])->Stop(1, 0);
                 }
                 qb->field_FA8 = index;
             }

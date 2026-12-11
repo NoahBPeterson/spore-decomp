@@ -41,6 +41,43 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { class cEmpire; }
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
+namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
+struct CStub {  // defined in SPGonzago/SPCity.cpp
+    void FUN_00bdbf10();  // 0x00bdbf10
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
+    float FUN_00c389f0(float);  // 0x00c389f0
+};
+struct cSPRaidEvent {  // defined in SPGonzago/SPMissionRaid.cpp
+    int GenerateBomberCount();  // 0x00c5b530
+};
+struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
+    void Increment(bool);  // 0x00c755c0
+};
+struct cDefaultAoEArea {  // defined in SPGonzago/SPWeapons.cpp
+    void FUN_00cb5cf0(void*);  // 0x00cb5cf0
+};
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    void* f5180(int);  // 0x01005180
+}; }
+struct cSPSimulatorWalkAround {  // defined in SPGonzago/SPSimulatorWalkAround.cpp
+    void SetHighLODPlant(void*);  // 0x010166c0
+};
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+    void FUN_0104cc00(int);  // 0x0104cc00
+}; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -419,7 +456,6 @@ struct BeamProjectile {
     void Fire(void* a, void* b);                  // 0xcb5770
 };
 struct AoEArea {
-    void InitArea(void* tool);                    // 0xcb5cf0
     void StartArea();                             // 0xcb6090
 };
 struct Noun2 {
@@ -879,7 +915,6 @@ public:
     uint32_t flags_b58;                        // +0xb58
     uint8_t padb5c[0xb67 - 0xb5c];
     uint8_t byte_b67;                          // +0xb67
-    bool Flag388();                            // 0x00c0c0e0
     void* FUN_00c0bc00(int a, int b);          // 0x00c0bc00
 };
 class cArtifact {
@@ -983,7 +1018,6 @@ public:
 class cWalkAround {
 public:
     bool FUN_01016470(void* pPlant);           // 0x01016470
-    void SetHighLODPlant(void* pPlant);        // 0x010166c0
     void* FUN_01015fa0(void* pPlant);          // 0x01015fa0
 };
 class cToolManager {
@@ -1027,7 +1061,6 @@ virtual void v1c();
 class ToolHitMessage {
 public:
     void Construct(int flags);                 // 0x00421c80
-    void Destruct();                           // 0x00421cf0
     struct Slot {
         const void* mpData;
         uint32_t mType;
@@ -2061,7 +2094,6 @@ virtual void v12();
     uint32_t pad04[(0x120 - 0x04) / 4];
     cLocatable_s0105_93e0 mLocation;                                           // +0x120
     bool IsPointInside(const Vector3_s0105_93e0& position);                    // 0x00bd9c00
-    void OnAttacked();                                              // 0x00bdbf10
 };
 class cTribe_s0105_93e0 {
 public:
@@ -2231,7 +2263,6 @@ class cTerrainSphere_s0105_93e0 {
 public:
     uint32_t pad00[0x124c / 4];
     uint32_t mnMaxPosseSize;                                        // +0x124c
-    void DismissPosseMember(int index);                             // 0x00c755c0
 };
 class cNounManager2 {
 public:
@@ -2242,7 +2273,6 @@ struct PosseList { PosseList* mpNext; PosseList* mpPrev; };
 class cPosseMember {
 public:
     void SetTargetPosition(const Vector3_s0105_93e0& position);                // 0x00c3be70
-    void SetTargetDistance(float distance);                         // 0x00c3daa0
     void MoveTo(const Vector3_s0105_93e0& position);                           // 0x00c3dae0
 };
 class cUFOSimulator {
@@ -2256,10 +2286,9 @@ public:
     uint32_t pad00[0x21c / 4];
     uint8_t pad21c[2];
     bool mbPlayerOwned;                                             // +0x21e
-    void SetIsPlanetOwned(int flag);                                // 0x00c5b370
+    void SetTargetEmpire(SP::cEmpire*);                                // 0x00c5b370
     void SetIsRallied(int flag);                                    // 0x00c5b360
     void SetTargetPlanet(cPlanetRecord_s0105_93e0* planet);                    // 0x00c47180
-    int GenerateBomberCount();                                      // 0x00c5b530
     void SetBomberCount(int count);                                 // 0x00c5b390
     void SetRallyPoint(Vector3_s0105_93e0 position);                           // 0x00c5b3a0
     void Accept();                                                  // 0x00c485b0
@@ -2481,7 +2510,6 @@ struct Planet {
 struct Empire { char pad[0x84]; int f84; };
 struct Game {
     Inv* GetPlayerInventory();                // 0x00a1ad60
-    void* f5180(int n);                       // 0x01005180
     void* GetAvatar();                        // 0x00b1fdb0
     void* F1003480();                         // 0x01003480
 };
@@ -2504,7 +2532,6 @@ struct Strategy {
     char pad1[0x114 - 0x18];
     ItemBase* item;                                                   // +0x114 held item sub-object
     bool CanUse();                                                    // 0x0104cbc0
-    void SetValue(int v);                                             // 0x0104cc00
     int GetCount();                                                   // 0x00a02d30
     float GetRate();                                                  // 0x00ce6940
 };
@@ -2514,7 +2541,6 @@ struct RepairObj {
     char pad1[0x7f4 - 0x718];
     float f7f4;                                                       // +0x7f4
     float f7f8;                                                       // +0x7f8
-    float Repair(float amount);                                       // 0x00c389f0
 };
 struct Combatant {
     P8(a) P8(b) P4(c) P(d0) P(d1)
@@ -2526,7 +2552,6 @@ struct Combatant {
 struct FVec8 {
     char pad[0xc];
     float* mData;                                                     // +0x0c element array
-    void resize(uint32_t n);                                          // 0x007eb820
 };
 struct WalkAround { void GetOutOfUFO(); };                            // 0x01016070
 struct WM {
@@ -3454,7 +3479,7 @@ char __stdcall FUN_01055040(void* param_1, void* param_2)
             ((Vfn0)area->mpVtbl->mSlots[kV00])(area);
     }
 
-    ((AoEArea*)area)->InitArea(tool);
+    ((cDefaultAoEArea*)area)->FUN_00cb5cf0(tool);
 
     Obj* m2 = tool->mpManager114;
     void* up = ((VfnP)m2->mpVtbl->mSlots[kV2C])(m2);
@@ -4547,7 +4572,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
                     (pCity->IsPointInside(position) || CityRadius::IsWithin(pTool, pCity->mLocation, position))) {
                     if (pTool->GetDamage() > 0.0f && !pCity->IsPointInside(position) &&
                         IsWithinToolRadius(pTool, pCity->mLocation, position))
-                        pCity->OnAttacked();
+                        ((CStub*)pCity)->FUN_00bdbf10();
 
                     float delta = pTool->GetRelationshipDelta();
                     float reaction = 0.0f;
@@ -4624,19 +4649,19 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         for (PosseList* p = pPosse->mpNext; p != pPosse; p = p->mpNext)
             ++count;
         if (count == NounManager2()->GetPosseHolder()->mnMaxPosseSize)
-            NounManager2()->GetPosseHolder()->DismissPosseMember(1);
+            ((cDepthCounter*)NounManager2()->GetPosseHolder())->Increment(1);
         cPosseMember* pMember = GetUFOSimulator_s0105_93e0()->AddPosseMember(GetPlayerEmpireID(), 1);
         pMember->SetTargetPosition(position);
-        pMember->SetTargetDistance((float)sqrt(position.x * position.x + (position.y * position.y + position.z * position.z)));
+        ((UFO*)pMember)->func3daa0((float)sqrt(position.x * position.x + (position.y * position.y + position.z * position.z)));
         pMember->MoveTo(position);
     } else if (pTool->GetToolID() == kToolRaiderRally) {
         cRaidEvent* pRaid = CastToRaidEvent(GetMissionManager()->CreateMissionFromID(0xbe436935, GetActivePlanetRecord(), 0, 0));
         if (pRaid) {
             ReleaseCreaturePosse((cPlanet_s0105_93e0*)GetActivePlanet());
-            pRaid->SetIsPlanetOwned(0);
+            pRaid->SetTargetEmpire(0);
             pRaid->SetIsRallied(1);
             pRaid->SetTargetPlanet(GetActivePlanetRecord());
-            pRaid->SetBomberCount(pRaid->GenerateBomberCount());
+            pRaid->SetBomberCount(((cSPRaidEvent*)pRaid)->GenerateBomberCount());
             pRaid->SetRallyPoint(position);
             pRaid->mbPlayerOwned = false;
             pRaid->Accept();
@@ -4743,7 +4768,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                 cInteraction* pInteraction = &pBuilding->mInteraction;
                 cSPMission* pMission = (cSPMission*)FUN_01030e60(pInteraction->v20());
                 int nMission = (int)FUN_01030e60(pInteraction->v20());
-                bool bFlag = pBuilding->Flag388();
+                bool bFlag = ((C_s00c0_bd70*)pBuilding)->Flag388();
                 if (!bFlag
                     && ((pBuilding->flags_b58 >> 9) & 1) == 0
                     && ((pBuilding->flags_b58 >> 8) & 1) == 0
@@ -4834,7 +4859,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                         break;
                     pWalk = (cWalkAround*)FUN_01015df0();
                     if (!FUN_01016470(pPlanet) && pPlanet->field54 != 0)
-                        pWalk->SetHighLODPlant(pPlanet);
+                        ((cSPSimulatorWalkAround*)pWalk)->SetHighLODPlant(pPlanet);
                     pCreature = (cCreature*)FUN_01015fa0(pPlanet);
                 }
 
@@ -5012,7 +5037,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
             msg.mData[0].mpData = pArtifact;
             cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
             pServer->MessageSend(0xf46092d3, &msg, 0);
-            msg.Destruct();
+            ((SlotMessage*)&msg)->Destruct();
         }
         else {
             void* pOther = FUN_00bd8460(pSpatial);
@@ -5022,7 +5047,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
                 msg.mData[0].mpData = pOther;
                 cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
                 pServer->MessageSend(0xf46093da, &msg, 0);
-                msg.Destruct();
+                ((SlotMessage*)&msg)->Destruct();
             }
         }
     } while (0);
@@ -5048,7 +5073,7 @@ bool cSPEnergyRepairToolStrategy_0105b0f0::DoToolAction(Strategy* self, void* a2
                 float v = obj->f7f8;
                 if (v > obj->f7f4) {
                     float x = *(volatile float*)&v;
-                    obj->Repair(x * self->GetRate() * 0.01f);
+                    ((UFOThing*)obj)->FUN_00c389f0(x * self->GetRate() * 0.01f);
                 }
                 return true;
             }
@@ -5067,8 +5092,8 @@ bool __stdcall FUN_0105b180(Strategy* self, void* a2, int a3, void* a4)
         if (c->Slot58() > cap) {
             float r = c->Slot58() * self->GetRate() * 0.01f;
             c->PartialRepair(r);
-            FVec8* v = (FVec8*)SpaceGameGet_s0105_aa50()->f5180(0xc);
-            v->resize(8);
+            FVec8* v = (FVec8*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet_s0105_aa50())->f5180(0xc);
+            ((SP::cTelemetryItem*)v)->SetDataSize(8);
             v->mData[7] = r;
             return true;
         }
@@ -5081,7 +5106,7 @@ bool __stdcall GetOutOfUFODoToolAction(Strategy* self, void* a2, int a3, void* a
 {
     if (OnHit(self, a2, a3, 0)) {
         if (self->CanUse()) {
-            self->SetValue(-1);
+            ((SP::cSPSpaceToolData_s0104_bcc0*)self)->FUN_0104cc00(-1);
             if (self->GetCount() <= 0) {
                 Inv* inv = SpaceGameGet_s0105_aa50()->GetPlayerInventory();
                 int handle = inv->Find(self->f14, (int)self->GetKey());

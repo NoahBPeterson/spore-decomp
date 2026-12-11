@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -79,7 +83,6 @@ inline void* operator new(size_t, void* p) { return p; }
 struct EvTree {
     uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
     Iter find(const uint32_t& k);
-    void DoNukeSubtree(RBNode* n);   // 0x009a9600 (equiv t2)
 };
 template <class T> struct VecT {
     T* mpBegin; T* mpEnd; T* mpCap;
@@ -170,8 +173,8 @@ Hub3::~Hub3()
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)(AT(uint32_t, 0x68)), (unsigned int const*)(AT(uint32_t, 0x6c)), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
     }
     AT(KTree, 0x48).DoNuke((KNode*)AT(RBNode*, 0x54));
-    AT(EvTree, 0x2c).DoNukeSubtree(AT(RBNode*, 0x38));
-    AT(EvTree, 0x10).DoNukeSubtree(AT(RBNode*, 0x1c));
+    ((WorldMapStorage*)&AT(EvTree, 0x2c))->DoNukeSubtree((eastl::rbtree_node_base*)(AT(RBNode*, 0x38)));
+    ((WorldMapStorage*)&AT(EvTree, 0x10))->DoNukeSubtree((eastl::rbtree_node_base*)(AT(RBNode*, 0x1c)));
     vt[2] = 0x13ec458;
     vt[1] = 0x13eb394;
     vt[0] = 0x13eb938;

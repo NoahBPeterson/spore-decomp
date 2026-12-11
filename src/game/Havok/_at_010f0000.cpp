@@ -21,7 +21,7 @@ void NoOp();  // 0x00c2e4e0
 class hkThreadMemory
 {
 public:
-    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment);
+    void deallocateChunk(void*, int, int);
 };
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);

@@ -14,6 +14,12 @@ extern "C" char g_147a96c[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    float GetTraitProgress(bool) const;  // 0x00c75680
+};
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
+};
 struct ARCObj;
 struct IRefLite;
 ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
@@ -127,13 +133,11 @@ struct cTerrainSphere {
     u32 mField0000;
     u8  mPad0004[0x10e8 - 4];
     void* mpSomething10e8;                 // +0x10e8
-    float FUN_c75680(int which);           // 0x00c75680
     void  FUN_c78420(void* event);         // 0x00c78420
     bool  FUN_00594330();                  // 0x00594330
 };
 struct cMissionCardPanel {
     void RemoveMissionCard(void* mission);                     // 0x00e17fb0
-    void SetupMissionCard(void* mission, int a, int b, int c); // 0x00e18200
     void ExpandMissionCard(int);                               // 0x00e15b90
     void CollapseMissionCard(void* mission);                   // 0x00e15c00
     void SetPanelArea(RectT_M area);                           // 0x00e14d00
@@ -195,7 +199,7 @@ void cSPCreatureMissionManager::SetupNestMissionCard()
     RefreshCards();
     cMissionCardPanel* panel = (cMissionCardPanel*)X_GetCardPanel();
     if (panel != 0 && mNestMission.mpObj != 0)
-        panel->SetupMissionCard(mNestMission.mpObj, 0, 1, 1);
+        ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mNestMission.mpObj, 0, 1, 1);
 }
 
 // @ 0x00d37ed0
@@ -382,8 +386,8 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
 // @ 0x00d386a0
 float FUN_00d386a0()
 {
-    float a = ((cTerrainSphere*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_c75680(0);
-    float b = ((cTerrainSphere*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_c75680(1);
+    float a = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(0);
+    float b = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(1);
 
     float t = 0.0f;
     float total = ((g_len1582e38[2] + g_len1582e38[3]) + g_len1582e38[1]) + g_len1582e38[0];

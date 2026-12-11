@@ -8,6 +8,10 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+namespace EA { namespace COM { class IUnknown32; } }
+struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
+    EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100
+};
 namespace eastl { struct string8_s0084_0250; }
 void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
 
@@ -207,7 +211,6 @@ struct HashTable {
     int        mnElementCount;   // +0x0c
     uint32_t   mExtra[4];        // +0x10
     HashIter* find(HashIter* out, const unsigned* key); // 0x00645ed0
-    void**    f(const void* key);                       // 0x00962100
     HashIter  erase(const HashIter& it);                // 0x00adc970
 };
 
@@ -1311,7 +1314,7 @@ bool cEffectsManager::Init()
 
     {
         unsigned key = 0;
-        IWorld** slot = (IWorld**)mHash.f(&key);
+        IWorld** slot = (IWorld**)((UserDataMap*)&mHash)->GetOrInsert(&key);
         IWorld* cur = *slot;
         if (w != cur) {
             w->AddRef();
@@ -1338,7 +1341,7 @@ void cEffectsManager::SetRenderer(ISwarmRenderer* p)
     }
     if (mHash.mnElementCount != 0) {
         unsigned key = 0;
-        IWorld* w = *(IWorld**)mHash.f(&key);
+        IWorld* w = *(IWorld**)((UserDataMap*)&mHash)->GetOrInsert(&key);
         w->v1c(p);
     }
 }
@@ -1360,7 +1363,7 @@ IWorld* cEffectsManager::CreateWorld(unsigned id, unsigned b)
     w->v4c();
     w->v1c(mRenderer);
 
-    IWorld** slot = (IWorld**)mHash.f(&id);
+    IWorld** slot = (IWorld**)((UserDataMap*)&mHash)->GetOrInsert(&id);
     IWorld* cur = *slot;
     if (w != cur) {
         w->AddRef();

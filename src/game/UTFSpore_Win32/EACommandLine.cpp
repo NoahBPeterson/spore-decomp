@@ -6,6 +6,12 @@
 #include "EA/CommandLine.h"
 #include <intrin.h>
 #include <ctype.h>
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 struct LocView;
 int Locale_MakeLocaleAvailable(LocView const*, LocView const*);  // 0x0087d9a0
 namespace eastl { class allocator; }
@@ -39,8 +45,6 @@ struct WString {
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
     WString& Erase(unsigned pos, unsigned n);                        // 0x004228e0
-    void AppendRange(const wchar_t* first, const wchar_t* last);     // 0x00429580
-    void PushBackChar(wchar_t c);                                    // 0x004f6510
 };
 extern "C" char g_143e404[];
 struct WStringVector {
@@ -150,12 +154,12 @@ void FUN_0092b4d0(WString* cmdline, WString* args)
         }
         if (plain) {
             if (quote)
-                cmdline->PushBackChar(L'"');
-            cmdline->AppendRange(cur->mpBegin, cur->mpEnd);
+                ((wstring*)cmdline)->push_back(L'"');
+            ((WStr_s0042_92a0*)cmdline)->Append((unsigned short const*)cur->mpBegin, (unsigned short const*)cur->mpEnd);
             if (quote)
-                cmdline->PushBackChar(L'"');
+                ((wstring*)cmdline)->push_back(L'"');
             if (i + 1 < count)
-                cmdline->PushBackChar(L' ');
+                ((wstring*)cmdline)->push_back(L' ');
         }
     }
 }

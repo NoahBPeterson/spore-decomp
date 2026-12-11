@@ -13,6 +13,13 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
+namespace App { struct intrusive_ptr; }
+namespace Simulator { struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+    void FUN_0059b2f0(float, char);  // 0x0059b2f0
+}; }
+namespace App { struct TranslatorVector {  // defined in SPEngine/SPStringDetokenizer.cpp
+    App::intrusive_ptr* erase(App::intrusive_ptr*);  // 0x006b5990
+}; }
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 
@@ -66,7 +73,6 @@ struct AnimData {
   float mMovementSpeed;            // +0x4c
   float mRotationSpeed;            // +0x50
   void SetTargetPosition(const Vec3* p, int a, int b);  // 0x59b0f0
-  void SetTargetAngle(float angle, int b);              // 0x59b2f0
 };
 struct PlayMode {
   char pad[0x7c];
@@ -84,7 +90,6 @@ struct PathVec {
   ARC<PathT>* mpBegin;
   ARC<PathT>* mpEnd;
   ARC<PathT>* mpCap;
-  void EraseFirst(ARC<PathT>* it);                              // 0x6b5990
   void PushBack(ARC<PathT>* end, ARC<PathT>* value);            // 0x5c8480
 };
 struct PlayModeCreature : RefCountObj {
@@ -223,7 +228,7 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
   dir.y = p->y - pos.y;
   dir.z = p->z - pos.z;
   float angle = -SignedDot(&dir, &fwd, &kUp);
-  d->SetTargetAngle(angle, 0);
+  ((Simulator::cAnimatedData*)d)->FUN_0059b2f0(angle, 0);
 }
 
 // @ 0x0062ce00
@@ -308,13 +313,13 @@ void __fastcall FUN_0062cef0(void* self, int unused, unsigned int dtMs)
   if (count > 1) {
     FUN_0062cc20(c, 0, &c->mPathList.mpBegin[1].p->mTarget, 0);
     c->mPathList.mpBegin[1].p->mTarget = c->mData->mTargetPosition;
-    c->mPathList.EraseFirst(c->mPathList.mpBegin);
+    ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
     return;
   }
   if (first->mType == 1) c->mWaitAfter = 2.0f;
   c->mPlayMode->StopWalk(c->mAnimCreature, c->mCreatureID);
   c->mPathInWaiting.Reset();
-  c->mPathList.EraseFirst(c->mPathList.mpBegin);
+  ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
 }
 
 // @ 0x0062d0f0

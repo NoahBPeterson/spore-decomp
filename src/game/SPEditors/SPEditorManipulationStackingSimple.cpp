@@ -19,6 +19,12 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+namespace SP { struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void SetIndices(int);  // 0x004ad470
+}; }
+struct cUIHints {  // defined in Spui/SPHints.cpp
+    void TriggerHint(unsigned int);  // 0x0067c830
+};
 struct RefObj_s004a_7c30;
 struct SocketUintVector;
 void ReleaseRefs(RefObj_s004a_7c30*, SocketUintVector*);  // 0x004a8860
@@ -196,7 +202,6 @@ class cSPEditorAnimatedEventInfo_s005b_c0f0 {
                    bool b, float c, int d, int e, float f);   // 0x0059d840
 };
 struct cUIHints_s005b_c0f0 {
-  void ActivateHint(uint32_t id);            // 0x0067c830
 };
 cUIHints_s005b_c0f0* GetUIHints_s005b_c0f0();   // 0x0067cac0
 void SetSymmetricBlocksUIState_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int state);   // 0x004a7f30
@@ -281,7 +286,6 @@ struct cSPEditorModel_s005b_ccc0 {
     char pad0[0x24];
     void AddRef() { rc.AddRef(); }
     cSPEditorPhysicsWorld_s005b_ccc0* GetWorld();   // @ 0x004ad450
-    void SetFlag(int v);                 // @ 0x004ad470
     void SetColliding(bool b);           // @ 0x004adc20
     bool IsColliding();                  // @ 0x004adc40
     float GetScale();                    // @ 0x004adaa0
@@ -499,7 +503,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
         operator delete[](tmp.mpBegin);
     }
     if (mEffectList.size() == 0)
-      GetUIHints_s005b_c0f0()->ActivateHint(0xf49e842);
+      ((cUIHints*)GetUIHints_s005b_c0f0())->TriggerHint(0xf49e842);
   }
 
   SetSymmetricBlocksUIState_s005b_c0f0(mBlock.mpObject, &mPileList, 0);
@@ -661,7 +665,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             KillSeti(gUIStateIdOff);
             mbFlag70 = 0;
         }
-        model->SetFlag(0);
+        ((SP::cSPEditorModel_s004a_c610*)model)->SetIndices(0);
         model->GetWorld()->SetDefaultFloorFilter();
         model->GetWorld()->UpdateCollisionFilters();
         if (model->IsColliding()) {

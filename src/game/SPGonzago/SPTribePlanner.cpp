@@ -21,6 +21,15 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
 #include "SP/GonzagoSystems.h"
+struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
+    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -353,7 +362,6 @@ struct Variant_s00ce_1390 {
         return &g_defaultUInt;
     }
     Variant_s00ce_1390& SetInt(const int* v);          // 0x00427fd0
-    Variant_s00ce_1390& SetFloat(const float* v);      // 0x00428060
     Variant_s00ce_1390& SetVec3(const void* v);        // 0x006a3570
     void Destruct(bool reset);              // 0x0093db80
     ~Variant_s00ce_1390() { if (mFlags & 4) { Destruct(false); } }
@@ -474,7 +482,6 @@ struct cCreature {
 
     cAgentOrder* GiveOrder(int orderType, void* pTarget, Variant_s00ce_1390* pParam);   // 0x00c275b0
     bool AnimationFinished(uint32_t id);                                     // 0x00c123f0
-    void InterruptAnimation(uint32_t id, int a, bool b);                     // 0x00c12310
     bool IsFlagB34() { return mFlagB34 == 1; }                               // 0x00c0b770
     bool HasSubFlag388() {                                                   // 0x00c0c0e0
         char* p = *(char**)((char*)this + 0xe84);
@@ -491,7 +498,6 @@ struct cTribe {
     Vec3List* GetPoints();                          // 0x00c97020
 };
 struct cRelationshipManager {
-    float d00a10(int a, int b, int c);              // 0x00d00a10 (ret 0xc)
     int   d00780(float f);                          // 0x00d00780 (ret 4)
 };
 struct cEventLog {
@@ -1671,7 +1677,7 @@ bool PLANNER_STEAL_CONGREGATE_Activate(cTribePlannerContext* ctx, int, int, int,
                     while (it.mCur != it.mEnd) {
                         cCreature* c = *it.mCur;
                         Variant_s00ce_1390 v;
-                        v.SetFloat(&radius);
+                        ((Variant_s0042_7fd0*)&v)->SetFloat(&radius);
                         c->GiveOrder(4, target, &v);
                         it.Advance();
                     }
@@ -1717,7 +1723,7 @@ bool PLANNER_STEAL_CONGREGATE_Tick(cTribePlannerContext* ctx, int, int, int, int
             if (it2.mFilter.Pass(*it2.mCur)) break;
         }
         while (it2.mCur != it2.mEnd) {
-            (*it2.mCur)->InterruptAnimation(0x5dcc520, -1, false);
+            ((cSPCreatureBase_s00c1_2310*)(*it2.mCur))->InterruptAnimation(0x5dcc520, -1, false);
             it2.Advance();
         }
         return true;
@@ -1744,7 +1750,7 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = ((cRelationshipManager*)SP::RelationshipManager())->d00a10(
+                        float score = ((RelBook*)SP::RelationshipManager())->GetRel(
                             pTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
                         if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
                     }
@@ -1783,7 +1789,7 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = ((cRelationshipManager*)SP::RelationshipManager())->d00a10(
+                        float score = ((RelBook*)SP::RelationshipManager())->GetRel(
                             ourTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
                         if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
                     }

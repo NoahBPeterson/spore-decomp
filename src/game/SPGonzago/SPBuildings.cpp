@@ -43,6 +43,27 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set4(float*);  // 0x00c886d0
+};
+struct DequeBase {  // defined in SPBake/_at_004a0000.cpp
+    void DequeAlloc(unsigned int);  // 0x004ab350
+};
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    int CountEmptyBuildings();  // 0x00bd9bb0
+};
+struct CStub {  // defined in SPGonzago/SPCity.cpp
+    void FUN_00bdbf10();  // 0x00bdbf10
+};
+struct cCombatLinks {  // defined in SPGonzago/SPCity.cpp
+    void BuildLinks();  // 0x00be0020
+};
+namespace SP { struct cLocomotiveObject_s00c4_32e0 {  // defined in SPGonzago/SPLocomotiveObject.cpp
+    void Shutdown();  // 0x00c43f90
+}; }
+struct cSPSimulatorPlayerUFO_s00ff_d220 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+    void FUN_00ffd830(void*);  // 0x00ffd830
+};
 struct Vector3;
 Vector3* FUN_00bcebc0();  // 0x00bcebc0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -214,7 +235,6 @@ struct Sub34 {                       // +0x34
     void FUN_00c8b2e0();             // 0x00c8b2e0
     bool Read(void* stream);         // 0x00c88b00
     bool ReadBig(void* stream);      // 0x00c43c10
-    void FUN_00c43f90(void);         // 0x00c43f90  (Shutdown)
     void FUN_00c421b0(void* p);      // 0x00c421b0
 };
 struct SubC4  { u8 d[0x3c]; };                              // +0xc4
@@ -622,10 +642,8 @@ virtual void s48();
     int   mField74c;
     Civ* GetCivilization();              // 0x00bd9bf0
     void F00bd8300(int amount);          // 0x00bd8300 (ret 4)
-    void F00bdbf10();   // 0x00bdbf10
     bool F00bd9d20();   // 0x00bd9d20
     int  F00bd81f0();   // 0x00bd81f0
-    int  F00bd9bb0();   // 0x00bd9bb0
     void F00c00b00(int a, int b);        // 0x00c00b00 (ret 8)
     void F00be2bb0(float damage, int empire);   // 0x00be2bb0 (ret 8)
 };
@@ -661,7 +679,6 @@ virtual void s58();
 struct Inventory { char pad[0x508]; };
 struct UFOSim {
     Inventory* GetPlayerInventory();     // 0x00a1ad60
-    void F00ffd830(City* city);          // 0x00ffd830 (ret 4)
 };
 struct Tuning {
     float F0102a4f0();   // 0x0102a4f0
@@ -835,7 +852,6 @@ struct cCoordArray {
     u32* mpCapacity;     // +0x20
     u32* mpUnused24;     // +0x24
     u32* mpUnused28;     // +0x28
-    void Init(u32 nCapacity);   // 0x004ab350
     void Grow(u32* pValue);     // 0x00502dd0
 };
 struct cCoordVec {
@@ -1007,7 +1023,7 @@ struct cPlanetModel_s00bd_2840 {
 namespace SP {
  cPlanetModel_s00bd_2840* __cdecl PlanetModel();   // 0x00b3d350
 }
-struct cHelperObject { void Update(); };                               // 0x00be0020 (thiscall)
+struct cHelperObject { };                               // 0x00be0020 (thiscall)
 class cPlacedModelBase {
 public:
 virtual void b00();
@@ -1146,7 +1162,6 @@ virtual void v80();
     void*      mpField324;                        // +0x324
 
     void func54h(float* dir);                     // 0x00c88670 (ret 4)
-    void func58h(void* arg);                      // 0x00c886d0 (ret 4)
 
     void    CallFunc58(void* arg);                // 0x00bd3230
     void    CallFunc54(float* dir);               // 0x00bd3500
@@ -2533,7 +2548,7 @@ void cBuilding::FUN_00bce1e0()
         }
     }
 
-    m34.FUN_00c43f90();
+    ((SP::cLocomotiveObject_s00c4_32e0*)&m34)->Shutdown();
 }
 
 // @ 0x00bce400
@@ -2874,14 +2889,14 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         goto base;
 
     if (att == (uint)SP::GetPlayerEmpireID())
-        b->GetOwnerCity()->F00bdbf10();
+        ((CStub*)b->GetOwnerCity())->FUN_00bdbf10();
 
     if (SP::GetCurrentGameMode() == 0x1654c05) {
         Inventory* inv = SP::GetUFOSimulator()->GetPlayerInventory();
         Combatant* pc = inv ? (Combatant*)((char*)inv + 0x508) : 0;
         if (src == pc) {
             if ((int)b->GetPoliticalID() != SP::GetPlayerEmpireID())
-                SP::GetUFOSimulator()->F00ffd830(b->GetOwnerCity());
+                ((cSPSimulatorPlayerUFO_s00ff_d220*)SP::GetUFOSimulator())->FUN_00ffd830(b->GetOwnerCity());
         }
     }
 
@@ -2906,7 +2921,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
             if (inRange)
                 goto base;
         capture:
-            float n = (float)city->F00bd9bb0() * 0.083333336f;
+            float n = (float)((cCity_s00bd_91e0*)city)->CountEmptyBuildings() * 0.083333336f;
             float lo = SP::GetSpaceCombatTuning()->F0102a4f0();
             float hi = SP::GetSpaceCombatTuning()->F0102a540();
             float t = (hi - lo) * n + lo;
@@ -3004,7 +3019,7 @@ cBuilding_s00bd_1820::cBuilding_s00bd_1820()
     pCoords->mpUnused1c = 0;
     pCoords->mpCapacity = 0;
     pCoords->mpUnused24 = 0;
-    pCoords->Init(0);
+    ((DequeBase*)pCoords)->DequeAlloc(0);
 
     mF224 = 0;
     mF228 = 0;
@@ -3257,14 +3272,14 @@ void cPlacedModel::UpdateWorldGeometry()
     }
 
     if (mpHelper)
-        mpHelper->Update();
+        ((cCombatLinks*)mpHelper)->BuildLinks();
 }
 
 // @ 0x00bd3230
 void cCommunity_s00bd_2840::CallFunc58(void* arg)
 {
     cCommunity_s00bd_2840* self = this;
-    self->func58h(arg);
+    ((VecThing*)self)->Set4((float*)arg);
     RefreshTail(self);
 }
 
@@ -3395,7 +3410,7 @@ void cCommunity_s00bd_2840::SetOrientation(float* v)
     cCommunity_s00bd_2840* self = this;
     if (v[0] != self->mOrientation.x || v[1] != self->mOrientation.y ||
         v[2] != self->mOrientation.z || v[3] != self->mOrientation.w) {
-        self->func58h(v);
+        ((VecThing*)self)->Set4((float*)v);
         RefreshTail(self);
         self->mDirty30c = 1;
     }

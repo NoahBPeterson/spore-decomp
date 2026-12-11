@@ -43,6 +43,17 @@ using SP::cSPPlayModeAnimPanelInfo;
 #include "SP/cSPPlayModeAnimLoadInfo.h"
 using SP::cSPPlayModeAnimLoadInfo;
 #include "EA/COM/IRefCount.h"
+struct UIWin;
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    void SetSeed(unsigned int);  // 0x00936090
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
+    UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
+};
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
 using EA::COM::IRefCount;
 using SP::cJob;
 using SP::cPlayModePhoto;
@@ -122,8 +133,6 @@ namespace Random {
 class RandomLinearCongruential_s0062_3f90 {
 public:
     uint32_t mnSeed;
-    void SetSeed(uint32_t seed);  // 0x00936090 (EA::Random::RandomLinearCongruential::SetSeed)
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
@@ -133,7 +142,7 @@ __forceinline float RandomRangeClampedA(float a, float b)
 {
     const double lo = a;
     const double hi = b;
-    double d = lo + (hi - lo) * sMathRandomA.RandomDoubleUniform();
+    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform();
     if (d >= hi)
         return (float)hi;
     if (d < lo)
@@ -143,7 +152,7 @@ __forceinline float RandomRangeClampedA(float a, float b)
 __forceinline float RandomMaxA(float b)
 {
     const double hi = b;
-    double d = sMathRandomA.RandomDoubleUniform() * hi;
+    double d = ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform() * hi;
     if (d >= hi)
         d = hi;
     else if (d < 0)
@@ -154,7 +163,7 @@ __forceinline float RandomRangeClampedB(float a, float b)
 {
     const double lo = a;
     const double hi = b;
-    double d = lo + (hi - lo) * sMathRandomB.RandomDoubleUniform();
+    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&sMathRandomB)->RandomDoubleUniform();
     if (d >= hi)
         return (float)hi;
     if (d < lo)
@@ -164,7 +173,7 @@ __forceinline float RandomRangeClampedB(float a, float b)
 __forceinline float RandomMaxB(float b)
 {
     const double hi = b;
-    double d = sMathRandomB.RandomDoubleUniform() * hi;
+    double d = ((EA::Random::RandomLinearCongruential*)&sMathRandomB)->RandomDoubleUniform() * hi;
     if (d >= hi)
         d = hi;
     else if (d < 0)
@@ -184,7 +193,7 @@ void __cdecl FUN_0069b760(int a, int b, int c);
 void __cdecl FUN_00699730(float a, float b);
 Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing, const Vector3* up);
 Quaternion* __cdecl FUN_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f);
-struct T9f0 { void FUN_006b9440(void* p); };
+struct T9f0 { };
 // ---- items of slice s00623f90 end
 
 // ---- items of slice s0062ca80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -488,7 +497,6 @@ template <class T> struct SPVec {
 };
 struct cSPPlayModeUI_s0062_f6e0 {
     void* FindPlayModeUIWindow(uint32_t id);  // 0x00634dc0 (cSPPlayModeUI::FindPlayModeUIWindow)
-    void* FindEditorUIWindow(uint32_t id);  // 0x00634e40 (cSPPlayModeUI::FindEditorUIWindow)
     void SetUIGroupVisible(uint32_t id, bool v);  // 0x00635760 (cSPPlayModeUI::SetUIGroupVisible)
     void SetEditorUIGroupVisible(uint32_t id, bool v);  // 0x00635790 (cSPPlayModeUI::SetEditorUIGroupVisible)
     void SetEditorUIEnabled(uint32_t id, bool v);  // 0x00634f20 (cSPPlayModeUI::SetEditorUIEnabled)
@@ -630,7 +638,7 @@ bool __stdcall HandleLinkMessage(void* unused, const LinkMessage* msg)
 // @ 0x006249b0
 RandomOwner::RandomOwner()
 {
-    sMathRandomB.SetSeed(0);
+    ((EA::Random::RandomLinearCongruential*)&sMathRandomB)->SetSeed(0);
 }
 
 // @ 0x006249d0
@@ -643,7 +651,7 @@ Quaternion* __stdcall w_6249d0(Quaternion* out, const Vector3* facing, const Vec
 // @ 0x006249f0
 void* __stdcall w_6249f0(void* out, T9f0* self)
 {
-    self->FUN_006b9440(out);
+    ((BasisM*)self)->Build((float*)out);
     return out;
 }
 
@@ -981,7 +989,7 @@ void cSPPlayModeAnimation::LoadAllAnimInfo()
 // @ 0x0062fd60
 uint8_t cSPPlayModePhotoBrowser::IsSendPhotoWinVisible()
 {
-    UIWindow* w = (UIWindow*)mUI->FindEditorUIWindow(0x3f67620);
+    UIWindow* w = (UIWindow*)((cSPPlayModeUI_s0063_4490*)mUI)->FindEditorUIWindow(0x3f67620);
     if (w) {
         uint8_t r = w->v0A();
         r &= 1;

@@ -36,6 +36,22 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+namespace EA { namespace UTFWin { class Image; } }
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+namespace SP { struct cSPPaletteCategory_s005c_0c00 {  // defined in SPEditors/_at_005c0000.cpp
+    int CountPagesInCategory(unsigned int);  // 0x005c1d10
+}; }
+struct cPaletteItemVector {  // defined in SPEditors/SPEditorPalettePageUI.cpp
+    void InsertAux(void*, void*);  // 0x005c90d0
+};
+struct cUIMissionCard {  // defined in SPEditors/_at_005c0000.cpp
+    void SetWindowFlag(int);  // 0x005c9810
+};
+struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
+    void SetImageIcon(unsigned int, EA::UTFWin::Image*);  // 0x00831760
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void KillSeti(int);  // 0x004a88d0
@@ -701,7 +717,6 @@ struct MessageBasicRC5 {
   uint32_t pad34;                // +0x34
   uint32_t mResult;              // +0x38
   uint32_t pad3c;                // +0x3c
-  void Destruct();               // SlotMessage::Destruct (0x00421cf0)
 };
 extern char vtbl_MsgBase_s005c_2d30[];   // program-order vptr of the message bases
 extern char vtbl_MsgRC5_s005c_2d30[];    // final MessageBasicRC5 vptr
@@ -879,7 +894,6 @@ struct PackVec {
   PackInfo_s005c_4500** mpEnd;
 };
 class cSPUIStdDrawable { public:
-  void SetImageIcon(int a, void* image);  // 0x831760
 };
 struct cSPUITooltipWinProc_s005c_4500 {
   cSPUITooltipWinProc_s005c_4500(const wchar_t* name, uint32_t id, const wchar_t* text, const Vec2* offset, int a, const void* b,
@@ -958,7 +972,6 @@ class cSPPaletteCategory_s005c_4500 {
   char pad70[0x8c - 0x70];
   bool mIsSubCategory;  // +0x8c
   cSPPalettePage_s005c_4500* GetPage(int i);  // 0x5c1ce0
-  int CountFor(int packId);  // 0x5c1d10
 };
 }
 namespace SP {
@@ -1105,7 +1118,7 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
       ImageRef img;
       img.mpObject = 0;
       if (SPUIHelpers::CreateImageFromResource(p->iconKey, img.AsPPType(), 0, -1, -1))
-        ((cSPUIStdDrawable*)c)->SetImageIcon(0, img.mpObject);
+        ((SPUIStdDrawable*)c)->SetImageIcon(0, (EA::UTFWin::Image*)img.mpObject);
       if (img.mpObject) vc0(img.mpObject, 4);
     }
     if (*(int*)p->iconKey2) {
@@ -1345,7 +1358,6 @@ struct cSPPaletteSubCategoryUI_s005c_53c0 {
   char pad8[0x8c];
   cSPPaletteSubCategoryUI_s005c_53c0();                                                 // 0x005c9c70
   void Init(IWindow* w, cSPPaletteCategory_s005c_53c0* cat, uint32_t arg);              // 0x005ca070
-  void SetWindowFlag(int f);                                                 // 0x005c9810
 };
 }
 namespace SP {
@@ -1389,7 +1401,6 @@ struct PLTVec {
   cSPEditorPaintLikeThis_s005c_53c0** mBegin;
   cSPEditorPaintLikeThis_s005c_53c0** mEnd;
   cSPEditorPaintLikeThis_s005c_53c0** mCap;
-  void InsertAux(cSPEditorPaintLikeThis_s005c_53c0** pos, cSPEditorPaintLikeThis_s005c_53c0** val);  // 0x005c90d0
 };
 }
 namespace SP {
@@ -2367,7 +2378,7 @@ void cSPPaletteCategoryUI_s005c_2d30::OnPageChanged(int oldIndex, int newIndex)
   msg.mData[1].mUint32 = newIndex;
   msg.mData[2].mUint32 = oldIndex;
   MessageServer()->MessageSend(msg.mID, (EA::Messaging::IMessageRC_s005c_2d30*)&msg, 0);
-  msg.Destruct();
+  ((SlotMessage*)&msg)->Destruct();
 }
 }  // namespace SP
 
@@ -2561,7 +2572,7 @@ void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCatego
   bool any = false;
   for (int i = 0; i < n; i++) {
     PackInfo_s005c_4500* p = packs->mpBegin[i];
-    if (IsPackVisible(i) && p->id != 1 && mData->CountFor(p->id) > 0) {
+    if (IsPackVisible(i) && p->id != 1 && ((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(p->id) > 0) {
       any = !noPacks;
       break;
     }
@@ -2599,7 +2610,7 @@ void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCatego
   for (int i = 0; i < n; i++) {
     PackInfo_s005c_4500* p = packs->mpBegin[i];
     if (filtered && !IsPackVisible(i)) continue;
-    if (mData->CountFor(p->id) > 0) AddPackButton(this, container, p);
+    if (((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(p->id) > 0) AddPackButton(this, container, p);
   }
   SetButtonPositions();
   if (n <= mExpansionPacksPerPage) return;
@@ -2889,7 +2900,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
           plt->sub.AddRef();
         }
       } else {
-        mPaintLike.InsertAux(mPaintLike.mEnd, &tmp);
+        ((cPaletteItemVector*)&mPaintLike)->InsertAux(mPaintLike.mEnd, &tmp);
       }
       if (item)
         item->Release();
@@ -2926,7 +2937,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
     if (subWin && (((char*)mData->mSubEnd - (char*)mData->mSubBegin) & ~3) != 0) {
       mSubCategoryUI = new ("Editor", 0, 0, 0, 0) cSPPaletteSubCategoryUI_s005c_53c0();
       mSubCategoryUI.mp->Init(subWin, mData, arg3);
-      mSubCategoryUI.mp->SetWindowFlag(1);
+      ((cUIMissionCard*)mSubCategoryUI.mp)->SetWindowFlag(1);
     }
   }
   if ((mPackEnd - mPackBegin) != 0) {

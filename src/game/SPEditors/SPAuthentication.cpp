@@ -36,6 +36,12 @@ extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
 #include "SP/cPropertyList.h"
 #include "cSPVector4.h"
 #include "EA/Messaging/IHandler.h"
+struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
+    Variant* SetChar(char const*);  // 0x00422e20
+};
+struct URL {  // defined in UTFSpore_Win32/URL.cpp
+    int Fn94baa0();  // 0x0094baa0
+};
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace eastl { int CompareI(char const*, char const*, unsigned int); }  // 0x00606ea0
@@ -1007,7 +1013,6 @@ namespace EA {
 namespace XHTML {
 namespace Resource {
 struct URLInfo {
-  int GetScheme();  // 0x0094baa0
 };
 }
 }
@@ -1628,7 +1633,6 @@ struct Property {
     if (mnFlags & 4) Destruct(false);
   }
   void Set(uint16_t type, uint32_t flags, const void* pData, unsigned int elementSize, unsigned int count);  // 0x0093dd80
-  void SetValueBool(const bool& value);  // 0x00422e20
   void Destruct(bool b);                 // 0x0093db80
   const void* GetDataPtr() const {
     if (mnFlags & 0x30) return *(void* const*)this;
@@ -2286,7 +2290,7 @@ void cAuthManager_s0060_7800::GetUserPassword(string8& user, string8& password)
 namespace SP { namespace Pollen {
 bool cAuthManager_s0060_7800::AddAuthentication(void* pResource, EA::XHTML::Resource::Request* pRequest)
 {
-  if (pRequest && pRequest->mURL.GetScheme() == 3) {
+  if (pRequest && ((URL*)&pRequest->mURL)->Fn94baa0() == 3) {
     string8 value(GetUser());
     EA::Internet::URL::ConvertPathToEncodedForm(value.c_str(), value, 0);
     pRequest->mHeaders.Set("Spore-User", value.c_str());
@@ -2428,17 +2432,17 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (mbSavedPrefsFlag) {
     Property prop;
-    prop.SetValueBool(mbSavedPrefsFlag);
+    ((Variant*)&prop)->SetChar((char const*)mbSavedPrefsFlag);
     pList->SetProperty(0x6390ede, &prop);
   }
   {
     Property prop;
-    prop.SetValueBool(mbPlayOffline);
+    ((Variant*)&prop)->SetChar((char const*)mbPlayOffline);
     pList->SetProperty(0x40e3d98, &prop);
   }
   {
     Property prop;
-    prop.SetValueBool(mbPrompt);
+    ((Variant*)&prop)->SetChar((char const*)mbPrompt);
     pList->SetProperty(0x440a514, &prop);
   }
   void* pSaveArea = SP_GetSaveArea(0x11ac192);

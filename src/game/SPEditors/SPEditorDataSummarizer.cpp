@@ -12,6 +12,9 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/Key.h"
+namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    __int64 GetAuthorServerID();  // 0x005508a0
+}; } }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
@@ -354,7 +357,6 @@ template<> struct IntrusivePtr<SP::ResourceObject> {
 };
 typedef IntrusivePtr<SP::ResourceObject> ResourceObjectPtr;
 struct cSummaryRecord {
-    int64_t GetTimestamp();
 };
 template<typename T> T* resource_cast(ResourceObjectPtr& p);
 namespace SP {
@@ -529,7 +531,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
         ResourceObjectPtr pSummaryResource(0);
         if (EA::ResourceMan::GetManager()->GetResource(summaryKey, pSummaryResource.AsPPTypeParam(), 0, 0, 0, 0)) {
             cSummaryRecord* pRecord = resource_cast<cSummaryRecord>(pSummaryResource);
-            if (pRecord->GetTimestamp() == -1 && pCreation->GetModelType() == 0xdfad9f51) {
+            if (((SP::Pollen::PollinatorAssetMetadata*)pRecord)->GetAuthorServerID() == -1 && pCreation->GetModelType() == 0xdfad9f51) {
                 creatureModel = false;
                 buildingType = false;
             }

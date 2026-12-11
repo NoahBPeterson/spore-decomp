@@ -19,6 +19,9 @@ extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
 #include <string.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 namespace eastl { struct rbtree_node_base; }
@@ -51,7 +54,6 @@ struct EString {
     char* mpEnd;        // +0x04
     char* mpCapacity;   // +0x08
     void* mpAlloc;      // +0x0c
-    void assign(const char* first, const char* last);   // 0x00454cb0
 };
 }
 }
@@ -333,7 +335,7 @@ int cEffectsParser::MapFindA(const char* s)
 {
     const char* end = s + strlen(s);
     EString& name = *(EString*)((char*)this + 0x3c4);
-    name.assign(s, end);
+    ((BasicString*)&name)->assign(s, end);
     MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
     EffectNameMap& map = *(EffectNameMap*)((char*)this + 0x24);
     EffectNameMap::iterator it = map.find(name);
@@ -366,7 +368,7 @@ int cEffectsParser::MapFindB(const char* s, int idx)
 {
     const char* end = s + strlen(s);
     EString& name = *(EString*)((char*)this + 0x3c4);
-    name.assign(s, end);
+    ((BasicString*)&name)->assign(s, end);
     MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
     int off = idx << 5;
     char* arr = (char*)m44;

@@ -9,6 +9,13 @@
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/GonzagoSystems.h"
+class cVObj;
+struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void FUN_00acd2d0(void*);  // 0x00acd2d0
+};
+struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    cVObj* FUN_00c1d430(unsigned int);  // 0x00c1d430
+};
 
 struct cVO;
 // unnamed retail callees and globals (address in the comment)
@@ -29,10 +36,8 @@ struct IVM01 : VPad<7, IVM00>   { virtual bool  FUN_2c(); };                  //
 struct IVM02 : VPad<9, IVM01>   {
     virtual void  FUN_54();                                                   // +0x54
     void FUN_00c03170(u32);                                                   // 0x00c03170 (ret 4)
-    void FUN_00c1d430(u32);                                                   // 0x00c1d430 (ret 4)
 };
 struct cVO {
-    void FUN_00acd2d0(void*);                                                 // 0x00acd2d0 (ret 4)
 };
 struct IBehaviorMgr : VPad<14, IEmpty> { virtual void FUN_38(void*); };       // +0x38 (slot 14)
 struct cNearNoun {
@@ -60,8 +65,8 @@ void FUN_00fefbb0(void* param1, void* param2, int count, u32 param4, u32 param5)
             if (o != 0) {
                 o->FUN_00c03170(param4);
                 *(u8*)((u8*)o + 0xb62) = 1;
-                o->FUN_00c1d430(param5);
-                u1->FUN_00acd2d0(o);
+                ((cSPCreatureBase_s00c1_c9f0*)o)->FUN_00c1d430(param5);
+                ((VO*)u1)->FUN_00acd2d0(o);
                 void* bm = SP::BehaviorManager();
                 void* g = ((IVM00*)o)->FUN_0c(0x11c0ba3);
                 ((IBehaviorMgr*)bm)->FUN_38(g);

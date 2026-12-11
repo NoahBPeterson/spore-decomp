@@ -40,7 +40,7 @@ struct AtomicRefCounted {
     int pad;
     long mnRefCount;
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
-    void Release();   // 0x00402420
+    int Release();   // 0x00402420
 };
 struct ThreadedObject { void Release(); };  // Resource::ThreadedObject::Release, 0x00404f90
 template <class T> struct intrusive_ptr {

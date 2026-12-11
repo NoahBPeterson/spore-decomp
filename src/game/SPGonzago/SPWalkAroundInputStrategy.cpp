@@ -18,6 +18,17 @@ using SP::cSPPlanetaryArtifact;
 using SP::cInputStrategy;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
+class cSPSpaceToolData_s0104_e060;
+struct Key;
+namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    void* f5180(int);  // 0x01005180
+}; }
+struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp
+    bool CreateToolFromToolID(Key const*, cSPSpaceToolData_s0104_e060**);  // 0x0104e340
+};
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -110,7 +121,6 @@ struct CIntVector
     /* 000h */ uint8_t   mPad_000[0x0c];
     /* 00ch */ uint32_t* mpData;
 
-    void resize(uint32_t nCount);       // 0x007eb820
 };
 struct CToolRef
 {
@@ -119,7 +129,6 @@ struct CToolRef
 };
 struct CToolManager
 {
-    bool CreateToolFromToolID(const Vec3* pPos, CToolRef* pOut);   // 0x0104e340 (thiscall, ret 8)
     void CollectSpicePile(int nA, CNoun* pNoun);                   // 0x0103fe90 (thiscall, ret 8)
 };
 struct CNounManager
@@ -133,7 +142,6 @@ struct CPlanet
 };
 struct SimGame
 {
-    void*       f5180(int nArg);        // 0x01005180
     CInventory* GetPlayerInventory();   // 0x00a1ad60
 };
 struct CSpaceTokenTranslator
@@ -476,14 +484,14 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     {
                         Vec3 pos;
                         CToolRef* pToolOut = tool.FUN_00c463d0();
-                        if (((CToolManager*)SP::ToolManager())->CreateToolFromToolID(pNoun->FUN_00ad2620(&pos), pToolOut))
+                        if (((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((Key const*)(pNoun->FUN_00ad2620(&pos)), (cSPSpaceToolData_s0104_e060**)pToolOut))
                         {
                             CTool* pTool = tool.mpTool;
                             pTool->mField_7c = mField_11c->mField_638;
                             SpaceGameGet()->GetPlayerInventory()->UseTool(pTool, 0, 1);
 
-                            CIntVector* pInts = (CIntVector*)SpaceGameGet()->f5180(0xf);
-                            pInts->resize(9);
+                            CIntVector* pInts = (CIntVector*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(0xf);
+                            ((SP::cTelemetryItem*)pInts)->SetDataSize(9);
                             pInts->mpData[7] = *pTool->vfn06();
                             pInts->mpData[8] = 5;
 

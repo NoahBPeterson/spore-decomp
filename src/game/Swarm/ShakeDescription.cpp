@@ -5,6 +5,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 void* ReadIntVector(void*, void*);  // 0x007d27d0
@@ -59,7 +62,7 @@ extern float* g_tabA_begin;                       // 0x01679e5c
 extern float* g_tabA_end;                         // 0x01679e60
 extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
-struct RandObj { double RandomDoubleUniform(); }; // 0x009360d0
+struct RandObj { }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
 void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
 extern "C" double __cdecl sqrt(double);
@@ -198,7 +201,7 @@ float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi)
 {
     double l = *lo;
     double h = *hi;
-    double r = g_random_16778dc.RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&g_random_16778dc)->RandomDoubleUniform();
     double v = l + (h - l) * r;
     double res;
     if (v >= h)
@@ -213,7 +216,7 @@ float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi)
     double l2;
     l2 = lo[1];
     h2 = hi[1];
-    r = g_random_16778dc.RandomDoubleUniform();
+    r = ((EA::Random::RandomLinearCongruential*)&g_random_16778dc)->RandomDoubleUniform();
     v = l2 + (h2 - l2) * r;
     if (v >= h2)
         v = h2;

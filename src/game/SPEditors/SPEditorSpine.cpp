@@ -21,6 +21,35 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+class hkPhantom_s0108_2350;
+struct hkPhantom_s0108_3400;
+namespace SP { class cSPEditorBlock_s004a_c610; }
+namespace SP { struct cSPMatrix3; }
+namespace SP { struct cSPVector3; }
+namespace SP { struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
+    void Shutdown2();  // 0x00451400
+}; }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+namespace SP { struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
+    bool DeleteBlock(SP::cSPEditorBlock_s004a_c610*, bool);  // 0x004acab0
+}; }
+namespace SP { struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
+    void ClearBlocks();  // 0x004ad280
+}; }
+namespace SP { struct cSPEditorHandleSpine_s005a_7d00 {  // defined in SPEditors/SPEditorHandleSpine.cpp
+    void Init(void*, SP::cSPVector3 const*, SP::cSPMatrix3 const*);  // 0x005a8970
+}; }
+struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
+    void deallocateChunk(void*, int, int);  // 0x0107db10
+};
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350*);  // 0x01083320
+};
+struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
+    void removePhantom(hkPhantom_s0108_3400*);  // 0x01083400
+};
 struct Rec20;
 Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 struct hkTransform_s005c_cc90;
@@ -206,7 +235,7 @@ class hkWorld_s005c_dd00 {
 };
 class cHandleish {
  public:
-  void SetEnabled(int enabled);  // 0x005a8a80
+  void SetEnabled(bool);  // 0x005a8a80
 };
 class hkGenericConstraintData {
  public:
@@ -514,7 +543,6 @@ struct U32Vector_s005d_12c0 {
   unsigned* mpBegin;     // +0x00
   unsigned* mpEnd;       // +0x04
   unsigned* mpCapacity;  // +0x08
-  void DoInsertValueI(unsigned* pos, const unsigned& value);  // 0x004558a0
 };
 struct E20TagType { E20TagType() {} };
 E20Iter CopyE20Tagged(E20Iter first, E20Iter last, E20Iter dest, E20TagType);  // 0x005cf7a0 (same function as CopyE20: retail's caller also pushes the empty tag)
@@ -878,11 +906,8 @@ struct HkWorld : HkRef {
     void removeAction(HkRef* a);                     // 0x01086f40 hkWorld::removeAction
     void removeConstraint(char* tmp, void* c);       // 0x01086e90 hkWorld::removeConstraint
     void removeEntity(char* tmp, void* b);           // 0x01083110
-    void addPhantom(HkRef* p);                       // 0x01083320 hkWorld::addPhantom
-    void removePhantom(HkRef* p);                    // 0x01083400 hkWorld::removePhantom
 };
 struct hkThreadMem {
-    void deallocateChunk(void* p, int size, int type);   // 0x0107db10
 };
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0 (EA)
@@ -997,7 +1022,6 @@ struct Ob {
     void FUN_0048a4c0();
     void FUN_005d59c0();
     void FUN_00438700(BlockT* b);
-    void FUN_004acab0(BlockT* b, int v);
 };
 class hkTransform_s005d_27e0 { public: float rot[3][4]; float pos[4]; };
 struct Mat3 { float m[9]; };
@@ -1142,7 +1166,6 @@ struct cSPEditorBlock {
   cSPEditorBlock();  // @ 0x004346b0
   bool BuildBlock(uint32_t instance, uint32_t group, void* pWorld, void* pParent, float field30,
                   bool a, bool b, bool c);  // @ 0x00441440, ret 0x20
-  void Shutdown2();                          // @ 0x00451400
   void SetPosition(const float* v, int flag);  // @ 0x00448e90
   void LinkNext(cSPEditorBlock* o);           // @ 0x00438700
 };
@@ -1150,7 +1173,6 @@ struct cSPEditorHandleSpine {
   virtual void AddRef();   // +0
   virtual void Release();  // +4
   cSPEditorHandleSpine();  // @ 0x005a8ad0
-  void Init(cSPEditorBlock* blk, const float* offset, const float* basis);  // @ 0x005a8970, ret 0xc
 };
 void* operator new(unsigned int, const char*, int, int, int, int);  // @ 0x00f473a0
 struct Tuning { uint32_t pad[7]; float f1c; };
@@ -1177,7 +1199,6 @@ struct cBlockList {
 void FUN_005cd670(hkTransform_s005d_36e0* t, int);
 struct cPhysWorldHolder { hkWorld_s005d_36e0* World(); };  // @ 0x004b91c0
 struct cEditorCtx {
-  void FUN_004ad280();
   float FUN_004adaa0();
   float FUN_004adb00();
   float FUN_004adb40();
@@ -1235,7 +1256,7 @@ struct cSPEditorSpine {
     }
     float V[3];
     V[0] = 0.0f; V[1] = -tuning->f1c; V[2] = 0.0f;
-    firstHandle->Init(firstBlock, V, g_BasisMat.m);
+    ((SP::cSPEditorHandleSpine_s005a_7d00*)firstHandle)->Init(firstBlock, (SP::cSPVector3 const*)V, (SP::cSPMatrix3 const*)g_BasisMat.m);
     Mat3 M = g_BasisMat;
     M.m[4] = -1.0f;
     M.m[8] = -1.0f;
@@ -1247,7 +1268,7 @@ struct cSPEditorSpine {
       if (old) old->Release();
     }
     V[0] = 0.0f; V[1] = tuning->f1c; V[2] = 0.0f;
-    lastHandle->Init(lastBlock, V, M.m);
+    ((SP::cSPEditorHandleSpine_s005a_7d00*)lastHandle)->Init(lastBlock, (SP::cSPVector3 const*)V, (SP::cSPMatrix3 const*)M.m);
   }
 
   bool FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, float c, float d, float e, float f);
@@ -2229,7 +2250,7 @@ struct hkRigidBodySpine : hkReferencedSpine {
 };
 struct SPSpineCollisionFilter : hkReferencedSpine {
   SPSpineCollisionFilter();                                   // 0x005effe0
-  void disableCollisionsUsingBitfield(int a, int b);          // 0x005effa0
+  void disableCollisionsUsingBitfield(unsigned int, unsigned int);          // 0x005effa0
   void enableCollisionsBetween(int a, int b);                 // 0x005eff70
 };
 void* FUN_006abeb0(int size);             // 0x006abeb0 (cdecl)
@@ -2539,7 +2560,7 @@ void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
           blocks.mpEnd = slot + 1;
           if (slot) *slot = val;
         } else {
-          blocks.DoInsertValueI(blocks.mpEnd, val);
+          ((SpUIntVector*)&blocks)->DoInsertValue(blocks.mpEnd, val);
         }
       }
       child->Release();
@@ -2597,7 +2618,7 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
           blocks.mpEnd = slot + 1;
           if (slot) *slot = val;
         } else {
-          blocks.DoInsertValueI(blocks.mpEnd, val);
+          ((SpUIntVector*)&blocks)->DoInsertValue(blocks.mpEnd, val);
         }
       }
       child->Release();
@@ -2985,7 +3006,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     hkSimpleShapePhantom* ph =
         new (g_hkMemory_s005d_27e0->Alloc(0x130, 0x2e)) hkSimpleShapePhantom(shape, &xf, key);
     ph->memSize = 0x130;
-    world->addPhantom(ph);
+    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)ph);
     ph->removeReference();
 
     PointCollector col;
@@ -3018,7 +3039,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     } else {
         ok = true;
     }
-    world->removePhantom(ph);
+    ((hkWorld_s0108_3400*)world)->removePhantom((hkPhantom_s0108_3400*)ph);
     shape->release();
 
     BlockT* nb = 0;
@@ -3058,7 +3079,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     col.vt = vtbl_collector;
     if ((int)col.capFlags >= 0) {
         hkThreadMem* tm = (hkThreadMem*)TlsGetValue(g_tlsThreadMem);
-        tm->deallocateChunk(col.data, (col.capFlags & 0x3fffffff) * 0x30, 0x14);
+        ((hkThreadMemory*)tm)->deallocateChunk(col.data, (col.capFlags & 0x3fffffff) * 0x30, 0x14);
     }
     return nb;
 }
@@ -3218,7 +3239,7 @@ void Spine::FUN_005d3300(BlockT* b)
         RBTreeErase(y, vertebrae.Anchor());
         operator delete[](y);
     }
-    ((Ob*)cookie)->FUN_004acab0(b, 0);
+    ((SP::cSPEditorModel_s004a_c610*)cookie)->DeleteBlock((SP::cSPEditorBlock_s004a_c610*)b, 0);
     FUN_005d1f30();
     if (next) next->Release();
 }
@@ -3254,13 +3275,13 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
   sceneBlock = sceneWorld;
   if (firstBlock) { cSPEditorBlock* p = firstBlock; firstBlock = 0; p->Release(); }
   if (lastBlock) { cSPEditorBlock* p = lastBlock; lastBlock = 0; p->Release(); }
-  ctx->FUN_004ad280();
+  ((SP::cSPEditorModel*)ctx)->ClearBlocks();
   FUN_005d31b0();
   cSPEditorBlock* tmp = new ("Editor", 0, 0, 0, 0) cSPEditorBlock;
   tmp->BuildBlock(keyInstance, keyGroup, sceneBlock, 0, 0.0f, false, false, true);
   f40 = tmp->defaultOrient[0];
   f44 = tmp->defaultOrient[1];
-  tmp->Shutdown2();
+  ((SP::cSPEditorBlock_s0045_0f70*)tmp)->Shutdown2();
   tmp->Dtor(1);
   if (!wallsCreated) {
     float width = ctx->FUN_004adaa0();

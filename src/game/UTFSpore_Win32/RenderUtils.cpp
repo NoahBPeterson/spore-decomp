@@ -15,6 +15,7 @@ typedef hkMonitorStreamAnalyzer::Node Node;
 typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
 using EA::UTFWin::IRenderable;
 #include "EA/UTFWin/DisplayListEntry.h"
+struct RectF;
 typedef EA::UTFWin::DisplayListEntry::RenderData RenderData;
 
 // unnamed retail callees and globals (address in the comment)
@@ -82,7 +83,7 @@ struct ChunkItem { IRel* obj; u32 b; };
 typedef uint16_t u16;
 struct RectF {
     float x0, y0, x1, y1;
-    void __thiscall Intersect(const RectF& a, const RectF& b);     // 0x634b60
+    bool Intersect(RectF const&, RectF const&);     // 0x634b60
 };
 struct Xform {
     float m[17];                                                    // 0x44 bytes (Matrix43)

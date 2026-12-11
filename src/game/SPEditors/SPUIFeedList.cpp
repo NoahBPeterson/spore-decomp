@@ -13,6 +13,16 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void FUN_00664390(float, float, float, float);  // 0x00664390
+    void FUN_00664480(bool);  // 0x00664480
+};
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    float* GetIconKey(float*);  // 0x006665e0
+};
+struct FeedItem {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void FUN_006673a0(bool);  // 0x006673a0
+};
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -29,13 +39,13 @@ using EA::UTFWin::IWindow;
 
 // ---- items of slice s00661d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-struct ObjX { float* FUN_006665e0(void* out); float FUN_00c37480(); };
+struct ObjX { float FUN_00c37480(); };
 struct ElemA { int Method(void* arg); };   // 0x00664640
 struct ElemB { int Method(void* arg); };   // 0x00664680
 struct ElemC { void Method(); };           // 0x00665870
 struct ElemD { void Method(); };           // 0x00664440
-struct ElemE { void Expand(void* arg); };  // 0x00664480
-struct Obj50 { virtual int AddRef(); virtual int Release(); void SetActive(bool); };  // 0x006673a0
+struct ElemE { };  // 0x00664480
+struct Obj50 { virtual int AddRef(); virtual int Release(); };  // 0x006673a0
 struct Obj34 { char pad00[0x10]; int m10; char pad14[4]; int m18; char pad1c[4]; void* m20; };
 struct ObjM20 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -166,7 +176,6 @@ struct ObjFeed {                                     // SP::cSPUIFeedListCategor
     char  pad00[0x2c];
     void  Update(int param);                         // 0x00663ef0
     float GetBoundingRadius();                       // 0x00ad2810
-    void  FUN_00664390(float a, float b, float c, float d);   // 0x00664390
 };
 struct ThFeedHlp {                                   // cSPUIFeedList, as seen by its helpers
     void D();                                        // 0x006629e0
@@ -339,7 +348,7 @@ void FeedList::FUN_00662a90(void* arg)
 {
     int n = (int)((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {
-        ((ElemE*)m38[i])->Expand(arg);
+        ((cSPUIFeedListCategory*)m38[i])->FUN_00664480(arg);
     }
 }
 
@@ -379,7 +388,7 @@ void FeedList::FUN_00662b40(void* objp)
 // @ 0x00662c10
 void FeedList::FUN_00662c10(void* w)
 {
-    if (m50) m50->SetActive(false);
+    if (m50) ((FeedItem*)m50)->FUN_006673a0(false);
     Obj50* old = m50;
     if (w != old) {
         if (w) ((Obj50*)w)->AddRef();
@@ -387,7 +396,7 @@ void FeedList::FUN_00662c10(void* w)
         if (old) old->Release();
     }
     if (m50) {
-        m50->SetActive(true);
+        ((FeedItem*)m50)->FUN_006673a0(true);
         m13 = true;
     }
 }
@@ -400,7 +409,7 @@ void FeedList::FUN_00662c70(void* objp)
     if (!px) return;
     float r = *(float*)((char*)px + 0x2c);
     float tmp[4];
-    float* q = ((ObjX*)objp)->FUN_006665e0(tmp);
+    float* q = ((CFeed*)objp)->GetIconKey(tmp);
     float t = q[1] + r;
     float br = ((ObjX*)objp)->FUN_00c37480();
     float sum = br + t;
@@ -576,7 +585,7 @@ void cSPUIFeedList::FUN_00663350(int param)
         cat->Update(param);
         float rad = cat->GetBoundingRadius();
         float y2 = rad + y;
-        cat->FUN_00664390(0.0f, y, w, y2);
+        ((cSPUIFeedListCategory*)cat)->FUN_00664390(0.0f, y, w, y2);
         y = y2;
     }
     (*(void(__thiscall*)(void*, float, float))Vslot(mpWinScrollRoot, 0x74))(mpWinScrollRoot, w, y);

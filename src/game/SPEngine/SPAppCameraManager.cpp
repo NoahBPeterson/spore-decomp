@@ -12,6 +12,9 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 struct cSPVector4;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
@@ -626,7 +629,6 @@ struct NameString_s007c_7270 {               // eastl::basic_string<wchar_t>
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
-    void RangeInitialize(const wchar_t* text);     // 0x00579a90 (thiscall, ret 4)
     void append(const wchar_t* text);              // 0x005c3d90 (thiscall, ret 4)
     ~NameString_s007c_7270()
     {
@@ -689,9 +691,9 @@ void cCameraManager_s007c_6750::RegisterController(int id, void* controller, con
         ws.mpEnd = 0;
         ws.mpCapacity = 0;
         if (name != 0)
-            ws.RangeInitialize(name);
+            ((cWString*)&ws)->RangeInitialize(name);
         else
-            ws.RangeInitialize(gEmptyName_007c7270);
+            ((cWString*)&ws)->RangeInitialize(gEmptyName_007c7270);
         ((NamesVec_s007c_7270*)(void*)&mNamesBegin)->push_back(&ws);
     }
     (*(void (__thiscall**)(void*, void*))((*(void***)controller)[4]))(controller, this);

@@ -23,6 +23,19 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    void FUN_00b8de60();  // 0x00b8de60
+    void FUN_00b8df20();  // 0x00b8df20
+};
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
 struct SimCivObject_c7;
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7*, int);  // 0x00c706d0
 struct RBNode;
@@ -108,8 +121,6 @@ struct cNoun {
   s32           GetMode();                 // 0x00b8dab0
   void          FUN_00b8d920(u32 mode);    // 0x00b8d920
   cDistrict*    GetDistrict(u32 index);    // 0x00b8dec0
-  void          FUN_00b8de60();            // 0x00b8de60
-  void          FUN_00b8df20();            // 0x00b8df20
   u32*          FUN_00b8e090();            // 0x00b8e090
   void          AddRef() { ((void (__thiscall*)(cNoun*))mpVtbl_00[0])(this); }
   void          Release() { ((void (__thiscall*)(cNoun*))mpVtbl_00[1])(this); }
@@ -138,14 +149,12 @@ struct GameTimeMgr {
   unsigned __int64 FUN_00b316c0();               // 0x00b316c0
 };
 struct RandomLCG {
-  double NextDouble();                           // 0x009360d0
   u32    NextUint32(u32 range);                  // 0x00a68fb0
 };
 extern RandomLCG gMathRandom;                    // 0x01601760
 struct PropValue {
   u8  mPad_00[0x12];
   u16 mType_12;                  // 0x12  type tag (0xd = float)
-  float* GetFloat();             // 0x0041ea70
 };
 struct PropertyVtbl {
   void* mSlot_00;
@@ -209,7 +218,6 @@ struct cStar {
   void       Destroy();          // 0x00c8be70
 };
 struct cGameData {
-  void DestroyGameData();        // 0x00b184c0
 };
 void SP_GenerateNewStarName(cStar* star);        // 0x00c8bff0
 void* __cdecl FUN_00b3d450(u32 key);             // 0x00b3d450
@@ -701,15 +709,15 @@ void FUN_00c8bc10(cSim* sim)
     bool found = ((bool (__thiscall*)(Property*, u32, PropValue*))
         prop->mpVtbl_00->mValueByKey_24)(prop, 0x5ff5b59, &value);
     if (found && value.mType_12 == 0xd) {
-      rate = *value.GetFloat();
+      rate = *((EA::Variant*)&value)->GetFloat();
       if (rate <= 0.0f)
         rate = 240.0f;
     }
   }
 
-  if (gMathRandom.NextDouble() > 1.0 - exp((double)elapsed / rate * -0.30103f)) {
-    noun->FUN_00b8de60();
-    noun->FUN_00b8df20();
+  if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() > 1.0 - exp((double)elapsed / rate * -0.30103f)) {
+    ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8de60();
+    ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8df20();
     switch (noun->GetMode()) {
     case 1:
       SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
@@ -722,7 +730,7 @@ void FUN_00c8bc10(cSim* sim)
       FUN_00b96f40(noun, 2);
       break;
     case 2:
-      if (gMathRandom.NextDouble() <= 0.5) {
+      if (((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomDoubleUniform() <= 0.5) {
         SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 1);
       } else {
         SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 4);
@@ -767,7 +775,7 @@ void cStar::Destroy()
     StarPart* part = mpPart_40;
     part->Destroy();
   }
-  ((cGameData*)this)->DestroyGameData();
+  ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
 }
 
 // @ 0x00c8bee0

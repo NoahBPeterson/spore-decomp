@@ -41,6 +41,25 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Variant;
+struct AnimationStorage;
+struct Batch2D;
+struct IRenderMode;
+namespace EA { namespace COM { class IRefCount; } }
+namespace SP { class cPropertyList; }
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+namespace SP { namespace Pollen { struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
+    bool Notify(SP::cPropertyList*);  // 0x006237d0
+}; } }
+struct VariantLocal {  // defined in SPEngine/SPPropertyManager.cpp
+    VariantLocal& SetVec31(void const*);  // 0x006a3570
+};
+struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 class cSPUILayout;
@@ -669,7 +688,7 @@ struct SPUILayoutC {
   u8 InitStr(void* name, int a, int b, u32 c);
 };  // modeled thiscall targets (0x008105b0 / 0x008120d0 / 0x00812160)
 struct SPUIPosseC { void SelectAll(u32 a); };                // modeled thiscall target (FUN_00e22b50)
-struct CopyImplC { void Copy(void* src); };                 // modeled thiscall target (FUN_006237d0, ecx=0x15a5524)
+struct CopyImplC { };                 // modeled thiscall target (FUN_006237d0, ecx=0x15a5524)
 struct Vec2bC { void Free(); };                             // modeled thiscall target (FUN_008e2b20)
 struct LayoutDtorC { void Dtor(); };                        // modeled thiscall target (FUN_00811fe0)
 struct PosseItemC { void SetBlinkerMotive(u32 a, u8 b); };  // modeled thiscall target (FUN_00e21cf0)
@@ -1002,7 +1021,6 @@ public:
 struct cSPUIAnimator_s00e2_7310
 {
     cSPUIAnimator_s00e2_7310* Construct();   // 0x007f83e0 (MissionCardAnimator::MissionCardAnimator)
-    void AddAnimation(void* target, void* win, u32 id);   // 0x007f8d10
 };
 class cSPUIPosseItemTribeBaby : public cSPUIPosseItem_s00e2_7310
 {
@@ -1213,8 +1231,7 @@ struct Variant {
     uint16_t mType;                                            // +0x12
 
     void     SetPointer(const void* p);                        // 0x00e21b30
-    Variant& SetU32(const uint32_t* pValue);                   // 0x00422eb0
-    Variant& SetVec3(const float* pValue);                     // 0x006a3570
+    Variant* SetU32(unsigned int const*);                   // 0x00422eb0
     void     Destruct(int bReset);                             // 0x0093db80
 };
 cPropListFactory* PropListFactory();                           // 0x006895b0
@@ -1274,8 +1291,6 @@ public:
 };
 void* __cdecl sGetWindowImage(void* win);
 struct RenderContext_s00e2_4f10 {
-  void* Begin2D(int flags);   // 0x0095bc10
-  void  End2D();              // 0x0095bb20
 };
 void __cdecl FUN_00e23340(void* batch, float halfWidth, float halfHeight, float width,
                           float height, int32_t a, int32_t b, float angleFrom,
@@ -2446,7 +2461,7 @@ s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
   }
   u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &gPosseUIPropertyList);
   if (ok) {
-    ((CopyImplC*)sPosseUIProperties)->Copy(gPosseUIPropertyList);
+    ((SP::Pollen::PropChangeNotifier*)sPosseUIProperties)->Notify((SP::cPropertyList*)gPosseUIPropertyList);
   }
   u8 r = ((SPUILayoutC*)((char*)self + 0x1bc))->Init(id, 1, 0x8d0f4fb);
   if (r) {
@@ -2467,7 +2482,7 @@ s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
   }
   u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &gPosseUIPropertyList);
   if (ok) {
-    ((CopyImplC*)sPosseUIProperties)->Copy(gPosseUIPropertyList);
+    ((SP::Pollen::PropChangeNotifier*)sPosseUIProperties)->Notify((SP::cPropertyList*)gPosseUIPropertyList);
   }
   u8 r = ((SPUILayoutC*)((char*)self + 0x1bc))->InitStr(name, id, 1, 0x8d0f4fb);
   if (r) {
@@ -3069,7 +3084,7 @@ void FUN_00e24d10(uint32_t nID, void* pValue)
         vecZero[2] = 0.0f;
         value.mFlags = 0;
         value.mType = 0;
-        value.SetVec3(vecZero);
+        ((VariantLocal*)&value)->SetVec31(vecZero);
         pTarget->SetValue(3, value);
         if (value.mFlags & 4) value.Destruct(0);
     }
@@ -3100,7 +3115,7 @@ char cSPUIPosseItemTribeBaby_s00e2_4f10::DoMessage(void* win, MsgIn_s00e2_4f10* 
     if (image) {
       ((FnVoid0_s00e2_4f10)VT_s00e2_4f10(image)->slot[0])(image);
 
-      void* batch = ((RenderContext_s00e2_4f10*)ctx)->Begin2D(0);
+      void* batch = ((RenderCtx*)ctx)->Begin2D(0);
 
       RectF_s00e2_4f10* rc =
           ((RectF_s00e2_4f10* (__thiscall*)(void*))VT_s00e2_4f10(win)->slot[0x38 / 4])(win);
@@ -3112,7 +3127,7 @@ char cSPUIPosseItemTribeBaby_s00e2_4f10::DoMessage(void* win, MsgIn_s00e2_4f10* 
       FUN_00e23340(batch, w * 0.5f, h * 0.5f, w, h, -1, -1, kHalfPi,
                    (1.0f - mControlValue01) * gControlSweepScale + kHalfPi, image, 0.05f);
 
-      ((RenderContext_s00e2_4f10*)ctx)->End2D();
+      ((RenderCtx*)ctx)->End2D();
       ((FnVoid0_s00e2_4f10)VT_s00e2_4f10(image)->slot[1])(image);
       return 1;
     }
@@ -3996,7 +4011,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
 
     AnimOut out;
     FUN_007f81d0(&out, mpStateRootWindow, scale, SPUIHelpers::GetElapsedSeconds(), *(float*)0x1480574, 0);
-    ((cSPUIAnimator_s00e2_7310*)mpPosse->mpAnimator)->AddAnimation(&out, mpStateRootWindow, 0x4f7b5dd);
+    ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation((AnimationStorage const*)&out, (EA::COM::IRefCount*)mpStateRootWindow, 0x4f7b5dd);
 
     if (((u8 (__thiscall*)(void*))VT(this)[0xb0 / 4])(this) != 0)
     {
@@ -4015,7 +4030,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
 
                 AnimOut out2;
                 FUN_007f81d0(&out2, w, scale2, SPUIHelpers::GetElapsedSeconds() + 0.075f, *(float*)0x1480574, 0);
-                ((cSPUIAnimator_s00e2_7310*)mpPosse->mpAnimator)->AddAnimation(&out2, w, 0x4f7c3d1);
+                ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation((AnimationStorage const*)&out2, (EA::COM::IRefCount*)w, 0x4f7c3d1);
                 if (out2.mpRef != 0)
                     ReleaseI(out2.mpRef);
             }

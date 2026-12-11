@@ -13,6 +13,9 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
+    ContinuousSim* init(int);  // 0x010f19b0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -121,7 +124,6 @@ void* FUN_0107db10(void* mem, int a, int b, int c);    // 0x0107db10 hkThreadMem
 typedef void (__stdcall* InitCritFn)(void* cs, uint spin);
 inline void InitCrit(void* cs, uint spin) { ((InitCritFn)g_imp_InitCrit)(cs, spin); }
 struct hkMultiThreadedSimulation {
-    void* FUN_010f19b0(int owner);                       // 0x010f19b0 hkContinuousSimulation ctor on this (thiscall, callee pops)
     int prepareMultithreadStep();
     hkMultiThreadedSimulation* ctor(char* owner);      // 0x0109c940, __thiscall (ret 4)
     void dtor();                                       // 0x0109cab0
@@ -159,7 +161,7 @@ int hkMultiThreadedSimulation::prepareMultithreadStep()
 hkMultiThreadedSimulation* hkMultiThreadedSimulation::ctor(char* owner)
 {
     char* s = (char*)this;
-    this->FUN_010f19b0(0);
+    ((ContinuousSim*)this)->init(0);
     *(int*)(s) = (int)&vtbl_014a1fe0;
     *(int*)(s + 0x38) = 0;
     *(int*)(s + 0x30) = 0x14a1f9c;

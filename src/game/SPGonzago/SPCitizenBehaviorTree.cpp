@@ -37,6 +37,27 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSpatialObject; }
+namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void Clear();  // 0x00afa0a0
+}; } }
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void cff0(int);  // 0x00c0cff0
+    void d0c0(unsigned int, char);  // 0x00c0d0c0
+};
+namespace SP { struct cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
+    void DisableCreatureCollisions(SP::cSpatialObject*);  // 0x00b45410
+}; }
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void Hide();  // 0x00c0f280
+    void Show();  // 0x00c0f2b0
+};
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 float* FUN_00d917f0(float*, void*);  // 0x00d917f0
 using SP::cAnimatingCreature;
@@ -211,13 +232,12 @@ public:
     int  PlayAnimation(int anim, int a, int b);         // 0x00c12190
     char AnimationFinished(int anim);                   // 0x00c123f0
     char FUN_00c12400(int anim);                        // 0x00c12400
-    void Show();                                        // 0x00c0f2b0
     cCity_s00d9_0640* GetCity();                                   // 0x00c23e40
     uint32_t FUN_00c227b0();                            // 0x00c227b0
     void SetCurrentToolEffect(int a, int b);            // 0x00c24f40
     void FUN_00c0d0c0(int a, int b);                    // 0x00c0d0c0
 };
-struct cLocoWrapper { void FUN_00b45410(cLocomotiveObject_s00d9_0640* p); }; // 0x00b45410
+struct cLocoWrapper { }; // 0x00b45410
 cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
 // ---- items of slice s00d90640 end
 
@@ -458,8 +478,6 @@ struct COps {
     u8    FUN_00c42e20();                 // 0x00c42e20 IsNearGoal
     void* FUN_00c42de0();                 // 0x00c42de0 position
     u8    FUN_00c123f0(u32);              // 0x00c123f0 AnimationFinished
-    void  FUN_00c12190(u32, u32, u32);    // 0x00c12190 PlayAnimation
-    void  FUN_00c12310(u32, u32, u32);    // 0x00c12310 InterruptAnimation
     void  FUN_00c1c1d0(u32, const void*, f32, f32);           // 0x00c1c1d0 MoveToPointAtSpeed
     void  FUN_00c1c5c0(u32, const void*, const void*, f32, f32); // 0x00c1c5c0 MoveToPointAndFacingAtSpeed
     void  FUN_00c1ad10(bool);             // 0x00c1ad10 SetSprinting
@@ -582,7 +600,6 @@ class ActionSlot_s00d9_3fd0 {                         // cActionCircle::tSlot (s
  public:
     uint8_t mOccupied;                    // +0x00
     uint8_t mPad01[0x17];                 // +0x01 .. 0x18
-    void Clear();                         // 0x00afa0a0
     void Reserve(void* gameData);         // 0x00afa030
 };
 class ActionCircle_s00d9_3fd0 {
@@ -889,8 +906,6 @@ class cGateCitizen {
 public:
     int32_t GetBuildingIndex();                      // 0x00c227b0
     cCity* GetCity();                                // 0x00c23e40
-    void FUN_00c0cff0(int32_t nMode);                // 0x00c0cff0
-    void Hide();                                     // 0x00c0f280
     bool AnimationFinished(uint32_t nAnim);          // 0x00c123f0
     void InterruptAnimation(uint32_t nAnim, int32_t nBlend, int32_t nFlags);  // 0x00c12310
     void SetSprinting(bool bSprint);                 // 0x00c1ad10
@@ -1109,8 +1124,6 @@ struct Creature_s00d9_64a0 {
     uint32_t pad_fbc;
     int      mFieldFC0;               // +0xfc0
     void MoveToPointAndFacingAtSpeed(int mode, const Vec3* pos, const Vec3* facing, float speed, float turn);   // 0x00c1c5c0 (ret 0x14)
-    void SetMoveState(int state);     // 0x00c0cff0
-    void Method_c0d0c0(int a, int b); // 0x00c0d0c0
 };
 struct City_s00d9_64a0;
 struct CitizenCreature : Creature_s00d9_64a0 {
@@ -1249,7 +1262,7 @@ namespace SP {
 void FUN_00d90ac0(cSPCreatureCitizen_s00d9_0640* p, BehaviorStateOut* pOut)
 {
     if (p->mf5E0 <= 1.5258789e-05f) {
-        FUN_00b3d310()->FUN_00b45410(&p->mLoco);
+        ((SP::cGonzagoPhysics*)FUN_00b3d310())->DisableCreatureCollisions((SP::cSpatialObject*)&p->mLoco);
         void** vtable = *(void***)p;
         _ReadWriteBarrier();
         ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
@@ -1465,7 +1478,7 @@ void OffStage_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 {
     p->mCombatant.mb15 = 1;
     p->mbF90 = 1;
-    p->Show();
+    ((Simulator_cCreatureBase*)p)->Show();
     p->mbFBC = 1;
     p->InterruptAnimation(0x2481db0, -1, 0);
 }
@@ -2250,13 +2263,13 @@ u8 __cdecl FUN_00d93230(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
     u32 r = MOPS((void*)g_1601760)->FUN_00a68fb0(3);
     switch (r) {
     case 0:
-        MOPS(a1)->FUN_00c12190(0x2d5f9be, 1, -1);
+        ((CreatureBase*)MOPS(a1))->PlayAnimation(0x2d5f9be, 1, -1);
         return 1;
     case 1:
-        MOPS(a1)->FUN_00c12190(0x2d5f9cc, 1, -1);
+        ((CreatureBase*)MOPS(a1))->PlayAnimation(0x2d5f9cc, 1, -1);
         return 1;
     case 2:
-        MOPS(a1)->FUN_00c12190(0x2d5f9c1, 1, -1);
+        ((CreatureBase*)MOPS(a1))->PlayAnimation(0x2d5f9c1, 1, -1);
         return 1;
     default:
         return 1;
@@ -2290,7 +2303,7 @@ u8 __cdecl FUN_00d932e0(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
     f32 face[3];
     ((void (__thiscall*)(void*, f32*))VT(city2)[0x70 / 4])(city2, face);
 
-    MOPS(a1)->FUN_00c12310(0x2481db0, 0xffffffff, 0);
+    ((cSPCreatureBase_s00c1_2310*)MOPS(a1))->InterruptAnimation(0x2481db0, 0xffffffff, 0);
     f32 speed = g14853e0;
     f32 f1 = g1470f1c;
     MOPS(a1)->FUN_00c1c5c0(3, dir, face, f1, speed);
@@ -2356,7 +2369,7 @@ u8 __cdecl FUN_00d93560(cObj* a1)
         if (begin[i].count > 0) {
             a1->mFF0 = begin[i].key;
             begin[i].count -= 1;
-            MOPS(a1)->FUN_00c12310(0x4fe76c4, 0xffffffff, 0);
+            ((cSPCreatureBase_s00c1_2310*)MOPS(a1))->InterruptAnimation(0x4fe76c4, 0xffffffff, 0);
             return 1;
         }
     }
@@ -2392,7 +2405,7 @@ u8 __cdecl FUN_00d93670(cObj* a1, void* a2, void* a3, void* a4, void* a5, u8* a6
     if (slot == 0)
         return 0;
     MOPS(slot)->FUN_00afa030(a1);
-    MOPS(a1)->FUN_00c12310(0x2481db0, 0xffffffff, 0);
+    ((cSPCreatureBase_s00c1_2310*)MOPS(a1))->InterruptAnimation(0x2481db0, 0xffffffff, 0);
     cSub* sub = a1->mFB8;
     cSlot* s = (cSlot*)slot;
     f32 dx = sub->m1d0 - s->x;
@@ -2500,7 +2513,7 @@ bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState
             ActionSlot_s00d9_3fd0* slot = circle->SlotAt((uint32_t)next);
             if (!slot->mOccupied)
             {
-                circle->SlotAt((uint32_t)cur)->Clear();
+                ((SP::cActionCircle_s00af_9aa0::tSlot*)circle->SlotAt((uint32_t)cur))->Clear();
                 slot->Reserve(c);
                 st->mSlotB_8 = next;
             }
@@ -2906,10 +2919,10 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
         request.m_n070 = 0;
         pCitizen->m_spatial.RequestMove(&request);
     }
-    pCitizen->FUN_00c0cff0(0);
+    ((CCB_s00c0_ce80*)pCitizen)->cff0(0);
     pCitizen->m_bGateActive = false;
     pCitizen->m_bFlagF90 = false;
-    pCitizen->Hide();
+    ((Simulator_cCreatureBase*)pCitizen)->Hide();
     pCitizen->m_bFlagFBC = false;
     return true;
 }
@@ -3121,7 +3134,7 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
         else if ((p3 + p2) + p1 > r)
         {
             out->mode = 2;
-            c->Method_c0d0c0(2, 1);
+            ((CCB_s00c0_ce80*)c)->d0c0(2, 1);
             c->mFieldFC0 = 2;
         }
         else
@@ -3167,7 +3180,7 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
         path.push_back(Waypoint(E.x, E.y, E.z));
     }
     loco->SetPath(PathRequest(path));
-    c->SetMoveState(2);
+    ((CCB_s00c0_ce80*)c)->cff0(2);
     c->mField330 = 0;
     c->mpOwner->mCounter++;
     return true;

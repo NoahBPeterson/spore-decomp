@@ -43,6 +43,9 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cStarManager.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
+    void F030();  // 0x00c69030
+};
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
@@ -66,7 +69,7 @@ struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
     void  RemoveNoun(void* noun);      // 0x00b225d0
 };
-struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); void FUN_00c69030(); };
+struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); };
 struct Pod12 { void* a; void* b; void* c; };
 struct cToolObject {
     void* mVtbl0;                  // +0x000
@@ -335,7 +338,7 @@ void cPlanetaryArtifact::FUN_00c74ba0()
         m63c = 0;
         ((RefObj*)p)->v1();
     }
-    ((MovableOrn*)this)->FUN_00c69030();
+    ((COrn*)this)->F030();
 }
 
 // @ 0x00c74bd0

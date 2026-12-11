@@ -30,6 +30,28 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void StartEffect(int, int);  // 0x00c88980
+    void F00(int, float);  // 0x00c88a00
+    void DestroyEffect(int, int);  // 0x00c8ad30
+    void DestroyAllEffects(int);  // 0x00c8b0a0
+    bool sub_b220(int, int, char, void**);  // 0x00c8b220
+}; }
+struct Transform {  // defined in SPBake/SPEditorBaker.cpp
+    void RotateY(float);  // 0x004099b0
+};
+struct MatX {  // defined in SPEngine/_at_006b0000.cpp
+    void Rotate(float);  // 0x006b9050
+};
+struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
+    void F30(int, int*);  // 0x00c88a30
+};
+struct Obj {  // defined in SPGonzago/SPVehicle.cpp
+    int GetAltTarget();  // 0x00ca0040
+};
+struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.cpp
+    bool FUN_00d09740(void*);  // 0x00d09740
+};
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
@@ -398,8 +420,6 @@ struct cSPTransform_s00e9_56f0 {
     Matrix3  mRotation;
 
     cSPTransform_s00e9_56f0& operator=(const cSPTransform_s00e9_56f0& other);   // 0x00537DC0
-    void Rotate(float angle);                            // 0x006B9050
-    void RotateY(float angle);                           // 0x004099B0
     void PreRotateX(float angle);                        // 0x005A2D90
 
     // offset += rotation * (v * scale)
@@ -588,15 +608,9 @@ virtual void _vb4();
     // effect list (non-virtual)
     IVisualEffect* GetEffectObject(uint32_t id);                             // 0x00C888E0
     bool GetEffect(uint32_t id);                                             // 0x00C88910
-    void StartEffect(uint32_t id, int restart);                              // 0x00C88980
-    void SetEffectRange(uint32_t id, float range);                           // 0x00C88A00
-    void SetEffectPosition(uint32_t id, const Vector3* pos);                 // 0x00C88A30
     void SetEffectScale(uint32_t id, float scale);                           // 0x00C8A020
-    void StopEffect(uint32_t id, int hard);                                  // 0x00C8AD30
-    void DestroyAllEffects(int flag);                                        // 0x00C8B0A0
     void CreateEffect(uint32_t effectID, int group, uint32_t id);            // 0x00C8B130
     void CreateAttachedEffect(uint32_t effectID, int group, uint32_t id);    // 0x00C8B1B0
-    bool SetEffectActive(uint32_t effectID, uint32_t id, bool active, int a);// 0x00C8B220
 };
 }
 namespace SP {
@@ -754,7 +768,6 @@ public:
     tAttachedEffects* GetAttachedEffects();// 0x00C9EC70
     bool     ScaleAnimationSpeed();        // 0x00C9EEF0
     bool     IsHovering();                 // 0x00C9EF20
-    uint32_t GetMovementSound();           // 0x00CA0040
     int      PopViewEvent();               // 0x00CA6F70
 };
 }
@@ -765,7 +778,6 @@ namespace SP {
 class cCivTutorial {
 public:
     bool IsActive();                       // 0x00D09660
-    bool IsHighlighted(cVehicle_s00e9_56f0* vehicle); // 0x00D09740
 };
 }
 namespace SP {
@@ -1378,7 +1390,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
                 mpObject->GetModel()->mFlags |= 0x800;
             mpObject->GetModel()->mFlags |= 4;
         }
-        mpObject->SetEffectPosition(0x2b255e5, &mPosition);
+        ((Effects*)mpObject)->F30(0x2b255e5, (int*)&mPosition);
     }
     if (vehicle->mbHideZoomOut)
         mAnimator.mbZoomedOut = false;
@@ -1403,7 +1415,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         bool highlight = false;
         if (tutorialActive) {
             if (vehicle->mLocomotive.IsPlayerOwned() &&
-                (rolledOver || CivModeStrategy()->GetPlayerTerritory()->mpTutorial->IsHighlighted(vehicle))) {
+                (rolledOver || ((cCommunityEditor_s00d0_91c0*)CivModeStrategy()->GetPlayerTerritory()->mpTutorial)->FUN_00d09740(vehicle))) {
                 model->mHighlight = 2;
                 highlight = true;
             }
@@ -1424,12 +1436,12 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     if (gShowDebugVehicleEffect && !mpObject->GetEffect(0x2b255e5)) {
         mpObject->CreateEffect(0x8568321f, 0, 0x2b255e5);
-        mpObject->SetEffectPosition(0x2b255e5, &mPosition);
+        ((Effects*)mpObject)->F30(0x2b255e5, (int*)&mPosition);
     } else if (!gShowDebugVehicleEffect && mpObject->GetEffect(0x2b255e5)) {
-        mpObject->StopEffect(0x2b255e5, 1);
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2b255e5, 1);
     }
 
-    if (mpObject->SetEffectActive(0xdb4e05f3, 0x5f8d751, vehicle->IsHovering(), 0))
+    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0xdb4e05f3, 0x5f8d751, vehicle->IsHovering(), 0))
         mpObject->SetEffectScale(0x5f8d751, vehicle->mLocomotive.GetBoundingRadius() * 0.083333336f);
 
     // zoom-out scale override
@@ -1493,9 +1505,9 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         uint64_t half = t / 2;
         float angle = WobbleAngle(half + half / 4);
         float s = (float)sin(angle);
-        transform.Rotate((float)(cos(angle) * roll));
+        ((MatX*)&transform)->Rotate((float)(cos(angle) * roll));
         roll = s * roll;
-        transform.RotateY(roll * 0.5f);
+        ((Transform*)&transform)->RotateY(roll * 0.5f);
         transform.PreRotateX(roll);
         Vector3 v = { kWobbleAxisSin.x * s * amplitude, kWobbleAxisSin.y * s * amplitude,
                       kWobbleAxisSin.z * s * amplitude };
@@ -1504,7 +1516,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         uint64_t t = mWobbleTimer.GetElapsedTime() + mWobbleOffset;
         float angle = WobbleAngle(t * 16);
         float s = (float)sin(angle);
-        transform.Rotate((float)(cos(angle) * 0.025f));
+        ((MatX*)&transform)->Rotate((float)(cos(angle) * 0.025f));
         transform.PreRotateX(s * 0.0125f);
         Vector3 v = { kWobbleAxisSin.x * s * 0.05f, kWobbleAxisSin.y * s * 0.05f,
                       kWobbleAxisSin.z * s * 0.05f };
@@ -1526,7 +1538,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     if (vehicle->mbDead) {
         SetVisible(0);
-        mpObject->DestroyAllEffects(0);
+        ((Simulator::cSpatialObject*)mpObject)->DestroyAllEffects(0);
         return;
     }
 
@@ -1548,82 +1560,82 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         case 4:
         case 6:
         case 8:
-            mpObject->StopEffect(0x1a2c90a, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x1a2c90a, 1);
             break;
         case 9:
             mpObject->CreateEffect(0x2f81eb6c, 0, 0x2cb4945);
             break;
         case 10:
             mpObject->CreateAttachedEffect(0x754300d, 0, 0x2ce1024);
-            mpObject->SetEffectRange(0x2ce1024, 3.402823466e+38f);
-            mpObject->SetEffectPosition(0x2ce1024, &mPosition);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x2ce1024, 3.402823466e+38f);
+            ((Effects*)mpObject)->F30(0x2ce1024, (int*)&mPosition);
             break;
         case 12:
             mpObject->CreateEffect(0xd68766, 0, 0x4a34ef1);
             mpObject->CreateEffect(0x4ceb8dd6, 0, 0x4dbff4f);
-            mpObject->SetEffectPosition(0x4dbff4f, &mPosition);
+            ((Effects*)mpObject)->F30(0x4dbff4f, (int*)&mPosition);
             if (!mpObject->GetEffect(0x4ffb17f)) {
                 mpObject->CreateEffect(0xda481c1f, 0, 0x4ffb17f);
                 SpawnCargoEffect(vehicle);
             } else {
-                mpObject->StartEffect(0x4ffb17f, 1);
+                ((Simulator::cSpatialObject*)mpObject)->StartEffect(0x4ffb17f, 1);
                 SpawnCargoEffect(vehicle);
             }
             break;
         case 14:
-            mpObject->StopEffect(0x4ffb17f, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4ffb17f, 1);
             // fall through
         case 13:
-            mpObject->StopEffect(0x4a34ef1, 1);
-            mpObject->StopEffect(0x4dbff4f, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4a34ef1, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4dbff4f, 1);
             break;
         case 15:
             if (!mpObject->GetEffect(0x4288910)) {
                 mpObject->CreateEffect(0x540964f0, 0, 0x4288910);
-                mpObject->SetEffectPosition(0x4288910, &mPosition);
+                ((Effects*)mpObject)->F30(0x4288910, (int*)&mPosition);
             }
             break;
         case 16:
-            mpObject->StopEffect(0x4288910, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4288910, 1);
             if (!mpObject->GetEffect(0x4dbff4e)) {
                 mpObject->CreateEffect(0x2c6ea0c4, 0, 0x4dbff4e);
-                mpObject->SetEffectPosition(0x4dbff4e, &mPosition);
+                ((Effects*)mpObject)->F30(0x4dbff4e, (int*)&mPosition);
             } else {
-                mpObject->StartEffect(0x4dbff4e, 1);
+                ((Simulator::cSpatialObject*)mpObject)->StartEffect(0x4dbff4e, 1);
             }
             break;
         case 17:
-            mpObject->StopEffect(0x4dbff4e, 1);
-            mpObject->StopEffect(0x4ffb17f, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4dbff4e, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4ffb17f, 1);
             break;
         case 18:
             if (!mpObject->GetEffect(0x428890e))
                 mpObject->CreateEffect(0x8caee048, 0, 0x428890e);
             break;
         case 19:
-            mpObject->StopEffect(0x428890e, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x428890e, 1);
             break;
         case 20:
             mpObject->CreateAttachedEffect(0x2abf6155, 0, 0x428890f);
-            mpObject->SetEffectPosition(0x428890f, &mPosition);
-            mpObject->SetEffectRange(0x428890f, 1024.0f);
+            ((Effects*)mpObject)->F30(0x428890f, (int*)&mPosition);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x428890f, 1024.0f);
             break;
         case 21:
             mpObject->CreateAttachedEffect(0x2241f9c6, 0, 0x4ebf115);
-            mpObject->SetEffectPosition(0x4ebf115, &mPosition);
-            mpObject->SetEffectRange(0x4ebf115, 1024.0f);
+            ((Effects*)mpObject)->F30(0x4ebf115, (int*)&mPosition);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x4ebf115, 1024.0f);
             break;
         case 22:
-            mpObject->StopEffect(0x428890f, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x428890f, 1);
             mpObject->CreateAttachedEffect(0x4f014cd5, 0, 0x4288914);
-            mpObject->SetEffectPosition(0x4288914, &mPosition);
-            mpObject->SetEffectRange(0x4288914, 1024.0f);
+            ((Effects*)mpObject)->F30(0x4288914, (int*)&mPosition);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x4288914, 1024.0f);
             break;
         case 23:
-            mpObject->StopEffect(0x4ebf115, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4ebf115, 1);
             mpObject->CreateAttachedEffect(0x4683e546, 0, 0x4ebeeac);
-            mpObject->SetEffectPosition(0x4ebeeac, &mPosition);
-            mpObject->SetEffectRange(0x4ebeeac, 1024.0f);
+            ((Effects*)mpObject)->F30(0x4ebeeac, (int*)&mPosition);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x4ebeeac, 1024.0f);
             break;
         case 24: {
             mpObject->CreateEffect(0xc6adcb63, 0, 0x41a447a);
@@ -1635,13 +1647,13 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
                 if (info->mKind == 1 && info->mpOwner == vehicle) {
                     char* city = NounManager()->GetCityByPoliticalID(other->GetPoliticalID());
                     if (city)
-                        mpObject->SetEffectPosition(0x41a447a, (const Vector3*)(city + 0xc4));
+                        ((Effects*)mpObject)->F30(0x41a447a, (int*)((const Vector3*)(city + 0xc4)));
                 }
             }
             break;
         }
         case 25:
-            mpObject->StopEffect(0x41a447a, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x41a447a, 1);
             break;
         case 26:
             if (!mpObject->GetEffect(0x4b72043)) {
@@ -1654,10 +1666,10 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             }
             break;
         case 27:
-            mpObject->StopEffect(0x4b72043, 0);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4b72043, 0);
             break;
         case 28:
-            mpObject->StopEffect(0x4b72043, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4b72043, 1);
             break;
         }
     }
@@ -1667,11 +1679,11 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         if (!mpObject->GetEffect(0x30e8895)) {
             mpObject->CreateEffect(vehicle->mLocomotion != kVehicleAir ? 0x56191017 : 0x36150560, 0, 0x30e8895);
             mpObject->SetEffectScale(0x30e8895, vehicle->mLocomotive.GetFootprintRadius());
-            mpObject->SetEffectRange(0x30e8895, 512.0f);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8895, 512.0f);
         }
         vehicle->mFlags &= ~0x800;
     } else if (mpObject->GetEffect(0x30e8895)) {
-        mpObject->StopEffect(0x30e8895, 1);
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x30e8895, 1);
     }
 
     // towed item / balloon
@@ -1691,7 +1703,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         if (!mpObject->GetEffect(0x3572487))
             mpObject->CreateEffect(0xe489024c, 0, 0x3572487);
     } else {
-        mpObject->StopEffect(0x3572487, 1);
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x3572487, 1);
     }
 
     // animator
@@ -1735,7 +1747,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     }
 
     // 3D movement sound
-    uint32_t soundName = vehicle->GetMovementSound();
+    uint32_t soundName = ((Obj*)vehicle)->GetAltTarget();
     Vector3 position = vehicle->mLocomotive.GetPosition();
     bool inRange = false;
     if (EA::Audio::GetSystemAT()) {
@@ -1803,8 +1815,8 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
                 break;
             }
             mpObject->CreateEffect(EA::Hash::FNV1_String8(name, 0x811c9dc5, 1), 0, 0x2b216c7);
-            mpObject->SetEffectRange(0x2b216c7, 3.402823466e+38f);
-            mpObject->SetEffectPosition(0x2b216c7, &mPosition);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x2b216c7, 3.402823466e+38f);
+            ((Effects*)mpObject)->F30(0x2b216c7, (int*)&mPosition);
         } else if (mPathTimer.IsRunning()) {
             mPathTimer.Stop();
             IVisualEffect* effect = mpObject->GetEffectObject(0x2b216c7);
@@ -1816,7 +1828,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             if (!mPathTimer.IsRunning())
                 mPathTimer.Restart();
             if (mPathTimer.GetElapsedTime() > 1000) {
-                mpObject->StopEffect(0x2b216c7, 1);
+                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2b216c7, 1);
             } else {
                 IVisualEffect* effect = mpObject->GetEffectObject(0x2b216c7);
                 if (effect) {
@@ -1826,7 +1838,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             }
         }
         if (mpObject->GetEffect(0x2def079))
-            mpObject->StopEffect(0x2def079, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2def079, 1);
     }
 
     // damage smoke by health
@@ -1836,10 +1848,10 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     int damageLevel = health >= 0.66f ? 0 : health >= 0.33f ? 1 : health >= 0.0f ? 2 : -1;
     if (damageLevel >= 0) {
         if (damageLevel != 1 && mpObject->GetEffect(0x49b925c))
-            mpObject->StopEffect(0x49b925c, 0);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925c, 0);
         if (damageLevel != 2) {
             if (mpObject->GetEffect(0x49b925d))
-                mpObject->StopEffect(0x49b925d, 0);
+                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925d, 0);
             if (damageLevel == 1 && !mpObject->GetEffect(0x49b925c))
                 mpObject->CreateEffect(0xfb03011e, 0, 0x49b925c);
         }
@@ -1847,16 +1859,16 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             mpObject->CreateEffect(0xb44e37a2, 0, 0x49b925d);
     }
 
-    mpObject->SetEffectActive(0x55ca6d6, 0x591d09c, combatant->IsStunned(), 0);
+    ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x55ca6d6, 0x591d09c, combatant->IsStunned(), 0);
     uint32_t clingEffect = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
-    mpObject->SetEffectActive(clingEffect, 0x5f8d750, combatant->IsStaticClingStunned(), 0);
+    ((Simulator::cSpatialObject*)mpObject)->sub_b220(clingEffect, 0x5f8d750, combatant->IsStaticClingStunned(), 0);
 
     // civ tutorial: highlight the player's first vehicle
     if (gameMode == kGameCiv) {
         cCivModeStrategy* civ = CivModeStrategy();
         bool highlight = civ && civ->HasCivTutorialOccurred(0x64e6678) &&
                          !civ->HasCivTutorialOccurred(0x64e6679) && vehicle == civ->GetFirstVehicle(0);
-        mpObject->SetEffectActive(0xc66a87f2, 0x6553e09, highlight, 0);
+        ((Simulator::cSpatialObject*)mpObject)->sub_b220(0xc66a87f2, 0x6553e09, highlight, 0);
     }
 }
 }  // namespace SP

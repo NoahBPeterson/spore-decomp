@@ -7,15 +7,17 @@
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
 
 // ---- items of slice s00cef050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace App {
 struct Property {
     char     pad_0[0x12];
     uint16_t mnType;                 // +0x12
-    float*   GetValueFloat();        // 0x0041EA70
-    int*     GetValueInt32();        // 0x0041E990
-    uint32_t* GetValueUInt32();      // 0x0041EA00
 };
 }
 namespace App {
@@ -62,7 +64,7 @@ inline bool GetPropertyAsFloat(App::PropertyList* pList, uint32_t id, float& val
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(id, pProp) && pProp->mnType == 0xd) {
-        value = *pProp->GetValueFloat();
+        value = *((EA::Variant*)pProp)->GetFloat();
         return true;
     }
     return false;
@@ -73,7 +75,7 @@ inline bool GetPropertyAsInt(App::PropertyList* pList, uint32_t id, int& value)
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(id, pProp) && pProp->mnType == 9) {
-        value = *pProp->GetValueInt32();
+        value = *((EA::Variant*)pProp)->GetInt();
         return true;
     }
     return false;
@@ -84,7 +86,7 @@ inline bool GetPropertyAsUInt(App::PropertyList* pList, uint32_t id, uint32_t& v
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(id, pProp) && pProp->mnType == 0xa) {
-        value = *pProp->GetValueUInt32();
+        value = *((EA::Variant*)pProp)->GetUint32();
         return true;
     }
     return false;

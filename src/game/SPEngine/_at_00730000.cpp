@@ -9,6 +9,9 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+struct SpanHolder {  // defined in SPEngine/SPGraphicsMeshRenderware.cpp
+    SpanHolder* Init(int const*);  // 0x0072ac10
+};
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_0072f830(unsigned count, void* first, void* aux, void* a3, void* a4);  // 0x0072f830 (stays in the slice: not this object's)
@@ -235,7 +238,6 @@ struct Vec
     int    pad1;     // +0x10
     int8_t mFlag;    // +0x14
 
-    void   copyCtor(Vec* src);          // 0x72ac10 (thiscall; builds *this from *src)
     void   assign(Vec* src);            // 0x7348a0 (thiscall; *this = *src)
     void   FUN_007353c0(Vec* other);    // 0x7353c0 (thiscall; swap-or-assign)
     int*   insertL(int* a, int* b);     // 0x735350
@@ -1101,7 +1103,7 @@ void Vec::FUN_007353c0(Vec* other)
         return;
     }
     Vec tmp;
-    tmp.copyCtor(this);
+    ((SpanHolder*)&tmp)->Init((int const*)this);
     this->assign(other);
     other->assign(&tmp);
     if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)

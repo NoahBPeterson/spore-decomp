@@ -48,6 +48,30 @@ using EA::Messaging::IHandler;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
+    void SetUFOKey(int*);  // 0x00c35740
+};
+struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
+    bool Contains(unsigned int);  // 0x00c772c0
+};
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+};
+struct SimGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    char f4c30();  // 0x01004c30
+};
+struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatUtilities.cpp
+    float GetLootUFOMoneyChance(int);  // 0x0102a1d0
+};
+struct cSPUISpace_s0106_da70 {  // defined in SPGonzago/SPUISpace.cpp
+    void PushToolWindowId(unsigned int);  // 0x0106dcd0
+};
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 struct cCreatureData;
@@ -215,7 +239,6 @@ struct NounMgr {
   void*  GetPlayerEmpireOrMinus1();       // 0x00b1f9d0
 };
 struct Empire {
-  void SetUFOKey(void* key);              // 0x00c35740
 };
 struct Inventory {
   u8  pad00[0x76c];
@@ -226,14 +249,12 @@ struct UFOsim {
 };
 UFOsim* __cdecl GetUFOSimulator();        // 0x00ffbe50
 struct SpaceGameC {
-  u8 f4c30();                             // 0x01004c30
 };
 struct CGameData {
   u8 Write(void* stream);                 // 0x00b18590
   void GetCastID();                       // 0x00bfcac0
 };
 struct CCommunity {
-  void func54h(s32 id);                   // 0x00c88670
 };
 struct CInteractable {
   void SetEffectId(s32 id, float v);      // 0x00c3f160
@@ -285,13 +306,11 @@ struct UFOThing {
 struct UFOObj     { void FUN_00ffc020(); };                 // 0x00ffc020
 struct MissionMgr { bool IsRunning(); };                    // 0x00feba90
 struct TerrainSphere {
-    bool FUN_00c772c0(uint32_t hash);      // 0x00c772c0
-    void FUN_00c77bf0(uint32_t hash);      // 0x00c77bf0
 };
 struct cTerrainEditor {
     TerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-struct MsgObj     { void FUN_0106dcd0(uint32_t eventID); };                 // 0x0106dcd0
+struct MsgObj     { };                 // 0x0106dcd0
 UFOObj*         GetUFOSimulator_s00c3_89f0();          // 0x00ffbe50
 MissionMgr*     GetMissionManager();        // 0x00feb9f0
 cTerrainEditor* NounManager_s00c3_89f0();              // 0x00b3d300
@@ -837,7 +856,7 @@ template <class T> class AutoRefCount_s00c3_cd60 { public:
 }
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00c3_cd60 { public: double RandomDoubleUniform(); };   // 0x9360d0
+class RandomLinearCongruential_s00c3_cd60 { };   // 0x9360d0
 }
 }
 namespace SP {
@@ -979,7 +998,6 @@ class cSPSimulatorSpaceGame { public:
 namespace SP {
 struct cSpaceCombatTuning {
     float GetDamageMultiplier();                            // 0x102a5e0
-    float GetLootDropChance(int ufoType);                   // 0x102a1d0
 };
 }
 namespace SP {
@@ -1016,8 +1034,6 @@ class cGameViewManager { public:
 }
 namespace SP {
 class cPlanet_s00c3_cd60 { public:
-    bool HasFlag(uint32_t id);                              // 0xc772c0
-    void SetFlag(uint32_t id);                              // 0xc77bf0
 };
 }
 namespace SP {
@@ -2074,7 +2090,7 @@ struct cPlanetModel_s0105_c8d0 {
 };
 cPlanetModel_s0105_c8d0* PlanetModel_s0105_c8d0();                            // 0x00b3d350
 struct cSPSpacePlanetCameraController {
-    float GetMouseWheelSpeed();                         // 0x01017e80
+    float FUN_01017e80();                         // 0x01017e80
 };
 struct cControllerHolder {
 VPAD(0);
@@ -2235,7 +2251,7 @@ bool __fastcall FUN_00c37040(Ufo* self, void* dummy)
   case 9:
     return false;
   case 0:
-    return (self->f7f4 > g_kZero && !((SpaceGameC*)SpaceGameGet())->f4c30()) ? 1 : 0;
+    return (self->f7f4 > g_kZero && !((SimGame*)SpaceGameGet())->f4c30()) ? 1 : 0;
   case 3: {
     Inventory* inv = GetUFOSimulator()->GetPlayerInventory();
     if (inv == 0) return true;
@@ -2285,7 +2301,7 @@ void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag)
   if (initial) {
     Empire* e = (Empire*)FUN_01021300();
     if (e != 0) {
-      e->SetUFOKey(key);
+      ((cEmpire_s00c3_49e0*)e)->SetUFOKey((int*)key);
       void* ms = SP::MessageServer();
       ((IMessageServerVtbl*)*(void**)ms)->Post(ms, 0x5da932eu, 0, 0, 0);
     }
@@ -2479,7 +2495,7 @@ void __fastcall FUN_00c37a00(Ufo* self, void* dummy)
 void __fastcall FUN_00c37a30(Ufo* self, void* dummy, s32 effectId)
 {
   (void)dummy;
-  ((CCommunity*)self)->func54h(effectId);
+  ((VecThing*)self)->Set3((float*)effectId);
   CInteractable* p = (CInteractable*)self->p7a4;
   if (p == 0) return;
   float m;
@@ -2507,9 +2523,9 @@ float UFOThing::FUN_00c389f0(float d)
 
     if (m714 == 0 && v <= m7f8 * 0.2f) {
         TerrainSphere* t = NounManager_s00c3_89f0()->GetCurrentTerrainSphere();
-        if (t != 0 && !t->FUN_00c772c0(0x66269e7)) {
-            t->FUN_00c77bf0(0x66269e7);
-            FUN_010666a0()->FUN_0106dcd0(0x73213921);
+        if (t != 0 && !((cHashTableD*)t)->Contains(0x66269e7)) {
+            ((SP::cPlayer_s00c7_7380*)t)->HasFlagOrInsert(0x66269e7);
+            ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0x73213921);
         }
     }
     return m7f4;
@@ -3344,8 +3360,8 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             if (pAttackerUFO && (pAttackerUFO->mUFOType == 0 || pAttackerUFO->mUFOType == 3) &&
                 GetUniverseContext() == 0)
             {
-                float chance = GetSpaceCombatTuning()->GetLootDropChance(mUFOType);
-                if (sMathRandom.RandomDoubleUniform() <= chance)
+                float chance = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetLootUFOMoneyChance(mUFOType);
+                if (((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() <= chance)
                     DropLoot(mNextPosition, this);
             }
 
@@ -3354,7 +3370,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 if (empire)
                     PlayEmpireDestroyedSound(empire);
                 if (GetPoliticalID() != GetPlayerEmpireID()) {
-                    if (!NounManager_s00c3_cd60()->GetCurrentTerrainSphere()->HasFlag(0xfce7461)) {
+                    if (!((cHashTableD*)NounManager_s00c3_cd60()->GetCurrentTerrainSphere())->Contains(0xfce7461)) {
                         gpSpaceTokenTranslator->mpDestroyedUFO = this;
                         MessageRouter()->Post(0x39c4d972, cMessageData(this, 0));
                         TriggerTutorialEvent("SPG_PlayerDestroyedPossee", 0xfce7461, 1);
@@ -3417,8 +3433,8 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     if (mUFOType == 0 && IsOnMission()) {
         if (GetMissionManager_s00c3_cd60()->IsRunning()) {
             cPlanet_s00c3_cd60* planet = NounManager_s00c3_cd60()->GetCurrentTerrainSphere();
-            if (planet && !planet->HasFlag(0x6627799)) {
-                planet->SetFlag(0x6627799);
+            if (planet && !((cHashTableD*)planet)->Contains(0x6627799)) {
+                ((SP::cPlayer_s00c7_7380*)planet)->HasFlagOrInsert(0x6627799);
                 TutorialManager()->Trigger(0xe8aec881);
             }
         }
@@ -3776,7 +3792,7 @@ void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
         if (holder) {
             cSPSpacePlanetCameraController* ctl = holder->FindController(0x303154cd);
             if (ctl) {
-                float wheel = ctl->GetMouseWheelSpeed();
+                float wheel = ctl->FUN_01017e80();
                 if (wheel < len) {
                     ratio = wheel / len;
                     scaled = true;

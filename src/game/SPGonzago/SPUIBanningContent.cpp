@@ -34,6 +34,9 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
+    bool SetLocalCursor(unsigned int);  // 0x00801bb0
+};
 struct cSPUIAssetBrowserLaunch;
 void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
 char FUN_00809db0(void*, void const*);  // 0x00809db0
@@ -238,7 +241,6 @@ namespace SP {
 class cCursorTable {
 public:
     void AddCursor(uint32_t id, const wchar_t* pName, int a, int b, int c);   // 0x00802050
-    void SetCursor(uint32_t id);                                             // 0x00801bb0
 };
 }
 namespace SP {
@@ -412,7 +414,7 @@ namespace SP {
 namespace SP {
 class cGameTimeManager {
 public:
-    void IncPauseGate(uint32_t reason);                 // 0x00b32220
+    int IncPauseGate(unsigned int);                 // 0x00b32220
     void DecPauseGate(uint32_t reason);                 // 0x00b3...
 };
 }
@@ -583,7 +585,6 @@ struct cRefObject2 {                                         // refcounted objec
 };
 struct CursorTable {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, int32_t a, int32_t b, int32_t c); // 0x00802050
-    bool FindLocal(uint32_t id);                             // 0x00801bb0
 };
 struct cAppObject {                                          // SP::App() result
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -883,7 +884,7 @@ void cUIBanningContent::ToggleBanningContent(bool playSound)
 {
     gbBanModeActive = true;
     if (playSound)
-        CursorManager()->SetCursor(0x5ecbdffd);
+        ((cSPUICursorManager*)CursorManager())->SetLocalCursor(0x5ecbdffd);
     SetModeWindows(true);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, true);
@@ -897,7 +898,7 @@ namespace SP {
 void cUIBanningContent::EndBanMode(bool playSound)
 {
     if (playSound)
-        CursorManager()->SetCursor(0x1002);
+        ((cSPUICursorManager*)CursorManager())->SetLocalCursor(0x1002);
     SetModeWindows(false);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, false);
@@ -1193,7 +1194,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
 {
     g_bSpyglassActive = true;
     if (refreshCursor != 0) {
-        ((CursorTable*)FUN_0067cab0())->FindLocal(0x5ecbdffd);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(0x5ecbdffd);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 1);
@@ -1210,7 +1211,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
 void __cdecl FUN_00e09a50(int8_t refreshCursor)
 {
     if (refreshCursor != 0) {
-        ((CursorTable*)FUN_0067cab0())->FindLocal(0x1002);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(0x1002);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 0);

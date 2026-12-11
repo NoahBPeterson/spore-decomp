@@ -22,6 +22,22 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct ParticleSelectEntry;
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
+struct cUIHints {  // defined in Spui/SPHints.cpp
+    void UnTriggerHint(unsigned int, bool);  // 0x0067c8c0
+};
+struct Obj48 {  // defined in SPGonzago/SPStar.cpp
+    bool CanHavePlanets() const;  // 0x00c8b800
+};
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_e130 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+    void FUN_00ffe3d0(float, bool);  // 0x00ffe3d0
+}; }
+struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp
+    void f();  // 0x01065d20
+};
 bool FUN_010423d0();  // 0x010423d0
 void FUN_00799320(float*, float*);  // 0x00799320
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -520,7 +536,6 @@ struct PairIF { float key; float value; };
 struct VecPairIF {
     PairIF* begin; PairIF* end; PairIF* cap;
     void __thiscall insertN(PairIF* pos, unsigned n, const PairIF& v);   // 0x479830
-    void __thiscall erase(PairIF* first, PairIF* last);                  // 0x530c80
     void eraseInline(PairIF* first, PairIF* last) { end += -(last - first); }
 };
 namespace SP {
@@ -981,13 +996,10 @@ struct Ext_s0101_aea0 {
     float FUN_00c37120();                    // 0x00c37120
     char FUN_00c37170();                     // 0x00c37170
     float FUN_00c3ae70();                    // 0x00c3ae70
-    void FUN_00ffe3d0(float, int);           // 0x00ffe3d0
     float FUN_00fb7ba0();                    // 0x00fb7ba0
     float FUN_00b7e4d0();                    // 0x00b7e4d0
     float FUN_00b7ef70(void*);               // GetRadiusAt
     void* FUN_0107b70_getUFO();              // GetUFOPosition (placeholder naming)
-    void FUN_0067c8c0(u32, int);             // 0x0067c8c0
-    void FUN_01065d20();                     // 0x01065d20
     void* mpad00;                            // +0x00
     void* mpad04;                            // +0x04
     void* mpad08;                            // +0x08
@@ -1102,7 +1114,6 @@ struct IStage {                                                // b3d4d0 -> +0x2
 namespace SP {
 struct cSpaceLocation {                                       // 0x01021230 result
     const Vector3* GetPosition();                            // 0x00c8b360 (thunk)
-    bool IsKnown();                                          // 0x00c8b800 (thunk)
 };
 }
 namespace SP {
@@ -2713,8 +2724,8 @@ void UFO::b670(float param)
         void* q = FUN_0067cac0();
         int* o = *(int**)((char*)q + 0x4c);
         if (o && o[2] == 0x1930f01e) {
-            E_s0101_aea0(q)->FUN_0067c8c0(0x1930f01e, 1);
-            E_s0101_aea0(FUN_010666a0())->FUN_01065d20();
+            ((cUIHints*)E_s0101_aea0(q))->UnTriggerHint(0x1930f01e, 1);
+            ((T5d20*)E_s0101_aea0(FUN_010666a0()))->f();
         }
     }
     if (*(char*)(s + 0x13d) != 0) {
@@ -2750,7 +2761,7 @@ void UFO::b670(float param)
     }
     if (canRamp) param = FUN_00b0f060(gPlanetApproachRampStartAltitude, gPlanetApproachRampEndAltitude, dist - radius);
     else param = 0.0f;
-    E_s0101_aea0(FUN_00ffbe50())->FUN_00ffe3d0(param, *(u8*)(s + 0x194));
+    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)E_s0101_aea0(FUN_00ffbe50()))->FUN_00ffe3d0(param, *(u8*)(s + 0x194));
 }
 
 // @ 0x0101b9e0
@@ -2834,7 +2845,7 @@ void UFO::bb90(int param2, char param3)
     char* s = (char*)raw;
     void* planet = FUN_01021260();
     void* inv = E_s0101_aea0(FUN_00ffbe50())->FUN_00a1ad60();
-    E_s0101_aea0(FUN_00ffbe50())->FUN_00ffe3d0(0.0f, 1);
+    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)E_s0101_aea0(FUN_00ffbe50()))->FUN_00ffe3d0(0.0f, 1);
 
     float buf[3];
     float* a = FUN_0059aed0(buf, (void*)param2,
@@ -3083,7 +3094,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
     t3.y = pZoom[1];
     t3.z = pZoom[2];
     if (ctx == 1) {
-        if (!SP::GetHomeLocation()->IsKnown() && SP::gCamMinZoom > t3.x)
+        if (!((Obj48*)SP::GetHomeLocation())->CanHavePlanets() && SP::gCamMinZoom > t3.x)
             t3.x = SP::gCamMinZoom;
     }
     if (SP::gCamShake) {
@@ -3363,7 +3374,7 @@ void SP::cDefaultCameraController::ReadProperties()
         SP::GetPropertyAsPairArray(mConfig, 0x632a03b, &count1, &pData1);
         unsigned n = (unsigned)(g_016dda14.end - g_016dda14.begin);
         if ((unsigned)count1 > n) g_016dda14.insertN(g_016dda14.end, count1 - n, fill);
-        else g_016dda14.erase(g_016dda14.begin + count1, g_016dda14.end);
+        else ((ParticleSelectVector*)&g_016dda14)->erase((ParticleSelectEntry*)(g_016dda14.begin + count1), (ParticleSelectEntry*)g_016dda14.end);
         for (int i = 0; i < count1; ++i) {
             g_016dda14.begin[i].key = pData1[i].key;
             g_016dda14.begin[i].value = pData1[i].value * 0.017453292f;

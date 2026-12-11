@@ -10,6 +10,9 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 #include <stdarg.h>
 #include <math.h>
 #include <new>
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
 struct IRefCounted;
 IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
@@ -295,7 +298,6 @@ struct RefVec {
 void CopyNode(DefaultRefCounted** p);                     // 0x4e4350 (ref-counted pointer copy)
 void UninitCopy(void* out, DefaultRefCounted** first, DefaultRefCounted** last, DefaultRefCounted** dst, uchar t); // 0x42e860
 struct ElemRange {
-    void Destroy();   // 0x4c0b80 (thiscall, range member in ecx)
 };
 struct Vec48 {
     char* mpBegin; char* mpEnd;
@@ -485,7 +487,7 @@ Vec48::~Vec48()
     char* end = mpEnd;
     for (char* e = mpBegin; e < end; e += 0x48) {
         for (char* q = *(char**)(e + 0xc); q < *(char**)(e + 0x10); q += 4) {}
-        ((ElemRange*)(e + 0xc))->Destroy();
+        ((StrWriter*)(e + 0xc))->Free();
     }
     Free();
 }
@@ -496,7 +498,7 @@ VecD8::~VecD8()
     char* end = mpEnd;
     for (char* e = mpBegin; e < end; e += 0xd8) {
         for (char* q = *(char**)(e + 0x10); q < *(char**)(e + 0x14); q += 4) {}
-        ((ElemRange*)(e + 0x10))->Destroy();
+        ((StrWriter*)(e + 0x10))->Free();
     }
     Free();
 }

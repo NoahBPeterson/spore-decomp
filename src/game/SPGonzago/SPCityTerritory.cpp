@@ -29,6 +29,9 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
 namespace EA { namespace IO { class IStream; } }
@@ -95,7 +98,6 @@ struct SpatialBase {                        // cSpatialObject
     bool  Write(void* s);                   // 0x00c88a90
     bool  Read(void* s);                    // 0x00c88b00
     void* AsInterface(uint32_t id);         // 0x00c884f0
-    void  Teardown();                       // 0x00c8b2e0
 };
 struct VarListSerializer {                  // cVarListSerializer
     void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
@@ -245,7 +247,7 @@ bool cCityTerritory::Read(void* stream)
 // @ 0x00bebbd0
 void cCityTerritory::Shutdown()
 {
-    ((SpatialBase*)sub34)->Teardown();
+    ((Simulator::cSpatialObject*)sub34)->sub_b2e0();
     void* p = vfptr_rc;
     if (p) {
         vfptr_rc = 0;

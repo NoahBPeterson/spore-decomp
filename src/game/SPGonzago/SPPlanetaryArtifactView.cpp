@@ -18,6 +18,10 @@ float g_defB = 0.0f;            // 0x016c5a68
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+struct cSPVector3;
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cPlanetModel; }
@@ -45,7 +49,6 @@ struct EmpireOps {
     V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
 };
 struct ViewerOps {
-    void GetCameraLocationInfo(void* pLoc, void* p1, void* p2, void* p3) const;  // 0x007c3d30 (ret 16)
 };
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct cModel {
@@ -244,7 +247,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
         void* r = ((void*(__thiscall*)(void*))VF(q, 0x1c))(q);
         V3 pv;
         if (r != 0)
-            ((ViewerOps*)r)->GetCameraLocationInfo(&pv, 0, 0, 0);
+            ((SP::cViewer*)r)->GetCameraLocationInfo((cSPVector3*)&pv, 0, 0, 0);
         V3 w;
         w.x = pv.x;
         w.y = pv.y;

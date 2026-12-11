@@ -70,6 +70,32 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+struct Big2;
+struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
+    void FUN_00ac0520();  // 0x00ac0520
+};
+struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
+    void* GetFeedback(unsigned int);  // 0x00b20750
+    int ClassifyById(unsigned int);  // 0x00b20790
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
+    void PickRandomPersonality();  // 0x00c35320
+};
+struct cCommunity {  // defined in SPGonzago/_at_00c80000.cpp
+    void func5Ch(float);  // 0x00c884a0
+};
+struct SpatialPos {  // defined in SPGonzago/_at_00c80000.cpp
+    void Fn();  // 0x00c88870
+};
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
@@ -216,13 +242,10 @@ struct BaseSpatial {                                    // SP::cSpatialObject at
     void  Dtor();                                       // 0xc8a420
     void  Write(uint32_t s);                            // 0xc88a90
     void  Read(uint32_t s);                             // 0xc88b00
-    void  Exit();                                       // 0xc8b2e0
-    void  SetFloat(float f);                            // 0xc884a0
 };
 struct BaseInteract {                                   // SP::cInteractionTarget at +0x108
     void  Ctor();                                       // 0xac03d0
     void  Dtor();                                       // 0xac0450
-    void  Reset();                                      // 0xac0520
 };
 struct GroundBase {                                     // embedded at ground +0x34
     void  Ctor();                                       // 0xcee630
@@ -270,12 +293,12 @@ struct C0B7C0 { uint8_t Pick(void* b); };   // 0x00c0b7c0 thiscall helper
 struct C0AC79D0 { uint32_t Get(); };         // 0x00ac79d0 thiscall on FUN_00b3d2b0()
 struct C0B25C30 { uint32_t Get(); };         // 0x00b25c30 thiscall on NounManager()
 struct C0BFC5F0 { uint32_t Get(); };         // 0x00bfc5f0 thiscall on NounManager()
-struct C0C88870 { void Base(); };            // 0x00c88870 thiscall base func
+struct C0C88870 { };            // 0x00c88870 thiscall base func
 struct C0C90460 { uint32_t Test(); };        // 0x00c90460 thiscall test
 struct Obj274 { uint8_t pad[0x274]; void* p274; };  // object exposing +0x274
 struct C0EB0EA0 { void* Ctor(); };           // 0x00eb0ea0 cPlayerCityMusic ctor
 struct C0EAB410 { void* Ctor(uint32_t kind); }; // 0x00eab410 ctor
-struct C0C35320 { void PickRandomPersonality(); }; // 0x00c35320
+struct C0C35320 { }; // 0x00c35320
 struct C0B7F1F0 { void* Build(); };          // 0x00b7f1f0 BuildSurfaceOrientation
 struct TagTarget { uint32_t Tag(void* obj, void* global, const wchar_t* name); }; // 0x00695b40
 struct FF367E0 {
@@ -292,14 +315,12 @@ struct FF359A0 {
 };
 struct GDVec;
 struct NounMgr {
-    uint32_t ClassifyById(uint32_t id);   // 0x00b20790
-    void*    GetFeedback(uint32_t id);    // 0x00b20750
     GDVec*   GetGameDataVector(void* a, void* b, void* c, void* d, void* e);
 };
 struct StarMgr {
     void* GetPlayerStar();                // 0x00885c90
 };
-struct C0B8DE30v { uint32_t Run(); };        // 0x00b8de30 thiscall on planet
+struct C0B8DE30v { };        // 0x00b8de30 thiscall on planet
 struct C0BBA790v { uint32_t* Get(); };       // 0x00bba790 thiscall on star
 struct C0CE6950v { uint32_t GetComm(); };    // 0x00ce6950 thiscall GetCommContext
 struct C01021AB0 { void Notify(void* obj); };// 0x01021ab0 thiscall on global
@@ -365,7 +386,6 @@ struct WStr {
   u32* mEnd;     // +0x04
   u32* mCap;     // +0x08
   void assign(u32* first, u32* last);            // 0x00423650
-  void range_initialize(const wchar_t* str);     // 0x00579a90
 };
 WStr* __cdecl PathPick(WStr* out, WStr* prefix, WStr* suffix);   // 0x00688f00
 void  __cdecl WStrFormat(WStr* out, const wchar_t* fmt, void* arg); // 0x0041e050
@@ -437,7 +457,7 @@ struct ParamObj {
   PtrVec vec;                  // +0x004
 };
 struct Big2 {
-  void* init(void* owner);                // 0x00694e60
+  Big2* init(void*);                // 0x00694e60
 };
 struct GroundContainer {
   u8     pad00[0x18];
@@ -739,7 +759,7 @@ bool cEmpire::Remove(void* planet)
     if (mEmpireId == FUN_01021090())
         ((C01021AB0*)g_p16dda8c)->Notify(planet);
 
-    uint32_t star = ((C0B8DE30v*)planet)->Run();
+    uint32_t star = ((cBioElemSort*)planet)->SortBanners();
     uint32_t found = 0;
     uint32_t* vec = ((C0BBA790v*)star)->Get();
     int32_t n = (int32_t)(((int32_t)vec[1] - (int32_t)vec[0]) >> 2);
@@ -806,9 +826,9 @@ void FF359A0::Setup(void* star, uint8_t flag)
     void* picked = 0;
     if (flag)
     {
-        if (nm->ClassifyById((uint32_t)star) == 4)
+        if (((FeedbackMgr*)nm)->ClassifyById((uint32_t)star) == 4)
         {
-            void* fb = nm->GetFeedback((uint32_t)star);
+            void* fb = ((FeedbackMgr*)nm)->GetFeedback((uint32_t)star);
             if (fb)
             {
                 typedef void* (__thiscall* FnCast)(void*, uint32_t);
@@ -860,7 +880,7 @@ void FF359A0::Setup(void* star, uint8_t flag)
         *(uint32_t*)((char*)this + 0x58) = 0x11;
         return;
     }
-    ((C0C35320*)this)->PickRandomPersonality();
+    ((cEmpire_s00c3_49e0*)this)->PickRandomPersonality();
 }
 
 // @ 0x00c35ad0
@@ -992,7 +1012,7 @@ cGameBundle* cGameBundle::Ctor()
     mField130  = 0;
     mField138  = 0;
     *(uint8_t*)((char*)this + 0xa4) = 0;
-    ((BaseSpatial*)mSpatial)->SetFloat(g_f1581338);
+    ((cCommunity*)mSpatial)->func5Ch(g_f1581338);
     return this;
 }
 
@@ -1024,7 +1044,7 @@ void cGameBundle::Dtor()
         ((VObj*)p128)->v7();
     if (mpField120)
         ((VObj*)mpField120)->v1();
-    ((BaseInteract*)mInteract)->Reset();
+    ((cInteractionTarget*)mInteract)->FUN_00ac0520();
     ((BaseSpatial*)mSpatial)->Dtor();
     ((BaseGameData*)this)->Dtor();
 }
@@ -1045,7 +1065,7 @@ void cGameBundle::Reset128And2c()
         mpOwner = 0;
         ((VObj*)p)->v1();
     }
-    ((BaseSpatial*)mSpatial)->Exit();
+    ((Simulator::cSpatialObject*)mSpatial)->sub_b2e0();
 }
 
 // @ 0x00c36030
@@ -1086,7 +1106,7 @@ void FF360F0::Push()
     typedef float* (__thiscall* FnDir)(void*);
     typedef void  (__thiscall* FnSet)(void*, const float*);
 
-    ((C0C88870*)this)->Base();   // 0x00c88870
+    ((SpatialPos*)this)->Fn();   // 0x00c88870
 
     void* owned = *(void**)((char*)this + 0xf4);
     if (owned == 0)
@@ -1300,7 +1320,7 @@ u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
     name.mBegin = 0;
     name.mEnd = 0;
     name.mCap = 0;
-    name.range_initialize(L"cGameBundleGroundContainer");
+    ((cWString*)&name)->RangeInitialize(L"cGameBundleGroundContainer");
 
     WStr path;
     path.mBegin = 0;

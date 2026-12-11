@@ -29,6 +29,23 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cFillEntry;
+struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
+    void RegisterIds_c44b80();  // 0x00c44b80
+    void UnregisterIds_c44bd0();  // 0x00c44bd0
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
+namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
+}; }
+namespace SP { struct cSPMissionManager {  // defined in SPGonzago/SPMissionManager.cpp
+    void FUN_00febf20(void*);  // 0x00febf20
+}; }
+struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
+    void FUN_00ff45e0(cFillEntry*);  // 0x00ff45e0
+};
 struct IPropertyMap;
 bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 float* Matrix33ToQuaternion(float*, float const*);  // 0x0046d660
@@ -58,7 +75,6 @@ struct Item {
   int mField8;            // +0x08
 };
 struct Inventory {
-  void FUN_00ff45e0(Item* item);  // 0x00ff45e0
 };
 struct cSPSimulatorSpaceGame {
   Inventory* GetPlayerInventory(); // 0x00a1ad60
@@ -67,7 +83,6 @@ struct cGameNounManager_s00c5_e260 {
   void* GetPlayerTribe();          // 0x00bfc5f0
 };
 struct TribeObj {
-  void FUN_00fe5430(int a, int b); // 0x00fe5430
 };
 struct SomeVec {
   void*    mpField0;      // +0x00
@@ -98,8 +113,6 @@ struct Mission {
   // base helpers (addresses from the shipped binary)
   void  TriggerUIUpdate();        // 0x00c47d80
   void* GetTargetPlanet();        // 0x00970b30
-  void  FUN_00c44b80();           // 0x00c44b80
-  void  FUN_00c44bd0();           // 0x00c44bd0
   void  FUN_00c49f90();           // 0x00c49f90
   void  FUN_00c472e0();           // 0x00c472e0
   void  FUN_00c471c0();           // 0x00c471c0
@@ -235,7 +248,6 @@ struct cStarManager {
 class cSPMission_s00c6_02b0;
 struct cMissionMgr {
     void FUN_00feba80(int c);   // 0x00feba80
-    void FUN_00febf20(cSPMission_s00c6_02b0* pMission); // 0x00febf20
 };
 struct cSub { int _; };
 struct cNoun {
@@ -396,7 +408,6 @@ struct cPlayerInventory {
     virtual bool HasToolID(const cToolID* pID);     // +0x74
     cTool* GetToolFromToolID(const cToolID* pID);   // 0x00ff3d40
     void SetNormal(const float* pNormal);           // 0x00c3be70
-    void SetDistance(float distance);               // 0x00c3daa0
 };
 struct cSPSimulatorSpaceGame_s00c6_02b0 {
     uint8_t pad00[0x40];
@@ -548,7 +559,7 @@ void Mission::FUN_00c5ed90(int v)
 // @ 0x00c5edb0
 void Mission::FUN_00c5edb0()
 {
-  this->FUN_00c44b80();
+  ((MissionGameObject*)this)->RegisterIds_c44b80();
   ((FnV1)mpVtable->p[0x14c / 4])(this, 0x248975f);
   ((FnV1)mpVtable->p[0x14c / 4])(this, 0x2489766);
   ((FnV1)mpVtable->p[0x14c / 4])(this, 0x248976a);
@@ -565,7 +576,7 @@ void Mission::FUN_00c5edb0()
 // @ 0x00c5ee40
 void Mission::FUN_00c5ee40()
 {
-  this->FUN_00c44bd0();
+  ((MissionGameObject*)this)->UnregisterIds_c44bd0();
   ((FnV1)mpVtable->p[0x150 / 4])(this, 0x248975f);
   ((FnV1)mpVtable->p[0x150 / 4])(this, 0x2489766);
   ((FnV1)mpVtable->p[0x150 / 4])(this, 0x248976a);
@@ -684,7 +695,7 @@ int Mission::FUN_00c5f150()
 void FUN_00c5f190()
 {
   FUN_00c47a10();
-  ((TribeObj*)((cGameNounManager_s00c5_e260*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
+  ((SP::cSPBadgeManager*)((cGameNounManager_s00c5_e260*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
 }
 
 // @ 0x00c5f1b0
@@ -762,7 +773,7 @@ void Mission::FUN_00c5f2c0()
     item.mField0 = items[0];
     item.mField4 = 0;
     item.mField8 = 0;
-    inv->FUN_00ff45e0(&item);
+    ((cSPPlayerInventory*)inv)->FUN_00ff45e0((cFillEntry*)&item);
     items += 3;
   } while (--count != 0);
 }
@@ -951,7 +962,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                     }
                 }
             }
-            GetMissionManager()->FUN_00febf20(Mission());
+            ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf20(Mission());
         } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
             if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
@@ -1014,7 +1025,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         normal[1] = y + (y * scale) * kOffsetScale;
         normal[2] = z + (z * scale) * kOffsetScale;
         pInventory->SetNormal(pForward);
-        pInventory->SetDistance(sqrtf(normal[2] * normal[2] + normal[1] * normal[1] +
+        ((UFO*)pInventory)->func3daa0(sqrtf(normal[2] * normal[2] + normal[1] * normal[1] +
                                       normal[0] * normal[0]));
         break;
     }

@@ -5,6 +5,15 @@
 #include "game/types.h"
 #include "SP/cEditorsTokenTranslator.h"
 #include "SP/cString.h"
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void reserve(unsigned int);  // 0x0042e610
+};
+struct WString_s0042_f160 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetCapacity(unsigned int);  // 0x0042f360
+};
+struct FillVec {  // defined in SPEditors/SPUISporeGuide.cpp
+    unsigned int* FillInsert(unsigned int, unsigned int);  // 0x00674230
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
@@ -32,11 +41,8 @@ struct string16_s006b_5770 {
     void append(const wchar16* first, const wchar16* last);     // 0x00429580
     void append(const wchar16* s);                              // 0x005c3d90
     void push_back(wchar16 c);                                  // 0x004f6510
-    void set_capacity(unsigned n);                              // 0x0042f360
-    void reserve(unsigned n);                                   // 0x0042e610
     string16_s006b_5770& operator=(const string16_s006b_5770& o);                     // 0x0057cb60
     string16_s006b_5770& operator+=(const wchar16* s);                     // 0x00599bb0
-    wchar16* FillInsert(unsigned n, unsigned ch);               // 0x00674230
 
     void clear() {
         if (mpBegin != mpEnd) {
@@ -377,7 +383,7 @@ bool App::cStringDetokenizer::ProcessString(const wchar16* pStr, eastl::string16
     const unsigned* m = len < size ? &size : &len;
     unsigned n = *m + 1;
     if (n > (unsigned)(dst.mpCapacity - dst.mpBegin))
-        dst.set_capacity(n);
+        ((WString_s0042_f160*)&dst)->SetCapacity(n);
     return ProcessStringEx(pStr, dst, 0, 0);
 }
 
@@ -389,7 +395,7 @@ bool App::cStringDetokenizer::func30h(App::SPCString* s, App::TokenEntry* table,
             s->mpOut = new ("UI/SP::cString", 0, 0, 0, 0) eastl::HeapString16;
         s->mbDirty = true;
         s->mpOut->clear();
-        s->mpOut->reserve(CharStrlen16(s->mpSrc));
+        ((WString_s0042_dee0*)s->mpOut)->reserve(CharStrlen16(s->mpSrc));
         return ProcessStringEx(s->mpSrc, *s->mpOut, table, count);
     }
     return false;
@@ -526,7 +532,7 @@ bool App::cStringDetokenizer::TranslateToken(const wchar16* tok, eastl::string16
     }
     wchar16 hs[] = { 'h', 's', 0 };
     if (wcscmp((const wchar_t*)tok, (const wchar_t*)hs) == 0) {
-        dst.FillInsert(1, 0xa0);
+        ((FillVec*)&dst)->FillInsert(1, 0xa0);
         return true;
     }
     if (wcscmp((const wchar_t*)tok, L"blank text") == 0) {

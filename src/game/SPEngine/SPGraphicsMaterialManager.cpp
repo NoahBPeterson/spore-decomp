@@ -20,6 +20,9 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "SP/Accessor.h"
+struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
+    void Remove(void*);  // 0x00714050
+};
 void ReadShaderCache(EA::IO::IStream*);  // 0x006fc1f0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
@@ -618,7 +621,6 @@ struct ArenaHolder { uint8_t mHead[0x18]; Arena* mpArena; };
 struct AutoList {
     AutoList();
     virtual void AddRef();
-    void Add(ResourceRef* r);                                   // 0x00714050
 };
 
 struct MatMap {
@@ -2400,7 +2402,7 @@ int32_t MaterialManagerBig::ReadMaterials(Stream* stream, int32_t count, uint32_
                         *pAutoList = l;
                         l->AddRef();
                     }
-                    ((AutoList*)*pAutoList)->Add(res.p);
+                    ((AdapterList*)*pAutoList)->Remove(res.p);
                 }
             }
         }

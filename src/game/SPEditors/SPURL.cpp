@@ -11,6 +11,12 @@ extern char  gEmptyString[];        // @ 0x1667bac
 #include "cSPUILayout.h"
 #include <ctype.h>
 #include <string.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace SP { namespace Pollen { struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
+    SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
+}; } }
 void SanitizeURL(unsigned int, char*);  // 0x00621540
 
 // ---- items of slice s00546160 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -62,8 +68,6 @@ struct String8 {
   char* mpEnd;        // +0x04
   char* mpCapacity;   // +0x08
   char* mpAllocator;  // +0x0c
-  void assign(const char* pBegin, const char* pEnd);   // 0x454cb0
-  String8* erase(unsigned position, unsigned n);       // 0x0061e200
 };
 struct URLMap {
   String8* op_index(const void* key);                  // 0x546930
@@ -152,7 +156,7 @@ bool MapLookup(uint32_t key, String8* out)
   MapEntryIt end = { gMapBEnd };
   MapEntryIt r = { eastl_lower_bound(gMapB, end.p, &key, (int)gMapBCmp) };
   if (r != end && key >= *r.p && r != r + 1) {
-    if (out != 0) out->assign((char*)r.p[1], (char*)r.p[2]);
+    if (out != 0) ((BasicString*)out)->assign((char*)r.p[1], (char*)r.p[2]);
     return true;
   }
   return false;
@@ -191,14 +195,14 @@ void SanitizeURL(uint32_t key, char* url)
   *text.mpEnd = 0;
   char* first = eastl_find_first_not_of(text.mpBegin, text.mpEnd, gSchemeSeparators,
                                         gSchemeSeparators + 3);
-  text.erase(0, first == text.mpEnd ? -1 : (int)(first - text.mpBegin));
+  ((SP::Pollen::String8*)&text)->erase(0, first == text.mpEnd ? -1 : (int)(first - text.mpBegin));
   while (text.mpBegin != text.mpEnd) {
     if (isalnum((unsigned char)*(text.mpEnd - 1))) break;
-    text.erase((int)(text.mpEnd - text.mpBegin) - 1, 1);
+    ((SP::Pollen::String8*)&text)->erase((int)(text.mpEnd - text.mpBegin) - 1, 1);
   }
   if (text.mpBegin != text.mpEnd) {
     String8* slot = ((URLMap*)&gMapB)->op_index(&key);
-    if (slot != &text) slot->assign(text.mpBegin, text.mpEnd);
+    if (slot != &text) ((BasicString*)slot)->assign(text.mpBegin, text.mpEnd);
   }
   if ((text.mpCapacity - text.mpBegin) > 1 && text.mpBegin) operator delete[](text.mpBegin);
 }
@@ -214,7 +218,7 @@ bool RegisterURL(uint32_t storeKey, uint32_t typeKey, const char* path)
     String8 local;
     String8* src = (String8*)String8_CtorSprintf(&local, tag, "https://%hs%hs", host, path);
     String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
-    if (src != dst) dst->assign(src->mpBegin, src->mpEnd);
+    if (src != dst) ((BasicString*)dst)->assign(src->mpBegin, src->mpEnd);
     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) operator delete[](local.mpBegin);
     return true;
   }
@@ -232,7 +236,7 @@ bool RegisterInsecureURL(uint32_t storeKey, uint32_t typeKey, const char* path)
     String8 local;
     String8* src = (String8*)String8_CtorSprintf(&local, tag, "http://%hs%hs", host, path);
     String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
-    if (src != dst) dst->assign(src->mpBegin, src->mpEnd);
+    if (src != dst) ((BasicString*)dst)->assign(src->mpBegin, src->mpEnd);
     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) operator delete[](local.mpBegin);
     return true;
   }

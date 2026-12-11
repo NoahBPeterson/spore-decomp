@@ -8,6 +8,12 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
+struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
+    void resize(unsigned int);  // 0x00421bf0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RefVec_s004e_7990;
 void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
@@ -129,7 +135,6 @@ struct PropListVec {
     void push_back(void* const& ref);                  // 0x004b54b0
 };
 struct PropertyInt {
-    int* GetInt();                                     // 0x0041e990
 };
 struct VerbObject2 {
     virtual void v0();
@@ -342,7 +347,6 @@ struct RefVec_s004e_7990 {
     RefVec_s004e_7990() { mBegin = 0; mEnd = 0; mCap = 0; }
     ~RefVec_s004e_7990();                                            // 0x004b5440
     void push_back(const AutoRefCount_s004e_7990<cSPEditorVerbIconData_s004e_7990>& r);   // 0x004b54b0
-    void resize(int n);                                   // 0x00421bf0 (IPtrVec::resize)
     AutoRefCount_s004e_7990<cSPEditorVerbIconData_s004e_7990>& operator[](int i) { return mBegin[i]; }
 };
 struct IPropertyManager {
@@ -780,7 +784,7 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
                 if (host != 0 &&
                     host->Lookup(iconId, &found) &&
                     *(short*)(found + 0x12) == 9) {
-                    int* p = ((PropertyInt*)found)->GetInt();
+                    int* p = ((EA::Variant*)found)->GetInt();
                     hash = *p;
                 }
                 data->mWeight = (float)hash + data->mWeight;
@@ -898,7 +902,7 @@ void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float mi
             pm->GetProperty(propId, 0xdd91ac58, carnProp.GetAddress());
         }
         float scale = FUN_4d12a0(arg3);
-        out->resize(total + 3);
+        ((IPtrVec*)out)->resize(total + 3);
         cSPEditorVerbIconData_s004e_7990* carnIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_7990();
         carnIcon->SetIcon(carnProp.mpObject);
         carnIcon->mValue = (float)profile.carnivore_level;

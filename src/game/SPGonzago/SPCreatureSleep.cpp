@@ -11,6 +11,22 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPCreatureBase; }
+struct LayoutTableManager {  // defined in SPGonzago/LayoutTables.cpp
+    bool LookupA(SP::cSPCreatureBase*, int, float*);  // 0x00af0af0
+};
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void FUN_00c19940(bool);  // 0x00c19940
+};
 struct LayoutTableManager;
 LayoutTableManager* CreateLayoutManager();  // 0x00af13b0
 
@@ -132,12 +148,8 @@ public:
     float FUN_00c0bb10();                             // 0x00c0bb10
     float FUN_00c0b9c0();                             // 0x00c0b9c0
     int   CountValid();                               // 0x00c0f570
-    void  FUN_00c14750(int a);                        // 0x00c14750
-    void  FUN_00c19940(int a);                        // 0x00c19940
     void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
     void  FUN_00c0b370(unsigned id);                  // 0x00c0b370
-    int   PlayAnimation(unsigned id, int a, int b);                       // 0x00c12190
-    int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
     bool  AnimationFinishedHandle(int x) const;                           // 0x00c12400
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
@@ -148,7 +160,7 @@ public:
 };
 }
 namespace SP {
-struct LayoutMgr { bool LookupA(cSPCreatureBase_s00d7_0080* creature, int mode, float* out); };   // 0x00af0af0 (thiscall, pops 12)
+struct LayoutMgr { };   // 0x00af0af0 (thiscall, pops 12)
 }
 namespace SP {
 struct cPlanetModel_s00d7_0080 {
@@ -193,8 +205,8 @@ void SP::SLEEP_Deactivate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, i
     self->mFlags.raw &= 0xfffffbff;
     self->mE38 = 0;
     if (!self->mB5e && st[0] == 4)
-        self->InterruptAnimation(0x565220a, -1, 0);
-    self->FUN_00c14750(0);
+        ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x565220a, -1, 0);
+    ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
 }
 
 // @ 0x00d705b0
@@ -222,7 +234,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         if (!c || c->mpBehaviorTree->m1d8 != 0x2d852f4)
             return false;
     } else {
-        if (!((LayoutMgr*)CreateLayoutManager())->LookupA(self, 2, 0))
+        if (!((LayoutTableManager*)CreateLayoutManager())->LookupA((SP::cSPCreatureBase*)self, 2, 0))
             return false;
     }
 
@@ -231,9 +243,9 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
     case 0: {
         unsigned tmp;
         if (self->WaitForAnimEventOrEnd(SP::gU_15840fc, tmp, 0x3a74a08, 0, 1))
-            self->FUN_00c19940(0);
+            ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c19940(0);
         if (self->AnimationFinishedHandle(st[1])) {
-            self->FUN_00c14750(0);
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
             *st = 2;
             return true;
         }
@@ -267,7 +279,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
             pm->MakeRandomWorldPosition(&pt, &ctr, f40, dist);
         }
         if (!self->mLoco.SlotF8())
-            self->FUN_00c14750(0);
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
         self->MoveToPointAtSpeed(2, &pt, SP::kThree2, SP::kTwo);
         *st = 2;
         return true;
@@ -275,7 +287,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
     case 2:
         if (self->mLoco.IsNearGoal()) {
             *st = 3;
-            st[1] = self->PlayAnimation(0x5652208, 1, -1);
+            st[1] = ((CreatureBase*)self)->PlayAnimation(0x5652208, 1, -1);
             return true;
         }
         break;
@@ -289,7 +301,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         break;
     case 4:
         if ((self->mF90 || (a3 & 0x180000)) && self->AnimationFinishedHandle(st[1]))
-            st[1] = self->InterruptAnimation(0x5652209, -1, 0);
+            st[1] = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5652209, -1, 0);
         break;
     }
     return true;

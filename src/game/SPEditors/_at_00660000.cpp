@@ -13,6 +13,13 @@ extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** 
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include <string.h>
+namespace eastl { struct rbtree_node_base; }
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void FUN_00663e50();  // 0x00663e50
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -22,7 +29,6 @@ struct ThCategory {                                  // SP::cSPUIFeedListCategor
     void* Ctor();                                    // 0x00664c90
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
-    void  Shutdown();                                // 0x00663e50
 };
 struct ThProp {                                      // cSPProperty
     void* GetBoolPtr();                              // 0x0041e920
@@ -68,7 +74,7 @@ struct cSPUIFeedList {
 };
 struct VecAutoRef {
     void* begin; void* end; void* cap;
-    void erase(void* first, void* last);
+    void* erase(void*, void*);
 };
 // ---- items of slice s00662d70 end
 
@@ -176,7 +182,6 @@ class Vec {
 };
 struct MapU {
     unsigned& operator[](const unsigned& k);   // 0x00643a40
-    void DoNukeSubtree(void* node);   // 0x009a9600
 };
 extern MapU gMapU;        // 0x01527b8c
 struct ObjA { char pad0[0xc]; void* c; };
@@ -274,7 +279,7 @@ void cSPUIFeedList::FUN_006634d0()
     char* p = (char*)this;
     int n = (int)((*(char**)(p + 0x3c) - *(char**)(p + 0x38)) >> 2);
     for (int i = 0; i < n; ++i)
-        ((ThCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->Shutdown();
+        ((cSPUIFeedListCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->FUN_00663e50();
     ((VecAutoRef*)(p + 0x38))->erase(*(void**)(p + 0x38), *(void**)(p + 0x3c));
 
     if (*(void**)(p + 0x30) == 0)
@@ -633,7 +638,7 @@ void __cdecl FUN_0066b050(void* p)
 // @ 0x0066b0c0
 void __cdecl FUN_0066b0c0(unsigned** vec)
 {
-    gMapU.DoNukeSubtree(gTreeRoot);
+    ((WorldMapStorage*)&gMapU)->DoNukeSubtree((eastl::rbtree_node_base*)gTreeRoot);
     gTreeHead = &gTreeHead;
     gTreeHead2 = &gTreeHead;
     gTreeRoot = 0;

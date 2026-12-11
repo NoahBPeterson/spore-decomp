@@ -8,6 +8,13 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPVector3;
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
 struct Mat43In;
 struct Mat44Out;
 int ScaleMat(Mat43In const*, Mat44Out*);  // 0x0073a850
@@ -352,7 +359,6 @@ struct cLookTransform
     __declspec(align(16)) char mData[0x38];
     cLookTransform();                                // 0x00409930
     void Orient(const Vector3* dir, const Vector3* up);   // 0x006bac90 (name guessed)
-    void Build(void* basis);                         // 0x006b9440 (name guessed)
 };
 struct cModelInstance                                // model with a transform at +8 (name guessed)
 {
@@ -418,7 +424,7 @@ virtual void v9();
 virtual void v10();
 virtual void v11();
     virtual void* GetAvatar(); };                                      // +0x30
-struct cViewer { void GetCameraLocationInfo(Vector3* pos, int, int, int); };   // 0x007c3d30
+struct cViewer { };   // 0x007c3d30
 struct cViewerHolder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
     virtual cViewer* GetViewer(); };                                   // +0x1c
 struct cApp { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -489,7 +495,7 @@ static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cMode
         up.y = 0.0f;
         up.z = 1.0f;
         xf.Orient(&dir, &up);
-        xf.Build(basis);
+        ((BasisM*)&xf)->Build((float*)basis);
     }
 }
 struct CreatureOps { void Detach(); };                   // 0x00c723d0 (thiscall, this=creature)
@@ -779,7 +785,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
 
     Vector3 camPos;
     cViewer* viewer = ((cApp*)SP::GameTimeManager())->GetViewerHolder()->GetViewer();
-    viewer->GetCameraLocationInfo(&camPos, 0, 0, 0);
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
     const Vector3* cp = mpCreature->GetPosition();
     Vector3 delta;
     delta.x = camPos.x - cp->x;

@@ -18,6 +18,9 @@ extern int   FUN_00458b80(int id);                  // 0x00458b80
 static const float kOne = 1.0f;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
+struct cSPUITooltipWinProc_s0083_56e0 {  // defined in Spui/SPUITooltip.cpp
+    void SetText(wchar_t const*, void*, char);  // 0x00835ed0
+};
 struct UIWindowInterface;
 UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface*);  // 0x008064c0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -99,7 +102,6 @@ class cSPUITooltipWinProc_s0045_75d0 { public:               // 0x68 bytes, vtab
     virtual int Release();
     char pad[0x68 - 4];
     cSPUITooltipWinProc_s0045_75d0* Construct();      // 0x00835cc0 (thiscall, returns this)
-    void SetText(const wchar_t* text, void* x, char flag);                // 0x00835ed0
 };
 template <class T>
 struct ARCv {                              // intrusive pointer calling vtable AddRef/Release
@@ -269,7 +271,7 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
         if (win) {
             cSPUITooltipWinProc_s0045_75d0* raw2 = (cSPUITooltipWinProc_s0045_75d0*)AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetAllocContext()));
             mTooltip = raw2 ? raw2->Construct() : 0;
-            mTooltip.get()->SetText(tooltipText, (void*)-1, 1);
+            ((cSPUITooltipWinProc_s0083_56e0*)mTooltip.get())->SetText(tooltipText, (void*)-1, 1);
             win->AddWinProc(mTooltip.get());
         }
     }

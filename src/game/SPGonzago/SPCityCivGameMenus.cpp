@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
+    WStr_s00b7_cc60* copy(WStr_s00b7_cc60 const*);  // 0x00b7cfa0
+};
 void __fastcall FUN_00b7cc60(int*, int, int*, int);  // 0x00b7cc60
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
@@ -69,7 +72,6 @@ struct WStr {
     int   f14;       // +0x14
     void  AllocateSelf(int n);                                  // 0x00429760
     void  assign(const void* begin, const void* end);           // 0x00423650
-    WStr* copy(const WStr* src);                                // 0x00b7cfa0
 };
 extern short gEmptyString16[];                                  // 0x01667bac
 struct WStrVec {
@@ -99,7 +101,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     if (endp < vec->mpCap) {
         vec->mpEnd = endp + 1;
         if (endp)
-            endp->copy(&local);
+            ((WStr_s00b7_cc60*)endp)->copy((WStr_s00b7_cc60 const*)&local);
     } else {
         vec->FUN_00b7d180(endp, &local);
     }

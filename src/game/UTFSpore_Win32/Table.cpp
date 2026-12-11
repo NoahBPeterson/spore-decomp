@@ -17,6 +17,14 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/vector.h"
+namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
+namespace EA { namespace XHTML { namespace Layout { struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    void SubStyleGet(EA::XHTML::Layout::Vec2*);  // 0x008ee770
+    void ScrollViewport(float, float, float, float);  // 0x008ee7b0
+}; } } }
+struct TextStyle_s008f_c670 {  // defined in UTFSpore_Win32/Form.cpp
+    void Update();  // 0x008fc670
+};
 namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, ::EA::XHTML::Style::Rule**, unsigned int, ::EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
@@ -78,7 +86,6 @@ public:
     StyleState(StyleState* pBase);       // 0x008fc130
     StyleState(const StyleState& src);
     ~StyleState();                       // 0x008e8650
-    void Resolve();                      // 0x008fc670
     bool HasBorder() const;              // 0x008fba80
     bool HasBackground() const;          // 0x008fba70
 
@@ -254,12 +261,10 @@ public:
     void EndContent();                                                                         // 0x008f0010
     void Reset();                                                                              // 0x008ef6d0
     void SetColor(int color);                                                                  // 0x008ee7a0
-    void FillRect(float x0, float y0, float x1, float y1);                                     // 0x008ee7b0
-    void GetParagraphStyle(Style::ParagraphStyle* pOut);                                       // 0x008ee770
     void SetParagraphStyle(const Style::ParagraphStyle& ps);                                   // 0x008ee740
     void DrawQuad(const EA::Point2DT<float>& p0, uint32_t v0, const EA::Point2DT<float>& p1, uint32_t v1,
                   const EA::Point2DT<float>& p2, uint32_t v2, const EA::Point2DT<float>& p3, uint32_t v3); // 0x008eebb0
-    void DrawImage(float l, float t, float r, float b, void* pImage);                          // 0x008eec80
+    void DrawImage2(float, float, float, float, void*);                          // 0x008eec80
     void SetContextRectRelative(FloatRectArg rect);                                            // 0x008eedb0
     void SetContextRectRelative(float l, float t, float r, float b);                           // 0x008eedb0
     void AddLineBreak(const wchar_t* s, unsigned n, const EA::Text::TextStyle* style);         // 0x008efa90
@@ -659,7 +664,7 @@ void Block::DrawContent(RenderingContext& ctx)
             ctx.SetColor(-1);
             if (pControl == 0)
                 return;
-            ctx.DrawImage(0.0f, 0.0f, mContentRect.mRight - mContentRect.mLeft,
+            ctx.DrawImage2(0.0f, 0.0f, mContentRect.mRight - mContentRect.mLeft,
                           mContentRect.mBottom - mContentRect.mTop, pControl);
             return;
         }
@@ -668,7 +673,7 @@ void Block::DrawContent(RenderingContext& ctx)
     }
 
     Style::ParagraphStyle saved;
-    ctx.GetParagraphStyle(&saved);
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleGet((EA::XHTML::Layout::Vec2*)&saved);
     ctx.SetParagraphStyle(mParaStyle);
     ctx.SetContextRectRelative(mContentRect.mLeft, mContentRect.mTop, mContentRect.mRight,
                                mContentRect.mBottom);
@@ -685,19 +690,19 @@ void __stdcall BorderDrawSolidEdges(RenderingContext* ctx, float* a, float* b, i
 {
     if (flags & 8) {
         ctx->SetColor(c[0]);
-        ctx->FillRect(a[0], b[1], b[0], b[3]);
+        ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(a[0], b[1], b[0], b[3]);
     }
     if (flags & 1) {
         ctx->SetColor(c[1]);
-        ctx->FillRect(a[0], a[1], a[2], b[1]);
+        ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(a[0], a[1], a[2], b[1]);
     }
     if (flags & 2) {
         ctx->SetColor(c[2]);
-        ctx->FillRect(b[2], b[1], a[2], b[3]);
+        ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(b[2], b[1], a[2], b[3]);
     }
     if (flags & 4) {
         ctx->SetColor(c[3]);
-        ctx->FillRect(a[0], b[3], a[2], a[3]);
+        ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(a[0], b[3], a[2], a[3]);
     }
 }
 }}}  // namespace EA::XHTML::Layout
@@ -716,7 +721,7 @@ void __stdcall BorderDrawDashedEdges(RenderingContext* ctx, float* a, float* b, 
                 float next = cur + delta;
                 if (next + delta >= b[3])
                     next = b[3];
-                ctx->FillRect(a[0], cur, b[0], next);
+                ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(a[0], cur, b[0], next);
                 cur = cur + delta2;
             } while (b[3] >= cur);
         }
@@ -731,7 +736,7 @@ void __stdcall BorderDrawDashedEdges(RenderingContext* ctx, float* a, float* b, 
                 float next = cur + delta;
                 if (next + delta >= a[2])
                     next = a[2];
-                ctx->FillRect(cur, a[1], next, b[1]);
+                ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(cur, a[1], next, b[1]);
                 cur = cur + delta2;
             } while (a[2] >= cur);
         }
@@ -746,7 +751,7 @@ void __stdcall BorderDrawDashedEdges(RenderingContext* ctx, float* a, float* b, 
                 float next = cur + delta;
                 if (next + delta >= b[3])
                     next = b[3];
-                ctx->FillRect(b[2], cur, a[2], next);
+                ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(b[2], cur, a[2], next);
                 cur = cur + delta2;
             } while (b[3] >= cur);
         }
@@ -761,7 +766,7 @@ void __stdcall BorderDrawDashedEdges(RenderingContext* ctx, float* a, float* b, 
                 float next = cur + delta;
                 if (next + delta >= a[2])
                     next = a[2];
-                ctx->FillRect(cur, b[3], next, a[3]);
+                ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)ctx)->ScrollViewport(cur, b[3], next, a[3]);
                 cur = cur + delta2;
             } while (a[2] >= cur);
         }
@@ -1744,7 +1749,7 @@ void TableCell::MeasureCell(SizingContext* ctx, EA::XHTML::Style::StyleState* st
     if (local.mDisplay != 0) {
         if (mpElement != 0)
             EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &local);
-        local.Resolve();
+        ((TextStyle_s008f_c670*)&local)->Update();
         SetUpBox(*ctx, local);
         ctx->Clear();
         MeasureContent(*ctx, local);

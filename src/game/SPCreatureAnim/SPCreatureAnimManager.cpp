@@ -46,6 +46,31 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace eastl { struct rbtree_node_base; }
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace EA { namespace Random { struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    double GenerateDouble();  // 0x009362d0
+}; } }
+namespace nSPCreatureAnim { struct RefBlock {  // defined in SPCreatureAnim/animation.cpp
+    int Release();  // 0x0099f0b0
+}; }
+namespace nSPCreatureAnim { struct SAnim {  // defined in SPCreatureAnim/animation.cpp
+    void Reset(char);  // 0x009a3080
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace nSPCreatureAnim { struct TargetFrame {  // defined in SPCreatureAnim/creature.cpp
+    void Set(float const*, float const*);  // 0x009b3920
+}; }
+namespace nSPCreatureAnim { struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
+    void FUN_009b8f40(float);  // 0x009b8f40
+}; }
+struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp
+    void Reset(int, int);  // 0x009e3f70
+};
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
@@ -348,7 +373,6 @@ struct AnimBody
 	unsigned char m_field168d;  // +0x168d
 
 	// thiscall members of the physics body itself (ecx = this)
-	void SetTargetFrame(const float* pos, const float* quat);         // 0x009b3920
 };
 struct Mgr193
 {
@@ -541,7 +565,7 @@ extern "C" void  FUN_00a177f0(void* first, void* last, void* val);
 extern "C" void  FUN_009216a0(void* node, void* where, void* header, int flag);
 extern "C" void  FUN_00921880(void* node, void* header);
 extern "C" void  FUN_0068f950();
-struct WStrInit { void FUN_00579a90(const wchar_t* p); };   // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize (ret 4)
+struct WStrInit { };   // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize (ret 4)
 extern "C" void* FUN_0067dcd0();                       // EA::ResourceMan::GetManager
 extern "C" void  FUN_00a09560(void* out, void* a, void* b, void* c, void* d);
 extern "C" void  FUN_009b3450();
@@ -1801,7 +1825,6 @@ struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y
 struct CreatureStatic { char pad[0x3f5]; char field_3f5; };
 struct CreatureSub {
     int field_00;
-    void FUN_009e3f70(int a, int b);                              // 0x009e3f70
     void FUN_009e4600(Vec3 v, int a, int b, int c, int d);        // 0x009e4600
 };
 struct CreatureInst {
@@ -1827,7 +1850,6 @@ struct CreatureInst {
     void FUN_009b8e40(float a);                                   // 0x009b8e40
     void FUN_009ba040(float dt, float a);                         // 0x009ba040
     void FUN_009c0680();                                          // 0x009c0680
-    void FUN_009b8f40(float a);                                   // 0x009b8f40
     void UpdateWiggles(float dt, float a);                        // 0x009bb4f0
 };
 void __cdecl FUN_009bc580(CreatureInst* inst, float dt);        // 0x009bc580
@@ -1911,7 +1933,6 @@ struct GoalObj {                 // refcounted payload of AnimGoal::field_00
     double  field_b8;
     void AddRef();               // 0x0099c970
     void Release();              // 0x009a3630
-    void FUN_009a3080(int a);    // 0x009a3080
     void FUN_009a3220(int a, void* b, int c);   // 0x009a3220
     GoalObj* FUN_009a34a0();     // 0x009a34a0 (ctor)
 };
@@ -1919,7 +1940,7 @@ struct GoalObj2 {                // refcounted payload of AnimGoal::field_04
     void AddRef();               // 0x009ac2a0
     void Release();              // 0x009ae1c0
 };
-struct TmpObj { void FUN_0099f0b0(); };       // 0x0099f0b0
+struct TmpObj { };       // 0x0099f0b0
 struct CreatureInst_s009f_fa00 {
     char pad[0x0];
     void Release();              // 0x009c4cc0 (nSPCreatureAnim::creature_instance_data::Release)
@@ -2467,7 +2488,6 @@ struct OutRec {                         // feedback output record (3 dwords)
     float   x;
 };
 struct Rng {
-    double GenerateDouble();            // 0x009362d0 (ret 0)
 };
 extern Rng g_rng;                       // 0x0166cd30
 bool  __cdecl LookupA(void* data, uint key, void** pOut);           // 0x009a38f0
@@ -3065,7 +3085,6 @@ struct LayoutMgr {                                                   // 0x0166c0
     uint8_t  f10;                                                    // +0x10
     uint8_t  pad11[3];                                               // +0x11 .. +0x13
     uint32_t count;                                                  // +0x14
-    void FreeTree(void* p);                                          // 0x009a9600
 };
 LayoutMgr* g_p166c06c = 0;                                        // 0x0166c06c
 struct RObj {                                                        // 0x0166cc08
@@ -3519,7 +3538,7 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
     if (param_3 == 0) {
         if (field_fbc->field_260 != 0 && 1e-06f < field_fb4) {
             if (field_fbc->mSub.field_00 == 0) {
-                field_fbc->mSub.FUN_009e3f70(6, 4);
+                ((GaitTable*)&field_fbc->mSub)->Reset(6, 4);
                 field_fbc->FUN_009b7b10(0, 0);
             }
             CreatureInst* c = field_fbc;
@@ -3532,7 +3551,7 @@ void QueuedBlender::UpdateGoals(float dt, char param_3)
                 field_fbc->FUN_009ba040(dt, field_fb4);
             if (g_timer != 0 && field_fbc->mStatic->field_3f5 == 0 && field_fbc->field_168c != 0)
                 field_fbc->FUN_009c0680();
-            field_fbc->FUN_009b8f40(field_fb4);
+            ((nSPCreatureAnim::creature_instance_data_s009b_8720*)field_fbc)->FUN_009b8f40(field_fb4);
         }
         if (field_fac != 0)
             field_fbc->UpdateWiggles(dt, field_fb4);
@@ -3624,12 +3643,12 @@ bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* 
             if (!FUN_009a38f0(*(void**)b->field_fbc, key, &tmp)) {
                 FUN_009a3680(0, key);
                 if (tmp)
-                    tmp->FUN_0099f0b0();
+                    ((nSPCreatureAnim::RefBlock*)tmp)->Release();
                 return false;
             }
             ++g->mChildCount;
             if (tmp)
-                tmp->FUN_0099f0b0();
+                ((nSPCreatureAnim::RefBlock*)tmp)->Release();
         } else {
             int r = FUN_009a4550(*(void**)b->field_fbc, o);
             if (r != 0) {
@@ -3816,7 +3835,7 @@ void AnimGoal_s009f_fa00::Reset()
     field_c8 = 0.0f;
     if (p) {
         FUN_009a1ad0(p);
-        field_00->FUN_009a3080(0);
+        ((nSPCreatureAnim::SAnim*)field_00)->Reset(0);
         GoalPool* pool = g_goalPool;
         GoalObj** top = pool->end;
         if (top < pool->cap) {
@@ -5515,7 +5534,7 @@ int GoalList::SelectFor(cAnimatingCreature_s00a0_3da0* owner, int index, char us
         }
     }
     if (chosen != 0 && chosen != owner->m_mode58)
-        owner->m_body->SetTargetFrame(&owner->m_body->m_px, &owner->m_body->m_qw);
+        ((nSPCreatureAnim::TargetFrame*)owner->m_body)->Set(&owner->m_body->m_px, &owner->m_body->m_qw);
     owner->m_mode58 = chosen;
     return chosen;
 }
@@ -5820,7 +5839,7 @@ uint __cdecl GetFeedbackRecords(uint key, uint unused, OutRec* out, uint maxCoun
     uint n = (uint)(it->end - it->begin);
     uint pick = 0;
     if (n > 1) {
-        double r = g_rng.GenerateDouble();
+        double r = ((EA::Random::RandomMersenneTwister_s0093_6090*)&g_rng)->GenerateDouble();
         for (uint i = 0; i < n; ++i) {
             if (r < it->begin[i].time) {
                 pick = i;
@@ -6935,7 +6954,7 @@ void __cdecl FUN_00a08ba0(void)
 
     void* child = mgr->child;
     void** slot = &mgr->child;
-    mgr->FreeTree(child);
+    ((WorldMapStorage*)mgr)->DoNukeSubtree((eastl::rbtree_node_base*)child);
     mgr->f08 = (char*)mgr + 4;
     *slot = 0;
     mgr->f10 = 0;
@@ -7384,7 +7403,7 @@ void* SL71::v09e70(void* a2, void* a3)
     *(void**)(self + 0xc)  = 0;
     *(void**)(self + 0x10) = 0;
     *(void**)(self + 0x14) = 0;
-    ((WStrInit*)(self + 0xc))->FUN_00579a90((const wchar_t*)a3);   // string at this+0xc
+    ((cWString*)(self + 0xc))->RangeInitialize((const wchar_t*)a3);   // string at this+0xc
     *(void**)(self + 0x1c) = a2;
     if (a2 != 0)
         ((vt_v)vfn(a2, 0))(a2);
@@ -8506,7 +8525,7 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
         if (outIndex != 0 && *outIndex != 0xffffffffu && *outIndex < subCount) {
             idx = *outIndex;
         } else {
-            double r = g_rng.GenerateDouble();
+            double r = ((EA::Random::RandomMersenneTwister_s0093_6090*)&g_rng)->GenerateDouble();
             Sub_s00a0_bcf0* subs = node->subsBegin;
             for (uint32_t i = 0; i < subCount; ++i) {
                 if (subs[i].f14 > r) {

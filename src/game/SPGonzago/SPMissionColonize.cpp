@@ -4,6 +4,15 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
+namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void* FUN_00c474b0(unsigned int);  // 0x00c474b0
+}; }
+struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
+    HashTableCtl* Reset();  // 0x00ba7bd0
+};
+struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
+    void Free();  // 0x00ba8220
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   __cdecl FUN_0041e920();
@@ -59,13 +68,10 @@ struct SearchFilter_c4e440 {
     u32 mField0c;                              // +0x0c
     u32 mBits10;                               // +0x10
     u32 mPad14[13];                            // +0x14
-    SearchFilter_c4e440* Reset();              // 0x00ba7bd0
-    void Free();                               // 0x00ba8220
 };
 struct MissionOps_c4e440 {
     u32   ReadTargetPlanetType();              // 0x00c45b40
     void* GetTargetPlanet();                   // 0x00970b30
-    void* FUN_00c474b0(u32 type);              // 0x00c474b0
     void  FUN_00c47180(void* record);          // 0x00c47180
 };
 // @ 0x00c4e440
@@ -79,12 +85,12 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
     MissionOps_c4e440* ops = (MissionOps_c4e440*)ecx_this;
     u32 type = ops->ReadTargetPlanetType();
     if (type != 0x2ca33bdbu) {
-        void* rec = ops->FUN_00c474b0(type);
+        void* rec = ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c474b0(type);
         if (rec)
             ops->FUN_00c47180(rec);
         if (ops->GetTargetPlanet() == 0) {
             SearchFilter_c4e440 filter;
-            filter.Reset();
+            ((HashTableCtl*)&filter)->Reset();
             filter.mFlags = 0;
             u32 flags = 0;
             switch (localFlag) {
@@ -102,11 +108,11 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
                 filter.mBits10 = 1;
             void* r = (*(void*(__thiscall**)(void*, SearchFilter_c4e440*))(*(char**)ecx_this + 0x1a4))(ecx_this, &filter);
             if (r == 0) {
-                filter.Free();
+                ((TwoArrayOwner*)&filter)->Free();
                 return 0;
             }
             ops->FUN_00c47180(r);
-            filter.Free();
+            ((TwoArrayOwner*)&filter)->Free();
         }
     }
     char c = (*(char(__thiscall**)(void*))(*(char**)ecx_this + 0x128))(ecx_this);

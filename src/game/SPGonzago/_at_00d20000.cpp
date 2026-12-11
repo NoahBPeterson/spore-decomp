@@ -19,6 +19,9 @@ using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
+    void Append(float);  // 0x00d2d560
+}; }
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
@@ -257,7 +260,6 @@ virtual void vD4();
 };
 class cSub128 {
 public:
-    void FUN_00d2d560(float value);              // 0x00d2d560
     void FUN_00d2d0b0(int tick);                 // 0x00d2d0b0
 };
 class cCreatureModeEventSink {
@@ -321,7 +323,7 @@ unsigned char F_d201f0(AbilityInfo* ability)
 // @ 0x00d2e2e0
 void cCreatureModeEventSink::Update(float value)
 {
-    mSub.FUN_00d2d560(value);
+    ((SP::cRoundedQueue*)&mSub)->Append(value);
 }
 
 // @ 0x00d2e410

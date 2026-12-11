@@ -26,6 +26,12 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void resize(unsigned int);  // 0x0041ee90
+};
+namespace nSPSkinner { struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
+    void ResetEditorAOCache();  // 0x005227a0
+}; }
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
@@ -324,7 +330,6 @@ class TickState {
 public:
     static TickState* Get();       // 0x00401080
     void ClearPtr(void* p);        // 0x00522a40
-    void ClearPtr100();            // 0x005227a0
 };
 
 struct DeformRecord {
@@ -361,7 +366,6 @@ struct MeshVector {
     MeshVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(AllocTag()) {}
     ~MeshVector();                                                                     // 0x0041eb80
     void erase(EA::AutoRefCount<cMeshData>* first, EA::AutoRefCount<cMeshData>* last);  // 0x00426280
-    void resize(int n);                                                                // 0x0041ee90
     bool empty() const;                                                                // 0x00526430
     void clear() { erase(mpBegin, mpEnd); }
     EA::AutoRefCount<cMeshData>& operator[](int n) { return mpBegin[n]; }
@@ -829,7 +833,7 @@ void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
 
         MeshVector meshes;
         AsMeshVector(mCompleteSkin->mBakedParts).clear();
-        AsMeshVector(mCompleteSkin->mBakedParts).resize(numDeforms);
+        ((RefVector*)&AsMeshVector(mCompleteSkin->mBakedParts))->resize(numDeforms);
         for (int i = 0; i < numDeforms; i++) {
             if ((deforms[i].mFlags & 1) == 0) {
                 cMWModel* model = blocks[i]->mModel;
@@ -839,12 +843,12 @@ void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
                     AssignMesh(mCompleteSkin->mBakedParts.mpBegin[i], meshes[0]);
             }
         }
-        TickState::Get()->ClearPtr100();
+        ((nSPSkinner::cPaintSystem*)TickState::Get())->ResetEditorAOCache();
         mPaintEnabled = true;
     } else if (!enable && mPaintEnabled) {
         if (IsSkinPaintRunning())
             TickState::Get()->ClearPtr(mPaintRequest.mpObject);
-        TickState::Get()->ClearPtr100();
+        ((nSPSkinner::cPaintSystem*)TickState::Get())->ResetEditorAOCache();
         if (mPaintRequest.mpObject) {
             nSPSkinner::cPaintRequest* oldReq = mPaintRequest.mpObject;
             mPaintRequest.mpObject = 0;

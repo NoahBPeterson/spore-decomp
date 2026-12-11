@@ -10,6 +10,9 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
+    WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
+};
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -146,7 +149,6 @@ struct FixedWStr256 {
             operator delete[](mpBegin);
         }
     }
-    void Append(const wchar_t* first, const wchar_t* last); // 0x42f9d0
     void Reset(int n);                                      // 0x4c1c80
 };
 
@@ -574,7 +576,7 @@ bool EA::XML::ReadString(EA::IO::IStream* pStream, FixedWStr256* out, TokenIOCon
         const wchar_t* e = str;
         while (*e != 0)
             ++e;
-        out->Append(str, e);
+        ((WideFixedBuf*)out)->append(str, e);
     } else if ((int)remaining > 0) {
         unsigned id = 0;
         io_ReadInt32(pStream, &id, 1, 0);
@@ -602,7 +604,7 @@ bool EA::XML::ReadString(EA::IO::IStream* pStream, FixedWStr256* out, TokenIOCon
                     } while (wb < d);
                 }
             }
-            out->Append(wb, wb + got);
+            ((WideFixedBuf*)out)->append(wb, wb + got);
         }
         ctx->AddString(out->mpBegin, id);
     }

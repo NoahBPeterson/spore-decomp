@@ -20,6 +20,13 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IRenderable; } }
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void AddRenderable(EA::UTFWin::IRenderable*);  // 0x0095bbc0
+};
+struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
+    void Invert();  // 0x0040efa0
+};
 float* FUN_00e0b580(float*, void*, float*, float*, float*, float, void*);  // 0x00e0b580
 struct IV_s00b6_94a0;
 void FUN_00b69aa0(IV_s00b6_94a0*, float, float, unsigned int);  // 0x00b69aa0
@@ -637,7 +644,6 @@ struct XForm {                      // PartTransform: flags, change counter, pos
     Vector3 pos;                    // +4
     float scale;                    // +0x10
     Matrix3 m;                      // +0x14
-    void Invert();                  // 0x40efa0 PartTransform::Invert
     void SetPos(const Vector3& p) {
         const int* src = (const int*)&p;
         int y = src[1];
@@ -1507,7 +1513,6 @@ class RenderContext_s00e1_0e30 {
 public:
     Draw2D_s00e1_0e30* Begin2D(int unk);                                   // 0x0095bc10
     void End2D();                                               // 0x0095bb20
-    void AddRenderable(void* p);                                // 0x0095bbc0
 };
 }
 }
@@ -2806,7 +2811,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
     char tmp[0x24];
     const Matrix3* m = (const Matrix3*)Matrix3FromQuaternion(tmp, o->GetRot());
     xf.SetBasis(*m);
-    xf.Invert();
+    ((PartTransform*)&xf)->Invert();
     out[0] = xf.pos.x;
     out[1] = xf.pos.y;
     out[2] = xf.pos.z;
@@ -3786,7 +3791,7 @@ bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30*
             value.draw_civilization_borders(ctx, this);
             value.mbDirty = false;
         }
-        ctx->AddRenderable(value.mPtr0.mpObject);
+        ((RenderCtx*)ctx)->AddRenderable((EA::UTFWin::IRenderable*)value.mPtr0.mpObject);
     }
     return true;
 }

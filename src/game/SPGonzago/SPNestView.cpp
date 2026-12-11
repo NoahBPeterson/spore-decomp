@@ -13,6 +13,10 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 using SP::cAnimatingCreature;
@@ -105,7 +109,6 @@ struct cToolOwner_s00e8_df50 {
 cToolOwner_s00e8_df50* __cdecl GetToolOwner();          // 0x00d51660
 extern "C" void* __cdecl FUN_00401090();                // 0x00401090 the species manager
 struct cSpeciesMgr_s00e8_df50 {
-    void* GetAvatarProfile();                           // 0x004df420
 };
 struct cNestHerd_s00e8_df50 {                           // the herd a nest belongs to
     uint8_t pad00[0x84];
@@ -478,7 +481,7 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
     key.mGroup = 0;
 
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-        void* pAvatarProfile = ((cSpeciesMgr_s00e8_df50*)FUN_00401090())->GetAvatarProfile();
+        void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetAvatarProfile();
         if (pNest->GetSpeciesProfile() == pAvatarProfile) {
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
             int nState = 0;

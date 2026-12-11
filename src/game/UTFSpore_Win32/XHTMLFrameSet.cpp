@@ -11,6 +11,14 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+struct WinXHTMLRetail {  // defined in UTFSpore_Win32/winxhtml.cpp
+    void SetDefaultCursor(int);  // 0x00992e60
+    void SetLinkCursor(int);  // 0x00992ea0
+    void ClearDocument();  // 0x00993390
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -142,9 +150,6 @@ struct WindowOps : public EA::COM::IUnknown32 {
 struct WinXHTMLControl {
     void*     mSerializableVtbl;
     WindowOps mWindow;
-    void SetDefaultCursor(uint32_t cursorId);                            // 0x00992e60
-    void SetLinkCursor(uint32_t cursorId);                               // 0x00992ea0
-    void CancelLoad();                                                   // 0x00993390
 };
 
 static inline WindowOps* WinToIWindow(EA::UTFWinExtras::WinXHTML* w)
@@ -168,7 +173,6 @@ struct WString {
     wchar_t* mpCapacity;
     int      mAlloc;
 
-    void RangeInitialize(const wchar_t* str);                            // 0x00579a90
     void Append(const wchar_t* str);                                     // 0x00599bb0
 };
 
@@ -275,8 +279,8 @@ bool __thiscall cXHTMLFrameSet::DoMessage(EA::UTFWin::IWindow* window, const EA:
     if (msg->mType == EA::UTFWinExtras::WinXHTML::kBrowserMsgDocumentComplete && window != 0) {
         WinXHTMLControl* ctrl = (WinXHTMLControl*)window->AsInterface(kIID_WinXHTML);
         if (ctrl != 0) {
-            ctrl->SetDefaultCursor(mNormalDefaultCursor);
-            ctrl->SetLinkCursor(mNormalLinkCursor);
+            ((WinXHTMLRetail*)ctrl)->SetDefaultCursor(mNormalDefaultCursor);
+            ((WinXHTMLRetail*)ctrl)->SetLinkCursor(mNormalLinkCursor);
         }
     }
     return false;
@@ -530,7 +534,7 @@ bool cXHTMLFrameSet::Reset()
     FrameMapEntry* entry = mFrameMap.mpBegin;
     FrameMapEntry* mapEnd = mFrameMap.mpEnd;
     for (; entry != mapEnd; entry++) {
-        ((WinXHTMLControl*)entry->window)->CancelLoad();
+        ((WinXHTMLRetail*)entry->window)->ClearDocument();
         WinToIWindow(entry->window)->RemoveProc((EA::UTFWin::IWinProc*)this);
     }
     EraseFrameMapRange(mFrameMap, mFrameMap.mpBegin, mFrameMap.mpEnd, mFrameMap.mpEnd);
@@ -689,9 +693,9 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     if (win == 0 || prov == 0)
         return false;
     WinXHTMLControl* ctrl = (WinXHTMLControl*)win;
-    ctrl->SetDefaultCursor(mLoadingDefaultCursor);
-    ctrl->SetLinkCursor(mLoadingLinkCursor);
-    ctrl->CancelLoad();
+    ((WinXHTMLRetail*)ctrl)->SetDefaultCursor(mLoadingDefaultCursor);
+    ((WinXHTMLRetail*)ctrl)->SetLinkCursor(mLoadingLinkCursor);
+    ((WinXHTMLRetail*)ctrl)->ClearDocument();
     {
         JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
@@ -728,7 +732,7 @@ bool cXHTMLFrameSet::HandleFormSubmit(EA::UTFWin::IWindow* p, EA::XHTML::DOM::Fo
         s.mpBegin = 0;
         s.mpEnd = 0;
         s.mpCapacity = 0;
-        s.RangeInitialize(fs.mpBegin);
+        ((cWString*)&s)->RangeInitialize(fs.mpBegin);
         s.Append(L"?");
         formOps->GatherFormData(FormParamCallback, &s);
         HandleLocationChange(p, s.mpBegin, 0, 0);

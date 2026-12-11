@@ -11,6 +11,9 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <new>
+namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void Stop();  // 0x0093a2e0
+}; }
 using SP::cGonzagoSubsystem;
 
 // ---- items of slice s00642530 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -139,7 +142,6 @@ struct Stopwatch {
     float mfCoeff;                         // 0167e91c
     __int64 GetElapsedTimeFloat();         // 0093a3a0
     void SetUnits(int units);              // 0093a1a0
-    void Stop();                           // 0093a2e0
     __forceinline void StartIfStopped()
     {
         if (mnStartTime == 0) {
@@ -251,7 +253,7 @@ void SP::cGameTimeManager::UpdatePauseState()
     bool nb0 = (mCachedPauseState & 1) != 0;
     if (nb0 != ((old & 1) != 0)) {
         if (nb0)
-            sBaseTimer.Stop();
+            ((EA::Stopwatch*)&sBaseTimer)->Stop();
         else
             sBaseTimer.StartIfStopped();
         MessageServer* srv = GetMessageServer();

@@ -31,6 +31,9 @@ extern char gEmptyString[];  // 0x01667bac
 #include "SP/cPollinator.h"
 #include "SP/cPollinatorCheat.h"
 #include "eastl/list.h"
+namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
 using eastl::ListNodeBase;
 
 // ---- items of slice s0060b730 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -150,7 +153,6 @@ namespace IO {
 class MemoryStream_s0060_b730 : public IStream_s0060_b730 {
  public:
   MemoryStream_s0060_b730(void* pData, uint32_t nSize, const char* pName);  // 0x0093c270
-  void SetOption(int option, float value);                       // 0x0093bb40
   char pad[0x24 - 4];
 };
 }
@@ -643,9 +645,9 @@ HTTPMultipartRelatedPostBodyStream_s0060_b730::HTTPMultipartRelatedPostBodyStrea
       mnTextStart(0) {
   mReadItr = (IStreamNode*)&mFormDataList;
   mpMemStream = new ("Pollinator", 0, 0, 0, 0) IO::MemoryStream_s0060_b730(0, 0, "UTF/MemoryStream");
-  mpMemStream.mpObject->SetOption(1, 1.0f);
-  mpMemStream.mpObject->SetOption(2, 0.0f);
-  mpMemStream.mpObject->SetOption(3, 1024.0f);
+  ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream.mpObject)->SetProperty(1, 1.0f);
+  ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream.mpObject)->SetProperty(2, 0.0f);
+  ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream.mpObject)->SetProperty(3, 1024.0f);
 }
 }}  // namespace EA::Internet
 

@@ -19,6 +19,12 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cExprFunction.h"
+struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
+    void resize(unsigned int);  // 0x00478930
+};
+struct EStr {  // defined in SPEditors/SPPlayModeUI.cpp
+    unsigned int find_last_of(char const*, unsigned int) const;  // 0x0091bec0
+};
 bool StripCommentsAndWhiteSpace(unsigned char*, int*, int*);  // 0x00840ec0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace IO { class IStream; } }
@@ -276,10 +282,8 @@ struct cString8 : public basic_string<char, allocator> {
     int  compare(const char* s) const;                               // 0x005f79e0
     int  find(const char* p, unsigned pos) const;                    // 0x00841d00
     unsigned find(char c, unsigned pos) const;                       // 0x00607580
-    int  find_last_of(const char* p, unsigned pos) const;            // 0x0091bec0
     void erase(unsigned position, unsigned n);                       // 0x0061e200
     void clearContents();                                            // 0x00478930
-    void resize(unsigned n);                                         // 0x00478930
     void InsertRange(char* pDst, const char* first, const char* last);
     cString8& insert(unsigned pos, const cString8& s);               // 0x00842760
     unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
@@ -1721,7 +1725,7 @@ cString8& eastl::cString8::insert(unsigned pos, const cString8& s)
 void FindParentDir(const char* pPath, cString8* pOut)
 {
     pOut->assign(pPath, pPath + strlen(pPath));
-    int pos = pOut->find_last_of("/\\", 0xffffffffu);
+    int pos = ((EStr*)pOut)->find_last_of("/\\", 0xffffffffu);
     if (pos != -1)
         pOut->erase(static_cast<unsigned>(pos + 1), 0xffffffffu);
     else
@@ -2054,7 +2058,7 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
 
     char buf[2048];
     ByteCopy(buf, pText, total + 1);
-    pLine->resize(0);
+    ((Str8*)pLine)->resize(0);
 
     unsigned idx = 0;
     while (idx < total) {

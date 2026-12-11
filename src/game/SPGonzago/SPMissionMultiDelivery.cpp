@@ -33,6 +33,16 @@ extern "C" char g_146f198[];
 #include <math.h>
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
+struct MissionWideStringAlloc;
+struct SPObject {  // defined in SPGonzago/SPMission.cpp
+    void GetUITitle(MissionWideStringAlloc*);  // 0x00c48d40
+};
+struct cSPMission_s00c4_a850 {  // defined in SPGonzago/SPMission.cpp
+    char Init();  // 0x00c4ad50
+};
+namespace SP { struct cSPMissionManager {  // defined in SPGonzago/SPMissionManager.cpp
+    int FUN_00febf80(void*);  // 0x00febf80
+}; }
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 
@@ -556,7 +566,6 @@ public:
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
-    void   FUN_00c48d40(WString* pOut);                // 0x00c48d40
     bool   FUN_00c455b0(int a, int b);                 // 0x00c455b0
     void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
     bool   FUN_00c45d80(void* pStarRecord);            // 0x00c45d80
@@ -996,7 +1005,6 @@ struct cSPSimulatorPlayerUFO {
 };
 cSPSimulatorPlayerUFO* __cdecl GetUFOSimulator_s00c5_8920();   // 0x00ffbe50
 struct cMissionManager {
-    i32 FUN_00febf80(void* p);                      // 0x00febf80 (ret 4)
 };
 cMissionManager* __cdecl GetMissionManager();       // 0x00feb9f0
 struct RandomLinearCongruential_s00c5_8920 {
@@ -1087,7 +1095,6 @@ struct CMissionOps {
     void* FUN_00c58600(void* a);               // 0xc58600
     void* FUN_00c45f80();                      // 0xc45f80
     void* FUN_01046fc0(int a);                 // 0x1046fc0
-    u8    FUN_00c4ad50();                      // 0xc4ad50 SP::cSPMission::Init
     void* FUN_0041e990();                      // 0x41e990 Property::GetInt
     u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
     u32   FUN_00c57ff0();                      // 0xc57ff0 GetMinNumItems
@@ -2086,7 +2093,7 @@ void __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c582a0(WString* out)
         if (out != &description)
             description.assign(out->mpBegin, out->mpEnd);
     } else {
-        self->FUN_00c48d40(out);
+        ((SPObject*)self)->GetUITitle((MissionWideStringAlloc*)out);
     }
 }
 }  // namespace SP
@@ -2330,7 +2337,7 @@ i32 cSPMissionMultiDelivery_s00c5_8920::CreateStarMapDestinationIndicator(cStarR
 
     effect->FUN_0044(13, points.mpBegin, (i32)(count * 3));
 
-    u32 argb = GetMissionManager()->FUN_00febf80(this);
+    u32 argb = ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf80(this);
     Vec3 rgb;
     rgb.x = (f32)((argb >> 16) & 0xff) * (1.0f / 255.0f);
     rgb.y = (f32)((argb >> 8) & 0xff) * (1.0f / 255.0f);
@@ -2571,7 +2578,7 @@ u8 cMissionMultiStep::FUN_00c59980(void* param)
 // @ 0x00c59b50
 u8 cMissionMultiStep::FUN_00c59b50()
 {
-    if (!MOPS(this)->FUN_00c4ad50()) {
+    if (!((cSPMission_s00c4_a850*)MOPS(this))->Init()) {
         return 0;
     }
     u32 a = 0;

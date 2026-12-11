@@ -19,6 +19,16 @@ using EA::ArgScript::cCommandBase;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
+    SlotMessage* Construct(unsigned int);  // 0x00421c80
+    void Destruct();  // 0x00421cf0
+};
+struct PlanetWatcher {  // defined in SPGonzago/_at_00b50000.cpp
+    void Update();  // 0x00b515e0
+};
+struct HavokSystem {  // defined in SPGonzago/_at_00b50000.cpp
+    void FUN_00b5a2d0();  // 0x00b5a2d0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -205,8 +215,6 @@ struct TerrainMgr_s00b3 {
 };
 extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
 struct SlotMessage_s00b3 {
-    SlotMessage_s00b3* Construct(unsigned int a);          // 0x00421c80
-    void Destruct();                                       // 0x00421cf0
 };
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
 extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
@@ -823,7 +831,7 @@ struct C101 {
 };
 struct Neigh { bool IsValid(void* e); };          // 0x00c02600
 struct Neigh2 { bool IsValid(void* e); };         // 0x00c03520
-struct FB57  { void f_00b515e0(); void f_00b5a2d0(); };   // thiscall on C101
+struct FB57  { };   // thiscall on C101
 struct PropObj { char pad[0x12]; short mType; };  // has GetFloat()
 struct PropObjF : PropObj { float* GetFloat(); }; // 0x0041ea70
 struct C0C { void* f(); };                        // 0x00c0c2f0 (ecx = object)
@@ -1588,9 +1596,9 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
-                ((SlotMessage_s00b3*)buf)->Construct(0);
+                ((SlotMessage*)buf)->Construct(0);
                 *(unsigned int*)(buf + 0x20) = 0x3047cb34;
-                ((SlotMessage_s00b3*)buf)->Destruct();
+                ((SlotMessage*)buf)->Destruct();
                 return 0;
             }
         }
@@ -2345,8 +2353,8 @@ void C101Obj::UnregisterMessages()
 // @ 0x00b3d7a0
 void C101::M_d7a0()
 {
-    ((FB57*)this)->f_00b515e0();
-    ((FB57*)this)->f_00b5a2d0();
+    ((PlanetWatcher*)this)->Update();
+    ((HavokSystem*)this)->FUN_00b5a2d0();
     g_167ece0 = 1;
 }
 

@@ -11,6 +11,9 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
+};
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00d6f1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -212,7 +215,6 @@ public:
     int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
     bool  AnimationFinishedHandle(int x) const;                           // 0x00c12400
-    int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
     int   PlayAnimationWithTarget2(unsigned id, void* t, int a, int b);   // 0x00c14940
     bool  WaitForAnimEventOrEnd(unsigned a, unsigned& out, unsigned id, void* h, bool b);  // 0x00c14ef0
     void  MoveToPointAtSpeed(int stt, const Vec3* p, float f0, float f1);                   // 0x00c1c1d0
@@ -348,7 +350,7 @@ bool SP::WARN_AVATAR_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, i
     case 0:
         if (self->AnimationFinishedHandle(st[1])) {
             *st = 1;
-            st[2] = self->PlayAnimationWithTarget(
+            st[2] = ((CreatureBase_s00c1_4350*)self)->PlayAnimationWithTarget(
                 0xf403b869,
                 ((SP::WARN_AVATAR_memory_block*)st)->FindAnimTargetPosition(&vb, self), -1);
         }

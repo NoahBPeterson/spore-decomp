@@ -50,9 +50,7 @@ struct COps
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
-    void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
-    void FUN_00c47d80();                   // 0x00c47d80
     void FUN_007c3c10();                   // 0x007c3c10
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bb1080();                   // 0x00bb1080
@@ -76,6 +74,32 @@ public:
 #include "sse_helpers.h"
 using SP::cSPTimer;
 #include "EA/COM/IRefCount.h"
+struct cEntity;
+namespace eastl { struct rbtree_node_base; }
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void SetMissionID(unsigned int);  // 0x00c470f0
+    void FUN_00c47140(unsigned int);  // 0x00c47140
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    void SetOwnerEmpire(cEntity*);  // 0x00c45d30
+};
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void SetState(unsigned int);  // 0x00c47cc0
+    void TriggerUIUpdate();  // 0x00c47d80
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+};
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
+};
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 void* FUN_01021370();  // 0x01021370
@@ -123,8 +147,6 @@ public:
     virtual bool  v24(uint32_t nKey, void** ppOut);     // +0x24
     uint8_t  mPad04[0xe];                   // +0x04
     uint16_t mnType12;                      // +0x12
-    uint32_t* GetUInt();                    // 0x0041ea00
-    float*    GetFloat();                   // 0x0041ea70
 };
 class cIPropertyManager {
 public:
@@ -176,13 +198,9 @@ public:
     virtual bool  v78();                    // +0x78
     uint8_t  mData04[0x178];                // +0x004
     uint32_t mn17c;                         // +0x17c
-    void SetMissionID(uint32_t nID);        // 0x00c470f0
-    void FUN_00c47140(uint32_t nArg);       // 0x00c47140
-    void FUN_00c45d30(uint32_t nArg);       // 0x00c45d30
     void FUN_00febb50(uint32_t nArg);       // 0x00febb50
     void FUN_00c47b10(uint32_t nArg);       // 0x00c47b10
     bool IsVisibleInUI();                   // 0x00c45340
-    void TriggerUIUpdate();                 // 0x00c47d80
 };
 class cGonzagoSimulator {
 public:
@@ -276,7 +294,6 @@ public:
     uint32_t  mn14;             // +0x14
     cMapIter Find(const uint32_t& rKey);                // 0x00e5c780
     void     Erase(const uint32_t& rKey);               // 0x00b2b5b0
-    void     NukeSubtree(void* pRoot);                  // 0x009a9600
 };
 struct tMissionSlotVec {
     cSPMission** mpBegin;       // +0x00
@@ -901,7 +918,7 @@ struct cGameNounManager_s00fe_e3d0 {
     MissionList* GetGameDataVector(unsigned a, unsigned b, unsigned c, unsigned d, int e); // 0x00b21340
     char* GetCurrentTerrainSphere();                                            // 0x00f67d90
 };
-struct RelMgr     { float calc(unsigned a, unsigned b, int c); };   // 0x00d00a10
+struct RelMgr     { };   // 0x00d00a10
 struct RelTuning  { float get(); };                                 // 0x01040860
 struct StarMgr    { void  PickRandomAsset(void** out, int flag); }; // 0x00bb7940
 struct InsertVec  { char  FUN_00fe4180(unsigned key); };            // 0x00fe4180
@@ -1091,7 +1108,6 @@ struct cSPMission_s00fe_f140 : IVM10 {
     u32 mField_17c;                                      // +0x17c
 
     cSourcePlanet* GetSourcePlanet();                    // 0x00c45ce0 (ret 0)
-    void           SetState(int);                        // 0x00c47cc0 (ret 4)
     u32            GetMissionID();                       // 0x01030e10 (ret 0)
 };
 struct cSourcePlanet {
@@ -1287,7 +1303,7 @@ void SP::cSPMissionManager::RemoveNewMissionAvailableEventLog()
     i32 id = MOPS(FUN_00b3d3e0())->FUN_00dd5d80(0xe737105a, 0);
     if (id != 0)
     {
-        MOPS(FUN_00b3d3e0())->FUN_00dd6d10(id, 0);
+        ((cSPUIEventLog_s00dd_6a70*)MOPS(FUN_00b3d3e0()))->RemoveEvent(id, 0);
     }
 }
 
@@ -1458,9 +1474,9 @@ void SP::cSPMissionManager::FUN_00febeb0(void* mission)
     {
         AssignTrackedRef_febeb0(mTrackedMission, mission);
         if (old != 0)
-            MOPS(old)->FUN_00c47d80();
+            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(old)))->TriggerUIUpdate();
         if (mTrackedMission != 0)
-            MOPS(mTrackedMission)->FUN_00c47d80();
+            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mTrackedMission)))->TriggerUIUpdate();
         mMissionTimer = 0;
     }
 }
@@ -1473,9 +1489,9 @@ void SP::cSPMissionManager::FUN_00febf20(void* mission)
     {
         AssignTrackedRef_febeb0(mMostRecentMission, mission);
         if (old != 0)
-            MOPS(old)->FUN_00c47d80();
+            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(old)))->TriggerUIUpdate();
         if (mMostRecentMission != 0)
-            MOPS(mMostRecentMission)->FUN_00c47d80();
+            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mMostRecentMission)))->TriggerUIUpdate();
     }
 }
 
@@ -1564,10 +1580,10 @@ void SP::cSPMissionManager::FUN_00fec430(i32 delta)
             {
                 mTrackedMission = 0;
                 (*(void (__thiscall**)(void*))((char*)vtbl(p) + 4))(p);
-                MOPS(p)->FUN_00c47d80();
+                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(p)))->TriggerUIUpdate();
             }
             if (mTrackedMission != 0)
-                MOPS(mTrackedMission)->FUN_00c47d80();
+                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mTrackedMission)))->TriggerUIUpdate();
             mMissionTimer = 0;
         }
     }
@@ -1582,10 +1598,10 @@ void SP::cSPMissionManager::FUN_00fec430(i32 delta)
             {
                 mTrackedMission = 0;
                 (*(void (__thiscall**)(void*))((char*)vtbl(q) + 4))(q);
-                MOPS(q)->FUN_00c47d80();
+                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(q)))->TriggerUIUpdate();
             }
             if (mTrackedMission != 0)
-                MOPS(mTrackedMission)->FUN_00c47d80();
+                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mTrackedMission)))->TriggerUIUpdate();
             mMissionTimer = 0;
         }
     }
@@ -1682,9 +1698,9 @@ cSPMission* cSPMissionManager_s00fe_c590::CreateMissionFromID(uint32_t nMissionI
     }
 
     if (pMission != 0) {
-        pMission->SetMissionID(nMissionID);
-        pMission->FUN_00c47140(nArg2);
-        pMission->FUN_00c45d30(nArg3);
+        ((SP::cSPMission_s00c4_6ab0*)pMission)->SetMissionID(nMissionID);
+        ((SP::cSPMission_s00c4_6ab0*)pMission)->FUN_00c47140(nArg2);
+        ((cSPMission_s00c4_5860*)pMission)->SetOwnerEmpire((cEntity*)nArg3);
         pMission->FUN_00febb50(nArg4);
         if (pMission->v78() == 0) {
             pMgr->RemoveNoun(pMission);
@@ -1752,9 +1768,9 @@ bool cSPMissionManager_s00fe_c590::FUN_00fec960(cSPMission* pMission)
                 cSPMission* pOld2 = mpC0;
                 AssignTrackedRef_fec960(mpC0, 0);
                 if (pOld2 != 0)
-                    pOld2->TriggerUIUpdate();
+                    ((cSPMission_s00c4_7a10*)pOld2)->TriggerUIUpdate();
                 if (mpC0 != 0)
-                    mpC0->TriggerUIUpdate();
+                    ((cSPMission_s00c4_7a10*)mpC0)->TriggerUIUpdate();
                 mnBC = 0;
             }
         }
@@ -1965,7 +1981,7 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
     if (mpProp78 != 0)
         mpProp78->Release();
     cRbtreeUint& feedback = mFeedbackMap;
-    feedback.NukeSubtree(feedback.mpRoot);
+    ((WorldMapStorage*)&feedback)->DoNukeSubtree((eastl::rbtree_node_base*)feedback.mpRoot);
     mRecVec48.FUN_00fecc40(mRecVec48.mpBegin, mRecVec48.mpEnd);
     if (mRecVec48.mpBegin != 0 && *((int32_t*)mRecVec48.mpBegin - 1) != 0)
         operator_delete_array(mRecVec48.mpBegin);
@@ -2018,28 +2034,28 @@ void cSPMissionManager_s00fe_c590::CacheProperties()
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b0, (void**)&pOut) && pOut->mnType12 == 0xa)
-            mnE0 = *pOut->GetUInt();
+            mnE0 = *((EA::Variant*)pOut)->GetUint32();
     }
 
     float fValue = 0.0f;
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b1, (void**)&pOut) && pOut->mnType12 == 0xd)
-            fValue = *pOut->GetFloat();
+            fValue = *((EA::Variant*)pOut)->GetFloat();
     }
     mnE4 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
 
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b2, (void**)&pOut) && pOut->mnType12 == 0xd)
-            fValue = *pOut->GetFloat();
+            fValue = *((EA::Variant*)pOut)->GetFloat();
     }
     mnE8 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
 
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b5, (void**)&pOut) && pOut->mnType12 == 0xa)
-            mnEC = *pOut->GetUInt();
+            mnEC = *((EA::Variant*)pOut)->GetUint32();
     }
 
     GetPropertyAsKey(mpProp7c, 0x14d805b6, &mKeyF0);
@@ -2773,7 +2789,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee3d0(void* empire, void* planet)
         }
         unsigned playerID = ((cEmpire*)FUN_01021300())->mEmpireID;
         unsigned empireID = ((cEmpire*)empire)->mEmpireID;
-        float damage = ((RelMgr*)SP::RelationshipManager())->calc(empireID, playerID, 0);
+        float damage = ((RelBook*)SP::RelationshipManager())->GetRel(empireID, playerID, 0);
         float tuning = ((RelTuning*)GetSpaceRelationshipTuning())->get();
         if (tuning > damage) {
             return 0;
@@ -3363,33 +3379,33 @@ void cSPMissionManager_s00fe_f140::OnTick(void* param2, void* param3)
                 break;
             case 2:
                 m->FUN_88();
-                m->SetState(3);
+                ((cSPMission_s00c4_7a10*)m)->SetState(3);
                 break;
             case 3: {
                 int r = m->FUN_7c(param2);
                 if (r != 3)
-                    m->SetState(r);
+                    ((cSPMission_s00c4_7a10*)m)->SetState(r);
             } break;
             case 4:
                 break;
             case 5:
                 m->FUN_94();
                 if (m->mField_17c != 0)
-                    m->SetState(9);
+                    ((cSPMission_s00c4_7a10*)m)->SetState(9);
                 else
-                    m->SetState(1);
+                    ((cSPMission_s00c4_7a10*)m)->SetState(1);
                 break;
             case 6:
                 m->FUN_98();
-                m->SetState(1);
+                ((cSPMission_s00c4_7a10*)m)->SetState(1);
                 break;
             case 7:
                 m->FUN_90();
-                m->SetState(1);
+                ((cSPMission_s00c4_7a10*)m)->SetState(1);
                 break;
             case 8:
                 m->FUN_8c();
-                m->SetState(1);
+                ((cSPMission_s00c4_7a10*)m)->SetState(1);
                 break;
             }
         } while (prev != m->FUN_60());

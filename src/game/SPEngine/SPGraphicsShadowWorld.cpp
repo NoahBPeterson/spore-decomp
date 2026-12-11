@@ -11,6 +11,14 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetViewOffsetArgs(float, float);  // 0x007c4ad0
+    void SetViewWindowArgs(float, float);  // 0x007c4b00
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 float* FUN_006ffdc0(float*, float const*);  // 0x006ffdc0
 float FUN_0077eef0(int, float*, float);  // 0x0077eef0
@@ -165,7 +173,6 @@ struct Element174 {
     void F_7c4a60(void* v);          // 0x007c4a60
     void F_7c3ce0(int a, int b);     // 0x007c3ce0
     void F_7c3c20(void* p);          // 0x007c3c20
-    void F_7c4b00(float a, float b); // 0x007c4b00
     void F_7c4be0(void* p, int a);   // 0x007c4be0
     void F_7c3cc0(void* p);          // 0x007c3cc0
     void F_7c3c50(int a);            // 0x007c3c50
@@ -482,7 +489,7 @@ void ShadowWorld::Init(int)
     void* res = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, mShadowMapRectIDs[1].a, mShadowMapRectIDs[1].b);
     GetImageResource(res);
 
-    bool blur = g_AppProperties->GetDescription(0x5879277);
+    bool blur = ((SP::cDirectPropertyList*)g_AppProperties)->BoolProp(0x5879277);
     int format = mUnk15 ? 0x72 : 0x15;
 
     int numMaps = height2;
@@ -536,15 +543,12 @@ void ShadowWorld::Init(int)
 }
 
 struct ShadowViewerWrapper : cViewer {
-    void SetTransform(const void* xform);                     // 0x007c4d00
     void SetNear(float n);                                    // 0x007c4ba0
     void SetFar(float f);                                     // 0x007c4bc0
     void SetViewAngleY(float a);                              // 0x007c53d0
     void SetViewWindow(float w, float h);                     // 0x007c5440
     void GetViewWindow(float* w, float* h);                   // 0x007c40c0
-    void SetViewScale(float w, float h);                      // 0x007c4b00
     void ProjectPoint(Vec3* out, const Vec3* p);              // 0x007c4180
-    void SetViewShift(float x, float y);                      // 0x007c4ad0
 };
 
 struct IShadowManager {
@@ -573,7 +577,6 @@ IShadowManager* GetShadowManager();                           // 0x0067dd50
 
 typedef rw::math::fpu::Matrix44Template<float, 0> ShadowM44Plain;
 struct ShadowPropertyList : cPropertyList {
-    bool GetDescription(unsigned int) const; // 0x006a25a0
 };
 ShadowMat44* Transpose(ShadowMat44* out, const ShadowMat44* in); // 0x006ffdc0
 struct __declspec(align(16)) ShadowM44A : ShadowM44Plain {};
@@ -848,7 +851,7 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
             e->F_7c4a60(vec);
             e->F_7c3ce0(0xa, 0);
             e->F_7c3c20((void*)0x153a208);
-            e->F_7c4b00(1.0f, 1.0f);
+            ((cViewerOps*)e)->SetViewWindowArgs(1.0f, 1.0f);
             RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
             if (slot->a != -1) {
                 e->F_7c4be0(slot, 1);
@@ -1319,7 +1322,7 @@ static __forceinline int GetPropertyListVersion(cPropertyList* props)
 void cShadowUpdater::UpdateShadows()
 {
     ShadowPropertyList* props = (ShadowPropertyList*)g_AppProperties;
-    bool enabled = props->GetDescription(0x276abef) && props->GetDescription(0x276abf0);
+    bool enabled = ((SP::cDirectPropertyList*)props)->BoolProp(0x276abef) && ((SP::cDirectPropertyList*)props)->BoolProp(0x276abf0);
     if (enabled != mEnabled) {
         if (enabled) {
             if (mRenderShadow == 0)
@@ -1344,9 +1347,9 @@ void cShadowUpdater::UpdateShadows()
     int modCount;
     if (mCachedVersion != (props->mParent ? props->mParent->GetModificationCount() : 0) + (modCount = props->mModificationCount)) {
         mCachedVersion = (props->mParent ? props->mParent->GetModificationCount() : 0) + modCount;
-        bool convolution = props->GetDescription(0x276abf8);
-        bool flagB = props->GetDescription(0x5879277);
-        bool flagD = props->GetDescription(0x65a8c87);
+        bool convolution = ((SP::cDirectPropertyList*)props)->BoolProp(0x276abf8);
+        bool flagB = ((SP::cDirectPropertyList*)props)->BoolProp(0x5879277);
+        bool flagD = ((SP::cDirectPropertyList*)props)->BoolProp(0x65a8c87);
         if (mConvolution != convolution || mRenderShadow->mUseConvolution != flagB || mFlagD != flagD) {
             World()->Cleanup();
             World()->Update();
@@ -1506,7 +1509,7 @@ void cShadowUpdater::UpdateShadows()
         xform.mTranslation.z = nz27;
 
         for (int i = 0; i < mRenderShadow->mNumShadowMaps; i++) {
-            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetTransform((cShadowXform*)&xform);
+            ((cViewerOps*)&mRenderShadow->mViewers[i])->SetBasisPtr((cShadowXform*)&xform);
             ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetNear(bias + nearA);
             ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetFar(bias + farA);
             if (!g_UseViewWindow)
@@ -1518,7 +1521,7 @@ void cShadowUpdater::UpdateShadows()
                 ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->GetViewWindow(&w, &h);
                 w = w * invFocus;
                 h = h * invFocus;
-                ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewScale(w, h);
+                ((cViewerOps*)&mRenderShadow->mViewers[0])->SetViewWindowArgs(w, h);
                 ShadowViewerWrapper* v0 = (ShadowViewerWrapper*)&mRenderShadow->mViewers[0];
                 if (mCasterRadiusScale > 0.0f) {
                     Vec3 p0, p1, probe;
@@ -1529,9 +1532,9 @@ void cShadowUpdater::UpdateShadows()
                     ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->ProjectPoint(&p1, &probe);
                     shiftY = p0.y - p1.y;
                     shiftX = p0.x - p1.x;
-                    ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewShift(-(w * shiftX), -(h * shiftY));
+                    ((cViewerOps*)&mRenderShadow->mViewers[0])->SetViewOffsetArgs(-(w * shiftX), -(h * shiftY));
                 } else {
-                    v0->SetViewShift(0.0f, 0.0f);
+                    ((cViewerOps*)v0)->SetViewOffsetArgs(0.0f, 0.0f);
                 }
             }
         }

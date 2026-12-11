@@ -61,6 +61,39 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct UIntVec;
+struct Vec3f;
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetNearClip(float);  // 0x007c4ba0
+    void SetFarClip(float);  // 0x007c4bc0
+}; }
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
+namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+    void AddResourceNodes();  // 0x00b8bba0
+};
+struct S {  // defined in SPGonzago/_at_00b90000.cpp
+    void* FUN_00b90410(void*);  // 0x00b90410
+};
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void e640(int);  // 0x00c0e640
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+struct cSPCreatureBase_s00c1_7350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int GetBodyPartIndex(unsigned int, unsigned int);  // 0x00c17580
+};
+struct cSPCreatureBase_s00c1_d640 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool StartIndependentSound(char const*, Vec3f const*, UIntVec*);  // 0x00c1db40
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
@@ -402,8 +435,8 @@ struct RcDisplay     { void  FUN_00bc08d0(int a);                             //
                        void  FUN_00bbcf00(void* pmv, float f1);               // 0x00BBCF00
                        float FUN_00c70a20(int v);                             // 0x00C70A20
                        float FUN_00c709d0(float f); };                        // 0x00C709D0
-struct RcCityDisplay { void  AddResourceNodes(); };                           // 0x00B8BBA0
-struct RcPlantMgr    { void* GetSpeciesFromID(void* id); };                   // 0x00B90410
+struct RcCityDisplay { };                           // 0x00B8BBA0
+struct RcPlantMgr    { };                   // 0x00B90410
 struct RcSpeciesMgr  { void* GetProfile(void* key); };                        // 0x004DF550
 struct RcCargo       { void  CargoSlotsUpdate(void* a, void* b); };           // 0x00BBC540
 struct RcAc10a0      { void* FUN_00ac10a0(); };                               // 0x00AC10A0
@@ -543,9 +576,6 @@ struct FixedVec8 {                                        // fixed_vector<AutoRe
 };
 struct Cam {                                              // App()->vf50()->vf1c()
     virtual void v0();
-    void __thiscall f7c4d00(void* hdr);  // 0x007c4d00
-    void __thiscall f7c4ba0(float a);  // 0x007c4ba0
-    void __thiscall f7c4bc0(float a);  // 0x007c4bc0
 };
 struct Mgr { virtual void v0(); };
 struct App1 { virtual void v0(); };
@@ -1220,13 +1250,9 @@ virtual void v6();
     uint32_t pad04[0x2f];
     Loco_s00bc_6360 loco;                                     // +0xc0
     bool __thiscall f00c25480(int a, int b);                    // 0x00c25480
-    int __thiscall GetBodyPartIndex(int a, int b);              // 0x00c17580
     void __thiscall SetCurrentToolEffect(int a, int b);         // 0x00c24f40
-    void __thiscall InterruptAnimation(int a, int b, int c);    // 0x00c12310
-    void __thiscall f00c0e640(int a);                           // 0x00c0e640
     int __thiscall f00c0e370();                                 // 0x00c0e370
     bool __thiscall AnimationFinished(int a);                   // 0x00c123f0
-    void __thiscall StartIndependentSound(const char* name, const V3_s00bc_6360* pos, void* ids);  // 0x00c1db40
 };
 struct Elem98_s00bc_6360 {                                    // fixed_vector<Elem16, 8>
     Elem16* mpBegin; Elem16* mpEnd; uint32_t rest[0x26 - 2];
@@ -1565,7 +1591,6 @@ struct IntVector {
     void __thiscall insert(int* pos, unsigned n, const int* val);   // 0x00b97280
     void __thiscall resize(unsigned n);                             // 0x00b98ea0
     void __thiscall reserve(unsigned n);                            // 0x00d01790
-    void __thiscall DoInsertKey4(int* pos, const int* val);         // 0x00b96600
 };
 struct GridItem {
     char  pad0[8];
@@ -2253,7 +2278,6 @@ bool __cdecl WriteListElement(void* writer, int a, ListEntry* e);               
 bool __cdecl WriteListProperty(void* writer, const char* name, RawList* list);  // 0x00bcb160
 struct CGameDataOps {
     void Ctor();                                                                // 0x00b18660
-    void Dtor();                                                                // 0x00b184c0
     bool Write(void* stream);                                                   // 0x00b18590
 };
 struct CSpatialOps {
@@ -2749,7 +2773,7 @@ void __fastcall FUN_00bc1b10(void* thisptr, int, void* community)
     missing.mpEnd = 0;
     missing.mpCap = 0;
     while (p != end) {
-        if (((RcPlantMgr*)mgr)->GetSpeciesFromID(p) == 0) {
+        if (((S*)mgr)->FUN_00b90410(p) == 0) {
             char* slot = (char*)missing.mpEnd;
             if (slot >= (char*)missing.mpCap) {
                 ((RcKeyVec*)&missing)->DoInsertKey(missing.mpEnd, p);
@@ -2839,7 +2863,7 @@ void CityDisplayOwner::Activate(void* pPlanet, void* pFlag)
         float f2 = ((RcDisplay*)pPlanet)->FUN_00c70a20(0);
         float f3 = ((RcDisplay*)pPlanet)->FUN_00c709d0(f2);
         ((RcDisplay*)this)->FUN_00bbcf00(pPlanet, f3);
-        ((RcCityDisplay*)PlanetModel())->AddResourceNodes();
+        ((cPlanetModel_s00b8_bb70*)PlanetModel())->AddResourceNodes();
     }
 }
 
@@ -3090,9 +3114,9 @@ void __thiscall C::update(float dt)
     App1* app = (App1*)SP::App();
     Mgr* mgr = (Mgr*)(*(void* (__thiscall**)(App1*))(*(char**)app + 0x50))(app);
     Cam* cam = (Cam*)(*(void* (__thiscall**)(Mgr*))(*(char**)mgr + 0x1c))(mgr);
-    cam->f7c4d00(&h2cc);
-    cam->f7c4ba0(f310);
-    cam->f7c4bc0(f314);
+    ((cViewerOps*)cam)->SetBasisPtr(&h2cc);
+    ((SP::cViewer*)cam)->SetNearClip(f310);
+    ((SP::cViewer*)cam)->SetFarClip(f314);
     PosHelper pos(cam);
     bool wasSnapped = b398 != 0;
     Q4 w;
@@ -4120,7 +4144,7 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
                                 e->state = 1;
                                 c->f00c25480(f->c, 0);
                             } else {
-                                c->SetCurrentToolEffect(f->c, c->GetBodyPartIndex(f->d, 0));
+                                c->SetCurrentToolEffect(f->c, ((cSPCreatureBase_s00c1_7350*)c)->GetBodyPartIndex(f->d, 0));
                             }
                         }
                     }
@@ -4132,11 +4156,11 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
             // sequence just started: interrupt, play sound, spawn effects
             for (int i = 0; i < n; ++i) {
                 Creature_s00bc_6360* c = e->crBegin[i];
-                c->InterruptAnimation(e->lists[e->indices[i]].mpBegin->a, -1, 0);
-                c->f00c0e640(e->f7d0);
+                ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(e->lists[e->indices[i]].mpBegin->a, -1, 0);
+                ((CCM_s00c0_ddb0*)c)->e640(e->f7d0);
             }
             if (e->nameBegin != e->nameEnd)
-                e->crBegin[0]->StartIndependentSound(e->nameBegin, &e->a, &e->soundIds);
+                ((cSPCreatureBase_s00c1_d640*)e->crBegin[0])->StartIndependentSound(e->nameBegin, (Vec3f const*)&e->a, (UIntVec*)&e->soundIds);
             if (e->fxBegin != e->fxEnd) {
                 FxVec* v = &e->fx;
                 unsigned cnt = e->fxEnd - e->fxBegin;
@@ -4181,12 +4205,12 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
                     if (fin) {
                         e->animIdx[i] = ++cur;
                         if (cur < (l->mpEnd - l->mpBegin)) {
-                            c->InterruptAnimation(l->mpBegin[cur].a, -1, 0);
+                            ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(l->mpBegin[cur].a, -1, 0);
                             if (c && c->GetTypeId() == 0x18eb4b7) {
                                 if (l->mpBegin[0].c != -1) {
                                     int bp;
                                     if (l->mpBegin[cur].d == 0xb) bp = -1;
-                                    else bp = c->GetBodyPartIndex(l->mpBegin[cur].d, 0);
+                                    else bp = ((cSPCreatureBase_s00c1_7350*)c)->GetBodyPartIndex(l->mpBegin[cur].d, 0);
                                     c->SetCurrentToolEffect(l->mpBegin[cur].c, bp);
                                 }
                             }
@@ -4874,7 +4898,7 @@ void __thiscall WEHolder::FUN_00bc8080(const float* pos, float radius, IntVector
                     *out->end = (int)item;
                     out->end = out->end + 1;
                 } else {
-                    out->DoInsertKey4(out->end, (const int*)&item);
+                    ((S96600*)out)->fn((unsigned int*)out->end, (unsigned int*)((const int*)&item));
                 }
             }
         }
@@ -7026,7 +7050,7 @@ cAnimalTrap* cAnimalTrap::ScalarDeletingDtor(unsigned flags)
     if (p)
         ((FnThis0)(*(void***)p)[1])(p);
     ((CSpatialOps*)&mSpatial)->DtorBody();
-    ((CGameDataOps*)this)->Dtor();
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
     if (flags & 1)
         operator delete[](this);
     return this;

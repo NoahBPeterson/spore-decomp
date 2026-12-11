@@ -12,6 +12,9 @@ extern "C" char g_13eb844[];          // 0x013eb844 slot message vtable
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 
 using EA::Messaging::IHandlerRC;
 
@@ -133,7 +136,6 @@ struct Str16 {
     char* mpEnd;                        // +0x04
     char* mpCapacity;                   // +0x08
     int   mAlloc;                       // +0x0c
-    void assign(const char* begin, const char* end); // @ 0x00454cb0 (thiscall)
 };
 
 namespace SP {
@@ -794,6 +796,6 @@ void SP::cApp::AddAppMode(IAppMode* mode, unsigned id, const char* name)
     mode->AddRef();
     info.mpMode = mode;
     info.mID = id;
-    info.mName.assign(name, name + strlen(name));
+    ((BasicString*)&info.mName)->assign(name, name + strlen(name));
     reinterpret_cast<AppModeVec*>(&mAppModesBegin)->DoInsertValue(reinterpret_cast<SP::cAppModeInfo*>(&info));
 }

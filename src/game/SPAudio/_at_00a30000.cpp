@@ -22,6 +22,13 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+    bool GetMaxInput(float*);  // 0x00a1a1a0
+    bool GetMinInput(float*);  // 0x00a1a1c0
+};
+struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
+    void FinishCommand();  // 0x00a0f940
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Mat3Target;
 struct Matrix3;
@@ -309,8 +316,6 @@ struct ResponseCurve_s00a3_bc70 {
     ~ResponseCurve_s00a3_bc70() { if (mpBegin != 0 && mpBegin != mpCapacity) FUN_00f47380(mpBegin); }
     bool InitFromConfiguration(IConfiguration_s00a3_bc70* pConfig, uint32_t tag);   // 0x00a1a9d0 thiscall ret 8
     float GetOutputValue(float x);                 // 0x00a1a110
-    bool GetMinInput(float* out);                  // 0x00a1a1c0
-    bool GetMaxInput(float* out);                  // 0x00a1a1a0
     void*    mpBegin;                              // +0x00
     void*    mpEnd;                                // +0x04
     uint32_t m08;                                  // +0x08
@@ -827,7 +832,6 @@ struct DbgCtx {
     void M_102e0(void* a);           // 0x00a102e0
     void M_10390(void* a, float f);  // 0x00a10390
     void M_103b0(void* a, int v);    // 0x00a103b0
-    void M_0f940();                  // 0x00a0f940
 };
 // ---- items of slice s00a3ec00 end
 
@@ -1004,8 +1008,8 @@ void cListener::Update(cViewer* viewer)
                 float t = CurveBoom()->GetOutputValue(dist);
                 p += dir * t;
                 float lo, hi;
-                CurveBoom()->GetMinInput(&lo);
-                CurveBoom()->GetMaxInput(&hi);
+                ((ResponseCurve*)CurveBoom())->GetMinInput(&lo);
+                ((ResponseCurve*)CurveBoom())->GetMaxInput(&hi);
                 if (lo != hi) {
                     float u;
                     if (lo > dist) u = 0.0f;
@@ -1371,7 +1375,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
             it += 3;
         } while (--n != 0);
     }
-    d->M_0f940();
+    ((CmdQueue*)d)->FinishCommand();
 }
 
 // @ 0x00a3f050

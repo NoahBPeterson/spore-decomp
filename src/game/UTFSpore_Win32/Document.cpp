@@ -15,6 +15,12 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    void Fn8e42e0(void*);  // 0x008e42e0
+};
+namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -97,13 +103,12 @@ struct StylesheetVector {
 };
 
 struct StackAllocHelper : public StackAllocator {
-    bool AllocateNewBlockBool(unsigned n); // 0x00928ba0
 };
 
 inline void* RawAlloc(StackAllocator* a, unsigned n)
 {
     if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - (int)n < 0) {
-        if (!((StackAllocHelper*)a)->AllocateNewBlockBool(n))
+        if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n))
             return 0;
     }
     char* p = a->mpCurrentObjectBegin;
@@ -164,7 +169,6 @@ struct StylesheetProvider {
 };
 
 struct StylesheetQueueFwd {
-    void Fn8e42e0(void* arg); // 0x008e42e0
 };
 
 struct AttrSrc {
@@ -960,11 +964,11 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         parser.Init((char*)sheet + 8, str.a, str.b);
         parser.mpErrorListener = mpErrorListener;
         if (parser.Parse(sheet)) {
-            ((StylesheetQueueFwd*)e)->Fn8e42e0(sheet);
+            ((StylesheetQueue*)e)->Fn8e42e0(sheet);
         } else {
             if (sheet != 0)
                 ((ElemSlot2*)sheet)->Slot2((void*)1);
-            ((StylesheetQueueFwd*)e)->Fn8e42e0(0);
+            ((StylesheetQueue*)e)->Fn8e42e0(0);
         }
         Fn8e2ed0(&parser);
 
@@ -979,7 +983,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         if (!EqAttr(e, (int)(size_t)STR_rel_13f36a8, STR_stylesheet_1436e34) &&
             !EqAttr(e, (int)(size_t)STR_type_13f36bc, STR_textcss_1436e68))
             return;
-        ((StylesheetQueueFwd*)e)->Fn8e42e0(0);
+        ((StylesheetQueue*)e)->Fn8e42e0(0);
         if (href == 0)
             return;
         LoadResource((int)(size_t)href, 0, (void*)(size_t)e->mResourceIndex, 1, (int)(size_t)arg);
@@ -990,7 +994,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         wchar_t* src = e->GetAttrValue(STR_src_1436bf8);
         if (Fn8e42c0(e) != 0)
             return;
-        ((StylesheetQueueFwd*)e)->Fn8e42e0(0);
+        ((StylesheetQueue*)e)->Fn8e42e0(0);
         if (src == 0)
             return;
         LoadResource((int)(size_t)src, 1, (void*)(size_t)e->mResourceIndex, 0, (int)(size_t)arg);

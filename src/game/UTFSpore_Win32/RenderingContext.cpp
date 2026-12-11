@@ -12,6 +12,14 @@
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Text { struct RectSet; } }
+namespace EA { namespace Text { struct LineLayoutExt {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+    unsigned int GetGlyphSelection(unsigned int, unsigned int, EA::Text::RectSet*);  // 0x0089c110
+    unsigned int GetGlyphDecoration(int, unsigned int, unsigned int, EA::Text::RectSet*);  // 0x0089c2d0
+}; } }
+struct TripleFloat {  // defined in UTFSpore_Win32/_at_00890000.cpp
+    void Set(float, float, float);  // 0x00897640
+};
 
 // ---- items of slice s008eebb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -140,8 +148,6 @@ class LineLayout_s008e_ebb0 { public:
     cvec<uint32_t> mGlyphIndexArray;                // +0x68
     cvec<uint32_t> mCharIndexArray;                 // +0x7c
     float mLineMetrics[8];                          // +0x90: length, visLength, space, visSpace, baseline, descent, +2
-    unsigned GetGlyphSelection(unsigned a, unsigned b, RectTree* out);        // 0x0089c110
-    unsigned GetGlyphDecoration(int type, unsigned a, unsigned b, RectTree* out);   // 0x0089c2d0
 };
 }
 }
@@ -159,7 +165,6 @@ namespace EA {
 namespace Text {
 struct TripleFloat {
     float mX, mY, mZ;
-    void Set(float x, float y, float z);                 // 0x00897640
 };
 }
 }
@@ -697,7 +702,7 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout_s008
         unsigned hi = tmin(lineEnd, span->mEnd);
         if (lo < hi) {
             EA::Text::RectSet set;
-            pLine->GetGlyphSelection(lo - mLineBaseIndex, hi - mLineBaseIndex, &set);
+            ((EA::Text::LineLayoutExt*)pLine)->GetGlyphSelection(lo - mLineBaseIndex, hi - mLineBaseIndex, (EA::Text::RectSet*)&set);
             float h = (float)ceil((double)pLine->mLineMetrics[4]) - (float)floor((double)pLine->mLineMetrics[5]);
             if (span->mpBackground) {
                 mpDC->SetColor(span->mColor);
@@ -728,7 +733,7 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout_s008
         unsigned hi = tmin(lineEnd, mSelectionEnd);
         if (lo < hi) {
             EA::Text::RectSetExt set;
-            pLine->GetGlyphSelection(lo - mLineBaseIndex, hi - mLineBaseIndex, &set);
+            ((EA::Text::LineLayoutExt*)pLine)->GetGlyphSelection(lo - mLineBaseIndex, hi - mLineBaseIndex, (EA::Text::RectSet*)&set);
             mpDC->SetColor(0x7fcfcfff);
             float h = (float)ceil((double)pLine->mLineMetrics[4]) - (float)floor((double)pLine->mLineMetrics[5]);
             h += y;
@@ -750,7 +755,7 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout_s008
                 EA::Text::RectSet set;
                 unsigned bit = (0u - deco) & deco;
                 deco &= ~bit;
-                pLine->GetGlyphDecoration(bit, b, e, &set);
+                ((EA::Text::LineLayoutExt*)pLine)->GetGlyphDecoration(bit, b, e, &set);
                 for (EA::Text::RectNode* n = set.mAnchor.mpLeft; n != &set.mAnchor; n = EA::Text::RBTreeIncrement(n)) {
                     const EA::Text::Rectangle& r = ((EA::Text::RectNodeV*)n)->mValue;
                     float y2 = (float)ceil((double)r.mBottom);
@@ -766,7 +771,7 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout_s008
 void EA::XHTML::Layout::RenderingContext::BeginContent()
 {
     EA::Text::LineLayout_s008e_ebb0* pLine = mTypesetter.GetLineLayout();
-    mTypesetter.Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
+    ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
     while (mTypesetter.GetLineType() == 1) {
         mTypesetter.FinalizeLine();
         DrawTextLine(pLine);
@@ -784,7 +789,7 @@ void EA::XHTML::Layout::RenderingContext::BeginContent()
         if (changed)
             RefreshMargins();
         mLineBaseIndex += pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin;
-        mTypesetter.Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
+        ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
         mTypesetter.NextLine(0);
     }
 }
@@ -793,7 +798,7 @@ void EA::XHTML::Layout::RenderingContext::BeginContent()
 void EA::XHTML::Layout::RenderingContext::Reset()
 {
     EA::Text::LineLayout_s008e_ebb0* pLine = mTypesetter.GetLineLayout();
-    mTypesetter.Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
+    ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
     while (mTypesetter.GetType() != 2) {
         mTypesetter.FinalizeLine();
         DrawTextLine(pLine);
@@ -811,7 +816,7 @@ void EA::XHTML::Layout::RenderingContext::Reset()
         if (changed)
             RefreshMargins();
         mLineBaseIndex += pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin;
-        mTypesetter.Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
+        ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
         mTypesetter.NextLine(0);
     }
     mTypesetter.Reset(1);

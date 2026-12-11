@@ -39,6 +39,16 @@ extern "C" void FUN_00c76300();
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
+    int* Emplace(char*, char*);  // 0x00ba4de0
+};
+namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    int FUN_00fe42a0() const;  // 0x00fe42a0
+    void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
+}; }
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cSPSpaceGfx; }
@@ -339,7 +349,6 @@ public:
 class cTribe {
 public:
     void** mpVtbl00;                            // +0x00
-    void FUN_00fe5430(uint32_t nA, uint32_t nB); // 0x00fe5430
 };
 class cBanModeEntry {
 public:
@@ -355,7 +364,6 @@ public:
     wchar_t* mpBegin;                           // +0x00
     wchar_t* mpEnd;                             // +0x04
     wchar_t* mpCap;                             // +0x08
-    void RangeInitialize(uint32_t nCount);                      // 0x00579a90
     tWString() : mpBegin(0), mpEnd(0), mpCap(0) {}              // inlined by cl
     tWString(const tWString& rOther);                           // 0x0056e2d0
     ~tWString() {
@@ -527,7 +535,6 @@ public:
     void* mpEnd;                             // +0x04
     void* mpCap;                             // +0x08
     void  FUN_00c781e0(void* first, void* last);   // 0x00c781e0
-    void  FUN_00ba4de0(void* iter, void* key);     // 0x00ba4de0
 };
 class cPlayer_s00c7_c0c0 {
 public:
@@ -1911,7 +1918,6 @@ class cMissionManager;
 }
 namespace SP {
 struct cPlayerTribe {
-    int GetRank();                      // 0x00fe42a0
 };
 }
 namespace SP {
@@ -2461,7 +2467,7 @@ bool cPersonalityUnlockTable::TryGet(cEmpire_s00c7_5d70* empire, int* out)
         int count = 0;
         GetPropertyArrayInt(properties, 0x07676535, &count, &values);
 
-        int rank = SpaceGame()->GetPlayerTribe()->GetRank();
+        int rank = ((SP::cSPBadgeManager*)SpaceGame()->GetPlayerTribe())->FUN_00fe42a0();
         int unlocked = 0;
         while (count > 0) {
             --count;
@@ -3785,7 +3791,7 @@ uint8_t FUN_00c793e0(cSerialStream* pStream, const char* pName, tUintVec* pVec)
 
     tWString wTemp;
     if (pName == 0)
-        wTemp.RangeInitialize(0);
+        ((cWString*)&wTemp)->RangeInitialize(0);
     else
         EA_ConvertToString16(&wTemp, pName, -1);
 
@@ -4121,7 +4127,7 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
         if (pSG->GetPlayerTribe() != 0) {
             cNounMgr* pSG2 = (cNounMgr*)SP_SpaceGameGet();
             cTribe* pTribe = (cTribe*)pSG2->GetPlayerTribe();
-            pTribe->FUN_00fe5430(2, 1);
+            ((SP::cSPBadgeManager*)pTribe)->FUN_00fe5430(2, 1);
         }
     }
 
@@ -4824,7 +4830,7 @@ void __cdecl FUN_00c7c9b0(void* stream, cPlanetVec* vec)
             void* iter = FUN_00c72540(vec->mpBegin, vec->mpEnd, &keyCopy, ((char*)vec)[0x14]);
             bool inserted;
             if (iter == vec->mpEnd || keyCopy < *(int32_t*)iter) {
-                vec->FUN_00ba4de0(iter, &keyCopy);
+                ((GoalVec*)vec)->Emplace((char*)iter, (char*)&keyCopy);
                 inserted = true;
             } else {
                 inserted = false;

@@ -8,6 +8,10 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
+namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+    bool Attach(void*, unsigned int);  // 0x0093bf70
+}; } }
 extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 
@@ -69,7 +73,6 @@ struct ProvPtr6 {
 struct Stream6 {
   ~Stream6();   // 0x0093bde0
   void* GetData();   // 0x0093ba70
-  void Attach(int a, int b);   // 0x0093bf70
   void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c);   // 0x0093be30
 virtual void v0();
 virtual void v1();
@@ -300,7 +303,6 @@ virtual void s5();
     GfarStream(void* pData, void* pUnused, const char* pName);  // 0x0093c270
     ~GfarStream();                                              // 0x0093bde0
     void* GetData();                                            // 0x0093ba70
-    void  SetProperty(int index, float value);                  // 0x0093bb40
     char mData[0x20];
 };
 struct JobBaseA {              // primary base (cILayer)
@@ -420,7 +422,7 @@ bool Job6B::Prepare(JobCtx6* c)
     if (svc) {
       uint32_t d = svc->Detach();
       if (ok) {
-        strm.Attach(0, 0);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)&strm)->Attach(0, 0);
         strm.SetData(m48, m4c, 1, 1, d);
         c->Done(0);
         return true;
@@ -514,9 +516,9 @@ AsyncSave::AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey)
     m4c = 0;
     m50 = 0;
     mStrm.s1();
-    mStrm.SetProperty(1, 1.0f);
-    mStrm.SetProperty(2, 2.0f);
-    mStrm.SetProperty(3, 15000.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(2, 2.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(3, 15000.0f);
 }
 
 struct LocalHold {

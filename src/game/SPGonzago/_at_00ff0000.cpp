@@ -35,6 +35,19 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
+    void EraseRule(int);  // 0x00b8e7d0
+};
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    void RemoveEmbassyFromPlanet(void*);  // 0x00c77450
+}; }
+struct HandleVec {  // defined in SPGonzago/SPPlanetSim.cpp
+    void reserve(unsigned int);  // 0x00ff1450
+};
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 namespace SP { class cGameNounManager; }
@@ -177,7 +190,6 @@ struct VecU32
     void* mBegin;                       // +0x00
     void* mEnd;                         // +0x04
     void* mCap;                         // +0x08
-    void Resize(u32 n);                             // 0x00ff1450 (ret 4)
     void InsertSlow(void* pos, const void* val);    // 0x00ff19c0 (ret 8)
 };
 struct cCityData
@@ -286,7 +298,6 @@ struct KeyMap
     RBNode  mHeader;                             // +0x04  (root = mHeader.mpParent)
 
     u32* Insert(const int* pKey);                // 0xbf3cb0 (ret 4)
-    void NukeSubtree(RBNode* pNode);             // 0x9a9600 (ret 4)
 };
 struct SpVector { void* mBegin; void* mEnd; void* mCap; void* mAlloc; u32 mExtra;
                   void AssignVec(void* other); };   // 0xebf480 (ret 4)
@@ -393,10 +404,8 @@ struct CNounManagerC {
     void* __thiscall GetCurrentTerrainSphere();                   // 0x00f67d90
 };
 struct CObjB8E7D0 {
-    void __thiscall FUN_00b8e7d0(int v);                          // 0x00b8e7d0
 };
 struct CTerrainSphere {
-    void __thiscall RemoveEmbassyFromPlanet(void* planet);        // 0x00c77450
 };
 struct CGetter10666a0 {
     int __thiscall FUN_01067e60();                                // 0x01067e60
@@ -530,7 +539,7 @@ void __cdecl FUN_00ff3090(SerHost* host, VecU32* vec)
     EA::IO::IStream* str = s->GetStream();
     int32_t count = 0;
     EA::IO::ReadInt32(str, &count, 1, 0);
-    vec->Resize(count);
+    ((HandleVec*)vec)->reserve(count);
 
     for (int32_t i = 0; i < count; ++i) {
         u32 val = 0;
@@ -717,7 +726,7 @@ CitySummary* __fastcall FUN_00ff34c0(CitySummary* ecx_this, void* edx, float rad
 // @ 0x00ff3540
 void __fastcall FUN_00ff3540(CitySummary* ecx_this, void* edx, KeyMap* pMap)
 {
-    pMap->NukeSubtree(pMap->mHeader.mpParent);
+    ((WorldMapStorage*)pMap)->DoNukeSubtree((eastl::rbtree_node_base*)pMap->mHeader.mpParent);
     pMap->mHeader.mpLeft = &pMap->mHeader;
     pMap->mHeader.mpRight = &pMap->mHeader;
     pMap->mHeader.mpParent = 0;
@@ -906,10 +915,9 @@ cColonySimulator* __thiscall cColonySimulator::ctor()
 void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
 {
     ((CNounManagerC*)SP::NounManager())->RemoveNoun(param_1);
-    ((CObjB8E7D0*)param_2)->FUN_00b8e7d0(((CToolNoun*)param_1)->mPlaceRef);
+    ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
     if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
-        ((CTerrainSphere*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())
-            ->RemoveEmbassyFromPlanet(param_2);
+        ((SP::cPlayer_s00c7_7380*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);
     }
     CGetter10666a0* g = (CGetter10666a0*)FUN_010666a0();
     FUN_01041c30(param_1, g->FUN_01067e60());

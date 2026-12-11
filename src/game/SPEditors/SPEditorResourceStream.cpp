@@ -1,6 +1,12 @@
 // SPEditorResourceStream.cpp -- buffered write stream (cBufferedStream) that forwards to a COM target.
 
 #include "game/types.h"
+struct cEditorModelParser {  // defined in SPBake/SPEditorResourceFactory.cpp
+    void FUN_004bdae0();  // 0x004bdae0
+};
+struct XmlParseContext {  // defined in SPBake/SPEditorResourceFactory.cpp
+    bool Validate();  // 0x004be5d0
+};
 
 namespace EA {
 template <typename T>
@@ -47,8 +53,6 @@ class cStreamBuffer {
   bool Open(void* target);                       // 0x004bd9f0
   int GetSize();                                 // 0x004bdbd0
   bool Write(const void* data, int size, bool flush);  // 0x004bdc60
-  bool Finish();                                 // 0x004be5d0
-  void Reset();                                  // 0x004bdae0
   void destroy_shared();                         // 0x004bca10
   ~cStreamBuffer() {
     if (mpHeap && (mpHeap->mFlags10 & kHeapSharedFlag))
@@ -158,14 +162,14 @@ bool cBufferedStream::Close()
 {
   if (mbOpen && mbOK) {
     mbOK = mBuffer.Write(0, 0, true);
-    mbOK = mbOK && mBuffer.Finish();
+    mbOK = mbOK && ((XmlParseContext*)&mBuffer)->Validate();
   }
   mbOpen = false;
   if (mpTarget) {
     mpTarget->Release();
     mpTarget = 0;
   }
-  mBuffer.Reset();
+  ((cEditorModelParser*)&mBuffer)->FUN_004bdae0();
   return mbOK;
 }
 

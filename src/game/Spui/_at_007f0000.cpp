@@ -10,6 +10,13 @@ extern "C" char g_1416460[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+namespace EA { namespace UTFWin { struct SerInfo; } }
+struct PredicateBaseObj {  // defined in Spui/SPUIBehavior.cpp
+    void GetSerializationInfo(EA::UTFWin::SerInfo*);  // 0x007fb250
+};
+struct ValueInterpolatorObj {  // defined in Spui/SPUIBehavior.cpp
+    void* Ctor();  // 0x007fba00
+};
 
 // ---- items of slice s007f8540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t, const char* name, int a, int b, int c, int d);
@@ -108,13 +115,11 @@ inline int VCallI(void* o, int off) {
 }
 struct SerItem3 { void* f0; void* f4; void* f8; void* fC; };
 struct Obj7fb250 {
-    void f(SerItem3* out);                            // 0x7fb250 ret 4
 };
 struct EvApi {                                          // thiscall helpers
     void BaseCtor();                                    // 0x7fbf40 ret 0
     void SetWinMessageType(unsigned);                   // 0x7fec00 ret 4
     void SetMessageWinId(unsigned);                     // 0x7fec90 ret 4
-    void InterpBaseCtor();                              // 0x7fba00 ret 0
 };
 struct PredState {
     char pad0[0x14];
@@ -497,7 +502,7 @@ bool SerLoadVector2(SerBuffer* p, void* self, SerItem14* item)
 // @ 0x007ff510
 ShadeColorFull* ShadeColorFull::Ctor()
 {
-    ((EvApi*)this)->InterpBaseCtor();
+    ((ValueInterpolatorObj*)this)->Ctor();
     mbFrom = 0;
     mbUseWin = 1;
     *(void**)((char*)this + 0x00) = (void*)vt_sc_a;
@@ -553,7 +558,7 @@ bool CopyThing(SerItem3* out, void* src)
 {
     Obj7fb250* o = *(Obj7fb250**)((char*)src + 4);
     SerItem3 tmp;
-    o->f(&tmp);
+    ((PredicateBaseObj*)o)->GetSerializationInfo((EA::UTFWin::SerInfo*)&tmp);
     out->f4 = tmp.f4;
     out->f8 = tmp.f8;
     out->f0 = tmp.f0;

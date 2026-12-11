@@ -49,6 +49,10 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 typedef EA::Allocator::StackAllocator::Block Block;
@@ -187,7 +191,6 @@ struct XWString
 };
 struct XClear
 {
-    void __thiscall ClearValue(void* p);    // 0x9a9600
 };
 struct XHash
 {
@@ -200,7 +203,6 @@ struct XTreeCopy
 };
 struct XTreeNuke
 {
-    void __thiscall Nuke(void* root);                       // 0x9a9600
 };
 struct XHashIns
 {
@@ -352,7 +354,7 @@ void __thiscall LayoutHashTable::FreeChains(LayoutHashNode** buckets, u32 count)
             {
                 do
                 {
-                    valueAllocator->ClearValue(p->val);
+                    ((WorldMapStorage*)valueAllocator)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)p->val));
                     InnerNode* pn = p->next;
                     operator delete[](p);
                     p = pn;
@@ -395,8 +397,8 @@ void* __thiscall LayoutHashTable::GetOrCreate(const u32* key)
         ((XTreeCopy*)&v.w)->CopyFrom(&tmp);
         u8 unique = 0;
         ((XHashIns*)this)->InsertVal(&it, &v, unique);
-        ((XTreeNuke*)&v.w)->Nuke(v.w.root);
-        ((XTreeNuke*)&tmp)->Nuke(tmp.root);
+        ((WorldMapStorage*)&v.w)->DoNukeSubtree((eastl::rbtree_node_base*)v.w.root);
+        ((WorldMapStorage*)&tmp)->DoNukeSubtree((eastl::rbtree_node_base*)tmp.root);
     }
     return (char*)it.a + 4;
 }

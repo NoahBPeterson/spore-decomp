@@ -18,6 +18,9 @@ extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    void FUN_00b10760(float, float, float);  // 0x00b10760
+};
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13fc890[];
@@ -207,7 +210,6 @@ struct cCameraCtl {
 
     void  GetForward(cVec3* pForward);                      // 0x00b13a10
     void  BlendTo(const cVec3* pPosition, const cVec4* pOrientation, int32_t nFlag);   // 0x00b12dd0
-    void  LookAt(float x, float y, float z);                // 0x00b10760
 };
 namespace SP {
 struct cPlanetModel_s00d1_4a60 {
@@ -290,7 +292,7 @@ void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
     pCamera->BlendTo(&vPosition, &vBlend, 1);
 
     cVec3 vLookAt = *(cVec3*)mpParser->v0a8(&vBuffer, pArgs[2]);
-    pCamera->LookAt(vLookAt.x, vLookAt.y, vLookAt.z);
+    ((cTerrainCameraController_s00b1_0200*)pCamera)->FUN_00b10760(vLookAt.x, vLookAt.y, vLookAt.z);
 }
 
 // @ 0x00d14600

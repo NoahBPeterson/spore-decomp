@@ -36,6 +36,30 @@ extern float gMinusOneFloat;                                        // 0x013eb1b
 #include "eastl/allocator.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct KeyVector;
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetNearClip(float);  // 0x007c4ba0
+    void SetFarClip(float);  // 0x007c4bc0
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
+struct FeedbackMap {  // defined in SPGonzago/_at_00de0000.cpp
+    void EraseUintKey(unsigned int const*);  // 0x00de74c0
+};
+struct KeyCollector {  // defined in SPGonzago/_at_00de0000.cpp
+    void CollectKeys(KeyVector*);  // 0x00de7530
+};
 float RandomRange(float, float);  // 0x00572a10
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using eastl::sp_vector_allocator;
@@ -285,7 +309,6 @@ struct eastl_wstring {
     void*    mpCapacity;                                // +0x08
     void Append(const wchar_t* pText);                  // 0x005c3d90
     void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-    void DeallocateSelf();                              // 0x00933960
 };
 void __cdecl WString_FromCStr(eastl_wstring* pOut, const wchar_t* pText);   // 0x0041df50 (ret 8)
 struct eastl_u32vec {
@@ -533,8 +556,6 @@ float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
 extern ObjA* DAT_016a0b08;                              // 0x016a0b08  ObjA singleton
 struct GlobalTimer {
-    double FUN_009360d0();                              // 0x009360d0
-    int    FUN_00a68fb0(int);                           // 0x00a68fb0
 };
 extern "C" char g_1601760[];
 #define G_TIMER ((GlobalTimer*)g_1601760)
@@ -545,7 +566,6 @@ class Matrix3 { public: void Assign(const void* src); };
 struct Dest {
     void  FUN_004e39a0(int a, int b);                   // 0x004e39a0  destroy a temp
     void  FUN_006bac90(void* src);                      // 0x006bac90
-    void  FUN_006b9440(void* arg);                      // 0x006b9440
     void* FUN_00558830(int z);                          // 0x00558830  build, returns the out buffer
     void* FUN_00558960(int a, int b, int c);            // 0x00558960  build, returns the out buffer
 };
@@ -685,14 +705,13 @@ static __forceinline Quat MakeQuat(float x, float y, float z, float w)
 Quat* QuatMul(Quat* out, const Quat* a, const Quat* b);                // 0x007dcb00 (cdecl)
 struct RandomLinearCongruential
 {
-    double RandomDoubleUniform();                                      // 0x009360d0
 };
 extern RandomLinearCongruential g_Random;                              // 0x01601760
 static __forceinline float RandInline(float lo, float hi)
 {
     double dlo = lo;
     double dhi = hi;
-    double u = g_Random.RandomDoubleUniform();
+    double u = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform();
     double r = u * (dhi - dlo) + dlo;
     if (r < dhi)
         return (float)(dlo > r ? dlo : r);
@@ -706,8 +725,6 @@ struct KeyUtil
 KeyUtil* GetKeyUtil();                                                 // 0x00b3d360 (returns [0x167eafc])
 struct KeyTree
 {
-    void GetKeys(KeyVec* out);                                         // 0x00de7530 (ret 4)
-    void Remove(Key* k);                                               // 0x00de74c0 (ret 4)
 };
 struct ResMgr { uint32_t pad[0x3c / 4]; KeyTree tree; };
 extern ResMgr* g_resMgr;                                               // [0x016a1344]
@@ -1203,9 +1220,6 @@ struct IAudioAT_s00dd_fbe0 {
 IAudioAT_s00dd_fbe0* GetSystemAT();                               // 0x00a206f0
 struct cViewer_s00dd_fbe0 {
     void SetViewAngle(float fAngle);                              // 0x007c5350
-    void SetYaw(float fYaw);                                      // 0x007c4ba0
-    void SetRoll(float fRoll);                                    // 0x007c4bc0
-    void SetBasis(void* pTransform);                              // 0x007c4d00
 };
 struct Matrix3_s0041_cb40 {
     float m[9];
@@ -1738,7 +1752,7 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
                 GetStringFromId(&local, mField_88, 0xe, &mString);
             else
                 GetStringFromId(&local, mField_88, 0, &mString);
-            local.DeallocateSelf();
+            ((WideStr*)&local)->DeallocateSelf();
             return mString.GetText();
         }
     case 4:
@@ -1749,7 +1763,7 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
                 GetStringFromId(&local, mField_88, 0xd, &mString);
             else
                 GetStringFromId(&local, mField_88, 1, &mString);
-            local.DeallocateSelf();
+            ((WideStr*)&local)->DeallocateSelf();
             return mString.GetText();
         }
     case 5:
@@ -2207,7 +2221,7 @@ void __stdcall FUN_00dda6d0(CObj* param_1)
             return;
     }
     if (n < 1000) {
-        double t = G_TIMER->FUN_009360d0();
+        double t = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomDoubleUniform();
         double v = (t + 1.0) * 20.0;
         float f;
         if (10.0 <= v)
@@ -2306,7 +2320,7 @@ void FUN_00ddaa20(void* self, void* arg)
     q2.z = 0.0f;
     q2.w = 1.0f;
     ((Dest*)&q)->FUN_006bac90(&q2);
-    ((Dest*)&q2)->FUN_006b9440(sub);
+    ((BasisM*)&q2)->Build((float*)sub);
 }
 
 // @ 0x00ddab10
@@ -2391,7 +2405,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
         if (v.b != 0 && *(int*)(v.b - 4) != 0)
             operator delete[](v.b);
     } else {
-        unsigned n = (unsigned)G_TIMER->FUN_00a68fb0(0x7fffffff);
+        unsigned n = (unsigned)((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomUint32Uniform(0x7fffffff);
         n = n % (unsigned)((v.e - v.b) / 0xc);
         char* src = v.b + n * 0xc;
         ((int*)param_1)[0] = ((int*)src)[0];
@@ -2407,7 +2421,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
 void Swarm_s00dd_be40::SpawnOne()
 {
     KeyVec keys = { 0, 0, 0 };
-    g_resMgr->tree.GetKeys(&keys);
+    ((KeyCollector*)&g_resMgr->tree)->CollectKeys((KeyVector*)&keys);
     if (keys.mpBegin != keys.mpEnd)
     {
         uint n = (uint)(keys.mpEnd - keys.mpBegin);
@@ -2496,7 +2510,7 @@ void Swarm_s00dd_be40::SpawnOne()
         }
         else
         {
-            g_resMgr->tree.Remove(keys.mpBegin + g_nextKey);
+            ((FeedbackMap*)&g_resMgr->tree)->EraseUintKey((unsigned int const*)(keys.mpBegin + g_nextKey));
         }
         g_nextKey++;
     }
@@ -2707,10 +2721,10 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
         pViewer->SetViewAngle(mfValue28 * 57.29578f);
     float fYaw = mfStart38;
     if (fYaw > 0.0f)
-        pViewer->SetYaw(fYaw);
+        ((SP::cViewer*)pViewer)->SetNearClip(fYaw);
     float fRoll = mfStart3c;
     if (fRoll > 0.0f)
-        pViewer->SetRoll(fRoll);
+        ((SP::cViewer*)pViewer)->SetFarClip(fRoll);
 
     Transform_s00dd_fbe0 xform;
     xform.mFlags = 0;
@@ -2722,7 +2736,7 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
     xform.mRotation.Assign(gIdentityRotation);
     if (gInterfaceNotifier != nullptr)
         gInterfaceNotifier->OnTransform(&xform);
-    pViewer->SetBasis(&xform);
+    ((cViewerOps*)pViewer)->SetBasisPtr(&xform);
 
     float fCurrent = mfValue28;
     if (fCurrent == -1.0f && mfValue2c > 0.0f) {

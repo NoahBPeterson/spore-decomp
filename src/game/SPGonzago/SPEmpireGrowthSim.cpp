@@ -32,6 +32,13 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+    bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
 struct IPropertyMap;
 bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 int Func6fe00(int);  // 0x00c6fe00
@@ -298,13 +305,10 @@ struct StarMgr {
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
-    bool  __thiscall Rel1(int a, int b);         // 0xd01f20
     bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
-    float __thiscall Rel3(int a, int b, int c);  // 0xd00a10
 };
 RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
-    bool __thiscall Check();                     // 0xc77410
 };
 struct NounMgr {
     int __thiscall GetPlayerEmpireOrMinus1();    // 0xb1f9d0
@@ -549,7 +553,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         StarRecord* r = recs.b[i];
         if (r->GetAvatar() == emp) {
             acc[0] += 0.5f;
-        } else if (RelationshipManager()->Rel1(emp, r->GetAvatar())) {
+        } else if (((RelBook*)RelationshipManager())->A1f20(emp, r->GetAvatar())) {
             acc[1] += 0.5f;
         } else if (RelationshipManager()->Rel2(emp, r->GetAvatar())) {
             acc[3] += 0.5f;
@@ -572,8 +576,8 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         f[7] = 0.0f;
     } else {
         f[4] = RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
-        f[5] = RelationshipManager()->Rel1(emp, owner) ? 1.0f : 0.0f;
-        f[7] = RelationshipManager()->Rel3(emp, owner, 0);
+        f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
+        f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
     }
     f[6] = isPlayer ? 1.0f : 0.0f;
     f[8] = p4;
@@ -594,7 +598,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) go = false;
+                if (!((cPlayer*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;

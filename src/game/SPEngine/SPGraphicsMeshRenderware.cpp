@@ -37,6 +37,9 @@
 #include "eastl/vector.h"
 #include "eastl/fixed_vector.h"
 #include "SP/Accessor.h"
+struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
+    void Remove(void*);  // 0x00714050
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void CollectMaterials(unsigned int*, int, void**);  // 0x00714260
 void* FUN_00761650(int);  // 0x00761650
@@ -965,7 +968,6 @@ struct GmeMatList : IRefObject {
     uint32_t mPad04[2];
     uint32_t* mpBegin;                                          // +0x0c
     uint32_t* mpEnd;                                            // +0x10
-    void Remove(IRefObject* old);                               // @ 0x00714050
 };
 struct GmeVertexHdr {
     uint8_t mPad0[0xc];
@@ -2404,7 +2406,7 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
             RefPtr<GmeMatList> mat;
             CollectMaterials((unsigned int*)res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), (void**)&mat);
             if (mat.mpObject) {
-                mat.mpObject->Remove(last->mView.mVB.mpObject);
+                ((AdapterList*)mat.mpObject)->Remove(last->mView.mVB.mpObject);
                 last->mView.mVB = mat.mpObject;
             }
             out->push_back(pModel);

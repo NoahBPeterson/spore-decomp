@@ -16,6 +16,9 @@ extern "C" char g_14582ec[];
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
+struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
+    void TransformVectorByMatrix(float*);  // 0x007cdee0
+};
 
 // ---- items of slice s00a7b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -106,7 +109,6 @@ struct HXform {            // Transform: flags / offset / scale / rotation
     float off[3];          // +0x04
     float scale;           // +0x10
     float m[9];            // +0x14
-    void Transform(V3* v);       // 0x7cdee0
     void TransformDir(V3* v);    // 0xa797f0
 };
 struct HState {
@@ -669,7 +671,7 @@ bool SnapParticleToPath(HState* s, float dt, HKeyVec* keys, V3* defPos, V3* defT
         s->vel.x = ((dn * ppx + dp * px) + d2 * ptx) + d1 * tx;
         s->vel.y = ((dn * ppy + dp * py) + d2 * pty) + d1 * ty;
         s->vel.z = ((dn * ppz + dp * pz) + d2 * ptz) + d1 * tz;
-        xf->Transform(&s->pos);
+        ((GroundCoverTransform*)xf)->TransformVectorByMatrix((float*)&s->pos);
         xf->TransformDir(&s->vel);
     }
     return true;

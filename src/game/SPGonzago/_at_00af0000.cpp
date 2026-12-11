@@ -42,6 +42,12 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
+    void DoClear();  // 0x0091a750
+};
+namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetUnits(int);  // 0x0093a1a0
+}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 #pragma intrinsic(sqrt)
 
@@ -115,11 +121,9 @@ struct XStopwatch
     u32 pad08;           // +0x08
     u32 pad0c;           // +0x0c
     u32 units;           // +0x10
-    void __thiscall SetUnits(int units);
 };
 struct XList
 {
-    void __thiscall DoClear();
 };
 struct XWString
 {
@@ -261,14 +265,14 @@ void __thiscall TimerOwner::Dtor()
 {
     vtable = (int)g_145c1bc;
     ((XGonzago*)timer)->Dtor();
-    ((XList*)&head)->DoClear();
+    ((cStrList*)&head)->DoClear();
 }
 
 // @ 0x00af1450
 void __thiscall TimerOwner::Add(const void* wstr)
 {
     ((XSPTimer*)timer)->Restart();
-    ((XList*)&head)->DoClear();
+    ((cStrList*)&head)->DoClear();
     ListHead* h = &head;
     h->next = (ListNode*)h;
     h->prev = (ListNode*)h;
@@ -289,7 +293,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
     h->next = (ListNode*)h;
     h->prev = (ListNode*)h;
     ((XGonzago*)timer)->Ctor();
-    g_stopwatch.SetUnits(4);
+    ((EA::Stopwatch*)&g_stopwatch)->SetUnits(4);
     if ((g_stopwatch.lo | g_stopwatch.hi) == 0)
     {
         if (g_stopwatch.units == 1)
@@ -314,7 +318,7 @@ TimerOwner* __thiscall TimerOwner::Delete(u32 flags)
 {
     vtable = (int)g_145c1bc;
     ((XGonzago*)timer)->Dtor();
-    ((XList*)&head)->DoClear();
+    ((cStrList*)&head)->DoClear();
     if (flags & 1)
         operator delete[](this);
     return this;

@@ -27,6 +27,19 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
+};
+namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+}; }
+struct cSPRaidPlunderEvent {  // defined in SPGonzago/SPMissionRaid.cpp
+    int GeneratePirateCount();  // 0x00c5b510
+};
 struct tGrobShockData;
 tGrobShockData* FUN_01010bb0(tGrobShockData*, tGrobShockData*, tGrobShockData*);  // 0x01010bb0
 namespace SP { class cRelationshipManager; }
@@ -170,7 +183,6 @@ struct cCivData {
 };
 struct cGameNoun {
     cCivData* GetCivData();             // 0x00b8de30
-    bool HasPlace(uint32_t place);      // 0x00b8e040
 };
 struct cPlayerEmpire_s0100_d0d0 {
     uint8_t pad00[0x5c];
@@ -268,7 +280,6 @@ cPlayerEmpire* FUN_01021300();                                // 0x01021300
 void GetPropertyInt(cPropertyList* list, uint32_t id, int* out);   // 0x0040cf10
 struct cSPMission {
     void Init(int);                                           // 0x00c5b370
-    void SetTarget(int);                                      // 0x00c47180
     void SetEmpire(int);                                      // 0x00c5b390
     void Accept();                                            // 0x00c485b0
 };
@@ -550,7 +561,6 @@ struct cSPMission_s0101_37b0 {
 struct cSPRaidEvent : cSPMission_s0101_37b0 {
   void FUN_00c47180(void* mission);      // 0x00c47180 cSPMission::SetTarget
   s32 GenerateBomberCount();             // 0x00c5b530
-  s32 GeneratePirateCount();             // 0x00c5b510
 };
 struct cSPMissionManager_s0101_37b0 {
   cSPMission_s0101_37b0* CreateMissionFromID(u32 id, void* mission, cEmpire* empire,
@@ -926,8 +936,8 @@ bool BioProtectorSort::operator()(cGameNoun* a, cGameNoun* b)
 // @ 0x0100dc20
 bool BioProtectorSort::CompareAndCheck(cGameNoun* a, cGameNoun* b)
 {
-    bool bA = a->HasPlace(kPlaceBioProtector);
-    bool bB = b->HasPlace(kPlaceBioProtector);
+    bool bA = ((cPlanetModel_s00b8_d190*)a)->FUN_00b8e040(kPlaceBioProtector);
+    bool bB = ((cPlanetModel_s00b8_d190*)b)->FUN_00b8e040(kPlaceBioProtector);
     if (bA == bB) {
         float* pCitiesA = a->GetCivData()->GetCities();
         float dxA = pCitiesA[0] - mPos[0];
@@ -1150,7 +1160,7 @@ bool cSimulatorUniverse::RemoveRaid(int param1, int pNoun, int pEmpire)
             cSPMission* sp = mission->GetSPMission(0x3960c0a);
             if (sp) {
                 sp->Init(0);
-                sp->SetTarget(pNoun);
+                ((SP::cSPMission_s00c4_6ab0*)sp)->FUN_00c47180(pNoun);
                 sp->SetEmpire(pEmpire);
                 sp->Accept();
             }
@@ -1935,7 +1945,7 @@ s32 __cdecl FUN_01014540(void* mission)
     return 0;
 
   u32 bomber = (u32)ev->GenerateBomberCount();
-  u32 pirate = (u32)ev->GeneratePirateCount();
+  u32 pirate = (u32)((cSPRaidPlunderEvent*)ev)->GeneratePirateCount();
 
   cStarRefVec refs;
   refs.mpBegin = 0;
@@ -2060,7 +2070,6 @@ struct UniSub {
     char mFlag;
     char mPad11[3];
     int mExtra;
-    void DoNuke(int n); // 0x009a9600
 };
 struct UniPair {
     void* mpA;
@@ -2097,7 +2106,7 @@ void __thiscall cSimulatorUniverse_s0101_46c0::FUN_01015130()
 {
     UniGetFace()->Method(this);
     UniSub* s = (UniSub*)((char*)this + 0x18);
-    s->DoNuke(s->mCount);
+    ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mCount);
     UniPair* p = (UniPair*)((char*)this + 0x128);
     s->mNode.mpNext = &s->mNode;
     s->mNode.mpPrev = &s->mNode;
@@ -2106,7 +2115,7 @@ void __thiscall cSimulatorUniverse_s0101_46c0::FUN_01015130()
     s->mExtra = 0;
     p->Both(p->mpA, p->mpB);
     UniSub* t = (UniSub*)((char*)this + 0x198);
-    t->DoNuke(t->mCount);
+    ((WorldMapStorage*)t)->DoNukeSubtree((eastl::rbtree_node_base*)t->mCount);
     t->mNode.mpNext = &t->mNode;
     t->mNode.mpPrev = &t->mNode;
     t->mCount = 0;

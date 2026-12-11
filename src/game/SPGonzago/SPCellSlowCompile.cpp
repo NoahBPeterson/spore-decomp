@@ -10,6 +10,14 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct HashInsertResult;
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct UIntHashTable {  // defined in SPGonzago/SPAStar.cpp
+    HashInsertResult* DoInsertValue(HashInsertResult*, unsigned int const*, bool);  // 0x006758a0
+};
+namespace nSPCreatureAnim { struct CreatureEffect {  // defined in SPCreatureAnim/creature_spore.cpp
+    void Init(EA::Swarm::cIVisualEffect*, unsigned long, unsigned long);  // 0x009caa40
+}; }
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { namespace Editor { struct cEditorLaunchData_s005a_8d20; } }
 namespace SP { namespace Editor { bool Launch(SP::Editor::cEditorLaunchData_s005a_8d20*); } }  // 0x005a9200
@@ -119,7 +127,6 @@ struct cVec3 {
 namespace SP {
 // 0x009cb300: creature_instance_data_full::AllocateEffect(key, bFlag, pOut), __thiscall ret 0xc
 struct cCreatureEffect {
-    void Init(uint32_t resource, uint32_t a, uint32_t b);              // 0x009caa40, __thiscall ret 0xc
 };
 struct cLayoutData {
     uint8_t  pad00[0x18];
@@ -815,7 +822,7 @@ void __cdecl FUN_00e833f0(uint32_t a, uint32_t b, uint32_t c)
     uint32_t id = gLayoutEffectId++;
     cLayoutData* pLayout = ((cLayoutOwner*)b)->mpLayout;
     pEffect = pLayout->AllocateEffect(id, 0, 0);
-    pEffect->Init(a, c, 0);
+    ((nSPCreatureAnim::CreatureEffect*)pEffect)->Init((EA::Swarm::cIVisualEffect*)a, c, 0);
 }
 }  // namespace SP
 
@@ -1465,7 +1472,6 @@ struct tLayoutSlideList {
     int32_t          mSize;                              // +0x08
     int32_t          mField0C;                           // +0x0c
     void** __thiscall Lookup(uint32_t* pKey, void* pOut);    // 0x00a23ef0
-    void   __thiscall Push(uint32_t* pKey, void* pOut, uint32_t value); // 0x006758a0
 };
 struct cSlideListOwner {
     void* __thiscall GetList();                          // 0x00675370
@@ -1488,7 +1494,7 @@ void __cdecl FUN_00e848c0(uint32_t arg)
     if (*pEntry != (void*)pSlide)
         return;
     key.mbFirst = 0;
-    pList->Push((uint32_t*)&key, &arg, *(uint32_t*)&key);
+    ((UIntHashTable*)pList)->DoInsertValue((HashInsertResult*)((uint32_t*)&key), (unsigned int const*)&arg, *(uint32_t*)&key);
     uint32_t limit = pList->mField0C;
     uint32_t found = (uint32_t)FUN_00e84490(0x345fbd9f, 0x5bef305);
     if (limit <= found)

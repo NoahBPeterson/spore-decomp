@@ -28,6 +28,10 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+struct Transform;
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 struct Mat3Target;
@@ -914,7 +918,7 @@ struct BoundingBox {
     Vector3 mMin;
     Vector3 mMax;
     BoundingBox();                                  // @ 0x00409c00 (min=+FLT_MAX, max=-FLT_MAX)
-    void ApplyTransform(const Transform& t);        // @ 0x00409dd0
+    void TransformBy(Transform const&);        // @ 0x00409dd0
     void Add(const BoundingBox& b);                 // @ 0x0043f050
 };
 struct cEditorModelBlock {
@@ -1291,7 +1295,6 @@ struct Elem16Vec_s004f_56f0 {
     Elem16_s004f_56f0* mpCap;
     Elem16_s004f_56f0* begin() { return mpBegin; }
     Elem16_s004f_56f0* end() { return mpEnd; }
-    bool GetResourceTypeFromModelType();   // 0x00526430
 };
 struct KeyMap_s004f_56f0 { Elem16Vec_s004f_56f0* operator[](const uint32_t& k); };   // 0x004f6720 (thiscall, ret 4)
 extern KeyMap_s004f_56f0 g_Map1_s004f_56f0;                      // 0x015da960
@@ -2836,7 +2839,7 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
                 t.SetRotation(MultiplyMatrix(block.mBaseOrientation, block.mOrientation));
                 t.SetScale(block.mScale);
                 ScratchSlots<36>();
-                blockBox.ApplyTransform(t);
+                blockBox.TransformBy(t);
                 base.Add(blockBox);
             } else {
                 ok = false;
@@ -3594,7 +3597,7 @@ bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out)
                 GetBoolInline(cfg.mp, 0x300de90b, flag);
                 Elem16Vec_s004f_56f0* v1 = g_Map1_s004f_56f0[k1];
                 Elem16Vec_s004f_56f0* v2 = g_Map2_s004f_56f0[k2];
-                if (v2->GetResourceTypeFromModelType() || v1->GetResourceTypeFromModelType())
+                if (((VectorU32*)v2)->empty() || ((VectorU32*)v1)->empty())
                     return false;
                 LimbVec_s004f_56f0* limbs = &model->mLimbs;
                 LimbEntry_s004f_56f0* limb = 0;
@@ -3669,7 +3672,7 @@ bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* 
                     GetBoolInline(cfg.mp, 0x300de90b, flag);
                     Elem16Vec_s004f_56f0* v1 = g_Map1_s004f_56f0[k1];
                     Elem16Vec_s004f_56f0* v2 = g_Map2_s004f_56f0[k2];
-                    if (v2->GetResourceTypeFromModelType() || v1->GetResourceTypeFromModelType())
+                    if (((VectorU32*)v2)->empty() || ((VectorU32*)v1)->empty())
                         return false;
                     LimbVec_s004f_56f0* limbs = &model->mLimbs;
                     LimbEntry_s004f_56f0* limb = 0;

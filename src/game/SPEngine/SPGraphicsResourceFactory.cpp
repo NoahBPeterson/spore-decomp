@@ -49,6 +49,9 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+struct Hash262b00 {  // defined in SPEngine/_at_00760000.cpp
+    int findInsert(unsigned int*);  // 0x00762b00
+};
 void DestroySomeRenderObjects(unsigned int*);  // 0x006c20e0
 void DestroyRenderObjects(unsigned int*);  // 0x006c20b0
 void CreateRenderObjects(unsigned int*, unsigned int*, char const*);  // 0x006c2060
@@ -285,7 +288,6 @@ struct HashTableView {
     void* buckets;
     unsigned int bucketCount;
     void find(HashIter* out, const void* key);
-    int findInsert(unsigned int* key);                                          // 0x00762b00
 };
 
 class EditorResBase {
@@ -1349,7 +1351,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1538ff0;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1368,7 +1370,7 @@ void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1539010;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];

@@ -29,6 +29,26 @@ extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct PlanetRecord;
+struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
+    int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
+    void FUN_00bbf2b0(PlanetRecord*);  // 0x00bbf2b0
+};
+struct TObj {  // defined in SPGonzago/_at_00bb0000.cpp
+    void FUN_00bbcb10(void*, void*);  // 0x00bbcb10
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
+struct CS {  // defined in SPGonzago/_at_00c70000.cpp
+    void FUN_00c7e2f0(char);  // 0x00c7e2f0
+};
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void SetExtent(float, float);  // 0x00fbd880
+};
+struct cSPSimPlanetHighLOD_s00ff_6a50 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    void Func_00ff74f0();  // 0x00ff74f0
+};
 int ParseEnum(char const*, int*);  // 0x00840bb0
 
 // ---- items of slice s01049040 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -163,7 +183,6 @@ struct cPlanetExtra
 	float mAtmosphere;                // +0x1fd4
 	float mTemperature;               // +0x1fd8
 	uint32_t pad2[(0x2030 - 0x1fdc) / 4];
-	void SetFrozen(bool b);           // 0x00c7e2f0  (stores at +0x2030)
 };
 struct cPlanet
 {
@@ -178,17 +197,15 @@ struct cBiomeSub
 {
 	float GetA();                     // 0x00fb7ba0
 	float GetC();                     // 0x0097ef00
-	void Set(float a, float b);       // 0x00fbd880
 };
 struct cBiomeHolder { virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
                       virtual cBiomeSub* GetSub(); };   // +0x10
 struct cPlanetModel { uint32_t pad[0x24 / 4]; cBiomeHolder* mHolder; };
 struct cSpaceGame { cPlayerInventory* GetPlayerInventory(); cSpaceGame* GetAvatar(); };    // 0x00a1ad60 / 0x00b1fdb0
-struct cAvatar { void Refresh(); };                                                          // 0x00ff74f0
+struct cAvatar { };                                                          // 0x00ff74f0
 struct cUfoState
 {
 	void SetTarget(const Vec3* v, unsigned int arg);   // 0x00c3aa40
-	void SetSpeed(float f);                           // 0x00c3daa0
 	void SetFlag(bool b);                             // 0x00c37130
 };
 struct cUfoSim { cUfoState* GetPlayerInventory(); };  // 0x00a1ad60
@@ -225,9 +242,6 @@ struct cTerraformMgr
 	Vec3* Eradicate45(Vec3* out, int n, int which, int z);                 // 0x00bbc950
 	Vec3* Eradicate6(Vec3* out, int n, int z);                             // 0x00bbca30
 	void Apply123(const Vec3* v, int z);                                   // 0x00bbc540
-	void Apply456(const Vec3* v, int z);                                   // 0x00bbcb10
-	void Finish1(int z);                                                   // 0x00bbf2b0
-	void Finish2(int z);                                                   // 0x00bbe740
 };
 struct cPlantFloodMgr { void Flood(bool b); };                             // 0x00b2bf10
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
@@ -321,13 +335,13 @@ void cCommandTerraform::Execute(cArguments* args)
 		cBiomeSub* sub = holder->GetSub();
 		if (gBiomeColorsOn)
 		{
-			sub->Set(gSavedBiomeValue, sub->GetA());
+			((TerrainStateMgrLayout*)sub)->SetExtent(gSavedBiomeValue, sub->GetA());
 			gBiomeColorsOn = false;
 		}
 		else
 		{
 			gSavedBiomeValue = sub->GetC();
-			sub->Set(kBiomeScaleValue, sub->GetA());
+			((TerrainStateMgrLayout*)sub)->SetExtent(kBiomeScaleValue, sub->GetA());
 			gBiomeColorsOn = true;
 		}
 	}
@@ -509,11 +523,11 @@ void cCommandTerraform::Execute(cArguments* args)
 				if (ufo)
 				{
 					ufo->SetTarget(&target, sub->GetSomething());
-					ufo->SetSpeed((float)sqrt((double)((target.z * target.z + target.y * target.y) + target.x * target.x)));
+					((UFO*)ufo)->func3daa0((float)sqrt((double)((target.z * target.z + target.y * target.y) + target.x * target.x)));
 					ufo->SetFlag(false);
 				}
 				if (SpaceGameGet()->GetAvatar())
-					((cAvatar*)SpaceGameGet()->GetAvatar())->Refresh();
+					((cSPSimPlanetHighLOD_s00ff_6a50*)SpaceGameGet()->GetAvatar())->Func_00ff74f0();
 			}
 		}
 	}
@@ -555,21 +569,21 @@ void cCommandTerraform::Execute(cArguments* args)
 				break;
 			case 4:
 				v = *mgr->Eradicate45(&t4, n, 0, 0);
-				mgr->Apply456(&v, 0);
+				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
 			case 5:
 				v = *mgr->Eradicate45(&t5, n, 1, 0);
-				mgr->Apply456(&v, 0);
+				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
 			case 6:
 				v = *mgr->Eradicate6(&t6, n, 0);
-				mgr->Apply456(&v, 0);
+				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
 			default:
 				break;
 			}
-			mgr->Finish1(0);
-			mgr->Finish2(0);
+			((SimSelf*)mgr)->FUN_00bbf2b0(0);
+			((SimSelf*)mgr)->FUN_00bbe740(0);
 		}
 	}
 
@@ -580,7 +594,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		{
 			cPlanetExtra* ex = planet->GetExtra();
 			if (ex)
-				ex->SetFrozen(false);
+				((CS*)ex)->FUN_00c7e2f0(false);
 		}
 	}
 }

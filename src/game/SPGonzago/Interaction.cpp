@@ -8,6 +8,10 @@
 #include "SP/cInteractionAgent.h"
 #include "SP/cInteractionTarget.h"
 #include <math.h>
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 typedef SP::cInteraction::cAgentData cAgentData;
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -505,7 +509,6 @@ public:
         mAnchor.mColor = 0;
         mnSize = 0;
     }
-    void DoNukeSubtree(tRBNode* pNode);                 // 0x009a9600
     tPairNode* Lookup(const uint32_t* pKey);            // 0x00ac0010
     tRBNode* InsertValue(const void* pValue, tRBNode* pPosition, void* pArg, bool bFlag); // 0x00abff10
 };
@@ -878,7 +881,7 @@ AgentFilterRange_s00ab_f0b0* cInteraction_s00ab_f0b0::FindAgent(AgentFilterRange
 cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
 {
     tVarMap* pMap = &mVarMap;
-    pMap->DoNukeSubtree(pMap->mAnchor.mpNodeParent);
+    ((WorldMapStorage*)pMap)->DoNukeSubtree((eastl::rbtree_node_base*)pMap->mAnchor.mpNodeParent);
     struct EmptyTag {};
     typedef void (tSlotVector<cInteractionAgent_s00ab_f0b0>::*DestroyAgentTagFn)(EmptyTag);
     typedef void (tSlotVector<cInteractionTarget_s00ab_f0b0>::*DestroyTargetTagFn)(EmptyTag);

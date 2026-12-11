@@ -13,6 +13,12 @@
 extern unsigned g_timeClip;                                // 0x143e3a0
 #include <intrin.h>
 #include <new>
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void reserve(unsigned int);  // 0x0042e610
+};
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 
 // ---- items of slice s00929a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void*, const void*, size_t);
@@ -204,9 +210,7 @@ struct WString {
     WString() : mpBegin(g_empty1600), mpEnd(g_empty1600), mpCapacity(g_empty1600 + 1) {}
     void assign(const wchar_t* first, const wchar_t* last);   // 0x423650
     void append(const wchar_t* first, const wchar_t* last);   // 0x429580
-    void push_back(wchar_t c);                                // 0x4f6510
     unsigned find(const wchar_t* s, unsigned start);          // 0x608340
-    void reserve(unsigned n);                                 // 0x42e610
     void erase(unsigned start, unsigned end);                 // 0x4228e0
 };
 struct MutexStub {
@@ -504,10 +508,10 @@ bool Win32Clipboard_s0092_abb0::WindowProcedure(WString* text)
                     wchar_t* p = (wchar_t*)GlobalLock_s0092_abb0(h);
                     if (p != 0) {
                         size_t n = GlobalSize(h) >> 1;
-                        text->reserve((unsigned)n);
+                        ((WString_s0042_dee0*)text)->reserve((unsigned)n);
                         wchar_t* end = p + n;
                         while (p < end && *p != 0) {
-                            text->push_back(*p);
+                            ((wstring*)text)->push_back(*p);
                             ++p;
                         }
                         GlobalUnlock_s0092_abb0(h);

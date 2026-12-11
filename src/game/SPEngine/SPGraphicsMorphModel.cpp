@@ -8,6 +8,15 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
+    void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
+};
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
+struct Model {  // defined in SPEngine/SPGraphicsMeshData.cpp
+    int sumSection();  // 0x0071dcc0
+};
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 
@@ -358,13 +367,11 @@ struct MatMgr {
 };
 
 struct WeightObj {
-  int Weight();
 };
 
 struct MorphDrawParams;
 struct MorphShaderParams;
 struct AppPropertyList {
-  bool HasProperty(unsigned int id) const;               // 0x006a25a0
 };
 extern AppPropertyList* g_AppProperties;                 // 0x015fd918
 
@@ -785,7 +792,6 @@ void __cdecl FillElem50Range(Elem50* first, Elem50* last, Elem50* value)
 }
 
 struct FloatVecRaw {
-    void DoInsertValues(float* pos, unsigned n, const float* value);   // 0x004b0a10
 };
 // @ 0x00758fc0
 bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
@@ -820,7 +826,7 @@ bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
     // the inlined SpVector<float>::resize(n): grow with 0.0f, or erase the tail
     if ((unsigned)n > (unsigned)have) {
       float zero = 0.0f;
-      ((FloatVecRaw*)dst)->DoInsertValues((float*)dst->mEnd, n - have, &zero);
+      ((FloatVector*)dst)->DoInsertValues((float*)dst->mEnd, n - have, &zero);
     } else {
       volatile unsigned zero = 0;
       memcpy(dst->mBegin + n, dst->mEnd, zero);
@@ -933,7 +939,7 @@ int MorphWeightList::Sum()
   int n = (int)(mEnd - mBegin);
   int total = 0;
   for (int i = 0; i < n; ++i)
-    total += mBegin[i]->Weight();
+    total += ((Model*)mBegin[i])->sumSection();
   return total;
 }
 
@@ -1067,7 +1073,7 @@ void Elem50::Rebuild(void* source)
 // @ 0x0075a260
 void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shader, int stream)
 {
-  if (!g_AppProperties->HasProperty(0x26edb8f))
+  if (!((SP::cDirectPropertyList*)g_AppProperties)->BoolProp(0x26edb8f))
     return;
   pushShaderDataNull();
   void* shaderData = shader->mpShaderData;

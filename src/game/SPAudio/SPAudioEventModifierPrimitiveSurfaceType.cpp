@@ -8,6 +8,9 @@
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include "SP/Audio/cListener.h"
+namespace EA { namespace Audio { struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+    bool GetUint32(int, unsigned int*);  // 0x00a0fab0
+}; } }
 
 // ---- items of slice s00a3af80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -28,7 +31,6 @@ struct IConfiguration_s00a3_af80;
 namespace EA {
 namespace Audio {
 struct Command_s00a3_af80 {
-    bool GetUint32(uint32 nKey, uint32* pValue);                             // 0x00a0fab0
 };
 }
 }
@@ -72,7 +74,7 @@ namespace SP { namespace Audio {
 void cEventModifierPrimitiveSurfaceType::ModifyEvent( EA::Audio::Command_s00a3_af80* pCmd, uint32 a2, char* pDst, int nCapacity)
 {
     uint32 v = 0;
-    if (!pCmd->GetUint32(0x39fa376u, &v)) return;
+    if (!((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39fa376u, &v)) return;
     switch (v) {
     case 3u:           Append(pDst, nCapacity, (char*)"_grass", false);  return;
     case 1u:           Append(pDst, nCapacity, (char*)"_wade", false);   return;

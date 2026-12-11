@@ -31,6 +31,17 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+struct ValueFlagPair;
+namespace EA { namespace COM { class IUnknown32; } }
+struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
+    void SetAt(unsigned int, EA::COM::IUnknown32*);  // 0x008e28b0
+};
+namespace EA { namespace XHTML { namespace DOM { struct XmlParser {  // defined in UTFSpore_Win32/XmlParser.cpp
+    void RecordContextChars(short*, int);  // 0x008e5600
+}; } } }
+struct TextStyle_s008f_c670 {  // defined in UTFSpore_Win32/Form.cpp
+    void Update();  // 0x008fc670
+};
 namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; } } }
 namespace EA { namespace XHTML { namespace Style { void EqualRange(EA::XHTML::Style::SymbolEntry const**, EA::XHTML::Style::SymbolEntry const*, EA::XHTML::Style::SymbolEntry const*, wchar_t const* const const*); } } }  // 0x008f3790
 
@@ -127,7 +138,6 @@ struct DocumentVec {
 struct StylesheetQueue {
     void Fn8e42e0(void* arg);       // @ 0x008e42e0 (thiscall)
     void Fn8e2900(int id);          // 0x008e2900 (thiscall)
-    void Fn8e28b0(int id, void* arg); // 0x008e28b0 (thiscall)
 };
 // ---- items of slice s008e2dd0 end
 
@@ -273,7 +283,6 @@ struct XmlParser {
     int      mIndex_434;               // +0x434
     uint8    mbFlag_438;               // +0x438
 
-    void  Fn8e5600(short* p, int n);                 // 0x008e5600
     int   Fn8e5a20(const char* s, int len, unsigned char fin); // 0x008e5a20
     int   Fn8e5730(void* parser, void* uri);         // 0x008e5730
     void  Fn8e59a0(char param2);                     // 0x008e59a0
@@ -541,7 +550,6 @@ public:
     StyleState(StyleState* pBase);  // 0x008fc130
     StyleState(const StyleState& src);
     ~StyleState();                  // 0x008e8650
-    void Resolve();                 // 0x008fc670
 
     // 0x008fba80: true when any edge carries a non-zero border width.
     bool HasBorder() const;
@@ -1497,7 +1505,7 @@ struct TypesetterCtor : Typesetter_s008e_fad0 {
 struct ValueFlagPair {
     void* mpValue;                      // +0x00  the LineLayout
     void* mpFlag;                       // +0x04  current run index
-    void* Store(void* pValue);          // 0x00897600
+    ValueFlagPair* Store(void*);          // 0x00897600
     void  Assign(void* pValue);         // 0x00897620
     bool  Next(int* pIndex);            // 0x008981a0
 };
@@ -1664,7 +1672,7 @@ void StylesheetQueue::Fn8e42e0(void* arg)
     }
     void* sub = *(void**)(c + 0x10);
     int   id  = *(int*)(c + 0x2c);
-    ((StylesheetQueue*)sub)->Fn8e28b0(id, arg);
+    ((DocumentExt*)sub)->SetAt(id, (EA::COM::IUnknown32*)arg);
 }
 
 // 0x008e49e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008e49e0/s008e49e0.cpp
@@ -1743,7 +1751,7 @@ void* GuiThing2::Fn8e55d0(int a, int b, int c)
 // @ 0x008e5980
 void Fn8e5980(void* self, short* p, int n)
 {
-    ((XmlParser*)self)->Fn8e5600(p, n);
+    ((EA::XHTML::DOM::XmlParser*)self)->RecordContextChars(p, n);
 }
 
 // @ 0x008e6130
@@ -1814,7 +1822,7 @@ void EA::XHTML::Layout::Block::SetStyle(EA::XHTML::Layout::RenderingContext& ctx
     if (style.mDisplay == 0) {
         return;
     }
-    style.Resolve();
+    ((TextStyle_s008f_c670*)&style)->Update();
     SetUpBox(ctx, style);
     v24(ctx, style);
 }

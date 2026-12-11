@@ -15,11 +15,14 @@ extern "C" int  FUN_0114dca0(void*);                 // 0x0114dca0  cdecl, ret
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/System.h"
 #include "rw/audio/core/TimerHandle.h"
+namespace rw { namespace audio { namespace core { class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+public:
+    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+}; } } }
 
 extern "C" char g_14b3dd4[];              // 0x014b3dd4  RevObj vtable
 namespace rw { namespace audio { namespace core {
 struct PlugInHdr {
-    void InitSndPlayer1();                // 0x0112dbb0  PlugIn::Initialize<SndPlayer1>
 };
 }}}
 
@@ -36,7 +39,7 @@ class DelayLine { public:
     int  Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
     void FUN_0114d730();                 // 0x0114d730  ctor
     void FUN_0114d770();                 // 0x0114d770  Release
-    void FUN_0114d9d0(int);              // 0x0114d9d0  Reset, ret 4
+    void Reset(int);              // 0x0114d9d0  Reset, ret 4
     int  FUN_0114d840(int);              // 0x0114d840  Resize, ret 4
 };
 }
@@ -161,7 +164,7 @@ int RevObj::F_9e0(int out, float sr)
             FUN_0114dca0((char*)p + 0x1dc + i * 0x24);
             DelayLine* dl = (DelayLine*)((char*)p + 0x2b4 + i * 0x3c);
             dl->FUN_0114d840(*pi + 3);
-            dl->FUN_0114d9d0(*pi + 1);
+            dl->Reset(*pi + 1);
             *(float*)(out + i * 4) = *(float*)(out + i * 4) / A<float>(p, 0x38);
         }
     }
@@ -195,7 +198,7 @@ RevObj* RevObj::F_e10()
     *(void**)p = g_14b3dd4;
     for (int i = 0; i < 3; i++) ((AllPassFilter*)((char*)p + 0x40 + i * 0x18))->FUN_0114e230();
     for (int i = 0; i < 3; i++) ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d730();
-    ((PlugInHdr*)((char*)p + 0x13c))->InitSndPlayer1();   // PlugIn::Initialize<SndPlayer1>
+    ((rw::audio::core::PlugIn_s0112_ce20*)((char*)p + 0x13c))->Initialize_SndPlayer1();   // PlugIn::Initialize<SndPlayer1>
     for (int i = 0; i < 6; i++) ((CombFilter*)((char*)p + 0x1dc + i * 0x24))->FUN_0114dce0();
     for (int i = 0; i < 6; i++) ((DelayLine*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d730();
     return this;
@@ -276,7 +279,7 @@ int RevObj::F_fe0(void* sys)
         DelayLine* dl = (DelayLine*)((char*)p + 0x2b4 + i * 0x3c);
         if (A<int>((char*)p + 0x2b4 + i * 0x3c, 0x28) != *pi + 1) {
             if (dl->FUN_0114d840(*pi + 3) == 0) return 0;
-            dl->FUN_0114d9d0(*pi + 1);
+            dl->Reset(*pi + 1);
         }
     }
     fVar1 = sr;
@@ -311,13 +314,13 @@ int RevObj::F_fe0(void* sys)
                 A<float>(p, 0x41c + i * 4), A<float>(p, 0x434));
             DelayLine* dl = (DelayLine*)((char*)p + 0x88 + i * 0x3c);
             if (dl->FUN_0114d840(*q + 2) == 0) return 0;
-            dl->FUN_0114d9d0(*q);
+            dl->Reset(*q);
         }
         A<char>(p, 0x438) = 1;
     } else if (b4) {
         q = (int*)((char*)p + 0x428);
         for (int i = 0; i < (int)A<u8>(p, 0x439); i++, q++)
-            ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d9d0(*q);
+            ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->Reset(*q);
     }
     A<float>(p, 0x158) = A<float>(p, 0x28);
     A<float>(p, 0x154) = sr;
@@ -342,11 +345,11 @@ void __cdecl FUN_0113a4c0(void* self)
     }
     if (!(A<float>(self, 0x158) > 0.0f)) return;
     for (int i = 0; i < 6; i++) {
-        ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->FUN_0114d9d0(A<int>(self, 0x17c + i * 4) + 1);
+        ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->Reset(A<int>(self, 0x17c + i * 4) + 1);
         FUN_0114dca0((char*)self + 0x1dc + i * 0x24);
     }
     for (int i = 0; i < (int)A<u8>(self, 0x439); i++)
-        ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->FUN_0114d9d0(A<int>(self, 0x428 + i * 4));
+        ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->Reset(A<int>(self, 0x428 + i * 4));
 }
 }}}  // namespace rw::audio::core
 

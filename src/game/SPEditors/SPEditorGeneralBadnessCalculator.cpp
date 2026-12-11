@@ -19,6 +19,9 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
+namespace SP { struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
+    float Length2();  // 0x0043a500
+}; }
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -62,7 +65,7 @@ namespace SP {
 struct cSPVector3 { float x, y, z; cSPVector3() {} cSPVector3(float a, float b, float c) : x(a), y(b), z(c) {} cSPVector3(const cSPVector3& c) : x(c.x), y(c.y), z(c.z) {} };
 }
 namespace SP {
-class cSPEditorBlock2 { public: char pad[0xdc8]; unsigned mFlags; float GetMaxLimbLength(); float GetMinLimbLength(); };  // 0x0043a500 / 0x0043a460
+class cSPEditorBlock2 { public: char pad[0xdc8]; unsigned mFlags; };  // 0x0043a500 / 0x0043a460
 }
 namespace SP {
 class cSPEditorLimbJoint_s005a_7d00 {
@@ -192,8 +195,8 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditor
     mLowerLimbLength = sqrtf((a.x - L.x) * (a.x - L.x) + (a.y - L.y) * (a.y - L.y) + (a.z - L.z) * (a.z - L.z));
     cSPVector3 d1(j->mOriginalPosition.x - U.x, j->mOriginalPosition.y - U.y, j->mOriginalPosition.z - U.z);
     cSPVector3 d2(j->mOriginalPosition.x - L.x, j->mOriginalPosition.y - L.y, j->mOriginalPosition.z - L.z);
-    float maxLen = j->mJointBlock->GetMaxLimbLength();
-    float minLen = j->mJointBlock->GetMinLimbLength();
+    float maxLen = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length2();
+    float minLen = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length2();
     float dx = a.x - j->mOriginalPosition.x, dy = a.y - j->mOriginalPosition.y, dz = a.z - j->mOriginalPosition.z;
     float up = mUpperLimbLength;
     mInvalidLength = 0.0f;

@@ -13,6 +13,9 @@ extern float kEffectNearDist;      // 0x01581338
 static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
+struct SpatialA {  // defined in SPGonzago/_at_00c80000.cpp
+    void SetValue(float);  // 0x00c88530
+};
 struct Tribe;
 bool __fastcall F8e870(Tribe*);  // 0x00c8e870
 namespace Simulator { struct cCreatureBase; }
@@ -70,7 +73,6 @@ struct cIVisualEffect {
     int  GetLevel();                  // 0x00a02bd0
     bool  IsInView();                 // 0x00c35d10
     u32   FUN_00c35b60();             // 0x00c35b60
-    void  FUN_00c88530(float d);      // 0x00c88530
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
 struct cEffectParam {
@@ -379,7 +381,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
                 p->FUN_00c22870();
         }
         if (kEffectNearDist > (float)fx->m130)
-            fx->FUN_00c88530(kEffectNearDist);
+            ((SpatialA*)fx)->SetValue(kEffectNearDist);
         else
             c->mp34->SetDist(kEffectNearDist);
 

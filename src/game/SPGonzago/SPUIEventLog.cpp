@@ -16,6 +16,15 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct AnimationStorage;
+namespace EA { namespace COM { class IRefCount; } }
+namespace EA { namespace UTFWin { class Image; } }
+struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
+struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
+    void SetImageIcon(unsigned int, EA::UTFWin::Image*);  // 0x00831760
+};
 class cSPUILayout_s00dd_4b20;
 cSPUILayout_s00dd_4b20* GetEventLogItemLayout();  // 0x00dd5990
 struct RBNode;
@@ -151,7 +160,6 @@ void FUN_007f60d0(void* out, float a, float b, float c, float d, int e);        
 class cSPUIAnimator_s00dd_5a30 {
  public:
     void* Append(void* anim, void* owner, uint32_t id);          // 0x007f8fd0
-    void AddAnimation(void* anim, void* owner, uint32_t id);     // 0x007f8d10
 };
 namespace SPUIHelpers {
 float GetElapsedSeconds();                                       // 0x00805080
@@ -165,7 +173,6 @@ void* GetImageFromLayout(uint32_t id, int a);                    // 0x008061c0
 struct Drawable : Object {
     virtual void d08();
     virtual void* QueryInterface(uint32_t id);                   // slot 3, +0x0c
-    void SetImageIcon(int a, void* image);                       // 0x00831760 (non-virtual)
 };
 bool CompareEventStrings(const void* a, const void* b);           // 0x0087d9a0
 struct WString {
@@ -594,7 +601,7 @@ void cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
         SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, win, 0, start, now, 0, ev, key);
         mpAnimator->Append(&tmp, ev, key);
         }
-    mpAnimator->AddAnimation(&anim, ev, key);
+    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)ev, key);
 }
 
 // @ 0x00dd5bb0
@@ -617,14 +624,14 @@ void cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
         float size[2] = { w, h };
         AnimRaw anim;
         SPUICreateWindowAnimationTargetSize(&anim, a, pos, size, c, ka);
-        mpAnimator->AddAnimation(&anim, c, ka);
+        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)c, ka);
         float w2 = c->GetRealArea()[2] - c->GetRealArea()[0];
         float h2 = c->GetRealArea()[3] - c->GetRealArea()[1];
         uint32_t kb = ((uint32_t)c << 8) ^ 0x35eef1d;
         float pos2[2] = { 0.0f, 0.0f };
         float size2[2] = { w2, h2 };
         SPUICreateWindowAnimationTargetSize(&anim, c, pos2, size2, c, kb);
-        mpAnimator->AddAnimation(&anim, c, kb);
+        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)c, kb);
     }
 }
 
@@ -813,7 +820,7 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
                 d = ((Drawable*)d)->QueryInterface(0x53eb526);
             if (img) {
                 if (d)
-                    ((Drawable*)d)->SetImageIcon(0, img);
+                    ((SPUIStdDrawable*)d)->SetImageIcon(0, (EA::UTFWin::Image*)img);
                 ((Drawable*)img)->Release();
             }
         }
@@ -845,11 +852,11 @@ void cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
     AnimRaw tmp;
     float start = gAlphaFadeDuration + SPUIHelpers::GetElapsedSeconds();
     SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, item, alpha, start, duration, 0, ev, key);
-    mpAnimator->AddAnimation(&tmp, ev, key);
+    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&tmp, (EA::COM::IRefCount*)ev, key);
     uint32_t key2 = ((uint32_t)item << 8) ^ 0x2b7a911;
     float start2 = SPUIHelpers::GetElapsedSeconds();
     SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, item, b ? 0 : 0xff, start2, gAlphaFadeDuration, 0, ev, key2);
-    mpAnimator->AddAnimation(&tmp, ev, key2);
+    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)&tmp, (EA::COM::IRefCount*)ev, key2);
     if (b) {
         ev->mFlags &= ~0x400u;
         ev->mTimeCreated = SPUIHelpers::GetElapsedSeconds();

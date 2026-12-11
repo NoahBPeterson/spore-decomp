@@ -21,6 +21,10 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
+    Variant* SetChar(char const*);  // 0x00422e20
+    Variant* SetU32(unsigned int const*);  // 0x00422eb0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 bool ReadVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00694440
@@ -66,8 +70,6 @@ void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
                                   const EA::Variant* src);                    // 0x00542b80
 
 struct VariantSetter {
-  EA::Variant& SetBool(const bool& v);                                        // 0x00422e20
-  EA::Variant& SetInt(const int& v);                                          // 0x00422eb0
   EA::Variant& SetFloat(const float& v);                                      // 0x00428060
 };
 
@@ -1409,10 +1411,10 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
     if (!(mTempDirectVariant.mFlags & 0x10)) {
       if (mTempDirectVariant.mTypeId == 1) {
         bool b = mDirectProps[key] != 0;
-        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetBool(b);
+        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetChar((char const*)b);
       } else if (mTempDirectVariant.mTypeId == 9) {
         int v = mDirectProps[key];
-        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetInt(v);
+        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetU32((unsigned int const*)v);
       } else if (mTempDirectVariant.mTypeId == 0xd) {
         float f = ((float*)mDirectProps)[key];
         ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);

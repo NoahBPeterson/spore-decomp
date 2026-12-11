@@ -7,6 +7,12 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace eastl { struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
+}; }
 namespace EA { namespace Text { char const* GetTextLine(char const*, char const*, char const**); } }  // 0x0093d0b0
 namespace EA { namespace IO { void FUN_00930dd0(wchar_t const*, wchar_t const**, wchar_t const**, wchar_t const**); } }  // 0x00930dd0
 struct Range;
@@ -43,7 +49,6 @@ struct cWString {
     uint16_t* mpCapacityEnd;            // +0x04
     uint16_t* mpEnd;                    // +0x08
     uint16_t* mpSSOBuffer;              // +0x0c
-    void Assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
 };
 struct cLookupNode {
     cLookupNode* mpNext;                // +0x00
@@ -134,7 +139,6 @@ struct cAddressRepCache {
                            int* pLine, char bBuild);                    // 0x0091b0f0
 };
 struct cStrStub {
-    void AssignRange(const char* pBegin, const char* pEnd);   // 0x00942e50
     void Sprintf(const char* pFormat, ...);                   // 0x0091a730
 };
 void* FUN_006abeb0(int nSize);                                        // 0x006abeb0
@@ -347,11 +351,11 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
             if (nIndex >= nFirst) {
                 *pLineStart = 0;
                 if (nIndex == nLine)
-                    pOut->AssignRange("> => ", "> => " + 5);
+                    ((eastl::String8*)pOut)->assignRange("> => ", "> => " + 5);
                 else
-                    pOut->AssignRange(">    ", ">    " + 5);
-                pOut->AssignRange(pCur, pNext);
-                pOut->AssignRange("\r\n", "\r\n" + 2);
+                    ((eastl::String8*)pOut)->assignRange(">    ", ">    " + 5);
+                ((eastl::String8*)pOut)->assignRange(pCur, pNext);
+                ((eastl::String8*)pOut)->assignRange("\r\n", "\r\n" + 2);
                 nResult = 4;
                 nFirst = nLine - nHalf;
             }
@@ -485,7 +489,7 @@ void cAddressRepCache::SetAddressRep(int nIndex, const void* const& pKey, const 
         while (*pEnd) ++pEnd;
         nLen = (int)(pEnd - pText);
     }
-    ((cWString*)((char*)pEntry + (nIndex << 4)))->Assign(pText, pText + nLen);
+    ((BasicString*)((char*)pEntry + (nIndex << 4)))->assign(pText, pText + nLen);
 }
 
 // @ 0x0091b090

@@ -2,6 +2,10 @@
 #include "game/types.h"
 #include <math.h>
 #include "SP/cGameData.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 using SP::cGameData;
 
 namespace SP {
@@ -104,7 +108,6 @@ struct IFace {
 struct Sub {
     char mPad[0xc];
     int mCount;          // +0x0c, object +0xa8
-    void DoNuke(int n);  // 0x009a9600
 };
 struct Obj {
     char mPad00[0x80];
@@ -164,7 +167,7 @@ void Obj::FUN_00ce6a90()
 {
     Sub* sub = &mSub;
     int count = sub->mCount;
-    sub->DoNuke(count);
+    ((WorldMapStorage*)sub)->DoNukeSubtree((eastl::rbtree_node_base*)count);
     IFace* p8c = mp8c;
     if (p8c)
         p8c->Release();

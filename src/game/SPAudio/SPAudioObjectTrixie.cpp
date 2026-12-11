@@ -7,6 +7,9 @@
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
 #include <intrin.h>
+struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
+    bool NextToken();  // 0x009013e0
+};
 
 void operator delete(void*) throw();
 void operator delete[](void*);
@@ -293,7 +296,6 @@ struct XmlReader {
     const wchar_t* AttrName(int i);    // 0x009006c0
     const wchar_t* AttrValue(int i);   // 0x009006f0
     const void* GetAttr(const wchar_t* n);  // 0x00900720
-    bool ReadNext();                   // 0x009013e0
     void SetStream(void* v, int a);    // 0x00901440
 };
 
@@ -878,10 +880,10 @@ bool Trixie::Read()
     XmlReader* rd = reinterpret_cast<XmlReader*>(readerMem);
     rd->Ctor(0);
     rd->SetStream(rec->GetStream(), 0);
-    rd->ReadNext();
+    ((XmlTextReader*)rd)->NextToken();
     bool result = false;
     if (rd->NodeType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
-        rd->ReadNext();
+        ((XmlTextReader*)rd)->NextToken();
         result = true;
         for (;;) {
             if (rd->NodeType() == 1) {
@@ -889,7 +891,7 @@ bool Trixie::Read()
                 if (!ReadTrack(rd)) { result = false; break; }
             } else {
                 if (rd->NodeType() == 2) break;
-                if (!rd->ReadNext()) break;
+                if (!((XmlTextReader*)rd)->NextToken()) break;
             }
         }
     }

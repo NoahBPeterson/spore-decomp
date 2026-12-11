@@ -4,6 +4,9 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 void __fastcall FUN_00999050(char*);  // 0x00999050
 void __fastcall SerCollection_RemoveAll(char*);  // 0x00999000
 using EA::ResourceMan::Key;
@@ -132,7 +135,6 @@ struct SpVecDtor {
   void __thiscall Destroy();   // 0x007a41a0
 };
 struct WStrOps {
-  void __thiscall DeallocateSelf();     // 0x933960
   void __thiscall Assign(void* other);  // 0x57cb60
 };
 struct ISvcAutoUpdate {
@@ -299,13 +301,13 @@ bool SerCollection_s0099_9110::Reload()
               if (mAutoUpdate != 0)
                 mAutoUpdate->Register(&mKey, this);
             }
-            ((WStrOps*)&str)->DeallocateSelf();
+            ((WideStr*)&str)->DeallocateSelf();
             if (stream != 0)
               VF(stream, 8, void(__thiscall*)(void*))(stream);
             ((SpVecDtor*)&vec)->Destroy();
             return true;
           }
-          ((WStrOps*)&str)->DeallocateSelf();
+          ((WideStr*)&str)->DeallocateSelf();
           VF(stream, 0x24, void(__thiscall*)(void*))(stream);
         }
         if (stream != 0)

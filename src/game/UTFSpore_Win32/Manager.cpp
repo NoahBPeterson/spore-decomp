@@ -15,6 +15,10 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
+namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
+}; } }
 struct AutoRefObj;
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;
@@ -290,7 +294,6 @@ struct DatabaseListImpl {
         uint8 mData2[0x10];
         void Fn926640();                            // 0x00926640
         void ctor(int a, int b, int c, int d, int e, void* f, void* g, int h);  // 0x00926720
-        bool addCore(void* pBlock, unsigned int size);  // 0x00926650
     }                              mFixedAlloc;     // +0x54
 
     DatabaseListImpl(EA::Allocator::ICoreAllocator* a); // 0x008de8e0
@@ -828,7 +831,7 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
             pNode = head;
             break;
         }
-        if (!mFixedAlloc.addCore(0, 0)) {
+        if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&mFixedAlloc)->AddCore(0, 0)) {
             pNode = 0;
             break;
         }

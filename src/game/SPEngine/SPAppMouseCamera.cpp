@@ -11,6 +11,13 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetNearClip(float);  // 0x007c4ba0
+    void SetFarClip(float);  // 0x007c4bc0
+}; }
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
 using SP::cPropertyList;
 
 // ---- items of slice s007d85b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -225,9 +232,6 @@ public:
 }
 struct cViewerArg {
     void SetNearFarClipPlane(float);          // 0x007c5350
-    void SetClipPlane1(float);                // 0x007c4ba0
-    void SetClipPlane2(float);                // 0x007c4bc0
-    void ApplyTransformToScene(cTransform*);  // 0x007c4d00
 };
 static const float kPi      = 3.1415927410125732f;
 static const float kNegFour = -4.0f;
@@ -564,9 +568,9 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     if (mFieldOfView.mCurrent > 0.0f)
         ((cViewerArg*)ed)->SetNearFarClipPlane(mFieldOfView.mCurrent * kRadToDeg);
     if (mNearClip > 0.0f)
-        ((cViewerArg*)ed)->SetClipPlane1(mNearClip);
+        ((SP::cViewer*)ed)->SetNearClip(mNearClip);
     if (mFarClip > 0.0f)
-        ((cViewerArg*)ed)->SetClipPlane2(mFarClip);
+        ((SP::cViewer*)ed)->SetFarClip(mFarClip);
 
     cTransform t;
     t.mFlags = 0;
@@ -578,7 +582,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mRotation.Assign(g_identity3);
 
     BuildTransform(&t);
-    ((cViewerArg*)ed)->ApplyTransformToScene(&t);
+    ((cViewerOps*)ed)->SetBasisPtr(&t);
 
     float lo = -kPi;
     float range = kPi - lo;

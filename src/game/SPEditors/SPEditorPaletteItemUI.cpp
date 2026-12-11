@@ -27,6 +27,13 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+    void AddBox(int);  // 0x005ed320
+    void ResetRollover();  // 0x005ed6c0
+}; }
+namespace SP { struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
+    bool IsItemUnlocked(unsigned __int64);  // 0x00595110
+}; }
 struct UIWindowInterface;
 namespace EA { namespace ResourceMan { class Key; } }
 UIWindowInterface* CreateImageWindow(EA::ResourceMan::Key const*, float, float, UIWindowInterface*);  // 0x00807880
@@ -394,9 +401,7 @@ namespace SP {
 class cSPUIPropertyLayout {
  public:
   void SetItem(cSPPaletteItem_s005c_6340* item, cSPPalette_s005c_6340* palette, cSPEditorVehicleAbilities* content, bool show);  // 0x005ee480
-  void SetMode(int mode);                                           // 0x005ed320
   void SetPositionAndOffset(float x, float y, float dx, float dy);  // 0x008283a0
-  void Hide();                                                      // 0x005ed6c0
   void Remove(EA::COM::IUnknown32_s005c_6340* obj);                            // 0x005f0a60
 };
 }
@@ -593,7 +598,6 @@ class WinRef {
 }
 namespace SP {
 struct SwatchInfo {
-  bool Has(uint64_t key);  // 0x00595110, ret 8
 };
 }
 namespace SP {
@@ -760,7 +764,7 @@ void cSPPaletteItemRollover_s005c_6340::OffRollover()
 {
   cSPUIPropertyLayout* layout = GetEditorUI()->GetPropertyLayout();
   if (layout)
-    layout->Hide();
+    ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->ResetRollover();
 }
 }  // namespace SP
 
@@ -902,7 +906,7 @@ void cSPPaletteItemRollover_s005c_6340::OnRollover()
         new ("Editor", 0, 0, 0, 0) cSPEditorVehicleAbilities(mpItem->mItemKey, mpPalette->mModelType,
                                                               0x14880158, 0, true));
     layout->SetItem(mpItem, mpPalette, content, true);
-    layout->SetMode(2);
+    ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->AddBox(2);
     RectT_s005c_6340 screen = WindowManager()->GetMainWindow()->GetRealArea();
     RectT_s005c_6340 area = mpWindow->GetArea();
     layout->SetPositionAndOffset((area.left + area.right) * 0.5f, (area.top + area.bottom) * 0.5f,
@@ -994,7 +998,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
       SwatchInfo* info = ((SwatchView*)swatch)->mInfo;
       if (info) {
         uint64_t k = MakeKey64(item->mItemKey.mGroup, item->mItemKey.mInstance);
-        isHidden = !info->Has(k);
+        isHidden = !((SP::cCollectableItems_s0059_3840*)info)->IsItemUnlocked(k);
         if (!isHidden && !flagged) {
           int r = 1;
           SwatchVerifier* v = ((SwatchView*)swatch)->mVerifier;

@@ -1,5 +1,20 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    void NotifySectionObject();  // 0x00bd9e50
+};
+struct CStub {  // defined in SPGonzago/SPCity.cpp
+    int FUN_00bdb590(int*, int*);  // 0x00bdb590
+};
+struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
+    bool FaceTarget();  // 0x00be3850
+};
+struct City {  // defined in SPGonzago/SPCity.cpp
+    unsigned int OverwriteNounsFromNounManager(unsigned int);  // 0x00be7370
+};
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -39,7 +54,6 @@ struct cGonzagoTimer {
     void __thiscall ctor();                    // 0x00b63890
     void __thiscall dtor();                    // 0x00b638b0
     void __thiscall Start();                   // 0x00bc30f0
-    void __thiscall Restart();                 // 0x00bc3130
     long long __thiscall GetElapsedTime();     // 0x00bc3190
     char pad[0x40];
 };
@@ -68,13 +82,9 @@ struct CCityGrow {
     int  __thiscall FUN_00bd9b60();      // 0x00bd9b60
     int  __thiscall GetCreatureCount();  // 0x00bd8120
     void __thiscall FUN_00c74860(int v);// 0x00c74860
-    void __thiscall FUN_00bd9e50();      // 0x00bd9e50
     void __thiscall FUN_00be2070(int a, int b); // 0x00be2070
     void __thiscall FUN_00be5130(int v); // 0x00be5130
-    void __thiscall FUN_00be7370(int v); // 0x00be7370
-    void __thiscall FUN_00be3850();      // 0x00be3850
     void* __thiscall FUN_00bd7ef0(int v);// 0x00bd7ef0
-    int  __thiscall FUN_00bdb590(void* a, int b); // 0x00bdb590
     bool __thiscall FUN_00bdb470(int v); // 0x00bdb470
     int** __thiscall GetMembers();       // 0x00c8e810
 };
@@ -176,18 +186,18 @@ void __thiscall cColonySimulator::DoGrowthSim(void* city)
     if (r > 0) {
         if (code == kGrowthCategoryPopulation) {
             if (!c->FUN_00bdb470(code))
-                c->FUN_00be3850();
+                ((cAgentAction*)c)->FaceTarget();
         } else if (!c->FUN_00bdb470(code)) {
             void* a = c->FUN_00bd7ef0(code);
-            if (c->FUN_00bdb590(a, 0) != 0)
-                c->FUN_00be7370(code);
+            if (((CStub*)c)->FUN_00bdb590((int*)a, 0) != 0)
+                ((City*)c)->OverwriteNounsFromNounManager(code);
         }
     } else if (r < 0) {
         if (code == kGrowthCategoryPopulation)
             c->FUN_00be2070(0, 0);
         else
             c->FUN_00be5130(code);
-        c->FUN_00bd9e50();
+        ((cCity_s00bd_91e0*)c)->NotifySectionObject();
     }
 
     int v = ((c->mCount358 - c->mCount354) >> 2) + ((c->mCount344 - c->mCount340) >> 2);
@@ -226,7 +236,7 @@ void __thiscall cColonySimulator::OnTick(int a, int b, int c)
 
     long long elapsed = mTimer.GetElapsedTime();
     if ((unsigned long long)elapsed > (unsigned long long)interval) {
-        mTimer.Restart();
+        ((SP::cSPTimer*)&mTimer)->Restart();
         int n = (vec[1] - vec[0]) >> 2;
         for (int i = 0; i < n; ++i) {
             int* city = (int*)((int*)vec[0])[i];

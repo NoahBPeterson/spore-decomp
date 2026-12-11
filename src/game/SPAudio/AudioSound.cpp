@@ -17,6 +17,16 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+struct PHNode;
+struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
+    String8Local& assign(char const*);  // 0x006a4380
+};
+struct HTable28 {  // defined in SPAudio/AudioSystem.cpp
+    void Rehash(unsigned int);  // 0x00a22220
+};
+struct PHTable {  // defined in SPAudio/AudioSystem.cpp
+    void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
+};
 int FUN_00921340(unsigned int);  // 0x00921340
 
 using EA::Audio::Envelope;
@@ -318,7 +328,6 @@ struct SoundString {
         if (mpCapacity - mpBegin > 1 && mpBegin != 0)
             operator delete[](mpBegin);
     }
-    void assign(void* str);                                                          // 0x006a4380
     bool Empty() const { return mpBegin == mpEnd; }
     char* Data() const { return mpBegin; }
     uint32_t Size() const { return mpEnd - mpBegin; }
@@ -427,7 +436,6 @@ struct FixedHashHeader {
     void* mpAlloc;                     // +0x2c
     void* mpInlineBuckets;             // +0x30
 
-    void Rehash(uint32_t buckets);                                                   // 0x00a22220
 
     HashTableIter begin()
     {
@@ -471,14 +479,13 @@ struct FixedHashHeader {
     HashTableIter erase(HashTableIter it);                                           // 0x00d2c9f0
     PrimHashTableIter* erasePrim(PrimHashTableIter* out, PrimHashTableIter it);      // 0x00d2c9f0
     void DoFreeNodes(void* buckets, uint32_t count) throw();                         // 0x00a1b6c0
-    void FreeBuckets(void* buckets, uint32_t count);                                 // 0x00a24480
     void AllocateNode(const HashNodePair* value);                                    // 0x00a1cf10
 };
 
 static void TeardownFixedHash(FixedHashHeader* h, bool freeBuckets) throw()
 {
     if (freeBuckets)
-        h->FreeBuckets(h->mpBuckets, h->mnBuckets);
+        ((PHTable*)h)->FreeBuckets((PHNode**)h->mpBuckets, h->mnBuckets);
     else
         h->DoFreeNodes(h->mpBuckets, h->mnBuckets);
 
@@ -1510,7 +1517,7 @@ void RetailAudioSound::SetDataImpl(uint32_t id, void* arg, uint32_t size)
     case 0x9b3918c4: mGainResponse.SetResponseCurveData((const char*)arg, 0); break;
     case 0xbdc98ce5: mAtmosphericResponse.SetResponseCurveData((const char*)arg, 0); break;
     case 0x2fe09c83: {
-        mSendName.assign(arg);
+        ((String8Local*)&mSendName)->assign((char const*)arg);
         IRetailAudioSystem* sys = GetAudioSystemAT();
         mSubmixId = sys->LookupSampleId(arg);
         break;
@@ -2006,7 +2013,7 @@ FixedHashSmall::FixedHashSmall(const AudioHashTag& h, const AudioHashTag& p)
     mRehashPolicy = policy;
     uint32_t needed = policy.calc(mnElements);
     if (needed > mnBuckets)
-        this->Rehash(needed);
+        ((HTable28*)this)->Rehash(needed);
 }
 
 // @ 0x00a1e420
@@ -2024,7 +2031,7 @@ FixedHashLarge::FixedHashLarge(const AudioHashTag& h, const AudioHashTag& p)
     mRehashPolicy = policy;
     uint32_t needed = policy.calc(mnElements);
     if (needed > mnBuckets)
-        this->Rehash(needed);
+        ((HTable28*)this)->Rehash(needed);
 }
 
 // @ 0x00a1e520
@@ -2299,7 +2306,7 @@ void RetailAudioSound::Teardown()
             node = node->next;
             if (node == 0) { ++buckets; while (*buckets == 0) ++buckets; node = *buckets; }
         }
-        mPrimitivesMap.FreeBuckets(mPrimitivesMap.mpBuckets, mPrimitivesMap.mnBuckets);
+        ((PHTable*)&mPrimitivesMap)->FreeBuckets((PHNode**)mPrimitivesMap.mpBuckets, mPrimitivesMap.mnBuckets);
         mPrimitivesMap.mnElements = 0;
     }
 
@@ -2570,7 +2577,7 @@ FixedHashPrim::FixedHashPrim(const AudioHashTag& h, const AudioHashTag& p)
     mRehashPolicy = policy;
     uint32_t needed = policy.calc(mnElements);
     if (needed > mnBuckets)
-        this->Rehash(needed);
+        ((HTable28*)this)->Rehash(needed);
 }
 
 // @ 0x00a1fbb0

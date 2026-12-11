@@ -29,6 +29,45 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/Accessor.h"
+namespace nSPCreatureAnim { struct CreatureEffect; }
+namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+    void SetCreatureIdle(unsigned int);  // 0x0059cbd0
+    bool IsAnimationPlaying(unsigned int, unsigned int);  // 0x0059cc40
+    void SetCreatureIsTurning(unsigned int, bool);  // 0x0059d010
+}; }
+namespace SP { struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
+    void SetEnableTakePictureButton(bool);  // 0x00635600
+    void SetEnableRecordMovieButton(bool);  // 0x00635680
+}; }
+namespace nSPCreatureAnim { struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
+    void DeleteEffect(nSPCreatureAnim::CreatureEffect*);  // 0x009cb460
+}; }
+struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool FUN_00a04940(int);  // 0x00a04940
+    bool FUN_00a04990(int);  // 0x00a04990
+    void FUN_00a04ad0(int);  // 0x00a04ad0
+};
+struct cEditorGifRecord_583900 {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void FUN_00583900();  // 0x00583900
+};
+namespace Simulator { struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+    void FUN_0059b2f0(float, char);  // 0x0059b2f0
+}; }
+namespace SP { struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
+    float SetBabyCrouchAnimation(unsigned int);  // 0x00628860
+}; }
+struct cSPPlayMode_s0062_9c50 {  // defined in SPEditors/SPPlayMode.cpp
+    void SetAllBabySitState();  // 0x0062ab80
+};
+struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
+    void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
+};
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
+struct QueuedBlender {  // defined in SPCreatureAnim/_at_00a00000.cpp
+    void SelectPending(unsigned int);  // 0x00a006f0
+};
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
@@ -72,15 +111,13 @@ public:
 };
 struct cCreatureStructure {
     char pad[0x48]; float f48; char pad2[4]; float f50;
-    void FUN_0059b2f0(float v, int b);                                  // 0x0059B2F0
 };
 class cSPEditorAnimatedCreatureManager_s0063_7f80 {
 public:
     cCreatureStructure* GetCreatureStructure(uint32_t id);              // 0x0059CAC0
     void SetCreatureSpeeds(uint32_t id, float a, float b);              // 0x0059D0B0
-    void SetCreatureIsTurning(uint32_t id, bool turning);               // 0x0059D010
 };
-struct cAnimatingCreatureSub { void FUN_00a006f0(int v); };             // 0x00A006F0
+struct cAnimatingCreatureSub { };             // 0x00A006F0
 class cAnimatingCreature_s0063_7f80 {
 public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
@@ -90,10 +127,9 @@ public:
     virtual void GetAnimInfo(int* out, int a, int b, int c);            // +0x58
     char pad[0x154 - 4]; int mState;                   // +0x154
     char pad2[0x184 - 0x158]; cAnimatingCreatureSub* mpSub;             // +0x184
-    void FUN_00a04ad0(uint32_t state);                                  // 0x00A04AD0
 };
 struct cIdleObj { char pad[0x8c]; cVisualEffect* mpEffect; };
-struct cIdleObjMgr { cIdleObj* FUN_009cab60(uint32_t id); void FUN_009cb460(cIdleObj* o); };  // 0x009CAB60 / 0x009CB460
+struct cIdleObjMgr { cIdleObj* FUN_009cab60(uint32_t id); };  // 0x009CAB60 / 0x009CB460
 struct cEffectsMgr {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual int GetEffectsWorldHandle();             // +0x1c
@@ -112,7 +148,7 @@ struct cStopObj {
     virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
     virtual void v30(); virtual void Flush();                           // +0x7c
 };
-struct cPlayModeFlagStub { void FUN_0062ab80(); };                      // 0x0062AB80
+struct cPlayModeFlagStub { };                      // 0x0062AB80
 struct AssetBrowserStub { char pad[0x1c]; bool mFlag1c; };
 float FUN_0069b840(float a, float b, float c);                          // 0x0069B840
 struct cEditorStub2 { void FUN_00574110(uint32_t id, int a, float b, float c); };                         // 0x00574110
@@ -208,12 +244,10 @@ struct cCreatureStructure_s0063_9bd0;
 struct Vector3;
 struct cAnimatingCreature;
 struct cCreatureAnimMgr {
-    bool IsAnimationPlaying(uint32_t creatureID, uint32_t animID);   // 0x0059CC40
     cCreatureStructure_s0063_9bd0* GetCreatureStructure(uint32_t id);                    // 0x0059CAC0
     void GetCreaturePosition(uint32_t id, Vector3* out);                      // 0x0059D110
     void SetCreatureTargetPosition(uint32_t id, Vector3 pos, int a, int b);   // 0x0059CF00
     void SetCreatureSpeeds(uint32_t id, float a, float b);                   // 0x0059D0B0
-    void SetCreatureIdle(uint32_t id);                                       // 0x0059CBD0
     cAnimatingCreature* GetCreature(uint32_t id);                            // 0x0059CA70
 };
 struct Vector3 {
@@ -354,9 +388,6 @@ struct cSPPlayMode_Creature {
 };
 struct cPlayModeUI_s0063_9a10 {
     void SetEnabled(uint32_t id, bool enabled);                // 0x00634EF0
-    void FUN_00635350(uint32_t a, uint32_t b);                 // 0x00635350
-    void SetEnableTakePictureButton(bool enabled);             // 0x00635600
-    void SetEnableRecordMovieButton(bool enabled);             // 0x00635680
 };
 struct cSPPlayMode {
     char pad00[0xc];
@@ -391,16 +422,15 @@ struct cSPPlayMode {
     float SetMomCelebrationAnim(bool* babySpawned);            // 0x00628780
     float SetBabyCelebrationAnim();                            // 0x006294E0
     int  GetLatestBabyIndex();                                 // 0x00629150
-    void SetBabySpawned(int idx, int b);                       // 0x00629380
+    void SetBabySpawned(unsigned int, unsigned char);                       // 0x00629380
     float SetMomCrouchAnimation();                             // 0x00628830
-    float SetBabyCrouchAnimation(uint32_t id);                 // 0x00628860
     bool BabiesReachedTargetAngle();                           // 0x00629A90
     void SetAllBabyRotateSpeeds(float s);                      // 0x00629B30
     void ResetBabyRotation();                                  // 0x00628890
-    void UpdateBabyButtonEventState(uint32_t dt);              // 0x00629960
+    void FUN_00629960(int);              // 0x00629960
     void ForceBabiesToIdle(int idx);                           // 0x006296E0
     void SetAllBabyPhotoModes(int on);                         // 0x006288A0
-    bool SwitchToCrouchAnim();                                 // 0x00629590
+    bool FUN_00629590();                                 // 0x00629590
 };
 struct cCreatureStructure_s0063_9bd0 { char pad[0x4c]; float mRotateAccel; float mRotateSpeed; };  // +0x4C/+0x50
 struct cAnimatingCreature {
@@ -412,9 +442,7 @@ struct cAnimatingCreature {
     Vector3 m164;                      // +0x164
     char pad170[0x17c - 0x170];
     struct cEffectSlots* mEffectSlots; // +0x17C
-    bool IsEventActiveA(int a);                                // 0x00A04940
     bool IsEventActiveB(int a);                                // 0x00A02B20
-    bool IsEventActiveC(int a);                                // 0x00A04990
 };
 struct cEffectSlot {
     void Attach(cIVisualEffect* e, uint32_t id, int a);       // 0x009CAA40
@@ -429,7 +457,6 @@ struct cEditorBase {
     char pad88[0x360 - 0x88];
     cCreatureAnimMgr* mCreatureMgr;                            // +0x360
     uint32_t mCreatureID;                                      // +0x364
-    void FUN_00583900();                                       // 0x00583900
     uint32_t EmitEmotion(uint32_t event, int a, float b, float c);   // 0x00574110
 };
 struct SubModeParams_s0063_9bd0 {
@@ -663,7 +690,7 @@ bool SP::cSPPlayModeSubModeAction_s0063_7f80::ReachedMomTargetAngle(uint32_t dtM
     float a = cs->f48;
     float b = cs->f50;
     float f = FUN_0069b840(a, mPlayMode->mMomCrouchChangeTime, b * ((float)dtMs * 0.001f));
-    cs->FUN_0059b2f0(f, 1);
+    ((Simulator::cAnimatedData*)cs)->FUN_0059b2f0(f, 1);
     if (f == mPlayMode->mMomCrouchChangeTime) return true;
     return false;
 }
@@ -695,8 +722,8 @@ void SP::cSPPlayModeSubModeAction_s0063_7f80::SetWalkAnimation(cAnimatingCreatur
     creature->mState = 2;
     int tmp = 0;
     mAnim->PlayAnimation(id, 0x452b64a, 1, 0, &tmp);
-    if (creature->mpSub) creature->mpSub->FUN_00a006f0(tmp);
-    creature->FUN_00a04ad0(mCurrIdleAnimState);
+    if (creature->mpSub) ((QueuedBlender*)creature->mpSub)->SelectPending(tmp);
+    ((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04ad0(mCurrIdleAnimState);
     uint32_t idleAnim;
     switch (mCurrIdleAnimState) {
     case 2: idleAnim = 0x4485a0f; break;
@@ -742,11 +769,11 @@ void SP::cSPPlayModeSubModeAction_s0063_7f80::Shutdown()
             cVisualEffect* e = o->mpEffect;
             if (e) e->Stop(1);
             m = *(cIdleObjMgr**)((char*)mAnimCreature + 0x17c);
-            m->FUN_009cb460(o);
+            ((nSPCreatureAnim::RetailCreatureInstanceData*)m)->DeleteEffect((nSPCreatureAnim::CreatureEffect*)o);
         }
         mLastLookAroundIdleID = (uint32_t)-1;
     }
-    ((cPlayModeFlagStub*)mPlayMode)->FUN_0062ab80();
+    ((cSPPlayMode_s0062_9c50*)mPlayMode)->SetAllBabySitState();
     *((uint8_t*)mPlayMode + 0x4c) = 0;
     mpField104->SetEffectsHandle(GetEffectsManager()->GetEffectsWorldHandle());
     mpField10c->Flush();
@@ -813,11 +840,11 @@ bool SP::cSPPlayModeSubModeAction_s0063_7f80::OnKeyUp(uint32_t key, uint32_t mod
             return false;
         case 0x25: case 0x41: case 100:
             mKeyInputButtonState[1] = false;
-            mAnimCreatureMgr->SetCreatureIsTurning(mCreatureID, false);
+            ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->SetCreatureIsTurning(mCreatureID, false);
             return false;
         case 0x27: case 0x44: case 0x66:
             mKeyInputButtonState[3] = false;
-            mAnimCreatureMgr->SetCreatureIsTurning(mCreatureID, false);
+            ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->SetCreatureIsTurning(mCreatureID, false);
             break;
         }
     }
@@ -908,7 +935,7 @@ struct cSaveArea_s0063_9a10 {
     virtual const char* GetPath();                             // +0x28
 };
 bool CreateDirectoryPath(const char* path);                    // 0x00932960 (cdecl)
-struct cDirectPropertyList_s0063_9a10 { int GetIntProperty(uint32_t id) const; };  // 0x006A2660
+struct cDirectPropertyList_s0063_9a10 { };  // 0x006A2660
 extern cDirectPropertyList_s0063_9a10* gAppProperties_s0063_9a10;  // 0x015FD918
 static __forceinline const char* GetGIFFolder()
 {
@@ -928,10 +955,10 @@ void cSPPlayModeSubModeAction_s0063_9bd0::CaptureGIF()
         }
     }
     mPlayMode->mbRecordingGIF = true;
-    mPlayMode->mpUI->FUN_00635350(0, 1);
-    mPlayMode->mpUI->SetEnableTakePictureButton(false);
-    mPlayMode->mpUI->SetEnableRecordMovieButton(false);
-    const int forced = gAppProperties_s0063_9a10->GetIntProperty(0x5d2e91b);
+    ((cSPPlayModeUI_s0063_4490*)mPlayMode->mpUI)->FUN_00635350(0, 1);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mPlayMode->mpUI)->SetEnableTakePictureButton(false);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mPlayMode->mpUI)->SetEnableRecordMovieButton(false);
+    const int forced = ((SP::cDirectPropertyList*)gAppProperties_s0063_9a10)->GetIntProperty(0x5d2e91b);
     uint32_t animID;
     if (forced == 0) {
         if (mGIFAnimIdx > 13) mGIFAnimIdx = 0;
@@ -941,9 +968,9 @@ void cSPPlayModeSubModeAction_s0063_9bd0::CaptureGIF()
         animID = g_1523b74[(uint32_t)(forced - 1) % 14];
     }
     if (mCurrIdleAnimState != 0) mMouthBidx = true;
-    mEditorBase->mCreatureMgr->SetCreatureIdle(mEditorBase->mCreatureID);
+    ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mEditorBase->mCreatureMgr)->SetCreatureIdle(mEditorBase->mCreatureID);
     mAnim->SetAnim(mCreatureID, animID, 0, 1, 0);
-    mEditorBase->FUN_00583900();
+    ((cEditorGifRecord_583900*)mEditorBase)->FUN_00583900();
 }
 
 // @ 0x00639b70
@@ -1044,7 +1071,7 @@ bool cSPPlayModeSubModeAction_s0063_9bd0::OnKeyDown(int keyCode, int arg2)
 
     switch (keyCode) {
     case ' ':
-        if (mAnimCreatureMgr && mAnimCreatureMgr->IsAnimationPlaying(mCreatureID, 0x44859f9))
+        if (mAnimCreatureMgr && ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->IsAnimationPlaying(mCreatureID, 0x44859f9))
             break;
         mPlayMode->WakeupCreature();
         if (mCurrIdleAnimState != 0)
@@ -1156,7 +1183,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
     } else if (mPlayMode->mCrouchState == 1) {
         if (ReachedMomTargetAngle(deltaTime)) {
             mPlayMode->mCrouchTime = mPlayMode->SetMomCrouchAnimation();
-            mPlayMode->SetBabyCrouchAnimation(mPlayMode->mCrouchingBabyID);
+            ((SP::cSPPlayMode_s0062_7d50*)mPlayMode)->SetBabyCrouchAnimation(mPlayMode->mCrouchingBabyID);
             mPlayMode->mCrouchState = 2;
         }
     } else if (mPlayMode->mCrouchState == 2) {
@@ -1175,7 +1202,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
     }
 
     UpdateBabyCelebrationTimes(deltaTime);
-    mPlayMode->UpdateBabyButtonEventState(deltaTime);
+    mPlayMode->FUN_00629960(deltaTime);
     mClickTime += fDeltaTime;
     mKeyClickTime += fDeltaTime;
 
@@ -1233,8 +1260,8 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
     } else if (mIsWalking && mPlayMode->mCreatures[0]->PathSize() == 0 && !mIsPickingUp &&
                !mKeyInputButtonState[1] && !mKeyInputButtonState[3]) {
         mIsWalking = false;
-    } else if ((mMouthBidx && (mAnimCreature->IsEventActiveA(0) || mAnimCreature->IsEventActiveB(0) ||
-                               mAnimCreature->IsEventActiveC(0))) ||
+    } else if ((mMouthBidx && (((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04940(0) || mAnimCreature->IsEventActiveB(0) ||
+                               ((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04990(0))) ||
                ((cAssetBrowser*)SP::AssetBrowser())->mActive || SporeGuide()->mActive) {
         mIsWalking = false;
         SetIdleAnimation(mAnimCreature, mCreatureID, 0, 0);
@@ -1265,7 +1292,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         }
     } else if (mRandomIdleTimer > mNextRandomIdleTime) {
         EA::Random::RandomLinearCongruential_s0063_9bd0 rng;
-        if (!mPlayMode->SwitchToCrouchAnim()) {
+        if (!mPlayMode->FUN_00629590()) {
             float animLength = SetIdleAnimation(mAnimCreature, mCreatureID, 1, 1);
             uint32_t loops = rng.RandomUint32Uniform(2);
             if (loops == 0)

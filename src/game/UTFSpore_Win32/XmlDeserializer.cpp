@@ -22,6 +22,14 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
+struct PropInfo;
+struct SerItem;
+namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    void Reset(void*);  // 0x00928c40
+}; } }
+struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
+    void f98fc0(void*);  // 0x00998fc0
+};
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal { unsigned int FUN_0099a380(wchar_t const*); } } }  // 0x0099a380
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 using EA::UTFWin::ISerializable;
@@ -366,12 +374,12 @@ struct PropInfo {                                        // SerPropertyInfo
   uint16_t flags;                                        // +0xc: low 12 bits = type bits, bit 15 = variable count
   uint16_t pad2;
   uint32_t count;                                        // +0x14 fixed element count
-  bool Commit(SerItem* base, SerItem* value, XmlReaderState_s0099_afe0* st);                                  // 0x0095dda0
-  bool Build(SerItem* out, SerItem* base, uint32_t count, XmlReaderState_s0099_afe0* st, int flag);           // 0x0095dbd0
+  bool Commit(SerItem*, unsigned int*, int*);                                  // 0x0095dda0
+  bool Build(SerItem*, SerItem*, unsigned int, int*, int);           // 0x0095dbd0
 };
 struct SerItem {
   uint32_t w[3];
-  PropInfo* FindProp(SerItem* out, uint32_t id, XmlReaderState_s0099_afe0* st);                               // 0x0095dd00
+  PropInfo* FindProp(SerItem*, unsigned int, int*);                               // 0x0095dd00
 };
 struct ResKey { uint32_t a, b, c; };
 struct HandlerItem : SerItem { uint32_t extra; };
@@ -410,7 +418,6 @@ struct StackAlloc {          // EA::Allocator::StackAllocator (tail of the objec
   char* objBegin;            // +0xc
   char* objEnd;              // +0x10
   bool AllocateNewBlock(unsigned n);   // 0x00928ba0
-  void Free(void* p);                  // 0x00928c40
   void Reset();                        // 0x00928dc0
 };
 struct IUnknown32_s0099_afe0 {
@@ -460,7 +467,6 @@ struct SerCollection_s0099_afe0 {
   char pad2[0x3c - 0x1c - sizeof(HMap)];
   void RemoveAll();                                      // 0x00999000
   bool Check(int n);                                     // 0x00998fb0
-  void Add(IUnknown32_s0099_afe0* obj);                             // 0x00998fc0
 };
 struct FactoryMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -514,7 +520,7 @@ struct XmlReaderState_s0099_afe0 {
 static inline void ReleaseTemp(StackAlloc* a, char* p)
 {
   if (p > a->blk && p < a->blkEnd) { a->objBegin = p; a->objEnd = p; }
-  else a->Free(p);
+  else ((EA::Allocator::StackAllocator_s0092_8b00*)a)->Reset(p);
 }
 struct IStreamX {
 virtual void v0();
@@ -1028,7 +1034,7 @@ bool XmlReaderState_s0099_afe0::Fixup(IList_s0099_afe0* list)
           i++;
         } while (i < count);
       }
-      lr->prop->Commit(&lr->base, &lr->value, this);
+      lr->prop->Commit(&lr->base, (unsigned int*)&lr->value, (int*)this);
     }
   }
   return true;
@@ -1086,7 +1092,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
   int typeCode = 0;
   if (typeStr == 0 || (typeCode = EA::UTFWinTools::UTFWinToolsInternal::FUN_0099a380(typeStr)) == 0) { Report(0x2fc50004); return false; }
   SerItem prop;
-  PropInfo* info = base->FindProp(&prop, wcstoul(propid, 0, 0), this);
+  PropInfo* info = base->FindProp(&prop, wcstoul(propid, 0, 0), (int*)this);
   if (info) {
     if (!CheckType(typeCode, info->flags & 0xfff)) {
       Report(0x2fc50005);
@@ -1096,7 +1102,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
         Report(0x2fc50007);
       } else {
         SerItem val;
-        if (!info->Build(&val, &prop, count, this, 0)) {
+        if (!info->Build(&val, &prop, count, (int*)this, 0)) {
           Report(3);
           return false;
         }
@@ -1110,7 +1116,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
           if (!ReadStructArray(&val, &list))
             return false;
           if (list.anchor.prev == &list.anchor) {
-            if (!info->Commit(&prop, &val, this)) {
+            if (!info->Commit(&prop, (unsigned int*)&val, (int*)this)) {
               Report(0x2fc5000a);
               mReader->EndElement();
               return true;
@@ -1141,7 +1147,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
           if (!ParsePropertyValue(val.w[1], typeCode, valueStr))
             return false;
         }
-        if (!info->Commit(&prop, &val, this))
+        if (!info->Commit(&prop, (unsigned int*)&val, (int*)this))
           Report(0x2fc5000a);
         }
       }
@@ -1322,7 +1328,7 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
         IUnknown32_s0099_afe0* obj = ReadObject(&id);
         if (!obj)
           return false;
-        mCollection->Add(obj);
+        ((Misc34*)mCollection)->f98fc0(obj);
       } else {
         if (wcscmp(mReader->GetName(), L"prologue") != 0) {
           Report(0x2fc50001);
@@ -1363,7 +1369,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
       uint32_t id = 0;
       IUnknown32_s0099_afe0* obj = ReadObject(&id);
       if (obj) {
-        mCollection->Add(obj);
+        ((Misc34*)mCollection)->f98fc0(obj);
         parsed = true;
       }
     }

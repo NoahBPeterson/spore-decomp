@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cString.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(long*);
@@ -19,7 +22,6 @@ struct WStr16 {            // eastl::basic_string<wchar_t>: begin, end, capacity
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     int      mAlloc;
-    void AllocateSelf(int n);                                   // 0x00429760
     ~WStr16()
     {
         if ((int)(((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin);
@@ -60,7 +62,7 @@ DebugMessage_s006b_b1c0::DebugMessage_s006b_b1c0(const wchar_t* src, int count)
     t.mpBegin = 0;
     t.mpEnd = 0;
     t.mpCapacity = 0;
-    t.AllocateSelf(count + 1);
+    ((WStr_s0042_92a0*)&t)->AllocateSelf(count + 1);
     memcpy(t.mpBegin, src, (size_t)(count * 2));
     t.mpEnd = (wchar_t*)((char*)t.mpBegin + count * 2);
     *t.mpEnd = 0;

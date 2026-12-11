@@ -9,6 +9,12 @@
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include "SP/Accessor.h"
+struct Variant {  // defined in SPGonzago/SPGameInputManager.cpp
+    Variant* SetInt(int const*);  // 0x00427fd0
+};
+struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
+    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
+};
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -18,8 +24,6 @@ void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f
 struct Variant_s00a4_0cd0 {
     int mTypeId;               // +0x00
     int mFlags;                // +0x04
-    void SetFloat(const float* x);        // 0x00428060  Variant::operator=<float>
-    void SetUInt(const unsigned* x);      // 0x00427fd0  Variant::operator=<unsigned int>
     void SetBool(const unsigned char* x); // Variant::operator=<bool>
     void Destruct(int free);              // 0x0093db80  Variant::Destruct
 };
@@ -190,7 +194,7 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetVolume(unsigned key, float value
     Variant_s00a4_0cd0 v;
     v.mTypeId = 0;
     v.mFlags = 0;
-    v.SetFloat(&value);
+    ((Variant_s0042_7fd0*)&v)->SetFloat(&value);
     p->SetProperty(key, &v);
     if (v.mFlags & 4) v.Destruct(0);
 }
@@ -211,7 +215,7 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetSpeakerMode(unsigned mode)
         Variant_s00a4_0cd0 v;
         v.mTypeId = 0;
         v.mFlags = 0;
-        v.SetUInt(&mode);
+        ((Variant*)&v)->SetInt((int const*)&mode);
         p->SetProperty(0x49D4C74D, &v);
         if (v.mFlags & 4) v.Destruct(0);
         int* sys = (int*)SP::AudioSystem();
@@ -236,7 +240,7 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetSoundQuality(int quality)
         v.mTypeId = 0;
         v.mFlags = 0;
         unsigned q = (unsigned)quality;
-        v.SetUInt(&q);
+        ((Variant*)&v)->SetInt((int const*)&q);
         p->SetProperty(0x7D8ED666, &v);
         if (v.mFlags & 4) v.Destruct(0);
         SetGlobalProperty(0x6df5822d, (float)(unsigned)quality);

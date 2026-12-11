@@ -33,6 +33,17 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct MissionWideStringAlloc;
+struct SPObject {  // defined in SPGonzago/SPMission.cpp
+    void GetUITitle(MissionWideStringAlloc*);  // 0x00c48d40
+    void FUN_00c48db0(MissionWideStringAlloc*);  // 0x00c48db0
+};
+struct Mission {  // defined in SPGonzago/SPMissionStory201.cpp
+    void FUN_00c5ed90(int);  // 0x00c5ed90
+};
+struct CS {  // defined in SPGonzago/_at_00c70000.cpp
+    void FUN_00c7e2f0(char);  // 0x00c7e2f0
+};
 int GetTerraformableLevel(void*);  // 0x00c4b8f0
 void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 typedef cSPUIPropertyLayout::cProperty cProperty;
@@ -255,7 +266,6 @@ class cSPMissionBase_s00c4_bc00 {
 public:
     void SetSerializer();                               // 0x00c2e4e0
     void TriggerUIUpdate();                             // 0x00c47d80
-    void FUN_00c48db0(tUShortVector* pVector);          // 0x00c48db0
 
     uint8_t      pad000[0x180];                         // +0x000 .. +0x17f
     IProperty*   mpMissionKey;                          // +0x180
@@ -448,7 +458,6 @@ struct cPlanetEco {                                          // object stored at
 class cSimPlanetLowLOD {
   public:
     void FUN_00c830f0(int dt);                               // 0x00c830f0
-    void FUN_00c7e2f0(int a);                                // 0x00c7e2f0
 };
 class cPlanet_s00c4_cb90 {
   public:
@@ -481,7 +490,6 @@ class cSPMission_s00c4_cb90 : public IMission6 {
     void     UnkC690(void* p);                               // 0x00c4c690
     void     UnkC790(void* p);                               // 0x00c4c790
     void     UnkC610(int v);                                 // 0x00c4c610
-    void     FUN_00c48d40(void* p);                          // 0x00c48d40
     void     UnkC2e4e0();                                    // 0x00c2e4e0
     void     UnkC471c0();                                    // 0x00c471c0
     void     UnkC472e0();                                    // 0x00c472e0
@@ -518,7 +526,6 @@ class cSPMissionBiosphere_s00c4_cb90 : public cSPMission_s00c4_cb90 {
     void BeginHerbivorePhase();                                    // 0x00c4db40
     void GetPropertyInstance(void* key, int* out);                 // 0x00c4db90 (ret 8)
     bool FUN_00c491c0(u32 eventID, void* pParam);                  // 0x00c491c0 (ret 8)
-    void FUN_00c5ed90(int state);                                  // 0x00c5ed90
     void FUN_00c48e90();                                           // 0x00c48e90 (base constructor)
     void FUN_00c47680();                                           // 0x00c47680 (base destructor)
 };
@@ -623,7 +630,7 @@ void __fastcall FUN_00c4bd30(cSPMissionBase_s00c4_bc00* this_, int unused, tUSho
         }
         return;
     }
-    this_->FUN_00c48db0(pVector);
+    ((SPObject*)this_)->FUN_00c48db0((MissionWideStringAlloc*)pVector);
 }
 }  // namespace SP
 
@@ -743,7 +750,7 @@ void __fastcall FUN_00c4c3f0(cSPMissionBiosphere_s00c4_cb90* this_, int unused, 
             return;
         }
     }
-    this_->FUN_00c48d40(pParam);
+    ((SPObject*)this_)->GetUITitle((MissionWideStringAlloc*)pParam);
 }
 }  // namespace SP
 
@@ -813,7 +820,7 @@ void __fastcall FUN_00c4c690(cSPMissionBiosphere_s00c4_cb90* this_, int unused, 
             return;
         ++this_->mCount_208;
         if (this_->mCount_208 >= this_->mCount_204 && this_->mState_1f0 == 0)
-            this_->FUN_00c5ed90(2);
+            ((Mission*)this_)->FUN_00c5ed90(2);
         this_->UpdateEventLog(2, 0xd19969f6);
         return;
     }
@@ -978,7 +985,7 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
         mState_1f0 = 1;
         TriggerUIUpdate();
     }
-    GetTargetPlanet()->GetSim()->FUN_00c7e2f0(1);
+    ((CS*)GetTargetPlanet()->GetSim())->FUN_00c7e2f0(1);
     float a = GetTargetPlanet()->FUN_00c709d0();
     if (fabs(a - g_1471064) < g_146da50) {
         float b = GetTargetPlanet()->FUN_00c70a20();

@@ -52,6 +52,20 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
+namespace SP { namespace Pollen { class PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+public:
+    wchar_t const* GetTag(unsigned int);  // 0x005509e0
+    unsigned int GetConsequenceTrait(unsigned int);  // 0x00550a60
+    void SetParentAssetID(unsigned __int64);  // 0x00551b60
+    void SetOriginalParentAssetID(unsigned __int64);  // 0x00551b80
+}; } }
+namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
+}; } }
+namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct String8;
 bool MapLookup(unsigned int, String8*);  // 0x00621460
@@ -1264,7 +1278,6 @@ namespace Pollen {
 struct AsyncRequest {  // Graphics::GraphicsFactoryAsyncRequest, 0x24 bytes
   uint32_t pad[9];
   AsyncRequest(int a, int b, const char* typeName); // 0x0093c270
-  void SetPriority(int mode, float f);  // 0x0093bb40
 };
 }
 }
@@ -2179,13 +2192,9 @@ class cAssetMetadata_s0061_96c0 {
   const wchar_t* GetName();                   // 0x00414e10
   const wchar_t* GetSummary();                // 0x005508c0
   unsigned GetTagCount();                     // 0x005509b0
-  const wchar_t* GetTag(unsigned i);          // 0x005509e0
   unsigned GetTraitCount();                   // 0x00550a30
-  unsigned GetTrait(unsigned i);              // 0x00550a60
   const uint64_t* GetParentAssetID();         // 0x00550800
   const uint64_t* GetOriginalParentAssetID(); // 0x00550820
-  void SetParentAssetID(uint64_t id);         // 0x00551b60
-  void SetOriginalParentAssetID(uint64_t id); // 0x00551b80
 };
 }
 }
@@ -3077,7 +3086,7 @@ void* gFeedEventPoolHead = 0;   // 0x15f5264, free list head of the pool at 0x15
 }
 namespace SP {
 namespace Pollen {
-struct FeedEventPoolT { bool AddCore(int, int); };   // 0x00926650 EA::Allocator::FixedAllocatorBase::AddCore (thiscall)
+struct FeedEventPoolT { };   // 0x00926650 EA::Allocator::FixedAllocatorBase::AddCore (thiscall)
 }
 }
 namespace SP {
@@ -4316,7 +4325,7 @@ bool cYouTubeAuthenticationTransaction_s0061_8150::ConstructRequest(void** ppReq
   Ref<UrlEncodedBody> body(new ("Pollinator", 0, 0, 0, 0) UrlEncodedBody());
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    async->SetPriority(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
     if (body->AddField("Email", mUsername.mpBegin) &&
         body->AddField("Passwd", mPassword.mpBegin) &&
         body->AddField("service", "youtube") &&
@@ -4355,7 +4364,7 @@ bool cYouTubeVideoURLTransaction_s0061_8150::ConstructRequest(void** ppRequest)
   Ref<MultipartBody> body(new ("Pollinator", 0, 0, 0, 0) MultipartBody());
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    async->SetPriority(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
     if (body->AddField("locale", mLocale.mpBegin) &&
         body->AddField("myEmail", mMyEmailAddress.mpBegin) &&
         body->AddField("destEmail", mDestinationEmailAddress.mpBegin) &&
@@ -4737,9 +4746,9 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
       unsigned tagCount = mpAssetMetadata->GetTagCount();
       if (tagCount > 0) {
         string8_s0061_96c0 tags;
-        string8_s0061_96c0::sprintf(&tags, "%ls", mpAssetMetadata->GetTag(0));
+        string8_s0061_96c0::sprintf(&tags, "%ls", ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->GetTag(0));
         for (unsigned i = 1; i < tagCount; ++i)
-          string8_s0061_96c0::append_sprintf(&tags, ", %ls", mpAssetMetadata->GetTag(i));
+          string8_s0061_96c0::append_sprintf(&tags, ", %ls", ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->GetTag(i));
         if (!stream->AddField("tags", tags.mpBegin)) {
           OnFailure();
           return false;
@@ -4749,9 +4758,9 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
       unsigned traitCount = mpAssetMetadata->GetTraitCount();
       if (traitCount > 0) {
         string8_s0061_96c0 traits;
-        string8_s0061_96c0::sprintf(&traits, "0x%08x", mpAssetMetadata->GetTrait(0));
+        string8_s0061_96c0::sprintf(&traits, "0x%08x", ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->GetConsequenceTrait(0));
         for (unsigned i = 1; i < traitCount; ++i)
-          string8_s0061_96c0::append_sprintf(&traits, ", 0x%08x", mpAssetMetadata->GetTrait(i));
+          string8_s0061_96c0::append_sprintf(&traits, ", 0x%08x", ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->GetConsequenceTrait(i));
         if (!stream->AddField("traitguids", traits.mpBegin)) {
           OnFailure();
           return false;
@@ -4863,8 +4872,8 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
           bool same = parentId == *pp;
           if (same) same = origParentId == *mpAssetMetadata->GetOriginalParentAssetID();
           if (!same) {
-            mpAssetMetadata->SetParentAssetID(parentId);
-            mpAssetMetadata->SetOriginalParentAssetID(origParentId);
+            ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetParentAssetID(parentId);
+            ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetOriginalParentAssetID(origParentId);
             EA::ResourceMan::GetManager_s0061_96c0()->SaveResource(mpAssetMetadata, 0, 0, 0, 0);
             SP::Thumbnail::cImportExport_s0061_96c0* ie = SP::Thumbnail::GetImportExport();
             if (ie) ie->UpdateExportThumb(&mKey);
@@ -5250,7 +5259,7 @@ bool cAssetFeedTransaction::HandleResult(int code, void* result, Deque* queue)
             }
             break;
           }
-          if (!gFeedEventPool.AddCore(0, 0)) { ev = 0; break; }
+          if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&gFeedEventPool)->AddCore(0, 0)) { ev = 0; break; }
         }
         queue->Push(ev, 1);
         unsigned* vb = (unsigned*)PI(this, 0xf8);

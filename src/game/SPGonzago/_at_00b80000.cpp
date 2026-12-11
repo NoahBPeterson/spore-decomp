@@ -39,6 +39,13 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+struct Rule;
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void SetRampEnabled(bool);  // 0x00fbd6b0
+};
+struct RuleVector {  // defined in SPGonzago/SPEmpireGrowthSim.cpp
+    Rule* erase(Rule*, Rule*);  // 0x00fea240
+};
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
@@ -77,7 +84,6 @@ public:
 };
 class cPlanet {
 public:
-    void SetRampEnabled(bool bEnabled);        // 0x00fbd6b0
 };
 class cTerrainEditor {
 public:
@@ -568,7 +574,6 @@ struct PtrVec {
     // 0x00b8ef40 (__thiscall): copy assignment.
     PtrVec* assignSlow(const PtrVec& o);
     // 0x00fea240 (__thiscall, two stack args): erase a range.
-    void eraseRange(void* b, void* e);                                         // 0x00fea240
 };
 #define KeyVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
 #define FloatVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
@@ -741,7 +746,7 @@ bool cPropertyList::Serialize(void* stream)
     // --- rules (0x2c-byte) ---
     EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     PtrVec* rv = (PtrVec*)(a + 0x134 / 4);
-    rv->eraseRange(rv->begin, rv->end);
+    ((RuleVector*)rv)->erase((Rule*)rv->begin, (Rule*)rv->end);
     for (unsigned i = 0; i < count; i++) {
         unsigned char rule[0x2c];
         unsigned* r = (unsigned*)rule;
@@ -937,7 +942,7 @@ void cPlanetModel::Shutdown()
 
     if (mpISphere != 0) {
         cPlanet* pPlanet = mpWorldEditor->v10();
-        pPlanet->SetRampEnabled(false);
+        ((TerrainStateMgrLayout*)pPlanet)->SetRampEnabled(false);
         mpISphere->SetInputManager(InputManager());
         mpISphere->vAC();
         g_Renderer->SetFlag(0);
@@ -1382,7 +1387,7 @@ void cPropertyList::EraseRule(int key)
 void cPropertyList::EraseAllRules()
 {
     PtrVec* v = (PtrVec*)this;
-    v->eraseRange(v->begin, v->end);
+    ((RuleVector*)v)->erase((Rule*)v->begin, (Rule*)v->end);
 }
 
 // @ 0x00b8e860

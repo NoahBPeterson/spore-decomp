@@ -11,6 +11,10 @@ extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp.cpp; re
 #include <string.h>
 #include <xmmintrin.h>
 #include <math.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
@@ -505,7 +509,6 @@ namespace core {
 class System_s0114_da70 { public:
     char pad0[0x14];
     void* Alloc(u32 size, const char* tag, int flags, int align);  // 0x0112c820 (rw::audio::core::System::Alloc)
-    void  Free(void* p, int flags);  // 0x0112c850 (rw::audio::core::System::Free)
 };
 }
 }
@@ -1085,7 +1088,7 @@ namespace rw { namespace audio { namespace core {
 FastFirEngine::~FastFirEngine()
 {
     if (mpBuffer)
-        g_pSystem->Free(mpBuffer, 0);
+        ((rw::audio::core::System*)g_pSystem)->Free(mpBuffer, 0);
     if (mpFft)
         FFT_Free(&mpFft);
 }

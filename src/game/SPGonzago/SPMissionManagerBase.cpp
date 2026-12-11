@@ -15,6 +15,16 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    void Refresh();  // 0x00e17df0
+    void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
+};
+struct MissionStub {  // defined in SPGonzago/SPCreatureMissions.cpp
+    float FUN_00c2e9b0();  // 0x00c2e9b0
+};
+struct Mission {  // defined in SPGonzago/SPCreatureMissions.cpp
+    void FUN_00c2fd20(int);  // 0x00c2fd20
+};
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using eastl::rbtree_node_base;
@@ -95,16 +105,12 @@ struct VecOps2 {
 };
 void* __cdecl FUN_00b3d400();                        // 0x00b3d400  mission-card panel getter
 struct StrategyCallee {
-    float BestTime();                                                                // 0x00c2e9b0
 };
 struct TutCallee {
-    void Init(unsigned id);                                                          // 0x00c2fd20
 };
 struct PanelCallee {
-    void AddMissionCard(void* card, int a, int b, int c);  // 0x00e18200 (4 args)
     void RemoveMissionCard(void* card);               // 0x00e17fb0
     bool HasMissionCard(void* card);                  // 0x00e15cd0
-    void Refresh();                                   // 0x00e17df0
 };
 struct MessageServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -473,7 +479,7 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
         if (!*it) continue;
         MissionStrategy* m = (MissionStrategy*)(*it)->Cast(0xd4066db3);
         if (!m) continue;
-        t = ((StrategyCallee*)m)->BestTime();
+        t = ((MissionStub*)m)->FUN_00c2e9b0();
         if (t > bestTime) { best = m; bestTime = t; }
     }
     if (best != (MissionStrategy*)mCard6c) {
@@ -487,12 +493,12 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
         }
         if (!panel) return;
         if (mCard6c && !panel->HasMissionCard(mCard6c)) {
-            panel->AddMissionCard(mCard6c, 0, 1, 0);
+            ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard6c, 0, 1, 0);
             MessageServer* ms = (MessageServer*)SP::MessageServer();
             ms->Send(0x06417958, 0, 0, 0);
         }
     }
-    if (panel) panel->Refresh();
+    if (panel) ((cUIMissionCardPanel_s00e1_7c10*)panel)->Refresh();
 }
 
 
@@ -531,9 +537,9 @@ void __thiscall MissionMgr::RefreshCards()
     PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
     if (!panel) return;
     if (mCard68 && !panel->HasMissionCard(mCard68))
-        panel->AddMissionCard(mCard68, 0, 1, 0);
+        ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard68, 0, 1, 0);
     if (mCard6c && !panel->HasMissionCard(mCard6c))
-        panel->AddMissionCard(mCard6c, 0, 1, 0);
+        ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard6c, 0, 1, 0);
 }
 
 // @ 0x00b6f7d0
@@ -974,7 +980,7 @@ IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
 
     NounMgr* nm = (NounMgr*)SP::NounManager();
     IRefLite* noun = (IRefLite*)nm->CreateNoun(0x34066dba);
-    ((TutCallee*)noun)->Init(key);
+    ((Mission*)noun)->FUN_00c2fd20(key);
     if (noun) noun->AddRef();
 
     IRefLite** pEnd = mObjectsEnd;

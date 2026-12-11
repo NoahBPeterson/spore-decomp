@@ -18,6 +18,26 @@ extern "C" char g_147bdb0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { class cGameData_s00af_9aa0; }
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
+    void advance();  // 0x00abeb20
+};
+struct SlotVector {  // defined in SPGonzago/Interaction.cpp
+    int size();  // 0x00abefd0
+};
+namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void Reserve(SP::cGameData_s00af_9aa0*);  // 0x00afa030
+}; } }
+struct cSurfaceDecal {  // defined in SPGonzago/SurfaceDecalManager.cpp
+    void Emit(unsigned int, float);  // 0x00afef10
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void FUN_00d9aa20(void*);  // 0x00d9aa20
@@ -146,7 +166,6 @@ struct RBTree {
 
     U32* InsertOrFind(const U32* pKey);
     void DoInsertValue(RBNodeBase** ppOut, RBNodeBase* pParent, const U64* pValue, const U32* pKey);  // 0x0101280
-    void DoNukeSubtree(RBNodeBase* pNode);
 };
 struct RBValue16 {
     U32 mKey;                // +0x00
@@ -364,7 +383,6 @@ public:
                                      const cSPVector3& facing, float f1, float f2);   // 0x00c1c5c0
     bool IsInSubInteraction();                                     // 0x00c232c0 (field +0x1014 != 0)
     bool IsIdle(int a, int b);                                     // 0x00c25480
-    void InterruptAnimation(uint32_t animID, int a, int b);        // 0x00c12310
     bool AnimationFinished(int a);                                 // 0x00c123f0
 };
 }
@@ -450,7 +468,6 @@ struct tSlotEntry { uint32_t mSlotInfo; void* mpData; };
 namespace SP {
 struct AgentDeque {
     tSlotEntry** mpBlocks;
-    int Count();                           // 0x00abefd0
 };
 }
 namespace SP {
@@ -469,7 +486,6 @@ struct AgentIterator {
     AgentFilter mFilter;
 
     AgentIterator(AgentDeque* pDeque, const AgentFilter& filter);   // 0x00abf010
-    void Next();                                                     // 0x00abeb20
     __forceinline bool IsDone() const { return (uint32_t)mpDeque + mIndex == (uint32_t)mpEndDeque + mEndIndex; }
     __forceinline cInteractionAgentObject* Get() const
     {
@@ -495,7 +511,6 @@ struct tSlot_s00d7_9470 {                   // cActionCircle::tSlot (0x18 bytes)
     bool mbOccupied;             // +0x0
     uint32_t pad04[2];
     cSPVector3 mPosition;        // +0xc
-    void Occupy(cSPCreatureBase_s00d7_9470* pCreature);   // 0x00afa030
 };
 }
 namespace SP {
@@ -505,7 +520,6 @@ public:
     tSlot_s00d7_9470* mSlotsBegin;          // +0x50 (mSlots)
     tSlot_s00d7_9470* mSlotsEnd;            // +0x54
     void SetCenter(const cSPVector3& pos, float radius, const cSPVector3& dir, float altitude);   // 0x00af9cf0
-    void SetSlots(int arg, float spacing);                                                    // 0x00afef10
 };
 }
 namespace SP {
@@ -863,7 +877,7 @@ cTribeGameBehaviorParty* cTribeGameBehaviorParty::Destroy(U8 flag)
     mpVTable2 = &gVTable147BF4C;
     ((FnAFBAD0*)&mCircle9C)->f();                 // destroy the action circle
     RBTree& tree = mAgentTree;
-    tree.DoNukeSubtree(tree.mAnchor.mpParent);
+    ((WorldMapStorage*)&tree)->DoNukeSubtree((eastl::rbtree_node_base*)tree.mAnchor.mpParent);
     ((FnD79FD0*)this)->f();
     if ((flag & 1) != 0) {
         operator delete[](this);
@@ -967,18 +981,18 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
         cTribe_s00d7_9470* pTribe = pTarget->GetTribe();
         mUpdateConfiguration = false;
         pTribe->SetParty(true);
-        int count = mAgentList.Count();
+        int count = ((SlotVector*)&mAgentList)->size();
         float slotRadius = pTribe->mPartyRadius;
         float radius = pTarget->mSpatial.GetBoundingRadius() + slotRadius;
         const cSPVector3& center = pTarget->mSpatial.GetPosition();
         cSPVector3 dir = normalized_safe(Sub(pTribe->GetLeader()->mSpatial.GetPosition(), center));
         mActionCircle.SetCenter(center, sqrtf((float)count * slotRadius * slotRadius + radius * radius), dir, 0.0f);
-        mActionCircle.SetSlots(0, slotRadius * 0.5f);
+        ((cSurfaceDecal*)&mActionCircle)->Emit(0, slotRadius * 0.5f);
         FUN_00d9aa20(&mActionCircle);
 
         cSPVector3 groupCenter(kZeroVector);
         FixedVector<cSPCreatureBase_s00d7_9470*, 16> creatures;
-        for (; !it.IsDone(); it.Next()) {
+        for (; !it.IsDone(); ((AgentFilterRange*)&it)->advance()) {
             cInteractionAgentObject* pAgent = it.Get();
             cSPCreatureBase_s00d7_9470* pCreature;
             if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && IsActiveAgent(&pCreature->mAgent)) {
@@ -1015,7 +1029,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
             if (bestSlot != (uint32_t)-1) {
                 tSlot_s00d7_9470* pSlot = &mActionCircle.mSlotsBegin[bestSlot];
                 cSPVector3 facing = (center - pSlot->mPosition).Normalized();
-                pSlot->Occupy(pCreature);
+                ((SP::cActionCircle_s00af_9aa0::tSlot*)pSlot)->Reserve((SP::cGameData_s00af_9aa0*)pCreature);
                 // (re)send the creature unless it is already heading to this slot
                 cLocomotionState* pState = pCreature->mLocomotion.GetState();
                 if (pState->field_5c == 0 || (pState->GetGoal() - pSlot->mPosition).LengthSquared() > 1.5258789e-05f) {
@@ -1033,7 +1047,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
     // per-agent dance state machine
     bool anyInSubInteraction = false;
     bool anyWaiting = false;
-    for (; !it.IsDone(); it.Next()) {
+    for (; !it.IsDone(); ((AgentFilterRange*)&it)->advance()) {
         cInteractionAgentObject* pAgent = it.Get();
         cSPCreatureBase_s00d7_9470* pCreature;
         if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && pCreature->IsInSubInteraction() &&
@@ -1059,7 +1073,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
                 if (info.mDanceIndex >= 7) {
                     info.mState = kLastDance;
                 } else {
-                    pCreature->InterruptAnimation(kDanceMoves[info.mDanceIndex % 7], -1, 0);
+                    ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(kDanceMoves[info.mDanceIndex % 7], -1, 0);
                     info.mDanceIndex++;
                     info.mState = info.mDanceIndex < 7 ? kDancing : kLastDance;
                 }
@@ -1088,7 +1102,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
             const cSPVector3& pos = pTarget->mSpatial.GetPosition();
             Start3dSoundByName(0x19dc06df, mSoundHandle, pos.x, pos.y, pos.z);
         }
-        for (; !it2.IsDone(); it2.Next()) {
+        for (; !it2.IsDone(); ((AgentFilterRange*)&it2)->advance()) {
             cInteractionAgentObject* pAgent = it2.Get();
             cSPCreatureBase_s00d7_9470* pCreature;
             if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && pCreature->IsInSubInteraction() &&

@@ -18,6 +18,13 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+namespace SP { struct RetailSkinPart; }
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
+namespace SP { struct SkinPartRef {  // defined in SPBake/SPEditorSkinManager.cpp
+    SP::SkinPartRef& Assign5d80(SP::RetailSkinPart*);  // 0x004c5d80
+}; }
 struct VertexRange;
 int LockVertexRange(unsigned int, VertexRange*);  // 0x004cdd70
 struct RasterFace;
@@ -428,7 +435,6 @@ struct EPtr {
     }
     ~EPtr() { if (p) p->ref.Release(); }
     void Dtor5d50();
-    EPtr& Assign5d80(EObj* np);                        // 0x004c5d80
     EPtr* Copy6150(EPtr* o);
 };
 struct Pair { int key; EPtr ptr; };
@@ -685,7 +691,6 @@ public:
 };
 struct PropRef {                    // AutoRefCount<PropertyList>: one pointer
     PropertyList* mp;
-    void** AsPPVoidParam();         // 0x0041D870
 };
 class PropertyManager {
 public:
@@ -1126,7 +1131,7 @@ template <class T> struct VectorT {                  // eastl::vector<T> (0x14 b
 struct Alloc { uint32_t pad[3]; };
 struct VectorU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    bool empty();                                    // 0x00526430
+    bool empty() const;                                    // 0x00526430
 };
 struct VSet {
     int* mpBegin;                                    // +0x00
@@ -1842,11 +1847,11 @@ Elem* __fastcall FUN_004c6190(Vec8* self, int edx, Elem* pos, Elem* value)
             dst = (Elem*)((char*)dst - 8);
             Elem* prev = (Elem*)((char*)src - 8);
             dst->val = prev->val;
-            ((EPtr*)&dst->obj)->Assign5d80((EObj*)prev->obj);    // 0x004C5D80
+            ((SP::SkinPartRef*)&dst->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)prev->obj));    // 0x004C5D80
             src = prev;
         }
         pos->val = v->val;
-        ((EPtr*)&pos->obj)->Assign5d80((EObj*)v->obj);       // 0x004C5D80
+        ((SP::SkinPartRef*)&pos->obj)->Assign5d80((SP::RetailSkinPart*)((EObj*)v->obj));       // 0x004C5D80
         self->mpEnd = (Elem*)((char*)self->mpEnd + 8);
     }
     return pos;
@@ -2035,7 +2040,7 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
     mBlockProps.resize(nBlocks);
     for (int i = 0; i < nBlocks; i++) {
         PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
-        void* pv = mBlockProps[i].AsPPVoidParam();
+        void* pv = ((OwnPtrV1*)&mBlockProps[i])->Reset();
         if (!pm->GetPropertyList(blocks[i].instance, blocks[i].group, pv)) {
             PropertyManager* pm2 = (PropertyManager*)SP::PropertyManager();
             PropRef* slot = &mBlockProps[i];

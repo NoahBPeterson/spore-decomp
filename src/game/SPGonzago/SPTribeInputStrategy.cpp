@@ -11,6 +11,23 @@
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct IRefLite;
+struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
+    char FUN_00c74400(void*);  // 0x00c74400
+    void FUN_00c74470(void*);  // 0x00c74470
+};
+struct cPtrVec {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void PushBack(void**);  // 0x00afc470
+};
+struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    IRefLite* AddTutorialMission(unsigned int);  // 0x00b706a0
+};
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
+struct TM {  // defined in SPGonzago/SPTribeModeStrategy.cpp
+    void SetMission(void*);  // 0x00cd3bf0
+};
 void ShowSelection(void*, unsigned int, int, float, char);  // 0x00ccece0
 struct PropertyHolder;
 int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
@@ -219,7 +236,6 @@ struct cSpatialObjectList {
 
     void Destruct();                             // 0x00ad92d0
     void Reserve(int32_t nCount);                // 0x00d01790
-    void Append(cSpatialObject_s00cd_0aa0** pItem);         // 0x00afc470
 };
 class cAutoObjectRef {
 public:
@@ -262,12 +278,9 @@ public:
 };
 class cTerrainSphere_s00cd_0aa0 {
 public:
-    bool Refresh(uint32_t nKey);                  // 0x00c77bf0
 };
 class cPlanet_s00cd_0aa0 {
 public:
-    uint8_t IsMarketableAt(void* pPlace);        // 0x00c74400
-    void MarkPlaceVisited(void* pPlace);         // 0x00c74470
 };
 struct cTerrainHit {
     Vector3 m_vNormal;                           // +0x00
@@ -297,7 +310,6 @@ virtual void B34();
 };
 class cTribeModeStrategy {
 public:
-    void SetMission(void* pMission);             // 0x00cd3bf0
 };
 class cSPUIEventObject {
 public:
@@ -355,7 +367,7 @@ cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { void* __thiscall FUN_00c04590(); };   // 0x00c04590
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
 struct S00ba3f90 { int32_t __thiscall FUN_00ba3f90(void* a, void* b, void* c); };  // 0x00ba3f90
-struct S00b706a0 { void* __thiscall FUN_00b706a0(uint32_t nHash); };  // 0x00b706a0
+struct S00b706a0 { };  // 0x00b706a0
 void* __cdecl FUN_00c0c1a0(void* pObject);       // 0x00c0c1a0
 int32_t __cdecl GetRecorderState();              // 0x00435e90
 void __cdecl SP_KillSetiEffects(const char* pName, int32_t nState);  // 0x00435ed0
@@ -597,7 +609,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0xb:
         SetTribeMode(0xa, pOwner, 0);
-        NounManager()->GetCurrentTerrainSphere()->Refresh(0x055e9383);
+        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9383);
         return;
 
     case 0xc:
@@ -609,7 +621,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             pMission = FUN_00c9d9e0();
         else
             pMission = pNounLookup->GetMissionV58();
-        FUN_00cd3440()->SetMission(pMission);
+        ((TM*)FUN_00cd3440())->SetMission(pMission);
         SetTribeMode(0xf, pOwner, 0);
         return;
     }
@@ -676,7 +688,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             pTribe = (cTribe_s00cd_0aa0*)*(uint32_t*)((uint8_t*)pObj + 0x10c);
         }
 
-        FUN_00cd3440()->SetMission(pTribe);
+        ((TM*)FUN_00cd3440())->SetMission(pTribe);
         SetTribeMode(9, pTribe, 0);
         float fRadius = pCursorData->GetRadiusV34();
         ShowSelection(&vAnchor, 0x4ae30884, 0, fRadius, 1);
@@ -707,7 +719,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
 
         cTribe_s00cd_0aa0* pTribe = ((cSPCreatureCitizen_s00cd_0aa0*)pCreature)->GetTribe();
-        FUN_00cd3440()->SetMission(pTribe);
+        ((TM*)FUN_00cd3440())->SetMission(pTribe);
         SetTribeMode(9, pTribe, 0);
         float fRadius = pCursorData->GetRadiusV34();
         ShowSelection(&vAnchor, 0x4ae30884, 0, fRadius, 1);
@@ -787,7 +799,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             variant.Destruct(false);
 
         ShowSelection(&vPosition, 0xbadb68ea, 0, 1.0f, 0);
-        NounManager()->GetCurrentTerrainSphere()->Refresh(0x055e9382);
+        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9382);
         return;
     }
 
@@ -801,12 +813,12 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0x24:
         SetTribeMode(2, FUN_00ac80d0(pNoun, 0x02c9cc91), 0);
-        NounManager()->GetCurrentTerrainSphere()->Refresh(0x055e9384);
+        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9384);
         return;
 
     case 0x25:
         SetTribeMode(2, FUN_00c22df0(pOwner), 0);
-        NounManager()->GetCurrentTerrainSphere()->Refresh(0x055e9384);
+        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9384);
         return;
 
     case 0x27:
@@ -834,7 +846,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
                 && FUN_00c22dc0(pObject) == 9) {
                 cAutoObjectRef ref;
                 ref.Assign((cSpatialObject_s00cd_0aa0*)((uint8_t*)pObject + 0xc0));
-                selected.Append((cSpatialObject_s00cd_0aa0**)&ref);
+                ((cPtrVec*)&selected)->PushBack((void**)((cSpatialObject_s00cd_0aa0**)&ref));
                 if (ref.m_pObject != nullptr)
                     ref.m_pObject->ReleaseSc4();
             }
@@ -874,7 +886,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
         }
 
-        ((S00b706a0*)FUN_00cd3440())->FUN_00b706a0(0x84f037b0);
+        ((MissionMgr*)FUN_00cd3440())->AddTutorialMission(0x84f037b0);
 
         int32_t nPrice = 5;
         void* pTool = FUN_00c0c1a0(pAnimal);
@@ -910,9 +922,9 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     {
         void* pPlace = FUN_00ac80d0(pNoun, 0x018ebadc);
         cPlanet_s00cd_0aa0* pPlanet = SP_GetActivePlanet();
-        if (pPlanet->IsMarketableAt((uint8_t*)pPlace + 0x780))
+        if (((PlanetCls*)pPlanet)->FUN_00c74400((uint8_t*)pPlace + 0x780))
             return;
-        pPlanet->MarkPlaceVisited((uint8_t*)pPlace + 0x780);
+        ((PlanetCls*)pPlanet)->FUN_00c74470((uint8_t*)pPlace + 0x780);
         return;
     }
 

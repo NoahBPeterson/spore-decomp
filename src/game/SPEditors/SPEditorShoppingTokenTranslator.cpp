@@ -15,6 +15,9 @@
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
 #include <intrin.h>
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    vtbl_013f8798[];
@@ -39,7 +42,6 @@ class cEAWString16 {
   void range_initialize(const wchar_t* s);   // 0x00579a90
   void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 (eastl::wstring::assign(first, last))
   void Append(const wchar_t* s);                              // 0x005c3d90 (eastl::wstring::append(s))
-  void DeallocateSelf();                                      // 0x00933960
 };
 class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
  public:
@@ -208,7 +210,7 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
     day.InitializeEmpty();
     GetDayOfWeekStringStub(now.GetParameter(7), &day, false);
     WStr_Format(out, L"%s", (wchar_t*)day.mpBegin);
-    day.DeallocateSelf();
+    ((WideStr*)&day)->DeallocateSelf();
     return true;
   }
   if (weekNow - 1 == weekThen) {
@@ -219,7 +221,7 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
     SP::cString text;
     text.Load(0x7c6511a1, 0x5b175ef, L"*Last DayOfWeek*");
     out->Append(text.c_str());
-    day.DeallocateSelf();
+    ((WideStr*)&day)->DeallocateSelf();
     return true;
   }
 

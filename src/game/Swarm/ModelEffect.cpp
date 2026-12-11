@@ -14,6 +14,9 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -174,7 +177,7 @@ virtual void v27();
 virtual void v28();
     virtual bool OverrideX(int a, int id, int b, int c, float* args);          // 0x74 (slot 29)
 };
-struct CRandom { double RandomDoubleUniform(); };                              // 0x009360d0
+struct CRandom { };                              // 0x009360d0
 extern CRandom g_sRandom_Swarm;                                                // 0x016778dc
 struct cEffectsWorld {
 virtual void w0();
@@ -538,7 +541,7 @@ static __forceinline uint32_t CurveCountSwarm(const cAnimationCurveVector* v)
 
 static __forceinline float RandomRangeClampedSwarm(double lo, double hi)
 {
-    double d = lo + (hi - lo) * g_sRandom_Swarm.RandomDoubleUniform();
+    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&g_sRandom_Swarm)->RandomDoubleUniform();
     return (float)(d >= hi ? hi : (d < lo ? lo : d));
 }
 

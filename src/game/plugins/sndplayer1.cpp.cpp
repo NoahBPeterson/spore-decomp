@@ -16,6 +16,10 @@
 #include <emmintrin.h>
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/TimerManager.h"
+struct Node;
+struct NodeList {  // defined in cmn/system.cpp.cpp
+    Node* insert(Node*);  // 0x0112cd60
+};
 namespace rw { namespace audio { namespace core { void* FUN_01138f70(); } } }  // 0x01138f70
 void* FUN_0113abb0();  // 0x0113abb0
 extern "C" void _ReadWriteBarrier();
@@ -702,7 +706,7 @@ void* FUN_01136e00();
 namespace rw {
 namespace audio {
 namespace core {
-class DecoderRegistry_s0112_dca0 { public: void* Register(void* desc); };                        // 0x0112cd60
+class DecoderRegistry_s0112_dca0 { };                        // 0x0112cd60
 }
 }
 }
@@ -1360,46 +1364,46 @@ namespace rw { namespace audio { namespace core {
 void __fastcall RegisterBuiltInDecoders(DecoderRegistry_s0112_dca0* self)
 {
     FUN_0113ec60();
-    self->Register(FUN_0113e7e0());
-    FUN_0113e730(); self->Register(FUN_0113e660());
-    FUN_0113e630(); self->Register(FUN_0113e5c0());
-    FUN_0113e590(); self->Register(FUN_0113e4d0());
-    FUN_0113e4a0(); self->Register(FUN_0113cdc0());
-    FUN_0113ccc0(); self->Register(FUN_0113cb10());
-    FUN_0113cae0(); self->Register(FUN_0113caa0());
-    FUN_0113ca60(); self->Register(FUN_0113c940());
-    FUN_0113c900(); self->Register(FUN_0113c860());
-    FUN_0113c830(); self->Register(FUN_0113c790());
-    FUN_0113c760(); self->Register(FUN_0113c700());
-    FUN_0113c6d0(); self->Register(FUN_0113c610());
-    FUN_0113c5d0(); self->Register(FUN_0113c540());
-    FUN_0113c510(); self->Register(FUN_0113c450());
-    FUN_0113c420(); self->Register(FUN_0113c350());
-    FUN_0113c320(); self->Register(FUN_0113c280());
-    FUN_0113c240(); self->Register(FUN_0113c1c0());
-    FUN_0113c190(); self->Register(FUN_0113c110());
-    FUN_0113c0e0(); self->Register(FUN_0113c050());
-    FUN_0113c010(); self->Register(FUN_0113b9c0());
-    FUN_0113b990(); self->Register(FUN_0113b740());
-    FUN_0113b700(); self->Register(FUN_0113b320());
-    FUN_0113b2e0(); self->Register(FUN_0113af60());
-    FUN_0113af30(); self->Register(FUN_0113ae20());
-    FUN_0113add0(); self->Register(FUN_0113ad00());
-    FUN_0113acc0(); self->Register(FUN_0113abc0());
-    FUN_0113abb0(); self->Register(FUN_0113aba0());
-    FUN_0113ab60(); self->Register(FUN_0113aad0());
-    FUN_0113aaa0(); self->Register(FUN_0113a760());
-    FUN_0113a720(); self->Register(FUN_01139890());
-    FUN_01139860(); self->Register(FUN_01139720());
-    FUN_011396e0(); self->Register(FUN_01139380());
-    FUN_01139350(); self->Register(FUN_011390a0());
-    FUN_01139060(); self->Register(FUN_01138f80());
-    rw::audio::core::FUN_01138f70(); self->Register(FUN_01138cf0());
-    FUN_01138cb0(); self->Register(FUN_011376c0());
-    FUN_01137660(); self->Register(FUN_011373b0());
-    FUN_01137370(); self->Register(FUN_01137120());
-    FUN_011370f0(); self->Register(FUN_011370c0());
-    FUN_01137090(); self->Register(FUN_01136e00());
+    ((NodeList*)self)->insert((Node*)(FUN_0113e7e0()));
+    FUN_0113e730(); ((NodeList*)self)->insert((Node*)(FUN_0113e660()));
+    FUN_0113e630(); ((NodeList*)self)->insert((Node*)(FUN_0113e5c0()));
+    FUN_0113e590(); ((NodeList*)self)->insert((Node*)(FUN_0113e4d0()));
+    FUN_0113e4a0(); ((NodeList*)self)->insert((Node*)(FUN_0113cdc0()));
+    FUN_0113ccc0(); ((NodeList*)self)->insert((Node*)(FUN_0113cb10()));
+    FUN_0113cae0(); ((NodeList*)self)->insert((Node*)(FUN_0113caa0()));
+    FUN_0113ca60(); ((NodeList*)self)->insert((Node*)(FUN_0113c940()));
+    FUN_0113c900(); ((NodeList*)self)->insert((Node*)(FUN_0113c860()));
+    FUN_0113c830(); ((NodeList*)self)->insert((Node*)(FUN_0113c790()));
+    FUN_0113c760(); ((NodeList*)self)->insert((Node*)(FUN_0113c700()));
+    FUN_0113c6d0(); ((NodeList*)self)->insert((Node*)(FUN_0113c610()));
+    FUN_0113c5d0(); ((NodeList*)self)->insert((Node*)(FUN_0113c540()));
+    FUN_0113c510(); ((NodeList*)self)->insert((Node*)(FUN_0113c450()));
+    FUN_0113c420(); ((NodeList*)self)->insert((Node*)(FUN_0113c350()));
+    FUN_0113c320(); ((NodeList*)self)->insert((Node*)(FUN_0113c280()));
+    FUN_0113c240(); ((NodeList*)self)->insert((Node*)(FUN_0113c1c0()));
+    FUN_0113c190(); ((NodeList*)self)->insert((Node*)(FUN_0113c110()));
+    FUN_0113c0e0(); ((NodeList*)self)->insert((Node*)(FUN_0113c050()));
+    FUN_0113c010(); ((NodeList*)self)->insert((Node*)(FUN_0113b9c0()));
+    FUN_0113b990(); ((NodeList*)self)->insert((Node*)(FUN_0113b740()));
+    FUN_0113b700(); ((NodeList*)self)->insert((Node*)(FUN_0113b320()));
+    FUN_0113b2e0(); ((NodeList*)self)->insert((Node*)(FUN_0113af60()));
+    FUN_0113af30(); ((NodeList*)self)->insert((Node*)(FUN_0113ae20()));
+    FUN_0113add0(); ((NodeList*)self)->insert((Node*)(FUN_0113ad00()));
+    FUN_0113acc0(); ((NodeList*)self)->insert((Node*)(FUN_0113abc0()));
+    FUN_0113abb0(); ((NodeList*)self)->insert((Node*)(FUN_0113aba0()));
+    FUN_0113ab60(); ((NodeList*)self)->insert((Node*)(FUN_0113aad0()));
+    FUN_0113aaa0(); ((NodeList*)self)->insert((Node*)(FUN_0113a760()));
+    FUN_0113a720(); ((NodeList*)self)->insert((Node*)(FUN_01139890()));
+    FUN_01139860(); ((NodeList*)self)->insert((Node*)(FUN_01139720()));
+    FUN_011396e0(); ((NodeList*)self)->insert((Node*)(FUN_01139380()));
+    FUN_01139350(); ((NodeList*)self)->insert((Node*)(FUN_011390a0()));
+    FUN_01139060(); ((NodeList*)self)->insert((Node*)(FUN_01138f80()));
+    rw::audio::core::FUN_01138f70(); ((NodeList*)self)->insert((Node*)(FUN_01138cf0()));
+    FUN_01138cb0(); ((NodeList*)self)->insert((Node*)(FUN_011376c0()));
+    FUN_01137660(); ((NodeList*)self)->insert((Node*)(FUN_011373b0()));
+    FUN_01137370(); ((NodeList*)self)->insert((Node*)(FUN_01137120()));
+    FUN_011370f0(); ((NodeList*)self)->insert((Node*)(FUN_011370c0()));
+    FUN_01137090(); ((NodeList*)self)->insert((Node*)(FUN_01136e00()));
 }
 }}}  // namespace rw::audio::core
 

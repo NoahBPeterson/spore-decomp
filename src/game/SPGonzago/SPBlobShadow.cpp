@@ -11,6 +11,13 @@
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
 #include "SPGonzago/SPBlobShadow.h"
+namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    int AddRef();  // 0x0068f950
+    int Release();  // 0x00690120
+}; }
+struct cPaintSystemBusyView {  // defined in SPBake/SPSkinnerPaintSystem.cpp
+    bool IsEffectRunning() const;  // 0x00525a40
+};
 struct Vector3_s0042_3110;
 Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110*, Vector3_s0042_3110 const*, float const*);  // 0x00423160
 bool NotEqual(void const*, void const*);  // 0x0041dd90
@@ -96,16 +103,14 @@ bool VectorNotEqual(const float* a, const float* b);   // 0x0041dd30
 struct VirtualRefPtr {
     cRefObject* mp;
     VirtualRefPtr() : mp(0) {}
-    VirtualRefPtr(const VirtualRefPtr& o) { mp = o.mp; if (mp) mp->AddRef(); }
-    ~VirtualRefPtr() { if (mp) mp->Release(); }
+    VirtualRefPtr(const VirtualRefPtr& o) { mp = o.mp; if (mp) ((SP::cJob*)mp)->AddRef(); }
+    ~VirtualRefPtr() { if (mp) ((SP::cJob*)mp)->Release(); }
 };
 struct TargetPtr {
     BlobShadowRefCounted* mp;
     TargetPtr& Assign(BlobShadowRefCounted* p);
 };
 struct SharedObject {
-    void AddRef();
-    void Release();
 };
 struct SharedPtr {
     SharedObject* mp;
@@ -253,7 +258,6 @@ struct cSPSkinPaintParticleEffect {
 
 // ---- items of slice s00537ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mgr_00537ea0 {
-    bool Check_00525a40(); // 0x00525a40
 };
 extern Mgr_00537ea0* __cdecl GetMgr_00401080();
 inline Mgr_00537ea0* GetMgrInline() { return GetMgr_00401080(); }
@@ -286,10 +290,10 @@ TargetPtr& TargetPtr::Assign(BlobShadowRefCounted* p)
         BlobShadowRefCounted* old = mp;
         uint32_t unused[3];   // dead locals of the original (frame size only)
         if (p)
-            p->AddRef();
+            ((SP::cJob*)p)->AddRef();
         mp = p;
         if (old)
-            old->Release();
+            ((SP::cJob*)old)->Release();
     }
     return *this;
 }
@@ -303,10 +307,10 @@ SharedPtr& SharedPtr::Assign(SharedObject* p)
     if (p != mp) {
         SharedObject* old = mp;
         if (p)
-            p->AddRef();
+            ((SP::cJob*)p)->AddRef();
         mp = p;
         if (old)
-            old->Release();
+            ((SP::cJob*)old)->Release();
     }
     return *this;
 }
@@ -522,7 +526,7 @@ ThreadedRef* ThreadedRef::Assign(BlobShadowThreadedObject* n)
             _InterlockedIncrement(&n->rc);
         p = n;
         if (old)
-            old->Release();
+            ((SP::cJob*)old)->Release();
     }
     { int pad[3]; }
     return this;
@@ -534,7 +538,7 @@ RcRef* RcRef::Reset()
     if (p) {
         BlobShadowRefCounted* o = p;
         p = 0;
-        o->Release();
+        ((SP::cJob*)o)->Release();
     }
     { int pad[3]; }
     return this;
@@ -559,11 +563,11 @@ RcHolderRef* RcHolderRef::Assign(RcHolder* n)
         if (n) {
             BlobShadowRefCounted* next = &n->rc;
             uint32_t unused[3];   // dead locals of the original (frame size only)
-            next->AddRef();
+            ((SP::cJob*)next)->AddRef();
         }
         p = n;
         if (old)
-            old->rc.Release();
+            ((SP::cJob*)&old->rc)->Release();
     }
     
     return this;
@@ -575,7 +579,7 @@ RcHolderRef* RcHolderRef::Reset()
     if (p) {
         RcHolder* o = p;
         p = 0;
-        o->rc.Release();
+        ((SP::cJob*)&o->rc)->Release();
     }
     { int pad[3]; }
     return this;
@@ -705,5 +709,5 @@ cSPTransform& cSPTransform::operator=(const cSPTransform& x)
 // @ 0x00537ea0
 bool Host_00537ea0::IsUsable()
 {
-    return !mFlag44 || GetMgrInline()->Check_00525a40();
+    return !mFlag44 || ((cPaintSystemBusyView*)GetMgrInline())->IsEffectRunning();
 }

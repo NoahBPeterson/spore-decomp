@@ -10,6 +10,10 @@ extern uint8_t g_vtbl_014b81e4[];        // 0x14b81e4  Pan3D vtable
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+}; } } }
 double iat_floor(double);  // 0x011e0906
 #pragma function(memset)
 #pragma function(memcpy)
@@ -29,7 +33,6 @@ struct Ctx {
     void     FastFirReset();                       // 0x114e580  FastFirEngine::Reset
     float    FastFirApply(int, int, int, int);     // 0x114e390  FastFirEngine::Apply
     void     ReverbConfigure(int);                 // 0x113a7a0  ReverbIR1 filter setup
-    void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
     void     SysFree(void*, int);                  // 0x112c850  System::Free
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0 TimerManager::AddTimer
     void     RemoveTimer(void*);                   // 0x112dad0  System::RemoveTimer
@@ -194,7 +197,7 @@ bool FUN_0113b060(uint8_t* p, uint8_t* params)
     int n = ((delay + 0xff) & ~0xff) + 0x100;
     uint32_t size = (uint32_t)n * 4 + 0x122c;
     W(p, 0xa8) = (uint32_t)n;
-    void* dst = ((Ctx*)P(p, 4))->SysAlloc(size,
+    void* dst = ((rw::audio::core::System*)P(p, 4))->Alloc(size,
         "rw::audio::core::Pan3D::Delay line, internal buffer and DSPSettingsLocal", 0x80, 0);
     W(p, 0x8c) = (uint32_t)dst;
     memset(dst, 0, size);

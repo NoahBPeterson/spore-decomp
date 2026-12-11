@@ -23,6 +23,9 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 struct Spatial;
 void __fastcall F8a420(Spatial*);  // 0x00c8a420
 
@@ -55,7 +58,6 @@ struct EaString {                // eastl::basic_string<char>
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
             operator delete[](mpBegin_00);
     }
-    void assign(const char* first, const char* last);   // 0x00454cb0  (external)
 };
 struct cRotationRing;
 struct cRotationObj {
@@ -128,5 +130,5 @@ void cRotationRing::FiniRing()
 // @ 0x00d1de70
 void cRotationRing::CopyTo(EaString* dst)
 {
-    dst->assign(mpStr2Begin_dc, mpStr2End_e0);
+    ((BasicString*)dst)->assign(mpStr2Begin_dc, mpStr2End_e0);
 }

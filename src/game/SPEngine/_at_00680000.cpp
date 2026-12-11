@@ -24,6 +24,11 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
+    char AttachB(void*);  // 0x0087cf60
+    bool CloseB();  // 0x0087cff0
+    void DestroyB();  // 0x0087d260
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
@@ -1041,11 +1046,8 @@ struct Citizen {
 struct SerCtx_s0068_d840 {
     char pad[0x14];
     void ctor87cf40();                          // 0x87cf40
-    void m87cf60(void* v);                      // 0x87cf60
     bool m87d2a0(int a, int b);                 // 0x87d2a0
     bool m87d030(void* dst, void* src, int n);  // 0x87d030
-    void m87cff0();                             // 0x87cff0
-    void m87d260();                             // 0x87d260
 };
 // ---- items of slice s0068d840 end
 
@@ -3098,15 +3100,15 @@ char Coder::Serialize(void* io, int mode)
 
     SerCtx_s0068_d840 ctx;
     ctx.ctor87cf40();
-    ctx.m87cf60(io);
+    ((Stream*)&ctx)->AttachB(io);
     if (!ctx.m87d2a0((int)ver, 1)) {
-        ctx.m87d260();
+        ((Stream*)&ctx)->DestroyB();
         return 0;
     }
     int prod = (int)(m1c * m18);
     int n = (prod + (prod >> 31 & 7)) >> 3;
     char bl = (char)(ctx.m87d030(buf, mBuf, n) != 0);
-    ctx.m87cff0();
+    ((Stream*)&ctx)->CloseB();
 
     if (f55 != 0 && f58 != f5c) {
         u32 h = CRC32((unsigned char const*)gSerTag, 4, 0xffffffff, 0);
@@ -3132,7 +3134,7 @@ char Coder::Serialize(void* io, int mode)
         }
         bl = r ? 1 : 0;
     }
-    ctx.m87d260();
+    ((Stream*)&ctx)->DestroyB();
     return bl;
 }
 

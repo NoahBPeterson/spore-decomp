@@ -11,6 +11,16 @@ extern "C" char g_156ad88[];
 #include "SP/cTribeTool.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+class cTool;
+struct SimHashOwner {  // defined in SPGonzago/_at_00bb0000.cpp
+    bool FUN_00bbec60(int);  // 0x00bbec60
+};
+struct TribeStrategy_s00cc_8ed0 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
+    void FUN_00cc93b0(int);  // 0x00cc93b0
+};
+namespace SP { struct cRelationshipManager {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float CalculateRelationshipAbsolute(unsigned int, unsigned int);  // 0x00d05a20
+}; }
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct PropertyHolder;
@@ -755,7 +765,7 @@ virtual void t42();
     char pad264[0x2c4 - 0x264];
     float mGrowthParam;                         // +0x2c4
 
-    void* GetToolOfType(int type);              // 0x00c8f6e0 (ret 4)
+    cTool* GetToolOfType(int);              // 0x00c8f6e0 (ret 4)
     uint32_t GetSlot0();                        // 0x00c8e820 (ret 4): [this + 0x18cc]
     bool FUN_00c8e850();                        // 0x00c8e850
     bool FUN_00c8e870();                        // 0x00c8e870
@@ -903,7 +913,7 @@ virtual void v25();
     virtual struct cTribeUI* GetUI();                   // +0x6c
 };
 cTribeModeStrategy_s00cc_5fe0* TribeModeStrategyInstance();        // 0x00cd40b0
-struct cTribeUI { void SetVisible(bool v); };           // 0x00cc93b0 (ret 4)
+struct cTribeUI { };           // 0x00cc93b0 (ret 4)
 struct cEventLog
 {
     void PostFeedbackEvent(uint32_t a, uint32_t b, const Vec3* pos, int c, int d, int e);   // 0x00dd8640 (ret 0x18)
@@ -926,7 +936,7 @@ struct cSList
     void SetField18(uint32_t v);                        // 0x00fcc200 (ret 4)
 };
 extern cSList* g_pSList;                                // 0x0169b41c
-struct cTerraformingMgr { void Apply(uint32_t id); };   // 0x00bbec60 (ret 4)
+struct cTerraformingMgr { };   // 0x00bbec60 (ret 4)
 cTerraformingMgr* TerraformingManager();                // 0x00b3d430
 struct cPlanetModel_s00cc_5fe0
 {
@@ -959,7 +969,6 @@ extern const float kDefaultFeedbackTimerLimit = 25.0f;   // 0x013ebc5c
 uint32_t* operator_delete(void* p);             // 0x00f47380
 struct cRelationshipManager
 {
-    float CalculateRelationshipAbsolute(int a, int b);          // 0x00d05a20 (ret 8)
     int   Classify(float f);                                    // 0x00d00780 (ret 4)
     void  RecordEvent(int a, int b, uint32_t id, float f);      // 0x00d06240 (ret 0x10)
 };
@@ -1801,13 +1810,13 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
                 FUN_00b3d4d0()->PostAction(0xed4cefb6, ActionTargetArg(tool ? (char*)tool + 0x34 : 0), 0);
                 FUN_00b3d4d0()->PostAction(0xd749c1, ActionTargetArg(model ? (char*)model + 0x34 : 0), 0);
                 FUN_00b3d4d0()->PostAction(0xe44aea33, ActionTargetArg(&tribe->mSpatial), 0);
-                TribeModeStrategyInstance()->GetUI()->SetVisible(false);
+                ((TribeStrategy_s00cc_8ed0*)TribeModeStrategyInstance()->GetUI())->FUN_00cc93b0(false);
                 FUN_00b3d4d0()->PostTrigger("TRG_PRE_FirstTribeAppears", 1, 0, 0, 0, 0);
             }
         }
     }
 
-    TerraformingManager()->Apply(best->mTerraformId);
+    ((SimHashOwner*)TerraformingManager())->FUN_00bbec60(best->mTerraformId);
     const Vec3* tribePos = tribe->mSpatial.GetPosition();
     float radius = tribe->GetRadius();
     float pa = SP::GetPropertyFloat((SP::cPropertyList const*)g_pGameProps, 0x80e984f, 1.0f);
@@ -1963,7 +1972,7 @@ goTail:
                         int emp = GetPlayerEmpireOrMinus1();
                         obj->GetEmpire(emp);
                         cRelationshipManager* rm = RelationshipManager();
-                        float rel = rm->CalculateRelationshipAbsolute(0, 0);
+                        float rel = ((SP::cRelationshipManager*)rm)->CalculateRelationshipAbsolute(0, 0);
                         (void)rel;
                         int cls = rm->Classify(rel);
                         if (cls == 4)
@@ -1986,7 +1995,7 @@ goTail:
                             }
                             int emp3 = GetPlayerEmpireOrMinus1();
                             obj->GetEmpire(emp3);
-                            float rel3 = RelationshipManager()->CalculateRelationshipAbsolute(0, 0);
+                            float rel3 = ((SP::cRelationshipManager*)RelationshipManager())->CalculateRelationshipAbsolute(0, 0);
                             int cls3 = RelationshipManager()->Classify(rel3);
                             obj->mField2cc = (cls3 > cls2) ? gRelationshipResetValue : 0.0f;
                         }

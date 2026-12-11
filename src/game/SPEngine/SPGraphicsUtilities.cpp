@@ -8,6 +8,17 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <string.h>
+struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
+    char AttachB(void*);  // 0x0087cf60
+    bool CloseB();  // 0x0087cff0
+    char OpenByIdB(int, int);  // 0x0087d2a0
+};
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 struct CRAPIRemapCtx;
 struct WuInvPal;
@@ -24,7 +35,7 @@ struct WuContext;
 WuContext* WU_open();                                                        // 0x006e1d10
 int  __stdcall WU_read(int ctx, int desc, int pixels, int stride);                     // 0x006e1d50
 void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount);            // 0x006e1db0
-struct cDirectPropertyListCR { int GetIntProperty(unsigned id) const; };     // 0x006a2660
+struct cDirectPropertyListCR { };     // 0x006a2660
 extern cDirectPropertyListCR* g_sAppProperties_CR;                           // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };
 struct WuImageDesc { int pad[4]; int width; int height; int bpp; uint32_t tail[0xa95]; };
@@ -81,10 +92,7 @@ struct GifInfo {                          // 0x2a70 bytes
 struct GifWriter {                        // local object at +0x44
     char pad[0x40];
     GifWriter();                          // 0x0087cf40
-    void SetStream(FileStream_* s);       // 0x0087cf60
-    char Begin(int a, unsigned nFrames);  // 0x0087d2a0
     void WriteFrame(GifInfo* i, void* data, unsigned w);   // 0x0087d030
-    void Finish();                        // 0x0087cff0
     ~GifWriter();                         // 0x0087d260
 };
 struct BitmapSrc {
@@ -114,7 +122,6 @@ struct IPropList {
 extern IPropList* sAppProperties;                              // 0x015fd918
 struct MsgRC {
     void* vftable; volatile int refCount; char pad[0x28]; unsigned mId; char pad2[4]; unsigned mRCFlags;
-    void Destruct();                                           // SlotMessage::Destruct 0x00421cf0
 };
 void __cdecl SetMessageString8(MsgRC* m, int idx, const char* s);   // 0x00618bd0
 struct IMessageServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -214,7 +221,7 @@ void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, in
     void* colors = WU_close((int)ctx, 0xff, (int*)&pal, 0);
     memcpy(out->mPalette, colors, out->mCount * 4);
     gfree(colors);
-    unsigned mode = g_sAppProperties_CR->GetIntProperty(0x5d2c085);
+    unsigned mode = ((SP::cDirectPropertyList*)g_sAppProperties_CR)->GetIntProperty(0x5d2c085);
     CRAPI_remap(dst, (CRAPIRemapCtx const*)((int)out), (unsigned)(width * bytesPerPixel) >> 3, src, stride, desc.bpp,
                 (WuInvPal const*)((unsigned)pal), mode, width, height);
     gfree(pal);
@@ -438,8 +445,8 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
         }
         info.delay = delay;
         stream->SetAccessFlags(3, 2, 1, 0);
-        gif.SetStream(stream);
-        if (gif.Begin(7, padEnd ? nFrames + 10 : nFrames)) {
+        ((Stream*)&gif)->AttachB(stream);
+        if (((Stream*)&gif)->OpenByIdB(7, padEnd ? nFrames + 10 : nFrames)) {
             int bits = bmp->bpp * bmp->height * bmp->width;
             unsigned size = (bits + ((bits >> 31) & 7)) >> 3;
             void* full = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
@@ -478,7 +485,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             operator_delete_array(full);
             operator_delete_array(reduced);
             operator_delete_array(frameBuf);
-            gif.Finish();
+            ((Stream*)&gif)->CloseB();
             stream->Close();
             if (sendMsg) {
                 MsgRC msg;
@@ -490,7 +497,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 msg.mId = 0x58b8059;
                 SetMessageString8(&msg, 0, path.mpBegin);
                 MessageServer()->PostMessage(msg.mId, &msg, 0);
-                msg.Destruct();
+                ((SlotMessage*)&msg)->Destruct();
             }
         }
     }

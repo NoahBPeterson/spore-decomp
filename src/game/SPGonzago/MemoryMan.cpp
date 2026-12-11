@@ -42,6 +42,9 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    void Reset(void*);  // 0x00928c40
+}; } }
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -294,7 +297,6 @@ public:
     bool AllocateNewBlock(uint32 size);                            // 0x00928ba0
     void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
     void Reset();                                                  // 0x00928dc0
-    void FreeTo(char* p);                                           // 0x00928c40
     void* Allocate(uint32 size) {
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
             if (!AllocateNewBlock(size))
@@ -881,7 +883,7 @@ bool XmlTextReader::NextToken()
             a->mpCurrentObjectBegin = v;
             a->mpCurrentObjectEnd = v;
         } else {
-            a->FreeTo(v);
+            ((EA::Allocator::StackAllocator_s0092_8b00*)a)->Reset(v);
         }
         mpCurrentToken = 0;
         mpLastToken = 0;

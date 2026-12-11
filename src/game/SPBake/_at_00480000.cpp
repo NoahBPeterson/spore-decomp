@@ -16,6 +16,12 @@
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorModel.h"
 #include <float.h>
+struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
+    void A49ce0();  // 0x00449ce0
+};
+struct cSPEditorHandle {  // defined in SPBake/SPEditorHandle.cpp
+    void Shutdown();  // 0x0047e2c0
+};
 namespace SP { class cISPEditorTactilityManager; }
 namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 namespace SP { class cSPEditorTuning; }
@@ -252,7 +258,6 @@ struct RotationRing {
 
     void BaseConstruct();                               // @ 0x0047d6a0
     void BaseDestroy();                                 // @ 0x0047d870
-    void BaseShutdown();                                // @ 0x0047e2c0
     void RingShutdown();                                // @ 0x004858b0
 };
 extern Vector3_s0048_34d0 g_ringVecA;
@@ -921,7 +926,6 @@ class cSPEditorBlock_s0048_a4e0 { public:
     bool IsLimbPart();                                       // @ 0x435c80
     int CalculateSymmetrySign();                             // @ 0x44f240
     void SetModelBasedOnSymmetrySign(int sign, bool a, bool b, bool c, int d);   // @ 0x439110
-    void UpdateLimbModel();                                  // @ 0x449ce0
 };
 }
 namespace SP {
@@ -1206,7 +1210,7 @@ void SP::cSPEditorHandleRotationBall::SetScale(float s)
 // @ 0x00483d10
 void RotationRing::Shutdown()
 {
-    this->BaseShutdown();
+    ((cSPEditorHandle*)this)->Shutdown();
     *(uint8_t*)((char*)this + 0x5c) = 0;
 }
 
@@ -1665,7 +1669,7 @@ namespace SP {
 void cSPEditorLimbStructure_s0048_a4e0::UpdateLimbModels(cSPEditorLimbJoint_s0048_a4e0* joint)
 {
     if (joint) {
-        if (joint->mJointBlock) joint->mJointBlock->UpdateLimbModel();
+        if (joint->mJointBlock) ((cSPEditorBlock_s0044_8fa0*)joint->mJointBlock)->A49ce0();
         for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
             UpdateLimbModels(joint->mLowerJoints.mpBegin[i]);
     }

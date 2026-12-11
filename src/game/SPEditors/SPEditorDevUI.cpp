@@ -39,6 +39,9 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+struct ScnRecBody {  // defined in SPEditors/_at_00ed0000.cpp
+    void RemoveIcon(int);  // 0x00ed38a0
+};
 int FUN_00efe870(int*);  // 0x00efe870
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 
@@ -136,7 +139,6 @@ struct cFillResult {
 cFillResult* GetFillResult();                              // 0x005f7930
 struct cIconService {
   int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
-  void RemoveIcon(int32_t id);                            // 0x00ed38a0
 };
 struct cPointTable {
   int32_t FindPoint(const V3* pPoint);                    // 0x00f46450
@@ -230,7 +232,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
       grid.Destroy();
       return false;
     }
-    pIcons->RemoveIcon(id);
+    ((ScnRecBody*)pIcons)->RemoveIcon(id);
   }
   bool bDone = RefreshGrid(id);
   grid.Destroy();

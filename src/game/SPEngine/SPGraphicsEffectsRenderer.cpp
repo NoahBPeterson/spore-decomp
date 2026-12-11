@@ -31,6 +31,16 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
+    void SnapshotPending();  // 0x007a4650
+    unsigned int GetVertexBuffer(unsigned int, unsigned int*, unsigned int*);  // 0x007a47c0
+};
+namespace SP { struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
+    void Build(void const*);  // 0x006ffe00
+}; }
+struct cStaticBufferDraw_s007a_41c0 {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
+    void Ctor(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x007a4420
+};
 int FUN_007c3af0(char const*);  // 0x007c3af0
 namespace rw { namespace graphics { class VertexDescriptor; } }
 void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor*);  // 0x006dd2a0
@@ -398,10 +408,7 @@ struct Ext {
     void  r7c4be0(void*, int);
     void  r7c3c50(int);
     void  r7c3cb0(void*);
-    void  r7a4420(int, int, int, int);
-    int   r7a47c0(int, int, int);
     char  r7a4910(int, int, int, int, int);
-    void  r7a4650();
     void* r776420(float, float);
     void  r776440();
     void  r7764a0();
@@ -1147,7 +1154,6 @@ struct ModelSlot {
 struct CamBlock {
     unsigned FrustumTestSphere(const float* mn, const float* mx, unsigned flags);  // 0x00700120
     void SetA(float f);  // 0x006ffa80 (this = renderer+0x260)
-    void Set(const void* p);  // 0x006ffe00
 };
 struct Effects0B90 {
     char mReserved0[0x44];
@@ -3547,19 +3553,19 @@ void CCreature::m8e40(int a, int b)
     void* inst = g15ddc84;
     switch (b) {
     case 0:
-        ((Ext*)inst)->r7a4420(a, 3, 2, 0);
+        ((cStaticBufferDraw_s007a_41c0*)inst)->Ctor(a, 3, 2, 0);
         mMultiplier = 4;
         return;
     case 2:
-        ((Ext*)inst)->r7a4420(a, 3, 6, 0);
+        ((cStaticBufferDraw_s007a_41c0*)inst)->Ctor(a, 3, 6, 0);
         mMultiplier = 4;
         return;
     case 3:
-        ((Ext*)inst)->r7a4420(a, 3, 7, 0);
+        ((cStaticBufferDraw_s007a_41c0*)inst)->Ctor(a, 3, 7, 0);
         mMultiplier = 4;
         return;
     case 4:
-        ((Ext*)inst)->r7a4420(a, 3, 8, 0);
+        ((cStaticBufferDraw_s007a_41c0*)inst)->Ctor(a, 3, 8, 0);
         mMultiplier = 4;
         return;
     default:
@@ -3573,7 +3579,7 @@ int CCreature::m8ee0(int a, int b, int c)
 {
     if (mMultiplier) {
         void* sb = *(void**)g15ddc84;
-        int r = ((Ext*)sb)->r7a47c0(mMultiplier * a, b, c);
+        int r = ((cStaticBuffer*)sb)->GetVertexBuffer(mMultiplier * a, (unsigned int*)b, (unsigned int*)c);
         return r / mMultiplier;
     }
     return 0;
@@ -3591,7 +3597,7 @@ char CCreature::m8f20(int a, int b, int c, int d, int e)
 int f8f50()
 {
     void* sb = *(void**)g15ddc84;
-    ((Ext*)sb)->r7a4650();
+    ((cStaticBuffer*)sb)->SnapshotPending();
     return 0;
 }
 
@@ -6627,7 +6633,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         g_b244 = 5;
         g_b240 = 0;
     }
-    m260.Set((char*)*(int*)pr + 0xc0);
+    ((SP::FrustumBuilder*)&m260)->Build((char*)*(int*)pr + 0xc0);
     if (g_pProps) {
         // cl homes the out-pointer of this first Get in the live-range-dead `flags`
         // argument slot, so a Get that returns true without writing *out leaves flags there

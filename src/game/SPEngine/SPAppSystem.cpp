@@ -34,6 +34,13 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
+    unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
+}; } }
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
 struct bio_method_st;
 struct bio_st;
 bio_st* BIO_new(bio_method_st*);  // 0x01177470
@@ -217,7 +224,6 @@ char gSSLGlobal[4];             // 0x0153fb2c
 
 struct AppPropList : cPropertyList {
     void Start();                                  // +0
-    int GetIntProperty(int id);
     void SetBoolProperty(uint32_t id, bool v);     // 0x006a17e0
 };
 AppPropList* gAppProperties;    // 0x15fd918
@@ -535,8 +541,6 @@ WStr __cdecl StrConcat(const WStr& a, const wchar_t* b); // 0x0057cba0
 struct FilePath {
     wchar_t mPath[0x208];
     FilePath(const wchar_t* p);                                    // 0x00930f60
-    void GetFileName(wchar_t* out, int n);                         // 0x00930cb0
-    void GetDriveAndDirectory(wchar_t* out, int n);                // 0x00930d20
 };
 
 namespace EA {
@@ -906,7 +910,7 @@ void FUN_007e5e10()
             return;
     }
     if (gAppProperties->HasProperty(0x4b))
-        gSleepMs = gAppProperties->GetIntProperty(0x4b);
+        gSleepMs = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x4b);
     if (gSleepMs > 0)
         ThreadSleep(&gSleepMs);
 }
@@ -1499,16 +1503,16 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
 
     // Directory of the exe, or of the cwd if the exe name exists there.
     FilePath exePath((*cmd)[0].c_str());
-    exePath.GetFileName(exeName, 0x104);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->GetFileName(exeName, 0x104);
     EA::IO::Directory::GetCurrentWorkingDirectory(cwdFull);
     FilePath cwdPath(cwdFull);
-    cwdPath.GetDriveAndDirectory(cwdDir, 0x104);
+    ((EA::IO::FilePath_s0093_0180*)&cwdPath)->GetDriveAndDirectory(cwdDir, 0x104);
     WStr candidate(cwdDir);
     candidate.appendRaw(exeName);
     if (EA::IO::File::Exists(candidate.mpBegin))
-        cwdPath.GetDriveAndDirectory(exeDir, 0x104);
+        ((EA::IO::FilePath_s0093_0180*)&cwdPath)->GetDriveAndDirectory(exeDir, 0x104);
     else
-        exePath.GetDriveAndDirectory(exeDir, 0x104);
+        ((EA::IO::FilePath_s0093_0180*)&exePath)->GetDriveAndDirectory(exeDir, 0x104);
     SetDirFromID(0xa0214a, exeDir, 0);
 
     WStr dataDir;

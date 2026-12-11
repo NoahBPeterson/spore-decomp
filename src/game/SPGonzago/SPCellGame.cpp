@@ -34,6 +34,25 @@
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace eastl { struct rbtree_node_base; }
+struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
+    void Invert();  // 0x0040efa0
+};
+struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
+    void DestroyRange(void**, void**);  // 0x0070f520
+};
+struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void clear();  // 0x007b1950
+};
+namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    void Refresh();  // 0x00e17df0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned int SPIDFromName(char const*);  // 0x00571cf0
 void FUN_00e84150(unsigned char*, int, unsigned short*);  // 0x00e84150
@@ -162,8 +181,8 @@ struct cObjectPool {
     char mStorage[0x1c];     // the pool's own storage (0x1c bytes)
     char* GetSafe(int id);   // 0x00b721d0 (null when the handle is stale)
     char* Get(int id);       // 0x00b72210
-    int   Alloc();           // 0x00b72160
-    void  Free(int id);      // 0x00b72260
+    unsigned int Alloc();           // 0x00b72160
+    void Free(unsigned int);      // 0x00b72260
     void* Next(int* it);     // 0x00b72230
     int   Begin();           // 0x00e31100
     void  Reset();           // 0x00b720e0
@@ -1113,7 +1132,6 @@ struct AutoRefVec_s00e6_61c0 {
     void DoDestroyValues(void* first, void* last);   // 0x005f3680 (thiscall, ret 8)
 };
 struct VecBase_s00e6_61c0 {
-    void DestroyRange(void* first, void* last);      // 0x0070f520 (thiscall, ret 8)
 };
 extern "C" void* FUN_011e0744(void* begin, void* end, int v);// 0x011e0744  eastl vector DoInsertValue
 extern "C" void* memcpy(void* dst, const void* src, unsigned n);
@@ -1164,7 +1182,6 @@ extern "C" void* FUN_0067dd90();                                  // 0x0067dd90 
 extern "C" void* FUN_0067dd80();                                  // 0x0067dd80 ModelManager
 extern "C" void  FUN_00e82750(void* p);                           // 0x00e82750
 struct PtrVec_s00e6_6980 {
-    void FUN_007b1950();                          // 0x007b1950 (thiscall, no args)
 };
 struct ObjVec_s00e6_6980 {
     void FUN_00e65180(void* first, void* last);   // 0x00e65180 vector erase (thiscall, ret 8)
@@ -1479,7 +1496,6 @@ struct IDelegate {
     void* FUN_00ba54f0(int kind, int a, int b, int c);     // 0x00ba54f0 (thiscall, ret 0x10)
 };
 struct IContext {
-    void FUN_007eb820(int v);           // 0x007eb820 (thiscall, one arg)
     char pad[0xc];
     int* mOut;                          // 0x0c
 };
@@ -2405,7 +2421,6 @@ struct cSPTransform_s00e7_6880 {                 // 0x38 bytes, embedded at cell
     float  mTranslation[3];
     float  mScale;
     float  mRotation[9];
-    void Invert();                                          // 0x0040efa0 (thiscall, no args)
     void Accumulate(const cSPTransform_s00e7_6880& other);  // 0x0040ccb0 (thiscall, ret 4)
     cSPTransform_s00e7_6880* AssignTransform(const cSPTransform_s00e7_6880& src);   // 0x00537dc0 (thiscall, ret 4)
     void BackTransformPoint(float* pt) const;               // 0x004ff6d0 (thiscall, ret 4)
@@ -3393,7 +3408,7 @@ void FUN_00e54d10()
 // @ 0x00e552f0
 extern "C" char g_1654c00[];
 struct EditorObj_e552f0 { void FUN_00e3e350(char a, const void* b, char c); };
-struct Panel_e552f0 { void FUN_00e17df0(); };
+struct Panel_e552f0 { };
 struct IEffectsMgr_e552f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -3433,7 +3448,7 @@ bool cCellMode::Activate()
     if (lm->GetWorldVisibility(0x614de4c))
         lm->SetWorldVisibility(0x614de4c, false);
     if (FUN_00b3d400())
-        ((Panel_e552f0*)FUN_00b3d400())->FUN_00e17df0();
+        ((cUIMissionCardPanel_s00e1_7c10*)FUN_00b3d400())->Refresh();
     return true;
 }
 }
@@ -5273,7 +5288,7 @@ void __cdecl FUN_00e643e0(int id)
     if (a && a != *(void**)((char*)CG(0x5190) + 0x10)) {
         if (FUN_0067de90_s00e6_cbd0()->FUN_00ba54f0(7, (int)a, (int)b, (int)c) == 0) {
             IContext* stat = FUN_0067de90_s00e6_cbd0()->FUN_007ec160(7, 0);
-            stat->FUN_007eb820(0xc);
+            ((SP::cTelemetryItem*)stat)->SetDataSize(0xc);
             stat->mOut[1] = (int)b;
             stat->mOut[2] = (int)a;
             stat->mOut[3] = (int)c;
@@ -5607,7 +5622,7 @@ void FUN_00e661c0(int* p)
 
     int beg2 = p[5], end2 = p[6];
     void* r2 = CopyRefPtrRange((void**)end2, (void**)end2, (void**)beg2);
-    ((VecBase_s00e6_61c0*)(p + 5))->DestroyRange(r2, (void*)p[6]);
+    ((VecBase*)(p + 5))->DestroyRange((void**)r2, (void**)p[6]);
     p[6] = p[6] - ((end2 - beg2) >> 2) * 4;
 
     int n = (p[0xb] - p[10]) >> 2;
@@ -5801,7 +5816,6 @@ struct LocalMap_s00e6_66f0 {
     int   pad0c;
     char  flag;     // +0x10
     char  pad11[0x1c - 0x11];
-    void DoNukeSubtree(void* node);   // 0x009a9600 (thiscall, ret 4)
 };
 // @ 0x00e666f0
 void FUN_00e666f0(void)
@@ -5843,7 +5857,7 @@ void FUN_00e666f0(void)
     // drain the sub-tree
     void* node = lm.root;
     while (node != 0) {
-        lm.DoNukeSubtree(*(void**)node);
+        ((WorldMapStorage*)&lm)->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)node));
         void* next = *(void**)((char*)node + 4);
         operator delete[](node);
         node = next;
@@ -5960,7 +5974,7 @@ void FUN_00e66980(void)
     FUN_00e82750(P(g, 0x161d8));
     ReleaseSlot(g, 0x161d8);
     if (I(g, 0x3c) != 0) {
-        ((PtrVec_s00e6_6980*)P(g, 0x3c))->FUN_007b1950();
+        ((C20*)P(g, 0x3c))->clear();
         ReleaseSlot(g, 0x3c);
     }
 }
@@ -7541,7 +7555,7 @@ void FUN_00e6d4a0(CellKey* key, int* outA, int* outB)
 void FUN_00e6d560()
 {
     IContext* p = FUN_0067de90_s00e6_cbd0()->FUN_007ec160(0, 1);
-    p->FUN_007eb820(3);
+    ((SP::cTelemetryItem*)p)->SetDataSize(3);
     p->mOut[0] = gspCellGame_s00e6_cbd0->mpLevelInfo->mField74;
     p->mOut[1] = gspCellGame_s00e6_cbd0->mpLevelInfo->mField1c;
     cCell* c = (cCell*)gspCellGame_s00e6_cbd0->mCells.GetSafe(gspCellGame_s00e6_cbd0->mHandle411c);
@@ -7557,7 +7571,7 @@ void FUN_00e6d560()
 void FUN_00e6d600()
 {
     IContext* p = FUN_0067de90_s00e6_cbd0()->FUN_007ec160(0, 5);
-    p->FUN_007eb820(2);
+    ((SP::cTelemetryItem*)p)->SetDataSize(2);
     p->mOut[0] = gspCellGame_s00e6_cbd0->mpLevelInfo->mField74;
     cCell* c = (cCell*)gspCellGame_s00e6_cbd0->mCells.GetSafe(gspCellGame_s00e6_cbd0->mHandle411c);
     if (c == 0) {
@@ -8946,7 +8960,7 @@ int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5)
     parent.mScale = F(obj, 0x58);
     Matrix33_ctor(parent.mRotation, (char*)obj + 0x5c);
 
-    parent.Invert();
+    ((PartTransform*)&parent)->Invert();
     parent.Accumulate(xf);
 
     float quat[4];
@@ -9033,7 +9047,7 @@ int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int 
     parent.mScale = F(obj, 0x58);
     Matrix33_ctor(parent.mRotation, (char*)obj + 0x5c);
 
-    parent.Invert();
+    ((PartTransform*)&parent)->Invert();
     parent.Accumulate(xf);
 
     sAttach(I(obj, 0), -1, created, &parent, 1);

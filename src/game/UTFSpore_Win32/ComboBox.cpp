@@ -10,6 +10,13 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+struct WString;
+struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
+    WString* Erase(WString*);  // 0x0092b700
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 namespace eastl { class allocator; }
 eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -273,7 +280,6 @@ struct WStringVectorLayout {
 
     uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
-    void* erase(void* pos);                                   // 0x0092b700
     void* insert(void* pos, void* val);                       // 0x0092b750
     void* DoInsertValue(void* pos, void* val);                // 0x00554c30
     void  DoDestroyValues(void* begin, void* end);            // 0x0084aad0
@@ -361,7 +367,6 @@ struct WinComboBox {
     void AddValue(const wchar_t* s);                                // 0x00969950
     bool InsertValue(unsigned idx, const wchar_t* s);               // 0x009699d0
     void RemoveAllValues();                                         // 0x00969a60
-    void SerUpdate();                                               // 0x009614a0
     bool BaseShutdown();                                            // 0x00961e80
 };
 
@@ -461,7 +466,7 @@ void WinComboBox::InvalidateAll()
     DropShadowDesc* ds = reinterpret_cast<DropShadowDesc*>(&this->mDropShadow);
     ds->SetMode1(this->mDropShadow.mSize);
     ds->SetMode(this->mDropShadow.mStrength);
-    this->SerUpdate();
+    ((WindowLayout*)this)->SerUpdate();
 }
 
 // @ 0x009679c0
@@ -1270,7 +1275,7 @@ bool WinComboBox::RemoveValue(unsigned idx)
     WStringVectorLayout* v = &this->mAltValues;
     if (idx < v->size()) {
         _ReadWriteBarrier();
-        v->erase(&v->mpBegin[idx]);
+        ((WStringVector*)v)->Erase((WString*)&v->mpBegin[idx]);
         return true;
     }
     return false;

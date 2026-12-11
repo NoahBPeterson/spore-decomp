@@ -72,6 +72,9 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 using SP::cVarListSerializer;
@@ -482,7 +485,6 @@ extern void* g_vtbl_0146ca7c[];
 extern void* g_vtbl_0146c9b8[];
 struct InteractableDtorHelper_00c3fa70 {
     void FUN_00c8a420();
-    void FUN_00b184c0();
 };
 // @ 0x00c3fa70
 void cInteractableObject::Destroy()
@@ -520,7 +522,7 @@ void cInteractableObject::Destroy()
     if (self->p108 != nullptr)
         self->p108->Release();
     self->spatial.FUN_00c8a420();
-    ((InteractableDtorHelper_00c3fa70*)this)->FUN_00b184c0();}
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();}
 
 // @ 0x00c3fad0
 void cInteractableObject::ClearEffectState(void* pArg)

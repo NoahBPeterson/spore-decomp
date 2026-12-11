@@ -28,6 +28,16 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+struct InfoRec_s00be_6f90;
+struct InfoRecVec {  // defined in SPGonzago/SPCity.cpp
+    void Insert(InfoRec_s00be_6f90*, InfoRec_s00be_6f90*);  // 0x00be7aa0
+};
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
+namespace SP { struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void SetRingSlots(float, float, int);  // 0x00afd6d0
+}; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct InfoRec;
@@ -66,7 +76,6 @@ struct cProperty {
     uint16_t mType;                     // 0x12
     virtual int AddRef();
     virtual int Release();              // vtable slot 1 (+4)
-    const char* GetString8();           // 0x0041e990
 };
 template <class T>
 struct AutoRef {
@@ -257,8 +266,6 @@ struct LaneRecVec {
     void ReservePoints(int n);                                    // 0x00c00f20
     void ReserveNodes(int n);                                     // 0x00c01ef0
     void DoInsertPoint(LaneRec* pos, const LaneRec* value);       // 0x00c01060
-    void DoInsertNode(LaneRec* pos, const LanePayload* value);    // 0x00be7aa0
-    void DoInsertNodeRec(LaneRec* pos, const LaneRec* value);     // 0x00be7aa0
     void DoDestroy(LaneRec* first, LaneRec* last);                // 0x00bdc770
 };
 struct PtrVec {
@@ -319,7 +326,6 @@ struct cActionCircle {
     ~cActionCircle();                                          // 0x00afbad0
     void SetAtCenter(const Vec3* center, float radius, const Vec3* facing,
                      float altitude);                          // 0x00af9cf0
-    void FUN_00afd6d0(float a, float b, int count);            // 0x00afd6d0
 };
 static const float kLaneLinkDistance = 6.0f;
 struct cCommunity {
@@ -787,49 +793,49 @@ void FUN_00c008c0(uint32_t* out)
             void* val;
             if (((FnBool2)VT(prop.mp, 0x24))(prop.mp, 0x1905e43, &val) &&
                 ((cProperty*)val)->mType == 9)
-                out[0] = *(const uint32_t*)((cProperty*)val)->GetString8();
+                out[0] = *((EA::Variant*)(const uint32_t*)((cProperty*)val))->GetInt();
         }
         if (!prop.mp) return;
         {
             void* val;
             if (((FnBool2)VT(prop.mp, 0x24))(prop.mp, 0x1905e44, &val) &&
                 ((cProperty*)val)->mType == 9)
-                out[1] = *(const uint32_t*)((cProperty*)val)->GetString8();
+                out[1] = *((EA::Variant*)(const uint32_t*)((cProperty*)val))->GetInt();
         }
         if (!prop.mp) return;
         {
             void* val;
             if (((FnBool2)VT(prop.mp, 0x24))(prop.mp, 0x1905e45, &val) &&
                 ((cProperty*)val)->mType == 9)
-                out[2] = *(const uint32_t*)((cProperty*)val)->GetString8();
+                out[2] = *((EA::Variant*)(const uint32_t*)((cProperty*)val))->GetInt();
         }
         if (!prop.mp) return;
         {
             void* val;
             if (((FnBool2)VT(prop.mp, 0x24))(prop.mp, 0x1905e46, &val) &&
                 ((cProperty*)val)->mType == 9)
-                out[3] = *(const uint32_t*)((cProperty*)val)->GetString8();
+                out[3] = *((EA::Variant*)(const uint32_t*)((cProperty*)val))->GetInt();
         }
         if (!prop.mp) return;
         {
             void* val;
             if (((FnBool2)VT(prop.mp, 0x24))(prop.mp, 0x1905e47, &val) &&
                 ((cProperty*)val)->mType == 9)
-                out[4] = *(const uint32_t*)((cProperty*)val)->GetString8();
+                out[4] = *((EA::Variant*)(const uint32_t*)((cProperty*)val))->GetInt();
         }
         if (!prop.mp) return;
         {
             void* val;
             if (((FnBool2)VT(prop.mp, 0x24))(prop.mp, 0x1905e48, &val) &&
                 ((cProperty*)val)->mType == 9)
-                out[5] = *(const uint32_t*)((cProperty*)val)->GetString8();
+                out[5] = *((EA::Variant*)(const uint32_t*)((cProperty*)val))->GetInt();
         }
         if (!prop.mp) return;
         {
             void* val;
             if (((FnBool2)VT(prop.mp, 0x24))(prop.mp, 0x1905e49, &val) &&
                 ((cProperty*)val)->mType == 9)
-                out[6] = *(const uint32_t*)((cProperty*)val)->GetString8();
+                out[6] = *((EA::Variant*)(const uint32_t*)((cProperty*)val))->GetInt();
         }
     }
 }
@@ -1282,7 +1288,7 @@ void cCommunity::UpdateLanes()
         LaneRec* point = points.mpBegin + lane;
         int laneIndex = point->mIndex;
         circle.SetAtCenter(&point->mPos, point->mRadius + 2.0f, &point->mDir, 0.0f);
-        circle.FUN_00afd6d0(1.0f, 1.0f, 6);
+        ((SP::cActionCircle_s00af_d1c0*)&circle)->SetRingSlots(1.0f, 1.0f, 6);
 
         for (int spoke = 0; spoke < 6; ++spoke) {
             LaneRec* node;
@@ -1296,7 +1302,7 @@ void cCommunity::UpdateLanes()
                 scratch.mNext.mpBegin = 0;
                 scratch.mNext.mpEnd = 0;
                 scratch.mNext.mpCap = 0;
-                mOut.DoInsertNodeRec(mOut.mpEnd, &scratch);
+                ((InfoRecVec*)&mOut)->Insert((InfoRec_s00be_6f90*)mOut.mpEnd, (InfoRec_s00be_6f90*)&scratch);
                 node = mOut.mpEnd - 1;
             }
             node->mPos = circle.mpSpokes[spoke].mDir;
@@ -1377,7 +1383,7 @@ void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec)
             if (slot != 0)
                 slot->Construct(&value);
         } else {
-            vec->DoInsertNode(vec->mpEnd, &value);
+            ((InfoRecVec*)vec)->Insert((InfoRec_s00be_6f90*)((InfoRec_s00be_6f90*)vec->mpEnd), (InfoRec_s00be_6f90*)((InfoRec_s00be_6f90*)&value));
         }
         if (value.mpData != 0 && ((AllocBlockHeader*)value.mpData)[-1].mRefCount != 0)
             operator delete[](value.mpData);

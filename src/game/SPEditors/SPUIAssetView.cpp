@@ -12,6 +12,14 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+namespace EA { namespace COM { class IRefCount; } }
+struct cIntVec {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void Resize(unsigned int);  // 0x00584160
+};
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210
+    bool HasAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f62c0
+};
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
@@ -50,7 +58,6 @@ inline void AssignWin(void** slot, void* p) {
     }
 }
 struct cSPUIAnimator_s0065_6310 {
-    bool HasAnimation(void* win, int id);  // 0x007f62c0 (cSPUIAnimator::HasAnimation)
 };
 struct cSPUIAssetView {
     char  b0[0xc];        // 0x00..0x0b
@@ -235,7 +242,6 @@ struct G {
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* lpPerformanceCount);
 // ---- animation pieces for the mouse handlers (slice s006589d0) begin
 struct cSPUIAnimator_av {
-    void RemoveAnimation(void* win, int channel);                // 0x007f6210
     void AddAnimation(void* animation);                          // 0x007f8d10
 };
 extern "C" float __cdecl GetElapsedSeconds(float duration, int mode, void* win, int channel);   // 0x00805080
@@ -387,7 +393,6 @@ struct SpVec {
     void* end;
     void* cap;
     void  erase(void* first, void* last);
-    void  resize(int n);
 };
 extern SpVec g_sporeVec;  // 0x15fa018
 // ---- items of slice s0065a070 end
@@ -788,7 +793,7 @@ int cSPUIAssetView::IsAnimTargetDifferent()
     if (CheckPos_006577a0(this)) {
         void* anim = SP_AssetBrowser() ? *(void**)((char*)SP_AssetBrowser() + 0x14) : 0;
         _ReadWriteBarrier();
-        if (!anim || !mWinShine || !((cSPUIAnimator_s0065_6310*)anim)->HasAnimation(mWinShine, 4))
+        if (!anim || !mWinShine || !((cSPUIAnimator*)anim)->HasAnimation((EA::COM::IRefCount*)mWinShine, 4))
             return 0;
     }
     return 1;
@@ -1135,8 +1140,8 @@ void cSPUIAssetView_s0065_a070::FUN_006589d0(char force)
             float* r = vcfp(mWinShine, 0x38);
             float w = r[2] - r[0];
             float h = r[3] - r[1];
-            anim->RemoveAnimation(mWinSelection, 1);
-            anim->RemoveAnimation(mWinSelection, 0);
+            ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)mWinSelection, 1);
+            ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)mWinSelection, 0);
             {
                 AnimTarget_av t;
                 AnimTimer_av tm;
@@ -1836,7 +1841,7 @@ void SporepediaVecSetSize(int n)
 {    int cur = (int)(((char*)g_sporeVec.end - (char*)g_sporeVec.begin) >> 2);
     if (cur == n || g_sporeMax > n)
         return;
-    g_sporeVec.resize(n);
+    ((cIntVec*)&g_sporeVec)->Resize(n);
     if (cur < n) {
         int i = cur;
         do {

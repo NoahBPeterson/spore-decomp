@@ -15,6 +15,9 @@ extern "C" char g_143cf5c[];
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
+namespace eastl { struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
+}; }
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 typedef EA::ResourceMan::FactoryBinary::Context Context;
 using EA::Debug::ReportWriter;
@@ -217,7 +220,6 @@ struct FixedStr256 {
     char* mpSelf;
     char mBuffer[256];
     FixedStr256* assign(const char* s);                   // 0x00943570
-    void assignRange(const char* first, const char* last); // 0x00942e50
 };
 struct AddressInfoStrings {
     FixedStr256 file;      // +0x000
@@ -584,7 +586,7 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned add
             const char* name = sym.name;
             const char* end = name;
             while (*end) ++end;
-            strs->symbol.assignRange(name, end);
+            ((eastl::String8*)&strs->symbol)->assignRange(name, end);
             out[1] = (unsigned)sym.address;
             result |= 2;
         }

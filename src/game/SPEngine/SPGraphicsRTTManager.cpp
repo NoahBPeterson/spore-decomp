@@ -12,6 +12,9 @@
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void AddNode(int, int);  // 0x007b0fa0
+};
 void* CopyBigRecRange2(void*, void*, void*);  // 0x0076e900
 void* CopyBigRecRangeBack(void*, void*, void*);  // 0x0076e9b0
 
@@ -176,7 +179,6 @@ struct PageInfo {
     int mRefCount;      // +0x34
     void* mTexture;     // +0x38
     void Release(void* arg);  // 0x007b0e60
-    void AddNode(int w, int h);  // 0x007b0fa0 (SP::cRectAllocator::Clear)
     int AllocRect(void* a, void* b);  // 0x007b1e70
 };
 
@@ -720,7 +722,7 @@ bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* pag
         pg->mRefCount = 0;
         pg->mA = w;
         pg->mB = h;
-        pg->AddNode(w, h);
+        ((C20*)pg)->AddNode(w, h);
         return true;
     }
     return false;

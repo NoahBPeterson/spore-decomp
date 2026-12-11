@@ -34,6 +34,25 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace eastl { struct rbtree_node_base; }
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
+    int FUN_00bf0f40();  // 0x00bf0f40
+};
+namespace SP { struct cEmpire_s00c3_3ab0 {  // defined in SPGonzago/SPEmpire.cpp
+    void AddAlly_34680(void*);  // 0x00c34680
+}; }
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    void NoteWarEndedWithPlayer(void*);  // 0x00c78450
+}; }
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 char FUN_00acabe0(void*, char const*, void*, void const*);  // 0x00acabe0
@@ -149,7 +168,6 @@ struct String {
     }
     ~String() { if ((c - b) > 1 && b) EaFree(b); }
     String& sprintf(const char* fmt, ...);        // 0x00472fe0 (cdecl, this pushed)
-    void assign(const char* f, const char* l);    // 0x00454cb0
     void RangeInitialize(unsigned n);             // 0x00475ab0
 };
 struct cGameNounManager {
@@ -175,7 +193,6 @@ extern char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
 extern char vtbl_SlotMessage[];          // 0x013eb844
 struct BehaviorMsg {
     const void* vptr; volatile long refCount; uint32_t slot0; uint32_t padA; uint32_t slot1; uint32_t body[7]; uint32_t arg; uint32_t padB; uint32_t mask; uint32_t padC;
-    void Destruct();                         // 0x00421cf0
 };
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 struct Tuning { float base, scale, lo, hi, pad, asym; };    // asym at +0x14
@@ -278,7 +295,6 @@ struct cRel {
   u8  pad04[0x85];                               // 0x04 .. 0x88
   u8  f89;                                       // 0x89
   u8  f8a;                                       // 0x8a
-  s32 FUN_00bf0f40();                            // 0x00bf0f40
 };
 void __cdecl FUN_00d009a0(void** a, void** b);   // 0x00d009a0
 extern "C" float g_relNeg2 = -2.0f;
@@ -727,7 +743,7 @@ String RelBook::A1bb0(uint32_t a, uint32_t b)
     if (has)
         val.sprintf("%.1f", (double)GetRel(a, b, 1));
     else
-        val.assign("none", "none" + 4);
+        ((BasicString*)&val)->assign("none", "none" + 4);
     result.sprintf("%s 0x%08x -> %s 0x%08x = %s", nameA.b, a, nameB.b, b, val.b);
     return result;
 }
@@ -771,7 +787,7 @@ void RelBook::A1e30(Noun* a, Noun* b)
         msg.slot0 = (uint32_t)a;
         msg.slot1 = (uint32_t)b;
         EA::Messaging::GetServer()->Post(0x4445d44, &msg, 0);
-        msg.Destruct();
+        ((SlotMessage*)&msg)->Destruct();
     }
     a->Finish();
     b->Finish();
@@ -865,23 +881,23 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
   if (p2->f8a != 0)
     return 0.0f;
   float r = 0.0f;
-  switch (p1->FUN_00bf0f40()) {
+  switch (((cCivilization*)p1)->FUN_00bf0f40()) {
   case 0:
-    switch (p2->FUN_00bf0f40()) {
+    switch (((cCivilization*)p2)->FUN_00bf0f40()) {
     case 0: r = g_relNeg2; break;
     case 1: r = g_rel1; break;
     case 2: r = g_relNeg1; break;
     }
     break;
   case 1:
-    switch (p2->FUN_00bf0f40()) {
+    switch (((cCivilization*)p2)->FUN_00bf0f40()) {
     case 0: r = g_rel1; break;
     case 1: r = g_rel4; break;
     case 2: r = g_rel3; break;
     }
     break;
   case 2:
-    switch (p2->FUN_00bf0f40()) {
+    switch (((cCivilization*)p2)->FUN_00bf0f40()) {
     case 0: r = g_relNeg1; break;
     case 1: r = g_rel2; break;
     case 2: r = 0.0f; break;
@@ -894,7 +910,7 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
       r += g_rel2;
     } else if (t == 2) {
       r -= g_rel1;
-      if (p2->FUN_00bf0f40() == 1)
+      if (((cCivilization*)p2)->FUN_00bf0f40() == 1)
         return r - g_rel1;
     }
   }
@@ -943,7 +959,7 @@ u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree)
 // @ 0x00d02440
 void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
 {
-  tree->DoNukeSubtree((void*)tree->count);
+  tree->DoNukeSubtree((eastl::rbtree_node_base*)tree->count);
   void** head = (void**)((char*)tree + 4);
   *head = head;
   tree->root = head;
@@ -1106,7 +1122,6 @@ IdVec* GetRelationshipEvents()
 
 namespace SP {
 struct cPeaceTerrainSphere {
-    void NoteWarEndedWithPlayer(cEmpire* empire);
 };
 struct cPeaceNounManager {
     cPeaceTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
@@ -1138,7 +1153,7 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
         civilizationA->CacheRemoveEnemy(civilizationB);
         civilizationB->CacheRemoveEnemy(civilizationA);
         if (civilizationB == player) {
-            SP::NounManagerForPeace()->GetCurrentTerrainSphere()->NoteWarEndedWithPlayer(civilizationA);
+            ((SP::cPlayer_s00c7_7380*)SP::NounManagerForPeace()->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
         }
     }
     ((Noun*)civilizationA)->Finish();
@@ -1448,7 +1463,6 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d068c0(uint32_t a1, uint3
 
 // @ 0x00d06920
 struct PlAllyNoun {
-    void AddAlly(void* other);   // 0x00c34680 (cEmpire::AddAlly)
 };
 struct PlStarMgr {
     int GetHomeStarEmpireId();   // 0x00885c90
@@ -1472,8 +1486,8 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire *
         if (relationship)
             relationship->f04 |= 2;
     }
-    ((PlAllyNoun*)civB)->AddAlly(pOther);
-    ((PlAllyNoun*)pOther)->AddAlly(civB);
+    ((SP::cEmpire_s00c3_3ab0*)civB)->AddAlly_34680(pOther);
+    ((SP::cEmpire_s00c3_3ab0*)pOther)->AddAlly_34680(civB);
     if (pOther == player) {
         BehaviorMsg msg;
         msg.arg = 0;
@@ -1484,7 +1498,7 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire *
         msg.slot0 = (uint32_t)civB;
         msg.slot1 = (uint32_t)pOther;
         EA::Messaging::GetServer()->Post(0x4445d43, &msg, 0);
-        msg.Destruct();
+        ((SlotMessage*)&msg)->Destruct();
     }
     ((Noun*)civB)->Finish();
     ((Noun*)pOther)->Finish();
@@ -1564,7 +1578,6 @@ struct RelationshipFeedbackTree {
     unsigned char color;
     char pad[3];
     unsigned int size;
-    void Nuke(void* root); // 0x009a9600
 };
 
 // @ 0x00d05830
@@ -1577,7 +1590,7 @@ void RelBook::ClearEvents(uint32_t a, uint32_t b)
     RelData* data = FindRel(tree, first, second);
     if (!data) data = InsertRel(tree, first, second);
     RelationshipFeedbackTree* feedback = reinterpret_cast<RelationshipFeedbackTree*>(reinterpret_cast<char*>(data) + 8);
-    feedback->Nuke(feedback->root);
+    ((WorldMapStorage*)feedback)->DoNukeSubtree((eastl::rbtree_node_base*)feedback->root);
     feedback->last = &feedback->first;
     feedback->first = &feedback->first;
     _ReadWriteBarrier();

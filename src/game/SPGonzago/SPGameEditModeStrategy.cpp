@@ -24,6 +24,13 @@ using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+namespace vp_e770 { struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
+}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void SetupPlanetSpots(unsigned int, bool);  // 0x00ba0770
@@ -953,10 +960,8 @@ struct cPlanetModel_s00d1_d2e0 {
     const cResKey_s00d1_d2e0* GetPlanetKey();                         // 0x00b7e380
 };
 struct cSpeciesMgrVec_s00d1_d2e0 {
-    void DoInsertValues(void** pPos, unsigned n, void* const* pValue);        // 0x004cea40 (ret 12)
 };
 struct cSpeciesMgr_s00d1_d2e0 {
-    void* GetAvatarProfile();                                         // 0x004df420
     int   GetMatchingCreatureKeys(void* pVec, unsigned id, int a, int b, bool c);   // 0x004dff50 (ret 20)
     void  SetAvatarSpecies(void* pKey);                               // 0x004df310 (ret 4)
 };
@@ -995,11 +1000,11 @@ uint FUN_00d1d2e0(int id, void* msg)
         gEditState_169dca4 = 1;
     }
     cSpeciesMgr_s00d1_d2e0* mgr = (cSpeciesMgr_s00d1_d2e0*)FUN_00401090();
-    if (mgr->GetAvatarProfile() == 0) {
+    if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetAvatarProfile() == 0) {
         void* vec[4] = { 0, 0, 0, 0 };
         void* inlineStorage[2] = { 0, 0 };
         void* value = 0;
-        ((cSpeciesMgrVec_s00d1_d2e0*)vec)->DoInsertValues(inlineStorage, 1, &value);
+        ((vp_e770::VectorPtr*)vec)->DoInsertValues(inlineStorage, 1, &value);
         if (mgr->GetMatchingCreatureKeys(vec, 0xdada0591, 1, 0, false) != 0)
             mgr->SetAvatarSpecies((char*)vec[0] + 0x504);
     }

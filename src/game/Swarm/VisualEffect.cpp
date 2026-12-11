@@ -26,6 +26,10 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+namespace EA { namespace COM { class IUnknown32; } }
+struct cRetailEffectParams {  // defined in SPEngine/SPAppGameModelEffect.cpp
+    void UnknownStore(int, EA::COM::IUnknown32*);  // 0x007d4620
+};
 
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -161,7 +165,6 @@ struct EffectParamsRetail {
 
     EffectParamsRetail() throw();                                             // 0x007d55e0
     ~EffectParamsRetail();                                                    // 0x007d4ae0
-    void UnknownStore(int idx, EA::COM::IUnknown32* val);                     // 0x007d4620
     bool GetIntParam(int idx, int** outPtr, uint32_t* outCount);              // 0x00a826c0
     bool FloatStore(int index, const float* data, int count);                 // 0x00a83fd0
     bool IntStore(int index, const int* data, int count);                     // 0x00a84040
@@ -958,7 +961,7 @@ bool VisualEffectRetail::SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val)
             EffectParamsRetail* p = mem ? new (mem) EffectParamsRetail() : 0;
             mParams = p;
         }
-        mParams->UnknownStore(idx, val);
+        ((cRetailEffectParams*)mParams)->UnknownStore(idx, val);
         for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != mComponentRecs.mpEnd; ++rec) {
             bool ignoreParams = (rec->mFlags >> 5) & 1;
             if (!ignoreParams)

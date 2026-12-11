@@ -66,6 +66,53 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+namespace eastl { struct rbtree_node_base; }
+namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
+namespace rw { namespace audio { namespace core { struct PlugIn_s00a3_3ee0; } } }
+namespace EA { namespace Audio { struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+    bool SetT1(int, int*, int*);  // 0x00a0fa50
+    void* GetData(int, void**);  // 0x00a0fbd0
+    bool GetVector3(int, float*);  // 0x00a0fc10
+    bool GetMatrix33(int, float*);  // 0x00a0fc60
+}; } }
+struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
+    void FinishCommand();  // 0x00a0f940
+    bool ReadNext();  // 0x00a0f9a0
+    void RewindRead();  // 0x00a0fdc0
+    void Clear();  // 0x00a0fdd0
+    void Swap(CmdQueue*);  // 0x00a0fee0
+    void AddUint32(unsigned int, unsigned int);  // 0x00a10120
+};
+struct Serializer {  // defined in SPAudio/_at_00a10000.cpp
+    void WriteFloat(int, float);  // 0x00a10390
+    void BeginTree(unsigned int);  // 0x00a102e0
+};
+namespace EA { namespace Audio { struct VoiceContainer_s00a3_3ee0 {  // defined in SPAudio/AudioVoiceContainer.cpp
+    rw::audio::core::PlugIn_s00a3_3ee0* FindPlugin(unsigned int);  // 0x00a34230
+    bool Disconnect();  // 0x00a34890
+    void SetSendId(unsigned int);  // 0x00a34d70
+}; } }
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct BitGetter {  // defined in SPAudio/AudioEmitterSndPlayer.cpp
+    unsigned int GetBits(unsigned int);  // 0x00a10ef0
+};
+struct VoiceList {  // defined in cmn/system.cpp.cpp
+    void* getOrCreate();  // 0x0112ce00
+};
+namespace rw { namespace audio { namespace core { struct PlugInRegistry_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+    void RegisterBuiltInPlugIns();  // 0x0112dbd0
+}; } } }
+namespace rw { namespace audio { namespace core { struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+    rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
+}; } } }
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -409,8 +456,6 @@ struct SharedRef {
 struct Builder {
     void  Begin(u32 key);                      // 00a102e0
     void  AddInt(u32 key, u32 value);          // 00a103b0
-    void  AddFloat(u32 key, float value);      // 00a10390
-    void  Commit();                            // 00a0f940
 };
 struct IMix {
     virtual void m0();
@@ -1214,14 +1259,10 @@ struct Command_s00a2_c6c0 {
     u8* mCommandStart; u8* mCommandEnd; u8* mCommandPtr;
     u32 mCommandId; u32 mCommandSize; u32 mNumParameters;
     u32  Type();                                   // 0xfc7e50 (returns mCommandId)
-    bool SetT1(int id, int* type, int* size);      // 0xa0fa50
     bool GetFloat(int id, float* out);             // 0xa0fa70
     bool GetUint32(int id, u32* out);              // 0xa0fab0
     const char* GetString8(int id);                // 0xa0fb60
     bool GetVoidPtr(int id, void** out);           // 0xa0fb90
-    void* GetData(int id, u32* outSize);           // 0xa0fbd0
-    bool GetVector3(int id, float* out);           // 0xa0fc10
-    bool GetMatrix33(int id, float* out);          // 0xa0fc60
 };
 }
 }
@@ -1892,7 +1933,6 @@ struct HT {
     void F276e0(uint32_t, uint32_t);            // Subscription table
     void F26f30(uint32_t, uint32_t);
     void Fb6fdf0(uint32_t, uint32_t);
-    void RbNuke(uint32_t node);                 // 0x009a9600
 };
 struct SimpleA {
     void a26da0(); void a222c0(); void a23920(); void ilb(); void a227d0();
@@ -1985,15 +2025,8 @@ struct Q0fd
     Q0fd(); // 0xa0fdf0
     ~Q0fd(); uint32_t d;
     bool FunF980();             // 0xa0f980  pending work?
-    bool FunF9a0();             // 0xa0f9a0  one dispatcher step
     int  FunF990();             // 0xa0f990  shutdown state
-    void FunFdd0();             // 0xa0fdd0
-    void FunFdc0();             // 0xa0fdc0
-    void FunF940();             // 0xa0f940
-    void FunFee0(void* msg);    // 0xa0fee0  push a command
     void* GetArg();             // 0x9892e0
-    void Fun102e0(uint32_t tag);                 // 0xa102e0
-    void Fun10120(uint32_t tag, uint32_t value); // 0xa10120
 };
 struct TA210
 {
@@ -2298,7 +2331,6 @@ namespace EA {
 struct LimitStopwatch_s00a3_2f20 : Stopwatch_s00a3_2f20
 {
     LimitStopwatch_s00a3_2f20(int units, bool highRes); // 0x0093a560
-    void SetTimeLimit(uint32_t units, bool b);  // 0x0093a480
     bool HasTimeLeft()
     {
         __int64 now;
@@ -2858,13 +2890,8 @@ extern void* f_00a15d30(void);
 extern void* f_00a14800(void);
 extern void* f_00f473a0(unsigned size, void* name, void* a3, void* a4, void* file, unsigned line);
 struct Callee_Th {
-void* m_0112ce00();
 void m_0112dca0();
 void m_0112cd60(void* v);
-void* m_0112dc80();
-void m_0112dbd0();
-void* m_00a34230(unsigned tag);
-void m_00a34890();
 void m_0112c600();
 void m_0112c620();
     void m_0112ccc0(int a, void* b);
@@ -3254,11 +3281,7 @@ extern const char kEastlAlloc[];   // "EASTL"
 struct XF_s00a2_5c40;   // generic stub for external __thiscall callees
 struct XF_s00a2_5c40 {
     bool FUN_00a0f980();                 // 0xa0f980  predicate
-    bool FUN_00a0f9a0();                 // 0xa0f9a0  predicate
     int  FUN_00a0f990();                 // 0xa0f990  count
-    void FUN_00a0fdc0();                 // 0xa0fdc0
-    void FUN_00a0fdd0();                 // 0xa0fdd0
-    void FUN_00a0fee0(void* p);          // 0xa0fee0
     void FUN_009892e0();                 // (unused shape)
 };
 struct Mutex_s00a2_5c40 {  // 0x9221b0 / 0x922270
@@ -3608,7 +3631,6 @@ virtual void v62();
 struct BitGetter_a28d70 {
     unsigned char* mpBitBuffer;
     unsigned       mBitPosition;
-    unsigned GetBits(unsigned n);                                        // 0x00a10ef0
 };
 struct SoundStartRecord;
 struct Sys_s00a2_8120 {
@@ -3979,7 +4001,6 @@ struct Stopwatch_s00a2_90b0 {
 };
 struct WString {
     wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
-    void RangeInit(const wchar_t* first);   // 0x00579a90
     ~WString()
     {
         if ((((char*)e - (char*)b) & ~1) > 2 && b)
@@ -4229,7 +4250,6 @@ struct TemplateRef_af30 {
     void Rel();                                               // 0x007a9610
 };
 struct VoiceContainer_s00a2_af30 {
-    void SetSendId(unsigned id);                              // 0x00a34d70
     bool Create(int flag);                                    // 0x00a342c0
     void MaskPluginBindings(const void* p, int n);            // 0x00a340b0
     void CommitBoundProperties();                             // 0x00a33dc0
@@ -5108,7 +5128,7 @@ int __stdcall isVoiceShareMsg_00a21130(void* msg)
 void AudioSystem_00a21170::RegisterBuiltInModules()
 {
     void* self = this;
-    void* sys = TH(*(void**)((char*)self + 0xa4))->m_0112ce00();
+    void* sys = ((VoiceList*)TH(*(void**)((char*)self + 0xa4)))->getOrCreate();
     if (sys != 0) {
         TH(sys)->m_0112dca0();
         TH(sys)->m_0112cd60((void*)f_00a158d0());
@@ -5118,9 +5138,9 @@ void AudioSystem_00a21170::RegisterBuiltInModules()
         TH(sys)->m_0112cd60((void*)f_00a15d30());
         TH(sys)->m_0112cd60((void*)f_00a14800());
     }
-    void* reg = TH(*(void**)((char*)self + 0xa4))->m_0112dc80();
+    void* reg = ((rw::audio::core::System_s0112_ce20*)TH(*(void**)((char*)self + 0xa4)))->GetDecoderRegistry();
     if (reg != 0)
-        TH(reg)->m_0112dbd0();
+        ((rw::audio::core::PlugInRegistry_s0112_ce20*)TH(reg))->RegisterBuiltInPlugIns();
 }
 
 // @ 0x00a21200
@@ -5219,10 +5239,10 @@ bool EA::Audio::Submix::DisconnectFromSubmix()
 {
     AudioLockGuard guard;
     void* esi = (char*)this + 0x10;
-    void* p = TH(esi)->m_00a34230(0x41695730);
+    void* p = ((EA::Audio::VoiceContainer_s00a3_3ee0*)TH(esi))->FindPlugin(0x41695730);
     if (p != 0)
         TH(p)->m_0112ccc0(1, 0);
-    TH(esi)->m_00a34890();
+    ((EA::Audio::VoiceContainer_s00a3_3ee0*)TH(esi))->Disconnect();
     return true;
 }
 
@@ -5230,7 +5250,7 @@ bool EA::Audio::Submix::DisconnectFromSubmix()
 bool VoiceContainer_s00a2_1130::Connect(int pData, int count)
 {
     char* self = (char*)this;
-    void* p = TH(self + 0x10)->m_00a34230(0x53747030);
+    void* p = ((EA::Audio::VoiceContainer_s00a3_3ee0*)TH(self + 0x10))->FindPlugin(0x53747030);
     if (p == 0) return false;
     AutoAudioLock lock;
     int buf[2];
@@ -5246,7 +5266,7 @@ bool VoiceContainer_s00a2_1130::Connect4(int a1, int a2, int a3, int a4)
     char* self = (char*)this;
     char cached = (*(int*)(self + 0x15f4) != 0);
     if (!cached)
-        *(void**)(self + 0x15f4) = TH(self + 0x10)->m_00a34230(0x53747030);
+        *(void**)(self + 0x15f4) = ((EA::Audio::VoiceContainer_s00a3_3ee0*)TH(self + 0x10))->FindPlugin(0x53747030);
     if (*(int*)(self + 0x15f4) == 0) return false;
     AutoAudioLock lock;
     if (!cached) {
@@ -5873,8 +5893,8 @@ void Subscription::UpdateOutput(Builder* b)
                 b->Begin(0x407c01d);
                 b->AddInt(0x3475385, mpMixable->GetId());
                 b->AddInt(0x34753a7, key);
-                b->AddFloat(0x34753aa, v);
-                b->Commit();
+                ((Serializer*)b)->WriteFloat(0x34753aa, v);
+                ((CmdQueue*)b)->FinishCommand();
             }
             n = RBTreeIncrement((RBNode*)n);
         } while (n != &anchor);
@@ -6709,9 +6729,9 @@ void AudioSystem_s00a2_5c40::Update(float dt)
     if (mQueue_304.FUN_00a0f980() && mbX_3f5) {
         ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
         mbX_3f5 = 0;
-        mQueue_304.FUN_00a0fee0(&mQueue_354);
+        ((CmdQueue*)&mQueue_304)->Swap((CmdQueue*)&mQueue_354);
         ((Mutex_s00a2_5c40*)mMutex)->Unlock();
-        mQueue_304.FUN_00a0fdc0();
+        ((CmdQueue*)&mQueue_304)->RewindRead();
     }
     if (!mQueue_304.FUN_00a0f980()) {
         uint limit = *(uint*)&mpX_208;   // stopwatch time limit source
@@ -6724,14 +6744,14 @@ void AudioSystem_s00a2_5c40::Update(float dt)
             if ((it & 3) == 0) {
                 // timing poll (no observable result beyond loop control)
             }
-            if (!mQueue_304.FUN_00a0f9a0()) break;
+            if (!((CmdQueue*)&mQueue_304)->ReadNext()) break;
             void* vt = mpVtbl;
             void* arg = (void*)&mRing_1366d4;   // placeholder for the queue token
             (void)arg;
             ((void(__thiscall*)(void*, void*))((void**)(*(void**)vt))[0x12c / 4])(this, arg);
         }
         if (mQueue_304.FUN_00a0f990() == 0)
-            mQueue_304.FUN_00a0fdd0();
+            ((CmdQueue*)&mQueue_304)->Clear();
     }
     ++mX_15b6b4;
     if (!mQueue_214.FUN_00a0f980() && !mbX_3f4) {
@@ -6741,7 +6761,7 @@ void AudioSystem_s00a2_5c40::Update(float dt)
         (void)it;
         ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
         mbX_3f4 = 1;
-        mQueue_264.FUN_00a0fee0(&mQueue_214);
+        ((CmdQueue*)&mQueue_264)->Swap((CmdQueue*)&mQueue_214);
         ((Mutex_s00a2_5c40*)mMutex)->Unlock();
     }
 }
@@ -7115,7 +7135,7 @@ void AudioSystem_s00a2_5c40::Shutdown_268b0()
         if (!mQueue_3a4.FUN_00a0f980()) {
             if (DAT_0166d9f4)
                 ((void(__thiscall*)(void*))vc_s00a2_5c40(DAT_0166d9f4, 0xc0))(DAT_0166d9f4);
-            mQueue_3a4.FUN_00a0fee0(&mQueue_354);
+            ((CmdQueue*)&mQueue_3a4)->Swap((CmdQueue*)&mQueue_354);
             mbX_3f5 = 1;
             if (DAT_0166d9f4)
                 ((void(__thiscall*)(void*))vc_s00a2_5c40(DAT_0166d9f4, 0xc4))(DAT_0166d9f4);
@@ -8013,8 +8033,8 @@ int Sys_s00a2_8120::GetCounterPlaylist(unsigned key)
         BitGetter_a28d70 bits;
         bits.mpBitBuffer = *(unsigned char**)((char*)owner + 0x14);
         bits.mBitPosition = 0;
-        bits.GetBits(4);
-        result = (int)bits.GetBits(4);
+        ((BitGetter*)&bits)->GetBits(4);
+        result = (int)((BitGetter*)&bits)->GetBits(4);
         Key4_s00a2_8120 pair;
         pair.a = key;
         pair.b = (unsigned)result;
@@ -8504,7 +8524,7 @@ bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
     void* modeStr = cfg->GetString(modeId);
     if (modeStr) {
         WString ws;
-        ws.RangeInit((const wchar_t*)modeStr);
+        ((cWString*)&ws)->RangeInitialize((const wchar_t*)modeStr);
         float v;
         if (FUN_006ab760(&ws, g_wMono))
             v = 0.0f;
@@ -8728,7 +8748,7 @@ void SmallStubs::DestroyBuckets(int param_2, u32 param_3)
             RBTreeStub* stub = (RBTreeStub*)((char*)puVar1 + 8);
             void* puVar3 = *(void**)((char*)puVar1 + 0x14);
             while (puVar3) {
-                stub->DoNukeSubtree(*(void**)puVar3);
+                stub->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)puVar3));
                 void* next = *(void**)((char*)puVar3 + 4);
                 operator_delete__(puVar3);
                 puVar3 = next;
@@ -8981,7 +9001,7 @@ bool Submix_s00a2_af30::Init(void* param)
         *(u32*)slot = name;
         *(void**)(*(void**)(self + 0x18)) = slot;
     }
-    vc->SetSendId(*(u32*)(self + 0x974));
+    ((EA::Audio::VoiceContainer_s00a3_3ee0*)vc)->SetSendId(*(u32*)(self + 0x974));
     if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x8a69beee))
         ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x2c))(esi, 0x8a69beee, self + 0x1608);
     vc->Create(*(u8*)(self + 0x1608));
@@ -9315,7 +9335,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         cmd->GetUint32(0x3475385, &handle);
         Vec3 pos;
         Vec3* ppos = 0;
-        if (cmd->GetVector3(0x39e41ea, &pos.x))
+        if (((EA::Audio::Command_s00a0_f350*)cmd)->GetVector3(0x39e41ea, &pos.x))
             ppos = &pos;
         if (vcall<bool>(this, 0x94, id, handle, 0, ppos, 0))
             break;
@@ -9365,7 +9385,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         float f;
         cmd->GetUint32(0x3475385, &a);
         cmd->GetUint32(0x34753a7, &b);
-        if (cmd->SetT1(0x34753ad, 0, 0))
+        if (((EA::Audio::Command_s00a0_f350*)cmd)->SetT1(0x34753ad, 0, 0))
             cmd->GetUint32(0x34753ad, &e);
         cmd->GetFloat(0x34753aa, &f);
         vcall<void>(this, 0xac, a, b, f, e != 0);
@@ -9376,7 +9396,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         u32 a, b, size;
         cmd->GetUint32(0x3475385, &a);
         cmd->GetUint32(0x34753a7, &b);
-        void* data = cmd->GetData(0x34753b0, &size);
+        void* data = ((EA::Audio::Command_s00a0_f350*)cmd)->GetData(0x34753b0, (void**)&size);
         vcall<void>(this, 0xa8, a, b, data, size);
         break;
     }
@@ -9409,9 +9429,9 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         Vec3 pos;
         Mat33 mat;
         cmd->GetUint32(0x490d2eb, &listener);
-        cmd->GetVector3(0x3abafae, &pos.x);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->GetVector3(0x3abafae, &pos.x);
         mListenerPos[listener] = pos;
-        cmd->GetMatrix33(0x39e41fc, mat.m);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->GetMatrix33(0x39e41fc, mat.m);
         mListenerMat[listener] = mat;
         break;
     }
@@ -9585,7 +9605,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         cmd->GetUint32(0x4501144, &a);
         cmd->GetVoidPtr(0x45705b8, &p);
         cmd->GetVoidPtr(0x45706c7, &q);
-        void* data = cmd->GetData(0x4501150, &size);
+        void* data = ((EA::Audio::Command_s00a0_f350*)cmd)->GetData(0x4501150, (void**)&size);
         if (data)
             n = size >> 2;
         vcall<void>(this, 0x1f4, a, data, n, p, q);
@@ -9603,7 +9623,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
         u32 a, e = 0;
         float f;
         cmd->GetUint32(0x34753a7, &a);
-        if (cmd->SetT1(0x34753ad, 0, 0))
+        if (((EA::Audio::Command_s00a0_f350*)cmd)->SetT1(0x34753ad, 0, 0))
             cmd->GetUint32(0x34753ad, &e);
         cmd->GetFloat(0x34753aa, &f);
         vcall<void>(this, 0xb0, a, f, e != 0);
@@ -9612,7 +9632,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
 
     case 0x60c62f5: {
         u32 size;
-        u32* ids = (u32*)cmd->GetData(0x60c631d, &size);
+        u32* ids = (u32*)((EA::Audio::Command_s00a0_f350*)cmd)->GetData(0x60c631d, (void**)&size);
         if (ids) {
             for (u32 remaining = size >> 2; remaining != 0; --remaining) {
                 u32 id = *ids++;
@@ -9671,7 +9691,7 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
     }
 
     case 0x7f43dc0:
-        cmd->GetVector3(0x39e41ea, &mVec15bbe4.x);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->GetVector3(0x39e41ea, &mVec15bbe4.x);
         mbHasVec15bbe4 = 1;
         break;
 
@@ -9893,7 +9913,7 @@ int AudioSystem::FUN_00a2e0e0(uint* p)
         if (*(uint*)node != *p) break;
         *bucket = *(uchar**)(node + 0x24);
         for (E0Sub_s00a2_e0e0* s = *(E0Sub_s00a2_e0e0**)(node + 0x14); s; ) {
-            ((E0Tree_s00a2_e0e0*)(node + 8))->DoNukeSubtree(s->sub);
+            ((E0Tree_s00a2_e0e0*)(node + 8))->DoNukeSubtree((eastl::rbtree_node_base*)s->sub);
             E0Sub_s00a2_e0e0* nx = s->next;
             operator delete[](s);
             s = nx;
@@ -11321,7 +11341,7 @@ void SystemDtor::Destroy()
     NoPoolTail<0x462e5>(d);
     HTBASE(0x4629f)->TS_Free(d[0x4629f], d[0x462a0]);
     PoolTail<0x4629f>(d);
-    ((HT*)&d[0x46297])->RbNuke(d[0x4629a]);
+    ((WorldMapStorage*)&d[0x46297])->DoNukeSubtree((eastl::rbtree_node_base*)d[0x4629a]);
     HTBASE(0x46290)->Fb6fdf0(d[0x46290], d[0x46291]);
     NoPoolTail<0x46290>(d);
     HTBASE(0x46288)->Fb6fdf0(d[0x46288], d[0x46289]);
@@ -11390,26 +11410,26 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
         if (rt::gpCmdStub)
             ((void (__thiscall*)(void*))AVS(rt::gpCmdStub, 0xc0))(rt::gpCmdStub);
         s3f4 = 0;
-        q2.FunFee0(&q1);
+        ((CmdQueue*)&q2)->Swap((CmdQueue*)((CmdQueue*)&q1));
         if (rt::gpCmdStub)
             ((void (__thiscall*)(void*))AVS(rt::gpCmdStub, 0xc4))(rt::gpCmdStub);
-        q2.FunFdc0();
+        ((CmdQueue*)&q2)->RewindRead();
     }
 
     if (!q2.FunF980()) {
         uint32_t spins = 0;
         EA::LimitStopwatch_s00a3_2f20 dispatchTimer(3, false);
-        dispatchTimer.SetTimeLimit(cq0, true);
+        ((EA::LimitStopwatch*)&dispatchTimer)->SetTimeLimit(cq0, true);
         do {
             ++spins;
             if ((spins & 3) == 0 && !dispatchTimer.HasTimeLeft())
                 break;
-            if (!q2.FunF9a0())
+            if (!((CmdQueue*)&q2)->ReadNext())
                 break;
             ((void (__thiscall*)(System_s00a3_2f20*, void*))AVS(this, 0x130))(this, q2.GetArg());
         } while (true);
         if (q2.FunF990() == 0) {
-            q2.FunFdd0();
+            ((CmdQueue*)&q2)->Clear();
             ++s3f8;
         }
     }
@@ -11431,7 +11451,7 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
 
         uint32_t spins = 0;
         EA::LimitStopwatch_s00a3_2f20 bindTimer(3, false);
-        bindTimer.SetTimeLimit(cq2, true);
+        ((EA::LimitStopwatch*)&bindTimer)->SetTimeLimit(cq2, true);
         do {
             ++spins;
             if ((spins & 3) == 0 && !bindTimer.HasTimeLeft())
@@ -11515,12 +11535,12 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
                         ((void (__thiscall*)(void*))AVS(pRelease, 4))(pRelease);
                     }
                 }
-                q5.Fun102e0(0x3a0fcce);
-                q5.Fun10120(0x3a0fce5, pCmd->mType);
-                q5.Fun10120(0x3475385, pCmd->mArg1);
-                q5.Fun10120(0x39e3c9f, pCmd->mArg2);
-                q5.Fun10120(0x39e3ca6, pCmd->mArg3);
-                q5.FunF940();
+                ((Serializer*)&q5)->BeginTree(0x3a0fcce);
+                ((CmdQueue*)&q5)->AddUint32(0x3a0fce5, pCmd->mType);
+                ((CmdQueue*)&q5)->AddUint32(0x3475385, pCmd->mArg1);
+                ((CmdQueue*)&q5)->AddUint32(0x39e3c9f, pCmd->mArg2);
+                ((CmdQueue*)&q5)->AddUint32(0x39e3ca6, pCmd->mArg3);
+                ((CmdQueue*)&q5)->FinishCommand();
                 pRec += 5;
             } while (pRec != pEnd);
         }

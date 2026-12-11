@@ -2,6 +2,12 @@
 #include <intrin.h>
 #include "EA/Audio/ResponseCurve.h"
 #include <math.h>
+struct AttributeSet {  // defined in cmn/system.cpp.cpp
+    void getFloat(int, float*);  // 0x0112cc80
+};
+struct AudioObject {  // defined in cmn/system.cpp.cpp
+    void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
+};
 
 namespace EA {
 namespace Audio {
@@ -33,8 +39,6 @@ namespace rw {
 namespace audio {
 namespace core {
 struct System_s00a3_8e40 {
-    void IsCommandComplete(int cmd, float v);   // 0x0112ccf0
-    void GetLevel(int a, float* out);           // 0x0112cc80
 };
 }
 }
@@ -163,7 +167,7 @@ void cEmitterSndPlayer::SetCommandComplete(float t)
         int v;
         if (mE04 > t) v = 1;
         else v = 0;
-        s->IsCommandComplete(kCommandIdSetCommandComplete, (float)v);
+        ((AudioObject*)s)->IsCommandComplete(kCommandIdSetCommandComplete, (float)v);
     }
 }
 }}  // namespace SP::Audio
@@ -176,11 +180,11 @@ bool cEmitterSndPlayer::GetProperty(uint32_t key, float* out)
     if (mpE00) {
         AudioLockGuard_s00a3 lock;
         if (md10 == 1) {
-            ((rw::audio::core::System_s00a3_8e40*)mpE00)->GetLevel(1, out);
+            ((AttributeSet*)mpE00)->getFloat(1, out);
         } else {
             float a, b;
-            ((rw::audio::core::System_s00a3_8e40*)mpE00)->GetLevel(0, &a);
-            ((rw::audio::core::System_s00a3_8e40*)mpE00)->GetLevel(2, &b);
+            ((AttributeSet*)mpE00)->getFloat(0, &a);
+            ((AttributeSet*)mpE00)->getFloat(2, &b);
             *out = (b + a) * 0.5f;
         }
     }

@@ -6,6 +6,18 @@
 #include <math.h>
 #include <intrin.h>
 #include "cSPUILayout.h"
+struct FeedItem;
+struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_00662920(bool);  // 0x00662920
+    void* FUN_00662a20(unsigned int);  // 0x00662a20
+    void FUN_00662c10(void*);  // 0x00662c10
+};
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    FeedItem* FUN_00664610(unsigned int);  // 0x00664610
+};
+struct CItem {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void Refresh(unsigned short*);  // 0x006666c0
+};
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 
@@ -43,7 +55,6 @@ struct FeedListS {
 };
 struct FeedItemS {
     void  FUN_00666630(s32* cnt, u32** base);          // 0x00666630 CFeed::Reserve
-    void  FUN_006666c0(void* text);                    // 0x006666c0 CItem::Refresh
 };
 struct UIntVecS {
     void  FUN_004558a0(u32* pos, const u32* value);    // 0x004558a0 VectorInsertU32
@@ -78,12 +89,8 @@ class CFeedList
 {
 public:
     void  FUN_006628d0();
-    void  FUN_00662920(int on);
-    void* FUN_00662a20(int a);
-    void  FUN_00662c10(void* item);
     void  FUN_00663350(int a);
     unsigned FUN_00664600();
-    void* FUN_00664610(unsigned idx);
 };
 class cString12
 {
@@ -345,7 +352,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
     u16 buf[64];
     buf[0] = 0;
     FUN_00f14120(buf, (void*)0x146e428, kept, cnt);
-    ((FeedItemS*)feed)->FUN_006666c0(buf);
+    ((CItem*)feed)->Refresh(buf);
     if (anyInv) {
       char* icon = *(char**)(feed + 0xa0);
       (*(void(__thiscall**)(char*, u32))(*(void***)icon + 0x50 / 4))(
@@ -387,8 +394,8 @@ void cString12::Swap_01065510(cString12* other)
 // @ 0x010655a0
 void cEmpire::PopulateFeed_010655a0()
 {
-    mpFeedList->FUN_00662920(1);
-    void* list = mpFeedList->FUN_00662a20(0);
+    ((FeedList*)mpFeedList)->FUN_00662920(1);
+    void* list = ((FeedList*)mpFeedList)->FUN_00662a20(0);
     if (list == 0)
         return;
 
@@ -396,11 +403,11 @@ void cEmpire::PopulateFeed_010655a0()
     unsigned count = mpFeedList->FUN_00664600();
     for (unsigned i = 0; i < count; ++i)
     {
-        CFeedItem* item = (CFeedItem*)mpFeedList->FUN_00664610(i);
+        CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory*)mpFeedList)->FUN_00664610(i);
         item->Reserve_666630(0, 0);
     }
     if (mpSelected != 0)
-        mpFeedList->FUN_00662c10(mpSelected);
+        ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);
 }
 
 // @ 0x01065860

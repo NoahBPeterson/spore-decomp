@@ -19,6 +19,12 @@
 #include "EA/Audio/Allocator2.h"
 #include "EA/Thread/Thread.h"
 #include <stddef.h>
+struct AudioObject {  // defined in cmn/system.cpp.cpp
+    void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
+};
+namespace rw { namespace audio { namespace core { struct Voice {  // defined in cmn/voice.cpp.cpp
+    void Release();  // 0x0112e950
+}; } } }
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -42,7 +48,7 @@ struct PlugInConfig_s00a3_3ee0 {
 namespace rw {
 namespace audio {
 namespace core {
-class Voice_s00a3_3ee0 { public: void Release(); };                               // 0x0112e950
+class Voice_s00a3_3ee0 { };                               // 0x0112e950
 }
 }
 }
@@ -368,7 +374,6 @@ namespace EA {
 namespace Audio {
 struct Voice
 {
-    void SetCommandComplete(uint32_t command, float value);   // 0x0112ccf0
 };
 }
 }
@@ -410,9 +415,9 @@ void VoiceContainer_s00a3_2f20::CommitBoundProperties()
             Binding* pBinding = (Binding*)((char*)mpBindingsBegin + offset);
             if (pBinding->mpVoice) {
                 if (!pBinding->mbAltPath && !(pBinding->mFlags20 & 2))
-                    ((Voice*)pBinding->mpVoice)->SetCommandComplete(pBinding->mCommand, pBinding->mValueA);
+                    ((AudioObject*)pBinding->mpVoice)->IsCommandComplete(pBinding->mCommand, pBinding->mValueA);
                 else if (pBinding->mFlags20 & 1)
-                    ((Voice*)pBinding->mpVoice)->SetCommandComplete(pBinding->mCommand, pBinding->mValueB);
+                    ((AudioObject*)pBinding->mpVoice)->IsCommandComplete(pBinding->mCommand, pBinding->mValueB);
             }
             offset += 36;
         } while (--n != 0);
@@ -623,7 +628,7 @@ void VoiceContainer_s00a3_3ee0::Destroy()
         } while (--n);
     }
     if (mpVoice) {
-        mpVoice->Release();
+        ((rw::audio::core::Voice*)mpVoice)->Release();
         mpVoice = 0;
     }
     mbCreated = false;

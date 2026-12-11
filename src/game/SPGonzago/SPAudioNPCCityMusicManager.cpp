@@ -6,6 +6,9 @@
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00eaa9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -79,7 +82,6 @@ namespace SP {
 namespace Audio {
 struct RandomState {
     uint32_t mState;                // +0x00
-    uint32_t Range(uint32_t count); // 0x00a68fb0
 };
 }
 }
@@ -263,7 +265,7 @@ uint32_t cNPCCityMusicManager::AcquireChannel(uint32_t id)
             ties = 1;
         }
     }
-    uint32_t pick = mRandom.Range((uint32_t)ties);
+    uint32_t pick = ((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform((uint32_t)ties);
     uint32_t found = 0;
     for (ChannelIterator it = map.begin(), e = map.end(); it != e; ++it) {
         if (it.mpNode->mRefCount == best) {

@@ -30,6 +30,21 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+struct EditorFrame {  // defined in SPEditors/SPEditorUI.cpp
+    void FUN_005df8d0();  // 0x005df8d0
+};
+struct EditorUI2 {  // defined in SPEditors/SPEditorUI.cpp
+    void DoSaveAndExit();  // 0x005dfb40
+};
+namespace SP { namespace Pollen { struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
+    SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
+}; } }
+struct cSPPlayModeSubModePhoto_s0063_e880 {  // defined in SPEditors/SPSubModePhoto.cpp
+    bool IsPhotosWriting(bool);  // 0x0063eb90
+};
+struct Dbg_s0080_2a30 {  // defined in Spui/SPUIDebugConsole.cpp
+    void Show(int);  // 0x00802a30
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, char, int, int);  // 0x00807840
@@ -171,7 +186,7 @@ struct cYTMgr { void SetMode(bool a, bool b); };                                
 cYTMgr* GetYTMgr();                                                                        // 0x0067CAC0
 struct IWinMgrLike { virtual void v0(); virtual void* GetCurrent(); };                     // slot 1
 IWinMgrLike* GetWindowManager();                                                           // 0x0067CAA0
-struct cWinOwnerSub { void Func(bool b); };                                                // 0x00802A30
+struct cWinOwnerSub { };                                                // 0x00802A30
 struct cWinOwnerBase0 { virtual void f0(); };
 struct cWinOwnerBase1 { virtual void f1(); };
 struct cWinOwner : cWinOwnerBase0, cWinOwnerBase1 {
@@ -451,8 +466,6 @@ struct IPaletteObject {
 };
 struct cSPEditorUI_s0063_6560 {
     IWindow_s0063_6560* FindWindowByID(uint32_t id);                     // 0x005DC310
-    void DoSaveAndExit();                                     // 0x005DFB40
-    void SetMode103();                                        // 0x005DF8D0
 };
 struct cAppModeEditorBase_s0063_6560 {
     uint32_t pad00[0x78 / 4];
@@ -466,7 +479,6 @@ struct cSPPlayModeSubModePhoto_s0063_6560 {
     uint32_t pad00[0x50 / 4];
     cPhotoQueue mQueue;                                       // +0x50
     cPhotoQueue* GetQueue() { return &mQueue; }
-    bool IsPhotosWriting(bool b);                             // 0x0063EB90
     void FUN_0063ece0(int a);                                 // 0x0063ECE0
 };
 struct cSPPlayMode_s0063_6560 {
@@ -932,7 +944,7 @@ struct FxController {
 };
 struct UIHelperObj { void FUN_0067c420(); };
 UIHelperObj* __stdcall FUN_0067cac0(int a, int b);
-struct WinMgrHandler { void FUN_00802a30(int v); };
+struct WinMgrHandler { };
 struct WinMgrOwner { uint32_t pad[0x2d8 / 4]; WinMgrHandler* mHandler; };
 struct WinMgr { virtual void w0(); virtual void* GetCurrent(); };
 WinMgr* WindowManager();
@@ -1383,7 +1395,7 @@ void cSPPlayModeUI_s0063_4490::SetSendEmailDialogVisibility(bool v)
         BeginModal(w, 0, 0);
         void* p = WindowManager()->GetCurrent();
         WinMgrOwner* o = p ? (WinMgrOwner*)((char*)p - 4) : 0;
-        o->mHandler->FUN_00802a30(0);
+        ((Dbg_s0080_2a30*)o->mHandler)->Show(0);
     } else {
         FUN_0067cac0(1, 1)->FUN_0067c420();
         EndModal(w, 0, 0);
@@ -1663,7 +1675,7 @@ void SP::cSPPlayModeUI_s0063_54c0::ShowYouTubeLoginDialog()
     SPUIHelpers::BeginModal(mpYouTubeDlg, 0, 0);
     void* m = GetWindowManager()->GetCurrent();
     cWinOwner* o = m ? (cWinOwner*)((char*)m - 4) : 0;
-    o->mpSub->Func(false);
+    ((Dbg_s0080_2a30*)o->mpSub)->Show(false);
 }
 
 // @ 0x00636260
@@ -1925,17 +1937,17 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
 
     case 0x44782a8:
         if (!(mpEditor->mpEditorUI->FindWindowByID(0x3f67620)->GetFlags() & 1)
-            && !mpPlayMode->GetPhotoMode()->IsPhotosWriting(false)) {
+            && !((cSPPlayModeSubModePhoto_s0063_e880*)mpPlayMode->GetPhotoMode())->IsPhotosWriting(false)) {
             RecordEvent2(0xf515d2c3, GetRecorderState());
-            mpEditor->mpEditorUI->DoSaveAndExit();
+            ((EditorUI2*)mpEditor->mpEditorUI)->DoSaveAndExit();
         }
         return true;
 
     case 0x44dcbc8:
         if (!(mpEditor->mpEditorUI->FindWindowByID(0x3f67620)->GetFlags() & 1)
-            && !mpPlayMode->GetPhotoMode()->IsPhotosWriting(true)) {
+            && !((cSPPlayModeSubModePhoto_s0063_e880*)mpPlayMode->GetPhotoMode())->IsPhotosWriting(true)) {
             RecordEvent2(0xa03e74b2, GetRecorderState());
-            mpEditor->mpEditorUI->SetMode103();
+            ((EditorFrame*)mpEditor->mpEditorUI)->FUN_005df8d0();
         }
         return true;
 
@@ -2037,7 +2049,6 @@ struct EmailStr_s0063_75e0 {
     EmailStr_s0063_75e0(const EmailStr_s0063_75e0& x);                      // 0x0057CB10
     ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
     int sprintf(const char* fmt, ...);                                      // 0x00472FE0
-    void erase(u32 pos, u32 n);                                             // 0x0061E200
 };
 
 // @ 0x006375e0
@@ -2050,7 +2061,7 @@ char FindParentDir2(EmailStr_s0063_75e0 name)
         for (; i < (u32)(name.mpEnd - name.mpBegin); ++i) {
             if (!isalpha((unsigned char)name.mpBegin[i])) { ok = 0; break; }
         }
-        if (ok) name.erase(pos, (u32)-1);
+        if (ok) ((SP::Pollen::String8*)&name)->erase(pos, (u32)-1);
     } else {
         ok = 0;
     }
@@ -2347,7 +2358,7 @@ void SP::cSPPlayModeUI_s0063_7f80::ShowMovieSavedDialogCustom()
     SPUIHelpers::BeginModal(mpDialog, 0, 0);
     void* m = GetWindowManager()->GetCurrent();
     cWinOwner* o = m ? (cWinOwner*)((char*)m - 4) : 0;
-    o->mpSub->Func(false);
+    ((Dbg_s0080_2a30*)o->mpSub)->Show(false);
 }
 
 // @ 0x0091bec0

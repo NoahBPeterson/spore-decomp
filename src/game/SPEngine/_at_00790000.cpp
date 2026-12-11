@@ -13,6 +13,12 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
+struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
+    void push_back(unsigned short const&);  // 0x006f66a0
+};
+struct CellAccessor {  // defined in SPEngine/_at_00700000.cpp
+    int Get(int*);  // 0x00700360
+};
 void TeardownLightArrays(int, void**);  // 0x00762d70
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -27,7 +33,6 @@ float gExtraPoseTransform[16];
 unsigned char gHasExtraPoseTransform;
 extern void *operator_new__(void *, int, unsigned int);
 struct StubHandle {
-    int __thiscall Method(int *);
 };
 // ---- items of slice s00795ec0 end
 
@@ -522,7 +527,6 @@ struct UShortVec_s0079_d190 {
     uint16_t* mpCapacity;
     int       mAllocator;
     void DoInsertValue(uint16_t* pos, const uint16_t& v);       // 0x006f5bc0
-    void push_back_call(const uint16_t& v);                     // 0x006f66a0 (out-of-line push_back)
     void push_back(const uint16_t& v)
     {
         if (mpEnd < mpCapacity) {
@@ -774,7 +778,7 @@ int *__fastcall FUN_007965c0(int *pPose)
 void FUN_00796650(StubHandle *pHandle)
 {
     if (pHandle != 0) {
-        DAT_01634370 = pHandle->Method(&DAT_01634374);
+        DAT_01634370 = ((CellAccessor*)pHandle)->Get(&DAT_01634374);
         return;
     }
     DAT_01634370 = 0;
@@ -3274,9 +3278,9 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
             break;
         case 2: {
             UShortVec_s0079_d190* dst = sum > 1 ? above : below;
-            dst->push_back_call(FetchIndex16_s0079_d190(ib, i));
-            dst->push_back_call(FetchIndex16_s0079_d190(ib, i + 1));
-            dst->push_back_call(FetchIndex16_s0079_d190(ib, i + 2));
+            ((cVecU16*)dst)->push_back(FetchIndex16_s0079_d190(ib, i));
+            ((cVecU16*)dst)->push_back(FetchIndex16_s0079_d190(ib, i + 1));
+            ((cVecU16*)dst)->push_back(FetchIndex16_s0079_d190(ib, i + 2));
             break;
         }
         case 3: {

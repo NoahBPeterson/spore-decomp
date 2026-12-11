@@ -24,6 +24,17 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+struct IData_s0092_abb0;
+namespace EA { namespace Clipboard { class IData; } }
+namespace EA { namespace Text { struct ParagraphBreakIterator {  // defined in UTFSpore_Win32/_at_00880000.cpp
+    unsigned int GetNextParagraphBreak();  // 0x008883a0
+}; } }
+namespace EA { namespace Clipboard { struct Clipboard {  // defined in UTFSpore_Win32/EAClipboard.cpp
+    bool GetClipboardData(unsigned int, EA::Clipboard::IData**);  // 0x0092a8d0
+}; } }
+struct Clipboard_s0092_abb0 {  // defined in UTFSpore_Win32/EAClipboard.cpp
+    bool SetClipboardData(IData_s0092_abb0*, bool);  // 0x0092abb0
+};
 unsigned int* UpperBound(unsigned int*, unsigned int*, unsigned int const*);  // 0x009212c0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -103,7 +114,6 @@ class BreakIterBase : public TextRunIter {
 public:
     uint32_t mBreakState;                                                                                      // +0x1c
     unsigned SetPosition(unsigned pos);                                                                        // 0x00888220
-    uint32_t NextParagraph();                                                                                  // 0x008883a0
 };
 
 class CharBreakIter : public BreakIterBase {
@@ -171,8 +181,6 @@ IData* CreateTextData(const wchar_t* text, int len);                            
 
 class ClipboardService {
 public:
-    bool SetClipboardData(IData* d, int flag);                                                                 // 0x0092abb0
-    bool GetClipboardData(int fmt, IData** out);                                                               // 0x0092a8d0
 };
 
 ClipboardService* GetClipboard(int which);                                                                     // 0x0092ad50
@@ -1844,7 +1852,7 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
                     EA::Clipboard::IData* d =
                         EA::Clipboard::CreateTextData(p, static_cast<int>(selEnd - selStart));
                     if (d) {
-                        bool ok = clip->SetClipboardData(d, 1);
+                        bool ok = ((Clipboard_s0092_abb0*)clip)->SetClipboardData((IData_s0092_abb0*)d, 1);
                         d->Release();
                         if (!ok)
                             SendErrorMessage(6);
@@ -1863,7 +1871,7 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
             EA::Clipboard::ClipboardService* clip = EA::Clipboard::GetClipboard(0);
             if (bit6 && !readOnly && clip) {
                 EA::Clipboard::IData* d;
-                if (clip->GetClipboardData(3, &d)) {
+                if (((EA::Clipboard::Clipboard*)clip)->GetClipboardData(3, &d)) {
                     unsigned n = (d->GetSize() >> 1) - 1;
                     if (mLineWrapMode == 0) {
                         const wchar_t* p = d->GetData();
@@ -2663,7 +2671,7 @@ void EA::UTFWinControls::WinTextEdit::RecalculateLineBreaks()
     it.mBreakState = 0;
     uint32_t prev = 0;
     while (it.mnPosition != it.mnEndPosition) {
-        uint32_t pos = it.NextParagraph();
+        uint32_t pos = ((EA::Text::ParagraphBreakIterator*)&it)->GetNextParagraphBreak();
         Paragraph p;
         p.mTextIndex = prev;
         p.mTextLength = pos - prev;

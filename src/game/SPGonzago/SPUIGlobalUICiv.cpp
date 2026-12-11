@@ -154,6 +154,34 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+struct Batch2D;
+struct IRenderMode;
+class cCivilization {  // defined in SPGonzago/SPCivilization.cpp
+public:
+    int FUN_00bf0f40();  // 0x00bf0f40
+    bool SuperweaponOnCooldown(int);  // 0x00bf1790
+    float GetSuperweaponCooldown(int);  // 0x00bf17f0
+};
+struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
+    float* GetImageIconScale(float*, unsigned int);  // 0x00830d30
+    float* GetImageIconOffset(float*, unsigned int);  // 0x00830d60
+};
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+struct S {  // defined in SPGonzago/_at_00b80000.cpp
+    int FUN_00b8f860();  // 0x00b8f860
+};
+struct CStub {  // defined in SPGonzago/SPVehicle.cpp
+    void SetStance(unsigned int, char);  // 0x00c9fa70
+};
+struct cCityInputStrategy {  // defined in SPGonzago/SPCityInputStrategy.cpp
+    void FUN_00cf1be0(int);  // 0x00cf1be0
+};
+struct Strat_s00cf_7dc0 {  // defined in SPGonzago/SPCityModeStrategy.cpp
+    void OnTechLevelUpgradeButtonPress();  // 0x00cf8160
+};
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
@@ -176,7 +204,7 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
     void clear() { erase(mBegin, mEnd); }
     ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) FreeBlock(mBegin); }
 };
-struct Species { uint32_t FUN_00b8f860(); };            // 0xb8f860 (this = species)
+struct Species { };            // 0xb8f860 (this = species)
 struct SpeciesManager { Species* FUN_00b90410(const Key& id); };       // 0xb90410
 SpeciesManager* FUN_00b3d420();                         // 0xb3d420
 struct Random { uint32_t FUN_00a68fb0(uint32_t max); }; // 0xa68fb0
@@ -675,9 +703,6 @@ struct sCivilizationList {          // 0x00b25ca0 result
 class cCivilization_s00e0_52d0 {
 public:
     int32_t GetRwTypeKind(uint32_t nType);          // 0x00bef980 ret 4
-    int32_t GetSuperweaponSpeccy();                 // 0x00bf0f40 ret 0
-    bool SuperweaponOnCooldown(int32_t nKind);      // 0x00bf1790 ret 4
-    float GetSuperweaponCooldown(int32_t nKind);    // 0x00bf17f0 ret 4
     bool CanUseSuperweapon(int32_t nKind);          // 0x00bf8a00 ret 4
     int32_t GetSuperweaponLevel(uint32_t nType);    // 0x00befa50 ret 4
     float InteractionScore(uint32_t nType);         // 0x00bf6cb0 ret 4
@@ -709,7 +734,6 @@ class cVehicle : public cIObject {
 public:
     uint8_t mnPadC4[0xa60];     // +0xc4
     int32_t mnStance;           // +0xb24
-    void SetStance(int32_t nStance, bool bInstant);   // 0x00c9fa70 ret 8
 };
 class cTerrainEditor {
 public:
@@ -745,14 +769,12 @@ public:
     cCommRelay* mpRelay;        // +0xe4
     uint8_t mnPadE8[0x58];      // +0xe8
     int32_t mnSelectedWeapon;   // +0x140
-    void EnterWeaponMode(int32_t nKind);   // 0x00cf1be0 ret 4
 };
 class cCivModeStrategy {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8)
     virtual void ExecuteMessage(uint32_t nMessage, uint32_t nArg);   // +0x24
     cCivModeState* GetState();                     // 0x00cf74f0 ret 0
-    void OnTechLevelUpgradeButtonPress();          // 0x00cf8160 ret 0
 };
 cCivModeStrategy* GetCivModeStrategy();            // 0x00cf74c0
 class cRenderCtx;
@@ -798,13 +820,9 @@ public:
     int32_t mnWidth;            // +0x1c
     int32_t mnHeight;           // +0x20
     int32_t GetField10(int32_t nIndex);                      // 0x00830cf0 ret 4
-    void GetPair38(float* pOut, int32_t nCount);             // 0x00830d30 ret 8
-    void GetPair40(float* pOut, int32_t nCount);             // 0x00830d60 ret 8
 };
 class cRenderCtx {
 public:
-    void* Begin2D(void* pRenderMode);    // 0x0095bc10 ret 4
-    void End2D();                        // 0x0095bb20 ret 0
 };
 struct sBatch2D {
     VSLOT(0)
@@ -1696,7 +1714,7 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3,
     for (Key* it = inList->mBegin; it != inList->mEnd; ++it) {
         Species* sp = mgr->FUN_00b90410(*it);
         if (sp) {
-            uint32_t h = sp->FUN_00b8f860();
+            uint32_t h = ((S*)sp)->FUN_00b8f860();
             if (h == 0x29c388a) vB.push_back(*it);
             else if (h == 0x3a8be428) vC.push_back(*it);
             else if (h == 0x6d60a1cc) vA.push_back(*it);
@@ -1831,7 +1849,7 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
     void* head = (char*)tree + 4;
     for (void* n = *(void**)((char*)tree + 8); n != head; n = RBTreeIncrement((RBNode*)n)) {
         uint32_t id = *(uint32_t*)((char*)n + 0x1c);
-        uint32_t h = ((Species*)id)->FUN_00b8f860();
+        uint32_t h = ((S*)id)->FUN_00b8f860();
         if (h == 0x29c388a) vX.push_back((int)id);
         else if (h == 0x3a8be428) vY.push_back((int)id);
         else if (h == 0x6d60a1cc) vZ.push_back((int)id);
@@ -2757,7 +2775,7 @@ int32_t GetSuperweaponKind(uint32_t nButtonId)
     if (!pPlayer)
         return nKind;
     if (nButtonId == 0x5a55b40) {
-        switch (pPlayer->GetSuperweaponSpeccy()) {
+        switch (((cCivilization*)pPlayer)->FUN_00bf0f40()) {
         case 0: nKind = 2; break;
         case 1: nKind = 8; break;
         case 2: nKind = 5; break;
@@ -2799,7 +2817,7 @@ void cSPUIGlobalUICiv::SuperweaponClick(uint32_t nButtonId)
         return;
     cCivModeState* pState = GetCivModeStrategy()->GetState();
     if (pState->mnSelectedWeapon != nKind) {
-        GetCivModeStrategy()->GetState()->EnterWeaponMode(nKind);
+        ((cCityInputStrategy*)GetCivModeStrategy()->GetState())->FUN_00cf1be0(nKind);
         return;
     }
     GetCivModeStrategy()->ExecuteMessage(0x1b, 0);
@@ -2815,7 +2833,7 @@ bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
     int32_t nKind = GetSuperweaponKind(nButtonId);
     if (nKind == -1)
         return false;
-    if (!pPlayer->SuperweaponOnCooldown(nKind))
+    if (!((cCivilization*)pPlayer)->SuperweaponOnCooldown(nKind))
         return false;
     cUIWindow* pRenderable = pButton->GetRenderable();
     cUIWindow* pTarget = pRenderable->GetRenderable();
@@ -2836,17 +2854,17 @@ bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
     float mfH = (float)nHeight;
     float pair38[4];
     float pair40[4];
-    pSub->GetPair38(pair38, 4);
-    pSub->GetPair40(pair40, 4);
+    ((SPUIStdDrawable*)pSub)->GetImageIconScale(pair38, 4);
+    ((SPUIStdDrawable*)pSub)->GetImageIconOffset(pair40, 4);
     float mfA = pair38[0] * mfW * 0.5f;
     float mfB = pair38[1] * mfH * 0.5f;
     float mfRadius = mfA < mfB ? mfA : mfB;
-    sBatch2D* pBatch = (sBatch2D*)pCtx->Begin2D(0);
+    sBatch2D* pBatch = (sBatch2D*)((RenderCtx*)pCtx)->Begin2D(0);
     pBatch->SetColor(0xbf0000ff);
-    float mfRatio = pPlayer->GetSuperweaponCooldown(nKind) * 0.0f;
+    float mfRatio = ((cCivilization*)pPlayer)->GetSuperweaponCooldown(nKind) * 0.0f;
     DrawArc(pBatch, pArea[0] + mfHalfW, pArea[1] + mfHalfH, mfRadius, 0xbf0000ff, 0xbf0000ff,
             mfRatio, mfRatio, 0, 0.0f);
-    pCtx->End2D();
+    ((RenderCtx*)pCtx)->End2D();
     return true;
 }
 
@@ -2889,7 +2907,7 @@ void cSPUIGlobalUICiv::SelectStance(int32_t nStance)
         cVehicle* pVehicle = 0;
         if (*it)
             pVehicle = ((cIObject*)*it)->AsVehicle(0x137e8e0);
-        pVehicle->SetStance(nStance, false);
+        ((CStub*)pVehicle)->SetStance(nStance, false);
     }
     for (uint32_t* it = selection.mpBegin; it < selection.mpEnd; ++it) {
         if (*it)
@@ -2924,7 +2942,7 @@ void cSPUIGlobalUICiv::SyncStanceWithSelection(int32_t nStance)
         if (*it)
             pVehicle = ((cIObject*)*it)->AsVehicle(0x137e8e0);
         if (bSetStance) {
-            pVehicle->SetStance(nStance, false);
+            ((CStub*)pVehicle)->SetStance(nStance, false);
         } else {
             switch (pVehicle->mnStance) {
             case 0: bHasStance0 = true; break;
@@ -2999,7 +3017,7 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
             bResult = true;
             break;
         case 0x6453746:
-            GetCivModeStrategy()->OnTechLevelUpgradeButtonPress();
+            ((Strat_s00cf_7dc0*)GetCivModeStrategy())->OnTechLevelUpgradeButtonPress();
             break;
         }
         return bResult;
@@ -3032,7 +3050,7 @@ void cSPUIGlobalUICiv::SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnStat
     if (pNext)
         pNext->SetVisible(1, !bVisible);
     if (nKind != -1) {
-        if (pPlayer->SuperweaponOnCooldown(nKind)) {
+        if (((cCivilization*)pPlayer)->SuperweaponOnCooldown(nKind)) {
             pWindow->Invalidate();
             mbCooldownShown[nIndex] = 1;
         } else if (mbCooldownShown[nIndex]) {

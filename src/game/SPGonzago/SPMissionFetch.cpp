@@ -16,6 +16,17 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+struct cArtifactParams;
+struct cSPPlanetaryArtifact;
+struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
+    HashTableCtl* Reset();  // 0x00ba7bd0
+};
+struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
+    void Free();  // 0x00ba8220
+};
+struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    cSPPlanetaryArtifact* SpawnArtifact(cArtifactParams*);  // 0x00ff5d20
+};
 namespace SP { bool IsItemARare(unsigned int*); }  // 0x0103a3c0
 namespace SP { class cString; }
 namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
@@ -496,7 +507,6 @@ struct Mission {
     void  Complete();                        // 0x00c52ea0
 };
 struct Avatar {
-    void* SpawnArtifact(void* params);       // 0x00ff5d20
 };
 struct GameNounMgr {
     Avatar* GetAvatar();                     // 0x00b1fdb0
@@ -575,8 +585,6 @@ struct PickParams {
     uint32_t mPlanet;            // +0x34
     uint32_t mF38;               // +0x38
     uint32_t mF3c;               // +0x3c
-    void Ctor();                 // 0x00ba7bd0
-    void Dtor();                 // 0x00ba8220
 };
 struct SpeciesEntry {            // 0x10-byte vector element of +0x234
     uint8_t  mIsEditor;          // +0x00
@@ -1535,7 +1543,7 @@ bool FetchMission::Init()
     if (t == 0x2ca33bdb) {
         if (mSubtype == 0x809ab04a) {
             PickParams pp;
-            pp.Ctor();
+            ((HashTableCtl*)&pp)->Reset();
             pp.mType = 0x38;
             pp.mCost = 2;
             void* pl = PickPlanet(&pp);
@@ -1543,7 +1551,7 @@ bool FetchMission::Init()
                 void* q = FUN_00b3d3d0(pl);
                 FUN_0103aa00(q);
             }
-            pp.Dtor();
+            ((TwoArrayOwner*)&pp)->Free();
         }
     } else {
         void* rec = GetPlanetRecordFromTargetType(t);
@@ -1555,7 +1563,7 @@ bool FetchMission::Init()
         }
         if (GetTargetPlanet() == 0) {
             PickParams pp;
-            pp.Ctor();
+            ((HashTableCtl*)&pp)->Reset();
             pp.mType = 0x38;
             uint32_t ft = mType;
             if ((int)ft > 0x2dc69129) {
@@ -1588,13 +1596,13 @@ bool FetchMission::Init()
 
             void* pl = PickPlanet(&pp);
             if (!pl) {
-                pp.Dtor();
+                ((TwoArrayOwner*)&pp)->Free();
                 return false;
             }
             FUN_00c47180(pl);
             void* tp = GetTargetPlanet();
             FUN_00bc1b10((TerraMgr*)FUN_00b3d3d0(tp), tp, 0, 0);
-            pp.Dtor();
+            ((TwoArrayOwner*)&pp)->Free();
         }
     }
 
@@ -1640,7 +1648,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                         sp.t28 = 0x28;
                         sp.b12 = 5; sp.f = 0.0f;
                         sp.g[0] = 0;
-                        void* obj = av->SpawnArtifact(&sp);
+                        void* obj = ((cSPSimPlanetHighLOD_s00ff_5d20*)av)->SpawnArtifact((cArtifactParams*)&sp);
                         if (obj) {
                             F<Vec3>(0x1d0) = *((PosProv*)((char*)obj + 0x34))->GetPos();
                         } else {

@@ -25,6 +25,12 @@
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
+}; }
 struct Spatial;
 void __fastcall F8a420(Spatial*);  // 0x00c8a420
 namespace SP { class cGameNounManager; class cIPropertyManager; }
@@ -160,7 +166,6 @@ struct EaString {                // eastl::basic_string<char>
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
             operator delete[](mpBegin_00);
     }
-    void assign(const char* first, const char* last);   // 0x00454cb0  (external)
 };
 struct cRotationRing;
 struct cRotationObj {
@@ -278,7 +283,6 @@ struct cTerrainEditor {
     char  _p000[0x10fc];
     void* mpListA;                        // +0x10fc
     void* mpListB;                        // +0x1100
-    bool  GetFlagValue(uint32_t id, int* outValue);      // 0x00c77380
     void  SetFlagValue(uint32_t id, uint32_t value);     // 0x00c79f00
     bool  HasFlagOrInsert(uint32_t id);                  // 0x00c77bf0
 };
@@ -511,7 +515,7 @@ void cRotationBall::FiniBall()
 // @ 0x00d1dac0
 void cRotationRing::SetNameFromCStr(const char* s)
 {
-    mName_110.assign(s, s + strlen(s));
+    ((BasicString*)&mName_110)->assign(s, s + strlen(s));
 }
 
 // @ 0x00d1db10
@@ -824,8 +828,8 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
         return false;
     }
 
-    bool okA = sphere->GetFlagValue(nameA, (int*)&foundA);
-    if (okA == 0 || sphere->GetFlagValue(nameB, (int*)&foundB) == 0) {
+    bool okA = ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameA, (int*)&foundA);
+    if (okA == 0 || ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameB, (int*)&foundB) == 0) {
         uint32_t n;
         uint32_t flags = 0;
         switch (SP::GetCurrentGameMode()) {

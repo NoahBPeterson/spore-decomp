@@ -17,6 +17,31 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct AmbienceTagList;
+struct ObstaclePoint;
+struct PointerVec;
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
+namespace SP { namespace Audio { struct cAmbienceLayer {  // defined in SPAudio/SPAudioAmbienceLayer.cpp
+    void UpdatePrimitives(float, int);  // 0x00a34ee0
+    void BeginUpdate();  // 0x00a35c00
+    void ProcessTags(AmbienceTagList*, float);  // 0x00a35c40
+    bool Init();  // 0x00a36570
+}; } }
+namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+}; }
+namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
+}; } }
+namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
+}; }
+struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
+    bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
+};
+struct cObstacleManager {  // defined in SPGonzago/_at_00b70000.cpp
+    void Query(ObstaclePoint*, PointerVec*, unsigned int, float, char, ObstaclePoint*);  // 0x00b79c30
+};
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
 namespace EA { namespace Messaging { class IHandler; } }
@@ -256,7 +281,6 @@ struct Thiscall {
     void  FUN_00ea3420(int b);                   // 0x00ea3420 (RedrawMelody)
     void  FUN_00ea3120();                        // 0x00ea3120 (LoopMelody)
     void  SetSoundProperty(int v);               // 0x00ea3040
-    void  InitFromConfiguration(void* cfg, uint id);   // 0x00a1a9d0
     void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
 // ---- items of slice s00e9fca0 end
@@ -412,7 +436,6 @@ struct cAmbienceTag_s00e9_ed80
 extern cAmbienceTag_s00e9_ed80* g_freeTags;                         // [0x016c6a04]
 struct FixedAllocator
 {
-    bool AddCore(void* pCore, unsigned size);            // 0x00926650 (ret 8)
 };
 extern FixedAllocator g_tagAllocator;                    // [0x016c69f4]
 struct TagNode
@@ -455,11 +478,7 @@ public:
     void FUN_00a355e0(const char* name);                 // 0x00a355e0 (ret 4)
     float FUN_00a34ed0();                                // 0x00a34ed0 (ret 0) -> distance
     void FUN_00ed4890(uint32_t hash);                    // 0x00ed4890 (ret 4)
-    void UpdatePrimitives(float dt, uint32_t n);         // 0x00a34ee0 (ret 8)
-    void FUN_00a35c00();                                 // 0x00a35c00 (ret 0)
-    void FUN_00a35c40(IHandlerSlot pList, float t);      // 0x00a35c40 (ret 8)
     void Update();                                       // 0x00a35d20 (ret 0)
-    bool Init();                                         // 0x00a36570 (ret 0)
 };
 cAmbienceLayer* __fastcall cAmbienceLayer_operatorNew(void* p);   // 0x00a35aa0
 class cAmbienceLayerManager_s00e9_ed80
@@ -584,7 +603,6 @@ struct SampleVec
     }
 };
 struct cObMgr_s00e9_f480 {
-    void FUN_00b79c30(Vector3* pCentre, SampleVec* pOut, int mode, float radius, int a, int b);   // 0x00b79c30
 };
 cObMgr_s00e9_f480* __cdecl FUN_00b3d3c0();                 // 0x00b3d3c0
 struct LARGE_INTEGER_T { __int64 QuadPart; };
@@ -594,8 +612,6 @@ struct EAStopwatch
     uint8_t pad00[0x18];                                 // +0x00
     LARGE_INTEGER_T mDeadline;                           // +0x18 (QPC deadline)
     void ctor(int units, bool b);
-    void SetTimeLimit(uint32_t limit, bool b);           // 0x0093a480 (ret 8)
-    void Restart();                                      // 0x00571e80 (ret 0)
     void Destroy();                                      // 0x0093a2e0 (ret 0)
 };
 static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
@@ -603,7 +619,7 @@ static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
     cAmbienceTag_s00e9_ed80* tag = g_freeTags;
     while (tag == 0)
     {
-        if (!g_tagAllocator.AddCore(0, 0))
+        if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_tagAllocator)->AddCore(0, 0))
         {
             tag = 0;
             break;
@@ -1098,7 +1114,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
 {
     EAStopwatch stopwatch;
     stopwatch.ctor(3, 0);
-    stopwatch.SetTimeLimit(500, 1);
+    ((EA::LimitStopwatch*)&stopwatch)->SetTimeLimit(500, 1);
 
     PlanetModelT* pModel = (PlanetModelT*)SP::PlanetModel();
     if (!pModel)
@@ -1119,7 +1135,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         pLayerProxy->v00();
 
     SampleVec samples;
-    FUN_00b3d3c0()->FUN_00b79c30(&mCentre, &samples, 7, mfRingRadius, 0, 0);
+    ((cObstacleManager*)FUN_00b3d3c0())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
     unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
 
     for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
@@ -1185,7 +1201,7 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
 
         EAStopwatch stopwatch;
         stopwatch.ctor(3, 0);
-        stopwatch.Restart();
+        ((EA::Stopwatch*)&stopwatch)->Restart();
 
         if (mStateFlags == 0)
         {
@@ -1223,14 +1239,14 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
         for (int i = 0; i < (int)(mLayers.mpEnd - mLayers.mpBegin); ++i)
         {
             cAmbienceLayer* pLayer = mLayers.mpBegin[i];
-            pLayer->UpdatePrimitives(dt, mModificationCount);
+            ((SP::Audio::cAmbienceLayer*)pLayer)->UpdatePrimitives(dt, mModificationCount);
             if (mPhase != 1)
             {
-                pLayer->FUN_00a35c00();
+                ((SP::Audio::cAmbienceLayer*)pLayer)->BeginUpdate();
                 if (mAmbientViewTags.mpBegin != mAmbientViewTags.mpEnd)
-                    pLayer->FUN_00a35c40((IHandlerSlot)&mAmbientViewTags, dt);
+                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mAmbientViewTags), dt);
                 if (mDynamicViewTags.mpBegin != mDynamicViewTags.mpEnd)
-                    pLayer->FUN_00a35c40((IHandlerSlot)&mDynamicViewTags, dt);
+                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mDynamicViewTags), dt);
                 pLayer->Update();
             }
         }
@@ -1276,7 +1292,7 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
         pLayer->v08();
     pLayer->FUN_00a355e0(name);
     pLayer->FUN_00ed4890(hash);
-    if (!pLayer->Init())
+    if (!((SP::Audio::cAmbienceLayer*)pLayer)->Init())
     {
         if (pLayer != 0)
             pLayer->v0c();
@@ -1372,8 +1388,8 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
     self->mNumCells = 10;
     cfg->Slot28(gPropId015a8b78, &self->mNumCells);
     self->mpConfiguration->Slot30(0xf5a18499, (void**)&self->mItSamplePts);
-    ((Thiscall*)(void*)self->mCurveA)->InitFromConfiguration(self->mpConfiguration, 0xdc079eb6);
-    ((Thiscall*)(void*)self->mCurveB)->InitFromConfiguration(self->mpConfiguration, 0x2f826725);
+    ((ResponseCurve_s00a1_a590*)(void*)self->mCurveA)->InitFromConfiguration(self->mpConfiguration, 0xdc079eb6);
+    ((ResponseCurve_s00a1_a590*)(void*)self->mCurveB)->InitFromConfiguration(self->mpConfiguration, 0x2f826725);
     ((Thiscall*)self)->FUN_00e9fbc0();
     ((Thiscall*)self)->FUN_00e9fca0();
     return 1;

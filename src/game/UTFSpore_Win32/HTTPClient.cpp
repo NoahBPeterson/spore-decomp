@@ -7,6 +7,12 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+namespace EA { namespace Internet { struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
+    unsigned int GetPort();  // 0x0094a4a0
+}; } }
+struct URL_s0094_bb50 {  // defined in UTFSpore_Win32/URL.cpp
+    bool FUN_0094bb50(char*, char*);  // 0x0094bb50
+};
 __int64 GetTime64();  // 0x00941bb0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 bool Sockets_IPIsValid(char const*);  // 0x0094c190
@@ -416,9 +422,7 @@ struct RetailURL {
     void SetURL(const char* url, int force);                        // 0x0094a6a0
     eastl::RawString8* GetPart(int which);                          // 0x0094baf0
     int GetScheme();                                                // 0x0094baa0
-    int GetPort();                                                  // 0x0094a4a0
     void* GetAccessor();                                            // 0x0097e850
-    void ResolveRedirectURL(const char* location, char* out) throw();     // 0x0094bb50
 };
 
 struct RetailHTTPRequestHeaderChecker {
@@ -1291,12 +1295,12 @@ bool HTTPClientImpl::ConnectToServer(RetailWorkerThreadInfo* wti)
 
     eastl::RawString8* part = job->Request()->mSource.GetPart(3);
     eastl::TempServerString host(part->mpBegin, part->mpEnd);
-    unsigned short port = static_cast<unsigned short>(job->Request()->mSource.GetPort());
+    unsigned short port = static_cast<unsigned short>(((EA::Internet::URL_s0094_9cc0*)&job->Request()->mSource)->GetPort());
     RetailURL* u2 = &job->Request()->mSource;
     int proto;
     if (u2->GetScheme() == 3)
         proto = 2;
-    else if (u2->GetScheme() == 2 || u2->GetPort() != 0x1bb)
+    else if (u2->GetScheme() == 2 || ((EA::Internet::URL_s0094_9cc0*)u2)->GetPort() != 0x1bb)
         proto = 1;
     else
         proto = 2;
@@ -1799,9 +1803,9 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
         s.append("http://", "http://" + 7);
         eastl::RawString8* part = req->mSource.GetPart(3);
         s.append(part->mpBegin, StrEnd(part->mpBegin));
-        if (req->mSource.GetPort() != 0) {
+        if (((EA::Internet::URL_s0094_9cc0*)&req->mSource)->GetPort() != 0) {
             char buf[20];
-            _ultoa(req->mSource.GetPort(), buf, 10);
+            _ultoa(((EA::Internet::URL_s0094_9cc0*)&req->mSource)->GetPort(), buf, 10);
             s.append(':');
             s.append(buf, StrEnd(buf));
         }
@@ -1980,7 +1984,7 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
             if (IsRelativeURL(loc)) {
                 RedirURLString s(*static_cast<const RedirURLString*>(job->Request()->mSource.GetAccessor()));
                 char* b = s.mpBegin;
-                job->Request()->mSource.ResolveRedirectURL(loc, b);
+                ((URL_s0094_bb50*)&job->Request()->mSource)->FUN_0094bb50((char*)loc, b);
                 if ((s.mpCapacity - b) > 1 && b)
                     operator delete[](b);
             } else {

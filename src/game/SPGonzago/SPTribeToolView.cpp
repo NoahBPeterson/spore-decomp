@@ -13,6 +13,15 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
+namespace Simulator { struct SpatialEffect; }
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
+    bool HasEffect(int);  // 0x00c88910
+    void DestroyEffect(int, int);  // 0x00c8ad30
+}; }
+struct cTribeTool_s00c9_c1b0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void ReleaseToolIcon();  // 0x00c9d030
+};
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
@@ -142,7 +151,6 @@ public:
     unsigned char pad_38[0x120 - 0x38];
     cToolDef      mDef;                  // 0x120 the tool's definition
 
-    void RefreshModel(void);             // 0x00c9d030  thiscall
     void UpdateTransform(void);          // 0x00c9dd50  thiscall
 };
 }
@@ -265,9 +273,6 @@ struct cSpatialObject {
     EffectInfo* mEffectsEnd;                 // +0xc4
 
     // effect-list helpers (retail methods on cSpatialObject).
-    void* FindEffectRaw(uint32_t id);        // 0x00c888e0
-    bool  GetEffect(uint32_t id);            // 0x00c88910
-    void  KillEffect(uint32_t id, int flag); // 0x00c8ad30
     void  CreateEffect2(uint32_t id, int a, int b); // 0x00c8b130
     void* CreateEffect3(uint32_t a, uint32_t b, uint32_t c); // 0x00c8b060
     void  sub_b1a0(int id);                  // 0x00c8b1a0
@@ -429,7 +434,7 @@ void SP::cTribeToolView::UpdateModel(void)
         pOwner->mTool = pTool;
     }
 
-    pTool->RefreshModel();
+    ((cTribeTool_s00c9_c1b0*)pTool)->ReleaseToolIcon();
     pTool->UpdateTransform();
 }
 
@@ -499,9 +504,9 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
         obj = (void*)VC1(void*, mpObject, 0xb8, uint32_t, 0x116d858);
 
     if (sub_c9cfc0(obj)) {
-        if (!mpObject->GetEffect(0x4a6b8058)) {
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4a6b8058)) {
             mpObject->sub_b1a0(0x4a6b8058);
-            cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEffectRaw(0x4a6b8058);
+            cIVisualEffect* e = (cIVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4a6b8058);
             XformMsg msg;
             msg.mFlags = 0;
             msg.mModCount = 0;
@@ -537,8 +542,8 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             VC1(void, e, 0x18, void*, &msg);
         }
     } else if (!sub_c9cfc0(obj)) {
-        if (mpObject->GetEffect(0x4a6b8058))
-            mpObject->KillEffect(0x4a6b8058, 1);
+        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4a6b8058))
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4a6b8058, 1);
     }
 
     if ((gDamageThresholdInitFlags & 1) == 0) {

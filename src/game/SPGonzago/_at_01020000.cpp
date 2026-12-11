@@ -12,6 +12,9 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
 void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -253,7 +256,6 @@ struct KeyMap {
 };
 void*          ConfigManager();                        // 0x00401010
 struct cAppPropertyList {
-    bool GetDescription(uint key) const;                   // 0x006a25a0 (cDirectPropertyList::GetDescription)
 };
 extern cAppPropertyList* gAppProperties;               // 0x015fd918
 void           LayoutCreate(int key, Triple* out);     // 0x00bf4a60
@@ -427,7 +429,7 @@ bool cSlotPool_s0102_f0d0::f0102f0d0(int* pUnused, int* record)
 // @ 0x0102f340
 void cSlotPool_s0102_f0d0::f0102f340()
 {
-    bool desc = gAppProperties->GetDescription(0x60476f2);
+    bool desc = ((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x60476f2);
     KeyMap set;
     uint want = ((uint)mSlotMask + 1) & ~(uint)mSlotMask & 7;
     if (want != 0) {
@@ -467,7 +469,7 @@ void cSlotPool_s0102_f0d0::f0102f340()
 // @ 0x0102f4a0
 void cSlotPool_s0102_f0d0::f0102f4a0()
 {
-    bool desc = gAppProperties->GetDescription(0x60476f2);
+    bool desc = ((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x60476f2);
     KeyMap set;
     uint want = ((uint)mCacheMask + 1) & ~(uint)mCacheMask & 7;
     if (want != 0) {

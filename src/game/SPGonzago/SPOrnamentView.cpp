@@ -20,6 +20,22 @@ extern "C" char g_13f6b3c[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace Simulator { struct SpatialEffect; }
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
+    bool HasEffect(int);  // 0x00c88910
+    void F00(int, float);  // 0x00c88a00
+    void DestroyEffect(int, int);  // 0x00c8ad30
+}; }
+struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
+    float GetPhaseRatio();  // 0x00bfdea0
+};
+namespace RetailInteractableObject { struct cInteractableObject {  // defined in SPGonzago/SPInteractableObject.cpp
+    void SetModelState(int, bool);  // 0x00c3f8b0
+}; }
+struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
+    void F30(int, int*);  // 0x00c88a30
+};
 namespace SP { class cSPLivingUniverse; }
 namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace SP { class cIModelWorld; }
@@ -50,7 +66,7 @@ template <class T> struct AutoRef {
     }
 };
 struct cSPUIMeter : IRefCounted {
-    void Shutdown(bool immediate);         // 0xe06940
+    void Shutdown(unsigned int);         // 0xe06940
 };
 struct cModelKey {
     uint32_t mType;                        // +0x00
@@ -193,7 +209,6 @@ virtual void v2c();
     float mHighlightFar;                   // +0x248
 
     void SetupNestModelKey();              // 0xe8df50
-    void ShowTooltip(bool canMine, void* a);   // 0xc3f8b0
 };
 struct cSpatialObject {                    // the game side a view is attached to
 virtual void v00();
@@ -494,11 +509,6 @@ struct XformMsg {
     void Combine(const void* src);        // 0x0040ccb0
 };
 struct cSpatialObject_s00e8_ffa0 {
-    bool  GetEffect(int id);                          // 0x00c88910
-    void* FindEffect(int id);                         // 0x00c888e0
-    void  SetEffectParam(int id, float f);            // 0x00c88a00
-    void  SetEffectPos(int id, void* p);              // 0x00c88a30
-    void  KillEffect(int id, int flag);               // 0x00c8ad30
     void  CreateEffect(int effId, int p3, int id);    // 0x00c8b130
     void  CreateEffectB(int effId, int p3, int id);   // 0x00c8b1b0
     void  sub_a020(int id, float f);                  // 0x00c8a020
@@ -518,7 +528,6 @@ struct cFxRecord {
 };
 struct cCommodityNode_s00e8_ffa0 {
     cFxRecord* GetFxRecord();     // 0x009600f0: returns field at +0x1dc
-    float      GetResourceFraction();   // 0x00bfdea0: fld [ecx+0x1d0]; fdiv [ecx+0x1d4]
     bool       sub_bfe0c0();      // 0x00bfe0c0
 };
 struct cGameNounManager_s00e8_ffa0 {
@@ -774,7 +783,7 @@ void __thiscall cMineralView::UpdateMiningTooltip(void* a)
             canMine = true;
     }
 
-    pObject->ShowTooltip(canMine, a);
+    ((RetailInteractableObject::cInteractableObject*)pObject)->SetModelState(canMine, a);
     (void)a;
 }
 
@@ -1190,12 +1199,12 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c04 && mode != 0x1654c05) {
         if (!PlanetModel()->sub_b7e3e0((const Vec3*)VC0(void*, mpObject, 0x2c)) &&
-            !mpObject->GetEffect(0x4652727)) {
+            !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4652727)) {
             mpObject->CreateEffect(0x16dd36c1, 0, 0x4652727);
-            mpObject->SetEffectParam(0x4652727, 2048.0f);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
             Vec3 col;
             MakeColor(&col);
-            mpObject->SetEffectPos(0x4652727, &col);
+            ((Effects*)mpObject)->F30(0x4652727, (int*)&col);
         }
         return;
     }
@@ -1206,13 +1215,13 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
 
     cFxRecord* rec = node->GetFxRecord();
     if (rec) {
-        node->GetResourceFraction();
+        ((cCommunity_s00bf_d9f0*)node)->GetPhaseRatio();
         char flag = node->sub_bfe0c0();
         if ((flag == 0 && mEffectMode != 5) || mLastFlag != flag) {
             mEffectMode = 5;
-            if (mpObject->GetEffect(0x4652727)) {
-                mpObject->KillEffect(0x4652727, 1);
-                mpObject->KillEffect(0x4652728, 1);
+            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4652727)) {
+                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652727, 1);
+                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652728, 1);
             }
             int cell = PlanetModel()->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
             if (flag != 0) {
@@ -1225,8 +1234,8 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                     name = "object_resource_geyser_capped_icon";
                 }
                 mpObject->CreateEffect(SPIDFromName(name), 0, 0x4652728);
-                mpObject->SetEffectParam(0x4652727, 2048.0f);
-                mpObject->SetEffectParam(0x4652728, 2048.0f);
+                ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
+                ((Simulator::cSpatialObject*)mpObject)->F00(0x4652728, 2048.0f);
             } else {
                 u32 id;
                 if (PlanetModel()->mpTable[cell] == 0) {
@@ -1237,13 +1246,13 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                     id = kGeyserEffectIds[idx];
                 }
                 mpObject->CreateEffect(id, 0, 0x4652727);
-                mpObject->SetEffectParam(0x4652727, 2048.0f);
+                ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
             }
         }
         mLastFlag = flag;
 
-        void* effA = mpObject->FindEffect(0x4652727);
-        void* effB = mpObject->FindEffect(0x4652728);
+        void* effA = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4652727);
+        void* effB = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4652728);
         if (effA) {
             Vec3 pos;
             pos.x = FF32(rec, 0xc);
@@ -1264,7 +1273,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             VC1(void, effA, 0x18, void*, &msg);
             Vec3 col;
             MakeColor(&col);
-            mpObject->SetEffectPos(0x4652727, &col);
+            ((Effects*)mpObject)->F30(0x4652727, (int*)&col);
             if (effB) {
                 col.x = 1.0f;
                 col.y = 1.0f;
@@ -1279,7 +1288,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                     }
                 }
                 VC1(void, effB, 0x18, void*, &msg);
-                mpObject->SetEffectPos(0x4652728, &col);
+                ((Effects*)mpObject)->F30(0x4652728, (int*)&col);
             }
         }
         if (VC0(u8, (char*)node + 0x34, 0x24)) {
@@ -1336,20 +1345,20 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 FU8(node, 0x1e9) = 0;
             }
             if (FU8(node, 0x1e8)) {
-                mpObject->FindEffect(0x547efc1);
+                ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x547efc1);
                 if (!mShieldFxOn) {
                     int cell = PlanetModel()->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
                     u32 id = (PlanetModel()->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
                     mpObject->CreateEffectB(id, 0, 0x547efc1);
-                    mpObject->SetEffectParam(0x547efc1, FLT_MAX);
-                    mpObject->SetEffectPos(0x547efc1, &mColor);
+                    ((Simulator::cSpatialObject*)mpObject)->F00(0x547efc1, FLT_MAX);
+                    ((Effects*)mpObject)->F30(0x547efc1, (int*)&mColor);
                     mShieldFxOn = 1;
                 }
             }
             break;
         case 2:
-            if (mpObject->FindEffect(0x547efc1))
-                mpObject->KillEffect(0x547efc1, 1);
+            if (((Simulator::cSpatialObject*)mpObject)->FindEntry(0x547efc1))
+                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x547efc1, 1);
             R->mFlags |= 5;
             FU8(node, 0x1e6) = 1;
             break;
@@ -1375,18 +1384,18 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     }
 
     if (FU32(node, 0x84) & 0x800) {
-        if (!mpObject->GetEffect(0x30e8811)) {
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x30e8811)) {
             int id = VC0(int, node, 0x4c);
             u32 effId = (id != -1 ? 0xd37b39cdu : 0u) + 0x829de64au;
             mpObject->CreateEffect(effId, 0, 0x30e8811);
-            mpObject->SetEffectParam(0x30e8811, 512.0f);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, 512.0f);
             mpObject->sub_a020(0x30e8811, 16.0f);
         }
         FU32(node, 0x84) &= 0xfffff7ff;
         return;
     }
-    if (mpObject->GetEffect(0x30e8811))
-        mpObject->KillEffect(0x30e8811, 1);
+    if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x30e8811))
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x30e8811, 1);
 }
 
 // @ 0x00e90820

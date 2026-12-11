@@ -5,6 +5,11 @@
 #include "game/types.h"
 #include <string.h>
 #include <xmmintrin.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 #pragma function(memcpy)
 
 // ---- items of slice s0114cb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -30,8 +35,6 @@ namespace audio {
 namespace core {
 class System_s0114_cb60 { public:
     char** mpObjectTable; // +0x00
-    void* Alloc(u32 size, const char* tag, int flags, int align); // thiscall on the singleton 0x0112c820
-    void  Free(void* p, int flags);  // 0x0112c850 (rw::audio::core::System::Free)
 };
 }
 }
@@ -367,7 +370,7 @@ bool DelayLine::Init(s32 channels, s32 maxDelaySamples, s32 readLength)
 
     void* pRing = 0;
     if (delay != 0) {
-        pRing = g_pSystem->Alloc(4u * capacity * (u32)channels, "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
+        pRing = ((rw::audio::core::System*)g_pSystem)->Alloc(4u * capacity * (u32)channels, "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
         if (!pRing)
             return false;
     }
@@ -395,7 +398,7 @@ bool DelayLine::Resize(s32 maxDelaySamples)
     const s32 newCapacity = ((maxDelaySamples + 0x20) & ~31) + miGuardSamples;
 
     if (miCapacity < newCapacity) {
-        f32* pNew = (f32*)g_pSystem->Alloc(4u * (u32)miChannelCount * (u32)newCapacity,
+        f32* pNew = (f32*)((rw::audio::core::System*)g_pSystem)->Alloc(4u * (u32)miChannelCount * (u32)newCapacity,
                                            "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
         if (!pNew)
             return false;
@@ -423,7 +426,7 @@ bool DelayLine::Resize(s32 maxDelaySamples)
         }
 
         if (mpBuffer)
-            g_pSystem->Free(mpBuffer, 0);
+            ((rw::audio::core::System*)g_pSystem)->Free(mpBuffer, 0);
 
         miWritePhase = miGuardSamples;
         mpBuffer = pNew;
