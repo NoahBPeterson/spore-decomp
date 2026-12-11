@@ -25,8 +25,7 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern wchar_t* g_regPath;                            // 0x152b344 SOFTWARE\Electronic Arts\... subkey path
 extern int g_maxAddonID;                              // 0x152b348
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 extern "C" wchar_t* eastl_search(const wchar_t* f1, const wchar_t* l1, const wchar_t* f2, const wchar_t* l2);  // 0x5e8ff0
 extern "C" int FUN_006abc90(unsigned root, const wchar_t* subkey, struct WStrVec* out);   // 0x6abc90
 extern "C" unsigned char FUN_006ab6c0(unsigned root, const wchar_t* path, const wchar_t* name, unsigned* out);  // 0x6ab6c0

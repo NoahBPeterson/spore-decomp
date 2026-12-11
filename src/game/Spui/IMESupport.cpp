@@ -9,7 +9,7 @@
 #include <new>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760

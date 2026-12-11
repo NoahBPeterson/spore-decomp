@@ -78,7 +78,7 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 struct UIWindowInterface;
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 int FUN_00921340(unsigned int);  // 0x00921340
 void FUN_00f24390();  // 0x00f24390
@@ -1212,8 +1212,7 @@ inline float MinRef(float& a, float& b)
 // ---- items of slice s00ef50a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(wcslen)
 #pragma warning(disable: 4100)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                                     // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                     // 0x00f473a0
 void operator delete[](void* p);                                                     // 0x00f47380
 struct Rect {
     float x1, y1, x2, y2;
@@ -2183,7 +2182,7 @@ extern uint32_t gGroupTitles0[5];     // 0x0148b560
 extern uint32_t gGroupTitles1[5];     // 0x0148b574
 extern int gGroupCount[2];            // 0x0148b5d0
 extern wchar_t gEmptyWStr[2];         // 0x01667bac
-void* __cdecl operator new(unsigned size, const char* name, int flags, int debugFlags, int file, int line);   // 0x00f473a0
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct Rect_s00ef_8dc0 {
     float left, top, right, bottom;
 };

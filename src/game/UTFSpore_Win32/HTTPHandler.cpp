@@ -16,7 +16,7 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned char* StrIStr(unsigned char*, unsigned char*);  // 0x0092cc00
 namespace eastl { struct StrStub; }
 int TimeStringToSeconds(eastl::StrStub const*);  // 0x00947cd0

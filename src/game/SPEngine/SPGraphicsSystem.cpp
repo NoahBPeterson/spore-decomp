@@ -102,10 +102,8 @@ extern char      g_VtblGraphicsSystemIGraphics[];
 extern char      g_VtblGraphicsSystemRefCount[];
 extern char      g_VtblRefCountBase[];
 
-void* operator new(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);
-void  operator delete(void* p, const char* name, int flags, unsigned debugFlags,
-                      const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 struct RectID {
     int mPageID;

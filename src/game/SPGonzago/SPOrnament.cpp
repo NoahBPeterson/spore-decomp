@@ -49,7 +49,7 @@ extern "C" char g_146c56c[];
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
 void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100

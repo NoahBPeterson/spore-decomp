@@ -715,7 +715,7 @@ IRef0*      __cdecl GetImageFromLayout(Layout* l, unsigned id);   // 0x8061c0
 void        __cdecl SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a);   // 0x808ad0
 void*       __cdecl FUN_009512c0();
 void*       __cdecl memset(void* p, int v, unsigned n);
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct PerfCount { unsigned lo, hi; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(PerfCount* c);
 struct CursorAttachment : IRef0 {

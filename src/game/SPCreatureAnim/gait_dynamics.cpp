@@ -43,7 +43,7 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vec4f;
 // Note: SP/cSPEditorBlock.h, SP/cSPEditorLimbJoint.h, and SP/cSPEditorLimbStructure.h
 // have known retail-vs-dev layout shifts; local retail-layout facades are used below.
 
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p);  // EASTL_allocator_deallocate
 inline void* operator new(unsigned int, void* p) { return p; }
 

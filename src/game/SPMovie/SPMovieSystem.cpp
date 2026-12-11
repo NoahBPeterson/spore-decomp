@@ -30,7 +30,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
 // ---- items of slice s00fd71e0 begin (TODO(rewrite): local stubs, replace by canonical classes)

@@ -85,7 +85,7 @@ struct cPropertySet {
 static const float kOne = 1.0f;        // 0x01485720
 extern const float kZero;       // 0x01485378
 extern char gEmptyString16[];   // 0x01667bac
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int);
 void operator delete(void*);
 void operator delete[](void*);

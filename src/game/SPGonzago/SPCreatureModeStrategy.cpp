@@ -904,8 +904,7 @@ struct CLocatingNode {
   virtual void mSlot1c();                                 // +0x1c
   uint8_t mBody[0x7c];                                    // -> sizeof == 0x80
 };
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct CLocatingOwner {
   uint8_t       mUnused00[0xd0];
   CLocatingNode* mpNode;                                  // +0xd0
@@ -3393,8 +3392,7 @@ struct CTestSystem {
     uint8_t mPad00[0x70];
     void*   mpList;                                        // +0x70
 };
-void* operator new(unsigned int size, const char* pName, int flags, int debugFlags,
-                   const char* file, int line);        // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0x00f473a0
 extern COwner*      g_pOwner;                              // 0x0169e294
 extern CTestSystem* g_pTestSystem;                         // 0x015fd928
 static __forceinline void PreloadCreatureKeys(COwner* o)

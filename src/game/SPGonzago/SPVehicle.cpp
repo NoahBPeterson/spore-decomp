@@ -86,7 +86,7 @@ struct Vec3_s00ca_cf40;
 bool SimTrySpawn(SimSpawnOut*, SimObjA*, Vec3_s00ca_cf40 const*, SimSpawnSrc*);  // 0x00cadc20
 struct SimPanel;
 void SimPanelReset(SimPanel*);  // 0x00cadb50
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIPropertyManager; class cSPToolManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
@@ -2343,7 +2343,7 @@ void __cdecl fnB();     // 0x00d3d420
 void __cdecl fnC();     // 0x00ae72d0
 void __cdecl fnD();     // 0x00b1e500
 void __cdecl fnE();     // 0x00acdff0
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct SimList { void** mBegin; void** mEnd; };
 struct SimSingleton {
     char data[0x58];
@@ -2761,7 +2761,7 @@ struct cFlyingLocomotion_s00cb_02f0 {
 
 // ---- items of slice s00cb1110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_ReadWriteBarrier)
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define EASTL_ALLOCATOR_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct TraceCache

@@ -394,7 +394,7 @@ extern int    g_154ecd4;             // 0x154ecd4
 extern char   g_uiImage[0x40];       // 0x166aacc
 extern char   g_154ecd0[];           // 0x154ecd0
 extern char g_defaultTextStyle[];          // 0x166ae78
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 void  __cdecl operator delete(void*) throw();                                      // 0xf47380
 void __cdecl InitFontSystem();                            // 0x951c60
 void __cdecl FUN_00956870(void*);

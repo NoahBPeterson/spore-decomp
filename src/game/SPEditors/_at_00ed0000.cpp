@@ -23,7 +23,7 @@ struct XGet;
 int f_00eebf80(XGet*);  // 0x00eebf80
 struct cGameObject;
 void FUN_00e09bf0(cGameObject*);  // 0x00e09bf0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct UIWindowInterface;
@@ -468,7 +468,7 @@ struct PalVec {
         }
     }
 };
-void* __cdecl operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct Row {                         // element of Category::rows (+0x34/+0x38 = item pointers)
     uint32_t  pad[0x34 / 4];
     void** itemsBegin;

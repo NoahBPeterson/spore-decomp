@@ -27,13 +27,13 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 #define V virtual void CAT(pad_, __COUNTER__)();
 #define V4 V V V V
 #define V16 V4 V4 V4 V4
-void* operator new(unsigned int, const char*, int, int, int, int);
-void* operator new(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new(unsigned int);
 void operator delete(void*) throw();     // 0x00f47380
 void operator delete[](void*);   // 0x00f47380
-void operator delete(void*, const char*, int, int, int, int);
-void operator delete(void*, const char*, int, int, const char*, int);
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 #define kEastlFile \
@@ -368,7 +368,7 @@ class cEventModifierPrimitiveEpicFootType : public cEventModifierPrimitiveFootTy
 };
 }
 }
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
     void operator delete[](void*); // 0x00f47380
 // ---- items of slice s00a39ce0 end
 

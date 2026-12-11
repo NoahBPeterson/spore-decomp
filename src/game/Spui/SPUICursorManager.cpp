@@ -327,8 +327,7 @@ bool __cdecl DispatchCursorProc(ICursorWindow* win, ICursorProc* proc, int a, in
 CursorLayoutManager* __stdcall GetLayoutManager(unsigned worldId);                         // 0x00805070
 void* __cdecl UI_Window_Ctor(void* mem);                                                   // 0x00962a10
 
-void* __cdecl operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
-                           const char* file, int line);
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
 float* __cdecl SP_GetPropertyAsFloat();
 IResourceManagerView* __cdecl SP_ResourceManager();

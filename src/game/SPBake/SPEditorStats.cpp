@@ -9,7 +9,7 @@
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RefVec_s004e_7990;
 void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
 namespace SP { class cPropertyList; }
@@ -277,7 +277,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 
 // ---- items of slice s004e7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
 struct IRefObj {
     virtual int AddRef();
     virtual int Release();

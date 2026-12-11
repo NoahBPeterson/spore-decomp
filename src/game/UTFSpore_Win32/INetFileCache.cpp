@@ -16,7 +16,7 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <intrin.h>
 #include "EA/Internet/URL.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct WString;
 bool EnsureTrailingBackslash(WString*);  // 0x00931770
 __int64 GetTime64();  // 0x00941bb0
@@ -29,8 +29,8 @@ int GetTempDirectoryPath(wchar_t*);  // 0x00932190
 void* __cdecl memcpy(void*, const void*, unsigned int);
 inline void* operator new(unsigned int, void* p) { return p; }
 #define kEastlFile "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);   // EASTL form
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EASTL form
 int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x009399c0
 struct str8 {
     char* mpBegin;

@@ -13,7 +13,7 @@ extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** 
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include <string.h>
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void(__thiscall* FnThV)(void*);
@@ -181,8 +181,7 @@ struct MapU {
 extern MapU gMapU;        // 0x01527b8c
 struct ObjA { char pad0[0xc]; void* c; };
 struct ObjB { char pad0[0xc]; void* c; };
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   int file, int line);   // 0x00f473a0 (EA allocator, 6 args)
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA allocator, 6 args)
 extern "C" char g_14004e0[];   // vtable of SpHandlerB
 extern "C" char g_1400500[];   // vtables of the eight 8-byte handlers (0x20 apart)
 extern "C" char g_1400520[];

@@ -288,7 +288,7 @@ inline void* operator new(unsigned n, const char* name, int a, int b, int c, int
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
 struct ZoneObject {
-    static void* operator new(unsigned n, const char* name, int a, int b, int c, int d);   // 0x926020
+    static void* operator new(unsigned n, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x926020
     static void operator delete(void*, const char*, int, int, int, int) {}
 };
 struct ZoneRC : ZoneObject {

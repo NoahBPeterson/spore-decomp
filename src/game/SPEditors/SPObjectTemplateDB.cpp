@@ -276,7 +276,7 @@ namespace ResourceMan {
 namespace SP {
 DatabasePackedFile_s0055_80e0* GetSaveArea(uint32_t groupID);
 }
-void* operator new(size_t size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* file = 0, int line = 0);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace SP {
 struct ResourceObject {
     virtual int AddRef();
@@ -356,12 +356,12 @@ void* g_pOTDBService = 0;              // 0x015e3f00
 extern const uint32_t kOTDBTypeA = 0x2dc9d1e;         // 0x013f4308
 extern const uint32_t kOTDBTypeB = 0x5fb46cd;         // 0x013f4318
 template <int N> inline void ScratchSlots_s0055_98b0() { uint32_t s[N]; }
-void* operator new(unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new(unsigned int n);   // 0x006abeb0
 namespace EA {
 namespace Allocator {
 struct ZoneObject_s0055_98b0 {
-    static void* operator new(unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);   // 0x00926020
+    static void* operator new(unsigned int n, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926020
 };
 }
 }

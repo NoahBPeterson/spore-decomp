@@ -30,7 +30,7 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace IO { wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 void* FUN_006b22f0(void*);  // 0x006b22f0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -759,8 +759,7 @@ extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimpor
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 extern "C" int __cdecl FUN_00687bc0(int id);          // clamp id against table size (0x687bc0)
 extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 struct WStr {
   wchar_t* mpBegin;
   wchar_t* mpEnd;

@@ -32,7 +32,7 @@ using SP::cSPAssetData;
 #include "SP/GameMode.h"
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace EA { namespace Messaging { class IHandler; } }
@@ -583,8 +583,7 @@ class Key_s00e3_3270 {
 };
 }
 }
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}

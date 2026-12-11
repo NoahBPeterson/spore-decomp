@@ -12,7 +12,7 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 #include <string.h>
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
 EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
@@ -141,7 +141,7 @@ struct VarMap {
 // ---- items of slice s007f2340 end
 
 // ---- items of slice s007f1220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
 struct E16 {
   uint32_t a, b, c, d;

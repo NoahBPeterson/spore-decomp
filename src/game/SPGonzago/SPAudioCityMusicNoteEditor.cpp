@@ -37,8 +37,7 @@ typedef cCityMusicNoteEditor::cNoteVec cNoteVec;
 typedef cCityMusicNoteEditor::MsgValue MsgValue;
 typedef cCityMusicNoteEditor::Msg Msg;
 void*  __cdecl operator new(unsigned int size);
-void*  __cdecl operator new(unsigned int size, const char* area,
-                            int, int, int, int);                           // tagged operator new
+void*  __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // tagged operator new
 void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
 void __cdecl uninitialized_copy_RefElem(RefElem* first, RefElem* last, RefElem* dst);  // 0x01022c60
 void __cdecl copy_backward_ool(RefElem* first, RefElem* last, RefElem* dst);           // 0x005c1dc0

@@ -9,7 +9,7 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned char __fastcall FUN_00eb0b70(void*, int, void*);  // 0x00eb0b70
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc;

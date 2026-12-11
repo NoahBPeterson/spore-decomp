@@ -31,7 +31,7 @@ struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
 EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Rec20;
 Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 using rw::graphics::CompiledState;
@@ -558,8 +558,8 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
 extern "C" void* __cdecl eastl_move_thunk(void* dst, const void* src, uint32_t n);      // 0x11e0744
 extern uint32_t g_rasterDelta;          // 0x16f8b00
 extern "C" void*             __cdecl operator_new(uint32_t sz, const char* name, int, int, int, int);   // 0xf473a0
-void* operator new(size_t sz, const char* name, int, int, int, int);       // 0xf473a0
-void operator delete(void* p, const char* name, int, int, int, int);       // 0xf47380
+void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0xf473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0xf47380
 extern char g_matDesc[];                 // 0x1631058
 extern float g_xfInit[3];                // 0x1630df8
 extern float g_vec4[4];                   // 0x1539bc8

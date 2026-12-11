@@ -26,7 +26,7 @@ struct CacheHolder;
 bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
 struct IStream_s004b_e5d0;
 bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 bool SetCachingType(int, void*);  // 0x006ac040
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060

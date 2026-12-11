@@ -18,7 +18,7 @@ using EA::Messaging::Server;
 using EA::ResourceMan::Key;
 
 void operator delete[](void* pBlock);
-void* operator new(size_t sz, const char* name, int a, int b, int c, int d); // 0x00f473a0
+void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 namespace EA {
 namespace Messaging {

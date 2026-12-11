@@ -44,7 +44,7 @@ extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d
 const char* __cdecl HeaderFieldToFieldString(int field);
 __int64 __cdecl ParseInt64(const char* s, int, int);
 
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 unsigned kTimeoutForever = 0xffffffff;                                    // 0x0143f214 (-1)
 extern const int kSleepTime;                                        // 0x0143f218

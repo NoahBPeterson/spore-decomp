@@ -4189,7 +4189,7 @@ struct EffectCircle {                                  // 100 bytes, "Simulator/
     void __thiscall FUN_00af9cf0(const Vec3_s00db_0130* p, float r, const Vec3_s00db_0130* dir, float z);   // ret 0x10
     void __thiscall FUN_00afef10(int a, float s);      // ret 8
 };
-void* __cdecl operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct TaskBase0 {
     uint32_t pad0[6];
     int      mCount;                                   // +0x18

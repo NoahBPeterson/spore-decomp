@@ -35,7 +35,7 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -735,8 +735,7 @@ void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap);                         
 struct SVector3 {
     float x, y, z;
 };
-void* operator new(size_t size, const char* pName, int nFlags, unsigned nDebugFlags,
-                   const char* pFile, int nLine);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 class RCSub {
 public:
     virtual void Del(int);

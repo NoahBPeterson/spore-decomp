@@ -18,7 +18,7 @@
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; } } }
 namespace EA { namespace XHTML { namespace Style { void EqualRange(EA::XHTML::Style::SymbolEntry const**, EA::XHTML::Style::SymbolEntry const*, EA::XHTML::Style::SymbolEntry const*, wchar_t const* const const*); } } }  // 0x008f3790
 void* Fn8e3fa0(void**, unsigned short*, unsigned short*);  // 0x008e3fa0

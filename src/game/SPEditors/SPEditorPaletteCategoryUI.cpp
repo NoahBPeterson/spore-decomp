@@ -839,7 +839,7 @@ static inline void ResetRef(void** field, int off) {
     vc0(p, off);
   }
 }
-void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete(void* p);   // 0x00f47380
 struct Rect4 {
   float x1, y1, x2, y2;
@@ -1125,7 +1125,7 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
   vc0(btn, 4);
 }
 }
-    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s005c4500 end
 

@@ -21,7 +21,7 @@ extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ..
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl atoi(const char*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
 extern const char kEastlPathAddr[];              // 0x013ebb38
 }

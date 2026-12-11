@@ -43,13 +43,13 @@ using EA::Messaging::MessageRC;
 
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
 extern "C" void* __cdecl FUN_0052df30(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
 static __forceinline void ThrowCError(const char* msg) { char e[0x10]; FUN_0052df30(e, msg); FUN_011e0912(e, g_14f9174); }
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new[](size_t size);
 void  operator delete(void* p);
 void  operator delete[](void* p);

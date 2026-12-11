@@ -25,7 +25,7 @@ extern "C" char g_14803ac[];
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -143,7 +143,7 @@ extern char vtbl_1480160[], vtbl_1480110[], vtbl_148010c[], vtbl_1480104[],
 extern "C" void __fastcall FUN_0083c800(void* self, int);   // 0x83c800 cCommandBase ctor
 extern "C" char g_13f6b3c[];   // allocator name string
 extern char vtbl_13ec458[], vtbl_13eb394[], vtbl_13eb938[];
-void* operator new(unsigned size, const char* name, int flags, int line, const char* file, int line2); // EA 0xf473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // EA 0xf473a0
 inline void* operator new(unsigned, void* p) { return p; }
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s00e1_8d40 { public:

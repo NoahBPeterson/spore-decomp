@@ -21,7 +21,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 struct BoxElem;
 BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
 void* FUN_00761840(int);  // 0x00761840
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void DestroyIndexBufferEntry(void*);  // 0x00762a30
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;

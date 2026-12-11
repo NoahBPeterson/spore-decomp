@@ -759,7 +759,7 @@ struct cSPVector3_s00dd_0230 {
     cSPVector3_s00dd_0230(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     cSPVector3_s00dd_0230(const cSPVector3_s00dd_0230& v) { x = v.x; y = v.y; z = v.z; }
 };
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 class cSpatialObject_s00dd_0230 : public IRefCounted {
 public:
     virtual void* v08();                                // +0x08 (slot 2)

@@ -818,8 +818,7 @@ extern const uint32_t kUfoDefaultKeyGroup;                               // 0x01
 extern const char kEastlAllocatorFile[];                                 // 0x013ebb38
 #pragma warning(disable: 4100 4355)
 void operator delete[](void* p);                                         // 0x00f47380
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                          // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
 struct Vector3_s00e9_a7c0 { float x, y, z; };
 struct ResourceKey {
     uint32_t instanceID;

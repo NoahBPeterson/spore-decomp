@@ -19,7 +19,7 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Pair;
 void FUN_00e1fa90(Pair*, Pair*, int);  // 0x00e1fa90
 namespace SP { class cRelationshipManager; }

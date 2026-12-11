@@ -390,8 +390,7 @@ class RenderCtx {
     void AddRenderable(IRenderable* pRenderable);        // 0x0095bbc0
     void* Begin2D(void* pRenderMode);                    // 0x0095bc10
 };
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}

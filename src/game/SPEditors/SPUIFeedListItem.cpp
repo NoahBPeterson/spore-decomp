@@ -16,7 +16,7 @@
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct UIWindowInterface;
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -503,7 +503,7 @@ struct FeedHelper {                                  // object created at +0x184
     FeedHelper* Init();                                             // 0x00829770 (ctor)
     void Rebuild(IWin* win, WinVec* wins, uint32_t arg, void* item);    // 0x00829bc0
 };
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct FeedItem_s0066_9430 {
     char    pad00[8];
     char    mSub08[0x10];               // +0x08 (address passed on)

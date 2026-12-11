@@ -50,7 +50,7 @@ namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned 
 void* FUN_010666a0();  // 0x010666a0
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 float FUN_00c375d0(float*);  // 0x00c375d0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void ReleaseCreaturePosse(void*);  // 0x0102c0c0

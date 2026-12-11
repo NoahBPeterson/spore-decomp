@@ -994,7 +994,7 @@ class cCivModeStrategy_s00cf_d3a0 : public cGonzagoSubsystem_s00cf_d3a0, public 
 
 // ---- items of slice s00cf7dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable : 4291)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct MsgSub { uint32_t mPad[(0xe0 - 0x24) / 4]; };
 struct SimElem {
     void*    mpObj_0;

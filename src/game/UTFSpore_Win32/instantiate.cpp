@@ -39,8 +39,7 @@ __declspec(dllimport) void __cdecl memmove(void* dst, const void* src, unsigned 
 
 void* EASTL_Allocate(void* alloc, uint bytes, uint align, uint flags);        // 0x0042dee0
 void  operator delete(void* p);                                               // 0x00f47380
-void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                   const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(unsigned int, void* p) { return p; }
 
 namespace eastl {

@@ -19,7 +19,7 @@ extern void  FUN_00c2e4e0();                                                    
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using rw::core::arena::Arena;
 
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)

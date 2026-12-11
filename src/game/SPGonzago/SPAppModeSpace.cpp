@@ -844,7 +844,7 @@ extern float DAT_015b403c;                 // 0x015b403c
 extern float DAT_015b4040;                 // 0x015b4040
 extern float DAT_01488874;                 // 0x01488874
 extern float DAT_0142eae0;                 // 0x0142eae0
-void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct B91 : B90 { virtual void a91() {} };
 struct V0ci  : B02 { virtual void  Reset(int v) = 0; };                        // +0x0c (1 int)
 struct V98   : B37 { virtual void  SetFx(int a, int b) = 0; };                 // +0x98
@@ -2914,7 +2914,7 @@ struct ResourceKey_s00fe_0570 {
 struct ZeroKey : public ResourceKey_s00fe_0570 {
     ZeroKey() { instanceID = 0; typeID = 0; groupID = 0; }
 };
-void* operator new[](unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace eastl {
 struct ListNodeBase_s00fe_0570 {
     ListNodeBase_s00fe_0570* mpNext;

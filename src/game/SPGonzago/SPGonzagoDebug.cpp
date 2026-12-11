@@ -46,10 +46,8 @@ extern "C" char g_1414388[];
 extern int g_1667bac, g_1667bae;
 extern float g_1639970, g_1639974;
 #undef REGISTER_TEXT_CMD
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line); // 0x00f473a0
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p);  // 0x00f47380
 namespace EA {
 namespace IO {

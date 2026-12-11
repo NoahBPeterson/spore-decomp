@@ -12,7 +12,7 @@
 extern const char   kEditorAllocName[];// 0x013eb430
 #include <math.h>
 #include <wchar.h>
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using SP::cCity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)

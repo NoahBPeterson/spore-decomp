@@ -138,7 +138,7 @@ public:
 // ---- items of slice s00bb9950 end
 
 // ---- items of slice s01003230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
 typedef void  (__thiscall *PFNv)(void*);
 typedef void  (__thiscall *PFNvi)(void*, int);

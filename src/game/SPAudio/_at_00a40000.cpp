@@ -24,7 +24,7 @@ namespace EA { namespace Audio { namespace Eapd { bool obj_init(); } } }  // 0x0
 extern char PTR_AddRef_01453c30[];
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int, const char*, int, int, int, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int);
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
@@ -83,7 +83,7 @@ struct FactoryObj {
 
 // ---- items of slice s00a41c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gEmptyString16[];   // 0x01667bac
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 void operator delete[](void*);
 namespace EA {
@@ -216,8 +216,8 @@ public:
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int* __cdecl    Eapd_Debug_ObjectError();                   // 0x008de1a0
-void* operator new(unsigned, const char*, int, int, int, int);         // 0x00f473a0
-void  operator delete(void*, const char*, int, int, int, int);         // 0x00f47410
+void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
+void  operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f47410
 struct ErrHost {
 virtual void v00();
 virtual void v01();
@@ -240,8 +240,8 @@ virtual void v17(int, void*, int);
 };
 struct ErrBase { ErrBase(); virtual void v0(); };                // 0x00a19d60
 struct ErrObj : ErrBase {
-    static void* operator new(unsigned, const char*, int, int, int, int);   // 0x00926020
-    static void  operator delete(void*, const char*, int, int, int, int);   // 0x00926060
+    static void* operator new(unsigned, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926020
+    static void  operator delete(void*, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926060
     char m_pad[0x70 - 4];
 };
 // ---- items of slice s00a459d0 end

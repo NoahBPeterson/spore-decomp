@@ -440,7 +440,7 @@ static inline int FloatToInt(float f) { __asm cvtss2si eax, f }
 
 // ---- items of slice s00600260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV_s0060_0260(n) virtual void _pv##n();
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 void  operator delete(void* p); // 0x00f47380
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, size_t n);   // 0x011e0744 memcpy
@@ -1562,7 +1562,7 @@ namespace Thumbnail {
 typedef eastl::hashtable_s0060_2940<KeyGuidPair_s0060_2940, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_2940> KeyGuidMap_s0060_2940;
 }
 }
-void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
 #define PV1 virtual void CAT(_pv, __COUNTER__)();
@@ -1751,7 +1751,7 @@ struct cGraphicsTab_s0060_2940 {
   cProfVec mProfiles;                                                         // +0x40
   void init_profile_data();                                                   // 0x00603650
 };
-    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s00602940 end
 
 // ---- items of slice s00603820 begin (TODO(rewrite): local stubs, replace by canonical classes)

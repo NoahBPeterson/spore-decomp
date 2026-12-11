@@ -448,7 +448,7 @@ class cSPEditorVerbIconTray_s005e_6b40 : public IWinProc_s005e_6b40 {
 // ---- items of slice s005e6b40 end
 
 // ---- items of slice s005e7830 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, name, flags, debugFlags, file, line); }
 namespace Math {

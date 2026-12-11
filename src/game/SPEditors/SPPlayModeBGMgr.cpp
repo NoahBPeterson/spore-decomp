@@ -104,7 +104,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 template <class T> struct AutoRef {
     T* mpObject;

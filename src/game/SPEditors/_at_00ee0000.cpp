@@ -1046,7 +1046,7 @@ public:
     virtual void GetScreenPosition(float* x, float* y);                   // +0x10
     uint32_t mData[7];                   // sizeof 0x20
 };
-void* operator new(size_t size, const char* name, int, int, int, int);    // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);    // 0x00f473a0
 class cSPUIPieMenu {
 public:
     void Hide();                                                          // 0x00818330
@@ -1900,8 +1900,7 @@ struct C40 : EA::RefCountVTemplate_s00ee_8860<int>, IMsgHandler_s00ee_8860 {
     void Update();                                           // 0xee9260
     void Fn7b40(int idx, uint8_t visible);                   // 0xee7b40
 };
-void* operator new(unsigned int size, const char* pName, int flags,
-                   unsigned debugFlags, const char* file, int line);  // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 void  operator delete(void* p);                             // 0xf47380
 void* MessageServer_s00ee_8860();                                      // 0x67dcc0
 void* GetActivePlanet();                                    // 0x1021260
@@ -2536,8 +2535,7 @@ extern "C" PollinatorHolder* FUN_0067cb30();
 extern "C" cPlanetModel_s00ee_d3f0* FUN_00b3d350();
 extern "C" void      FUN_00b668c0(RadialRay* r, cPlanetModel_s00ee_d3f0* planet, hkWorld_s00ee_d3f0* world,
                                   RayObj* obj, bool useWorld, RayHitResult_s00ee_d3f0* out, bool adjust);
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);     // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);     // 0x00f473a0
 struct Prop { char pad[4]; int* GetInt(); };
 struct RefObj { virtual void v0(); virtual void Release(); };
 struct cSpinPoint {

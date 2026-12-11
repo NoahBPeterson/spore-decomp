@@ -31,7 +31,7 @@ unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 
 static const char kEditorAllocName[] = "Editor";  // 0x013eb430
-void* __cdecl operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, int a, int b) throw();
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();
 void __cdecl operator delete(void*);       // 0x00f47380
 
 template <int N>

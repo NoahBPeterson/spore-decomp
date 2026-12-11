@@ -28,7 +28,7 @@ extern float    g_highlightRGB[3];     // @ 0x0150f738
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace EA {
 namespace Messaging {
 int RemoveHandler(void* server, void* owner, void* userData, int n, int flags);   // @ 0x00571db0

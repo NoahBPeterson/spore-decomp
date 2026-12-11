@@ -19,8 +19,7 @@ static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_se
 
 extern "C" void operator_delete__(void* p);             // 0x00f47380, global operator delete
 
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);         // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380

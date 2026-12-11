@@ -34,8 +34,7 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                     const char* file, int line);                           // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // 0x00f473a0
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -658,7 +657,7 @@ class DragAndBuy {
   virtual int Release();
   void Init(const ResKey* key, UIWindow* win, UIWindow* parent, uint32_t msg, cSPPaletteItem_s005c_7500* item,
             cSPSwatch_s005c_7500* swatch, bool flag);  // 0x005f4310, ret 0x1c
-  static void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+  static void* operator new(unsigned int size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
   int pad[0x1c8 / 4 - 1];
 };
 }

@@ -59,7 +59,7 @@ extern "C" void ClearClosestRegions(eastl::vector<int, eastl::sp_vector_allocato
 extern "C" void PushClosestRegion(int* value);                                                      // 0x004b5xxx
 extern "C" void AssignRbTreeIterator(void* treeNode);                                               // 0x00566c50
 extern "C" void* __cdecl MemoryMove(void* dst, const void* src, uint32_t n);                        // 0x011e0744 (CRT memmove)
-void* operator new(size_t, const char*, int, int, int, int);                                        // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                        // 0x00f473a0
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void* p) { operator delete[](p); }
 

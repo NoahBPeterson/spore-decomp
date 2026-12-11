@@ -12,7 +12,7 @@
 #include <intrin.h>
 
 // ---- items of slice s007f8540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t, const char* name, int a, int b, int c, int d);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 // ---- items of slice s007f8540 end
 
 // ---- items of slice s007fc880 begin (TODO(rewrite): local stubs, replace by canonical classes)

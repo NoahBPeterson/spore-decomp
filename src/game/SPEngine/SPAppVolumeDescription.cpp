@@ -16,12 +16,10 @@ struct CommandBase {
   void* vtable;
 };
 void CommandBaseCtor(CommandBase*);
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line);
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line); // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void* operator new(size_t, void* p) throw() { return p; }
-void operator delete(void*, const char*, int, unsigned, const char*, int); // 0x00f473a0 matching delete
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0 matching delete
 namespace EA {
 namespace IO {
 void ReadInt32(void* r, void* d, int n, int f);
@@ -120,7 +118,7 @@ struct DescInstaller { void Install(void*, int, void*); };  // 0x00a6f9c0
 struct VolumeRegistrar {
   void Register(char flag);
 };
-    void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007ee060 end
 
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)

@@ -15,7 +15,7 @@ void operator delete[](void*);  // 0x00f47380
 int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
 struct cStrCmp;
 void __fastcall cStrCmp_Destroy(cStrCmp*);  // 0x00d167e0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
@@ -77,7 +77,7 @@ extern void* gDefaultWStr[3];
 void* RBTreeDecrement(void* node);
 void* RBTreeIncrement(void* node);
 void* FUN_0068A2E0();
-void* operator new(size_t sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
+void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int, void*);
 
 // ============================================================================

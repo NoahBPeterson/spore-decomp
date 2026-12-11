@@ -21,7 +21,7 @@ extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -84,7 +84,7 @@ virtual void v4();
 virtual void v5();
     virtual void v6(int a, int b);   // +0x18
 };
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007e06b0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -174,7 +174,7 @@ struct VolState : MidBase, VBaseC {
   ~VolState() throw();
   void UpdateFromFrame(int a, void* frame);
 };
-extern void* operator new(unsigned size, const char* name, int, int, const char*, int);  // 0x00f473a0
+extern void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct SPTLite {
   void PreTransformBy(int a);                                    // 0x00537f40
   void AssignFrom(const void* src);                              // 0x00537dc0

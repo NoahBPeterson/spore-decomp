@@ -12,7 +12,7 @@
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
@@ -39,7 +39,7 @@ extern char kKillAllHintsCmdVtbl[];  // 0x014014b4
 char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
 extern wchar_t kEmptyWideRep[];      // 0x01667bac
 
-void* operator new(size_t, const char*, int, int, int, int); // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void __cdecl FreeArray(void* p);                             // 0x00f47380
 
 struct VTableObj {

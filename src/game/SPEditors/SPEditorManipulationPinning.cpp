@@ -16,7 +16,7 @@ void KillSeti(int);  // 0x004a88d0
 
 // ---- items of slice s005b1e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gSlerpEpsilonAngle = 0.08726647f;   // 0x01512690 (about 5 degrees in radians)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace rw {
 namespace math {
 namespace fpu {

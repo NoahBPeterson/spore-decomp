@@ -112,7 +112,7 @@ public:
 // ---- items of slice s0059b4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float kPi59 = 3.1415927f;      // 0x013f64d4
 float kTwoPi59 = 6.2831855f;   // 0x0150dff4
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {
 template <typename T>

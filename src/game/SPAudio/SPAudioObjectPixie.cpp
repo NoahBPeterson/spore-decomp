@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 #include <math.h>
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct tItem;
 tItem* CopyForwardItems(tItem*, tItem*, tItem*);  // 0x00a3f4d0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
@@ -16,8 +16,8 @@ extern "C" __declspec(dllimport) double __cdecl strtod(const char* s, char** end
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 
-void* operator new(unsigned int, const char*, int, int, int, int);
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void*);
 void  operator delete[](void*);
 inline void* operator new(unsigned int, void* p) { return p; }

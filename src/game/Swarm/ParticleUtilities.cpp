@@ -230,8 +230,8 @@ inline Vector3 operator-(const Vector3& a, const Vector3& b) {
 inline Vector3 operator+(const Vector3& a, const Vector3& b) {
     Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
 }
-void* operator new(unsigned int size, const char* name, int, int, int, int);   // 0x00f473a0
-void* operator new(unsigned int size, const char* name, int, int, const char*, int);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void*);                                                 // 0x00f47380
 void* operator_new_array(void*, int, unsigned int);                            // 0x011e073e
 namespace EA {

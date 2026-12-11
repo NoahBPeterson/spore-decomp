@@ -124,7 +124,7 @@ extern "C" char vtbl_GmeEditorResBase[];                            // 0x013eb93
 
 static ICoreAllocator* sFallbackAllocator;
 
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 #pragma intrinsic(fabs)
 static __forceinline float AbsF(float x) { return static_cast<float>(fabs(static_cast<double>(x))); }

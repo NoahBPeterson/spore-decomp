@@ -884,8 +884,7 @@ extern float kTwoPi;                         // 0x0169aa28 (runtime-initialized 
 #pragma intrinsic(sqrt, sin, cos)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
-void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                           const char* file, int line);                     // 0x00f473a0
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                     // 0x00f473a0
 void __cdecl operator delete[](void* p);                                    // 0x00f47380
 struct Vector3_s00cb_da10 {
     float x, y, z;
@@ -2616,7 +2615,7 @@ virtual void vb4();
 struct cPathFollowingLocomotion_s00cc_0700 : ILocomotion {
     cPathFollowingLocomotion_s00cc_0700(VectorV3& path, void* motion);     // 0x00cbaf00
 };
-inline void* operator new(size_t size, const char* tag, int a, int b, int c, int d);
+inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void HeapDelete(void* p);                           // 0x00f47380: operator delete(void*)
 struct cToolData_s00cc_0700 {                                  // cSpaceToolData, members used here
     uint32_t mPad000[0x114 / 4];                    // +0x000

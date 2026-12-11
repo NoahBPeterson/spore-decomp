@@ -324,7 +324,7 @@ struct RLEHitMask_s0082_cd30 : IUnknown32 {
     RLEHitMask_s0082_cd30();                                           // @ 0x82C190
     void BuildAssign(const int* size, void* data);          // @ 0x9574C0
 };
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // @ 0xf473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // @ 0xf473a0
 struct U16Buffer {
     uint16_t* mpData;
     char mPad[0x14];

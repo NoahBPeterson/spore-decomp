@@ -122,7 +122,7 @@ public:
 struct ModelRef {
     void Assign(void* pValue);                  // 0x00478db0 (thiscall, ret 4)
 };
-void* operator new(unsigned int nSize, const char* pName, int nA3, int nA4, int nA5, int nA6);
+void* operator new(unsigned int nSize, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 cSPUILayoutManager* GetLayoutManager();                         // 0x00805070
 void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   // 0x0059c190
 float* GetDefaultColor();                                       // 0x006bb610

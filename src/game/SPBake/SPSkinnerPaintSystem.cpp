@@ -81,8 +81,7 @@ inline bool EA::LimitStopwatch::IsTimeUp()
 }
 
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line); // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
 template <> inline void ScratchSlots<0>() {}

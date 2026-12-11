@@ -19,7 +19,7 @@ typedef void  (__thiscall *TC_v0)(void*);
 typedef float (__thiscall *TC_fs)(void*, const char*);
 typedef void* (__thiscall *TC_vps)(void*, void* out, const char* s);
 #define VFN(obj, off, T) ((T)(*(void***)(obj))[((off) >> 2)])
-void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 struct cAppState {
     void AddMessage(cArguments* args, void* refobj, char flag);    // 0x7e4190
 };

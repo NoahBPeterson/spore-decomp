@@ -174,7 +174,7 @@ struct Vec { void push_back(const DeclareParam& v); };
 void* GetMgr401010();                                            // 0x00401010
 void* GetManager67dcd0();                                        // 0x0067dcd0
 bool GetPropertyAsKeyArray(void* holder, int key, int* count, void** array); // 0x006a0ae0
-void* operator new(uint32_t size, const char* name, int, int, int, int); // 0x00f473a0
+void* operator new(uint32_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct Iface {
     virtual void v00();
     virtual void AddRef();   // +4

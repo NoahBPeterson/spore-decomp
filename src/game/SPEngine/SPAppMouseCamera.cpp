@@ -235,10 +235,8 @@ static const float k0025    = 0.0024999999441206455f;
 static const float k01      = 0.10000000149011612f;
 static const float kRadToDeg = 57.295780181884766f;
 extern const cSPMatrix3_s007d_a2d0 g_identity3;      // 0x01637eb8
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* pFile, int line);      // 0x00f473a0 EA 6-arg operator new
-void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
-                     const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0x00f473a0 EA 6-arg operator new
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ControllerCtor {
     char mStorage[0x124];
     ControllerCtor(void* arg);   // 0x007d9fb0

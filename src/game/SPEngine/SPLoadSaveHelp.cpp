@@ -53,8 +53,7 @@ void EA_IO_WriteUint64(void*, const void*, void*, void*);                     //
 extern "C" bool EA_IO_ReadInt32(void* io, void* p, int n, int f);             // 0x0093a780
 extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
-void* operator new(unsigned int size, const char* name, int flags,
-                   unsigned int dflags, const char* file, int line);          // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 
 extern "C" bool WriteBool8(void* io, unsigned char v);                        // 0x00571f10
 extern "C" bool WriteUint8(void* io, unsigned char v);                        // 0x00692780

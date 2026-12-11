@@ -1897,8 +1897,7 @@ extern wchar_t kEmptyW[2];  // @ 0x1667bac
 extern unsigned int g_x1687968;  // @ 0x1687968
 extern unsigned int g_x156b018;  // @ 0x156b018
 extern bool g_used[12];          // @ 0x168795c
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void __cdecl EASTLFree(void* p);  // @ 0xF47380 operator delete[]
 struct Vec3F {
   float x, y, z;

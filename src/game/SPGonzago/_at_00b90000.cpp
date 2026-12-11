@@ -36,7 +36,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 namespace SP { void* CreateCityObject(rw::math::fpu::Vector3Template<float, 0> const*, void*); }  // 0x00bd9d70
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
@@ -1858,7 +1858,7 @@ struct SimSingleton {
     SimSingleton();                               // 0x00ae5c30
     void FUN_00ae3230(int v);                     // 0x00ae3230
 };
-void* operator new(unsigned int sz, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern SimSingleton* g_SimSingleton;              // 0x0167a60c
 extern "C" NounMgr* FUN_00b3d300();
 extern "C" Settings* FUN_00401090_s00b9_9ed0();

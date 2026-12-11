@@ -944,7 +944,7 @@ struct cAppGlobal {
     void Func_B1E410(uint32_t tag);                        // 0x00b1e410
 };
 cAppGlobal* __cdecl FUN_00b3d320_s00cf_3bf0();                        // 0x00b3d320
-void* __cdecl operator new(uint32_t size, const char* name, int, int, int, int);  // 0x00f473a0
+void* __cdecl operator new(uint32_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSimSingleton {
     void Func_AE37C0(int mode, Vec3_s00cf_3bf0 v);                    // 0x00ae37c0 (Vec3 by value, ret 0x10)
     void Construct();                                      // 0x00ae5c30

@@ -75,7 +75,7 @@ int packGoalHandle(QueuedBlender*, AnimGoal*);  // 0x009fef90
 struct AnimSet;
 struct CreatureInstance;
 namespace nSPCreatureAnim { void EvaluateAnimationBodyState(float, CreatureInstance*, AnimSet*, float); }  // 0x0099d460
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 int packHandle(int, unsigned char);  // 0x009fef70
@@ -1668,7 +1668,7 @@ uint32_t gAnimListLoaded = 0;                          // 0x01551a7c
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-void* __cdecl operator new(size_t, const char*, int, int, int, int);   // 0xf473a0
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct AnimMgr;
 struct IServer {                 // EA::Messaging::Server
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1793,7 +1793,7 @@ struct AnimHandler {
     void Do08ba0();                                    // 0xa08ba0
     bool HandleMessage(u32 id, Msg* m);
 };
-    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s00a0f350 end
 
 // ---- items of slice s009feb30 begin (TODO(rewrite): local stubs, replace by canonical classes)

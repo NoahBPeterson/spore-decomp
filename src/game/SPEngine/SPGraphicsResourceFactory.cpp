@@ -790,8 +790,8 @@ struct LocalJobLock : LocalRefCountBase {
     uint8_t mBody[0x38];
     LocalJobLock();
 };
-void* operator new(size_t, const char*, int, int, int, int);
-void operator delete(void*, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct GraphicsResourceFactoryCtor : LocalRefCountBase {
     LocalAutoRef<LocalJobLock> mPrestreamMemoryBufferLock;
     GraphicsResourceFactoryCtor();

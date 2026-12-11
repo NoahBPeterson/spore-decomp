@@ -38,7 +38,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cSPUIAssetBrowserLaunch;
@@ -358,7 +358,7 @@ public:
     uint8_t GetKind(int index);
     float GetProgressF();
 };
-void* operator new(size_t size, const char* pSource, int a, int b, int c, int d);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 bool IsJournalOpen();
 // ---- items of slice s00e14a30 end
 
@@ -2042,8 +2042,7 @@ struct Rect_s00e1_5c00 {
 extern char16 gEmptyString[];   // 0x01667bac
 extern const char16 gStr13ec468[];   // 0x013ec468
 void operator delete[](void* p);  // 0x00f47380
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   int file, int line);   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct string16 {
     char16* mpBegin;
     char16* mpEnd;

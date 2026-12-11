@@ -19,8 +19,8 @@ void operator delete[](void*);  // 0x00f47380
 using SP::cSPEditorBlock;
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // EA 6-arg operator new (0x00f473a0)
-void* operator new(size_t n, const char* name, int a, int b, const char* file, int line);
+void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EA 6-arg operator new (0x00f473a0)
+void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void RBTreeInsert(void* node, void* parent, void* anchor, int side);   // 0x009216a0
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; } };
 typedef Vec3 Vec3C;
@@ -260,7 +260,7 @@ class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase,
 // ---- items of slice s005bccc0 end
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace rw {
 namespace math {
 namespace fpu {

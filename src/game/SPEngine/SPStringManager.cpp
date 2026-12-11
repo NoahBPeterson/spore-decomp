@@ -37,8 +37,8 @@ class cStringTableResourceFactory : public Factory { public:
 // ---- items of slice s006b6920 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EA_ZoneObject_new(unsigned int n, const char* name, int a, int b, int c, int d);   // 0x00926020
 typedef unsigned short wchar16;
-void* __cdecl operator new(unsigned int n, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
-void* __cdecl operator new(unsigned int n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* __cdecl operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* __cdecl operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 #define EASTL_ALLOC(n) ::operator new((n), "App", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 namespace SP {
@@ -285,8 +285,8 @@ namespace Text {
 int __cdecl GetCharacterAsUTF16(wchar16* dst, uint32_t dstCap, const char* src, int srcLen);   // 0x0093cf60
 }
 }
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
-    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s006b6920 end
 
 // @ 0x004554f0

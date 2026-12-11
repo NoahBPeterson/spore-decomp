@@ -381,8 +381,7 @@ class SimSingleton {
 public:
     SimSingleton();                                   // 0x00ae5c30
 };
-void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
-                   const char* file, int line);         // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 void     Matrix3Assign(void* dst, const void* src);   // 0x0041cb40
 float*   b6f0c0(void* p);                             // 0x00b6f0c0
 uint8_t* GetPropertyBool(void* p);                    // 0x0041e920

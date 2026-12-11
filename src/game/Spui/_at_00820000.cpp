@@ -19,7 +19,7 @@ extern "C" char g_13f6b3c[];
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -482,7 +482,7 @@ class cWrap : public IResBase, public IRC {
   cRender2D* m14;        // +0x14
   cWrap(IProv* prov, IRef* ref);
   static void operator delete(void* p);
-  void* operator new(unsigned sz, const void* name, int a, int b, int c, int d);
+  void* operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 };
 class PropRefVec {
  public:
@@ -802,7 +802,7 @@ struct SPUILayout : ObjT2 {
   bool SetParentWin(ObjT1* parent, bool a, unsigned id);
   void Shutdown(int a);
 };
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
 struct SFV {
   volatile ObjT1* vtbl0;      // +0x00
