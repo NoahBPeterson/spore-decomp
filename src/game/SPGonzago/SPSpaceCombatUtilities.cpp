@@ -1734,3 +1734,13 @@ char GetCreatureColorProperty(void* pObject, void* pOut)
         GetPropertyAsColorRGB(gColorProperties, nProperty, pOut) != 0)
         return 1;
     return 0;}
+
+// ---- accessors added by the link pass (global singleton getters)
+extern char g_15b7510[];
+namespace SP { void* GetSpaceCombatTuning(); }
+
+// @ 0x01029940
+void* SP::GetSpaceCombatTuning()
+{
+    return g_15b7510;
+}

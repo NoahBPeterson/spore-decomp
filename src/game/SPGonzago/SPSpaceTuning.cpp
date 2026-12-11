@@ -485,3 +485,13 @@ bool ShaderMsgHandler::OnMessage(int msg, void* obj)
     }
     return false;
 }
+
+// ---- accessors added by the link pass (global singleton getters)
+extern char g_15b8450[];
+namespace SP { void* GetSpaceRelationshipTuning(); }
+
+// @ 0x010407c0
+void* SP::GetSpaceRelationshipTuning()
+{
+    return g_15b8450;
+}

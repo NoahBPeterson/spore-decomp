@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/_at_00a20000.cpp  ?SetFp@@YIXPBI@Z  00a206c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a20000.cpp  ?GetSystemAT@Audio@EA@@YAPAXXZ  00a206f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -706,3 +706,13 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
         *out = lo;
     return result;
 }
+
+// ---- accessors added by the link pass (global singleton getters)
+extern char g_15b7648[];
+namespace SP { void* GetSpaceEconomyTuning(); }
+
+// @ 0x0102f810
+void* SP::GetSpaceEconomyTuning()
+{
+    return g_15b7648;
+}
