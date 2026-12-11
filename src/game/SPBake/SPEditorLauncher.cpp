@@ -22,7 +22,7 @@ extern Settings* g_settings;           // 0x015fd918
 // ---- items of slice s005a8d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 #pragma intrinsic(_InterlockedExchange)
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);  // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {

@@ -33,7 +33,7 @@ extern char gEmptyString[];  // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s0060a720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {

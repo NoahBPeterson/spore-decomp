@@ -65,8 +65,8 @@ void* gHavokStackArea = 0;                // 0x015EED9C
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long dwTlsIndex);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 #pragma intrinsic(__debugbreak)
-void* operator new(unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line) throw();
-void* operator new[](unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p) throw();   // 0x00F47380
 void operator delete[](void* p) throw(); // 0x00F47380
 namespace EA {

@@ -24,7 +24,7 @@ struct wstring {  // defined in SPBake/SPEditorValidity.cpp
 // ---- items of slice s00929a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void*, const void*, size_t);
 extern "C" void* memset(void*, int, size_t);
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 extern unsigned g_timeClip;                                // 0x143e3a0
 namespace EA {
 namespace Thread {

@@ -24,7 +24,7 @@ struct Pair8;
 void fill_pair8(Pair8*, Pair8*, Pair8 const*);  // 0x00a52da0
 struct cIntPair;
 cIntPair* copy_backward8(cIntPair*, cIntPair*, cIntPair*);  // 0x0073fe50
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)

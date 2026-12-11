@@ -39,7 +39,7 @@ void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace Swarm { struct cTransform; } }
 void* Ser1F0(EA::IO::IStream*, EA::Swarm::cTransform const*);  // 0x007d01f0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* ReadIntVector(void*, void*);  // 0x007d27d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 

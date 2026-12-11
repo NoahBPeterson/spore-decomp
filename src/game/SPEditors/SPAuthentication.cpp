@@ -46,7 +46,7 @@ extern "C" __declspec(dllimport) int __cdecl tolower(int c);
 
 // ---- items of slice s006068c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);
 void operator delete(void* p);
 inline void* operator new(size_t, void* p) { return p; }
@@ -1041,7 +1041,7 @@ void FUN_006b8f00(const char* name, string16& out);
 // ---- items of slice s006087b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator;
 ICoreAllocator* GetDefaultAllocator();  // FUN_009512c0
 void* operator new(unsigned int size, int alignment, const char* name, ICoreAllocator* pAllocator);

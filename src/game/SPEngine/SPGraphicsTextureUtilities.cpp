@@ -646,7 +646,7 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned db
 {
     return operator new[]((uint32_t)size, pName, flags, (int)dbg, file, line);
 }
-void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 // Forward declarations of internal functions
 void DownsampleAlpha2x2(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int width, int height); // @ 0x007ace40

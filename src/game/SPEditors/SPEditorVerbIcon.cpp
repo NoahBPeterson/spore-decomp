@@ -157,8 +157,7 @@ class RefCountVTemplate_s005e_2470 {
 };
 }
 using EA::UTFWin::IWindow_s005e_2470;
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 template <typename T>
 inline T* object_cast(const EA::AutoRefCount_s005e_2470<IWindow_s005e_2470>& w, uint32_t typeID) {
   return w ? (T*)w->Cast(typeID) : 0;

@@ -964,7 +964,7 @@ struct cSPUITooltipWinProc_s0063_4490 : IRefCountU {
 // ---- items of slice s00634490b begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float gTipDefault0 = 5.0f;
 static const float gTipDefault1 = -15.0f;             // 0x01486110, 0x013f6ad8
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 struct cSPUILayout_s0063_4490_b {
     uint32_t pad[6];

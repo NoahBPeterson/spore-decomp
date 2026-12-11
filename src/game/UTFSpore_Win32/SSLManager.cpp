@@ -38,7 +38,7 @@ extern "C" void FUN_0094f120(); // 0x0094f120
 extern "C" void FUN_0094f850(); // 0x0094f850
 extern "C" void FUN_01192e50(); // 0x01192e50 d2i_DHparams
 
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
 void* __cdecl memcpy_impl(void* dst, const void* src, unsigned n); // 0x011e0744
 

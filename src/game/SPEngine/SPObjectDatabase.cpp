@@ -47,7 +47,7 @@ namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using SP::cObjectDatabase;
 
 // ---- items of slice s0069d090 begin
@@ -404,7 +404,7 @@ extern const uint32_t kMaxCRCDataLength = 1000000;   // 0x014084ec
 template <class T> inline const T& MinRef(const T& a, const T& b) { return (b < a) ? b : a; }
 extern char g_vtbl_14085f0[]; extern char g_vtbl_13f1ab0[]; extern char g_vtbl_1408500[]; extern char g_vtbl_14084f0[];
 extern char g_vtbl_13ec458[]; extern char g_vtbl_14086e8[]; extern char g_vtbl_1408698[]; extern char g_vtbl_1408688[];
-void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 struct ISerObject {
     virtual void AddRef();                     // +0
     virtual void Release();                    // +4

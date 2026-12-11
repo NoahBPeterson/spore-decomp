@@ -17,12 +17,12 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/Key.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using EA::ResourceMan::Key;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(size_t, const char*, int, int, int, int);
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef unsigned int uint;
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst

@@ -134,7 +134,7 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned db
 {
     return operator new[]((unsigned)size, pName, flags, (int)dbg, file, line);
 }
-void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 #define VSLOT(obj, byteoff) (*(void***)(obj))[(byteoff) / 4]
 typedef void (__thiscall* VFn0)(void*);

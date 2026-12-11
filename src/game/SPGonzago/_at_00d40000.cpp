@@ -12,7 +12,7 @@ void* FUN_00d1e610();  // 0x00d1e610
 // Replace them with the real class header once it exists.
 
 void operator delete(void* p);                                              // 0x00f47380
-void* operator new(uint32_t size, const char* name, int, int, int, int);   // 0x00f473a0
+void* operator new(uint32_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 
 // Game modes compared in InitButtonTable and SelectAbility.
 enum

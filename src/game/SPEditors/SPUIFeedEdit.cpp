@@ -58,7 +58,7 @@ extern void* g_vt_13ec458;
 void operator delete[](void*);  // 0x00f47380
 struct AssetInfo;
 AssetInfo* FUN_0065cdc0(AssetInfo*, AssetInfo*, AssetInfo*);  // 0x0065cdc0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct String8;
@@ -1537,7 +1537,7 @@ struct PalVec {
         }
     }
 };
-void* __cdecl operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct Layout { Any* GetWorldMainWindow(unsigned id); };               // 0x00810620
 Layout* __cdecl GetLayoutManager();                                    // 0x00805070
 struct Row {                         // element of Category::rows (+0x34/+0x38 = item pointers)
@@ -1870,7 +1870,7 @@ struct XLocal                          // block handed to the vtbl+0x18 update c
     float  mW;                         // +0x10
     XMat33 mRot;                       // +0x14
 };
-void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* __cdecl GetAllocContext();                                            // 0x009512c0
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)

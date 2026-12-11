@@ -377,7 +377,7 @@ struct Dlg {
   bool SetParentWin(void* w, bool a, uint32_t id);            // 0x008121b0 cSPUILayout::SetParentWin
   void SetReloadCallback(void* cb, void* self);               // 0x00810090 cSPUILayout::SetReloadCallback
 };
-void* operator new(size_t, const char*, int, int, int, int);  // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct PropValue {
   bool* GetBool();                                            // 0x0041e920 cProperty::GetBool
 };

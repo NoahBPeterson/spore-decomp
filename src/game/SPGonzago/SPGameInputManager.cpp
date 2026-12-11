@@ -356,8 +356,7 @@ public:
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern int gNextStateIndex;         // 0x0167be94
 #pragma intrinsic(memcpy, strlen)
-void* operator new[](unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file,
-                     int line);  // 0x00f473a0
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 #define EASTL_ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 namespace eastl {

@@ -33,7 +33,7 @@ extern unsigned g_timeout_143dffc;
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s009245b0 begin (TODO(rewrite): local stubs, replace by canonical classes)

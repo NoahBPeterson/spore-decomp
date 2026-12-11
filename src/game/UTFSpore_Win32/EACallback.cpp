@@ -36,7 +36,7 @@ inline CallbackProcessor* ProcFor(int proc)
 } }
 // manual: EA_operator_delete_cdecl is reached only by the verbatim 0x929a70 and is declared nowhere in this TU
 extern void EA_operator_delete_cdecl(void* p);
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  EA_operator_delete_cdecl(void* p);
 extern unsigned g_timeNone;                                // 0x143e340
 namespace EA {

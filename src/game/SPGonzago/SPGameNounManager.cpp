@@ -57,7 +57,7 @@ extern void* gVtblPressureB;
 extern void* gVtblPressureC;
 
 // ---- items of slice s00b1d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 int GetPlayerEmpireID();    // 0x1021090
 struct cGenericPressureEvent { void ctor(); };
 bool __stdcall CheckGonzagoSubsystemInitState(int mode);   // 0x00b5b840 (ecx = the listener)

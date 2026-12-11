@@ -140,7 +140,7 @@ struct SimpleVectorU {
 };
 void* GetAllocContext();                                              // 0x009512c0
 void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSPEditorBudget {
     char pad0[0x14];
     unsigned short mCurrencyChar;           // +0x14

@@ -62,7 +62,7 @@ void* GetThreadId();                                                // 0x00921cc
 }
 unsigned int GetCurrentThreadTime();                                // 0x00921d70
 
-void* operator new(size_t, const char* name, int, unsigned, const char* file, int line); // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
