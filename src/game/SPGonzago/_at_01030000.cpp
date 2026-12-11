@@ -30,6 +30,19 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPPlayerInventory;
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cEmpire_s00c3_0cb0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00c30cb0();  // 0x00c30cb0
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
@@ -44,7 +57,7 @@ namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inventory;
-struct Sim { Inventory* GetPlayerInventory(); };             // 0x00a1ad60
+struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
 extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 struct PropertyBlock;
@@ -138,7 +151,6 @@ struct GameNounManager {
 };
 extern "C" int   f0102f820(float value);                             // 0x0102f820
 struct cEmpireS {
-    int FUN_00c30cb0();                                      // 0x00c30cb0
 };
 inline int RoundUp(float value)
 {
@@ -333,7 +345,6 @@ public:
 };
 class cTerrainEditor {
 public:
-    cTerrainSphere* GetCurrentTerrainSphere();                  // 0x00f67d90
 };
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
 // ---- items of slice s010377f0 end
@@ -350,7 +361,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
         int last = count - 1;
         factor = values[(index < last) ? index : last];
     }
-    Inventory* inventory = GetUFOSimulator()->GetPlayerInventory();
+    Inventory* inventory = ((Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
     amount = inventory->mField540;
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
@@ -365,7 +376,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     }
     int result = RoundUp(amount * factor);
     if (factor > _HK_REAL_ZERO) {
-        int empire = ((cEmpireS*)SP::GetPlayerEmpire())->FUN_00c30cb0();
+        int empire = ((cEmpire_s00c3_0cb0*)SP::GetPlayerEmpire())->FUN_00c30cb0();
         float limit = (float)((empire < result) ? empire : result) / factor;
         amount = (amount > limit) ? limit : amount;
         result = RoundUp(amount * factor);
@@ -522,7 +533,7 @@ void SP_CaptureImposterModel(void* pPlanet)
 {
     if (pPlanet == 0)
         pPlanet = cSPLivingUniverse_GetActivePlanet();
-    cTerrainSphere* pSphere = ((cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere());
     if (pPlanet != 0 && pSphere != 0) {
         ((void (__thiscall*)(cTerrainSphere*))((void**)pSphere->mpVtable)[0x0c / 4])(pSphere);
         pSphere->GenerateImpostor(0x29ffa8d);

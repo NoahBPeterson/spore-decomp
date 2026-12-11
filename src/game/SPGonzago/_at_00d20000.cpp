@@ -19,6 +19,11 @@ using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 namespace SP {
 struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
     void Append(float);  // 0x00d2d560
@@ -115,7 +120,6 @@ public:
 class cGameNounManager_s00d2_dd20 {
 public:
     cAvatar*        GetAvatar();                     // 0x00b1fdb0
-    cTerrainSphere* GetCurrentTerrainSphere();       // 0x00f67d90
 };
 class cAvatarMood {
 public:
@@ -330,7 +334,7 @@ void cCreatureModeEventSink::Update(float value)
 // @ 0x00d2e410
 double GetTierBaseHeight(int tier)
 {
-    float base = ((cGameNounManager_s00d2_dd20*)SP::NounManager())->GetCurrentTerrainSphere()->mHeight;
+    float base = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->mHeight;
     switch (tier) {
     case 1:
         base = base - kTier0Height;

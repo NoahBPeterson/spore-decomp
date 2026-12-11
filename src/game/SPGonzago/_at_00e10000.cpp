@@ -376,7 +376,6 @@ public:
 };
 class cSPUILayout_s00e1_d020 {
 public:
-    IWindow* FindWindowByID(uint32_t nWindowID, int32_t nRecursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
 
 private:
     uint8_t mPad00[0x18];       // no data members are read by this file
@@ -524,7 +523,6 @@ virtual void v10();
 };
 MsgServer* __cdecl GetMessageServer();                    // 0x0067dcc0
 struct Layout {
-    IWindow_s00e1_df10* FindWindowByID(uint32_t id, bool recurse);   // 0x008105b0
 };
 struct FeedList {
     void Shutdown();                                      // 0x006628d0
@@ -1462,11 +1460,11 @@ void cTradeUI::Activate()
 {
     if (!mbInitialized) {
         ((cSPUILayout*)&mLayout)->Init(L"ScenarioNameCaptain", 0x40464100, true, 0x5b598fa);
-        IWindow* pWindow = mLayout.FindWindowByID(0x7d4c266, 1);
+        IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7d4c266, 1));
         if (pWindow != nullptr) {
             pWindow->SetMode(1, 1);
             SPUIHelpers_BeginModal(pWindow, static_cast<cTradeUITrace_s00e1dae0*>(this), true);
-            IWindow* pSecond = mLayout.FindWindowByID(0x7d4de46, 1);
+            IWindow* pSecond = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7d4de46, 1));
             if (pSecond != nullptr)
                 pSecond->SetMode(2, 0);
         }
@@ -1483,8 +1481,8 @@ void cUITradingActivity::Deactivate(uint32_t nReason)
     // the window-id block is walked as three raw dwords
     cSPUILayout_s00e1_d020* pLayout = &mLayout;
     for (uint32_t nOffset = 0; nOffset < 3 * sizeof(uint32_t); nOffset += sizeof(uint32_t)) {
-        IWindow* pWindow = pLayout->FindWindowByID(
-            *(const uint32_t*)((size_t)(const void*)gaTradingWindowIds + nOffset), 1);
+        IWindow* pWindow = ((IWindow*)((cSPUILayout*)pLayout)->FindWindowByID(
+            *(const uint32_t*)((size_t)(const void*)gaTradingWindowIds + nOffset), 1));
         if (pWindow != nullptr)
             pWindow->SetOwner(Owner());
     }
@@ -1494,7 +1492,7 @@ void cUITradingActivity::Deactivate(uint32_t nReason)
 void FUN_00e1dbd0()
 {
     if (gTradeUI.mbInitialized) {
-        IWindow* pWindow = gTradeUI.mLayout.FindWindowByID(0x7d4c266, 1);
+        IWindow* pWindow = ((IWindow*)((cSPUILayout*)&gTradeUI.mLayout)->FindWindowByID(0x7d4c266, 1));
         if (pWindow != nullptr) {
             pWindow->SetMode(1, 0);
             SPUIHelpers::EndModal((EA::UTFWin::IWindow*)pWindow, 0, 1);
@@ -1530,7 +1528,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
     ((SP::cGameTimeManager*)SP::GameTimeManager())->DecPauseGate(0x4bf38a7);
 
     if (nReason == 1) {
-        IWindow* pWindow = mLayout.FindWindowByID(0x7d4c4be, 1);
+        IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7d4c4be, 1));
         if (pWindow != nullptr) {
             IWindow* pCard = (IWindow*)pWindow->GetObject(0xcf428691);
             if (pCard != nullptr) {
@@ -1567,7 +1565,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
     }
 
     for (int i = 0; i < 3; ++i) {
-        IWindow* pWindow = mLayout.FindWindowByID(gaTradingWindowIds[i], 1);
+        IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(gaTradingWindowIds[i], 1));
         if (pWindow != nullptr)
             pWindow->OnActivate(Owner());
     }
@@ -1593,7 +1591,7 @@ extern "C" bool __stdcall FUN_00e1de60(WString* pString) throw(...)
 // @ 0x00e1df10
 uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
 {
-    IWindow_s00e1_df10* w = layout()->FindWindowByID(0x7d4c266, 1);
+    IWindow_s00e1_df10* w = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c266, 1));
     uint32_t kind = msg[2];
     if (kind == 0x287259f6) {
         uint32_t sub = (*(uint32_t(__thiscall**)(void))**(void***)msg)();
@@ -1609,12 +1607,12 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
         range.mpCapacity = 0;
         StringCtor(&range, 0x51aa76bb);
         StringCtor2(&range, 0x51aa76bb);
-        IWindow_s00e1_df10* listW = layout()->FindWindowByID(0x7d4c4be, 1);
+        IWindow_s00e1_df10* listW = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
         if (listW) {
             IWindowFull* list = (IWindowFull*)listW->QueryInterface(0xcf428691);
             if (list) {
                 list->SetValue((uint32_t)(uintptr_t)range.mpBegin, 0);
-                IWindowFull* check = (IWindowFull*)layout()->FindWindowByID(0x7d4de46, 1);
+                IWindowFull* check = (IWindowFull*)((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
                 if (check)
                     check->SetChecked(2, range.mpBegin != range.mpEnd);
             }
@@ -1628,7 +1626,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
     uint32_t sub = (*(uint32_t(__thiscall**)(void))**(void***)msg)();
     if (sub != 0x7d4c4be)
         return 0;
-    IWindow_s00e1_df10* listW = layout()->FindWindowByID(0x7d4c4be, 1);
+    IWindow_s00e1_df10* listW = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
     IWindowFull* list = listW ? (IWindowFull*)listW->QueryInterface(0xcf428691) : 0;
     wchar_t* text = (wchar_t*)list->GetValue();
     Str16 s;
@@ -1640,7 +1638,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
     wchar_t* lo = s.mpBegin;
     if (ok)
         list->SetValue((uint32_t)(uintptr_t)lo, 0);
-    IWindowFull* check = (IWindowFull*)layout()->FindWindowByID(0x7d4de46, 1);
+    IWindowFull* check = (IWindowFull*)((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
     if (check)
         check->SetChecked(2, lo != s.mpEnd);
     if ((int)(((char*)s.mpCapacity - (char*)lo) & 0xfffffffe) > 2 && lo)

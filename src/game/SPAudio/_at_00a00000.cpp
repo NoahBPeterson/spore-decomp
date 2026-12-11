@@ -4,6 +4,9 @@
 #include "game/types.h"
 #include "EA/Audio/Command.h"
 #include <string.h>
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -38,7 +41,6 @@ struct CmdQueue {
     CmdQueue();
     void Swap(CmdQueue* o);
     void Grow(u32 n);
-    void ResizeBuffer(u32 n);               // 0x4c0410
     void Append(const void* data, u32 size);
     void AddFloat(u32 id, u32 v);
     void AddUint32(u32 id, u32 v);
@@ -125,7 +127,7 @@ void CmdQueue::Grow(u32 n)
     ToOffset(mCmdBase, mBegin);
     ToOffset(mSizePtr, mBegin);
     ToOffset(mCountPtr, mBegin);
-    ResizeBuffer(n);
+    ((D_004c0410*)this)->FUN_004c0410(n);
     mCapacity = n;
     if (mWrite) mWrite = mBegin + mWrite;
     if (mRead) mRead = mBegin + mRead;

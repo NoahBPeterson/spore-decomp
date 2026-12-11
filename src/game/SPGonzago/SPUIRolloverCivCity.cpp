@@ -142,7 +142,6 @@ virtual void Wd4();
 }
 class cSPUILayoutManager_s00e2_cb00 {
 public:
-    EA::UTFWin::IWindow_s00e2_cb00* GetWorldMainWindow(uint32_t nId);      // 0x00810620
 };
 cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager();  // 0x00805070
 class cSPUIPropertyLayout_s00e2_cb00 {
@@ -356,9 +355,6 @@ virtual void v11();
 virtual void v12();
                virtual int GetEmpireId(); };  // 0x4c
 struct cGameNounManager {
-    Civ* GetPlayerCivilization();       // 0x00b25fb0 SP::cGameNounManager::GetPlayerCivilization
-    Owner* GetPlayerTribe();            // 0xbfc5f0
-    Civ* FindCivById(int id);           // 0x00b25f40 (SP::cGameNounManager::GetCivilizationById)
     Sphere* GetCurrentTerrainSphere();  // 0xf67d90
 };
 struct cRelationshipManager {
@@ -1399,7 +1395,7 @@ bool cSPUIRolloverCivRelationship::Init()
         EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = GetRootWindow();
         if (!pRootWindow->GetParentWindow()) {
             cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager();
-            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = pLayoutManager->GetWorldMainWindow(0x05b598f6);
+            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((cSPUILayoutManager*)pLayoutManager)->GetWorldMainWindow(0x05b598f6));
             pWorldMainWindow->AddChildWindow(pRootWindow);
         }
         bLayoutReady = true;
@@ -1675,9 +1671,9 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 {
     SP::eGameMode mode = SP::GetCurrentGameMode();
     Civ* playerCiv = 0;
-    if (mode == SP::kCivMode) playerCiv = ((cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+    if (mode == SP::kCivMode) playerCiv = ((Civ*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     Civ* otherCiv = 0;
-    if (!SP::StarManager()->GetEmpireByID(empireId)) otherCiv = ((cGameNounManager*)SP::NounManager())->FindCivById(empireId);
+    if (!SP::StarManager()->GetEmpireByID(empireId)) otherCiv = ((Civ*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(empireId));
 
     Vector2 anchorPos;
     anchor->GetPos(&anchorPos, 0.0f, 0.0f);
@@ -1687,7 +1683,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 
     int myEmpire;
     cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
-    if (mode == SP::kTribeMode) myEmpire = nm->GetPlayerTribe()->GetEmpireId();
+    if (mode == SP::kTribeMode) myEmpire = ((Owner*)((SP::cGameNounManager*)nm)->GetPlayerTribe())->GetEmpireId();
     else myEmpire = GetPlayerEmpireOrMinus1();
 
     float rel;

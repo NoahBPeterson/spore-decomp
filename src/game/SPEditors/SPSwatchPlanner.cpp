@@ -30,6 +30,9 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
+struct cSPPaletteSwatch_s005f_2290 {  // defined in SPEditors/SmallFunctions.cpp
+    void FUN_005f2290(bool);  // 0x005f2290
+};
 namespace SP { class cSPSwatchManager; }
 namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP {
@@ -972,7 +975,6 @@ class cSPPaletteSwatch {  // 0x1c8 bytes, ctor 0x005f7380
   virtual void SetShowCostV(bool b);       // +0x38
   cSPPaletteSwatch();  // 0x005f7380
   void Init(const Key* key, IWindow* w, int a, uint32_t id, cSwatchItemInfo* info, cSPPaletteInfo* pi, bool flag);  // 0x005f4310
-  void FUN_005f2290(int a);  // 0x005f2290
   char padE[0x100 - 4];
   uint32_t m100;
 };
@@ -1453,7 +1455,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     swatch->Init(&info->mModelKey, swatchWin, a, 0xb2e18705, info, palInfo, true);
     ((SP::cSPPaletteSwatch_s005f_4310*)swatch)->SetShowCost(mShowCost);
     swatch->SetShowCostV(mShowCost);
-    swatch->FUN_005f2290(0);
+    ((cSPPaletteSwatch_s005f_2290*)swatch)->FUN_005f2290(0);
     uint32_t kind = 0x71fa7d3f;
     uint32_t tmp;
     if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mPropList.mpObject, 0x57fb25a, &tmp)) {

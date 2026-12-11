@@ -32,6 +32,9 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 namespace eastl { struct rbtree_node_base; }
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     int CallA(int);  // 0x0087ced0
@@ -468,7 +471,6 @@ struct PixEntry {
     uint32_t height;     // +0x18
     uint32_t bytes;      // +0x1c
     uint32_t extra;      // +0x20
-    void resize(uint32_t n);   // 0x004c0410
 };
 struct PixView {   // an entry viewed at its absolute offset (0x84) from a base that is "this + idx * 0x24"
     uint32_t pad[0x84 / 4];
@@ -2162,7 +2164,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::CapturePixels(void* stream, int idx, ui
                     uint32_t w = info->width;
                     int bytesPerPixel = (int)(info->bpp + ((int)info->bpp >> 31 & 7)) >> 3;
                     uint32_t total = bytesPerPixel * w * h;
-                    e->resize(total);
+                    ((D_004c0410*)e)->FUN_004c0410(total);
                     uint32_t zero = 0;
                     if (!r.Read(info, e->mpBegin, bytesPerPixel * h))
                         total = zero;

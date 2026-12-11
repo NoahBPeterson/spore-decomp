@@ -25,6 +25,12 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
+struct S_0073aba0 {  // defined in SPEngine/SmallFunctions.cpp
+    int Count() const;  // 0x0073aba0
+};
+struct V_00758ee0 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_00758ee0(unsigned int);  // 0x00758ee0
+};
 namespace SP { struct cMDBoneTransform; }
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace eastl { struct rbtree_node_base; }
@@ -157,7 +163,6 @@ struct Model {
     void*    mpField90;               // +0x90  (abs 0x98 in cMWModelInternal)
 };
 struct cModelInstance {
-    int  GetAnimationIDs();                              // 0x0073aba0
     int  GetAnimIDs(uint32_t* dst, int g, int h);        // 0x0073abb0
     int  GetPoseTransforms(void* dst, int original);     // 0x0073d6b0
     int  GetBoneParents(void* dst);                      // 0x00743030
@@ -1332,7 +1337,6 @@ struct LoadReq {
 };
 struct LoadQueue {
     uint32_t d;
-    void Push(LoadReq* r);           // 0x74bda0
     void Remove(uint32_t* pkey);     // 0x74be40
 };
 struct ModelEntry {
@@ -2319,7 +2323,6 @@ struct ModelPtrVector {                                 // eastl::vector<cMWMode
     cMWModelInternal_s0075_07e0** mpBegin;
     cMWModelInternal_s0075_07e0** mpEnd;
     cMWModelInternal_s0075_07e0** mpCapacity;
-    void resize(int n);                                                         // 0x00758ee0
     cMWModelInternal_s0075_07e0** erase(cMWModelInternal_s0075_07e0** first, cMWModelInternal_s0075_07e0** last)
     {
         FUN_011e0744(first, last, (unsigned)((char*)mpEnd - (char*)last));
@@ -3510,7 +3513,7 @@ int cModelWorld::GetNumAnimations(Model* model)
         if (m) {
             cModelInstance* inst = m->mAnim[0];
             if (inst)
-                return inst->GetAnimationIDs();
+                return ((S_0073aba0*)inst)->Count();
         }
     }
     return 0;
@@ -6769,7 +6772,7 @@ void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* entry, RefCounted* mode
         r.idx = entry->idx;
         r.z0 = 0;
         r.z1 = 0;
-        queue.Push(&r);
+        ((SlotList*)&queue)->Find(&r);
     }
 }
 
@@ -7741,7 +7744,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
     mNumDrawModels = 0;
     int count;
     if (mGridBegin != mGridEnd && cullLevel > 1) {
-        mDrawList.resize(mGridModelCount);
+        ((V_00758ee0*)&mDrawList)->FUN_00758ee0(mGridModelCount);
         count = mHierGrid.FrustumQuery(cull, (int)(mDrawList.mpEnd - mDrawList.mpBegin), mDrawList.mpBegin);
     } else {
         for (cMWModelInternal_s0075_07e0* node = mModelListHead; node != (cMWModelInternal_s0075_07e0*)&mModelListHead;

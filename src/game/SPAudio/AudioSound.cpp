@@ -17,6 +17,12 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void FUN_0089cb60(unsigned int);  // 0x0089cb60
+};
+struct RetailFxPrimitive_s00fc_cdd0 {  // defined in SPMovie/SmallFunctions.cpp
+    void SetKey(int);  // 0x00fccdd0
+};
 void operator delete[](void*);  // 0x00f47380
 struct PHNode;
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
@@ -121,7 +127,6 @@ struct RetailResponsePrimitive : IRetailAudioPrimitive {
 
 struct RetailFxPrimitive : IRetailAudioPrimitive {
     RetailFxPrimitive(RetailAudioSound* owner);           // 0x00a17100
-    void SetKey(uint32_t key);                            // 0x00fccdd0
     void SetLevel(float value);                           // 0x00a16fd0
     static void* operator new(unsigned size);             // 0x00a17090
     static void operator delete(void* ptr);
@@ -546,7 +551,6 @@ struct FixedVecU32 {
         if (mpBegin != 0 && mpBegin != mpInlineBuffer)
             operator delete[](mpBegin);
     }
-    void Resize(int count);                                                          // 0x0089cb60
     void DoInsertValue(uint32_t* pos, const uint32_t& value);                        // 0x00899480
     void push_back(const uint32_t& value)
     {
@@ -1714,7 +1718,7 @@ void IRetailAudioMixable::DispatchSetProperty(uint32_t key, float value, bool ar
         }
         RetailFxPrimitive* prim = new RetailFxPrimitive(&static_cast<RetailAudioSound&>(*this));
         prim->AddRef();
-        prim->SetKey(key);
+        ((RetailFxPrimitive_s00fc_cdd0*)prim)->SetKey(key);
         prim->SetLevel(value);
         InsertHashPtr(ht, key, prim);
         MixConnectPrimitive(key, prim);
@@ -1956,7 +1960,6 @@ void IRetailAudioMixable::DispatchDisconnectPrimitive(uint32_t key, IRetailAudio
 
 struct RetailRoutePrimitive : IRetailAudioPrimitive {
     RetailRoutePrimitive(RetailAudioSound* owner);          // 0x00a17100
-    void SetKey(uint32_t key);                              // 0x00fccdd0
     void SetLevel(float value);                             // 0x00a16fd0
     static void* operator new(size_t size);                 // 0x00a17090
     static void  operator delete(void* ptr);
@@ -1997,7 +2000,7 @@ void RetailAudioSound::RouteImpl(uint32_t targetKey, uint32_t sourceKey, IRetail
     }
     if (node == RouteIter((PrimHashNode**)(map->mpBuckets + map->mnBuckets)).node) {
         RetailRoutePrimitive* obj = new RetailRoutePrimitive(this);
-        obj->SetKey(sourceKey);
+        ((RetailFxPrimitive_s00fc_cdd0*)obj)->SetKey(sourceKey);
         float val = 1.0f;
         IRetailAudioMixable* mixable = this;
         if (!mixable->MixGetProperty(sourceKey, &val))
@@ -2288,7 +2291,7 @@ char RetailAudioSound::ConfigureNoteImpl()
             RetailFxPrimitive* prim = new RetailFxPrimitive(this);
             RetailFxPrimitive* primArg = prim;
             prim->AddRef();
-            prim->SetKey(propKey);
+            ((RetailFxPrimitive_s00fc_cdd0*)prim)->SetKey(propKey);
             prim->SetLevel(vals[i]);
             mPrimitives.push_back_oop(primArg);
             MixConnectPrimitive(propKey, primArg);
@@ -2807,7 +2810,7 @@ bool RetailAudioSound::ConfigureSound()
         uint32_t uCount;
         uint32_t* uArr;
         if (cfg->GetPropertyAsUint32Array(0xa095ea05, &uCount, &uArr)) {
-            mRoutedGroupIds.Resize(uCount);
+            ((V_0089cb60*)&mRoutedGroupIds)->FUN_0089cb60(uCount);
             MemCopyBytes(mRoutedGroupIds.mpBegin, uArr, uCount * 4);
             cfg->GetPropertyAsUint32(0xa25a9f30, &mAtmosphericPropertyId);
             mGainResponse.InitFromConfiguration(rawCfg, 0x9b3918c4);

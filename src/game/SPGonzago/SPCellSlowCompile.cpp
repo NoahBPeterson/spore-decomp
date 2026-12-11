@@ -10,6 +10,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp
+    bool UnlockItem(unsigned __int64, int);  // 0x00596da0
+}; }
 struct HashInsertResult;
 namespace EA { namespace Swarm { class cIVisualEffect; } }
 namespace SP { class cTerrainSphere; }
@@ -839,7 +843,6 @@ struct cStarManager {
 };
 cStarManager* __cdecl StarManager();                    // 0x00b3d2a0
 struct cVerbManager {
-    void UnlockVerb(u64 key, i32 extra);                // 0x00596da0 (3 dwords on the stack)
 };
 void __cdecl FUN_00e83430(cEditorWorld* pWorld)
 {
@@ -847,7 +850,7 @@ void __cdecl FUN_00e83430(cEditorWorld* pWorld)
     void** ppManager = &pStarManager->mpVerbManager;
     cVerbManager* pManager = (cVerbManager*)*ppManager;
     if (pManager)
-        pManager->UnlockVerb(FUN_00593980(gVerbBaseA, (u32)pWorld), 0);
+        ((SP::cCollectableItems*)pManager)->UnlockItem(FUN_00593980(gVerbBaseA, (u32)pWorld), 0);
 }
 }  // namespace SP
 

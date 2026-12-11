@@ -27,6 +27,9 @@
 using SP::cString;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
+struct D_0045ae10 {  // defined in SPBake/_at_0045ae10.cpp
+    void FUN_0045ae10(int, int);  // 0x0045ae10
+};
 namespace SP { class cSPEditorEffects; }
 namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
@@ -50,7 +53,6 @@ struct BGInfo { uint32_t pad[2]; uint32_t mEffectID; uint32_t pad2; uint32_t mTy
 struct FxObj {
   int FUN_0045b210(uint32_t id);
   void FUN_0045b150(uint32_t id);
-  void FUN_0045ae10(uint32_t id, int v);
 };
 FxObj* FUN_00401050();
 struct ILightingWorld {
@@ -99,7 +101,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
   if (mLastBkgEffectID != 0 && mbChangeInitiated) {
     mChangingEnvironment = true;
     mLightingWorld->SetLighting(((BGInfo*)mBackGroundInfo.mpBegin[mCurrThumbnailNum])->mLightID);
-    FUN_00401050()->FUN_0045ae10(mLastBkgEffectID, 1);
+    ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mLastBkgEffectID, 1);
     mbChangeInitiated = false;
   }
 }
@@ -489,7 +491,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
           uint32_t prev = mLastBkgEffectID;
           mCrossFadeEffectID = prev;
           mLastBkgEffectID = info->mEffectID;
-          if (mLastBkgEffectID != prev) FUN_00401050()->FUN_0045ae10(mEntryEffectID, 1);
+          if (mLastBkgEffectID != prev) ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mEntryEffectID, 1);
           mbChangeInitiated = true;
         }
       }

@@ -12,6 +12,10 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
@@ -345,7 +349,6 @@ struct ResourceRequest {
     char mPad00[0x0c];
     const wchar_t* mPath;    // +0x0c
     CharAssignString mMime;  // +0x10
-    void SetStream(void* stream);                         // 0x00836480
 };
 struct ResourceProvider {
     void FinishRequest(ResourceRequest* req, int status); // 0x008ffb40
@@ -886,7 +889,7 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
         return false;
     }
 
-    req->SetStream(stream);
+    ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
 
     CharFixed32 mime;
     int n = (int)(data.mScheme.mpEnd - data.mScheme.mpBegin);

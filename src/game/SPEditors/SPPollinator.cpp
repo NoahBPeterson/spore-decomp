@@ -33,6 +33,14 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
+namespace SP { struct KeyModePair; }
+struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
+    void* f();  // 0x005507a0
+};
+namespace SP {
+struct KeyModeMap {  // defined in SPAudio/SPAudioMixModeManager.cpp
+    SP::KeyModePair* find(unsigned int const&) const;  // 0x00ea9bb0
+}; }
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
@@ -1280,7 +1288,6 @@ class cAssetMetadata_s0060_d860 { public:
     virtual int Release();
     virtual void v2();
     virtual void* Cast(uint32_t typeID);  // +0xc
-    const EA::U64Pair* GetServerId();  // 0x005507a0 (not virtual)
     void SetAssetId(uint64_t id);      // 0x00551af0 (not virtual)
 };
 }
@@ -1512,7 +1519,6 @@ struct UIntVectorMap {
     UIntPair* mpBegin;
     UIntPair* mpEnd;
     uint32_t pad[3];
-    UIntPair* find(const uint32_t& key);                         // 0x00ea9bb0
     UIntInsertResult insert(const UIntPair& value);              // 0x00564960
     UIntPair* end() const { return mpEnd; }
 };
@@ -2124,7 +2130,7 @@ void cPollinator::UpdateProperty(uint32_t id, const EA::ResourceMan::Key& key)
     if (mpAsssetDirectory) {
         uint64_t serverId = (uint64_t)-1;
         Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
-        if (Pollen::GetAssetMetadata(key, &pMetadata)) serverId = *(const uint64_t*)pMetadata->GetServerId();
+        if (Pollen::GetAssetMetadata(key, &pMetadata)) serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
         if (serverId != (uint64_t)-1) {
             if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
                 EA::Variant v(serverId);
@@ -2142,7 +2148,7 @@ void cPollinator::UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, 
 {
     Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
     if (Pollen::GetAssetMetadata(*key, &pMetadata)) {
-        EA::U64Pair serverId = *pMetadata->GetServerId();
+        EA::U64Pair serverId = *((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
         if ((serverId.hi & serverId.lo) != 0xffffffff) {
             if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) pMgr->SetProperty2(id, serverId.lo, serverId.hi, v);
         }
@@ -2322,7 +2328,7 @@ void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key
     if (!mpAsssetDirectory) return;
     Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
     if (Pollen::GetAssetMetadata(*pKey, &pMetadata)) {
-        const uint64_t serverId = *(const uint64_t*)pMetadata->GetServerId();
+        const uint64_t serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
         if (((uint32_t)serverId & (uint32_t)(serverId >> 32)) != 0xffffffffu) {
             if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
                 U64Vector_s0060_f370 ids;
@@ -2960,7 +2966,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         IResponseCallback* pCallback = pRequest->GetCallback();
         eastl::string feedID(*EA::VariantT<eastl::string>(pRequest->GetRequest()->GetValue(0)).Get());
         uint32_t id = strtoul(feedID.c_str(), 0, 0);
-        UIntPair* it = mFeedStatus.find(id);
+        UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mFeedStatus)->find(id));
         if (it != mFeedStatus.end() && it->second != 0)
             pCallback->Complete(0);
         else
@@ -3015,7 +3021,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         if (mbPollinationEnabled && !sAppProperties->mpData->mbOffline) {
             uint32_t assetID = *(uint32_t*)pMessage;
             uint32_t status = 5;
-            UIntPair* it = mAssetStatus.find(assetID);
+            UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mAssetStatus)->find(assetID));
             if (it != mAssetStatus.end())
                 status = it->second;
             mTransactionQueue.Add(new Pollen::cAssetStatusTransaction(0, assetID, status, 0), false);

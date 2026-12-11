@@ -12,6 +12,9 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+struct FeedList_s005f_ebb0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_005febb0(int, int);  // 0x005febb0
+};
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
@@ -240,7 +243,6 @@ struct FeedList {
   void FUN_005fec90();
   void FUN_005fed90(void* p);
   int  FUN_005fedb0(void* p);
-  void FUN_005febb0(int a, int b);
   void FUN_005ff0d0();
   void FUN_005ff180(void* p);   // 0x005ff180
   void* FUN_00ef4470();
@@ -497,7 +499,7 @@ void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
   if (!mpFeedList)
     return;
   mpFeedList->FUN_005ff0d0();
-  mpFeedList->FUN_005febb0(a, b);
+  ((FeedList_s005f_ebb0*)mpFeedList)->FUN_005febb0(a, b);
   void* tbl = Pollinator_0067cb30();
   FeedEntryVec* vec = (FeedEntryVec*)((char*)tbl + 0xb4);
   FeedList* fl = mpFeedList;

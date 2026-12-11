@@ -15,6 +15,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+struct cEditorObj_s00f6_78a0 {  // defined in SPTerrain/SmallFunctions.cpp
+    bool Reset();  // 0x00f678a0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace TE {
 struct cTerrainEditor {  // defined in SPTerrain/SPTerrainEditor.cpp
@@ -101,7 +104,6 @@ struct cRefCountedObj {
 
 struct cEditorObj {
     bool IsInitialized();                                  // 0x00f699a0
-    void Reset();                                          // 0x00f678a0
 };
 
 struct GmeRefCount {
@@ -256,7 +258,7 @@ bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float
         ((TE::cTerrainEditor*)editor)->ResetEditor();
     }
     editor = (cEditorObj*)SP_TerrainEditor();
-    editor->Reset();
+    ((cEditorObj_s00f6_78a0*)editor)->Reset();
 
     cSPVector3 key;
     key.x = *(float*)((char*)out + 0);

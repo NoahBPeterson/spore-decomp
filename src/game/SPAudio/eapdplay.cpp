@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
+    void* Handle();  // 0x00a649a0
+};
 namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd {
@@ -258,7 +261,6 @@ namespace Eapd {
 typedef void* VoiceManager;
 struct InstanceView {
     void  Fetch(void* out);     // 0x00a649b0
-    void* Handle();             // 0x00a649a0
 };
 struct IVoiceMgr {
     virtual void v0();
@@ -769,7 +771,7 @@ void Play::StartVoice(void* a1, void* a2, float time)
     void* p1 = pr.a;
     void* p2 = pr.b;
     InstanceDesc desc;
-    desc.p0 = ((InstanceView*)mInstance)->Handle();
+    desc.p0 = ((InstanceView_s00a6_49a0*)mInstance)->Handle();
     desc.p1 = p1;
     desc.p2 = p2;
 

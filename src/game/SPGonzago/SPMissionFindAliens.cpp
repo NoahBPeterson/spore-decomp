@@ -9,6 +9,10 @@
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cEmpire.h"
 #include "SP/GonzagoSystems.h"
+struct RefObj4;
+struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
+};
 namespace SP { unsigned int GetActiveStarID(); }  // 0x01021230
 namespace SP {
 struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
@@ -136,7 +140,6 @@ public:
     void GetUIShortDescription(eastl::string16* description);
     char Init();
     virtual bool HandleMessage(unsigned message, void* data);
-    void SetTargetPlanet(void* planet); // 0x00c45cf0
     void Update(void* pParam);
     void ReturnForRewards();
     char BindTarget();
@@ -362,13 +365,13 @@ bool cMissionFindAliens::HandleMessage(unsigned message, void* data)
         if (GetActivePlanet() != nullptr && !IsFailed()) {
             if (mbContactGrob) {
                 if (empire->IsGrob()) {
-                    SetTargetPlanet(GetActivePlanet());
+                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(GetActivePlanet()));
                     ReturnForRewards();
                 }
             } else {
                 ++mnNumAliensFound;
                 if (mnNumAliensFound >= mnNumAliensToFind) {
-                    SetTargetPlanet(GetActivePlanet());
+                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(GetActivePlanet()));
                     ReturnForRewards();
                 }
             }

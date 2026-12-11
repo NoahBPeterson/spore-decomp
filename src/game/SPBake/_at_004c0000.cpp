@@ -18,6 +18,9 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e30();  // 0x004c5e30
+};
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
     int Release();  // 0x00402420
@@ -735,7 +738,6 @@ struct NodeVec {
     VecAlloc alloc;
     NodeVec(const AllocTag& tag = AllocTag());    // 0x00540470
     ~NodeVec();                                    // 0x0041E5D0
-    void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
 };
 class cTribePlanner {
@@ -1145,7 +1147,6 @@ struct VSet {
     int* mpEnd;                                      // +0x04
     uint32_t mPad[3];                                // +0x08
     VSet(const Alloc& a);                            // 0x00540470
-    void FUN_004c5e30();                             // 0x004c5e30
     void FUN_004b0560(int n, int flags);             // 0x004b0560
     void FUN_00425990();                             // 0x00425990
 };
@@ -2063,7 +2064,7 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
     int nodeCount = 0;
     for (int j = 0; j < nBlocks; j++)
         nodeCount += 1 + ((blocks[j].flags & 2) != 0);
-    mNodeBlockMap.resize(nodeCount);
+    ((RefVector*)&mNodeBlockMap)->resize(nodeCount);
 
     int node = 0;
     for (int k = 0; k < nBlocks; k++) {
@@ -2168,7 +2169,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
 
     Alloc alloc;
     VSet vs(alloc);
-    vs.FUN_004c5e30();
+    ((B_004c5e30*)&vs)->FUN_004c5e30();
     vs.FUN_004b0560(boneCount, 0);
     int* out = vs.mpBegin;
     for (int i = 0; i < count; ++i) {

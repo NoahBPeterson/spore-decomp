@@ -19,6 +19,9 @@
 #include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
+struct Obj42 {  // defined in SPEditors/SPURL.cpp
+    unsigned int* FUN_00546930(unsigned int*);  // 0x00546930
+};
 void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
@@ -214,7 +217,6 @@ struct LinkMap : public eastl::vector_map<const wchar_t*, unsigned int, AtomPars
 extern LinkMap gLinkMap;                                                         // 0x015e2f54
 
 struct LinkStringMap : public eastl::vector_map<unsigned int, eastl::string8> {
-    eastl::string8* FindOrInsert(const int* key);                                // 0x00546930
 };
 
 // Retail AtomEntry is 0x118 bytes (dev PDB AtomEntry.h is 0x80 bytes) with mLinkMap at +0x8c.
@@ -295,7 +297,7 @@ void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
                     eastl::string8 local;
                     eastl::string8* src = String8_CtorSprintf(&local, tag, "%ls", pTerm);
                     AtomEntryRetail* entry = static_cast<AtomEntryRetail*>(static_cast<void*>(mpCurEntry));
-                    eastl::string8* dst = entry->mLinkMap.FindOrInsert(&mode);
+                    eastl::string8* dst = ((eastl::string8*)((Obj42*)&entry->mLinkMap)->FUN_00546930((unsigned int*)&mode));
                     if (src != dst)
                         dst->assign(src->mpBegin, src->mpEnd);
                     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)

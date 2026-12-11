@@ -14,6 +14,9 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetMode(int);  // 0x00b2fba0
+};
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 void operator delete[](void*);  // 0x00f47380
 struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
@@ -110,7 +113,6 @@ void __cdecl EndBanMode(int on);                                     // 0x00dd18
 void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
 struct TerrainCursor                                                 // the hovered terrain cursor
 {
-    void SetMode(int mode);                                          // 0x00b2fba0 (ret 4)
 };
 struct CameraCtl                                                     // SP::cTerrainCameraController
 {
@@ -400,7 +402,7 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 u32 cSPUITCCCursorStrategy::FUN_00ccebd0(void* obj, int flag, void* arg3)
 {
     if (flag == 0)
-        ((TerrainCursor*)SP_GetGameTerrainCursor())->SetMode(0);
+        ((TerrainCursor_s00b2_fba0*)SP_GetGameTerrainCursor())->SetMode(0);
     TerrainCursor* cur = (TerrainCursor*)SP_GetGameTerrainCursor();
     void* v = obj ? V1<void*>(obj, 0xc, (void*)0x1186577) : 0;
     V2<void>(cur, 0x9c, 0, v);

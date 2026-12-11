@@ -6,6 +6,18 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+struct InstanceManager_s005a_acf0 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetActiveCount();  // 0x005aacf0
+};
+struct AssetManager_s00a6_3490 {  // defined in SPAudio/SmallFunctions.cpp
+    void Setup(int);  // 0x00a63490
+};
+struct InstanceObj_s00a6_4a00 {  // defined in SPAudio/SmallFunctions.cpp
+    bool GetFlag();  // 0x00a64a00
+};
+struct EapdInstance_s00ff_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetInputIface();  // 0x00ff5b80
+};
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
@@ -492,7 +504,6 @@ public:
     virtual void v0();                            // slot 0 (+0x00)
     virtual bool OnX(unsigned char v);            // slot 1 (+0x04)
     virtual bool Shutdown();                      // slot 2 (+0x08)
-    void Setup(int v);                            // 0x00a63490
     bool FindA(uint32_t a, uint32_t* out);        // 0x00a63860
     bool FindB(uint32_t a, uint32_t b, uint32_t* out); // 0x00a63dd0
     bool OpC(uint32_t a, const char* b);          // 0x00a636b0
@@ -518,8 +529,6 @@ public:
 
 class InstanceObj {
 public:
-    bool                 GetFlag();               // 0x00a64a00
-    InstanceInputTarget* GetSub();                // 0x00ff5b80
 };
 
 class InstanceManager {                           // 0xec bytes
@@ -532,7 +541,6 @@ public:
     bool         Op(uint32_t a, const char* b, uint32_t c); // 0x00a657a0
     bool         Op2(uint32_t a, uint32_t b);     // 0x00a663e0
     bool         Op3(uint32_t a, uint32_t b);     // 0x00a66410
-    int          GetActiveCount();                // 0x005aacf0
     int          GetPeakCount();                  // 0x008e7f80
 
     void*                      mpOwner;           // +0x00
@@ -1030,7 +1038,7 @@ bool EapdSystemImpl::GetInstanceFlag(uint32_t a)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetFlag();
+        r = ((InstanceObj_s00a6_4a00*)o)->GetFlag();
     return r;
 }
 
@@ -1052,7 +1060,7 @@ bool EapdSystemImpl::InstanceVfn10(uint32_t a, uint32_t b, float c)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetSub()->Vfn10(b, c);
+        r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->Vfn10(b, c);
     return r;
 }
 
@@ -1062,7 +1070,7 @@ bool EapdSystemImpl::InstanceVfnC(uint32_t a, uint32_t b, uint32_t c)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetSub()->VfnC(b, c);
+        r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->VfnC(b, c);
     return r;
 }
 
@@ -1072,7 +1080,7 @@ bool EapdSystemImpl::InstanceVfn14(uint32_t a, uint32_t b)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetSub()->Vfn14(b);
+        r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->Vfn14(b);
     return r;
 }
 
@@ -1245,7 +1253,7 @@ void EapdSystemImpl::UpdateNoTime()
 // @ 0x00a68140
 void EapdSystemImpl::GetInfoA(int* out)
 {
-    out[0] = mInstanceManager.GetActiveCount();
+    out[0] = ((InstanceManager_s005a_acf0*)&mInstanceManager)->GetActiveCount();
     out[1] = ((SP::cCityData*)&mCallbackManager)->GetSize();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnCurrentSize;
     mSymbolManager.FillActiveCounts(&out[3], &out[4], &out[5]);
@@ -1444,7 +1452,7 @@ NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
     if (ok) {
         EapdSetPlayConfig(a->m24);
         if (a->m2c)
-            mAssetManager.Setup(a->m2c);
+            ((AssetManager_s00a6_3490*)&mAssetManager)->Setup(a->m2c);
         if (a->m38)
             mGlobalInputManager.OnAdd((void*)a->m38);
         if (a->m3c)

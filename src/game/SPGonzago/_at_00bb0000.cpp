@@ -14,6 +14,27 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Vec3;
+namespace SP { class cSPPaletteItem; }
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
+    int Get();  // 0x00885c90
+};
+struct PlanetRecord_s00c7_1020 {  // defined in SPGonzago/SmallFunctions.cpp
+    char* FUN_00c71020();  // 0x00c71020
+};
+struct cTargetList {  // defined in SPGonzago/_at_00c70000.cpp
+    void* Get(int*);  // 0x00c7e1a0
+};
+struct Vec3Holder {  // defined in SPGonzago/SPSpaceCombatUtilities.cpp
+    Vec3* f();  // 0x0102a3e0
+};
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
 namespace eastl { struct rbtree_node_base; }
 namespace SP {
 struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
@@ -137,7 +158,6 @@ struct GridObj {
     char* data;                    // +0x10
 };
 struct DrawBucketObj {
-    int* lookup(int* key);         // 0xc7e1a0
     void first(void* out);         // 0xc7ead0
     void next(void* out);          // 0xc7e160
 };
@@ -149,7 +169,6 @@ struct RenderObj {
     int unk();                     // 0x8414c0
 };
 struct TerraObj {
-    RenderObj* fn_8414c0();        // 0x8414c0
 };
 struct CityHolder {
     int  fn_b8de30();              // 0xb8de30
@@ -160,10 +179,8 @@ struct AvatarObj {
     int fn_c30c60();               // 0xc30c60
 };
 struct CombatTuning {
-    float* GetModelOffset();       // 0x102a3e0
 };
 struct StarMgr {
-    int  fn_885c90();              // 0x885c90
     float field_1bc;
 };
 extern "C" CombatTuning* FUN_01029940();  // SP::GetSpaceCombatTuning
@@ -224,7 +241,7 @@ extern "C" int  FUN_00bbd180_s00bb_e5f0(void* a, int b, int c, int d, void* e, v
 extern "C" void FUN_00bbca30(void* out, int a, PlanetRecord* r);
 struct ViewTuning {
 };
-struct ViewVector  { void dtor(); };                       // 0x00ae6970
+struct ViewVector  { };                       // 0x00ae6970
 struct ViewRBTree  { };                // 0x009a9600
 struct ViewHash1c  { void* m0; void* m4; uint32_t cnt8; uint32_t n_c;
                      void release(void* a, void* b);       // 0x01068400
@@ -239,7 +256,7 @@ struct ViewRecord  {                                     // record methods
 struct ViewStar    { void* FUN_00885c90(); };             // 0x00885c90
 struct ViewNoun    { };                // 0x00b1fdb0
 struct ViewCivData { void* GetCities(); };                // 0x005c65e0
-struct ViewSCTuning{ float* GetModelOffset(); };          // 0x0102a3e0
+struct ViewSCTuning{ };          // 0x0102a3e0
 struct ViewCity    {                     void ClampBuildings(int a, void* b); };// 0x00ff1da0
 struct ViewTerrMgr { }; // 0x00bbe5f0 self call
 struct RefObj { virtual void addRef(); virtual void release(); };
@@ -305,11 +322,11 @@ struct RBTree {
     RBNodeBase  mAnchor;      // +0x04
     uint32_t    mnSize;       // +0x14
 
+    unsigned int* FUN_0103de50(unsigned int*);  // 0x0103de50
 };
 struct KeyIntern {
     uint32_t m0, m4, m8;
 
-    int* intern(const void* elem);   // 0x0103de50
 };
 struct Elem12  { int v0, v1, v2; };
 struct AllocNode { void* mpRoot; AllocNode* mpNext; };
@@ -408,7 +425,6 @@ struct PlanetRecord_s00bb_f630 {
     uint8_t    padb8[0x13c - 0xb8];
     void*      p_13c;       // +0x13c
 
-    OtherVec* FUN_00c71020();    // 0x00c71020
     int    FUN_00c70e00();       // 0x00c70e00
     int    FUN_00c710c0();       // 0x00c710c0
     WNode* FUN_00c71030(int i);  // 0x00c71030
@@ -773,7 +789,7 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
     void* planet = FUN_01021260();
     if (planet == 0)
         return;
-    RenderObj* render = (RenderObj*)((TerraObj*)planet)->fn_8414c0();
+    RenderObj* render = ((RenderObj*)((SP::cSPOLDPaletteItemUIDragAndBuy*)(RenderObj*)((TerraObj*)planet))->GetPaletteItem());
     if (render == 0)
         return;
 
@@ -819,7 +835,7 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
         key[1] = 3;
 
     DrawBucketObj* bucket = (DrawBucketObj*)((char*)render + 0x50);
-    int* qi = bucket->lookup(key);
+    int* qi = ((int*)((cTargetList*)bucket)->Get(key));
 
     int n = 0;
     do {
@@ -892,7 +908,7 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
 // @ 0x00bbdff0
 void __stdcall FUN_00bbdff0(float* param_1, float param_2)
 {
-    RenderObj* render = (RenderObj*)((TerraObj*)FUN_01021260())->fn_8414c0();
+    RenderObj* render = ((RenderObj*)((SP::cSPOLDPaletteItemUIDragAndBuy*)(RenderObj*)((TerraObj*)FUN_01021260()))->GetPaletteItem());
     if (render == 0)
         return;
 
@@ -933,7 +949,7 @@ void __stdcall FUN_00bbdff0(float* param_1, float param_2)
         key[1] = 3;
 
     DrawBucketObj* bucket = (DrawBucketObj*)((char*)render + 0x50);
-    int* qi = bucket->lookup(key);
+    int* qi = ((int*)((cTargetList*)bucket)->Get(key));
     if (*(int*)((char*)qi + 0x40) != 0)
         *(int*)((char*)qi + 0x40) = 0;
     if (*(int*)((char*)qi + 0x50) != 0)
@@ -1021,7 +1037,7 @@ int TerraformingManager::unlocked_count(int param)
 
     sortval = ((CityHolder*)param)->fn_b8de30();
     StarMgr* star = (StarMgr*)SP::StarManager();
-    other = star->fn_885c90();
+    other = ((C_00885c90*)star)->Get();
     av = ((AvatarObj*)sortval)->fn_b1fdb0();
 
     if (av == other) {
@@ -1034,7 +1050,7 @@ int TerraformingManager::unlocked_count(int param)
                           cities[2] * cities[2]);
         StarMgr* star3 = (StarMgr*)SP::StarManager();
         scale = star3->field_1bc;
-        m = FUN_01029940()->GetModelOffset();
+        m = ((float*)((Vec3Holder*)FUN_01029940())->f());
         count = (len < m[0] * scale) ? 1u : 0u;
         if (len < m[1] * scale)
             count++;
@@ -1075,7 +1091,7 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
         void* tm = SP::StarManager();
         float fVar1 = *(float*)((char*)tm + 0x1bc);
         GetSpaceCombatTuning();
-        float* lim = ((ViewSCTuning*)GetSpaceCombatTuning())->GetModelOffset();
+        float* lim = ((float*)((Vec3Holder*)GetSpaceCombatTuning())->f());
         int cVar10 = fVar2 < lim[0] * fVar1;
         if (fVar2 < lim[1] * fVar1)
             cVar10 += 1;
@@ -1271,7 +1287,7 @@ void SimSubDtor::FUN_00bbebb0()
     char* p = (char*)this;
     *(void**)p = (void*)0x01466670;
     *(void**)(p + 4) = (void*)0x0146666c;
-    ((ViewVector*)(p + 0x68))->dtor();
+    ((C_00ae6970*)(p + 0x68))->Run();
     ((WorldMapStorage*)(p + 0x48))->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)(p + 0x54)));
     h->release(*(void**)(p + 0x20), *(void**)(p + 0x24));
     uint cnt = h->cnt8;
@@ -1665,8 +1681,8 @@ extern "C" void insertion_sort_00bbfa30(Elem12* first, Elem12* last, KeyIntern i
             if (j != first) {
                 do {
                     Elem12* prev = j - 1;
-                    int* kp = intern.intern(prev);
-                    int* kv = intern.intern(&value);
+                    int* kp = ((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)prev));
+                    int* kv = ((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)&value));
                     if (*kv <= *kp)
                         break;
                     *j = *prev;
@@ -1692,15 +1708,15 @@ extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern int
         Elem12 value = *first;
         Elem12* prev = first - 1;
         Elem12* at   = first;
-        int* kp = intern.intern(prev);
-        int* kv = intern.intern(&value);
+        int* kp = ((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)prev));
+        int* kv = ((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)&value));
         if (*kv > *kp) {
             do {
                 *at = *prev;
                 --prev;
                 --at;
-                kp = intern.intern(prev);
-                kv = intern.intern(&value);
+                kp = ((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)prev));
+                kv = ((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)&value));
             } while (*kv > *kp);
         }
         *at = value;
@@ -1717,23 +1733,23 @@ extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern int
 // @ 0x00bbfbf0
 extern "C" Elem12* median_00bbfbf0(Elem12* a, Elem12* b, Elem12* c, KeyIntern intern, AllocNode* cleanup) throw(...)
 {
-    if (*intern.intern(a) > *intern.intern(b)) {
-        if (*intern.intern(b) > *intern.intern(c)) {
+    if (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)a)) > *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)b))) {
+        if (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)b)) > *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)c))) {
             ((WorldMapStorage*)&intern)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)cleanup)));
             return b;
         }
-        if (*intern.intern(a) > *intern.intern(c)) {
+        if (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)a)) > *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)c))) {
             ((WorldMapStorage*)&intern)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)cleanup)));
             return c;
         }
         ((WorldMapStorage*)&intern)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)cleanup)));
         return a;
     } else {
-        if (*intern.intern(a) > *intern.intern(c)) {
+        if (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)a)) > *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)c))) {
             ((WorldMapStorage*)&intern)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)cleanup)));
             return a;
         }
-        if (*intern.intern(b) > *intern.intern(c)) {
+        if (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)b)) > *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)c))) {
             ((WorldMapStorage*)&intern)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)cleanup)));
             return c;
         }
@@ -1746,10 +1762,10 @@ extern "C" Elem12* median_00bbfbf0(Elem12* a, Elem12* b, Elem12* c, KeyIntern in
 Elem12* get_partition(Elem12* first, Elem12* last, Elem12 pivot, KeyIntern intern, AllocNode* cleanup)
 {
     for (;;) {
-        while (*intern.intern(first) > *intern.intern(&pivot))
+        while (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)first)) > *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)&pivot)))
             ++first;
         --last;
-        while (*intern.intern(&pivot) > *intern.intern(last))
+        while (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)&pivot)) > *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)last)))
             --last;
         if (first >= last)
             break;
@@ -1775,7 +1791,7 @@ void sift_down(Elem12* heap, int lo, int hi, Elem12 value, KeyIntern intern, All
     int parent = (i - 1) >> 1;
     while (i > lo) {
         Elem12* p = heap + parent;
-        if (*intern.intern(p) <= *intern.intern(&value))
+        if (*((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)p)) <= *((int*)((RBTree*)&intern)->FUN_0103de50((unsigned int*)&value)))
             break;
         heap[i] = *p;
         i = parent;
@@ -1826,7 +1842,7 @@ void FUN_00bbff40(void* planet)
     void*** p = &((GameDataVector*)nm->GetGameDataVector(
         (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
 
-    OtherVec* other = ((PlanetRecord_s00bb_f630*)planet)->FUN_00c71020();
+    OtherVec* other = ((OtherVec*)((PlanetRecord_s00c7_1020*)planet)->FUN_00c71020());
     int n = (int)(other->mpEnd - other->mpBegin);
     int m = (int)(p[1] - p[0]);
     if (n != m)

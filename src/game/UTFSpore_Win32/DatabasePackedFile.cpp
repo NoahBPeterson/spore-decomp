@@ -23,6 +23,9 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    UintArray* Self();  // 0x00572590
+};
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -336,7 +339,6 @@ class FilePath {
 public:
     FilePath(const wchar_t* pPath);                  // 0x00930f60
     void AppendDirectory();                          // 0x00930f90
-    const wchar_t* GetString() const;                // 0x00572590 (returns this)
 private:
     wchar_t mPath[0x204];
 };
@@ -1926,7 +1928,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
     wchar_t szPath[256];
     EA::IO::FilePath tempDir(mPath.mpBegin);
     ((EA::IO::FilePath_s0093_0180*)&tempDir)->AppendDirectory();
-    if (CreateTempFile(szPath, tempDir.GetString(), L"TempDBPF_", 0) != 0) {
+    if (CreateTempFile(szPath, ((const wchar_t*)((UintArray*)&tempDir)->Self()), L"TempDBPF_", 0) != 0) {
         void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
         void* pDb = 0;
         if (pNew != 0)

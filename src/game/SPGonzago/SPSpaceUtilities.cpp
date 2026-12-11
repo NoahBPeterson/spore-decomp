@@ -23,6 +23,24 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "cRefObject.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct AutoRefCountEvent;
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
+    bool IsActive();  // 0x00a98020
+};
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetPanel();  // 0x01067e60
+};
+struct cMinimapOverlay {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    AutoRefCountEvent* FindEvent(unsigned int);  // 0x00e0df30
+};
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 void* FUN_010666a0();  // 0x010666a0
@@ -130,7 +148,6 @@ public:
 };
 class cSPSimulatorSpaceGame {
 public:
-    cPlayerInventory* GetPlayerInventory();             // 0x00a1ad60
 };
 cSPSimulatorSpaceGame* GetUFOSimulator();               // 0x00ffbe50
 extern "C" cSPSimulatorSpaceGame* SpaceGameGet() throw(...);                  // 0x01002bd0
@@ -141,7 +158,6 @@ public:
 extern "C" cSpaceCombatTuning* GetSpaceCombatTuning() throw(...);             // 0x01029940
 class cUniverseState {
 public:
-    bool IsInCutscene();                                // 0x00a98020
 };
 extern "C" cUniverseState* GetHud() throw(...);                         // 0x01015df0
 void* GetUniverseContext();                             // 0x01021080
@@ -223,13 +239,11 @@ struct MinimapEntry {
 };
 class cSPUIMinimapWin {
 public:
-    MinimapEntry* FindEntry(uint32_t uId);              // 0x00e0df30
     void              RemoveIcon(uint32_t uId, int iFlags, int iUnused);      // 0x00e0f9c0
     void              AddIcon(uint32_t uId, const void* pIcon, int iFlags, int iUnused);  // 0x00e10580
 };
 class cMinimapHost {
 public:
-    cSPUIMinimapWin* GetWindow();                       // 0x01067e60
 };
 class cGameNounManager_s0104_33e0;
 class cGameNounManager_s0104_33e0 {
@@ -272,7 +286,6 @@ public:
     uint32_t pad194[(0xb20 - 0x194) / 4];               // +0x194
     uint32_t mCreatureTypeId;                           // +0xb20
 
-    cCreature* GetCurrent();                            // 0x00c04590
 };
 class cSpaceNoun {
 public:
@@ -659,7 +672,7 @@ extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
     uint32_t uReticle = 0;
     if (!bForce && pTarget->IsSelected()) {
         bool bHostile = pTarget->IsHostile();
-        cPlayerInventory* pInventory = GetUFOSimulator()->GetPlayerInventory();
+        cPlayerInventory* pInventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
         const Vec3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
         const Vec3* pTargetPos = pTarget->GetPosition();
         float fDx = pTargetPos->x - pPlayerPos->x;
@@ -669,10 +682,10 @@ extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
                                   (long double)fDx * fDx);
         float fRange = GetSpaceCombatTuning()->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
+        void* pShip = FUN_00ff3f00(((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()));
         uint32_t uWeapon = pTarget->GetProperty(0x017f243b);
         bool bArmed = FUN_0102af80(pShip, uWeapon);
-        if (!bHostile && bInRange && !GetHud()->IsInCutscene() &&
+        if (!bHostile && bInRange && !((cHud_s00a9_8020*)GetHud())->IsActive() &&
             (bArmed || !GetUniverseContext())) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_targetInAir_SPGPlanet");
             uint32_t uAttack = SPIDFromName("UI_common_reticle_attackInAir_SPGPlanet");
@@ -712,7 +725,7 @@ extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
         cSpaceTarget* pSpace = FUN_00ad2730(pTarget);
         bool bHostile = pTarget->IsHostile();
         bool bArmed = bHostile || (pSpace && pSpace->mnState == 3);
-        cPlayerInventory* pInventory = GetUFOSimulator()->GetPlayerInventory();
+        cPlayerInventory* pInventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
         const Vec3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
         const Vec3* pTargetPos = pTarget->GetPosition();
         float fDx = pTargetPos->x - pPlayerPos->x;
@@ -722,9 +735,9 @@ extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
                                   (long double)fDx * fDx);
         float fRange = GetSpaceCombatTuning()->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
+        void* pShip = FUN_00ff3f00(((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()));
         bool bArmedTarget = FUN_0102af80(pShip, FUN_00ae66d0(pTarget));
-        if (!bArmed && bInRange && !GetHud()->IsInCutscene()) {
+        if (!bArmed && bInRange && !((cHud_s00a9_8020*)GetHud())->IsActive()) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_preTargetInAir_SPGPlanet");
             uint32_t uAttack = SPIDFromName("UI_common_reticle_preAttackInAir_SPGPlanet");
             uReticle = bArmedTarget ? uAttack : uTarget;
@@ -765,9 +778,9 @@ void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
             }
         }
     }
-    cSPUIMinimapWin* pWin = ((cMinimapHost*)FUN_010666a0())->GetWindow();
+    cSPUIMinimapWin* pWin = ((cSPUIMinimapWin*)((MinimapHost_s0106_7e60*)FUN_010666a0())->GetPanel());
     uint32_t uId = pKey->mType;
-    MinimapEntry* pEntry = pWin->FindEntry(uId);
+    MinimapEntry* pEntry = ((MinimapEntry*)((cMinimapOverlay*)pWin)->FindEvent(uId));
     if (pEntry) {
         cIconTarget* pIcon = pEntry->mpIcon;
         if (pIcon) {
@@ -831,7 +844,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
     } else {
         pCreature = FUN_00ad0510(FUN_00b3d480(pProfile, pPos), pProfile);
     }
-    cCreature* pCurrent = pCreature->GetCurrent();
+    cCreature* pCurrent = ((cCreature*)((COps_s00c0_4590*)pCreature)->FUN_00c04590());
     pCurrent->mbMarked = 0;
     pCurrent->mnState = 3;
     NounArray* pArray = (NounArray*)FUN_00b21340((cGameNounManager_s0104_33e0*)SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
@@ -842,7 +855,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
             continue;
         if (pFound->mbMarked != 0)
             continue;
-        if (pFound == pCreature->GetCurrent())
+        if (pFound == ((cCreature*)((COps_s00c0_4590*)pCreature)->FUN_00c04590()))
             continue;
         cRefObject* pNest = pFound->mpNest;
         pFound->mbMarked = 1;
@@ -883,7 +896,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
         pMgr->mMarkers.push_back(marker);
     }
 
-    cSPUIMinimapWin* pWin = ((cMinimapHost*)FUN_010666a0())->GetWindow();
+    cSPUIMinimapWin* pWin = ((cSPUIMinimapWin*)((MinimapHost_s0106_7e60*)FUN_010666a0())->GetPanel());
     uint32_t uId = pKey->mType;
     if (!((MinimapWin*)pWin)->FindIcon(uId, (float const*)pPos, 0)) {
         MinimapIcon icon;

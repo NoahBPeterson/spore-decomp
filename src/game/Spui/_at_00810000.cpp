@@ -36,6 +36,9 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    void f();  // 0x005725a0
+};
 namespace EA {
 namespace UTFWinControls {
 class WinButton {  // defined in UTFSpore_Win32/Button.cpp
@@ -536,7 +539,6 @@ struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
     void  Construct();   // 0x006b5870
-    void  Destroy();     // 0x005725a0
 };
 struct Str16 {
     void* mBegin;   // +0
@@ -1132,7 +1134,7 @@ void __fastcall FUN_00817b00raw(cSPUIMovieRecordUIFull* p)
     if (p->mW2) Vv0(p->mW2, 0x04);
     if (p->mW1) Vv0(p->mW1, 0x04);
     if (p->mLayout) Vv0(p->mLayout, 0x08);
-    base.Destroy();
+    ((S_005725a0*)&base)->f();
     p->mVt1 = (void*)g_13eb394;
     p->mVt0 = (void*)g_13eb938;
     *(void**)g_164d858 = 0;

@@ -28,6 +28,26 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
+struct Node00eb6280;
+namespace SP { class cTerrainSphere; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();  // 0x0093b6c0
+};
+struct S_s00bf_c5e0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00bfc5e0(bool);  // 0x00bfc5e0
+};
+struct Tree00eb6280 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void Erase(Node00eb6280*);  // 0x00eb6280
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cInteractiveOrnament_s00c4_04c0 {  // defined in SPGonzago/SPOrnament.cpp
@@ -116,10 +136,8 @@ struct Tribe8a30 {
     Profile8a30* GetSlot0(); // 0x00c8e820
 };
 struct Setting8a30 {
-    Profile8a30* GetAvatarProfile(); // 0x004df420
 };
 struct BuffWriter {
-    void* GetBuffer(); // 0x0093b6c0
 };
 struct ModeView_s00cc_7fa0 {
     u8 mPad00[0x4c];
@@ -282,7 +300,6 @@ struct Gfx70 {                                  // object stored at strategy+0x7
 uint32_t FUN_0067ac80(int a, int b, int c, int d);              // 0x0067ac80 EA::Color::PackARGB
 struct GlobalUI {                               // SP::cSPUIGlobalUI
     void SetVisibility(int visible);            // 0x00e01350
-    void* GetBuffer();                          // 0x0093b6c0  the UI layout object
 };
 struct Iface2B8 {                               // object stored at strategy+0x2b8
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
@@ -372,7 +389,6 @@ struct TribeStrategy_s00cc_8ed0 {                          // the UI strategy ob
     void  FUN_00cc8be0();                       // 0x00cc8be0
 };
 struct BufferedWriter {                         // rw::movie::BufferedWriter
-    void* GetBuffer();                          // 0x0093b6c0
 };
 struct ModeView {                               // object returned by the mode strategy's slot 0x6c
     uint8_t mPad00[0x4c];
@@ -409,7 +425,6 @@ namespace Simulator {
 }
 namespace SP {
     struct cGameNounManager_s00cc_8ed0 {                       // SP::cGameNounManager
-        Simulator::cGameData* GetPlayerTribe();     // 0x00bfc5f0
     };
 }
 namespace SP {
@@ -457,7 +472,6 @@ struct TribeMode {                              // SP::cTribeModeStrategy single
     char TerrainHasKey(uint32_t key);           // 0x00cd4460
 };
 struct TerrainEditor {                          // object returned by SP::NounManager()
-    cHashTableD* GetCurrentTerrainSphere();     // 0x00f67d90
 };
 struct EntitySub {                              // sub-object embedded at entity+0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -640,7 +654,7 @@ struct S00cc91e0 { void __thiscall FUN_00cc91e0(void* obj); };
 struct S00437f70 { };           // Model::SetFlag
 struct S00cd4460 { bool __thiscall FUN_00cd4460(uint32_t k); };       // TerrainHasKey
 struct S00cd6980 { };       // SignalTribeEvent
-struct S00bfc5e0 { void __thiscall FUN_00bfc5e0(bool b); };           // on key+0x5a8
+struct S00bfc5e0 { };           // on key+0x5a8
 void* __cdecl FUN_00b3d350();                                     // PlanetModel
 void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNormalAt
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
@@ -949,7 +963,7 @@ struct GlobalUI_s00cc_d050 { void* FindWindowByID(u32 id); };   // 0x00e012b0 th
 struct Svc28a80 { void Call(); };                    // 0x00e28a80
 struct Svc8ba0  { void Call(); };                    // 0x00cc8ba0
 struct SvcE31130{ void Call(); };                    // 0x00e31130
-struct SvcEB6280{ void Call(void* node); };          // 0x00eb6280
+struct SvcEB6280{ };          // 0x00eb6280
 struct SvcB225d0{ };          // 0x00b225d0
 struct Svc81ad0 { };        // 0x00811ad0
 struct Svc5f0a60{ void RemoveContent(); };           // 0x005f0a60
@@ -1180,7 +1194,7 @@ void* FUN_00cc8990()
 {
     ModeStrategy_s00cc_7fa0* inst = ModeStrategy_s00cc_7fa0::Instance();
     ModeView_s00cc_7fa0* view = (ModeView_s00cc_7fa0*)V0<void*>(inst, 0x6c);
-    return view->m4C->GetBuffer();
+    return ((cUILayeredObject_s0093_b6c0*)view->m4C)->GetBuffer();
 }
 
 // @ 0x00cc89f0
@@ -1206,7 +1220,7 @@ void TribeStrategy::FUN_00cc8a30(void* pose, Citizen8a30* citizen)
 {    Tribe8a30* tribe = (Tribe8a30*)citizen->GetTribe(0);
     Profile8a30* profile = tribe->GetSlot0();
     if (!profile)
-        profile = ((Setting8a30*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+        profile = ((Profile8a30*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
     mVec = *(Vec3u*)&profile->m504;
     mVec.y = 0x2f7d0004;
     V2<void, Vec3u*, int>(pose, 0x90, &mVec, 0);}
@@ -1277,7 +1291,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc8ed0(EntityRef* ref)
     PosseItem* state = item->pv3(G_TAG_ITEM_STATE);
     if (state != 0) {
         int value;
-        Simulator::cGameData* tribe = SP::NounManager()->GetPlayerTribe();
+        Simulator::cGameData* tribe = ((Simulator::cGameData*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
         if (tribe->FUN_00c8e870() != 0) {
             value = (tribe->FUN_00c8e850() == 0) ? 1 : 0;
         } else {
@@ -1583,7 +1597,7 @@ void FUN_00cc9830(int id, int value)
 {
     ModeStrategy* inst = (ModeStrategy*)SP::cTribeModeStrategy::Instance();
     ModeView* view = inst->pv27();
-    cSPUILayout* layout = (cSPUILayout*)view->m4C->GetBuffer();
+    cSPUILayout* layout = (cSPUILayout*)((cUILayeredObject_s0093_b6c0*)view->m4C)->GetBuffer();
     WinIface* window = (WinIface*)layout->FindWindowByID(id, 1);
     WinIface* child;
     if (window != 0) {
@@ -1662,7 +1676,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
         return;
     }
 
-    cSPUILayout* layout = (cSPUILayout*)m4C->GetBuffer();
+    cSPUILayout* layout = (cSPUILayout*)((cUILayeredObject_s0093_b6c0*)m4C)->GetBuffer();
     if (layout != 0) {
         WinIface* el = (WinIface*)layout->FindWindowByID(0x4cab570, 1);
         WinIface* window = el != 0 ? el->pv3(0x8ed27e7a) : 0;
@@ -1702,7 +1716,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
     if (m85 != 0) {
         TribeMode* mode = (TribeMode*)SP::cTribeModeStrategy::Instance();
         TerrainEditor* editor = (TerrainEditor*)SP::NounManager();
-        cHashTableD* sphere = editor->GetCurrentTerrainSphere();
+        cHashTableD* sphere = ((cHashTableD*)((SP::cTerrainEditor*)editor)->GetCurrentTerrainSphere());
         if (!sphere->Contains(0x56d1871)) {
             if (mode->TerrainHasKey(0x64be5ff)) {
                 if (!mode->TerrainHasKey(0x53203528) && camera->FUN_00cc8810()) {
@@ -1721,7 +1735,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
         if (target == 0) {
             return;
         }
-        Simulator::cGameData* tribe = SP::NounManager()->GetPlayerTribe();
+        Simulator::cGameData* tribe = ((Simulator::cGameData*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
         target->m84 = 1;
         Vector3* pos = FUN_00b6f0c0(tribe->m234);
         target->mIcon.mPos = *pos;
@@ -2601,7 +2615,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                     } else {
                         (*(void (__thiscall*)(void*, int))VF(e, 0x54))(e, 0);
                     }
-                    ((S00bfc5e0*)(s + 0x5a8))->FUN_00bfc5e0((flags & 2) != 0);
+                    ((S_s00bf_c5e0*)(s + 0x5a8))->FUN_00bfc5e0((flags & 2) != 0);
                     ((cTDS*)((uint8_t*)this - 0x38))->MaintainSelectionState(it->mpStrategy);
                     void* cur = SP_GetGameTerrainCursor();
                     (*(void (__thiscall*)(void*))VF(cur, 0x74))(cur);
@@ -3580,7 +3594,7 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
             m78 = 0;
             ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
         }
-        ((SvcEB6280*)&m_tree)->Call(m_tree.mpNode);
+        ((Tree00eb6280*)&m_tree)->Erase((Node00eb6280*)m_tree.mpNode);
         m_tree.mpAnchor = &m_tree.mpAnchor;
         m_tree.mpEnd = &m_tree.mpAnchor;
         m_tree.mpNode = 0;

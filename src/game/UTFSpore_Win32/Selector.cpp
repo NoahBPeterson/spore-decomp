@@ -2,6 +2,9 @@
 // Object file: UTFSpore_Win32/Selector.obj.
 
 #include "game/types.h"
+struct Element {  // defined in UTFSpore_Win32/Element.cpp
+    unsigned short* GetAttrValue(unsigned short const*);  // 0x008e45b0
+};
 
 // unnamed retail callees (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
@@ -15,7 +18,6 @@ namespace DOM {
 class Node {
 public:
     Node* Parent();                                    // 0x00ff0420
-    const wchar_t* GetAttrValue(const wchar_t* name);  // 0x008e45b0
 
     char _pad0[0x14];
     Node* mpParent;              // +0x14
@@ -208,7 +210,7 @@ bool TagSelector::Match(Node* pNode, bool bDeep)
 // @ 0x008f97d0
 bool ClassSelector::Match(Node* pNode, bool bDeep)
 {
-    const wchar_t* pAttr = pNode->GetAttrValue(L"class");
+    const wchar_t* pAttr = ((const wchar_t*)((Element*)pNode)->GetAttrValue((unsigned short const*)(L"class")));
     if (!StringContains(pAttr, mName, mLength, kClassSeparator))
         return false;
     return !(mpNext != 0 && !mpNext->Match(pNode, bDeep));
@@ -246,27 +248,27 @@ bool ChildSelector::Match(Node* pNode, bool bDeep)
 // @ 0x008f9970
 bool AttrExistsSelector::Match(Node* pNode, bool bDeep)
 {
-    return pNode->GetAttrValue(mName) != 0 && !(mpNext != 0 && !mpNext->Match(pNode, bDeep));
+    return ((const wchar_t*)((Element*)pNode)->GetAttrValue((unsigned short const*)mName)) != 0 && !(mpNext != 0 && !mpNext->Match(pNode, bDeep));
 }
 
 // @ 0x008f99c0
 bool AttrEqualsSelector::Match(Node* pNode, bool bDeep)
 {
-    const wchar_t* v = pNode->GetAttrValue(mName);
+    const wchar_t* v = ((const wchar_t*)((Element*)pNode)->GetAttrValue((unsigned short const*)mName));
     return v != 0 && wcscmp(v, mValue) == 0 && !(mpNext != 0 && !mpNext->Match(pNode, bDeep));
 }
 
 // @ 0x008f9a40
 bool AttrIncludesSelector::Match(Node* pNode, bool bDeep)
 {
-    const wchar_t* pAttr = pNode->GetAttrValue(mName);
+    const wchar_t* pAttr = ((const wchar_t*)((Element*)pNode)->GetAttrValue((unsigned short const*)mName));
     return StringContains(pAttr, mValue, mValueLen, kClassSeparator) && !(mpNext != 0 && !mpNext->Match(pNode, bDeep));
 }
 
 // @ 0x008f9aa0
 bool AttrDashSelector::Match(Node* pNode, bool bDeep)
 {
-    const wchar_t* pAttr = pNode->GetAttrValue(mName);
+    const wchar_t* pAttr = ((const wchar_t*)((Element*)pNode)->GetAttrValue((unsigned short const*)mName));
     return StringContains(pAttr, mValue, mValueLen, kDashSeparator) && !(mpNext != 0 && !mpNext->Match(pNode, bDeep));
 }
 

@@ -35,6 +35,13 @@ using SP::cVarListSerializer;
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Node00d0c930;
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct Tree00d0c930 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void Erase(Node00d0c930*);  // 0x00d0c930
+};
 namespace SP { bool GetPropertyAsInt32Array(SP::cPropertyList const*, unsigned int, int*, int**); }  // 0x006a07d0
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 struct ObstaclePoint;
@@ -594,7 +601,6 @@ struct cSPCreatureBase_s00d4_bc60 {              // sub-object embedded at creat
 struct cCreatureCore {                // a creature / noun
     void* mpBehaviorsB4C;             // +0xb4c
     u8    FUN_00c0b770();                                       // 0x00c0b770
-    void* FUN_00c04590();                                       // 0x00c04590
 };
 struct cNearNoun {
     void* GetPosition();                                        // 0x00c6acc0
@@ -691,7 +697,6 @@ struct RBTree_s00d4_d5c0 {
     u32     mCount;        // +0x18 (overlays mAnchor.mValue)
 
     void  insertUnique_00d4b4f0(RBNode_s00d4_d5c0** out, RBNode_s00d4_d5c0* hint, void* value, int isInsert); // 0x00d4b4f0
-    void  destroyNodes_00d0c930(RBNode_s00d4_d5c0* root);                     // 0x00d0c930
 };
 typedef void (__thiscall *RefFn)(void* self);
 typedef void (__thiscall *SetFn)(void* self, int v);
@@ -1400,7 +1405,6 @@ virtual void s10();
         char   pad2[0xe84 - 0xb50];
         void*  mpSpeciesRecord;                             // +0xe84
 
-        char*  GetSpeciesRecord();                          // 0x00c0c1a0
     };
 
     struct Sub8 { };      // 0x00bc97f0 (ret 0x10)
@@ -2022,7 +2026,7 @@ bool SP::cSeaMonsterEvent::ShouldActivate()
     cPlanetModel_s00d4_bc60* pm = (cPlanetModel_s00d4_bc60*)SP::PlanetModel();
 
     Vec3 avatarPos = *((cAvatarAnchor*)((u8*)avatar + 0xc0))->GetPos();
-    void* holder = ((cCreatureCore*)avatar)->FUN_00c04590();
+    void* holder = ((COps_s00c0_4590*)avatar)->FUN_00c04590();
     Vec3* otherPos = (Vec3*)((cNearNoun*)holder)->GetPosition();
 
     i32 contA = pm->GetContinent(&avatarPos);
@@ -2442,7 +2446,7 @@ void cSPDramaManager_s00d4_d5c0::TriggerDramaEvent(u32 eventType, u32 unused)
 // @ 0x00d4d7f0
 void FUN_00d4d7f0(void* stream, RBTree_s00d4_d5c0* tree)
 {
-    tree->destroyNodes_00d0c930(tree->mAnchor.mpNodeParent);
+    ((Tree00d0c930*)tree)->Erase((Node00d0c930*)tree->mAnchor.mpNodeParent);
     tree->mAnchor.mpNodeLeft = &tree->mAnchor;
     tree->mAnchor.mpNodeRight = &tree->mAnchor;
     tree->mAnchor.mpNodeParent = 0;
@@ -2710,7 +2714,7 @@ cSPDramaManager_s00d4_d5c0::~cSPDramaManager_s00d4_d5c0() // modelled as the cto
     *(void**)((u8*)this + 8) = (void*)gVtbl_cSPDramaManager8;
     gspDramaManagerInstance = 0;
     RBTree_s00d4_d5c0* t = &mDramaEvents;
-    t->destroyNodes_00d0c930(t->mAnchor.mpNodeParent);
+    ((Tree00d0c930*)t)->Erase((Node00d0c930*)t->mAnchor.mpNodeParent);
     if (mpStalkerNPC) RefRelease(mpStalkerNPC);
     if (mpMate) RefRelease(mpMate);
     mGameTimer.dtor_00b638b0();
@@ -2735,7 +2739,7 @@ void cSPDramaManager_s00d4_d5c0::Init()
     propList.mCap = 0;
     ((PropQueryFn)Vtbl(propMgr)[0x48 / 4])(propMgr, sig, &propList);
 
-    mDramaEvents.destroyNodes_00d0c930(mDramaEvents.mAnchor.mpNodeParent);
+    ((Tree00d0c930*)&mDramaEvents)->Erase((Node00d0c930*)mDramaEvents.mAnchor.mpNodeParent);
     mDramaEvents.mAnchor.mpNodeLeft = &mDramaEvents.mAnchor;
     mDramaEvents.mAnchor.mpNodeRight = &mDramaEvents.mAnchor;
     mDramaEvents.mAnchor.mpNodeParent = 0;
@@ -2860,7 +2864,7 @@ void cSPDramaManager_s00d4_d5c0::Shutdown()
         } while (n != end);
     }
 
-    mDramaEvents.destroyNodes_00d0c930(mDramaEvents.mAnchor.mpNodeParent);
+    ((Tree00d0c930*)&mDramaEvents)->Erase((Node00d0c930*)mDramaEvents.mAnchor.mpNodeParent);
     mDramaEvents.mAnchor.mpNodeLeft = &mDramaEvents.mAnchor;
     mDramaEvents.mAnchor.mpNodeRight = &mDramaEvents.mAnchor;
     mDramaEvents.mAnchor.mpNodeParent = 0;
@@ -3746,7 +3750,7 @@ int RT::Task::Activate()
             Herd* h = *p;
             if (h->IsFlagged() && h->mpCreaturesBegin != h->mpCreaturesEnd && h->GetOwnerEmpire() != player)
             {
-                char* rec = (*h->mpCreaturesBegin)->GetSpeciesRecord();
+                char* rec = ((char*)((SP::cSPCreatureBase*)(*h->mpCreaturesBegin))->GetArchetype());
                 if (rec && *(int*)(rec + 0x10) == id)
                 {
                     const Vec3_s00d5_12f0* hp = h->GetPosition();

@@ -17,6 +17,9 @@ extern uint32_t g_aviFlagB;   // 0x014917f0
 extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)
 extern uint16_t g_waveFormatTag; // 0x01491838
 #include <intrin.h>
+struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();  // 0x0093b6c0
+};
 namespace rw { namespace movie {
 struct BufferedWriter_s00fc_8450 {  // defined in SPMovie/bufferedwriter.cpp
     void Seek(int, int);  // 0x00fc8450
@@ -270,7 +273,6 @@ namespace movie {
 class BufferedWriter_s00fc_a300
 { public:
     void*   pc0; void* pc1; void* pbuf; int32_t sz, pos, rpos, rsz, rpos2;
-    uint8_t* GetBuffer();          // 0x0093b6c0
 };
 }
 }
@@ -729,7 +731,7 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::Shutdown()
         (*(void (__thiscall**)(void*, Stopwatch_s00fc_a300*, int))((uint8_t*)(*(void**)alloc) + 0xc))(alloc, sw, 0);
         mStopwatch = 0;
     }
-    uint8_t* buf = mBufferedWriter.GetBuffer();
+    uint8_t* buf = ((uint8_t*)((cUILayeredObject_s0093_b6c0*)&mBufferedWriter)->GetBuffer());
     if (buf != 0) {
         if (mAllocator != 0) {
             (*(void (__thiscall**)(void*, uint8_t*, int))((uint8_t*)(*(void**)mAllocator) + 0xc))(mAllocator, buf, 0);
@@ -830,7 +832,7 @@ void rw::movie::EncodeVideoData(const void* data, int size, int type, rw::movie:
 // @ 0x00fca5c0
 void rw::movie::MovieEncoder_Avi_s00fc_a300::AllocateBuffer()
 {
-    uint8_t* buf = mBufferedWriter.GetBuffer();
+    uint8_t* buf = ((uint8_t*)((cUILayeredObject_s0093_b6c0*)&mBufferedWriter)->GetBuffer());
     if (buf != 0) {
         if (mAllocator != 0) {
             (*(void (__thiscall**)(void*, uint8_t*, int))((uint8_t*)(*(void**)mAllocator) + 0xc))(mAllocator, buf, 0);

@@ -10,6 +10,9 @@
 #include <string.h>
 #include <new>
 #include "SP/Audio/cMixMode.h"
+struct PAggC_s00a1_6a30 {  // defined in SPAudio/SmallFunctions.cpp
+    void SetMessageServer(int);  // 0x00a16a30
+};
 struct PHNode;
 
 // ---- items of slice s00a12f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -68,7 +71,6 @@ SystemAT* FUN_00a206f0();                      // EA::Audio::GetSystemAT
 void* FUN_00a16ad0(u32 size);
 struct PAggC {
     PAggC(int group); // 0x00a16d00 (retail passes the owning Group in this int)
-    void SetMessageServer(u32 id);   // 0x00a16a30 (stores at +0x5c)
     void SetMethod(void* handle);    // 0x00a16a90 (stores at +0x54)
 };
 struct AggInsertResult { PHNode* node; PHNode** bucket; bool inserted; };
@@ -438,7 +440,7 @@ bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
             ((void (__thiscall*)(void*))(*(void***)fresh)[0x00 / 4])(fresh);
             obj = fresh;
         }
-        obj->SetMessageServer(id);
+        ((PAggC_s00a1_6a30*)obj)->SetMessageServer(id);
         obj->SetMethod(handle);
         sub = (char*)obj + 4;
         ((void (__thiscall*)(void*, void*))(*(void***)sub)[0x10 / 4])(sub, prim);

@@ -5,6 +5,12 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    char const* const const* MainArguments(int) const;  // 0x00838320
+    char const* const const* OptionArguments(char const*, int);  // 0x00838330
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
@@ -62,8 +68,6 @@ struct RecVec {                                                      // vector<R
     void growAt(Rec* end, const Rec& value);                         // 0x00a0bcf0
 };
 struct Parser {
-    const char** MainArguments(int n);                               // 0x00838320
-    const char** OptionArguments(const char* name, int n);           // 0x00838330
 };
 struct Host2 {
 virtual void v0();
@@ -191,7 +195,7 @@ void __cdecl FUN_00a0d850(KF* first, KF* last, const KF* value)
 // @ 0x00a0d880
 void Cheat::Execute_880(void* parser)
 {
-    const char** a = ((Parser*)parser)->MainArguments(1);
+    const char** a = ((const char**)((EA::ArgScript::cArguments*)parser)->MainArguments(1));
 
     RecVec* v = (RecVec*)(*(char**)((char*)f0c + 0x3c) - 0x18);
     v->resize((uint)(v->end - v->begin) + 1);
@@ -205,7 +209,7 @@ void Cheat::Execute_880(void* parser)
         operator delete[](tmp.begin);
 
     uint id;
-    const char** o = ((Parser*)parser)->OptionArguments("instanceId", 1);
+    const char** o = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("instanceId", 1));
     if (o != 0) {
         id = f04->v40(o[0]);
     } else {
@@ -219,11 +223,11 @@ void Cheat::Execute_880(void* parser)
     }
     last->f8 = id;
 
-    const char** ds = ((Parser*)parser)->OptionArguments("durationScale", 1);
+    const char** ds = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("durationScale", 1));
     if (ds != 0)
         last->f0 = f04->v38(ds[0]);
 
-    const char** du = ((Parser*)parser)->OptionArguments("duration", 1);
+    const char** du = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("duration", 1));
     if (du != 0)
         last->f4 = f04->v38(du[0]);
 }

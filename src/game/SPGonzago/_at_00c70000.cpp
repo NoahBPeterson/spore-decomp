@@ -24,6 +24,22 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+struct cGameObject;
+struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();  // 0x00ad92d0
+};
+struct Ht64Owner {  // defined in SPGonzago/_at_00b20fb0.cpp
+    void* FUN_00b21000(int, int);  // 0x00b21000
+};
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+struct Op_s00c3_f9a0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void M3f9a0(int);  // 0x00c3f9a0
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
 struct cInteractiveOrnament {  // defined in SPGonzago/SPInteractableObject.cpp
     void AttachEffect(void*);  // 0x00c3ff10
 };
@@ -89,7 +105,6 @@ struct ComCtxRef {                 // the planet data reached through cPlanet::+
     EaVec mCivVec;                 // +0x15c  vector<cCivData*>
     char  mPad164[0x184 - 0x164];  // +0x164
     void* mCommCtx;                // +0x184
-    void* GetCommContext();        // 0x00ce6950  returns mCommCtx
 };
 struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
@@ -147,7 +162,6 @@ class  cSpatialObjectF;
 class  cGameNounManager;
 class cGameNounManager {
 public:
-    void* Find(uint32_t objType, uint32_t id);                          // 0x00b21000
 };
 class cKeyObj {
 public:
@@ -284,7 +298,6 @@ public:
     bool FUN_00c7cfc0(void* arg);                                       // 0x00c7cfc0
     // base-class routines reached through ecx=this
     void FUN_00c3f9b0();                                                 // 0x00c3f9b0
-    void FUN_00c3f9a0(int a);                                            // 0x00c3f9a0
     bool FUN_00c3fc80(int a, int b, int c);                              // 0x00c3fc80
     bool FUN_00b183f0(void* arg);                                        // 0x00b183f0
 };
@@ -346,8 +359,6 @@ void* __cdecl  LowerBoundU32(u32* first, u32* last, const u32* key, u8 flag); //
 void* __cdecl  MemCpy(void* dst, const void* src, unsigned n);                // 0x011e0744 (msvcr90 memcpy thunk)
 struct AutoVec {
     void* begin; void* end; void* cap;
-    void dtor();                                // 0x00ad92d0
-    void erase(void* first, void* last);        // 0x00b48e40
 };
 bool __cdecl  PredC0C130(void* c);                                            // 0x00c0c130
 bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
@@ -501,7 +512,7 @@ struct CS {
 void PlanetCls::FUN_00c73ff0()
 {
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
@@ -533,7 +544,7 @@ void PlanetCls::FUN_00c73ff0()
 void PlanetCls::FUN_00c74210(void* key)
 {
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
@@ -546,7 +557,7 @@ void PlanetCls::FUN_00c74210(void* key)
 void PlanetCls::FUN_00c74280()
 {
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
@@ -571,7 +582,7 @@ void PlanetCls::FUN_00c74280()
 void PlanetCls::FUN_00c74470(void* key)
 {
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[3];
@@ -583,7 +594,7 @@ void PlanetCls::FUN_00c74470(void* key)
 // @ 0x00c744e0
 char PlanetCls::FUN_00c744e0(unsigned* key)
 {    void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* __restrict m = &node->mMaps[4];
@@ -610,7 +621,7 @@ char PlanetCls::FUN_00c744e0(unsigned* key)
 void PlanetCls::FUN_00c74650()
 {
     void* k;
-    k = ((ComCtxRef*)mPData)->GetCommContext();
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     node->mFlagA2 = 1;
@@ -646,7 +657,7 @@ cRock::cRock()
     mOriginalPosition.z = gDefaultRockPosition.z;
     mp13C = 0;
     mField140 = 0xffffffff;
-    FUN_00c3f9a0(5);
+    ((Op_s00c3_f9a0*)this)->M3f9a0(5);
     mField88 = 4;
     mBoolA5 = 0;
     mFlags84 |= 0x200;
@@ -658,7 +669,7 @@ void cRock::UpdateModel()
         return;
 
     uint32_t id = mField28;
-    void* noun = ((cGameNounManager*)SP::NounManager())->Find(0x2a8fb3f, id);
+    void* noun = ((Ht64Owner*)SP::NounManager())->FUN_00b21000(0x2a8fb3f, id);
     if (noun == 0)
         return;
     void* obj = *(void**)((char*)noun + 0xc);
@@ -862,8 +873,8 @@ cTargetList::~cTargetList()
     if (old)
         operator delete[](old);
     m49c = 0;
-    ((AutoVec*)((char*)this + 0x280))->dtor();
-    ((AutoVec*)((char*)this + 0x68))->dtor();
+    ((ObjVec_s00ad_92d0*)((char*)this + 0x280))->Destroy();
+    ((ObjVec_s00ad_92d0*)((char*)this + 0x68))->Destroy();
     if (m50) operator delete[](m50);
     if (m38) operator delete[](m38);
     char* p = (char*)mp04;
@@ -981,10 +992,10 @@ bool cTargetList::HasKey(void* obj)
 void cTargetList::ClearAll()
 {
     AutoVec* v1 = (AutoVec*)((char*)this + 0x68);
-    v1->erase(v1->begin, v1->end);
+    ((cSpatialVec*)v1)->erase((cGameObject**)v1->begin, (cGameObject**)v1->end);
     EraseU32Vec((u32**)&m38);
     AutoVec* v2 = (AutoVec*)((char*)this + 0x280);
-    v2->erase(v2->begin, v2->end);
+    ((cSpatialVec*)v2)->erase((cGameObject**)v2->begin, (cGameObject**)v2->end);
     EraseU32Vec((u32**)&m50);
 }
 
@@ -992,7 +1003,7 @@ void cTargetList::ClearAll()
 void cTargetList::ClearOne()
 {
     AutoVec* v = (AutoVec*)((char*)this + 0x280);
-    v->erase(v->begin, v->end);
+    ((cSpatialVec*)v)->erase((cGameObject**)v->begin, (cGameObject**)v->end);
     EraseU32Vec((u32**)&m50);
 }
 
@@ -1007,9 +1018,9 @@ void cTargetList::Update()
 {
     EraseU32Vec((u32**)&m38);
     AutoVec* v1 = (AutoVec*)((char*)this + 0x68);
-    v1->erase(v1->begin, v1->end);
+    ((cSpatialVec*)v1)->erase((cGameObject**)v1->begin, (cGameObject**)v1->end);
     AutoVec* v2 = (AutoVec*)((char*)this + 0x280);
-    v2->erase(v2->begin, v2->end);
+    ((cSpatialVec*)v2)->erase((cGameObject**)v2->begin, (cGameObject**)v2->end);
 
     void* sel = this ? ((void* (__thiscall*)(void*, void*))
                         ((*(void***)this)[0x04 / 4]))(this, (void*)0x116dd1b) : 0;

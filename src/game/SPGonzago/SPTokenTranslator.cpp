@@ -10,6 +10,9 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cKey3;
@@ -225,7 +228,6 @@ struct cGameNounManager
 };
 struct cPlanetRecord_s0104_9040
 {
-	int GetCategory();                                          // 0x00b8dab0
 	cGameNounManager* GetNounManager();                         // 0x00b8de30
 };
 struct cStarManager
@@ -301,9 +303,9 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 	((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(kEmptyString16, kEmptyString16);
 	if (mpPlanet)
 	{
-		if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() > 1)
+		if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() > 1)
 		{
-			if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() == 5)
+			if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5)
 			{
 				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)StarManager()->GetEmpireByID(
 				                    (int)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager()->GetAvatar());

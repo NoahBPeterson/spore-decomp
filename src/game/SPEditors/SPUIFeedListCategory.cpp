@@ -13,6 +13,12 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
+    bool IsActive();  // 0x00a98020
+};
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
 struct Rect;
 struct Handler {  // defined in Spui/_at_00820000.cpp
     void Reset();  // 0x00829d30
@@ -168,7 +174,7 @@ struct D4Obj {
 };
 struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
-struct PredObj { bool FUN_00a98020(); };
+struct PredObj { };
 extern "C" void* __cdecl GetSystemAT() throw(...);                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
 void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
@@ -253,7 +259,7 @@ static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off 
 // the vector dtor called on the child list at +0x88 (0x00ae6970)
 struct ChildListElemVt { virtual void f0(); virtual void f1(); };
 struct ChildListElem { ChildListElemVt* p; };
-struct ChildListStore { ChildListElem* begin; ChildListElem* end; void Run(); };
+struct ChildListStore { ChildListElem* begin; ChildListElem* end; };
 struct Vec8 {
     void* begin; void* end; void* cap;
     void push_back(void* val);
@@ -630,7 +636,7 @@ void cSPUIFeedListCategory::FUN_006644e0(bool b)
 bool cSPUIFeedListCategory::FUN_00664550(bool b)
 {
     if (b)
-        return m14 && m60 && ((PredObj*)m60)->FUN_00a98020();
+        return m14 && m60 && ((cHud_s00a9_8020*)m60)->IsActive();
     return m14;
 }
 
@@ -862,7 +868,7 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     if (h) { *(void**)(p + 0xbc) = 0; EA_Messaging_RemoveHandler(h, *(void**)(p + 0xc0), *(void**)(p + 0xc4), *(void**)(p + 0xc8), *(void**)(p + 0xcc)); }
     a = *(void**)(p + 0xb8); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0xa0); if (a && *(int*)((char*)a - 4) != 0) operator delete[](a);
-    ((ChildListStore*)(p + 0x88))->Run();
+    ((C_00ae6970*)(p + 0x88))->Run();
     a = *(void**)(p + 0x84); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x80); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x7c); if (a) (*(FnP)Vslot(a, 4))(a);

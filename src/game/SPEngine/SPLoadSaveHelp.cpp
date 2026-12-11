@@ -19,6 +19,9 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -126,7 +129,6 @@ struct CString {
   char* begin;
   char* end;
   char* cap;
-  void resize(int n, char c);
 };
 
 struct Str16 {
@@ -889,7 +891,7 @@ extern "C" bool ReadCStringIO(void* io, CString* str)
   if (!EA_IO_ReadInt32(io, &n, 1, 0))
     return false;
   if (n != 0) {
-    str->resize(n, 0);
+    ((D_0047bf30*)str)->FUN_0047bf30(n, 0);
     char* begin = str->begin;
     return EA::IO::ReadBytes((EA::IO::IStream*)io, begin, n);
   }

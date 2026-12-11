@@ -221,7 +221,6 @@ virtual void v17();
     bool     mbDeadB5e;                                       // +0xb5e dead / despawned
     uint8_t  padb5f[4];
     // ---- predicates / lookups (plain members, direct calls in the original) ----
-    cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
     cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
     void SetTargetPosition(const Vec3& position);             // 0x00c3be70
@@ -325,8 +324,6 @@ extern const Vec3  g_originThread;                            // 0x0169f444 (x/y
 // 0x0147c300 FLT_MAX
 class cGameNounManager_s00dc_2720 {
 public:
-    cSpatialObject_s00dc_2720* GetAvatar();                              // 0x00b1fdb0
-    cCommunity_s00dc_2720*     GetPlayerTribe();                         // 0x00bfc5f0
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
 class cBehaviorStimuli {
@@ -412,9 +409,9 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     cSpatialObject_s00dc_2720* leader;
     int mode = SP::GetCurrentGameMode();
     if (mode == kGameCreature) {
-        leader = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetAvatar();
+        leader = ((cSpatialObject_s00dc_2720*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
     } else if (mode == kGameTribe) {
-        cCommunity_s00dc_2720* tribe = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetPlayerTribe();
+        cCommunity_s00dc_2720* tribe = ((cCommunity_s00dc_2720*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
         leader = tribe->GetLeader();
         if (leader == 0 || leader->mbDeadB5e) {
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> >* members = tribe->GetMembers();
@@ -509,7 +506,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     case 3: {
         cCombatant_s00dc_2720* found = 0;
         if (!bLowState) {
-            cCombatant_s00dc_2720* exclude = leader->GetCombatantTarget();
+            cCombatant_s00dc_2720* exclude = ((cCombatant_s00dc_2720*)((SP::cSPCreatureBase*)leader)->GetTargetObject());
             const Vec3* pos = loco->GetPosition();
             EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> buffer[32];
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> > hits(buffer, buffer, buffer + 32);

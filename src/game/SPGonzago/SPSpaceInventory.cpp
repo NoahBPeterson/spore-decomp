@@ -35,6 +35,12 @@ extern "C" void FUN_00c87630();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+struct cTool_s00a0_2d30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int GetStackCount();  // 0x00a02d30
+};
+struct ToolInst_s0104_cbc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool HasFlag();  // 0x0104cbc0
+};
 void NoOp();  // 0x00c2e4e0
 namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
 namespace Simulator { class ISerializerWriteStream; }
@@ -488,8 +494,6 @@ struct IResourceManager {
     virtual bool IsLoaded(const ResourceKey& key, void* a, void* b, void* c, void* d, void* e); // 0x0c
 };
 struct ToolMethods {
-    bool ToolCheck();               // 0x0104cbc0
-    int  ToolCount();               // 0x00a02d30
 };
 void FUN_00ba57f0(const ResourceKey& key, int action);  // 0x00ba57f0
 void FUN_00ba5650(const ResourceKey& key, int action);  // 0x00ba5650
@@ -1175,8 +1179,8 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
     if (pItem->mItemType == 2 && amount != -1) {
         cSpaceInventoryItem_s00c8_7be0* pTool = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
         cSpaceInventoryItem_s00c8_7be0* pOutItem = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
-        if ((pTool && ((ToolMethods*)pTool)->ToolCheck()) || pOut) {
-            int n = ((ToolMethods*)pTool)->ToolCount();
+        if ((pTool && ((ToolInst_s0104_cbc0*)pTool)->HasFlag()) || pOut) {
+            int n = ((cTool_s00a0_2d30*)pTool)->GetStackCount();
             if (n >= amount)
                 ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
             if (pOutItem)
@@ -1208,10 +1212,10 @@ bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, 
             if (p->mItemType == 2) {
                 cSpaceInventoryItem_s00c8_7be0* pToolA = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(p)->Cast(0x707459f0);
                 cSpaceInventoryItem_s00c8_7be0* pToolB = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-                if (((ToolMethods*)pToolA)->ToolCheck()) {
+                if (((ToolInst_s0104_cbc0*)pToolA)->HasFlag()) {
                     if (!bAdd)
                         return true;
-                    int n = ((ToolMethods*)pToolB)->ToolCount();
+                    int n = ((cTool_s00a0_2d30*)pToolB)->GetStackCount();
                     ((SP::cSPSpaceToolData_s0104_bcc0*)pToolA)->FUN_0104cbd0(n);
                     return true;
                 }

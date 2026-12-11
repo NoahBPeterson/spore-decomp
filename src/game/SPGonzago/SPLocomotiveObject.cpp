@@ -25,6 +25,12 @@ using SP::cCityWalls;
 using SP::cSpatialObject;
 #include "SP/cCity.h"
 #include "SP/GonzagoSystems.h"
+struct CAStar {  // defined in SPGonzago/_at_00ac4060.cpp
+    bool release(void*);  // 0x00ac4ef0
+};
+struct cCreatureBase_s00c0_b700 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool GetFlagB64();  // 0x00c0b700
+};
 struct cContentValidationSummarizer;
 cContentValidationSummarizer* GetContentValidationSummarizer();  // 0x00c14350
 bool FUN_00d9a9c0(void*, void*);  // 0x00d9a9c0
@@ -591,7 +597,6 @@ struct cGoalData {
     cGoalData& operator=(const cGoalData& o); // 0x00c43de0
 };
 struct cPathGraph {
-    void release(void* node);        // 0x00ac4ef0
 };
 struct cGoalCache {
     cGoalCache(const cGoalData& goal); // 0x00b46d90
@@ -764,7 +769,6 @@ struct cCreatureBase {
     // carried through a bool temporary, as an inlined accessor returning bool does.
     bool IsSteeringBlocked() const { return (mFlagsB58 >> 9) & 1; }
 
-    bool GetFlagB64();                                       // 0x00c0b700
 };
 struct cLocomotiveObject_s00c4_4610 {
     uint8_t  mPad000[0x190];                                 // +0x000 .. +0x18f
@@ -1121,7 +1125,7 @@ void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 
     if (bApply) {
         if (mFlags & 4) {
-            ((cPathGraph*)SP::GamePathManager())->release(&mPath);
+            ((CAStar*)SP::GamePathManager())->release(&mPath);
             mFlags &= ~4u;
         }
         mGoal = *pGoal;
@@ -1337,7 +1341,7 @@ void cLocomotiveObject_s00c4_4610::UpdateSteeringForMovementStyle()
     if (creature->IsSteeringBlocked())
         return;
 
-    if (creature->GetFlagB64()) {
+    if (((cCreatureBase_s00c0_b700*)creature)->GetFlagB64()) {
         if (this->DistanceSquaredToGoal() > g_GoalDistanceThreshold) {
             if (this->HasId((int)FUN_00b49a50))
                 return;

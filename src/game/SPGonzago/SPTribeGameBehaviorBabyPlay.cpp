@@ -21,6 +21,9 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPCreatureBase_s00c0_bb10 {  // defined in SPGonzago/SmallFunctions.cpp
+    float SomeValue();  // 0x00c0bb10
+};
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
@@ -359,7 +362,6 @@ public:
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
-    float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
     bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
     void* PickAttackTarget(int, int, int, int, int, int, int);  // 0x00c12410
@@ -396,7 +398,6 @@ public:
 
 class cSPCreatureCitizen : public cSPCreatureBase {
 public:
-    cTribe* GetTribe();                                  // 0x00c22f50
 };
 
 class cTribeMember;
@@ -606,7 +607,7 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
     {
         int id = ((EntryState*)node)->CurrentId();
         if (id)
-            self->GetTribe()->SetStimuli(0, 0x4000, 25.0f, (void*)id);
+            ((cTribe*)((SP::cSPCreatureCitizen*)self)->GetTribe())->SetStimuli(0, 0x4000, 25.0f, (void*)id);
     }
     return true;
 }
@@ -802,7 +803,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             return true;
         }
 
-        float w = self->SomeValue();
+        float w = ((cSPCreatureBase_s00c0_bb10*)self)->SomeValue();
         if (w < g_f0148fddc)
         {
             ctx->mState = 4;

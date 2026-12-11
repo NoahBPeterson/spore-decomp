@@ -246,7 +246,6 @@ struct cHitWindow {
     virtual void         SetMotive(int32_t nMotive);        // +0xb8
 };
 struct cSPUILayout_s00e2_1880 {
-    IWindow* FindWindowByID(uint32_t nID, bool bRecursive) const;   // 0x008105b0
     void     Shutdown(uint32_t nFlags);                             // 0x00811ad0
 
     char     mPad000[0x18];
@@ -554,7 +553,6 @@ struct cVec4 {
 struct cSPUIWindow;
 struct cSPUILayout_s00e2_2860 {
     u8           mPad0000[0x18];
-    cSPUIWindow* FindWindowByID(int windowID, int recurse);   // 0x008105b0
 };
 struct cSPUIAnimator_s00e2_2860 {
     void Update();                 // 0x007f63b0
@@ -1519,21 +1517,21 @@ bool __cdecl FUN_00e217c0(void* a, void* b)
 // @ 0x00e21880
 void cSPUIPosse::SetCaptionIcon(void* pImage)
 {
-    IWindow* pWindow = mLayout.FindWindowByID(0x3dae414, true);
+    IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3dae414, true));
     SPUIHelpers::SetWindowImage(pWindow, pImage, 0);
 }
 
 // @ 0x00e218b0
 void cSPUIPosse::SetItemIcon(void* pImage)
 {
-    IWindow* pWindow = mLayout.FindWindowByID(0x3dae414, true);
+    IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3dae414, true));
     UI::SetWindowImage(pWindow, pImage, 0);
 }
 
 // @ 0x00e218e0
 void cSPUIPosse::SetPosseMemberCount(float fCount)
 {
-    IWindow* pWindow = mLayout.FindWindowByID(0x3dae413, true);
+    IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3dae413, true));
     if (pWindow) {
         IWindow* pNumber = (IWindow*)pWindow->Cast(0xeeee8218);
         if (pNumber) {
@@ -1646,8 +1644,8 @@ void cSPUIPosseItem_s00e2_1880::SetBlinkerMotive(int32_t nMotive, char bForce)
             for (int32_t i = 0; i < 2; ++i) {
                 if (i != 1 || v0b4()) {
                     uint32_t nWindowID = v0d4(i);
-                    aWindows[i * 2] = mLayout.FindWindowByID(nWindowID, true);
-                    aWindows[i * 2 + 1] = mLayout.FindWindowByID(nWindowID + 1, true);
+                    aWindows[i * 2] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(nWindowID, true));
+                    aWindows[i * 2 + 1] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(nWindowID + 1, true));
                     if (aWindows[i * 2 + 1])
                         aWindows[i * 2 + 1]->v07c(true, false);
                 }
@@ -1716,11 +1714,11 @@ void cSPUIPosseItem_s00e2_1880::AttachToParent()
 // @ 0x00e21f30
 void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundReposition(bool bShow)
 {
-    IWindow* pBars = mLayout.FindWindowByID(0x56cec38, true);
-    IWindow* pBackground = mLayout.FindWindowByID(0x56bd170, true);
+    IWindow* pBars = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x56cec38, true));
+    IWindow* pBackground = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x56bd170, true));
     IWindow* aMotives[2];
-    aMotives[0] = mLayout.FindWindowByID(0x3d99162, true);
-    aMotives[1] = v0b4() ? mLayout.FindWindowByID(0x3d99184, true) : 0;
+    aMotives[0] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3d99162, true));
+    aMotives[1] = v0b4() ? ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3d99184, true)) : 0;
     pBackground->GetRect();
 
     int32_t aIndices[2];
@@ -1790,10 +1788,10 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundReposition(bool bShow)
 void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundCollectInitialMetrics()
 {
     IWindow* aWindows[4];
-    aWindows[0] = mLayout.FindWindowByID(0x3d99162, true);
-    aWindows[1] = v0b4() ? mLayout.FindWindowByID(0x3d99184, true) : 0;
-    aWindows[2] = mLayout.FindWindowByID(0x56bd170, true);
-    aWindows[3] = mLayout.FindWindowByID(0x56cec38, true);
+    aWindows[0] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3d99162, true));
+    aWindows[1] = v0b4() ? ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3d99184, true)) : 0;
+    aWindows[2] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x56bd170, true));
+    aWindows[3] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x56cec38, true));
 
     for (uint32_t i = 0; i < 4; ++i) {
         IWindow* pWindow = aWindows[i];
@@ -2018,7 +2016,7 @@ cVec4 cSPUIPosse_s00e2_2860::GetWindowBounds()
 {
     cVec4 result = { 0.0f, 0.0f, 0.0f, 0.0f };
 
-    cSPUIWindow* window = mLayout1bc.FindWindowByID(0x3d98298, 0);
+    cSPUIWindow* window = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, 0));
     if (window != 0) {
         cVec4* rect = VT_38_0(window);
         result.x = rect->x;
@@ -2035,7 +2033,7 @@ cVec4 cSPUIPosse_s00e2_2860::GetWindowBounds()
         result.w = bottomRight.y;
     }
 
-    cSPUIWindow* handle = mLayout1bc.FindWindowByID(0x3dae412, 1);
+    cSPUIWindow* handle = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3dae412, 1));
     if (handle != 0 && (VT_28_0(handle) & 1) != 0) {
         cVec4* rect = VT_38_0(handle);
         cVec4 area;
@@ -2058,7 +2056,7 @@ cVec4 cSPUIPosse_s00e2_2860::GetWindowBounds()
 
 // @ 0x00e22a60
 void cSPUIPosse_s00e2_2860::SnapToPosition()
-{    cSPUIWindow* window = mLayout1bc.FindWindowByID(0x3d98298, 0);
+{    cSPUIWindow* window = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, 0));
     cVec4* area = VT_38_0(window);
     cVec4 v;
     v.x = area->x;
@@ -2082,8 +2080,8 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
         return;
     mFlag1d4 = 0;
 
-    cSPUIWindow* pSel = mLayout1bc.FindWindowByID(0x3d98298, 1);
-    cSPUIWindow* pOther = mLayout1bc.FindWindowByID(0x3d982ff, 1);
+    cSPUIWindow* pSel = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, 1));
+    cSPUIWindow* pOther = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d982ff, 1));
 
     if (mpAudioBeginA4 != mpAudioEndA8 || mFlag1e5 != 0) {
         int nMax = mField1e0;
@@ -2095,7 +2093,7 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
         float fHeight = 0.0f;
         if (mpAudioBeginA4 != mpAudioEndA8) {
             void* pItem = *mpItemBegin0c;
-            cSPUIWindow* pItemWin = ((cSPUILayout_s00e2_2860*)((char*)pItem + 0x7c))->FindWindowByID(0x3d98299, 1);
+            cSPUIWindow* pItemWin = ((cSPUIWindow*)((cSPUILayout*)((char*)pItem + 0x7c))->FindWindowByID(0x3d98299, 1));
             fItemHeight = VT_C0_0(pItem);
             cVec4* pRect = VT_38_0(pItemWin);
             fItemWidth = pRect->z - pRect->x;
@@ -2124,7 +2122,7 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
         float fRows = (float)(u32)nRows;
         float fBaseY = fRows * fScaledHeight + fHeightB + fHeightA;
 
-        cSPUIWindow* pHandle = mLayout1bc.FindWindowByID(0x3dae412, 1);
+        cSPUIWindow* pHandle = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3dae412, 1));
         cVec4* pRectH = VT_38_0(pHandle);
         float fHandleX = pRectH->x;
         float fHandleY = pRectH->y;
@@ -2193,7 +2191,7 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
                             break;
                         }
                         void* pItem = mpItemBegin0c[nItem];
-                        cSPUIWindow* pItemWin = ((cSPUILayout_s00e2_2860*)((char*)pItem + 0x7c))->FindWindowByID(0x3d98299, 1);
+                        cSPUIWindow* pItemWin = ((cSPUIWindow*)((cSPUILayout*)((char*)pItem + 0x7c))->FindWindowByID(0x3d98299, 1));
                         VT_70_2F(pItemWin, fX * fScaledWidth + fOffsetY, fAcc * fScaledHeight + fHeightA + fOffsetX);
                         fAcc += 1.0f;
                         ++nItem;
@@ -2241,7 +2239,7 @@ bool cSPUIPosse_s00e2_2860::SetVisibility(void* window)
 void cSPUIPosse_s00e2_2860::SetScale(int scale)
 {
     mFlag1e4 = scale;
-    cSPUIWindow* window = mLayout1bc.FindWindowByID(0x3d98298, 1);
+    cSPUIWindow* window = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, 1));
     if (window != 0) {
         VT_7C_2(window, 1, scale);
         if ((u8)scale != 0) {
@@ -3681,13 +3679,13 @@ void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred)
 // @ 0x00e26680
 void cSPUIPosse::UpdateCaption()
 {
-    void* w1 = mLayout.FindWindowByID(0x064a90a0, 1);
+    void* w1 = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x064a90a0, 1));
     if (w1 != 0)
         w1 = (void*)((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)w1)[0xc / 4])(w1, 0x0f15f4bd);
     else
         w1 = 0;
 
-    void* w2 = mLayout.FindWindowByID(0x0649a840, 1);
+    void* w2 = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x0649a840, 1));
     if (w2 != 0)
         w2 = (void*)((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)w2)[0xc / 4])(w2, 0x0f15f4bd);
     else
@@ -3735,7 +3733,7 @@ void cSPUIPosse::UpdateCaption()
     // caption row.
     float rowH = m1f4 >= 0 ? textH : textH;
     if (0.0f < rowH + textH) {
-        void* w3 = mLayout.FindWindowByID(0x03dae412, 1);
+        void* w3 = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x03dae412, 1));
         void* b3 = (w3 == 0) ? 0
                  : (void*)((uint32_t(__thiscall*)(void*, uint32_t)) (*(void***)w3)[0xc / 4])(w3, 0x8ed27e7a);
         float* pr = (float*)((uint32_t(__thiscall*)(void*)) (*(void***)w3)[0x38 / 4])(w3);
@@ -3783,7 +3781,7 @@ void cSPUIPosse::ToggleSelectedButton(bool flag)
         }
     }
 
-    void* w = mLayout.FindWindowByID(0x03dae412, 1);
+    void* w = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x03dae412, 1));
     if (w == 0)
         return;
 

@@ -27,6 +27,12 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
 namespace Simulator { class ISerializerWriteStream; }
 namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
 struct ISerializer;
@@ -98,7 +104,6 @@ static inline bool VT_2C_0(void* p)
     return ((bool (__thiscall*)(void*))(*(void***)p)[11])(p);
 }
 struct cObjectBase {
-    void* CastBase(int type);     // 0x00b18460
 };
 struct cObject {
     void* Cast(int type);         // 0x00c69db0
@@ -1240,7 +1245,7 @@ void* cObject::Cast(int type)
         return this;
     if (type == (int)0x52aa6117)
         return this;
-    return ((cObjectBase*)this)->CastBase(type);
+    return ((cGameData_s00b1_8460*)this)->AsInterface(type);
 }
 
 // @ 0x00c69e30
@@ -2177,7 +2182,6 @@ struct IntVec_s00c6_ce30 {
     int* begin;
     int* end;
     int* cap;
-    void Reserve(uint32_t n);                       // 0x00d01790
     void InsertSlow(int* pos, const int* value);    // 0x00b96600
     int* erase(int* first, int* last) {
         memmove(first, last, (size_t)((char*)end - (char*)last));
@@ -2214,7 +2218,7 @@ extern "C" void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec) thro
     uint32_t count = 0;
     void* io = stream->GetIO()->GetStream();
     ReadInt32_00c6ce30(io, &count, 1, 0);
-    vec->Reserve(count);
+    ((V_00d01790*)vec)->f(count);
     for (uint32_t i = 0; i < count; ++i) {
         int value;
         void* io2 = stream->GetIO()->GetStream();

@@ -6,6 +6,10 @@
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include <string.h>
 #include <math.h>
+struct node_00a1b6c0;
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -309,7 +313,6 @@ struct AmbiencePropertyMap {
     void* mpFixedBuckets;                                  // +0x30 (layer +0xbc)
     uint8_t mStorage[0x1ac];                               // +0x34 (layer +0xc0..+0x26b)
     void* ctor(void* a, void* b);                          // 0x00a1e320
-    void DoFreeNodes(void* buckets, uint32_t n);           // 0x00a1b6c0
 };
 
 void* __cdecl AllocPrimitiveAggregate(int size);           // 0x00a366e0
@@ -635,7 +638,7 @@ void cAmbienceLayer::Destroy()
     if (mLayerKey.mpCapacity - mLayerKey.mpBegin > 1 && mLayerKey.mpBegin != 0)
         operator delete[](mLayerKey.mpBegin);
 
-    mProperties.DoFreeNodes(mProperties.mpBuckets, mProperties.mnBucketCount);
+    ((pool_00a1b6c0*)&mProperties)->FUN_00a1b6c0((node_00a1b6c0**)mProperties.mpBuckets, mProperties.mnBucketCount);
     void* buckets = mProperties.mpBuckets;
     mProperties.mnElementCount = 0;
     if (mProperties.mnBucketCount > 1 && buckets != mProperties.mpFixedBuckets) {

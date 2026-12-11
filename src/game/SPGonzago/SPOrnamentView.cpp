@@ -20,6 +20,10 @@ extern "C" char g_13f6b3c[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cFxRecord;
+struct cCommodityNode_s0096_00f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    cFxRecord* GetFxRecord();  // 0x009600f0
+};
 struct ILink;
 struct Quat;
 struct Vec3;
@@ -533,11 +537,9 @@ struct cFxRecord {
     float mColor[3];    // +0x4c
 };
 struct cCommodityNode_s00e8_ffa0 {
-    cFxRecord* GetFxRecord();     // 0x009600f0: returns field at +0x1dc
     bool       sub_bfe0c0();      // 0x00bfe0c0
 };
 struct cGameNounManager_s00e8_ffa0 {
-    char* GetObject(int id);                          // 0x00b25f40 (thiscall, ret 4)
     void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
 struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
@@ -1219,7 +1221,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     cCommodityNode_s00e8_ffa0* node = (cCommodityNode_s00e8_ffa0*)VC1(void*, mpObject, 0xb8, u32, 0x403df5f);
     if (!node) return;
 
-    cFxRecord* rec = node->GetFxRecord();
+    cFxRecord* rec = ((cCommodityNode_s0096_00f0*)node)->GetFxRecord();
     if (rec) {
         ((cCommunity_s00bf_d9f0*)node)->GetPhaseRatio();
         char flag = node->sub_bfe0c0();
@@ -1286,7 +1288,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 col.z = 1.0f;
                 int nid = VC0(int, node, 0x4c);
                 if (nid != -1) {
-                    char* n = NounManager()->GetObject(nid);
+                    char* n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(nid));
                     if (n) {
                         col.x = FF32(n, 0xc4);
                         col.y = FF32(n, 0xc8);
@@ -1314,9 +1316,9 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     cFxRecord* R = (cFxRecord*)VC0(void*, this, 0x2c);
     int mineState = FI32(node, 0x1ec);
     if (R && mineState) {
-        char* n = NounManager()->GetObject(nounId);
+        char* n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(nounId));
         if (FF32(node, 0x224) >= 100.0f)
-            n = NounManager()->GetObject(FI32(node, 0x218));
+            n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(FI32(node, 0x218)));
         Vec3 tmpc;
         const Vec3* src;
         if (nounId == -1 || !n) {

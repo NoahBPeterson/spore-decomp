@@ -9,6 +9,9 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct S {  // defined in SPGonzago/_at_00b90000.cpp
+    void* FUN_00b90410(void*);  // 0x00b90410
+};
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
@@ -176,7 +179,6 @@ struct SpeciesProfile {
     float mField_90;                                   // +0x90
 };
 struct PlantSpeciesManager {
-    SpeciesProfile* GetSpeciesFromID(void* key);       // 0x00b90410 ret 4
 };
 struct EditorSpeciesManager {
     SpeciesProfile* GetPlantProfile(void* key);        // 0x004df440 ret 4
@@ -277,7 +279,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
 
     if ((pa->mFlags_34 >> 2 & 1) != 0) {
         SpeciesProfile* sp =
-            ((PlantSpeciesManager*)SP::PlantSpeciesManager())->GetSpeciesFromID(&pa->mpKey_7c);
+            ((SpeciesProfile*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(&pa->mpKey_7c));
         desc.w = desc.w / sp->mField_90;
         desc.b = (u16)(desc.b + 1);
     }

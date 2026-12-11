@@ -331,7 +331,6 @@ struct cPlayerCityMusic_s00ea_0910;
 struct cCityMusicNoteEditor_s00ea_0910;
 struct cCityMusicLoadSave_s00ea_0910;
 struct cSPUILayout_s00ea_0910 {
-    IWinNode* FindWindowByID(u32 id, int b);                        // 0x008105b0 (ret 8)
     bool      Init(const void* key, int b, u32 id);                 // 0x008120d0 (ret 0xc)
     bool      IsVisible();                                          // 0x00810070
     void      SetVisibility(int b);                                 // 0x00810590 (ret 4)
@@ -859,7 +858,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     mpPlayer->DeselectAmbience(which, &idx, &flag);
                     PulseAt(idx + 2)->SetWindow(msg->mpObject);
                     if (flag != 0) {
-                        IWinNode* w = mpLayout->FindWindowByID(0x41914e9, 1);
+                        IWinNode* w = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x41914e9, 1));
                         IWinButton* button = InterfaceCastButton(w->vf0(flag, 0));
                         button->b28(4, 0);
                         ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
@@ -1005,7 +1004,7 @@ void __fastcall FUN_00ea1060(cCityMusicEditor_s00ea_0910* self)
 {
     static const u32 s_ids[3] = { 0x41914e9, 0x41914f0, 0x41914f3 };
     for (int k = 0; k < 3; ++k) {
-        IWinNode* w = self->mpLayout->FindWindowByID(s_ids[k], 1);
+        IWinNode* w = ((IWinNode*)((cSPUILayout*)self->mpLayout)->FindWindowByID(s_ids[k], 1));
         void* it = 0;
         void* end = 0;
         w->vcc(&it);
@@ -1032,7 +1031,7 @@ void __fastcall FUN_00ea1060(cCityMusicEditor_s00ea_0910* self)
     }
     ((SP::Audio::cCityMusicNoteEditor*)self->mpNoteEditor)->ReloadConfig();
     self->Redraw();
-    IWinNode* w = self->mpLayout->FindWindowByID(0x45958e0, 1);
+    IWinNode* w = ((IWinNode*)((cSPUILayout*)self->mpLayout)->FindWindowByID(0x45958e0, 1));
     w->v104(self);
 }
 

@@ -58,6 +58,12 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
+struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
+    CamInfo* initDefault(void*);  // 0x00ad7a30
+};
+struct CActTarget_s00ad_7ad0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Dtor();  // 0x00ad7ad0
+};
 namespace SP { class cTerrainSphere; }
 namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
@@ -240,8 +246,6 @@ struct TribeStub {                                      // FUN_00cd40b0()
 };
 struct ActionTargetStub {
     char mData[0x30];
-    ActionTargetStub* FUN_00ad7a30(int* target);        // 0x00ad7a30 ctor (returns this)
-    void FUN_00ad7ad0();                                // 0x00ad7ad0 dtor
 };
 struct TriggerMgrStub {                                 // FUN_00b3d4d0()
     int FUN_00ae0930(void* name, int, int, int, int, int);  // 0x00ae0930 PostTrigger
@@ -1119,13 +1123,13 @@ char MissionStub::FUN_00c2f690()
         int* target = (ap != 0) ? (int*)(ap + 0x34) : 0;
 
         ActionTargetStub tgt;
-        FUN_00b3d4d0()->FUN_00ae09b0(0xd749c1, tgt.FUN_00ad7a30(target), t);
-        tgt.FUN_00ad7ad0();
+        FUN_00b3d4d0()->FUN_00ae09b0(0xd749c1, ((ActionTargetStub*)((CamInfo*)&tgt)->initDefault(target)), t);
+        ((CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
         int q = *(int*)(self + 0x80);
         int* target2 = (q != 0) ? (int*)(q + 0x120) : 0;
-        FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, tgt.FUN_00ad7a30(target2), t);
-        tgt.FUN_00ad7ad0();
+        FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((CamInfo*)&tgt)->initDefault(target2)), t);
+        ((CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
         TribeStub* s3 = FUN_00cd40b0();
         ((cTribeModeStrategy_s00cd_ab10*)s3)->FUN_00cdab10();

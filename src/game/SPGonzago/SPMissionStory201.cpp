@@ -29,6 +29,23 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
+    void* forwardC();  // 0x00ad7b50
+};
+struct cBioElemSort_s00bb_9c30 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_00bb9c30();  // 0x00bb9c30
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct cMissionMgr_s00fe_ba80 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00feba80(bool);  // 0x00feba80
+};
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct MissionWideString;
 namespace SP {
@@ -94,7 +111,6 @@ struct Item {
 struct Inventory {
 };
 struct cSPSimulatorSpaceGame {
-  Inventory* GetPlayerInventory(); // 0x00a1ad60
 };
 struct cGameNounManager_s00c5_e260 {
   void* GetPlayerTribe();          // 0x00bfc5f0
@@ -249,14 +265,12 @@ struct cStar {
 struct cBioElemSort {
     cBioElemSort* SortBanners();      // 0x00b8de30
     void FUN_00bb9b00(int a, int b);  // 0x00bb9b00
-    void FUN_00bb9c30();              // 0x00bb9c30
 };
 struct cStarManager {
     void GetOrActivatePlanet(void* id, cPlanet** out);   // 0x00bb59b0
 };
 class cSPMission_s00c6_02b0;
 struct cMissionMgr {
-    void FUN_00feba80(int c);   // 0x00feba80
 };
 struct cSub { int _; };
 struct cNoun {
@@ -422,13 +436,11 @@ struct cSPSimulatorSpaceGame_s00c6_02b0 {
     cPlayerInventory* mpPlayerInventory;    // +0x40
     uint8_t pad44[0x54 - 0x44];
     void* mpAvatar;                         // +0x54
-    cPlayerInventory* GetPlayerInventory(); // 0x00a1ad60
 };
 struct cActionTarget {
     uint8_t mOpaque[0x20];          // +0x00
     cActionTarget();                // 0x00ad7940
     ~cActionTarget();               // 0x00ad7ad0
-    float* GetLocation();           // 0x00ad7b50
 };
 struct cTriggerManager {
     int FindTrigger(const char* pName);                     // 0x00ad7db0
@@ -444,7 +456,6 @@ struct cCommManager {
 struct cStarRecordRef {
     uint8_t pad000[0x184];
     void* mpCommContext;            // +0x184
-    void* GetCommContext();         // 0x00ce6950
 };
 struct cMessage {
     uint32_t pad00[2];
@@ -770,7 +781,7 @@ void Mission::FUN_00c5f2c0()
     items = (f12 != 0) ? (int*)v : 0;
   }
 
-  Inventory* inv = ((cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
+  Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory());
   if (inv == 0 || count <= 0)
     return;
 
@@ -866,8 +877,8 @@ void cSPMissionStory201::FUN_00c5f5f0()
     else
         s = ((cBioElemSort*)0)->SortBanners();
     s->FUN_00bb9b00(0x40000, 0);
-    s->FUN_00bb9c30();
-    GetMissionManager()->FUN_00feba80(1);
+    ((cBioElemSort_s00bb_9c30*)s)->FUN_00bb9c30();
+    ((cMissionMgr_s00fe_ba80*)GetMissionManager())->FUN_00feba80(1);
 }
 
 // @ 0x00c5f640
@@ -1006,7 +1017,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         cPlanet_s00c6_02b0* pPlanet = pMission->GetTargetPlanet();
         cStarRecordRef* pStarRecord = (cStarRecordRef*)pPlanet->mpStarRecord;
         void* pHandle = pMission->Vtbl()->FindMissionRecord(0xdd0f716a, pMission, 0);
-        void* pContext = pStarRecord->GetCommContext();
+        void* pContext = ((cStarRecordRef_s00ce_6950*)pStarRecord)->GetCommContext();
         ((cCommManager*)SP::GetCommManager())->FUN_00aeb720(-1, pContext, pHandle,
                                                      0xdd0f716a, pMission, 0);
         cAudioSystem* pAudio = GetSystemAT();
@@ -1020,8 +1031,8 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         cActionTarget target;
         GetTriggerMgr()->AddTrigger(0x1838a3f5, &target);
         cPlayerInventory* pInventory =
-            ((cSPSimulatorSpaceGame_s00c6_02b0*)GetUFOSimulator())->GetPlayerInventory();
-        float* pForward = target.GetLocation();
+            ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
+        float* pForward = ((float*)((CamInfo*)&target)->forwardC());
         float x = pForward[0];
         float y = pForward[1];
         float z = pForward[2];

@@ -142,8 +142,6 @@ struct EffGuard {
   }
 };
 struct ArgsOps {
-  void** MainArguments(void* out, int minArgs, int maxArgs);  // 0x838020
-  void** OptionArguments(const char* name, int n);            // 0x838330
   char HasFlag(const char* name);                            // 0x8380b0
 };
 struct EffParserOps {
@@ -306,17 +304,17 @@ void GroupModelCommand::Execute(void* args)
   void* subArgs;
   GroupModelCommand* cmd = this;
   ArgsOps* A = (ArgsOps*)args;
-  void** p = A->MainArguments(&subArgs, 0, 0x7fffffff);
+  void** p = ((void**)((EA::ArgScript::cArguments*)A)->MainArguments((int*)&subArgs, 0, 0x7fffffff));
   if (subArgs == 0) {
     SwarmEffect* eff = (SwarmEffect*)operator new(0x80, (const char*)0x13f1fdc, 0, 0, 0, 0);
     if (eff) new ((void*)eff) SwarmEffect();  // 0x007EC5E0
     if (eff) ++eff->f04;
     {
       EffGuard guard = {eff};
-      void** opt = A->OptionArguments((const char*)0x1408a34, 1);
+      void** opt = ((void**)((EA::ArgScript::cArguments*)A)->OptionArguments((const char*)0x1408a34, 1));
       if (!opt) throw cError_s007e_c220("Need at least -string for anonymous text effect");
       WStr_Format((char*)eff + 0xc, (const void*)0x13f3da0, (int)*opt);
-      void** q = A->OptionArguments((const char*)0x13f293c, 1);
+      void** q = ((void**)((EA::ArgScript::cArguments*)A)->OptionArguments((const char*)0x13f293c, 1));
       if (q) eff->f28 = ArgToFloat(*(void**)((char*)this + 4), *q);
       if (A->HasFlag((const char*)0x14143bc)) eff->f08 |= 1;
       ((EffParserOps*)*(void**)((char*)this + 0xc))->AddAnonDescription(args, 0x2f, eff, 0);

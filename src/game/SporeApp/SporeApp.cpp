@@ -13,6 +13,9 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+struct IMainWin_s0077_f010 {  // defined in SPEngine/SmallFunctions.cpp
+    void SetMode(int);  // 0x0077f010
+};
 namespace EA { namespace Thread { struct MutexParameters; } }
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -469,7 +472,6 @@ struct ICheatManager {
     virtual void RunScript(const char* text);  // +0x20
 };
 struct IMainWin {
-    void SetMode(int m);                               // 0x0077f010
     virtual void s00();
     virtual void s04();
     virtual void s08();
@@ -1172,7 +1174,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         SetMovieGlobal(mMovieSystem);
     }
     mUIMainWin = new(8, "UI/MainWin", GetDefaultAllocator_009512c0()) cSPUIMainWin();
-    mUIMainWin.mpObject->SetMode(3);
+    ((IMainWin_s0077_f010*)mUIMainWin.mpObject)->SetMode(3);
     mUIMainWin.mpObject->Fn18();
     ((SPUIMainWin*)mUIMainWin.mpObject)->SetFocusObj((IFocusTarget*)app);
     Canvas()->Fn84();

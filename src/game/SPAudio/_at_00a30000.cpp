@@ -528,7 +528,6 @@ struct EObj;   // entry object destroyed by Mixer::Release (defined below)
 namespace EA {
 namespace ArgScript {
 class cArguments_s00a3_cbb0 { public:
-    int* MainArguments(int* outCount, int mn, int mx);   // 0x00838020
 };
 }
 }
@@ -1106,7 +1105,7 @@ cMapDescription* FUN_00a3cb20(EA::IO::IReader* pReader, int32_t nVersion)
 void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
 {
     int count;
-    int* a = args->MainArguments(&count, 1, 3);
+    int* a = ((int*)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 1, 3));
     if (!a) return;
     MapDescription* d = (MapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
     if (d) new (d) MapDescription();

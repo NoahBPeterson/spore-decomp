@@ -41,6 +41,15 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* F_bddd10();  // 0x00bddd10
+};
+struct SpaceTool_s0104_bdc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    float Get0b();  // 0x0104bdc0
+};
+struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
+    void* GetShipList();  // 0x0108db30
+};
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -81,7 +90,6 @@ extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
     int   F_f3f950(void* arg);                 // 0x00f3f950, ret 4
-    void* F_bddd10();                          // 0x00bddd10
 };
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
 extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
@@ -258,8 +266,6 @@ extern "C" void*  SpaceGameGet() throw(...);                                    
 struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
-    float  FUN_0104bdc0();                                          // 0x0104BDC0
-    void*  FUN_0108db30();                                          // 0x0108DB30
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
     void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
@@ -562,7 +568,7 @@ static bool TrikeCheck(VtObj* self, int arg)
             return false;
         int empire = SP::GetPlayerEmpireID();
         if (arg != empire) {
-            if (o != (AnimObj*)((Opaque*)GetUFOSimulator())->F_bddd10())
+            if (o != ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
                 return false;
         }
         return true;
@@ -745,7 +751,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                     if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
                         int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (id != elapsed && id - elapsed > 0) {
-                            void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
+                            void* sim = ((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
                             bool unchanged = false;
                             if (emp != SP::GetPlayerEmpireID()) {
@@ -754,7 +760,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                                 unchanged = (*(void**)hit == sim);
                             }
                             if (!unchanged)
-                                amount = tool->FUN_0104bdc0() * amount;
+                                amount = ((SpaceTool_s0104_bdc0*)tool)->Get0b() * amount;
                         }
                     }
                 }

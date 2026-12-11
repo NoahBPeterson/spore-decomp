@@ -29,6 +29,13 @@ using rw::math::vpu::Vector3;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct RefObj3;
+struct IObj_s00c3_f2d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void DoF3d2(RefObj3*);  // 0x00c3f2d0
+};
+struct S_s00c8_ea40 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c8ea40();  // 0x00c8ea40
+};
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace SP { struct cDataSerializerGeneric; }
@@ -456,7 +463,7 @@ extern "C" const ResourceKey gDefaultResourceKey;        // 01699a04 (default po
 extern "C" SP::cDataSerializerGeneric gSerializableKey[];                 // 0157c3d0 0x0157c3d0
 struct S00bfc490 { float __thiscall FUN_00bfc490(); };                  // combatant: fraction of health left
 struct S00bfc720 { void __thiscall FUN_00bfc720(); };                   // cCombatant::ReleaseSlots
-struct S00c3f2d0 { void __thiscall FUN_00c3f2d0(void* pRef); };         // intrusive-pointer assign on the hut noun
+struct S00c3f2d0 { };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
 struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
@@ -868,7 +875,7 @@ struct S00bc97f0 { };  // Stimuli::Add
 struct S00c11480 { bool __thiscall FUN_00c11480(void* pPos, float fRange, float fScale); };  // CreatureBase::IsWithinSight
 struct S00c0d560 { };
 void*       GetActivePlanet();                                        // 01021260
-struct S00c8ea40 { void* __thiscall FUN_00c8ea40(); };                  // on the noun
+struct S00c8ea40 { };                  // on the noun
 struct SPlanet00c7 {
     void  __thiscall FUN_00c71370(void* pObj);                        // 00c71370
     int   __thiscall FUN_00c70e00();                                  // 00c70e00 GetTechLevel
@@ -960,7 +967,7 @@ void cTribeTool::RemoveOwner()
     }
     ((SP::cCombatant*)mCombatant)->ReleaseSlots();
     if (mpOwner234 != 0) {
-        ((S00c3f2d0*)mpOwner234)->FUN_00c3f2d0(0);
+        ((IObj_s00c3_f2d0*)mpOwner234)->DoF3d2(0);
         ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)mpOwner234);
         void* p = mpOwner234;
         mpOwner234 = 0;
@@ -1062,7 +1069,7 @@ void cTribeTool::SetupTribeHut(int arg)
             pHut = (void*)((void* (*)(void*, int))(*(void**)((uint8_t*)*(void**)pNoun + 0xc)))(pNoun, 0x2e71a5a);
         mpNoun = pHut;
         if (mpNoun != 0)
-            ((S00c3f2d0*)mpNoun)->FUN_00c3f2d0(mSpatial);
+            ((IObj_s00c3_f2d0*)mpNoun)->DoF3d2((RefObj3*)mSpatial);
     }
     ((VecThing*)this)->Set3((float*)arg);
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
@@ -1303,7 +1310,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         void* const pPlanet = GetActivePlanet();
         if (pPlanet != 0)
         {
-            void* const pObj = ((S00c8ea40*)mpNoun)->FUN_00c8ea40();
+            void* const pObj = ((S_s00c8_ea40*)mpNoun)->FUN_00c8ea40();
             if (pObj != 0)
             {
                 ((SPlanet00c7*)pPlanet)->FUN_00c71370(pObj);

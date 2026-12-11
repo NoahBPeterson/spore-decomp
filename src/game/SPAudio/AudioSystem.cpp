@@ -66,6 +66,39 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+struct RefObj;
+struct node_0068fb70;
+struct node_00a1b6c0;
+struct pool_0068fb70 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_0068fb70(node_0068fb70**, unsigned int);  // 0x0068fb70
+};
+struct TemplateRef_af30_s007a_9610 {  // defined in SPEngine/SmallFunctions.cpp
+    void Rel();  // 0x007a9610
+};
+struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void FUN_0089cb60(unsigned int);  // 0x0089cb60
+};
+struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetArg();  // 0x009892e0
+};
+struct S_00a0f990 {  // defined in SPAudio/SmallFunctions.cpp
+    int get() const;  // 0x00a0f990
+};
+struct Props_s00a1_0920 {  // defined in SPAudio/SmallFunctions.cpp
+    void Load(RefObj*);  // 0x00a10920
+};
+struct Obj_s00a1_ad70 {  // defined in SPAudio/SmallFunctions.cpp
+    int Span();  // 0x00a1ad70
+};
+struct Obj_s00a1_b3f0 {  // defined in SPAudio/SmallFunctions.cpp
+    int Check();  // 0x00a1b3f0
+};
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 namespace eastl { struct rbtree_node_base; }
 namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
 namespace rw { namespace audio { namespace core { struct PlugIn_s00a3_3ee0; } } }
@@ -199,8 +232,6 @@ struct Node {
     virtual void n0(int flags);   // scalar deleting destructor slot
 };
 struct Obj {
-    int Check();       // 00a1b3f0
-    int Span();        // 00a1ad70
 };
 struct X119 {
     void m(void* b);   // 00926460
@@ -1579,7 +1610,6 @@ struct Props {
     Props();           // 0x00a107a0
     ~Props();          // 0x013c17e0 (atexit)
     void Set(void* o);   // 0x00a108e0
-    void Load(void* o);  // 0x00a10920
 };
 struct G48 {
     char b0;
@@ -1676,7 +1706,6 @@ struct HT5 {  // table at +0x33d4
     void** mpBuckets;
     unsigned mnBuckets;
     unsigned mnCount;
-    void DoFreeNodes(void** buckets, unsigned n);  // 0x00a1b6c0
     HIter find(const unsigned& key);                // 0x00645ed0
     void* End() { return mpBuckets[mnBuckets]; }
 };
@@ -1794,7 +1823,6 @@ struct FixedVec11Obj : FixedVecStorage11<1001> {
     u32  fStart;     // +0xfbc
     u32  fEnd;       // +0xfc0
     u32  fCount;     // +0xfc4
-    void resize(int n);   // 0x0089cb60
     FixedVec11Obj(int param_2);
 };
 // ---- items of slice s00a30460 end
@@ -1915,11 +1943,9 @@ struct OMInsert {
 struct OMNodeDtor {
 };
 struct OMFree {
-    void DoFreeNodes(uint32_t nodes, uint32_t count);      // 0x00a1b6c0
 };
 struct HT {
     void Key_Free(uint32_t, uint32_t);          // 0x007611f0
-    void TS_Free(uint32_t, uint32_t);           // 0x00a1b6c0 (TextStyle pair table DoFreeNodes)
     void F68fb70(uint32_t, uint32_t);
     void F24480(uint32_t, uint32_t);
     void F2add0(uint32_t, uint32_t);
@@ -1976,7 +2002,6 @@ struct InnerMap {
     uint32_t mnBucketCount;
 };
 struct OuterIdx {
-    InnerMap* Index(uint32_t* key);                        // 0x00a323e0 (operator[], ret 4)
 };
 struct InnerFind {
     void Find(uint32_t* out, uint32_t* key);               // 0x00645ed0
@@ -2019,8 +2044,6 @@ struct Q0fd
     Q0fd(); // 0xa0fdf0
     ~Q0fd(); uint32_t d;
     bool FunF980();             // 0xa0f980  pending work?
-    int  FunF990();             // 0xa0f990  shutdown state
-    void* GetArg();             // 0x9892e0
 };
 struct TA210
 {
@@ -2473,7 +2496,6 @@ struct ByteVec {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
-    void resize(unsigned n);            // 0x004c0410
 };
 struct FactoryObj {
     void** vt;
@@ -2533,7 +2555,6 @@ public:
     void SetParam(int index, const void* value);            // 0x0112ccc0 (merged thunk: jmp [vtbl+4])
 };
 struct VoiceContainer_s00a3_1170 {
-    IPluginParam* FindPlugin(uint32_t id);                  // 0x00a34230
 };
 struct RWSystem {
     uint32_t pad[0xa8 / 4];
@@ -2627,8 +2648,6 @@ struct EaTable {                        // eastl node container: allocator word,
     void DoFreeNodes(void* first, void* last);          // 0x00a1b6c0 (ret 8)
     void FreeBuckets(void** buckets, uint32_t n);       // 0x00a24480 (ret 8)
     void FreeSubNodes(void** nodes, uint32_t n);        // 0x00a276e0 (ret 8)
-    void FreeResNodes(void** nodes, uint32_t n);        // 0x00a26f30 (ret 8)
-    void FreeProfBuckets(void* first, uint32_t n);      // 0x0068fb70 (ret 8)
     void FreeFloatNodes(void* first, void* last);       // 0x00a2f6e0 (ret 8)
     void FreeMiscNodes(void* first, void* last);        // 0x00a2add0 (ret 8)
     void FreeFdfNodes(void* first, void* last);         // 0x00b6fdf0 (ret 8)
@@ -3264,7 +3283,6 @@ extern const char kEastlAlloc[];   // "EASTL"
 struct XF_s00a2_5c40;   // generic stub for external __thiscall callees
 struct XF_s00a2_5c40 {
     bool FUN_00a0f980();                 // 0xa0f980  predicate
-    int  FUN_00a0f990();                 // 0xa0f990  count
     void FUN_009892e0();                 // (unused shape)
 };
 struct Mutex_s00a2_5c40 {  // 0x9221b0 / 0x922270
@@ -3285,7 +3303,6 @@ struct HTable {
     void  DoFreeNodes(void* a, void* b);                      // 0xa1b6c0
     void* Insert(void* ret, const uint* key, uint hash);      // 0xa26be0
     void  AssignLess2(void* fn);                              // 0xa24210
-    void  FreeBuckets(void** buckets, uint n);                // 0x68fb70
 
     // The "end node": bucketArray[bucketCount].
     void* End() const { return mpBucketArray[mnBucketCount]; }
@@ -3481,7 +3498,6 @@ struct Snd_s00a2_8120 : SndA, SndB {
     Snd_s00a2_8120* listPrev;                                            // +0x14
 };
 struct Command {
-    char*  GetString8(unsigned hash);                         // 0x00a0fb60
     void*  EnumParameter(void** value, unsigned* id2, unsigned* type, void** extra); // 0x00a0f880
 };
 struct IConfig {
@@ -3519,7 +3535,6 @@ struct U32Table {
     void  PairInsert(HIter_s00a2_8120* it, const void* pair, int tag);   // 0x00a136f0
     HIter_s00a2_8120* PairErase(HIter_s00a2_8120* out, void* node, void** bucket);   // 0x00a27660
     InsertRes_s00a2_8120* KInsert(InsertRes_s00a2_8120* out, const void* pair, int tag);   // 0x00a26e10
-    Voice** RefMapFindOrInsert(const void* key);                         // 0x00a27530
 };
 void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);                // 0x00a23ef0
 struct InsertRes_s00a2_8120 { void* node; void** bucket; };
@@ -4220,7 +4235,6 @@ struct VoiceTemplate_af30 {
 };
 struct TemplateRef_af30 {
     VoiceTemplate_af30* p;
-    void Rel();                                               // 0x007a9610
 };
 struct VoiceContainer_s00a2_af30 {
     void MaskPluginBindings(const void* p, int n);            // 0x00a340b0
@@ -5055,13 +5069,13 @@ int __stdcall audioResult_00a21070(void* unused)
 bool Sys::WithinRange(void* a, int b)
 {
     Obj* o = (Obj*)a;
-    if (o->Check() != 0)
+    if (((Obj_s00a1_b3f0*)o)->Check() != 0)
         return false;
     void** vt = mpVtbl;
     unsigned int idx = ((unsigned int (__thiscall*)(void*, int))((*(void***)o)[0x44 / 4]))(o, b);
     int got = ((int (__thiscall*)(void*, unsigned int))(vt[0x15c / 4]))(this, idx);
     unsigned int d = (unsigned int)(got - b);
-    unsigned int len = (unsigned int)o->Span();
+    unsigned int len = (unsigned int)((Obj_s00a1_ad70*)o)->Span();
     if (d < len)
         return true;
     return false;
@@ -6718,7 +6732,7 @@ void AudioSystem_s00a2_5c40::Update(float dt)
             (void)arg;
             ((void(__thiscall*)(void*, void*))((void**)(*(void**)vt))[0x12c / 4])(this, arg);
         }
-        if (mQueue_304.FUN_00a0f990() == 0)
+        if (((S_00a0f990*)&mQueue_304)->get() == 0)
             ((CmdQueue*)&mQueue_304)->Clear();
     }
     ++mX_15b6b4;
@@ -7094,7 +7108,7 @@ TreeOwner_00a26860::~TreeOwner_00a26860()
 void AudioSystem_s00a2_5c40::Shutdown_268b0()
 {
     HTable* prof = &mProfHash_13795c;
-    prof->FreeBuckets(prof->mpBucketArray, prof->mnBucketCount);
+    ((pool_0068fb70*)prof)->FUN_0068fb70((node_0068fb70**)prof->mpBucketArray, prof->mnBucketCount);
     prof->mnElementCount = 0;
     ++mX_15b6b0;
     mbX_9b = 0;
@@ -7619,7 +7633,7 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
         unsigned key = 0;
         ((EA::Audio::Command_s00a0_f350*)&cmd)->GetUint32(0x3475381, &key);
         if (key == 0) {
-            char* name = cmd.GetString8(0x347537e);
+            char* name = ((char*)((EA::Audio::Command_s00a0_f350*)&cmd)->GetString8(0x347537e));
             if (!name)
                 return false;
             key = SymbolToId(name);
@@ -7915,7 +7929,7 @@ bool Sys_s00a2_8120::GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, 
             } while (--n);
         }
         v->Reset();
-        Voice** slot = mVoiceMap.RefMapFindOrInsert(&key);
+        Voice** slot = ((Voice**)((RefMap*)&mVoiceMap)->FindOrInsert(&key));
         Voice* old = *slot;
         if (v != old) {
             if (v)
@@ -8596,7 +8610,7 @@ int SmallStubs::GetOrInsert(int* key)
 void SmallStubs::Dtor()
 {
     HashC_00a22110* h = (HashC_00a22110*)((char*)this + 4);
-    ((HashBase*)h)->DoFreeNodes(h->mpBuckets, (void*)h->mnBuckets);
+    ((HashBase*)h)->DoFreeNodes((ResNode**)h->mpBuckets, (void*)h->mnBuckets);
     void* p = h->mpBuckets;
     h->mnElements = 0;
     if (h->mnBuckets > 1 && p != h->mpInline) {
@@ -8956,11 +8970,11 @@ bool Submix_s00a2_af30::Init(void* param)
 
     VoiceContainer_s00a2_af30* vc = (VoiceContainer_s00a2_af30*)(self + 0x10);
     if (!q.p->ConstructVoice((int)v, vc)) {
-        q.Rel();
+        ((TemplateRef_af30_s007a_9610*)&q)->Rel();
         return false;
     }
     if (*(void**)(self + 0x18) == *(void**)(self + 0x1c)) {
-        q.Rel();
+        ((TemplateRef_af30_s007a_9610*)&q)->Rel();
         return false;
     }
     {
@@ -8974,7 +8988,7 @@ bool Submix_s00a2_af30::Init(void* param)
         ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x2c))(esi, 0x8a69beee, self + 0x1608);
     ((EA::Audio::VoiceContainer_s00a3_3ee0*)vc)->Create(*(u8*)(self + 0x1608));
     if (*(void**)(self + 0x10) == 0) {
-        q.Rel();
+        ((TemplateRef_af30_s007a_9610*)&q)->Rel();
         return false;
     }
 
@@ -8984,7 +8998,7 @@ bool Submix_s00a2_af30::Init(void* param)
     ((EA::Audio::VoiceContainer_s00a3_2f20*)vc)->CommitBoundProperties();
     ((void(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0x70))(g_pSystem_s00a2_af30, self + 4);
     *(u8*)(self + 0x998) = 1;
-    q.Rel();
+    ((TemplateRef_af30_s007a_9610*)&q)->Rel();
     return true;
 }
 
@@ -9020,7 +9034,7 @@ bool EA::Audio::Submix::Shutdown()
 
     ((PHTable_s00a2_af30*)(self + 0x99c))->FreeBuckets((void**)*(void**)(self + 0x9a0), *(u32*)(self + 0x9a4));
     *(u32*)(self + 0x99c + 0xc) = 0;
-    ((SubTable_s00a2_af30*)(self + 0xdd4))->DoFreeNodes(*(void**)(self + 0xdd4 + 4), *(void**)(self + 0xdd4 + 8));
+    ((SubTable_s00a2_af30*)(self + 0xdd4))->DoFreeNodes((ResNode**)(*(void**)(self + 0xdd4 + 4)), *(void**)(self + 0xdd4 + 8));
     *(u32*)(self + 0xde0) = 0;
     return true;
 }
@@ -10022,7 +10036,7 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
         bool ok = VCALL(bool(__thiscall*)(MgrBase*, unsigned, void**, unsigned), this, 0x138)(
             this, 0x25238ae2, &pl.p, 0x21407ee);
         if (ok && pl.p)
-            s_props.Load(pl.p);
+            ((Props_s00a1_0920*)&s_props)->Load((RefObj*)pl.p);
     }
 
     FxRef2 r14;
@@ -10209,7 +10223,7 @@ void MgrBase::Rebuild()
     VCALL(void(__thiscall*)(void*, EVec*, Snap*, int), dbg, 0x38)(dbg, &vec, &snap, 0);
     sw.RestartInline();
     HT5* t = &AT(HT5, this, 0x33d4);
-    t->DoFreeNodes(t->mpBuckets, t->mnBuckets);
+    ((pool_00a1b6c0*)t)->FUN_00a1b6c0((node_00a1b6c0**)((node_00a1b6c0**)((node_00a1b6c0**)t->mpBuckets)), t->mnBuckets);
     t->mnCount = 0;
     Elem* last = vec.e;
     for (Elem* p = vec.b; p != last; ++p) {
@@ -10721,7 +10735,7 @@ int NodeMap::eraseKey(u32* key)
 // @ 0x00a31040
 FixedVec11Obj::FixedVec11Obj(int capacity)
 {
-    resize(capacity + 1);
+    ((V_0089cb60*)this)->FUN_0089cb60(capacity + 1);
     fStart = (u32)mpBegin;
     fEnd = (u32)mpBegin;
     fCount = 0;
@@ -10825,11 +10839,11 @@ bool cSystem::InitAT()
     if (!holder)
         return false;
     VoiceContainer_s00a3_1170* container = (VoiceContainer_s00a3_1170*)((char*)holder + 0x10);
-    IPluginParam* p1 = container->FindPlugin(0x53756230);
+    IPluginParam* p1 = ((IPluginParam*)((EA::Audio::VoiceContainer_s00a3_3ee0*)container)->FindPlugin(0x53756230));
     if (!p1)
         return false;
     mpRWAC->AddPlugin(p1);
-    IPluginParam* p2 = container->FindPlugin(0x44616330);
+    IPluginParam* p2 = ((IPluginParam*)((EA::Audio::VoiceContainer_s00a3_3ee0*)container)->FindPlugin(0x44616330));
     if (!p2)
         return false;
 
@@ -10884,7 +10898,7 @@ bool cSystem::InitAT()
                 if (stream) {
                     ByteVec buf;
                     uint32_t size = stream->GetSize();
-                    buf.resize(size);
+                    ((D_004c0410*)&buf)->FUN_004c0410(size);
                     uint8_t* data = buf.mpBegin;
                     if (size == stream->Read(data, size)) {
                         uint32_t count = size >> 3;
@@ -10996,7 +11010,7 @@ bool cSystem::ShutdownAT()
     mTree118a5c.Clear();
     mEmitterMap.FreeNodes(mEmitterMap.mpBegin, mEmitterMap.mpEnd);
     mEmitterMap.mCount = 0;
-    mRes118b90.FreeResNodes((void**)mRes118b90.mpBegin, (uint32_t)(intptr_t)mRes118b90.mpEnd);
+    ((ResTable*)&mRes118b90)->DoFreeNodes((ResNode**)((void**)mRes118b90.mpBegin), (uint32_t)(intptr_t)mRes118b90.mpEnd);
     mRes118b90.mCount = 0;
     mHash118bb0.DoFreeNodes(mHash118bb0.mpBegin, mHash118bb0.mpEnd);
     mHash118bb0.mCount = 0;
@@ -11016,19 +11030,19 @@ bool cSystem::ShutdownAT()
     mFloat11b3c8.mCount = 0;
     mMisc1277b4.FreeMiscNodes(mMisc1277b4.mpBegin, mMisc1277b4.mpEnd);
     mMisc1277b4.mCount = 0;
-    mProf128ae0.FreeProfBuckets(mProf128ae0.mpBegin, (uint32_t)(intptr_t)mProf128ae0.mpEnd);
+    ((pool_0068fb70*)&mProf128ae0)->FUN_0068fb70((node_0068fb70**)((node_0068fb70**)mProf128ae0.mpBegin), (uint32_t)(intptr_t)mProf128ae0.mpEnd);
     mProf128ae0.mCount = 0;
 
     mRing12d968.mpBegin = mpProfPool;
     mRing12d968.mpEnd = mpProfPool;
     mRing12d968.mpCapacity = 0;
-    mProf12d974.FreeProfBuckets(mProf12d974.mpBegin, (uint32_t)(intptr_t)mProf12d974.mpEnd);
+    ((pool_0068fb70*)&mProf12d974)->FUN_0068fb70((node_0068fb70**)((node_0068fb70**)mProf12d974.mpBegin), (uint32_t)(intptr_t)mProf12d974.mpEnd);
     mProf12d974.mCount = 0;
 
     mRing1327fc.mpBegin = mIdRing.mpBegin;
     mRing1327fc.mpEnd = mIdRing.mpBegin;
     mRing1327fc.mpCapacity = 0;
-    mProf132808.FreeProfBuckets(mProf132808.mpBegin, (uint32_t)(intptr_t)mProf132808.mpEnd);
+    ((pool_0068fb70*)&mProf132808)->FUN_0068fb70((node_0068fb70**)((node_0068fb70**)mProf132808.mpBegin), (uint32_t)(intptr_t)mProf132808.mpEnd);
     mProf132808.mCount = 0;
 
     mRing137690.mpBegin = mpProfPool2;
@@ -11037,7 +11051,7 @@ bool cSystem::ShutdownAT()
     mBits13769c.EraseAll();
 
     mList157438.Clear();
-    mProf157440.FreeProfBuckets(mProf157440.mpBegin, (uint32_t)(intptr_t)mProf157440.mpEnd);
+    ((pool_0068fb70*)&mProf157440)->FUN_0068fb70((node_0068fb70**)((node_0068fb70**)mProf157440.mpBegin), (uint32_t)(intptr_t)mProf157440.mpEnd);
     mProf157440.mCount = 0;
 
     mBits15bb7c.EraseAll();
@@ -11244,7 +11258,7 @@ uint32_t* OuterMap::operator_index(uint32_t* key)
     uint32_t* r = (uint32_t*)(it[0] + 4);
     ((SmallStubs*)&node)->Dtor();
     // ~t: DoFreeNodes, then release the bucket array (pool slot or heap)
-    ((OMFree*)t)->DoFreeNodes(t[1], t[2]);
+    ((pool_00a1b6c0*)t)->FUN_00a1b6c0((node_00a1b6c0**)((node_00a1b6c0**)t[1]), t[2]);
     uint32_t* b = (uint32_t*)t[1];
     t[3] = 0;
     if (t[2] > 1 && b != (uint32_t*)t[0xc]) {
@@ -11277,11 +11291,11 @@ void SystemDtor::Destroy()
     HTBASE(0x55d11)->F24480(d[0x55d11], d[0x55d12]);
     PoolTail<0x55d11>(d);
     ((SimpleA*)((char*)this + 0x157438))->ilb();
-    HTBASE(0x4dffb)->TS_Free(d[0x4dffb], d[0x4dffc]);
+    ((pool_00a1b6c0*)HTBASE(0x4dffb))->FUN_00a1b6c0((node_00a1b6c0**)d[0x4dffb], d[0x4dffc]);
     PoolTail<0x4dffb>(d);
     HTBASE(0x4de58)->F68fb70(d[0x4de58], d[0x4de59]);
     PoolTail<0x4de58>(d);
-    HTBASE(0x4dde0)->TS_Free(d[0x4dde0], d[0x4dde1]);
+    ((pool_00a1b6c0*)HTBASE(0x4dde0))->FUN_00a1b6c0((node_00a1b6c0**)d[0x4dde0], d[0x4dde1]);
     PoolTail<0x4dde0>(d);
     FixedBuf<0x4dda7>(d);
     FixedBuf<0x4d9b5>(d);
@@ -11297,16 +11311,16 @@ void SystemDtor::Destroy()
     PoolTail<0x49dee>(d);
     HTBASE(0x46cf3)->F2f6e0(d[0x46cf3], d[0x46cf4]);
     PoolTail<0x46cf3>(d);
-    HTBASE(0x468f7)->TS_Free(d[0x468f7], d[0x468f8]);
+    ((pool_00a1b6c0*)HTBASE(0x468f7))->FUN_00a1b6c0((node_00a1b6c0**)d[0x468f7], d[0x468f8]);
     PoolTail<0x468f7>(d);
     HTBASE(0x466ef)->F24480(d[0x466ef], d[0x466f0]);
     PoolTail<0x466ef>(d);
     ((SimpleA*)((char*)this + 0x119ba4))->a23920();
-    HTBASE(0x462ed)->TS_Free(d[0x462ed], d[0x462ee]);
+    ((pool_00a1b6c0*)HTBASE(0x462ed))->FUN_00a1b6c0((node_00a1b6c0**)d[0x462ed], d[0x462ee]);
     PoolTail<0x462ed>(d);
     HTBASE(0x462e5)->F26f30(d[0x462e5], d[0x462e6]);
     NoPoolTail<0x462e5>(d);
-    HTBASE(0x4629f)->TS_Free(d[0x4629f], d[0x462a0]);
+    ((pool_00a1b6c0*)HTBASE(0x4629f))->FUN_00a1b6c0((node_00a1b6c0**)d[0x4629f], d[0x462a0]);
     PoolTail<0x4629f>(d);
     ((WorldMapStorage*)&d[0x46297])->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)d[0x4629a]));
     HTBASE(0x46290)->Fb6fdf0(d[0x46290], d[0x46291]);
@@ -11317,13 +11331,13 @@ void SystemDtor::Destroy()
     NoPoolTail<0x46280>(d);
     HTBASE(0x2010a)->F276e0(d[0x2010a], d[0x2010b]);
     PoolTail<0x2010a>(d);
-    HTBASE(0xcf6)->TS_Free(d[0xcf6], d[0xcf7]);
+    ((pool_00a1b6c0*)HTBASE(0xcf6))->FUN_00a1b6c0((node_00a1b6c0**)d[0xcf6], d[0xcf7]);
     PoolTail<0xcf6>(d);
-    HTBASE(0x8fa)->TS_Free(d[0x8fa], d[0x8fb]);
+    ((pool_00a1b6c0*)HTBASE(0x8fa))->FUN_00a1b6c0((node_00a1b6c0**)d[0x8fa], d[0x8fb]);
     PoolTail<0x8fa>(d);
     HTBASE(0x4fe)->F24480(d[0x4fe], d[0x4ff]);
     PoolTail<0x4fe>(d);
-    HTBASE(0x102)->TS_Free(d[0x102], d[0x103]);
+    ((pool_00a1b6c0*)HTBASE(0x102))->FUN_00a1b6c0((node_00a1b6c0**)d[0x102], d[0x103]);
     PoolTail<0x102>(d);
     CountedBuf<0xe9>(d);
     CountedBuf<0xd5>(d);
@@ -11351,7 +11365,7 @@ void SystemDtor::Destroy()
 // @ 0x00a32ea0
 void SystemProps::SetOutputProperty(uint32_t id, uint32_t prop, float value)
 {
-    InnerMap* m = ((OuterIdx*)((char*)this + 0x11b3c8))->Index(&id);
+    InnerMap* m = ((InnerMap*)((OuterMap*)((char*)this + 0x11b3c8))->operator_index(&id));
     uint32_t it;
     ((InnerFind*)m)->Find(&it, &prop);
     uint32_t saved = prop;
@@ -11393,9 +11407,9 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
                 break;
             if (!((CmdQueue*)&q2)->ReadNext())
                 break;
-            ((void (__thiscall*)(System_s00a3_2f20*, void*))AVS(this, 0x130))(this, q2.GetArg());
+            ((void (__thiscall*)(System_s00a3_2f20*, void*))AVS(this, 0x130))(this, ((Q0fd_s0098_92e0*)&q2)->GetArg());
         } while (true);
-        if (q2.FunF990() == 0) {
+        if (((S_00a0f990*)&q2)->get() == 0) {
             ((CmdQueue*)&q2)->Clear();
             ++s3f8;
         }

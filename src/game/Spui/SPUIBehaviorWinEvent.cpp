@@ -6,6 +6,7 @@
 #include "EA/UTFWin/SerTypeInfo.h"
 #include <cstddef>
 #include <math.h>
+namespace EA { namespace COM { class IRefCount; } }
 struct BehaviorEventOwner {  // defined in Spui/SPUIBehavior.cpp
     void SerUpdate();  // 0x007fa1d0
 };
@@ -15,6 +16,7 @@ struct EventActivateSubobject {  // defined in Spui/SPUIBehavior.cpp
 namespace EA { namespace COM { class IRefCount; } }
 struct BehaviorMsg {  // defined in Spui/SPUIBehavior.cpp
     bool SetUnknown(int, EA::COM::IRefCount*);  // 0x007fa6d0
+    EA::COM::IRefCount* GetUnknown(int);  // 0x007fa690
 };
 struct BehaviorPredicateCalls;
 bool EvaluatePredicates(BehaviorPredicateCalls***, int, int*);  // 0x007fa520
@@ -84,7 +86,6 @@ struct IBehaviorMsg {
   virtual void Slot17();
   virtual void SetActive(int val);       // +0x48
 
-  void* GetAt(int i);                    // 0x007fa690
 };
 
 struct BehaviorMsgData {
@@ -547,7 +548,7 @@ bool WinEventListener::BoolHandleMessage(unsigned msg, BehaviorMsgData* arg) {
     matchesTarget = (targetWinId == sourceWinId);
   }
   if (matchesTarget) {
-    if (isInitial || (node = static_cast<IBehaviorMsg*>(arg->vtbl.GetAt(0))) == 0) {
+    if (isInitial || (node = static_cast<IBehaviorMsg*>(((void*)((BehaviorMsg*)&arg->vtbl)->GetUnknown(0)))) == 0) {
       clearNode = true;
     } else {
       node = static_cast<IBehaviorMsg*>(node->AsInterface(0xeeee8218));

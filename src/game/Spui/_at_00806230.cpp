@@ -28,7 +28,7 @@ struct il2c_vc2 {
 extern "C" unsigned char g_014178f4[];
 extern "C" unsigned char g_0147d84e[];
 extern "C" int __cdecl FUN_0067dd60(...);
-struct C_007f54d0 { int FUN_007f54d0(); };
+struct C_007f54d0 { int Get(); };
 struct C_00833790 { void FUN_00833790(); };
 struct C_00833a80 { int FUN_00833a80(); };
 struct C_00833ba0 { int FUN_00833ba0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
@@ -110,7 +110,7 @@ extern "C" bool __cdecl FUN_00806230(int a4, int a8, int a12, int a16, int a20)
                 t1030 = (int)((int)0);
             }
             t1033 = (int)(t1030);
-            t1034 = (int)((C_007f54d0*)(t1033))->FUN_007f54d0();
+            t1034 = (int)((C_007f54d0*)(t1033))->Get();
             t1037 = (int)(t1034);
             t19 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1037) + 4) & (unsigned char)1);
             if (t19 == (unsigned char)0) {

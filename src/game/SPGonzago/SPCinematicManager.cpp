@@ -35,6 +35,15 @@
 #include "SP/DirtyState.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x0045d750
+};
+struct R00540520 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x00540520
+};
+struct cIMetaCommand_s0083_c7f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void OnRegister(int, int);  // 0x0083c7f0
+};
 int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 unsigned short* WSearch(unsigned short*, unsigned short*, unsigned short*, unsigned short*);  // 0x004297f0
 
@@ -54,7 +63,6 @@ extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 struct Holder {
     uint32_t pad[3];
     uint32_t mValue;
-    void Apply(uint32_t a, uint32_t b);      // 0x0083c7f0
     void Set(uint32_t a, uint32_t b);
 };
 struct MessageHeader { uint32_t data[10]; uint32_t arg; };
@@ -76,7 +84,6 @@ struct WString {
     void FreeBuffer();                                            // 0x004237d0
     void AllocateSelf(const wchar_t* first, const wchar_t* last); // 0x00423820
 
-    void reserve(unsigned n);                                      // 0x00429520
     void AllocateBuf(unsigned n);                                  // 0x00429760
     void Append(const wchar_t* first, const wchar_t* last);        // 0x00429580
     void Erase(wchar_t* first, wchar_t* last);                     // 0x0042e2f0
@@ -239,8 +246,6 @@ struct VecHdr {                         // vector header + sp_vector_allocator (
     void dtor8();                       // 0x45daf0  (8-byte elements)
     void dtor12();                      // 0x5156b0  (12-byte elements: Vector3)
     void dtor16();                      // 0x554b10  (16-byte elements: Vector4f)
-    void dtor64();                      // 0x45d750  (64-byte elements: Matrix4)
-    void dtorVec3();                    // 0x540520  (out-of-line vector<Vector3> dtor)
 };
 struct PadVec {                         // 0x14: vector whose allocator is constructed separately
     void*    mpBegin;                   // +0x00
@@ -248,7 +253,6 @@ struct PadVec {                         // 0x14: vector whose allocator is const
     void*    mpCapacity;                // +0x08
     AllocObj mAllocator;                // +0x0c
     PadVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAllocator.ctor(VAlloc()); }
-    void dtor64();                      // 0x45d750
 };
 struct WString_s0045_aa70 {
     void*    mpBegin;                   // +0x00
@@ -423,7 +427,7 @@ SlotMessage* SlotMessage::Construct(uint32_t arg)
 void Holder::Set(uint32_t a, uint32_t b)
 {
     mValue = b;
-    Apply(a, b);
+    ((cIMetaCommand_s0083_c7f0*)this)->OnRegister(a, b);
 }
 
 // @ 0x004234b0
@@ -439,12 +443,12 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
     }
 
     if (nReturnValue >= (int)remaining()) {
-        reserve(nInitialSize + nReturnValue);
+        ((WString_s0042_dee0*)this)->reserve(nInitialSize + nReturnValue);
         nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nReturnValue + 1, fmt, args);
     } else if (nReturnValue < 0) {
         unsigned nLocalBufferSize = Max_s0042_3110<unsigned>(7, size() << 1);
         for (; nReturnValue < 0 && nLocalBufferSize < 1000000; nLocalBufferSize <<= 1) {
-            reserve(nLocalBufferSize);
+            ((WString_s0042_dee0*)this)->reserve(nLocalBufferSize);
             nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nLocalBufferSize + 1 - nInitialSize, fmt, args);
         }
     }
@@ -642,10 +646,10 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
 // 0x0045b9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045b9a0/s0045b9a0.cpp
 ColladaExport::~ColladaExport()
 {
-    mPad13c.dtor64();
-    mBoneMatrices.dtor64();
-    mPad114.dtor64();
-    mBindMatrices.dtor64();
+    ((R0045d750*)&mPad13c)->F();
+    ((R0045d750*)&mBoneMatrices)->F();
+    ((R0045d750*)&mPad114)->F();
+    ((R0045d750*)&mBindMatrices)->F();
     mBoneParents.dtor4();
     mBoneNames.dtor4();
     mUVIndices.dtor4();
@@ -657,7 +661,7 @@ ColladaExport::~ColladaExport()
     mTangents.dtor12();
     mUVs.dtor8();
     mNormals.dtor12();
-    mPositions.dtorVec3();
+    ((R00540520*)&mPositions)->F();
     ((WString*)&mName)->FreeBuffer();
 }
 

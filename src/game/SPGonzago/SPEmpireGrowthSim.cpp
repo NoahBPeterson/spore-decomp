@@ -32,6 +32,23 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTerrainSphere; }
+struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
+    int Get();  // 0x00801920
+};
+struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void f();  // 0x0083c750
+};
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+struct Noun_s00c8_7040 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetItemInstanceID();  // 0x00c87040
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
@@ -286,7 +303,7 @@ struct CArgCmd2 {
     void* FUN_00ad6f10(byte flags);
 };
 struct ArgSpecDtor { void dtor(); };                                  // 0x405050
-struct CmdBaseDtor { void dtor(); };                                  // 0x83c750
+struct CmdBaseDtor { };                                  // 0x83c750
 // ---- items of slice s00ad6960 end
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -298,11 +315,9 @@ struct StarRecord : RefObj {
     int __thiscall GetAvatar();                  // 0xb1fdb0
 };
 struct Noun {
-    int  __thiscall F801920();                   // 0x801920
     void* __thiscall GetCities();                // 0x5c65e0
     int  __thiscall GetAvatar();                 // 0xb1fdb0
     int  __thiscall GetType();                   // 0xbb9ae0
-    u32  __thiscall GetItemInstanceID();         // 0xc87040
 };
 struct Filter {                                  // argument of GetStarRecords
     u32 mask, kind, a, b;
@@ -312,7 +327,6 @@ struct Filter {                                  // argument of GetStarRecords
 struct PtrVec {
     StarRecord** b; StarRecord** e; StarRecord** cap;
     PtrVec() : b(0), e(0), cap(0) {}
-    void Destroy_00ae6970();                     // 0x00ae6970
 };
 struct StarSearchCriteria {                      // tStarSearchCriteria
     u32 mask, kind, a;
@@ -326,17 +340,13 @@ struct StarMgr {
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
-    bool  __thiscall Rel1(int a, int b);         // 0xd01f20
     bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
-    float __thiscall Rel3(int a, int b, int c);  // 0xd00a10
 };
 RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
     bool __thiscall Check();                     // 0xc77410
 };
 struct NounMgr {
-    int __thiscall GetPlayerEmpireOrMinus1();    // 0xb1f9d0
-    TerrainSphere* __thiscall GetCurrentTerrainSphere();   // 0xf67d90
 };
 struct SimUniverse {
     int __thiscall EmpireKind(int empire);       // 0x10107b0
@@ -463,7 +473,7 @@ void* CArgCmd2::FUN_00ad6f10(byte flags)
 {
     void* self = this;
     ((ArgSpecDtor*)((char*)self + 0x10))->dtor();
-    ((CmdBaseDtor*)self)->dtor();
+    ((S_0083c750*)self)->f();
     if (flags & 1) operator delete[](self);
     return self;
 }
@@ -614,7 +624,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
 {
     *typeOut = 5;
     int idx = gTypeTable_15b46d0[pl->typeIdx];
-    int m = Func6fe00(item->F801920());
+    int m = Func6fe00(((C_00801920*)item)->Get());
     int emp = pl->empire;
     void* cities = item->GetCities();
     float p4 = (float)arg4;
@@ -629,7 +639,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         StarRecord* r = recs.b[i];
         if (r->GetAvatar() == emp) {
             acc[0] += 0.5f;
-        } else if (RelationshipManager()->Rel1(emp, r->GetAvatar())) {
+        } else if (((RelBook*)RelationshipManager())->A1f20(emp, r->GetAvatar())) {
             acc[1] += 0.5f;
         } else if (RelationshipManager()->Rel2(emp, r->GetAvatar())) {
             acc[3] += 0.5f;
@@ -644,7 +654,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
     int owner = item->GetAvatar();
-    int player = ((NounMgr*)SP::NounManager())->GetPlayerEmpireOrMinus1();
+    int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
         f[4] = 0.0f;
@@ -652,8 +662,8 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         f[7] = 0.0f;
     } else {
         f[4] = RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
-        f[5] = RelationshipManager()->Rel1(emp, owner) ? 1.0f : 0.0f;
-        f[7] = RelationshipManager()->Rel3(emp, owner, 0);
+        f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
+        f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
     }
     f[6] = isPlayer ? 1.0f : 0.0f;
     f[8] = p4;
@@ -666,7 +676,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         if (s > 1.0f) { *typeOut = 0; result = s; }
     } else if (item->GetType() == 5) {
         if (owner == emp) {
-            if (item->GetItemInstanceID() & 0x100) {
+            if (((Noun_s00c8_7040*)item)->GetItemInstanceID() & 0x100) {
                 const Wt* w = ents()[idx].w + (m + 3);
                 float s = Score(w, f, p4, p5);
                 if (s > 1.0f) { *typeOut = 1; result = s; }
@@ -674,14 +684,14 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) go = false;
+                if (!((TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Check()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;
                 }
             }
             if (go) {
-                u32 flags = item->GetItemInstanceID();
+                u32 flags = ((Noun_s00c8_7040*)item)->GetItemInstanceID();
                 if (!(flags & 0x200)) Contribute(idx, m, 2, f, &result, typeOut);
                 Contribute(idx, m, 3, f, &result, typeOut);
                 Contribute(idx, m, 4, f, &result, typeOut);
@@ -856,7 +866,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
             void* empire = StarManager()->GetEmpireByID_00ba9370(avatar);
             void* playerEmpire = GetPlayerEmpire();
             if (avatar != *(int*)((char*)playerEmpire + 0x84) &&
-                (((Noun*)record)->GetItemInstanceID() & 0x100) == 0 &&
+                (((Noun_s00c8_7040*)record)->GetItemInstanceID() & 0x100) == 0 &&
                 ((*(uint32_t*)((char*)empire + 0x50) >> 6) & 1) == 0) {
                 uint32_t out;
                 uint32_t value = avatar;
@@ -866,7 +876,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 
         if (stack->mpBegin != stack->mpEnd)
             ((IMessageServer*)SP::MessageServer())->s14(0x609f3d9, 0, 0);
-        recs.Destroy_00ae6970();
+        ((C_00ae6970*)&recs)->Run();
     }
 }
 

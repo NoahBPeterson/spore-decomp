@@ -19,6 +19,9 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
 struct IRef;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -54,7 +57,7 @@ extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
-struct cObjectCastBase { void* FUN_00b18460(i32 typeID); };
+struct cObjectCastBase { };
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
@@ -372,7 +375,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
     void* self = this;
     if (typeID == 0x2bca14b)
         return self;
-    void* obj = ((cObjectCastBase*)self)->FUN_00b18460(typeID);
+    void* obj = ((cGameData_s00b1_8460*)self)->AsInterface(typeID);
     if (obj == 0)
         obj = ((cSpatialObject*)((u8*)self + 0x34))->Cast_00c884f0(typeID);
     return obj;

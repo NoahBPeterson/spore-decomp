@@ -94,6 +94,10 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
+struct B_00472b40 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_00472b40();  // 0x00472b40
+};
 struct BlobShadowThreadedObject;
 struct ParticleSelectEntry;
 struct RcHolder;
@@ -106,6 +110,7 @@ struct ShaderState {  // defined in SPEngine/_at_00770000.cpp
 namespace SP {
 struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
     int F_43c040();  // 0x0043c040
+    SP::cSPEditorHandleDeform_s0043_bbc0* F_43c270(int);  // 0x0043c270
 }; }
 struct Vec32 {  // defined in SPGonzago/_at_00470000.cpp
     int size() const;  // 0x00475240
@@ -828,7 +833,6 @@ struct cRetailEditorBlock {
     Bitset<60> mFlags;                             // +0xdc8
 
     int GetPartModelCount();                       // 0x0043c040
-    cPartModelInfo* GetPartModel(int index);       // 0x0043c270
     uint32_t GetPropertyValue(uint32_t id);        // 0x00435c20
     cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
     void InitNonDeformAnimations();                // 0x00448b10
@@ -3599,7 +3603,6 @@ struct cTransformVec {
     uint32_t mWords[(0xe18 - 4) / 4];
     __forceinline cTransformVec() { AllocTag t; Construct(t); }
     void Construct(const AllocTag&);               // 0x00540470
-    void Init();                                   // 0x00472b40
     void resize(int n);                            // 0x0041e3b0
     void Free();                                   // 0x0041e090
     cSPTransform* data() const { return mpBegin; }
@@ -3707,7 +3710,7 @@ void BuildEditorCreature(cRetailSkinPart* ed, EA::ResourceMan::Key* key, int p3,
         SetBabyKey(pBaby.operator->(), EA::ResourceMan::Key((uint32_t)GetKeyInstance64(key), 0x2b978c46, flags));
         SP::EditorUtils::MakeBabyRuntimeCreature((SP::cRuntimeCreatureResource*)pBaby.get());
         cTransformVec xf;
-        xf.Init();
+        ((B_00472b40*)&xf)->FUN_00472b40();
         xf.resize(m14);
         for (int i = 0; i < m14; i++) {
             cEditorTransform t;
@@ -4540,7 +4543,7 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
         if (!ignorePartModels && joint->mSubmeshIndex != -1) {
             joint->mNumDeforms = ((SP::cSPEditorBlock_s0043_bbc0*)pBlock)->F_43c040();
             for (int m = 0; m < joint->mNumDeforms; ++m) {
-                cPartModelInfo* pPart = pBlock->GetPartModel(m);
+                cPartModelInfo* pPart = ((cPartModelInfo*)((SP::cSPEditorBlock_s0043_bbc0*)pBlock)->F_43c270(m));
                 if (pPart) {
                     joint->mDeforms[m].id = pPart->mModelID;
                     joint->mDeforms[m].value = pPart->mScale;

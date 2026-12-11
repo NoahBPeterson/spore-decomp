@@ -18,6 +18,7 @@
 void operator delete[](void*);  // 0x00f47380
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
 };
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
@@ -92,7 +93,6 @@ struct Stimulus { uint32_t m00, m04, m08; int m0c; };  // +0x0c = handle
 namespace SP {
 struct BehaviorStimuli {
     uint32_t pad[0x1d0 / 4];
-    Stimulus* Play(int a, unsigned flags);            // 0x00bc96a0
     void      Slot7f0(int a, int b, float f, void* c);// 0x00bc97f0
 };
 }
@@ -569,7 +569,7 @@ void FUN_00d70340(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int*
 // @ 0x00d703a0
 bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0, 0x80);
+    SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
     if (stim) {
         SP::cSPCreatureBase_s00d7_0080* a = SP::GetAnimalFromStimulus(stim);
         SP::cSPCreatureBase_s00d7_0080* c = SP::FUN_00d99500(a);

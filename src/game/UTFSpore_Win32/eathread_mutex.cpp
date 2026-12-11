@@ -114,8 +114,6 @@ public:
     EASemaphoreData mSemaphoreData;                     // +0x00, size 0x10
     Semaphore_s0092_15c0(const SemaphoreParameters* p, bool bDefault);  // 0x00922820
     bool Init(const SemaphoreParameters* p);            // 0x00922620
-    int  Wait(unsigned const& timeout);                 // 0x00922690
-    int  Post(int n);                                   // 0x00922740
 };
 }
 }
@@ -127,8 +125,6 @@ public:
     __declspec(noinline) Mutex_s0092_15c0(const MutexParameters* p = 0, bool bDefault = true) throw();   // 0x009222a0
     __declspec(noinline) ~Mutex_s0092_15c0();                              // 0x00922130
     bool Init(const MutexParameters* p);                        // 0x00922150
-    int  Lock(unsigned const& timeout);                         // 0x009221b0
-    int  Unlock();                                              // 0x00922270
 };
 }
 }
@@ -230,18 +226,18 @@ namespace EA { namespace Thread { HANDLE GetThreadId(); }}  // 0x00921cc0 (stays
 namespace EA { namespace Thread {
 bool Condition_s0092_15c0::Signal(bool bBroadcast)
 {
-    if (mConditionData.mUnblockLock.Lock(g_mutexTimeout) < 0) return false;
+    if (((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Lock(g_mutexTimeout) < 0) return false;
     int n;
     if (mConditionData.mnWaitersToUnblock != 0) {
         if (_InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, 0) == 0) {
-            mConditionData.mUnblockLock.Unlock();
+            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
             return true;
         }
         if (bBroadcast) {
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock += n;
-            mConditionData.mUnblockLock.Unlock();
-            mConditionData.mSemaphoreBlockQueue.Post(n);
+            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
+            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
             return true;
         }
         ++mConditionData.mnWaitersToUnblock;
@@ -249,11 +245,11 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
     } else {
         if (_InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, 0)
                 <= mConditionData.mnWaitersDone) {
-            mConditionData.mUnblockLock.Unlock();
+            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
             return true;
         }
-        if (mConditionData.mSemaphoreBlockLock.Wait(g_mutexTimeout) == -1) {
-            mConditionData.mUnblockLock.Unlock();
+        if (((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockLock)->Wait(g_mutexTimeout) == -1) {
+            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
             return false;
         }
         if (mConditionData.mnWaitersDone != 0) {
@@ -264,16 +260,16 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
         if (bBroadcast) {
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock = n;
-            mConditionData.mUnblockLock.Unlock();
-            mConditionData.mSemaphoreBlockQueue.Post(n);
+            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
+            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
             return true;
         }
         mConditionData.mnWaitersToUnblock = 1;
         n = 1;
     }
     _InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, -1);
-    mConditionData.mUnblockLock.Unlock();
-    mConditionData.mSemaphoreBlockQueue.Post(n);
+    ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
+    ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
     return true;
 }
 }}  // namespace EA::Thread
@@ -372,14 +368,14 @@ namespace EA { namespace Thread {
 int RWMutex::Lock(LockType lockType, unsigned const& timeout)
 {
     int nResult = 0;
-    mRWMutexData.mMutex.Lock(g_rwTimeout);
+    ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Lock(g_rwTimeout);
     if (lockType == kLockTypeRead) {
         while (mRWMutexData.mThreadIdWriter != 0) {
             mRWMutexData.mnReadWaiters++;
             nResult = mRWMutexData.mReadCondition.Wait(&mRWMutexData.mMutex, timeout);
             mRWMutexData.mnReadWaiters--;
             if (nResult == -2) {
-                mRWMutexData.mMutex.Unlock();
+                ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
                 return -2;
             }
         }
@@ -390,14 +386,14 @@ int RWMutex::Lock(LockType lockType, unsigned const& timeout)
             nResult = mRWMutexData.mWriteCondition.Wait(&mRWMutexData.mMutex, timeout);
             mRWMutexData.mnWriteWaiters--;
             if (nResult == -2) {
-                mRWMutexData.mMutex.Unlock();
+                ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
                 return -2;
             }
         }
         nResult = 1;
         mRWMutexData.mThreadIdWriter = GetThreadId();
     }
-    mRWMutexData.mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
     return nResult;
 }
 }}  // namespace EA::Thread

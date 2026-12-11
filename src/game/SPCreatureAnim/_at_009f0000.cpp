@@ -35,6 +35,12 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
+struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x0099c970
+};
+struct S_009ac2a0 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x009ac2a0
+};
 void operator delete[](void*);  // 0x00f47380
 extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
 struct Cr_s009fa9a0;
@@ -298,14 +304,12 @@ struct GoalObj {                 // refcounted payload of AnimGoal::field_00
     char    field_ad;
     char    pad_ae[0x0a];
     double  field_b8;
-    void AddRef();               // 0x0099c970
     void Release();              // 0x009a3630
     void FUN_009a3080(int a);    // 0x009a3080
     void FUN_009a3220(int a, void* b, int c);   // 0x009a3220
     GoalObj* FUN_009a34a0();     // 0x009a34a0 (ctor)
 };
 struct GoalObj2 {                // refcounted payload of AnimGoal::field_04
-    void AddRef();               // 0x009ac2a0
     void Release();              // 0x009ae1c0
 };
 struct AnimGoal_s009f_fa00;
@@ -1401,7 +1405,7 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
     GoalObj* old0 = field_00;
     if (n0 != old0) {
         if (n0)
-            n0->AddRef();
+            ((S_0099c970*)n0)->f();
         field_00 = n0;
         if (old0)
             old0->Release();
@@ -1410,7 +1414,7 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
     GoalObj2* old1 = field_04;
     if (n1 != old1) {
         if (n1)
-            n1->AddRef();
+            ((S_009ac2a0*)n1)->f();
         field_04 = n1;
         if (old1)
             old1->Release();

@@ -14,6 +14,9 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPEditorHandleDeform_s0048_09a0 {  // defined in SPBake/SmallFunctions.cpp
+    void SetWeight(float);  // 0x004809a0
+};
 namespace SP {
 struct cSPEditorModel_s004a_d550 {  // defined in Swarm/GameEffect.cpp
     void Update();  // 0x004ae250
@@ -182,7 +185,6 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
     u8 mDoNotPlaceHandle;                      // +0x1d5
 
     EA::ResourceMan::Key* GetPropListKey(EA::ResourceMan::Key* out); // 0x00480280
-    void SetFade(float f);                                        // 0x4809a0
     void SetData(const cModelDeformationHandle* data, bool flag); // 0x47fd30
     void UpdateDirection(bool flag);                              // 0x47fe20
     void Init(cSPModelManager* mgr, cSPEditorBlock* block,
@@ -423,9 +425,9 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
     if (!flag) {
         float d = mData.mFloat58;
         if (d < 0.0f || 1.0f < d)
-            SetFade(0.0f);
+            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(0.0f);
         else
-            SetFade(d);
+            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(d);
     }
     Vec3 dir;
     Vec3 tmp = *Vec3_Sub(&dir, &mData.mVec4c, &mData.mVec40);

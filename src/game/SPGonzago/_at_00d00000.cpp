@@ -15,6 +15,15 @@ extern "C" char g_15820f8[];
 #include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
+struct S_00bf0c50 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00bf0c50
+};
+struct cEmpire_s00c3_0cb0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00c30cb0();  // 0x00c30cb0
+};
 class cTool;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA {
@@ -117,15 +126,12 @@ struct Ext {
     int   V_bd8110();                              // 0x00bd8110
     int   V_bd89c0();                              // 0x00bd89c0
     int   V_bd8aa0();                              // 0x00bd8aa0
-    int   VehicleSpecialty();                      // 0x00bd81d0
-    int   V_bf0c50();                              // 0x00bf0c50
     int   V_113ab90();                             // 0x0113ab90
     int   AddCivicRadius(float, int);              // 0x00befd80
     int   SpendMoney(float);                       // 0x00bef710
     int   V_c8e6f0();                              // 0x00c8e6f0
     void  V_c8f660(int);                           // 0x00c8f660
     u8    V_c31a00(int);                           // 0x00c31a00
-    int   V_c30cb0();                              // 0x00c30cb0
     u8    V_cd6e40(int);                           // 0x00cd6e40
     u8    V_cd6ef0(int);                           // 0x00cd6ef0
     int   GetFileCount();                          // 0x008e7f80
@@ -417,7 +423,7 @@ int C103::GetValue(int which)
     }
     case 4: {
         ((Ext*)*(void**)(p + 8))->Civ();
-        int spec = ((Ext*)*(void**)(p + 8))->VehicleSpecialty();
+        int spec = ((cCity_s00bd_81d0*)*(void**)(p + 8))->GetVehicleSpecialty();
         Ext* civ = (Ext*)((Ext*)*(void**)(p + 8))->Civ();
         int a = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(spec);
         int b = (int)civ->DictGet(spec, -1, -1, 0);
@@ -426,7 +432,7 @@ int C103::GetValue(int which)
     case 5: {
         void* civ = ((Ext*)*(void**)(p + 8))->Civ();
         int a = ((Ext*)civ)->V_113ab90();
-        int b = ((Ext*)civ)->V_bf0c50();
+        int b = ((S_00bf0c50*)civ)->Count();
         return a - b;
     }
     default:
@@ -479,7 +485,7 @@ int C103::GetTribeValue(int which)
     char* p = (char*)this;
     switch (which) {
     case 0:
-        return ((Ext*)*(void**)(p + 8))->V_c30cb0();
+        return ((cEmpire_s00c3_0cb0*)*(void**)(p + 8))->FUN_00c30cb0();
     case 7: {
         int t = ((cCity_s00bd_91e0*)*(void**)(p + 0xc))->CountEmptyBuildings();
         t += ((cCity_s00bd_91e0*)*(void**)(p + 0xc))->CountEmptyTurrets();
@@ -566,7 +572,7 @@ int C103::CanAffordEmpire(int* desc)
             int v;
             u8 g = TryGetUIntProperty((void*)s, 0x64bd903, (u32*)&v);
             if (g != 0) {
-                u8 ok = ((CStub*)*(void**)(p + 8))->FUN_00bdb930(((Ext*)*(void**)(p + 8))->VehicleSpecialty(), v);
+                u8 ok = ((CStub*)*(void**)(p + 8))->FUN_00bdb930(((cCity_s00bd_81d0*)*(void**)(p + 8))->GetVehicleSpecialty(), v);
                 if (ok == 0) {
                     if (desc != 0) {
                         ((Ext*)desc)->StrLoad(0x496bfb26, 0x10b, 0);

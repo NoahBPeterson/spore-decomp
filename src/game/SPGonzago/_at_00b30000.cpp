@@ -18,6 +18,19 @@ using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+struct Obj40_s00c4_1d50 {  // defined in SPGonzago/SmallFunctions.cpp
+    float* GetBounding();  // 0x00c41d50
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetVelocity();  // 0x00d20610
+};
 struct Vec3;
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
@@ -392,8 +405,6 @@ struct AutoRefVec {
     void** mpBegin;         // +0x00
     void** mpEnd;           // +0x04
     void** mpCapacity;      // +0x08
-    void**  erase(void** first, void** last);               // 0x00b48e40
-    void    SetCapacity(unsigned int count);                // 0x00d01790
     void    GrowPush(void** pos, void** value);             // 0x00bab900
 };
 struct IQuerySource {
@@ -939,8 +950,6 @@ struct Obj40 {
     char pad76[0x1f0 - 0x76];
     int  mBodyType;                  // +0x1f0
 
-    float* GetVelocity();            // 0x00d20610
-    float* GetBounding();            // 0x00c41d50
 };
 struct cSpatialProxy
 {
@@ -1773,8 +1782,8 @@ void Vec8Ins::FUN_00b38260(const Vec8Pair* p)
 // @ 0x00b382a0
 bool FilterOwner::FUN_00b382a0(void* a1, float f, AutoRefVec* out, unsigned char flag, bool (*fn)(void*, void*), void* ctx)
 {
-    out->erase(out->mpBegin, out->mpEnd);
-    out->SetCapacity(0x80);
+    ((cSpatialVec*)out)->erase((cGameObject**)out->mpBegin, (cGameObject**)out->mpEnd);
+    ((V_00d01790*)out)->f(0x80);
 
     FilterSpec spec;
     spec.mField00 = 0;
@@ -1830,8 +1839,8 @@ bool FilterOwner::FUN_00b382a0(void* a1, float f, AutoRefVec* out, unsigned char
 // @ 0x00b38420
 bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned char flag)
 {
-    out->erase(out->mpBegin, out->mpEnd);
-    out->SetCapacity(0x80);
+    ((cSpatialVec*)out)->erase((cGameObject**)out->mpBegin, (cGameObject**)out->mpEnd);
+    ((V_00d01790*)out)->f(0x80);
 
     WorldHit buffer[16];
     HitVec hits;
@@ -2498,9 +2507,9 @@ void cSpatialProxy::Refresh()
     switch (mState) {
     case 0: {
         mVelocityChanged = false;
-        float* v = mpBody->GetVelocity();
+        float* v = ((float*)((Loco_s00d2_0610*)mpBody)->GetVelocity());
         mVelocity.x = v[0]; mVelocity.y = v[1]; mVelocity.z = v[2];
-        v = mpBody->GetBounding();
+        v = ((Obj40_s00c4_1d50*)mpBody)->GetBounding();
         mAngularVelocity.x = v[0]; mAngularVelocity.y = v[1]; mAngularVelocity.z = v[2];
         switch (mpBody->mBodyType) {
         case 0: case 1: case 6: case 7:

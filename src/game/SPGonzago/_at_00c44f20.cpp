@@ -1,11 +1,13 @@
 // Functions near 0x00c44f20 whose own source file is not known yet.
 #include "types.h"
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
+};
 
 namespace SP {
 
 class cSPUIEventLog {
 public:
-    void RemoveEvent(unsigned int eventID, char immediate);
 };
 
 cSPUIEventLog* __cdecl EventLog();
@@ -22,7 +24,7 @@ public:
 void cSPMission::ValidateProgressEvent()
 {
     if (mProgressEventID != 0xffffffff) {
-        EventLog()->RemoveEvent(mProgressEventID, 1);
+        ((cSPUIEventLog_s00dd_6a70*)EventLog())->RemoveEvent(mProgressEventID, 1);
         mProgressEventID = 0xffffffff;
     }
 }

@@ -16,6 +16,14 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPEditorBlock_s0048_a4e0; }
+namespace SP { class cSPEditorLimbJoint_s0048_a4e0; }
+struct EditorLimbStructure_s0048_8a20 {  // defined in SPBake/SmallFunctions.cpp
+    int GetFootCount();  // 0x00488a20
+};
+struct Preloader {  // defined in SPBake/SPEditorBaker.cpp
+    Preloader* Self();  // 0x00402ab0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 class cSPEditorLimbJoint_s0048_6910 {  // defined in SPBake/_at_00480000.cpp
@@ -27,6 +35,7 @@ namespace SP { class cSPEditorLimbJoint_s0048_8600; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
     void UpdateSymmetryModels(bool, bool);  // 0x0048ae30
+    SP::cSPEditorLimbJoint_s0048_a4e0* FindJoint(SP::cSPEditorBlock_s0048_a4e0*);  // 0x0048b2c0
 }; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/_at_00480000.cpp
@@ -348,10 +357,8 @@ class EditorLimbStructure {
   ~EditorLimbStructure();                                                // 0x00488900
   void Rebuild();                                                        // 0x0048a4c0
   EditorBlock* GetRootBlock();                                           // 0x007f99a0
-  BlockRefVector* GetBlocks();                                           // 0x00402ab0
   EditorBlock* GetEndBlock();                                            // 0x0048c700
   void GetJoints(JointVector& joints);                                   // 0x0048b1e0
-  EditorLimbJoint* GetJoint(EditorBlock* block);                         // 0x0048b2c0
   float GetMinHeight();                                                  // 0x0048bca0
   void Attach(EditorBlock* block);                                       // 0x0048a560
   bool ClampJoints(JointVector* joints);                                 // 0x0048ae60
@@ -366,7 +373,6 @@ class EditorLimbStructure {
   void SetHandsTargets(bool b);                                          // 0x0048bbb0
   void UpdateFeetTargets();                                              // 0x0048bdd0
   void UpdateBlocks();                                                   // 0x00489cd0
-  int GetFootCount();                                                    // 0x00488a20
 };
 
 class EditorAnimatedEventInfo {
@@ -734,7 +740,7 @@ bool cSPEditorManipulationLimb::OnMouseUp(int button, float x, float y, int modi
   mBlock->OnManipulationEnd();
   EditorUtils::SetSymmetricBlocksUIState(rootBlock, 0, 0);
   UpdateSkin(mBlock->mEditorModel, mSkin);
-  EditorUtils::DeleteInvalidBlocks(block, mLimbStructure->GetBlocks());
+  EditorUtils::DeleteInvalidBlocks(block, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
   cSPEditorBlockPart* part = mBlock->mpPart;
   if (part)
     part->SetState(3, 1);
@@ -772,7 +778,7 @@ void cSPEditorManipulationLimb::UpdateSymmetricJointPositions()
     if (joint->mUpperJoint && joint->mUpperJoint->mJointBlock && joint->mUpperJoint->mJointBlock->mSymmetricBlock) {
       EditorLimbStructure* other = mMirrorLimbStructure ? mMirrorLimbStructure : mSymmetricLimbStructure;
       if (other) {
-        EditorLimbJoint* symUpper = other->GetJoint(joint->mUpperJoint->mJointBlock->mSymmetricBlock);
+        EditorLimbJoint* symUpper = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)other)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)joint->mUpperJoint->mJointBlock->mSymmetricBlock));
         if (symUpper) {
           EditorVec3 pos = MirrorPosition(joint->mTargetPosition);
           unsigned int n = symUpper->mLowerJoints.usize();
@@ -795,7 +801,7 @@ void cSPEditorManipulationLimb::CopyJointsToSymmetricLimbs()
       EditorLimbJoint* joint = mAllJoints[i];
       if (joint->mUpperJoint) {
         EditorBlock* symmetricBlock = joint->mUpperJoint->mJointBlock->mSymmetricBlock;
-        EditorLimbJoint* sym = mSymmetricLimbStructure->GetJoint(symmetricBlock);
+        EditorLimbJoint* sym = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)symmetricBlock));
         if (sym)
           ((SP::cSPEditorLimbJoint_s0048_6910*)sym)->F_487290((SP::cSPEditorLimbJoint_s0048_6910*)joint);
       }
@@ -805,7 +811,7 @@ void cSPEditorManipulationLimb::CopyJointsToSymmetricLimbs()
       EditorLimbJoint* joint = mAllSymmetricJoints[i];
       if (joint->mUpperJoint) {
         EditorBlock* symmetricBlock = joint->mUpperJoint->mJointBlock->mSymmetricBlock;
-        EditorLimbJoint* sym = mLimbStructure->GetJoint(symmetricBlock);
+        EditorLimbJoint* sym = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)symmetricBlock));
         if (sym)
           ((SP::cSPEditorLimbJoint_s0048_6910*)sym)->F_487290((SP::cSPEditorLimbJoint_s0048_6910*)joint);
       }
@@ -819,10 +825,10 @@ namespace SP {
 void cSPEditorJointMirror::Mirror(EditorLimbJoint* joint)
 {
   if (joint->mJointBlock->mSymmetricBlock) {
-    EditorLimbJoint* sym = mpTarget->GetJoint(joint->mJointBlock->mSymmetricBlock);
+    EditorLimbJoint* sym = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mpTarget)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)joint->mJointBlock->mSymmetricBlock));
     sym->mTargetPosition = MirrorPosition(joint->mTargetPosition);
   } else if (joint->mUpperJoint && joint->mUpperJoint->mJointBlock && joint->mUpperJoint->mJointBlock->mSymmetricBlock) {
-    EditorLimbJoint* symUpper = mpTarget->GetJoint(joint->mUpperJoint->mJointBlock->mSymmetricBlock);
+    EditorLimbJoint* symUpper = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mpTarget)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)joint->mUpperJoint->mJointBlock->mSymmetricBlock));
     if (symUpper) {
       EditorVec3 pos = MirrorPosition(joint->mTargetPosition);
       unsigned int n = symUpper->mLowerJoints.usize();
@@ -911,13 +917,13 @@ bool cSPEditorManipulationLimb::DoOnMouseDown(int button, float x, float y, int 
   mY = y;
   mOldX = x;
   mOldY = y;
-  SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
+  SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
   if (mSymmetricLimbStructure)
-    SetPileState(mSymmetricLimbStructure->GetRootBlock(), mSymmetricLimbStructure->GetBlocks());
+    SetPileState(mSymmetricLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mSymmetricLimbStructure)->Self()));
   if (mMirrorLimbStructure)
-    SetPileState(mMirrorLimbStructure->GetRootBlock(), mMirrorLimbStructure->GetBlocks());
+    SetPileState(mMirrorLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mMirrorLimbStructure)->Self()));
   if (!model->IsUsingSymmetry())
-    ReleaseRefs((RefObj_s004a_7c30*)(mLimbStructure->GetRootBlock()), (SocketUintVector*)(mLimbStructure->GetBlocks()));
+    ReleaseRefs((RefObj_s004a_7c30*)(mLimbStructure->GetRootBlock()), (SocketUintVector*)(((BlockRefVector*)((Preloader*)mLimbStructure)->Self())));
   mLimbStructure->Attach(mBlock);
   mBlock->SetPartActive(mBlock->mpPart, true);
   mBlock->mpPart->SetState(2, 1);
@@ -1045,7 +1051,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
   switch (mManipType) {
     case 0: {
       // Limb root sliding over the body.
-      EditorLimbJoint* joint = mLimbStructure->GetJoint(mBlock);
+      EditorLimbJoint* joint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock));
       float t;
       if (!IntersectRayPlane(origin, direction, EditorPlane(kSPEditorUpAxis, kSPEditorOrigin), t))
         return;
@@ -1082,7 +1088,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       mLimbStructure->UpdatePositions();
       bool tooLong = mLimbStructure->UpdateAllLengths(false);
       if (mSymmetricLimbStructure) {
-        EditorLimbJoint* symJoint = mSymmetricLimbStructure->GetJoint(mBlock->mSymmetricBlock);
+        EditorLimbJoint* symJoint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock->mSymmetricBlock));
         mSymmetricLimbStructure->MoveJoint(symJoint, MirrorPosition(joint->mTargetPosition));
         mSymmetricLimbStructure->UpdatePositions();
         mSymmetricLimbStructure->UpdateAllLengths(false);
@@ -1103,7 +1109,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         RefreshHighlights(symHighlights);
       }
       FinishUpdate();
-      UpdateSkin(mBlock, mLimbStructure->GetBlocks(), mIsStacking, mSkin, 0, 0, 1, 1);
+      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), mIsStacking, mSkin, 0, 0, 1, 1);
       return;
     }
 
@@ -1121,7 +1127,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         else
           target = mBlock->mPosition;
       } else {
-        EditorLimbJoint* joint = mLimbStructure->GetJoint(mBlock);
+        EditorLimbJoint* joint = ((EditorLimbJoint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)mBlock));
         EditorVec3 lineStart, lineEnd;
         GetLineForJoint(mBlock, origin, direction, &lineStart, &lineEnd);
         mBestTry = PickOptimalPointOnLine(joint, lineStart, lineEnd, 400, mTries, &mWorstTry, &mBestIndex);
@@ -1152,9 +1158,9 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       bool blocked = mLimbStructure->CheckJoints(&mManipulatingJoints);
       UpdateSymmetricJointPositions();
       bool hasFeet;
-      if (mLimbStructure->GetFootCount() > 0 ||
-          (mSymmetricLimbStructure && mSymmetricLimbStructure->GetFootCount() > 0) ||
-          (mMirrorLimbStructure && mMirrorLimbStructure->GetFootCount() > 0)) {
+      if (((EditorLimbStructure_s0048_8a20*)mLimbStructure)->GetFootCount() > 0 ||
+          (mSymmetricLimbStructure && ((EditorLimbStructure_s0048_8a20*)mSymmetricLimbStructure)->GetFootCount() > 0) ||
+          (mMirrorLimbStructure && ((EditorLimbStructure_s0048_8a20*)mMirrorLimbStructure)->GetFootCount() > 0)) {
         hasFeet = true;
       } else {
         hasFeet = false;
@@ -1185,20 +1191,20 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       bool tooLong = mLimbStructure->UpdateAllLengths(false);
       SetOutsideBounds(blocked || tooLong);
       mLimbStructure->SetFeetTargets(false);
-      SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
+      SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
       mLimbStructure->UpdateBlocks();
       if (mSymmetricLimbStructure) {
         mSymmetricLimbStructure->UpdatePositions();
         mSymmetricLimbStructure->UpdateAllLengths(false);
         mSymmetricLimbStructure->SetFeetTargets(false);
-        SetPileState(mSymmetricLimbStructure->GetRootBlock(), mSymmetricLimbStructure->GetBlocks());
+        SetPileState(mSymmetricLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mSymmetricLimbStructure)->Self()));
         mSymmetricLimbStructure->UpdateBlocks();
       }
       if (mMirrorLimbStructure) {
         mMirrorLimbStructure->UpdatePositions();
         mMirrorLimbStructure->UpdateAllLengths(false);
         mMirrorLimbStructure->SetFeetTargets(false);
-        SetPileState(mMirrorLimbStructure->GetRootBlock(), mMirrorLimbStructure->GetBlocks());
+        SetPileState(mMirrorLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mMirrorLimbStructure)->Self()));
         mMirrorLimbStructure->UpdateBlocks();
       }
       if (signChanged) {
@@ -1209,7 +1215,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       }
       ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->UpdateSymmetryModels(0, 0);
       FinishUpdate();
-      UpdateSkin(mBlock, mLimbStructure->GetBlocks(), mIsStacking, mSkin, 0, 0, 1, 1);
+      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), mIsStacking, mSkin, 0, 0, 1, 1);
       if (mManipType != 2 && !hasFeet)
         ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->MoveToBlock((SP::cSPEditorBlock_s0048_8600*)mBlock);
       return;
@@ -1222,8 +1228,8 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       oldSign = mManipulatingJoints[0]->GetSign(true);
       EditorVec3 stackPos, stackNormal, blockPos;
       EditorBlock* stackTarget = PickStackTarget(mBlock, origin, direction, SkinRef(mSkin), &stackPos, &stackNormal,
-                                                 mLimbStructure->GetBlocks());
-      EditorBlock* hitBlock = PickBlock(mBlock, mLimbStructure->GetBlocks(), origin, direction, &blockPos);
+                                                 ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+      EditorBlock* hitBlock = PickBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, &blockPos);
       bool notPlaced = true;
       bool useBlock = false;
       if (stackTarget) {
@@ -1235,14 +1241,14 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       bool repin = (mModifiers >> 1) & 1;
       if (useBlock && repin) {
         if (hitBlock != mBlock->mpParent) {
-          SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
-          RepinBlock(mBlock, mLimbStructure->GetBlocks(), hitBlock);
+          SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+          RepinBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), hitBlock);
         }
       } else {
         if (mBlock->mFlags.test(12))
           UnpinBlock(mBlock);
         EditorVec3 placePos;
-        bool placed = PlaceBlockOnBody(mBlock, mLimbStructure->GetBlocks(), origin, direction, SkinRef(mSkin),
+        bool placed = PlaceBlockOnBody(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, SkinRef(mSkin),
                                        &placePos, 0, 0, 1);
         notPlaced = placed;
         if (!mBlock->mpParent && (oldParent != 0 || (mIsStacking && placed)))
@@ -1277,14 +1283,14 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         CopyJointsToSymmetricLimbs();
         signChanged = true;
       }
-      if (mLimbStructure->GetFootCount() > 0) {
+      if (((EditorLimbStructure_s0048_8a20*)mLimbStructure)->GetFootCount() > 0) {
         mLimbStructure->UpdateFeetTargets();
         if (mSymmetricLimbStructure) {
           cSPEditorJointMirror mirror;
           mirror.mpTarget = mSymmetricLimbStructure;
           mirror.Mirror(mLimbStructure->mBaseJoint);
         }
-      } else if (mSymmetricLimbStructure && mSymmetricLimbStructure->GetFootCount() > 0) {
+      } else if (mSymmetricLimbStructure && ((EditorLimbStructure_s0048_8a20*)mSymmetricLimbStructure)->GetFootCount() > 0) {
         mSymmetricLimbStructure->UpdateFeetTargets();
         cSPEditorJointMirror mirror;
         mirror.mpTarget = mLimbStructure;
@@ -1315,7 +1321,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       if (mSymmetricLimbStructure)
         ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->UpdateSymmetryModels(0, 0);
       FinishUpdate();
-      UpdateSkin(mBlock, mLimbStructure->GetBlocks(), mIsStacking, mSkin, 0, 0, 1, 1);
+      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), mIsStacking, mSkin, 0, 0, 1, 1);
       mIsStacking = !notPlaced;
       return;
     }
@@ -1334,8 +1340,8 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       orientation.Assign(mBlock->mOrientation);
       EditorVec3 stackPos, stackNormal, blockPos;
       EditorBlock* stackTarget = PickStackTarget(mBlock, origin, direction, SkinRef(mSkin), &stackPos, &stackNormal,
-                                                 mLimbStructure->GetBlocks());
-      EditorBlock* hitBlock = PickBlock(mBlock, mLimbStructure->GetBlocks(), origin, direction, &blockPos);
+                                                 ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+      EditorBlock* hitBlock = PickBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, &blockPos);
       bool placed = false;
       bool useBlock = false;
       if (stackTarget) {
@@ -1347,8 +1353,8 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       bool repin = (mModifiers >> 1) & 1;
       if (useBlock && repin) {
         if (hitBlock != mBlock->mpParent) {
-          SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
-          RepinBlock(mBlock, mLimbStructure->GetBlocks(), hitBlock);
+          SetPileState(mLimbStructure->GetRootBlock(), ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
+          RepinBlock(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), hitBlock);
           mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
           MessageServer()->PostMessage(0x52f180, 0x12, 0);
         }
@@ -1357,9 +1363,9 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
           UnpinBlock(mBlock);
           mMouseOffset = mOriginalMouseOffset;
         }
-        SetPileState(mBlock, mLimbStructure->GetBlocks());
+        SetPileState(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()));
         EditorVec3 placePos;
-        placed = PlaceBlockOnBody(mBlock, mLimbStructure->GetBlocks(), origin, direction, SkinRef(mSkin), &placePos,
+        placed = PlaceBlockOnBody(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), origin, direction, SkinRef(mSkin), &placePos,
                                   0, 0, 1);
         if (mBlock->HasAnyBlockFlag()) {
           EditorBlock* block = mBlock;
@@ -1450,7 +1456,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       }
       FinishUpdate();
       bool stacking = !placed;
-      UpdateSkin(mBlock, mLimbStructure->GetBlocks(), stacking, mSkin, 0, 0, 1, 1);
+      UpdateSkin(mBlock, ((BlockRefVector*)((Preloader*)mLimbStructure)->Self()), stacking, mSkin, 0, 0, 1, 1);
       GetEditorStateObject()->SetBlock(0x3f1bf5d, mBlock);
       mIsStacking = stacking;
       return;

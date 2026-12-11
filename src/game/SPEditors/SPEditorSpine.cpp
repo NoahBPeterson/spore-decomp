@@ -21,6 +21,13 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+namespace SP { class cSPEditorBlock; }
+struct D_00440020 {  // defined in SPBake/_at_00440020.cpp
+    void FUN_00440020(float, int);  // 0x00440020
+};
+struct D_00440090 {  // defined in SPBake/_at_00440090.cpp
+    void FUN_00440090(float, int);  // 0x00440090
+};
 class IModelWorld_s0044_1440;
 class hkPhantom_s0108_2350;
 struct hkPhantom_s0108_3400;
@@ -47,6 +54,7 @@ struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
 namespace SP {
 struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
     void ClearBlocks();  // 0x004ad280
+    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
 }; }
 namespace SP {
 struct cSPEditorHandleSpine_s005a_7d00 {  // defined in SPEditors/SPEditorHandleSpine.cpp
@@ -1010,8 +1018,6 @@ struct BlockT : RefObj {
     void BuildBlock(void* a, unsigned b, void* c, void* world, float x, int d, int e, int f);   // 0x00441440
     void FUN_00448e90(float* pos, int v);               // 0x00448e90
     void FUN_00449420(float* rot, int v);               // 0x00449420
-    void FUN_00440090(float s, int v);                  // 0x00440090
-    void FUN_00440020(float s, int v);                  // 0x00440020
 };
 struct FixedVec8 {
     BlockT** mpBegin; BlockT** mpEnd; BlockT** mpCap;
@@ -1198,7 +1204,6 @@ struct VMap_s005d_36e0 {
 void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct cBlockList {
   uint32_t Count();                    // @ 0x004accf0
-  cSPEditorBlock* At(uint32_t i);      // @ 0x004accb0
 };
 void FUN_005cd670(hkTransform_s005d_36e0* t, int);
 struct cPhysWorldHolder { hkWorld_s005d_36e0* World(); };  // @ 0x004b91c0
@@ -3056,8 +3061,8 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
             nb->model->f58 = 0.0f;
         nb->FUN_00448e90(pos, 0);
         nb->FUN_00449420(m9c.m, 0);
-        nb->FUN_00440090(scale, 0);
-        nb->FUN_00440020(scale, 1);
+        ((D_00440090*)nb)->FUN_00440090(scale, 0);
+        ((D_00440020*)nb)->FUN_00440020(scale, 1);
         unsigned k2 = (unsigned)nb;
         VertVal* v = vertebrae.Index(&k2);
         *v = tmp;
@@ -3368,7 +3373,7 @@ void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
   ((Spine*)this)->FUN_005d31b0();
   uint32_t n = blocks->Count();
   for (uint32_t i = 0; i < n; i++) {
-    cSPEditorBlock* blk = blocks->At(i);
+    cSPEditorBlock* blk = ((cSPEditorBlock*)((SP::cSPEditorModel*)blocks)->GetBlock(i));
     if (((AT(uint32_t, blk, 0xdc8)) >> 7) & 1) {
       float scale = blk->scale;
       hkTransform_s005d_36e0 T;

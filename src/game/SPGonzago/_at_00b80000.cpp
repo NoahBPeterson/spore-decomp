@@ -38,6 +38,14 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+struct RefObj;
+struct cSPMission_s00fe_d430;
+struct cTerrainEditor_s00f6_7a60 {  // defined in SPTerrain/SmallFunctions.cpp
+    void SetActiveObject(RefObj*);  // 0x00f67a60
+};
+struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
+    cSPMission_s00fe_d430* FindMissionByTargetPlanet(void*);  // 0x00fee220
+};
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -92,7 +100,6 @@ public:
 };
 class cTerrainEditor {
 public:
-    void SetActiveObject(void* pObject);       // 0x00f67a60
 };
 class cInputManager {
 public:
@@ -469,7 +476,6 @@ struct cMission {
     int32_t FUN_00c4b220();                               // 0x00c4b220
 };
 struct cMissionManager {
-    cMission* FUN_00fee220(cPlanetModel_s00b8_d190* planet); // 0x00fee220
 };
 struct cOwnedElem {
     void FUN_00ff2e30();                                  // 0x00ff2e30
@@ -936,7 +942,7 @@ void cPlanetModel::Shutdown()
     }
 
     EffectsManagerPtr()->SetTime(0, -1);
-    TerrainEditor()->SetActiveObject(0);
+    ((cTerrainEditor_s00f6_7a60*)TerrainEditor())->SetActiveObject(0);
     FUN_00f48af0(0);
 
     if (mpISphere != 0) {
@@ -1021,7 +1027,7 @@ int32_t cPlanetModel_s00b8_d190::FUN_00b8d9b0()
     int32_t result = ((cStarObject*)SP::StarManager())->FUN_00bb99e0(this);
     if (result == 0) {
         cMission* mission =
-            ((cMissionManager*)SP::GetMissionManager())->FUN_00fee220(this);
+            ((cMission*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->FindMissionByTargetPlanet(this));
         if (mission != 0) {
             result = mission->FUN_00c4b220();
         }

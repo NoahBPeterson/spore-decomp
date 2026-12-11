@@ -7,6 +7,11 @@
 #include <setjmp.h>
 #include <intrin.h>
 #include "EA/Messaging/IHandler.h"
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    char const* const const* MainArguments(int) const;  // 0x00838320
+}; } }
 void* __stdcall galloc(int);  // 0x0087d4a0
 unsigned int __stdcall gwrite(void*, void*, unsigned int);  // 0x0087d510
 using EA::Messaging::IHandler;
@@ -112,7 +117,6 @@ class cArguments_s0084_7200 {
     public: unsigned char pad[0x44];
     cArguments_s0084_7200();
     ~cArguments_s0084_7200();
-    void** MainArguments(int);  // 0x00838320 (EA::ArgScript::cArguments::MainArguments)
 };
 }
 }
@@ -565,7 +569,7 @@ void __fastcall FUN_00847810(void* this_, void* dummy, EA::ArgScript::cArguments
     typedef void  (__thiscall *PFN_4C)(void*, unsigned);
     typedef void  (__thiscall *PFN_0)(void*);
 
-    void** mainArgs = args->MainArguments(1);
+    void** mainArgs = ((void**)((EA::ArgScript::cArguments*)args)->MainArguments(1));
     void* err = ObjectErrorSingleton();
     string16W str;
     WStr_Format(&str, &gLocalizedStringFmt, mainArgs[0]);

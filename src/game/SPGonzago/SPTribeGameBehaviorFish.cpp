@@ -30,6 +30,9 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Citizen_s00c2_2860 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetOrdersLocked(bool);  // 0x00c22860
+};
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -417,7 +420,6 @@ struct Eng {
     void  __thiscall MoveToPointAndFacingAtSpeed(int mode, void* pos, void* facing, float dist, float speed); // 0x00c1c5c0
     void  __thiscall SetCurrentToolEffect(int effect, int blend);           // 0x00c24f40
     void  __thiscall SetToolFacing(float x, float y, float z);              // 0x00c227f0
-    void  __thiscall SetToolArg(int a);                                     // 0x00c22860
     int   __thiscall ToolIndex();                                           // 0x00c22a70
     char  __thiscall HasTool();                                             // 0x00c0b780
     char  __thiscall DoSpotCheck(int a, int b);                             // 0x00c25480
@@ -1357,7 +1359,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         break;
                     CITIZEN->SetToolFacing(DAT_0169eee0, DAT_0169eee4, DAT_0169eee8);
                     iv = SUB34->Handle();
-                    CITIZEN->SetToolArg(1);
+                    ((Citizen_s00c2_2860*)CITIZEN)->SetOrdersLocked(1);
                     ((cSPCreatureBase_s00c2_2fc0*)CITIZEN)->PerformSocialAction((int)(size_t)iv, -1);
                     pRec[0] = 0x11;
                     break; }

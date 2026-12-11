@@ -13,6 +13,9 @@ extern float kEffectNearDist;      // 0x01581338
 static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
+struct cIVisualEffect_s00c3_5d10 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsInView();  // 0x00c35d10
+};
 struct Tribe;
 bool __fastcall F8e870(Tribe*);  // 0x00c8e870
 struct SpatialA {  // defined in SPGonzago/_at_00c80000.cpp
@@ -70,7 +73,6 @@ struct cIVisualEffect {
     struct cEffectState* mpState;     // +0x180
     void SetShown(int b);             // 0x00a047d0
     int  GetLevel();                  // 0x00a02bd0
-    bool  IsInView();                 // 0x00c35d10
     u32   FUN_00c35b60();             // 0x00c35b60
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
@@ -359,7 +361,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
             fx->AddRef();
     }
 
-    bool inView = fx && fx->IsInView();
+    bool inView = fx && ((cIVisualEffect_s00c3_5d10*)fx)->IsInView();
     SetActive(!inView);
 
     if (!IsActive()) {

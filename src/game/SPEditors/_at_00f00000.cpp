@@ -41,6 +41,19 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct SScenario_s00b3_3ce0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void B33CE0(int);  // 0x00b33ce0
+};
+struct SScenario_s00b3_3cf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void B33CF0(int);  // 0x00b33cf0
+};
+struct CamObj_s00c3_7540 {  // defined in SPGonzago/SmallFunctions.cpp
+    float f_c37540();  // 0x00c37540
+};
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+};
 struct Vector3Vec;
 struct UI_s00ef_ee60 {  // defined in SPEditors/_at_00ef0000.cpp
     void f_eff0c0();  // 0x00eff0c0
@@ -724,8 +737,6 @@ struct RefObj {
 struct NounMgr {
 };
 struct MgrB {
-    void f33ce0(int);                 // 0x00b33ce0 ret 4
-    void f33cf0(int);                 // 0x00b33cf0 ret 4
 };
 struct Mgr_s00f0_31a0 {
     int   f0;           // +0x00
@@ -777,7 +788,6 @@ struct Vec30_s00f0_31a0 {
 };
 struct CamObj {
     float* f_644a70();                // 0x00644a70
-    float  f_c37540();                // 0x00c37540
 };
 struct IW {
     virtual void* v00();
@@ -846,7 +856,6 @@ struct IW {
     virtual void* vfc();
 };
 struct Layout {
-    IW* FindWindowByID(unsigned, bool);   // 0x008105b0 ret 8
 };
 struct Q2c {
     virtual void* d00();
@@ -2231,8 +2240,8 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
 // @ 0x00f039a0
 void __cdecl ScenarioTutorials_Teardown(char teardown)
 {
-    ((MgrB*)SP::GameViewManager())->f33ce0(0);
-    ((MgrB*)SP::GameViewManager())->f33cf0(0);
+    ((SScenario_s00b3_3ce0*)SP::GameViewManager())->B33CE0(0);
+    ((SScenario_s00b3_3cf0*)SP::GameViewManager())->B33CF0(0);
 
     { void* p = MGR_s00f0_31a0->f8;  if (p) { MGR_s00f0_31a0->f8  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
     { void* p = MGR_s00f0_31a0->f4;  if (p) { MGR_s00f0_31a0->f4  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
@@ -2276,7 +2285,7 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
                 *(float*)((char*)cam + 0x2c40) = p2[1];
                 *(float*)((char*)cam + 0x2c44) = p2[2];
                 *(float*)((char*)cam + 0x2c48) = p2[3];
-                *(float*)((char*)cam + 0x2c4c) = ((CamObj*)c)->f_c37540();
+                *(float*)((char*)cam + 0x2c4c) = ((CamObj_s00c3_7540*)c)->f_c37540();
             }
         }
     }
@@ -2335,7 +2344,7 @@ void UI_s00f0_31a0::f03de0()
 // @ 0x00f03e20
 void UI_s00f0_31a0::f03e20()
 {
-    IW* w = mpLayout->FindWindowByID(0x5b5ef50, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5b5ef50, true));
     w->v7c(1, false);
 }
 
@@ -2352,20 +2361,20 @@ void UI_s00f0_31a0::f03e40()
 // @ 0x00f03e90
 void UI_s00f0_31a0::f03e90()
 {
-    IW* w1 = mpLayout->FindWindowByID(0x5baefc8, true);
+    IW* w1 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5baefc8, true));
     AutoSizeWindowForText_00806e40(w1, 0, 0);
-    IW* w2 = mpLayout->FindWindowByID(0x5652348, true);
+    IW* w2 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5652348, true));
     AutoSizeWindowForText_00806e40(w2, 1, 0);
-    IW* w3 = mpLayout->FindWindowByID(0x5b5bd80, true);
+    IW* w3 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5b5bd80, true));
     AutoSizeWindowForText_00806e40(w3, 1, 0);
     if (w2 && w3) {
         float* a = w2->v38();
         float* b = w3->v38();
         w3->v70(a[0] - (b[2] - b[0]), b[1]);
     }
-    IW* w4 = mpLayout->FindWindowByID(0x5650568, true);
+    IW* w4 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5650568, true));
     w4->v7c(1, true);
-    IW* w5 = mpLayout->FindWindowByID(0x5665f58, true);
+    IW* w5 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5665f58, true));
     IW* o = w5 ? (IW*)w5->v0c(0x8ed27e7a) : 0;
     o->v34(4, !GetYTPrompt());
     mStep = 3;
@@ -2374,14 +2383,14 @@ void UI_s00f0_31a0::f03e90()
 // @ 0x00f03fa0
 void UI_s00f0_31a0::f03fa0()
 {
-    IW* w = mpLayout->FindWindowByID(0x5650568, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5650568, true));
     w->v7c(1, false);
 }
 
 // @ 0x00f03fc0
 void UI_s00f0_31a0::f03fc0(int b)
 {
-    IW* w = mpLayout->FindWindowByID(0x3f67620, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x3f67620, true));
     w->v7c(1, b);
 }
 
@@ -2416,7 +2425,7 @@ void UI_s00f0_31a0::f04070(char b)
 // @ 0x00f040e0
 void UI_s00f0_31a0::f040e0(int param)
 {
-    IW* w = mpLayout->FindWindowByID(0x5650498, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5650498, true));
     Str16 local;
     void* r = EA_ConvertToString16(&local, param);
     w->v80(*(void**)r);

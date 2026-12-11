@@ -44,6 +44,22 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPMission_s00fe_e3d0;
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
+struct SpaceGame_s00c3_7170 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool testA();  // 0x00c37170
+};
+struct tHost_s00ff_c0a0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00ffc0a0();  // 0x00ffc0a0
+};
+struct cUFOSimulator_s00ff_c0b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void PopState();  // 0x00ffc0b0
+};
+struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
+    cSPMission_s00fe_e3d0* GetMissionByID(int);  // 0x00fee480
+};
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cEmpire; }
@@ -944,7 +960,6 @@ struct cSPTimer_s0105_0070;
 struct cSPUISpace_s0105_0070 {
 };
 struct cSPSimulatorSpaceGame_s0105_0070 {
-  int* GetPlayerInventory();                                     // 0x00a1ad60
 };
 struct Msg {                       // message posted to the FX system
   char   pad00[0x04];              // +0x00..0x03
@@ -1060,9 +1075,7 @@ public:
     uint32_t __thiscall GetUseCost();                            // 0x01050020  cSPSpaceToolData::GetUseCost
     int      __thiscall FUN_0104cb70();                            // 0x0104cb70  cSPSpaceToolData::IsInContext
     uint8_t  __thiscall FUN_00feba90();                            // 0x00feba90  cSPTimer::IsRunning
-    bool     __thiscall FUN_00c37170();                            // 0x00c37170  empire bool query
     void     __thiscall FUN_0083f660();                            // 0x0083f660  byte[ecx+0x28] = 1
-    void     __thiscall FUN_00ffc0a0();                            // 0x00ffc0a0  ++dword[ecx+0x24]
     void*    __thiscall FUN_00f67d90();                            // 0x00f67d90  cTerrainEditor::GetCurrentTerrainSphere
     void     __thiscall FUN_00c7e2f0(uint8_t b);                   // 0x00c7e2f0
     void     __thiscall FUN_00c75640();                            // 0x00c75640  cSPTimer::Stop(ecx+0x1258)
@@ -1213,7 +1226,6 @@ struct IVisualEffectPtr {
     IVisualEffect* mpObject;
     IVisualEffectPtr() : mpObject(0) {}
     ~IVisualEffectPtr() { if (mpObject) mpObject->Release(); }
-    IVisualEffect** AsPPTypeParam();                        // 0x00a16f40
     IVisualEffect* get() const { return mpObject; }
     IVisualEffect* operator->() const { return mpObject; }
 };
@@ -1442,8 +1454,6 @@ struct cUFO {
     uint32_t mDestinationStar;                              // +0x75c
 };
 struct cUFOSimulator {
-    cUFO* GetPlayerUFO();                                   // 0x00a1ad60
-    void PopState();                                        // 0x00ffc0b0
     void ClearPending();                                    // 0x00ffc0d0
     uint32_t pad[0x18 / 4];
     bool mb18;                                              // +0x18
@@ -1496,18 +1506,14 @@ struct cAvatar {
     void Abduct();                                          // 0x00ffb030
 };
 struct cSpaceGame_s0105_1850 {
-    cSpaceInventory* GetPlayerInventory();                  // 0x00a1ad60
-    cAvatar* GetAvatar();                                   // 0x00b1fdb0
 };
 cSpaceGame_s0105_1850* SpaceGame();                    // 0x01002bd0
 struct cAppModeSpace {
 };
 extern "C" cAppModeSpace* AppModeSpace() throw(...);              // 0x00fd9c60
 struct cMission {
-    cPlanet* GetTargetPlanet();                             // 0x00970b30
 };
 struct cMissionManager {
-    cMission* GetMissionByID(uint32_t id);                  // 0x00fee480
 };
 struct cAchievements {
     void AutoTest(uint32_t id, int flag);                   // 0x00676e90
@@ -3114,7 +3120,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
         if (!((SP::cSPTimer*)tC8)->IsRunning()) {
           if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-            cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+            cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
             int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
             if ((int*)self->m114 == ip)
               ((SPUISpace*)FUN_010666a0())->ShowToolChargeBar();
@@ -3128,7 +3134,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
 
       if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-        cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+        cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
         int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
         if ((int*)self->m114 == ip) {
           for (int i = 0; i < 3; i++) {
@@ -3162,14 +3168,14 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
           self->m7c = self->m7c - self->m19c;
           if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-            cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+            cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
             int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
             if ((int*)self->m114 == ip) {
               void* ms = SP::MessageServer();
               ((void(__thiscall*)(void*, uint, void*, int))VT(ms, 0x14))(ms, 0x635ae7e, self, 0);
               if (self->m7c < 1) {
                 cSPSimulatorSpaceGame_s0105_0070* s2 = (cSPSimulatorSpaceGame_s0105_0070*)SpaceGameGet();
-                cSPPlayerInventory* inv2 = (cSPPlayerInventory*)s2->GetPlayerInventory();
+                cSPPlayerInventory* inv2 = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)s2)->GetPlayerInventory());
                 if (inv2)
                   inv2->FUN_00ff4540((cInvItem*)self);
               }
@@ -3179,7 +3185,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
 
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
           cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-          cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+          cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
           int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
           if ((int*)self->m114 == ip) {
             int   esi = (int)toolObj;
@@ -3296,7 +3302,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
   if (m114 &&
       ((int(__thiscall*)(void*, uint))VT(m114, 0xb8))(m114, 0xb033b403) != 0) {
     cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-    int* inv = sim->GetPlayerInventory();
+    int* inv = ((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
     void* ph = inv ? ((cInventory*)inv)->m34 : 0;
     fVar10 = ((float(__thiscall*)(void*))VT(ph, 0x34))(ph);
   }
@@ -3491,7 +3497,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
             }
         }
         if (bump)
-            ((tHost*)FUN_00ffbe50())->FUN_00ffc0a0();
+            ((tHost_s00ff_c0a0*)FUN_00ffbe50())->FUN_00ffc0a0();
     }
 
     {
@@ -3547,7 +3553,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
             cSpaceGame* pInv = (cSpaceGame*)((tHost*)FUN_00ffbe50())->FUN_00a1ad60();
             if (pTool->m1a8 <= pInv->m7f4) {
                 cSpaceGame* pInv2 = (cSpaceGame*)((tHost*)FUN_00ffbe50())->FUN_00a1ad60();
-                if (((tHost*)pInv2)->FUN_00c37170() != 0) {
+                if (((SpaceGame_s00c3_7170*)pInv2)->testA() != 0) {
                     Vec3_s0105_0bb0 pos;
                     pos.x = pPos[0]; pos.y = pPos[1]; pos.z = pPos[2];
 
@@ -3707,7 +3713,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         transform.SetRotation(xf->mRotation);
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
-        if (((IEffectsManager*)SP::PropertyManager())->CreateVisualEffect(effectID, 0x40828100, effect.AsPPTypeParam())) {
+        if (((IEffectsManager*)SP::PropertyManager())->CreateVisualEffect(effectID, 0x40828100, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
             int handle = PlanetModel_s0105_1850()->mpEffects->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
@@ -3743,7 +3749,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x0611691f:
-        UFOSimulator()->GetPlayerUFO()->SetToolActive(false);
+        ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory())->SetToolActive(false);
         return true;
 
     case 0x06116922:
@@ -3809,8 +3815,8 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         ((cAppModeSpace_s00fd_dba0*)AppModeSpace())->TransitionFromPlanetToSolar(0);
         ((SP::cAppModeSpace_s00fd_cd40*)AppModeSpace())->TransitionFromPlanetToSolar(((cPlanetRecord*)FUN_01021370())->GetStarView(), 1);
         IVisualEffectPtr effect;
-        if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x719a262a, 0, effect.AsPPTypeParam())) {
-            cUFO* ufo = UFOSimulator()->GetPlayerUFO();
+        if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x719a262a, 0, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
+            cUFO* ufo = ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory());
             ufo->PopToDestination();
             EffectTransform transform;
             transform.SetOffset(ufo->mSpatial.GetPosition());
@@ -3824,7 +3830,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x0612d770:
     {
         cPlanetRecord* record = GetActivePlanetRecord();
-        cSpaceInventory* inventory = SpaceGame()->GetPlayerInventory();
+        cSpaceInventory* inventory = ((cSpaceInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGame())->GetPlayerInventory());
         int capacity = inventory->GetCapacity();
         cTerraformingManager* terraform = (cTerraformingManager*)SP::TerraformingManager();
         int level = terraform->GetTerraformLevel(record);
@@ -3849,7 +3855,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x06255124:
     {
         Transform* xf = msg->mpTransform;
-        cUFO* ufo = UFOSimulator()->GetPlayerUFO();
+        cUFO* ufo = ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory());
         uint32_t star = ufo->mDestinationStar;
         Vector3 destination = xf->GetOffset();
         ufo->SetDestination(destination);
@@ -3857,7 +3863,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         ufo->SetDestinationStar(star);
         ufo->SetToolActive(true);
         UFOSimulator()->mb18 = false;
-        UFOSimulator()->PopState();
+        ((cUFOSimulator_s00ff_c0b0*)UFOSimulator())->PopState();
         UFOSimulator()->mb20 = false;
         return true;
     }
@@ -3913,10 +3919,10 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x0653a95b:
     {
-        cMission* mission = ((cMissionManager*)SP::GetMissionManager())->GetMissionByID(0x398aca5e);
+        cMission* mission = ((cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x398aca5e));
         if (!mission)
             return true;
-        if (mission->GetTargetPlanet() != GetActivePlanet())
+        if (((cPlanet*)((SP::cSPMission*)mission)->GetTargetPlanet()) != GetActivePlanet())
             return true;
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
@@ -3936,11 +3942,11 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x066605a6:
     {
-        cAvatar* avatar = SpaceGame()->GetAvatar();
+        cAvatar* avatar = ((cAvatar*)((SP::cGameNounManager*)SpaceGame())->GetAvatar());
         if (avatar) {
             ((cSPSimPlanetHighLOD_s00ff_b180*)avatar)->FUN_00ffb180();
             UFOSimulator()->mb18 = false;
-            UFOSimulator()->PopState();
+            ((cUFOSimulator_s00ff_c0b0*)UFOSimulator())->PopState();
             UFOSimulator()->ClearPending();
         }
         return true;
@@ -3948,7 +3954,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x0668af00:
     {
-        cAvatar* avatar = SpaceGame()->GetAvatar();
+        cAvatar* avatar = ((cAvatar*)((SP::cGameNounManager*)SpaceGame())->GetAvatar());
         if (avatar)
             avatar->Abduct();
         return true;

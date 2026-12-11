@@ -8,6 +8,11 @@
 #include <string.h>
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/Accessor.h"
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    char const* const const* MainArguments(int) const;  // 0x00838320
+}; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -173,7 +178,6 @@ struct ThresholdTarget {
 };
 
 struct ArgArgs {
-    uint32* MainArguments(int n);                                      // 0x00838320 thiscall ret 4
 };
 
 struct Node16 {
@@ -658,7 +662,7 @@ void cRemapCommand::Execute(ArgArgs* args)
     if (g_ThresholdLimit >= target->thr)
         return;
     void* tree = g_CapabilityNameMap;
-    uint32* a = args->MainArguments(2);
+    uint32* a = ((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(2));
     void* iter;
     uint32 hash;
     hash = EA::Hash::FNV1_String8((const char*)a[1], 0x811c9dc5, 1);
@@ -796,7 +800,7 @@ void CapVec::resize(uint32 n)
 // @ 0x009fe350
 void cSetThresholdCommand::Execute(ArgArgs* args)
 {
-    uint32* a = args->MainArguments(1);
+    uint32* a = ((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(1));
     pc->thr = ((Fn_fp)p4->vtbl[0x98 / 4])(p4, a[0]);
     if (g_ThresholdLimit < pc->thr)
         PurgeCapabilityTables();
@@ -807,7 +811,7 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
 {
     if (!(g_ThresholdLimit >= pc->thr)) {
         CapVec* v = (CapVec*)g_CapabilitiesVec;
-        const char** a = (const char**)args->MainArguments(2);
+        const char** a = (const char**)((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(2));
         v->resize((uint32)(v->end - v->begin) + 1);
         v->end[-1].name = a[0];
         uint32 fourcc = PackFourCC(a[1]);

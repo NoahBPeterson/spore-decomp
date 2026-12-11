@@ -13,6 +13,12 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
+struct ObjFeed_s00ad_2810 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetBoundingRadius();  // 0x00ad2810
+};
+struct cSteerConfig_s00c3_7480 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetDamping();  // 0x00c37480
+};
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void FUN_00664390(float, float, float, float);  // 0x00664390
     void FUN_00663ef0(int);  // 0x00663ef0
@@ -40,7 +46,7 @@ using EA::UTFWin::IWindow;
 
 // ---- items of slice s00661d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-struct ObjX { float FUN_00c37480(); };
+struct ObjX { };
 struct ElemA { int Method(void* arg); };   // 0x00664640
 struct ElemB { int Method(void* arg); };   // 0x00664680
 struct ElemC { void Method(); };           // 0x00665870
@@ -55,7 +61,7 @@ struct ObjM20 {
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual int  Slot40();                       // +0x40
 };
-struct ObjOther { char pad[0x2c]; float m2c; float GetBoundingRadius(); };  // 0x00ad2810
+struct ObjOther { char pad[0x2c]; float m2c; };  // 0x00ad2810
 struct FeedTreeNode {
     char pad00[0x14];
     IWindow* mWin;     // +0x14
@@ -174,7 +180,6 @@ struct ThDialog {                                    // cConnectionDialog
 };
 struct ObjFeed {                                     // SP::cSPUIFeedListCategory, as seen here
     char  pad00[0x2c];
-    float GetBoundingRadius();                       // 0x00ad2810
 };
 struct ThFeedHlp {                                   // cSPUIFeedList, as seen by its helpers
     void D();                                        // 0x006629e0
@@ -366,7 +371,7 @@ void FeedList::FUN_00662b40(void* objp)
     if (!objp) return;
     ObjOther* obj = (ObjOther*)objp;
     float r = obj->m2c;
-    float br = obj->GetBoundingRadius();
+    float br = ((ObjFeed_s00ad_2810*)obj)->GetBoundingRadius();
     float sum = r + br;
     int h = ((ObjM20*)m34->m20)->Slot40();
     float fh = (float)h;
@@ -410,7 +415,7 @@ void FeedList::FUN_00662c70(void* objp)
     float tmp[4];
     float* q = ((CFeed*)objp)->GetIconKey(tmp);
     float t = q[1] + r;
-    float br = ((ObjX*)objp)->FUN_00c37480();
+    float br = ((cSteerConfig_s00c3_7480*)objp)->GetDamping();
     float sum = br + t;
     int h = ((ObjM20*)m34->m20)->Slot40();
     float fh = (float)h;
@@ -582,7 +587,7 @@ void cSPUIFeedList::FUN_00663350(int param)
     for (int i = 0; i < n; ++i) {
         ObjFeed* cat = ((ObjFeed**)mCatBegin)[i];
         ((cSPUIFeedListCategory*)cat)->FUN_00663ef0(param);
-        float rad = cat->GetBoundingRadius();
+        float rad = ((ObjFeed_s00ad_2810*)cat)->GetBoundingRadius();
         float y2 = rad + y;
         ((cSPUIFeedListCategory*)cat)->FUN_00664390(0.0f, y, w, y2);
         y = y2;

@@ -19,6 +19,9 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+struct cFeedManager_s00a9_adf0 {  // defined in Swarm/SmallFunctions.cpp
+    bool CheckA();  // 0x00a9adf0
+};
 namespace EA {
 namespace CallbackSystem {
 struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
@@ -557,7 +560,6 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   virtual bool HandleMessage(uint32_t, void*);  // 0061fb50
   bool Dispatch2(uint32_t, void*);          // 0061fbc0
   void HeaderHandler();                     // 0x61e5b0
-  bool CheckA();                            // 0xa9adf0
   void SetState(int a);                     // 0x92a7a0
 };
 struct Job {
@@ -1606,7 +1608,7 @@ void cFeedManager::Init()
   EA::Messaging::IHandler_s0061_ecf0* h = this;
   MsgListener(MessageServer_s0061_ecf0(), h, 0x44db12e, -9999);
   MsgListener(MessageServer_s0061_ecf0(), h, 0x685f4af, -9999);
-  if (CheckA()) ((EA::CallbackSystem::Callback*)this)->Cancel();
+  if (((cFeedManager_s00a9_adf0*)this)->CheckA()) ((EA::CallbackSystem::Callback*)this)->Cancel();
   StartJob();
 }
 
@@ -1619,7 +1621,7 @@ bool cFeedManager::HandleMessage(uint32_t messageID, void* pMessage)
   }
   if (messageID == 0x44db12e) {
     if (pMessage == 0) {
-      if (CheckA()) {
+      if (((cFeedManager_s00a9_adf0*)this)->CheckA()) {
         ((EA::CallbackSystem::Callback*)this)->Cancel();
         return true;
       }

@@ -36,6 +36,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 void operator delete[](void*);  // 0x00f47380
 struct AnimCommand;
@@ -45,6 +46,7 @@ namespace SP {
 struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     bool IsPlayingAnimation(unsigned int);  // 0x0059cd20
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* GetCreatureStructure(unsigned int);  // 0x0059cac0
+    SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
 }; }
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -347,9 +349,7 @@ struct BabyVec {
 };
 struct Flagged { uint32_t pad; uint32_t flags; };
 struct CreatureMgr {
-  Creature* GetCreature(uint32_t id);   // 0x0059ca70 (equiv t2)
   void GetCreaturePosition(uint32_t id, V3* out);   // 0x0059d110 (equiv t2)
-  CreatureStruct* GetCreatureStructure(uint32_t id);   // 0x0059cac0
 };
 struct Editor {
   uint32_t pad0[0x21];
@@ -631,7 +631,7 @@ struct CreatureStructure {
   void FUN_007cd950(uint32_t anim);
 };
 struct EditorBase { uint32_t pad[0x360 / 4]; struct AnimMgr* mgr; };
-struct AnimMgr { CreatureStructure* GetCreatureStructure(uint32_t id); };
+struct AnimMgr { };
 class cSPPlayModeAnimation_s0062_da00__ui {
  public:
   void* vftable;
@@ -1020,9 +1020,9 @@ bool cSPPlayMode::HandleButton(int id)
 void cSPPlayMode::SetMomToFaceBaby(uint32_t baby)
 {
   CreatureMgr* mgr = mEditor->mgr;
-  mgr->GetCreature(baby);
+  ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreature(baby);
   uint32_t mom = mEditor->momId;
-  char* c = (char*)mgr->GetCreature(mom);
+  char* c = (char*)((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreature(mom));
   V3 momPos, babyPos;
   mgr->GetCreaturePosition(mom, &momPos);
   mgr->GetCreaturePosition(baby, &babyPos);
@@ -1032,7 +1032,7 @@ void cSPPlayMode::SetMomToFaceBaby(uint32_t baby)
   if (!Fn_0059ab70(&a)) a = up;
   Fn_0069b760(babyPos - momPos, a, &gAngleRef);
   float ang = Fn_0069b760(babyPos - momPos, -gUpAxis, &gAngleRef);
-  mgr->GetCreatureStructure(mom);
+  ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(mom);
   mMomCrouchChangeTime = -ang;
 }
 
@@ -1102,7 +1102,7 @@ void cSPPlayMode::SetAllOtherBabiesToIdle(uint32_t id, uint32_t anim, float f)
   uint32_t idx = GetAnimatedBabyIndex(id);
   if (idx < v.size() && v[idx].state == 1) {
     v[idx].state = 2;
-    Creature* c = mEditor->mgr->GetCreature(id);
+    Creature* c = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mEditor->mgr)->GetCreature(id));
     uint32_t h = c->A(anim, 0);
     c->B(h, 1);
     c->C(h);
@@ -1125,7 +1125,7 @@ void cSPPlayMode::SetBabySocialCallState(uint32_t id, uint32_t anim, float f)
   BabyVec& v = e->babies;
   uint32_t idx = GetAnimatedBabyIndex(id);
   if (idx < v.size() && v[idx].callState == 1) {
-    Creature* c = e->mgr->GetCreature(id);
+    Creature* c = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)e->mgr)->GetCreature(id));
     uint32_t h = c->A(anim, 0);
     c->B(h, 1);
     c->C(h);
@@ -1219,7 +1219,7 @@ void cSPPlayMode::ForceBabiesToIdle(int param)
         doIdle = true;
       } else {
         CreatureMgr* mgr = e->mgr;
-        CreatureStruct* cs = mgr->GetCreatureStructure(id);
+        CreatureStruct* cs = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id));
         uint32_t a, bb, c;
         if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->IsPlayingAnimation(id) && (cs->anim->F(&a, &bb, &c, 0), (int)a == param)) {
           flag = true;
@@ -1248,7 +1248,7 @@ void cSPPlayMode::FUN_006298b0(uint32_t exceptId)
   for (uint32_t i = 0; i < n; i++) {
     uint32_t id = v[i].id;
     if (id != exceptId) {
-      Creature* c = mEditor->mgr->GetCreature(id);
+      Creature* c = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mEditor->mgr)->GetCreature(id));
       ((SP::cSPPlayModeSubModeAction*)((char*)this + 0xd8))->SetIdleAnimation((SP::cAnimatingCreature*)c, id, 0, 0);
       mAnimator.Play(id, 0x4330667, 1, 0, 0);
     }
@@ -1266,7 +1266,7 @@ void cSPPlayMode::UpdateBabyButtonEventState(int dt)
       if (v[i].t20 > 0.0f) v[i].t20 = v[i].t20 - (float)(uint32_t)dt * gMs;
       if (v[i].t20 < 0.0f) {
         CreatureMgr* mgr = mEditor->mgr;
-        Creature* c = mgr->GetCreature(v[i].id);
+        Creature* c = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreature(v[i].id));
         uint32_t anim;
         c->F(&anim, 0, 0, 0);
         if (!((SP::cAnimatingCreature*)c)->IsOrientIdleAnim(anim) &&
@@ -1317,7 +1317,7 @@ bool cSPPlayMode::BabiesReachedTargetAngle()
     } else {
       id = v.mpBegin[0].id;
     }
-    if (mgr->GetCreatureStructure(id)->angle != mMomCrouchChangeTime) return false;
+    if (((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id))->angle != mMomCrouchChangeTime) return false;
   }
   return true;
 }
@@ -1340,7 +1340,7 @@ void cSPPlayMode::SetAllBabyRotateSpeeds(float speed)
     } else {
       id = v.mpBegin[0].id;
     }
-    CreatureStruct* cs = mgr->GetCreatureStructure(id);
+    CreatureStruct* cs = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id));
     cs->f4c = 2.5f;
     cs->f50 = speed;
   }
@@ -1363,11 +1363,11 @@ float cSPPlayMode::FUN_00629bd0(CreatureStruct* s)
 void cSPPlayMode::FUN_00629c50()
 {
   CreatureMgr* mgr = mEditor->mgr;
-  CreatureStruct* mom = mgr->GetCreatureStructure(mEditor->momId);
+  CreatureStruct* mom = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(mEditor->momId));
   mom->f50 = FUN_00629bd0(mom);
   mom->f4c = gSpeed;
   for (int i = 0; i < (int)mNumBabies; i++) {
-    CreatureStruct* cs = mgr->GetCreatureStructure(mEditor->babies.IDAt((uint32_t)i));
+    CreatureStruct* cs = ((CreatureStruct*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(mEditor->babies.IDAt((uint32_t)i)));
     float v;
     if (cs) {
       float sa = cs->angle;
@@ -1592,7 +1592,7 @@ void cSPPlayMode_s0062_9c50::SetBabySitState(uint32_t index)
   Editor* ed = mEditor;
   uint32_t id = ed->babies.IDAt(index);
   if (ed->babies[index].mEffectHandle != -1) {
-    Creature* creature = ed->mgr->GetCreature(id);
+    Creature* creature = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)ed->mgr)->GetCreature(id));
     int handle = ed->babies[index].mEffectHandle;
     if (handle != -1) {
       void* effect = ((nSPCreatureAnim::RetailCreatureInstanceData*)creature->mpEffects)->FindFirstEffect(handle);
@@ -2026,7 +2026,7 @@ PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float rea
 // @ 0x0062e2e0
 float cSPPlayModeAnimation_s0062_da00__ui::StartNewAnimation(uint32_t creatureId, uint32_t anim, bool flag, uint32_t param, uint32_t* outHandle)
 {  AnimMgr* mgr = mEditorBase->mgr;
-  CreatureStructure* cs = mgr->GetCreatureStructure(creatureId);
+  CreatureStructure* cs = ((CreatureStructure*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(creatureId));
   if (cs != 0) {
     AnimatingCreature* c = cs->mCreature;
     if (c != 0) {

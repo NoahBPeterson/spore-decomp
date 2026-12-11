@@ -359,7 +359,6 @@ struct MgrCard {
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
-    void applyFrame(FrameValue* fv);   // 0x00e2fcb0
 };
 struct Card {
     void** vt0;    // +0x00
@@ -1640,7 +1639,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
             ((RefPtr_s00ac_8d00*)&fv->mProp)->assign((RefPtr_s00ac_8d00*)((void**)&prop));
-            applyFrame(fv);
+            ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((int*)fv);
             el->f18 = (uint32_t)fv;
         }
     }

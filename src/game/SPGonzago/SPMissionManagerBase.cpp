@@ -15,6 +15,13 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+class IMission;
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e15c00.cpp
+    bool HasMissionCard(IMission*);  // 0x00e15cd0
+};
 namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
 namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
@@ -109,7 +116,6 @@ void __cdecl FUN_00ae2ed0(void* ser, void* out);     // 0x00ae2ed0  read triple 
 void __cdecl FUN_00ae2e40(void* ser, void* node);    // 0x00ae2e40  write triple to stream
 struct VecOps {
     void __thiscall DoInsertValue(void* pos, void* pValue);                          // 0x00aea5d0  vector push_back grow, ret 8
-    void __thiscall Dtor();                                                          // 0x00ae6970  eastl vector range dtor (this = &vec)
 };
 struct VecOps2 {
     void __thiscall EraseRange(void* first, void* last);                             // 0x00e25bd0 (this = &vec)
@@ -119,7 +125,6 @@ struct StrategyCallee {
 struct TutCallee {
 };
 struct PanelCallee {
-    bool HasMissionCard(void* card);                  // 0x00e15cd0
 };
 struct MessageServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -495,7 +500,7 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
             if (old) old->Release();
         }
         if (!panel) return;
-        if (mCard6c && !panel->HasMissionCard(mCard6c)) {
+        if (mCard6c && !((cUIMissionCardPanel*)panel)->HasMissionCard((IMission*)mCard6c)) {
             ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard6c, 0, 1, 0);
             MessageServer* ms = (MessageServer*)SP::MessageServer();
             ms->Send(0x06417958, 0, 0, 0);
@@ -539,9 +544,9 @@ void __thiscall MissionMgr::RefreshCards()
     ticker->AddTicker(this);
     PanelCallee* panel = (PanelCallee*)SP::Timeline();
     if (!panel) return;
-    if (mCard68 && !panel->HasMissionCard(mCard68))
+    if (mCard68 && !((cUIMissionCardPanel*)panel)->HasMissionCard((IMission*)mCard68))
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard68, 0, 1, 0);
-    if (mCard6c && !panel->HasMissionCard(mCard6c))
+    if (mCard6c && !((cUIMissionCardPanel*)panel)->HasMissionCard((IMission*)mCard6c))
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard6c, 0, 1, 0);
 }
 
@@ -965,7 +970,7 @@ void __thiscall MissionMgr::Dtor()
     ((HashOps*)sm)->DoFreeNodes((void**)sm->mpBucket, sm->mnBucketCount);
     sm->mnElementCount = 0;
     if (sm->mnBucketCount > 1) operator delete[](sm->mpBucket);
-    ((VecOps*)&mObjectsBegin)->Dtor();
+    ((C_00ae6970*)&mObjectsBegin)->Run();
     *(void**)((char*)this + 0x10) = g_13eb394;
     *(void**)((char*)this + 8)    = g_13eb938;
     *(void**)this                 = g_13ec458;

@@ -182,7 +182,6 @@ struct IRef4 {
     virtual void Release();
 };
 struct cSPUILayout_s00ea_4610 {
-    IWinNode* FindWindowByID(u32 id, int b);                        // 0x008105b0 (ret 8)
 };
 struct cWindowPulse : IRef4 {
     void SetWindow(IWinNode* pWindow);                              // 0x00e9fe90
@@ -385,9 +384,9 @@ void cCityMusicEditor::UpdatePulseWindows()
     for (s32 i = 0; i != pulseCount; ++i)
         PulseAt(i)->SetWindow(0);
 
-    RecursiveButtonSelect(mpLayout->FindWindowByID(0x5b9c400, 1), 0);
+    RecursiveButtonSelect(((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5b9c400, 1)), 0);
 
-    IWinNode* wRhythm = mpLayout->FindWindowByID(0x514e688, 1);
+    IWinNode* wRhythm = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x514e688, 1));
     u32 rhythmCount = mpPlayer->mRhythmCount;
     bool rhythmVisible = rhythmCount > 0;
     wRhythm->v7c(1, rhythmVisible);
@@ -411,7 +410,7 @@ void cCityMusicEditor::UpdatePulseWindows()
         wRhythm->v7c(1, 0);
     }
 
-    IWinNode* wInstruments = mpLayout->FindWindowByID(0x5187ce0, 1);
+    IWinNode* wInstruments = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5187ce0, 1));
     u32 instrCount = mpPlayer->mInstrumentCount;
     bool instrumentsVisible = instrCount > 0;
     wInstruments->v7c(1, instrumentsVisible);
@@ -432,7 +431,7 @@ void cCityMusicEditor::UpdatePulseWindows()
         }
     }
 
-    IWinNode* wThird = mpLayout->FindWindowByID(0x5187ce8, 1);
+    IWinNode* wThird = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5187ce8, 1));
     wThird->v7c(2, instrCount > 0);
 
     ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
@@ -442,7 +441,7 @@ void cCityMusicEditor::UpdatePulseWindows()
     for (u32 i = 0; i < groupCount; ++i) {
         u32 value = mpPlayer->mGroupCounts.mpBegin[i];
         if (value > 0u) {
-            IWinNode* wGroup = mpLayout->FindWindowByID(id, 1);
+            IWinNode* wGroup = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(id, 1));
             ++id;
             wGroup->v7c(1, 1);
             PulseAt((int)i + 2)->SetWindow(wGroup);
@@ -465,7 +464,7 @@ void cCityMusicEditor::UpdatePulseWindows()
         return;
 
     while (id <= 0x514e694) {
-        IWinNode* wGroup = mpLayout->FindWindowByID(id, 1);
+        IWinNode* wGroup = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(id, 1));
         ++id;
         wGroup->v7c(1, 0);
     }

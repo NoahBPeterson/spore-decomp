@@ -30,6 +30,9 @@ extern char gEmptyString[];  // 0x01667bac
 #include "SP/cPollinator.h"
 #include "SP/cPollinatorCheat.h"
 #include "eastl/list.h"
+struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
+    void clear_0060c4a0();  // 0x0060c4a0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO {
 struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
@@ -200,10 +203,9 @@ struct IStreamList {
     mNode.mpNext = &mNode;
     mNode.mpPrev = &mNode;
   }
-  ~IStreamList() { DoClear(); }
+  ~IStreamList() { ((list_0060c4a0*)this)->clear_0060c4a0(); }
   ListNodeBase mNode;
   uint32_t mAllocator;
-  void DoClear();  // 0x0060c4a0
 };
 }
 }

@@ -70,6 +70,18 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Get34b(unsigned int) const;  // 0x00c41d00
+};
+struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
+    int IsEmpty();  // 0x00c90460
+};
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -275,8 +287,8 @@ struct CastTarget {                                     // vtable slot 8 (0x20)
     virtual StreamWrite* GetStream();
 };
 struct CallTarget0320 { void* Func(uint32_t key); };  // 0x00ac0320
-struct CallTargetB18460 { void* Func(uint32_t key); }; // 0x00b18460
-struct CallTargetC884f0 { void* Func(uint32_t key); }; // 0x00c884f0
+struct CallTargetB18460 { }; // 0x00b18460
+struct CallTargetC884f0 { }; // 0x00c884f0
 struct VObj {
     virtual void v0();
     virtual void v1();   // slot 1 (+0x04)
@@ -299,7 +311,7 @@ struct C0AC79D0 { uint32_t Get(); };         // 0x00ac79d0 thiscall on FUN_00b3d
 struct C0B25C30 { uint32_t Get(); };         // 0x00b25c30 thiscall on NounManager()
 struct C0BFC5F0 { uint32_t Get(); };         // 0x00bfc5f0 thiscall on NounManager()
 struct C0C88870 { };            // 0x00c88870 thiscall base func
-struct C0C90460 { uint32_t Test(); };        // 0x00c90460 thiscall test
+struct C0C90460 { };        // 0x00c90460 thiscall test
 struct Obj274 { uint8_t pad[0x274]; void* p274; };  // object exposing +0x274
 struct C0EB0EA0 { void* Ctor(); };           // 0x00eb0ea0 cPlayerCityMusic ctor
 struct C0EAB410 { void* Ctor(uint32_t kind); }; // 0x00eab410 ctor
@@ -548,10 +560,8 @@ void* __cdecl FUN_00401090(void*);                             // 0x00401090 Get
 void* __cdecl FUN_004df440(void*);                             // 0x004df440 GetPlantProfile
 struct C3eac0 { void* f(void* other); };                       // 0x00c3eac0
 struct CQueryCast {                                            // cGamePlant base query interface
-    void* Query(int type);                                     // 0x00b18460
 };
 struct CNotifyOwner {                                          // spatial notify
-    void Notify(int type);                                     // 0x00c41d00
 };
 struct CCastOwner {                                            // cGamePlant::Cast
     void* Cast(int type);
@@ -895,10 +905,10 @@ void* cGameBundle::CastTo(uint32_t key)
     void* r = ((CallTarget0320*)mInteract)->Func(key);
     if (r)
         return r;
-    r = ((CallTargetB18460*)this)->Func(key);
+    r = ((cGameData_s00b1_8460*)this)->AsInterface(key);
     if (r)
         return r;
-    return ((CallTargetC884f0*)mSpatial)->Func(key);
+    return ((cSpatialObject_s00c8_84f0*)mSpatial)->Cast_00c884f0(key);
 }
 
 // @ 0x00c35b20
@@ -1121,7 +1131,7 @@ void FF360F0::Push()
         return;
 
     float scale = g_f15812f4;
-    if (((C0C90460*)obj)->Test() != 0)
+    if (((cFoodMatState_s00c9_0460*)obj)->IsEmpty() != 0)
         scale = g_f15812f8;
     else
     {
@@ -1468,9 +1478,9 @@ void* CCastOwner::Cast(int type)
         if (this != 0) return (char*)this + 0x504;
         return 0;
     }
-    void* r = ((CQueryCast*)this)->Query(type);
+    void* r = ((cGameData_s00b1_8460*)this)->AsInterface(type);
     if (r != 0) return r;
-    ((CNotifyOwner*)((char*)this + 0x34))->Notify(type);
+    ((PropHost_s00c4_1d00*)((char*)this + 0x34))->Get34b(type);
     return 0;
 }
 

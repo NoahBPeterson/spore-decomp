@@ -537,14 +537,10 @@ void ShadowWorld::Init(int)
 
 struct ShadowViewerWrapper : cViewer {
     void SetTransform(const void* xform);                     // 0x007c4d00
-    void SetNear(float n);                                    // 0x007c4ba0
-    void SetFar(float f);                                     // 0x007c4bc0
     void SetViewAngleY(float a);                              // 0x007c53d0
     void SetViewWindow(float w, float h);                     // 0x007c5440
     void GetViewWindow(float* w, float* h);                   // 0x007c40c0
-    void SetViewScale(float w, float h);                      // 0x007c4b00
     void ProjectPoint(Vec3* out, const Vec3* p);              // 0x007c4180
-    void SetViewShift(float x, float y);                      // 0x007c4ad0
 };
 
 struct IShadowManager {
@@ -1513,8 +1509,8 @@ void cShadowUpdater::UpdateShadows()
 
         for (int i = 0; i < mRenderShadow->mNumShadowMaps; i++) {
             ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetTransform((cShadowXform*)&xform);
-            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetNear(bias + nearA);
-            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetFar(bias + farA);
+            ((SP::cViewer*)&mRenderShadow->mViewers[i])->SetNearClip(bias + nearA);
+            ((SP::cViewer*)&mRenderShadow->mViewers[i])->SetFarClip(bias + farA);
             if (!g_UseViewWindow)
                 ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetViewAngleY(angle);
             else
@@ -1524,7 +1520,7 @@ void cShadowUpdater::UpdateShadows()
                 ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->GetViewWindow(&w, &h);
                 w = w * invFocus;
                 h = h * invFocus;
-                ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewScale(w, h);
+                ((cViewerOps*)&mRenderShadow->mViewers[0])->SetViewWindowArgs(w, h);
                 ShadowViewerWrapper* v0 = (ShadowViewerWrapper*)&mRenderShadow->mViewers[0];
                 if (mCasterRadiusScale > 0.0f) {
                     Vec3 p0, p1, probe;
@@ -1535,9 +1531,9 @@ void cShadowUpdater::UpdateShadows()
                     ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->ProjectPoint(&p1, &probe);
                     shiftY = p0.y - p1.y;
                     shiftX = p0.x - p1.x;
-                    ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewShift(-(w * shiftX), -(h * shiftY));
+                    ((cViewerOps*)&mRenderShadow->mViewers[0])->SetViewOffsetArgs(-(w * shiftX), -(h * shiftY));
                 } else {
-                    v0->SetViewShift(0.0f, 0.0f);
+                    ((cViewerOps*)v0)->SetViewOffsetArgs(0.0f, 0.0f);
                 }
             }
         }

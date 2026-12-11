@@ -188,7 +188,6 @@ struct AnimHandle {
     int   mExtra;         // +0x1c
 };
 struct BehaviorStimuli {
-    AnimHandle* Play(uint flags, uint a);                 // 0x00bc96a0 (ret 8)
     void        ClearAll(uint flags, uint a);             // 0x00bc98f0 (ret 8)
     void        SetStimulus(uint flags, uint a, float f);// 0x00bc97f0 (ret 0x10)
     void*       GetAny();                                 // 0x00d997e0 (ret)
@@ -438,7 +437,7 @@ float FUN_00d9af20(char* self)
 
 // @ 0x00d9af60
 bool FUN_00d9af60(Creature_s00d9_af60* self, void* param2, void* param3, void* param4, void* param5, uint* out)
-{    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x10000, 0);
+{    AnimHandle* h = ((AnimHandle*)((Stimuli*)&self->mpBehaviorTreeData->mStimuli)->Find(0x10000, 0));
     int r = (int)FUN_00d999d0((int)h);
     if (r != 0)
     {

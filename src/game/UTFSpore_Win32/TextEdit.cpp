@@ -24,6 +24,14 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+struct Batch2D;
+struct IRenderMode;
+struct WindowIface_s0095_fa40 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetBaseStyle(int);  // 0x0095fa40
+};
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 struct UIMessage;
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -209,7 +217,6 @@ struct Batch2D;
 }  // namespace EA
 
 struct RenderCtxStandIn {
-    EA::UTFWin::Batch2D* Begin2D(EA::UTFWin::IRenderMode* mode);   // 0x0095bc10
 };
 
 namespace eastl {
@@ -353,7 +360,6 @@ struct WindowIface {
     virtual void SetFlag(uint32_t flag, bool value);                                                           // 0x7c
     virtual void SetText(const wchar_t* text);                                                                 // 0x80
     virtual void SetTextStyle(uint32_t styleId);                                                               // 0x84
-    void SetBaseStyle(uint32_t id);                                                                            // 0x0095fa40
     VSLOT2
     virtual void Invalidate();                                                                                 // 0x90
     VSLOT16 VSLOT1
@@ -2794,7 +2800,7 @@ bool EA::UTFWinControls::WinTextEdit::OnAutoSize(uint32_t, float* out)
 // @ 0x0098d630
 void EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::IRenderMode* mode)
 {
-    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>(mode)->Begin2D(0)));
+    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>((EA::UTFWin::Batch2D*)((RenderCtx*)(mode))->Begin2D(0))));
     float dx0 = 0.0f, dy0 = 0.0f;
     float dw = mVisibleArea.mRight - mVisibleArea.mLeft;
     float dh = mVisibleArea.mBottom - mVisibleArea.mTop;
@@ -2933,7 +2939,7 @@ EA::UTFWinControls::Point2 EA::UTFWinControls::WinTextEdit::GetCursorPoint(int i
 // @ 0x0098e690
 void EA::UTFWinControls::WinTextEdit::SetTextStyle(uint32_t id)
 {
-    SetBaseStyle(id);
+    ((WindowIface_s0095_fa40*)this)->SetBaseStyle(id);
     mDirtyFlags |= 5;
     EA::Text::TextStyleMgr* sm = EA::Text::GetStyleManager(true);
     if (sm) {

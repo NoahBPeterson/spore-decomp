@@ -66,6 +66,46 @@ using SP::cSPUIAssetBrowserCallback;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+struct cStarManagerList;
+struct cVec3;
+namespace SP { class cTerrainSphere; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct cAchievementsController_s005c_0dd0 {  // defined in SPEditors/SmallFunctions.cpp
+    bool IsDisabled();  // 0x005c0dd0
+};
+struct C3_s0069_2ea0 {  // defined in SPEngine/SmallFunctions.cpp
+    int FUN_00692ea0();  // 0x00692ea0
+};
+struct cCursorMgr_s0080_13c0 {  // defined in Spui/SmallFunctions.cpp
+    int GetCursor();  // 0x008013c0
+};
+struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();  // 0x0093b6c0
+};
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/_at_00b20fb0.cpp
+    void FUN_00b20fb0();  // 0x00b20fb0
+}; }
+struct cModelObj_s00b8_d8e0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cVec3* GetPos();  // 0x00b8d8e0
+};
+struct cStarManager_s00ba_6300 {  // defined in SPGonzago/SmallFunctions.cpp
+    cStarManagerList* QueryList();  // 0x00ba6300
+};
+struct cDownloadDialog_s00df_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_00df5420();  // 0x00df5420
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+struct NetObj {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* Ctor();  // 0x00e01690
+};
 struct cSPVector3;
 class cSPUIPopupMenuItemWin;
 struct Key;
@@ -450,7 +490,6 @@ struct GameEntry : EntryBase {
     void       FUN_e00650(u32 id, u32 arg);        // 0x00e00650
 };
 struct Mgr {
-    u32  FUN_8013c0();              // 0x008013c0
     bool FindLocal(u32 id);         // 0x00801bb0
 };
 struct CursorCtx {
@@ -636,7 +675,6 @@ inline void FreeHeader(VecHeader& v)
 }
 struct cAchievements {
     bool FUN_00675e80(void);    // 0x00675e80 (hash-map lookup)
-    bool FUN_005c0dd0(void);    // 0x005c0dd0
     void AwardAchievement(void); // 0x00676710
 };
 cAchievements* __stdcall FUN_00675250(unsigned int a);   // 0x00675250
@@ -691,7 +729,6 @@ struct cSPUILayout_s00de_5040 {
     void*    mpCollection;      // +0x14
 
     bool Init(const wchar_t* pName, uint32_t nId, char bFlag, uint32_t nGroup); // 0x00812160
-    Wnd* FindWindowByID(uint32_t nId, char bFlag);                              // 0x008105b0
 };
 struct RectF_s00de_5040 {
     float left;      // +0x00
@@ -874,7 +911,6 @@ inline bool GetBoolProperty_s00de_5040(cPropertyList_s00de_5040* pPrefs, uint32_
     return true;
 }
 struct NetworkActivityProc {
-    NetworkActivityProc* Ctor();                     // 0x00e01690 (returns its this)
 };
 struct cWindowManager_s00de_5040 {
     virtual void* w04();                             // +0x04
@@ -1072,7 +1108,6 @@ public:
 class cSPUILayout_s00de_9a00 {
 public:
     uint32_t  mPad00[13];                                           // +0x000
-    tIWindow* FindWindowByID(uint32_t nID, int32_t nFlag);          // 0x008105b0
     void      SetVisibility(int32_t nFlag);                         // 0x00810590
     void      Shutdown(uint32_t nFlag);                             // 0x00811ad0
 };
@@ -1191,7 +1226,6 @@ public:
     virtual void*    v50();                                 // +0x50
     virtual bool     v54();                                 // +0x54
     virtual void     v58(uint32_t nArg, cUIMessage* pMsg);  // +0x58
-    void FUN_00e00670(uint32_t nA, uint32_t nB);            // 0x00e00670
 };
 class cSaveGameUI : public cUIObject {
 public:
@@ -1322,7 +1356,6 @@ public:
     uint32_t      mPad00;                       // +0x00
     cAssetBrowser mBrowser;                     // +0x04
 
-    void FUN_00de52d0();                        // 0x00de52d0
 };
 class cKeyTree {
 public:
@@ -1412,7 +1445,6 @@ public:
     uint32_t mnFlags10;                         // +0x10
 
     void FUN_005dd750(uint32_t* pOut);          // 0x005dd750
-    void Destruct(int32_t nFlag);               // 0x0093db80
 };
 class cPropertyList {
 public:
@@ -1622,7 +1654,7 @@ void* __cdecl FUN_00b3d300();                          // 0x00b3d300
 void* __stdcall FUN_00b3d410(int a, int* pKey, int b);  // 0x00b3d410 (args ignored; returns mgr)
 void* __cdecl FUN_00ad7db0();                          // 0x00ad7db0
 char  __fastcall FUN_00ad7e20(void* self);             // 0x00ad7e20
-struct ModalShim { void SetModal(int a); };            // 0x00ad7e40  thiscall, ret 4
+struct ModalShim { };            // 0x00ad7e40  thiscall, ret 4
 char  __cdecl FUN_00805180();                          // 0x00805180
 void* __cdecl FUN_00401090();                          // 0x00401090
 char  __cdecl FUN_00e01380();                          // 0x00e01380
@@ -1786,6 +1818,7 @@ virtual void v16();
 virtual void v17();
 virtual void v18();
     virtual void StopCheats(int);                             // +0x4c
+    void setModal(int);  // 0x00ad7e40
 };
 class cTriggerReceiver {
 public:
@@ -1999,7 +2032,6 @@ struct cStarName {
     WString mName;              // +0x18
     uint8_t pad28[0x17c];
     Vector3 mPos;               // +0x1a4
-    Vector3* GetPosition();     // 0x00b8d8e0
 };
 struct cGameInfo {
     WString mPath;              // +0x00
@@ -2173,8 +2205,6 @@ struct cSetting410 {
 struct NounMgr {
     uint8_t pad00[0x74];
     void* mpTerrainSphere;      // +0x74
-    void ResetEdits();          // 0x00b20fb0
-    cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
 struct cPlanetModel {
     bool SetPosition(Vector3* pos, int a, int b);   // 0x00b8d8a0
@@ -2192,7 +2222,6 @@ struct AssetBrowserObj {
     bool CloneModelAsset(ResourceKey key, ResourceKey* pOut, uint32_t id, bool flag); // 0x00646370
 };
 struct cSetting9 {
-    cAvatarProfile* GetAvatarProfile();   // 0x004df420
 };
 // ---- items of slice s00deb840 end
 
@@ -2986,9 +3015,7 @@ public:
 extern cRandomLC_s00df_1e70 gRandom;                                       // 0x01601760
 class cTimerList {
 public:
-    void Restart();                                             // 0x00571e80
     long long GetElapsedTime();                                 // 0x0093a5e0
-    void SetBoolProperty();                                     // 0x0093a2e0
     int32_t mnTimeLow;                                          // 0x000
     int32_t mnTimeHigh;                                         // 0x004
     uint8_t mPad008[0x10];                                      // 0x008
@@ -3195,7 +3222,6 @@ public:
 
     void GetRandomKey(KeyVec* pKeys);                           // 0x00df1e70
 
-    void SetCurrentState(int32_t nState);                       // 0x00df0670
     void SetLayout(void* pLayout);                              // 0x00dedda0
     void UpdateLocks();                                         // 0x00dec570
     void UpdateButtonStdDrawable(int32_t nWindowID, cButtonDrawable* pParam); // 0x00dee770
@@ -3204,8 +3230,6 @@ public:
     void UpdateSpecialitySummaryText();                         // 0x00df0190
     void UpdateNavigationControls();                            // 0x00def8c0
     void FillComboBoxes();                                      // 0x00df00b0
-    bool FUN_00dec4a0();                                        // 0x00dec4a0
-    void FUN_00dee2a0();                                        // 0x00dee2a0
     bool FUN_00ded0b0(Key* pKey);                               // 0x00ded0b0
     void FUN_00ded030();                                        // 0x00ded030
     bool FUN_00deee80(int32_t nState);                          // 0x00deee80
@@ -3258,7 +3282,6 @@ struct IWindow_s00df_2d80 {                                   // a cSPUIWindow /
 };
 struct SPUILayout {
     char pad[0x18];
-    IWindow_s00df_2d80* FindWindowByID(unsigned id, int flag); // 0x008105b0  __thiscall
 };
 struct GGE {                                        // kGUI_PanelIDs
     char pad00[0x103];
@@ -3372,6 +3395,8 @@ struct Sim {
     char pad[0x630];
     Sim* Ctor();                                    // 0x00df0c00  (returns this)
     void Fn3410();                                  // 0x00df3410
+    void release16c();  // 0x00ad7d40
+    void goStop();  // 0x00ad7dc0
 };
 struct Holder { char pad[8]; Sim* m8; };            // object taking the new Simulator
 // ---- items of slice s00df2d80 end
@@ -3730,14 +3755,12 @@ struct Prop {                         // cProperty returned by PropList::y24
 struct PanelMgr;                      // layout sub-object + property list
 struct LayoutObj {
     char pad000[0x18];
-    WinVt* FindWindowByID(uint32_t id, int b);   // 0x008105b0
 };
 struct PanelMgr {
     char       pad000[0x144];
     LayoutObj  mLayout;               // +0x144
     PathProp*  mp15c;                 // +0x15c
     void FUN_00de9ec0();              // 0x00de9ec0
-    void FUN_00de5330(int v);         // 0x00de5330
 };
 struct SW20Obj {                      // embedded object at WinA+0x20
     char  pad000[0x10];
@@ -3803,7 +3826,6 @@ struct IWindow_s00df_9650 {                          // a cSPUIWindow / cSPUILay
 struct SPUILayout_s00df_9650 {
     char pad[0x18];
     void      Shutdown(unsigned);                  // 0x00811ad0  __thiscall
-    IWindow_s00df_9650*  FindWindowByID(unsigned id, int flag); // 0x008105b0  __thiscall
 };
 struct LocaleLookup_s00de_f400 {                       // 0x00ad3da0
     unsigned* Find(unsigned* pKey);
@@ -3830,7 +3852,6 @@ struct GGE_s00df_9650 {
     int   m1F8;                                    // +0x1f8
 
     void Fn5260();                                 // 0x00de5260
-    void Fn5300();                                 // 0x00de5300
     void Fn53d0(int);                              // 0x00de53d0
     void Fn9ec0();                                 // 0x00de9ec0
 };
@@ -3840,7 +3861,6 @@ struct RandomLCG_s00df_9650 { };  // 0x00a68fb0
 extern RandomLCG_s00df_9650 _sMathRandom;                     // 0x01601760
 struct Stopwatch_s00df_9650 {  // 0x0093a1a0
     int mUnits;
-    void SetUnits(int u);  // 0x0093a1a0 (Stopwatch::SetUnits)
 };
 struct AGSwarm   { void FnB760(); void SpawnOne(); void FnBad0(void* arg); };
 struct B3        { void Fn7dec0(); };              // 0x00b7dec0
@@ -3973,10 +3993,7 @@ struct GGUI {
     void*    m168;               // +0x168
     void*    m16c;               // +0x16c
 
-    void      FUN_00df95d0();                            // 0x00df95d0
     void      FUN_00df8330();                            // 0x00df8330
-    void      FUN_00df6c40();                            // 0x00df6c40
-    void      FUN_00df6980();                            // 0x00df6980
     void      FUN_00df97d0();                            // 0x00df97d0
     void      FUN_00df9770();                            // 0x00df9770
     void      FUN_00df97e0();                            // 0x00df97e0
@@ -4422,8 +4439,6 @@ void* __fastcall FUN_00e20780(void* mem);                                       
 extern "C" cModelSetup* g_objA = 0;       // 0x016a0b08
 inline void* VFn(void* p, int off) { return *(void**)(*(char**)p + off); }
 struct PanelOps {
-    void M4450(int a, float b, float c, int d);   // 0x00de4450
-    void M44a0(int a, float b, float c, int d);   // 0x00de44a0
     void M44f0(float a, float b, int c);          // 0x00de44f0
     void M8760(float a, float b);                 // 0x00de8760
     void Ma200();                                 // 0x00dea200
@@ -4458,11 +4473,9 @@ extern int* sAppPreferences;                // 0x015fd91c  SP::_sAppPreferences
 extern "C" void __cdecl operator_delete(void*);              // 0x00f47380  ??3@YAXPAX@Z
 extern int* kGUI_PanelIDs_s00de_1710;                  // 0x016a1344  the GUI panel base pointer
 struct Layout_s00de_1710 {
-    int* FindWindowByID(int id, int flag);          // 0x008105b0  __thiscall
 };
 struct GlobalUI_s00de_1710 {
     int* FindWindowByID(int id);                    // 0x00e012b0  __thiscall
-    void SetVisibility(int v);                      // 0x00e01350  __thiscall
 };
 void  __cdecl SP_cSPUISpace_KillSetiEffects(int, int);      // 0x00435ed0
 void  __cdecl SP_cSPUIAssetBrowser_AdvancedLaunch(void*);   // 0x0064a990
@@ -4508,10 +4521,7 @@ struct SG {
     void  FUN_00de11a0();                                   // 0x00de11a0
     char  FUN_00de13d0(int, int);                           // 0x00de13d0
     void  FUN_00de0ae0(int);                                // 0x00de0ae0  $E441
-    void  FUN_00de0670(int, int);                           // 0x00de0670
-    void  FUN_00de5330(int);                                // 0x00de5330
     void  ShowSaveDialog();                                   // 0x00de5260
-    void  FUN_00de5300();                                   // 0x00de5300
     void  FUN_00dda090();                                   // 0x00dda090
     void  FUN_00de1a90(int);
     bool  FUN_00de1ae0(int, void*);
@@ -4755,7 +4765,6 @@ class cStarEntry;
 class cWindowManager {
 public:
     cUIWindow_s00de_23a0* FindWindowByID(uint32_t nID);    // 0x00e012b0
-    void* GetActiveXform();                     // 0x0093b6c0
 };
 class cSPUIGlobalUI_s00de_23a0 {
 public:
@@ -4874,7 +4883,6 @@ cLocalPlayer* __stdcall GetLocalPlayer(uint32_t nID);         // 0x0067cab0 (cal
 class cEffectSet {
 public:
     void SetFlag(int nFlag);                                  // 0x00df6850
-    void Highlight(int nFlag);                                // 0x00df6700
 };
 class cRolloverManager {
 public:
@@ -5050,7 +5058,6 @@ public:
 class cSPUILayout_s00de_41b0 {                                     // a named SPUI layout
 public:
     uint8_t     mPad00[0x18];
-    tGUIObject* __thiscall FindWindowByID(uint32_t nID, int nFlag); // 0x008105b0
 };
 class tEntryIface38 {                                   // the entry's UI-forwarding interface at +0x38
 public:
@@ -5090,8 +5097,6 @@ class tTriggerMgr {                                     // the trigger manager (
 public:
     uint8_t mPad00[0x2c];
     int32_t mn2c;                                       // +0x2c
-    void __thiscall FUN_00ad7dc0();                     // 0x00ad7dc0
-    void __thiscall FUN_00ad7d40();                     // 0x00ad7d40
     void __thiscall FUN_00adffd0();                     // 0x00adffd0
 };
 class tBannerList {
@@ -5114,12 +5119,10 @@ public:
     int32_t mn2c;                                       // +0x2c
     void __thiscall FUN_00df5540();                     // 0x00df5540
     bool __thiscall FUN_00df5830(void* pArg);           // 0x00df5830
-    void __thiscall FUN_00df58f0();                     // 0x00df58f0
     bool __thiscall FUN_00df59c0(void* pArg);           // 0x00df59c0
     void __thiscall FUN_00df55b0(int nArg);             // 0x00df55b0
     void __thiscall FUN_00df5670(char bFlag);           // 0x00df5670
     uint32_t __thiscall FUN_00df5aa0(char bFlag);       // 0x00df5aa0
-    bool __thiscall FUN_00df5420();                     // 0x00df5420
     cDownloadDialog_s00de_41b0* __thiscall ctor5c80();             // 0x00df5c80
     cDownloadDialog_s00de_41b0* __thiscall ctor5940();             // 0x00df5940
     void __thiscall AddRef();                           // vtable slot 0
@@ -5166,7 +5169,6 @@ public:
     cVarListSerializer mSerializer;                     // +0x0c
     uint8_t mWork[0xa00];                               // +0x20
     C3*  __thiscall ctorB(tFile* pFile, void* pA, void* pB, void* pC);  // 0x00693d60
-    void __thiscall FUN_00692ea0();                     // 0x00692ea0
     void __thiscall FUN_00693900();                     // 0x00693900
 };
 class tRBNode {
@@ -5832,7 +5834,6 @@ struct IWindow_s00df_3be0 {
 };
 class cSPUILayout_s00df_3be0 { public:
     uint32_t pad[3];
-    IWindow_s00df_3be0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
 };
 struct IRefObj_s00df_3be0 {
     PV
@@ -5899,25 +5900,6 @@ struct cGalaxyGameEntryUIStateMachine_s00df_3be0 : cGGEUIStateBase_s00df_3be0, c
     cGameInfo_s00df_3be0* mpGameInfo;                     // +0x628
 
     void UpdateNavigationControls();           // 0x00def8c0
-    void SetLevel(int level);                  // 0x00df2ea0
-    void Unk_df2550();                         // 0x00df2550
-    void Unk_deef20(uint32_t a, void* b, int c);   // 0x00deef20
-    void PickRandomAssets(int a);              // 0x00df3ab0
-    void Unk_df2660();                         // 0x00df2660
-    bool Unk_dec540(uint32_t a);               // 0x00dec540
-    void PickRandomVehicle();                  // 0x00df2d80
-    void PickRandomBuilding();                 // 0x00df2d60
-    void PickRandomCreature();                 // 0x00df2bb0
-    void SetCurrentState(int s);               // 0x00df0670
-    void MakeRandomName();                     // 0x00defc80
-    void SetStateSummaryText(int a, uint32_t b, uint32_t c);   // 0x00defd10
-    void SetupPanelA(uint32_t id);             // 0x00df2920
-    void SetupPanelB(uint32_t id);             // 0x00df2770
-    void Init(uint32_t id);                    // 0x00df32d0
-    void EditExistingAsset(uint32_t id);       // 0x00ded410
-    void Unk_deede0();                         // 0x00deede0
-    void MakeNewAsset(uint32_t id);            // 0x00dec7c0
-    void LoadAsset(uint32_t id);               // 0x00dec940
 
     void HandleEvent(uint32_t id);
     void SelectTheme(uint32_t theme);                  // 0x00defdd0
@@ -5947,7 +5929,6 @@ IWinTextEdit* InterfaceCastTextEdit(IWindow_s00df_3be0* w);   // 0x005febd0
 struct cGalaxyGameEntryUIHost {
     uint8_t pad00[8];
     cGalaxyGameEntryUIStateMachine_s00df_3be0* mpState;              // +0x08
-    void Unk_e00670(uint32_t id, uint32_t arg);           // 0x00e00670
     void HandleUIEvent(uint32_t id, uint32_t arg);        // 0x00df46d0
 };
 // ---- items of slice s00df3be0 end
@@ -7100,7 +7081,6 @@ struct cSPUIWindow {                                // window object
 };
 struct cSPUILayout_s00df_e460 {                                // layout anchored at space+0x48
     uint8_t mData[0x36];
-    cSPUIWindow* FindWindowByID(uint32_t id, int flag);   // 0x008105b0 ret 8
 };
 struct WString_s00df_e460 {
     wchar_t* mpData;                                // +0x00
@@ -7415,7 +7395,6 @@ virtual void _v1c();
 };
 cTextDisplayHost* TextDisplayHost();                                     // 0x0067de40
 struct cAchievementsController {
-    bool IsDisabled();                                                   // 0x005c0dd0
     void AwardAchievement(uint32_t id);                                   // 0x00676710
 };
 cAchievementsController* AchievementsController();                       // 0x00675250
@@ -7841,7 +7820,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x6579712:
-        if (!mbAchievementSent && !AchievementsController()->IsDisabled()) {
+        if (!mbAchievementSent && !((cAchievementsController_s005c_0dd0*)AchievementsController())->IsDisabled()) {
             mPendingMessages.insert((cMessage_s00de_8ad0*)pMessage);
             if (!gbSkipSave)
                 ShowSaveDialog();
@@ -8120,7 +8099,6 @@ struct IWindow_s00df_47b0 {
 };
 class cSPUILayout_s00df_47b0 { public:
     uint32_t pad[3];
-    IWindow_s00df_47b0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
 };
 struct cAppWindow {
     void GetClientRect(IntRect* rect);   // 0x007c4010
@@ -8138,7 +8116,6 @@ cAppSystem_s00df_47b0* AppSystem_s00df_47b0();   // 0x0067dd00
 struct cStarRecord_s00df_47b0 {
     uint32_t pad[0x16];
     uint32_t m58;
-    uint32_t Get58();                  // 0x00989360 (returns m58)
     void Reset(int flags);             // 0x00bbaa80
 };
 struct cStarManager_s00df_47b0 {
@@ -8206,11 +8183,7 @@ struct cGalaxyGameEntryUIStateMachine_s00df_47b0 {
     cGameInfo_s00df_47b0* mpGameInfo;                     // +0x628
 
     void ResetGameUI();                                  // 0x00dec460
-    void MakeRandomName();                               // 0x00defc80
     void SetupPanelA(uint32_t id);                       // 0x00df2920
-    void SetupPanelB(uint32_t id);                       // 0x00df2770
-    void SetCurrentState(int state);                     // 0x00df0670
-    void RefreshUI();                                    // 0x00ded7d0
     void FillStarterWorldCombo(IWindow_s00df_47b0* combo);          // 0x00df1ba0
     void SelectStarterWorld(IWindow_s00df_47b0* combo, uint32_t v); // 0x00decf20
     void UpdateNavigationControls();                     // 0x00def8c0
@@ -8458,7 +8431,6 @@ virtual void vb4();
     virtual void SetSomething(int a, int b);               // 0xb8
 };
 class cSPUILayout_s00df_8730 { public:
-    IWindow_s00df_8730* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0
     void Shutdown(uint32_t flags);                         // 0x00811ad0
     uint32_t pad[3];
 };
@@ -8681,7 +8653,6 @@ struct cStarManagerList {
 struct cStarManager_s00df_8730 {
     uint32_t pad[0x3c];
     cStarManagerList mList;                                // +0xf0
-    cStarManagerList* QueryList();                         // 0x00ba6300
 };
 cStarManager_s00df_8730* StarManager_s00df_8730();                               // 0x00b3d2a0
 // ---- items of slice s00df8730 end
@@ -8766,7 +8737,6 @@ struct Obj_s00df_a5c0 {
     unsigned char M_ec5a60(int* pos, int a, int b); // 0x00ec5a60
     void* M_8105b0(int id, int flag);               // 0x008105b0
     unsigned char M_810590(int v);                  // 0x00810590
-    void  M_e3e350(int a, void* b, int c);          // 0x00e3e350
     void  M_93db80(int a);                          // 0x0093db80
     void  M_422e20(void* p);                        // 0x00422e20
     char* M_41e920();                               // 0x0041e920
@@ -9044,7 +9014,7 @@ int __fastcall FUN_00ddda30(void* self)
 // @ 0x00dddaa0
 char __stdcall FUN_00dddaa0(int a1, float a2, float a3, int a4)
 {
-    ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M4450(a1, a2, a3, a4);
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de4450(a1, a2, a3, a4);
     if (kGUI_PanelIDs_s00dd_cdc0->mState == 4)
         return 1;
     if (a1 == 0x3ea) {
@@ -9059,7 +9029,7 @@ char __stdcall FUN_00dddaa0(int a1, float a2, float a3, int a4)
 char __stdcall FUN_00dddb10(int a1, float a2, float a3, int a4)
 {
     if (kGUI_PanelIDs_s00dd_cdc0 != 0)
-        ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M44a0(a1, a2, a3, a4);
+        ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de44a0(a1, a2, a3, a4);
     if (kGUI_PanelIDs_s00dd_cdc0->mState == 4)
         return 1;
     if (a1 == 0x3ea) {
@@ -9598,22 +9568,22 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     LI LStack_8;
 
     *(int*)(param_1 + 0x38) = 0;
-    ((SG*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x198))->FUN_00de0670(1, 0);
-    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
+    ((cInterfaceState*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x198))->BeginSequence(1, 0);
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
     ((SG*)kGUI_PanelIDs_s00de_1710)->ShowSaveDialog();
     piVar4 = SP_MovieSystem();
     if (piVar4 != 0) {
         ((void(__thiscall*)(void*, int))((void**)(*(int**)piVar4))[0x40 / 4])(piVar4, 1);
     }
-    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
     *(int*)(param_1 + 0xa8) = 0;
     *(char*)(param_1 + 0x21) = 0;
     *(char*)(param_1 + 0xd0) = 0;
-    piVar4 = ((Layout_s00de_1710*)((char*)kGUI_PanelIDs_s00de_1710 + 0x144))->FindWindowByID(0x615a5ff, 1);
+    piVar4 = ((int*)((cSPUILayout*)((char*)kGUI_PanelIDs_s00de_1710 + 0x144))->FindWindowByID(0x615a5ff, 1));
     if (piVar4 != 0) {
         ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 1, 0);
     }
-    ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->SetVisibility(1);
+    ((GlobalUI*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->SetVisibility(1);
     *(int*)(param_1 + 0x38) = 0;
     EA_Stopwatch_SetUnits((void*)(param_1 + 8), 4);
     unsigned uLow;
@@ -10219,7 +10189,7 @@ void cUICalloutSequencer::Update(float fDeltaTime)
     float fB;
     GetCameraBasis(&fB, &fA);
     if (!pSettings || !pSettings->mbFreeCam) {
-        mpB0 = gUI->mpWindows->GetActiveXform();
+        mpB0 = ((cUILayeredObject_s0093_b6c0*)gUI->mpWindows)->GetBuffer();
         PostCalloutXform(&mnPad40, fA, fB, mnEventID);
     }
     pWindow = gUI->mpWindows->FindWindowByID(gHintWindowId);
@@ -10452,7 +10422,7 @@ void cUIHintTrigger::Close()
     GetRolloverManager()->SetupRolloverStarEffects();
     for (uint32_t i = 0; i < (uint32_t)(gUI->mppStarsEnd - gUI->mppStars); ++i)
         gUI->mppStars[i]->SetFlag(1);
-    mpOwner->mpEffectSet->Highlight(0);
+    ((WinA*)mpOwner->mpEffectSet)->FUN_00df6700(0);
     cGameDataIface* pData = ((cGameDataIface*)GetGameData())->GetSub();
     pData->SetStar(mpOwner->mnID, false);
     CalloutMessageBox(this, &gGalaxyMessageSpec);
@@ -10521,7 +10491,7 @@ void GameEntry::OnModalWindowEnd(u32 a2, u32 a3)
         }
         mn40 = *(u32*)0x16a0f18;
         Mgr* mgr = (Mgr*)FUN_0067cab0();
-        mn44 = mgr->FUN_8013c0();
+        mn44 = ((cCursorMgr_s0080_13c0*)mgr)->GetCursor();
         mgr = (Mgr*)FUN_0067cab0();
         ((cSPUICursorManager*)mgr)->SetLocalCursor(0x1003);
         return;
@@ -11119,8 +11089,8 @@ void __thiscall cGalaxyGameEntryImpl::OnActivate()
         void* pR = ((void*(__thiscall*)(void*))VFN(pQ, 0x38))(pQ);
         AssignRef_s00de_41b0(&m198, pR, 0, 4);
     }
-    ((tTriggerMgr*)FUN_00b3d4d0())->FUN_00ad7dc0();
-    ((tTriggerMgr*)FUN_00b3d4d0())->FUN_00ad7d40();
+    ((Sim*)FUN_00b3d4d0())->goStop();
+    ((Sim*)FUN_00b3d4d0())->release16c();
     ((tTriggerMgr*)FUN_00b3d4d0())->FUN_00adffd0();
 }
 
@@ -11132,7 +11102,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4850()
     if (pFile != 0) {
         pFile->v00();
         archive.ctorB(pFile, &g_dw1897c18, &g_dw1897c18, &g_dw1897c18);
-        archive.FUN_00692ea0();
+        ((C3_s0069_2ea0*)&archive)->FUN_00692ea0();
         archive.mSerializer.ctor(this, &g_dw15a38b8, 0x1a80d26);
         archive.mSerializer.Serialize(archive.mpSerialized);
         archive.FUN_00693900();
@@ -11158,7 +11128,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4910()
     unsigned i = 0;
     cSPUILayout_s00de_41b0* pLayout = &mLayoutB144;
     for (; i < 3; i++) {
-        tGUIObject* pWindow = pLayout->FindWindowByID(aIDs[i], 1);
+        tGUIObject* pWindow = ((tGUIObject*)((cSPUILayout*)pLayout)->FindWindowByID(aIDs[i], 1));
         if (pWindow != 0) {
             tGUIObject* pWidget = pWindow->v0c(0x8ed27e7a);
             if (pWidget != 0) {
@@ -11171,7 +11141,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4910()
     }
     if (FUN_00685520(2)) {
         for (i = 3; i < 5; i++) {
-            tGUIObject* pWindow = pLayout->FindWindowByID(aIDs[i], 1);
+            tGUIObject* pWindow = ((tGUIObject*)((cSPUILayout*)pLayout)->FindWindowByID(aIDs[i], 1));
             if (pWindow != 0) {
                 tGUIObject* pWidget = pWindow->v0c(0x8ed27e7a);
                 if (pWidget != 0) {
@@ -11191,7 +11161,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4a70()
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x28, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5c80() : 0;
     if (pDlg == g_pDownloadDialogA)
-        g_pDownloadDialogA->FUN_00df58f0();
+        ((cDownloadDialog*)g_pDownloadDialogA)->FUN_00df58f0();
     AssignRef_s00de_41b0((void**)&g_pDownloadDialogA, pDlg, 0, 4);
     bool bHit = g_pDownloadDialogA->FUN_00df5830(&mf0->mObj44);
     g_pDownloadDialogA->FUN_00df5540();
@@ -11202,7 +11172,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4a70()
 void __cdecl PreparePublish()
 {
     if (g_pDownloadDialogA != 0) {
-        g_pDownloadDialogA->FUN_00df58f0();
+        ((cDownloadDialog*)g_pDownloadDialogA)->FUN_00df58f0();
         if (g_pDownloadDialogA != 0) {
             cDownloadDialog_s00de_41b0* pOld = g_pDownloadDialogA;
             g_pDownloadDialogA = 0;
@@ -11247,7 +11217,7 @@ void __stdcall FUN_00de4bc0(char bFlag)
 bool __cdecl IsPaused()
 {
     if (g_pDownloadDialogB != 0)
-        return g_pDownloadDialogB->FUN_00df5420();
+        return ((cDownloadDialog_s00df_5420*)g_pDownloadDialogB)->FUN_00df5420();
     return true;
 }
 
@@ -11411,7 +11381,7 @@ void cGalaxyGameEntryImpl::UpdateLoginButton(char bShowName)
 void cGalaxyGameEntryImpl::ShowSaveDialog(void)
 {
     if (mFlag1f5 == 0) {
-        if (!GetController_00675250()->FUN_005c0dd0()) {
+        if (!((cAchievementsController_s005c_0dd0*)GetController_00675250())->IsDisabled()) {
             for (RBNode* n = (RBNode*)mRbTree.root;
                  n != (RBNode*)((char*)this + 0x258);
                  n = (RBNode*)RBTreeIncrement(n)) {
@@ -11595,11 +11565,11 @@ void cGalaxyGameEntryImpl::FUN_00de5950(void)
     const uint32_t ids[5] = { 0x615b966, 0x61dd69b, 0x615b616, 0x70d74e7, 0x70d7509 };
     uint32_t i;
     for (i = 0; i < 3; ++i)
-        mLayout144.FindWindowByID(ids[i], 1)->w65(this != 0 ? (IWinProc*)&mTree4 : 0);
+        ((Wnd*)((cSPUILayout*)&mLayout144)->FindWindowByID(ids[i], 1))->w65(this != 0 ? (IWinProc*)&mTree4 : 0);
 
     if (IsWorldLayoutFlagSet(2)) {
         for (i = 3; i < 5; ++i)
-            mLayout144.FindWindowByID(ids[i], 1)->w65(this != 0 ? (IWinProc*)&mTree4 : 0);
+            ((Wnd*)((cSPUILayout*)&mLayout144)->FindWindowByID(ids[i], 1))->w65(this != 0 ? (IWinProc*)&mTree4 : 0);
 
         mb271 = 1;
         cPropertyList_s00de_5040* pPrefs = g_pAppPreferences_s00de_5040;
@@ -11648,7 +11618,7 @@ void cGalaxyGameEntryImpl::FUN_00de5950(void)
         if (pProcHost != 0) {
             NetworkActivityProc* pProc =
                 (NetworkActivityProc*)EAllocNew(0x34, "UI/NetworkActivityProc", 0, 0, 0, 0);
-            pProc = (pProc != 0) ? pProc->Ctor() : 0;
+            pProc = (pProc != 0) ? ((NetworkActivityProc*)((NetObj*)pProc)->Ctor()) : 0;
             ((Wnd*)pProcHost->w04())->w65(pProc);
         }
     }
@@ -11997,7 +11967,7 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
         return false;
 
     case 0x595e0a8:
-        ((cAssetBrowserHost*)((uint8_t*)this - 4))->FUN_00de52d0();
+        ((cGalaxyGameEntryImpl*)((uint8_t*)this - 4))->FUN_00de52d0();
         return false;
 
     case 0x61dd69b:
@@ -12015,7 +11985,7 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
     case 0x2f1cd64:
     case 0x615b616:
         if (this->mp34 != 0)
-            this->mp34->FUN_00e00670(0x42, 0);
+            ((KeyObj*)this->mp34)->Dispatch(0x42, 0);
         return false;
 
     case 0x6709a13:
@@ -12039,7 +12009,7 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
             GetBoolProperty(pPrefs, 0x80d7de1, &bEnabled);
             if (bEnabled == 0)
             {
-                tIWindow* pWindow = this->mLayout140.FindWindowByID(0x806a310, 1);
+                tIWindow* pWindow = ((tIWindow*)((cSPUILayout*)&this->mLayout140)->FindWindowByID(0x806a310, 1));
                 if (pWindow != 0)
                     pWindow->v7c(1, 0);
 
@@ -12048,7 +12018,7 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
                 variant.FUN_005dd750(&nResource);
                 pPrefs->v14(0x80d7de1, &variant);
                 if ((variant.mnFlags10 & 4) != 0)
-                    variant.Destruct(0);
+                    ((EA::Variant*)&variant)->Destruct(0);
                 SP_SaveResource(pPrefs, SP_GetSaveArea(0x11ac192, 0));
             }
             KillSetiEffects(GetRecorderState(), 0x6cd343dc);
@@ -12287,9 +12257,9 @@ void cPaintSystem::FUN_00dea560()
 
     if (this->mp14 != 0)
     {
-        tIWindow* pA = ((cSPUILayout_s00de_9a00*)this->mp14)->FindWindowByID(0x6776fe0, 1);
+        tIWindow* pA = ((tIWindow*)((cSPUILayout*)this->mp14)->FindWindowByID(0x6776fe0, 1));
         pA->v7c(1, 0);
-        tIWindow* pB = ((cSPUILayout_s00de_9a00*)this->mp14)->FindWindowByID(0x6776fe1, 1);
+        tIWindow* pB = ((tIWindow*)((cSPUILayout*)this->mp14)->FindWindowByID(0x6776fe1, 1));
         pB->v7c(1, 0);
         ((cSPUILayout*)this->mp14)->Shutdown(1);
 
@@ -12404,7 +12374,7 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
             return true;
         if ((uint32_t)FUN_00ad7db0() != *(uint32_t*)((char*)param + 8))
             return true;
-        ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
+        ((Screen*)FUN_00b3d4d0())->setModal(1);
         PI(0x1ec) = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
         if (PIP(0x1ac) != 0) {
@@ -12435,7 +12405,7 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
         return true;
     case 0x66f6b6f:
         PIB(0x1f4) = 0;
-        ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
+        ((Screen*)FUN_00b3d4d0())->setModal(1);
         PI(0x1ec) = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
         return true;
@@ -12791,7 +12761,7 @@ void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
     {
         void* mgr = FUN_00b3d4d0();
         if (FUN_00ad7e20(mgr) == 0)
-            ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
+            ((Screen*)FUN_00b3d4d0())->setModal(1);
     }
     g_kPanelIDs->mLayout144.SetVisibility(false);
 }
@@ -12934,8 +12904,8 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
 {
     cGameInfo* gi = mpGameInfo;
 
-    ((NounMgr*)NounManager())->ResetEdits();
-    cTerrainSphere* sphere = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    ((SP::cGameNounManager*)NounManager())->FUN_00b20fb0();
+    cTerrainSphere* sphere = ((cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere());
     gpGGE->mb1f0 = false;
 
     ResourceKey query = gi->mKey4C;
@@ -12991,13 +12961,13 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
         SetupTerrainFromGame(gi);
     }
 
-    gi->mpAvatar = ((cSetting9*)GetSetting9())->GetAvatarProfile();
+    gi->mpAvatar = ((cAvatarProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9())->GetAvatarProfile());
     if (((cAppSystem*)AppSystem())->IsFeatureEnabled()) {
         if (gi->GetStarRecord()->mbAC)
             gi->GetStarRecord()->Measure(1);
     }
 
-    cTerrainSphere* sphere2 = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    cTerrainSphere* sphere2 = ((cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere());
     sphere2->mu1150 = gi->mKey70.mnInstanceID;
     sphere2->mu1154 = gi->mKey70.mnTypeID;
     sphere2->mu1158 = gi->mKey70.mnGroupID;
@@ -13033,7 +13003,7 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
         ((cGameMode*)GetGameMode())->AddStar(gi);
         if (gi->GetStarRecord()->mbAC) {
             cStarName* pName = gi->GetStarRecord()->GetName(0);
-            Vector3 pos = *pName->GetPosition();
+            Vector3 pos = *((Vector3*)((cModelObj_s00b8_d8e0*)pName)->GetPos());
             pName->mName = gi->mPath;
             ((cPlanetModel*)GetPlanetModel())->SetPosition(&pos, 0, 1);
             ((cSystemX*)GetSystemX())->PostMessage(0x7b023a50);
@@ -14654,7 +14624,7 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def750(uint32_t
     uint32_t* pId = pLookup->Find(&key);
     uint32_t found = *pId;
     IWindow_s00df_9650* w =
-        ((SPUILayout_s00df_9650*)((char*)this + 0x28))->FindWindowByID(found, 1);
+        ((IWindow_s00df_9650*)((cSPUILayout*)((char*)this + 0x28))->FindWindowByID(found, 1));
     if (w != 0) {
         void* pArg = (void*)value;
         w->Slot80(pArg);
@@ -14733,8 +14703,7 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::MakeRandomName()
     if (*(void**)(self + 0x628) != 0) {
         *(NameString_s00df_fc80*)*(void**)(self + 0x628) = FUN_00defc00();
 
-        IWindow_s00df_9650* w = ((SPUILayout_s00df_9650*)(self + 0x28))
-                                    ->FindWindowByID(0x5400fa5, 1);
+        IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)(self + 0x28))->FindWindowByID(0x5400fa5, 1));
         if (w != 0) {
             IWindow_s00df_9650* o = (IWindow_s00df_9650*)w->Slot0C(0xcf428691);
             if (o != 0)
@@ -15035,13 +15004,13 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::OnAssetBrowserSelection(Key*
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::DoStartNewGame(int32_t nElapsedMs)
 {
     if (mbField70 != 0) {
-        if (!FUN_00dec4a0())
+        if (!((cGalaxyGameEntryUIStateMachine*)this)->CanPlay())
             return;
 
         mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
         mLayout.FindWindowByID(0x5812792, 1)->Show(1, 0);
-        SetCurrentState(0);
-        FUN_00dee2a0();
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0);
+        ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->TearDownUI();
         gpGameUI->SetModeObject(mpModel);
         mStateList.Reset();
         FUN_00b3d360_s00df_1e70()->DoUpdate();
@@ -15061,16 +15030,16 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::DoStartNewGame(int32_t nElap
         return;
 
     if (mTimer.mnTimeLow == 0 && mTimer.mnTimeHigh == 0)
-        mTimer.Restart();
+        ((EA::Stopwatch*)&mTimer)->Restart();
 
     long long nElapsed = mTimer.GetElapsedTime();
     if ((float)(uint64_t)nElapsed * g_fElapsedTimeScale > 1.0f) {
-        mTimer.SetBoolProperty();
+        ((EA::Stopwatch*)&mTimer)->Stop();
         if (maModePanels[6].mnField10 == 0) {
-            SetCurrentState(1);
+            ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(1);
             return;
         }
-        SetCurrentState(mpStateListBegin[0]);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(mpStateListBegin[0]);
     }
 }
 
@@ -15104,7 +15073,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectNextState()
         ++nIndex;
     }
 
-    SetCurrentState(mpStateListBegin[nIndex]);
+    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(mpStateListBegin[nIndex]);
     mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 
     cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x5944089, 1);
@@ -15146,7 +15115,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectPreviousState()
                     return;
             }
 
-            SetCurrentState(mpStateListBegin[nPrevious]);
+            ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(mpStateListBegin[nPrevious]);
             mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 
             if (mLayout.FindWindowByID(0x5944089, 1) == nullptr)
@@ -15158,7 +15127,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectPreviousState()
         return;
     }
 
-    SetCurrentState(1);
+    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(1);
     mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 }
 
@@ -15369,7 +15338,7 @@ void StateMachine::PickRandomVehicle()
 // @ 0x00df2e20
 void Impl::TestEditorToGame(int* p)
 {
-    IWindow_s00df_2d80* w = this->mLayout.FindWindowByID(0x5384881, 1);
+    IWindow_s00df_2d80* w = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x5384881, 1));
     w->Slot7C(1, 1);
     kGUI_PanelIDs_s00df_2d80->Fn53d0(1);
     kGUI_PanelIDs_s00df_2d80->m103 = 1;
@@ -15410,9 +15379,9 @@ void StateMachine::SetLevel(int level)
     ids[3] = 0x5a72f78;
     ids[4] = 0x5a72f79;
     for (int i = 0; i < 5; i++)
-        this->mLayout.FindWindowByID(ids[i], 1)->Slot7C(1, 0);
+        ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(ids[i], 1))->Slot7C(1, 0);
 
-    IWindow_s00df_2d80* w = this->mLayout.FindWindowByID(0x62f1f94, 1);
+    IWindow_s00df_2d80* w = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x62f1f94, 1));
     if (w != 0)
         w->Slot7C(1, 0);
 
@@ -15430,16 +15399,16 @@ void StateMachine::SetLevel(int level)
     case 5: summary = cString(0x2b7a0311, 0x5b08706, 0); ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218d9); break;
     }
 
-    ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(1, 0x5b08739, (wchar_t const*)(summary.GetText()));
+    ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(1, 0x5b08739, (wchar_t const*)((wchar_t const*)(summary.GetText())));
     ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->SelectNextState();
 
-    this->mLayout.FindWindowByID(0x5af2b91, 1);
+    ((cSPUILayout*)&this->mLayout)->FindWindowByID(0x5af2b91, 1);
 
     for (unsigned i = 0; i < 5; i++) {
-        IWindow_s00df_2d80* flagW = this->mLayout.FindWindowByID(kUIFlagIds[i], 1);
+        IWindow_s00df_2d80* flagW = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(kUIFlagIds[i], 1));
         if (flagW != 0)
             flagW->Slot7C(1, i < flow->m88);
-        IWindow_s00df_2d80* btnW = this->mLayout.FindWindowByID(kUIPanelButtonIds[i], 1);
+        IWindow_s00df_2d80* btnW = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(kUIPanelButtonIds[i], 1));
         if (btnW != 0)
             btnW->Slot7C(1, i < flow->m88);
     }
@@ -15448,7 +15417,7 @@ void StateMachine::SetLevel(int level)
     unsigned count = (unsigned)(flow->m64 - flow->m60) >> 2;
     for (unsigned i = 0; i < count; i += 2) {
         unsigned* e = begin + i;
-        IWindow_s00df_2d80* lw = this->mLayout.FindWindowByID(e[0], 1);
+        IWindow_s00df_2d80* lw = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(e[0], 1));
         cString text(0x2b7a0311, e[1], 0);
         if (lw != 0)
             lw->Slot80(text.GetText());
@@ -15515,26 +15484,26 @@ void StateMachine::PickRandomAssets(char flag)
     if (this->mEntry == 0)
         return;
 
-    IWindow_s00df_2d80* w = this->mLayout.FindWindowByID(0x59461b1, 1);
+    IWindow_s00df_2d80* w = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x59461b1, 1));
     u8 bit = w != 0 ? (u8)((w->Slot2C() >> 2) & 1) : 0;
     if (w == 0 || bit == 0) {
-        IWindow_s00df_2d80* w2 = this->mLayout.FindWindowByID(0x54045ce, 1);
+        IWindow_s00df_2d80* w2 = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x54045ce, 1));
         if ((w2->Slot28() & 1) != 0 && (flag != 0 || this->mEntry->m4c.a == 0))
             ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomCreature();
     }
 
-    w = this->mLayout.FindWindowByID(0x59461b0, 1);
+    w = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x59461b0, 1));
     u8 bit2 = w != 0 ? (u8)((w->Slot2C() >> 2) & 1) : 0;
     if (w == 0 || bit2 == 0) {
-        IWindow_s00df_2d80* w2 = this->mLayout.FindWindowByID(0x54045e3, 1);
+        IWindow_s00df_2d80* w2 = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x54045e3, 1));
         if ((w2->Slot28() & 1) != 0 && (flag != 0 || this->mEntry->m64.a == 0))
             this->PickRandomVehicle();
     }
 
-    w = this->mLayout.FindWindowByID(0x59461b2, 1);
+    w = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x59461b2, 1));
     u8 bit3 = w != 0 ? (u8)((w->Slot2C() >> 2) & 1) : 0;
     if (w == 0 || bit3 == 0) {
-        IWindow_s00df_2d80* w2 = this->mLayout.FindWindowByID(0x5404617, 1);
+        IWindow_s00df_2d80* w2 = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x5404617, 1));
         if ((w2->Slot28() & 1) != 0 && (flag != 0 || this->mEntry->m70.a == 0))
             ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomByMode(0x5404617, 0x99e92f05, (Key*)&this->mEntry->m70);
     }
@@ -15546,17 +15515,17 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
     switch (id) {
     case 0x5a725b4:
         KillSetiEffects(0x91be3241, ATState());
-        MakeRandomName();
-        SetStateSummaryText(4, 0x5b08740, mpGameInfo->m00);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->MakeRandomName();
+        ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(4, 0x5b08740, (wchar_t const*)mpGameInfo->m00);
         UpdateNavigationControls();
         return;
     case 0x54045e3: {
         mCurrentButton = 0x54045e3;
         if (mpGameInfo->mA8 == 5) {
-            mLayout.FindWindowByID(0x5384881, true)->SetFlag(1, false);
+            ((cSPUILayout*)&mLayout)->FindWindowByID(0x5384881, true)->SetFlag(1, false);
             gpGGE_s00df_3be0->Unk_de5d00(0x9c5c0628, static_cast<cGGEUICallback_s00df_3be0*>(this), mpGameInfo->mB0, Zero3(), 0, 0, 0);
         } else {
-            mLayout.FindWindowByID(0x5384881, true)->SetFlag(1, false);
+            ((cSPUILayout*)&mLayout)->FindWindowByID(0x5384881, true)->SetFlag(1, false);
             gpGGE_s00df_3be0->Unk_de5d00(kLevelWindowIDs[mpGameInfo->m90], static_cast<cGGEUICallback_s00df_3be0*>(this), mpGameInfo->mB0, Zero3(), 0, 0, 0);
         }
         UpdateNavigationControls();
@@ -15564,66 +15533,66 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
     }
     case 0x5384d05:
         KillSetiEffects(0xed10ce15, GetRecorderState_s00df_3be0());
-        Unk_df2550();
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->SelectNextState();
         UpdateNavigationControls();
         return;
     case 0x53f06e1:
         KillSetiEffects(0x8e82b51c, GetRecorderState_s00df_3be0());
-        SetLevel(0);
+        ((StateMachine*)this)->SetLevel(0);
         UpdateNavigationControls();
         return;
     case 0x53f06ee:
         KillSetiEffects(0x8e82b51c, GetRecorderState_s00df_3be0());
-        SetLevel(1);
+        ((StateMachine*)this)->SetLevel(1);
         UpdateNavigationControls();
         return;
     case 0x53f06f5:
         KillSetiEffects(0x8e82b51c, GetRecorderState_s00df_3be0());
-        SetLevel(2);
+        ((StateMachine*)this)->SetLevel(2);
         UpdateNavigationControls();
         return;
     case 0x53f06fc:
         KillSetiEffects(0x8e82b51c, GetRecorderState_s00df_3be0());
-        SetLevel(4);
+        ((StateMachine*)this)->SetLevel(4);
         UpdateNavigationControls();
         return;
     case 0x53f0707:
         KillSetiEffects(0x8e82b51c, GetRecorderState_s00df_3be0());
-        SetLevel(5);
+        ((StateMachine*)this)->SetLevel(5);
         UpdateNavigationControls();
         return;
     case 0x54045ce:
         mCurrentButton = 0x54045ce;
-        Unk_deef20(mpGameInfo->mA8, &m520, 0);
+        ((SP::GalaxyUI*)this)->FUN_00deef20(mpGameInfo->mA8, &m520, 0);
         UpdateNavigationControls();
         return;
     case 0x5404617: {
         mCurrentButton = 0x5404617;
-        mLayout.FindWindowByID(0x5384881, true)->SetFlag(1, false);
+        ((cSPUILayout*)&mLayout)->FindWindowByID(0x5384881, true)->SetFlag(1, false);
         gpGGE_s00df_3be0->Unk_de5d00(0x695cbb72, static_cast<cGGEUICallback_s00df_3be0*>(this), mpGameInfo->mB0, Zero3(), 0, 0, 0);
         UpdateNavigationControls();
         return;
     }
     case 0x5933fe0:
         KillSetiEffects(0xed10ce15, GetRecorderState_s00df_3be0());
-        Unk_df2660();
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->SelectPreviousState();
         UpdateNavigationControls();
         return;
     case 0x59434c0:
     case 0x6451450:
         KillSetiEffects(0x91be3241, GetRecorderState_s00df_3be0());
-        PickRandomAssets(1);
+        ((StateMachine*)this)->PickRandomAssets(1);
         UpdateNavigationControls();
         return;
     case 0x59434c1:
         KillSetiEffects(0x91be3241, GetRecorderState_s00df_3be0());
-        if (!Unk_dec540(0x59461b0)) {
-            if (mLayout.FindWindowByID(0x54045e3, true)->IsVisible() & 1)
-                PickRandomVehicle();
+        if (!((cGalaxyGameEntryUIStateMachine*)this)->IsAssetWindowOn(0x59461b0)) {
+            if (((IWindow_s00df_3be0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x54045e3, true))->IsVisible() & 1)
+                ((StateMachine*)this)->PickRandomVehicle();
         }
-        if (!Unk_dec540(0x59461b2)) {
-            if (mLayout.FindWindowByID(0x5404617, true)->IsVisible() & 1)
-                PickRandomBuilding();
+        if (!((cGalaxyGameEntryUIStateMachine*)this)->IsAssetWindowOn(0x59461b2)) {
+            if (((IWindow_s00df_3be0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5404617, true))->IsVisible() & 1)
+                ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomBuilding();
         }
         UpdateNavigationControls();
         return;
@@ -15653,7 +15622,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
         void* q = gpGGE_s00df_3be0->m198;
         if (q)
             ((DeadEnd*)q)->Fn_dde570();
-        SetCurrentState(0);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0);
         gpGGE_s00df_3be0->Unk_de86d0(2, 0);
         UpdateNavigationControls();
         return;
@@ -15662,21 +15631,21 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
     case 0x6149008:
     case 0x6149009:
         KillSetiEffects(0x216a4ce, GetRecorderState_s00df_3be0());
-        SetupPanelA(id);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->OnSummarySelection(id);
         UpdateNavigationControls();
         return;
     case 0x614c680:
     case 0x614c681:
     case 0x614c682:
         KillSetiEffects(0x216a4ce, GetRecorderState_s00df_3be0());
-        SetupPanelB(id);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->OnModeSelection(id);
         UpdateNavigationControls();
         return;
     case 0x6451451:
         KillSetiEffects(0x91be3241, GetRecorderState_s00df_3be0());
-        if (!Unk_dec540(0x59461b1)) {
-            if (mLayout.FindWindowByID(0x54045ce, true)->IsVisible() & 1)
-                PickRandomCreature();
+        if (!((cGalaxyGameEntryUIStateMachine*)this)->IsAssetWindowOn(0x59461b1)) {
+            if (((IWindow_s00df_3be0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x54045ce, true))->IsVisible() & 1)
+                ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomCreature();
         }
         UpdateNavigationControls();
         return;
@@ -15686,33 +15655,33 @@ void cGalaxyGameEntryUIStateMachine_s00df_3be0::HandleEvent(uint32_t id)
     case 0x6775e22:
     case 0x6775e23:
         KillSetiEffects(0xed10ce15, ATState());
-        Init(id);
+        ((StateMachine*)this)->Init(id);
         UpdateNavigationControls();
         return;
     case 0x7d27876:
         KillSetiEffects(0x91be3241, GetRecorderState_s00df_3be0());
-        Unk_deede0();
+        ((SP::GalaxyUI*)this)->FUN_00deede0();
         UpdateNavigationControls();
         return;
     case 0x95964773:
     case 0x95964776:
     case 0x95964779:
         KillSetiEffects(0xe72fd2be, GetRecorderState_s00df_3be0());
-        EditExistingAsset(id);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->EditExistingAsset(id);
         UpdateNavigationControls();
         return;
     case 0x95964775:
     case 0x95964778:
     case 0x9596477b:
         KillSetiEffects(0xe72fd2be, GetRecorderState_s00df_3be0());
-        MakeNewAsset(id);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->MakeNewAsset(id);
         UpdateNavigationControls();
         return;
     case 0x95964774:
     case 0x95964777:
     case 0x9596477a:
         KillSetiEffects(0xe72fd2be, ATState());
-        LoadAsset(id);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->LoadAsset(id);
         break;
     default:
         break;
@@ -15734,7 +15703,7 @@ bool cGalaxyGameEntryUIStateMachine_s00df_3be0::BeginNewGameFlow(uint32_t unused
             bool isSet = false;
             GetBoolProperty(prefs, 0x80eaa93, &isSet);
             if (!isSet) {
-                IWindow_s00df_3be0* w = mLayout.FindWindowByID(0x809b720, true);
+                IWindow_s00df_3be0* w = ((IWindow_s00df_3be0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x809b720, true));
                 if (w)
                     w->SetFlag(1, false);
                 isSet = true;
@@ -15751,7 +15720,7 @@ bool cGalaxyGameEntryUIStateMachine_s00df_3be0::BeginNewGameFlow(uint32_t unused
     if (e->type == 0x4f5527e8) {
         uint32_t id = e->source->GetEventId();
         if (id == 0x588ab05) {
-            IWindow_s00df_3be0* w = mLayout.FindWindowByID(id, true);
+            IWindow_s00df_3be0* w = ((IWindow_s00df_3be0*)((cSPUILayout*)&mLayout)->FindWindowByID(id, true));
             if (w) {
                 IWindow_s00df_3be0* child = w->FindChild(0x2f5528d9);
                 if (child) {
@@ -15766,20 +15735,20 @@ bool cGalaxyGameEntryUIStateMachine_s00df_3be0::BeginNewGameFlow(uint32_t unused
         KillSetiEffects(0x1ac6d1af, ATState());
         uint32_t id = e->source->GetEventId();
         if (id == 0x5400fa5) {
-            IWinTextEdit* te = InterfaceCastTextEdit(mLayout.FindWindowByID(id, true));
+            IWinTextEdit* te = InterfaceCastTextEdit(((IWindow_s00df_3be0*)((cSPUILayout*)&mLayout)->FindWindowByID(id, true)));
             bool tag;
             WStr text(te->GetText(), &tag);   // 2nd ctor argument is an unused tag
             if (FUN_00def7c0(&text))
                 te->SetText(text.mpBegin, 0);
             if (mpGameInfo) {
                 *mpGameInfo = text;
-                ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(4, 0x5b08740, (wchar_t const*)mpGameInfo->m00);
+                ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(4, 0x5b08740, (wchar_t const*)((wchar_t const*)mpGameInfo->m00));
             }
             UpdateNavigationControls();
             return false;
         }
         if (id == 0x7d275bb) {
-            IWinTextEdit* te = InterfaceCastTextEdit(mLayout.FindWindowByID(id, true));
+            IWinTextEdit* te = InterfaceCastTextEdit(((IWindow_s00df_3be0*)((cSPUILayout*)&mLayout)->FindWindowByID(id, true)));
             mpGameInfo->m20 = te->GetText();
             UpdateNavigationControls();
             return false;
@@ -15799,7 +15768,7 @@ void cGalaxyGameEntryUIHost::HandleUIEvent(uint32_t id, uint32_t arg)
 {
     if (mpState->mb70 == 0 &&
         ((g_uiEventMask[id >> 5] >> (id & 31)) & 1) == 0 &&
-        (Unk_e00670(id, arg), id == 0x1b) &&
+        (((KeyObj*)this)->Dispatch(id, arg), id == 0x1b) &&
         mpState->m74 != 0) {
         cGalaxyGameEntryUIStateMachine_s00df_3be0* ui = mpState;
         IRefObj_s00df_3be0* p = gpGGE_s00df_3be0->m19c;
@@ -15815,7 +15784,7 @@ void cGalaxyGameEntryUIHost::HandleUIEvent(uint32_t id, uint32_t arg)
         void* q = gpGGE_s00df_3be0->m198;
         if (q)
             ((DeadEnd*)q)->Fn_dde570();
-        ui->SetCurrentState(0);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)ui)->SetCurrentState(0);
         gpGGE_s00df_3be0->Unk_de86d0(2, 0);
         ui->UpdateNavigationControls();
     }
@@ -15831,10 +15800,10 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
     ResetGameUI();
 
     if (mpGameInfo) {
-        IWindow_s00df_47b0* window = mLayout.FindWindowByID(0x5944089, true);
+        IWindow_s00df_47b0* window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5944089, true));
         if (window)
             window->SetFlag(1, true);
-        MakeRandomName();
+        ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->MakeRandomName();
 
         PropListPtr_s00df_47b0 propList;
         cPropManager_s00df_47b0* propManager = PropertyManager_s00df_47b0();
@@ -15869,7 +15838,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
         }
 
         SetupPanelA(0x6149007);
-        SetupPanelB(0x614c680);
+        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->OnModeSelection(0x614c680);
         StarManager_s00df_47b0()->SetActiveStar(mpGameInfo->GetStarRecord());
         mpGameInfo->GetStarRecord()->Reset(0);
         mpGameInfo->mKey70 = ResourceKey_s00df_47b0(0, 0, 0);
@@ -15884,7 +15853,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
         App()->GetMainWindow()->GetClientRect(&client);
         float cx = (float)((client.right - client.left) / 2);
         float cy = (float)((client.bottom - client.top) / 2);
-        window = mLayout.FindWindowByID(0x5384881, true);
+        window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5384881, true));
         if (window) {
             Rect area = window->GetArea();
             window->SetLocation(cx - (area.right - area.left) * 0.5f, cy - (area.bottom - area.top) * 0.5f);
@@ -15892,39 +15861,39 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
         mpGameInfo->mKey94 = GetKeyForID(0x53dbcf5);
     }
 
-    SetCurrentState(0);
-    SetCurrentState(0xc);
+    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0);
+    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0xc);
     mpGameInfo = gameInfo;
-    RefreshUI();
+    ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->ShowPlanetModel();
     mZoomTimer.Restart();
     mpGameInfo->mB0 = 0;
 
-    IWindow_s00df_47b0* window = mLayout.FindWindowByID(0x657ce07, true);
+    IWindow_s00df_47b0* window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x657ce07, true));
     if (window)
         window->SetFlag(1, gbFlag16a0ee8);
-    window = mLayout.FindWindowByID(0x5b744bc, true);
+    window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5b744bc, true));
     if (window)
         window->SetFlag(1, !gbFlag16a0ee8);
-    window = mLayout.FindWindowByID(0x4ec1b8d8, true);
+    window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x4ec1b8d8, true));
     if (window) {
         if (!AppSystem_s00df_47b0()->IsFeatureEnabled())
             window->SetFlag(1, false);
         else
             window->SetFlag(1, gbFlag16a0d60);
     }
-    window = mLayout.FindWindowByID(0x588ab05, true);
+    window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x588ab05, true));
     if (window) {
         IWindow_s00df_47b0* combo = window->FindWindowByID(0x2f5528d9);
         if (combo) {
             FillStarterWorldCombo(combo);
             if (mpGameInfo && mpGameInfo->GetStarRecord())
-                SelectStarterWorld(combo, mpGameInfo->GetStarRecord()->Get58());
+                SelectStarterWorld(combo, ((SP::cStarRecord*)mpGameInfo->GetStarRecord())->GetStarterWorldID());
         }
     }
 
     bool allUnlocked = gpGGEGlobal_s00df_47b0->mbAllLevelsUnlocked || AppSystem_s00df_47b0()->IsFeatureEnabled();
     for (uint32_t i = 0; i < 4; i++) {
-        window = mLayout.FindWindowByID(kLevelButtonIDs[i], true);
+        window = ((IWindow_s00df_47b0*)((cSPUILayout*)&mLayout)->FindWindowByID(kLevelButtonIDs[i], true));
         if (window)
             window->SetFlag(2, allUnlocked || gpGGEGlobal_s00df_47b0->IsLevelUnlocked(kLevelIDs[i]));
     }
@@ -15945,7 +15914,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::FUN_00df5330()
     ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)view->m_state8)->SetLayout((wchar_t const*)sNewGameFlowLayout);
     ((cGalaxyGameEntryUIStateMachine_s00df_47b0*)view->m_state8)->SetupForGame(view->m_game0c);
 
-    IWindow_s00df_47b0* window = gpGGEGlobal_s00df_47b0->mLayout144.FindWindowByID(0x615a5ff, true);
+    IWindow_s00df_47b0* window = ((IWindow_s00df_47b0*)((cSPUILayout*)&gpGGEGlobal_s00df_47b0->mLayout144)->FindWindowByID(0x615a5ff, true));
     if (window)
         window->SetFlag(1, false);
 
@@ -16366,7 +16335,7 @@ bool WinA::FUN_00df68c0(uint32_t msg, void* pMsgArg)
         }
         if (((MsgArg*)pMsgArg)->m08 == 4) {
             ((PanelMgr*)g_p16a1344)->FUN_00de9ec0();
-            ((PanelMgr*)g_p16a1344)->FUN_00de5330(0);
+            ((cGalaxyGameEntryImpl*)g_p16a1344)->FUN_00de5330(0);
         }
         return true;
     }
@@ -16434,7 +16403,7 @@ void WinB::FUN_00df6c40()
         if (((Prop*)slot.p)->m12 == 1) b = *((Prop*)slot.p)->GetBool();
     }
 
-    WinVt* w = ((PanelMgr*)g_p16a1344)->mLayout.FindWindowByID(0x806a310, 1);
+    WinVt* w = ((WinVt*)((cSPUILayout*)&((PanelMgr*)g_p16a1344)->mLayout)->FindWindowByID(0x806a310, 1));
     if (w != 0) w->v7c(1, b == 0);
 
     if (pl != 0 && pl->y24(0x80d97fe, &slot.p) != 0) {
@@ -16443,7 +16412,7 @@ void WinB::FUN_00df6c40()
         }
     }
 
-    WinVt* w2 = ((PanelMgr*)g_p16a1344)->mLayout.FindWindowByID(0x806aa00, 1);
+    WinVt* w2 = ((WinVt*)((cSPUILayout*)&((PanelMgr*)g_p16a1344)->mLayout)->FindWindowByID(0x806aa00, 1));
     if (w2 != 0) w2->v7c(1, 0);
 
     char flag = 1;
@@ -16873,7 +16842,7 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
     if (g_pGalaxyGameEntryUI->mb1f0 && ((Swarm*)GalaxyStarLinks())->FUN_00dda380() < 15)
         GalaxyStarLinks()->AddPulse();
 
-    IWindow_s00df_8730* w = g_pGalaxyGameEntryUI->mLayout.FindWindowByID(0x615a5ff, true);
+    IWindow_s00df_8730* w = ((IWindow_s00df_8730*)((cSPUILayout*)&g_pGalaxyGameEntryUI->mLayout)->FindWindowByID(0x615a5ff, true));
     if (w)
         w->SetFlag(1, g_pGalaxyGameEntryUI->mfc == 0);
     ((GlobalUI*)g_pGalaxyGameEntryUI->mpGlobalUI)->SetVisibility(g_pGalaxyGameEntryUI->mfc == 0);
@@ -16969,7 +16938,7 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
     }
 
     if (mHintTimer.IsRunning() && mHintTimer.GetElapsedTimeFloat() > 1000.0f) {
-        IWindow_s00df_8730* hint = g_pGalaxyGameEntryUI->mLayout.FindWindowByID(0x806aa00, true);
+        IWindow_s00df_8730* hint = ((IWindow_s00df_8730*)((cSPUILayout*)&g_pGalaxyGameEntryUI->mLayout)->FindWindowByID(0x806aa00, true));
         if (hint)
             hint->SetFlag(1, true);
         ((EA::Stopwatch*)&mHintTimer)->Stop();
@@ -16993,7 +16962,7 @@ void FUN_00df9190(cGameUIDataBlock* self)
         self->mpChild->Setup(9, &owner, 1);
     }
     self->m2c = 0;
-    IWindow_s00df_8730* w = ((cSPUILayout_s00df_8730*)self)->FindWindowByID(0x46ea4b6, true);
+    IWindow_s00df_8730* w = ((IWindow_s00df_8730*)((cSPUILayout*)self)->FindWindowByID(0x46ea4b6, true));
     if (w)
         w->SetSomething(0x37ac490, 0);
     ((cSPUILayout*)self)->Shutdown(1);
@@ -17033,20 +17002,20 @@ void cGalaxyGameEntryScreen_s00df_8730::BuildGames()
                     n = 4;
                     break;
                 }
-                IWindow_s00df_8730* win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x26e0001, true);
+                IWindow_s00df_8730* win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x26e0001, true));
                 if (win) {
                     void* sub = win->v0c(0x106f146);
                     if (sub)
                         ((cGGEWindowEx*)sub)->mSub.SetValue(n);
                 }
-                win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x26e0002, true);
+                win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x26e0002, true));
                 if (win) {
                     void* sub = win->v0c(0x106f146);
                     if (sub)
                         ((cGGEWindowEx*)sub)->mSub.SetValue(n);
                 }
                 if (!g_bGGEUIDataReady) {
-                    win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x3c4925e, true);
+                    win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x3c4925e, true));
                     if (win) {
                         SP::cString_s00df_8730 text2(0x2b7a0311, (uint32_t)text, 0);
                         SetTooltipText(win, text2.GetText(-1, true));
@@ -17054,16 +17023,16 @@ void cGalaxyGameEntryScreen_s00df_8730::BuildGames()
                 }
             }
             if (mGames[i].mField8c == 3) {
-                IWindow_s00df_8730* win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x60a1102, true);
+                IWindow_s00df_8730* win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x60a1102, true));
                 if (win)
                     win->SetFlag(1, true);
-                win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x60a1103, true);
+                win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x60a1103, true));
                 if (win)
                     win->SetFlag(1, true);
-                win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x375408c, true);
+                win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x375408c, true));
                 if (win)
                     win->SetFlag(2, false);
-                win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x5944088, true);
+                win = ((IWindow_s00df_8730*)((cSPUILayout*)mGames[i].mpUIData)->FindWindowByID(0x5944088, true));
                 win->SetFlag(1, false);
             }
         }
@@ -17093,7 +17062,7 @@ void cGalaxyGameEntryScreen_s00df_8730::ResetGames()
 {
     ClearGames();
     int saved = StarManager_s00df_8730()->mList.size();
-    cStarManagerList* q = StarManager_s00df_8730()->QueryList();
+    cStarManagerList* q = ((cStarManager_s00ba_6300*)StarManager_s00df_8730())->QueryList();
     int added = (int)(q->mpEnd - q->mpBegin);
     int total = saved + added;
     mGames.Resize(total);
@@ -17110,22 +17079,22 @@ void GGUI::FUN_00df9650()
     IWindow_s00df_9650* ms = (IWindow_s00df_9650*)SP_MovieSystem();
     if (ms)
         ms->Slot40(1);
-    kGUI_PanelIDs_s00df_9650->Fn5300();
+    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00df_9650)->FUN_00de5300();
     kGUI_PanelIDs_s00df_9650->mGlobalUI->SetVisibility(1);
-    FUN_00df95d0();
+    ((cGalaxyGameEntryScreen_s00df_8730*)this)->ResetGames();
     ((IWindow_s00df_9650*)this)->Slot68();
     FUN_00df8330();
     m68 = -1;
-    mTimer70.SetUnits(4);
+    ((EA::Stopwatch*)&mTimer70)->SetUnits(4);
     if (eq) {
-        mTimer20.SetUnits(4);
-        FUN_00df6980();
+        ((EA::Stopwatch*)&mTimer20)->SetUnits(4);
+        ((WinB*)this)->FUN_00df6980();
     }
     kGUI_PanelIDs_s00df_9650->Fn5260();
-    IWindow_s00df_9650* w = kGUI_PanelIDs_s00df_9650->mLayout.FindWindowByID(0x615a5ff, 1);
+    IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&kGUI_PanelIDs_s00df_9650->mLayout)->FindWindowByID(0x615a5ff, 1));
     if (w)
         w->Slot7C(1, 1);
-    FUN_00df6c40();
+    ((WinB*)this)->FUN_00df6c40();
     kGUI_PanelIDs_s00df_9650->mGlobalUI->SetVisibility(1);
     ((AGSwarm*)FUN_00dd9190_s00df_9650())->FnB760();
     kGUI_PanelIDs_s00df_9650->Fn9ec0();
@@ -17139,7 +17108,7 @@ void GGUI::FUN_00df9770()
 {
     FUN_00e00640();
     if (kGUI_PanelIDs_s00df_9650->m108 == 2) {
-        IWindow_s00df_9650* w = kGUI_PanelIDs_s00df_9650->mLayout.FindWindowByID(0x615a5ff, 1);
+        IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&kGUI_PanelIDs_s00df_9650->mLayout)->FindWindowByID(0x615a5ff, 1));
         if (w)
             w->Slot7C(1, 1);
         kGUI_PanelIDs_s00df_9650->mGlobalUI->SetVisibility(1);
@@ -17159,7 +17128,7 @@ void GGUI::FUN_00df97e0()
 {
     int ids[4] = { 0x7bfb2a0, 0x7bfb2a1, 0x7bfb2a2, 0x7bfb2a3 };
     for (unsigned i = 0; i < 4; ++i) {
-        IWindow_s00df_9650* w = mLayout.FindWindowByID(ids[i], 1);
+        IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(ids[i], 1));
         if (w)
             w->Slot7C(1, 0);
     }
@@ -17171,7 +17140,7 @@ void GGUI::FUN_00df9850(unsigned index)
     int x = mSlots[index].x;
     int y = mSlots[index].y;
     int z = mSlots[index].z;
-    IWindow_s00df_9650* w = mLayout.FindWindowByID((unsigned)kIDs[1][index], 1);
+    IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[1][index], 1));
     if (!w)
         return;
     if (x == 0) {
@@ -17191,12 +17160,12 @@ void GGUI::FUN_00df98f0()
         return;
     ImgKey key = { mA4, mA8, mAC };
     key.tag = 0x2f7d0004;
-    IWindow_s00df_9650* w = mLayout.FindWindowByID(0x7ca46c1, 1);
+    IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7ca46c1, 1));
     if (w) {
         w->Slot7C(1, 1);
         FUN_00de3f00(w, &key, 0);
     }
-    IWindow_s00df_9650* w2 = mLayout.FindWindowByID(0x65fbfa0, 1);
+    IWindow_s00df_9650* w2 = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x65fbfa0, 1));
     if (w2)
         FUN_00de3f00(w2, &key, 0);
 }
@@ -17250,10 +17219,10 @@ void __fastcall FUN_00df9a70(GGUI* p)
 void GGUI::FUN_00df9ad0()
 {
     FUN_00df97e0();
-    IWindow_s00df_9650* w = mLayout.FindWindowByID(0x7ca16b4, 1);
+    IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7ca16b4, 1));
     if (w)
         w->Slot7C(1, 1);
-    w = mLayout.FindWindowByID(0x7bfce80, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7bfce80, 1));
     if (w)
         w->Slot7C(1, 0);
     mTimer20.mUnits = 0;
@@ -17264,7 +17233,7 @@ void GGUI::FUN_00df9b30(int v)
 {
     int ids[5] = { 0x5384d05, 0x5384d06, 0x5384d07, 0x5951103, 0x5951104 };
     for (unsigned i = 0; i < 5; ++i) {
-        IWindow_s00df_9650* w = mLayout.FindWindowByID(ids[i], 1);
+        IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(ids[i], 1));
         if (w)
             w->Slot7C(2, v);
     }
@@ -17272,7 +17241,7 @@ void GGUI::FUN_00df9b30(int v)
     ids[1] = 0x7ccda8d;
     ids[2] = 0x7ccdaaa;
     for (unsigned i = 0; i < 3; ++i) {
-        IWindow_s00df_9650* w = mLayout.FindWindowByID(ids[i], 1);
+        IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(ids[i], 1));
         if (w)
             w->Slot7C(1, v);
     }
@@ -17303,17 +17272,17 @@ void GGUI::FUN_00df9be0()
 // @ 0x00df9c80
 void GGUI::FUN_00df9c80(unsigned id)
 {
-    IWindow_s00df_9650* w = mLayout.FindWindowByID(id, 1);
+    IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(id, 1));
     if (w)
         w->Slot7C(1, 1);
     if (id == 0x7bfb2a2) {
-        IWindow_s00df_9650* a = mLayout.FindWindowByID(0x5400fa5, 1);
+        IWindow_s00df_9650* a = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5400fa5, 1));
         if (a) {
             IWindow_s00df_9650* b = (IWindow_s00df_9650*)a->Slot0C(0xcf428691);
             if (b)
                 b->Slot60(m168, 0);
         }
-        IWindow_s00df_9650* c = mLayout.FindWindowByID(0x7cce848, 1);
+        IWindow_s00df_9650* c = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7cce848, 1));
         if (c)
             c->Slot80(m168);
     }
@@ -17346,7 +17315,7 @@ void GGUI::FUN_00df9d20(void* v)
 // @ 0x00df9dc0
 void GGUI::FUN_00df9dc0(unsigned index, int v)
 {
-    IWindow_s00df_9650* w = mLayout.FindWindowByID((unsigned)kIDs[2][index], 1);
+    IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[2][index], 1));
     if (w) {
         IWindow_s00df_9650* s = (IWindow_s00df_9650*)w->Slot0C(0x8ed27e7a);
         if (s) {
@@ -17355,7 +17324,7 @@ void GGUI::FUN_00df9dc0(unsigned index, int v)
             c->Slot7C(0x10, 1);
         }
     }
-    IWindow_s00df_9650* w2 = mLayout.FindWindowByID((unsigned)kIDs[3][index], 1);
+    IWindow_s00df_9650* w2 = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[3][index], 1));
     if (w2) {
         uint8_t ok = ((char)v == 0);
         w2->Slot7C(2, ok);
@@ -17393,7 +17362,7 @@ void GGUI::FUN_00df9ef0()
             FUN_00df97e0();
             FUN_00df9c80(mItemBegin[mIndex].id);
             if (mTimer20.mUnits == 3) {
-                IWindow_s00df_9650* w = mLayout.FindWindowByID(0x5951103, 1);
+                IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5951103, 1));
                 if (w)
                     w->Slot7C(1, (m7d == 0));
             }
@@ -17411,34 +17380,34 @@ void GGUI::FUN_00df9ef0()
 void GGUI::FUN_00df9fc0()
 {
     IWindow_s00df_9650* w;
-    w = mLayout.FindWindowByID(0x5951103, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5951103, 1));
     if (w)
         w->Slot7C(1, (m7d == 0));
-    w = mLayout.FindWindowByID(0x6451156, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6451156, 1));
     if (w)
         w->Slot7C(1, (mA4 == 0));
-    w = mLayout.FindWindowByID(0x7ca46c1, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7ca46c1, 1));
     if (w)
         w->Slot7C(1, (mA4 != 0));
-    w = mLayout.FindWindowByID(0x7cd1558, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7cd1558, 1));
     if (w)
         w->Slot7C(1, (m7f == 0));
-    w = mLayout.FindWindowByID(0x7cd1559, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7cd1559, 1));
     if (w)
         w->Slot7C(1, m7f);
-    w = mLayout.FindWindowByID(0x5400fa5, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5400fa5, 1));
     if (w)
         w->Slot7C(1, m7f);
-    w = mLayout.FindWindowByID(0x7cce848, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7cce848, 1));
     if (w)
         w->Slot7C(1, (m7f == 0));
-    w = mLayout.FindWindowByID(0x7cd0034, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7cd0034, 1));
     if (w)
         w->Slot7C(1, m7f);
-    w = mLayout.FindWindowByID(0x7ccc2a4, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7ccc2a4, 1));
     if (w)
         w->Slot7C(1, m7f);
-    w = mLayout.FindWindowByID(0x7ee01a0, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7ee01a0, 1));
     if (w) {
         if (FUN_00eed840(&mA4) == 0) {
             if (FUN_00eed970(&mA4, &m8c) != 0) {
@@ -17460,13 +17429,13 @@ void GGUI::FUN_00df9fc0()
     }
     unsigned i = 0;
     do {
-        w = mLayout.FindWindowByID((unsigned)kIDs[0][i], 1);
+        w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[0][i], 1));
         if (w)
             w->Slot7C(1, (mSlots[i].x == 0));
-        w = mLayout.FindWindowByID((unsigned)kIDs[1][i], 1);
+        w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[1][i], 1));
         if (w)
             w->Slot7C(1, (mSlots[i].x != 0));
-        w = mLayout.FindWindowByID((unsigned)kIDs[3][i], 1);
+        w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[3][i], 1));
         if (w) {
             if (i < mCount) {
                 w->Slot7C(1, 1);
@@ -17488,7 +17457,7 @@ void GGUI::FUN_00df9fc0()
             ++p;
         } while (--k != 0);
     }
-    w = mLayout.FindWindowByID(0x7ccc115, 1);
+    w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7ccc115, 1));
     if (w)
         w->Slot7C(2, flag);
     int st = mTimer20.mUnits;
@@ -17861,7 +17830,7 @@ void UI_s00df_a5c0::FUN_ad50(int* pos)
     e->f[5] = pos[2];
     V3 z6 = { 0, 0, 0 };
     *(V3*)&e->f[6] = z6;
-    ((Obj_s00df_a5c0*)F_b3d410())->M_e3e350(1, (void*)DAT_01654c10, 1);
+    ((cBigEditorObject_s00e3_dca0*)F_b3d410())->Activate(1, (void*)DAT_01654c10, 1);
 }
 
 // @ 0x00dfae00
@@ -19458,7 +19427,7 @@ char cSPUISpace::DoMessage(int nUnused, GGUIMsg* msg)
         FUN_00435ed0(0x1ac6d1af, AudioEventValue());
         uint32_t cmd = msg->mpObj->CommandId();
         if (cmd == 0x5400fa5) {
-            cSPUIWindow* w = mLayout48.FindWindowByID(cmd, 1);
+            cSPUIWindow* w = ((cSPUIWindow*)((cSPUILayout*)&mLayout48)->FindWindowByID(cmd, 1));
             if (w != 0) {
                 cSPUIWindow* child = w->FindChild(0xcf428691);
                 if (child != 0) {

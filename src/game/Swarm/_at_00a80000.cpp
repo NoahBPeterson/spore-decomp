@@ -28,6 +28,12 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a6f010(unsigned int);  // 0x00a6f010
+};
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
@@ -70,7 +76,6 @@ struct ExtCallees {
     void* __thiscall ctorSurfaceDecals();              // 0x00a80ac0
     void* __thiscall mapInsert(u32 key);               // 0x00a810a0
     void* __thiscall mapFind(void** out, u32 key);     // 0x00a7bf40  (ret 8)
-    void  __thiscall resize(int n);                    // 0x004c0410  (ret 4)
     void* __thiscall assign(const void* src);          // 0x00537dc0  (ret 4)
     void* __thiscall insert(void* pos, void** val);    // 0x00a80dd0  (ret 8)
 };
@@ -102,7 +107,7 @@ inline bool WriteV16(IOStream* s, uint16_t v) { return EA::IO::WriteUint16((EA::
 inline bool WriteBool(IOStream* s, bool v) { return EA::IO::StreamWrite((EA::IO::IStream*)s, &v, 1); }
 void  operator delete(void* p);                                // 0x00f47380
 inline void  operator delete(void*, void*) {}
-struct ResizableVec { void __thiscall resize(int n); };                 // 0xa6f010
+struct ResizableVec { };                 // 0xa6f010
 struct Rec84 {                                                          // 0x84-byte description record
     char    pad0[0x44];
     int*    mpArray;                                                    // +0x44, counted array (count at [-1])
@@ -652,7 +657,7 @@ void EA::Swarm::cSurfaceDecalManager::SetSurface(void* surface, void* transform)
 
     int count = ((int(__thiscall*)(void*))(*(void***)s)[7])(s);                   // slot 0x1c
     char* vec = self + 0x70;
-    ((ExtCallees*)vec)->resize(count);
+    ((D_004c0410*)vec)->FUN_004c0410(count);
 
     float* data = *(float**)(self + 0x70);
     void** vt = *(void***)s;
@@ -893,7 +898,7 @@ void* ReadLODScales(IOStream* s, void* v)
 {
     uint32_t n;
     EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&n, 1, 0);
-    ((ResizableVec*)v)->resize((int)n);                        // 0x00a6f010
+    ((V_00a6f010*)v)->FUN_00a6f010((int)n);                        // 0x00a6f010
     for (uint32_t i = 0; i < n; ++i) {
         char* e = *(char**)v + i * 0xc;
         EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)e, 1, 0);

@@ -35,6 +35,19 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+struct cTribeList;
+struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
+    void FUN_004548d0(int);  // 0x004548d0
+};
+struct PlanetObj {  // defined in SPGonzago/_at_00ba5650.cpp
+    unsigned int AllocID(char);  // 0x00ba6630
+};
+struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cTribeList* GetTribes();  // 0x00bef6c0
+};
+struct S_00bf01e0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00bf01e0
+};
 struct cCityData_s00ff_21d0;
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
@@ -320,8 +333,6 @@ struct cCity
     float      mField98;                          // +0x98
     CityArray  mCities;                           // +0x9c
     u8         padA4[4];
-    CityArray* GetCityArray();                    // 0xbef6c0
-    int        GetCityCount();                    // 0xbf01e0
 };
 struct CitySummary
 {
@@ -338,7 +349,6 @@ struct CitySummary
     SpVector        mV28;                         // +0x28
     SpVector        mV3C;                         // +0x3c
 
-    void ResizeEntries(u32 n);                    // 0x4548d0 (ret 4)
 };
 extern "C" cCityData_s00ff_3190* __fastcall FUN_00ff23b0(cCityData_s00ff_3190* pThis, void* edx, cCity* src) throw(...);
 struct cCubeImage
@@ -367,7 +377,7 @@ struct ImageModifier
     float       mScale;              // +0x30
     float       mThreshold;          // +0x34
 };
-struct StarMgr { int GetTerrainSphere(int flag); };  // 0xba6630 (ret 4)
+struct StarMgr { };  // 0xba6630 (ret 4)
 __declspec(noinline)
 // ---------------------------------------------------------------------------
 // 0x00ff3220 -- cCitySummary(cCity*, const Vec&, const Vec&)
@@ -564,7 +574,7 @@ extern "C" void __cdecl FUN_00ff3090(SerHost* host, VecU32* vec) throw(...)
 
 // @ 0x00ff3190
 extern "C" void __fastcall FUN_00ff3190(CitySummary* ecx_this, void* edx, KeyMap* pMap) throw(...)
-{    ecx_this->ResizeEntries(0x10);
+{    ((D_004548d0*)ecx_this)->FUN_004548d0(0x10);
 
     for (int i = 0; i < 16; ++i) {
         RBNode* pNode  = pMap->mHeader.mpParent;
@@ -653,8 +663,8 @@ CitySummary* __fastcall FUN_00ff3360(CitySummary* ecx_this, void* edx, cCity* pC
     ecx_this->mTallyB = 0;
     ecx_this->mTallyA = 0;
 
-    CityArray* pArr = pCity->GetCityArray();
-    int n = pCity->GetCityCount();
+    CityArray* pArr = ((CityArray*)((cCivilization_s00be_f6c0*)pCity)->GetTribes());
+    int n = ((S_00bf01e0*)pCity)->Count();
     for (int i = 0; i < n; ++i) {
         cCityData_s00ff_3190* pNew = (cCityData_s00ff_3190*)operator new[](0xc4, "Simulator", 0, 0, 0, 0);
         if (pNew != 0) {
@@ -685,14 +695,14 @@ extern "C" CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this) throw(...
     ecx_this->mV3C.mEnd = 0;
     ecx_this->mV3C.mCap = 0;
 
-    ecx_this->ResizeEntries(0x10);
+    ((D_004548d0*)ecx_this)->FUN_004548d0(0x10);
     u32 off = 0;
     do {
         *(u32*)((char*)ecx_this->mEntries + off) = 0xffffffff;
         off += 0xc;
     } while (off < 0xc0);
 
-    ecx_this->mId = ((StarMgr*)SP::StarManager())->GetTerrainSphere(0);
+    ecx_this->mId = ((PlanetObj*)SP::StarManager())->AllocID(0);
     return ecx_this;
 }
 
@@ -714,14 +724,14 @@ extern "C" CitySummary* __fastcall FUN_00ff34c0(CitySummary* ecx_this, void* edx
     ecx_this->mV3C.mEnd = 0;
     ecx_this->mV3C.mCap = 0;
 
-    ecx_this->ResizeEntries(0x10);
+    ((D_004548d0*)ecx_this)->FUN_004548d0(0x10);
     u32 off = 0;
     do {
         *(u32*)((char*)ecx_this->mEntries + off) = 0xffffffff;
         off += 0xc;
     } while (off < 0xc0);
 
-    ecx_this->mId = ((StarMgr*)SP::StarManager())->GetTerrainSphere(0);
+    ecx_this->mId = ((PlanetObj*)SP::StarManager())->AllocID(0);
     return ecx_this;
 }
 

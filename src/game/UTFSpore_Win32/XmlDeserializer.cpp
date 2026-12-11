@@ -22,6 +22,19 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
+namespace EA { namespace COM { class IUnknown32; } }
+struct XmlReader_s0090_0680 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int FUN_00900680();  // 0x00900680
+};
+struct SerCollection_s0099_8fb0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    bool Check(unsigned int);  // 0x00998fb0
+};
+struct cEapdMessage {  // defined in SPGonzago/SPLinkMissingB.cpp
+    unsigned int GetType();  // 0x00fcc210
+};
+struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
+    EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100
+};
 struct PropInfo;
 struct SerItem;
 namespace EA {
@@ -188,8 +201,6 @@ struct XmlReader {
     int            GetNodeType();                          // 0x900660
     const wchar_t* GetName();                              // 0x900690
     void           EndElement();                           // 0x9007b0
-    uint32_t       GetErrorCode();                         // 0xfcc210
-    int            FUN_00900680();                         // 0x900680
     const wchar_t* FUN_009008f0();                         // 0x9008f0
     const wchar_t* ReadString(void* alloc, void* pOut);    // 0x900800
 };
@@ -358,7 +369,7 @@ struct RefObj {
   virtual void r0();
   virtual void Release();
 };
-struct S962100b { int* op(void*); };        // eastl hash_map<unsigned,AutoRefCount<...>>::operator[]
+struct S962100b { };        // eastl hash_map<unsigned,AutoRefCount<...>>::operator[]
 struct S693230 { void f(void*, unsigned); }; // hashtable bucket dealloc/copy helper
 struct S620230b { void f(); };               // intrusive_list_base::~intrusive_list_base
 struct S928dc0 { void f(); };                // allocator reset
@@ -458,7 +469,6 @@ virtual void v1();
   int            GetNodeType();                          // 0x00900660  (1 = element, 2 = end element)
   const wchar_t* GetName();                              // 0x00900690
   void           EndElement();                           // 0x009007b0
-  uint32_t       GetErrorCode();                         // 0x00fcc210
 };
 extern "C" bool __cdecl ReadResKey(const wchar_t* s, ResKey* key);   // 0x008de0c0
 struct HNode { uint32_t key; void* value; HNode* next; };
@@ -474,8 +484,6 @@ struct SerCollection_s0099_afe0 {
   HMap idMap;                                            // +0x1c
   char pad2[0x3c - 0x1c - sizeof(HMap)];
   void RemoveAll();                                      // 0x00999000
-  bool Check(int n);                                     // 0x00998fb0
-  void Add(IUnknown32_s0099_afe0* obj);                             // 0x00998fc0
 };
 struct FactoryMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -710,7 +718,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
                 break;
         }
     }
-    ReportResult((void*)Reader()->GetErrorCode());
+    ReportResult((void*)((cEapdMessage*)Reader())->GetType());
     return 0;
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
@@ -751,7 +759,7 @@ bool XmlReaderState::ReadStructArray(int* param_2, unsigned param_3)
             break;
     }
     }
-    ReportResult((void*)Reader()->GetErrorCode());
+    ReportResult((void*)((cEapdMessage*)Reader())->GetType());
     return 0;
 }
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
@@ -916,7 +924,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
 
     XmlReader* r = Reader();
     unsigned idx = 0;
-    int startDepth = r->FUN_00900680();
+    int startDepth = ((XmlReader_s0090_0680*)r)->FUN_00900680();
     bool codeSet = false;
 
     if (r->Next()) {
@@ -985,7 +993,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
             item.w[1] += (uint32_t)elemSize;
             ++idx;
         } else if (r->GetNodeType() == 2) {
-            if (r->FUN_00900680() == startDepth) {
+            if (((XmlReader_s0090_0680*)r)->FUN_00900680() == startDepth) {
                 if (idx == count)
                     return 1;
                 ReportResult((void*)0x2fc50007);
@@ -1001,7 +1009,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
 
     if (!codeSet)
         Result() =
-            (void*)Reader()->GetErrorCode();
+            (void*)((cEapdMessage*)Reader())->GetType();
     ReportResult(Result());
     return 0;
 }
@@ -1169,7 +1177,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
 // @ 0x0099b5a0
 void S99b5a0::f(int key, int obj)
 {
-  int* slot = ((S962100b*)this)->op(&key);
+  int* slot = ((int*)((UserDataMap*)this)->GetOrInsert((unsigned int const*)&key));
   int old = *slot;
   if (obj != old) {
     if (obj) ((RefObj*)(size_t)obj)->r0();
@@ -1227,7 +1235,7 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
 {
   INode* head = &list->anchor;
   if (!mReader->Next()) {
-    Report(mReader->GetErrorCode());
+    Report(((cEapdMessage*)mReader)->GetType());
     return false;
   }
   for (;;) {
@@ -1256,7 +1264,7 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
       if (mReader->GetNodeType() == 2)
         return true;
       if (!mReader->Next()) {
-        Report(mReader->GetErrorCode());
+        Report(((cEapdMessage*)mReader)->GetType());
         return false;
       }
     }
@@ -1280,7 +1288,7 @@ IUnknown32_s0099_afe0* XmlReaderState_s0099_afe0::ReadObject(uint32_t* outId)
   }
   if (idStr != 0) {
     *outId = wcstoul(idStr, 0, 0);
-    if (*outId != 0 && *outId + 0x10000 > 0x7fff && mCollection->Check(2))
+    if (*outId != 0 && *outId + 0x10000 > 0x7fff && ((SerCollection_s0099_8fb0*)mCollection)->Check(2))
       ((CollMapAssign*)((char*)mCollection + 0x3c))->f(*outId, obj);
   } else {
     *outId = mNextTempID;
@@ -1351,7 +1359,7 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
         return true;
     }
   }
-  Report(mReader->GetErrorCode());
+  Report(((cEapdMessage*)mReader)->GetType());
   return false;
 }
 
@@ -1364,7 +1372,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
   while (more && mReader->GetNodeType() != 1)
     more = mReader->Next();
   if (!more) {
-    Report(mReader->GetErrorCode());
+    Report(((cEapdMessage*)mReader)->GetType());
     ok = false;
   } else {
     bool parsed = false;
@@ -1378,7 +1386,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
       uint32_t id = 0;
       IUnknown32_s0099_afe0* obj = ReadObject(&id);
       if (obj) {
-        mCollection->Add(obj);
+        ((Misc34*)mCollection)->f98fc0(obj);
         parsed = true;
       }
     }

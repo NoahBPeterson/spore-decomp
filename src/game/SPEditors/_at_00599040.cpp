@@ -1,6 +1,9 @@
 // Functions near 0x00599040 whose own source file is not known yet.
 #include "types.h"
 #include "sse_helpers.h"
+struct CPL {  // defined in Spui/_at_00820000.cpp
+    void SetFlag(bool);  // 0x00828020
+};
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 void  operator delete(void* p);                                             // 0x00f47380
@@ -248,7 +251,6 @@ public:
 
     // external (not in this slice)
     void FUN_008286d0();                              // 0x008286d0
-    void FUN_00828020(int a);                         // 0x00828020
     void FUN_00828010(float f);                       // 0x00828010
     void FUN_00828be0();                              // 0x00828be0
     void FUN_00827fc0(const wchar_t* s, int a);       // 0x00827fc0
@@ -267,7 +269,7 @@ volatile int g_dummySideEffect;
 // @ 0x00599530
 void cSpaceInventory::FUN_00599530()
 {
-    FUN_00828020(1);
+    ((CPL*)this)->SetFlag(1);
     void* p = mpA8;
     if (p) {
         void** vt = *(void***)p;
@@ -278,7 +280,7 @@ void cSpaceInventory::FUN_00599530()
 // @ 0x00599560
 void cSpaceInventory::FUN_00599560()
 {
-    FUN_00828020(0);
+    ((CPL*)this)->SetFlag(0);
     void* p = mpA8;
     if (p) {
         void** vt = *(void***)p;

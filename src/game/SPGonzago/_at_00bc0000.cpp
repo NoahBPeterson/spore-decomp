@@ -60,6 +60,15 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct PlanetRecord_s00c7_1020 {  // defined in SPGonzago/SmallFunctions.cpp
+    char* FUN_00c71020();  // 0x00c71020
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();  // 0x00ad92d0
+};
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 void f_47410(void*, void*);  // 0x00f47410
@@ -289,7 +298,6 @@ struct PlanetRecord {
     uint8_t    padb8[0x13c - 0xb8];
     void*      p_13c;       // +0x13c
 
-    OtherVec* FUN_00c71020();    // 0x00c71020
     int    FUN_00c70e00();       // 0x00c70e00
     int    FUN_00c710c0();       // 0x00c710c0
     WNode* FUN_00c71030(int i);  // 0x00c71030
@@ -574,7 +582,6 @@ struct FixedVec8 {                                        // fixed_vector<AutoRe
     void** mpBegin; void** mpEnd; void** mpCap;
     uint32_t a, b, overflow;
     void* buf[8];
-    void __thiscall dtor();                               // 0x00ad92d0
 };
 struct Cam {                                              // App()->vf50()->vf1c()
     virtual void v0();
@@ -1578,7 +1585,6 @@ struct WEHash {
     int   mBucketCount;  // 0x08
 
     void find(int* out, const unsigned* key);          // 0x00aea1b0
-    WE*  FUN_00bc7440(const unsigned* key);            // 0x00bc7440
 };
 struct WEMap {
     char   pad00[0x48];
@@ -1595,7 +1601,6 @@ struct IntVector {
     int* cap;     // +0x08
     void __thiscall insert(int* pos, unsigned n, const int* val);   // 0x00b97280
     void __thiscall resize(unsigned n);                             // 0x00b98ea0
-    void __thiscall reserve(unsigned n);                            // 0x00d01790
 };
 struct GridItem {
     char  pad0[8];
@@ -2601,7 +2606,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     if (flag != 0) {
         PlanetRecord* active = (PlanetRecord*)FUN_01021260();
         if (active != 0) {
-            OtherVec* v = active->FUN_00c71020();
+            OtherVec* v = ((OtherVec*)((PlanetRecord_s00c7_1020*)active)->FUN_00c71020());
             if (v->mpBegin == v->mpEnd) {
                 FUN_00bbfeb0(active);
                 if (active->FUN_00c70e00() == 4) {
@@ -3180,7 +3185,7 @@ void __thiscall C::update(float dt)
             pos.z = pos.z * inv * f + pos.z;
         }
         v39c = pos;
-        vec.dtor();
+        ((ObjVec_s00ad_92d0*)&vec)->Destroy();
     }
     if (b398) {
         h2cc.v[0] = v39c.x;
@@ -4460,7 +4465,7 @@ WE* WEMap::FUN_00bc7610(unsigned key, char create)
     mHash.find(iter, &key);
     if (create == 0 && (int*)iter[0] != mHash.mBuckets[mHash.mBucketCount])
         return (WE*)(iter[0] + 4);
-    WE* w = mHash.FUN_00bc7440(&key);
+    WE* w = ((WE*)((HashMap*)&mHash)->FindOrAdd(&key));
     ((SubVec*)w)->Erase((Sub*)w->begin, (Sub*)w->end);
     FUN_00bc7570((int)key, w);
     return w;
@@ -4878,7 +4883,7 @@ void __thiscall WEHolder::FUN_00bc8080(const float* pos, float radius, IntVector
     memcpy(out->begin, out->end, 0);
     int q = (int)(blank_end - (char*)out->begin) >> 2;
     out->end = (int*)(blank_end - q * 4);
-    out->reserve(n);
+    ((V_00d01790*)out)->f(n);
 
     for (int i = 0; i < n; ++i) {
         GridItem* item = (GridItem*)buf[i];

@@ -42,6 +42,22 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Empire_s00bc_e4c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00bce4c0();  // 0x00bce4c0
+};
+struct City_s00bd_8120 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetCreatureCount();  // 0x00bd8120
+};
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
+class cCity {  // defined in SPGonzago/SPLinkMissingB.cpp
+public:
+    cCity* GetCivilization();  // 0x00bd9bf0
+};
+struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetIndex();  // 0x00c75420
+};
 void FUN_00bf3f80(SP::cIObjectDatabaseIStream*, int*);  // 0x00bf3f80
 unsigned char FUN_00bf3d40(int*, int, int*);  // 0x00bf3d40
 namespace SP { class cIObjectDatabaseIStream; }
@@ -252,7 +268,6 @@ public:
 namespace SP {
 struct cGameNounManager_s00be_eb70 {
     char pad000[0x10];
-    cCivilization_s00be_eb70* GetPlayerCivilization();    // 0x00b25fb0
 };
 }
 namespace SP {
@@ -327,9 +342,6 @@ public:
 
     // Functions at fixed addresses, declared as members of the placeholder class so cl emits
     // `call rel32` with `this` already in ecx (docs/codegen.md 11 / matching.md).
-    int   GetCreatureCount();                // 0x00bd8120
-    int   GetVehicleSpecialty();             // 0x00bd81d0
-    cCivilization* FUN_00bd9bf0();           // 0x00bd9bf0 (GetCivilization)
     cNounEntity*   FUN_00bd84e0();           // 0x00bd84e0
     bool  FUN_00bdb200(void* ctx);           // 0x00bdb200 (ret 4)
     int   FUN_00bd7fc0(int pid);             // 0x00bd7fc0 (ret 4)
@@ -419,7 +431,6 @@ public:
 struct NounList   { cCivilization** begin; cCivilization** end; };// 0x00b25ca0
 struct NounMgr
 {
-    cCivilization*  GetPlayerCivilization();  // 0x00b25fb0
     NounList*       GetCivList();             // 0x00b25ca0 (returns ptr to {begin,end})
 };
 struct RelMgr
@@ -496,7 +507,6 @@ public:
     void**     mvptr;                        // +0x00
     uint32_t   pad04[(0xb20 - 0x04) / 4];
     int        mKindB20;                     // +0xb20
-    cCivilization* GetCiv();                 // 0x00bd9bf0
     cNounEntity*   FUN_00bd84e0();           // 0x00bd84e0
 };
 struct LivingUniverse { StarCtx* mpCtx; };                        // +0x13c
@@ -776,7 +786,6 @@ public:
 };
 class Empire {
 public:
-    void* FUN_00bce4c0();                    // 0x00bce4c0
 };
 class SomeAE {
 public:
@@ -789,7 +798,6 @@ public:
 };
 class TerrainSphere {
 public:
-    int FUN_00c75420();                      // 0x00c75420
 };
 class cCity_s00bf_78d0 : public cCommunity {
 public:
@@ -966,11 +974,11 @@ void SP::cCivilization_s00be_eb70::RaiseLevel(int level)
     if (mLevel == next)
         return;
     mLevel = next;
-    if (this == ((cGameNounManager_s00be_eb70*)SP::NounManager())->GetPlayerCivilization())
+    if (this == ((cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization()))
         ((Strat*)SP::CivModeStrategy())->CheckEvents();
     if (mLevel < 4)
         return;
-    if (this != ((cGameNounManager_s00be_eb70*)SP::NounManager())->GetPlayerCivilization())
+    if (this != ((cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization()))
         return;
     ((Strat*)SP::CivModeStrategy())->DoNext(0x3120767d, 1);
 }
@@ -1157,7 +1165,7 @@ int cCivilization::FUN_00bf0f10()
     int total = 0;
     cNounEntity** end = mCitiesEnd;
     for (cNounEntity** it = mCitiesBegin; it != end; ++it)
-        total += (*it)->GetCreatureCount();
+        total += ((City_s00bd_8120*)(*it))->GetCreatureCount();
     return total;
 }
 
@@ -1168,7 +1176,7 @@ int cCivilization::FUN_00bf0f40()
     if (n & 0xfffffffc) {
         cNounEntity* c = *mCitiesBegin;
         if (c != 0) {
-            switch (c->GetVehicleSpecialty()) {
+            switch (((cCity_s00bd_81d0*)c)->GetVehicleSpecialty()) {
             case 0: return 0;
             case 1: return 2;
             case 2: return 1;
@@ -1236,7 +1244,7 @@ void cCivilization::FUN_00bf1070()
 void cCivilization::FUN_00bf1170()
 {
     if (((char*)this)[0x8a]) return;
-    cCivilization* p = ((NounMgr*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization* p = ((cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (p != 0 && !((char*)p)[0x8d]) return;
 
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
@@ -1263,7 +1271,7 @@ void cCivilization::FUN_00bf1270()
     if (first == 0) return;
     if (((char*)this)[0x8a]) return;
 
-    cCivilization* p = ((NounMgr*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization* p = ((cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (p == 0 || !((char*)p)[0x8d]) return;
 
     int player = GetPlayerEmpireOrMinus1();
@@ -1291,7 +1299,7 @@ void cCivilization::FUN_00bf1270()
     if (mTimer208.GetElapsedTime() <= 50000) return;
     if (((CommMgr*)SP::GetCommManager())->FUN_00ae9390()) { ((SP::cSPTimer*)&mTimer208)->Restart(); return; }
     unsigned lim = 1;
-    int t = ((TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c75420();
+    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) lim = 12; else if (t == 1) lim = 9; else if (t == 2) lim = 6;
     if (((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(lim) == 0) {
         CommMgr* cm = (CommMgr*)SP::GetCommManager();
@@ -1310,7 +1318,7 @@ void cCivilization::FUN_00bf14b0()
     if (first == 0) return;
     if (((char*)this)[0x8a]) return;
 
-    cCivilization* p = ((NounMgr*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization* p = ((cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (p == 0) return;
     if (!((char*)p)[0x8d]) return;
     if (((int)(p->mCitiesEnd - p->mCitiesBegin) & 0xfffffffc) <= 4) return;
@@ -1342,7 +1350,7 @@ void cCivilization::FUN_00bf14b0()
     if (mTimer228.GetElapsedTime() <= 60000) return;
     if (((CommMgr*)SP::GetCommManager())->FUN_00ae9390()) { ((SP::cSPTimer*)&mTimer228)->Restart(); return; }
     unsigned lim = 1;
-    int t = ((TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c75420();
+    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) lim = 16; else if (t == 1) lim = 12; else if (t == 2) lim = 8;
     if (((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(lim) == 0) {
         CommMgr* cm = (CommMgr*)SP::GetCommManager();
@@ -1424,7 +1432,7 @@ bool cCivilization::FUN_00bf19c0(cCivilization* civ)
         NounInfo* n4 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
         if (n4->mpObject == 0) continue;
         Cty2* city = (Cty2*)((RCObject*)n4->mpObject)->Cast(0xee9b2232);
-        if (city != 0 && !Slot2c(city) && city->GetCiv() == civ) return 0;
+        if (city != 0 && !Slot2c(city) && ((cCivilization*)((cCity*)city)->GetCivilization()) == civ) return 0;
 
         NounInfo* n5 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
         if (n5->mpObject == 0) continue;
@@ -1434,7 +1442,7 @@ bool cCivilization::FUN_00bf19c0(cCivilization* civ)
         if (sub == 0) continue;
         RCObject* c2 = (RCObject*)sub->Cast(0xee9b2232);
         if (c2 == 0) continue;
-        if (!Slot2c(c2) && ent->FUN_00bd84e0()->FUN_00bd9bf0() == civ) return 0;
+        if (!Slot2c(c2) && ((cCivilization*)((cCity*)ent->FUN_00bd84e0())->GetCivilization()) == civ) return 0;
     }
     return true;
 }
@@ -1655,7 +1663,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
     ((cMessageServer*)SP::MessageServer())->m20(listener, 0x20c089c);
     if (((FeedbackMgr*)pNounManager)->ClassifyById(ownerId) == 5) {
         Empire* empire = (Empire*)((StarManager*)FUN_00b3d2a0(ownerId))->GetEmpireByID();
-        mp274.Set((cGameData_s00bf_78d0*)empire->FUN_00bce4c0());
+        mp274.Set((cGameData_s00bf_78d0*)((Empire_s00bc_e4c0*)empire)->FUN_00bce4c0());
     }
     if (((FeedbackMgr*)pNounManager)->ClassifyById(ownerId) <= 4)
         ((cListenerBase*)pNounManager)->FUN_00b23560((cInteractable*)this);
@@ -1668,7 +1676,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
     if (m89) {
         TerrainSphere* sphere =
             (TerrainSphere*)((cGameNounManager_s00bf_78d0*)SP::NounManager())->GetCurrentTerrainSphere();
-        if (sphere->FUN_00c75420() <= 0)
+        if (((cTerrainSphere_s00c7_5420*)sphere)->GetIndex() <= 0)
             return;
     }
 

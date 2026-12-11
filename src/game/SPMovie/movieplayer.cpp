@@ -10,6 +10,11 @@ extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+namespace rw {
+namespace movie {
+struct RenderableStore {  // defined in SPMovie/_at_00fc8450.cpp
+    void Destroy();  // 0x00fc9050
+}; } }
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 struct Vp6Ext {  // defined in SPMovie/_at_00fc0000.cpp
     Vp6Ext* Ctor3c0();  // 0x00fcd3c0
@@ -636,7 +641,6 @@ struct MovieStreamerContext
 class EventLogger
 { public:
     void Dump();       // 0x00fc8660
-    void Destroy();    // 0x00fc9050
 };
 }
 }
@@ -1369,7 +1373,7 @@ void rw::movie::MoviePlayer_s00fc_b210::Destroy()
     if (mEventLogger != 0)
     {
         mEventLogger->Dump();
-        mEventLogger->Destroy();
+        ((rw::movie::RenderableStore*)mEventLogger)->Destroy();
         mAllocator->Free(mEventLogger, 0);
         mEventLogger = 0;
     }

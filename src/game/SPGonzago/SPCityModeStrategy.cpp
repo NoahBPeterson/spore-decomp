@@ -25,6 +25,27 @@ extern "C" void Fn_00d3d420() throw(...);
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+class cGameData_s00b2_5c30;
+struct cCityHall;
+struct cTribeList;
+struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
+    void* getPtr();  // 0x00ad7b70
+};
+struct SimSingleton {  // defined in SPGonzago/_at_00ae4fd0.cpp
+    void ShutdownEntries();  // 0x00ae5930
+};
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
+struct cCity_s00bd_9b40 {  // defined in SPGonzago/SmallFunctions.cpp
+    cCityHall* GetCityHall();  // 0x00bd9b40
+};
+struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cTribeList* GetTribes();  // 0x00bef6c0
+};
+struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetIndex();  // 0x00c75420
+};
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
@@ -60,6 +81,7 @@ struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
 namespace SP {
 struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     int CountFlags();  // 0x00befab0
+    void* GetSpeciesProfile();  // 0x00bef950
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c73310();  // 0x00c73310
@@ -78,6 +100,7 @@ struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainC
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
     void FUN_00b25ee0();  // 0x00b25ee0
     void FUN_00b25fe0();  // 0x00b25fe0
+    cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
 };
 struct cColorSet {  // defined in SPGonzago/_at_00b60000.cpp
     void LoadNames(wstr*);  // 0x00b6f380
@@ -383,7 +406,6 @@ struct Civ {
     int   miHintThreshold_0x4bc;                // +0x4bc
 };
 struct City {
-    int   __thiscall GetSpecialty();            // 0x00bd81d0
     char  pad0[0x29c];
     int   miState_0x29c;                        // +0x29c
 };
@@ -663,7 +685,6 @@ struct cCity_s00cf_d3a0 {
     void* vftable;
     uint32_t pad04[0x120 / 4 - 1];
     ISpatialObject mSpatial;               // +0x120
-    cCityHall* GetCityHall();              // 0x00bd9b40
     void GetCameraSetup(Vector3& pos, float& distance);   // 0x00bd7f70
 };
 struct cSpeciesProfile_s00cf_d3a0 {
@@ -713,14 +734,11 @@ virtual void v48();
     virtual void* GetFocus();              // +0x4c
     uint32_t pad04[(0x44c - 4) / 4];
     cCivFlagsTarget* mpFlagsTarget;        // +0x44c
-    cTribeList* GetTribes();               // 0x00bef6c0
-    cSpeciesProfile_s00cf_d3a0* GetProfile();         // 0x00bef950
     int GetTool(uint32_t id);              // 0x00bef980
     bool HasTool(int tool);                // 0x00bef970
 };
 struct cGameNounManager_s00cf_d3a0 {
     cCity_s00cf_d3a0* GetPlayerCity();                // 0x00b25c30
-    cCivilization_s00cf_d3a0* GetPlayerCivilization();   // 0x00b25fb0
 };
 struct cTerrainSphereHelper { void SetSpecies(const ResourceKey* key); };   // 0x00cf6dc0
 struct cGonzagoModelWorld {
@@ -846,7 +864,6 @@ struct cCameraMessage {
     cCameraMessage(void* target);          // 0x00ad7a30
     cCameraMessage(const Vector3& pos, void* from);   // 0x00ad79d0
     ~cCameraMessage();                     // 0x00ad7ad0
-    void* GetTarget();                     // 0x00ad7b70
 };
 void* MakeCameraTarget(void* p);           // 0x00b18e00
 void* FindNearestReachableCommodity(void* target, int a);   // 0x00dcd720
@@ -892,7 +909,6 @@ struct cCivUIResult {
 };
 struct cCivUI {
     cCivUIResult* ShowPanel(int id, Vector3 pos);   // 0x00ae37c0
-    void FUN_ae5930();                     // 0x00ae5930
     void FUN_ae3b30(int a, int b);         // 0x00ae3b30
     void UpdateMinimapCityIcon(uint32_t a);   // 0x00ae4ec0
     void FUN_ae59a0();                     // 0x00ae59a0
@@ -1128,7 +1144,6 @@ struct TriggerMgr_s00cf_7dc0 {
 struct Sphere_s00cf_7dc0 {
     uint32_t mPad0[0x1108 / 4];
     int      miField_1108;                   // +0x1108
-    int __thiscall FUN_00c75420();           // 0x00c75420
 };
 struct CivPair { int mFirst; int mSecond; };
 struct Civ_s00cf_7dc0 {
@@ -1144,10 +1159,8 @@ struct Noun_s00cf_7dc0 {
     Civ_s00cf_7dc0*     __thiscall GetPlayerCivilization();    // 0x00b25fb0
     Sphere_s00cf_7dc0*  __thiscall GetCurrentTerrainSphere();  // 0x00f67d90
     CivList* __thiscall GetCivilizationList();      // 0x00b25ca0
-    City_s00cf_7dc0*    __thiscall FUN_00b25c30();             // 0x00b25c30
 };
 struct City_s00cf_7dc0 {
-    void* __thiscall GetCityHall();                            // 0x00bd9b40
     void  __thiscall FUN_00bd7f70(void* outVec, void* outFloat); // 0x00bd7f70
 };
 struct CamTarget {
@@ -1155,7 +1168,6 @@ struct CamTarget {
     CamTarget(void* target);                 // 0x00ad7a30
     ~CamTarget();                            // 0x00ad7ad0
     void  __thiscall init(void* v, void* p); // 0x00ad79d0
-    void* __thiscall getPtr();               // 0x00ad7b70
     uint32_t mPad[0x24 / 4];
     float    mfField_0x24;                   // +0x24
 };
@@ -1759,9 +1771,9 @@ void Strat_s00cf_7dc0::OnTechLevelUpgradeButtonPress()
         civ->FUN_00bf9790();
     }
 
-    City_s00cf_7dc0* city = ((Noun_s00cf_7dc0*)SP::NounManager())->FUN_00b25c30();
+    City_s00cf_7dc0* city = ((City_s00cf_7dc0*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30());
     if (city != 0) {
-        void* hall = city->GetCityHall();
+        void* hall = ((cCity_s00bd_9b40*)city)->GetCityHall();
         CamTarget at(hall ? (void*)((char*)hall + 0x34) : 0);
         GetTriggerMgr_s00cf_7dc0()->PostAction(0x115fa309, &at, 0);
 
@@ -1774,7 +1786,7 @@ void Strat_s00cf_7dc0::OnTechLevelUpgradeButtonPress()
         dir = *d;
 
         CamTarget cam;
-        cam.init(&dir, at.getPtr());
+        cam.init(&dir, ((CamInfo*)&at)->getPtr());
         cam.mfField_0x24 = f;
         GetTriggerMgr_s00cf_7dc0()->PostAction(0xb3393b83, &cam, 0);
         GetTriggerMgr_s00cf_7dc0()->PostTrigger("CVG_UnlockUFO", 1, 0, 0, 0, 0);
@@ -1930,7 +1942,7 @@ void __stdcall FUN_00cf8920(float* p)
     int n = (int)((char*)s->mpEnd_0x18 - (char*)s->mpBegin_0x14) / 0x64;
 
     int scale = 100;
-    int t = ((Noun_s00cf_7dc0*)SP::NounManager())->GetCurrentTerrainSphere()->FUN_00c75420();
+    int t = ((cTerrainSphere_s00c7_5420*)((Noun_s00cf_7dc0*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) scale = 100;
     else if (t == 1) scale = 150;
     else if (t == 2) scale = 200;
@@ -2276,7 +2288,7 @@ void __cdecl FUN_00cfa3b0()
     ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x4bf38a7);
     Civ* civ = ((Noun*)SP::NounManager())->GetPlayerCivilization();
     City* city = (City*)civ->mpCity_0x44c;
-    int spec = city->GetSpecialty();
+    int spec = ((cCity_s00bd_81d0*)city)->GetVehicleSpecialty();
     if ((city->miState_0x29c == 0 && spec != 0) ||
         (city->miState_0x29c == 1 && spec != 1) ||
         (city->miState_0x29c == 2 && spec != 2)) {
@@ -2617,25 +2629,25 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x164b4eb: {
-        cCivilization_s00cf_d3a0* civ = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization();
-        if (civ && civ->GetTribes()->empty()) {
+        cCivilization_s00cf_d3a0* civ = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
+        if (civ && ((cCivilization_s00be_f6c0*)civ)->GetTribes()->empty()) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode)
                 break;
             if (msg) {
                 MessageServer()->PostDelayed(0x6130eb9, 0, 0, 0);
                 cCity_s00cf_d3a0* city = msg->mpCity;
-                cCityHall* hall = city->GetCityHall();
+                cCityHall* hall = ((cCity_s00bd_9b40*)city)->GetCityHall();
                 cCameraMessage target(hall ? &hall->mSpatial : 0);
                 float distance;
                 Vector3 pos;
                 city->GetCameraSetup(pos, distance);
-                cCameraMessage locator(pos, target.GetTarget());
+                cCameraMessage locator(pos, ((CamInfo*)&target)->getPtr());
                 locator.mDistance = distance;
                 MessageManager()->PostMessage(0x115fa309, &target, 0);
                 MessageManager()->PostMessage(0x1ad5e415, &locator, 0);
                 MessageManager()->PostString("CVG_Lose", 1, 0, 0, 0, 0);
                 CivUI()->ShowPanel(9, city->mSpatial.GetPosition());
-                Pollinator_0067cb30()->Set(0x5ab74e7a, &((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization()->GetProfile()->mEffectAnchor);
+                Pollinator_0067cb30()->Set(0x5ab74e7a, &((cSpeciesProfile_s00cf_d3a0*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mEffectAnchor);
             }
             GetController_00675250()->Trigger(0xd456d958, 8, 1);
             return false;
@@ -2690,9 +2702,9 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         uint32_t id = msg->mParam0;
         if (id == MessageManager()->GetTransitionID("TRG2CVG_CivStart")) {
             if (!((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCity())
-                CivUI()->FUN_ae5930();
+                ((SimSingleton*)CivUI())->ShutdownEntries();
             cGonzagoModelWorld* world = (cGonzagoModelWorld*)SP::GonzagoModelWorld();
-            ISpatialObject* hall = &((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCity()->GetCityHall()->mSpatial;
+            ISpatialObject* hall = &((cCity_s00bd_9b40*)((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCity())->GetCityHall()->mSpatial;
             world->SetModelVisible(hall->GetModel(), -1);
             world->SetModelLOD(hall->GetModel(), -1.0f);
             float value = 1.0f;
@@ -2716,7 +2728,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         }
         if (id == MessageManager()->GetTransitionID("CVG_PRE_NewCityAppears")) {
             if (ConfigManager()->GetConfig(0x4ea96cb) > 0) {
-                cCivilization_s00cf_d3a0* civ = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization();
+                cCivilization_s00cf_d3a0* civ = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
                 if (civ->HasTool(civ->GetTool(0x756d422)) || civ->HasTool(civ->GetTool(0x45cdf1a)) ||
                     civ->HasTool(civ->GetTool(0xc0617b2f))) {
                     PauseForHint();
@@ -2728,7 +2740,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         }
         if (id == MessageManager()->GetTransitionID("CVG_Capture") ||
             id == MessageManager()->GetTransitionID("CVG_Capture_Nuked")) {
-            cCivilization_s00cf_d3a0* civ = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization();
+            cCivilization_s00cf_d3a0* civ = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
             cCivFlagsTarget* target = civ->mpFlagsTarget;
             if (target->mbFlag0)
                 target->FUN_be88d0(civ->GetFocus(), 0, 0);
@@ -2804,7 +2816,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         return false;
 
     case 0x5dbc31e: {
-        cCivilization_s00cf_d3a0* civ = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization();
+        cCivilization_s00cf_d3a0* civ = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
         cCivFlagsTarget* target = civ->mpFlagsTarget;
         if (target && target->mbFlag0) {
             target->FUN_be88d0(civ->GetFocus(), 0, 0);
@@ -2814,7 +2826,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x5dfb77f: {
-        cCivilization_s00cf_d3a0* civ = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization();
+        cCivilization_s00cf_d3a0* civ = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
         cCivFlagsTarget* target = civ->mpFlagsTarget;
         if (target && target->mbFlag2) {
             ((S*)target)->FUN_00be4b30(civ);
@@ -2824,7 +2836,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x5dfb3c8: {
-        cCivFlagsTarget* target = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization()->mpFlagsTarget;
+        cCivFlagsTarget* target = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->mpFlagsTarget;
         if (target && target->mbFlag1) {
             target->FUN_bd7e40();
             return false;
@@ -2833,7 +2845,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x5dfb782: {
-        cCivilization_s00cf_d3a0* civ = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization();
+        cCivilization_s00cf_d3a0* civ = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
         cCivFlagsTarget* target = civ->mpFlagsTarget;
         if (target && target->mbFlag3) {
             target->FUN_bd9060(civ);
@@ -2843,7 +2855,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x5f4d02a: {
-        cCivilization_s00cf_d3a0* civ = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization();
+        cCivilization_s00cf_d3a0* civ = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
         cCivFlagsTarget* target = civ->mpFlagsTarget;
         if (target && target->mbFlag5) {
             target->FUN_bd9140(civ);
@@ -2855,7 +2867,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     case 0x5dfb786: {
         if (SP::GetCurrentGameMode() != SP::kCivMode)
             break;
-        cCivFlagsTarget* target = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization()->mpFlagsTarget;
+        cCivFlagsTarget* target = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->mpFlagsTarget;
         if (target && target->mbFlag4) {
             target->FUN_bd7ea0();
             return false;
@@ -2864,7 +2876,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     }
 
     case 0x604bf01: {
-        cCivFlagsTarget* target = ((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCivilization()->mpFlagsTarget;
+        cCivFlagsTarget* target = ((cCivilization_s00cf_d3a0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->mpFlagsTarget;
         if (target && target->mbFlag6) {
             ((cSimObject*)target)->EmitCulturalEffect();
             return false;

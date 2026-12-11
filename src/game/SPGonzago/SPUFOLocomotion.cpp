@@ -30,6 +30,9 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct cBiomeSub_s00fb_7ba0 {  // defined in SPTerrain/SmallFunctions.cpp
+    float GetA();  // 0x00fb7ba0
+};
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct cUFOKinestheticsTuning_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
     float GetGalaxyWarpMultiplier(int, int);  // 0x00c3b880
@@ -446,7 +449,6 @@ namespace SP {
 class cUFOKinestheticsTuning_s0106_0df0 {
 public:
     static cUFOKinestheticsTuning_s0106_0df0* Get();          // 0x00C37360 (global 0x0168DF68)
-    float GetMinAltitude();                        // 0x00FB7BA0 (+0x0C)
     float GetBrakeAcceleration();                  // 0x00C37440 (+0xB0)
     float GetDescendFactor();                      // 0x00C37450 (+0xBC)
     float GetAscendFactor();                       // 0x00C37460 (+0xC0)
@@ -597,7 +599,6 @@ public:
 namespace SP {
 class cSpaceGame {
 public:
-    cAvatar* GetAvatar();                          // 0x00B1FDB0
 };
 }
 namespace SP {
@@ -1301,7 +1302,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     if (ufo->mIgnoreLocomotion)
         return;
 
-    float minAltitude = pTuning->GetMinAltitude();
+    float minAltitude = ((cBiomeSub_s00fb_7ba0*)pTuning)->GetA();
 
     // A nearby noun (within twice its radius) raises the minimum altitude toward 30.
     if (ufo->mUFOType == 0 && minAltitude < kNearbyMinAltitude) {
@@ -1474,7 +1475,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
     SP::cSpaceGame* pSpaceGame = SP::SpaceGameGet();
     if (pSpaceGame != NULL) {
-        SP::cAvatar* pAvatar = pSpaceGame->GetAvatar();
+        SP::cAvatar* pAvatar = ((cAvatar*)((SP::cGameNounManager*)pSpaceGame)->GetAvatar());
         if (pAvatar != NULL)
             ((cSPSimPlanetHighLOD_s00ff_5d20*)pAvatar)->FUN_00ff6520(ufo, dt);
     }

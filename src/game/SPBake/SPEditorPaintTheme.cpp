@@ -27,6 +27,9 @@
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
 struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
     void FreeNodes(void*);  // 0x004e8a30
 };
@@ -179,7 +182,6 @@ struct PropertyListRef {
         }
         return &mpObject;
     }
-    SP::cPropertyList** AsPPVoidParam();                                    // 0x0041d870
 };
 
 struct PropertyListVec {
@@ -1056,7 +1058,7 @@ struct PropertyListAddRef_004b2bb0 {
     SP::cPropertyList* operator->() const { return mpObject; }
     SP::cPropertyList** AsPPVoidParam() {
         return reinterpret_cast<SP::cPropertyList**>(
-            reinterpret_cast<PropertyListRef*>(this)->AsPPVoidParam());
+            reinterpret_cast<PropertyListRef*>((SP::cPropertyList**)((OwnPtrV1*)(this))->Reset()));
     }
 };
 
@@ -1785,7 +1787,7 @@ struct PropReqBits_004b4930 {
     uint32_t d : 6;
     uint32_t e : 2;
 };
-static __forceinline SP::cPropertyList** OutParam_004b4930(PropertyListRef& l) { return l.AsPPVoidParam(); }
+static __forceinline SP::cPropertyList** OutParam_004b4930(PropertyListRef& l) { return ((SP::cPropertyList**)((OwnPtrV1*)&l)->Reset()); }
 static __forceinline uint32_t MakePropGroup_004b4930(uint32_t cc, uint32_t bb) {
     PropReqBits_004b4930 bits;
     *(uint32_t*)&bits = 0;

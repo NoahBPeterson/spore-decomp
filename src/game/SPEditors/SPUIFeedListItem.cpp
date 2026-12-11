@@ -15,6 +15,9 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+struct Obj5467_s0054_67e0 {  // defined in SPBake/SmallFunctions.cpp
+    int F5467e0();  // 0x005467e0
+};
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
@@ -487,7 +490,6 @@ struct IWin {
     virtual void RemoveWinProc(void* proc);         // +0x108
 };
 struct cSPUILayout_s0066_9430 {
-    IWin* FindWindowByID(unsigned id, int flag);    // 0x008105b0
 };
 struct cAssetBrowser { char pad[0x18]; void* mpProps; };
 cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
@@ -607,7 +609,6 @@ struct NarrowStr {
   void Assign(const void* o);               // 0x00579c60 basic_string<char>::operator=
 };
 struct Obj5467 {
-  int F5467e0();                            // 0x005467e0
 };
 void __cdecl GetPropertyAsUint32(void* pl, unsigned key, unsigned* out);  // 0x004af210
 void* AuthManager();                        // 0x00607a60
@@ -1547,7 +1548,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         return;
     }
 
-    AssignWin(&self->mWinRoot, self->mLayout->FindWindowByID(0xf3c6dc19, 1));
+    AssignWin(&self->mWinRoot, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xf3c6dc19, 1)));
 
     if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
         cSPColorRGBA buf;
@@ -1564,16 +1565,16 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         self->mColor104 = self->mColorF4;
     }
 
-    AssignWin(&self->mWinAC, self->mLayout->FindWindowByID(0xf435d021, 1));
-    AssignWin(&self->mWinB0, self->mLayout->FindWindowByID(0xd4232d3b, 1));
+    AssignWin(&self->mWinAC, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xf435d021, 1)));
+    AssignWin(&self->mWinB0, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xd4232d3b, 1)));
     if (self->mWinB0)
         SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)self->mWinB0, 0.0f);
 
-    AssignWin(&self->mWinA4, self->mLayout->FindWindowByID(0xb3c6efca, 1));
+    AssignWin(&self->mWinA4, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xb3c6efca, 1)));
     if (self->mWinA4)
         self->mWinA4->SetCaption(self->mpFeedName);
 
-    AssignWin(&self->mWinB4, self->mLayout->FindWindowByID(0x548f3bf6, 1));
+    AssignWin(&self->mWinB4, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x548f3bf6, 1)));
     if (self->mWinB4 && self->mIconKey[0]) {
         SetWindowImage_00807bb0((UIWindowInterface*)self->mWinB4, (EA::ResourceMan::Key const*)self->mIconKey, 0);
         self->mWinB4->SetFlag(1, 1);
@@ -1599,14 +1600,14 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     }
 
     if (self->mType == 0xb) {
-        AssignWin(&self->mWinBC, self->mLayout->FindWindowByID(0x07d5f060, 1));
+        AssignWin(&self->mWinBC, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x07d5f060, 1)));
     } else {
-        AssignWin(&self->mWinBC, self->mLayout->FindWindowByID(0x14c87a13, 1));
+        AssignWin(&self->mWinBC, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14c87a13, 1)));
         if (self->mWinBC)
             self->mWinBC->SetCaption(self->mpFeedAuthor);
     }
 
-    AssignWin(&self->mWinB8, self->mLayout->FindWindowByID(0x14c87a12, 1));
+    AssignWin(&self->mWinB8, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14c87a12, 1)));
     if (self->mWinB8) {
         gNumberHolder->mCount = self->mCount;
         cString s;
@@ -1614,7 +1615,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         self->mWinB8->SetCaption(s.c_str());
     }
 
-    AssignWin(&self->mWinA8, self->mLayout->FindWindowByID(0xb48e225b, 1));
+    AssignWin(&self->mWinA8, ((IWin*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xb48e225b, 1)));
     if (self->mWinA8)
         self->mWinA8->SetFlag(1, 0);
 
@@ -1828,7 +1829,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
           u38 = b[4];
           u3c = b[5];
           i13c = b[0x1a];
-          i134 = ((Obj5467*)b)->F5467e0();
+          i134 = ((Obj5467_s0054_67e0*)b)->F5467e0();
           s50.Assign(b + 0x15);
           void* am = AuthManager();
           long long id = ((long long(__thiscall*)(void*))VTS(am, 0x40))(am);

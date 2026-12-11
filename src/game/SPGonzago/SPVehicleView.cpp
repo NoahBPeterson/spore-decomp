@@ -30,6 +30,15 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace Simulator { struct SpatialEffect; }
+namespace SP { class cCivilization; }
+struct CommunityEditor_s00d0_9660 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsActive();  // 0x00d09660
+};
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
+}; }
 namespace Simulator {
 struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void MakeView_740(void*, void*, void*, void*);  // 0x00e92740
@@ -43,6 +52,7 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void DestroyAllEffects(int);  // 0x00c8b0a0
     bool sub_b220(int, int, char, void**);  // 0x00c8b220
     bool HasEffect(int);  // 0x00c88910
+    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
 }; }
 struct Transform {  // defined in SPBake/SPEditorBaker.cpp
     void RotateY(float);  // 0x004099b0
@@ -606,7 +616,6 @@ virtual void _vb4();
     /* b8h */ virtual void* Cast(uint32_t type);
 
     // effect list (non-virtual)
-    IVisualEffect* GetEffectObject(uint32_t id);                             // 0x00C888E0
     void SetEffectScale(uint32_t id, float scale);                           // 0x00C8A020
     void CreateEffect(uint32_t effectID, int group, uint32_t id);            // 0x00C8B130
     void CreateAttachedEffect(uint32_t effectID, int group, uint32_t id);    // 0x00C8B1B0
@@ -774,7 +783,6 @@ class cCityTerritory_s00e9_56f0 { public: char _pad[0x80]; class cCivTutorial* m
 namespace SP {
 class cCivTutorial {
 public:
-    bool IsActive();                       // 0x00D09660
 };
 }
 namespace SP {
@@ -804,7 +812,6 @@ namespace SP {
 class cNounManager {
 public:
     tGameDataList* GetVehicleList();                   // 0x00AE73B0
-    char* GetCityByPoliticalID(uint32_t id);           // 0x00B25F40
 };
 }
 namespace SP {
@@ -1402,7 +1409,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     bool tutorialActive;
     if (CivModeStrategy() && CivModeStrategy()->GetPlayerTerritory() &&
         CivModeStrategy()->GetPlayerTerritory()->mpTutorial &&
-        CivModeStrategy()->GetPlayerTerritory()->mpTutorial->IsActive())
+        ((CommunityEditor_s00d0_9660*)CivModeStrategy()->GetPlayerTerritory()->mpTutorial)->IsActive())
         tutorialActive = true;
     else
         tutorialActive = false;
@@ -1641,7 +1648,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
                 cGameData_s00e9_56f0* other = vehicles->mpBegin[i];
                 cGameData_s00e9_56f0::tOwnerInfo* info = other->GetOwnerInfo();
                 if (info->mKind == 1 && info->mpOwner == vehicle) {
-                    char* city = NounManager()->GetCityByPoliticalID(other->GetPoliticalID());
+                    char* city = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(other->GetPoliticalID()));
                     if (city)
                         ((Effects*)mpObject)->F30(0x41a447a, (int*)((const Vector3*)(city + 0xc4)));
                 }
@@ -1683,14 +1690,14 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     }
 
     // towed item / balloon
-    IVisualEffect* balloon = mpObject->GetEffectObject(0x4ffb17f);
+    IVisualEffect* balloon = ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4ffb17f));
     if (balloon) {
         if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4dbff4f))
-            UpdateTowedItem(vehicle, mpObject->GetEffectObject(0x4dbff4f), deltaTime, false);
+            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4dbff4f)), deltaTime, false);
         else if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4288910))
-            UpdateTowedItem(vehicle, mpObject->GetEffectObject(0x4288910), deltaTime, true);
+            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4288910)), deltaTime, true);
         else if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4dbff4e))
-            UpdateTowedItem(vehicle, mpObject->GetEffectObject(0x4dbff4e), deltaTime, false);
+            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4dbff4e)), deltaTime, false);
         ConnectBalloonString(vehicle, balloon);
     }
 
@@ -1815,7 +1822,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             ((Effects*)mpObject)->F30(0x2b216c7, (int*)&mPosition);
         } else if (((SP::cSPTimer*)&mPathTimer)->IsRunning()) {
             ((SP::cSPTimer*)&mPathTimer)->Stop();
-            IVisualEffect* effect = mpObject->GetEffectObject(0x2b216c7);
+            IVisualEffect* effect = ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x2b216c7));
             float intensity = 1.0f;
             effect->SetParams(4, &intensity, 1);
         }
@@ -1826,7 +1833,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             if (((SP::cSPTimer*)&mPathTimer)->GetElapsedTime() > 1000) {
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2b216c7, 1);
             } else {
-                IVisualEffect* effect = mpObject->GetEffectObject(0x2b216c7);
+                IVisualEffect* effect = ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x2b216c7));
                 if (effect) {
                     float intensity = (float)(1000 - ((SP::cSPTimer*)&mPathTimer)->GetElapsedTime()) * 0.001f;
                     effect->SetParams(4, &intensity, 1);

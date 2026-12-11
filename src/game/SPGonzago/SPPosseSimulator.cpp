@@ -18,6 +18,13 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct RefObj4;
+struct cTurret_s00bc_e480 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FaceAtTarget(RefObj4*);  // 0x00bce480
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
 void RemovePosseMember(void*, int, char, char);  // 0x00d53490
 void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
 namespace SP { class cSPCreatureAnimal; }
@@ -139,7 +146,6 @@ struct SlotVec {                           // the vector at PosseSim+0x20
     Slot** mpBegin;                        // +0x00
     Slot** mpEnd;                          // +0x04
     Slot** mpCapacity;                     // +0x08
-    void Reserve(uint32_t nCount);         // 0x00d01790
 };
 class PosseSim {
 public:
@@ -307,7 +313,6 @@ struct cTurret_s00d5_3b50
     TurretTransform   mTransform;                           // +0x120
     char              pad124[0x588 - 0x124];
     WeaponEffectSlot  mEffect;                              // +0x588
-    void FaceAtTarget(int nTarget);                         // 0x00bce480
 };
 }
 namespace SP {
@@ -661,7 +666,7 @@ void PosseSim_InitPosse(PosseSim* self)
     struct cPosseSlot { RefObj* occupant; float angle; float diff; };
     self->ReloadTuning();
     if (self->mpBegin == self->mpEnd) {
-        ((SlotVec*)&self->mpBegin)->Reserve(6);
+        ((V_00d01790*)&self->mpBegin)->f(6);
         float base = *(float*)0x1583d20;
         float scaled = base * 1.5f;
         for (unsigned int i = 0; i < 6; ++i) {
@@ -798,7 +803,7 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     if (pCreature) {
         SP::cTurret_s00d5_3b50* pNew = (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pCreature)->QueryInterface(0x436f315);
         if (pNew)
-            pNew->FaceAtTarget(0);
+            ((cTurret_s00bc_e480*)pNew)->FaceAtTarget(0);
     }
     return 1;
 }

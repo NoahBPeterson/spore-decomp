@@ -35,6 +35,9 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    UintArray* Self();  // 0x00572590
+};
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -991,7 +994,6 @@ struct PathObj {
     wchar_t mPath[520]; // size 0x410
     PathObj(const wchar_t* s);                                  // @ 0x00930f60
     const wchar_t* GetFirst();                                  // @ 0x00930bf0
-    const wchar_t* GetSecond();                                 // @ 0x00572590
 };
 
 struct DevCaps {
@@ -2356,7 +2358,7 @@ void SP::cConfigScriptState::GatherInformation()
 
     PathObj path(EA::ConvertToString16(*(EaString8*)&sysInfo.s[8]).mpBegin);
     AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[2], EA::ConvertToString8(path.GetFirst(), -1));
-    AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[3], EA::ConvertToString8(path.GetSecond(), -1));
+    AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[3], EA::ConvertToString8(((const wchar_t*)((UintArray*)&path)->Self()), -1));
 
     ConfigNumVec(&mConfigNumbers)->mpBegin[0] = sysInfo.cpuSpeed;
     ConfigNumVec(&mConfigNumbers)->mpBegin[1] = (float)sysInfo.numCores;

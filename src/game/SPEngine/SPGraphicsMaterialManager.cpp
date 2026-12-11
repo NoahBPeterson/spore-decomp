@@ -19,6 +19,12 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
+struct S_006e54c0 {  // defined in SPEngine/SmallFunctions.cpp
+    int f();  // 0x006e54c0
+};
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
@@ -194,7 +200,6 @@ struct PtrVecRaw {
     void ResizeB(uint32_t n);                                   // 0x007110f0
 };
 struct StrRaw {
-    void resize(uint32_t n, char c);                            // 0x0047bf30
 };
 
 void** AssignCopyA(void** first, void** last, void** dst);
@@ -359,8 +364,8 @@ struct MaterialManagerIdHelper {
     int GetIDFromMaterial(Mat* m);
     void GetIDsFromMaterials(int n, Mat** mats, unsigned* ids);
 };
-struct RC3c { void AddRef(); void Release(); };
-struct RC3b { void AddRef(); };
+struct RC3c { void Release(); };
+struct RC3b { };
 struct RC14 { int mHead[5]; int mCount; };
 struct AutoRef14 { RC14* mpObject; void WeakRelease(); };
 struct AutoRefA { RC3c* mpObject; void Release(); };
@@ -1166,7 +1171,7 @@ void** AssignCopyA(void** first, void** last, void** dst)
         if (src != old)
         {
             if (src != 0)
-                ((RC3c*)src)->AddRef();
+                ((S_006e54c0*)src)->f();
             *dst = src;
             if (old != 0)
                 ((RC3c*)old)->Release();
@@ -1187,7 +1192,7 @@ void** AssignCopyB(void** first, void** last, void** dst)
         if (src != old)
         {
             if (src != 0)
-                ((RC3b*)src)->AddRef();
+                ((S_006e54c0*)src)->f();
             *dst = src;
             if (old != 0)
                 ((cFragmentShader*)old)->Release();
@@ -1206,7 +1211,7 @@ void** CopyBackwardA(void** first, void** last, void** dstEnd)
         void* old = *--dstEnd;
         if (s != old) {
             if (s != 0)
-                ((RC3c*)s)->AddRef();
+                ((S_006e54c0*)s)->f();
             *dstEnd = s;
             if (old != 0)
                 ((RC3c*)old)->Release();
@@ -1223,7 +1228,7 @@ void** CopyBackwardB(void** first, void** last, void** dstEnd)
         void* old = *--dstEnd;
         if (s != old) {
             if (s != 0)
-                ((RC3b*)s)->AddRef();
+                ((S_006e54c0*)s)->f();
             *dstEnd = s;
             if (old != 0)
                 ((cFragmentShader*)old)->Release();
@@ -1331,7 +1336,7 @@ struct HashNodePtr {
     static void operator delete(void*, void*) {}
     HashNodePtr(void** s) : mpKey(s[0]), mpRef((RC3c*)s[1]) {
         if (mpRef != 0)
-            mpRef->AddRef();
+            ((S_006e54c0*)mpRef)->f();
     }
 };
 
@@ -1357,7 +1362,7 @@ void __stdcall RangeWeakRelease(RC14** first, RC14** last)
 // Uninitialized copy of AddRef'd refs (0x0070e8c0), EASTL style: iterator objects and a placement copy per ref.
 struct MMRef {
     RC3c* p;
-    MMRef(const MMRef& o) : p(o.p) { if (p) p->AddRef(); }
+    MMRef(const MMRef& o) : p(o.p) { if (p) ((S_006e54c0*)p)->f(); }
     static void* operator new(size_t, void* q) throw() { return q; }
     static void operator delete(void*, void*) throw() {}
 };
@@ -1388,7 +1393,7 @@ void FillA(void** first, void** last, void** value)
         if (s != old)
         {
             if (s != 0)
-                ((RC3c*)s)->AddRef();
+                ((S_006e54c0*)s)->f();
             *first = s;
             if (old != 0)
                 ((RC3c*)old)->Release();
@@ -1415,7 +1420,7 @@ void FillB(void** first, void** last, void** value)
         if (s != old)
         {
             if (s != 0)
-                ((RC3b*)s)->AddRef();
+                ((S_006e54c0*)s)->f();
             *first = s;
             if (old != 0)
                 ((cFragmentShader*)old)->Release();
@@ -2610,7 +2615,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
                 str[1] += dst - end;
             }
         } else if (len > cur) {
-            ((StrRaw*)str)->resize(len - cur, 0);
+            ((D_0047bf30*)str)->FUN_0047bf30(len - cur, 0);
         }
         EA::IO::ReadBytes(io, str[0], (uint32_t)(str[1] - str[0]));
     }

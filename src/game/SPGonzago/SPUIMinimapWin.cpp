@@ -20,6 +20,8 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct Batch2D;
+struct IRenderMode;
 struct T12;
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void RotateZ(float);  // 0x0095ed60
@@ -35,6 +37,7 @@ namespace EA { namespace UTFWin { class IRenderable; } }
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void AddRenderable(EA::UTFWin::IRenderable*);  // 0x0095bbc0
     void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
@@ -890,7 +893,6 @@ virtual void s19();
     virtual void DrawQuads(Vertex2D* v, int count, Image_s00e0_d100* img);          // +0x54, ret 0xc
 };
 struct RenderContext {
-    Target2D* Begin2D(int);             // 0x95bc10
 };
 struct MapSet;
 struct ITerrain {
@@ -2533,7 +2535,7 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     if ((pc->x * pc->x + pc->y * pc->y) + pc->z * pc->z <= 0.1f) return true;
     if ((mUp.x * mUp.x + mUp.y * mUp.y) + mUp.z * mUp.z <= 0.9f) return true;
 
-    Target2D* tgt = ctx->Begin2D(0);
+    Target2D* tgt = ((Target2D*)((RenderCtx*)ctx)->Begin2D(0));
     Vertex2D v[4];
     v[0].x = 0.0f; v[0].y = 0.0f; v[0].color = 0xffffffff; v[0].u = 0.0f; v[0].v = 0.0f;
     v[1].color = 0xffffffff; v[1].u = 1.0f; v[1].v = 0.0f;

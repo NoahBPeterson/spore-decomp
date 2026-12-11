@@ -17,6 +17,32 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct O_00ae6690;
+struct PtrList;
+struct T00a18440 {  // defined in SPAudio/SmallFunctions.cpp
+    void* FUN_00a18440(void*, int);  // 0x00a18440
+};
+struct FindStuffState_s00a7_5010 {  // defined in Swarm/SmallFunctions.cpp
+    bool IsFinished();  // 0x00a75010
+};
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsValidTarget_c232c0();  // 0x00c232c0
+};
+struct GObj {  // defined in SPGonzago/SPLinkMissingB.cpp
+    PtrList* FUN_00c420d0();  // 0x00c420d0
+};
+struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
+    void* Sub4750();  // 0x00c04750
+};
+struct cTargetList {  // defined in SPGonzago/_at_00c70000.cpp
+    void* FindTargetThunk();  // 0x00c7d930
+};
+struct P_00ae6690 {  // defined in SPGonzago/SmallFunctions.cpp
+    P_00ae6690& assign(O_00ae6690*);  // 0x00ae6690
+};
 struct cTreeRing;
 bool RingNodeMatches(cTreeRing*, unsigned int const*);  // 0x00d995c0
 void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
@@ -73,6 +99,7 @@ struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
+    void* GetTargetAsCreature();  // 0x00c0ee70
 };
 struct cCreatureView_s00c2_3750 {  // defined in SPGonzago/SPCreatureCitizen.cpp
     unsigned int GetCreatureToolInteraction();  // 0x00c23750
@@ -224,7 +251,6 @@ virtual void s27();
 virtual void s28();
     virtual float GetRadius();                         // +0x74
 
-    PtrRange* GetNeighbourRange();                     // 0xc420d0
 };
 }
 namespace SP {
@@ -345,9 +371,7 @@ virtual void s44();
     NeighbourEntry** mNeighbourEnd;                    // +0x1128
 
     int  GetTribe();                                   // 0xc22f50
-    bool IsTribal();                                   // 0xc232c0
     int  GetFightState();                              // 0xc0c2f0
-    struct SpeciesTraits* GetTraits();                 // 0xc0c1a0
     bool IsInRange(cSPCreatureBase_s00d6_61a0* other);            // 0xc02eb0
     int  CheckRange(AbilityMask* mask, float range, int a, int b, int c,
                     int d, int e);                     // 0xc12410
@@ -646,6 +670,7 @@ struct Stimuli {
     void  Play(int a, int b);
     void ClearAll(unsigned int, unsigned int);
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
 };
 struct B4CObj;
 struct FightAction {
@@ -726,7 +751,6 @@ struct Creature : VT {
     U8      mField1124[0x10];   // +0x1124
 
     void  ResetFightAction();   // helper used by several callees
-    Creature* GetTargetAsCreature();   // 0x00c0ee70
 };
 struct TribeModeStrategy {
     U8    mPad00[0x1c8];
@@ -955,7 +979,6 @@ struct FightGroup_s00d6_7d30 {
     int         m1a4;                                  // +0x1a4
     char        pad1a8[4];
     Vec3        mLeaderPos;                            // +0x1ac
-    bool        FUN_00a75010();
 };
 }
 namespace SP {
@@ -963,7 +986,6 @@ struct IdleRes;
 }
 namespace SP {
 struct BehStim {
-    IdleRes* PlayIdleAnimation(uint32_t a, uint32_t b);           // 0xbc96a0
 };
 }
 namespace SP {
@@ -992,7 +1014,7 @@ namespace SP {
 struct TargetQuery { virtual void s0(); virtual void s1(); virtual void s2(); virtual void* Get(const void* id); };
 }
 namespace SP {
-struct TargetSrc { TargetQuery* FUN_00c7d930(); };
+struct TargetSrc { };
 }
 namespace SP {
 struct SimSingleton {
@@ -1004,7 +1026,7 @@ namespace SP {
 struct KeyPair { int a, b; };
 }
 namespace SP {
-struct HandleSet { KeyPair* insert(KeyPair* pOut, const int& key); }; // 0xa18440
+struct HandleSet { }; // 0xa18440
 }
 namespace SP {
 struct Tuning { char pad[0x58c]; float m58c; };
@@ -1087,10 +1109,7 @@ virtual void s47();
     char      pade90[0xfc0 - 0xe90];
     cSPTimer_s00d6_7d30  mTimer;                                  // +0xfc0
 
-    TargetObj_s00d6_7d30* GetTargetObj();                         // 0xc0ee60
     int   GetTargetAsCreature();                       // 0xc0ee70
-    Sim*  FUN_00c04750();
-    Herd* FUN_00c04590();
     bool  FUN_00c0b780();
     bool  AnimationFinished(int id);                   // 0xc12400
     bool  AnimationFinished2(int id);                  // 0xc123f0
@@ -1316,7 +1335,6 @@ struct IdleRes_s00d6_97a0 { uint32_t pad[3]; int mId; };
 }
 namespace SP {
 struct BehStim_s00d6_97a0 {
-    IdleRes_s00d6_97a0* PlayIdleAnimation(uint32_t a, uint32_t b);
     void ClearAll(uint32_t a, uint32_t b);
 };
 }
@@ -1400,7 +1418,7 @@ namespace SP {
 struct TribeStrategy { uint32_t pad[0x1c8 / 4]; StratMgr* mMgr; };
 }
 namespace SP {
-struct RefSlot { void* mp; void Assign(int v); };       // FUN_00ae6690
+struct RefSlot { void* mp; };       // FUN_00ae6690
 }
 namespace SP {
 struct FightState {
@@ -1488,7 +1506,6 @@ virtual void s47();
     uint32_t padc2c[(0xe8c - 0xc2c) / 4];
     int      mActiveTarget;                            // +0xe8c
 
-    Obj* GetTargetObj();                               // FUN_00c0ee60
     int  GetTargetAsCreature();  // 0x00c0ee70 (SP::cSPCreatureBase::GetTargetAsCreature)
     int  GetMode();                                    // FUN_00c22dc0
     bool AnimationFinished(int id);                    // 0xc12400
@@ -1834,7 +1851,7 @@ void ComputeFightSlot(cTribeFightSlotInfo* out, cSPCreatureBase_s00d6_61a0* c, f
     uint32_t limit = 31;
     if (c) {
         cSPCreatureBase_s00d6_61a0* sub = c->GetByTypeHash(0x4f176642);
-        if (sub && sub->IsTribal()) {
+        if (sub && ((Citizen_s00c2_32c0*)sub)->IsValidTarget_c232c0()) {
             GetPropertyAsUint32(g_GamePropertyList, 0x816289e0, &maxSlots);
             limit = ClampFightSlotCount(maxSlots);
             maxSlots = limit;
@@ -2011,7 +2028,7 @@ TargetObj* CheckForNewTarget(cSPCreatureCitizen* me, cCombatant_s00d6_61a0* targ
 
     TargetObj* best = 0;
     int myTribe = me->GetTribe();
-    PtrRange* range = myLoco->GetNeighbourRange();
+    PtrRange* range = ((PtrRange*)((GObj*)myLoco)->FUN_00c420d0());
     void** it = range->mpBegin;
     void** end = range->mpEnd;
 
@@ -2053,7 +2070,7 @@ TargetObj* CheckForNewTarget(cSPCreatureCitizen* me, cCombatant_s00d6_61a0* targ
             if (c && c->mB20 == wanted && c->GetSpatialId() != myId
                 && c->mpBehav->m1d8 == 0x02d852e6) {
                 cSPCreatureCitizen* cit = (cSPCreatureCitizen*)FUN_00ae3390(((SP::cSPCreatureBase*)c)->GetTargetObject());
-                if (cit && cit->IsTribal() && cit->GetTribe() == myTribe) {
+                if (cit && ((Citizen_s00c2_32c0*)cit)->IsValidTarget_c232c0() && cit->GetTribe() == myTribe) {
                     float d = DistanceBetweenBodies(myPos, myRadius, c->mLoco.GetPosition(),
                                                     c->mLoco.GetRadius(), true);
                     if (maxDist > d) {
@@ -2140,7 +2157,7 @@ FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
     m4e = false;
     m3c = 0;
     m40 = 0.0f;
-    mp48 = c->GetTraits();
+    mp48 = ((SpeciesTraits*)((SP::cSPCreatureBase*)c)->GetArchetype());
     if (mp48) {
         m4c = ((SpeciesTraits*)mp48)->m3f4;
         m2c = ((SpeciesTraits*)mp48)->m3f0;
@@ -2495,7 +2512,7 @@ int FightAction::FUN_00d678d0(U8 param)
     }
 
     {
-        Creature* target = creature->GetTargetAsCreature();
+        Creature* target = ((Creature*)((Simulator_cCreatureBase*)creature)->GetTargetAsCreature());
 
         this->mF10 = this->mF14;
         this->mField18 = 1;
@@ -2673,7 +2690,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
 namespace SP {
 bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint32_t flags2, FightMem_s00d6_7d30* mem, int, float dt)
 {
-    TargetObj_s00d6_7d30* target = self->GetTargetObj();
+    TargetObj_s00d6_7d30* target = ((TargetObj_s00d6_7d30*)((SP::cSPCreatureBase*)self)->GetTargetObject());
     cSPCreatureBase_s00d6_7d30* targetCreature = FUN_00d99470_s00d6_7d30(self->GetTargetAsCreature());
     int targetCitizen = FUN_00d99500(targetCreature);
 
@@ -2723,10 +2740,10 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                 return true;
             }
             void* newTarget;
-            if (!self->FUN_00c04750()->mUseOtherTargeting) {
+            if (!((Sim*)((CreatureBase_s00c0_45a0*)self)->Sub4750())->mUseOtherTargeting) {
                 newTarget = SimSingleton::Get()->FindTarget(self->mTargetable, 0.0f, 0.0f);
             } else {
-                TargetQuery* q = self->mTargetSrc.FUN_00c7d930();
+                TargetQuery* q = ((TargetQuery*)((cTargetList*)&self->mTargetSrc)->FindTargetThunk());
                 newTarget = q ? q->Get(DAT_013f94d4) : 0;
             }
             self->SetTarget(newTarget, 1, 0);
@@ -2785,9 +2802,9 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                     break;
                 int h = target->GetHandle()->m24;
                 KeyPair inserted;
-                self->mSeenHandles.insert(&inserted, h);
-                if (self->FUN_00c04750()->mUseOtherTargeting)
-                    newTarget = FUN_00ae6740(self->mTargetSrc.FUN_00c7d930());
+                ((T00a18440*)&self->mSeenHandles)->FUN_00a18440(&inserted, h);
+                if (((Sim*)((CreatureBase_s00c0_45a0*)self)->Sub4750())->mUseOtherTargeting)
+                    newTarget = FUN_00ae6740(((TargetQuery*)((cTargetList*)&self->mTargetSrc)->FindTargetThunk()));
                 else
                     newTarget = SimSingleton::Get()->FindTarget(self->mTargetable, 0.0f, 0.0f);
                 if (!newTarget || newTarget == target)
@@ -2802,10 +2819,10 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     }
 
     if (group) {
-        IdleRes* idle = self->mpBehav->mStim.PlayIdleAnimation(0x400, 0);
+        IdleRes* idle = ((IdleRes*)((Stimuli*)&self->mpBehav->mStim)->Find(0x400, 0));
         if (idle) {
             TargetObj_s00d6_7d30* o = (TargetObj_s00d6_7d30*)FUN_00d998f0(GetStimulusCreature((cStimulusContext*)idle));
-            if (o && o == group->mMembers[group->mLeaderIdx].mpCreature->GetTargetObj())
+            if (o && o == ((TargetObj_s00d6_7d30*)((SP::cSPCreatureBase*)group->mMembers[group->mLeaderIdx].mpCreature)->GetTargetObject()))
                 group->mLeaderPos = *o->GetOwner()->GetPosition();
         }
     }
@@ -2814,7 +2831,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     case 0: {
         if (mem->mMoveTimer < 0.0f) {
             bool targeted = false;
-            IdleRes* idle = self->mpBehav->mStim.PlayIdleAnimation(0x400, 0);
+            IdleRes* idle = ((IdleRes*)((Stimuli*)&self->mpBehav->mStim)->Find(0x400, 0));
             if (idle) {
                 int o = FUN_00d998f0(GetStimulusCreature((cStimulusContext*)idle));
                 if (o) {
@@ -2834,7 +2851,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     }
 
     // state 1: engaged
-    if (!group || group->FUN_00a75010())
+    if (!group || ((FindStuffState_s00a7_5010*)group)->IsFinished())
         return false;
 
     bool specialTarget = false;
@@ -2948,9 +2965,9 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         mem->m10 = mem->m14;
 
     bool canAct;
-    if (self->FUN_00c04590()->mpLeader == self
-        && self->FUN_00c04590()->HasMembers()
-        && !self->mpBehav->mStim.PlayIdleAnimation(0x400, 0))
+    if (((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590())->mpLeader == self
+        && ((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590())->HasMembers()
+        && !((IdleRes*)((Stimuli*)&self->mpBehav->mStim)->Find(0x400, 0)))
         canAct = false;
     else
         canAct = true;
@@ -3045,7 +3062,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                     self->MoveToPointAndFacingAtSpeed(2, goal, normalized_safe(goal - *loco->GetPosition()), approach, approachMax);
                 }
             }
-            cLocomotiveObject_s00d6_7d30* tl = FUN_00bfc6c0(self->GetTargetObj());
+            cLocomotiveObject_s00d6_7d30* tl = FUN_00bfc6c0(((TargetObj_s00d6_7d30*)((SP::cSPCreatureBase*)self)->GetTargetObject()));
             if (tl && Length(tl->GetVelocity()) > 0.01f)
                 loco->GetState()->mMoveFlags |= 1;
             moved = loco->SlotF8();
@@ -3095,7 +3112,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
 namespace SP {
 bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, FightState* st, int, float dt)
 {
-    Obj* targetObj = self->GetTargetObj();
+    Obj* targetObj = ((Obj*)((SP::cSPCreatureBase*)self)->GetTargetObject());
     int mode = self->GetMode();
 
     if (!targetObj) {
@@ -3107,7 +3124,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     int tgtCreature = self->GetTargetAsCreature();
     Citizen* citizen = FUN_00d994c0(tgtCreature);
     BehStim_s00d6_97a0* stim = (BehStim_s00d6_97a0*)((char*)self->mBehav + 8);
-    IdleRes_s00d6_97a0* idle = stim->PlayIdleAnimation(0, 0x400000);
+    IdleRes_s00d6_97a0* idle = ((IdleRes_s00d6_97a0*)((Stimuli*)stim)->Find(0, 0x400000));
 
     bool checkCitizen = true;
     if (idle != 0 && citizen) {
@@ -3189,7 +3206,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     else
         inRange = true;
 
-    st->mRef.Assign(FUN_00d998f0(st->mRef.mp));
+    ((P_00ae6690*)&st->mRef)->assign((O_00ae6690*)(FUN_00d998f0(st->mRef.mp)));
 
     if (st->mRef.mp == 0) {
         if (mode == 9) return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
@@ -3237,7 +3254,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     ((EntryState*)big)->CurrentId();
 
     if ((uint64_t)self->mBehav->mFlags & 0x10000000ULL) {
-        IdleRes_s00d6_97a0* res = ((BehStim_s00d6_97a0*)((char*)self->mBehav + 8))->PlayIdleAnimation(0x10000000, 0);
+        IdleRes_s00d6_97a0* res = ((IdleRes_s00d6_97a0*)((Stimuli*)((char*)self->mBehav + 8))->Find(0x10000000, 0));
         int id = res->mId;
         Obj* o = self->GetObjectById(id);
         if (o && o->m0c == 1

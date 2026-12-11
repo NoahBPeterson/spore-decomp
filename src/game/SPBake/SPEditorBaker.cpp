@@ -48,6 +48,17 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
+namespace SP { class cSPEditorBlock; }
+struct cJob {  // defined in SPEngine/_at_00691680.cpp
+    bool Cancel(bool);  // 0x00692400
+};
+namespace SP {
+struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
+}; }
+struct D_00423110 {  // defined in SPGonzago/_at_00423110.cpp
+    int FUN_00423110(int);  // 0x00423110
+};
 struct Variant;
 struct WString;
 struct Elem38;
@@ -450,7 +461,6 @@ struct PreloadSource {
 };
 struct LoadHandle {
     void AddRef();  // 0x0068F950
-    void Cancel(bool b);  // 0x00692400
     int GetState();  // 0x0068F970
 };
 template <>
@@ -2487,7 +2497,6 @@ struct WorldObject {
 };
 struct World {
     int GetObjectCount();                            // 0x4ACCF0
-    WorldObject* GetObject(int index);               // 0x4ACCB0
 };
 struct ObjectVector {
     WorldObject** begin; WorldObject** end; WorldObject** cap;
@@ -2947,7 +2956,6 @@ struct Entry { uint32_t key; int count; int offset; };
 struct IRefCounted_s0041_24b0;
 struct RefSlot {
     IRefCounted_s0041_24b0* p;
-    IRefCounted_s0041_24b0** Out();   // 0x0041d870
 };
 struct IRefCounted_s0041_24b0 {
     virtual void Unused0() {}
@@ -4421,7 +4429,6 @@ struct IPropertyList {                       // vtable only needs Release at +4
 };
 struct PropListPtr {                         // EA::AutoRefCount<PropertyList>
     IPropertyList* mp;
-    void** AsPPVoidParam();                  // 0x0041d870
 };
 struct IPropertyManager {                    // SP::PropertyManager() 0x0067de30
 virtual void v0();
@@ -5911,7 +5918,6 @@ virtual void v4();
 namespace SendSel {
 struct TRef {
     Target* p;
-    Target** Out();                 // 0x41d870
     bool Has(uint32_t id) { return p->Has(id); }
     void SetBool(uint32_t id, bool b) { Variant_s0041_11e0 v(&b); p->SetProp(id, &v); }
 };
@@ -6525,7 +6531,6 @@ struct BehaviorMessage {
     uint32_t pad34;
     uint32_t field38;
     inline MsgArg& Arg(int i) { return args[i]; }
-    void Init(int msgId);                    // 0x00423110
 };
 struct Variant_s0041_a0c0 {
     char data[16]; uint16_t flags; uint16_t type;
@@ -6838,7 +6843,6 @@ virtual void v11();
 };
 struct TRef_s0041_57d0 {
     Target_s0041_57d0* p;                                              // +0x00
-    Target_s0041_57d0** Out();                                         // 0x41d870
 };
 struct KeyedRecord_s0041_57d0 {
     uint32_t mKey00;            // +0x00
@@ -7097,7 +7101,7 @@ bool Preloader::IsFinished()
 void Preloader::Reset()
 {
     if (mpHandle.get()) {
-        mpHandle.get()->Cancel(true);
+        ((cJob*)mpHandle.get())->Cancel(true);
         mpHandle = 0;
     }
     mKey = ResourceKey_s0040_2470(false, 0, 0);
@@ -8025,7 +8029,7 @@ void NearbyObjectList::Refresh(void* listener)
 
     float maxDist = m_maxDistance;
     for (int i = 0; i < *pCount; i++) {
-        WorldObject* obj = world->GetObject(i);
+        WorldObject* obj = ((WorldObject*)((SP::cSPEditorModel*)world)->GetBlock(i));
         if (obj) {
             int flag = obj->GetFlag();
             Vector3_s0040_a9c0 objPos;
@@ -9101,7 +9105,7 @@ void Panel_s0041_11e0::PostSelectionMessages(Params* p, float f1, float f2)
     bool owns = !(flags238 & 2);
     TRef target;
     target.p = 0;
-    GetLookup()->Find(p->a, p->c, target.Out());
+    GetLookup()->Find(p->a, p->c, ((Target**)((OwnPtrV1*)&target)->Reset()));
     if (target.p) {
         if (target.Has(0x3704e55)) {
             target.SetBool(0x3704e55, true);
@@ -9119,7 +9123,7 @@ void Panel_s0041_11e0::PostSelectionMessages(Params* p, float f1, float f2)
     uint32_t idc = p->c;
     if (TypeOf(idc) == 0x62) {
         Id id2 = WithClass(*(Id*)&p->c, 1);
-        GetLookup()->Find(p->a, id2.raw, target.Out());
+        GetLookup()->Find(p->a, id2.raw, ((Target**)((OwnPtrV1*)&target)->Reset()));
         if (target.p) {
             if (target.Has(0x3704e55)) {
                 target.SetBool(0x3704e55, true);
@@ -9302,12 +9306,12 @@ void Owner::Rebuild()
     for (int i = 0, n = keys.size(); i < n; i++) {
         RefSlot res = {0};
         int subCount; Entry* subs;
-        if (mgr->GetResource(keys[i], g_ResourceGroup, res.Out())) {
+        if (mgr->GetResource(keys[i], g_ResourceGroup, ((IRefCounted_s0041_24b0**)((OwnPtrV1*)&res)->Reset()))) {
             if (GetArrayProp(res.p, 0xf05faa79, &subCount, &subs) && subCount != 0) {
                 for (int j = 0; j < subCount; j++) {
                     RefSlot sub = {0};
                     int* dataB; int cntA; void* dataA; int cntC; int* dataC; int cntB;
-                    if (mgr->GetResource(subs[j].key, g_ResourceGroup, sub.Out())) {
+                    if (mgr->GetResource(subs[j].key, g_ResourceGroup, ((IRefCounted_s0041_24b0**)((OwnPtrV1*)&sub)->Reset()))) {
                         if (GetPropertyAsVector3Array_006a0990(sub.p, 0x105f5303, &cntA, &dataA) &&
                             SP::GetPropertyAsFloatArray((SP::cPropertyList const*)sub.p, 0x105f5302, &cntB, (float**)&dataB) &&
                             SP::GetPropertyAsFloatArray((SP::cPropertyList const*)sub.p, 0x105f5304, &cntC, (float**)&dataC) &&
@@ -9891,7 +9895,7 @@ bool Handler_s0041_57d0::HandleMessage(const MsgKey* msg, const MsgArgs* args)
     a5c.p = 0;
     Target_s0041_57d0* job = 0;
 
-    if (FUN_004bafc0((void*)msg, a50.Out()) == 0) {
+    if (FUN_004bafc0((void*)msg, ((Target_s0041_57d0**)((OwnPtrV1*)&a50)->Reset())) == 0) {
         Msg_s0041_57d0* m = new (kEditorAllocName) BMsg_s0041_57d0(0x695e243);
         m->Set(0, msg->mKey0);
         m->Set(1, msg->mKey2);
@@ -9906,13 +9910,13 @@ bool Handler_s0041_57d0::HandleMessage(const MsgKey* msg, const MsgArgs* args)
         return false;
     }
 
-    FUN_00469920(msg->mKey0, id71, a4c.Out());
+    FUN_00469920(msg->mKey0, id71, ((Target_s0041_57d0**)((OwnPtrV1*)&a4c)->Reset()));
 
-    if (FUN_00469920(msg->mKey0, id62, a54.Out()) != 0)
+    if (FUN_00469920(msg->mKey0, id62, ((Target_s0041_57d0**)((OwnPtrV1*)&a54)->Reset())) != 0)
         FUN_00471830(a50.p, a54.p);
 
     if (packed != 0) {
-        if (FUN_00469920(msg->mKey0, packed, a5c.Out()) != 0)
+        if (FUN_00469920(msg->mKey0, packed, ((Target_s0041_57d0**)((OwnPtrV1*)&a5c)->Reset())) != 0)
             a5c.p->F2c(a54.p);
     }
 
@@ -10751,7 +10755,7 @@ bool Part_s0041_a0c0::Bake(int)
                     B->SetProp(i + 0xf9efbb, A_s0041_a0c0->GetProp(i + 0xf9efbb));
             }
             BehaviorMessage m1;
-            m1.Init(0xf62def);
+            ((D_00423110*)&m1)->FUN_00423110(0xf62def);
             m1.vtbl = vtMsg;
             m1.field38 = 0;
             m1.Arg(0).v = 0xb1b104;
@@ -10991,7 +10995,7 @@ void DumpBlockDescriptions(int group, int instance)
     if (haveList) {
         PropListPtr list;
         list.mp = 0;
-        PropertyManager()->GetPropertyList(instance, group, list.AsPPVoidParam());
+        PropertyManager()->GetPropertyList(instance, group, ((void**)((OwnPtrV1*)&list)->Reset()));
         if (list.mp) {
             int count;
             ResKey3* arr;

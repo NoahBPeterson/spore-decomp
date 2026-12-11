@@ -127,7 +127,7 @@ class cRelationshipManager {
 public:
     bool  FUN_00d01b50(uint32_t nEmpireA, uint32_t nEmpireB);   // 0x00d01b50
     float FUN_00d00d00(uint32_t nEmpireA, uint32_t nEmpireB);   // 0x00d00d00
-    int32_t FUN_00d00780(float fValue);                         // 0x00d00780
+    int Classify(float);                         // 0x00d00780
 };
 class cMessageServer {
 public:
@@ -256,7 +256,6 @@ public:
 };
 class cSPUILayout_s00e2_f6e0 {
 public:
-    IWindow* FindWindowByID(uint32_t nId, int bFind);  // 0x008105b0 (cSPUILayout::FindWindowByID)
 };
 class cSPUIAnimator_s00e2_f6e0 {
 public:
@@ -483,7 +482,7 @@ void cSPUIRelationshipStrip::FUN_00e2ef80(float fAmount)
 
     ((tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d05, 1))->v7c(1, 0);
 
-    switch (((cRelationshipManager*)SP::RelationshipManager())->FUN_00d00780(fAmount))
+    switch (((cRelationshipManager*)SP::RelationshipManager())->Classify(fAmount))
     {
     case 0:
     {
@@ -762,12 +761,12 @@ void cSPUIAssetDiscoveryCard::Init()
                 ((IRefCounted*)pLayout)->AddRef();
             mpLayout = pLayout;
             if (pOldLayout != nullptr)
-                pOldLayout->FindWindowByID(0, 0);
+                ((IWindow*)((cSPUILayout*)pOldLayout)->FindWindowByID(0, 0));
         }
         ((cSPUILayout*)mpLayout)->Init(L"AssetDiscovery", 0x40464100u, 1, 0x2edd95cau);
     }
 
-    IWindow* pWindow = mpLayout->FindWindowByID(0xb4ae091du, 1);
+    IWindow* pWindow = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0xb4ae091du, 1));
     IWindow* pOldParent = mpParentWin;
     if (pWindow != pOldParent) {
         if (pWindow != nullptr)
@@ -777,7 +776,7 @@ void cSPUIAssetDiscoveryCard::Init()
             pOldParent->Release();
     }
 
-    IWindow* pText = mpLayout->FindWindowByID(0xd4e16e94u, 1);
+    IWindow* pText = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0xd4e16e94u, 1));
     IWindow* pOldText = mpTextWindow;
     if (pText != pOldText) {
         if (pText != nullptr)

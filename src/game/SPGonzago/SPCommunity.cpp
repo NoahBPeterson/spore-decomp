@@ -28,6 +28,10 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
 void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
 namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
@@ -154,7 +158,6 @@ struct SpatialRefVec {                // vector<AutoRefCount<cSpatialObject>>
     void* mpBegin;
     void* mpEnd;
     void* mpCap;
-    void erase(void* first, void* last);                        // 0x00b48e40
 };
 struct LogReporterRefVec {            // vector<AutoRefCount<ILogReporter>>
     void* mpBegin;
@@ -1189,7 +1192,7 @@ void ILaneObject::UpdateZone(bool force)
 // @ 0x00c01e80
 void ILaneObject::ClearLanes()
 {
-    mObjects.erase(mObjects.mpBegin, mObjects.mpEnd);
+    ((cSpatialVec*)&mObjects)->erase((cGameObject**)mObjects.mpBegin, (cGameObject**)mObjects.mpEnd);
     mReporters.erase(mReporters.mpBegin, mReporters.mpEnd);
 
     IRefCounted* p = mpAt11c;

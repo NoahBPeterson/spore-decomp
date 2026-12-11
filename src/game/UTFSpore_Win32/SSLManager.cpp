@@ -18,6 +18,9 @@
 
 #include <intrin.h>
 #include <string.h>
+struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void FUN_0089cb60(unsigned int);  // 0x0089cb60
+};
 void DynLockDestroy(EA::Thread::Mutex*);  // 0x0094f850
 namespace EA { namespace Thread { class Mutex; } }
 EA::Thread::Mutex* DynLockCreate();  // 0x0094f120
@@ -83,7 +86,6 @@ struct FixedMapOps {
 };
 
 struct FixedVecOps {
-    void resize(unsigned n); // 0x0089cb60
 };
 
 struct StreamSSLSocketCtor {
@@ -743,7 +745,7 @@ int __cdecl THREAD_setup()
 {
     EA::Allocator::ICoreAllocator* alloc = g_spSSLManager->mpCoreAllocator;
     unsigned n = CRYPTO_num_locks();
-    ((FixedVecOps*)&g_spSSLManager->mMutexPtrArray)->resize(n);
+    ((V_0089cb60*)&g_spSSLManager->mMutexPtrArray)->FUN_0089cb60(n);
     for (unsigned i = 0; i < n; ++i) {
         EA::Thread::Mutex* m = (EA::Thread::Mutex*)alloc->Alloc(sizeof(EA::Thread::Mutex), g_szUTFUp, 0, 8, 0);
         EA::Thread::Mutex* r;

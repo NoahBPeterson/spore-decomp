@@ -10,6 +10,24 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Component;
+struct cSPPlayerInventory;
+struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* F_bddd10();  // 0x00bddd10
+};
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct Behaviour_s00c3_8b00 {  // defined in SPGonzago/SmallFunctions.cpp
+    Component* GetTargetComponent();  // 0x00c38b00
+};
+struct Behaviour_s00c3_8b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    Component* GetService();  // 0x00c38b80
+};
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cCombatant_s00cc_15b0;
@@ -95,7 +113,6 @@ struct UfoBehaviour {
     bool FUN_00c372b0();                      // 0x00c372b0
     uint32_t FUN_00c37260();                  // 0x00c37260
     void FUN_00c37270();                      // 0x00c37270
-    void* FUN_00c38b80();                     // 0x00c38b80
 };
 struct UfoInventory {
     char pad000[0x508];
@@ -103,7 +120,6 @@ struct UfoInventory {
     bool IsInvalid(int a);                    // 0x00c38990
 };
 struct UfoSim {
-    UfoInventory* GetPlayerInventory();       // 0x00a1ad60
 };
 struct EmpireRef {
 virtual void r00();
@@ -143,7 +159,6 @@ struct PlanetModelObj {
     float GetRadiusAt(const float* pos);      // 0x00b7ef70 (ret 4)
 };
 struct PlanetRecord {
-    int GetKind();                            // 0x00b8dab0
 };
 struct MissionRecord {
 };
@@ -285,8 +300,6 @@ struct Behaviour : EntityRoot {
     char pad750[0x800 - 0x750];
 
     // helpers implemented outside the slice (thiscall, hence members)
-    Component* GetTargetComponent();                  // 0x00c38b00
-    Component* GetService();                          // 0x00c38b80
     void       SetOrigin(const float* p);             // 0x00c3be70
     void       SetTarget(void* t);                    // 0x00c3b700
 };
@@ -310,7 +323,7 @@ extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);  
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
-struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
+struct UfoSimCalls { };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
 extern "C" void*  __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
@@ -406,7 +419,7 @@ float __cdecl FUN_00dbedc0(UfoBehaviour* self, int a2, int a3, uint32_t flags)
 {
     (void)a2; (void)a3;
     if (((unsigned char)(flags >> 0xd) & 1) == 0) {
-        UfoInventory* inv = GetUFOSimulator()->GetPlayerInventory();
+        UfoInventory* inv = ((UfoInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
         if (!inv->IsInvalid(1)) {
             int const id = self->mField544;
             if (id == inv->mSelf.u10()) return 1.0f;
@@ -421,7 +434,7 @@ float __cdecl FUN_00dbedc0(UfoBehaviour* self, int a2, int a3, uint32_t flags)
 float __cdecl FUN_00dbee30()
 {
     float r;
-    if (GetActivePlanetRecord()->GetKind() != 5) r = kOne;
+    if (((SimCivObject_c7_s00b8_dab0*)GetActivePlanetRecord())->GetRecordType() != 5) r = kOne;
     else r = 0.0f;
     return r;
 }
@@ -443,7 +456,7 @@ float __cdecl FUN_00dbee70(EmpireRef* obj)
 // @ 0x00dbeef0
 float __cdecl FUN_00dbeef0(UfoBehaviour* self)
 {
-    if (self->FUN_00c38b80()) return 1.0f;
+    if (((Behaviour_s00c3_8b80*)self)->GetService()) return 1.0f;
     return 0.0f;
 }
 
@@ -456,7 +469,7 @@ char __cdecl FUN_00dbef10(UfoBehaviour* self)
 // @ 0x00dbef30
 void __cdecl FUN_00dbef30(UfoBehaviour* self)
 {
-    if (self->FUN_00c38b80()) ((UFOThing*)self)->FUN_00c38b90();
+    if (((Behaviour_s00c3_8b80*)self)->GetService()) ((UFOThing*)self)->FUN_00c38b90();
     self->mSelf.u50(0);
 }
 
@@ -516,7 +529,7 @@ bool __cdecl FUN_00dbf060(UfoBehaviour* self)
 // @ 0x00dbf0c0
 void f_00dbf0c0(Behaviour* self)
 {
-    Component* c = self->GetTargetComponent();
+    Component* c = ((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
     if (c != 0) {
         if (!c->IsReady())
             ((UFOThing*)self)->FUN_00c38b10();
@@ -607,7 +620,7 @@ void* f_00dbf230(const void* a1, const void* a2, const void* a3, Comparator cmp)
 // @ 0x00dbf340
 float f_00dbf340(Behaviour* self)
 {
-    Component* c = self->GetTargetComponent();
+    Component* c = ((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
     if (c != 0) {
         Component* t = (Component*)c->Cast(0xb033b403);
         if (t != 0) {
@@ -627,7 +640,7 @@ float f_00dbf340(Behaviour* self)
 float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
     (void)a2; (void)a3;
-    Component* c = self->GetTargetComponent();
+    Component* c = ((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
     if (c == 0)
         return 0.0f;
     void* obj = c->Cast(0xee9b2232);
@@ -736,7 +749,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
 // @ 0x00dbf710
 float f_00dbf710(Behaviour* self)
 {
-    Component* c = self->GetTargetComponent();
+    Component* c = ((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
     if (c != 0) {
         CombatObj* o = (CombatObj*)c->Cast(0xee9b2232);
         if (o != 0) {
@@ -750,7 +763,7 @@ float f_00dbf710(Behaviour* self)
 // @ 0x00dbf760
 float f_00dbf760(Behaviour* self)
 {
-    Component* c = self->GetTargetComponent();
+    Component* c = ((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
     if (c != 0) {
         CombatObj* o = (CombatObj*)c->Cast(0xee9b2232);
         if (o != 0) {
@@ -797,7 +810,7 @@ float f_00dbf890(Behaviour* self)
 // @ 0x00dbf8b0
 float f_00dbf8b0(Behaviour* self)
 {
-    Component* c = self->GetService();
+    Component* c = ((Behaviour_s00c3_8b80*)self)->GetService();
     if (c != 0) {
         void* o = c->Cast(0x4e3faaf);
         if (o != 0 && *(int*)((char*)o + 0x64c) == g_169f754)
@@ -838,7 +851,7 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
     out->timer = 0.0f;
 
     const float* centre;
-    Component* c = self->GetService();
+    Component* c = ((Behaviour_s00c3_8b80*)self)->GetService();
     if (c != 0) {
         void* o = c->Cast(0x1186577);
         if (o != 0)
@@ -914,7 +927,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     else
         empireId = (int)((Component*)self)->Slot4c();
 
-    Component* svc = self->GetService();
+    Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
     if (svc == 0)
         return false;
 
@@ -928,7 +941,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
         if (ship == 0)
             return false;
         void* sim = f_00ffbe50();
-        if (ship != ((UfoSimCalls*)sim)->f_00ffc320())
+        if (ship != ((Opaque_s00bd_dd10*)sim)->F_bddd10())
             return false;
     }
 
@@ -992,7 +1005,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 bool f_00dbfe80(Behaviour* self)
 {
     void* sim = f_00ffbe50();
-    void* ufo = ((UfoSimCalls*)sim)->f_00bddd10();
+    void* ufo = ((Opaque_s00bd_dd10*)sim)->F_bddd10();
     void* best;
     if (ufo == 0)
         best = 0;
@@ -1000,9 +1013,9 @@ bool f_00dbfe80(Behaviour* self)
         best = ((Component*)ufo)->Cast(0xb033b403);
 
     sim = f_00ffbe50();
-    void* player = ((UfoSimCalls*)sim)->f_00ffc320();
+    void* player = ((Opaque_s00bd_dd10*)sim)->F_bddd10();
 
-    Component* svc = self->GetService();
+    Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
     uint32 empireId = (uint32)((Component*)self)->Slot4c();
 
     void* empire = ((StarManagerCalls*)SP::StarManager())->f_00ba9370(empireId);

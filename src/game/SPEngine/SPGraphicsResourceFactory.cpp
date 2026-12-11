@@ -49,6 +49,9 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+struct cResourceBase_s006a_be20 {  // defined in SPEngine/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x006abe20
+};
 void operator delete[](void*);  // 0x00f47380
 int FUN_763df0(void*, void*);  // 0x00763df0
 struct EmbeddedStateView;
@@ -843,7 +846,7 @@ struct ArenaResourceImpl : BaseP, SecP {
     void ResetAllocator(int a, int b);
     void FreeDisposable();
 };
-struct RawRes { void* AsInterface(int type); };
+struct RawRes { };
 struct AllocDesc {
     uint32_t size;
     uint32_t type;
@@ -2456,7 +2459,7 @@ void* __fastcall AsInterfaceArena(void* self, int, int type)
     }
     if (type == 0x2f4e681b)
         return self;
-    return ((RawRes*)self)->AsInterface(type);
+    return ((cResourceBase_s006a_be20*)self)->AsInterface(type);
 }
 
 // @ 0x00766070

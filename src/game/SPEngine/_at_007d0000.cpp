@@ -24,6 +24,9 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Count() const;  // 0x008d3ac0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace ArgScript { class cArguments; } }
@@ -834,7 +837,6 @@ void AutomateRunner::ListCommands2()
 }
 struct CommandLine79 {
   int Find(const wchar_t* name, int a, int b, int c, int d);   // 0x0092b200
-  int Count();                                                 // 0x008d3ac0
   void* GetArg(int index);                                     // 0x0092b1b0
 };
 void  EA_ConvertToString8(void*, void*);               // 0x0093c570
@@ -873,7 +875,6 @@ bool WriteUint32(void* stream, const void* value, unsigned count, int endian);  
 namespace EA {
 namespace ArgScript {
 class cArguments_s007d_f780 { public:
-    const char** MainArguments(int* count, int lo, int hi);   // 0x00838020
 };
 }
 }
@@ -1768,7 +1769,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
     int idx = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
     if (idx == -1)
         return false;
-    if (idx + 1 >= cmdLine->Count())
+    if (idx + 1 >= ((S_008d3ac0*)cmdLine)->Count())
         return false;
     *flagOut = 1;
     WideStr* ws = (WideStr*)cmdLine->GetArg(idx + 1);
@@ -1953,7 +1954,7 @@ struct SwarmAnonDesc : GmeRefCount {
 void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
 {
     int count;
-    const char** av = args->MainArguments(&count, 0, 1);
+    const char** av = ((const char**)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 0, 1));
     if (count == 1) {
         ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
         return;

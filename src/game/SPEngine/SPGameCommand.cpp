@@ -11,6 +11,10 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
+struct Node00eb6280;
+struct Tree00eb6280 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void Erase(Node00eb6280*);  // 0x00eb6280
+};
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -227,7 +231,6 @@ struct VariantView {
     u16 mTypeId;
 
     void Assign(const void* src);
-    void Destruct(int b);                       // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
     VariantView& operator=(unsigned v);
     void CtorFromValue(unsigned v);             // 0x00689e80
@@ -506,7 +509,6 @@ struct RbTreeBase {
     RbNode mAnchor;
     uint32 mnSize;
 
-    void DoNuke(RbNode* node);
     void Find(void* out, void* key);
     void* Insert(void* a, void* b, void* c);
     __forceinline void reset() {
@@ -624,7 +626,7 @@ public:
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
     struct GenSet : RbTreeBase {
-        ~GenSet() { DoNuke(mAnchor.mpParent); }
+        ~GenSet() { ((Tree00eb6280*)this)->Erase((Node00eb6280*)mAnchor.mpParent); }
     };
 
     CmdMap mCommandInfoMap;
@@ -671,8 +673,7 @@ struct CmdGenSetView {
     uint8 mAnchor[0xc];
     void* mpRoot;
     uint8 mTail[8];
-    void DoNuke(void* node);
-    ~CmdGenSetView() { DoNuke(mpRoot); }
+    ~CmdGenSetView() { ((Tree00eb6280*)this)->Erase((Node00eb6280*)((Node00eb6280*)mpRoot)); }
 };
 struct CmdSrvDtorBase { virtual void v0(); ~CmdSrvDtorBase() { (void)this; } };
 struct CommandServerDtorView : CmdSrvDtorBase {
@@ -1225,7 +1226,7 @@ bool CommandParamSet::ExecuteCommand(int cmd, void* a, void* b)
         r = MakeLocaleAvailable(chosen, a);
     }
     if (var.mFlags & 4)
-        var.Destruct(0);
+        ((EA::Variant*)&var)->Destruct(0);
     return r != 0;
 }
 
@@ -1538,7 +1539,7 @@ bool CommandServerImpl::Shutdown()
     }
     struct GenClear {
         static __forceinline void clear(RbTreeBase* p) {
-            p->DoNuke(p->mAnchor.mpParent);
+            ((Tree00eb6280*)p)->Erase((Node00eb6280*)p->mAnchor.mpParent);
             p->reset();
         }
     };

@@ -21,6 +21,44 @@
 #include <new>
 #include "EA/COM/IRefCount.h"
 #include "SPEditors/SPUIAssetGridHelpers.h"
+struct AnimationStorage;
+struct Ent20;
+struct KeyProvider;
+struct OutPair;
+namespace EA { namespace COM { class IRefCount; } }
+struct Ent20x {  // defined in SPEditors/SPUIAssetBrowser.cpp
+    Ent20x* Copy(Ent20 const*);  // 0x00645390
+};
+struct MapFindSelf {  // defined in SPEditors/SPUIAssetBrowser.cpp
+    void Find(OutPair*, OutPair const*);  // 0x00646d10
+};
+struct AssetViewS68 {  // defined in SPEditors/SPUIAssetView.cpp
+    void SetPos(float, float, char);  // 0x00658e00
+};
+struct FeedFilterB {  // defined in SPEditors/SPUIFeedFilter.cpp
+    void Shutdown();  // 0x0065fa20
+};
+struct FeedOwner {  // defined in SPEditors/SPUIFeedFilter.cpp
+    bool Matches(KeyProvider*, char);  // 0x00660880
+};
+struct FeedList {  // defined in SPEditors/SPUIFeedFilter.cpp
+    void FUN_00662750(int, int, char);  // 0x00662750
+};
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    bool IsKnownID() const;  // 0x00666420
+};
+struct FeedItem {  // defined in SPEditors/SPUIFeedListItem.cpp
+    bool FUN_00668be0(wchar_t*);  // 0x00668be0
+};
+struct FillBuf {  // defined in SPEditors/SPUIFeedListItem.cpp
+    FillBuf* Set(unsigned char, int);  // 0x0066a5e0
+};
+struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
+struct SFV {  // defined in Spui/SPUIHelpers.cpp
+    void Update(bool);  // 0x0082a500
+};
 void operator delete[](void*);  // 0x00f47380
 using EA::COM::IRefCount;
 inline void* __cdecl operator new(size_t, void* p) { return p; }   // placement new (restore: the <new> suite is hidden by the guard)
@@ -79,7 +117,6 @@ struct GridVec_s0064_7f40 {
 };
 extern "C" Entry14_s0064_7f40* __cdecl f646140_s0064_7f40(Entry14_s0064_7f40* a, Entry14_s0064_7f40* b, Entry14_s0064_7f40* c);   // move range
 struct EntryOps {
-    Entry14_s0064_7f40* Copy(const Entry14_s0064_7f40* src);                 // 0x645390 (this = dst)
     void     AssignHandles(const void* src);           // 0x645db0 (this = &dst->h0c)
 };
 struct GridOps {
@@ -360,7 +397,6 @@ struct cSPUILayout_s0065_0630 {
     virtual void vf0();
     virtual void AddRef();
     virtual void Release();
-    IWindow* FindWindowByID(unsigned int id, bool bRecurse);          // 0x008105b0
     void Init(ResourceKey* key, bool b, unsigned int arg);            // 0x008120d0
 };
 struct IProperty {
@@ -408,7 +444,6 @@ struct cSPUIFeedFilter {
     cSPUIFeedFilter();                                      // 0x00661020
     void Init(IWindow* win, unsigned int hash);              // 0x006625f0
     void SetVisible(bool b);                                 // 0x0065fa80
-    void Shutdown();                                         // 0x0065fa20
 };
 struct cSPUISearchBox {
     virtual void AddRef();
@@ -417,7 +452,8 @@ struct cSPUISearchBox {
     cSPUISearchBox();                                        // 0x00671ec0
     void Init(IWindow* win);                                 // 0x00671da0
     void SetVisible(bool b);                                 // 0x00671c80
-    void Shutdown();                                         // 0x00671c00
+    void OnSearchChanged();  // 0x00671c50
+    void EmptySearch();  // 0x006720e0
 };
 struct GridRow {            // row returned by GetElem0066a800 (0x0066a800)
     char pad[8];
@@ -591,8 +627,7 @@ struct AssetView {                               // UI::AssetDiscovery_View (0x1
     virtual void Detach();                                              // 0x20
     virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void Layout(int a, int b);                                  // 0x30
-    float GetHeight();                                                  // @ 0x6578d0
-    float GetWidth();                                                   // @ 0x6578f0
+    char IsReady();  // 0x00657dd0
 };
 struct IMsg;
 struct IMsgServer {
@@ -621,7 +656,6 @@ struct ScrollFrame : IWin {                      // object held in w18c
     IWindow_s0065_15a0* mArea;                              // +0x18
     char pad1c[4];
     IWinScrollbar* mScrollbar;                   // +0x20
-    void UpdateVertical(int a);                  // @ 0x82a500 (SPUIHelpers::UpdateScrollFrameVertical)
 };
 IAppSystem* AppSystem();                                                // @ 0x67dd00
 IMsgServer* MessageServer();                                            // @ 0x67dcc0
@@ -740,11 +774,7 @@ struct cSPUIAssetGrid_s0065_15a0 : GB0, GB1, GB2, GB3 {
     void SetupWindows(IWindow_s0065_15a0* a, IWindow_s0065_15a0* b, IWindow_s0065_15a0* c);   // @ 0x00651ff0
     void UpdateScrollRegion();                    // @ 0x006524a0
     static void __cdecl ReloadCallback(cSPUIAssetGrid_s0065_15a0* self, ILayout* l, int flag);   // @ 0x650630
-    void ComputeCardLayoutParameters();           // @ 0x650020
-    void UpdateScrolling(int a);                  // @ 0x64fa20
-    void FUN_650470();                            // @ 0x650470
     void FUN_66bd00();                            // @ 0x66bd00
-    void FUN_64e5d0(int rows, float* out);        // @ 0x64e5d0
 };
 struct GridSub8 {
     char pad0[0x24];
@@ -1006,7 +1036,6 @@ struct GridVec_s0065_53b0 {
     GridEntry_s0065_53b0* mpCapacity;
     void reserve(int n);                                                 // 0x00652b00
     void DoInsertValue(GridEntry_s0065_53b0* pos, const GridEntry_s0065_53b0& v);              // 0x006535b0
-    void FUN_654490(int x);                                              // 0x00654490
     void push_back(const GridEntry_s0065_53b0& v)
     {
         if (mpEnd < mpCapacity) {
@@ -1042,20 +1071,16 @@ struct FeedFilter {                            // SP::cSPUIFeedFilter (+0xe0)
     char pad0[0x14];
     int  mF14;
     int  mF18;
-    bool Check(AssetData* data, int mode);                 // 0x00660880
-    void FUN_662750(int a, int b, int c);                  // 0x00662750
     void FUN_10829f0(int arg);                             // 0x010829f0
 };
 struct SearchBox {                             // SP::cSPUISearchBox (+0xe4)
     bool Match(AssetData* data);               // 0x00672200
-    void FUN_6720e0();                         // 0x006720e0
     void Update(int arg);                      // 0x00672040
 };
 struct AssetContainer {
     char pad0[4];
     void* mpEnd;                               // +4
     struct IterPair { void* first; void* second; };
-    void FindEntry(IterPair* out, GridEntry_s0065_53b0* e);                         // 0x00646d10
 };
 struct AssetBrowser_s0065_53b0 {
     char pad0[0x18];
@@ -1121,18 +1146,11 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     bool SelectKey(const Key* key, bool a, bool b, const Rect_s0065_53b0* rc);   // 0x00655840
     void AddEntries(KeyVec* keys);                               // 0x00655b00
     void Update(int arg);                                        // 0x00655ed0
-    void UpdateAll();                                            // 0x0064ecc0
     void FUN_654d00();                                           // 0x00654d00
-    void UpdateStatsText();                                      // 0x006528f0
-    void UpdateScrollRegion();                                   // 0x006524a0
-    int  FindFirstVisibleEntry();                                // 0x00653b80
-    void FUN_654e20(AssetView_s0065_53b0* v);                               // 0x00654e20
     void FUN_654f50(FeedListItem* feed, ViewState* st);          // 0x00654f50
     bool FUN_64fde0(int* p);                                     // 0x0064fde0
     void FUN_64e880(bool a, unsigned pct);                       // 0x0064e880
     bool FUN_64e7d0(int i);                                      // 0x0064e7d0
-    void FUN_650470();                                           // 0x00650470
-    void UpdateScrolling(int a);                                 // 0x0064fa20
 };
 struct IntKeyVecBase { void* mpBegin; IntKeyVecBase() : mpBegin(0) {} };
 struct IntKeyVec : IntKeyVecBase {
@@ -1173,7 +1191,7 @@ struct FeedFilterStub {
     char AllHaveAssets(unsigned mode);           // 0x00661b10
 };
 struct ModeViewGetter {
-    void* Get(bool listMode);                    // 0x0065f810
+    char* Get(bool);                    // 0x0065f810
 };
 extern "C" unsigned int FUN_004bb860(unsigned int key);
 namespace EA {
@@ -1286,7 +1304,6 @@ struct FlagKey {
     bool mFlags[0x18];                                // +0x00
     uint32_t mValue;                                  // +0x18
     bool mExtra;                                      // +0x1c
-    FlagKey* Set(unsigned char v, int n);             // 0x0066a5e0
 };
 namespace SP {
 void* AssetBrowser();                                 // 0x00401030
@@ -1294,7 +1311,6 @@ void* AssetBrowser();                                 // 0x00401030
 namespace SP {
 struct cSPUIAnimator {
     void RemoveAnimation(void* win, int id);                              // 0x007f6210
-    void AddAnimation(void* target, void* win, unsigned int id);          // 0x007f8d10
 };
 }
 float GetElapsedSeconds(float seconds, int type, void* win, uint32_t id);  // 0x00805080
@@ -1398,15 +1414,11 @@ struct GridVec_s0065_35b0 {
     void* mpAllocator;   // +0xc: allocator identity the rebuild helpers take by address
 };
 struct LayoutStub {
-    void f_00811ad0(unsigned flags);      // 0x00811ad0 (ecx = layout)
 };
 struct AssetObjStub {
     void f_00659340();                    // 0x00659340 (ecx = object)
-    void f_0065fa20();                    // 0x0065fa20 (ecx = object)
 };
 struct SearchBoxStub {
-    void f_00671c00();                    // 0x00671c00 (ecx = search box)
-    void OnSearchChanged();               // 0x00671c50 (ecx = search box)
 };
 static const int kQuickSortLimit = 28;
 inline const GridEntry_s0065_35b0& medianRef(const GridEntry_s0065_35b0& a, const GridEntry_s0065_35b0& b, const GridEntry_s0065_35b0& c) {
@@ -1428,12 +1440,13 @@ struct cSPUIAssetGrid_s0065_35b0 {
     int GridScanRev();
     void GridClear();
     void GridShutdown();
-    bool CheckFlag();                     // 0x0064f320 (this = the grid)
     char HandleMessage(int wparam, unsigned lparam);  // 0x0064e680 (cSPUIAssetGrid::HandleMessage)
 };
 struct cSPUIAssetView {
     void* VerbCollect(unsigned enabled);
     void SelectAsset(int a, char b, int c, char d, char e);   // 0x00657a30
+    float GetHeight();  // 0x006578d0
+    float GetWidth();  // 0x006578f0
 };
 // ---- items of slice s006535b0 end
 
@@ -1444,30 +1457,21 @@ extern "C" int   cTribeTool_GetTutorialToolPrice(void*, int, int);  // 0x004e1c3
 extern "C" void* RBTreeIncrement(void* node);          // 0x00921580
 void* operator new(unsigned int size);   // 0x00f47380
 struct FeedItemHeader {
-    bool FUN_00668be0(wchar_t* text);   // 0x00668be0
 };
 struct AssetGridTail {
-    void UpdateScrolling(int flag);   // 0x0064fa20
-    void UpdateAll();                 // 0x0064ecc0
-    void UpdateScrollRegion();        // 0x006524a0
 };
 struct U8Vec;
 struct GridHelper {
     void Reset0x644040(void* arg);   // 0x00644040
     bool IsEmpty(void);              // 0x00642910
-    void Release0x64e7a0();          // 0x0064e7a0
-    void Clear();                    // 0x006543a0
     void MergeEntries(void* begin, void* end, void* src);  // 0x006545d0 (cdecl)
-    void Update0x650470();           // 0x00650470
     void Collect0x659340();          // 0x00659340
     void* FeedItems(void* flag);     // 0x0065f810
-    bool IsKnownID();                // 0x00666420
 };
 struct EntryVec {
     void* mpBegin;                   // +0
     void* mpEnd;                     // +4
     void  InsertAt(void* pos, void* value, void* out);   // 0x00653de0 (thiscall)
-    void* Erase(void* it);                                // 0x006534c0 (thiscall)
 };
 struct GridLocalEntry {          // the stack copy retail builds before inserting an entry (0x20 bytes)
     float    x, y, z;
@@ -1491,11 +1495,9 @@ struct GridEntries {
     void* ConstructInto(void* slot, void* src);   // 0x0064f3b0
     void* DoInsertValue(void* slot, void* src);   // 0x006535b0
     void  InsertEntry(unsigned count);            // 0x00652b00
-    void  Reserve(int n);                         // 0x00654490
 };
 struct StopwatchHelper {
     long long GetElapsedTime();      // 0x0093a5e0
-    void Restart();                  // 0x00571e80
 };
 struct U8Vec {
     unsigned* mpBegin;
@@ -1548,8 +1550,6 @@ struct cSPUIAssetGrid_s0065_4730 {
     bool mNeedsRebuild;       // +0x1e6
     char pad1e7[1];
     bool mNeedsReset;         // +0x1e8
-    void* Find(uint32_t id);  // 0x006505d0
-    void Rebuild();           // 0x006553b0
     void Refresh();           // 0x00654d00
     void ScrollTo(void* item); // 0x00654e20
 };
@@ -1656,7 +1656,7 @@ void GridVec_s0064_7f40::DoInsertValuesEnd(Entry14_s0064_7f40* pos, unsigned int
         mpCapacity = pNew + want;
     } else if (n != 0) {
         Entry14_s0064_7f40 local;
-        reinterpret_cast<EntryOps*>(&local)->Copy(&v);
+        reinterpret_cast<EntryOps*>((Entry14_s0064_7f40*)((Ent20x*)(&local))->Copy((Ent20 const*)&v));
         const unsigned int elemsAfter = (unsigned int)(mpEnd - pos);
         if (n < elemsAfter) {
             Entry14_s0064_7f40* const oldEnd = mpEnd;
@@ -1698,7 +1698,7 @@ void GridVec_s0064_7f40::InsertAt(Entry14_s0064_7f40* pos, const Entry14_s0064_7
         if (!(value < pos) && value < mpEnd)
             value = value + 1;
         if (mpEnd)
-            reinterpret_cast<EntryOps*>(mpEnd)->Copy(mpEnd - 1);
+            reinterpret_cast<EntryOps*>((Entry14_s0064_7f40*)((Ent20x*)(mpEnd))->Copy((Ent20 const*)(mpEnd - 1)));
         f6461d0(pos, mpEnd - 1, mpEnd);
         pos->f00 = value->f00;
         pos->f04 = value->f04;
@@ -1716,7 +1716,7 @@ void GridVec_s0064_7f40::InsertAt(Entry14_s0064_7f40* pos, const Entry14_s0064_7
             pNew = 0;
         Entry14_s0064_7f40* pNewEnd = UninitMove_006485e0(mpBegin, pos, pNew);
         if (pNewEnd)
-            reinterpret_cast<EntryOps*>(pNewEnd)->Copy(&v);
+            reinterpret_cast<EntryOps*>((Entry14_s0064_7f40*)((Ent20x*)(pNewEnd))->Copy((Ent20 const*)&v));
         ++pNewEnd;
         pNewEnd = UninitMove_006485e0(pos, mpEnd, pNewEnd);
         if (mpBegin)
@@ -2023,10 +2023,10 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
 {
     FlagKey f1, f2, f3, f4;
 
-    f1.Set(1, g_140042c);
-    f2.Set(1, g_140042c);
-    f3.Set(1, g_140042c);
-    f4.Set(1, g_140042c);
+    ((FillBuf*)&f1)->Set(1, g_140042c);
+    ((FillBuf*)&f2)->Set(1, g_140042c);
+    ((FillBuf*)&f3)->Set(1, g_140042c);
+    ((FillBuf*)&f4)->Set(1, g_140042c);
 
     bool extra = false;
 
@@ -2118,7 +2118,7 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
                 float elapsed = GetElapsedSeconds(0.2f, 1, p, 0x9c1cab90u);
                 AnimRawTmp* r = SPUICreateWindowAnimationTargetScale(
                     &tmp, p, 1.52587890625e-05f, elapsed);
-                animator->AddAnimation(r, p, 0x9c1cab90u);
+                ((SPUIAnimatorImpl*)animator)->AddAnimation((AnimationStorage const*)r, (EA::COM::IRefCount*)p, 0x9c1cab90u);
                 if (tmp.mpRef)
                     ((AnimRef*)tmp.mpRef)->Release();
             }
@@ -2136,7 +2136,7 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
                     float elapsed = GetElapsedSeconds(0.2f, 2, p, 0x4b0531a7u);
                     AnimRawTmp* r = SPUICreateWindowAnimationTargetPosition(
                         &tmp, p, fPos, 0.0f, elapsed);
-                    animator->AddAnimation(r, p, 0x4b0531a7u);
+                    ((SPUIAnimatorImpl*)animator)->AddAnimation((AnimationStorage const*)r, (EA::COM::IRefCount*)p, 0x4b0531a7u);
                     if (tmp.mpRef)
                         ((AnimRef*)tmp.mpRef)->Release();
                 } else {
@@ -2146,7 +2146,7 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
                 float elapsed2 = GetElapsedSeconds(0.2f, 2, p, 0x9c1cab90u);
                 AnimRawTmp* r2 = SPUICreateWindowAnimationTargetScale(
                     &tmp2, p, 1.0f, elapsed2);
-                animator->AddAnimation(r2, p, 0x9c1cab90u);
+                ((SPUIAnimatorImpl*)animator)->AddAnimation((AnimationStorage const*)r2, (EA::COM::IRefCount*)p, 0x9c1cab90u);
                 if (tmp2.mpRef)
                     ((AnimRef*)tmp2.mpRef)->Release();
             }
@@ -2379,9 +2379,7 @@ struct AssetView_fa20 {
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
     virtual void v28(); virtual void v2c();
     virtual void SetState(int a, int b);                                 // +0x30
-    char  IsReady();                                                     // 0x00657dd0
     void  FUN_00659340();                                                // 0x00659340
-    void  SetPos(float x, float y, bool flag);                           // 0x00658e00
     void  FUN_00658e80();                                                // 0x00658e80
 };
 struct GridEntry_fa20 {
@@ -2429,10 +2427,8 @@ struct cSPUIAssetGrid_fa20 {                // retail layout, only the members t
 
     void UpdateScrolling(unsigned delta);                                // 0x0064fa20
     void FUN_64fc40();                                                   // 0x0064fc40
-    bool FUN_64fd00();                                                   // 0x0064fd00
     bool FUN_64fde0(int* pState);                                        // 0x0064fde0
     bool DoMessage(void* win, GridMessage_fa20* msg);                    // 0x00650190
-    void SetEntryState(int idx, bool force);                             // 0x0064eb60
 };
 struct IRefDtor_fa20 {
     virtual void r0();
@@ -2642,7 +2638,7 @@ bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
     if (pending) {
         if (!pending->mpCard)
             return false;
-        if (!pending->mpCard->IsReady() && !mbPendingReady)
+        if (!((AssetView*)pending->mpCard)->IsReady() && !mbPendingReady)
             return false;
 
         GridEntry_fa20* entry = mpPendingEntry;
@@ -2663,7 +2659,7 @@ bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
                 if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
                     useEntryPos = ParseHelper((SP::cPropertyList*)GetAssetBrowser()->mpTool, 0x49ff89dd, true);
                 if (useEntryPos) {
-                    view->SetPos(entry->mPosX, entry->mPosY, false);
+                    ((AssetViewS68*)view)->SetPos(entry->mPosX, entry->mPosY, false);
                     view->FUN_00658e80();
                 }
             } else {
@@ -2671,13 +2667,13 @@ bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
             }
             if (!useEntryPos) {
                 float d = mfScrollActual - mfCellSpacingY;
-                view->SetPos(0.0f, d > 0.0f ? d : 0.0f, false);
+                ((AssetViewS68*)view)->SetPos(0.0f, d > 0.0f ? d : 0.0f, false);
             }
             if (GetGlobal_15f9f40() > total)
                 ((b09::GridView*)this)->FUN_64fc40();
         }
     }
-    if (!FUN_64fd00())
+    if (!((b09::GridView*)this)->FUN_64fd00())
         *pState = 0;
     return true;
 }
@@ -2781,7 +2777,7 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
             if (m->mSub == g_GridWinIDs[i]) {
                 IAudioSystem_fa20* a = GetSystemAT();
                 RecordEvent2(0x3e89cd9eu, a ? a->SetAudioState() : 0);
-                SetEntryState(i, false);
+                ((SP::cSPUIAssetGrid_s0064_eb60*)this)->SetEntryState(i, false);
                 return true;
             }
         }
@@ -2892,11 +2888,11 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
             self->mWinParent.mpObject->AddWindow(self->mWin4c.mpObject);
         }
         if (self->mFeedFilter.mpObject) {
-            self->mFeedFilter.mpObject->Shutdown();
+            ((FeedFilterB*)self->mFeedFilter.mpObject)->Shutdown();
             self->mFeedFilter = 0;
         }
         if (self->mSearchBox.mpObject) {
-            self->mSearchBox.mpObject->Shutdown();
+            ((SP::cSPUISearchBox*)self->mSearchBox.mpObject)->Shutdown();
             self->mSearchBox = 0;
         }
         if (self->mWinMessagePrimary.mpObject)
@@ -2915,25 +2911,25 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
         return;
     }
 
-    self->mWinMessagePrimary = self->mLayout->FindWindowByID(0xf3c6dc19, true);
+    self->mWinMessagePrimary = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xf3c6dc19, true));
     if (self->mWinMessagePrimary.mpObject)
         self->mWinMessagePrimary.mpObject->AddWinProc(self);
-    self->mWin48 = self->mLayout->FindWindowByID(0x06737ba8, true);
+    self->mWin48 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x06737ba8, true));
     if (self->mWin48.mpObject)
         self->mWin48.mpObject->AddWinProc(self);
-    self->mWin4c = self->mLayout->FindWindowByID(0x07d13d20, true);
-    self->mWinMessageSecondary = self->mLayout->FindWindowByID(0xf3c6d819, true);
+    self->mWin4c = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x07d13d20, true));
+    self->mWinMessageSecondary = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xf3c6d819, true));
     if (self->mWinMessageSecondary.mpObject)
         self->mWinMessageSecondary.mpObject->AddWinProc(self);
-    self->mWin50 = self->mLayout->FindWindowByID(0x14248528, true);
-    self->mWin54 = self->mLayout->FindWindowByID(0x34346c9e, true);
-    self->mWin58 = self->mLayout->FindWindowByID(0x14936ecb, true);
-    self->mWin68 = self->mLayout->FindWindowByID(0x05949e98, true);
-    self->mWin6c = self->mLayout->FindWindowByID(0x07e31d60, true);
-    self->mWin70 = self->mLayout->FindWindowByID(0x2218130a, true);
+    self->mWin50 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14248528, true));
+    self->mWin54 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x34346c9e, true));
+    self->mWin58 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14936ecb, true));
+    self->mWin68 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x05949e98, true));
+    self->mWin6c = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x07e31d60, true));
+    self->mWin70 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x2218130a, true));
 
     for (int i = 0; i < 24; ++i) {
-        self->mWinArr[i] = self->mLayout->FindWindowByID(g_GridWinIDs[i], true);
+        self->mWinArr[i] = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(g_GridWinIDs[i], true));
         if (!self->mWinArr[i].mpObject) {
             GridRow* row = GetElem0066a800(i);
             if (row) {
@@ -2952,7 +2948,7 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
                     unsigned int id = row->mDefaultID;
                     if (useGroup)
                         id = group;
-                    IWindow* win = dlg->FindWindowByID(id, true);
+                    IWindow* win = ((IWindow*)((cSPUILayout*)dlg)->FindWindowByID(id, true));
                     if (win) {
                         win->AddRef();
                         if (self->mWin70.mpObject) {
@@ -2969,9 +2965,9 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
         }
     }
 
-    self->mWin74 = self->mLayout->FindWindowByID(0x07ce5010, true);
-    self->mWin78 = self->mLayout->FindWindowByID(0x07ce2701, true);
-    self->mWin7c = self->mLayout->FindWindowByID(0x07ce2700, true);
+    self->mWin74 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x07ce5010, true));
+    self->mWin78 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x07ce2701, true));
+    self->mWin7c = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x07ce2700, true));
 
     {
         float* a = self->mWinArr[0].mpObject->GetArea();
@@ -3005,11 +3001,11 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
         }
     }
 
-    self->mWin5c = self->mLayout->FindWindowByID(0x14580f81, true);
+    self->mWin5c = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x14580f81, true));
     if (self->mWin5c.mpObject)
         self->mWin5c.mpObject->AddWinProc(self);
-    self->mWin60 = self->mLayout->FindWindowByID(0x065666c8, true);
-    self->mWin64 = self->mLayout->FindWindowByID(0x065666c0, true);
+    self->mWin60 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x065666c8, true));
+    self->mWin64 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x065666c0, true));
 
     bool bUseFeedFilter = false;
     AutoRefCount<IPropertyList> props;
@@ -3036,12 +3032,12 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
         self->mSearchBox.mpObject->SetVisible(true);
     }
 
-    self->mWinFeedHeader = self->mLayout->FindWindowByID(0x0654fce8, true);
-    self->mWinFeedFilter = self->mLayout->FindWindowByID(0x0654fdd0, true);
-    self->mWinSearch = self->mLayout->FindWindowByID(0x065402b0, true);
-    self->mWinSortButtonsParent = self->mLayout->FindWindowByID(0x13d704e1, true);
-    self->mWinBtnMakeNew = self->mLayout->FindWindowByID(0x53da7eec, true);
-    self->mWin44 = self->mLayout->FindWindowByID(0x07aa9f70, true);
+    self->mWinFeedHeader = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x0654fce8, true));
+    self->mWinFeedFilter = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x0654fdd0, true));
+    self->mWinSearch = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x065402b0, true));
+    self->mWinSortButtonsParent = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x13d704e1, true));
+    self->mWinBtnMakeNew = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x53da7eec, true));
+    self->mWin44 = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x07aa9f70, true));
 
     if (self->mWinMessagePrimary.mpObject)
         SetWindowAreaToParent_00806bf0(self->mWinMessagePrimary.mpObject);
@@ -3049,7 +3045,7 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
     ScrollFrameVertical* sf = new ("UI/ScrollFrameVertical", 0, 0, 0, 0) ScrollFrameVertical();
     self->mScrollFrame = sf;
     if (self->mScrollFrame.mpObject->CreateScrollFrameVertical(0xaef7d6ba, 0, (char*)self + 8)) {
-        IWindow* host = self->mLayout->FindWindowByID(0x5460f69c, true);
+        IWindow* host = ((IWindow*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x5460f69c, true));
         IWindow* scrollWin = self->mScrollFrame.mpObject->mpScrollWindow;
         IWindow* client = self->mScrollFrame.mpObject->mpClientParent;
         host->AddWindow(scrollWin);
@@ -3193,7 +3189,7 @@ float GridSub8::ContentHeight(float width)
     float bottom = r->b;
     w24->SetSize(width, bottom - top);
     cSPUIAssetGrid_s0065_15a0* g = (cSPUIAssetGrid_s0065_15a0*)((char*)this - 8);
-    g->ComputeCardLayoutParameters();
+    ((b09::GridView*)g)->ComputeCardLayoutParameters();
     int across = m1a8;
     int rows = across - 1;
     ScrollFrame* f = (ScrollFrame*)g->w19c.mpObject;
@@ -3205,7 +3201,7 @@ float GridSub8::ContentHeight(float width)
     if (cond) rows++;
     if (across != m1a4) rows++;
     float t[2];
-    g->FUN_64e5d0(rows, t);
+    ((CellCalc*)g)->Compute(rows, t);
     return m120 + m114 + m100 + t[1];
 }
 
@@ -3222,8 +3218,8 @@ void cSPUIAssetGrid_s0065_15a0::SetupWindows(IWindow_s0065_15a0* a, IWindow_s006
     if (view) view->AddRef();
     view->Attach((IWindow_s0065_15a0*)w1c.mpObject, 0, 0, 0);
     view->Layout(0, 0);
-    m108 = view->GetHeight();
-    m104 = view->GetWidth();
+    m108 = ((cSPUIAssetView*)view)->GetHeight();
+    m104 = ((cSPUIAssetView*)view)->GetWidth();
     view->Detach();
     view->Release();
 
@@ -3289,7 +3285,7 @@ void cSPUIAssetGrid_s0065_15a0::UpdateScrollRegion()
         Rect* p = w2c.mpObject->GetArea();
         Rect rc;
         rc.l = p->l; rc.t = p->t; rc.r = p->r; rc.b = p->b;
-        w18c.mpObject->UpdateVertical(0);
+        ((SFV*)w18c.mpObject)->Update(0);
         IWinScrollbar* sb = w18c.mpObject->mScrollbar;
         int hi = sb->GetMax();
         int lo = sb->GetMin();
@@ -3298,8 +3294,8 @@ void cSPUIAssetGrid_s0065_15a0::UpdateScrollRegion()
         rc.r = q->Width() + q->l;
         w2c.mpObject->SetArea(&rc);
     }
-    UpdateScrolling(0);
-    FUN_650470();
+    ((cSPUIAssetGrid_fa20*)this)->UpdateScrolling(0);
+    ((b09::GridView*)this)->FUN_650470();
 }
 
 // @ 0x006528f0
@@ -3682,7 +3678,7 @@ char cSPUIAssetGrid_s0065_35b0::HandleMessage(int wparam, unsigned lparam)
         return 0;
     if (lparam == 2 && wparam == 0x46) {
         if (*(void**)(s + 0xe4) != 0)
-            ((SearchBoxStub*)*(void**)(s + 0xe4))->OnSearchChanged();
+            ((cSPUISearchBox*)*(void**)(s + 0xe4))->OnSearchChanged();
         return 1;
     }
 
@@ -3747,12 +3743,12 @@ char cSPUIAssetGrid_s0065_35b0::HandleMessage(int wparam, unsigned lparam)
     if (wparam == 0x24) {
         if (*(int*)(s + 0x1b0) <= 0)
             return 0;
-        index = CheckFlag() ? 1 : 0;
+        index = ((SP::cSPUIAssetGrid_s0064_eb60*)this)->CheckFlag() ? 1 : 0;
     } else if (wparam == 0x23) {
         const int count = *(int*)(s + 0x1b0);
         if (count <= 0)
             return 0;
-        index = CheckFlag() ? count : count - 1;
+        index = ((SP::cSPUIAssetGrid_s0064_eb60*)this)->CheckFlag() ? count : count - 1;
     } else {
         return 0;
     }
@@ -3852,7 +3848,7 @@ void cSPUIAssetGrid_s0065_35b0::GridShutdown()
     SporepediaVecClear();
     void* layout = *(void**)(s + 0x18);
     if (layout) {
-        ((LayoutStub*)layout)->f_00811ad0(1);
+        ((cSPUILayout*)layout)->Shutdown(1);
         void* p = *(void**)(s + 0x18);
         if (p) {
             *(void**)(s + 0x18) = 0;
@@ -3861,7 +3857,7 @@ void cSPUIAssetGrid_s0065_35b0::GridShutdown()
     }
     void* e0 = *(void**)(s + 0xe0);
     if (e0) {
-        ((AssetObjStub*)e0)->f_0065fa20();
+        ((FeedFilterB*)e0)->Shutdown();
         void* p = *(void**)(s + 0xe0);
         if (p) {
             *(void**)(s + 0xe0) = 0;
@@ -3870,7 +3866,7 @@ void cSPUIAssetGrid_s0065_35b0::GridShutdown()
     }
     void* e4 = *(void**)(s + 0xe4);
     if (e4) {
-        ((SearchBoxStub*)e4)->f_00671c00();
+        ((SP::cSPUISearchBox*)e4)->Shutdown();
         void* p = *(void**)(s + 0xe4);
         if (p) {
             *(void**)(s + 0xe4) = 0;
@@ -3918,7 +3914,7 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
 
     // --- primary widget (+0x28) and secondary (+0x48) visibility; header bar (+0x4c) ---
     void* curFilter = *(void**)(s + 0x19c);
-    bool known = curFilter != 0 && ((GridHelper*)curFilter)->IsKnownID();
+    bool known = curFilter != 0 && ((CFeed*)curFilter)->IsKnownID();
     if (known) {
         void* w0 = *(void**)(s + 0x28);
         (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w0 + 0x7c))(w0, 1, 1);
@@ -3962,7 +3958,7 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
 
     // --- if the header widget (+0x2c) and feedItem are both live, rebuild the entry vector ---
     if (*(void**)(s + 0x2c) != 0 && feedItem != 0) {
-        ((GridHelper*)self)->Clear();
+        ((cSPUIAssetGrid_s0065_35b0*)self)->GridClear();
         void* f2 = *(void**)(s + 0x19c);
         bool want = (f2 == 0) ? (s[0x1b8] != 0)
                               : (s[0x1b8] != 0 && *((char*)f2 + 0x16) != 0);
@@ -4047,7 +4043,7 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
 
         // --- after the walk: reserve or arm the pending selection ---
         if (((GridHelper*)feedItem)->IsEmpty()) {
-            ((GridEntries*)(s + 0xe8))->Reserve(-1);
+            ((GridVec_s0065_35b0*)(s + 0xe8))->reserve(-1);
         } else {
             s[0x1e4] = 1;
             void* oldPend = *(void**)(s + 0x1c0);
@@ -4065,7 +4061,7 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
         void* headerWidget = *(void**)(s + 0x50);
         if (headerWidget && *(void**)(s + 0x19c) != 0) {
             wchar_t* hdrText[3] = { g_1667bac, g_1667bac, g_1667bac + 1 };   // an empty eastl string
-            if (((FeedItemHeader*)*(void**)(s + 0x19c))->FUN_00668be0((wchar_t*)hdrText)) {
+            if (((FeedItem*)*(void**)(s + 0x19c))->FUN_00668be0((wchar_t*)hdrText)) {
                 void* w = *(void**)(s + 0x50);
                 (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, 0);
             }
@@ -4075,10 +4071,10 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
     // --- tail updates ---
     s[0x1e6] = 1;
     s[0x1e7] = 1;
-    ((AssetGridTail*)self)->UpdateScrolling(0);
-    ((AssetGridTail*)self)->UpdateAll();
-    ((GridHelper*)self)->Update0x650470();
-    ((AssetGridTail*)self)->UpdateScrollRegion();
+    ((cSPUIAssetGrid_fa20*)self)->UpdateScrolling(0);
+    ((SP::cSPUIAssetGrid_s0064_eb60*)self)->UpdateAll();
+    ((b09::GridView*)self)->FUN_650470();
+    ((cSPUIAssetGrid_s0065_15a0*)self)->UpdateScrollRegion();
 
     *(int*)(s + 0x194) = 1;
     void* f = *(void**)(s + 0x19c);
@@ -4169,7 +4165,7 @@ void FUN_00654d00(void* self)
         if (vec.mpBegin && ((unsigned*)vec.mpBegin)[-1])
             ::operator delete(vec.mpBegin);
     }
-    ((GridHelper*)self)->Update0x650470();
+    ((b09::GridView*)self)->FUN_650470();
     *(int*)(s + 0x198) = 1;
     if (item)
         (*(void(__thiscall**)(void*))((char*)*(void**)item + 8))(item);
@@ -4181,10 +4177,10 @@ void cSPUIAssetGrid_s0065_4730::ScrollTo(void* item)
     if (!item)
         return;
     if (mNeedsRebuild)
-        Rebuild();
+        ((cSPUIAssetGrid_s0065_53b0*)this)->RefreshAssetStates();
     if (mNeedsReset)
         Refresh();
-    GridEntry_s0065_4730* found = (GridEntry_s0065_4730*)Find((uint32_t)(uintptr_t)item);
+    GridEntry_s0065_4730* found = (GridEntry_s0065_4730*)((Grid*)this)->Find((uint32_t)(uintptr_t)item);
     if (!found)
         return;
     float itemPos = found->mPosition;
@@ -4251,14 +4247,14 @@ void AssetGrid::OnSelectCommit(void* item, void* filter)
 
     // Commit body.
     s[0x1e5] = 0;
-    ((GridHelper*)self)->Release0x64e7a0();
+    ((R7a0*)self)->Reset();
     ((GridHelper*)item)->Reset0x644040(0);
     if (!((GridHelper*)item)->IsEmpty()) {
         s[0x1e5] = 1;
         *(void**)(s + 0x1c0) = item;   // AutoRefCount<IWinText>::operator=
     }
     if (filter == *(void**)(s + 0x19c) && item) {
-        ((GridHelper*)self)->Release0x64e7a0();
+        ((R7a0*)self)->Reset();
         ((GridHelper*)self)->MergeEntries(*(void**)(s + 0xe8), *(void**)(s + 0xec), item);
         // Merge the item's sorted list (rbtree anchored at item+0x4c) into the grid's
         // entry vector at +0xe8. Each entry is 0x20 bytes; ordering compares the
@@ -4297,21 +4293,21 @@ void AssetGrid::OnSelectCommit(void* item, void* filter)
         // Drop trailing grid entries that no longer sort before the item's end.
         while (out != *(char**)(s + 0xec)) {
             EntryVec* vec = (EntryVec*)(s + 0xe8);
-            out = (char*)vec->Erase(out);
+            out = (char*)((GridVec_s0065_25d0*)vec)->erase((GridEntry_s0065_25d0*)out);
             *(int*)(s + 0x198) = 1;
         }
     }
 
     s[0x1e6] = 1;
     s[0x1e7] = 0;
-    ((GridHelper*)self)->Update0x650470();
+    ((b09::GridView*)self)->FUN_650470();
     {
         float v = *(float*)(s + 0x180);
         if (v < 0.0f) v = 0.0f;
         if (*(float*)(s + 0x188) < v) v = *(float*)(s + 0x188);
         *(float*)(s + 0x180) = v;
     }
-    ((StopwatchHelper*)(s + 0x168))->Restart();
+    ((EA::Stopwatch*)(s + 0x168))->Restart();
 }
 
 // @ 0x006553b0
@@ -4332,12 +4328,12 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
         for (int i = 0; i < count; ++i) {
             GridEntry_s0065_53b0* e = mGridEntries.mpBegin + i;
             if (e->mData.mpObject && e->mView.mpObject) {
-                bool notFiltered = !mFeedFilter->Check(e->mData.mpObject, 1);
+                bool notFiltered = !((FeedOwner*)mFeedFilter)->Matches((KeyProvider*)e->mData.mpObject, 1);
                 bool tryMatch;
                 if (mFeedFilter->mF14 == mFeedFilter->mF18)
                     tryMatch = notFiltered;
                 else
-                    tryMatch = notFiltered && !mFeedFilter->Check(mGridEntries.mpBegin[i].mData.mpObject, 0);
+                    tryMatch = notFiltered && !((FeedOwner*)mFeedFilter)->Matches((KeyProvider*)(mGridEntries.mpBegin[i].mData.mpObject), 0);
                 bool enabled = tryMatch && mSearchBox->Match(mGridEntries.mpBegin[i].mData.mpObject);
                 if (m1bb && !mGridEntries.mpBegin[i].mData.mpObject->PassesFilterA()) {
                     enabled = false;
@@ -4365,7 +4361,7 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
                 if (!enabled) {
                     AssetContainer* cont = GetAssetBrowser()->GetContainer();
                     AssetContainer::IterPair r;
-                    cont->FindEntry(&r, mGridEntries.mpBegin + i);
+                    ((MapFindSelf*)cont)->Find((OutPair*)&r, (OutPair const*)(mGridEntries.mpBegin + i));
                     void* it = r.first;
                     if (it == r.second)
                         it = cont->mpEnd;
@@ -4386,10 +4382,10 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
             }
         }
     }
-    UpdateAll();
+    ((SP::cSPUIAssetGrid_s0064_eb60*)this)->UpdateAll();
     FUN_654d00();
-    UpdateStatsText();
-    UpdateScrollRegion();
+    ((StatsGrid*)this)->UpdateStatsText();
+    ((cSPUIAssetGrid_s0065_15a0*)this)->UpdateScrollRegion();
     int shown = mNumShown;
     int enabledCount = mNumEnabled;
     IWindow_s0065_53b0* w = 0;
@@ -4427,12 +4423,12 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
     if (w)
         w->SetVisible(true, flag);
     if (mNeedsFocus) {
-        int first = FindFirstVisibleEntry();
+        int first = ((cSPUIAssetGrid_s0065_35b0*)this)->GridScanFwd();
         if (first >= 0) {
             AssetView_s0065_53b0* v = mGridEntries.mpBegin[first].mView.mpObject;
             if (v) {
                 v->AddRef();
-                FUN_654e20(v);
+                ((cSPUIAssetGrid_s0065_4730*)this)->ScrollTo(v);
                 v->Release();
             }
         }
@@ -4509,10 +4505,10 @@ bool cSPUIAssetGrid_s0065_53b0::SelectKey(const Key* key, bool a, bool b, const 
         break;
     }
     if (mSearchBox && !mSearchBox->Match(data))
-        mSearchBox->FUN_6720e0();
-    if (mFeedFilter && mFeedFilter->Check(data, 0) && !mFeedFilter->Check(data, 1)) {
+        ((cSPUISearchBox*)mSearchBox)->EmptySearch();
+    if (mFeedFilter && ((FeedOwner*)mFeedFilter)->Matches((KeyProvider*)data, 0) && !((FeedOwner*)mFeedFilter)->Matches((KeyProvider*)data, 1)) {
         int f = mFeedFilter->mF14;
-        mFeedFilter->FUN_662750(f, f, 0);
+        ((FeedList*)mFeedFilter)->FUN_00662750(f, f, 0);
     }
     if (mNeedsRefresh)
         RefreshAssetStates();
@@ -4594,17 +4590,17 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
     }
     mNeedsRefresh = true;
     mNeedsFocus = true;
-    UpdateScrolling(0);
-    FUN_650470();
+    ((cSPUIAssetGrid_fa20*)this)->UpdateScrolling(0);
+    ((b09::GridView*)this)->FUN_650470();
     m194 = 1;
     mTimerA.Start();
-    mGridEntries.FUN_654490(-1);
+    ((GridVec_s0065_35b0*)&mGridEntries)->reserve(-1);
     Key* cur = &mPendingKey;
     if (cur->a == 0 && cur->b == 0 && cur->c == 0) {
         AssetView_s0065_53b0* v = GetAssetBrowser()->GetDefaultView();
         if (v) {
             v->AddRef();
-            FUN_654e20(v);
+            ((cSPUIAssetGrid_s0065_4730*)this)->ScrollTo(v);
             v->Release();
         }
     } else {

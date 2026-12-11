@@ -866,7 +866,6 @@ class System_s0113_7aa0 { public:
     void  RemoveTimer(TimerHandle_s0113_7aa0* t);                             // 0x0112dad0
     int   Lock();                                                  // 0x0112c600
     int   Unlock();                                                // 0x0112c620
-    DecoderRegistry_s0113_7aa0* GetDecoderRegistry();                         // 0x0112dc80
 };
 }
 }
@@ -2076,7 +2075,7 @@ bool SndPlayer1::StartRequest(int index)
     System_s0113_7aa0* sys = mpSystem;
 
     sys->Lock();
-    DecoderRegistry_s0113_7aa0* dr = sys->GetDecoderRegistry();
+    DecoderRegistry_s0113_7aa0* dr = ((DecoderRegistry_s0113_7aa0*)((rw::audio::core::System_s0112_ce20*)sys)->GetDecoderRegistry());
     int codecObj = dr->FUN_01133ed0(g_codecTable[re->codec]);
     Decoder* dec = dr->DecoderFactory(codecObj, ri->codec, 0x14, sys);
     ri->pDecoder = dec;

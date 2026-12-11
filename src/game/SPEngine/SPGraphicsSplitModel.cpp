@@ -7,6 +7,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
+    Handle* Assign(Handle const*);  // 0x00424f70
+};
 struct AutoRefObj;
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct PairVec;
@@ -331,7 +334,6 @@ struct RangeInfo {
 
 void BuildObj(int count, unsigned short w, void* dst);                      // 0x00720190
 struct HandleRaw {
-    void Assign(const void* src);   // 0x00424f70
 };
 void BlendCopy(int a, int b, float f, int v1, int v2, void* out);           // 0x00799e70
 
@@ -1464,7 +1466,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
     for (int i = 0; i < nLists; ++i) {
         SplitStreamDesc* dstStream = mDst->streams + i;
         dstStream->mCount = (int)(mpE - mpB);
-        ((FixedIdVec6*)dstStream->mIdVec)->Assign(src->streamBegin[i].mIdVec);
+        ((FixedIdVec6*)dstStream->mIdVec)->Assign((Handle const*)(src->streamBegin[i].mIdVec));
         ElemList* el = mListsB + i;
         RangeInfo ri((int)(el->e - el->b) * (int)(sizeof(CompiledElem) / sizeof(unsigned short)), (unsigned short*)el->b);
         Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)dstStream);
@@ -1498,7 +1500,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
                 }
             }
         } else if (kind == 8) {
-            ((HandleRaw*)&d->data)->Assign(&e->data);
+            ((Handle*)&d->data)->Assign((Handle const*)&e->data);
         }
     }
     return mDst;

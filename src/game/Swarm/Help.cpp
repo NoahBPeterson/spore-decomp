@@ -70,6 +70,7 @@ struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, o
     int size() const { return (int)(mpEnd - mpBegin); }
     int* data() { return mpBegin; }
     int& operator[](int i) { return mpBegin[i]; }
+    void resize(unsigned int);  // 0x00a730c0
 };
 struct StringVector {
     string* mpBegin;
@@ -160,7 +161,6 @@ struct EffectPtr {
     }
 };
 struct EffectVector : vector<EffectPtr> {
-    void resize(int n);                                        // 0x00a730c0
 };
 struct cIEffectWorld {
     virtual void v00();
@@ -676,7 +676,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
 
     if (mEffectName) {
         if (mID >= mTestEffects.size()) {
-            mTestEffects.resize(mID + 1);
+            ((IntVector*)&mTestEffects)->resize(mID + 1);
         } else if (mTestEffects[mID]) {
             mTestEffects[mID]->SetIsPaused(false);
             if (Flag(kHard))

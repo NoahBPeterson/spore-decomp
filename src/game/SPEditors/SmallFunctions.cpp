@@ -1,5 +1,8 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+struct cSPUISearchBox {  // defined in SPEditors/SPUISearchBox.cpp
+    void EmptySearch();  // 0x006720e0
+};
 struct IObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* Cast(unsigned int t); };
 
 struct IObjV {
@@ -796,9 +799,9 @@ struct cSPPaletteItem_s0064_1770 { char pad[0x28]; int field; int GetPriority();
 int cSPPaletteItem_s0064_1770::GetPriority() { return field; }
 
 // @ 0x0064f310
-struct M_0064f310_006720e0 { void FUN_006720e0(); };
+struct M_0064f310_006720e0 { };
 struct cSPUIAssetGrid_s0064_f310 { char pad[228]; M_0064f310_006720e0* p; void Repopulate(); };
-void cSPUIAssetGrid_s0064_f310::Repopulate() { if (p) p->FUN_006720e0(); }
+void cSPUIAssetGrid_s0064_f310::Repopulate() { if (p) ((cSPUISearchBox*)p)->EmptySearch(); }
 
 // @ 0x0065cd30
 struct I_0065cd30 { virtual void v0();  virtual void Release(); };

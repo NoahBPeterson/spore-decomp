@@ -17,6 +17,9 @@ extern "C" char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -773,7 +776,6 @@ struct EStr {                       // 0x10 eastl::basic_string<char>
     char* mpEnd;                    // +0x04
     char* mpCap;                    // +0x08
     int   mField0C;                 // +0x0c
-    void append(unsigned n, char c);   // 0x0047bf30 eastl::basic_string::append
     // eastl::basic_string::resize(n, 0), inlined: shrink in place, else grow by appending.
     void resize(unsigned n) {
         unsigned size = (unsigned)(mpEnd - mpBegin);
@@ -784,7 +786,7 @@ struct EStr {                       // 0x10 eastl::basic_string<char>
                 mpEnd = ne;
             }
         } else if (size < n) {
-            append(n - size, 0);
+            ((D_0047bf30*)this)->FUN_0047bf30(n - size, 0);
         }
     }
 };

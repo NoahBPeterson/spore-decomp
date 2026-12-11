@@ -21,6 +21,9 @@ extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
 namespace SP { namespace Pollen { class IAuthManager; } }
 namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
 void operator delete[](void*);  // 0x00f47380
@@ -80,7 +83,6 @@ struct UrlString {                                // eastl::basic_string<wchar_t
   void Free() {
     if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
-  void AppendString(const wchar_t* s);            // 0x00599bb0 (operator+=)
   void* sprintf(const wchar_t* fmt, ...);         // 0x004e0850
 };
 static const wchar_t* WideEnd(const wchar_t* p) { while (*p) ++p; return p; }
@@ -211,7 +213,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     bool first = true;
     unsigned long long serverID;
     if (Pollinator_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
-        url.AppendString(kUrlAssetIdParam);
+        ((UrlString_s0059_9bb0*)&url)->AppendString(kUrlAssetIdParam);
         url.sprintf(kUrlAssetIdFormat, (unsigned)serverID, (unsigned)(serverID >> 32));
         first = false;
     }
@@ -221,7 +223,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     GetListOfUnknownPartsAndPaints((Key const*)key, (KeyVec*)&blocks, (KeyVec*)&paints);
 
     if (blocks.mpBegin != blocks.mpEnd) {
-        url.AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);
+        ((UrlString_s0059_9bb0*)&url)->AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);
         first = false;
         const int n = blocks.size();
         for (int i = 0; i < n; ++i) {
@@ -230,7 +232,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
         }
     }
     if (paints.mpBegin != paints.mpEnd) {
-        url.AppendString(first ? kUrlPaintsFirst : kUrlPaintsNext);
+        ((UrlString_s0059_9bb0*)&url)->AppendString(first ? kUrlPaintsFirst : kUrlPaintsNext);
         const int n = paints.size();
         for (int i = 0; i < n; ++i) {
             url.sprintf(kUrlKeyFormat, paints.mpBegin[i].groupID, paints.mpBegin[i].instanceID);

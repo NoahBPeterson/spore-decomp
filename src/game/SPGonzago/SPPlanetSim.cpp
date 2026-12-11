@@ -27,6 +27,12 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+struct cCityData_s00b8_d9a0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsAlerted();  // 0x00b8d9a0
+};
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
 namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
 namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
@@ -539,7 +545,6 @@ public:
     void RemoveTurret();                                   // 0x00ff07e0
     int  GetNumBuildings() const;                          // 0x00ff0870
     void SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pCity);   // 0x00ff08b0
-    bool IsAlerted();                                      // 0x00b8d9a0
 };
 }
 namespace SP {
@@ -916,7 +921,6 @@ virtual void v8c();
     u32   Query8110();
     u32   Query8b80();
     float Query7d00();
-    u32   GetVehicleSpecialty();
     // 0x00bd8130 -- the ornament entity vector (thiscall).
     VecHolder* OrnamentVec();
     // 0x00bd9e20 -- the packed-tile entity (thiscall).
@@ -2133,7 +2137,7 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
         ((cPlanetModel_s00b8_d190*)pCity)->FUN_00b8d980(true);
         return;
     }
-    if (!pCity->IsAlerted())
+    if (!((cCityData_s00b8_d9a0*)pCity)->IsAlerted())
         return;
     uint32_t nBlocks = (uint32_t)(pCity->mpBlocksEnd - pCity->mpBlocksBegin);
     if (nBlocks > 0) {
@@ -2592,7 +2596,7 @@ extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* e
                   + ((city->mVecEnd358 - city->mVecBeg354) >> 2);
     ecx_this->u2c = city->Query8b80();
     ecx_this->f30 = city->Query7d00();
-    ecx_this->u34 = city->GetVehicleSpecialty();
+    ecx_this->u34 = ((cCity_s00bd_81d0*)city)->GetVehicleSpecialty();
     ecx_this->u38 = city->u74c;
     ecx_this->f3c = city->f748;
     ecx_this->f1c = 0.0f;

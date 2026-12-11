@@ -161,7 +161,6 @@ class sp_vector {
 }
 class cSPUILayout_s005c_a070 {
  public:
-  IWindow_s005c_a070* FindWindowByID(unsigned int id, bool recursive);  // 0x008105b0
 };
 class cSPPaletteCategory;
 class cSPPaletteCategoryUI {
@@ -784,10 +783,10 @@ void cSPPaletteUI::SetVisibleChunk(int value)
 {  mVisibleChunk = value;
   int count = mVec48.size();
   unsigned int pages = (unsigned int)(count + 8) / 9;
-  IWindow_s005c_a070* w = mLayout->FindWindowByID(0x5aec4b8, true);
+  IWindow_s005c_a070* w = ((IWindow_s005c_a070*)((cSPUILayout*)mLayout)->FindWindowByID(0x5aec4b8, true));
   if (w)
     w->SetFlag(1, value > 0);
-  IWindow_s005c_a070* w2 = mLayout->FindWindowByID(0x5aec4b9, true);
+  IWindow_s005c_a070* w2 = ((IWindow_s005c_a070*)((cSPUILayout*)mLayout)->FindWindowByID(0x5aec4b9, true));
   if (w2)
     w2->SetFlag(1, value + 1 < (int)pages);
   UpdateNavigationVisiblity();

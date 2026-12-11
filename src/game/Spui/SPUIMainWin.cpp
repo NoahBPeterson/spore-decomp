@@ -25,6 +25,12 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
+struct LayoutManagerStorage {  // defined in Spui/SPUILayout.cpp
+    LayoutManagerStorage* Construct();  // 0x00811f20
+};
+struct SerAutoUpdate {  // defined in UTFSpore_Win32/_at_00990000.cpp
+    SerAutoUpdate* ctor(void*);  // 0x00998df0
+};
 struct IWin;
 struct V2;
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -1463,8 +1469,6 @@ struct RawInitObj {
     RawInitObj* CtorSerialA();                                              // 0x00833790
     RawInitObj* CtorSerialDebug();                                          // 0x008320d0
     RawInitObj* CtorSerialB();                                              // 0x00997b60
-    RawInitObj* CtorWindowSerial(void* wm);                                 // 0x00998df0
-    RawInitObj* CtorLayoutMgr();                                            // 0x00811f20
     void InitLayoutMessaging();                                             // 0x008115a0
     RawInitObj* CtorCursorMgr();                                            // 0x008025e0
     void AddStandardCursors();                                              // 0x00802160
@@ -1568,7 +1572,7 @@ bool SPUIMainWin::Init()
         }
         {
             void* o = operator new(0x98, "", 0, 0, 0, 0);
-            if (o) o = static_cast<RawInitObj*>(o)->CtorWindowSerial(mpWindowMgr);
+            if (o) o = static_cast<RawInitObj*>((RawInitObj*)((SerAutoUpdate*)(o))->ctor(mpWindowMgr));
             else o = 0;
             static_cast<ISerialService*>(mpSerial)->RegisterService(o);
         }
@@ -1593,7 +1597,7 @@ bool SPUIMainWin::Init()
 
     {
         void* lm = operator new(0x44, "", 0, 0, 0, 0);
-        if (lm) static_cast<RawInitObj*>(lm)->CtorLayoutMgr();
+        if (lm) static_cast<RawInitObj*>((RawInitObj*)((LayoutManagerStorage*)(lm))->Construct());
     }
     GetLayoutManager()->InitLayoutMgr();
     static_cast<RawInitObj*>(static_cast<void*>(GetLayoutManager()))->InitLayoutMessaging();

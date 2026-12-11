@@ -18,6 +18,14 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+struct Batch2D;
+struct IRenderMode;
+namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
+namespace EA {
+namespace UTFWin {
+struct Draw2D_s0095_4a00 {  // defined in UTFSpore_Win32/Draw2D.cpp
+    EA::UTFWin::IRenderable_s0095_4a00* Flush();  // 0x009557c0
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void RotateX(float);  // 0x0095eb00
@@ -26,6 +34,7 @@ struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
 };
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 namespace EA { namespace IO {
 struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
@@ -479,11 +488,9 @@ class IRC {
 };
 class cRender2D {
  public:
-  IRef* F9557c0();   // 0x009557c0
 };
 class RenderContext {
  public:
-  cRender2D* Begin2D(IText* r);  // 0x0095bc10
 };
 extern "C" IWin* GetDefaultMode() throw(...);   // 0x00951d50
 class cWrap : public IResBase, public IRC {
@@ -1042,7 +1049,7 @@ cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
   *out = w;
   ((IRef*)(*out))->AddRef();
   IText* target = (*out)->mC.p;
-  (*out)->m14 = ctx->Begin2D(target);
+  (*out)->m14 = ((cRender2D*)((RenderCtx*)ctx)->Begin2D((IRenderMode*)target));
   return (*out)->m14;
 }
 
@@ -1050,7 +1057,7 @@ cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w) throw(...)
 {
   if (w && w->m14) {
-    IRef* r = w->m14->F9557c0();
+    IRef* r = ((IRef*)((EA::UTFWin::Draw2D_s0095_4a00*)w->m14)->Flush());
     w->m10 = r;
     w->m14 = 0;
   }

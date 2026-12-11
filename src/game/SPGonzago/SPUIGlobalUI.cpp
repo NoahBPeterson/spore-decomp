@@ -21,6 +21,9 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    void f();  // 0x005725a0
+};
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP {
@@ -189,7 +192,6 @@ virtual void* v0fc();
 };
 class cSPUILayout_s00e0_1750 {
 public:
-    cVtblObj* FindWindowByID(uint32_t id, int a);       // va 008105b0 0x008105b0
 };
 class cSPUITooltipWinProc_s00e0_1750 {
 public:
@@ -642,7 +644,6 @@ struct BanTranslator {
     BanVec   mList;      // +0x30
 
     bool __thiscall Format(const wchar_t* key, wchar_t* out);      // 0x00e03b80
-    void __thiscall DestroyTokens();                               // 0x005725a0
     void __thiscall InitTokens();                                  // 0x006b5870 cStringTokenTranslator ctor
 };
 struct BanContent {
@@ -1451,18 +1452,18 @@ void cSPUIGlobalOptions::Enable(char on)
 void cSPUIGlobalOptions::Update()
 {
     enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    AssignWindow(&mWin14, mLayout->FindWindowByID(0xffffffffu, 1));
-    AssignWindow(&mWin18, mLayout->FindWindowByID(0x615b50du, 1));
+    AssignWindow(&mWin14, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0xffffffffu, 1)));
+    AssignWindow(&mWin18, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x615b50du, 1)));
 
     uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
     if (mode == (uint32_t)kModeC00) {
-        cVtblObj* a = mLayout->FindWindowByID(0x62025f9u, 1);
+        cVtblObj* a = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x62025f9u, 1));
         if (a) MakeTooltip(a, 0x678c04a);
-        cVtblObj* b = mLayout->FindWindowByID(0x44ea79eu, 1);
+        cVtblObj* b = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x44ea79eu, 1));
         if (b) MakeTooltip(b, 0x678c04b);
     }
 
-    AssignWindow(&mWin1c, mLayout->FindWindowByID(0x64c23f8u, 1));
+    AssignWindow(&mWin1c, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x64c23f8u, 1)));
 
     mode = (uint32_t)SP::GetCurrentGameMode();
     {
@@ -1472,7 +1473,7 @@ void cSPUIGlobalOptions::Update()
         if (attach) attach->v104(this);
     }
 
-    cVtblObj* net = mLayout->FindWindowByID(0x10ed852u, 1);
+    cVtblObj* net = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x10ed852u, 1));
     if (net) {
         if (mode == (uint32_t)kModeC00) net->v104(this);
         void* obj = operator new[](0x34, "UI/NetworkActivityProc", 0, 0, 0, 0);
@@ -2505,7 +2506,7 @@ void BanContent::Dtor()
         this->mTokens.mText.mpBegin != 0)
         operator delete[](this->mTokens.mText.mpBegin);
 
-    this->mTokens.DestroyTokens();
+    ((S_005725a0*)&this->mTokens)->f();
 }
 
 // @ 0x00e039d0

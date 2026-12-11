@@ -26,6 +26,12 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
+struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e30();  // 0x004c5e30
+};
+struct B_004c5e70 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e70();  // 0x004c5e70
+};
 struct Elem38;
 struct Elem38Vector {  // defined in SPGonzago/SPSolarSystem.cpp
     Elem38* erase(Elem38*, Elem38*);  // 0x004238c0
@@ -404,7 +410,6 @@ struct BlockSet128 {
     uint32_t mBuffer[128];
 
     BlockSet128(const AllocTag& a);        // 0x00540470
-    void Init();                           // 0x004c5e30
     void push_back(const uint32_t& v);     // 0x00454860
     ~BlockSet128()
     {
@@ -423,7 +428,6 @@ struct BlockSet64 {
     uint32_t mBuffer[64];
 
     BlockSet64(const AllocTag& a);         // 0x00540470
-    void Init();                           // 0x004c5e70
     void push_back(const uint32_t& v);     // 0x00454860
     ~BlockSet64();                         // 0x004e1bf0
 };
@@ -683,7 +687,7 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
         uint8_t anyFlag = 0;
         AllocTag alloc;
         BlockSet128 blocks(alloc);
-        blocks.Init();
+        ((B_004c5e30*)&blocks)->FUN_004c5e30();
         FixedVec16 counts;
         uint8_t countInit = 0;
         counts.Init(static_cast<int>(mLimbSkins.size()), &countInit);
@@ -742,7 +746,7 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
 
             AllocTag partAlloc;
             BlockSet64 parts(partAlloc);
-            parts.Init();
+            ((B_004c5e70*)&parts)->FUN_004c5e70();
             uint32_t rawBlock = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(blockList[i]));
             parts.push_back(rawBlock);
             if (CollectPartsRec(blockList[i], &parts) ||

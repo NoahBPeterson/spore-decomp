@@ -153,6 +153,17 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTerrainSphere; }
+struct S_00bf01e0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00bf01e0
+};
+struct cAssetView_s00e3_52b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void HideRelationship();  // 0x00e352b0
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 struct StarTree;
 StarTree* __fastcall StarMapInit(StarTree*);  // 0x00bf2c60
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
@@ -748,9 +759,7 @@ public:
 };
 class cGameNounManager_s00e0_52d0 {
 public:
-    cCivilization_s00e0_52d0* GetPlayerCivilization();       // 0x00b25fb0 ret 0
     sCivilizationList* GetCivilizationList();     // 0x00b25ca0 ret 0
-    cTerrainEditor* GetCurrentTerrainSphere();    // 0x00f67d90 ret 0
 };
 struct sGameTime {
     uint8_t mnPad00[0x48];      // +0x00
@@ -764,7 +773,6 @@ class cCivModeState;
 class cCommRelay {
 public:
     void OnMessage(void* pWindow, uint32_t nValue);   // 0x00e35290 ret 8
-    void OnEnd();                                     // 0x00e352b0 ret 0
 };
 class cCivModeState {
 public:
@@ -1000,7 +1008,6 @@ public:
     int32_t m_nStage;                            // +0x298
     int32_t m_nPanelIndex;                       // +0x29c
 
-    int32_t GetTurn();                           // 0x00bf01e0
 };
 class cCivilizationList {
 public:
@@ -1010,7 +1017,6 @@ public:
 };
 class cGameNounManager_s00e0_6220 {
 public:
-    cCivilization_s00e0_6220* GetPlayerCivilization();      // 0x00b25fb0
     cCivilizationList* GetCivilizationList();    // 0x00b25ca0
 };
 class cCommManager {
@@ -2749,7 +2755,7 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
     }
 
     bool bHasOther = false;
-    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization_s00e0_52d0* pPlayer = ((cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     sCivilizationList* pCivs = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetCivilizationList();
     cCivilization_s00e0_52d0** it = pCivs->mpBegin;
     while (it != pCivs->mpEnd && !bHasOther) {
@@ -2766,7 +2772,7 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
 int32_t GetSuperweaponKind(uint32_t nButtonId)
 {
     int32_t nKind = -1;
-    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization_s00e0_52d0* pPlayer = ((cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (!pPlayer)
         return nKind;
     if (nButtonId == 0x5a55b40) {
@@ -2777,7 +2783,7 @@ int32_t GetSuperweaponKind(uint32_t nButtonId)
         }
     } else {
         SimpleVectorU32 models = {0, 0, 0};
-        cTerrainEditor* pTerrain = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetCurrentTerrainSphere();
+        cTerrainEditor* pTerrain = ((cTerrainEditor*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
         if (pTerrain) {
             FUN_00555e80(pTerrain->mnModel0, &models);
             FUN_00555e80(pTerrain->mnModel1, &models);
@@ -2822,7 +2828,7 @@ void cSPUIGlobalUICiv::SuperweaponClick(uint32_t nButtonId)
 bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
 {
     uint32_t nButtonId = pButton->GetID();
-    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization_s00e0_52d0* pPlayer = ((cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (!pPlayer)
         return false;
     int32_t nKind = GetSuperweaponKind(nButtonId);
@@ -2970,7 +2976,7 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
         cUIWindow* pSource = pMsg->mpWindow;
         if ((uint32_t)(pSource->GetID() - 0x4655fd5) <= 3) {
             cCivModeState* pState = CivModeStrategy()->GetState();
-            ((cCommRelay*)pState->mpRelay)->OnEnd();
+            ((cAssetView_s00e3_52b0*)pState->mpRelay)->HideRelationship();
             return bResult;
         }
     } else if (pMsg->mnId == 0x287259f6) {
@@ -3025,7 +3031,7 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
 // @ 0x00e060c0
 void cSPUIGlobalUICiv::SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnState, int32_t nIndex)
 {
-    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization_s00e0_52d0* pPlayer = ((cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (!pPlayer)
         return;
     cUIWindow* pWindow = FindWindowByID(nWindowId);
@@ -3087,9 +3093,9 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
 
     ((cSPUIGlobalUICiv_s00e0_43c0*)this)->OnPlayerCivChanged();
 
-    cCivilization_s00e0_6220* pCiv = ((cGameNounManager_s00e0_6220*)SP::NounManager())->GetPlayerCivilization();
+    cCivilization_s00e0_6220* pCiv = ((cCivilization_s00e0_6220*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (pCiv != nullptr) {
-        int32_t nTurn = pCiv->GetTurn();
+        int32_t nTurn = ((S_00bf01e0*)pCiv)->Count();
         SetCommRelProgress(kProgressCurrentA, kProgressCurrentB, kProgressCurrentC,
                            pCiv->m_nStage < 3 ? GetCurrentTurn() - nTurn : 0);
         SetCommRelProgress(kProgressLoyaltyA, kProgressLoyaltyB, kProgressLoyaltyC,
@@ -3100,7 +3106,7 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
 // @ 0x00e063d0
 void cSPUIGlobalUICiv_s00e0_6220::SetCommScreenVisibility(cCivilization_s00e0_6220* pCiv, bool bOn)
 {
-    if (pCiv == ((cGameNounManager_s00e0_6220*)SP::NounManager())->GetPlayerCivilization())
+    if (pCiv == ((cCivilization_s00e0_6220*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization()))
         return;
     if (mCivToIndex.Find(pCiv).mpNode == &mCivToIndex.m_stHeader)
         return;

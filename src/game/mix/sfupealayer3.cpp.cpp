@@ -48,7 +48,7 @@ struct Patch19 {             // patch/params argument of the init functions
 };
 struct Codec {               // decoder instance (this = Dec19::codec)
     int  FUN_01156df0(void** out, int n);          // 0x1156df0
-    void FUN_01156dd0();                           // 0x1156dd0
+    int FUN_01156dd0();                           // 0x1156dd0
     void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430

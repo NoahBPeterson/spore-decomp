@@ -10,6 +10,9 @@
 float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
+struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a6f010(unsigned int);  // 0x00a6f010
+};
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -51,7 +54,6 @@ struct FVec {
 struct LodScale { float emit, size, alpha; };
 struct LodVec {
     LodScale* b; LodScale* e; LodScale* c;
-    void resize(int n);                                  // 0xa6f010 thiscall ret 4
 };
 struct cTransform {
     u16 flags;
@@ -541,7 +543,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 
     if (nLods != 0) {
         if (nLods != 1) nLods = lodCount;
-        rec->lod.resize(nLods);
+        ((V_00a6f010*)&rec->lod)->FUN_00a6f010(nLods);
         int nE = (int)(emit.e - emit.b);
         int nS = (int)(size.e - size.b);
         int nA = (int)(alpha.e - alpha.b);

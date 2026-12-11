@@ -24,6 +24,11 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+struct ModelDst;
+struct ModelSrc;
+struct GeomBuilder {  // defined in SPEngine/SPGraphicsSplitModel.cpp
+    ModelDst* Build(ModelSrc*);  // 0x007a1400
+};
 struct cMeshCtx;
 struct cMeshDrawObj;
 namespace SP {
@@ -369,7 +374,6 @@ struct C {  // sub-object at B+8
   int f34;
   uint32_t pad38;
   int f3c;
-  RcBase* Build(A* src);  // 0x007a1400 (called on the sub-object at B+8)
 };
 struct B {  // builder / destination
   A* p;               // +0
@@ -819,7 +823,7 @@ void B::CopyFrom(A* src)
       pp->Release();
     }
   }
-  RcBase* np = c.Build(src);
+  RcBase* np = ((RcBase*)((GeomBuilder*)&c)->Build((ModelSrc*)src));
   RcBase* old = q;
   if (np != old) {
     if (np) np->AddRef();

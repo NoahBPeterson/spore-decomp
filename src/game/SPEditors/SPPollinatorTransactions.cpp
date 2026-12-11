@@ -52,6 +52,28 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+struct O_00572620;
+struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
+    void* f();  // 0x005507a0
+};
+struct S_005507c0 {  // defined in SPBake/SmallFunctions.cpp
+    void* f();  // 0x005507c0
+};
+struct S_00550800 {  // defined in SPBake/SmallFunctions.cpp
+    void* f();  // 0x00550800
+};
+struct S_00550820 {  // defined in SPBake/SmallFunctions.cpp
+    void* f();  // 0x00550820
+};
+struct cAssetMetadata_s0055_0a30 {  // defined in SPBake/SmallFunctions.cpp
+    int GetTraitCount();  // 0x00550a30
+};
+struct cListenerSet {  // defined in SPEngine/_at_00613240.cpp
+    bool contains(unsigned int);  // 0x00613860
+};
+struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
+    P_00572620& assign(O_00572620*);  // 0x00572620
+};
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace SP {
@@ -377,8 +399,6 @@ struct cAssetMetadata_s0061_4f20 {                       // SP::Pollen::cAssetMe
     virtual int Release();
     virtual int slot8();
     virtual void* Cast(uint32_t typeID);       // 0x0c
-    ResourceKey* GetKey();                     // 0x005507c0
-    uint32_t* GetServerID();                   // 0x005507a0
     int Fn5507e0(int a);                       // 0x005507e0
     int Fn5508c0(int a, int b);                // 0x005508c0
     int Fn414e10(int a);                       // 0x00414e10
@@ -655,7 +675,6 @@ struct cAssetMetadata {
     virtual int Release();
     virtual int slot8();
     virtual void* Cast(uint32_t typeID);
-    uint32_t* GetServerID();              // 0x005507a0
 };
 struct cAssetDirectory {
     void AddMapping(uint32_t lo, uint32_t hi, ResourceKey_s0061_6360* key);   // 0x0054e250
@@ -1746,7 +1765,6 @@ namespace SP {
 namespace Pollen {
 struct SessionRef {  // EA::AutoRefCount<DownloadSession>
   DownloadSession* mp;
-  void Set(DownloadSession* p);  // 0x00572620
 };
 }
 }
@@ -2198,13 +2216,9 @@ namespace SP {
 namespace Pollen {
 class cAssetMetadata_s0061_96c0 {
  public:
-  const uint64_t* GetAssetID();               // 0x005507a0
   const wchar_t* GetName();                   // 0x00414e10
   const wchar_t* GetSummary();                // 0x005508c0
   unsigned GetTagCount();                     // 0x005509b0
-  unsigned GetTraitCount();                   // 0x00550a30
-  const uint64_t* GetParentAssetID();         // 0x00550800
-  const uint64_t* GetOriginalParentAssetID(); // 0x00550820
 };
 }
 }
@@ -2995,7 +3009,6 @@ class cAssetDirectory_s0061_c350 { public:
 namespace SP {
 namespace Pollen {
 struct cAssetCache {
-  bool FUN_00613860(unsigned type);                           // 0x613860
   void AddAsset(unsigned a, unsigned b, void* variantMap);    // 0x614280
 };
 }
@@ -3177,7 +3190,6 @@ class cAssetMetadata_s0061_c350 { public:
   virtual void Release();
   bool UpdateFromEntry(void* entry, void* feedInfo);                   // 0x551ba0
   bool GetCreatureName(Key3* out, void* entry, void* feedInfo);        // 0x550da0
-  unsigned* GetKeyPair();                                              // 0x5507a0
   int FUN_005508e0();                                                  // 0x5508e0
 };
 }
@@ -3425,7 +3437,7 @@ cAssetUploadTransaction::cAssetUploadTransaction(cAssetMetadata_s0061_4f20* m, c
 : mKey(), mpAssetMetadata(m), mpAssetDir(dir), mnNextAssetID((u64)-1), mbA(a), mbB(b), mnRetries(n)
 {
     if (mpAssetMetadata) {
-        mKey = *mpAssetMetadata->GetKey();
+        mKey = *((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f());
         mpAssetMetadata->AddRef();
     }
 }
@@ -3439,7 +3451,7 @@ void cModelUploadTransaction_s0061_4f20::OnFailure()
     GetManager2()->WriteResource(x, 0, db, 0, 0);
     Fn6ac0a0(10, x);
     Fn6ad010(x);
-    ((cImportExportView*)GetImportExport())->UpdateExportThumb(mpAssetMetadata->GetKey());
+    ((cImportExportView*)GetImportExport())->UpdateExportThumb(((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f()));
 }
 
 // @ 0x00615e50
@@ -3447,7 +3459,7 @@ cModelUploadTransaction_s0061_4f20::cModelUploadTransaction_s0061_4f20(cAssetMet
 : mKey(), mpAssetMetadata(m), mpAssetDir(dir), mnNextAssetID((u64)-1), mbA(a), mbB(b), mnRetries(n), mbDone(false)
 {
     if (mpAssetMetadata) {
-        mKey = *mpAssetMetadata->GetKey();
+        mKey = *((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f());
         mpAssetMetadata->AddRef();
     }
 }
@@ -3488,7 +3500,7 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
                     result = false;
                 }
             } else {
-                uint32_t* sid = mpAssetMetadata->GetServerID();
+                uint32_t* sid = ((uint32_t*)((S_005507a0*)mpAssetMetadata)->f());
                 uint32_t lo = sid[0];
                 uint32_t hi = sid[1];
                 mpAssetDir->AddMapping(lo, hi, &mKey);
@@ -3515,7 +3527,7 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
         GetManager2()->WriteResource(x, 0, db, 0, 0);
         Fn6ac0a0(10, x);
         Fn6ad010(x);
-        ((cImportExportView*)GetImportExport())->UpdateExportThumb(mpAssetMetadata->GetKey());
+        ((cImportExportView*)GetImportExport())->UpdateExportThumb(((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f()));
         sUploadMsg m;
         m.ok = false;
         m.key = mKey;
@@ -3935,7 +3947,7 @@ bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQue
         int state = s->GetState();
         s->Close();
         if (state == 0 && o->mnReturnCode == 0) {
-            uint32_t* sid = mpAssetMetadata->GetServerID();
+            uint32_t* sid = ((uint32_t*)((S_005507a0*)mpAssetMetadata)->f());
             uint32_t lo = sid[0];
             uint32_t hi = sid[1];
             mpAssetDir->AddMapping(lo, hi, &mKey);
@@ -4591,7 +4603,7 @@ bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
       AtomEntry* entry = doc->mpEntriesBegin + mIndex;
       if (SP_GetSaveArea(0x11ac19d)) {
         mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
-        mSession.Set(new ("Pollinator", 0, 0, 0, 0) DownloadSession());
+        ((P_00572620*)&mSession)->assign((O_00572620*)(new ("Pollinator", 0, 0, 0, 0) DownloadSession()));
         mSession.mp->Bind(mTarget.mp);
         uint32_t* dst = (uint32_t*)((char*)mTarget.mp + 8);
         dst[0] = mKey[0];
@@ -4704,9 +4716,9 @@ extern "C" FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s
 namespace SP { namespace Pollen {
 bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  mnNextAssetID = *mpAssetMetadata->GetAssetID();
+  mnNextAssetID = *((const uint64_t*)((S_005507a0*)mpAssetMetadata)->f());
   if (mpAssetMetadata) {
-    const uint64_t* idp = mpAssetMetadata->GetAssetID();
+    const uint64_t* idp = ((const uint64_t*)((S_005507a0*)mpAssetMetadata)->f());
     if ((uint32_t)*idp != 0xffffffff || (uint32_t)(*idp >> 32) != 0xffffffff) {
       EA::Internet::HTTPMultipartFormDataPostBodyStream_s0061_96c0* stream =
           new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPMultipartFormDataPostBodyStream_s0061_96c0;
@@ -4736,7 +4748,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
       bool idFailed;
       {
         string8_s0061_96c0 idStr;
-        uint64_t id = *mpAssetMetadata->GetAssetID();
+        uint64_t id = *((const uint64_t*)((S_005507a0*)mpAssetMetadata)->f());
         string8_s0061_96c0::sprintf(&idStr, "%llu", id);
         idFailed = !stream->AddField("assetId", idStr.mpBegin);
       }
@@ -4764,7 +4776,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
         }
       }
 
-      unsigned traitCount = mpAssetMetadata->GetTraitCount();
+      unsigned traitCount = ((cAssetMetadata_s0055_0a30*)mpAssetMetadata)->GetTraitCount();
       if (traitCount > 0) {
         string8_s0061_96c0 traits;
         string8_s0061_96c0::sprintf(&traits, "0x%08x", ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->GetConsequenceTrait(0));
@@ -4877,9 +4889,9 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
           }
         }
         if (mpAssetMetadata) {
-          const uint64_t* pp = mpAssetMetadata->GetParentAssetID();
+          const uint64_t* pp = ((const uint64_t*)((S_00550800*)mpAssetMetadata)->f());
           bool same = parentId == *pp;
-          if (same) same = origParentId == *mpAssetMetadata->GetOriginalParentAssetID();
+          if (same) same = origParentId == *((const uint64_t*)((S_00550820*)mpAssetMetadata)->f());
           if (!same) {
             ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetParentAssetID(parentId);
             ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetOriginalParentAssetID(origParentId);
@@ -4924,7 +4936,7 @@ bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReq
 {
   string8_s0061_96c0 url;
   MapLookup(0x68cb17d, (String8*)&url);
-  FUN_005f9450(&url, "%lld", *mpAssetMetadata->GetAssetID());
+  FUN_005f9450(&url, "%lld", *((const uint64_t*)((S_005507a0*)mpAssetMetadata)->f()));
   EA::Internet::HTTPRequestRef request;
   if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, request.Reset())) return false;
   void* const pResponseMem = operator new[](0x60, "Pollinator", 0, 0, 0, 0);
@@ -5408,9 +5420,9 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               U(md, 8) = saved.a;
               U(md, 0xc) = 0x30bdee3;
               U(md, 0x10) = saved.c;
-              unsigned* kp = md->GetKeyPair();
+              unsigned* kp = ((unsigned*)((S_005507a0*)md)->f());
               dir->AddMapping(kp[0], kp[1], &local);
-              kp = md->GetKeyPair();
+              kp = ((unsigned*)((S_005507a0*)md)->f());
               dir->FUN_0054e7b0(kp[0], kp[1], 1);
               if (ok) {
                 TxA* t = (TxA*)AllocTx28(0x28);
@@ -5446,7 +5458,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               FUN_006ac0a0(10, (CacheHolder*)obj);
               FUN_006ad010((char*)obj);
               CreateDownloadJob((IAddRef*)obj, (SubOwner_s0061_6360*)sa, 0);
-              unsigned* kp = md2->GetKeyPair();
+              unsigned* kp = ((unsigned*)((S_005507a0*)md2)->f());
               if (!dir->FUN_0054e740(kp[0], kp[1]) && before != md2->FUN_005508e0()) {
                 struct { unsigned hash; int one; Key3 key; } msg;
                 msg.hash = EA::Hash::FNV1_String8(*(const char**)((char*)feed + 8), 0x811c9dc5, 0);
@@ -5460,7 +5472,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
         }
         if (local.a != 0) {
           Pollinator_0067cb30();
-          if (Pollinator_0067cb30()->mpCache->FUN_00613860(local.b)) {
+          if (((cListenerSet*)Pollinator_0067cb30()->mpCache)->contains(local.b)) {
             VariantMapVec vv;
             vv.mpBegin = vv.mpEnd = vv.buf;
             vv.mpFixed = vv.buf; vv.mpFixedEnd = vv.buf + sizeof(vv.buf); vv.mpCapacity = vv.buf + sizeof(vv.buf);

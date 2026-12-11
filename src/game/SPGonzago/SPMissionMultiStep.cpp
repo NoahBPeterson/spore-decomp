@@ -13,6 +13,9 @@
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
 #include <intrin.h>
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
 void operator delete[](void*);  // 0x00f47380
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
@@ -222,7 +225,7 @@ void ShutdownMissionStepState();
 extern u32 g_vtbl_0146f400;      // 0x0146f400  cMissionMultiStep vtable (+0x00)
 extern u32 g_vtbl_0146f3f0;      // 0x0146f3f0  cMissionMultiStep interface vtable (+0x04)
 extern u32 g_vtbl_0146f3e0;      // 0x0146f3e0  cMissionMultiStep interface vtable (+0x34)
-struct VectorDtorStub { void Destroy(); };   // 0x00ae6970  vector<T*>::~vector
+struct VectorDtorStub { };   // 0x00ae6970  vector<T*>::~vector
 struct MissionDtorStub { void Destroy(); };  // 0x00c47680  cSPMission::~cSPMission
 struct cMissionMultiStep_dtor {
     u32   mVtbl00;              // +0x00
@@ -601,7 +604,7 @@ void cMissionMultiStep_dtor::Destroy()
     if (mpRewardPtr != 0 && *(i32*)((u8*)mpRewardPtr - 4) != 0) {
         operator delete[](mpRewardPtr);
     }
-    ((VectorDtorStub*)((u8*)this + 0x1f0))->Destroy();
+    ((C_00ae6970*)((u8*)this + 0x1f0))->Run();
     ((MissionDtorStub*)this)->Destroy();
 }
 

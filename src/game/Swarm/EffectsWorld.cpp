@@ -25,6 +25,15 @@
 #include "sse_helpers.h"
 #include <new>
 #include <string.h>
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void v0a360(void*, void*);  // 0x00a0a360
+};
 void operator delete[](void*);  // 0x00f47380
 extern "C" void* CopyElem38(void*, void*, void const*) throw(...);  // 0x007d5590
 
@@ -76,7 +85,6 @@ struct Matrix44Ops : public Matrix44Template<float, 0> {
 };
 
 struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
-    void DoInsertValue(int* pos, const int& v);                                 // 0x4558a0
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
     // The real template's fourth argument is an empty eastl::forward_iterator_tag;
     // it is never read, so retail materialises the slot without initialising it.
@@ -88,7 +96,7 @@ struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, v);
         }
     }
     void EraseAdd(int* first, int* last)
@@ -166,8 +174,6 @@ struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec
 
 
 struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocator> {
-    void DoInsertValue(cVisualEffect** pos, cVisualEffect* const& v); // 0xa0a360
-    void Dtor();                                                                // 0xae6970
     void erase(cVisualEffect** first, cVisualEffect** last);        // 0xe25bd0
     void clear() { erase(mpBegin, mpEnd); }
     void Add(cVisualEffect* const& v)
@@ -177,7 +183,7 @@ struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocat
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SL71*)this)->v0a360(mpEnd, v);
         }
     }
 };
@@ -632,7 +638,7 @@ cEffectsWorld::~cEffectsWorld()
         if (p != 0 && *(p - 1) != 0)
             operator delete[](p);
     }
-    mVE.Dtor();
+    ((C_00ae6970*)&mVE)->Run();
     if (mpRenderer != 0)
         mpRenderer->Release();
     *(int*)((char*)this + 4) = (int)&gGmeRefCountVtbl;

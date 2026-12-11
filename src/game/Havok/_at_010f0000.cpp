@@ -11,6 +11,10 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+class hkBoxBoxManifold;
+struct hkCylinderShape_s00a0_ab60 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    float getCylinderRadius();  // 0x00a0ab60
+};
 int FUN_0110fa20(int*, unsigned char*, float*, float*);  // 0x0110fa20
 struct hkRemovePointSink;
 void FUN_0110fdd0(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
@@ -162,7 +166,6 @@ public:
     virtual void* v0();          // +0x00  deleting destructor
     uint16_t m_memSizeAndFlags;  // +0x04
     uint16_t m_referenceCount;   // +0x06
-    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment); // 0x0107db10
 };
 // hkDefaultToiResourceMgr, accessed at +0x24 of the continuous simulation (and of the simulator after it)
 class hkDefaultToiResourceMgr
@@ -1138,7 +1141,7 @@ public:
     hkVector4_s010f_d4c0      m_manifoldNormalB;           // +0x40
 
     void removePoint(int index);   // 0x010ec4a0
-    void init();                   // 0x010ec500
+    hkBoxBoxManifold* init();                   // 0x010ec500
 };
 class hkBoxBoxCollisionDetection {
 public:
@@ -1292,7 +1295,6 @@ class hkCylinderShape : public hkShape_s010f_df80 { public:
     hkVector4_s010f_df80 m_vertexB;            // +0x30
     hkVector4_s010f_df80 m_perpendicular1;     // +0x40
     hkVector4_s010f_df80 m_perpendicular2;     // +0x50
-    float getCylinderRadius() const;   // 0x00a0ab60 (out of line)
 };
 class hkCapsuleShape_s010f_df80 : public hkShape_s010f_df80 { public:
     hkVector4_s010f_df80 m_vertexA;            // +0x10
@@ -1478,7 +1480,7 @@ static __forceinline void replaceCylindersByCapsules(const hkCdBody_s010f_df80**
             const hkCylinderShape* cyl = static_cast<const hkCylinderShape*>((*bodyPtr[i])->m_shape);
             const float convexRadius = cyl->m_radius;
             hkCapsuleShape_s010f_df80* capsule = new hkCapsuleShape_s010f_df80(cyl->m_vertexA, cyl->m_vertexB,
-                                                         cyl->getCylinderRadius() + convexRadius + 0.002f);
+                                                         ((hkCylinderShape_s00a0_ab60*)cyl)->getCylinderRadius() + convexRadius + 0.002f);
             hkCdBody_s010f_df80* body = new (&tmpBodies[i]) hkCdBody_s010f_df80(*bodyPtr[i]);
             body->setShape(capsule, body->m_parent->m_shapeKey);
             savedBodies[i] = *bodyPtr[i];
@@ -1961,7 +1963,7 @@ void ContinuousSim::destroy()
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
         int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
-        tm->deallocateChunk(mArrayData, bytes, 0x14);
+        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, bytes, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
 }
@@ -2051,7 +2053,7 @@ void* ContinuousSim::scalarDelete(unsigned int flags)
     }
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        tm->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {

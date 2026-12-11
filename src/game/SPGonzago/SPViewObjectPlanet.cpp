@@ -7,6 +7,19 @@
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct cModelInstance;
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
+struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_00b8d970();  // 0x00b8d970
+};
+struct cCreature_s00c7_1460 {  // defined in SPGonzago/SmallFunctions.cpp
+    cModelInstance* GetSecondaryModel();  // 0x00c71460
+};
+struct CPlanet {  // defined in SPGonzago/_at_00c71bf0.cpp
+    void FUN_00c723d0();  // 0x00c723d0
+};
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -269,7 +282,6 @@ struct RefPtr_s00e9_7bf0
     cIVisualEffect_s00e9_7bf0* mp;
     RefPtr_s00e9_7bf0() : mp(0) {}
     ~RefPtr_s00e9_7bf0() { if (mp) mp->Release(); }
-    cIVisualEffect_s00e9_7bf0** AsPPTypeParam();                // 0x00a16f40
     void Reset() { cIVisualEffect_s00e9_7bf0* old = mp; if (old) { mp = 0; old->Release(); } }
 };
 struct cEffectsManager
@@ -363,7 +375,6 @@ struct cModelInstance                                // model with a transform a
 };
 struct cOwner                                        // creature owner (+0x13c of the creature)
 {
-    bool IsHidden();                                 // 0x00b8d970 (name guessed)
     bool IsAvatarA();                                // 0x00bba100 (name guessed)
     bool IsAvatarB();                                // 0x00bb9d90 (name guessed)
 };
@@ -404,7 +415,6 @@ virtual void v9();
     float           mScale;                                                       // +0x184
     cCreatureExtra* mpExtra;                                                      // +0x188
 
-    cModelInstance* GetSecondaryModel();                                          // 0x00c71460 (name guessed)
 };
 extern "C" int   __cdecl FUN_01034680(cCreature_s00e9_7bf0* c) throw(...);                          // 0x01034680 (name guessed)
 void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
@@ -496,7 +506,7 @@ static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cMode
         ((BasisM*)&xf)->Build((float*)basis);
     }
 }
-struct CreatureOps { void Detach(); };                   // 0x00c723d0 (thiscall, this=creature)
+struct CreatureOps { };                   // 0x00c723d0 (thiscall, this=creature)
 struct EffectListOps { void Clear(); };                  // 0x004b5440 (thiscall, this=EffectList)
 struct ViewEffectList
 {
@@ -778,7 +788,7 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
 void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
 {
     cModelInstance* modelA = GetModel();
-    cModelInstance* modelB = mpCreature ? mpCreature->GetSecondaryModel() : 0;
+    cModelInstance* modelB = mpCreature ? ((cCreature_s00c7_1460*)mpCreature)->GetSecondaryModel() : 0;
     int universeContext = GetUniverseContext_s00e9_7bf0();
 
     Vector3 camPos;
@@ -818,7 +828,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     if (mpCreature->mpExtra)
         mpCreature->mpExtra->Scale(pos, scale * (mode == 2 ? 1.5f : 5.0f));
 
-    if (mpCreature->mpOwner->IsHidden())
+    if (((cNoun_s00b8_d970*)mpCreature->mpOwner)->FUN_00b8d970())
     {
         if (modelA && (modelA->mFlags & 1))
             modelA->mFlags &= ~1u;
@@ -882,7 +892,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
         if (!have)
         {
             cEffectsManager* em = GetEffectsManager();
-            if (em->CreateEffect(0x69244d69, 0, mSelectedEffect.AsPPTypeParam()))
+            if (em->CreateEffect(0x69244d69, 0, ((cIVisualEffect_s00e9_7bf0**)((AutoRefCount*)&mSelectedEffect)->AsPPTypeParam())))
                 mSelectedEffect.mp->Start(0);
             have = mSelectedEffect.mp != 0;
         }
@@ -915,7 +925,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
             {
                 RefPtr_s00e9_7bf0 ref;
                 cEffectsWorld* world = ((cEffectsHolder_s00e9_7bf0*)SP::SpaceGfx())->mpWorld94;
-                if (world->CreateEffect(0xc22c8057, 0, ref.AsPPTypeParam()))
+                if (world->CreateEffect(0xc22c8057, 0, ((cIVisualEffect_s00e9_7bf0**)((AutoRefCount*)&ref)->AsPPTypeParam())))
                 {
                     mEffectsB.push_back(&ref);
                     ref.mp->Start(0);
@@ -972,7 +982,7 @@ cPlanetGfxView::~cPlanetGfxView()
     if (mpCreature)
     {
         ClearEffects((ViewEffectList*)&mpCreature->mEffects);
-        ((CreatureOps*)mpCreature)->Detach();
+        ((CPlanet*)mpCreature)->FUN_00c723d0();
     }
     if (mpSelected)
     {

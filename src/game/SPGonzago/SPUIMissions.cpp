@@ -39,6 +39,18 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetArg();  // 0x009892e0
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct S_00f19bc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00f19bc0
+};
+struct cMissionMultiStep {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void* GetCurrSubMission();  // 0x00c59d90
+};
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct cSPUIFeedListCategory_s0066_4c90 {  // defined in SPEditors/SPUIFeedListCategory.cpp
@@ -135,7 +147,6 @@ public:
     bool SetVisibility(bool visible);  // 0x00810590 (cSPUILayout::SetVisibility)
     bool Init(const wchar_t* pName, uint32_t instanceId, bool bFlag, uint32_t resourceId);  // 0x00812160 (cSPUILayout::Init)
     bool Init(const void* pKey, bool bFlag, uint32_t resourceId);  // 0x008120d0 (cSPUILayout::Init)
-    IWindow* FindWindowByID(uint32_t windowId, bool bRecursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
     void* Construct();                                             // 0x00810000 the constructor, run on raw memory; returns this
 
     // +0x00 vftable, rest opaque.
@@ -1021,7 +1032,6 @@ public:
     void*             mpd0;                     // +0x0d0
     void*             mpd4;                     // +0x0d4
 
-    int32_t GetNounType();                      // 0x00b8dab0
 };
 struct tArea {
     float x;                        // +0x00
@@ -1424,7 +1434,6 @@ virtual void m85();
     void SetFlag(bool v);                               // 0x00c44ed0 (declared only)
 };
 struct IMissionMultiStep : IMissionBase {
-    IMissionBase* GetCurrSubMission();                  // 0x00c59d90 (declared only)
 };
 struct CMissionView {                                   // object returned by q->GetView()
     char mPad[0x504];
@@ -2247,7 +2256,6 @@ public:
     virtual void Release();                                         // 0x08
     uint32_t d[5];
     cSPUILayout_s00e1_5c00();                                                  // 0x00810000
-    IWindow_s00e1_5c00* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0
     void Shutdown(int arg);                                         // 0x00811ad0
     void Init(const ResourceKey* key, int arg, uint32_t id);        // 0x008120d0
     bool SetParentWin(IWindow_s00e1_5c00* win, int arg, uint32_t id);          // 0x008121b0
@@ -2412,7 +2420,6 @@ class cMissionLog {
 public:
     void  GetTitle(string16* out);        // 0x00f1b9b0
     void  GetObjectiveTitle(string16* out);   // 0x00f1ba00
-    int   GetEntryCount();                // 0x00f19bc0
     bool  IsEntryComplete(int i);         // 0x00f19be0
     void  GetEntryText(int i, string16* out);   // 0x00f1ba50
     bool  IsEntryNew(int i);              // 0x00f19c80
@@ -2831,7 +2838,6 @@ struct cIObject {
     virtual cSPMission* AsInterface(uint32_t iid);   // vtable +0x0c
 };
 struct cSPMission {
-    cPlanet* GetSourcePlanet();                      // 0x00c45ce0
 };
 struct cPlanet {
     char pad00[0x13c];
@@ -3252,7 +3258,7 @@ uint32_t CardLayout::GetCardColor()
         IMissionBase* m = c->Cast(0x422227c);
         if (!m)
             return 0;
-        c = ((IMissionMultiStep*)m)->GetCurrSubMission();
+        c = ((IMissionBase*)((cMissionMultiStep*)m)->GetCurrSubMission());
         if (!c)
             return 0;
     }
@@ -3693,7 +3699,7 @@ bool cUICard::Init(bool bVisible)
         mLayout.mpObject->Init(pLayoutName, 1, true, 0xec2fd2c3);
 
     IWindow* pOldMain = mpMainWin.mpObject;
-    IWindow* pNewMain = mLayout.mpObject->FindWindowByID(0x55ebc68, true);
+    IWindow* pNewMain = ((IWindow*)((cSPUILayout*)mLayout.mpObject)->FindWindowByID(0x55ebc68, true));
     if (pNewMain != pOldMain) {
         if (pNewMain != nullptr)
             pNewMain->AddRef();
@@ -3809,7 +3815,7 @@ void cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
         return;
 
     cMissionLog* pLog = (cMissionLog*)(*(ScrollGlobals**)g_16c7aa4)->mpHost;
-    int count = pLog->GetEntryCount();
+    int count = ((S_00f19bc0*)pLog)->Count();
     if (count > 0) {
         int id = 0x792dcc5;
         for (int i = 0; i < count; ++i) {
@@ -4157,7 +4163,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
 
     int iconWinId = ((MissionPropertyReader*)m)->FUN_00c2ec80();
     if (iconWinId) {
-        IWindow_s00e1_5c00* wIcons = mpPanelLayout->FindWindowByID(iconWinId, true);
+        IWindow_s00e1_5c00* wIcons = ((IWindow_s00e1_5c00*)((cSPUILayout*)mpPanelLayout)->FindWindowByID(iconWinId, true));
         if (wIcons) {
             ResourceKey key = {0, 0, 0};
             if (m->GetProgressIconLayout(&key)) {
@@ -4213,7 +4219,7 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
             uint32_t colorB = mpRoot->FindWindowByID(0x792f6d1, true)->GetFillColor();
             uint32_t colorC = mpRoot->FindWindowByID(0x7d78b80, true)->GetFillColor();
             int i = 0;
-            int count = log->GetEntryCount();
+            int count = ((S_00f19bc0*)log)->Count();
             int* pProgress = mnProgress;
 
             for (; i < 3; i++, pProgress++) {
@@ -4372,7 +4378,7 @@ void cMissionPanel::FUN_00e170f0()
         if (mStateTimer.mStart && ((EA::LimitStopwatch_s005f_e1d0*)&mStateTimer)->IsTimeUp()) {
             cMissionLog* log = g_pGame->mpLog;
             int noPlayers = (g_pGame->mnPlayerCount == 0);
-            int count = log->GetEntryCount();
+            int count = ((S_00f19bc0*)log)->Count();
             for (int i = 0; i < count; ++i) {
                 if (log->IsEntryComplete(i) || noPlayers) {
                     IWindow_s00e1_6a70* w = mpRoot->FindWindowByID(i + 0x795a200, true);
@@ -4942,7 +4948,6 @@ bool cSortMissions::operator()(int* a, int* b)
 // @ 0x00e19dd0
 // Item ordering in the current game mode: true when a's entry comes after b's.
 struct cOrderedItemSource {
-    void* GetOrderedItems();   // 0x009892e0
 };
 extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
 {
@@ -4974,7 +4979,7 @@ extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
         if (mode == 0x1654c01) src = (void*)GetCreatureMissionManager();
         else if (mode == 0x1654c02) src = (void*)TribeMissionManager();
         else src = (void*)FUN_00d004b0();
-        void* list = ((cOrderedItemSource*)src)->GetOrderedItems();
+        void* list = ((Q0fd_s0098_92e0*)src)->GetArg();
         int* cur = (int*)*(int*)list;
         int n = (*((int*)list + 1) - (int)cur) >> 2;
         int k1 = -1;
@@ -5028,8 +5033,8 @@ bool __stdcall CompareMissionsByDistanceToReference(cIObject* a, cIObject* b)
     cSPMission* missionA = a ? a->AsInterface(kMissionInterfaceId) : 0;
     cSPMission* missionB = b ? b->AsInterface(kMissionInterfaceId) : 0;
 
-    cPlanet* planetA = missionA->GetSourcePlanet();
-    cPlanet* planetB = missionB->GetSourcePlanet();
+    cPlanet* planetA = ((cPlanet*)((SP::cSPMission*)missionA)->GetSourcePlanet());
+    cPlanet* planetB = ((cPlanet*)((SP::cSPMission*)missionB)->GetSourcePlanet());
     if (!planetA)
         return false;
     if (!planetB)
@@ -6120,7 +6125,7 @@ void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_
 // @ 0x00e2eba0
 char* __cdecl FUN_00e2eba0(cSimNoun* pNoun)
 {
-    switch (pNoun->GetNounType())
+    switch (((SimCivObject_c7_s00b8_dab0*)pNoun)->GetRecordType())
     {
     case 1:
         if (((cPlanetModel_s00b8_d190*)pNoun)->FUN_00b8d9b0() != 0)

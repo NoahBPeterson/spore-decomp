@@ -14,6 +14,9 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a6f010(unsigned int);  // 0x00a6f010
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -199,7 +202,6 @@ struct cEffectParams {
 struct cLODScales { float v0; float v1; float v2; };
 struct cLODScalesVector {
     cLODScales* mpBegin; cLODScales* mpEnd; cLODScales* mpCapacity; int mAllocator[2];
-    void resize(uint32_t n);           // 0x00a6f010
 };
 struct cModelEffect {
     void* mpVtbl;                      // 0x00
@@ -554,7 +556,7 @@ void cModelEffect::Start(int unused)
         return;
     mActive = 1;
     uint32_t n = CurveCountSwarm(&mDesc->mAnimationCurves);
-    mAnimationInfo.resize(n);
+    ((V_00a6f010*)&mAnimationInfo)->FUN_00a6f010(n);
     for (uint32_t i = 0; i < n; ++i) {
         mAnimationInfo.mpBegin[i].v0 = 0.0f;
         const cAnimationCurve* curve = mDesc->mAnimationCurves.mpBegin + i;

@@ -24,6 +24,12 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 namespace eastl { struct rbtree_node_base; }
 namespace EA {
 namespace ArgScript {
@@ -585,7 +591,6 @@ struct S8_s0068_3f80 {
     char* mpEnd;
     char* mpCap;
     S8_s0068_3f80() { mpBegin = g_emptyStr; mpEnd = g_emptyStr; mpCap = g_emptyStr + 1; }
-    void Resize(int n, int ch);                     // 0x047bf30 (thiscall, ret 8)
 };
 struct V20_s0068_3f80 {
     char* mpBegin;
@@ -1078,8 +1083,6 @@ namespace EA {
 namespace Thread {
 struct Mutex_s0068_e670 {
     uint32_t _[12];
-    void Lock(unsigned int nameId);   // ?Lock@Mutex@Thread@EA@@QAEXI@Z   0x09221b0
-    void Unlock();                    // ?Unlock@Mutex@Thread@EA@@QAEXXZ 0x0922270
 };
 }
 }
@@ -1099,7 +1102,6 @@ struct VecU8 {
     void clear() { erase(mpBegin, mpEnd); }
 
     void DoInsertValues(u8* pos, u32 n, const void* value);                  // 0x004c10e0
-    void resize(u32 n);                                                      // 0x004c0410
     void eraseAll();                                                         // 0x00631dc0
 
     void AssignFill(u32 count, const void* pval);
@@ -1882,7 +1884,7 @@ void SerCtx::LoadMap1(Map1* map, IRd* r)
         int len;
         ReadInt32(r, &len, 1, 0);
         if (len) {
-            ((S8_s0068_3f80*)&val->mStr)->Resize(len, 0);
+            ((D_0047bf30*)&val->mStr)->FUN_0047bf30(len, 0);
             r->Read(val->mStr.mpBegin, len);
         }
         ((MapC0b*)this)->LoadEntries((ContC*)&val->mVec, (IRd12*)r);
@@ -2224,7 +2226,7 @@ void Factory::ReadMapA(MapA* map, IRd* r)
         int len;
         ReadInt32(r, &len, 1, 0);
         if (len) {
-            val->mStr.Resize(len, 0);
+            ((D_0047bf30*)&val->mStr)->FUN_0047bf30(len, 0);
             r->Read(val->mStr.mpBegin, len);
         }
         ReadVecU32(&val->mF0, r);
@@ -2395,7 +2397,7 @@ void Factory::ReadMapB(MapB* map, IRd* r)
         int len;
         ReadInt32(r, &len, 1, 0);
         if (len) {
-            val->mStr.Resize(len, 0);
+            ((D_0047bf30*)&val->mStr)->FUN_0047bf30(len, 0);
             r->Read(val->mStr.mpBegin, len);
         }
         r->Read(&val->b10, 1);
@@ -2491,7 +2493,7 @@ void Factory::ReadMapC(MapC* map, IRd* r)
         int len;
         ReadInt32(r, &len, 1, 0);
         if (len) {
-            ((S8_s0068_3f80*)&val->mVec)->Resize(len, 0);
+            ((D_0047bf30*)&val->mVec)->FUN_0047bf30(len, 0);
             r->Read(val->mVec.mpBegin, len);
         }
         ReadMapA((MapA*)&val->mMap, r);
@@ -3376,7 +3378,7 @@ char Coder_s0068_e670::OpenData(const char* path)
                 mStride = e->bits >> 3;
                 mFlag = (e->f438 == 8);
                 int total = (int)mStride * (int)mHeight * (int)e->width;
-                mData.resize(total);
+                ((D_004c0410*)&mData)->FUN_004c0410(total);
                 f40 = 0;
                 mState = 0;
                 ok = q.Read(e, mData.mpBegin, (int)(mStride * mWidth)) != 0;
@@ -3400,7 +3402,7 @@ char Coder_s0068_e670::WriteData(const u8* data, u32 n)
 {    if (f55) {
         if (mState == 2) {
             VecU8& s = mStream;
-            s.resize(s.size() + n);
+            ((D_004c0410*)&s)->FUN_004c0410(s.size() + n);
             MemcpyT(s.mpEnd - n, data, n);
             return 1;
         }
@@ -3432,11 +3434,11 @@ char Coder_s0068_e670::Finalize(char flag)
         if (f56) {
             u32 crc = CRC32(mData.mpBegin, (u32)(mData.mpEnd - mData.mpBegin), gHNMagic, 0);
             crc = CRC32(mStream.mpBegin + 8, (u32)(mStream.mpEnd - mStream.mpBegin) - 8, crc, 1);
-            mStream.resize((u32)(mStream.mpEnd - mStream.mpBegin) + 4);
+            ((D_004c0410*)&mStream)->FUN_004c0410((u32)(mStream.mpEnd - mStream.mpBegin) + 4);
             *(u32*)(mStream.mpEnd - 4) = crc;
         }
         u32 n = (u32)(mStream.mpEnd - mStream.mpBegin);
-        mStream.resize(n + 8);
+        ((D_004c0410*)&mStream)->FUN_004c0410(n + 8);
         *(u32*)(mStream.mpEnd - 8) = n - 8;
         *(u32*)(mStream.mpEnd - 4) = gTailTag;
         mState = 1;
@@ -3473,7 +3475,7 @@ char Coder_s0068_e670::Begin(char external)
             mState = 2;
             u32* d = (u32*)mStream.mpBegin;
             const u32* s = (const u32*)gMagicB;
-            mStream.resize(8);
+            ((D_004c0410*)&mStream)->FUN_004c0410(8);
             d = (u32*)mStream.mpBegin;
             s = (const u32*)gMagicB;
             d[0] = s[0];
@@ -3525,7 +3527,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         __forceinline ~JobPtr() { if (mpObject) mpObject->Release(); }
     };
     SP::cJob* newJob = (SP::cJob*)job;
-    mMutex.Lock((unsigned)g_14036f0);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((unsigned)g_14036f0);
     JobPtr old((SP::cJob*)mJob);            // keeps the previous job alive until the end
     if (newJob != mJob) {                   // intrusive_ptr::operator=(newJob) on mJob
         SP::cJob* const prev = (SP::cJob*)mJob;
@@ -3533,7 +3535,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         mJob = newJob;
         if (prev) prev->Release();
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     ((SP::cJob*)target)->AddWeakDependency(old.mpObject);
     return true;
 }

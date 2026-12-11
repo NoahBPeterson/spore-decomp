@@ -20,6 +20,22 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+struct PtrList;
+namespace SP { class cTribe; }
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+struct GObj {  // defined in SPGonzago/SPLinkMissingB.cpp
+    PtrList* FUN_00c420d0();  // 0x00c420d0
+};
+namespace SP {
+struct cTribe_s00c8_fbb0 {  // defined in SPGonzago/SPTribe.cpp
+    void* GetChieftain();  // 0x00c8fd30
+}; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void NoOp();  // 0x00c2e4e0
@@ -426,7 +442,6 @@ struct Vec3List {
 struct C0Obj {
     VSLOTS_0_10
     virtual Vector3* GetPosition();                 // +0x2c
-    PtrList* GetAttackables();                      // 0x00c420d0
 };
 struct cAgentOrder;
 struct cCreature;
@@ -520,7 +535,7 @@ struct cTribe {
     cTool* GetToolOfType(int);  // 0x00c8f6e0
 };
 struct cRelationshipManager {
-    int   d00780(float f);                          // 0x00d00780 (ret 4)
+    int Classify(float);                          // 0x00d00780 (ret 4)
 };
 struct cEventLog {
     int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
@@ -861,7 +876,6 @@ public:
 };
 class cTribe_s00ce_3eb0 : public cGameData {
 public:
-    cSPCreatureCitizen* GetChieftain();  // 0x00c8fd30 (cTribe::GetChieftain)
     uint32_t GetMaxPopulation();  // 0x00c8eae0 (cTribe::GetMaxPopulation)
     uint32_t GetPopulation();
     void* GetCitizenList();
@@ -872,7 +886,6 @@ public:
 };
 class cGameNounManager {
 public:
-    cTribe_s00ce_3eb0* GetPlayerTribe();
 };
 struct PlannerStep {
     uint32_t mOwnerId;              // 0x00
@@ -979,7 +992,6 @@ public:
     uint32_t    mPad04;                             // +0x04
 };
 struct SpSortedVector8 {                            // fixed_vector<T, 8> with inline storage
-    void        Destroy();                          // 0x00ae6970 eastl vector destructor
 
     void*       mpBegin;
     void*       mpEnd;
@@ -1756,7 +1768,7 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                     if (g_bool_01581374) {
                         float score = ((RelBook*)SP::RelationshipManager())->GetRel(
                             pTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
-                        if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
+                        if (((cRelationshipManager*)SP::RelationshipManager())->Classify(score) >= 2) return false;
                     }
                     {
                         WorkerFilter filter;
@@ -1795,7 +1807,7 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
                     if (g_bool_01581374) {
                         float score = ((RelBook*)SP::RelationshipManager())->GetRel(
                             ourTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
-                        if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
+                        if (((cRelationshipManager*)SP::RelationshipManager())->Classify(score) >= 2) return false;
                     }
                 }
             }
@@ -1900,7 +1912,7 @@ bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntSta
     int myId = ((IGetId*)hunter)->GetId();
     float best = g_fltMax;
     cCreature* target = 0;
-    PtrList* cand = me->GetAttackables();
+    PtrList* cand = ((GObj*)me)->FUN_00c420d0();
     for (void** p = cand->mpBegin; p != cand->mpEnd; ++p) {
         cCreature* c = (cCreature*)*p;
         if (!c) continue;
@@ -2570,7 +2582,7 @@ bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fSt
         }
 
         if (nCount != 0 && pPlan->mMaxWorkers != 0) {
-            cSPCreatureCitizen* pChieftain = pTribe->GetChieftain();
+            cSPCreatureCitizen* pChieftain = ((cSPCreatureCitizen*)((SP::cTribe_s00c8_fbb0*)pTribe)->GetChieftain());
             if (pChieftain != nullptr && pChieftain->IsAvailable()) {
                 Vec3_s00ce_3eb0* pPosition = pChieftain->GetPosition();
                 float fDx = pPosition->mX - pCenter->mX;
@@ -2675,7 +2687,7 @@ bool PlannerEquipWorkersActivate(OrderContext* pStep, cSPCreatureCitizen* pCitiz
     }
 
     if (pPlan->mMaxWorkers != 0 && pTribe->GetPopulation() < pPlan->mStepLimit) {
-        cSPCreatureCitizen* pChieftain = pTribe->GetChieftain();
+        cSPCreatureCitizen* pChieftain = ((cSPCreatureCitizen*)((SP::cTribe_s00c8_fbb0*)pTribe)->GetChieftain());
         if (pChieftain != nullptr && pChieftain->IsAvailable()) {
             Vec3_s00ce_3eb0* pPosition = pChieftain->GetPosition();
             float fDx = pPosition->mX - pCenter->mX;
@@ -2776,7 +2788,7 @@ void cGonzagoSimulator::Update(float fDeltaTime, uint nFlags)
     }
 
     cGameNounManager* pNouns = NounManager();
-    cTribe_s00ce_3eb0* pPlayerTribe = pNouns->GetPlayerTribe();
+    cTribe_s00ce_3eb0* pPlayerTribe = ((cTribe_s00ce_3eb0*)((SP::cGameNounManager*)pNouns)->GetPlayerTribe());
     if (pPlayerTribe != nullptr) {
         uint32_t nPlayer = ((cTribe*)pPlayerTribe)->GetAdultPopulation();
         uint32_t nLocal = ((cTribe*)mpTribe)->GetAdultPopulation();
@@ -3150,7 +3162,7 @@ void PlannerStepVector::FUN_00ce5a80()
     }
     PlannerStepData value;
     pVec->FUN_00ce56a0(pVec->mpEnd, &value);
-    value.mWorkers.Destroy();
+    ((C_00ae6970*)&value.mWorkers)->Run();
 }
 
 // @ 0x00ce5b30
@@ -3161,7 +3173,7 @@ void PlannerStepVector::FUN_00ce5b30(uint32_t nCount)
     if (nCount > (uint32_t)(pEnd - pBegin)) {
         PlannerStepData value;
         FUN_00ce57e0(pEnd, nCount - (uint32_t)(pEnd - pBegin), &value);
-        value.mWorkers.Destroy();
+        ((C_00ae6970*)&value.mWorkers)->Run();
         return;
     }
     FUN_00ce5650(pBegin + nCount, pEnd);

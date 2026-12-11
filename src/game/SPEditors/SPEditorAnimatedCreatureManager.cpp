@@ -39,6 +39,18 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include "SP/cSPEditorModel.h"
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPEditorAnimatedCreatureData_s0059_ac50 {  // defined in SPEditors/SmallFunctions.cpp
+    void SetPreserveHeight(bool);  // 0x0059ac50
+};
+struct CreatureData_s0059_aca0 {  // defined in SPEditors/SmallFunctions.cpp
+    void SetPlayState(bool);  // 0x0059aca0
+};
+struct S_00a02c30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x00a02c30
+};
+struct cAnimatingCreature_s00a0_4c80 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    void SetTurnRate(int);  // 0x00a04c80
+};
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     int Release();  // 0x00a05270
 };
@@ -83,7 +95,6 @@ public:
     char pad158[0x164 - 0x158];
     float mLookAtPosition[3];       // +0x164
     char pad170[0x17c - 0x170];
-    int AddRef();                   // 0x00a02c30
     int Release();                  // 0x00a05270
     bool IsSomething(int a);        // 0x00a02b20
     void FUN_00a047d0(int a);       // 0x00a047d0
@@ -746,7 +757,6 @@ public:
     void Release();  // 0x00a05270 (SP::cAnimatingCreature::Release)
 
     bool IsAnimationDone(int);                         // 0x00A02B20
-    void SetTurnRate(int);                             // 0x00A04C80
 
     cSPVector3_s0059_c4c0 mPosition;                              // +0x4
     char pad_10[0x54 - 0x10];
@@ -808,7 +818,6 @@ public:
     void Init(cAnimatingCreature_s0059_c4c0* creature, cIModelWorld_s0059_c4c0* modelWorld);       // 0x0059AE20
     void Shutdown();                                                         // 0x0059AE60
     bool IsAnimInterruptible();                                              // 0x0059AE80
-    void SetPreserveHeight(bool preserve);                                   // 0x0059AC50
     void SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate);          // 0x0059AC60
     void SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw); // 0x0059B0F0
     void SetTargetAngle(float angle, bool immediate);                        // 0x0059B2F0
@@ -996,7 +1005,6 @@ struct CreatureData {
     int   mField170;                          // +0x170
     bool  HasAnyAnimation();                  // 0x0059ae80
     void  Update(unsigned int msec);          // 0x0059b4b0
-    void  SetPlayState(unsigned int);         // 0x0059aca0
     void  SetLastAnimationPlayed(unsigned int); // 0x007cd950
 };
 }
@@ -1139,7 +1147,7 @@ inline void AssignCreatureReference(Simulator::cAnimatingCreature*& destination,
     Simulator::cAnimatingCreature* old = destination;
     if (p != old) {
         if (p)
-            p->AddRef();
+            ((S_00a02c30*)p)->f();
         destination = p;
         if (old)
             ((cAnimatingCreature_s00a0_4d20*)old)->Release();
@@ -1503,7 +1511,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreaturePreserveHeight(
 {
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* data = GetCreatureStructure(id);
     if (data)
-        data->SetPreserveHeight(preserve);
+        ((cSPEditorAnimatedCreatureData_s0059_ac50*)data)->SetPreserveHeight(preserve);
 }
 
 // @ 0x0059cfb0
@@ -1556,7 +1564,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureTurnRate(uint32
 {
     SP::cAnimatingCreature_s0059_c4c0* creature = GetCreature(id);
     if (creature)
-        creature->SetTurnRate(rate);
+        ((cAnimatingCreature_s00a0_4c80*)creature)->SetTurnRate(rate);
 }
 
 // @ 0x0059d1e0
@@ -1647,7 +1655,7 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_d300::HandleAnimatedEvent(void* 
     }
 
     cr->SetLastAnimationPlayed(animID);
-    cr->SetPlayState(bPlay ? 1u : 0u);
+    ((CreatureData_s0059_aca0*)cr)->SetPlayState(bPlay ? 1u : 0u);
 
     SP::AnimModelObj* obj = cr->mpModelObj;
     cr->mField170 = (int)res.mFourCC;

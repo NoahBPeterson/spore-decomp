@@ -1,3 +1,6 @@
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
 // Functions near 0x00c149c0 whose own source file is not known yet.
 struct il2c_vc0 {
     virtual void s0();
@@ -50,7 +53,7 @@ struct il2c_vc0 {
 };
 
 extern "C" void __cdecl FUN_00c0b510(...);
-struct C_00c12310 { int FUN_00c12310(unsigned int, unsigned int, unsigned int); };
+struct C_00c12310 { };
 
 // @ 0x00c149c0
 extern "C" int __fastcall FUN_00c149c0(char* self, int edx_unused, int a4, int a8, int a12, int a16)
@@ -68,7 +71,7 @@ extern "C" int __fastcall FUN_00c149c0(char* self, int edx_unused, int a4, int a
     t1004 = (int)((int)(self));
     t1005 = (int)((int)(a4));
     t1006 = (int)(t1004);
-    t1009 = (int)((C_00c12310*)(t1006))->FUN_00c12310((unsigned int)(t1005), (unsigned int)(t1000), (unsigned int)((int)0));
+    t1009 = ((cSPCreatureBase_s00c1_2310*)(int)((C_00c12310*)(t1006)))->InterruptAnimation((unsigned int)(t1005), (unsigned int)(t1000), (unsigned int)((int)0));
     t1010 = (int)((int)(a8));
     t1011 = (int)(t1009);
     if (t1010 != (int)0) {

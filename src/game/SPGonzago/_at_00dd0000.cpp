@@ -36,6 +36,13 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "eastl/allocator.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct RefObj4;
+struct cVehicle_s00dc_4d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetTarget(RefObj4*);  // 0x00dc4d00
+};
+struct AvatarNameObj_s00ec_dba0 {  // defined in SPEditors/SmallFunctions.cpp
+    unsigned int* GetName();  // 0x00ecdba0
+};
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace SP { class cTerrainSphere; }
@@ -223,7 +230,6 @@ public:
     void* GetTreeData();                                // 0x00ca71d0 (thiscall)
     void Log(const char* msg);                          // 0x00ca7250 (thiscall)
     void Flush();                                       // 0x00caa900 (thiscall)
-    void SetTarget(void* pTarget);                      // 0x00dc4d00 (thiscall, ret 4)
 };
 class cVehicleGroupOrder : public IRefCounted {
 public:
@@ -372,7 +378,6 @@ void* __cdecl StarManager_GetEmpireByID(void* pStar, uint32_t id);         // 0x
 void* __cdecl CivData_GetCities(void* pCiv);                              // 0x005c65e0
 struct AvatarNameObj;
 struct AvatarNameObj {
-    uint32_t* GetName();                                 // 0x00ecdba0 (thiscall)
 };
 struct TerrainSphereObj {
     void* Find(uint32_t id);                            // 0x00c756e0 (thiscall, ret 4)
@@ -1342,7 +1347,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
         cVehicle* pVehicle = *it;
         cSpatialObject* pTarget = GetCurrentTarget(pVehicle);
         if (pTarget != 0) {
-            pVehicle->SetTarget(pTarget->v08());
+            ((cVehicle_s00dc_4d00*)pVehicle)->SetTarget((RefObj4*)(pTarget->v08()));
             if (pVehicle->mLocomotion != 2) {
                 const cSPVector3_s00dd_0230& a = ((cSpatialObject*)pTarget->v08())->GetPosition();
                 const cSPVector3_s00dd_0230& b = pVehicle->mLoco.GetPosition();
@@ -1525,7 +1530,7 @@ uint32_t AssetDiscovery_Data::GetAvatarName()
 {
     void* p = vB8();
     if (p != 0) {
-        uint32_t* pRef = ((AvatarNameObj*)p)->GetName();
+        uint32_t* pRef = ((AvatarNameObj_s00ec_dba0*)p)->GetName();
         return *pRef;
     }
     return 0;

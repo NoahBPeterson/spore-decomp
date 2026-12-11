@@ -11,6 +11,11 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct Vec3; }
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 void SpeciesDB_Op2(void*);  // 0x004d47d0
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -48,7 +53,6 @@ struct ThisStub {                                        // every member is a th
     char FUN_00c42e20();   // 0x00c42e20
     int FUN_00c149c0(uint32_t anim, void* target, int, int);   // 0x00c149c0
     char FUN_00bc9b50();   // 0x00bc9b50
-    void* FUN_00c6acc0();   // 0x00c6acc0
     char FUN_00c0e0c0(int);   // 0x00c0e0c0
     void FUN_00c14940(int anim, void* target, int, int);   // 0x00c14940
 };
@@ -225,7 +229,6 @@ public:
 // ---- items of slice s00d6de00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class cNearNoun {
 public:
-    const Vector3* GetPosition(); // 0x00c6acc0
 };
 static const float g_1470f1c_s00d6_de00 = 2.0f; // 0x01470f1c, 2.0f
 // ---- items of slice s00d6de00 end
@@ -301,7 +304,7 @@ void __cdecl FUN_00d6ddd0(ICombatant* creature)
 // @ 0x00d6de00
 bool __cdecl FUN_00d6de00(cSPCreatureBase* creature)
 {
-    creature->MoveToPointAtSpeed(2, creature->Get()->GetPosition(), 1.0f, g_1470f1c_s00d6_de00);
+    creature->MoveToPointAtSpeed(2, ((const Vector3*)((SP::cNearNoun*)creature->Get())->GetPosition()), 1.0f, g_1470f1c_s00d6_de00);
     creature->mB4c->mPlayer.ClearAll(0x400, 0);
     return true;
 }
@@ -378,7 +381,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
             return 1;
         st->mMode = 1;
         Vector3 vA; Vector3 vB;
-        void* p1 = ((ThisStub*)((void*)goal))->FUN_00c6acc0();
+        void* p1 = ((void*)((SP::cNearNoun*)((void*)goal))->GetPosition());
         FUN_00b3d350()->FUN_00b81780(&vA, p1, 5.0f, 10.0f);
         FUN_00b3d350()->FUN_00b81780(&vB, &vA, 5.0f, 5.0f);
 

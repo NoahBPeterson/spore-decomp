@@ -44,6 +44,40 @@ extern "C" char gInteractableSpatialSerializerList[];  // 0x0157a1f8
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "SP/Accessor.h"
+struct RefObj3;
+struct Strm;
+struct cSPPlayerInventory;
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cGameData_s00b1_8600 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Read(Strm*);  // 0x00b18600
+};
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+struct CSlot38_s00bf_c470 {  // defined in SPGonzago/SmallFunctions.cpp
+    void DoC470(bool);  // 0x00bfc470
+};
+struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Get34b(unsigned int) const;  // 0x00c41d00
+};
+struct LocoPart_s00c4_21b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetLocomotion(RefObj3*);  // 0x00c421b0
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+struct CCivStrat_s00cf_7480 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool M7480();  // 0x00cf7480
+};
 struct IRef;
 struct IStreamB;
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
@@ -133,7 +167,7 @@ extern SP::cDataSerializerGeneric gBuildingGatedSerializerList[]; // 0x0156deb4
 void  __cdecl FUN_00be2440(void* a, int b, int c);             // 0x00be2440
 void* __cdecl FUN_00b3d240();                                  // 0x00b3d240
 void* __cdecl FUN_00cf74c0();                                  // 0x00cf74c0 SP::cCivModeStrategy::Get
-struct CCivStrat { void __thiscall M7480(); };                 // 0x00cf7480 thiscall
+struct CCivStrat { };                 // 0x00cf7480 thiscall
 SP::cGameNounManager* __cdecl FUN_00b3d300();                                 // 0x00b3d300 SP_NounManager
 struct cVarListSerializer {
     uint32_t mData[0xa14 / 4];
@@ -144,7 +178,6 @@ struct cVarListSerializer {
 };
 class cGameData {
  public:
-    void __thiscall Read(void* s);                             // 0x00b18600 ret 4
     void __thiscall WriteAsText(void* s);                      // 0x00b18420 ret 4
     void __thiscall IsDestroyed(int a);                        // 0x00bfd0d0 ret 4
     void* __thiscall GetProperty(int iid);                     // 0x00b18460 ret 4
@@ -185,11 +218,7 @@ class PropHost {
  public:
     void* __thiscall Get108(int iid);                          // 0x00ac0320 ret 4
     void* __thiscall Get51C(int iid);                          // 0x00abf740 ret 4
-    void* __thiscall GetBase(int iid);                         // 0x00b18460 ret 4
-    void* __thiscall Get120(int iid);                          // 0x00bfc380 ret 4
-    void* __thiscall Get34a(int iid);                          // 0x00c884f0 ret 4
     void* __thiscall Get1E8(int iid);                          // 0x00c751c0 ret 4
-    void* __thiscall Get34b(int iid);                          // 0x00c41d00 ret 4
 };
 class cSerializableNoun {
  public:
@@ -269,7 +298,6 @@ struct SubC4  { u8 d[0x3c]; };                              // +0xc4
 struct Sub108 { u8 d[0x18]; };         // +0x108
 struct Sub120 {                                             // +0x120
     u8 d[0xcc];
-    void FUN_00bfc470(u8 b);                                 // 0x00bfc470
 };
 struct Sub504 { u8 d[0x18]; };         // +0x504
 struct Sub51C { u8 d[0x6c]; void FUN_00abf710(); };         // +0x51c
@@ -607,7 +635,6 @@ struct IEffect {                         // EA::Swarm::cIVisualEffect (slots use
 };
 struct EffectRef {                       // EA::AutoRefCount<cIVisualEffect>
     IEffect* p;
-    IEffect** AsPPTypeParam();           // 0x00a16f40
     ~EffectRef() { if (p) p->Release(); }
 };
 struct EffectsMgr {
@@ -692,7 +719,6 @@ virtual void s58();
 };
 struct Inventory { char pad[0x508]; };
 struct UFOSim {
-    Inventory* GetPlayerInventory();     // 0x00a1ad60
 };
 struct Tuning {
     float F0102a4f0();   // 0x0102a4f0
@@ -1484,7 +1510,6 @@ extern "C" u8  g_1466c50;    // 0x01466c50  primary vtable of the new object
 extern "C" u8  g_1475114;    // 0x01475114  second vtable of the new object
 bool __cdecl EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags); // 0x0093a780
 struct GameDataPart {
-    void Read(void* stream);                                   // 0x00b18600
 };
 struct StreamSub {
     void* GetIO()
@@ -1512,7 +1537,6 @@ struct LocoPart {
     u8    pad[0x60];
     bool Read(void* stream);  // 0x00c43c10 (cLocomotiveObject::Read)
     void Slot94(void* p);     // vtable +0x94
-    void SetLocomotion(void* loco); // 0x00c421b0
 };
 struct OldSpatialPart {
     void* mVtbl;
@@ -1611,9 +1635,9 @@ char __thiscall cSerializableNoun::ReadBase(void* s)
     EA::IO::IStream* w = ((EA::IO::IStream*(__thiscall*)(void*))VF(x, 6))(x);
     int   ver;
     EA::IO::ReadInt32(w, &ver, 1, 0);
-    ((cGameData*)this)->Read(s);
-    bool ok = ((cSpatialObject*)((char*)this + 0x34))->Read(s) != 0 &&
-              ((cCombatant*)((char*)this + 0x120))->Read(s) != 0;
+    ((cGameData_s00b1_8600*)this)->Read((Strm*)s);
+    bool ok = ((cSpatialObject*)((char*)this + 0x34))->Read((Strm*)s) != 0 &&
+              ((cCombatant*)((char*)this + 0x120))->Read((Strm*)s) != 0;
     cVarListSerializer vl;
     vl.Construct(this, (int)gVehicleVarDescs, 0x1a80d26);
     ok = ok && vl.Deserialize(s) != 0;
@@ -1637,9 +1661,9 @@ void* __thiscall cTribeTool::bcc500(int iid)
 {
     if (iid == 0xe9cb8ba) return this;
     void* r = ((PropHost*)((char*)this + 0x108))->Get108(iid);
-    if (r == 0) r = ((PropHost*)this)->GetBase(iid);
-    if (r == 0) r = ((PropHost*)((char*)this + 0x120))->Get120(iid);
-    if (r == 0) r = ((PropHost*)((char*)this + 0x34))->Get34a(iid);
+    if (r == 0) r = ((cGameData_s00b1_8460*)this)->AsInterface(iid);
+    if (r == 0) r = ((C_00bfc380*)((char*)this + 0x120))->F(iid);
+    if (r == 0) r = ((cSpatialObject_s00c8_84f0*)((char*)this + 0x34))->Cast_00c884f0(iid);
     if (r == 0) r = ((PropHost*)((char*)this + 0x1e8))->Get1E8(iid);
     return r;
 }
@@ -1754,7 +1778,7 @@ void __thiscall cTribeTool::bcc860(int unused)
     void* c = ((void*(__thiscall*)(void*))VF(obj, 12))(obj);
     if (c != 0)
         ((void(__thiscall*)(void*))VF(c, 8))(c);
-    ((CCivStrat*)FUN_00cf74c0())->M7480();
+    ((CCivStrat_s00cf_7480*)FUN_00cf74c0())->M7480();
 }
 
 // @ 0x00bcc8b0
@@ -1888,9 +1912,9 @@ void* __thiscall cVehicle::GetProp(int iid)
     if (iid == 0x436f315) return this;
     void* r = ((PropHost*)((char*)this + 0x504))->Get108(iid);
     if (r == 0) r = ((PropHost*)((char*)this + 0x51c))->Get51C(iid);
-    if (r == 0) r = ((PropHost*)this)->GetBase(iid);
-    if (r == 0) r = ((PropHost*)((char*)this + 0x588))->Get120(iid);
-    if (r == 0) r = ((PropHost*)((char*)this + 0x34))->Get34b(iid);
+    if (r == 0) r = ((cGameData_s00b1_8460*)this)->AsInterface(iid);
+    if (r == 0) r = ((C_00bfc380*)((char*)this + 0x588))->F(iid);
+    if (r == 0) r = ((PropHost_s00c4_1d00*)((char*)this + 0x34))->Get34b(iid);
     if (r == 0) r = ((PropHost*)((char*)this + 0x650))->Get1E8(iid);
     return r;
 }
@@ -2634,10 +2658,10 @@ bool cTurret_s00bc_e740::Read(void* stream)
     void* io = sub->GetIO();
     EA_IO_ReadInt32(io, &tag, 1, 0);
 
-    ((GameDataPart*)this)->Read(stream);
+    ((cGameData_s00b1_8600*)this)->Read((Strm*)stream);
 
     bool ok = ((((StreamObj*)stream)->GetVersion() < 0x1c0008)
-                   ? ((OldSpatialPart*)&mLoco)->Read(stream)
+                   ? ((OldSpatialPart*)&mLoco)->Read((Strm*)stream)
                    : mLoco.Read(stream))
               && mCombat.Read(stream);
 
@@ -2665,7 +2689,7 @@ bool cTurret_s00bc_e740::Read(void* stream)
     } else {
         loco = 0;
     }
-    mLoco.SetLocomotion(loco);
+    ((LocoPart_s00c4_21b0*)&mLoco)->SetLocomotion((RefObj3*)loco);
 
     return ok;
 }
@@ -2716,7 +2740,7 @@ void cBuilding::FUN_00bce970()
 {
     RType* r = g_globals16c7aa4->mp74->FUN_00f3f950(this);
     if (r != 0)
-        m120.FUN_00bfc470(r->m01);
+        ((CSlot38_s00bf_c470*)&m120)->DoC470(r->m01);
 }
 
 // @ 0x00bce9a0
@@ -2900,7 +2924,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         ((CStub*)b->GetOwnerCity())->FUN_00bdbf10();
 
     if (SP::GetCurrentGameMode() == 0x1654c05) {
-        Inventory* inv = SP::GetUFOSimulator()->GetPlayerInventory();
+        Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
         Combatant* pc = inv ? (Combatant*)((char*)inv + 0x508) : 0;
         if (src == pc) {
             if ((int)b->GetPoliticalID() != SP::GetPlayerEmpireID())
@@ -2954,7 +2978,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
             if (!skip && sp->IsOnView()) {
                 EffectRef ref;
                 ref.p = 0;
-                if (((EffectsMgr*)SP::EffectsManager())->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
+                if (((EffectsMgr*)SP::EffectsManager())->CreateEffect(0x69a49c25, 0, ((IEffect**)((AutoRefCount*)&ref)->AsPPTypeParam()))) {
                     XformMsg msg;
                     float h = sp->GetLocalExtents().hi.z + 2.0f;
                     Vector3_s00bc_f6f0 n = SP::normalized_safe(sp->GetPosition());

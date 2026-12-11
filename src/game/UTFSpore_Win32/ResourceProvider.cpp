@@ -11,6 +11,10 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+struct RefObject;
+struct RefVec {  // defined in Swarm/_at_00a691c0.cpp
+    void DestroyRange(RefObject**, RefObject**);  // 0x00a693f0
+};
 void operator delete[](void*);  // 0x00f47380
 extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
 unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
@@ -490,14 +494,13 @@ struct RCVec {
     }
     void Destroy()
     {
-        DestroyRange(mpBegin, mpEnd);
+        ((RefVec*)this)->DestroyRange((RefObject**)mpBegin, (RefObject**)mpEnd);
         RCObjN** b = mpBegin;
         if (b && b != mpFixed)
             operator delete[](b);
     }
     RCObjN** erase(RCObjN** pos);
     void InsertValue(RCObjN** pos, RCObjN** val);
-    void DestroyRange(RCObjN** f, RCObjN** l); // 0x00a693f0
     RCObjN** find(RCObjN* f)
     {
         RCObjN** p = mpBegin;

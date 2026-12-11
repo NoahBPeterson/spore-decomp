@@ -6,6 +6,9 @@
 #include <math.h>
 #include <intrin.h>
 #include "cSPUILayout.h"
+struct S_00664600 {  // defined in SPEditors/SmallFunctions.cpp
+    int Count() const;  // 0x00664600
+};
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
     void Reserve(int, int);  // 0x00666630
 };
@@ -92,7 +95,6 @@ class CFeedList
 public:
     void  FUN_006628d0();
     void  FUN_00663350(int a);
-    unsigned FUN_00664600();
 };
 class cString12
 {
@@ -402,7 +404,7 @@ void cEmpire::PopulateFeed_010655a0()
         return;
 
     SP::SpaceTrading();
-    unsigned count = mpFeedList->FUN_00664600();
+    unsigned count = ((S_00664600*)mpFeedList)->Count();
     for (unsigned i = 0; i < count; ++i)
     {
         CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory*)mpFeedList)->FUN_00664610(i);

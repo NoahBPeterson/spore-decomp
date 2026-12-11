@@ -32,6 +32,10 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+struct Node00d0c930;
+struct Tree00d0c930 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void Erase(Node00d0c930*);  // 0x00d0c930
+};
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -1302,7 +1306,7 @@ struct HDeque { void Dtor(); };                                   // 0x0070c040
 struct HMap { void* Find(void* key); };                           // 0x0074f200
 struct HNuke { void Nuke(void* node); };                          // 0x00707690
 struct HShut { };                                // 0x0070a3f0
-struct HNode { void Dtor(void* node); };                          // 0x00d0c930
+struct HNode { };                          // 0x00d0c930
 struct MServer {
 virtual void m0();
 virtual void m1();
@@ -4500,7 +4504,7 @@ bool SP::cLightingManager::Shutdown()
         ((cLightingWorld_s0070_9cf0*)*(void**)((char*)n + 0x14))->Shutdown();
         n = RBTreeIncrement(n);
     }
-    ((HNode*)(p + 0x2c))->Dtor((void*)*(int*)(p + 0x38));
+    ((Tree00d0c930*)(p + 0x2c))->Erase((Node00d0c930*)(*(int*)(p + 0x38)));
     *(int*)(p + 0x34) = (int)head;
     *(int*)(p + 0x30) = (int)head;
     *(int*)(p + 0x38) = 0;

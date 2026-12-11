@@ -145,7 +145,6 @@ struct DecalCell {
   uint32_t mReserved9c;           // +0x9c
   uint16_t mLastModCount;         // +0xa0
 
-  DecalCell* Ctor();              // 0x00a80920
   void AssignTransform(const EA::Swarm::cTransform* src);  // 0x00537dc0
 };
 
@@ -749,7 +748,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
                                                   float scale)
 {
   void* mem = operator new[](sizeof(DecalCell), kSurfaceDecalsTag, 0, 0, 0, 0);
-  DecalCell* cell = mem ? static_cast<DecalCell*>(mem)->Ctor() : 0;
+  DecalCell* cell = mem ? static_cast<DecalCell*>((DecalCell*)((Particle*)(mem))->Ctor()) : 0;
 
   // intrusive list insert of `cell` into mDecals
   {

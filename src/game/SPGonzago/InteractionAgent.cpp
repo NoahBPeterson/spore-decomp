@@ -7,6 +7,9 @@
 #include <math.h>
 #include <stdarg.h>
 #include <new>
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
 struct cEltDescRaw {  // defined in SPBake/SPEditorExportUtilities.cpp
     cEltDescRaw* InitZero();  // 0x0046f1f0
 };
@@ -364,7 +367,6 @@ struct Counted_s0047_8930 {
 struct Str8 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void Shrink(char* first, char* last);           // @ 0x0045f080
-    void ResizeFill(uint n, char c);                // @ 0x00478930 (recursive)
     void resize(uint n);
 };
 int* CopyIntRange(int* first, int* last, int* dest);           // @ 0x0047c700
@@ -884,7 +886,7 @@ void Str8::resize(uint n)
     if (n < cur) {
         Shrink(mpBegin + n, mpEnd);
     } else if (n > cur) {
-        ResizeFill(n - cur, 0);
+        ((D_0047bf30*)this)->FUN_0047bf30(n - cur, 0);
     }
 }
 

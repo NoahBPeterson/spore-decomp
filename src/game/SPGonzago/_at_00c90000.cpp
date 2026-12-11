@@ -18,6 +18,15 @@
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/vpu/Vector3.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
 struct IRef;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -213,7 +222,6 @@ struct cGameData_s00c9_afb0 : RefCounted, SimSerializable {
     ~cGameData_s00c9_afb0();                                       // 0x00b184c0
     bool  IsDestroyed(void* ctx);                       // 0x00bfd0d0
     bool  Write(void* io);                              // 0x00b18590
-    void* Cast(int type);                               // 0x00b18460
     void  Func80();                                     // 0x00c88510
     void  TribalEvent(int arg);                         // 0x00c9be90
     char  mData[0x34 - 8];
@@ -238,7 +246,6 @@ struct cSpatialObject_s00c9_afb0 {
     cSpatialObject_s00c9_afb0();                                   // 0x00c89630
     ~cSpatialObject_s00c9_afb0();                                  // 0x00c8a420
     void  SetLocalExtents(void* ext, float radius);     // 0x00c89160
-    void* Cast(int type);                               // 0x00c884f0
     bool  Write(void* io);                              // 0x00c88a90
     void  func80h();                                    // 0x00c88510
     void  func54h(void* a);                             // 0x00c88670
@@ -267,7 +274,6 @@ struct cCombatant_s00c9_afb0 {
     virtual void c00();
     cCombatant_s00c9_afb0();                                       // 0x00bfd4e0
     ~cCombatant_s00c9_afb0();                                      // 0x00bfcd00
-    void* Cast(int type);                               // 0x00bfc380
     float mf04;                                         // +0x004 (abs +0x124)
     char  mData[0xc0];
 };
@@ -451,16 +457,16 @@ void* cTribeHut_s00c9_afb0::Cast(int type)
 {
     TribeHutInterfaceView* hut = reinterpret_cast<TribeHutInterfaceView*>(this);
     if (type != 0x00ee02c7) {
-        void* r = hut->mGameData.Cast(type);
+        void* r = ((cGameData_s00b1_8460*)&hut->mGameData)->AsInterface(type);
         if (r)
             return r;
-        r = hut->mCombatant.Cast(type);
+        r = ((C_00bfc380*)&hut->mCombatant)->F(type);
         if (r)
             return r;
         r = hut->mInteractionTarget.Cast(type);
         if (r)
             return r;
-        return hut->mSpatialObject.Cast(type);
+        return ((cSpatialObject_s00c8_84f0*)&hut->mSpatialObject)->Cast_00c884f0(type);
     }
     return this;
 }

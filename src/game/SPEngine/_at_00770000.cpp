@@ -25,6 +25,16 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+struct RCObj;
+struct V_00758ee0 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_00758ee0(unsigned int);  // 0x00758ee0
+};
+struct Val7e20 {  // defined in SPEngine/SPGraphicsMorphModel.cpp
+    Val7e20* Ctor(Val7e20*, RCObj*, RCObj*);  // 0x00757e20
+};
+struct cCellList {  // defined in SPEngine/_at_00700000.cpp
+    cCellList* Construct();  // 0x007004d0
+};
 struct Bone;
 struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
     void DestroyRange(void**, void**);  // 0x0070f520
@@ -490,7 +500,6 @@ struct TransformPose {
 };
 struct BuilderOut;                                            // refcount at +0x04, Destroy at slot 0
 struct Elem7c {
-    Elem7c* Init(const TransformPose* src, IRefObj* sub, BuilderOut* builder);  // 0x00757e20
     void Destroy();                                           // 0x0041f2d0
     char bytes[0x7c];
 };
@@ -501,7 +510,6 @@ struct ElemVec {
 struct MeshObj {
     virtual void AddRef();                                    // slot 0
     virtual void Release();                                   // slot 1
-    MeshObj* Init();                                          // 0x007004d0
     char pad04[0x104];                                        // +0x004
     ElemVec elems;                                            // +0x108
     char pad114[0x20];                                        // +0x114
@@ -636,7 +644,6 @@ struct cViewer {
 struct cImageInfo { uint32_t pad[3]; uint16_t width; uint16_t height; };
 struct cImageRes {
     uint32_t pad; uint32_t flags;
-    cImageInfo* GetInfo();   // 0x46f260
 };
 struct ImgPtr {
     cImageRes* p;
@@ -737,7 +744,6 @@ struct cRefObjBase {
 struct cListenerBase { virtual ~cListenerBase() {} virtual void l0(); };
 struct SlotVec {                 // fixed vector header at +0x10c
     SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap;
-    void Init(int n);            // 0x758ee0
 };
 extern Matrix3_s0077_6730 g_identity3;               // 0x1630ff4
 struct AGap { float vec[4]; uint32_t key[2]; uint16_t mode; uint8_t has; uint8_t flagB; cViewer* viewer; };
@@ -1826,7 +1832,7 @@ extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw
     int res = FUN_00775760(inst, &meshes, &out3, &out4, key, arg8);
     if (res == 0) {
         MeshObj* obj = (MeshObj*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
-        if (obj) obj = obj->Init();
+        if (obj) obj = ((MeshObj*)((cCellList*)obj)->Construct());
         if (obj) obj->AddRef();
         obj->field134 = 0.0f;
         BuildMeshListWithBounds(&meshes, obj, -1, 0);
@@ -1841,7 +1847,7 @@ extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw
         pose.matrix.Assign(g_bindMatrix);
 
         Elem7c elem;
-        Elem7c* built = elem.Init(&pose, (IRefObj*)out3, (BuilderOut*)out4);
+        Elem7c* built = ((Elem7c*)((Val7e20*)&elem)->Ctor((Val7e20*)&pose, (RCObj*)((IRefObj*)out3), (RCObj*)((BuilderOut*)out4)));
         obj->elems.PushBack(built);
         elem.Destroy();
 
@@ -1977,7 +1983,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
     } else if (mode == 4) {
         if (!imgRes.p) return;
         if (!(imgRes.p->flags & 1)) return;
-        cImageInfo* info = imgRes.p->GetInfo();
+        cImageInfo* info = ((cImageInfo*)((SP::cTextureInstance*)imgRes.p)->GetRasterForRender());
         float w = (float)info->width;
         float h = (float)info->height;
         float invW = DAT_01485720 / w;
@@ -2065,7 +2071,7 @@ bool cShaderPreviewA::Init()
     cViewer* v = new ("Graphics", 0, 0, 0, 0) cViewer();
     g.a.viewer = v;
     ((SP::cViewer*)v)->Init(0);
-    slots.Init(10);
+    ((V_00758ee0*)&slots)->FUN_00758ee0(10);
     GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
@@ -2101,7 +2107,7 @@ bool cShaderPreviewB::Init()
     g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
     res178 = GraphicsSystem_0067dda0();
     res17c = GetResSourceB();
-    slots.Init(10);
+    ((V_00758ee0*)&slots)->FUN_00758ee0(10);
     GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);

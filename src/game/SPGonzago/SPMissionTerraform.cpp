@@ -16,6 +16,14 @@
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct cSPPlayerInventory;
+struct cTool_s00a0_2d30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int GetStackCount();  // 0x00a02d30
+};
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace SP { class cSPPaletteItem; }
@@ -99,7 +107,6 @@ struct cToolID {
 };
 struct cTool {
     uint32_t pad00[0x7c / 4];
-    int GetStackCount();            // 0x00a02d30
     bool FUN_00ac0c30();            // 0x00ac0c30
     bool FUN_00ac0c50();            // 0x00ac0c50
 };
@@ -126,7 +133,6 @@ struct cSPSimulatorSpaceGame {
     cPlayerInventory* mpPlayerInventory;    // +0x40
     uint8_t pad44[0x54 - 0x44];
     void* mpAvatar;                         // +0x54
-    cPlayerInventory* GetPlayerInventory(); // 0x00a1ad60
     void* GetAvatar();                      // 0x00b1fdb0
 };
 struct cTerraformingManager {
@@ -273,7 +279,7 @@ typedef char (__thiscall* VTCFn)(void*);
 bool cSPMissionTerraform::HasAnyRequiredTool()
 {
     cPlayerInventory* pInventory =
-        ((cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+        ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
     if (pInventory == 0)
         return false;
     int count = (int)(mpToolIDsEnd - mpToolIDsBegin);
@@ -282,7 +288,7 @@ bool cSPMissionTerraform::HasAnyRequiredTool()
         const cToolID* pID = &mpToolIDsBegin[i];
         if (pInventory->HasToolID(pID)) {
             cTool* pTool = pInventory->GetToolFromToolID(pID);
-            if (pTool != 0 && pTool->GetStackCount() > 0)
+            if (pTool != 0 && ((cTool_s00a0_2d30*)pTool)->GetStackCount() > 0)
                 found = true;
         }
     }
@@ -332,7 +338,7 @@ bool cSPMissionTerraform::IsStageOneComplete()
     bool bToolB = false;
     bool bToolC = false;
     cPlayerInventory* pInventory =
-        ((cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+        ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
     int count = pInventory->GetToolCount();
     for (int i = 0; i < count; i++) {
         cInventoryEntry* pEntry = (cInventoryEntry*)pInventory->GetToolEntry(i);
@@ -379,7 +385,7 @@ bool cSPMissionTerraform::IsStageTwoComplete()
     int countA = 0;
     int countB = 0;
     cPlayerInventory* pInventory =
-        ((cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+        ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
     int count = pInventory->GetToolCount();
     for (int i = 0; i < count; i++) {
         cInventoryEntry* pEntry = (cInventoryEntry*)pInventory->GetToolEntry(i);

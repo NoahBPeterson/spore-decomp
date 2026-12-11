@@ -33,6 +33,11 @@ struct NaturalSizeHolder {
     bool GetNaturalSize(int* outW, int* outH, int unused);
 };
 #include "SP/NoOp.h"
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 struct IRenderer;
 struct RectF;
 void DrawClippedRect(IRenderer*, RectF const*, RectF const*, RectF const*);  // 0x0095c0d0
@@ -56,7 +61,6 @@ struct Target2D {
 struct Image { char pad[0x1c]; int mW; int mH; };
 
 struct RenderContext {
-    Target2D* Begin2D(int);             // 0x95bc10, thiscall ret 4
 };
 
 struct cDropShadowDescriptor {          // 0x28 bytes
@@ -160,7 +164,7 @@ int ImageDrawable_GetWidth(void* self)
 void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* rc, int unused)
 {
     if (!mpImage) return;
-    Cr::Target2D* t = ctx->Begin2D(0);
+    Cr::Target2D* t = ((Target2D*)((RenderCtx*)ctx)->Begin2D(0));
     t->SetColor(0xffffffff);
     float r[4];
     r[0] = rc[0]; r[1] = rc[1]; r[2] = rc[2]; r[3] = rc[3];

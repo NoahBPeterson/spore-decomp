@@ -40,6 +40,7 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+struct FileWatcher;
 struct EditorResource {  // defined in UTFSpore_Win32/_at_008d0000.cpp
     void dtor();  // 0x008dde10
 };
@@ -50,6 +51,7 @@ struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
     bool SetFlags(unsigned int);  // 0x0092fa90
     bool Start();  // 0x0092faf0
     bool Close();  // 0x0092f9e0
+    FileWatcher* Construct();  // 0x0092f960
 };
 struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
     void* Next(int*);  // 0x00b72230
@@ -395,7 +397,6 @@ struct FilePath {
 };
 struct cResManager {
     char pad[0x240];
-    cResManager* Construct();                                    // 0x0092f960
     bool Init();                                                 // 0x008de220
     void SetCallback(void (*pFn)(const wchar_t*, uint32_t, uint32_t, uint32_t, uint32_t), void* pArg); // 0x0092f5d0
 };
@@ -1187,7 +1188,7 @@ cResManager* FUN_00e4b6c0(void* p1, void* p2)
     cResManager* pManager;
     void* pMem = operator new[](0x240, szNameSimulator, 0, 0, 0, 0);
     if (pMem) {
-        pManager = ((cResManager*)pMem)->Construct();
+        pManager = ((cResManager*)((FileWatcher*)pMem)->Construct());
     } else {
         pManager = 0;
     }

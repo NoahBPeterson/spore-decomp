@@ -17,6 +17,9 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/vector.h"
+struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    bool HasBackground();  // 0x008fba70
+};
 namespace EA {
 namespace Allocator {
 struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
@@ -93,7 +96,6 @@ public:
     StyleState(const StyleState& src);
     ~StyleState();                       // 0x008e8650
     bool HasBorder() const;              // 0x008fba80
-    bool HasBackground() const;          // 0x008fba70
 
     StyleState* mpBase;                  // +0x000
     uint32_t mHeader04[2];               // +0x004
@@ -1088,7 +1090,7 @@ void Block::SetUpBox(RenderingContext& ctx, EA::XHTML::Style::StyleState& style)
     if (mpBorder != 0)
         mpBorder->Compute(&style, ctx.mContextRect.mRight - ctx.mContextRect.mLeft);
 
-    if (mpBackground == 0 && style.HasBackground()) {
+    if (mpBackground == 0 && ((StyleState_s008f_ba70*)&style)->HasBackground()) {
         void* p = static_cast<TableStackAllocator&>(mpPage->mAllocator).MallocRetail(sizeof(Background));
         mpBackground = p ? new (p) Background(&mpPage->mAllocator) : 0;
     }

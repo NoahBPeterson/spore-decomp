@@ -20,6 +20,10 @@
 #include <math.h>
 #include <string.h>
 #include "SP/GonzagoSystems.h"
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace Simulator { class ISerializerWriteStream; }
@@ -93,7 +97,6 @@ public:
 typedef int (__cdecl *cPointerCompare)(void*, void*);
 class cPlanetList {
 public:
-    void Erase(void** ppFirst, void** ppLast);
 
     void** mpBegin;                             // 0x000
     void** mpEnd;                               // 0x004
@@ -450,7 +453,7 @@ void QuickSortPlanets(void** ppFirst, void** ppLast, int32_t nDepth, cPointerCom
 // @ 0x010220e0
 void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
 {
-    mPlanets.Erase(mPlanets.mpBegin, mPlanets.mpEnd);
+    ((cSpatialVec*)&mPlanets)->erase((cGameObject**)mPlanets.mpBegin, (cGameObject**)mPlanets.mpEnd);
     if (mpRequest != nullptr) {
         cRefCounted* pRequest = mpRequest;
         mpRequest = nullptr;
@@ -528,7 +531,7 @@ void InitBackgroundSimulator(void* pStar)
     }
     pManager->mpStar = (cDispatchObject*)pStar;
     pManager->mnState = 1;
-    pManager->mPlanets.Erase(pManager->mPlanets.mpBegin, pManager->mPlanets.mpEnd);
+    ((cSpatialVec*)&pManager->mPlanets)->erase((cGameObject**)pManager->mPlanets.mpBegin, (cGameObject**)pManager->mPlanets.mpEnd);
     pManager->mnTimeRemaining = -1;
     pManager->mnUnused14 = 0;
 }
@@ -555,7 +558,7 @@ void ShutdownBackgroundSimulator()
         pManager->mpRequest = nullptr;
         pRequest->Release();
     }
-    pManager->mPlanets.Erase(pManager->mPlanets.mpBegin, pManager->mPlanets.mpEnd);
+    ((cSpatialVec*)&pManager->mPlanets)->erase((cGameObject**)pManager->mPlanets.mpBegin, (cGameObject**)pManager->mPlanets.mpEnd);
     pManager->mnTimeRemaining = -1;
 
     cDispatchObject* pComm = pManager->mpCommObject;

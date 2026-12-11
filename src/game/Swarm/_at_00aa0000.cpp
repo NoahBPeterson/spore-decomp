@@ -14,6 +14,9 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 struct Particle_s00a9_ef80;
 namespace EA { namespace Swarm { class cVisualEffect; } }
 namespace EA { namespace Swarm { struct cEffectParams; } }
@@ -63,7 +66,7 @@ struct RefNode {
 struct Vec250   { void destroy(); void erase(void* a, void* b); };  // 0x4b5440 / 0x533500
 struct SpVec    { void destroy(); void clear(int a, int b); };       // 0xa8c440 / 0xa8d020
 struct ListHead { void destroy(); };                                 // 0x620230
-struct BoolVec  { void resize(int n); };                             // 0x4c0410
+struct BoolVec  { };                             // 0x4c0410
 struct PoolAlloc{ int add(void* a, uint b); };                       // 0x926650
 struct MatDst   { void assign(const void* src); };                   // 0x41cb40
 struct EffVec   { void push(void* p); };                             // 0xa7f430
@@ -565,7 +568,7 @@ void* GObj::pool_alloc()
             return obj;
         }
         at<int>(obj, 0x90) = (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) / at<int>(this, 0x1fc);
-        ((BoolVec*)op(this, 0x1e8))->resize(
+        ((D_004c0410*)op(this, 0x1e8))->FUN_004c0410(
             (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) + at<int>(this, 0x1fc));
     }
     return obj;
@@ -706,7 +709,7 @@ void GObj::bind_cfg(void* mgr)
         build_tables(mgr, op(cfg, 0x1b0), op(this, 0x1bc), &n,
                      op(this, 0x1fc), op(this, 0x214));
         at<uchar>(this, 0x1d0) = 0;
-        ((BoolVec*)op(this, 0x1d4))->resize(*(int*)&n);
+        ((D_004c0410*)op(this, 0x1d4))->FUN_004c0410(*(int*)&n);
     }
 }
 

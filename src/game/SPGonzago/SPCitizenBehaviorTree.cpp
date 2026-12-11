@@ -37,6 +37,40 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct ContextInfo;
+class ActionCircle_s00d9_3fd0;
+struct CCitizen;
+struct CEntry;
+struct CRecord12;
+struct LaneArray;
+struct RouteList;
+struct City_s0095_fa00 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    LaneArray* GetLaneInfo();  // 0x0095fa00
+};
+struct City_s00bd_7f50 {  // defined in SPGonzago/SmallFunctions.cpp
+    ActionCircle_s00d9_3fd0* GetActions();  // 0x00bd7f50
+};
+struct City_s00bd_8190 {  // defined in SPGonzago/SmallFunctions.cpp
+    int F8190();  // 0x00bd8190
+};
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
+struct City_s00bd_8230 {  // defined in SPGonzago/SmallFunctions.cpp
+    RouteList* GetRoutes();  // 0x00bd8230
+};
+struct cSPCreatureCitizen_s00c2_27b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00c227b0();  // 0x00c227b0
+};
+struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsValidTarget_c232c0();  // 0x00c232c0
+};
+struct CTribe {  // defined in SPGonzago/_at_00d50000.cpp
+    CEntry* GetEntry(int);  // 0x00d576b0
+};
+struct CCitizenManager {  // defined in SPGonzago/SPCityVisualizer.cpp
+    CRecord12* FindSlot(CCitizen*);  // 0x00d579a0
+};
 struct Creature;
 struct V3_s00bc_6360;
 namespace SP { class cGameData_s00af_9aa0; }
@@ -156,7 +190,6 @@ public:
     uint8_t       mUnkA48[8];                           // +0xa48 .. +0xa4f
     uint8_t       mbA50;                                // +0xa50
 
-    int* GetCounter(uint32_t idx);                      // 0x00d576b0
     void EnterZone(void* p, int b);                     // 0x00d5c470
     void ExitZone(void* p);                             // 0x00d5c580
 };
@@ -209,8 +242,6 @@ public:
     PVN(0)
     uint8_t mPad04[0x2d0 - 0x04];                       // +0x04 .. +0x2cf
     int     mn2D0;                                      // +0x2d0
-    int  GetVehicleSpecialty();                         // 0x00bd81d0
-    int  FUN_00bd8190();                                // 0x00bd8190
     void FUN_00bd8170(int v);                           // 0x00bd8170
 };
 class cSPCreatureCitizen_s00d9_0640 {
@@ -258,7 +289,6 @@ public:
     char AnimationFinished(int anim);                   // 0x00c123f0
     char FUN_00c12400(int anim);                        // 0x00c12400
     cCity_s00d9_0640* GetCity();                                   // 0x00c23e40
-    uint32_t FUN_00c227b0();                            // 0x00c227b0
     void SetCurrentToolEffect(int a, int b);            // 0x00c24f40
     void FUN_00c0d0c0(int a, int b);                    // 0x00c0d0c0
 };
@@ -415,9 +445,7 @@ struct City {
     CitySub mSub;                                          // +0x120
     uint8_t mPad124[0x2d0 - 0x124];
     int     mCounter2D0;                                   // +0x2d0
-    int  F8190();                                          // 0x00bd8190
     void F8170(int value);                                 // 0x00bd8170
-    LaneArray* GetLaneInfo();                              // 0x0095fa00
 };
 struct ActionSlot {
     uint8_t mPad00[0x0c];
@@ -435,7 +463,6 @@ struct Owner {                                             // creature + 0xfb8
     Vec3         mV138;                                    // +0x138
     uint8_t      mPad144[0x1b0 - 0x144];
     Vec3         mV1B0;                                    // +0x1b0
-    const Vec3*  FUN_00d579a0(Creature_s00d9_22f0* c);                // 0x00d579a0
 };
 struct StimulusSource {                                    // creature + 0xb54
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
@@ -503,7 +530,6 @@ struct COps {
 
     // cBehavior / cActionCircle
     void* FUN_00afad70(void*);            // 0x00afad70 slot lookup
-    void  FUN_00afa030(void*);            // 0x00afa030 tSlot::Reserve
     void  FUN_00afae50(void*);            // 0x00afae50 RemoveAgent
 
     // misc
@@ -606,13 +632,13 @@ class Spatial {                           // sub-object vtable at object + 0x34
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual const Vec3* GetPosition();         // +0x2c (slot 11)
+    public: ContextInfo* GetContext();  // 0x00c41ec0
 };
 struct ObjView { uint8_t pad00[0x34]; Spatial mSpatial_34; };
 class ActionSlot_s00d9_3fd0 {                         // cActionCircle::tSlot (sizeof 0x18)
  public:
     uint8_t mOccupied;                    // +0x00
     uint8_t mPad01[0x17];                 // +0x01 .. 0x18
-    void Reserve(void* gameData);         // 0x00afa030
 };
 class ActionCircle_s00d9_3fd0 {
  public:
@@ -713,7 +739,6 @@ class City_s00d9_3fd0 {                              // owning city (creature + 
     virtual CityWalls* GetWalls();                     // +0x6c (slot 27)
     uint8_t  pad70[0x11c];                             // +0x04 .. 0x120
     Locomotion_s00d9_3fd0 mCityLoco_120;                          // +0x120
-    ActionCircle_s00d9_3fd0* GetActions();                        // 0x00bd7f50 (returns this + 0x450)
     ActionCircle_s00d9_3fd0* GetRoute3ec();                       // 0x00bd7f40 (returns this + 0x3ec)
     void RouteVec(Vec3* a, Vec3* b);                   // 0x00bd7f70
 };
@@ -775,7 +800,6 @@ class Citizen {
     City_s00d9_3fd0*    mpCity_1010;                              // +0x1010
 
     City_s00d9_3fd0* GetCity();                                   // 0x00c23e40 (returns [this + 0x1010])
-    bool  IsValidTarget_c232c0();                      // 0x00c232c0
     bool WaitForAnimEventOrEnd(void* cond, int* outId, int a, int b, int c);   // 0x00c14ef0
     void SetCurrentToolEffect(int tool, unsigned int id);                      // 0x00c24f40
     void SetSprinting(bool on);                                               // 0x00c1ad10
@@ -1108,7 +1132,6 @@ struct Locomotion_s00d9_64a0 {                      // sub-object at creature + 
     virtual void SetPath(const PathRequest& p);        // +0xdc
     PV(56) PV(57) PV(58)
     virtual void StopMoving();                         // +0xec
-    Path* GetPath();                                   // 0x00c41ec0 (returns this + 0x1f4)
 };
 struct Owner_s00d9_64a0 {
     uint32_t pad[0xa28 / 4];
@@ -1155,7 +1178,7 @@ struct RouteSegment {                     // 0x50 bytes, element of the city's r
     Vec3     dirV;                    // +0x44
 };
 struct RouteList { RouteSegment* mpBegin; RouteSegment* mpEnd; };
-struct City_s00d9_64a0 { RouteList* GetRoutes(); };      // 0x00bd8230 (returns this + 0x684)
+struct City_s00d9_64a0 { };      // 0x00bd8230 (returns this + 0x684)
 namespace SP {
 namespace CitizenTree {
 struct PolicemanState {
@@ -1398,7 +1421,7 @@ void CropCirclesAttract_Deactivate(cSPCreatureCitizen_s00d9_0640* p)
 {
     if (p->GetMode98() == 5) {
         p->SetMode9c(0);
-        int v = p->GetCity()->FUN_00bd8190() - 1;
+        int v = ((City_s00bd_8190*)p->GetCity())->F8190() - 1;
         p->GetCity()->FUN_00bd8170(v);
     }
 }
@@ -1422,10 +1445,10 @@ bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, uint8_t flags, voi
         *pOut = 0;
     p->GetCity();
     cBehaviorAgent* ag = p->mpFB8;
-    uint32_t u = p->FUN_00c227b0();
+    uint32_t u = ((cSPCreatureCitizen_s00c2_27b0*)p)->FUN_00c227b0();
     if (u > 3)
         return false;
-    *ag->GetCounter(u) += 1;
+    *((int*)((CTribe*)ag)->GetEntry(u)) += 1;
     *pOut = 2 - (int)(flags & 1);
     return true;
 }
@@ -1436,10 +1459,10 @@ namespace SP {
 void FUN_00d90ff0(cSPCreatureCitizen_s00d9_0640* p)
 {
     cBehaviorAgent* ag = p->mpFB8;
-    uint32_t u = p->FUN_00c227b0();
+    uint32_t u = ((cSPCreatureCitizen_s00c2_27b0*)p)->FUN_00c227b0();
     if (u > 3)
         return;
-    int* pi = ag->GetCounter(u);
+    int* pi = ((int*)((CTribe*)ag)->GetEntry(u));
     if (*pi > 0)
         *pi -= 1;
 }
@@ -1650,7 +1673,7 @@ bool AlienGreeting_Activate(cSPCreatureCitizen_s00d9_0640* p)
     ((Stimuli*)&p->mpB4C->mStimuli)->ClearAll(0x1000, 0);
     if (p->mpFB8->mbA50 != 0)
         return false;
-    switch (p->GetCity()->GetVehicleSpecialty()) {
+    switch (((cCity_s00bd_81d0*)p->GetCity())->GetVehicleSpecialty()) {
     case 0:
         ((cCityVisualizer_s00d9_0640*)p->mpFB8)->StartSpecialVignette((void*)0xc3e4872d, p);
         return true;
@@ -2008,7 +2031,7 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
 // @ 0x00d92560
 bool FUN_00d92560(Creature_s00d9_22f0* c)
 {
-    const Vec3* tgt = c->mpOwner->FUN_00d579a0(c);
+    const Vec3* tgt = ((const Vec3*)((CCitizenManager*)c->mpOwner)->FindSlot((CCitizen*)c));
     Vec3 pos;
     pos.x = tgt->x;
     pos.y = tgt->y;
@@ -2034,7 +2057,7 @@ bool FUN_00d92560(Creature_s00d9_22f0* c)
 bool FUN_00d92660(Creature_s00d9_22f0* c, int, int, int, int, int* ctx)
 {
     ActionSlot* slot = c->mpOwner->mCircle.FindSlot(c->mLoco.GetPosition());
-    ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Reserve((SP::cGameData_s00af_9aa0*)c);
+    ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Reserve((SP::cGameData_s00af_9aa0*)((SP::cGameData_s00af_9aa0*)c));
 
     float dx = c->mpOwner->mV0E8.x - slot->mPos.x;
     float dy = c->mpOwner->mV0E8.y - slot->mPos.y;
@@ -2126,7 +2149,7 @@ void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vec3* cached, Vec3*
         *dest = *GetPlanetModel()->DirectionToSurfacePosition(&surface, &cand);
         *cached = animPos;
     } else {
-        LaneArray* lanes = c->GetCity()->GetLaneInfo();
+        LaneArray* lanes = ((City_s0095_fa00*)c->GetCity())->GetLaneInfo();
         if (lanes->mpBegin != lanes->mpEnd) {
             uint32_t i = ((EA::Random::RandomLinearCongruential*)&sMathRandom_s00d9_22f0)->RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
             LanePoint* lp = &lanes->mpBegin[i];
@@ -2187,7 +2210,7 @@ bool WildPanic_Tick(Creature_s00d9_22f0* c, int, int, uint32_t flags)
     if (c->GetCity() == 0) {
         return 1;
     }
-    LaneArray* lanes = c->GetCity()->GetLaneInfo();
+    LaneArray* lanes = ((City_s0095_fa00*)c->GetCity())->GetLaneInfo();
     if (lanes->mpBegin != lanes->mpEnd) {
         uint32_t i = ((EA::Random::RandomLinearCongruential*)&sMathRandom_s00d9_22f0)->RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
         LanePoint* lp = &lanes->mpBegin[i];
@@ -2238,7 +2261,7 @@ bool FUN_00d93160(Creature_s00d9_22f0* c, int, int, int, int, TimedPoint* q, int
         if (q->mTime > 5.0f && c->GetState() != 5) {
             c->SetState(5);
             ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x2481dda + ((EA::Random::RandomLinearCongruential*)&sMathRandom_s00d9_22f0)->RandomUint32Uniform(3), -1, 0);
-            city->F8170(city->F8190() + 1);
+            city->F8170(((City_s00bd_8190*)city)->F8190() + 1);
         }
     } else {
         c->MoveToPointAtSpeed(2, &q->mPoint, 5.0f, 10.0f);
@@ -2410,7 +2433,7 @@ u8 __cdecl FUN_00d93670(cObj* a1, void* a2, void* a3, void* a4, void* a5, u8* a6
     void* slot = MOPS(&a1->mFB8->m1bc)->FUN_00afad70(pos);
     if (slot == 0)
         return 0;
-    MOPS(slot)->FUN_00afa030(a1);
+    ((SP::cActionCircle_s00af_9aa0::tSlot*)MOPS(slot))->Reserve((SP::cGameData_s00af_9aa0*)a1);
     ((cSPCreatureBase_s00c1_2310*)MOPS(a1))->InterruptAnimation(0x2481db0, 0xffffffff, 0);
     cSub* sub = a1->mFB8;
     cSlot* s = (cSlot*)slot;
@@ -2520,7 +2543,7 @@ bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState
             if (!slot->mOccupied)
             {
                 ((SP::cActionCircle_s00af_9aa0::tSlot*)circle->SlotAt((uint32_t)cur))->Clear();
-                slot->Reserve((SP::cGameData_s00af_9aa0*)c);
+                ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Reserve((SP::cGameData_s00af_9aa0*)((SP::cGameData_s00af_9aa0*)c));
                 st->mSlotB_8 = next;
             }
             const Vec3* here = c->mLoco.GetPosition();
@@ -2593,7 +2616,7 @@ float AttackNearbyTribe_Decide(Citizen* c, int a2, int a3, int a4, void* stimuli
         if (candidate)
         {
             Citizen* obj = (Citizen*)candidate->AsInterface_b8(0x4f176642);
-            if (obj && obj->IsValidTarget_c232c0() && c->mObjectId_0b20 != obj->mObjectId_0b20)
+            if (obj && ((Citizen_s00c2_32c0*)obj)->IsValidTarget_c232c0() && c->mObjectId_0b20 != obj->mObjectId_0b20)
             {
                 if (stimuli)
                     ((behavior_stimuli*)stimuli)->GetAny();
@@ -2686,12 +2709,12 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
     {
         if (c->mLoco.IsNearGoal())
         {
-            ActionSlot_s00d9_3fd0* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&st->mRoute_8);
+            ActionSlot_s00d9_3fd0* slot = ((City_s00bd_7f50*)c->GetCity())->GetActions()->FindClosestFreeSlotPtr(&st->mRoute_8);
             if (slot)
             {
                 Object* art = st->mpArtifact_0;
                 (*(void(**)(void*, const Vec3*))(*(uint32_t*)((char*)art + 0x34) + 0x38))((char*)art + 0x34, &st->mRoute_8);
-                slot->Reserve((SP::cGameData_s00af_9aa0*)art);
+                ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Reserve((SP::cGameData_s00af_9aa0*)((SP::cGameData_s00af_9aa0*)art));
             }
             Object* old = st->mpArtifact_0;
             st->mpArtifact_0 = 0;
@@ -2729,7 +2752,7 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
         c->GetCity()->GetWalls();
         const Vec3* mp = c->mLoco.GetPosition();
         Vec3 pos = *mp;
-        ActionSlot_s00d9_3fd0* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&pos);
+        ActionSlot_s00d9_3fd0* slot = ((City_s00bd_7f50*)c->GetCity())->GetActions()->FindClosestFreeSlotPtr(&pos);
         if (!slot)
         {
             ((KeyLookup*)&c->mpOwner_0fb8->mpArtifact_0a54)->Reset();
@@ -2993,7 +3016,7 @@ bool Policeman_Tick(Creature_s00d9_64a0* c, int a2, int a3, int a4, int a5, Poli
 
     if (far)
     {
-        const Vec3* goal = loco->GetPath()->Back();
+        const Vec3* goal = ((Path*)((Spatial*)loco)->GetContext())->Back();
         float gx = goal->x - tpos.x;
         float gy = goal->y - tpos.y;
         float gz = goal->z - tpos.z;
@@ -3095,7 +3118,7 @@ bool Policeman_Tick(Creature_s00d9_64a0* c, int a2, int a3, int a4, int a5, Poli
 namespace SP { namespace CitizenTree {
 bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int a5, RouteChoice* out)
 {
-    RouteList* routes = c->GetCity()->GetRoutes();
+    RouteList* routes = ((City_s00bd_8230*)c->GetCity())->GetRoutes();
     if (routes->mpBegin == routes->mpEnd)
         return false;
     uint32_t n = (uint32_t)(((char*)routes->mpEnd - (char*)routes->mpBegin) / 0x50);

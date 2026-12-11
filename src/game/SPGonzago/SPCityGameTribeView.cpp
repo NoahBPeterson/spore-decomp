@@ -21,6 +21,9 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cTribe_s00c9_bf10 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_00c9bf10();  // 0x00c9bf10
+};
 namespace EA { namespace ResourceMan { class Key; } }
 namespace Simulator {
 struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -170,7 +173,6 @@ class cTribe_s00e9_3c60 {
     uint8_t  pad2d4[0x556 - 0x2d4];
     uint8_t  mByte_556;                                      // +0x556
 
-    bool FUN_00c9bf10();                                     // 0x00c9bf10
     void ChooseNewHutModel();                                // 0x00c99c30
 };
 }
@@ -523,9 +525,9 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
     else
         id = 0x4ae13146;
 
-    if (param_2->FUN_00c9bf10() == 0 || mpObject->IsEffectActive(id))
+    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 || mpObject->IsEffectActive(id))
     {
-        if (param_2->FUN_00c9bf10() == 0 && mpObject->IsEffectActive(id))
+        if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 && mpObject->IsEffectActive(id))
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(id, 1);
     }
     else

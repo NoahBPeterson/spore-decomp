@@ -20,6 +20,10 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
+struct O_00572620;
+struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
+    P_00572620& assign(O_00572620*);  // 0x00572620
+};
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -171,7 +175,6 @@ struct cSPUILayout_s0065_f970 {
     virtual void s0();
     virtual void s1();
     virtual int  Release();                                       // +0x08
-    IWindow_s0065_f970* FindWindowByID(uint32_t id, bool recurse);           // 0x008105b0
     char pad[0x18 - 4];
 };
 void __cdecl EA_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00571db0
@@ -348,7 +351,6 @@ struct FilterSet {               // 0x20 bytes: 24 per-filter flags + key + byte
     uint32_t mKey;
     uint8_t  mB;
     char     pad1d[3];
-    FilterSet* Init(uint32_t v, uint32_t key);           // 0x0066a5e0 (thiscall, ret 8, returns this)
 };
 struct PropRef {
     IProp* p;
@@ -889,7 +891,6 @@ virtual void s1();
 virtual int Release();
     CFLayout* Construct();                               // 0x00810000
     void Init(const CFKey* k, int a, uint32_t key);      // 0x008120d0
-    CFWin* FindWindowByID(uint32_t id, bool recurse);    // 0x008105b0
     char pad[0x14];
 };
 struct CFWinRef {
@@ -899,7 +900,6 @@ struct CFWinRef {
 struct CFLayoutRef {
     CFLayout* p;
     void Assign(const CFLayoutRef* r);   // 0x005766e0
-    void Ctor(CFLayout* l);        // 0x00572620
 };
 struct CFTooltipRef {
     void* p;
@@ -926,7 +926,6 @@ struct CFValue {                                 // map value (tree node + 0x14)
 };
 struct CFMap {
     void** find(void* out, const int* key);   // 0x00e5c780
-    CFValue* Get(const int* key);             // 0x006612b0
 };
 struct CFHash {
     void** find(void* out, const CFKey* key);       // 0x00833840
@@ -1061,28 +1060,28 @@ extern "C" void __cdecl cSPUIFeedFilter_ReloadCallback(FeedFilterB* self, void* 
         }
         return;
     }
-    IWindow_s0065_f970* w = self->mLayout->FindWindowByID(0xb435a20d, true);
+    IWindow_s0065_f970* w = ((IWindow_s0065_f970*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xb435a20d, true));
     IWindow_s0065_f970* old = self->mWin6c;
     if (w != old) {
         if (w) w->s00();
         self->mWin6c = w;
         if (old) old->Release();
     }
-    w = self->mLayout->FindWindowByID(0xb435a20c, true);
+    w = ((IWindow_s0065_f970*)((cSPUILayout*)self->mLayout)->FindWindowByID(0xb435a20c, true));
     old = self->mWin70;
     if (w != old) {
         if (w) w->s00();
         self->mWin70 = w;
         if (old) old->Release();
     }
-    w = self->mLayout->FindWindowByID(0x12f66831, true);
+    w = ((IWindow_s0065_f970*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x12f66831, true));
     old = self->mWin74;
     if (w != old) {
         if (w) w->s00();
         self->mWin74 = w;
         if (old) old->Release();
     }
-    w = self->mLayout->FindWindowByID(0x642a948, true);
+    w = ((IWindow_s0065_f970*)((cSPUILayout*)self->mLayout)->FindWindowByID(0x642a948, true));
     old = self->mWin78;
     if (w != old) {
         if (w) w->s00();
@@ -1193,7 +1192,7 @@ void cSPUIFeedFilter_s0065_f970::GetSupportedFilterTypes(int param)
     if (!prop.p) return;
     if (mSelectedID == param) {
         FilterSet tmp;
-        mFilters = *tmp.Init(1, g_feedKey1);
+        mFilters = *((FilterSet*)((FillBuf*)&tmp)->Set(1, g_feedKey1));
         uint8_t* fp = mFilters.mFlags;
         do {
             FilterButton* btn = GetElem0066a800((int)(fp - (uint8_t*)this) - 0x44);
@@ -1208,7 +1207,7 @@ void cSPUIFeedFilter_s0065_f970::GetSupportedFilterTypes(int param)
         } while ((int)(fp - (uint8_t*)this) - 0x44 < 24);
         SP_GetPropertyAsKeyInstance(prop.p, g_feedKey2, &mFilters.mKey);
     }
-    fs.Init(1, g_feedKey1);
+    ((FillBuf*)&fs)->Set(1, g_feedKey1);
     count = 0;
     items = 0;
     if (GetArrayProperty(prop.p, 0x7435a2d3, &count, &items)) {
@@ -1896,7 +1895,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
         CFMap* map = (CFMap*)((char*)this + 0x9c);
         void* endNode = (char*)this + 0xa0;
         if (*map->find(found, &key) == endNode) {
-            node = map->Get(&key);
+            node = ((CFValue*)((MapRoot34*)map)->FUN_006612b0(&key));
             float o2c = 0, o30 = 0;
             CFWin* btn;
             if (CF_GetPropVec2(props, 0x7435a2d1, &o30, &o2c)) {
@@ -1911,7 +1910,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                 CFWinRef w; w.p = 0;
                 CFWinRef bw; bw.p = 0;
                 if (k.a == 0 || k.a == (uint32_t)-1) {
-                    w.Assign(((CFLayout*)mLayout64)->FindWindowByID(winId, true));
+                    w.Assign(((CFWin*)((cSPUILayout*)mLayout64)->FindWindowByID(winId, true)));
                     bw.Assign(CF_InterfaceCast(&w));
                 } else {
                     if (k.c == 0 || k.c == (uint32_t)-1) k.c = 0x40464100;
@@ -1925,13 +1924,13 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                     } else {
                         CFLayout* nl = (CFLayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
                         if (nl) nl = nl->Construct();
-                        layout.Ctor(nl);
+                        ((P_00572620*)&layout)->assign((O_00572620*)nl);
                         layout.p->Init(&k, 1, 0x5b598fa);
                         ((cSPUILayout*)layout.p)->SetParentWin((EA::UTFWin::IWindow*)((CFWin*)m6c), 1, 0x5b598fa);
                         ((cSPUILayout*)layout.p)->SetVisibility(0);
                         h->Index(&k)->Assign(&layout);
                     }
-                    w.Assign(layout.p->FindWindowByID(winId, true));
+                    w.Assign(((CFWin*)((cSPUILayout*)layout.p)->FindWindowByID(winId, true)));
                     bw.Assign(CF_InterfaceCast(&w));
                 }
                 if (w.p && bw.p) {
@@ -1979,7 +1978,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
             CF_GetPropertyAsKeyInstance(props, 0x7435a2d2, &node->k18);
             CF_GetPropertyAsKeyInstance(props, 0x14593fac, &node->k1c);
         } else {
-            node = map->Get(&key);
+            node = ((CFValue*)((MapRoot34*)map)->FUN_006612b0(&key));
         }
         node->b4 = true;
         node->x = pos.x;

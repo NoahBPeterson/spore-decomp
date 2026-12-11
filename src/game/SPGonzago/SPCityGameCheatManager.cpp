@@ -12,6 +12,10 @@ extern "C" char g_14781ec[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
+class cGameData_s00b2_5c30;
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
+};
 class cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
 public:
     int Activate(cSPPlanetNoun*, int);  // 0x00be1340
@@ -172,7 +176,6 @@ struct TradeRouteMgr {
 };
 struct TradeNounManager {
     TradeDataResult *FUN_00b21340(void *a, void *b, void *c, void *d, void *cls);  // 0x00b21340
-    TradeRouteMgr *FUN_00b25c30();                                                 // 0x00b25c30
 };
 
 // @ 0x00cee1c0
@@ -184,7 +187,7 @@ void cCommandMakeTradeRoutes::Execute(void *args)
         (void *)FUN_00acdff0, (void *)FUN_00b1e500,
         &g_dat018c43e8)->mData;
 
-    TradeRouteMgr *mgr = ((TradeNounManager *)SP::NounManager())->FUN_00b25c30();
+    TradeRouteMgr *mgr = ((TradeRouteMgr *)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30());
     if (mgr) {
         int count = (int)(v.mpEnd - v.mpBegin);
         for (int i = 0; i < count; ++i) {

@@ -5,6 +5,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
+    void* InsertParam(unsigned int*);  // 0x00a66070
+};
 namespace EA { namespace Audio { namespace Eapd { int SendSymbolToAll(void*); } } }  // 0x00a64820
 namespace EA { namespace Audio { namespace Eapd { int SendSymbolList(void*); } } }  // 0x00a64870
 namespace EA { namespace Audio { namespace Eapd { int SendFloatToAll(void*); } } }  // 0x00a647b0
@@ -597,7 +600,6 @@ public:
     uint32_t                mnNextResize;    // +0x18
     FixedHashtableAllocator mAlloc;          // +0x1c
 
-    InstanceValue*    InsertParam(uint32_t* key);                                                    // 0x00a66070
     void              InstanceMapInit(const char* name);                                             // 0x00a66260
     InstanceMapNode** AllocBuckets20(uint32_t n);                                                    // 0x00a65960
     InstanceMapNode** Rehash20(uint32_t newCount);                                                   // 0x00a659e0
@@ -1546,7 +1548,7 @@ Instance* InstanceManager::AddInstance(void* glist)
         mCurId2 = 0xffffffffu;
         return 0;
     }
-    InstanceValue* v = mBindings.InsertParam(&mCurId2);
+    InstanceValue* v = ((InstanceValue*)((Hashtable*)&mBindings)->InsertParam(&mCurId2));
     v->mId = mCurId2;
     v->mpInstance = inst;
     CursorValue sym;

@@ -10,6 +10,9 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
+struct cMixModeDispatch_s00ea_8ec0 {  // defined in SPAudio/SmallFunctions.cpp
+    bool IsRunning();  // 0x00ea8ec0
+};
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { struct rbtree_node_base; }
@@ -351,7 +354,6 @@ public:
 struct cMixModeDispatch {
     bool Start();             // 0x00ea8f90
     bool Stop(bool flag);     // 0x00ea9260
-    bool IsRunning();         // 0x00ea8ec0
 };
 inline bool MixMode_Start(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->Start();
@@ -360,7 +362,7 @@ inline bool MixMode_Stop(cMixMode* mode, bool flag) {
     return ((cMixModeDispatch*)mode)->Stop(flag);
 }
 inline bool MixMode_IsRunning(cMixMode* mode) {
-    return ((cMixModeDispatch*)mode)->IsRunning();
+    return ((cMixModeDispatch_s00ea_8ec0*)mode)->IsRunning();
 }
 
 // Retail allocates 0x74 bytes for a cMixMode (Init pushes 0x74 at 0x00eab12e; the constructor 0x00ea9320 writes up

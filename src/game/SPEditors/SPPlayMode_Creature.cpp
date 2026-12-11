@@ -74,7 +74,6 @@ struct AnimData {
   char pad1[0x4c - 0x44];          // +0x44
   float mMovementSpeed;            // +0x4c
   float mRotationSpeed;            // +0x50
-  void SetTargetPosition(const Vec3* p, int a, int b);  // 0x59b0f0
 };
 struct PlayMode {
   char pad[0x7c];
@@ -83,10 +82,6 @@ struct PlayMode {
   void FUN_00628960(AnimCreature* c, unsigned id);  // 0x00628960
 };
 struct CasualPath {
-  void SetPositionOffset(float x, float y);                      // 0x62da00
-  bool FindPath(float x, float y, float tx, float ty);           // 0x62e010
-  void StartPath();                                              // 0x62dbf0
-  bool GetNextPathPoint(Vec3* out);                              // 0x62de30
 };
 struct PathVec {
   ARC<PathT>* mpBegin;
@@ -218,7 +213,7 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
 {
   PlayModeCreature* c = (PlayModeCreature*)self;
   AnimData* d = c->mData;
-  ((SP::cSPEditorAnimatedCreatureData*)d)->SetTargetPosition((cSPVector3 const*)p, 0, 1);
+  ((SP::cSPEditorAnimatedCreatureData*)d)->SetTargetPosition((cSPVector3 const*)((cSPVector3 const*)p), 0, 1);
   Vec3 pos = d->mActualPosition;
   if (p->x == pos.x && p->y == pos.y && p->z == pos.z) return;
   Vec3 fwd;
@@ -394,7 +389,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
   {
   Vec3 cur = mData->mActualPosition;
   if (Empty(mPathList)) {
-    mData->SetTargetPosition(&cur, 0, 1);
+    ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&cur, 0, 1);
     return mPathInWaiting.p != 0;
   }
   unsigned i = 0;
@@ -410,17 +405,17 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
   unsigned char type = sp->mType;
   unsigned char prio = sp->mPriority;
   float speed = sp->mSpeed;
-  mPath->SetPositionOffset(cur.x, cur.y);
+  ((cSPCasual_Path*)mPath)->SetPositionOffset(cur.x, cur.y);
   BlockOthers();
   sp = mPathList.mpBegin[i].p;
-  if (mPath->FindPath(cur.x, cur.y, sp->mTarget.x, sp->mTarget.y)) {
+  if (((cSPCasual_Path*)mPath)->FindPath(cur.x, cur.y, sp->mTarget.x, sp->mTarget.y)) {
     ClearList(mPathList);
-    mPath->StartPath();
+    ((cSPCasual_Path*)mPath)->StartPath();
     float z = 0.0f;
     bool done;
     do {
       Vec3 pt;
-      done = mPath->GetNextPathPoint(&pt);
+      done = ((cSPCasual_Path*)mPath)->GetNextPathPoint((Vec2*)&pt);
       float px = pt.x, py = pt.y;
       if (px != cur.x || py != cur.y || cur.z != 0.0f) {
         PathT* o = new ("Casual", 0, 0, 0, 0) PathT();
@@ -442,7 +437,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     } while (!done);
     return true;
   }
-  mData->SetTargetPosition(&cur, 0, 1);
+  ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&cur, 0, 1);
   mPlayMode->StopWalk(mAnimCreature, mCreatureID);
   if (mPathList.mpBegin[i].p->mPriority == 1) {
     if (mPathInWaiting.p != 0) mPathInWaiting.Reset();

@@ -31,6 +31,9 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct S_00a02c30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x00a02c30
+};
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     int Release();  // 0x00a05270
 };
@@ -469,7 +472,6 @@ struct ThiscallStub {
     void FUN_00c870b0(void* src);                   // 0xc870b0 operator=
 };
 struct SlotMap {
-    int* FUN_00ac0010(int** out);                   // 0xac0010
 };
 // ---- items of slice s00ac0180 end
 
@@ -556,7 +558,6 @@ struct RCObj {                       // refcounted, vtable slot0 AddRef, slot1 R
     virtual void Release();
 };
 struct NRef {                        // refcounted with *non-virtual* AddRef/Release (direct calls)
-    void AddRef();                   // 0x00a02c30
 };
 struct Pair {                        // 0xc-byte element (vtable, byte, refcounted ptr)
     void* mpVtbl;                    // +0x00  (0x145a158)
@@ -1035,14 +1036,14 @@ bool InterObj::FUN_00ac0180(EntityArg* arg, int unused)
         if (item != 0)
             ((void(__fastcall*)(void*))(*(void***)item)[0])(item);
         int* slot = (int*)this;
-        int* dst = ((SlotMap*)((char*)item + 0x4c))->FUN_00ac0010(&slot);
+        int* dst = ((int*)((tVarMap*)((char*)item + 0x4c))->Lookup((unsigned int const*)&slot));
         *dst = 1;
         if (item != 0)
             ((void(__fastcall*)(void*))(*(void***)item)[1])(item);
     }
 
     int* slot2 = (int*)this;
-    int* dst2 = ((SlotMap*)((char*)arg + 0x4c))->FUN_00ac0010(&slot2);
+    int* dst2 = ((int*)((tVarMap*)((char*)arg + 0x4c))->Lookup((unsigned int const*)&slot2));
     *dst2 = 0;
 
     int* entity = (int*)arg;
@@ -1731,7 +1732,7 @@ void** FUN_00ac95f0(void** out, NRefIter src, NRefIter end, void* base)
         if (d) {
             NRef* p = *src.mp;
             *d = p;
-            if (p) p->AddRef();
+            if (p) ((S_00a02c30*)p)->f();
         }
         *out = (char*)*out + 4;
     }
@@ -1745,7 +1746,7 @@ void FUN_00ac9630(NRef** p, NRef** end, NRef*** src)
         NRef* s = (NRef*)*src;
         NRef* old = *p;
         if (s != old) {
-            if (s) s->AddRef();
+            if (s) ((S_00a02c30*)s)->f();
             *p = s;
             if (old) ((cAnimatingCreature_s00a0_4d20*)old)->Release();
         }
@@ -1759,7 +1760,7 @@ void FUN_00ac9680(NRef** p, unsigned int n, NRef*** src)
         if (out) {
             NRef* s = (NRef*)*src;
             *out = s;
-            if (s) s->AddRef();
+            if (s) ((S_00a02c30*)s)->f();
         }
         --n;
         ++out;

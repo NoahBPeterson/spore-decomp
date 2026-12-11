@@ -16,6 +16,13 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
+struct S_0093c3e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int f();  // 0x0093c3e0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
@@ -36,6 +43,7 @@ struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cp
 }; } }
 struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
     void FinishRequest(ResourceRequest*, int);  // 0x008ffb40
+    void* FindRequest(unsigned int);  // 0x008ff320
 };
 struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool CancelJob(unsigned int);  // 0x00943910
@@ -110,7 +118,6 @@ struct D290 : BaseA2, BaseB2 {
     __declspec(noinline) D290(int x);
 };
 struct LogFilter {
-    void AddRef();              // 0x93c3e0
 };
 struct LogFilterPtr {        // eastl/EA AutoRefCount<LogFilter>
     LogFilter* mp;
@@ -118,7 +125,7 @@ struct LogFilterPtr {        // eastl/EA AutoRefCount<LogFilter>
         if (p != mp) {
             LogFilter* old = mp;
             if (p)
-                p->AddRef();
+                ((S_0093c3e0*)p)->f();
             mp = p;
             if (old)
                 ((EA::Internet::INetFileCache*)old)->Release();
@@ -255,7 +262,6 @@ struct ResourceRequest {
     char pad2d[0x38 - 0x2d];
     unsigned mKey;              // +0x38
     bool SetEncoding(int, int);   // 0x9002f0
-    void SetStream(IStreamLike* s);     // 0x836480
 };
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
 {
@@ -459,7 +465,6 @@ struct MsgServer2 {
 MsgServer2* __cdecl GetServer2();                                    // 0x883860
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
 struct ReqProvider {
-    ResourceRequest* FindRequest(int id);                           // 0x8ff320
 };
 struct AuthSvc {
     virtual void a0();
@@ -857,7 +862,7 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             const char* mime = 0;
             if (((EA::Internet::INetFileCache_s0094_8de0*)cache)->GetCachedDataStream(url.b, (IStream**)&cached, &mime)) {
                 SetRequestTypeInfo(req, mime);
-                req->SetStream(cached);
+                ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)cached);
                 ((ResourceProvider*)mpProvider)->FinishRequest(req, 2);
                 return true;
             }
@@ -911,7 +916,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
     if (((HttpHandler2*)((char*)this - 0xc))->inited && id == 0x338cd0e) {
         if (msg)
             msg->AddRef();
-        ResourceRequest* req = ((HttpHandler2*)((char*)this - 0xc))->mpProvider->FindRequest(msg->reqId);
+        ResourceRequest* req = ((ResourceRequest*)((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FindRequest(msg->reqId));
         if (req == 0) {
             msg->Release();
             return true;
@@ -934,7 +939,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
             } else {
                 ((MemStream*)stream)->Open(0, 0);
             }
-            req->SetStream((IStreamLike*)resp->stream);
+            ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)((IStreamLike*)resp->stream));
             ((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FinishRequest(req, 2);
             key = req->mKey;
         } else {

@@ -47,6 +47,19 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+struct Component;
+struct cSpaceShip_s00c3_7120 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetReach();  // 0x00c37120
+};
+struct Sub_s00c3_7720 {  // defined in SPGonzago/SmallFunctions.cpp
+    char* B7720();  // 0x00c37720
+};
+struct Behaviour_s00c3_8b00 {  // defined in SPGonzago/SmallFunctions.cpp
+    Component* GetTargetComponent();  // 0x00c38b00
+};
+struct Behaviour_s00c3_8b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    Component* GetService();  // 0x00c38b80
+};
 namespace SP {
 struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
     unsigned int GetColorID() const;  // 0x006c0200
@@ -112,10 +125,7 @@ extern struct RRngObj g_rng;   // 0x01601760 (the RNG object itself)
 struct Sub {                             // view on the outer object (this in ecx)
     void  Be70(void* p);                 // 0x00c3be70
     char* B00();                         // 0x00c38b00  -> returns an object*
-    char* B80();                         // 0x00c38b80  -> returns an object*
-    char* B7720();                       // 0x00c37720  -> returns an object*
     bool  C8990(int a);                  // 0x00c38990
-    float C7120();                       // 0x00c37120  (this = the target object)
 };
 struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 0 args)
 struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
@@ -208,8 +218,6 @@ class cSpace {
   bool __cdecl Update(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8);
   bool __cdecl UpdateTarget(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8);
 
-  void* Fun_c38b00();                                          // 0x00c38b00: thiscall, returns [this+0x7a8]
-  void* Fun_c38b80();                                          // 0x00c38b80: thiscall, returns [this+0x7ac]
   void  Fun_c3be70(const void* arg);                           // 0x00c3be70: thiscall, ret 4
 
   char        pad0[0x34];                     // +0x00
@@ -436,7 +444,6 @@ virtual void v17();
     bool          IsBaby();                                   // 0x00c0b770
     bool          IsEpic();                                   // 0x00c0c0e0
     cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
-    cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
     void SetTargetDistance(float distance);                   // 0x00c3daa0
     void SetTargetPosition(const Vec3_s00dc_2720& position);             // 0x00c3be70
@@ -839,7 +846,7 @@ bool FUN_00dc0230(char* self)
         v.y = pa2[1] + y1;
         v.z = pa2[2] + z1;
         ((Sub*)self)->Be70(&v);
-        ((UFO*)self)->func3daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
+        ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
         *(byte*)(self + 0x624) = 1;
     }
     if (*(char*)(*(int*)(self + 0x68c) + 0x74c) == 0) {
@@ -855,7 +862,7 @@ bool FUN_00dc0230(char* self)
         v.y = pa[1] + y1;
         v.z = pa[2] + z1;
         ((Sub*)self)->Be70(&v);
-        ((UFO*)self)->func3daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
+        ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
         *(byte*)(self + 0x624) = 1;
     }
     return true;
@@ -1004,7 +1011,7 @@ bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
 // @ 0x00dc08f0
 bool FUN_00dc08f0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
 {
-    char* o = ((Sub*)self)->B80();
+    char* o = ((char*)((Behaviour_s00c3_8b80*)self)->GetService());
     if (o != 0) {
         char* info = (char*)(*(void* (__thiscall**)(char*, void*))((char*)*(void**)o + 0xc))(o, (void*)0x1186577);
         if (info != 0) {
@@ -1026,7 +1033,7 @@ bool FUN_00dc08f0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
 // @ 0x00dc0980
 bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, Vec3* pos)
 {
-    char* o = ((Sub*)self)->B80();
+    char* o = ((char*)((Behaviour_s00c3_8b80*)self)->GetService());
     if (o == 0) return false;
     char* infoF = (char*)(*(void* (__thiscall**)(char*, unsigned))((char*)*(void**)o + 0xc))(o, 0x11c0ba3);
     char* infoH = (char*)(*(void* (__thiscall**)(char*, void*))((char*)*(void**)o + 0xc))(o, (void*)0x1186577);
@@ -1051,7 +1058,7 @@ bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
             return true;
         }
     }
-    char* u = ((Sub*)self)->B7720();
+    char* u = ((Sub_s00c3_7720*)self)->B7720();
     if (u != 0) {
         float f = ((Sub2*)u)->F10();
         float* ps = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)(self + 0x34) + 0x2c))(self + 0x34);
@@ -1211,8 +1218,8 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   }
 
   // Retarget test: if the target is farther than the threshold, drop it.
-  if (heldObject != Fun_c38b00()) {
-    void* u = Fun_c38b00();
+  if (heldObject != ((Behaviour_s00c3_8b00*)this)->GetTargetComponent()) {
+    void* u = ((Behaviour_s00c3_8b00*)this)->GetTargetComponent();
     if (u != 0) {
       void* o = reinterpret_cast<FnPStr>(VT(u)[0xc / 4])(u, 0x01186577);
       if (o != 0) {
@@ -1229,7 +1236,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
           }
           void* sub = &sub508;
           reinterpret_cast<FnV0>(VT(sub)[0x38 / 4])(sub);
-          int t = Fun_b67740(Fun_c38b00());
+          int t = Fun_b67740(((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
           if (t != 0) {
             void* sub2 = reinterpret_cast<char*>(t) + 0x508;
             reinterpret_cast<FnV0>(VT(sub2)[0x38 / 4])(sub2);
@@ -1243,7 +1250,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   // Blend toward the target.
   float W[3] = {0.0f, 0.0f, 0.0f};  // W[0] is uStack_7c; W[1] and W[2] are filled from the stage-2 result.
   float fStack_84, fStack_88, uStack_80, fStack_64, fStack_60, fStack_5c;
-  bool bEq = (heldObject == Fun_c38b00());
+  bool bEq = (heldObject == ((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
   fStack_84 = 1.0f;
   if (bEq) {
     uStack_80 = *reinterpret_cast<const float*>(0x0159d5cc);
@@ -1382,7 +1389,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   }
   unsigned char* u80b = reinterpret_cast<unsigned char*>(&uStack_80);
   if (u80b[3] != 0 && target == 0) {
-    void* p = reinterpret_cast<cSpace*>(heldObject)->Fun_c38b80();
+    void* p = reinterpret_cast<cSpace*>((void*)((Behaviour_s00c3_8b80*)(heldObject))->GetService());
     if (p != 0) {
       int r = reinterpret_cast<FnIArg>(VT(p)[0xc / 4])(p, 0xee9b2232u);
       if (r != 0) {
@@ -1420,7 +1427,7 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
         out->mWeight = kRingWeightC;
         break;
     case 6: {
-        cGroup* group = self->GetTargetGroup();
+        cGroup* group = ((cGroup*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent());
         out->mWeight = (group != 0 && group->FindMember(kGroupMemberKey) != 0)
                      ? kRingWeightA : kRingWeightB;
         out->mRadius = kRingRadiusD;

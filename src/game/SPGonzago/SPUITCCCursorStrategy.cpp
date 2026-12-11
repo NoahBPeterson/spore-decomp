@@ -19,6 +19,13 @@ using SP::cCombatant;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cCommunity_s00fe_2ec0;
+struct ISimTicker_s0080_1400 {  // defined in Spui/SmallFunctions.cpp
+    bool SmoothTickToggle();  // 0x00801400
+};
+struct cCreatureLike_s00bc_e5c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cCommunity_s00fe_2ec0* GetCommunity();  // 0x00bce5c0
+};
 class cGameData_s00b2_5c30;
 class cISPUICursorAttachment;
 class cSPUIRolloverCivCityHall;
@@ -149,7 +156,6 @@ struct cTurret : cGameObject {
     ISpatial mSpatial;                           // +0x34
     uint32_t pad38[(0x588 - 0x38) / 4];
     cCombatant mCombatant;                       // +0x588
-    cGameObject* GetTarget();                    // 0x00BCE5C0
 };
 struct cCity : cGameObject {                     // owner of a city hall
     uint32_t pad04[(0x120 - 4) / 4];
@@ -297,7 +303,6 @@ template <class T> struct AutoRefCount {
     operator T*() const { return mpObject; }
 };
 struct cCursorManager {
-    bool IsDefaultCursor();                      // 0x00801400
     void* GetAttachment();                       // 0x00801920
 };
 cCursorManager* __cdecl CursorManager();                          // 0x0067CAB0
@@ -318,7 +323,6 @@ virtual void _v24();
     uint32_t pad48[(0xa8 - 0x48) / 4];
     cGameObject* mpCity;                         // +0xa8
     void Update();                               // 0x00E2B9D0
-    IWindow* GetRootWindow();                    // 0x00828100 (cSPUIPropertyLayout)
 };
 struct cRolloverVehicle {
     uint32_t pad[0x78 / 4];
@@ -776,7 +780,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             return true;
         }
 
-        if (!mbDisabled && cursorMgr->IsDefaultCursor()) {
+        if (!mbDisabled && ((ISimTicker_s0080_1400*)cursorMgr)->SmoothTickToggle()) {
             ((cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x1002);
             int selectionMode = 0;
             ITerrainCursor* terrainCursor = GetGameTerrainCursor();
@@ -859,7 +863,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     if (city->mSpatial.IsPlayerOwned())
                         mpCityRollover->mpCity = city;
                     ((cCity_s00bd_de70*)city)->UpdateCityHallRollover((cSPUIRolloverCivCityHall*)mpCityRollover);
-                    IWindow* window = mpCityRollover->GetRootWindow();
+                    IWindow* window = ((IWindow*)((cSPUIPropertyLayout*)mpCityRollover)->GetRootWindow());
                     int flipped;
                     PositionRollover(&cityHall->mSpatial, window->GetArea(), &x, &y, &flipped, 0.0f);
                     window->SetLocation(x, y);
@@ -962,7 +966,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     if (building && !building->mSpatial.IsPlayerOwned() && building->mCombatant.GetDamageState() != 2)
                         target = building->GetOwner();
                     else if (turret && !turret->mSpatial.IsPlayerOwned() && turret->mCombatant.GetDamageState() != 2)
-                        target = turret->GetTarget();
+                        target = ((cGameObject*)((cCreatureLike_s00bc_e5c0*)turret)->GetCommunity());
                     else
                         goto noTarget;
                     if (target) {
@@ -1053,7 +1057,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
 
     if (mpCityRollover->mbVisible || IsPieMenuOpen()) {
         AutoRefCount<IWindow> focus(((IWindowManager*)SP::ModelManager())->GetFocusWindow(1));
-        IWindow* root = mpCityRollover->GetRootWindow();
+        IWindow* root = ((IWindow*)((cSPUIPropertyLayout*)mpCityRollover)->GetRootWindow());
         if (root && !root->IsAncestorOf(focus))
             HideCityRollover();
         if (!cSPPieMenu_ContainsWindow(focus))

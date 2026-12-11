@@ -21,6 +21,12 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
+    void DtorSharedLibVec();  // 0x005c7f10
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -42,7 +48,6 @@ struct cGameObject {                                          // the caller's ob
     virtual void* v3(uint32_t kind);                          // +0x0c
 };
 struct cSPCreatureBase {
-    void* GetSpeciesProfile();                                // 0x00c0bbd0
 };
 struct cNameProvider {                                        // queried with 0xe9cb8ba
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -74,7 +79,6 @@ struct cVector18 {                                            // eastl vector li
     void* mBegin;                                             // +0x00
     void* mEnd;                                               // +0x04
     void* mCapacity;                                          // +0x08
-    void Destroy();                                           // 0x005c7f10
 };
 struct cGrid {
     void*    mField00;                                        // +0x00
@@ -209,7 +213,6 @@ struct cRefVector {
     u32*  mBegin;
     u32*  mEnd;
     u32*  mCap;
-    void  Reserve(u32 n);                                  // 0x00d01790
     void* erase(u32* first, u32* last);                    // 0x005c2170
     void  DoInsert(u32* pos, void** val);                  // 0x005c8480
 };
@@ -283,7 +286,7 @@ const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
     if (obj != 0) {
         void* creature = obj->v3(0xce9f6639);
         if (creature != 0) {
-            void* profile = ((cSPCreatureBase*)creature)->GetSpeciesProfile();
+            void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
             if (profile != 0) {
                 static WString s_Name;
                 ((cSpeciesName*)profile)->GetUiName(&s_Name);
@@ -415,7 +418,7 @@ void cGrid::Destroy()
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);
     }
-    ((cVector18*)((char*)this + 0x18))->Destroy();
+    ((VecStub_s005c_7f10*)((char*)this + 0x18))->DtorSharedLibVec();
     if (mField08 != 0) {
         ((cRefObject*)mField08)->Release();
     }
@@ -508,7 +511,7 @@ extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx) throw
 bool cPaletteGrid::AddPages(u32 count)
 {
     cRefVector& pages = mPages;
-    pages.Reserve((u32)(pages.mEnd - pages.mBegin) + count);
+    ((V_00d01790*)&pages)->f((u32)(pages.mEnd - pages.mBegin) + count);
     for (u32 i = 0; i < count; i++) {
         u8* mem = (u8*)operator new[](0x18, "UI/TiledLayout", 0, 0, 0, 0);
         cSPUILayout* layout = 0;

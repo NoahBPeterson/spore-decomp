@@ -195,7 +195,6 @@ class cSPUILayout_s0060_68c0 {
   virtual int AddRef();
   virtual int Release();
   bool Init(const ResourceKey& key, bool b, uint32_t groupID);  // 0x008120d0 (cSPUILayout::Init)
-  IWindow_s0060_68c0* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
   uint32_t pad[2];
 };
@@ -1642,7 +1641,6 @@ struct Property {
     if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false);
   }
   void Set(uint16_t type, uint32_t flags, const void* pData, unsigned int elementSize, unsigned int count);  // 0x0093dd80
-  void SetValueBool(const bool& value);  // 0x00422e20
   void Destruct(bool b);                 // 0x0093db80
   const void* GetDataPtr() const {
     if (mnFlags & 0x30) return *(void* const*)this;
@@ -1808,7 +1806,7 @@ namespace SP { namespace Pollen {
 void cAuthManager_s0060_68c0::EndLoginDialog()
 {
   MessageServer()->PostMSG(0x4fd2bd3, 0, 0);
-  SPUIHelpers::EndModal(mpLoginLayout->FindWindowByID(0x40cf9b0, true), 0, true);
+  SPUIHelpers::EndModal(((IWindow_s0060_68c0*)((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true)), 0, true);
   ((cSPUILayout*)mpLoginLayout)->Shutdown(true);
   delete mpLoginLayout;
   mpLoginLayout = 0;
@@ -1820,8 +1818,8 @@ namespace SP { namespace Pollen {
 void cAuthManager_s0060_68c0::SetLoginDialogVisible(bool visible)
 {
   if (mpLoginLayout) {
-    mpLoginLayout->FindWindowByID(0x40cf9b0, true)->SetFlag(1, visible);
-    IWindow_s0060_68c0* w = mpLoginLayout->FindWindowByID(0x40cf9b0, true);
+    ((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true)->SetFlag(1, visible);
+    IWindow_s0060_68c0* w = ((IWindow_s0060_68c0*)((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true));
     if (visible)
       SPUIHelpers::BeginModal(w, 0, true);
     else
@@ -1885,10 +1883,10 @@ namespace SP { namespace Pollen {
 bool cOfflineConfirmationDialog::Init()
 {
   if (mLayout.Init(ResourceKey(0xf69e2034, 0x510a95b, 0x40464100), true, 0x5b598f7)) {
-    IWindow_s0060_68c0* message = mLayout.FindWindowByID(0x50fad88, true);
+    IWindow_s0060_68c0* message = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50fad88, true));
     if (message) {
       SPUIHelpers::AutoSizeWindowForText(message, 1, 0);
-      IWindow_s0060_68c0* button = mLayout.FindWindowByID(0x50fb5d0, true);
+      IWindow_s0060_68c0* button = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50fb5d0, true));
       if (button) {
         SPUIHelpers::AutoSizeWindowForText(button, 0, 0);
         const EA::UTFWin::Rect* area = &button->GetArea();
@@ -1897,7 +1895,7 @@ bool cOfflineConfirmationDialog::Init()
         button->SetLocation(x, area->top);
       }
     }
-    IWindow_s0060_68c0* root = mLayout.FindWindowByID(0x50f92d8, true);
+    IWindow_s0060_68c0* root = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50f92d8, true));
     if (root) {
       root->AddWinProc(this);
       return true;
@@ -2442,17 +2440,17 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (mbSavedPrefsFlag) {
     Property prop;
-    prop.SetValueBool(mbSavedPrefsFlag);
+    ((Variant*)&prop)->SetChar((char const*)mbSavedPrefsFlag);
     pList->SetProperty(0x6390ede, &prop);
   }
   {
     Property prop;
-    prop.SetValueBool(mbPlayOffline);
+    ((Variant*)&prop)->SetChar((char const*)mbPlayOffline);
     pList->SetProperty(0x40e3d98, &prop);
   }
   {
     Property prop;
-    prop.SetValueBool(mbPrompt);
+    ((Variant*)&prop)->SetChar((char const*)mbPrompt);
     pList->SetProperty(0x440a514, &prop);
   }
   void* pSaveArea = SP_GetSaveArea(0x11ac192);

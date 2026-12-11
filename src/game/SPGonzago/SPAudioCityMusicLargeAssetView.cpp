@@ -8,6 +8,9 @@
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+struct cPlayerCityMusic_s00ea_cda0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetState(int);  // 0x00eacda0
+};
 void operator delete[](void*);  // 0x00f47380
 struct IFace;
 struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
@@ -129,7 +132,6 @@ public:
     virtual void v1c();
     virtual void v20();
     virtual void SetPosition(Vec3_s00ea_1f90* pPos);  // +0x24
-    void SetState(uint32_t id);                       // 0x00eacda0
     void Play(bool bPlay);
     bool LoadData(void* pData);
     void PlayMelody(int a);
@@ -532,7 +534,7 @@ bool cCityMusicLargeAssetView_s00ea_1900::Show(IWindow* pParent, cSPAssetData* p
     }
     if (pManager->Has(pData->GetResourceKey(&pKey, 0, 0, 0, 0))) {
         FUN_00eb0b70(mpMusic, 0, pKey);
-        mpMusic->SetState(0x7b1e9d20);
+        ((cPlayerCityMusic_s00ea_cda0*)mpMusic)->SetState(0x7b1e9d20);
         Vec3_s00ea_1f90 pos = { 0.0f, 0.0f, 0.0f };
         mpMusic->SetPosition(&pos);
     }

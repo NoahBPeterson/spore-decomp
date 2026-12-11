@@ -16,6 +16,9 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -115,7 +118,6 @@ struct TWStr {                       // eastl::basic_string<wchar_t, eastl::allo
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
     void operator_assign(const TWStr* o);             // 0x0057cb60 (operator=)
-    void appendPtr(const wchar_t* p);                 // 0x00599bb0 (operator+=)
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
     void append_n(unsigned n, wchar_t c);             // 0x0042d2e0
 };
@@ -172,7 +174,6 @@ class TArgs {                        // EA::ArgScript::cArguments, 0x38 bytes
 public:
     char mData[0x40];
     TArgs(const char* text);                                                  // 0x008386d0
-    const char** OptionArguments(const char* name, int* pCount, int a, int b);   // 0x00838130
     ~TArgs();                                                                 // 0x00837fa0
 };
 struct TArgList {                    // eastl::vector<const char*, sp_vector_allocator>
@@ -748,7 +749,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             TVar* v = vars.mpEnd - 1;
             v->id = EA::Hash::FNV1_String8(list.mpBegin[idx], 0x811c9dc5, 1);
             int count;
-            const char** vals = args.OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff);
+            const char** vals = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff));
             for (int j = 0; j < count; ++j) {
                 if (j == 0) {
                     TWStrLocal w;
@@ -791,7 +792,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         }
     }
     out.assign_n(1, L'~');
-    out.appendPtr(token);
+    ((UrlString_s0059_9bb0*)&out)->AppendString(token);
     out.append_n(1, L'~');
     return true;
 }

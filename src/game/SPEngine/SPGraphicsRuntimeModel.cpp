@@ -8,6 +8,9 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+struct D_004c0570 {  // defined in SPBake/_at_004c0570.cpp
+    int FUN_004c0570(int, int);  // 0x004c0570
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cMDBoneTransform; }
 struct ComplexityBlock {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -90,8 +93,7 @@ __forceinline void PushBack(RefVec* v, RCObj** src) {
     }
 }
 struct FixBase { char* b; char* e; char* cap; uint32_t alloc; char* pool; uint32_t pad; };
-struct FixA : FixBase { uint32_t buf[256]; void sub_4c0570(int n, int v);
-    ~FixA() { if (b && b != pool) operator delete[](b); } };
+struct FixA : FixBase { uint32_t buf[256];    ~FixA() { if (b && b != pool) operator delete[](b); } };
 struct FixB : FixBase { uint32_t buf[12 * 256]; void sub_774df0(int n);
     ~FixB() { if (b && b != pool) operator delete[](b); } };
 struct FixC : FixBase { uint32_t buf[44 * 256]; void sub_774e50(int n);
@@ -659,7 +661,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     }
     int M = rb ? rb->count : 0;
 
-    FixA A; A.sub_4c0570(N, -1);
+    FixA A; ((D_004c0570*)&A)->FUN_004c0570(N, -1);
     FixB B; B.sub_774df0(M);
     FixC C; C.sub_774e50(M);
     FixD D; D.sub_774eb0(N);

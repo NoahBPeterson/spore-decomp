@@ -15,6 +15,10 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
 void f_47410(void*, void*);  // 0x00f47410
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace ResourceMan { class Manager; } }
@@ -987,7 +991,6 @@ struct ResourceRequest_s0083_6bd0 {
     char mPad00[0x0c];
     const wchar_t* mPath;               // +0x0c
     void SetProperty(int value);        // 0x00a355e0
-    void SetStream(int stream);         // 0x00836480
 };
 struct ResourceProvider {
     void FinishRequest(ResourceRequest*, int);   // 0x008ffb40 (ResourceProvider::FinishRequest)
@@ -1435,7 +1438,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
             int stream = 0;
             int record = OpenRecordAsStream_00808660(1, (int*)&key, &stream);
             if (record != -1) {
-                req->SetStream(stream);
+                ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
                 mpProvider->FinishRequest((ResourceRequest*)req, 2);
                 EraseEntry(record);
                 return true;

@@ -39,6 +39,12 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+struct R00540520 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x00540520
+};
+struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Count() const;  // 0x008d3ac0
+};
 struct VecHandle;
 namespace ImportRead { struct IStream_s005f_b430; }
 namespace ImportRead { struct ImportInfoData; }
@@ -122,7 +128,6 @@ struct Services {
 #define g_Svc (*(Services**)0x016c7aa4)    // 0x016c7aa4
 bool __cdecl FUN_00efc9c0();                              // 0x00efc9c0
 struct cGridProvider {
-  uint32_t GetCount();                                    // 0x008d3ac0
   void* GetPath(int32_t mode);                            // 0x00688ed0
 };
 using EA::IO::FileStream;
@@ -140,7 +145,6 @@ struct V3Vector {                                          // eastl::sp_vector<V
   V3* mpBegin;                                             // +0x00
   V3* mpEnd;                                               // +0x04
   V3* mpEndCapacity;                                       // +0x08
-  void Destroy();                                          // 0x00540520
 };
 struct cFillResult {
 };
@@ -188,7 +192,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   if (!FUN_00efc9c0())
     return false;
   cGridProvider* pProvider = (cGridProvider*)pObj;
-  if (pProvider->GetCount() >= 1) {
+  if (((S_008d3ac0*)pProvider)->Count() >= 1) {
     FileStream stream((const wchar_t*)pProvider->GetPath(0));
     stream.AddRef();
     if (!stream.Open(1, 3, 1, 0)) {
@@ -226,23 +230,23 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   if (id == -1) {
     int32_t key = FUN_00eece20(&first);
     if (key == 0x867a9ee9) {
-      grid.Destroy();
+      ((R00540520*)&grid)->F();
       return false;
     }
     void* pService = *((void**)((uint8_t*)g_Svc + 0x14));
     cIconService* pIcons = (cIconService*)*((void**)((uint8_t*)pService + 0x14));
     if (pIcons->GetIconCount(key) < 1) {
-      grid.Destroy();
+      ((R00540520*)&grid)->F();
       return false;
     }
     id = ((cPointTable*)mpTable08)->FindPoint(&first);
     if (id == -1) {
-      grid.Destroy();
+      ((R00540520*)&grid)->F();
       return false;
     }
     ((ScnRecBody*)pIcons)->RemoveIcon(id);
   }
   bool bDone = RefreshGrid(id);
-  grid.Destroy();
+  ((R00540520*)&grid)->F();
   return bDone;
 }

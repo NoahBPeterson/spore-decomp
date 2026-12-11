@@ -11,6 +11,9 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
 void operator delete[](void*);  // 0x00f47380
 struct WinXHTMLRetail {  // defined in UTFSpore_Win32/winxhtml.cpp
     void SetDefaultCursor(int);  // 0x00992e60
@@ -174,7 +177,6 @@ struct WString {
     wchar_t* mpCapacity;
     int      mAlloc;
 
-    void Append(const wchar_t* str);                                     // 0x00599bb0
 };
 
 struct FormOps {
@@ -734,7 +736,7 @@ bool cXHTMLFrameSet::HandleFormSubmit(EA::UTFWin::IWindow* p, EA::XHTML::DOM::Fo
         s.mpEnd = 0;
         s.mpCapacity = 0;
         ((cWString*)&s)->RangeInitialize(fs.mpBegin);
-        s.Append(L"?");
+        ((UrlString_s0059_9bb0*)&s)->AppendString(L"?");
         formOps->GatherFormData(FormParamCallback, &s);
         HandleLocationChange(p, s.mpBegin, 0, 0);
         if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)

@@ -3,6 +3,10 @@
 #include <math.h>
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+struct cTribeList;
+struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cTribeList* GetTribes();  // 0x00bef6c0
+};
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
@@ -91,7 +95,6 @@ struct COps_s00fe_b120
     u32  FUN_00ba9370();                   // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
     void* FUN_00c308d0();                  // 0x00c308d0
-    void* FUN_00bef6c0();                  // 0x00bef6c0
     void* FUN_00c8b360();                  // 0x00c8b360
     float* FUN_005c65e0();                 // 0x005c65e0
     float FUN_00ffbfd0();                  // 0x00ffbfd0
@@ -266,7 +269,7 @@ void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 fl
 void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
 {
     void** stars = (void**)MOPS_s00fe_b120(empire)->FUN_00c308d0();
-    void** other = (void**)MOPS_s00fe_b120(empire)->FUN_00bef6c0();
+    void** other = (void**)((cCivilization_s00be_f6c0*)MOPS_s00fe_b120(empire))->GetTribes();
     i32 count = ((char*)stars[1] - (char*)stars[0]) >> 2;
     bool drew = false;
 

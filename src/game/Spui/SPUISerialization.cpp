@@ -296,7 +296,6 @@ struct ObjectList {
     AutoRefCount<IUnknown32>* mpEnd;        // +0x04
     void Reserve(unsigned n);                               // @ 0x82C650
     void push_back(const AutoRefCount<IUnknown32>& v);      // @ 0x82CCF0
-    void push_back_null();                                  // @ 0x82CCB0
 };
 ISerializable* interface_cast_ISerializable(AutoRefCount<IUnknown32>* slot);   // @ 0x82B900
 struct ResourceManager {
@@ -334,18 +333,15 @@ struct BindDesc {
 struct RLEHitMask_s0082_cd30 : IUnknown32 {
     char mPad[0x24];
     RLEHitMask_s0082_cd30();                                           // @ 0x82C190
-    void BuildAssign(const int* size, void* data);          // @ 0x9574C0
 };
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // @ 0xf473a0
 struct U16Buffer {
     uint16_t* mpData;
     char mPad[0x14];
     U16Buffer() {}
-    void Resize(unsigned count, const void* fill);          // @ 0x82CC60
     ~U16Buffer();                                           // @ 0x7A41A0
 };
 struct SerCollection {
-    void NotifyBound(IUnknown32* obj);                      // @ 0x998FC0
 };
 struct DeserializeHelper {
     IStream* mpStream;                      // +0x000
@@ -801,14 +797,14 @@ bool DeserializeHelper::ProcessStream()
                         return false;
                     }
                     U16Buffer data;
-                    data.Resize(rleCount, &kind);
+                    ((U16Vec*)&data)->Init(rleCount, &kind);
                     if (mpStream->Read(data.mpData, rleCount * 2) != rleCount * 2) {
                         scope.Release();
                         return false;
                     }
                     RLEHitMask_s0082_cd30* mask = new("UTFWin/RLEHitMask", 0, 0, 0, 0) RLEHitMask_s0082_cd30;
                     int dims[2] = { size[0], size[1] };
-                    mask->BuildAssign(dims, &data);
+                    ((HitMask*)mask)->BuildAssign(dims, (UShortVec*)&data);
                     AutoRefCount<IUnknown32> ref(mask);
                     objects->push_back(ref);
                     continue;
@@ -828,7 +824,7 @@ bool DeserializeHelper::ProcessStream()
             keyDesc.pad = 0x19AEF76;
             keyDesc.c = key[2];
             mgr->GetResource(key, &resource, 0, 0, 0, &keyDesc);
-            objects->push_back_null();
+            ((U16Vec*)objects)->AddZero();
             (objects->mpEnd - 1)->Set(resource);
         }
         // fourth group: objects created through the factory by id
@@ -892,7 +888,7 @@ bool DeserializeHelper::ProcessStream()
                 return false;
             }
             if (flags & 0x8000)
-                mpOutput->NotifyBound(objects->mpBegin[index].mp);
+                ((Misc34*)mpOutput)->f98fc0(objects->mpBegin[index].mp);
             int propCount = flags & 0x7FFF;
             if (propCount > 200) {
                 scope.Release();

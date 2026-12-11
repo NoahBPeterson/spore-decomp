@@ -12,6 +12,11 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
@@ -143,7 +148,6 @@ struct InvMeter {
     float mfMax;                            // +0x7f8
 };
 struct cSPSimulatorSpaceGame {
-    InvMeter* GetPlayerInventory();         // 0x00a1ad60
 };
 void*     GetUFOSimulator();                // 0x00ffbe50
 int       GetPlayerEmpire2Int(cEmpire* e);  // 0x00c30cb0
@@ -688,7 +692,7 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
             sel = &hi;
         lo = data[*sel];
     }
-    InvMeter* inv = ((cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+    InvMeter* inv = ((InvMeter*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
     float budget = inv->mfMax - inv->mfCurrent;
     float scaled = budget * lo;
     int   base = (int)scaled;                       // cvttss2si + ceil correction

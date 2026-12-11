@@ -34,6 +34,9 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+struct cTelemetry_s007e_af20 {  // defined in SPEngine/SmallFunctions.cpp
+    void Configure(bool);  // 0x007eaf20
+};
 void operator delete[](void*);  // 0x00f47380
 struct bio_method_st;
 struct bio_st;
@@ -327,7 +330,6 @@ struct cTelemetry {
     struct RefSub { virtual void AddRef(); virtual void Release(); } mRef; // +8
     char padc[0x40 - 0xc];
     cTelemetry();                                                  // 0x007ec0a0
-    void Configure(bool dump);                                     // 0x007eaf20
     void AddRef() { mRef.AddRef(); }
     void Release() { mRef.Release(); }
 };
@@ -1160,7 +1162,7 @@ bool cAppSystem::Init(CommandLine* cmd)
         AppInit::cTelemetry* t = mTelemetry;
         RegisterTelemetry(t);
         AppInit::cTelemetry* t2 = mTelemetry;
-        t2->Configure(dumpTelemetry);
+        ((cTelemetry_s007e_af20*)t2)->Configure(dumpTelemetry);
     }
 
     gAppProperties->AddRef();

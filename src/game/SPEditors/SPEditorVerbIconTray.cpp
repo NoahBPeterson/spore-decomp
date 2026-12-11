@@ -20,6 +20,15 @@
 #include "cSPUILayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
+struct cSPEditorVerbIcon_s005e_1f90 {  // defined in SPEditors/SmallFunctions.cpp
+    void SetIgnoreKeyPress(bool);  // 0x005e1f90
+};
+struct cSPEditorVerbIcon_s005e_1fc0 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetState();  // 0x005e1fc0
+};
+struct cSPEditorVerbIcon_s005e_2ca0 {  // defined in SPEditors/SmallFunctions.cpp
+    void RefreshLevel();  // 0x005e2ca0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace Math { struct Rectangle; }
 namespace SP {
@@ -427,7 +436,6 @@ class cSPEditorVerbIcon_s005e_6b40 {
   PV(0)
   virtual int Release();
   void UpdateRollover(IWindow_s005e_6b40* parent);
-  void RefreshLevel();
 };
 }
 namespace SP {
@@ -681,12 +689,10 @@ class cSPEditorVerbIcon_s005e_7830 {
   cSPEditorVerbIcon_s005e_7830();                                 // 0x5e2000
   void FUN_005e3920();                                 // 0x5e3920
   float FUN_005e1f80();                                // 0x5e1f80
-  void FUN_005e1f90(bool value);                       // 0x5e1f90
   void FUN_005e2890(Math::Rectangle_s005e_7830* out);             // 0x5e2890
   void SetArea(Math::Rectangle_s005e_7830 area);                  // 0x5e2960
   void SetState2();                                    // 0x5e3d40
   struct IconData* GetData();                          // 0x5e2d00
-  int GetState();                                      // 0x5e1fc0
   IWindow_s005e_7830* GetWindow();                     // 0x7f54d0
 };
 }
@@ -1199,7 +1205,7 @@ bool cSPEditorVerbIconTray_s005e_6b40::CheckMessage(IWindow_s005e_6b40* w, void*
       if (mRollover)
         mRollover->MarkDirty();
       if (mpOwner)
-        mpOwner->RefreshLevel();
+        ((cSPEditorVerbIcon_s005e_2ca0*)mpOwner)->RefreshLevel();
     }
   }
   return false;
@@ -1257,7 +1263,7 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
       v = ((SP::cSPEditorVerbIcon_s005e_2470*)mVerbIcons.mpBegin[i].mpObject)->GetLevel(true);
     level = level + v;
     changed = changed || animated;
-    if (mVerbIcons.mpBegin[i].mpObject->GetState() == 1) {
+    if (((cSPEditorVerbIcon_s005e_1fc0*)mVerbIcons.mpBegin[i].mpObject)->GetState() == 1) {
       mWinIconPanel->RemoveWindow(mVerbIcons.mpBegin[i].mpObject->GetWindow());
       mVerbIcons.mpBegin[i].mpObject->LayoutShutdown();
       mVerbIcons.mpBegin[i] = 0;
@@ -1644,7 +1650,7 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
                         mIconsHaveChargeDials);
     icon->mField17c = mField11c;
     ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->SetEnabled(mIsEnabled);
-    icon->FUN_005e1f90(mIgnoreKeyPress);
+    ((cSPEditorVerbIcon_s005e_1f90*)icon)->SetIgnoreKeyPress(mIgnoreKeyPress);
     if (mVerbIconAspectRatio == -1.0f) {
       mVerbIconAspectRatio = icon->FUN_005e1f80();
       ((SP::cSPEditorVerbIconTray_s005e_5d40*)this)->SetVerbIconSize();

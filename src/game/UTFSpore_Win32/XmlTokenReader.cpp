@@ -10,6 +10,11 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
 namespace EA {
 namespace Allocator {
 struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
@@ -240,7 +245,6 @@ public:
     ~XmlTextReader();                                    // 0x900b70
     bool       Begin(EA::IO::IStream* s, int flags);     // 0x901440
     bool       Next();                                   // 0x9013e0
-    TokenNode* GetToken();                               // 0xa1ad60
 };
 
 class XmlReader {
@@ -767,7 +771,7 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
         LocalMemoryStream ms(data, 0x80, true, false, 0, "XML/TokenReader");
         ms.SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
         while (tr.Next()) {
-            TokenNode* t = cur = tr.GetToken();
+            TokenNode* t = cur = ((TokenNode*)((SP::cSPSimulatorSpaceGame*)&tr)->GetPlayerInventory());
             if ((flags & 8) && t->mToken == 4 && IsWhiteSpace(t->msName) && IsWhiteSpace(t->msValue))
                 continue;
             ms.SetPosition(0, EA::IO::kPositionTypeBegin);

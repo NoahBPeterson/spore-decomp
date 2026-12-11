@@ -11,6 +11,9 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
 void operator delete[](void*);  // 0x00f47380
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
@@ -163,7 +166,6 @@ struct IHintImage {
 struct ImageRef {
   IHintImage* p;
   ImageRef() : p(0) {}
-  void** AsPPTypeParam(); // 0x00a16f40
   ~ImageRef() { if (p) p->Release(); }
 };
 
@@ -853,7 +855,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
       IWindowOps* p = w5->GetChildImage();
       IWindowOps* y = p ? p->Find(0xef3c47cf) : 0;
       if (h->mIcon.mInstance != 0) {
-        CreateImageFromResource(&h->mIcon, img.AsPPTypeParam(), 0, -1, -1);
+        CreateImageFromResource(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
         y->SetImage(img.p);
       }
       w5->InvalidateLayout();

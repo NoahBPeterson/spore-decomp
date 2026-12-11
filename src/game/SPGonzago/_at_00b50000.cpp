@@ -46,6 +46,14 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+struct node_00a1b6c0;
+struct node_00a42fe0;
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
+struct pool_00a42fe0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a42fe0(node_00a42fe0**, unsigned int);  // 0x00a42fe0
+};
 struct Vec4;
 struct hkPhantom_s0108_3400;
 struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
@@ -570,7 +578,6 @@ struct VOB { G2  virtual void   f0c(void*, float, void*); }; // slot 3 (0xc)
 struct Pair8 { int a, b; };
 struct Ext {
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
-    int*  FUN_00b51780(void*, u32_s00b5_1b00);
     void  FUN_00833840(void*, void*);
     int*  FUN_00645ed0(void*, void*);
     void  FUN_00b4f930(void*, void*, void*);
@@ -827,7 +834,6 @@ struct HkAabbPhantom {
 };
 struct HkWorld_s00b5_37f0 {
     void* addPhantom(void* phantom);        // 0x1083320
-    void  removePhantom(void* phantom);     // 0x1083400
 };
 struct HkCdBody {
 virtual void*  v00();
@@ -1115,12 +1121,11 @@ struct AllocVec {
     char m_pad2c[0x4];
     void* m_empty;         // +0x30
 
-    void __thiscall Deallocate(void* begin, uint32_t capacity);  // 0x00a42fe0
     void Clear();
 };
 void AllocVec::Clear()
 {
-    Deallocate(m_begin, m_capacity);
+    ((pool_00a42fe0*)this)->FUN_00a42fe0((node_00a42fe0**)m_begin, m_capacity);
     void* p = m_begin;
     m_size = 0;
     if (m_capacity > 1 && p != m_empty) {
@@ -1187,7 +1192,6 @@ struct HkHashTable {
     void* m_empty;           // +0x30
 
     uint32_t* FindRef(HkValueRange* key);                  // 0x00b577d0
-    HkHashIter* Find(HkHashIter* out, HkValueRange* key);   // 0x00b51bb0
     void Erase(HkValueRange* key);                          // 0x00b51c20
     void Begin(HkHashIter* out);                            // 0x00594410
     void DoFreeNodes(void** buckets, uint32_t count);       // 0x00a1b6c0
@@ -1567,14 +1571,13 @@ struct BodyMap : FixedHashTable<BodyNode> {
     u8 mBuffers[0x1440 - 0x34];
 
     BodyMap(const BodyMap& other);                                           // 0x00b54640
-    void DoFreeNodes(BodyNode** buckets, u32 n);                             // 0x00a1b6c0
     BodyIterator find(const u32& key);                                       // 0x00645ed0
     BodyIterator erase(BodyIterator it);                                     // 0x00b51640
     hkRigidBody_s00b5_a750*& operator[](const u32& key);                                // 0x00b54750
     BodyNode* endNode() { return mpBucketArray[mnBucketCount]; }
     void clear()
     {
-        DoFreeNodes(mpBucketArray, mnBucketCount);
+        ((pool_00a1b6c0*)this)->FUN_00a1b6c0((node_00a1b6c0**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
     }
     ~BodyMap()
@@ -2676,7 +2679,7 @@ void Big::M_b51df0(unsigned a, unsigned b)
 int* __cdecl FUN_00b51e30(int* out, unsigned a)
 {
     int local[4];
-    int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a);
+    int* p = ((int*)((TblA*)g_1569c98)->equal_range((RangeOut*)local, (unsigned int const*)a));
     int a1 = p[1];
     int a0 = p[0];
     _ReadWriteBarrier();
@@ -2700,7 +2703,7 @@ int* __cdecl FUN_00b51e30(int* out, unsigned a)
 extern "C" void __cdecl FUN_00b51e80(unsigned a1, float a2) throw(...)
 {
     int local[4];
-    int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a1);
+    int* p = ((int*)((TblA*)g_1569c98)->equal_range((RangeOut*)local, (unsigned int const*)a1));
     int* __restrict p3 = p;
     int r0 = p[0];
     int r1 = p[1];
@@ -3605,7 +3608,7 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
         FUN_00b55680(res, (void*)child, 1);
     }
     if (ph != 0)
-        ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->removePhantom((hkPhantom_s0108_3400*)ph);
+        ((hkWorld_s0108_3400*)HKWORLD_S_INSTANCE)->removePhantom((hkPhantom_s0108_3400*)ph);
 }
 
 // @ 0x00b54200
@@ -3868,7 +3871,7 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
 uint32_t* cPairMapInner::Lookup(const SPKeyPair* key)
 {    LookupRec it;
     LookupRec local;
-    ((PairTimerTable*)this)->M_b51bb0((void**)((void**)&local), (int*)((int*)key));
+    ((PairTimerTable*)this)->M_b51bb0((void**)((void**)((void**)&local)), (int*)((int*)((int*)key)));
     if (local.m00 == mpTable[mnIndex]) {
         local.m00 = key->lo;
         local.m04 = key->hi;
@@ -4102,7 +4105,7 @@ void HkSelectOwner::Select(HkPtrPair* pair)
 
     void* endNode = m_table.m_buckets[m_table.m_bucketCount];
     HkHashIter it;
-    m_table.Find(&it, &key);
+    ((PairTimerTable*)&m_table)->M_b51bb0((void**)&it, (int*)&key);
     if (it.m_node != endNode) {
         pair->m_flag = 1;
         return;

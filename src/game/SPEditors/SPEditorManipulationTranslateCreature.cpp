@@ -419,7 +419,6 @@ class cSPEditorModel_s005b_eaf0 {
   void SetUsingSymmetry(bool b);         // FUN_004adc20
   bool IsUsingSymmetry();                // FUN_004adc40
   int GetNumBlocks();                    // FUN_004accf0
-  cSPEditorBlock_s005b_eaf0* GetBlock(int index);   // FUN_004accb0
 };
 }
 namespace SP {
@@ -933,7 +932,7 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button
     mModel->SetUsingSymmetry(false);
     int numBlocks = mModel->GetNumBlocks();
     for (int i = 0; i < numBlocks; i++) {
-      EA::AutoRefCount_s005b_eaf0<cSPEditorBlock_s005b_eaf0> block(mModel->GetBlock(i));
+      EA::AutoRefCount_s005b_eaf0<cSPEditorBlock_s005b_eaf0> block(((cSPEditorBlock_s005b_eaf0*)((SP::cSPEditorModel*)mModel)->GetBlock(i)));
       block->mHistoryPosition = block->mPosition;
       block->mHistoryOrientation = block->mOrientation;
       block->mHistoryBaseOrientation = block->mBaseOrientation;
@@ -942,7 +941,7 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button
     }
     if (numBlocks > 0) {
       eastl::sp_vector<cSPEditorBlock_s005b_eaf0*> limbs;
-      EditorUtils::GetAllLimbs(mModel->GetBlock(0), limbs, 0);
+      EditorUtils::GetAllLimbs(((cSPEditorBlock_s005b_eaf0*)((SP::cSPEditorModel*)mModel)->GetBlock(0)), limbs, 0);
       int numLimbs = limbs.size();
       for (int i = 0; i < numLimbs; i++) {
         cSPEditorLimbStructure_s005b_eaf0* limb = new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s005b_eaf0();
