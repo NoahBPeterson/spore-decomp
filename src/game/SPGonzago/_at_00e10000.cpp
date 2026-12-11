@@ -2555,25 +2555,26 @@ void __cdecl FUN_00e1f920(Pair* first, Pair* last, int depth, int cmp)
 // @ 0x00e1fa20
 void* __fastcall FUN_00e1fa20(void* self, int, void* other)
 {
+    struct It { E1fNode* p; It(E1fNode* q) : p(q) {} It(const It& o) : p(o.p) {} };
+    typedef void (__thiscall* EraseFn)(void*, void*, It, It);
+    typedef void (__thiscall* InsertFn)(void*, void*, E1fIter, E1fIter, void*);
+    char* o = *(char* volatile*)&other;
     char* s = (char*)self;
-    char* o = (char*)other;
     if (s != o) {
-        char* p2 = *(char**)o;
         char* p1 = *(char**)s;
-        while (p1 != s) {
-            if (p2 == o)
-                break;
+        char* p2 = *(char**)o;
+        while (p1 != s && p2 != o) {
             *(void**)(p1 + 8) = *(void**)(p2 + 8);
             *(void**)(p1 + 0xc) = *(void**)(p2 + 0xc);
-            p2 = *(char**)p2;
             p1 = *(char**)p1;
+            p2 = *(char**)p2;
         }
         if (p2 == o) {
-            FUN_00973d10(&o, p1);
+            ((EraseFn)FUN_00973d10)(s, &other, It((E1fNode*)p1), It((E1fNode*)s));
             return self;
         }
         E1fIter i0 = {(E1fNode*)p2}, i1 = {(E1fNode*)o};
-        FUN_00e1f500(s, i0, i1, o);
+        ((InsertFn)FUN_00e1f500)(s, s, i0, i1, *(void* volatile*)&other);
     }
     return self;
 }

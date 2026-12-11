@@ -3773,25 +3773,31 @@ void cSPCreatureCitizen_s00c2_5a50::ForceOrdersUpdate()
     }
 }
 
+struct Elem18Iter {   // one-pointer iterator over cElem18, passed by value
+    cElem18* mp;
+    Elem18Iter& operator++() { ++mp; return *this; }
+};
+
 // @ 0x00c266c0
-extern "C" cElem18** __cdecl FUN_00c266c0(cElem18** ppOut, cElem18* pBegin, cElem18* pEnd, cElem18* pValue) throw(...)
+Elem18Iter* __cdecl FUN_00c266c0(Elem18Iter* pOut, Elem18Iter first, Elem18Iter last, Elem18Iter dest)
 {
-    *ppOut = pValue;
-    for (; pBegin != pEnd; ++pBegin) {
-        cElem18* p = *ppOut;
+    *pOut = dest;
+    for (; first.mp != last.mp; ++first) {
+        cElem18* s = first.mp;
+        cElem18* p = pOut->mp;
         if (p != 0) {
-            p->mb_00 = pBegin->mb_00;
-            p->mp_04 = pBegin->mp_04;
+            p->mb_00 = s->mb_00;
+            p->mp_04 = s->mp_04;
             if (p->mp_04 != 0)
                 p->mp_04->AddRef();
-            p->mn_08 = pBegin->mn_08;
-            p->mf_0c = pBegin->mf_0c;
-            p->mf_10 = pBegin->mf_10;
-            p->mf_14 = pBegin->mf_14;
+            p->mn_08 = s->mn_08;
+            p->mf_0c = s->mf_0c;
+            p->mf_10 = s->mf_10;
+            p->mf_14 = s->mf_14;
         }
-        *ppOut = *ppOut + 1;
+        ++*pOut;
     }
-    return ppOut;
+    return pOut;
 }
 
 // @ 0x00c26730

@@ -7,6 +7,8 @@
 //
 // Flags: /vc71 /O2 /MD /Gy /TP
 #include "../s010cbaa0/hk31_b005.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 typedef float hkTime;
 typedef uint32_t hkShapeKey;
@@ -218,7 +220,9 @@ struct hkTransformAgent : hkCollisionAgent
 		((hkTransformExtra&)tmpMotion.m_transform).setMul(((const hkMotionState*)transformBody.m_motion)->m_transform, shape->m_transform);
 		hkCdBody childBody;
 		childBody.m_parent = &transformBody;
+		_ReadWriteBarrier();
 		childBody.m_motion = &tmpMotion;
+		_ReadWriteBarrier();   // retail keeps both stores ahead of the shapeKey, input and dispatcher loads
 		childBody.m_shapeKey = transformBody.m_shapeKey;
 		childBody.m_shape = child;
 		hkCollisionDispatcher* dispatcher = input.m_dispatcher;
@@ -226,23 +230,17 @@ struct hkTransformAgent : hkCollisionAgent
 		int typeB = otherBody.m_shape->getType();
 		const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
 		uint8_t agentType = table[typeA][typeB];
-		m_childAgent = dispatcher->m_agent2Func[agentType].m_createFunc(childBody, otherBody, input, mgr);
+		hkAgentCreateFunc createFunc = dispatcher->m_agent2Func[agentType].m_createFunc;
+		m_childAgent = createFunc(childBody, otherBody, input, mgr);
 	}
 	static hkCollisionAgent* createTransformBAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input, hkContactMgr* mgr);   // 0x010E0410
 };
 
-// The B agent is a hkTransformAgent whose transform body is body B; the two vtable stores (base then derived) come from
-// the base-class constructor running before the derived-class body.
-struct hkTransformBAgent : hkTransformAgent
-{
-	__forceinline hkTransformBAgent(const hkCdBody& A, const hkCdBody& B, const hkCollisionInput& input, hkContactMgr* mgr)
-		: hkTransformAgent(B, A, input, mgr) {}
-};
-
-// hkSymmetricAgent<hkTransformAgent>::linearCast (0x010E0320).
+// hkSymmetricAgent<hkTransformAgent>: the agent createTransformBAgent builds (its vtable at 0x014A4CD8 holds linearCast
+// 0x010E0320). The two vtable stores (base then derived) come from the base-class constructor running first.
 struct hkSymmetricAgent_hkTransformAgent : hkTransformAgent
 {
-	hkSymmetricAgent_hkTransformAgent(const hkCdBody& A, const hkCdBody& B, const hkCollisionInput& input, hkContactMgr* mgr)
+	__forceinline hkSymmetricAgent_hkTransformAgent(const hkCdBody& A, const hkCdBody& B, const hkCollisionInput& input, hkContactMgr* mgr)
 		: hkTransformAgent(B, A, input, mgr) {}
 	virtual void linearCast(const hkCdBody&, const hkCdBody&, const hkLinearCastCollisionInput&, hkCdPointCollector&, hkCdPointCollector*);
 };
@@ -272,7 +270,7 @@ void hkSymmetricAgent_hkTransformAgent::linearCast(const hkCdBody& bodyA, const 
 // @ 0x010e0410  hkTransformAgent::createTransformBAgent
 hkCollisionAgent* hkTransformAgent::createTransformBAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input, hkContactMgr* mgr)
 {
-	return new hkTransformBAgent(bodyA, bodyB, input, mgr);
+	return new hkSymmetricAgent_hkTransformAgent(bodyA, bodyB, input, mgr);
 }
 
 // @ 0x010e0590  hkShapeCollectionAgent::invalidateTim

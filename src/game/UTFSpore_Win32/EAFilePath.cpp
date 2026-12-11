@@ -128,6 +128,8 @@ static inline unsigned CharStrlen(const wchar_t* s) {
 }
 // ---- items of slice s00931460 end
 
+static inline bool IsSepChar(int c) { return c == '\\' || c == '/' || c == ':'; }
+
 // @ 0x0092fcd0
 bool EA::IO::FilePath::SafeReplace(const unsigned short* arg0, const unsigned short* arg1, const unsigned short* arg2, const unsigned short* arg3, unsigned short ch0, unsigned short ch1)
 {
@@ -266,14 +268,16 @@ void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
     unsigned short* lastSep = 0;
     unsigned short* dot = 0;
     unsigned short* p = path;
-    while (*p) {
-        if (*p == '\\' || *p == '/' || *p == ':') {
+    unsigned short c = *p;
+    while (c) {
+        int ci = c;
+        if (ci == '\\' || ci == '/' || ci == ':') {
             if (firstSep == 0) firstSep = p;
             lastSep = p;
             dot = 0;
         }
-        if (*p == '.') dot = p;
-        ++p;
+        if (c == '.') dot = p;
+        c = *++p;
     }
     *pFile = path;
     if (path[0] == '\\' && path[1] == '\\') {
@@ -282,7 +286,7 @@ void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
         while (*p) {
             if (*p == '\\') {
                 if (++seps == 2) break;
-            } else if (*p == '/' || *p == ':') {
+            } else if (IsSepChar(*p)) {
                 break;
             }
             ++p;
@@ -299,9 +303,8 @@ void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
         *pEnd = dot;
         return;
     }
-    unsigned short* e = (unsigned short*)*pFile;
-    while (*e) ++e;
-    *pEnd = e;
+    *pEnd = p;
+    while (*(unsigned short*)*pEnd) *pEnd = (unsigned short*)*pEnd + 1;
 }
 
 // @ 0x00930180
