@@ -6554,18 +6554,33 @@ struct Part_s0041_a0c0 {
 // ---- items of slice s0041a0c0 end
 
 // ---- items of slice s0041aaa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s0041_aaa0 { float x, y, z; };
-struct Bounds {                                          // 0x18 bytes
-    Vec3_s0041_aaa0 lo, hi;
-    void Reset();                                        // 0x00409c00
-    void Extend(const Vec3_s0041_aaa0& p);               // 0x0041bd50
+// ---- items of slice s0041bd50 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vector3_s0041_bd50 {
+    float x, y, z;
+    Vector3_s0041_bd50() {}
+    Vector3_s0041_bd50(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    inline float& operator[](int i) { return (&x)[i]; }
+    inline const float& operator[](int i) const { return (&x)[i]; }
 };
+template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+struct BoundingBox_s0041_bd50 {
+    Vector3_s0041_bd50 lo;
+    Vector3_s0041_bd50 hi;
+    inline bool IsEmpty() const { return lo[0] > hi[0]; }
+    void Reset();                                        // 0x00409c00
+    void Extend(const Vector3_s0041_bd50& p);               // 0x0041bd50
+};
+// ---- items of slice s0041bd50 end
+float MaxComponent(const Vector3_s0041_bd50* v);                  // 0x0041bf30
+Vector3_s0041_bd50 MaxVec(const Vector3_s0041_bd50& a, const Vector3_s0041_bd50& b);  // 0x0041bfb0
+Vector3_s0041_bd50 MinVec(const Vector3_s0041_bd50& a, const Vector3_s0041_bd50& b);  // 0x0041c0c0
 struct CompVec {                                         // vector of component models
     void* mpBegin; void* mpEnd; void* mpCapacity;
     void Free();                                         // 0x0041eb80
 };
 // Extends box by every point of the 0xe-stream of each model in comps.
-static void ExtendByComponents(Bounds& box, const CompVec& comps);
+static void ExtendByComponents(BoundingBox_s0041_bd50& box, const CompVec& comps);
 struct Transform_s0041_aaa0 { uint32_t d[0x5c / 4]; };   // 0x5c bytes
 void __fastcall Transform_Ctor(Transform_s0041_aaa0*);   // placeholders for thiscall helpers
 struct IController {
@@ -6649,14 +6664,11 @@ struct IWriter {
     virtual void p13();
     virtual void Write(const void* data, int size);                                 // slot 14, 0x38
 };
-Vec3_s0041_aaa0* __cdecl Vec3Min(Vec3_s0041_aaa0* out, const Vec3_s0041_aaa0* a, const Vec3_s0041_aaa0* b); // 0x41c0c0
-Vec3_s0041_aaa0* __cdecl Vec3Max(Vec3_s0041_aaa0* out, const Vec3_s0041_aaa0* a, const Vec3_s0041_aaa0* b); // 0x41bfb0
-Vec3_s0041_aaa0* __cdecl Vec3Sub_s0041_aaa0(Vec3_s0041_aaa0* out, const Vec3_s0041_aaa0* a, const Vec3_s0041_aaa0* b); // 0x41db10
-float __cdecl Vec3Length(const Vec3_s0041_aaa0* v);                      // 0x41bf30
+Vector3_s0041_bd50* __cdecl Vec3Sub_s0041_aaa0(Vector3_s0041_bd50* out, const Vector3_s0041_bd50* a, const Vector3_s0041_bd50* b); // 0x41db10
 int   __cdecl FindComponentIndex(unsigned id, int a, int b, int c, int d); // 0x71ddc0
 struct ParamSweep {
-    Bounds* begin;        // 0x00
-    Bounds* end;          // 0x04
+    BoundingBox_s0041_bd50* begin;        // 0x00
+    BoundingBox_s0041_bd50* end;          // 0x04
     int     pad08[3];
     int     counts[8];    // 0x14
     int     handles[8];   // 0x34
@@ -6677,23 +6689,6 @@ static inline unsigned QuantNibble(float v, float step)
 }
 // ---- items of slice s0041aaa0 end
 
-// ---- items of slice s0041bd50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0041_bd50 {
-    float x, y, z;
-    Vector3_s0041_bd50() {}
-    Vector3_s0041_bd50(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    inline float& operator[](int i) { return (&x)[i]; }
-    inline const float& operator[](int i) const { return (&x)[i]; }
-};
-template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
-template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
-struct BoundingBox_s0041_bd50 {
-    Vector3_s0041_bd50 lo;
-    Vector3_s0041_bd50 hi;
-    inline bool IsEmpty() const { return lo[0] > hi[0]; }
-    void Extend(const Vector3_s0041_bd50& p);
-};
-// ---- items of slice s0041bd50 end
 
 // ---- items of slice s0042f160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Alloc_s0042_f160 {
@@ -10831,7 +10826,7 @@ struct RawByte_s0041_aaa0 {
     static void operator delete[](void* p) { ::operator delete(p); }
 };
 
-static void ExtendByComponents(Bounds& box, const CompVec& comps)
+static void ExtendByComponents(BoundingBox_s0041_bd50& box, const CompVec& comps)
 {
     int cnt = (int)(((char*)comps.mpEnd - (char*)comps.mpBegin) >> 2);
     for (int i = 0; i < cnt; i++) {
@@ -10844,7 +10839,7 @@ static void ExtendByComponents(Bounds& box, const CompVec& comps)
         char* pt = *(char**)(stream + 4);
         int stride = *(uint16_t*)(stream + 0xa);
         while (--n >= 0) {
-            box.Extend(*(const Vec3_s0041_aaa0*)pt);
+            box.Extend(*(const Vector3_s0041_bd50*)pt);
             pt += stride;
         }
     }
@@ -10879,7 +10874,7 @@ bool ParamSweep::Build(void* object, IWriter* out)
 
         int idx[8] = {0, 0, 0, 0, 0, 0, 0, 0};
         for (;;) {
-            Bounds box;
+            BoundingBox_s0041_bd50 box;
             box.Reset();
             CompVec comps = {0, 0, 0};
             ctl->GetComponents(obj, &comps);
@@ -10890,18 +10885,18 @@ bool ParamSweep::Build(void* object, IWriter* out)
                 ctl->SetParam(obj, handles[p], minV[p], 0);
                 if (--p < 0) {
                     // all samples gathered
-                    Vec3_s0041_aaa0 lo = begin->lo, hi = begin->hi;
-                    Vec3_s0041_aaa0 lo2 = begin->lo, hi2 = begin->hi;
+                    Vector3_s0041_bd50 lo = begin->lo, hi = begin->hi;
+                    Vector3_s0041_bd50 lo2 = begin->lo, hi2 = begin->hi;
                     for (int k = 1; k < total; k++) {
-                        Vec3_s0041_aaa0 t;
-                        hi = *Vec3Min(&t, &hi, &begin[k].hi);
-                        hi2 = *Vec3Max(&t, &hi2, &begin[k].hi);
-                        lo = *Vec3Max(&t, &lo, &begin[k].lo);
-                        lo2 = *Vec3Min(&t, &lo2, &begin[k].lo);
+                        Vector3_s0041_bd50 t;
+                        hi = MinVec(hi, begin[k].hi);
+                        hi2 = MaxVec(hi2, begin[k].hi);
+                        lo = MaxVec(lo, begin[k].lo);
+                        lo2 = MinVec(lo2, begin[k].lo);
                     }
-                    Vec3_s0041_aaa0 t1, t2;
-                    float l1 = Vec3Length(Vec3Sub_s0041_aaa0(&t1, &lo, &lo2));
-                    float l2 = Vec3Length(Vec3Sub_s0041_aaa0(&t2, &hi2, &hi));
+                    Vector3_s0041_bd50 t1, t2;
+                    float l1 = MaxComponent(Vec3Sub_s0041_aaa0(&t1, &lo, &lo2));
+                    float l2 = MaxComponent(Vec3Sub_s0041_aaa0(&t2, &hi2, &hi));
                     float step = (l1 <= l2 ? l2 : l1) / 15.0f;
                     hdr[0] = lo.x; hdr[1] = lo.y; hdr[2] = lo.z;
                     hdr[3] = hi.x; hdr[4] = hi.y; hdr[5] = hi.z;
@@ -10913,9 +10908,9 @@ bool ParamSweep::Build(void* object, IWriter* out)
                     unsigned char* buf = (unsigned char*)new RawByte_s0041_aaa0[total * 3];
                     unsigned char* w = buf;
                     for (int k = 0; k < total; k++) {
-                        Vec3_s0041_aaa0 a, b, ta, tb;
-                        a = *Vec3Sub_s0041_aaa0(&ta, &lo, (Vec3_s0041_aaa0*)&begin[k]);
-                        b = *Vec3Sub_s0041_aaa0(&tb, (Vec3_s0041_aaa0*)&begin[k].hi, &hi2);
+                        Vector3_s0041_bd50 a, b, ta, tb;
+                        a = *Vec3Sub_s0041_aaa0(&ta, &lo, (Vector3_s0041_bd50*)&begin[k]);
+                        b = *Vec3Sub_s0041_aaa0(&tb, (Vector3_s0041_bd50*)&begin[k].hi, &hi2);
                         w[0] = (unsigned char)((QuantNibble(a.x, step) << 4) | QuantNibble(b.x, step));
                         w[1] = (unsigned char)((QuantNibble(a.y, step) << 4) | QuantNibble(b.y, step));
                         w[2] = (unsigned char)((QuantNibble(a.z, step) << 4) | QuantNibble(b.z, step));
@@ -10934,7 +10929,7 @@ bool ParamSweep::Build(void* object, IWriter* out)
     }
 
     // no parameters: single sample
-    Bounds box;
+    BoundingBox_s0041_bd50 box;
     box.Reset();
     CompVec comps = {0, 0, 0};
     ctl->GetComponents(obj, &comps);
