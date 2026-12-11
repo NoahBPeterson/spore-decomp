@@ -46,3 +46,4 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?TradeWithCityOrder_Activate@@YA_NPAUBehaviorObj@@HHHHPAUTradeCtx@@@Z  00dcc750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node6e30@@YA_NPAUcVehicle@@HHHH@Z  00dc6e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dcbeb0@@YA_NPAUBehaviorObj@@@Z  00dcbeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ??$copy@UcMovingFormation@SP@@@eastl@@YAPAUcMovingFormation@SP@@PAU12@00@Z  00dcec20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

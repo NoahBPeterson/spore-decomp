@@ -40,3 +40,11 @@ cKeySlot& cKeySlot::operator=(const cKeySlot& rhs)
     mFlags = rhs.mFlags;
     return *this;
 }
+
+#include "../../../src/game/include/eastl/memory.h"
+
+// @ 0x00b0d210
+template cKeySlot* eastl::copy_backward<cKeySlot>(cKeySlot*, cKeySlot*, cKeySlot*);
+
+// @ 0x00b0d1d0
+template cKeySlot* eastl::copy<cKeySlot>(cKeySlot*, cKeySlot*, cKeySlot*);

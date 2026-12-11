@@ -1474,3 +1474,8 @@ void init_1676bfc()
     *(int*)0x1676c04 = (int)0xff0000ff;
     *(int*)0x1676c08 = (int)0xff000000;
 }
+
+#include "eastl/memory.h"
+
+// @ 0x00a70d60
+template EA::Swarm::cVisualEffect::cComponentRec* eastl::uninitialized_copy_ptr<EA::Swarm::cVisualEffect::cComponentRec>(EA::Swarm::cVisualEffect::cComponentRec*, EA::Swarm::cVisualEffect::cComponentRec*, EA::Swarm::cVisualEffect::cComponentRec*);

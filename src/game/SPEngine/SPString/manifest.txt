@@ -6,3 +6,4 @@
 ../src/game/SPEngine/SPString.cpp  _FUN_006b56d0  006b56d0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??0cString@SP@@QAE@ABV01@@Z  006b56f0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPString.cpp  ??1cString@SP@@QAE@XZ  006b5240  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPString.cpp  ??$uninitialized_copy_ptr@VcString@SP@@@eastl@@YAPAVcString@SP@@PAV12@00@Z  00aed430  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include

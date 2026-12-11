@@ -1339,3 +1339,12 @@ float g_defaultColorR = 1.0f;  // 0x015a89c0
 float g_defaultColorG = 1.0f;  // 0x015a89c4
 float g_defaultColorB = 1.0f;  // 0x015a89c8
 extern "C" { char g_1695244[4]; }  // 0x01695244
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "eastl/memory.h"
+
+// @ 0x00c88cd0
+template ToolData* eastl::uninitialized_copy_ptr<ToolData>(ToolData*, ToolData*, ToolData*);
+
+// @ 0x00c88d50
+template Simulator::tEffectInfo* eastl::copy_backward<Simulator::tEffectInfo>(Simulator::tEffectInfo*, Simulator::tEffectInfo*, Simulator::tEffectInfo*);

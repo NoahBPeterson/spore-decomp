@@ -24,3 +24,4 @@
 ../src/game/Swarm/EffectsWorld.cpp  ?DeactivateAll@cEffectsWorld@@QAEXXZ  00a70af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ??0cComponentRec@cVisualEffect@Swarm@EA@@QAE@ABU0123@@Z  00a70cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?GetActiveEffectInfo@cEffectsWorld@@QAEXPAV?$vector@UcEffectInfo@cIEffectsManager@Swarm@EA@@Usp_vector_allocator@eastl@@@eastl@@PBDH@Z  00a71580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ??$uninitialized_copy_ptr@UcComponentRec@cVisualEffect@Swarm@EA@@@eastl@@YAPAUcComponentRec@cVisualEffect@Swarm@EA@@PAU1234@00@Z  00a70d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
