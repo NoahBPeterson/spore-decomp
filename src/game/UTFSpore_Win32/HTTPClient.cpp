@@ -37,7 +37,7 @@ struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
 struct URL_s0094_bb50 {  // defined in UTFSpore_Win32/URL.cpp
     bool FUN_0094bb50(char*, char*);  // 0x0094bb50
 };
-__int64 GetTime64();  // 0x00941bb0
+extern "C" __int64 GetTime64();  // 0x00941bb0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 bool Sockets_IPIsValid(char const*);  // 0x0094c190
 unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
@@ -60,18 +60,18 @@ extern "C" __declspec(dllimport) int __cdecl isxdigit(int);
 extern "C" __declspec(dllimport) long __cdecl atol(const char*);
 extern "C" __declspec(dllimport) char* __cdecl _ultoa(unsigned long value, char* buf, int radix);
 
-extern "C" void* SSLSetManager();                                   // 0x0094f0d0
-extern "C" void* SocketsGetManager();                               // 0x0094cd40
+extern "C" void* FUN_0094f0d0();                                   // 0x0094f0d0
+extern "C" void* FUN_0094cd40();                               // 0x0094cd40
 extern "C" void* MemMoveImpl(void*, const void*, unsigned int);     // 0x011e0744
-extern "C" unsigned long __stdcall GetThreadTime(void);             // 0x0094d340
+extern "C" unsigned long __stdcall FUN_0094d340(void);             // 0x0094d340
 extern "C" const char* HTTPMethodToString(int method);              // 0x00941bc0
 extern "C" bool __cdecl IsRelativeURL(const char* s);               // 0x0094ba30
 extern "C" const char* __cdecl GetURLString(void* url);             // 0x0097e850
 extern "C" void __fastcall StrDtor(void* s);                          // 0x00530670
 extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
 
-const char* __cdecl HeaderFieldToFieldString(int field);
-__int64 __cdecl ParseInt64(const char* s, int, int);
+extern "C" const char* __cdecl HeaderFieldToFieldString(int field);
+extern "C" __int64 __cdecl ParseInt64_00692fd0(const char* s, int, int);
 
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -735,7 +735,7 @@ bool __stdcall HTTPClientAllocateSocket(int obj, void** out)
 {
     *out = 0;
     if (reinterpret_cast<SSLManagerProxy*>(obj)->GetScheme() == 3) {
-        void* mgr = SSLSetManager();
+        void* mgr = FUN_0094f0d0();
         if (mgr != 0) {
             void* sock = reinterpret_cast<SSLManagerProxy*>((void*)((EA::SSL::SSLManager*)(mgr))->CreateStreamSSLSocket());
             if (sock != 0) {
@@ -747,7 +747,7 @@ bool __stdcall HTTPClientAllocateSocket(int obj, void** out)
             }
         }
     } else {
-        void* conn = SocketsGetManager();
+        void* conn = FUN_0094cd40();
         if (conn != 0) {
             void* r = (*reinterpret_cast<void*(__thiscall**)(void*, int)>(
                 reinterpret_cast<char*>(*reinterpret_cast<void**>(conn)) + 0x18))(conn, 3);
@@ -1118,7 +1118,7 @@ __int64 HTTPClientImpl::ReadChunkedResponseData(RetailWorkerThreadInfo* wti)
             break;
         }
         mpReadBuffer[i] = 0;
-        __int64 chunk = ParseInt64(mpReadBuffer, 0, 16);
+        __int64 chunk = ParseInt64_00692fd0(mpReadBuffer, 0, 16);
         if (n == static_cast<__int64>(static_cast<int>(mnReadBufferSize))) {
             while (mpReadBuffer[mnReadBufferSize - 1] != '\n') {
                 __int64 r = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
@@ -1184,7 +1184,7 @@ bool HTTPClientImpl::ReadResponseBody(RetailWorkerThreadInfo* wti)
     const char* outptr[2];
     HeaderVector* hdr = &resp->mResponseHeaders;
     const char* f = HeaderFieldToFieldString(0x26);
-    if (!hdr->FindHeader(f, outptr, 0) || (len = ParseInt64(outptr[0], 0, 10), len != 0)) {
+    if (!hdr->FindHeader(f, outptr, 0) || (len = ParseInt64_00692fd0(outptr[0], 0, 10), len != 0)) {
         const char* f2 = HeaderFieldToFieldString(5);
         if (hdr->FindHeader(f2, outptr, 0)) {
             const char* a = outptr[0];
@@ -1616,7 +1616,7 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
     ((EA::Thread::Mutex*)mutex)->Unlock();
     if (haveThread) {
         if (timeout) {
-            unsigned deadline = GetThreadTime() + timeout;
+            unsigned deadline = FUN_0094d340() + timeout;
             bool ok = thread.WaitForEnd(&deadline, 0) == 2;
             thread.Release();
             return ok;

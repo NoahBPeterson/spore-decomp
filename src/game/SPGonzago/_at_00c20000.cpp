@@ -909,9 +909,9 @@ struct cFoodMatState    { };                              // 0x00c90460
 struct cTribeFoodMat    { uint8_t pad[0x34]; cSpatialObject mSpatial; uint8_t padx[0x10c - 0x34 - sizeof(cSpatialObject)]; cFoodMatState* mpState; };
 struct cBuilding        { cCollisionMeshList* GetCollisionMeshes(); };   // 0x00bd6180
 struct cCreatureGroup   { void* pad; cCreatureBase_s00c2_b170* mpLeader; };
-void*           GameDataCast(cGameData* obj, uint32_t noun);             // 0x00ac80d0
-cCreatureBase_s00c2_b170*  GameDataToCreature(cGameData* obj);                      // 0x00f19200
-cBuilding*      GameDataToBuilding(cGameData* obj);                      // 0x00c0c340
+extern "C" void*           FUN_00ac80d0_00ac80d0(cGameData* obj, uint32_t noun);             // 0x00ac80d0
+extern "C" cCreatureBase_s00c2_b170*  FUN_00f19200(cGameData* obj);                      // 0x00f19200
+extern "C" cBuilding*      FUN_00c0c340(cGameData* obj);                      // 0x00c0c340
 cCreatureGroup* GetCreatureGroup(cCreatureBase_s00c2_b170* creature);               // 0x00c2b110
 bool            IsPointInSweepIgnoreZone(void* zone, const Vector3* pos);// 0x0041dd30
 Vector3 normalized_safe(const Vector3& v);                               // 0x00449c20
@@ -2263,7 +2263,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
 
         case kOrnament:
         {
-            cOrnament* ornament = (cOrnament*)GameDataCast(gameObj, noun);
+            cOrnament* ornament = (cOrnament*)FUN_00ac80d0_00ac80d0(gameObj, noun);
             if (ornament->mKind == 1) {
                 if (ornament->mType == 0xb || ornament->mType == 0xf)
                     break;
@@ -2290,7 +2290,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         {
             if (bIgnoreObjects || bPlayer)
                 continue;
-            cEgg* egg = (cEgg*)GameDataCast(gameObj, noun);
+            cEgg* egg = (cEgg*)FUN_00ac80d0_00ac80d0(gameObj, noun);
             if (egg->mpOwner && egg->mpOwner->mpTribe == tribe) {
                 radiusScale = 2.0f;
                 break;
@@ -2311,7 +2311,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             }
             if (!obj->mbIsStatic)
                 continue;
-            cInteractiveOrnament* orn = (cInteractiveOrnament*)GameDataCast(gameObj, kInteractiveOrnament);
+            cInteractiveOrnament* orn = (cInteractiveOrnament*)FUN_00ac80d0_00ac80d0(gameObj, kInteractiveOrnament);
             if (orn && orn->mpUser == creature)
                 continue;
             bUseMesh = true;
@@ -2324,7 +2324,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
 
         case kTribeFoodMat:
         {
-            cTribeFoodMat* mat = (cTribeFoodMat*)GameDataCast(gameObj, kTribeFoodMat);
+            cTribeFoodMat* mat = (cTribeFoodMat*)FUN_00ac80d0_00ac80d0(gameObj, kTribeFoodMat);
             if (((cFoodMatState_s00c9_0460*)mat->mpState)->IsEmpty() != 0)
                 break;
             cSpatialObject* matSpatial = &mat->mSpatial;
@@ -2344,7 +2344,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         {
             if (bIgnoreObjects || bPlayer)
                 continue;
-            cNest* nest = (cNest*)GameDataCast(gameObj, noun);
+            cNest* nest = (cNest*)FUN_00ac80d0_00ac80d0(gameObj, noun);
             if (nest->GetTribe() == tribe)
                 continue;
             float dx = endPos.x - objPos->x;
@@ -2366,7 +2366,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                 bUseMesh = true;
                 break;
             }
-            cBuilding* building = GameDataToBuilding(gameObj);
+            cBuilding* building = FUN_00c0c340(gameObj);
             if (!building)
                 break;
             cCollisionMeshList* meshes = building->GetCollisionMeshes();
@@ -2403,7 +2403,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         {
             if (obj == &creature->mLocomotion || obj == riderObject)
                 continue;
-            cCreatureBase_s00c2_b170* other = GameDataToCreature(gameObj);
+            cCreatureBase_s00c2_b170* other = FUN_00f19200(gameObj);
             if (bPlayer || other->mbB5E) {
                 if (!((C_s00c0_bd70*)other)->Flag388())
                     continue;

@@ -13,9 +13,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 struct IObj;
-IObj* FUN_00ac80d0(IObj*, int);  // 0x00ac80d0
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int);  // 0x00ac80d0
 struct VObj;
-void* FUN_00ac7880(VObj*);  // 0x00ac7880
+extern "C" void* FUN_00ac7880(VObj*);  // 0x00ac7880
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
 };
@@ -372,10 +372,10 @@ cPlanet_s00cd_0aa0* __cdecl SP_GetActivePlanet();           // 0x01021260
 cTerrainCursorBuilder* __cdecl FUN_00b3d240();   // 0x00b3d240
 cPlanetSurface* __cdecl SP_PlanetModel();  // 0x00b3d350
 void* __cdecl FUN_00c9d9e0();                    // 0x00c9d9e0
-void* __cdecl FUN_00c0c380(void* pNoun);         // 0x00c0c380
-void* __cdecl FUN_00c22df0(void* pOwner);        // 0x00c22df0
+extern "C" void* __cdecl FUN_00c0c380(void* pNoun);         // 0x00c0c380
+extern "C" void* __cdecl FUN_00c22df0(void* pOwner);        // 0x00c22df0
 int32_t __cdecl FUN_00c22dc0(void* pObject);     // 0x00c22dc0
-cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry);        // 0x00c9f000
+extern "C" cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry);        // 0x00c9f000
 struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
 extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x00cd3440
 extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags) throw(...);  // 0x00cce9b0
@@ -629,8 +629,8 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0xc:
     {
-        cSimNoun* pNounLookup = (cSimNoun*)FUN_00ac80d0((IObj*)pNoun, 0x01e4daae);
-        FUN_00ac80d0((IObj*)pNoun, 0x018c8f0c);
+        cSimNoun* pNounLookup = (cSimNoun*)FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x01e4daae);
+        FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018c8f0c);
         void* pMission;
         if (pNounLookup == nullptr)
             pMission = FUN_00c9d9e0();
@@ -683,10 +683,10 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         int32_t nKind = pNoun->GetKindV20();
         cTribe_s00cd_0aa0* pTribe = nullptr;
         if (nKind == 0x01e4daae) {
-            pTribe = (cTribe_s00cd_0aa0*)((cSimNoun*)FUN_00ac80d0((IObj*)pNoun, 0x01e4daae))
+            pTribe = (cTribe_s00cd_0aa0*)((cSimNoun*)FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x01e4daae))
                          ->GetMissionV58();
         } else if (nKind == 0x018c431c) {
-            void* pObj = FUN_00ac80d0((IObj*)pNoun, 0x018c431c);
+            void* pObj = FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018c431c);
             void* pCreature = FUN_00ac7880((VObj*)(*(uint32_t*)((uint8_t*)pObj + 0x128)));
             cTribeCursorData* pData =
                 (cTribeCursorData*)*(uint32_t*)((uint8_t*)pCreature + 0x260);
@@ -696,9 +696,9 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             vAnchor.z = pPos->z;
             pTribe = (cTribe_s00cd_0aa0*)pCreature;
         } else if (nKind == 0x018eb4b7) {
-            pTribe = ((cTribe_s00cd_0aa0*)((SP::cSPCreatureCitizen*)FUN_00ac80d0((IObj*)pNoun, 0x018eb4b7))->GetTribe());
+            pTribe = ((cTribe_s00cd_0aa0*)((SP::cSPCreatureCitizen*)FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018eb4b7))->GetTribe());
         } else if (nKind == 0x0629bafe) {
-            void* pObj = FUN_00ac80d0((IObj*)pNoun, 0x0629bafe);
+            void* pObj = FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x0629bafe);
             pTribe = (cTribe_s00cd_0aa0*)*(uint32_t*)((uint8_t*)pObj + 0x10c);
         }
 
@@ -750,7 +750,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     case 0x18:
     case 0x19:
     case 0x1a:
-        ((CInput*)this)->F_cd0830(FUN_00ac80d0((IObj*)pNoun, 0x018c8f0c));
+        ((CInput*)this)->F_cd0830(FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018c8f0c));
         return;
 
     case 0x1b:
@@ -782,8 +782,8 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0x21:
     {
-        void* pPlace = FUN_00ac80d0((IObj*)pNoun, 0x0629bafe);
-        void* pHolder = FUN_00ac80d0((IObj*)pNoun, 0x018c431c);
+        void* pPlace = FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x0629bafe);
+        void* pHolder = FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018c431c);
         void* pTarget;
         if (pHolder == nullptr) {
             pTarget = *(void**)((uint8_t*)pPlace + 0x10c);
@@ -826,7 +826,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         return;
 
     case 0x24:
-        SetTribeMode(2, FUN_00ac80d0((IObj*)pNoun, 0x02c9cc91), 0);
+        SetTribeMode(2, FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x02c9cc91), 0);
         ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9384);
         return;
 
@@ -886,7 +886,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0x29:
     {
-        void* pAnimal = FUN_00ac80d0((IObj*)pNoun, 0x018eb45e);
+        void* pAnimal = FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018eb45e);
         void* pInfo = ((COps_s00c0_4590*)pAnimal)->FUN_00c04590();
         if (*(int32_t*)((uint8_t*)pInfo + 0x15c) == 7)
             return;
@@ -934,7 +934,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0x30:
     {
-        void* pPlace = FUN_00ac80d0((IObj*)pNoun, 0x018ebadc);
+        void* pPlace = FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018ebadc);
         cPlanet_s00cd_0aa0* pPlanet = SP_GetActivePlanet();
         if (((PlanetCls*)pPlanet)->FUN_00c74400((uint8_t*)pPlace + 0x780))
             return;

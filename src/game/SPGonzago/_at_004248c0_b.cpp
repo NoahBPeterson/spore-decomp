@@ -63,7 +63,7 @@ struct Elem124
     Elem124(const Elem124& src);                  // FUN_00422fd0
     Elem124& operator=(const Elem124& src);       // FUN_00429370
 };
-Elem124* __cdecl UninitializedCopy124(Elem124* first, Elem124* last, Elem124* dest);  // FUN_00424c00 (in slice)
+extern "C" Elem124* __cdecl UninitializedCopy124(Elem124* first, Elem124* last, Elem124* dest);  // FUN_00424c00 (in slice)
 
 struct Vec124
 {
@@ -106,7 +106,7 @@ void Vec124::Free()
 }
 
 // @ 0x00424c00
-Elem124* __cdecl UninitializedCopy124(Elem124* first, Elem124* last, Elem124* dest)
+extern "C" Elem124* __cdecl UninitializedCopy124(Elem124* first, Elem124* last, Elem124* dest)
 {
     uint32_t pad[1];
     const gi<Elem124> i(UninitCopyImpl<Elem124, 5>(gi<const Elem124>(first), gi<const Elem124>(last), gi<Elem124>(dest)));

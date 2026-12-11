@@ -200,7 +200,7 @@ struct ByteFixedBuf {
     void DoFree(char* p, int n) { if (p && p != mFixed) { char* q = p; operator delete[](q); } }
     void DoFreeNoFixed(char* p, int n) { if (p) { char* q = p; operator delete[](q); } }
 };
-wchar16* __cdecl WFindChar(wchar16* first, wchar16* last, wchar16 c);
+extern "C" wchar16* __cdecl RFindChar(wchar16* first, wchar16* last, wchar16 c);
 // ---- items of slice s004292a0 end
 
 // ---- items of slice s0042dee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -579,11 +579,11 @@ void WStr_s0042_92a0::AllocateSelf(uint32_t n)
 wchar16* WSearch(wchar16* first1, wchar16* last1, wchar16* first2, wchar16* last2)
 {
     if (first1 == last1 || first2 == last2) return first1;
-    if (first2 + 1 == last2) return WFindChar(first1, last1, *first2);
+    if (first2 + 1 == last2) return RFindChar(first1, last1, *first2);
     if ((last2 - first2) > (last1 - first1)) return last1;
     wchar16* cur = last1 - (last2 - first2) + 1;
     while (cur != first1) {
-        wchar16* found = WFindChar(first1, cur, *first2);
+        wchar16* found = RFindChar(first1, cur, *first2);
         if (found == cur) return last1;
         wchar16* p = first2;
         while (*found++ == *p++) {

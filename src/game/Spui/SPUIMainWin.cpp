@@ -81,9 +81,9 @@ void* __cdecl operator new(unsigned int size, const char* name, int flags, int d
 
 // Retail helper functions (outside this translation unit)
 extern "C" void sOnEnterEscKeys(int a, int b, int c);                       // 0x0080a1a0
-bool __cdecl sOnEnterEscKeysCheck(int a, int b, int c);                     // 0x0080a310
+extern "C" bool __cdecl FUN_0080a310(int a, int b, int c);                     // 0x0080a310
 int* __fastcall Variant_GetInt32(const EA::Variant* v);                     // 0x0041e990
-void __cdecl ArgScript_Output(EA::ArgScript::cIParser* parser, const char* fmt); // 0x00841000
+extern "C" void __cdecl Output_00841000(EA::ArgScript::cIParser* parser, const char* fmt); // 0x00841000
 bool __cdecl LoadTextStyles(int resId, int mode);                           // 0x00815bd0
 
 namespace EA {
@@ -94,12 +94,12 @@ namespace ResourceMan {
 Manager* __cdecl GetManager();                                              // 0x0067dcd0
 }  // namespace ResourceMan
 namespace UTFWin {
-void __cdecl SetManager(WindowMgr* mgr);                                    // 0x00957f40
+extern "C" void __cdecl FUN_00957f40(WindowMgr* mgr);                                    // 0x00957f40
 }  // namespace UTFWin
 }  // namespace EA
 
 extern "C" EA::UTFWin::WindowMgr* SP_WindowManager();                       // 0x0067caa0
-extern "C" EA::Allocator::ICoreAllocator* ChooseUIAllocator(int mode);      // 0x00805510
+extern "C" EA::Allocator::ICoreAllocator* ChooseAlloc(int mode);      // 0x00805510
 
 struct IAppCanvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -141,7 +141,7 @@ struct IMovieSystem {
     virtual void v0d();
     virtual void StopRecording();                                           // slot 14 (+0x38)
 };
-extern "C" IMovieSystem* SP_MovieSystem();                                  // 0x0067de10
+extern "C" IMovieSystem* FUN_0067de10();                                  // 0x0067de10
 
 struct IWindowMgrSub {
 };
@@ -288,7 +288,7 @@ struct StringManService : EA::Allocator::ZoneObject {
 
 void __cdecl AssignStringManRef(StringManService* sm);                      // 0x00572680
 void __cdecl StringManOpen();                                               // 0x00999930
-void __cdecl SetStringManager(StringManRef* sm);                            // 0x00999780
+extern "C" void __cdecl FUN_00999780(StringManRef* sm);                            // 0x00999780
 
 struct WindowListener {
     virtual void AddRef();                                                  // slot 0
@@ -481,8 +481,8 @@ TextStyleManager* __cdecl GetStyleManager(int create);                      // 0
 }  // namespace EA
 
 // Helpers used only by non-manifest/partial functions below
-void* __cdecl SP_EffectsRenderer();                                         // 0x0067de00
-void* __cdecl SP_CursorManager();                                           // 0x0067dd50
+extern "C" void* __cdecl EffectsRenderer();                                         // 0x0067de00
+extern "C" void* __cdecl Renderer_0067dd50();                                           // 0x0067dd50
 const wchar_t* __cdecl SP_GetPluginsDir();                                  // 0x00688cd0
 void __cdecl GetMainWindowArea(RectT<float>* outArea);                      // 0x00805ea0
 
@@ -592,25 +592,25 @@ struct LayoutResourceFactoryStub : EA::ResourceMan::Factory {
 };
 
 extern "C" void SPUITooltipManager_Init();                                  // 0x00813b20
-extern "C" void SPUIShader_Init();                                          // 0x0082f760
+extern "C" void Init2DSystem();                                          // 0x0082f760
 extern "C" IDisplayDevice* SP_DisplayDevice();                              // 0x0067dd50
-extern "C" void SP_SetWindowManager(EA::UTFWin::WindowMgr* wm);             // 0x0067cba0
-extern "C" void SP_SetCursorManager(ICursorManager* cm);                    // 0x0067cbb0
-extern "C" void SP_SetLayerManager(ILayerManager* lm);                      // 0x0067cbd0
+extern "C" void FUN_0067cba0(EA::UTFWin::WindowMgr* wm);             // 0x0067cba0
+extern "C" void FUN_0067cbb0(ICursorManager* cm);                    // 0x0067cbb0
+extern "C" void FUN_0067cbd0(ILayerManager* lm);                      // 0x0067cbd0
 extern "C" EA::ResourceMan::Factory* GetCursorFactory();                    // 0x0067cab0
 extern "C" void BindWindowCallback(EA::UTFWin::IWindow* w, void (*fn)(), int a, int b, SPUIMainWin* ctx); // 0x008085d0
-extern "C" IEventRegistry* SP_EventRegistry();                              // 0x006895b0
+extern "C" IEventRegistry* GetCommandServer();                              // 0x006895b0
 extern "C" ICheatManager* SP_CheatManager();                                // 0x0067de20
-extern "C" ILocaleManager* SP_LocaleManager();                              // 0x0067de40
-extern "C" IInputManager* SP_InputManager();                                // 0x0067dce0
-extern "C" ILayoutManager* GetLayoutManager();                              // 0x0080fee0
-extern "C" bool IsImageAtlasEnabled();                                      // 0x0080ff20
+extern "C" ILocaleManager* StatusDisplay();                              // 0x0067de40
+extern "C" IInputManager* FUN_0067dce0();                                // 0x0067dce0
+extern "C" ILayoutManager* SPUILayoutManager();                              // 0x0080fee0
+extern "C" bool FUN_0080ff20();                                      // 0x0080ff20
 extern "C" void InitUISubsystemExtra();                                     // 0x007f4850
 extern "C" bool CompareLocaleString(const void* str, const wchar_t* lit);   // 0x006ab760
-extern "C" void RegisterTextCallback(void (*fn)());                         // 0x00989650
+extern "C" void FUN_00989650(void (*fn)());                         // 0x00989650
 extern "C" void sTextSystemCallback();                                      // 0x00813c60
-extern "C" void sInputHookCallback();                                       // 0x00812c90
-extern "C" void sPauseWindowCallback();                                     // 0x00812d00
+void PostMouseEdgeMsg();                                       // 0x00812c90
+extern "C" void DispatchMouseMsg();                                     // 0x00812d00
 extern "C" void ConstructArgSpec(EA::ArgScript::cArgumentSpec* spec, ...);  // 0x0083bcd0
 
 EA::UTFWin::WindowMgr* __cdecl AllocWindowMgr();                            // 0x00958cf0
@@ -919,7 +919,7 @@ bool SPUIMainWin::InitStringFactories()
             StringManService* sm = new ("UI/StringMan", 0, 0, 0, 0) StringManService(mgr);
             AssignStringManRef(sm);
             StringManOpen();
-            SetStringManager(mpStringMan);
+            FUN_00999780(mpStringMan);
         }
     }
     return true;
@@ -930,7 +930,7 @@ bool SPUIMainWin::ShutdownStringFactories()
 {
     EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
     if (mpStringMan) {
-        SetStringManager(0);
+        FUN_00999780(0);
         ((UIStringMan_s0099_9110*)mpStringMan)->ClearList();
         StringManRef* ref = mpStringMan;
         if (ref) {
@@ -959,8 +959,8 @@ struct TitleScreenBBoxMgr {
     void SetHighlight(EA::UTFWin::IWindow* win, bool a, bool b);            // 0x0080d710
 };
 
-TitleScreenBBoxMgr* __cdecl GetTitleScreenBBoxMgr();                        // 0x0067cad0
-void __cdecl SP_PollinatorIWin(EA::UTFWin::IWindow* win, RectT<float>* area); // 0x00806d10
+extern "C" TitleScreenBBoxMgr* __cdecl Canvas_0067cad0();                        // 0x0067cad0
+extern "C" void __cdecl Pollinator_00806d10(EA::UTFWin::IWindow* win, RectT<float>* area); // 0x00806d10
 
 static inline const float& MaxFloatRef(const float& a, const float& b) {
     return (a > b) ? a : b;
@@ -997,8 +997,8 @@ bool SPUIMainWin::InitTitleScreen()
         __assume(maxRatio > 0.0f);
         float scale = 1.0f / maxRatio;
         subWin->SetSize(subW * scale, subH * scale);
-        SP_PollinatorIWin(subWin, &area);
-        GetTitleScreenBBoxMgr()->SetHighlight(mpTitleScreen->FindWindowByID(0x362c790, true), true, true);
+        Pollinator_00806d10(subWin, &area);
+        Canvas_0067cad0()->SetHighlight(mpTitleScreen->FindWindowByID(0x362c790, true), true, true);
     }
     return true;
 }
@@ -1104,16 +1104,16 @@ SPUIMainWin* MainWin_Ctor(SPUIMainWin* self)
 // @ 0x008143a0
 void SPUIMainWin::OnKeyDown()
 {
-    void* renderer = SP_EffectsRenderer();
+    void* renderer = EffectsRenderer();
     if (!renderer) return;
-    SP_CursorManager();
+    Renderer_0067dd50();
     // heavy Date/time + sprintf naming flow summarised
 }
 
 // @ 0x008145d0
 void SPUIMainWin::MovieToggle()
 {
-    IMovieSystem* ms = SP_MovieSystem();
+    IMovieSystem* ms = FUN_0067de10();
     if (!ms) return;
     if (ms->IsRecording()) {
         ms->StopRecording();
@@ -1188,7 +1188,7 @@ void sTextStyleCallback(int n, void* args, void* p)
 bool SPUIMainWin::KeyHandler2(int a, int key, int mod)
 {
     if (mbBlockInput) return true;
-    if ((key == 0x1b || key == 0xd) && mod == 0 && sOnEnterEscKeysCheck(a, key, 0)) return true;
+    if ((key == 0x1b || key == 0xd) && mod == 0 && FUN_0080a310(a, key, 0)) return true;
     if (key == 0x56) {
         if (mod == 0) { MovieToggle(); return true; }
     } else if (key == 0x70) {
@@ -1268,10 +1268,10 @@ void CaptureUICheat::Execute(EA::ArgScript::cArguments* args)
     cm = SP_ConfigManager();
     cm->SavePreferences();
     if (cur != 0) {
-        ArgScript_Output(mParser, "capture UI is off\n");
+        Output_00841000(mParser, "capture UI is off\n");
         return;
     }
-    ArgScript_Output(mParser, "capture UI is on (captures at game resolution)\n");
+    Output_00841000(mParser, "capture UI is on (captures at game resolution)\n");
 }
 
 // @ 0x00815a50
@@ -1369,8 +1369,8 @@ struct TextStyleReaderFull : UITextStyleReader {
     ~TextStyleReaderFull() { Dtor(); }
 };
 
-int __cdecl OpenStyleRecordAsStream(int mode, const StyleResKey* key, IStyleRecord** out); // 0x00808660
-void __cdecl CloseStyleRecord(int handle);                                  // 0x006861d0
+extern "C" int __cdecl OpenRecordAsStream_00808660(int mode, const StyleResKey* key, IStyleRecord** out); // 0x00808660
+extern "C" void __cdecl EraseEntry(int handle);                                  // 0x006861d0
 
 // @ 0x00815bd0
 __declspec(noinline) bool LoadTextStyles(int resId, int mode)
@@ -1382,7 +1382,7 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
     key.typeID = 0x248f226;
     key.groupID = 0x248e873;
     IStyleRecord* rec;
-    int handle = OpenStyleRecordAsStream(mode, &key, &rec);
+    int handle = OpenRecordAsStream_00808660(mode, &key, &rec);
     if (handle != -1) {
         uint8_t alloc;
         StyleByteVec buf(rec->GetSize(), alloc);
@@ -1390,7 +1390,7 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
         char* begin = buf.mpBegin;
         _ReadWriteBarrier();
         rec->Read(begin, (unsigned int)(end - begin));
-        CloseStyleRecord(handle);
+        EraseEntry(handle);
         bool ok;
         {
             TextStyleReaderFull reader(sm, begin, end);
@@ -1408,13 +1408,13 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
 // @ 0x00815ce0
 bool cSPUIMainWin_InitFonts()
 {
-    FontServer* fs = new (sUiAllocTag, 0, 0, 0, 0) FontServer(ChooseUIAllocator(1));
+    FontServer* fs = new (sUiAllocTag, 0, 0, 0, 0) FontServer(ChooseAlloc(1));
     fs->Init();
     fs->SetOption(FontServer::kOptionSmartFallback, 1);
     EA::Text::SetFontServer(fs);
     fs->AddSubstitution(L"web-default", L"Palatino Sans Infl Com");
     fs->AddSubstitution(L"monospace", L"Lucida Console");
-    TextStyleManager* sm = new (sUiAllocTag, 0, 0, 0, 0) TextStyleManager(ChooseUIAllocator(1));
+    TextStyleManager* sm = new (sUiAllocTag, 0, 0, 0, 0) TextStyleManager(ChooseAlloc(1));
     sTextSystem->mpStyleManager = sm;
     EA::Text::SetStyleManager(sm);
     LoadTextStyles(0x94da47e5, 0);
@@ -1502,7 +1502,7 @@ bool SPUIMainWin::Init()
     InitFonts();
     InitHitMaskFactory();
     InitStringFactories();
-    SPUIShader_Init();
+    Init2DSystem();
 
     {
         void* wm;
@@ -1520,8 +1520,8 @@ bool SPUIMainWin::Init()
     UpdateMouseScale();
     if (sMouseXScale < 0.001) sMouseXScale = 1.0f;
     if (sMouseYScale < 0.001) sMouseYScale = 1.0f;
-    EA::UTFWin::SetManager(mpWindowMgr);
-    SP_SetWindowManager(mpWindowMgr);
+    EA::UTFWin::FUN_00957f40(mpWindowMgr);
+    FUN_0067cba0(mpWindowMgr);
 
     {
         void* lm;
@@ -1529,7 +1529,7 @@ bool SPUIMainWin::Init()
         mpLayer = lm;
         static_cast<IRefSlot1*>(lm)->AddRef();
         static_cast<RawInitObj*>(mpLayer)->InitLayers();
-        SP_SetLayerManager(static_cast<ILayerManager*>(mpLayer));
+        FUN_0067cbd0(static_cast<ILayerManager*>(mpLayer));
     }
 
     {
@@ -1592,15 +1592,15 @@ bool SPUIMainWin::Init()
     ms->AddHandler(handler, 0x1ee1002);
     ms->AddHandler(handler, 0x546bbb8);
     ms->AddHandler(handler, 0x61205e6);
-    SP_EventRegistry()->RegisterEvent(&sMessageIdPause, 1);
+    GetCommandServer()->RegisterEvent(&sMessageIdPause, 1);
     ms->AddHandler(handler, sMessageIdPause);
 
     {
         void* lm = operator new(0x44, "", 0, 0, 0, 0);
         if (lm) static_cast<RawInitObj*>((RawInitObj*)((LayoutManagerStorage*)(lm))->Construct());
     }
-    GetLayoutManager()->InitLayoutMgr();
-    static_cast<RawInitObj*>(static_cast<void*>(GetLayoutManager()))->InitLayoutMessaging();
+    SPUILayoutManager()->InitLayoutMgr();
+    static_cast<RawInitObj*>(static_cast<void*>(SPUILayoutManager()))->InitLayoutMessaging();
     RegisterLayoutCheat();
 
     {
@@ -1617,7 +1617,7 @@ bool SPUIMainWin::Init()
         }
         EA::ResourceMan::GetManager()->RegisterFactory(true, static_cast<EA::ResourceMan::Factory*>(fac), 0);
     }
-    if (IsImageAtlasEnabled()) cSPUIImageAtlasMap_Init();
+    if (FUN_0080ff20()) cSPUIImageAtlasMap_Init();
 
     {
         void* cur;
@@ -1625,7 +1625,7 @@ bool SPUIMainWin::Init()
         if (m) cur = static_cast<RawInitObj*>(m)->CtorCursorMgr();
         else cur = 0;
         InitAssignRef(reinterpret_cast<void**>(&mpCursor), cur, 1, 2);
-        SP_SetCursorManager(static_cast<ICursorManager*>(mpCursor));
+        FUN_0067cbb0(static_cast<ICursorManager*>(mpCursor));
         bool ok = EA::ResourceMan::GetManager()->RegisterFactory(true, GetCursorFactory(), 0);
         static_cast<RawInitObj*>(static_cast<void*>(mpCursor))->AddStandardCursors();
         if (ok) {
@@ -1707,12 +1707,12 @@ bool SPUIMainWin::Init()
         static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->SetConnVis(0);
         BindWindowCallback(static_cast<EA::UTFWin::IWindow*>(
             static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->FindWinByID(0x3868d60, 1)),
-            sPauseWindowCallback, 1, 0, this);
+            DispatchMouseMsg, 1, 0, this);
     }
     InitUISubsystemExtra();
-    sIsZhCnLocale = CompareLocaleString(SP_LocaleManager()->GetLocaleName(), L"zh-cn");
-    RegisterTextCallback(sTextSystemCallback);
-    SP_InputManager()->RegisterHook(7, sInputHookCallback, 0);
+    sIsZhCnLocale = CompareLocaleString(StatusDisplay()->GetLocaleName(), L"zh-cn");
+    FUN_00989650(sTextSystemCallback);
+    FUN_0067dce0()->RegisterHook(7, PostMouseEdgeMsg, 0);
 
     if (mInitFlags & 2) {
         void* st;

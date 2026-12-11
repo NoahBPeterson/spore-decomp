@@ -491,7 +491,7 @@ struct cLayerMgr_s0063_9bd0 {
     virtual void m15(); virtual void m16(); virtual void m17(); virtual void m18();
     virtual void SetRoot(void* root);                          // +0x4C
 };
-cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
+extern "C" cLayerObj_s0063_9bd0* FUN_006eea10();                           // 0x006EEA10
 extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50() throw(...);                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
@@ -1044,7 +1044,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     memset(mKeyInputButtonState, 0, sizeof(mKeyInputButtonState));
     if (!mLayer) {
         mViewer = App()->GetViewer();
-        cLayerObj_s0063_9bd0* const pNew = GetLayerObj();
+        cLayerObj_s0063_9bd0* const pNew = FUN_006eea10();
         cLayerObj_s0063_9bd0* const pOld = mLayer;
         if (pNew != pOld) {
             if (pNew) pNew->AddRef();

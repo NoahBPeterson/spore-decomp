@@ -245,7 +245,7 @@ namespace App {
 bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
 }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);                          // 0x011e0744
-void __cdecl copy_backward_ool(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd); // 0x005c1dc0
+extern "C" void __cdecl FUN_005c1dc0(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd); // 0x005c1dc0
 static inline unsigned CharStrlen16(const wchar16* p)
 {
     return wcslen((const wchar_t*)p);
@@ -320,7 +320,7 @@ void App::TranslatorVector::DoInsertValue(App::intrusive_ptr* pos, const App::in
         if (pValue >= pos && pValue < mpEnd)
             ++v;
         ::new (mpEnd) intrusive_ptr(mpEnd[-1]);
-        copy_backward_ool(pos, mpEnd - 1, mpEnd);
+        FUN_005c1dc0(pos, mpEnd - 1, mpEnd);
         *pos = *v;
         ++mpEnd;
     } else {

@@ -408,7 +408,7 @@ struct ResObj : RefObj {
     virtual RefObj* Query(u32 id);                              // 0xc
 };
 struct hkShape_s00b5_09b0;
-hkShape_s00b5_09b0* __cdecl GetShapeFromPackfile(hkBinaryPackfileReader* pk);   // 0xb63fb0
+extern "C" hkShape_s00b5_09b0* __cdecl FUN_00b63fb0(hkBinaryPackfileReader* pk);   // 0xb63fb0
 void __cdecl BuildShapeBody(hkShape_s00b5_09b0* shape, float scale, void* dst);   // 0x1127680
 __declspec(align(16)) struct ShapeInit {
     RefObj* out;                                                // 0
@@ -2255,7 +2255,7 @@ extern "C" bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder) throw(...)
             hkReferencedObject_s00b5_09b0* contents = pk->getContents();
             if (contents->memSize)
                 ++contents->refCount;
-            hkShape_s00b5_09b0* shape = GetShapeFromPackfile(pk);
+            hkShape_s00b5_09b0* shape = FUN_00b63fb0(pk);
             delete pk;
             if (rd)
                 delete rd;

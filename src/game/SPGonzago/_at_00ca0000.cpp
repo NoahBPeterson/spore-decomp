@@ -29,7 +29,7 @@ extern "C" Vector3 RotateTowards_00b0fd00(const Vector3& from, const Vector3& to
 // ---- items of slice s00caded0 end
 
 // @ 0x00cadf50
-Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, float dt)
+extern "C" Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, float dt)
 {
     Vector3 result = to;
     Vector3 axis = Cross(from, to);

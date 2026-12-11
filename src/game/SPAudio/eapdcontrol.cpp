@@ -18,7 +18,7 @@ void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool __cdecl class_addanything(void* cls, void* fn);               // 0xa47f90
+extern "C" bool __cdecl FUN_00a47f90(void* cls, void* fn);               // 0xa47f90
 }
 }
 }
@@ -47,7 +47,7 @@ void* spControlClass = 0;        // 0x1675518
 void __cdecl FUN_00a52780(char* obj);  // 0x00a52780 (stays in the slice: not this object's)
 void __cdecl FUN_00a527b0(char* obj, int sym, int a);  // 0x00a527b0 (stays in the slice: not this object's)
 void* __cdecl FUN_00a527f0(t_symbol symbol);  // 0x00a527f0 (stays in the slice: not this object's)
-void __cdecl FUN_00a528b0(char* obj, int a, int b, int argc, int* argv);  // 0x00a528b0 (stays in the slice: not this object's)
+extern "C" void __cdecl FUN_00a528b0(char* obj, int a, int b, int argc, int* argv);  // 0x00a528b0 (stays in the slice: not this object's)
 
 // @ 0x00a528e0
 namespace EA {
@@ -61,7 +61,7 @@ bool a_control_setup()
                                               (void*)&NoOp, 0x38, 0, 6, 0);
   bool r = true;
   r &= (spControlClass != 0);
-  r &= EA::Audio::Eapd::class_addanything(spControlClass, (void*)&FUN_00a52840);
+  r &= EA::Audio::Eapd::FUN_00a47f90(spControlClass, (void*)&FUN_00a52840);
   sp = EA::Audio::Eapd::gensym(&sym, "set");
   r &= EA::Audio::Eapd::class_addmethod(spControlClass, (void*)&FUN_00a528b0, *sp, 9, 0);
   sp = EA::Audio::Eapd::gensym(&sym, "use");

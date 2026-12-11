@@ -100,7 +100,7 @@ extern PgSymbol gEmptySymbol;         // 0x0167589c
 extern "C" PgSymbol gGroupOverrideSymbol; // 0x01675874
 
 extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist) throw(...);    // 0x00a4a5d0
-void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
+extern "C" void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
 PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
 extern "C" void      pd_free(void* p) throw(...);                                     // 0x00a493d0
@@ -270,7 +270,7 @@ struct CallbackManager {
     __declspec(noinline) void ClearLists(void* owner);                                // 0x00a646a0
 };
 
-CallbackManager* SystemGetCallbackManager(); // 0x00a67ce0 (EA::Audio::Eapd::System::GetCallbackManager)
+extern "C" CallbackManager* FUN_00a67ce0(); // 0x00a67ce0 (EA::Audio::Eapd::System::GetCallbackManager)
 
 // ---- Small 0x28-byte hashtables (Instance::mGroups and GroupMap::mGroups) ----
 class AnyGroup {
@@ -895,7 +895,7 @@ InputChannel* InputChannel::Init(InputObject* entry)
 namespace EA { namespace Audio { namespace Eapd {
 __declspec(noinline) void InputChannel::ResetAndClear()
 {
-    CallbackManager* sys = SystemGetCallbackManager();
+    CallbackManager* sys = FUN_00a67ce0();
     sys->ClearLists(this);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -950,7 +950,7 @@ bool InputChannel::MakeFloatHandler(float value)
 {
     bool ok = false;
     if (mType == 0) {
-        CallbackManager* sys = SystemGetCallbackManager();
+        CallbackManager* sys = FUN_00a67ce0();
         CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendFloatToAll);
         if (e) {
             e->mKind = 1;
@@ -970,7 +970,7 @@ bool InputChannel::MakeSymbolHandler(const char* name)
     if (mType == 1) {
         PgSymbol sym;
         gensym(&sym, name);
-        CallbackManager* sys = SystemGetCallbackManager();
+        CallbackManager* sys = FUN_00a67ce0();
         CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolToAll);
         if (e) {
             e->mKind = 2;
@@ -989,7 +989,7 @@ bool InputChannel::MakeListHandler()
 {
     bool ok = false;
     if (mType == 2) {
-        CallbackManager* sys = SystemGetCallbackManager();
+        CallbackManager* sys = FUN_00a67ce0();
         CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolList);
         if (e)
             ok = true;
@@ -1298,7 +1298,7 @@ void Instance::Destroy()
         } while (mGroups.mpBucketArray[mGroups.mnBucketCount] != node);
     }
 
-    CallbackManager* owner = SystemGetCallbackManager();
+    CallbackManager* owner = FUN_00a67ce0();
     owner->ClearLists(this);
 
     mGroupMap.mGroups.Dispose();

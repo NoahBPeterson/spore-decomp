@@ -27,7 +27,7 @@ using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
 class cSPCreatureBase;
-cSPCreatureBase* BuildingTarget(cSPCreatureBase*);  // 0x00d99500
+extern "C" cSPCreatureBase* BuildingTarget(cSPCreatureBase*);  // 0x00d99500
 namespace SP { class cTerrainSphere; }
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
@@ -415,7 +415,7 @@ void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
 void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
 extern "C" void SetWindowImage_00807bb0(void* pWindow, int32_t nImage) throw(...);     // 0x00807bb0
-int32_t CreateImageFromResource2(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC); // 0x00806230
+extern "C" int32_t FUN_00806230(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC); // 0x00806230
 extern "C" bool __fastcall FUN_00c0b7a0(void* pAvatar) throw(...);   // 0x00c0b7a0
 extern "C" void __fastcall FUN_00c0b950(void* pAvatar) throw(...);   // 0x00c0b950
 void FUN_00d49450(void* pA);
@@ -1137,7 +1137,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     SetWindowImage_00807bb0(pWindow, 1);
 
     void* pImage = nullptr;
-    if (CreateImageFromResource2(pItemId, &pImage, 0, 0, 0) != 0)
+    if (FUN_00806230(pItemId, &pImage, 0, 0, 0) != 0)
         SetWindowImage_00807bb0(pWindow, (int32_t)pImage);
 
     bool bFirst = FUN_00c0b780((Simulator::cCreatureBase*)pAvatar);
@@ -1262,7 +1262,7 @@ void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
     key.typeID = 0x2f7d0004;
 
     cRefCounted* pImage = nullptr;
-    CreateImageFromResource2(&key, (void**)&pImage, 0, -1, -1);
+    FUN_00806230(&key, (void**)&pImage, 0, -1, -1);
     if (pImage != nullptr)
         pItemUI->SetImage(pImage, 0);
     if (pImage != nullptr)

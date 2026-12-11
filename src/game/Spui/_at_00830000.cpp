@@ -31,7 +31,7 @@ static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
-void __cdecl FUN_00835f80(void* obj, void* owner);   // 0x835f80
+extern "C" void __cdecl FUN_00835f80(void* obj, void* owner);   // 0x835f80
 struct TooltipHelper {
     void Attach(void* param);
 };

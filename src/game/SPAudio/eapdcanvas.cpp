@@ -224,7 +224,7 @@ void     canvas_loadbang(t_glist* g);                                       // 0
 void     canvas_resortinlets(t_glist* c);                                   // 0x00a4d4d0
 void     canvas_resortoutlets(t_glist* c);                                  // 0x00a4d6a0
 void     canvas_rename(t_glist* c, uint32_t a, uint32_t b, uint32_t emptySym, uint32_t sym5); // 0x00a4ae50
-EapdCallbackManager* GetCallbackManager();                                  // 0x00a67ce0
+extern "C" EapdCallbackManager* FUN_00a67ce0();                                  // 0x00a67ce0
 void     canvas_loadbanghandler_cb();                                       // 0x00a4a6b0
 
 // @ 0x00a4a260
@@ -500,7 +500,7 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
     canvas_resortinlets(c);
     canvas_resortoutlets(c);
     c->gl_flags &= 0xfffffff7u;
-    EapdCallbackManager* f = GetCallbackManager();
+    EapdCallbackManager* f = FUN_00a67ce0();
     c->gl_bind = f->NewEntryNode(c, canvas_loadbanghandler_cb);
     t_glist* o2 = pd_findbyclass_u(gHashXSymbolU, gSymbolArg2, gpCanvasClassU);
     if (o2) {

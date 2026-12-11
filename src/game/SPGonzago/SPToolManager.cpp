@@ -260,8 +260,8 @@ struct cVarListSerializer_s0104_bcc0 {
 };
 void* __cdecl GetUniverseContext();                           // 0x01021080
 void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
-bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
-void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
+extern "C" bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
+extern "C" void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
 bool  __fastcall FUN_00bfc480(void* self);                    // 0x00bfc480
 struct cTerrainSphere;
 struct cTerrainEditor {
@@ -983,9 +983,9 @@ struct Msg {                       // message posted to the FX system
 void* __cdecl eOperatorNew(unsigned size, const char* name, int a, int b,
                            const char* file, int line);          // 0x00f473a0
 void  __cdecl FUN_0104f140(void* a, uint b, void* c);            // 0x0104f140
-void  __cdecl FUN_0104f100(void* a, void* b, void* c, void* d, void* e); // 0x0104f100
-void  __cdecl FUN_0104f1b0(void* a, void* b, void* c);           // 0x0104f1b0
-void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
+extern "C" void  __cdecl FUN_0104f100(void* a, void* b, void* c, void* d, void* e); // 0x0104f100
+extern "C" void  __cdecl FUN_0104f1b0(void* a, void* b, void* c);           // 0x0104f1b0
+extern "C" void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
 void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
@@ -1284,7 +1284,7 @@ struct cToolEffectHolder {
 struct cToolEffectHost {
     cToolEffectHolder* Add(const Vector3& pos, float radius);   // 0x00ae41b0
 };
-cToolEffectHost* ToolEffectHost();          // 0x00b26930
+extern "C" cToolEffectHost* FUN_00b26930();          // 0x00b26930
 struct IPlanetEffects {
 virtual void v00();
 virtual void v04();
@@ -1571,15 +1571,15 @@ struct PropDesc {
 extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
 extern "C" void FUN_00ac88f0() throw(...);
-void FUN_00ae3310();
+extern "C" void FUN_00ae3310_00ae3310();
 void FUN_00ae3470();
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void FUN_00bca7e0() throw(...);
 extern "C" void FUN_00bca960() throw(...);
-void FUN_00bdc650();
+extern "C" void FUN_00bdc650();
 extern "C" void FUN_00bdd350() throw(...);
-void FUN_0104e750();
-void FUN_0104e780();
+extern "C" void FUN_0104e750();
+extern "C" void FUN_0104e780();
 extern PropDesc g_015b8850; extern PropDesc g_015b888c; extern PropDesc g_015b88c8; extern PropDesc g_015b8904; extern PropDesc g_015b8940; extern PropDesc g_015b897c; extern PropDesc g_015b89b8; extern PropDesc g_015b89f4; extern PropDesc g_015b8a30; extern PropDesc g_015b8a6c; extern PropDesc g_015b8aa8; extern PropDesc g_015b8ae4; extern PropDesc g_015b8b20; extern PropDesc g_015b8b5c; extern PropDesc g_015b8b98; extern "C" PropDesc g_015b8bd4;  // 0x015b8bd4
 // ---- items of slice s013ac650 end
 
@@ -3711,7 +3711,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         Transform* xf = msg->mpTransform;
         uint32_t effectID = msg->mID;
         Vector3 position = xf->GetOffset();
-        cToolEffectHolder* holder = ToolEffectHost()->Add(position, 5.0f);
+        cToolEffectHolder* holder = FUN_00b26930()->Add(position, 5.0f);
         Transform transform;
         transform.SetOffset(xf->GetOffset());
         transform.SetRotation(xf->mRotation);
@@ -3973,13 +3973,13 @@ void FUN_013ac650()
     g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)(void (__cdecl*)())&WriteUint32Value, (fp)(void (__cdecl*)())&ParseLong, (fp)(void (__cdecl*)())&FormatUInt32, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlInt32);
     g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)(void (__cdecl*)())&Info_AddOffset,

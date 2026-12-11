@@ -539,7 +539,7 @@ void MoveBlock(cSPEditorBlock_s005b_5a30* block, Vector3* pos, Matrix3* oldOrien
                bool a, float scale, bool b, bool c);                    // 0x00498470
 }
 namespace SP {
-void UpdatePile(cSPEditorBlock_s005b_5a30* block, PileList* pile, int a, int b, int c, int d, int e, int f);   // 0x004a6d20
+extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_5a30* block, PileList* pile, int a, int b, int c, int d, int e, int f);   // 0x004a6d20
 }
 namespace SP {
 }
@@ -613,7 +613,7 @@ extern "C" const Matrix3_s005b_5110 kIdentityMatrix_s005b_5110;   // 0x015e9f94
 void  BuildPileList(void* block, void* pile, int flag);                        // 0x0048c790
 void  PileSetup(char* block, void* pile);                                      // 0x004961d0
 Matrix3_s005b_5110* MatMul(Matrix3_s005b_5110* out, const Matrix3_s005b_5110* a, const Matrix3_s005b_5110* b);             // 0x0041de20
-void  CopyAddRefPtrs(void** pOutEnd, void** first, void** last, void** dest, void* owner);  // 0x004b2220
+extern "C" void  FUN_004b2220(void** pOutEnd, void** first, void** last, void** dest, void* owner);  // 0x004b2220
 Vector3_s005b_5110 MulVecMat_s005b_5110(const Vector3_s005b_5110& v, const Matrix3_s005b_5110& m)
 {
     return Vector3_s005b_5110(v.x * m.row[0].x + v.z * m.row[2].x + v.y * m.row[1].x,
@@ -975,7 +975,7 @@ PileList_s005b_5110* RotationHandle_s005b_5110::GetPileCopy(PileList_s005b_5110*
     int count = (int)((char*)mPileList.mpEnd - (char*)mPileList.mpBegin) >> 2;
     PileList_s005b_5110* p = out;
     p->VectorCtor(count, (void*)&mPileList.mAllocator);
-    CopyAddRefPtrs((void**)&out, (void**)mPileList.mpBegin, (void**)mPileList.mpEnd, (void**)p->mpBegin, out);
+    FUN_004b2220((void**)&out, (void**)mPileList.mpBegin, (void**)mPileList.mpEnd, (void**)p->mpBegin, out);
     p->mpEnd = out;
     return p;
 }
@@ -1176,7 +1176,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
 
     EditorUtils::RepinBlockToTorso(mBlock, mBlock->mPosition, mBlock->mBaseOrientation, 0);
     EditorUtils::SetSymmetricBlocksUIState(mBlock, &mPileList, 0);
-    UpdatePile(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
+    FUN_004a6d20(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
 
     int pinned = mBlock->IsPinned();
     int sign = mBlock->CalculateSymmetrySign();

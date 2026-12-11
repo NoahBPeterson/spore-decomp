@@ -69,7 +69,7 @@ struct cMessageServer {
     virtual void Send(uint32_t id, void* data, int z);  // +0x14
 };
 cMessageServer* __cdecl GetServer();  // 0x00883860
-double cConfigManagerUnnamedB90(float* p);  // 0x007cdb90
+extern "C" double cConfigManagerUnnamedB90(float* p);  // 0x007cdb90
 
 struct Obj {
     virtual void s0();

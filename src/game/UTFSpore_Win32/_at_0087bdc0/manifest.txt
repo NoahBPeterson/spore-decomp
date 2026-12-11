@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/_at_0087bdc0.cpp  ?FUN_0087d5d0@@YAHPA_WHPB_W1@Z  0087d5d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_0087bdc0.cpp  _FUN_0087d5d0  0087d5d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -135,7 +135,7 @@ extern "C" {
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
 extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(...);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
-void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
+extern "C" void* __cdecl FUN_0067de80();                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
 void __cdecl RemoveRegistrationCallback(int id, void* cb);                        // 0x006ad070
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
@@ -146,7 +146,7 @@ bool __cdecl F_87ce00(void* stream, const char* name);
 bool __cdecl F_87d0b0(void* stream, void* a, void* b);
 void* __cdecl F_87ced0(void* stream, int flags);
 bool __cdecl F_87cf00(void* stream, void* rec, void* dst, int size);
-void __cdecl F_87cef0(void* stream, void* rec);
+extern "C" void __cdecl FUN_0087cef0(void* stream, void* rec);
 void __cdecl F_87ce90(void* stream);
 void __cdecl F_87d070(void* stream);
 void* __cdecl F_11e2fe0(void* scope);
@@ -514,7 +514,7 @@ struct MemStreamWrap : Stm {
     static void operator delete(void*) {}
 };
 struct AsyncMgr { void RequestComplete(void* req, void* arg); };
-AsyncMgr* __cdecl GetAsyncMgr();
+extern "C" AsyncMgr* __cdecl FUN_0067de70();
 
 struct RasterCtx { char Create(void* a, void* b, void* c); };
 struct Ctx63620 { char Load(void* a, void* b, void* c); };
@@ -632,7 +632,7 @@ struct AsyncArenaLoader {
 
 struct MeshRecView { uint8_t mHead[8]; char* recs; };
 struct GameMeshesView { uint8_t mHead[8]; char f8[0x10]; MeshRecView** begin; MeshRecView** end; };
-bool __cdecl WriteMesh(void* s, MeshRecView* m);
+extern "C" bool __cdecl WriteMesh(void* s, MeshRecView* m);
 int __cdecl FindEltIndex(MeshRecView* m, int a, int b, int c, int d);
 struct MatRec {
     uint32_t a, b; uint16_t c, d; RefIface* e;
@@ -1462,7 +1462,7 @@ int __fastcall ReleaseResourceDeferred(void* self)
         _InterlockedExchange((volatile long*)rc, 2);
         int tid = (int)__readfsdword(0x18);
         if (g_flags1630180 != 0 || g_word160077c != tid) {
-            HandleMap* map = (HandleMap*)GetGlobal67de80();
+            HandleMap* map = (HandleMap*)FUN_0067de80();
             int key[2];
             key[0] = (int)p;
             key[1] = (int)ReleaseViaSlot8;
@@ -1622,7 +1622,7 @@ bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadSt
         s->mSize = s->mPitch * s->mHeight;
         s->mData = (unsigned char*)operator new[](s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
         ok = F_87cf00(&stream, rec, s->mData, s->mSize);
-        F_87cef0(&stream, rec);
+        FUN_0087cef0(&stream, rec);
     }
     F_87ce90(&stream);
     F_87d070(&stream);
@@ -2035,11 +2035,11 @@ bool AsyncLoader::Complete(char* a)
 {
     p10->v9();
     if (!b334) {
-        GetAsyncMgr()->RequestComplete(r1c, 0);
+        FUN_0067de70()->RequestComplete(r1c, 0);
         return false;
     }
     void* q = p14;
-    GetAsyncMgr()->RequestComplete(r1c, q);
+    FUN_0067de70()->RequestComplete(r1c, q);
     q = p14;
     return FUN_006ae2f0(a, q);
 }

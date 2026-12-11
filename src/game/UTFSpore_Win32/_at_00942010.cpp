@@ -1,5 +1,5 @@
 // Functions near 0x00942010 whose own source file is not known yet.
-extern "C" int __cdecl FUN_00941bb0(...);
+extern "C" int __cdecl GetTime64(...);
 
 // @ 0x00942010
 extern "C" bool __stdcall FUN_00942010(int a4, int a8)
@@ -13,7 +13,7 @@ extern "C" bool __stdcall FUN_00942010(int a4, int a8)
     bool t1011;
     t1001 = (int)((int)(a4));
     if ((int)*(int*)((char*)(t1001) + 12) > (int)0) {
-        t1005 = (int)FUN_00941bb0();
+        t1005 = (int)GetTime64();
         if (t1005 > (int)*(int*)((char*)(t1001) + 12)) {
             t1006 = true;
             return (bool)(t1006);

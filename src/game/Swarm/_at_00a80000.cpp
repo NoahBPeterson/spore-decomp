@@ -122,12 +122,12 @@ struct DescRecVec {                                                     // EASTL
     void    Insert(char* pos, u32 n, const Rec84* value);               // 0x00a84a80
 };
 extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
-void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d);
-void  FUN_00a6eab0(void* a, void* b, void* c);
+extern "C" void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d);
+extern "C" void  FUN_00a6eab0(void* a, void* b, void* c);
 void* FUN_00a6e9a0(void* a, void* b, void* c);
-void  FUN_00a6e460(void* a, void* b, void* c);
+extern "C" void  FUN_00a6e460(void* a, void* b, void* c);
 void  FUN_00a847f0(void* dst, u32 n, const void* src);
-void  FUN_00a84820(void* a, void* b, void* c);
+extern "C" void  FUN_00a84820(void* a, void* b, void* c);
 void* WriteTransform(IOStream* s, void* v);                    // 0x00a84460
 void  WriteRec(IOStream* s, void* v);                          // 0x00a84510
 void* WriteRecList(IOStream* s, void* v);                      // 0x00a846c0
@@ -417,7 +417,7 @@ extern Elem* __cdecl UninitCopy(Elem* first, Elem* last, Elem* dst);        // 0
 extern void  __cdecl DestroyRange3(Elem* first, Elem* last, Elem* mem);     // 0x00a87240
 extern Elem* __cdecl FillElems(Elem* dst, unsigned count, const Elem* v);   // 0x00a87440
 extern Elem* __cdecl CopyCtorElem(Elem* dst, const Elem* src);              // 0x00a87280
-extern Elem* __cdecl CopyRange3(Elem* first, Elem* last, Elem* dst);        // 0x00a87470
+extern "C" Elem* __cdecl FUN_00a87470(Elem* first, Elem* last, Elem* dst);        // 0x00a87470
 extern void  __cdecl CopyBack3(Elem* first, Elem* last, Elem* dst);         // 0x00a874b0
 extern void  __cdecl DestroyLocal3(Elem* first, Elem* last, const Elem* v); // 0x00a87810
 extern Elem* __cdecl AllocCopyRange(unsigned count, Elem* first, Elem* last); // 0x00a878c0
@@ -1989,11 +1989,11 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
     }
     unsigned myCount = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x58);
     if (myCount < srcCount) {
-        CopyRange3(src->mpBegin, src->mpBegin + myCount, mpBegin);
+        FUN_00a87470(src->mpBegin, src->mpBegin + myCount, mpBegin);
         VecDoAssign((void**)&src, src->mpBegin + myCount, src->mpEnd, mpEnd, src->mpEnd);
         mpEnd = mpBegin + srcCount;
     } else {
-        Elem* e = CopyRange3(src->mpBegin, src->mpEnd, mpBegin);
+        Elem* e = FUN_00a87470(src->mpBegin, src->mpEnd, mpBegin);
         FreeRange(e, mpEnd);
         mpEnd = mpBegin + srcCount;
     }

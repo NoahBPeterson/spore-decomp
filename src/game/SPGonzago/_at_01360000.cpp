@@ -9,8 +9,8 @@ extern unsigned char g_01582786, g_169defc;  // 0x0169defc
 extern "C" void FUN_00ac88f0() throw(...);
 extern "C" void fn_00aff840();
 extern "C" void ParseInt64_00692fd0() throw(...);
-extern "C" void fn_00c143c0();
-extern "C" void fn_00c143e0();
+extern "C" void FUN_00c143c0();
+extern "C" void FUN_00c143e0();
 
 // Property descriptor (Simulator::Attribute) and the mutable tables it fills.
 // The T layout below is the initializer form used by FUN_01364240: same 0x3c-byte
@@ -159,7 +159,7 @@ void FUN_01364240()
     g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
     g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)())&ParseFloat, (void (__cdecl*)())&FormatFloat, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlFloat);
     g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, (void (__cdecl*)())&Info_AddOffset, fn_00aff840, (void (__cdecl*)())&WriteUint64Value, ParseInt64_00692fd0, (void (__cdecl*)())&FormatUInt64, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt64);
-    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (void (__cdecl*)())&Info_AddOffset, fn_00c143c0, fn_00c143e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (void (__cdecl*)())&Info_AddOffset, FUN_00c143c0, FUN_00c143e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
 }
 
 // @ 0x013674d0

@@ -205,10 +205,10 @@ struct tFloat4 {
     ~tFloat4() {}
 };
 void    __stdcall FUN_00afb0d0(void* pOut, const void* pKey);                   // 0x00afb0d0
-void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc);               // 0x00c83c90
+extern "C" void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc);               // 0x00c83c90
 void*   __cdecl FUN_00afa430(void* pFirst, void* pLast, void* pOut);            // 0x00afa430
 void*   __cdecl FUN_00afa380(void* pFirst, void* pLast, void* pOut);            // 0x00afa380
-void*   __cdecl FUN_00afa3f0(void* pFirst, void* pLast, void* pOut);            // 0x00afa3f0
+extern "C" void*   __cdecl FUN_00afa3f0(void* pFirst, void* pLast, void* pOut);            // 0x00afa3f0
 void*   __cdecl FUN_00afa4a0(void* pFirst, void* pLast, void* pOut);            // 0x00afa4a0
 void*   __cdecl FUN_00afb430(void* pA, void* pB, void* pC, tFloat4 v1, tFloat4 v2); // 0x00afb430
 void*   __cdecl FUN_00afb540(void* pFirst, void* pLast, int32_t nPivot);        // 0x00afb540

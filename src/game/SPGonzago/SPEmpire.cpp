@@ -388,7 +388,7 @@ void* __cdecl FUN_01021080(void);                              // 0x01021080  Ge
 void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
 bool  __cdecl FUN_00c70150(void* a, void* b, void* c);         // 0x00c70150
 void  __cdecl FUN_00c737a0(void* planet, uint32_t id);         // 0x00c737a0  cPlanet_LoadModuleData
-void* __cdecl FUN_00c8c2a0(void* a);                           // 0x00c8c2a0
+extern "C" void* __cdecl FUN_00c8c2a0(void* a);                           // 0x00c8c2a0
 void* __cdecl FUN_006782c0(void* first, void* last, void* dst); // 0x006782c0  eastl::copy_impl::do_copy
 void* __cdecl FUN_011e0744(void* dst, void* src, unsigned n);  // import thunk -> memcpy
 struct MC {
@@ -3393,7 +3393,7 @@ void cEmpire_s0106_4990::Show_01065900(int arg)
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Row0_00694c10();
+extern "C" void AssignVariantString8();
 extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
 extern "C" void WriteUint8_00bb9d00() throw(...);
@@ -3407,7 +3407,7 @@ void Row12_00c31c80();
 void Row13_00befb00();
 void Row13_00bf1cb0();
 void Row13_00bf1c70();
-void Row14_00c6c390();
+extern "C" void FUN_00c6c390();
 extern "C" void FUN_00b6f860() throw(...);
 extern "C" void FUN_00aca730() throw(...);
 void Row14_00c34750();
@@ -3434,7 +3434,7 @@ void InitEmpireAttributes()
 {
     {
         Attribute a("mEmpireName", 0x03477139, 0x3c,
-                  (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10,
+                  (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&AssignVariantString8,
                   (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4);
         *(Attribute*)&cEmpire_sAttributes[0] = a;
     }
@@ -3519,7 +3519,7 @@ void InitEmpireAttributes()
     {
         Attribute a("mEnemies", 0x03477390, 0x5c,
                   (Simulator::ReadFunction_t)&Row14_00c34750, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
-                  (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row14_00c6c390);
+                  (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&FUN_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[14] = a;
     }
     {

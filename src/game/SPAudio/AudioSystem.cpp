@@ -2884,12 +2884,12 @@ struct AudioBlock { void* mPtr; int a, b, c; };
 // ---- items of slice s00a0f350 end
 
 // ---- items of slice s00a21130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* f_00a158d0(void);
-extern void* f_00a151c0(void);
-extern void* f_00a149a0(void);
-extern void* f_00a161b0(void);
-extern void* f_00a15d30(void);
-extern void* f_00a14800(void);
+extern "C" void* FUN_00a158d0(void);
+extern "C" void* FUN_00a151c0(void);
+extern "C" void* FUN_00a149a0(void);
+extern "C" void* FUN_00a161b0(void);
+extern "C" void* FUN_00a15d30(void);
+extern "C" void* FUN_00a14800(void);
 struct Callee_Th {
 void m_0112dca0();
 void m_0112cd60(void* v);
@@ -3836,7 +3836,7 @@ extern const wchar_t g_wQuad[] = L"4.0";    // 0x01452c68
 extern const wchar_t g_wSurround[] = L"5.1";// 0x01452c60
 extern const float   g_01470f1c;   // 0x01470f1c
 extern const float   g_13eb95c; // 0x013eb95c
-void* FUN_008d5d00();                                  // 0x008d5d00
+extern "C" void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 struct Key12 { unsigned a, b, c; };
 struct Key16 { unsigned a, b, c, d; };
@@ -4193,7 +4193,7 @@ AR_s00a2_af30* __cdecl ARUninitCopy(AR_s00a2_af30* first, AR_s00a2_af30* last, A
 AR_s00a2_af30* __cdecl ARCopyBackward(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst);   // 0x00a226c0
 AR_s00a2_af30* __cdecl ARCopy(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst);           // 0x00a22730
 AR_s00a2_af30* __cdecl CopyElems20(AR_s00a2_af30** out, AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst, AR_s00a2_af30* end);  // 0x00a24750
-AR_s00a2_af30* __cdecl ARDestroyRange(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* out);   // 0x00a22680
+extern "C" AR_s00a2_af30* __cdecl FUN_00a22680(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* out);   // 0x00a22680
 struct ARVector {
     AR_s00a2_af30* mpBegin;        // +0
     AR_s00a2_af30* mpEnd;          // +4
@@ -5113,12 +5113,12 @@ void AudioSystem_00a21170::RegisterBuiltInModules()
     void* sys = ((VoiceList*)TH(*(void**)((char*)self + 0xa4)))->getOrCreate();
     if (sys != 0) {
         TH(sys)->m_0112dca0();
-        TH(sys)->m_0112cd60((void*)f_00a158d0());
-        TH(sys)->m_0112cd60((void*)f_00a151c0());
-        TH(sys)->m_0112cd60((void*)f_00a149a0());
-        TH(sys)->m_0112cd60((void*)f_00a161b0());
-        TH(sys)->m_0112cd60((void*)f_00a15d30());
-        TH(sys)->m_0112cd60((void*)f_00a14800());
+        TH(sys)->m_0112cd60((void*)FUN_00a158d0());
+        TH(sys)->m_0112cd60((void*)FUN_00a151c0());
+        TH(sys)->m_0112cd60((void*)FUN_00a149a0());
+        TH(sys)->m_0112cd60((void*)FUN_00a161b0());
+        TH(sys)->m_0112cd60((void*)FUN_00a15d30());
+        TH(sys)->m_0112cd60((void*)FUN_00a14800());
     }
     void* reg = ((rw::audio::core::System_s0112_ce20*)TH(*(void**)((char*)self + 0xa4)))->GetDecoderRegistry();
     if (reg != 0)
@@ -8784,10 +8784,10 @@ void ARVector::DoInsertValue(AR_s00a2_af30* pos, const AR_s00a2_af30* value)
         size_t nNew = nPrev ? nPrev * 2 : 1;
         AR_s00a2_af30* pNew = nNew ? (AR_s00a2_af30*)operator new[](nNew * sizeof(AR_s00a2_af30), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         AR_s00a2_af30* pNewEnd = ARUninitCopy(mpBegin, pos, pNew);
-        ARDestroyRange(mpBegin, pos, pNew);
+        FUN_00a22680(mpBegin, pos, pNew);
         ::new (pNewEnd) AR_s00a2_af30(*value);
         pNewEnd = ARUninitCopy(pos, mpEnd, pNewEnd + 1);
-        ARDestroyRange(pos, mpEnd, pNewEnd);
+        FUN_00a22680(pos, mpEnd, pNewEnd);
         if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin);
         mpEnd = pNewEnd;
         mpBegin = pNew;

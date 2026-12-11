@@ -2137,7 +2137,7 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
 }  // namespace SP
 
 // @ 0x00f8e6c0
-bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale, Vec3f* origin, Vec3f* dir, Vec3f* out)
+extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale, Vec3f* origin, Vec3f* dir, Vec3f* out)
 {
     float hi = scale * 1.001f + base;
     float lo = base - scale * 1.001f;

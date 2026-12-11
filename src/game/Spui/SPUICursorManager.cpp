@@ -324,7 +324,7 @@ extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);           
 ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
-void __cdecl GetCursorPositionFloat(float* outX, float* outY);                             // 0x00804ed0
+extern "C" void __cdecl HelpWFun(float* outX, float* outY);                             // 0x00804ed0
 bool __cdecl DispatchCursorProc(ICursorWindow* win, ICursorProc* proc, int a, int b);      // 0x00806a60
 CursorLayoutManager* __stdcall GetLayoutManager(unsigned worldId);                         // 0x00805070
 void* __cdecl UI_Window_Ctor(void* mem);                                                   // 0x00962a10
@@ -397,7 +397,7 @@ void __stdcall SetCursorPositionInt(int x, int y)
 void __stdcall GetCursorPositionInt(int* outX, int* outY)
 {
   float x, y;
-  GetCursorPositionFloat(&x, &y);
+  HelpWFun(&x, &y);
   *outX = static_cast<int>(x);
   *outY = static_cast<int>(y);
 }
@@ -481,7 +481,7 @@ bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
           mpAttachmentParent->SetFlag(1, 1);
           rootWin->SetFlag(1, 1);
           float x, y;
-          GetCursorPositionFloat(&x, &y);
+          HelpWFun(&x, &y);
           mpVtable->OnMouseMove(this, x, y);
           return true;
         }

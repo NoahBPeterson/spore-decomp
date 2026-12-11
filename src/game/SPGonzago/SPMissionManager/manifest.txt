@@ -29,7 +29,7 @@
 ../src/game/SPGonzago/SPMissionManager.cpp  ?AnyActiveMatchA@cSPMissionManager_s00fe_d430@@QAE_NPAX@Z  00fee110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?AnyActiveMatchB@cSPMissionManager_s00fe_d430@@QAE_NPAX@Z  00fee190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FindMissionByTargetPlanet@cSPMissionManager_s00fe_d430@@QAEPAUcSPMission_s00fe_d430@@PAX@Z  00fee220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?CopyRecords@@YAPAURecord38@@PAU1@00@Z  00fee2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  _CopyRecords  00fee2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?PostLoad@cSPMissionManager_s00fe_d430@@QAEXXZ  00fee310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?GetMissionByID@cSPMissionManager_s00fe_e3d0@@QAEPAUcSPMission_s00fe_e3d0@@H@Z  00fee480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?GetActiveMissionForEmpireAndPlanet@cSPMissionManager_s00fe_e3d0@@QAEPAUcSPMission_s00fe_e3d0@@PAX0@Z  00fee4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -280,17 +280,17 @@ class hkCollisionDispatcher                    // hkReferencedObject; only the t
     int calculateCombinedCollisionQuality(int qualityB);   // 0x010cd600
 };
 
-extern "C" void _hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, hkAgentNnEntry* other);   // 0x010fba10
+extern "C" void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnEntry* entry, hkAgentNnEntry* other);   // 0x010fba10
 
 struct hkWorldAgentUtil;
 void hkWorldAgentUtil_addAgent(hkAgentNnEntry* entryA, hkAgentNnEntry* entryB, hkCollisionDispatcher* dispatcher);   // 0x010a3920
 void hkWorldAgentUtil_removeAgent(hkAgentNnEntry* entry);   // 0x010a39f0
 
 // @ 0x010a3890
-void hkWorldAgentUtil_invalidateTimOfEntity(hkEntityPerEntityView* view, hkAgentNnEntry* entry)
+extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntityPerEntityView* view, hkAgentNnEntry* entry)
 {
     for (int i = 0; i < view->m_numEntries; i++)
-        _hkAgentNnMachine_InvalidateTimInAgent((hkAgentNnEntry*)view->m_entries[i].m_agentEntry, entry);
+        hkAgentNnMachine_InvalidateTimInAgent((hkAgentNnEntry*)view->m_entries[i].m_agentEntry, entry);
 }
 
 void hkWorldAgentUtil_warpTime(hkSimulationIsland* island, hkReal time, const hkTransform& oldTransform, const hkTransform& newTransform);

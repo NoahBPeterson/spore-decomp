@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_00edcfc0_b.cpp  ?f00eddee0@@YAHPAXH@Z  00eddee0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00edcfc0_b.cpp  _f00eddee0  00eddee0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

@@ -33,7 +33,7 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct WString;
 bool EnsureTrailingBackslash(WString*);  // 0x00931770
-__int64 GetTime64();  // 0x00941bb0
+extern "C" __int64 GetTime64();  // 0x00941bb0
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0

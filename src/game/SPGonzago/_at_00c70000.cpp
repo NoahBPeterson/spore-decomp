@@ -362,7 +362,7 @@ struct AutoVec {
 };
 bool __cdecl  PredC0C130(void* c);                                            // 0x00c0c130
 bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
-void* __cdecl PivotSelect(void** a, void** b, void** c, Vec3_s00c7_d120 v);              // 0x00af9e60
+extern "C" void* __cdecl FUN_00af9e60(void** a, void** b, void** c, Vec3_s00c7_d120 v);              // 0x00af9e60
 void** __cdecl Partition(void** a, void** b, void* pivot, Vec3_s00c7_d120 v);            // 0x00c7d8a0
 extern "C" void __cdecl  HeapOps(void** a, void** b, void** c, Vec3_s00c7_d120 v) throw(...);                // 0x00b95fe0
 void __cdecl  SortVecImpl(void** a, void** b, Vec3_s00c7_d120 v);                        // 0x00c7dac0
@@ -961,7 +961,7 @@ void* cTargetList::FindTargetThunk()
 void __cdecl SortRec(void** a, void** b, int depth, Vec3_s00c7_d120 v)
 {
     while ((((char*)b - (char*)a) & ~3) > 0x70 && depth > 0) {
-        void** p = (void**)PivotSelect(a, a + (b - a) / 2, b - 1, v);
+        void** p = (void**)FUN_00af9e60(a, a + (b - a) / 2, b - 1, v);
         void* pivot = *p;
         if (pivot)
             RefAddRef(pivot);

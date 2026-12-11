@@ -1,3 +1,3 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/_at_00b11160.cpp  ?FUN_00b115c0@@YAPAUVec4f@@PAU1@00@Z  00b115c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b11160.cpp  _FUN_00b115c0  00b115c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00b11160.cpp  ?LoadZoomProgram@cTerrainCameraController@@QAEXPAX@Z  00b11870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

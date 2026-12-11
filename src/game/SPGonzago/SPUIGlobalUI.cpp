@@ -21,8 +21,8 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-unsigned char FUN_00e09540();  // 0x00e09540
-unsigned char FUN_00dd1230();  // 0x00dd1230
+extern "C" unsigned char FUN_00e09540();  // 0x00e09540
+extern "C" unsigned char FUN_00dd1230();  // 0x00dd1230
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     void f();  // 0x005725a0
 };
@@ -563,7 +563,7 @@ public:
 // ---- items of slice s00e02580 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void FUN_00e02c40();  // 0x00e02c40 (stays in the slice: not this object's)
+extern "C" void FUN_00e02c40();  // 0x00e02c40 (stays in the slice: not this object's)
 
 // ---- items of slice s00e033d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f01bc[];
@@ -2013,7 +2013,7 @@ char UIThing::FUN_00e02af0()
 }
 
 // @ 0x00e02c40
-void FUN_00e02c40()
+extern "C" void FUN_00e02c40()
 {
     char buf[0x48];
     void* r = FUN_00644b10(buf);

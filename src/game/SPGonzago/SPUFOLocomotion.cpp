@@ -717,7 +717,7 @@ extern "C" void  Fn_00d3d420() throw(...);                           // 0x00D3D4
 namespace SP {
 }
 namespace SP {
-void  GameDataTypeFn3();                           // 0x00B1E500
+extern "C" void  FUN_00b1e500();                           // 0x00B1E500
 }
 namespace SP {
 extern uint32_t kNearbyNounTypeData;               // 0x018C43E8
@@ -1312,7 +1312,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         SP::cNearbyNoun* pNearest = NULL;
         SP::tGameDataVector_s0106_0df0* pVec = SP::NounManager()->GetGameDataVector(
             (void*)SP::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00acdff0,
-            (void*)SP::GameDataTypeFn3, &SP::kNearbyNounTypeData);
+            (void*)SP::FUN_00b1e500, &SP::kNearbyNounTypeData);
         for (SP::cNearbyNoun** it = pVec->mpBegin; it != pVec->mpEnd; ++it) {
             SP::cNearbyNoun* pNoun = *it;
             const Vector3_s0106_0df0& myPos = ufo->GetPosition();

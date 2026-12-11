@@ -8,7 +8,7 @@
 ../src/game/SPBake/SmallFunctions.cpp  ?get@S_00453520@@QAEEXZ  00453520  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?Get@C_004535b0@@QAEHXZ  004535b0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?FUN_00453770@B_00453770@@QAEXXZ  00453770  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SmallFunctions.cpp  ?FUN_00458b80@@YAPAXPAUIObj@@@Z  00458b80  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SmallFunctions.cpp  _FUN_00458b80  00458b80  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?F@R0045d750@@QAEXXZ  0045d750  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?W@S004694e0@@QAEPAXPAX@Z  004694e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ??0FV_00472560@@QAE@XZ  00472560  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -22,7 +22,7 @@
 ../src/game/SPBake/SmallFunctions.cpp  ?SetWeight@cSPEditorHandleDeform_s0048_09a0@@QAEXM@Z  004809a0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?GetFootCount@EditorLimbStructure_s0048_8a20@@QAEHXZ  00488a20  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?FUN_004aa030@@YAPAXPAPAUIObjV@@@Z  004aa030  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SmallFunctions.cpp  ?FUN_004aa2a0@@YAPAXPAPAUIObjV@@@Z  004aa2a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SmallFunctions.cpp  _FUN_004aa2a0  004aa2a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?GetTranslationOptions@cSPEditorModel_s004a_bab0@@QAEHXZ  004abab0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?FUN_004abad0@SPModel_s004a_bad0@@QAEXH@Z  004abad0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?FUN_004adb60@SPModel_s004a_db60@@QAEX_N@Z  004adb60  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -31,7 +31,7 @@
 ../src/game/SPBake/SmallFunctions.cpp  ?get@S_004adbc0@@QAEEXZ  004adbc0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?FUN_004adbe0@SPModel_s004a_dbe0@@QAEX_N@Z  004adbe0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?GetFileName@cSPEditorModel_s004a_e000@@QAEIXZ  004ae000  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/SmallFunctions.cpp  ?FUN_004b0010@@YAPAXPAUIObj@@@Z  004b0010  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SmallFunctions.cpp  _FUN_004b0010  004b0010  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?FUN_004c0500@@YAPAXPAUIObj@@@Z  004c0500  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?get@S_004c4630@@QAEEXZ  004c4630  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SmallFunctions.cpp  ?FUN_004c5df0@B_004c5df0@@QAEXXZ  004c5df0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

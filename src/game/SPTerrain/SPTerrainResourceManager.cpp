@@ -51,7 +51,7 @@ extern int g_rdata1490158;
 extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-properties cDirectPropertyList*
 extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
 
-void* __cdecl SP_CreateTerrainSphere();                    // 0x00fa23a0
+extern "C" void* __cdecl FUN_00fa23a0();                    // 0x00fa23a0
 void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 extern "C" void* __cdecl ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
@@ -195,10 +195,10 @@ void* cTerrainResourceManager::Create(cPropertyList* props, int a3, int a4, floa
     const EA::Variant* propVal = 0;
     bool ok = props->GetProperty(0x2a907b7, &propVal);
     if (ok && propVal->mTypeId == EA::Variant::kTypeUint32) {
-        int* r = (int*)SP_CreateTerrainSphere();
+        int* r = (int*)FUN_00fa23a0();
         v2 = *r;
     }
-    void* sphere = SP_CreateTerrainSphere();
+    void* sphere = FUN_00fa23a0();
     if (sphere != 0)
         ((cRefCountedObj*)sphere)->AddRef();
     void* stateMem = operator new[](0xc40, "Terrain/ResourceManager/cTerrainStateMgr", 0, 0, 0, 0);

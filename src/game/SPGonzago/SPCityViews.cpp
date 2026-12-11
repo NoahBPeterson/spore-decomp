@@ -847,7 +847,7 @@ void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = r
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
 void*          sub_b3d240();                          // 0x00b3d240
-Vec3*          Swarm_Normalize(Vec3* out, const Vec3* in);   // 0x006e6df0
+extern "C" Vec3*          Normalize3(Vec3* out, const Vec3* in);   // 0x006e6df0
 float*         Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
 float*         sub_4a9b40(float* out, void* q);              // 0x004a9b40
 namespace SP {
@@ -1521,7 +1521,7 @@ void FUN_00e87600(void* pView);                                        // 0x00e8
 extern "C" void* CivModeStrategy() throw(...);                                                  // 0x00cf74c0 cCivModeStrategy::Get
 extern "C" void CreateGameDataVector() throw(...);                                                   // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                                                   // 0x00d3d420
-void FUN_00b1e500();                                                   // 0x00b1e500
+extern "C" void FUN_00b1e500();                                                   // 0x00b1e500
 __forceinline void* vcall0(void* p, u32 off)
 { return ((void*(__thiscall*)(void*))(*(void***)p)[off >> 2])(p); }
 __forceinline void* vcall1(void* p, u32 off, void* a)
@@ -3039,7 +3039,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
             d.z = p2[2] - pc[2];
             float r = FF32(H, 0x300);
             Vec3 tmpn;
-            Vec3* nn = Swarm_Normalize(&tmpn, (const Vec3*)VC0(void*, hs, 0x2c));
+            Vec3* nn = Normalize3(&tmpn, (const Vec3*)VC0(void*, hs, 0x2c));
             float x = r * nn->x + d.x;
             float y = nn->y * r + d.y;
             float z = nn->z * r + d.z;

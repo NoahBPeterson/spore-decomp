@@ -27,7 +27,7 @@ int   __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  __cdecl class_addanything(void* cls, void* fn);                                // 0x00a47f90
+extern "C" bool  __cdecl FUN_00a47f90(void* cls, void* fn);                                // 0x00a47f90
 }
 }
 }
@@ -46,7 +46,7 @@ extern "C" bool SendGame_Register(void) throw(...)
     spSendGameClass = cls;
     bool ok = spSendGameClass != 0;
     ok &= 1;
-    bool r = EA::Audio::Eapd::class_addanything((void*)cls, (void*)sendgame_anything);
+    bool r = EA::Audio::Eapd::FUN_00a47f90((void*)cls, (void*)sendgame_anything);
     r &= ok;
     return r;
 }

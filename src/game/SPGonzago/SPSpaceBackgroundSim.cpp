@@ -114,7 +114,7 @@ int ComparePlanetsByDistance(void* pLhs, void* pRhs);       // 0x1021110
 int ComparePlanetsByRadius(void* pLhs, void* pRhs);         // 0x1021140
 void SwapPlanetsByDistance(void** ppBegin, void** ppEnd, cPointerCompare pCompare);
 void SwapPlanetsByRadius(void** ppBegin, void** ppEnd, cPointerCompare pCompare);
-void SwapPlanetSlots(void** ppLhs, void** ppRhs);           // 0x10216a0
+extern "C" void FUN_010216a0(void** ppLhs, void** ppRhs);           // 0x10216a0
 void** SelectMedianPlanet(void** ppFirst, void** ppMiddle, void** ppLast,
                           cPointerCompare pCompare);        // 0x1021180
 void BuildPlanetHeap(int32_t nFirst, int32_t nLast, cPointerCompare pCompare);
@@ -201,8 +201,8 @@ extern "C" void FUN_00c6c390() throw(...);
 void FUN_00c86560();
 class cSpaceInventoryItem;
 extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
-void FUN_010213f0();
-void FUN_01021b70();
+extern "C" void FUN_010213f0();
+extern "C" void FUN_01021b70();
 // ---- items of slice s01399700 end
 
 // ---- slice-local stubs used by functions landed from other slices (moved here by the landing agent,
@@ -400,7 +400,7 @@ void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointer
             --ppLast;
         if (!(ppFirst < ppLast))
             break;
-        SwapPlanetSlots(ppFirst, ppLast);
+        FUN_010216a0(ppFirst, ppLast);
         ++ppFirst;
     }
     if (pivot.p != nullptr)

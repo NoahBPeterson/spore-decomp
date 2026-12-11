@@ -33,7 +33,7 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-unsigned int FUN_0107bcb0();  // 0x0107bcb0
+extern "C" unsigned int FUN_0107bcb0();  // 0x0107bcb0
 namespace SP { class cSPPaletteItem; }
 namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp

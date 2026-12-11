@@ -593,7 +593,7 @@ virtual void v1c();
     virtual bool GetProperty(uint32_t id, Prop** out);   // 0x24
 };
 extern "C" bool GetPropertyAsVector3Array_006a0990(PropList* l, uint32_t id, int* n, Vector3_s00be_e450** v) throw(...);  // 0x006a0990 cdecl
-bool GetPropertyAsBytes(PropList* l, uint32_t id, uint32_t* n, uint8_t** p);    // 0x006a0760 cdecl
+extern "C" bool FUN_006a0760(PropList* l, uint32_t id, uint32_t* n, uint8_t** p);    // 0x006a0760 cdecl
 struct SpVector_s00be_e450 {
     Vector3_s00be_e450* mpBegin;
     Vector3_s00be_e450* mpEnd;
@@ -1953,7 +1953,7 @@ bool Spatial::LoadModelWalls(int arg)
         for (unsigned row = 0; row < 14; ++row) {
             uint8_t* bytes = 0;
             uint32_t cnt = 0;
-            if (GetPropertyAsBytes(mpModel->mpProps, g_LinkRowIds[row], &cnt, &bytes)) {
+            if (FUN_006a0760(mpModel->mpProps, g_LinkRowIds[row], &cnt, &bytes)) {
                 if (cnt > 14)
                     cnt = 14;
                 for (int j = 0; j < (int)cnt; ++j)

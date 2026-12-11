@@ -447,7 +447,7 @@ struct Vec3 : Vec3Base {
 };
 struct FalseTag_0066af20 { int dummy; };
 struct RetPtr_0066af20 { int* p; RetPtr_0066af20() {} };
-RetPtr_0066af20 FUN_01022c60(void*, void*, void*, int); // 0x01022c60
+extern "C" RetPtr_0066af20 FUN_01022c60(void*, void*, void*, int); // 0x01022c60
 inline Vec3::Vec3(const Vec3& o) : Vec3Base((int)(o.end - o.begin), (void*)((char*)&o + 0xc)) {
   int* d = begin;
   int* e = o.end;

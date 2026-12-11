@@ -31,7 +31,7 @@ char gLanePayloadVarList[0xb8];
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
-void* FUN_00ac86d0(VObj*);  // 0x00ac86d0
+extern "C" void* FUN_00ac86d0(VObj*);  // 0x00ac86d0
 struct cGameObject;
 struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
     cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
@@ -718,7 +718,7 @@ extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw
 namespace Simulator {
 }
 namespace Simulator {
-void WriteText_00694c10(char* pBuffer, void* pData);                  // 0x00694c10
+extern "C" void AssignVariantString8(char* pBuffer, void* pData);                  // 0x00694c10
 }
 namespace Simulator {
 }
@@ -1414,10 +1414,10 @@ void InitCommunityAttributes()
            Read_00c024f0, Write_00c00780, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
            Validate_00c00810, ToXml_00f29650)
     ADD_TO(cCommunity_sAttributes, 3, "mName", 0x042c8cee, 0xf8,
-           FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&FUN_00694c80, WriteText_00694c10,
+           FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&FUN_00694c80, AssignVariantString8,
            Validate_00b1fbf0_s, Simulator::ToXmlInt32x4)
     ADD_TO(cCommunity_sAttributes, 4, "mDescription", 0x042e213c, 0x108,
-           FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&FUN_00694c80, WriteText_00694c10,
+           FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&FUN_00694c80, AssignVariantString8,
            Validate_00b1fbf0_s, Simulator::ToXmlInt32x4)
     ADD_TO(cCommunity_sAttributes, 5, "mpLeader", 0x04bd34fb, 0x11c,
            Simulator::ReadObjectPtr_ce9f6639, FUN_00bca960, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,

@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPMovie/SmallFunctions3.cpp  ?FUN_00fc9650@@YAXHPAUC_00fc9650@@@Z  00fc9650  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions3.cpp  _FUN_00fc9650  00fc9650  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

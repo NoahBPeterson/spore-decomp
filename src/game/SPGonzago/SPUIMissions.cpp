@@ -1189,8 +1189,8 @@ struct cUICard_s00e1_2f80 {
   bool HandleMessage(int unused, void* msg);  // 0xe130b0
 };
 extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b) throw(...);   // 0x806e40
-IWinExt*   __cdecl QueryWinExt(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
-IWinButton* __cdecl CastWinButton(IWindow_s00e1_2f80* w);                              // 0x5ca960
+extern "C" IWinExt*   __cdecl FUN_005e1fd0(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
+extern "C" IWinButton* __cdecl FUN_005ca960(IWindow_s00e1_2f80* w);                              // 0x5ca960
 AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, const Vec2& size,
                                                     float duration, float from, int type);   // 0x7f8230
 struct cUIMissionCard_s00e1_2f80 : cUICard_s00e1_2f80 {
@@ -2292,7 +2292,7 @@ template<class T> struct RefPtr {
 typedef RefPtr<cSPUIRelationshipStrip_s00e1_5c00> StripPtr;
 typedef RefPtr<cSPUILayout_s00e1_5c00> LayoutPtr;
 void SetImageFromLayout(IWindow_s00e1_5c00* w, void* cache, int layoutId, int flags);   // 0x00806a60 (cdecl)
-IWinText* CastToText(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
+extern "C" IWinText* FUN_005994b0(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
 class cImageCacheOwner {
 public:
@@ -3111,14 +3111,14 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   if (p2c && p2c->GetCaption()) {
     IWindow_s00e1_2f80* dw = p2c;
     dw->SetLayoutLocation(dw->GetArea().left, y);
-    QueryWinExt(&p2c)->SetOption(true);
+    FUN_005e1fd0(&p2c)->SetOption(true);
     const Rect& d = p2c->GetArea();
     y = (d.bottom - d.top) + y;
   }
   IWindow_s00e1_2f80* cw = p34;
   cw->SetLayoutLocation(cw->GetArea().left, y);
   bool notMode = SP::GetCurrentGameMode() != 0x1654c10;
-  IWinExt* ext = QueryWinExt(&p34);
+  IWinExt* ext = FUN_005e1fd0(&p34);
   if (notMode) ext->SetOption(true);
   const Rect& c = p34->GetArea();
   float y2 = (c.bottom - c.top) + c.top;
@@ -3175,7 +3175,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   }
   IWindow_s00e1_2f80* bw = DoVcallF0(0x5397388);
   if (bw) {
-    IWinButton* btn = CastWinButton(bw);
+    IWinButton* btn = FUN_005ca960(bw);
     if (btn) btn->Command(4, 1);
   }
 }
@@ -4077,7 +4077,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
             rc.x1 = rc.x2;
             wCount->SetLayoutArea(rc);
         } else {
-            IWinText* t = CastToText(wCount);
+            IWinText* t = FUN_005994b0(wCount);
             if (t)
                 t->SetEnabled(0);
         }

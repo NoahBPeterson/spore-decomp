@@ -239,7 +239,7 @@ struct il2c_vc7 {
 };
 
 struct C_0067caa0 { int FUN_0067caa0(); };
-extern "C" int __stdcall FUN_0080fee0(unsigned int);
+extern "C" int __stdcall SPUILayoutManager(unsigned int);
 struct C_00810620 { int FUN_00810620(); };
 
 // @ 0x00edf410
@@ -268,7 +268,7 @@ extern "C" void __fastcall FUN_00edf410(char* self, int edx_unused)
         t1006 = (int)(*(int*)((char*)(t1002) + 48));
         t1009 = (int)(t1005);
         ((il2c_vc0*)(t1009))->s23((int)((int)1), (int)(t1006));
-        t1015 = (int)FUN_0080fee0((unsigned int)((int)95787258));
+        t1015 = (int)SPUILayoutManager((unsigned int)((int)95787258));
         t1016 = (int)(t1015);
         t1019 = (int)((C_00810620*)(t1016))->FUN_00810620();
         t1020 = (int)(*(int*)((char*)(t1002) + 48));

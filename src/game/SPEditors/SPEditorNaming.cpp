@@ -31,7 +31,7 @@
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
 namespace SP { class INameGenerator; }
-namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
+namespace SP { extern "C" SP::INameGenerator* NameGenerator(); }  // 0x004010a0
 namespace EA { namespace UTFWin { class IWindow; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0

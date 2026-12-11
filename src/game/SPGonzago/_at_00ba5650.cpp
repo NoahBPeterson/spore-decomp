@@ -63,7 +63,7 @@ uint PlanetObj::AllocID(char b)
 }
 
 // @ 0x00ba6650
-uint __cdecl FUN_00ba6650(uint v)
+extern "C" uint __cdecl FUN_00ba6650(uint v)
 {
     return v >> 31;
 }

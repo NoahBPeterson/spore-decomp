@@ -516,10 +516,10 @@ void __stdcall BorderDrawGradientRamp(RenderingContext* rc, float* a, float* b, 
                                       unsigned char flags);                                                      // 0x008e9fe0
 
 void MoveMemoryBytes(void* dest, void* src, int nbytes);                                                         // 0x011e0744 (memmove)
-void CopyColumnsOverlap(TableColumn* first, TableColumn* last, TableColumn* dst);                                // 0x00951bf0
-TableColumn* UninitializedCopyColumns(const TableColumn* first, const TableColumn* last, TableColumn* dst);      // 0x00951bb0
-void MoveColumnsBackward(TableColumn* first, TableColumn* last, TableColumn* dstEnd);                            // 0x00c50ad0
-void FillColumnRange(TableColumn* first, TableColumn* last, const TableColumn* value);                           // 0x00f96e70
+extern "C" void copy_Rec20(TableColumn* first, TableColumn* last, TableColumn* dst);                                // 0x00951bf0
+extern "C" TableColumn* uninitialized_copy_Rec20(const TableColumn* first, const TableColumn* last, TableColumn* dst);      // 0x00951bb0
+extern "C" void FUN_00c50ad0(TableColumn* first, TableColumn* last, TableColumn* dstEnd);                            // 0x00c50ad0
+extern "C" void FUN_00f96e70(TableColumn* first, TableColumn* last, const TableColumn* value);                           // 0x00f96e70
 void FillTableColumns(TableColumn* dst, unsigned int count, const TableColumn* src);                             // 0x008f0640
 GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first,
                                               GenericIterator<const TableColumn> last,
@@ -1707,9 +1707,9 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1));
 
-        TableColumn* mid = EA::XHTML::Layout::UninitializedCopyColumns(mpBegin, pos, mem);
+        TableColumn* mid = EA::XHTML::Layout::uninitialized_copy_Rec20(mpBegin, pos, mem);
         EA::XHTML::Layout::FillTableColumns(mid, n, value);
-        TableColumn* tail = EA::XHTML::Layout::UninitializedCopyColumns(pos, mpEnd, mid + n);
+        TableColumn* tail = EA::XHTML::Layout::uninitialized_copy_Rec20(pos, mpEnd, mid + n);
 
         if (EA::XHTML::Layout::IsHeapAllocated(mpBegin))
             EA::XHTML::Layout::operator_delete(mpBegin);
@@ -1730,8 +1730,8 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
                                                 FalseType());
             end += n;
             mpEnd = end;
-            EA::XHTML::Layout::MoveColumnsBackward(pos, last, end);
-            EA::XHTML::Layout::FillColumnRange(pos, pos + n, &val);
+            EA::XHTML::Layout::FUN_00c50ad0(pos, last, end);
+            EA::XHTML::Layout::FUN_00f96e70(pos, pos + n, &val);
             return;
         }
 
@@ -1743,7 +1743,7 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
                                             GenericIterator<TableColumn>(mpEnd),
                                             FalseType());
         mpEnd += have2;
-        EA::XHTML::Layout::FillColumnRange(pos, end, &val);
+        EA::XHTML::Layout::FUN_00f96e70(pos, end, &val);
     }
 }
 
@@ -1796,7 +1796,7 @@ void TableRow::Dispose()
 // @ 0x008f1850
 void Table::Dispose()
 {
-    EA::XHTML::Layout::CopyColumnsOverlap(mCols.mpEnd, mCols.mpEnd, mCols.mpBegin);
+    EA::XHTML::Layout::copy_Rec20(mCols.mpEnd, mCols.mpEnd, mCols.mpBegin);
     mCols.mpEnd -= (mCols.mpEnd - mCols.mpBegin);
     EA::XHTML::Layout::MoveMemoryBytes(mRows.mpBegin, mRows.mpEnd, 0);
     mRows.mpEnd -= (mRows.mpEnd - mRows.mpBegin);
@@ -1819,7 +1819,7 @@ void TableColumnVector::resize(uint32_t n)
         return;
     }
     TableColumn* newEnd = mpBegin + n;
-    EA::XHTML::Layout::CopyColumnsOverlap(end, end, newEnd);
+    EA::XHTML::Layout::copy_Rec20(end, end, newEnd);
     mpEnd -= (end - newEnd);
 }
 

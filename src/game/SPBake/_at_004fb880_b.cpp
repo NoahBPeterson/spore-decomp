@@ -27,7 +27,7 @@ Vector3 operator*(const Vector3& a, const Vector3& b)
 struct Axis { float x; float y; float PaddingForAlignment[1]; };
 
 float Determinant(const float* m);                  // 0x004fc680
-void FUN_004ab450(void* out, void* a, void* b, void* c); // 0x004ab450
+extern "C" void FillU32(void* out, void* a, void* b, void* c); // 0x004ab450
 
 float Determinant(const float* m);
 
@@ -38,7 +38,7 @@ void FUN_004fc960(void* a, void* b, void* c)
     void* t29 = a;
     char n12[4];
     void* z = t29;
-    FUN_004ab450(n12, z, b, c);
+    FillU32(n12, z, b, c);
 }
 
 struct SphereFields {

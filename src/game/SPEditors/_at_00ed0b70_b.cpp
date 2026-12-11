@@ -27,7 +27,7 @@ void ObjC30::f(int a, int b)
 
 struct ObjC60 { unsigned f(unsigned, int*); };
 
-void FUN_00ed1350(int* p, int arg)
+extern "C" void FUN_00ed1350(int* p, int arg)
 {
     if (p != 0) {
         char* q = (char*)((FV_i)(*(void***)p)[0xc / 4])(p, 0x8ed27e7a);

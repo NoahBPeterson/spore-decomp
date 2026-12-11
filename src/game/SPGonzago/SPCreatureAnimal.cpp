@@ -167,7 +167,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-bool Validate_00ae3310();
+extern "C" bool FUN_00ae3310_00ae3310();
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);
@@ -237,10 +237,10 @@ void InitSPCreatureAnimalAttributes()
            FUN_00b6f550, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 3, "mNoDamageTimer", 0x05c02449, 0xfc0,
            Simulator::ReadTimer, Write_00ae3490, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-           Validate_00ae3310, Simulator::ToXmlObjectPtr)
+           FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 4, "mLastAvatarDamageTimer", 0x05ee740c, 0xfe0,
            Simulator::ReadTimer, Write_00ae3490, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-           Validate_00ae3310, Simulator::ToXmlObjectPtr)
+           FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 5, "mPregnantEggs", 0x52709079, 0x1678,
            Read_00572810_r5, Write_00572840_r5, ReadText_00692ff0_r5, (void (__cdecl*)(char*, void*))&FormatUInt32,
            Validate_00b1fbf0_r5, Simulator::ToXmlInt32)

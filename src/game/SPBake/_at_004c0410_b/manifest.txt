@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_004c0410_b.cpp  ?FUN_004c0600@@YAPAIPAI00@Z  004c0600  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004c0410_b.cpp  _FUN_004c0600  004c0600  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

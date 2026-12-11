@@ -10,7 +10,7 @@ void MovieTimer_s00fc_c180::Sync() { p->FUN_011e83a0(); }
 
 // @ 0x00fd8140
 struct T_00fd8140 { T_00fd8140(); char d[816]; };
-void* FUN_00fd8140() { return new("T_00fd8140", 0, 0u, (const char*)0, 0) T_00fd8140; }
+extern "C" void* FUN_00fd8140() { return new("T_00fd8140", 0, 0u, (const char*)0, 0) T_00fd8140; }
 
 // @ 0x00fd9440
 #pragma pack(push, 1)

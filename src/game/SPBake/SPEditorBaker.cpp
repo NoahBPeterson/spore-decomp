@@ -618,7 +618,7 @@ public:
     virtual void EndBatch();     // +0x24
 };
 IUndoManager* GetUndoManager();  // 0x0068f4d0
-void PostMessage(int id, Result* result);     // 0x006ac0a0
+extern "C" void FUN_006ac0a0(int id, Result* result);     // 0x006ac0a0
 inline bool IsPlayMode(int mode) { return mode >= 7 && mode <= 8; }
 class BlockLoader {
 public:
@@ -2999,9 +2999,9 @@ struct Owner {
 };
 IResourceManager_s0041_24b0* GetResourceManager_s0041_24b0();   // 0x0067de30
 struct IntVector;
-void* GetCompareFn();   // 0x00921240
+extern "C" void* FUN_00921240();   // 0x00921240
 void SortEntriesImpl(Entry* b, Entry* e, void* cmp, Tag tag);   // 0x0042bee0
-inline void SortEntries_s0041_24b0(Entry* b, Entry* e) { SortEntriesImpl(b, e, GetCompareFn(), Tag()); }
+inline void SortEntries_s0041_24b0(Entry* b, Entry* e) { SortEntriesImpl(b, e, FUN_00921240(), Tag()); }
 bool GetArrayProp(IRefCounted_s0041_24b0* o, uint32_t id, int* count, Entry** data);    // 0x006a0ae0
 extern "C" bool GetPropertyAsVector3Array_006a0990(IRefCounted_s0041_24b0* o, uint32_t id, int* count, void** data) throw(...);    // 0x006a0990
 // ---- items of slice s004124b0 end
@@ -5106,7 +5106,7 @@ public:
     void Init(void* p, int a, int b, bool c);   // 0x004ae260
     unsigned int GetCount();                    // 0x004accf0
 };
-bool LoadEditorModel(const ResourceKey_s0040_63d0& key, EditorModel** ppModel, int flags);  // 0x004badd0
+extern "C" bool ApplyPaintThemeStub(const ResourceKey_s0040_63d0& key, EditorModel** ppModel, int flags);  // 0x004badd0
 class Task_s0040_63d0 {
 public:
     int GetState();   // 0x0068f970
@@ -5478,7 +5478,7 @@ int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
 extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance) throw(...);
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
-int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
+extern "C" int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
 void  __cdecl FUN_006c1ae0(void* baker, void* param);                 // 0x006c1ae0
 void  __fastcall FUN_00409930(void* self);                            // 0x00409930 (thiscall, ret)
@@ -5488,7 +5488,7 @@ void  __fastcall FUN_0041cc20(void* self, int, void* value);          // 0x0041c
 void  __fastcall FUN_0041ccc0(void* self, int, void* value);          // 0x0041ccc0 (thiscall, ret 4)
 bool __cdecl FUN_006a0ae0(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 namespace SP {
-bool GetPropertyAsTransformArray(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
+extern "C" bool FUN_006a0c30(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
 extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out) throw(...);  // 0x006a1250
 }
 void  __fastcall FUN_0041eb80(void* self);                            // 0x0041eb80 (thiscall, ret)
@@ -6264,7 +6264,7 @@ virtual void v21();
     virtual int FindHandler(ResKey* k);                    // +0x58
 };
 Manager_s0041_7210* GetManager_s0041_7210();                                      // 0x0067dcd0
-int __cdecl swprintf_like(void* dst, const wchar_t* fmt, ...); // 0x004c0530
+extern "C" int __cdecl FUN_004c0530(void* dst, const wchar_t* fmt, ...); // 0x004c0530
 void __cdecl CreateDirs(wchar_t* path);                     // 0x00932960
 Handler* __cdecl LookupHandler(int id);                     // 0x00422950
 void __cdecl RunProcess(const wchar_t* exe, const wchar_t* verb, const wchar_t* args, int wait); // 0x006bb4b0
@@ -7126,7 +7126,7 @@ void BlockLoader::Update()
                 intrusive_ptr_s0040_2cc0<Result> result;
                 if (mSlots[i]->IsFinished()) {
                     if (mSlots[i]->GetResult(result.AsOutParam())) {
-                        PostMessage(9, result);
+                        FUN_006ac0a0(9, result);
                         mResults.push_back(result);
                     }
                     mSlots[i] = 0;
@@ -7138,7 +7138,7 @@ void BlockLoader::Update()
                 intrusive_ptr_s0040_2cc0<Result> result;
                 GetFactory()->Create(&request, mSlots[i].AsOutParam(), result.AsOutParam(), 0, 0, 0, 0, 0);
                 if (result) {
-                    PostMessage(9, result);
+                    FUN_006ac0a0(9, result);
                     mResults.push_back(result);
                     mSlots[i] = 0;
                 }
@@ -7566,7 +7566,7 @@ bool EditorLoader::Load()
         return false;
     if (mData.mbValid)
         mData = EditorData();
-    if (!LoadEditorModel(key, pModel.AsPointer(), 0))
+    if (!ApplyPaintThemeStub(key, pModel.AsPointer(), 0))
         return false;
     pModel->Init(GetEditorContext(), 0, 0, true);
     if (pModel->GetCount() <= 0)
@@ -8460,7 +8460,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
             else {
                 int have = 0;
                 cSPTransform* table = 0;
-                SP::GetPropertyAsTransformArray(props, 0x2a907b6, &have, &table);
+                SP::FUN_006a0c30(props, 0x2a907b6, &have, &table);
                 for (int i = 0; i < count; i++) {
                     mVarA.push_back(*(Vector3_s0040_aeb0*)((char*)base + i * 0xc));
                     if (i < have) {
@@ -10201,7 +10201,7 @@ void __cdecl ExportResources(KeyVec_s0041_7210* keys, const wchar_t* dir, const 
     base = GetBasePath();
     WString_Init(&destName);
     WString_Init(&path);
-    swprintf_like(&path, L"%ls%ls/%ls/", base, dir, sub);
+    FUN_004c0530(&path, L"%ls%ls/%ls/", base, dir, sub);
     CreateDirs(path.Data());
     WString_Init(&unused);
     i = 0;
@@ -10215,11 +10215,11 @@ void __cdecl ExportResources(KeyVec_s0041_7210* keys, const wchar_t* dir, const 
         h = LookupHandler(mgr->FindHandler(keys->At(i)));
         if (h != h1 && h != h2) continue;
         if (!h->GetName(keys->At(i), name)) continue;
-        swprintf_like(&destName, L"%ls%ls", h->GetExt(name));
-        swprintf_like(&path, L"%ls%ls/%ls/%ls", base, dir, sub, name);
+        FUN_004c0530(&destName, L"%ls%ls", h->GetExt(name));
+        FUN_004c0530(&path, L"%ls%ls/%ls/%ls", base, dir, sub, name);
         if (checkout) {
             WString_s0041_7210 q; WString_Init(&q);
-            swprintf_like(&q, L"\"%ls\"", path.Data());
+            FUN_004c0530(&q, L"\"%ls\"", path.Data());
             int p;
             while ((p = ((WStringOps*)&q)->Find(0x40, 0)) != -1) {
                 ((WString*)&q)->Erase(p, 1);
@@ -10233,7 +10233,7 @@ void __cdecl ExportResources(KeyVec_s0041_7210* keys, const wchar_t* dir, const 
         EA::IO::File::Copy(destName.Data(), path.Data(), 1);
         if (checkout) {
             WString_s0041_7210 q2; WString_Init(&q2);
-            swprintf_like(&q2, L"\"%ls\"", path.Data());
+            FUN_004c0530(&q2, L"\"%ls\"", path.Data());
             RunProcess(L"p4.exe", L"add", L"-f", q2.Data(), 0);
             WString_Free(&q2);
         }

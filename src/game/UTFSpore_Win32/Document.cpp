@@ -80,7 +80,7 @@ extern char*  GetXHTMLResourceProvider();                                       
 extern "C" void  UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...);                          // 0x00829110
 extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
-extern "C" void  Fn8e2ae0();                                                           // 0x008e2ae0
+extern "C" void  FUN_008e2ae0();                                                           // 0x008e2ae0
 extern "C" void* __fastcall Fn8e42d0(void* elem) throw(...);                                       // 0x008e42d0
 extern "C" char __fastcall  Fn8e42c0(void* p) throw(...);                                                    // 0x008e42c0
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
@@ -865,7 +865,7 @@ void DocumentExt::LoadResource(int relUrl, int resType, void* resIdx, int requir
     req->mpPrev->mpNext = req;
 
     ((ResourceProvider*)mpResourceProvider)->Load(
-        &req->mJobId, url.mpBegin, (void*)&Fn8e2ae0, this, mpErrorListener, flags);
+        &req->mJobId, url.mpBegin, (void*)&FUN_008e2ae0, this, mpErrorListener, flags);
 
     if ((((char*)url.mpCapacity - (char*)url.mpBegin) & ~1) > 2 && url.mpBegin != 0 && url.mpBegin != url.mpFixed)
         operator delete[](url.mpBegin);

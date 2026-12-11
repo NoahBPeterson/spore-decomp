@@ -45,7 +45,7 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 extern char gFieldL_01654c01;             // 0x01654c01
 extern "C" int*  GetSystemAT() throw(...);                        // 0x00a206f0
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
-int*  FUN_006eea10();                     // 0x006eea10
+extern "C" int*  FUN_006eea10();                     // 0x006eea10
 int*  FUN_00401010();                     // 0x00401010
 int*  FUN_00401090(void* p);              // 0x00401090
 void  SetAvatarSpecies(int* p);           // 0x004df310

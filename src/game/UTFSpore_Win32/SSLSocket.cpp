@@ -83,7 +83,7 @@ void* __fastcall Fn0094e9a0(void* self);                // 0x0094E9A0
 int   __cdecl NetSSLVerifyConnection(void* ssl, const char* name); // 0x0094EC00
 int   __fastcall RefCount_Release_M8(int* p);                  // 0x0094EA90
 int   __cdecl Vsnprintf8(char* buf, unsigned size, const char* fmt, void* ap); // 0x00938400
-int   __cdecl FStr_sprintf(char* dst, const char* fmt, const char* a, unsigned b); // 0x00950850
+extern "C" int   __cdecl FUN_00950850(char* dst, const char* fmt, const char* a, unsigned b); // 0x00950850
 struct ISub {
 virtual void a00();
 virtual void a04();
@@ -478,7 +478,7 @@ char Sock::GetSessionName(void* out)
     if (name != 0 && *name != 0) {
         unsigned short port = U16(self, 0x2e);
         port = (unsigned short)((port >> 8) | (port << 8));
-        FStr_sprintf((char*)out, "%s:%u", name, (unsigned)port);
+        FUN_00950850((char*)out, "%s:%u", name, (unsigned)port);
     }
     return 0;
 }

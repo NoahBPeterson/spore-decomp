@@ -6,7 +6,7 @@ int g_Setting0, g_Setting1, g_Setting2, g_Setting3, g_Setting4, g_Setting5,
     g_Setting6, g_Setting7, g_Setting8, g_Setting9, g_Setting10;
 
 // @ 0x00401000
-int GetSetting0() { return g_Setting0; }
+extern "C" int GetSetting0() { return g_Setting0; }
 
 int GetSetting1();
 
@@ -14,37 +14,37 @@ int GetSetting1();
 int GetSetting10() { return g_Setting10; }
 
 // @ 0x004010B0
-void SetSetting0(int value) { g_Setting0 = value; }
+extern "C" void SetSetting0(int value) { g_Setting0 = value; }
 
 // @ 0x004010C0
-void SetSetting1(int value) { g_Setting1 = value; }
+extern "C" void SetSetting1(int value) { g_Setting1 = value; }
 
 // @ 0x004010D0
-void SetSetting2(int value) { g_Setting2 = value; }
+extern "C" void SetSetting2(int value) { g_Setting2 = value; }
 
 // @ 0x004010E0
-void SetSetting3(int value) { g_Setting3 = value; }
+extern "C" void SetSetting3(int value) { g_Setting3 = value; }
 
 // @ 0x004010F0
-void SetSetting4(int value) { g_Setting4 = value; }
+extern "C" void SetSetting4(int value) { g_Setting4 = value; }
 
 // @ 0x00401100
-void SetSetting5(int value) { g_Setting5 = value; }
+extern "C" void SetSetting5(int value) { g_Setting5 = value; }
 
 // @ 0x00401110
-void SetSetting6(int value) { g_Setting6 = value; }
+extern "C" void SetSetting6(int value) { g_Setting6 = value; }
 
 // @ 0x00401120
-void SetSetting7(int value) { g_Setting7 = value; }
+extern "C" void SetSetting7(int value) { g_Setting7 = value; }
 
 // @ 0x00401130
-void SetSetting8(int value) { g_Setting8 = value; }
+extern "C" void SetSetting8(int value) { g_Setting8 = value; }
 
 // @ 0x00401140
-void SetSetting9(int value) { g_Setting9 = value; }
+extern "C" void SetSetting9(int value) { g_Setting9 = value; }
 
 // @ 0x00401150
-void SetSetting10(int value) { g_Setting10 = value; }
+extern "C" void SetSetting10(int value) { g_Setting10 = value; }
 
 Vector2* Vector2_SetZero(Vector2* v);
 

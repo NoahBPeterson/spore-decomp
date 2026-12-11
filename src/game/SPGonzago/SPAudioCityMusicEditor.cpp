@@ -19,7 +19,7 @@ using EA::COM::IRefCount;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 struct VObj;
-void* FUN_005ca960(VObj*);  // 0x005ca960
+extern "C" void* FUN_005ca960(VObj*);  // 0x005ca960
 namespace SP {
 namespace Audio {
 struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
@@ -203,7 +203,7 @@ extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...
 
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x00571db0
-extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e); // 0x00806230
+extern "C" char  FUN_00806230(void* a, void** b, char c, int d, int e); // 0x00806230
 extern "C" float FUN_00e9ff20(int a, int b);                                  // 0x00e9ff20
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
@@ -1018,7 +1018,7 @@ void __fastcall FUN_00ea1060(cCityMusicEditor_s00ea_0910* self)
                 int idx = node->v1c();
                 ImageEntry* e = &images[idx - 1];
                 void* image = 0;
-                CreateImageFromResource2(e, &image, 0, -1, -1);
+                FUN_00806230(e, &image, 0, -1, -1);
                 IObject* obj = (IObject*)created->va8();
                 if (obj)
                     obj = (IObject*)obj->o0c(0x103c1908);

@@ -35,7 +35,7 @@ float Determinant(const float* m);                  // 0x004fc680
 float Determinant(const float* m);
 
 // @ 0x004fc5a0
-Vector3* SubInPlace(Vector3* a, const Vector3* b)
+extern "C" Vector3* SubInPlace(Vector3* a, const Vector3* b)
 {
     float n12 = a->x - b->x;
     float t29 = a->y - b->y;

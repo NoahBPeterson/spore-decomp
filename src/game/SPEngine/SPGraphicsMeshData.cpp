@@ -136,7 +136,7 @@ cFaceCluster* UninitCopyFC(cFaceCluster** out, cFaceCluster* first, cFaceCluster
 cFaceCluster* UninitFillNFC(cFaceCluster* dest, unsigned n, const cFaceCluster* v,
                             cFaceCluster* ref);                                      // 0x008f0640
 extern "C" cFaceCluster* uninitialized_copy_Rec20(cFaceCluster* first, cFaceCluster* last, cFaceCluster* dest) throw(...); // 0x00951bb0
-void FillFC(cFaceCluster* first, cFaceCluster* last, const cFaceCluster* v);             // 0x00f96e70
+extern "C" void FUN_00f96e70(cFaceCluster* first, cFaceCluster* last, const cFaceCluster* v);             // 0x00f96e70
 struct VecFC {
     cFaceCluster* mpBegin; cFaceCluster* mpEnd; cFaceCluster* mpCapacity;
     void DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluster* value);   // 0x0071ea40
@@ -780,14 +780,14 @@ void VecFC::DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluste
                 UninitCopyFC(&r, oldEnd - n, oldEnd, oldEnd, position);
                 mpEnd += n;
                 FUN_00c50ad0((Rec20*)position, (Rec20*)(oldEnd - n), (Rec20*)oldEnd);
-                FillFC(position, position + n, &temp);
+                FUN_00f96e70(position, position + n, &temp);
             } else {
                 UninitFillNFC(oldEnd, n - nExtra, &temp, position);
                 mpEnd += n - nExtra;
                 cFaceCluster* r;
                 UninitCopyFC(&r, position, oldEnd, mpEnd, position);
                 mpEnd += nExtra;
-                FillFC(position, oldEnd, &temp);
+                FUN_00f96e70(position, oldEnd, &temp);
             }
         }
     } else {

@@ -21,7 +21,7 @@ int  __cdecl FUN_005c6a30();
 
 struct CastBase        { int FUN_005c6a30(int id); };                    // 0x005c6a30 helper on the +0x28 sub-object
 
-bool __fastcall FUN_00ecdb80(int p)
+extern "C" bool __fastcall FUN_00ecdb80(int p)
 {
     return *(int*)(p + 0x10) == -1;
 }
@@ -54,7 +54,7 @@ __declspec(noinline) int CastObj::Cast(int id)
 void __fastcall FUN_00ecde60_fn(int param_1);
 
 // @ 0x00ece300
-void __fastcall FUN_00ece300(int param_1)
+extern "C" void __fastcall FUN_00ece300(int param_1)
 {
     int v = *(int*)(param_1 + 0x4c);
     ((PaletteStore*)FUN_00401020_get())->Set(v, 5.0f);

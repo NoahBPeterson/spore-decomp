@@ -33,7 +33,7 @@ void* __cdecl AllocResponsePrimitive(int size);                                 
 
 // External container / primitive helpers.
 extern "C" void  __cdecl UninitCopyBackward(void* first, void* last, void* dstEnd) throw(...);        // 0x00621d50
-void  __cdecl DestroyAmbRefPairs(void* first, void* last, void* aux);                // 0x00621d10
+extern "C" void  __cdecl FUN_00621d10(void* first, void* last, void* aux);                // 0x00621d10
 void  __cdecl FindPropertyMapEntry(void* map, uint32_t key, void* outIter, void* outBucket);
 void  __cdecl InsertPropertyMapEntry(void* map, void* entry, void* tag);             // 0x00a26ce0
 void* __fastcall EraseAmbRefPairRange(void* vec, uint32_t dummy, void* first, void* last); // 0x00621f50
@@ -723,7 +723,7 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
     }
     AmbRefPair* first = mpBegin;
     AmbRefPair* insertPos = UninitCopyAmbRefPairs(first, pos, dst);
-    DestroyAmbRefPairs(first, pos, dst);
+    FUN_00621d10(first, pos, dst);
     if (insertPos != 0) {
         insertPos->first = value->first;
         IAmbiencePrimitive* ref = value->second;
@@ -733,7 +733,7 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
     }
     AmbRefPair* oldEnd = mpEnd;
     AmbRefPair* newEnd = UninitCopyAmbRefPairs(pos, oldEnd, insertPos + 1);
-    DestroyAmbRefPairs(pos, oldEnd, insertPos + 1);
+    FUN_00621d10(pos, oldEnd, insertPos + 1);
     if (mpBegin != 0)
         operator delete[](mpBegin);
     mpBegin = dst;

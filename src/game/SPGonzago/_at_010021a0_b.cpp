@@ -262,7 +262,7 @@ struct PRec5 {                                                                  
 struct PRecList { PRec5* begin; PRec5* end; };
 
 // @ 0x01002e30
-void FUN_01002e30(SerContainer* c, PRecList* list)
+extern "C" void FUN_01002e30(SerContainer* c, PRecList* list)
 {
     int nCount = (int)(list->end - list->begin);
     IOConnect* __restrict conn = c->GetConnect();

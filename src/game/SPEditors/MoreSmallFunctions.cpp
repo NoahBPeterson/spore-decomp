@@ -176,7 +176,7 @@ W4 cSPEditorVerbIcon_s005e_2890::FUN_005e2890() { W4 r = {a, b, c, d}; return r;
 
 // @ 0x005f7920
 extern unsigned int g_015f1f38;
-unsigned int FUN_005f7920(unsigned int p) { unsigned int o = g_015f1f38; g_015f1f38 = p; return o; }
+extern "C" unsigned int FUN_005f7920(unsigned int p) { unsigned int o = g_015f1f38; g_015f1f38 = p; return o; }
 
 // @ 0x0060a710
 extern char g_013fb1d4;
@@ -194,7 +194,7 @@ S0060d990* S0060d990::f(void* p) { b = 9; a = 2; callee(p); return this; }
 // @ 0x006158b0
 extern Pool g_015f53e4;
 extern void** g_015f53f4;
-void** FUN_006158b0() {
+extern "C" void** FUN_006158b0() {
   do {
     void** p = g_015f53f4;
     if (p) { g_015f53f4 = (void**)*p; return p; }
@@ -222,11 +222,11 @@ void RetailHTTPRequest_s0061_5c10::SetResponseBodyStream(RefObj* q) {
 
 // @ 0x0061df30
 extern unsigned int g_015f5628;
-void FUN_0061df30(unsigned int p0) { g_015f5628 = p0; }
+extern "C" void FUN_0061df30(unsigned int p0) { g_015f5628 = p0; }
 
 // @ 0x00621c70
 extern unsigned int g_015f5f9c;
-unsigned int FUN_00621c70() { return g_015f5f9c; }
+extern "C" unsigned int FUN_00621c70() { return g_015f5f9c; }
 
 // @ 0x00621ea0
 struct I_00621ea0 { virtual void v0();  virtual void Release(); };
@@ -265,7 +265,7 @@ void cMovieUI_s0063_4b00::FUN_00634b00() { p->FUN_006288c0(); }
 
 // @ 0x00653470
 void ext_00653470(char*, char*, P4);
-void FUN_00653470(char* f, char* l, P4 x) {
+extern "C" void FUN_00653470(char* f, char* l, P4 x) {
   while (((l - f) & -32) > 32) { ext_00653470(f, l, x); l -= 32; }
 }
 
@@ -362,11 +362,11 @@ void cSPEditorVerbIconTray_s00ef_5da0::SetCaption(const wchar_t* p) { const wcha
 
 // @ 0x00efc510
 extern char* g_016c7b88;
-unsigned FUN_00efc510() { return *(unsigned*)(g_016c7b88 + 104); }
+extern "C" unsigned FUN_00efc510() { return *(unsigned*)(g_016c7b88 + 104); }
 
 // @ 0x00efe5a0
 extern char* g_016c7b88;
-unsigned FUN_00efe5a0() { return *(unsigned*)(g_016c7b88 + 4); }
+extern "C" unsigned FUN_00efe5a0() { return *(unsigned*)(g_016c7b88 + 4); }
 
 // @ 0x00f084a0
 void FUN_00f07c90();

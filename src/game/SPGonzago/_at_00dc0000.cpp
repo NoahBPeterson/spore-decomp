@@ -159,7 +159,7 @@ namespace SP {
 int    Fun_cc15b0(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
 }
 namespace SP {
-int    Fun_b67740(void* a);                                    // 0x00b67740: cdecl, 1 arg
+extern "C" int    FUN_00b67740(void* a);                                    // 0x00b67740: cdecl, 1 arg
 }
 namespace SP {
 float* Fun_59aed0(void* out, const void* a, const void* b);    // 0x0059aed0: cdecl, 3 args
@@ -645,10 +645,10 @@ struct GroundObj {
 };
 extern "C" void CreateGameDataVector() throw(...);                                 // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                                 // 0x00d3d420
-void F_00ad48b0();                                 // 0x00ad48b0
-void F_00b1e500();                                 // 0x00b1e500
+extern "C" void FUN_00ad48b0();                                 // 0x00ad48b0
+extern "C" void FUN_00b1e500();                                 // 0x00b1e500
 void F_00ad4930();                                 // 0x00ad4930
-void F_00dc3250();                                 // 0x00dc3250
+extern "C" void FUN_00dc3250();                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002bd0
@@ -1238,7 +1238,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
           }
           void* sub = &sub508;
           reinterpret_cast<FnV0>(VT(sub)[0x38 / 4])(sub);
-          int t = Fun_b67740(((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
+          int t = FUN_00b67740(((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
           if (t != 0) {
             void* sub2 = reinterpret_cast<char*>(t) + 0x508;
             reinterpret_cast<FnV0>(VT(sub2)[0x38 / 4])(sub2);
@@ -1511,7 +1511,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     out[4] = kRingWeightA;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                   (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
+                                                   (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -1618,7 +1618,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     float nz = pos[2] * inv;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                   (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
+                                                   (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -1651,7 +1651,7 @@ double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&FUN_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                        (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -1674,7 +1674,7 @@ double __cdecl FUN_00dc3eb0()
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
+                                        (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
     int n = v.size();
     for (int i = 0; i < n; ++i) {
@@ -1690,7 +1690,7 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
+                                        (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
     int count = v.size();
     void* found = 0;
@@ -1709,7 +1709,7 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
         if (best < dist)
             continue;
         IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                           (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
+                                           (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
         NounVec& v2d = v2->mData;
         int n2 = v2d.size();
         int j = 0;
@@ -1742,7 +1742,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
         return 0.0;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* list = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                         (void*)&FUN_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                         (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
     int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
     void* buf[1];
     FUN_00b93c60(buf, n, (char*)list + 0x10);
@@ -1775,7 +1775,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
         bestd = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
     }
     IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                       (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
+                                       (void*)&FUN_00dc3250, (void*)&FUN_00b1e500, 0x4e3fab5);
     void* nearest = pick;
     p = v2->mData.mpBegin;
     end = v2->mData.mpEnd;
@@ -1811,7 +1811,7 @@ double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
     if (e != 0 && e->IsHostileToPlayer()) {
         cGameNounManager* nm = NounManager_s00dc_3940();
         IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                       (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
+                                                       (void*)&FUN_00dc3250, (void*)&FUN_00b1e500, 0x4e3fab5);
         NounVec& v = vec->mData;
         int** p = v.mpBegin;
         int** end = v.mpEnd;
@@ -1839,7 +1839,7 @@ char __cdecl FUN_00dc4460(void* self)
         if (D(self, 0x714) == 6) {
             cGameNounManager* nm = NounManager_s00dc_3940();
             IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                           (void*)&FUN_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                                           (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
             if (v.mpBegin != v.mpEnd) {
                 uint32_t idx = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());

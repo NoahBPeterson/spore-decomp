@@ -879,7 +879,7 @@ static void* vcall0p(void* o, int slot)       { return ((PtrFn)vc(o, slot))(o); 
 static void  vcall2i(void* o, int slot, void* a, int b)  { ((Void2IntFn)vc(o, slot))(o, a, b); }
 void  __cdecl FUN_00ac97f0(void* a, void* b, void* c);
 void  __cdecl FUN_00ac89a0(void* a, void* b, void* c);
-void* __cdecl FUN_00b33f40();
+extern "C" void* __cdecl FUN_00b33f40();
 void* __cdecl FUN_01021260();
 struct CStage {
     uchar mPad00[0x24];               // +0x000 (vtable pointer and unknown fields)

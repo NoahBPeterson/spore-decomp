@@ -28,7 +28,7 @@ void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __stdcall f_9512c0();
+extern "C" void* __stdcall GetDefaultAllocator_009512c0();
 void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
 void  __fastcall f_800060_base(void* p);
@@ -58,8 +58,8 @@ struct C_802890 { void* f(void* want); };
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_15446cc, g_15446d0, g_15446d4;
 extern "C" char g_15446c8;  // 0x015446c8
-extern "C" void*  GetUTFManager();                         // 0x00957f30
-extern "C" void*  GetUIAllocator();                        // 0x009512c0
+extern "C" void*  GetManager_00957f30();                         // 0x00957f30
+extern "C" void*  GetDefaultAllocator_009512c0();                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
 static const float g_half_1471064 = 0.5f;   // 0x01471064
 static const float g_zero_13eb1bc = -1.0f;   // 0x013eb1bc
@@ -393,7 +393,7 @@ struct VecRec {
     void __thiscall CopyAssign(const VecRec* src);  // 0x80b240
 };
 VecRec* __cdecl UninitCopy(const VecRec* first, const VecRec* last, VecRec* dst);   // 0x80b290
-VecRec* __cdecl DestroyRange(const VecRec* first, const VecRec* last, VecRec* dst); // 0x80aea0
+extern "C" VecRec* __cdecl FUN_0080aea0(const VecRec* first, const VecRec* last, VecRec* dst); // 0x80aea0
 VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* dstEnd); // 0x80b2d0
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
@@ -490,10 +490,10 @@ struct TrayLineOps {
     void  __thiscall FUN_0080b000();                     // 0x80b000
     void* __thiscall FUN_0080c520(float, float, void*);  // 0x80c520
 };
-void* __cdecl  VecEraseMove(void* last, void* end, void* first);   // 0x80cab0
-void  __cdecl  VecDestroy(void* first, void* last, void* dst);      // 0x80aee0
+extern "C" void* __cdecl  FUN_0080cab0(void* last, void* end, void* first);   // 0x80cab0
+extern "C" void  __cdecl  FUN_0080aee0(void* first, void* last, void* dst);      // 0x80aee0
 void* __cdecl  VecCopyCtor(void* first, void* last, void* dst);     // 0x80cbd0
-void  __cdecl  VecMoveBack(void* first, void* last, void* dst);     // 0x80caf0
+extern "C" void  __cdecl  FUN_0080caf0(void* first, void* last, void* dst);     // 0x80caf0
 typedef void* (__thiscall *VF0)(void*);
 typedef void  (__thiscall *VF0v)(void*);
 typedef void  (__thiscall *VF1v)(void*, void*);
@@ -698,7 +698,7 @@ void* C_800060::ScalarDtor(uint8_t flags)
 void* __stdcall f_800ea0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorWinEventBase* p =
       (cSPUIBehaviorWinEventBase*)f_9512d0(0x8c, 4, "UTFWin/cSPUIBehaviorWinEventBase", alloc);
   if (p) {
@@ -713,7 +713,7 @@ void* __stdcall f_800ea0(int unused, void* alloc)
 void* __stdcall f_800ef0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorWinBoolStateEvent* p =
       (cSPUIBehaviorWinBoolStateEvent*)f_9512d0(0x90, 4, "UTFWin/cSPUIBehaviorWinBoolStateEvent", alloc);
   if (p) {
@@ -728,7 +728,7 @@ void* __stdcall f_800ef0(int unused, void* alloc)
 void* __stdcall f_8010a0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorTimeFunctionSmoothRamp* p =
       (cSPUIBehaviorTimeFunctionSmoothRamp*)f_9512d0(0x48, 4, "UTFWin/cSPUIBehaviorTimeFunctionSmoothRamp", alloc);
   if (p) {
@@ -743,7 +743,7 @@ void* __stdcall f_8010a0(int unused, void* alloc)
 void* __stdcall f_801100(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorTimeFunctionDampedPeriodic* p =
       (cSPUIBehaviorTimeFunctionDampedPeriodic*)f_9512d0(0x50, 4, "UTFWin/cSPUIBehaviorTimeFunctionDampedPeriodic", alloc);
   if (p) {
@@ -781,7 +781,7 @@ bool __fastcall Sub_8028e0(void* self)
 }
 
 // @ 0x00809db0
-char __cdecl FUN_00809db0(void* where, const void* key)
+extern "C" char __cdecl FUN_00809db0(void* where, const void* key)
 {
     MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
     MsgBox* box;
@@ -838,11 +838,11 @@ void __cdecl FUN_00809ff0(void* self)
     args.kind = 6;
     args.a = 8;
     args.b = 0x3e8;
-    void* mgr = GetUTFManager();
+    void* mgr = GetManager_00957f30();
     vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
     args.kind = 7;
     args.a = 0;
-    mgr = GetUTFManager();
+    mgr = GetManager_00957f30();
     vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
 }
 
@@ -850,11 +850,11 @@ void __cdecl FUN_00809ff0(void* self)
 void ModalBind::Fn(IWin* w)
 {
     if (m4) m4->Fn0(w);
-    WM* mgr = (WM*)GetUTFManager();
+    WM* mgr = (WM*)GetManager_00957f30();
     if (mgr->w1())
         mgr->w19(0, mgr->w1());
     mgr->w19(0, w);
-    void* alloc = GetUIAllocator();
+    void* alloc = GetDefaultAllocator_009512c0();
     int* raw = (int*)op_new(0xc, 4, "cDoModalWinProc", alloc);
     int* obj;
     if (raw) {
@@ -908,11 +908,11 @@ bool FUN_0080aa90(void* p)
 }
 
 // @ 0x0080ab00
-void FUN_0080ab00()
+extern "C" void FUN_0080ab00()
 { /* not reconstructed */ }
 
 // @ 0x0080acb0
-void FUN_0080acb0()
+extern "C" void FUN_0080acb0()
 { /* not reconstructed */ }
 
 // @ 0x0080b000
@@ -949,7 +949,7 @@ unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, fl
 }
 
 // @ 0x0080b2d0
-RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
+extern "C" RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
 {
     if (end != begin) {
         do {
@@ -1079,7 +1079,7 @@ void* Big3::method(int a)
 }
 
 // @ 0x0080b8f0
-void __fastcall Vec34Dtor(int* v)
+extern "C" void __fastcall Vec34Dtor(int* v)
 {
     E34* p = (E34*)v[0];
     E34* e = (E34*)v[1];
@@ -1091,7 +1091,7 @@ void __fastcall Vec34Dtor(int* v)
 }
 
 // @ 0x0080b930
-void __fastcall Vec42CDtor(int* v)
+extern "C" void __fastcall Vec42CDtor(int* v)
 {
     E42C* p = (E42C*)v[0];
     E42C* e = (E42C*)v[1];
@@ -1159,12 +1159,12 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
         mem = (VecRec*)operator new[](newCap * 0x34, (const char*)0x13f6b3c, 0, 0,
                                  (const char*)0x13ebb38, 0xd1);
     VecRec* mid = UninitCopy(begin, pos, mem);
-    DestroyRange(begin, pos, mem);
+    FUN_0080aea0(begin, pos, mem);
     if (mid != 0)
         mid->CopyFrom(value);
     VecRec* e = end;
     VecRec* p2 = UninitCopy(pos, e, mid + 1);
-    DestroyRange(pos, e, mid + 1);
+    FUN_0080aea0(pos, e, mid + 1);
     if (begin != 0 && begin != inlineBuf)
         operator delete[](begin);
     begin = mem;
@@ -1542,7 +1542,7 @@ cSPUIInfoLine* __thiscall InfoVec::Erase(cSPUIInfoLine* first, cSPUIInfoLine* la
     cSPUIInfoLine* l = last;
     cSPUIInfoLine* en = end;
     cSPUIInfoLine* f = first;
-    cSPUIInfoLine* newEnd = (cSPUIInfoLine*)VecEraseMove(l, en, f);
+    cSPUIInfoLine* newEnd = (cSPUIInfoLine*)FUN_0080cab0(l, en, f);
     cSPUIInfoLine* e = end;
     for (cSPUIInfoLine* p = newEnd; p < e; ++p)
         ((VF1v)VT(p)[0])(p, 0);
@@ -1556,7 +1556,7 @@ void __thiscall InfoVec::Insert(cSPUIInfoLine* pos, const cSPUIInfoLine* val)
         cSPUIInfoLine* v = (cSPUIInfoLine*)val;
         if (v >= pos && v < end) v = (cSPUIInfoLine*)((u8*)v + 0x42c);
         if (end) ((cSPUIInfoLine*)end)->ctor2((cSPUIInfoLine*)((u8*)end - 0x42c));
-        VecMoveBack(pos, (cSPUIInfoLine*)((u8*)end - 0x42c), end);
+        FUN_0080caf0(pos, (cSPUIInfoLine*)((u8*)end - 0x42c), end);
         pos->assign(v);
         end = (cSPUIInfoLine*)((u8*)end + 0x42c);
         return;
@@ -1568,12 +1568,12 @@ void __thiscall InfoVec::Insert(cSPUIInfoLine* pos, const cSPUIInfoLine* val)
     else        mem = 0;
     cSPUIInfoLine* b = begin;
     u8* p = (u8*)VecCopyCtor(b, pos, mem);
-    VecDestroy(b, pos, mem);
+    FUN_0080aee0(b, pos, mem);
     if (p) ((cSPUIInfoLine*)p)->ctor2(val);
     u8* q = p + 0x42c;
     cSPUIInfoLine* e = end;
     u8* p2 = (u8*)VecCopyCtor(pos, e, q);
-    VecDestroy(pos, e, q);
+    FUN_0080aee0(pos, e, q);
     if (begin && begin != (cSPUIInfoLine*)alloc) operator delete[](begin);
     begin = (cSPUIInfoLine*)mem;
     end = (cSPUIInfoLine*)p2;

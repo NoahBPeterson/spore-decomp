@@ -190,7 +190,7 @@ namespace SP {
 struct HandleObj { void FUN_0067c830(); };                        // 0x0067c830 (thiscall)
 }
 namespace SP {
-cSPCreatureBase_s00d7_0080* interface_cast_creature(void* p);                // 0x00d57750
+extern "C" cSPCreatureBase_s00d7_0080* FUN_00d57750(void* p);                // 0x00d57750
 }
 namespace SP {
 }
@@ -585,7 +585,7 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
     case 1:
         if (self->AnimationFinished(0)) {
             if (t->mpB50) {
-                SP::cSPCreatureBase_s00d7_0080* ia = SP::interface_cast_creature(&t->mpB50);
+                SP::cSPCreatureBase_s00d7_0080* ia = SP::FUN_00d57750(&t->mpB50);
                 if (ia)
                     ((Stimuli*)&ia->mpBehaviorTree->mStimuli)->Add(0, 1, SP::kFive, (StimulusTarget*)self);
             }

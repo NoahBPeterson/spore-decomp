@@ -796,7 +796,7 @@ struct cEffectsModel2 {
 };
 extern "C" cEffectsModel2* CreateTestModel();
 extern "C" rw::graphics::VertexDescriptor* RW_GetVertexDescriptor(const char* s);
-extern "C" VertexBuffer* RW_CreateVertexBuffer(void* p, int a, int b, int c);
+extern "C" VertexBuffer* FUN_00762b70(void* p, int a, int b, int c);
 struct Dispatch3 { void* p0; void* p1; void* p2; };   // 0xc
 struct cEffectsModelR {
     void** mpVtable;      // +0x00
@@ -2001,7 +2001,7 @@ struct RefIface {
     virtual void Release();      // 0x04
 };
 extern "C" const char kEastlAllocFile[];   // 0x013ebb38 allocator.h path
-extern "C" RefIface** __cdecl FUN_0042f5b0(RefIface** first, RefIface** last, RefIface** dest);   // 0x0042f5b0 copy_backward with AddRef/Release
+extern "C" RefIface** __cdecl CopyPtrsBackward(RefIface** first, RefIface** last, RefIface** dest);   // 0x0042f5b0 copy_backward with AddRef/Release
 struct S8 {
     char mBytes[0x30d80];
 
@@ -5118,7 +5118,7 @@ void S8::m8a0(RefIface** pos, RefIface** pValue)
             if (t)
                 t->AddRef();
         }
-        FUN_0042f5b0(pos, v->e - 1, v->e);
+        CopyPtrsBackward(pos, v->e - 1, v->e);
         RefIface* nv = *src;
         RefIface* ov = *pos;
         if (nv != ov) {
@@ -6153,7 +6153,7 @@ bool cEffectsRendererSystem::Init() {
         }
     }
     mInstancingVDesc = RW_GetVertexDescriptor("T0FT4FT4FT4FT4B");
-    mInstancingVB = RW_CreateVertexBuffer(mInstancingVDesc, 0x9c4, 9, 0);
+    mInstancingVB = FUN_00762b70(mInstancingVDesc, 0x9c4, 9, 0);
     mInstancingMesh = (rw::graphics::Mesh*)CreateMesh(3);
     Mesh_SetFlags(mInstancingMesh, 0);
     Mesh_SetVB(mInstancingMesh, 1, mInstancingVB);

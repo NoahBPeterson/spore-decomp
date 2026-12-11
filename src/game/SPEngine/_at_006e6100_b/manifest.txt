@@ -1,4 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/_at_006e6100_b.cpp  ?CallManager3@@YGXHH@Z  006e65e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_006e6100_b.cpp  ?Normalize3@@YAPAMPAMPBM@Z  006e6df0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_006e6100_b.cpp  ?MaxVector3@@YAXPAMPBM1@Z  006e6e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006e6100_b.cpp  _Normalize3  006e6df0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006e6100_b.cpp  _MaxVector3  006e6e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

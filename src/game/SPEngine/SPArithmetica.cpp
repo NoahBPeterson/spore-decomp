@@ -43,10 +43,10 @@ extern "C" char DAT_013ebc58[];   // 0x013ebc58 "App"
 extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 extern "C" void*    __stdcall sub_7f1980(unsigned n, const void* first, const void* last);  // 0x007f1980 allocate 8-byte elements and copy
 extern "C" void*    __stdcall sub_7f1b90(unsigned n, const void* first, const void* last);  // 0x007f1b90 allocate strings and copy
-extern "C" void*    __cdecl sub_555aa0(void* scratch, void* first, void* last, void* dest, void* extra); // eastl::uninitialized_copy<basic_string>
+extern "C" void*    __cdecl FUN_00555aa0(void* scratch, void* first, void* last, void* dest, void* extra); // eastl::uninitialized_copy<basic_string>
 extern "C" bool     __cdecl sub_555020(const void* str, const char* key);   // eastl::operator==(string, const char*)
 extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy_00edba80 (8-byte elements)
-extern "C" void*    __cdecl sub_76ffd0(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x0076ffd0 eastl::copy
+extern "C" void*    __cdecl copy8(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x0076ffd0 eastl::copy
 extern "C" void*    __cdecl sub_7f1890(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x007f1890 uninitialized copy of 16-byte elements
 extern "C" void*    __cdecl sub_898580(void* first, void* last, const void* value);          // 0x00898580 fill (16-byte elements)
 extern "C" void*    __cdecl sub_88f820(void* first, unsigned n, const void* value, void* tag);   // 0x0088f820 uninitialized_fill_n (16-byte elements)
@@ -291,7 +291,7 @@ PairVec& PairVec::assign(const PairVec& other)
     if (n > size) {
       sub_ac4440(ob, ob + size, tb);
       char scratch[16];
-      sub_76ffd0(scratch, ob + size, oe, e, (void*)&other);
+      copy8(scratch, ob + size, oe, e, (void*)&other);
     } else {
       sub_ac4440(ob, oe, tb);
     }
@@ -399,7 +399,7 @@ ENameVec& ENameVec::assign(const ENameVec& other)
     if (n > size) {
       CopyStrings(other.b, other.b + size, b);
       char scratch[16];
-      sub_555aa0(scratch, other.b + (e - b), other.e, e, (void*)&other);
+      FUN_00555aa0(scratch, other.b + (e - b), other.e, e, (void*)&other);
       e = b + n;
     } else {
       void* u = CopyStrings(other.b, other.e, b);

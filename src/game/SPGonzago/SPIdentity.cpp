@@ -321,7 +321,7 @@ namespace Simulator {
 #define SPECIES_ATTR Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TSpecies>, ToXmlT<TSpecies>
 }
 namespace Simulator {
-void FUN_00b6e230(Attribute* pAttr);                 // 0x00b6e230  setDefault of mIDColorID
+extern "C" void FUN_00b6e230(Attribute* pAttr);                 // 0x00b6e230  setDefault of mIDColorID
 }
 namespace Simulator {
 extern Attribute sColorAttributes[2];      // 0x0156b0d8  cIDColor records

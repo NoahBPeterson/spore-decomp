@@ -382,7 +382,7 @@ struct hkPairTable
 };
 
 // @ 0x010fbb30
-void* hkPairTableFindPeer(hkPairTable* tableA, hkPairTable* tableB)
+extern "C" void* hkPairTableFindPeer(hkPairTable* tableA, hkPairTable* tableB)
 {
 	hkPairTable* peer;
 	hkPairTable* searched;

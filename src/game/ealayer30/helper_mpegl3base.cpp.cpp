@@ -426,7 +426,7 @@ struct Resampler {
 };
 }
 namespace Snd {
-void FUN_01173100(void* state);                                        // 0x01173100
+extern "C" void Clear8(void* state);                                        // 0x01173100
 }
 namespace Snd {
 void FUN_01173130(void* state, int count, float* out0, float* out1);   // 0x01173130
@@ -1103,7 +1103,7 @@ int FUN_01168580(Resampler* self)
     self->field_1b = 0;
     self->field_04 = 0;
     self->process = FUN_01168520;
-    FUN_01173100(&self->step);
+    Clear8(&self->step);
     return 0;
 }
 }  // namespace Snd

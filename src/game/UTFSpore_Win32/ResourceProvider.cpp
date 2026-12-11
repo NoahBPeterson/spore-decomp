@@ -398,7 +398,7 @@ struct VObj {
     VObj* CopyCtor(VObj* src);
 };
 
-void __cdecl EastlCopy(void** out, void* first, void* last, void* dst, void* tag); // 0x0076ffd0
+extern "C" void __cdecl copy8(void** out, void* first, void* last, void* dst, void* tag); // 0x0076ffd0
 
 struct ILogger {
     virtual void Slot0();
@@ -1136,7 +1136,7 @@ VObj* VObj::CopyCtor(VObj* src)
 {
     x = src->x;
     v.AllocInit(((char*)src->v.mpEnd - (char*)src->v.mpBegin) >> 3, &src->alloc);
-    EastlCopy((void**)&src, src->v.mpBegin, src->v.mpEnd, v.mpBegin, src);
+    copy8((void**)&src, src->v.mpBegin, src->v.mpEnd, v.mpBegin, src);
     v.mpEnd = src;
     return this;
 }
@@ -1279,7 +1279,7 @@ VOut* __cdecl BuildVec(VOut* out, const uint16_t* key, void* valPtr, char* begin
     o->val.x = valPtr;
     o->val.v.AllocInit((end - begin) >> 3, &alloc);
     void* endOut = 0;
-    EastlCopy(&endOut, begin, end, o->val.v.mpBegin, o);
+    copy8(&endOut, begin, end, o->val.v.mpBegin, o);
     o->val.v.mpEnd = endOut;
     if (begin && ((int*)begin)[-1] != 0)
         operator delete[](begin);

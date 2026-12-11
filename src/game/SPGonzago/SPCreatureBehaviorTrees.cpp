@@ -96,7 +96,7 @@ struct cSPUISocialRainbow_s00e3_3270 {  // defined in SPGonzago/SPUISocialRainbo
 };
 struct ARCObj;
 struct IRefLite;
-ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 struct Vec3;
@@ -330,9 +330,9 @@ struct SocialProposeBlock {
 
     int RewardPlayer(Creature* c, uint param);           // 0x00d9bc70 (ret 8)
 };
-void*  EA_Audio_GetSystemAT();                            // 0x00a206f0
+extern "C" void*  GetSystemAT();                            // 0x00a206f0
 void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
-void*  FUN_00d37cb0();                                    // 0x00d37cb0
+extern "C" void*  GetCreatureMissionManager();                                    // 0x00d37cb0
 void   NotifyEvent(float f);                           // 0x00d2e8a0 (cdecl, one argument)
 float  FUN_00c03440(int a);                               // 0x00c03440
 // The goal resolver is the object FUN_00b3d4c0 returns (a global at 0x0167eb4c); the three values retail pushes before
@@ -718,7 +718,7 @@ virtual void v9c();
     bool WaitForAnimEventOrEnd(int id, void* out, int a, int handle, int b); // 0x00c14ef0
     void OneShotOverheadEffect(int id);          // 0x00c11920
 };
-void   F4797a0(void* self, void* a, void* b, void* c, const void* d); // 0x004797a0
+extern "C" void   FUN_004797a0(void* self, void* a, void* b, void* c, const void* d); // 0x004797a0
 void   Fabced0(void* a, void* b, void* c);                      // 0x00abced0 copy_backward
 void   Fa177f0(void* a, void* b, const void* c);                // 0x00a177f0 fill
 void Fd9d9a0(void* first, int hole, int len, int extra, int a, int b, int c, int d,
@@ -1078,7 +1078,7 @@ struct VecF {                                                               // +
     uint8_t mBuf[0x10];                                                      // +0x1fc
     void* Assign(void* pFirst, void* pLast, void* pDest);                    // 0x00da1f10
 };
-void FUN_00829110(void* pOut, void* pSrcBegin, void* pSrcEnd, void* pDest, void* pSrc); // 0x00829110
+extern "C" void UninitCopyRefs_00829110(void* pOut, void* pSrcBegin, void* pSrcEnd, void* pDest, void* pSrc); // 0x00829110
 struct cSocialBand_s00da_49f0 {
     void** mpVTable;                                                         // +0x000
     void* mpField04;                                                         // +0x004
@@ -1144,7 +1144,7 @@ struct cSocialBandEntry {
     cSocialBandEntry* Assign(const cSocialBandEntry& rhs);                   // 0x00da5550
 };
 void* FUN_00da55c0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest); // 0x00da55c0
-void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd); // 0x00da5620
+extern "C" void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd); // 0x00da5620
 void  FUN_00d9b7f0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest);  // 0x00d9b7f0
 struct cSocialBandPool_s00da_49f0 {
     cSocialBandEntry* mpBegin;                                               // +0x00
@@ -1424,7 +1424,7 @@ struct cAgentOrderManager {
     AgentNode* FindNode(u32 id, void* fn, NodeArgs* args);              // 0x00bca620 (ret 0xc)
     AgentNode* CreateNode(u32 id, u32 size, void* fn, const char* name); // 0x00bcb0b0 (ret 0x10)
 };
-cAgentOrderManager* AgentOrderManager();           // returns FUN_00bc9b00()
+extern "C" cAgentOrderManager* GetOrderManager();           // returns FUN_00bc9b00()
 void __cdecl FUN_00da05f0();                       // 0x00da05f0
 void __cdecl FUN_00d9f130();                       // 0x00d9f130 FindPrimaryAgentForSocialBandGroup
 void __cdecl FUN_00d9f0a0();                       // 0x00d9f0a0 FindSocialBandGroup
@@ -1694,7 +1694,7 @@ struct Creature_s00da_1330 : Entity {
     void FUN_00c0b2f0(int anim, void* obj, int* out);  // 0x00c0b2f0 (thiscall, ret 0xc)
     int InterruptAnimation(int anim, int a, int b);    // 0x00c12310 (thiscall, ret 0xc)
 };
-Creature_s00da_1330* __cdecl FUN_00c0c380(Entity* e);             // 0x00c0c380
+extern "C" Creature_s00da_1330* __cdecl FUN_00c0c380(Entity* e);             // 0x00c0c380
 TribeHolder* FUN_00b3d310();                           // 0x00b3d310 (no arguments)
 struct Owner {                                         // object at band +0x0c
     char pad00[0x550];
@@ -1733,7 +1733,7 @@ struct ReactRunner {
 float __cdecl RandomInRange(const float* range);       // 0x004df2d0
 void __cdecl FUN_00d9b480();                           // 0x00d9b480 (address used only)
 void* __cdecl FUN_00c8ea70(void* info);                // 0x00c8ea70
-void __cdecl FUN_00e26de0(void* begin, void* end, void* fn);   // 0x00e26de0
+extern "C" void __cdecl FUN_00e26de0(void* begin, void* end, void* fn);   // 0x00e26de0
 struct SocialBand {
     char pad00[4];
     int mState04;                                      // +0x04 (6 = done)
@@ -2048,7 +2048,7 @@ struct SomeGlobal {
 };
 extern SomeGlobal* gSomeGlobal;               // 0x016c7aa4
 void* GetAnimalFromStimulus(AnimRecord* anim);                    // 0x00d99980
-CreatureEx* FUN_00d99500(void* animal);                            // 0x00d99500
+extern "C" CreatureEx* BuildingTarget(void* animal);                            // 0x00d99500
 BehaviorMemory* FUN_00bc9b00();                                  // 0x00bc9b00 (the agent-order manager)
 void FUN_00da1010(Obj*** targets, int count);                     // 0x00da1010
 void* FUN_005e1fc0(void* object);                                 // 0x005e1fc0
@@ -2472,16 +2472,16 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
         }
     }
     *(uint*)((char*)c + 0xb58) |= 0x80;
-    void* p = FUN_00d37cb0();
+    void* p = GetCreatureMissionManager();
     if (p) {
-        int* ip = (int*)FUN_00d37cb0();
+        int* ip = (int*)GetCreatureMissionManager();
         typedef void (__thiscall *Fn)(int*, int);
         ((Fn)(*(void***)ip)[0x28 / 4])(ip, 0);
     }
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         gSomeGlobal->mpPB->FireType4(c);
     }
-    int* audio = (int*)EA_Audio_GetSystemAT();
+    int* audio = (int*)GetSystemAT();
     if (audio) {
         typedef void (__thiscall *AudioFn)(int*, int);
         ((AudioFn)(*(void***)audio)[0x38 / 4])(audio, 0x3cdd1a9);
@@ -3109,7 +3109,7 @@ void Fd9f580(int* first, int* mid, int* last, CompareFn cmp)
 }
 
 // @ 0x00d9f660
-int* Fd9f660(int* first, int* last, void* pivot, Vector3 key)
+extern "C" int* Fd9f660(int* first, int* last, void* pivot, Vector3 key)
 {
     for (;;) {
         while (true) {
@@ -3136,7 +3136,7 @@ int* Fd9f660(int* first, int* last, void* pivot, Vector3 key)
 }
 
 // @ 0x00d9f6f0
-void Fd9f6f0(int* first, int* mid, int* last, Vector3 vec)
+extern "C" void Fd9f6f0(int* first, int* mid, int* last, Vector3 vec)
 {
     Fd9ef40(first, mid, vec);
     for (int* p = mid; p < last; ++p) {
@@ -3206,7 +3206,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
         if (n < elems) {
             Vec3Data* p = cur - n;
             Vec3Data* out;
-            F4797a0(&out, p, cur, cur, pos);
+            FUN_004797a0(&out, p, cur, cur, pos);
             self->mpEnd += n;
             Fabced0(out, p, cur);
             Fa177f0(out, out + n, &tmp);
@@ -3216,7 +3216,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
         CopyVec12(cur, extra, &tmp);
         self->mpEnd += extra;
         Vec3Data* out;
-        F4797a0(&out, pos, cur, self->mpEnd, pos);
+        FUN_004797a0(&out, pos, cur, self->mpEnd, pos);
         self->mpEnd += elems;
         Fa177f0(pos, cur, &tmp);
     }
@@ -3335,14 +3335,14 @@ void X::FUN_00d9ff00()
         *(void**)(self + 0xe4) = 0;
         r->v4();
     }
-    AT* at = (AT*)EA_Audio_GetSystemAT();
+    AT* at = (AT*)GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x1c0ea007);
         at->v3c(0x34753aa, 1.0f);
         at->v58();
     }
-    at = (AT*)EA_Audio_GetSystemAT();
+    at = (AT*)GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x203e9874);
@@ -3453,21 +3453,21 @@ void X::FUN_00da01a0()
         }
     }
 
-    AT* at = (AT*)EA_Audio_GetSystemAT();
+    AT* at = (AT*)GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x3415c241);
         at->v3c(0x34753aa, (float)nB);
         at->v58();
     }
-    at = (AT*)EA_Audio_GetSystemAT();
+    at = (AT*)GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0xe3f56950);
         at->v3c(0x34753aa, (float)nC);
         at->v58();
     }
-    at = (AT*)EA_Audio_GetSystemAT();
+    at = (AT*)GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x29e31a31);
@@ -3487,7 +3487,7 @@ void X::FUN_00da01a0()
 
     if (nSel >= nThreshold) {
         ((cScaleHelper*)this)->FUN_00d9ccc0(*(float*)(self + 0x3c), 1.0f);
-        at = (AT*)EA_Audio_GetSystemAT();
+        at = (AT*)GetSystemAT();
         if (at != 0) {
             at->v38(0x3cdd1a9);
             at->v40(0x34753a7, 0x52fb8f90);
@@ -3496,7 +3496,7 @@ void X::FUN_00da01a0()
         }
     } else if (nSel > 0) {
         ((cScaleHelper*)this)->FUN_00d9ccc0(((float)nSel / (float)nThreshold) * *(float*)(self + 0x3c), 1.0f);
-        at = (AT*)EA_Audio_GetSystemAT();
+        at = (AT*)GetSystemAT();
         if (at != 0) {
             at->v38(0x3cdd1a9);
             at->v40(0x34753a7, 0x52fb8f90);
@@ -4195,7 +4195,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     {
         // No active proposal: attach SOCIAL_RESPOND to the current stimulus
         // target and let the respond state machine take over.
-        CreatureEx* target = FUN_00d99500(GetAnimalFromStimulus(anim));
+        CreatureEx* target = BuildingTarget(GetAnimalFromStimulus(anim));
         if (!target)
             return false;
 
@@ -4221,7 +4221,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     }
 
     // Active proposal path.
-    CreatureEx* target = FUN_00d99500(GetAnimalFromStimulus(anim));
+    CreatureEx* target = BuildingTarget(GetAnimalFromStimulus(anim));
     if (!target)
         return false;
 
@@ -4309,7 +4309,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
             if (obj->mVtable->mGetType(sub) != 0x18eb45e)
                 continue;
 
-            CreatureEx* other = FUN_00d99500(sub);
+            CreatureEx* other = BuildingTarget(sub);
             if (!other || other == owner)
                 continue;
             if (other->mLoco.mVtable->mIsMoving(&other->mLoco))
@@ -4740,13 +4740,13 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da
     int nA = (int)((uint8_t*)pSrc->mVecA.mpEnd - (uint8_t*)pSrc->mVecA.mpBegin) / 4;
     mVecA.InitBuffer(nA, (void*)&pSrc->mVecA.mpField70);
     void* pEndA = 0;
-    FUN_00829110(&pEndA, pSrc->mVecA.mpBegin, pSrc->mVecA.mpEnd, mVecA.mpBegin, (void*)pSrc);
+    UninitCopyRefs_00829110(&pEndA, pSrc->mVecA.mpBegin, pSrc->mVecA.mpEnd, mVecA.mpBegin, (void*)pSrc);
     mVecA.mpEnd = pEndA;
 
     int nB = (int)((uint8_t*)pSrc->mVecB.mpEnd - (uint8_t*)pSrc->mVecB.mpBegin) / 4;
     mVecB.InitBuffer(nB, (void*)&pSrc->mVecB.mpField84);
     void* pEndB = 0;
-    FUN_00829110(&pEndB, pSrc->mVecB.mpBegin, pSrc->mVecB.mpEnd, mVecB.mpBegin, (void*)pSrc);
+    UninitCopyRefs_00829110(&pEndB, pSrc->mVecB.mpBegin, pSrc->mVecB.mpEnd, mVecB.mpBegin, (void*)pSrc);
     mVecB.mpEnd = pEndB;
 
     uint8_t* pBufC = mVecC.mBuf;
@@ -4983,11 +4983,11 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
     args.b = otherTribe;
     args.pos = *pcVar6->mPos.GetPos();
 
-    node = AgentOrderManager()->FindNode(0xf445d1cc, (void*)&FUN_00d9f0a0, &args);
+    node = GetOrderManager()->FindNode(0xf445d1cc, (void*)&FUN_00d9f0a0, &args);
     if (node == 0) {
         if (pcVar3 == 0)
             return false;
-        node = AgentOrderManager()->CreateNode(0xf445d1cc, 0x20, (void*)0x18eb4b7, "Social");
+        node = GetOrderManager()->CreateNode(0xf445d1cc, 0x20, (void*)0x18eb4b7, "Social");
         node->mFn224 = (void*)&FUN_00da05f0;
         node->mFn228 = (void*)&FUN_00d9f130;
         u32 bandIndex = gSocialBandPool.CreateObject();

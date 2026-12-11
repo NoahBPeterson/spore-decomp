@@ -3,7 +3,7 @@ struct il2c_vc0 {
     virtual void s0(int);
 };
 
-extern "C" int __cdecl FUN_00bf29c0(...);
+extern "C" int __cdecl StarAssignForward2(...);
 
 // @ 0x00bf51d0
 extern "C" int __fastcall FUN_00bf51d0(char* self, int edx_unused, int a4, int a8)
@@ -25,7 +25,7 @@ extern "C" int __fastcall FUN_00bf51d0(char* self, int edx_unused, int a4, int a
     t1006 = (int)((int)(self));
     t1007 = (int)((int)(a4));
     t1008 = (int)(*(int*)((char*)(t1006) + 4));
-    t1009 = (int)FUN_00bf29c0((unsigned int)(t1002), (unsigned int)(t1008), (unsigned int)(t1007));
+    t1009 = (int)StarAssignForward2((unsigned int)(t1002), (unsigned int)(t1008), (unsigned int)(t1007));
     t1012 = (int)(*(int*)((char*)(t1006) + 4));
     t1013 = (int)(t1009);
     if ((unsigned int)(t1009) < (unsigned int)(t1012)) {

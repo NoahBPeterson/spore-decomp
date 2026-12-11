@@ -543,8 +543,8 @@ struct cEventLog {
 cEventLog* EventLog();                              // 0x00b3d3e0
 extern RandomLinearCongruential g_random;           // 0x01601760
 bool HasPendingOrder(cTribePlanData_s00ce_1390* plan, int orderType);   // 0x00ce0b60
-void* FUN_00ac80d0(void* p, uint32_t type);                  // 0x00ac80d0
-void* FUN_00d99500(void* p);                                 // 0x00d99500
+extern "C" void* FUN_00ac80d0_00ac80d0(void* p, uint32_t type);                  // 0x00ac80d0
+extern "C" void* BuildingTarget(void* p);                                 // 0x00d99500
 struct CongState { int mOrderType; int mOrderId; int mPhase; float mTimer; };
 struct StealState { int mOrderType; int mOrderId; float mTimer; };
 struct GiftState { int mOrderType; int mOrderId; float mTimer; };
@@ -967,7 +967,7 @@ void  FUN_00ce4ca0(void* pFirst, void* pLast, void* pDest, void* pOwner);
 void  FUN_00ce4d60(void* pDest, uint32_t nCount, void* pValue, void* pOwner);
 void  FUN_00ce5a40(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce5650(PlannerStepData* pEnd, PlannerStepData* pNewEnd);
-void* FUN_00ce5a00(void* a, void* b, void* c);
+extern "C" void* FUN_00ce5a00(void* a, void* b, void* c);
 class cBehaviorTreeData_s00ce_4e10 {
 public:
     uint32_t mPad00[0x19c];                         // +0x00 (0x670 bytes)
@@ -1918,9 +1918,9 @@ bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntSta
         if (!c) continue;
         void* iface = ((ICast46*)c)->Cast(0x17f243b);
         if (!iface) continue;
-        void* obj = FUN_00ac80d0(iface, 0x18eb45e);
+        void* obj = FUN_00ac80d0_00ac80d0(iface, 0x18eb45e);
         if (!obj) continue;
-        cCreature* other = (cCreature*)FUN_00d99500(obj);
+        cCreature* other = (cCreature*)BuildingTarget(obj);
         if (!other) continue;
         if (!other->IsFlagB34()) continue;
         if (other->HasSubFlag388()) continue;

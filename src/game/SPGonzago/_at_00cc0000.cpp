@@ -15,7 +15,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 struct IObj;
-IObj* FUN_00ac80d0(IObj*, int);  // 0x00ac80d0
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int);  // 0x00ac80d0
 struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetMode(int);  // 0x00b2fba0
 };
@@ -33,7 +33,7 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct Vector3_s00cc_efb0;
 struct cGameData;
-int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
+extern "C" int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
 struct IV_s00b6_94a0;
 extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
@@ -555,8 +555,8 @@ void FUN_00ccff40()
     case 9:  FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0525ff0f; break;
     case 10: case 11: case 12: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03570021; break;
     case 13: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xf59ce677; break;
-    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((IObj*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
-    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((IObj*)di, 0x1e4daae))); break;
+    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
+    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); break;
     case 16: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x8b875bdc; break;
     case 17: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe37; break;
     case 18: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe38; break;

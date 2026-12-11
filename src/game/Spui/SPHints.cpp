@@ -303,7 +303,7 @@ extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
 extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out) throw(...);          // 0x006a1360
 extern void __cdecl GetPropertyAsKeyInstance(IPropertyListOps* pl, unsigned int id, unsigned int* out); // 0x006a12a0
 extern void __cdecl GetPropertyArray(IPropertyListOps* pl, unsigned int id, unsigned* count, Key** data); // 0x006a0ae0
-extern void __cdecl CreateImageFromResource(Key* key, void** ppOut, int a, int b, int c);        // 0x00806230
+extern "C" void __cdecl FUN_00806230(Key* key, void** ppOut, int a, int b, int c);        // 0x00806230
 
 template <class T>
 inline void ReadProp(PropertyListRef& plr, unsigned int id, unsigned short type, T* out) {
@@ -855,7 +855,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
       IWindowOps* p = w5->GetChildImage();
       IWindowOps* y = p ? p->Find(0xef3c47cf) : 0;
       if (h->mIcon.mInstance != 0) {
-        CreateImageFromResource(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
+        FUN_00806230(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
         y->SetImage(img.p);
       }
       w5->InvalidateLayout();

@@ -337,7 +337,7 @@ namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData); // 0x00ae3490
 }
 namespace Simulator {
-bool Validate_00ae3310();   // 0x00ae3310
+extern "C" bool FUN_00ae3310_00ae3310();   // 0x00ae3310
 }
 namespace Simulator {
 bool Read_00ae6060(ISerializerReadStream* pStream, void* pData);   // 0x00ae6060
@@ -373,9 +373,9 @@ namespace Simulator {
 void InitGlobalAttributes()
 {
     ADD_GBL(0, "mTimer",               0x042ca8cb, 0x38,
-            Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0131_3370&, void*))&NoOp, WriteText_00692fb0, Validate_00ae3310, Simulator::ToXmlObjectPtr)
+            Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0131_3370&, void*))&NoOp, WriteText_00692fb0, FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_GBL(1, "mCityAppearanceTimer", 0x04a07c9f, 0x58,
-            Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0131_3370&, void*))&NoOp, WriteText_00692fb0, Validate_00ae3310, Simulator::ToXmlObjectPtr)
+            Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0131_3370&, void*))&NoOp, WriteText_00692fb0, FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_GBL(2, "mNumCitiesTotal",      0x04a37f39, 0xac, INT_ATTR)
     ADD_GBL(3, "mNumCitiesNotAppearedYet", 0x04a37f66, 0xb0, INT_ATTR)
     ADD_GBL(4, "mCityAppearanceInfo",  0x04a38663, 0x14,

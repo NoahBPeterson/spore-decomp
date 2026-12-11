@@ -181,7 +181,7 @@ extern "C" {
 void FUN_006e5bd0(void* p);
 void* FUN_006e57d0();
 void* FUN_006fd280();
-void FUN_006fc1f0(void* stream);
+extern "C" void ReadShaderCache(void* stream);
 }
 
 // thiscall stand-ins for the callees of ReadMaterials1184 (ecx = the object, callee pops its arguments)
@@ -2599,7 +2599,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
     }
 
     ReadVSFragments(stream);
-    FUN_006fc1f0(stream);
+    ReadShaderCache(stream);
 
     // ---- trailing shader-cache blob (version > 3) ----
     if (version > 3) {

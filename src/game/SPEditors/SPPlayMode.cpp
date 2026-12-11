@@ -508,7 +508,7 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 
 // ---- items of slice s0062abd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* CALLEE_572400(...);
-extern "C" void CALLEE_62ffd0(...);
+extern "C" void FUN_0062ffd0(...);
 extern float gHalf;              // 0x1471064
 typedef void  (__thiscall *TF0)(void*);
 typedef void  (__thiscall *TF1)(void*, int);
@@ -1901,7 +1901,7 @@ void SPPlayMode_Lib::FUN_0062b980(int id)
     }
     if (*(int*)(o + 0x1c) == id) {
       if ((char**)(it + 1) < *(char***)(s + 0x80)) {
-        CALLEE_62ffd0(it + 1, *(char***)(s + 0x80), it);
+        FUN_0062ffd0(it + 1, *(char***)(s + 0x80), it);
       }
       *(unsigned*)(s + 0x80) -= 4;
       char* last = **(char***)(s + 0x80);

@@ -61,18 +61,18 @@ extern "C" void  DestroyShadowWorld();                             // 0x00782b00
 extern "C" __declspec(noinline) void  ShutdownGraphicsSubsystems();                     // 0x007a8360
 extern "C" void  ShutdownTextureSubsystems();                      // 0x006ddc90
 extern "C" void  ShutdownMaterialSubsystems();                     // 0x007c3910
-extern "C" void  NotifyRendererShutdown(int);                      // 0x0067df60
-extern "C" void  NotifyMaterialManagerShutdown(int);               // 0x0067df70
-extern "C" void  NotifyTextureManagerShutdown(int);                // 0x0067df80
-extern "C" void  NotifyModelManagerShutdown(int);                  // 0x0067df90
-extern "C" void  NotifyLightingManagerShutdown(int);               // 0x0067dfa0
-extern "C" void  NotifyRTTManagerShutdown(int);                    // 0x0067dfb0
-extern "C" void  NotifyThumbnailManagerShutdown(int);              // 0x0067dfc0
-extern "C" void  NotifyShadowWorldShutdown(int);                   // 0x0067dfd0
-extern "C" void  NotifyEffectsResourcesShutdown(int);              // 0x0067e010
-extern "C" void  NotifyEffectsRendererShutdown(int);               // 0x0067e020
-extern "C" void  NotifyShaderManagerShutdown(void*);               // 0x0067dfe0
-extern "C" void* GetShaderManager();                               // 0x0067de10
+extern "C" void  FUN_0067df60(int);                      // 0x0067df60
+extern "C" void  FUN_0067df70(int);               // 0x0067df70
+extern "C" void  FUN_0067df80(int);                // 0x0067df80
+extern "C" void  FUN_0067df90(int);                  // 0x0067df90
+extern "C" void  FUN_0067dfa0(int);               // 0x0067dfa0
+extern "C" void  FUN_0067dfb0(int);                    // 0x0067dfb0
+extern "C" void  FUN_0067dfc0(int);              // 0x0067dfc0
+extern "C" void  FUN_0067dfd0(int);                   // 0x0067dfd0
+extern "C" void  FUN_0067e010(int);              // 0x0067e010
+extern "C" void  FUN_0067e020(int);               // 0x0067e020
+extern "C" void  FUN_0067dfe0(void*);               // 0x0067dfe0
+extern "C" void* FUN_0067de10();                               // 0x0067de10
 extern "C" void* GetGraphicsSystem();                              // 0x0067dd40
 extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
 extern "C" void* CreateDefaultRenderer();                          // 0x0075fb90
@@ -884,7 +884,7 @@ bool cGraphicsSystem::InitRenderer()
     }
     SP::cIRenderer* const cur = mRenderer.mpObject;
     if (((char(__thiscall*)(SP::cIRenderer*))(*(void***)cur)[3])(cur) != 0) {
-        NotifyRendererShutdown((int)cur);
+        FUN_0067df60((int)cur);
         return true;
     }
     SP::cIRenderer* const dead = mRenderer.mpObject;
@@ -1532,13 +1532,13 @@ bool cGraphicsSystemView::Shutdown()
         mBuiltin.clear();
 
         if (mThumbnailManager) {
-            NotifyThumbnailManagerShutdown(0);
+            FUN_0067dfc0(0);
             ((void(__thiscall*)(void*))((*(void***)mThumbnailManager)[0x10 / 4]))(mThumbnailManager);
             void* p = mThumbnailManager;
             if (p) { mThumbnailManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         if (mModelManager) {
-            NotifyModelManagerShutdown(0);
+            FUN_0067df90(0);
             ((void(__thiscall*)(void*))((*(void***)mModelManager)[0x10 / 4]))(mModelManager);
             void* p = mModelManager;
             if (p) { mModelManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -1552,29 +1552,29 @@ bool cGraphicsSystemView::Shutdown()
             ((void(__thiscall*)(void*))((*(void***)mEffectsRenderer)[0x7c / 4]))(mEffectsRenderer);
             void* p = mEffectsRenderer;
             if (p) { mEffectsRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
-            NotifyEffectsRendererShutdown(0);
+            FUN_0067e020(0);
         }
         DestroyEffectsRendererSystem();
         if (mEffectsResources) {
             ((void(__thiscall*)(void*))ClearEffectsResources)(mEffectsResources);
             void* p = mEffectsResources;
             if (p) { mEffectsResources = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
-            NotifyEffectsResourcesShutdown(0);
+            FUN_0067e010(0);
         }
         if (mLightingManager) {
-            NotifyLightingManagerShutdown(0);
+            FUN_0067dfa0(0);
             ((void(__thiscall*)(void*))((*(void***)mLightingManager)[0x10 / 4]))(mLightingManager);
             void* p = mLightingManager;
             if (p) { mLightingManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         if (mMaterialManager) {
-            NotifyMaterialManagerShutdown(0);
+            FUN_0067df70(0);
             ((void(__thiscall*)(void*))((*(void***)mMaterialManager)[0x10 / 4]))(mMaterialManager);
             void* p = mMaterialManager;
             if (p) { mMaterialManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         if (mShadowWorld) {
-            NotifyShadowWorldShutdown(0);
+            FUN_0067dfd0(0);
             ((void(__thiscall*)(void*))DestroyShadowWorld)(mShadowWorld);
             DtorShadowWorld* p = mShadowWorld.mp;
             if (p) {
@@ -1623,14 +1623,14 @@ bool cGraphicsSystemView::Shutdown()
         ReleaseTextureInl(this, mShadowTexture, mShadowTextureRectID);
 
         if (mRTTManager) {
-            NotifyRTTManagerShutdown(0);
+            FUN_0067dfb0(0);
             ((void(__thiscall*)(void*))((*(void***)mRTTManager)[0x0c / 4]))(mRTTManager);
             void* p = mRTTManager;
             if (p) { mRTTManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         ShutdownGraphicsSubsystems();
         if (mTextureManager) {
-            NotifyTextureManagerShutdown(0);
+            FUN_0067df80(0);
             ((void(__thiscall*)(void*))((*(void***)mTextureManager)[0x10 / 4]))(mTextureManager);
             void* p = mTextureManager;
             if (p) { mTextureManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -1655,7 +1655,7 @@ bool cGraphicsSystemView::Shutdown()
     }
 
     if (mRenderer) {
-        NotifyRendererShutdown(0);
+        FUN_0067df60(0);
         ((void(__thiscall*)(void*))((*(void***)mRenderer)[0x10 / 4]))(mRenderer);
         void* p = mRenderer;
         if (p) { mRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -1749,9 +1749,9 @@ extern "C" void InitTextRenderer(cTextRenderer* self)
 // @ 0x007a8360
 void ShutdownGraphicsSubsystems()
 {
-    void* p = GetShaderManager();
+    void* p = FUN_0067de10();
     if (p) {
-        NotifyShaderManagerShutdown(0);
+        FUN_0067dfe0(0);
         ((void(__thiscall*)(void*))((*(void***)p)[0x0c / 4]))(p);
     }
 }

@@ -57,7 +57,7 @@ public:
 }
 namespace EA {
 namespace Thread {
-uint32 GetThreadTime();                 // 0x0094d340
+extern "C" uint32 FUN_0094d340();                 // 0x0094d340
 }
 }
 namespace EA {
@@ -137,7 +137,7 @@ int EA::Thread::Semaphore::Wait(unsigned int const & pTimeout)
 {
     uint32 t;
     if (pTimeout != 0xffffffff && pTimeout != 0) {
-        uint32 now = GetThreadTime();
+        uint32 now = FUN_0094d340();
         if (pTimeout > now)
             t = pTimeout - now;
         else

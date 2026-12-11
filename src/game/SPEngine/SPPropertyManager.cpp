@@ -114,11 +114,11 @@ extern "C" unsigned int FNVHash(const char* s, unsigned int seed, int dummy); //
 extern void* g_sAppProperties;      // 0x015fd918
 extern "C" float atan2f_(float, float);
 extern "C" void Fill16a(void* begin, int n, void* tmp, const void* value);   // 0x0047cae0
-extern "C" void Fill16b(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
+extern "C" void FUN_00b11580(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
 extern "C" void Fill18(void* dst, int n, const void* value, int m);          // 0x00511990
 extern "C" int  DoInsertValue(void* dst, const void* src, int n);            // 0x011e0744
 extern "C" void UninitFillN56(void* dst, int n, const void* value, const void* m);  // 0x0042e680
-extern "C" void UninitFillN16(void* dst, int n, const void* value, const void* m);  // 0x00555b40
+extern "C" void FUN_00555b40(void* dst, int n, const void* value, const void* m);  // 0x00555b40
 extern "C" void FUN_006ad050(int* p) throw(...);                                      // 0x006ad050
 extern "C" void FUN_006ad010(int* p) throw(...);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
@@ -1572,7 +1572,7 @@ Vec10b* Vec10b::Init(int n, const void* value)
 {
     Alloc(n, value);
     uint32_t tmp[4];
-    Fill16b(begin, n, tmp, *(const void* volatile*)&value);
+    FUN_00b11580(begin, n, tmp, *(const void* volatile*)&value);
     end = (char*)begin + n * 0x10;
     return this;
 }
@@ -1827,7 +1827,7 @@ Vec10s* Vec10s::Init(unsigned n, const void* value)
     tmp[1] = 0x01667bac;
     tmp[2] = 0x01667bad;
     tmp[3] = 0;
-    UninitFillN16(begin, n, tmp, value);
+    FUN_00555b40(begin, n, tmp, value);
     end = (char*)begin + n * 0x10;
     return this;
 }
@@ -2257,7 +2257,7 @@ struct PreloadQuery {
     virtual void q3(); virtual void q4(); virtual void q5();
     virtual bool Contains(Key* key, int flags);                        // +0x18
 };
-PreloadQuery* __cdecl GetPreloadQuery();                               // 0x006abf00
+extern "C" PreloadQuery* __cdecl FUN_006abf00();                               // 0x006abf00
 extern "C" const Key* __cdecl DefaultKey() throw(...);                                    // 0x006bb640
 struct PreloadRes {
     virtual void r0();
@@ -2354,7 +2354,7 @@ static __forceinline const Key* PreloadKeyOf(const Variant* v)
 void SP::cPropertyManager::PreloadPropertyLists()
 {
     PreloadResMgr* mgr = (PreloadResMgr*)GetResourceManager_Res();
-    PreloadQuery* query = GetPreloadQuery();
+    PreloadQuery* query = FUN_006abf00();
     PreloadKey key;
     key.mType = 0x00b1b104;
 

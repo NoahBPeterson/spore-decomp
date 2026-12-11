@@ -13,4 +13,4 @@ void S_01088330::m(void* a) { CALLEE_01088330(a, &sub); }
 
 // @ 0x0112c53c
 extern void (*g_013cc748)();
-void FUN_0112c53c() { g_013cc748(); }
+extern "C" void FUN_0112c53c() { g_013cc748(); }

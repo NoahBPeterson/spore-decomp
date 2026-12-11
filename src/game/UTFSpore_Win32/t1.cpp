@@ -36,7 +36,7 @@ void* tsi_AllocMem(tsiMemObject* mem, uint32 size);                 // 0x008d126
 void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d1330
 void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 void  tsi_Error(void*, int);                                        // 0x008d10c0
-void  ff_KernShellSort(void* pairs, int n);                         // 0x008cfac0
+extern "C" void  FF_SortMapRecords(void* pairs, int n);                         // 0x008cfac0
 
 void  Delete_GlyphClass(void* g);                                   // 0x008b0280
 int   get_using_uint16_hashClass(void*, int, void*);                // 0x008d1ac0
@@ -1770,7 +1770,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
             if (i == 0)
                 return result;
             result->numPairs = i;
-            ff_KernShellSort(result->pairs, i);
+            FF_SortMapRecords(result->pairs, i);
             return result;
         }
     }

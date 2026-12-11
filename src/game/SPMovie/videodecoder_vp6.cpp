@@ -13,7 +13,7 @@
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int         vp6_decode_frame(int, int, int, int, int); // 0xfd6bf0
-extern "C" int         vp6_get_info(int, void*);            // 0xfd6a50
+extern "C" int         vp6_frame_info(int, void*);            // 0xfd6a50
 typedef unsigned char  u8;
 struct DecodeOptions;
 static inline unsigned int cw_ctl(unsigned int newv, unsigned int mask)
@@ -96,7 +96,7 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
         return;
     }
     int wh[2];
-    vp6_get_info(m_a18, wh);
+    vp6_frame_info(m_a18, wh);
     int w = wh[0];
     int h = wh[1];
     int idx = opt->mFrameNumber;

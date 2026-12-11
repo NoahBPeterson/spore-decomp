@@ -42,7 +42,7 @@ using EA::Messaging::IHandlerRC;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
+namespace SP { extern "C" void* TribeModeStrategy(); }  // 0x00cd40b0
 struct VObj;
 void* FUN_00b4d960(VObj*);  // 0x00b4d960
 struct Owner;
@@ -414,7 +414,7 @@ struct cBehaviorTreeData;
 struct cTool;
 void* __cdecl FUN_00d999d0(void* block);                        // 0x00d999d0 WatchMemoryBlock
 void* __cdecl FUN_00d998d0(void* block, u32 key);               // 0x00d998d0
-void* __cdecl FUN_00ac80d0(void* block, u32 key);               // 0x00ac80d0
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* block, u32 key);               // 0x00ac80d0
 void* __stdcall FUN_00b3d2c0(int a, int b, int c);                // 0x00b3d2c0 RelationshipManager
 void* __stdcall FUN_00af13b0(void* c, int n, float* out);        // 0x00af13b0
 struct Obj50g {                                                  // FUN_00b3d480 result
@@ -1307,7 +1307,7 @@ struct ToolNode {
 struct TaskMgr {
     ToolNode* Find(uint32_t kind, void* fn, void* key);   // 0x00bca620, ret 0xc
 };
-TaskMgr* FUN_00bc9b00();                                   // 0x00bc9b00
+extern "C" TaskMgr* GetOrderManager();                                   // 0x00bc9b00
 struct IteratorB9 {
     bool     FUN_00bc9b50();                       // 0x00bc9b50
     Citizen* FUN_00bc9b10();                       // 0x00bc9b10
@@ -1993,7 +1993,7 @@ extern const float kTwo;          // 0x01470f1c  2.0f
 extern const float kFive;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
 class cTribeModeStrategy;
-extern "C" cTribeModeStrategy* __stdcall FUN_00cd3440(uint32_t guid); // 0x00cd3440
+extern "C" cTribeModeStrategy* __stdcall TribeMissionManager(uint32_t guid); // 0x00cd3440
 extern "C" cTribeModeStrategy* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
 #define PV_s00da_f820(n) virtual void pv##n();
 class IWin;
@@ -2927,7 +2927,7 @@ extern "C" bool Fn_00d3d420(cNoun* pNoun) throw(...);                           
 namespace SP {
 }
 namespace SP {
-bool NounFilterStation(cNoun* pNoun);                         // 0xb1e500
+extern "C" bool FUN_00b1e500(cNoun* pNoun);                         // 0xb1e500
 }
 namespace SP {
 struct behavior_stimuli_s00db_9380 {
@@ -2993,7 +2993,7 @@ extern "C" int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, i
 namespace SP {
 }
 namespace SP {
-void* AchievementsController();                               // 0x675250
+extern "C" void* GetController_00675250();                               // 0x675250
 }
 namespace SP {
 bool  HasAchievement(void* pController, unsigned nAchievement); // 0x675e80
@@ -3169,7 +3169,7 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();
 }
 class ICoreAllocator;
-ICoreAllocator* GetUIAllocator();                                  // 0x009512c0
+extern "C" ICoreAllocator* GetDefaultAllocator_009512c0();                                  // 0x009512c0
 void* operator new(size_t size, size_t align, const char* pName, ICoreAllocator* pAlloc);  // 0x009512d0
 class WinPrimary {
 public:
@@ -3335,8 +3335,8 @@ struct cPlacedObject {                 // result of the 0x00ac86d0 lookup
     uint32 pad[0x120 / 4];
     IVisibility mVisibility;           // +0x120
 };
-void* LookupMinimapObjectA(uint32 key);                            // 0x00ac8730 (cdecl)
-cPlacedObject* LookupMinimapObjectB(uint32 key);                   // 0x00ac86d0 (cdecl)
+extern "C" void* FUN_00ac8730(uint32 key);                            // 0x00ac8730 (cdecl)
+extern "C" cPlacedObject* FUN_00ac86d0(uint32 key);                   // 0x00ac86d0 (cdecl)
 struct KeyVector { uint32* mpBegin; uint32* mpEnd; };
 struct cKeyListOwner {
     KeyVector& GetKeys();                                          // 0x00bef6c0
@@ -3486,7 +3486,7 @@ __forceinline void cSPUIMinimapWin::ShowAttackIcon(IWindow* pWin, IconMapIterato
         AutoRefCount_s00e1_1ab0<Image> image;
         image = SPUIHelpers::GetImageFromLayout(mpLayout, imageID);
 
-        pIcon = new (4, "UI/CivMinimap/AttackIcon", GetUIAllocator()) cSPUIImageWin();
+        pIcon = new (4, "UI/CivMinimap/AttackIcon", GetDefaultAllocator_009512c0()) cSPUIImageWin();
         SPUIHelpers::SetDrawableImage(pIcon, image.get(), -1);
 
         float width = pWin->GetRealArea().GetWidth();
@@ -3503,22 +3503,22 @@ __forceinline void cSPUIMinimapWin::ShowAttackIcon(IWindow* pWin, IconMapIterato
         pIcon->SetShadeColor(color);
 
         cSPUIBehaviorWinBoolStateEvent* pEvent =
-            new (4, "CivMinimap/AttackAnimation", GetUIAllocator())
+            new (4, "CivMinimap/AttackAnimation", GetDefaultAllocator_009512c0())
                 cSPUIBehaviorWinBoolStateEvent(1, 0x25a5f84, id, 0);
         pIcon->AddWinProc(object_cast<IWinProc>(pEvent, 0x2f009dd0));
         it->mAnimState = 0;
 
         cSPUIBehaviorWinInterpolatorScale* pScale =
-            new (4, "CivMinimap/AttackAnimation", GetUIAllocator()) cSPUIBehaviorWinInterpolatorScale();
+            new (4, "CivMinimap/AttackAnimation", GetDefaultAllocator_009512c0()) cSPUIBehaviorWinInterpolatorScale();
         pScale->SetRange(1.5f, 2.5f);
 
         cSPUIBehaviorTimeFunctionDampedPeriodic* pTime =
-            new (4, "CivMinimap/AttackAnimation", GetUIAllocator()) cSPUIBehaviorTimeFunctionDampedPeriodic(1);
+            new (4, "CivMinimap/AttackAnimation", GetDefaultAllocator_009512c0()) cSPUIBehaviorTimeFunctionDampedPeriodic(1);
         pTime->SetParameters(100.0f, 0.0f, 0.0f, 2.0f, 0.0f, -1);
         pTime->SetParameters(decay, 0.0f, 0.0f, 2.0f, 1e-5f, -1);
 
         cSPUIBehaviorActionWinInterpolator* pAction =
-            new (8, "CivMinimap/AttackAnimation", GetUIAllocator()) cSPUIBehaviorActionWinInterpolator();
+            new (8, "CivMinimap/AttackAnimation", GetDefaultAllocator_009512c0()) cSPUIBehaviorActionWinInterpolator();
         ((Interp*)pAction)->SetValueInterp((IObj*)pScale);
         ((Interp*)pAction)->SetTimeFunction((IObj*)pTime);
         pEvent->mEvents.AddAction(pAction);
@@ -3534,7 +3534,7 @@ __forceinline void cSPUIMinimapWin::ShowCommIcon(IWindow* pWin, IconMapIterator 
         AutoRefCount_s00e1_1ab0<Image> image;
         image = SPUIHelpers::GetImageFromLayout(mpLayout, imageID);
 
-        pIcon = new (8, "UI/CivMinimap/CommIcon", GetUIAllocator()) cSPUIAnimatedIconWin();
+        pIcon = new (8, "UI/CivMinimap/CommIcon", GetDefaultAllocator_009512c0()) cSPUIAnimatedIconWin();
         pIcon->SetControlID(id);
         pIcon->SetArea(Math::Rectangle(0.0f, 0.0f, width, height));
         pIcon->SetFlag(1, true);
@@ -4111,7 +4111,7 @@ namespace SP {
 cPlanetQuery* __stdcall FUN_00b3d310_s00da_dce0(void* p);                      // 0x00b3d310
 }
 namespace SP {
-void FUN_00da80f0();                                                // 0x00da80f0  worship order fn
+extern "C" void FUN_00da80f0();                                                // 0x00da80f0  worship order fn
 }
 namespace SP {
 struct AwarenessAttackBlock {                                       // attack tick / deactivate
@@ -4616,10 +4616,10 @@ void* __cdecl FUN_00b3d4e0(u32);                         // 0x00b3d4e0
 void* __cdecl FUN_00bc9b00_s00db_5e80();                           // 0x00bc9b00  agent-order manager singleton
 u8    __cdecl FUN_00da7140(void*, void*);                // 0x00da7140  order-node predicate
 float __cdecl FUN_004e1c70(u32, u32, float);             // 0x004e1c70  SP::GetPropertyT<float>
-void* __cdecl FUN_00bc30b0(void*);                       // 0x00bc30b0
+extern "C" void* __cdecl FUN_00bc30b0(void*);                       // 0x00bc30b0
 void* __cdecl FUN_00b3d2c0(void*, void*, int);           // 0x00b3d2c0  RelationshipManager
 void* __cdecl FUN_00675250(u32);                         // 0x00675250  Achievements::Controller
-void* __cdecl FUN_0067cb30(u32, void*);                  // 0x0067cb30
+extern "C" void* __cdecl Pollinator_0067cb30(u32, void*);                  // 0x0067cb30
 void* __cdecl FUN_00e398e0(u32, void*, void*);           // 0x00e398e0
 void* __cdecl FUN_00b3d3e0(u32, u32, void*);             // 0x00b3d3e0  EventLog
 struct FVecV
@@ -6406,12 +6406,12 @@ float __cdecl FUN_00da6bb0(cSPCreatureCitizen* c)
     if (s != 0) {
         if (s->v2c() == 0 && s->mFlag135 != 0 && s->mbDead == 0) {
             if (c->Proximity(s, 1.0f, 0.0f) != 0 || c->vc0(s, 1.0f, 0.0f) != 0) {
-                void* r = FUN_00ac80d0(s, 0x18eb45e);
+                void* r = FUN_00ac80d0_00ac80d0(s, 0x18eb45e);
                 if (r != 0) {
                     ((Stimuli*)&c->mpBTree->mStimuli)->Add(0x8000, 0, g_f147c218, (StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)r)))))));
                     return 0.0f;
                 }
-                void* r2 = FUN_00ac80d0(s, 0x18eb4b7);
+                void* r2 = FUN_00ac80d0_00ac80d0(s, 0x18eb4b7);
                 if (r2 != 0)
                     ((Stimuli*)&c->mpBTree->mStimuli)->Add(0x400, 0, g_f147c218, (StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)((StimulusTarget*)r2)))))));
             }
@@ -7956,7 +7956,7 @@ bool FUN_00dabc30(Citizen* c)
     key.mTribe = ((Tribe_s00da_b1f0*)((SP::cSPCreatureCitizen*)c)->GetTribe());
     key.mCitizen = c;
 
-    ToolNode* task = FUN_00bc9b00()->Find(0x567cb99, (void*)0xdabbe0, &key);
+    ToolNode* task = GetOrderManager()->Find(0x567cb99, (void*)0xdabbe0, &key);
     if (task) {
         Vec3 n;
         n.x = -task->mPos.x;
@@ -9826,7 +9826,7 @@ void FUN_00dafd90(cCreature* a1, void* a2, void* a3, void* a4, void* a5, DeactSt
         ((cTribe_s00c9_d020*)a6->m04.mpRef)->FUN_00c9d020();
     if (a6->m14 != 0 && SP::GetCurrentGameMode() == SP::kTribeMode && a1->mLoco_c0.pv22() != 0)
     {
-        if (FUN_00cd3440(0x7d7315c8)->FUN_00b6fa60() != 0)
+        if (TribeMissionManager(0x7d7315c8)->FUN_00b6fa60() != 0)
             FUN_00cd40b0(0x7d7315c8)->FUN_00cd6980();
     }
     cTribe_s00da_f820* t = ((cTribe_s00da_f820*)((SP::cSPCreatureCitizen*)a1)->GetTribe());
@@ -12008,7 +12008,7 @@ char __cdecl FUN_00db5e80(void* creature_, void* tribe_)
                 void* r12  = (char*)((ObjV*)tribe_)->FUN_00c8e820(0) + 0x504;
                 void* prop;
                 FUN_00e398e0(0x7a7d8111, r12, (void*)bc);
-                prop = FUN_0067cb30(0x3110f7cf, prof);
+                prop = Pollinator_0067cb30(0x3110f7cf, prof);
                 ((ObjV*)prop)->FUN_0060d860(0x3110f7cf, prof);
             }
         }
@@ -13217,7 +13217,7 @@ float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavio
     float fBestDistance = (float)kDist;
 
     cNounRange* pRange = NounManager_s00db_9380()->GetGameDataList(CreateGameDataVector, Fn_00d3d420,
-                                                        (bool (__cdecl*)(cNoun*))&FUN_00ad48b0, NounFilterStation,
+                                                        (bool (__cdecl*)(cNoun*))&FUN_00ad48b0, FUN_00b1e500,
                                                         &gNounQueryOptions);
     cNoun** pIt = pRange->mpBegin;
     cNoun** pEnd = pRange->mpEnd;
@@ -13298,7 +13298,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
 
         if (pSubject->mCombat.mHealth >= pSubject->mCombat.GetMaxHealth() && pSelf->IsAlive()
             && pSubj->IsAlive() && SP::GetCurrentGameMode() == SP::kTribeMode) {
-            void* pController = AchievementsController();
+            void* pController = GetController_00675250();
             if (!HasAchievement(pController, 0x90ec8983)) {
                 int* pCounter = cTribeModeStrategy_Instance()->mCounters.Find(pSubject->mSpeciesKey);
                 ++*pCounter;
@@ -13934,8 +13934,8 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
 
     case 0x30aa01b: {
         if (!msg) break;
-        void* pA = LookupMinimapObjectA(msg->mKey);
-        cPlacedObject* pB = LookupMinimapObjectB(msg->mKey);
+        void* pA = FUN_00ac8730(msg->mKey);
+        cPlacedObject* pB = FUN_00ac86d0(msg->mKey);
         if (!pA && !pB) break;
         uint32 color = msg->mValue;
         uint32 key = pA ? (uint32)pA : (uint32)pB;

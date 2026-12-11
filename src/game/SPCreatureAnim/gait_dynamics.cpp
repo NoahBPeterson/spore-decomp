@@ -538,7 +538,7 @@ static inline float Sign1(float v) { return v < 0.0f ? -1.0f : 1.0f; }
 
 }  // namespace SP
 
-SP::cSPEditorHighlight* CopyHighlightRange(SP::cSPEditorHighlight* first, SP::cSPEditorHighlight* last,
+extern "C" SP::cSPEditorHighlight* FUN_005ae5d0(SP::cSPEditorHighlight* first, SP::cSPEditorHighlight* last,
                                            SP::cSPEditorHighlight* destination);  // 0x005ae5d0
 
 struct HighlightVec {
@@ -992,7 +992,7 @@ void HighlightVec::Clear()
 {
     SP::cSPEditorHighlight* first = mBegin;
     SP::cSPEditorHighlight* last  = mEnd;
-    CopyHighlightRange(last, last, first);   // Copy the empty tail range to begin.
+    FUN_005ae5d0(last, last, first);   // Copy the empty tail range to begin.
     mEnd += -(last - first);
 }
 

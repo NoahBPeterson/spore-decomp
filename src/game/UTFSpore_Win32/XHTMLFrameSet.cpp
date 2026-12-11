@@ -185,8 +185,8 @@ struct FormOps {
 };
 
 extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
-extern "C" IResourceProvider* GetResourceProvider(void);                                                     // 0x008fe480
-extern "C" void               LoadRequestCallbackThunk(void);                                                // 0x00997720
+extern "C" IResourceProvider* FUN_008fe480(void);                                                     // 0x008fe480
+extern "C" void               FUN_00997720(void);                                                // 0x00997720
 extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
 
@@ -519,7 +519,7 @@ static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first,
 // @ 0x00997140
 bool cXHTMLFrameSet::Reset()
 {
-    IResourceProvider* provider = GetResourceProvider();
+    IResourceProvider* provider = FUN_008fe480();
     if (provider != 0) {
         JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
@@ -692,7 +692,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
         if (it != end)
             win = it->window;
     }
-    IResourceProvider* prov = GetResourceProvider();
+    IResourceProvider* prov = FUN_008fe480();
     if (win == 0 || prov == 0)
         return false;
     WinXHTMLControl* ctrl = (WinXHTMLControl*)win;
@@ -715,7 +715,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     }
     JobEntry je(win, reload);
     mJobQueue.push_back(je);
-    prov->RequestResource(&mJobQueue.back(), uri, LoadRequestCallbackThunk, this, 0, reload);
+    prov->RequestResource(&mJobQueue.back(), uri, FUN_00997720, this, 0, reload);
     return true;
 }
 

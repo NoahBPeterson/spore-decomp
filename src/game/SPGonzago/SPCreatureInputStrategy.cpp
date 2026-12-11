@@ -34,7 +34,7 @@
 #include "SP/GameMode.h"
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct VObj;
-void* FUN_00ae66d0(VObj*);  // 0x00ae66d0
+extern "C" void* FUN_00ae66d0(VObj*);  // 0x00ae66d0
 struct ContextInfo;
 struct O_00c70110;
 struct Property_s0057_27b0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -421,7 +421,7 @@ struct ObjHdr {
     PV2
     virtual bool IsDestroyed();             // 0x2c
 };
-void* __cdecl ObjCast(ObjHdr* obj, uint32_t typeId);      // 0x00ac80d0
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(ObjHdr* obj, uint32_t typeId);      // 0x00ac80d0
 struct cEffectOwner { char pad[0x48]; EffectPtr mEffect; };      // field +0x48 holds the live effect
 struct OwnerRef {                           // smart-pointer-like holder at strategy+0x68
     cEffectOwner* mp;
@@ -477,13 +477,13 @@ struct cTerrainSphere { };   // 0x00c773d0
 cNounManager* __cdecl NounManager();             // 0x00b3d300
 bool __cdecl FUN_00f0a690(ObjHdr* o);
 struct cObjB { char pad[0x38]; int mF38; };
-cObjB* __cdecl FUN_00bd8460(ObjHdr* o);
-cSPCreatureBase* __cdecl FUN_00ae6740(ObjHdr* o);
+extern "C" cObjB* __cdecl FUN_00bd8460(ObjHdr* o);
+extern "C" cSPCreatureBase* __cdecl FUN_00ae6740(ObjHdr* o);
 extern "C" int  __cdecl IsHUDHidden() throw(...);
-int  __cdecl FUN_00d2ec30(int h);
+extern "C" int  __cdecl FUN_00d2ec30(int h);
 bool __cdecl FUN_00d2ede0(int h);
 struct cObjC { char pad[0x110]; int mF110; };
-cObjC* __cdecl FUN_00c0c3c0(void* o);
+extern "C" cObjC* __cdecl FUN_00c0c3c0(void* o);
 struct cEvtTarget { char pad[0x50]; uint32_t mF50; char pad54[0x70 - 0x54]; char mF70; };   // result of the +0xc query
 struct cObjF4 { char pad[0xa4]; int mA4; };
 struct cObjClick2a034cd : ObjHdr { char pad4[0x1e8 - 4]; int mState; char pad1ec[0x1f4 - 0x1ec]; cObjF4* mpF4; };
@@ -1219,21 +1219,21 @@ float Dot3(const Vector3_s00d3_5190& a, const Vector3_s00d3_5190& b);   // 0x004
 namespace SP {
 }
 namespace SP {
-cCreatureAnimal_s00d3_5190* interface_cast_Animal(void* obj);           // 0x00ac8960
+extern "C" cCreatureAnimal_s00d3_5190* FUN_00ac8960(void* obj);           // 0x00ac8960
 }
 namespace SP {
-cUIRolloverTarget* interface_cast_Rollover(void* obj);       // 0x00ac86f0
+extern "C" cUIRolloverTarget* FUN_00ac86f0(void* obj);       // 0x00ac86f0
 }
 namespace SP {
-cUIRefCounted* interface_cast_Selectable(void* obj);         // 0x00ac8710
+extern "C" cUIRefCounted* FUN_00ac8710(void* obj);         // 0x00ac8710
 }
 namespace SP {
-cCombatant_s00d3_5190* CombatantFromObject(cSpatialObject_s00d3_5190* obj);        // 0x00cb45b0
+extern "C" cCombatant_s00d3_5190* FUN_00cb45b0(cSpatialObject_s00d3_5190* obj);        // 0x00cb45b0
 }
 namespace SP {
 }
 namespace SP {
-cCreatureAnimal_s00d3_5190* AnimalFromCombatant(cCombatant_s00d3_5190* c);         // 0x00ae33b0
+extern "C" cCreatureAnimal_s00d3_5190* FUN_00ae33b0(cCombatant_s00d3_5190* c);         // 0x00ae33b0
 }
 namespace SP {
 extern "C" float GetCurrentDNA() throw(...);                                       // 0x00d2e350
@@ -1366,7 +1366,7 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
         continue;
       if (obj->GetModel()->mf8c > 0.0f)
         continue;
-      cCombatant_s00d3_5190* c = CombatantFromObject(obj);
+      cCombatant_s00d3_5190* c = FUN_00cb45b0(obj);
       if (!FUN_00d30f60((CNoun*)c))
         continue;
       if (c == &avatar->mCombatant)
@@ -1381,7 +1381,7 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
         continue;
       if (c == cur)
         continue;
-      cCreatureAnimal_s00d3_5190* an = AnimalFromCombatant(c);
+      cCreatureAnimal_s00d3_5190* an = FUN_00ae33b0(c);
       if (an && ((an->mGeneralFlags >> 8) & 1))
         continue;
       ++found;
@@ -1418,13 +1418,13 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
         target = cur;
     }
     if (target)
-      targetAnimal = AnimalFromCombatant(target);
+      targetAnimal = FUN_00ae33b0(target);
   } else {
     // Other modes: nearest creature of another species.
     float bestDist = kFloatMax;
     char tag;
     for (NearbyIterator it(avatar->mNearbyCreatures, &tag); it.mpCur != it.mpEnd; it.Next()) {
-      cCreatureAnimal_s00d3_5190* c = interface_cast_Animal(((void**)*it.mpCur)[2]);
+      cCreatureAnimal_s00d3_5190* c = FUN_00ac8960(((void**)*it.mpCur)[2]);
       if (c && !c->mbDead && !((c->mGeneralFlags >> 8) & 1) && c->mpSpeciesProfile != avatar->mpSpeciesProfile) {
         const Vector3_s00d3_5190& p = c->mLoco.GetPosition();
         float dx = p.x - avatarPos.x, dy = p.y - avatarPos.y, dz = p.z - avatarPos.z;
@@ -2516,7 +2516,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
         Vec3 dir;
         switch (obj->GetTypeID()) {
         case 0x2a8fb3f: {
-            ObjSpatial34* o = (ObjSpatial34*)ObjCast(obj, 0x2a8fb3f);
+            ObjSpatial34* o = (ObjSpatial34*)FUN_00ac80d0_00ac80d0(obj, 0x2a8fb3f);
             effectId = 0x4ae30884;
             const BBox& bb = o->mSp34.GetBBox();
             const BBox* b = &bb;
@@ -2529,7 +2529,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             break;
         }
         case 0x2a034cd: {
-            ObjFlags* o = (ObjFlags*)ObjCast(obj, 0x2a034cd);
+            ObjFlags* o = (ObjFlags*)FUN_00ac80d0_00ac80d0(obj, 0x2a034cd);
             facing = true;
             orient = (o->mFlags & 0x1000) == 0x1000;
             snapA = true;
@@ -2543,14 +2543,14 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             break;
         }
         case 0x18eb45e: {
-            ObjWithSp0* o = (ObjWithSp0*)ObjCast(obj, 0x18eb45e);
+            ObjWithSp0* o = (ObjWithSp0*)FUN_00ac80d0_00ac80d0(obj, 0x18eb45e);
             if (!((a1 == 8 && a2 == 0) || (a1 == 0x40000 && a2 == 0))) return;
             effectId = 0x4ae30884;
             ((cSO*)&o->mSpC0)->LocalToWorldTransform((Transform*)&xform);
             break;
         }
         case 0x2c9cc91: {
-            ObjWithState* o = (ObjWithState*)ObjCast(obj, 0x2c9cc91);
+            ObjWithState* o = (ObjWithState*)FUN_00ac80d0_00ac80d0(obj, 0x2c9cc91);
             orient = (o->mFlags & 0x1000) == 0x1000;
             const BBox& bb = o->mSp34.GetBBox();
             const BBox* b = &bb;
@@ -2569,7 +2569,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             break;
         }
         case 0x3a2511e: {
-            ObjWithMode* o = (ObjWithMode*)ObjCast(obj, 0x3a2511e);
+            ObjWithMode* o = (ObjWithMode*)FUN_00ac80d0_00ac80d0(obj, 0x3a2511e);
             switch (o->mMode) {
             case 1:
             case 3:
@@ -2595,7 +2595,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             break;
         }
         case 0x52aa6122: {
-            ObjSpatial34* o = (ObjSpatial34*)ObjCast(obj, 0x52aa6122);
+            ObjSpatial34* o = (ObjSpatial34*)FUN_00ac80d0_00ac80d0(obj, 0x52aa6122);
             ((cSO*)&o->mSp34)->LocalToWorldTransform((Transform*)&xform);
             effectId = 0x4ae30884;
             break;
@@ -2682,7 +2682,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a640(idxS)) return NotHandled(pHandled);
         return 0xd;
     case 0x18eb45e: {
-        cSPCreatureBase* c = (cSPCreatureBase*)ObjCast(obj, 0x18eb45e);
+        cSPCreatureBase* c = (cSPCreatureBase*)FUN_00ac80d0_00ac80d0(obj, 0x18eb45e);
         cSPCreatureBase* tgt = ((cSPCreatureBase*)((Simulator_cCreatureBase*)avatar)->GetTargetAsCreature());
         bool isTarget = (c == tgt);
         bool sameTeam = (c->mB20 == avatar->mB20);
@@ -2749,7 +2749,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
     case 0x18ebadc:
         return 0x1b;
     case 0x2a034cd: {
-        cObjClick2a034cd* o = (cObjClick2a034cd*)ObjCast(obj, 0x2a034cd);
+        cObjClick2a034cd* o = (cObjClick2a034cd*)FUN_00ac80d0_00ac80d0(obj, 0x2a034cd);
         if (o->mpF4 && o->mpF4->mA4 && o->mpF4->mA4 != avatar->mB20 && IsHUDHidden() == 1 &&
             o->mState != 4 && o->mState != 5 && o->mState != 3) {
             if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(o->mpF4->mA4 + 0x504), 0, 0) != 6) return 0x15;
@@ -2779,7 +2779,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         return NotHandled(pHandled);
     }
     case 0x2c9cc91: {
-        cObjClick2c9cc91* o = (cObjClick2c9cc91*)ObjCast(obj, 0x2c9cc91);
+        cObjClick2c9cc91* o = (cObjClick2c9cc91*)FUN_00ac80d0_00ac80d0(obj, 0x2c9cc91);
         if (o->mA4 == 0) return NotHandled(pHandled);
         int st = o->mState;
         if (st == 4) return NotHandled(pHandled);
@@ -3669,7 +3669,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     void* obj = picked->GetObject();
     if (!obj)
       return true;
-    cUIRefCounted* p = interface_cast_Selectable(obj);
+    cUIRefCounted* p = FUN_00ac8710(obj);
     if (!p)
       return true;
     if (g_pSelectedUI.mp == p) {
@@ -3721,7 +3721,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   case 0x64d50e0: {   // target the picked creature
     if (!picked)
       return true;
-    cCreatureAnimal_s00d3_5190* c = interface_cast_Animal(picked->GetObject());
+    cCreatureAnimal_s00d3_5190* c = FUN_00ac8960(picked->GetObject());
     if (!c)
       return true;
     Tutorial()->Select(c);
@@ -3745,7 +3745,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     void* obj = picked->GetObject();
     if (!obj)
       return true;
-    cUIRolloverTarget* r = interface_cast_Rollover(obj);
+    cUIRolloverTarget* r = FUN_00ac86f0(obj);
     if (r)
       r->Activate();
     return true;
@@ -3760,7 +3760,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   case 0x716b83ff: {  // kill cheat: everything of another kind within 10 m
     char tag;
     for (NearbyIterator it(avatar->mNearbyCreatures, &tag); it.mpCur != it.mpEnd; it.Next()) {
-      cCreatureAnimal_s00d3_5190* c = interface_cast_Animal(((void**)*it.mpCur)[2]);
+      cCreatureAnimal_s00d3_5190* c = FUN_00ac8960(((void**)*it.mpCur)[2]);
       if (c && !c->mbDead && !((c->mGeneralFlags >> 8) & 1)) {
         const Vector3_s00d3_5190& a = avatar->mLoco.GetPosition();
         const Vector3_s00d3_5190& b = c->mLoco.GetPosition();
@@ -3784,7 +3784,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   case 0x915a6a39: {  // tag every creature within 10 m
     char tag;
     for (NearbyIterator it(avatar->mNearbyCreatures, &tag); it.mpCur != it.mpEnd; it.Next()) {
-      cCreatureAnimal_s00d3_5190* c = interface_cast_Animal(((void**)*it.mpCur)[2]);
+      cCreatureAnimal_s00d3_5190* c = FUN_00ac8960(((void**)*it.mpCur)[2]);
       if (c && !c->mbDead && !((c->mGeneralFlags >> 8) & 1)) {
         const Vector3_s00d3_5190& a = avatar->mLoco.GetPosition();
         const Vector3_s00d3_5190& b = c->mLoco.GetPosition();

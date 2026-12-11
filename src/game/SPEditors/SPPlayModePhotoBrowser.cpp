@@ -174,7 +174,7 @@ struct JobRef {
     cJob* mpObject;
     JobRef& operator=(const JobRef& rhs);
 };
-const wchar_t* FindFirstOfW(const wchar_t* b, const wchar_t* e, const wchar_t* s, const wchar_t* se); // 0x00455f50
+extern "C" const wchar_t* FindFirst_00455f50(const wchar_t* b, const wchar_t* e, const wchar_t* s, const wchar_t* se); // 0x00455f50
 int CompareW(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);           // 0x005e9260
 struct wstring16 {
     wchar_t* mpBegin;
@@ -866,7 +866,7 @@ uint32_t wstring16::find_first_of(const wchar_t* p, uint32_t position) const
     const wchar_t* const pEnd = mpEnd;
     const wchar_t* const pStart = mpBegin;
     if (position < (uint32_t)(pEnd - pStart)) {
-        const wchar_t* const pBegin = FindFirstOfW(pStart + position, pEnd, p, p + n);
+        const wchar_t* const pBegin = FindFirst_00455f50(pStart + position, pEnd, p, p + n);
         if (pBegin != pEnd)
             return (uint32_t)(pBegin - pStart);
     }

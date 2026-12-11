@@ -983,8 +983,8 @@ struct PluginWinProc {
 // External callees (retail addresses in comments)
 void* gBehaviorEventGlobal = 0;
 
-BehaviorGlobalSingleton* GetBehaviorGlobalSingleton();             // 0x007f93e0
-void SetMessagingServer(EA::Messaging::Server* s);                 // 0x00883870
+extern "C" BehaviorGlobalSingleton* FUN_007f93e0();             // 0x007f93e0
+extern "C" void FUN_00883870(EA::Messaging::Server* s);                 // 0x00883870
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
@@ -992,7 +992,7 @@ int WideStringLength(const wchar_t* s);                            // 0x00571e00
 void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
-Pair8* PlacePair8(int size, Pair8* dst);                           // 0x008ac360
+extern "C" Pair8* FUN_008ac360(int size, Pair8* dst);                           // 0x008ac360
 Pair8* UninitializedCopyPair8(Pair8* first, Pair8* last, Pair8* dst);     // 0x007fbdb0
 
 BehaviorMsg* InitBehaviorMessage(BehaviorMsg* msg, uint32_t msgId);        // 0x007fa4c0
@@ -1851,12 +1851,12 @@ void BehaviorPairVector::Clear()
 // @ 0x007fb7b0
 void ShutdownBehaviorWorld(IWorldHost* host)
 {
-  delete GetBehaviorGlobalSingleton();
+  delete FUN_007f93e0();
   if (sBehaviorSystemInitialized) {
     IModelWorld* modelWorld = host->GetWorld();
     modelWorld->SetCurrent(sPrevBehaviorWorld);
     EA::Messaging::Server* server = EA::Messaging::GetServer();
-    SetMessagingServer(0);
+    FUN_00883870(0);
     server->Shutdown();
     delete server;
   }
@@ -2204,7 +2204,7 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
     int newCap = cap > 0 ? cap << 1 : 1;
     Pair8* newData = newCap ? (Pair8*)EASTL_Allocate(&mAlloc, newCap << 3, 4, 0) : 0;
     Pair8* at = UninitializedCopyPair8(mBegin, pos, newData);
-    Pair8* placed = PlacePair8(8, at);
+    Pair8* placed = FUN_008ac360(8, at);
     if (placed) {
       *placed = *value;
     }
@@ -2219,7 +2219,7 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
   Pair8* at = value;
   if (pos <= value && value < mEnd)
     at = value + 1;
-  Pair8* placed = PlacePair8(8, mEnd);
+  Pair8* placed = FUN_008ac360(8, mEnd);
   if (placed) {
     *placed = *(mEnd - 1);
   }

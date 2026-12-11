@@ -59,7 +59,7 @@ __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* fi
 struct VariantConstructor {
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
-bool ReadByteStream(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
+extern "C" bool FUN_00694bd0(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
 extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z) throw(...);                                          // 0x00692720
 extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692740
 extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692760
@@ -1274,7 +1274,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
         case EA::Variant::kTypeChar8:
         case EA::Variant::kTypeUint8:
         case EA::Variant::kTypeInt8:
-            if (ok && ReadByteStream(reader, &v)) return true;
+            if (ok && FUN_00694bd0(reader, &v)) return true;
             break;
         case EA::Variant::kTypeChar16:
         case EA::Variant::kTypeInt16:
@@ -1344,7 +1344,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
             case EA::Variant::kTypeChar8:
             case EA::Variant::kTypeInt8:
             case EA::Variant::kTypeUint8:
-                if (!ok3 || !ReadByteStream(reader, p)) ok3 = false;
+                if (!ok3 || !FUN_00694bd0(reader, p)) ok3 = false;
                 break;
             case EA::Variant::kTypeChar16:
             case EA::Variant::kTypeInt16:

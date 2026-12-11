@@ -901,8 +901,8 @@ struct EffectOwner {                           // result of FUN_00ae6740
   unsigned mPad04[9];                          // +0x04
   void* mpSlot28;                              // +0x28
 };
-void* FUN_00ae6740(void* p);                              // 0x00ae6740
-void* FUN_00f20240(void* pSlot);                          // 0x00f20240
+extern "C" void* FUN_00ae6740(void* p);                              // 0x00ae6740
+extern "C" void* FUN_00f20240(void* pSlot);                          // 0x00f20240
 void  FUN_00f24ae0(int* a1, int a2, float a3);            // 0x00f24ae0
 // ---- items of slice s00f24b30 end
 

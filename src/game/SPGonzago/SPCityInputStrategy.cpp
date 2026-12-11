@@ -28,7 +28,7 @@ extern "C" char g_14771e0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
 struct VObj;
-void* FUN_00ac86d0(VObj*);  // 0x00ac86d0
+extern "C" void* FUN_00ac86d0(VObj*);  // 0x00ac86d0
 struct WKey;
 struct cCommunity_s00fe_2ec0;
 struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -177,7 +177,7 @@ extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...);  // 
 void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
 void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
-Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0();                                     // 0x00ce8cf0
+extern "C" Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0();                                     // 0x00ce8cf0
 struct CityElemKey;
 struct CityElemCompare {
     float x, y, z;                                                  // the reference position the order is measured from
@@ -810,10 +810,10 @@ CommManager*   __cdecl GetCommManager();          // 0x00b3d4a0
 Planet*        __cdecl GetActivePlanet();         // 0x01021260
 void           __cdecl KillSetiEffects(uint32_t hash, uint32_t state);   // 0x00435ed0
 Cursor*        __cdecl GetGameTerrainCursor_s00cf_2fd0();    // 0x00b30d70
-void*          __cdecl InterfaceCastBuilding(void* p);   // 0x00cf1090
+extern "C" void*          __cdecl FUN_00cf1090(void* p);   // 0x00cf1090
 struct Item34 { int Func_8E7F80(); };                  // 0x008e7f80 (mov eax,[ecx+0x34])
-Item34*        __cdecl Func_AE6740(void* p);      // 0x00ae6740
-Vehicle*       __cdecl CastVehicle(void** it);    // 0x00bd8440
+extern "C" Item34*        __cdecl FUN_00ae6740(void* p);      // 0x00ae6740
+extern "C" Vehicle*       __cdecl FUN_00bd8440(void** it);    // 0x00bd8440
 struct Zero16 { int a, b, c, d; };
 void __cdecl EditorLaunch(uint32_t id, void* pObj, uint32_t key, void* pSel, Zero16 z, int flag);   // 0x005a94d0
 struct ObjVec {                    // eastl::vector<AutoRefCount<cSpatialObject>, sp_vector_allocator>
@@ -2085,13 +2085,13 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         ObjVec objects;
         GetGameTerrainCursor_s00cf_2fd0()->GetObjects(&objects, 0x137e8e0);
         if (objects.mpBegin != objects.mpEnd && mp10c
-            && InterfaceCastBuilding(mp10c)) {
-            Item34* pX = Func_AE6740(mp10c);
+            && FUN_00cf1090(mp10c)) {
+            Item34* pX = FUN_00ae6740(mp10c);
             if (pX && pX->Func_8E7F80() != 2) {
                 Obj** it = objects.mpBegin;
                 Obj** itEnd = objects.mpEnd;
                 for (; it != itEnd; ++it) {
-                    Vehicle* veh = CastVehicle((void**)it);
+                    Vehicle* veh = FUN_00bd8440((void**)it);
                     if (veh && veh->mState == 0 && ((Simulator::cVehicle_s00ca_75e0*)veh)->FUN_00ca8340((cCity_s00ca_75e0*)((cCity_s00ca_75e0*)(mp10c->GetPlaced())))) {
                         VRef r(veh);
                         mSelected.push_back(&r);
@@ -2127,7 +2127,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             Obj** it = objects.mpBegin;
             Obj** itEnd = objects.mpEnd;
             for (; it != itEnd; ++it) {
-                Vehicle* veh = CastVehicle((void**)it);
+                Vehicle* veh = FUN_00bd8440((void**)it);
                 if (veh->mState == 1 && ((Simulator::cVehicle_s00ca_75e0*)veh)->FUN_00ca8340((cCity_s00ca_75e0*)((cCity_s00ca_75e0*)(mp10c->GetPlaced())))) {
                     VRef r(veh);
                     mSelected.push_back(&r);
@@ -2151,7 +2151,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             Obj** it = objects.mpBegin;
             Obj** itEnd = objects.mpEnd;
             for (; it != itEnd; ++it) {
-                Vehicle* veh = CastVehicle((void**)it);
+                Vehicle* veh = FUN_00bd8440((void**)it);
                 if (veh->mState == 2 && ((Simulator::cVehicle_s00ca_75e0*)veh)->FUN_00ca8340((cCity_s00ca_75e0*)((cCity_s00ca_75e0*)(mp10c->GetPlaced())))) {
                     VRef r(veh);
                     mSelected.push_back(&r);
@@ -2175,7 +2175,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             Obj** it = objects.mpBegin;
             Obj** itEnd = objects.mpEnd;
             for (; it != itEnd; ++it) {
-                Vehicle* veh = CastVehicle((void**)it);
+                Vehicle* veh = FUN_00bd8440((void**)it);
                 if (veh->mState == 2 && ((Simulator::cVehicle_s00ca_75e0*)veh)->FUN_00ca8340((cCity_s00ca_75e0*)((cCity_s00ca_75e0*)(mp10c->GetPlaced()))))
                     veh->Func_CAC000(mp10c->GetPlaced(), 5, 1);
             }

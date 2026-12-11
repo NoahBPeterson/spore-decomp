@@ -622,7 +622,7 @@ struct InvVec {
         }
     }
 };
-cSpaceInventoryItem_s00c8_7be0** VecDoCopy(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last,
+extern "C" cSpaceInventoryItem_s00c8_7be0** FUN_0062ffd0(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last,
                                 cSpaceInventoryItem_s00c8_7be0** result);   // 0x0062ffd0
 struct ItemPtrRef {
     cSpaceInventoryItem_s00c8_7be0* mpObject;
@@ -1134,7 +1134,7 @@ bool cSpaceInventory_s00c8_7be0::func40h()
             IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
             if (!pManager->IsLoaded(pItem->GetItemID(), 0, 0, 0, 0, 0)) {
                 if (p + 1 < mInventoryItems.mpEnd)
-                    VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
+                    FUN_0062ffd0(p + 1, mInventoryItems.mpEnd, p);
                 mInventoryItems.mpEnd--;
                 cSpaceInventoryItem_s00c8_7be0* pLast = *mInventoryItems.mpEnd;
                 if (pLast)
@@ -1163,7 +1163,7 @@ found:
         cSpaceInventoryItem_s00c8_7be0* pFound = *p;
         pFound->mpCargoSlot = 0;
         if (p + 1 < mInventoryItems.mpEnd)
-            VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
+            FUN_0062ffd0(p + 1, mInventoryItems.mpEnd, p);
         mInventoryItems.mpEnd--;
         cSpaceInventoryItem_s00c8_7be0* pLast = *mInventoryItems.mpEnd;
         if (pLast)

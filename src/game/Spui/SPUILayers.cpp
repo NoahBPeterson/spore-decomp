@@ -78,14 +78,14 @@ void __fastcall TransformInit(cSPTransform* state);                           //
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
 void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
-void __cdecl SetLayerDrawStateA(SP::cRenderStats* stats);                    // 0x0082e4b0
-SP::cRenderStats* __cdecl GetDefaultDrawContext();                          // 0x0082e4a0
+extern "C" void __cdecl FUN_0082e4b0(SP::cRenderStats* stats);                    // 0x0082e4b0
+extern "C" SP::cRenderStats* __cdecl FUN_0082e4a0();                          // 0x0082e4a0
 uint8_t __cdecl IsWindowVisibleInTree(void* win);                           // 0x008050b0
 bool __cdecl IsLayerUsed(unsigned layer);                                   // 0x0082e700
 
 typedef uint8_t (__cdecl *WindowTreeVisitor)(void* win, uint8_t* ctx);
 uint8_t __cdecl sApplyLayerShift(void* win, uint8_t* ctx);                  // 0x0080d670
-uint8_t __cdecl sCollectLayerBounds(void* win, uint8_t* ctx);               // 0x0080d6d0
+extern "C" uint8_t __cdecl FUN_0080d6d0(void* win, uint8_t* ctx);               // 0x0080d6d0
 extern "C" void __cdecl VisitWindowTreeDepthFirst(void* win, WindowTreeVisitor fn, void* ctx) throw(...);   // 0x00807d30
 
 struct IRefObject {
@@ -157,7 +157,7 @@ struct ILightingWorldObj : IRefObject {
     virtual void v27();
     virtual SP::cILayer* AsLayer();                                    // slot 40 (+0xa0)
 };
-extern ILightingWorldObj* __cdecl SP_CreateSwarmRenderer();                 // 0x006eea10
+extern "C" ILightingWorldObj* __cdecl FUN_006eea10();                 // 0x006eea10
 
 struct IModelWorldInitOps : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -596,7 +596,7 @@ void CustomRenderer::RenderPass(const RectT<int>* rect, void* a2, void* a3, void
     for (i = 0; i < n; ++i) {
         SP::cILayer* o = mpBegin[i].mpObj;
         LayerEntry* e = &mpBegin[i];
-        o->DrawLayer(e->mParamB, e->mParamA, &local.viewer, GetDefaultDrawContext());
+        o->DrawLayer(e->mParamB, e->mParamA, &local.viewer, FUN_0082e4a0());
     }
 }
 
@@ -667,7 +667,7 @@ void __stdcall ShiftWindowLayers(void* win, int targetLayer, uint8_t flag)
     query.mValue = 10000;
     query.mLimit = 0xffffd8f0;
     query.mFlag = 1;
-    VisitWindowTreeDepthFirst(win, sCollectLayerBounds, &query);
+    VisitWindowTreeDepthFirst(win, FUN_0080d6d0, &query);
     LayerApplyRecord apply;
     apply.mFlag = flag;
     apply.mDelta = targetLayer - query.mValue;
@@ -683,7 +683,7 @@ int LayeredObject::GetLayerId()
     local.mFlag = 0;
     local.mLo = 10000;
     local.mHi = -10000;
-    VisitWindowTreeDepthFirst(mpWindow, sCollectLayerBounds, &local);
+    VisitWindowTreeDepthFirst(mpWindow, FUN_0080d6d0, &local);
     return local.mLo;
 }
 
@@ -930,7 +930,7 @@ bool LayeredObject::RenderBegin(int id)
 void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, const cViewer* const* c, SP::cRenderStats* d)
 {
     mCurrentDrawLayerId = layer;
-    SetLayerDrawStateA(d);
+    FUN_0082e4b0(d);
     CopyRectGlobal((int*)c);
     if (mgr) {
         ILayerWindow* win = reinterpret_cast<ILayerWindow*>(mgr->GetMainWindow());
@@ -972,7 +972,7 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
     *endFlag = 0;
     SP::MessageServer()->MessageSend(0x24e5e7f, endFlag, 0);
     mCurrentDrawLayerId = -1;
-    SetLayerDrawStateA(0);
+    FUN_0082e4b0(0);
 }
 
 // @ 0x0080e850
@@ -1301,7 +1301,7 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
     static_cast<IModelWorldInitOps*>(mpModelWorld)->SetActive(true);
     AddLayer(static_cast<IModelWorldInitOps*>(mpModelWorld)->AsLayer(), 0xd, 0x7f00);
     if (effectsWorldId != 0) {
-        ILightingWorldObj* sw = SP_CreateSwarmRenderer();
+        ILightingWorldObj* sw = FUN_006eea10();
         if (sw != mpLightingWorld) {
             ILightingWorldObj* old = mpLightingWorld;
             if (sw) sw->AddRef();
@@ -1482,7 +1482,7 @@ SP::cMWModel* cSPUILayeredObject::AddModel(unsigned int instanceID, unsigned int
         uint8_t local3 = 0;
         (void)local2;
         Canvas_0067cad0();
-        VisitWindowTreeDepthFirst(mpWindow, sCollectLayerBounds, &local3);
+        VisitWindowTreeDepthFirst(mpWindow, FUN_0080d6d0, &local3);
         if (local < 0xf)
             picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin + local));
         else

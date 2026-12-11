@@ -48,7 +48,7 @@ extern bool FUN_004bdae0();                                        // 0x4bdae0
 extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
 extern bool Write(int a, int b, bool c);                    // 0x4bdc60
 extern bool FUN_004be5d0();                                        // 0x4be5d0
-extern int WriteBinaryEditorModel(int data);                       // 0x4b0010
+extern "C" int FUN_004b0010(int data);                       // 0x4b0010
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
 extern char g_vtbl_Anim_BackgroundLoading[];
 extern char g_vtbl_Resource_PFRecordRead[];
@@ -510,7 +510,7 @@ static const float HK_REAL_ONE = 1.0f;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.
 extern int FUN_00903400(void* parser, int param);                       // 0x903400
 extern int FUN_00905740(void* parser, int a, int b, int c);             // 0x905740
 extern float FUN_0092ddc0(const wchar_t*, wchar_t**);   // 0x92ddc0
-extern int FUN_00903b40(void* parser);   // 0x903b40
+extern "C" int FUN_00903b40(void* parser);   // 0x903b40
 extern "C" void* __cdecl memcpy_impl(void* dst, const void* src, uint32_t n);  // 0x11e0744
 #pragma intrinsic(wcscmp)
 struct cEditorModelParser;
@@ -561,7 +561,7 @@ struct EditorModelElem {
     void*           mpArg;      // +0x14
 };
 extern EditorModelElem g_editorModelElems[];    // 0x150c518, 36 entries
-extern EditorModelElem* FUN_004c0600(EditorModelElem* first, EditorModelElem* last,
+extern "C" EditorModelElem* FUN_004c0600(EditorModelElem* first, EditorModelElem* last,
                                      const uint32_t* value, uint8_t ordered);  // 0x4c0600
 struct ModelBlock {                  // 0x1d8 bytes
     int   mField00;                  // +0x00
@@ -1143,7 +1143,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
 // @ 0x004bc6d0
 bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* stream, uint32_t key, int typeHash)
 {
-    int data = WriteBinaryEditorModel(key);
+    int data = FUN_004b0010(key);
     if (data == 0)
         return false;
     if (typeHash == 0x1a99b06b)
@@ -2036,7 +2036,7 @@ bool FUN_004bf770(int* stream, int data)
 // @ 0x004bf9f0
 bool FUN_004bf9f0(StreamReader* r, int data)
 {
-    int buf = WriteBinaryEditorModel(data);
+    int buf = FUN_004b0010(data);
     if (buf == 0)
         return false;
     int local_1c;
@@ -2063,7 +2063,7 @@ bool FUN_004bf9f0(StreamReader* r, int data)
 // @ 0x004bfb20
 bool FUN_004bfb20(StreamWriter* w, int data)
 {
-    int buf = WriteBinaryEditorModel(data);
+    int buf = FUN_004b0010(data);
     if (buf != 0) {
         int header[2];
         header[0] = 0x48657ed3;

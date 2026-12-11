@@ -72,7 +72,7 @@ struct WStrEmpty {
     WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
     ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
 };
-void* __cdecl SP_StringDetokenizer();                            // 0067de50
+extern "C" void* __cdecl FUN_0067de50();                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
@@ -131,7 +131,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         WStrEmpty str2;
         const wchar_t* t2 = s.mpBegin + idx[0] + 1;
         if (!Lookup(t2, &str2)) {
-            void* det = SP_StringDetokenizer();
+            void* det = FUN_0067de50();
             void* d2 = VFN(det, 0x10, void*(__thiscall*)(void*))(det);
             if (!VFN(d2, 0x10, bool(__thiscall*)(void*, const wchar_t*, void*))(d2, t2, &str2))
                 return result;

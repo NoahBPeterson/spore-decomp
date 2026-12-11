@@ -1,3 +1,3 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/_at_0042cbf0.cpp  ?append@WString@@QAEAAU1@IG@Z  0042d2e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_0042cbf0.cpp  ?RFindChar@@YAPBGPBG0G@Z  0042d3f0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_0042cbf0.cpp  _RFindChar  0042d3f0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

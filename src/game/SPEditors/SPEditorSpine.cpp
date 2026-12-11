@@ -1386,7 +1386,7 @@ namespace SPB {
 Circle_s005d_4630* UninitCopyCircle(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);      // 0x005D13F0
 }
 namespace SPB {
-void    DestroyCircleRange(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);    // 0x005CF7F0
+extern "C" void    FUN_005cf7f0(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);    // 0x005CF7F0
 }
 namespace SPB {
 }
@@ -3525,10 +3525,10 @@ void CircleVec_s005d_4630::DoInsertValue(Circle_s005d_4630* position, const Circ
     Circle_s005d_4630* pPos = position;
     Circle_s005d_4630* pOld = mpBegin;
     Circle_s005d_4630* pNewEnd = UninitCopyCircle(pOld, pPos, pNewData);
-    DestroyCircleRange(pOld, pPos, pNewData);
+    FUN_005cf7f0(pOld, pPos, pNewData);
     ::new ((void*)pNewEnd) Circle_s005d_4630(value);
     Circle_s005d_4630* pNewEnd2 = UninitCopyCircle(pPos, mpEnd, ++pNewEnd);
-    DestroyCircleRange(pPos, mpEnd, pNewEnd2);
+    FUN_005cf7f0(pPos, mpEnd, pNewEnd2);
     if (pOld && ((uint32_t*)pOld)[-1] != 0) operator delete(pOld);
     mpBegin = pNewData;
     mpEnd = pNewEnd2;

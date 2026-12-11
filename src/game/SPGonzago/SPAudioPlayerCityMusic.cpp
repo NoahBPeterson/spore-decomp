@@ -69,7 +69,7 @@ virtual void f1c();
 };
 extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 void   SetGlobalProperty(int, float);            // 0x005ca880 (cdecl)
-void   PauseSound(void*, int);                   // 0x00a37290 (cdecl)
+extern "C" void   PauseSound(void*, int);                   // 0x00a37290 (cdecl)
 extern int32_t g_1488414[];                      // 0x01488414  global property id table
 // FloorToInt: the vetted SseFloorToInt in sse_helpers.h
 
@@ -385,7 +385,7 @@ extern "C" u32   RandomUint32WeightedChoice(void *pRng, u32 a, u32 b);       // 
 extern "C" void  EA__ConvertToString16(void *pOut, const u16 *pStr, int a);  // 0x0093c5a0
 struct WStringStub { void AssignFrom(const void *pSrc); };  // 0x0056e2d0
 #define eastl_wstring_ctor(pDst, pSrc) ((WStringStub *)(pDst))->AssignFrom(pSrc)
-extern "C" char  SP__TypedValueToStringT_short__Write(void *pThis, void *pOut, int a, const u16 *pName); // 0x00675990
+extern "C" char  FUN_00675990(void *pThis, void *pOut, int a, const u16 *pName); // 0x00675990
 static inline void CopyVecRaw(Vec4f *pDst, const Vec4f *pSrc)
 {
     pDst->mpBegin = pSrc->mpBegin;
@@ -912,7 +912,7 @@ u32   __cdecl    FUN_005e8ec0(void* rng, u32 count, u32 hi);                    
 void  __fastcall FUN_00eadee0(void* self, int, void* first, void* last, void* owner);        // 0xeadee0 cList assign
 void* __fastcall FUN_00973d10(void* head, int, void* a, void* b);                            // 0x973d10 ListErase
 void  __fastcall FUN_00eadab0(void* self, int, u32 count, void* tmp);                        // 0xeadab0
-void  __cdecl    FUN_00eaf310(void* a, void* b, void* c, void* d, void* e);                  // 0xeaf310
+extern "C" void  __cdecl    FUN_00eaf310(void* a, void* b, void* c, void* d, void* e);                  // 0xeaf310
 void  __cdecl    FUN_00eaf350(void* first, void* last, void* value);                         // 0xeaf350 fill
 void* __cdecl    FUN_00eaf3d0(void* first, void* last, void* dest);                          // 0xeaf3d0
 void  __cdecl    FUN_00eacfb0(void* first, void* last, void* dest);                          // 0xeacfb0
@@ -2570,7 +2570,7 @@ extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pNa
         ListNode *end = (ListNode *)0;
         for (ListNode *it = pHead->mpNext; it != end; it = it->mpNext) {
             if (ok)
-                ok = SP__TypedValueToStringT_short__Write(&pNameStr, (void *)it->mValue, 0, (const u16 *)0x1401158);
+                ok = FUN_00675990(&pNameStr, (void *)it->mValue, 0, (const u16 *)0x1401158);
         }
         // vtable slot 4: EndList(name)
         ((void (__thiscall *)(void *, void *))((void **)*(void **)pWriter)[1])(pWriter, pNameStr);
@@ -2601,7 +2601,7 @@ extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter) 
         for (u32 *it = (u32 *)pVec->mpBegin; it != (u32 *)pVec->mpEnd; ++it) {
             if (!ok)
                 break;
-            ok = SP__TypedValueToStringT_short__Write(&pNameStr, it, 0, (const u16 *)0x1401158);
+            ok = FUN_00675990(&pNameStr, it, 0, (const u16 *)0x1401158);
         }
         ((void (__thiscall *)(void *, void *))((void **)*(void **)pWriter)[1])(pWriter, pNameStr);
     }
@@ -3374,7 +3374,7 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Row0_00694c10();
+extern "C" void AssignVariantString8();
 extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
 void Row1_00694c10();
@@ -3382,7 +3382,7 @@ extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
 void Row2_0103c3a0();
 void Shared2_00692fb0();
-void Row2_00f26ca0();
+extern "C" void fn26ca0();
 void Row3_00eafcf0();
 extern "C" void FUN_00c31ca0() throw(...);
 extern "C" void FUN_00c332a0() throw(...);
@@ -3402,9 +3402,9 @@ void Row7_00eaea80();
 namespace Simulator {
 void InitMusicDataAttributes()
 {
-    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[0] = a; }
+    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&AssignVariantString8, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[0] = a; }
     { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&Row1_00694c10, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[1] = a; }
-    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&FUN_00eae8a0, (Simulator::WriteFunction_t)&Row2_00f26ca0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
+    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&FUN_00eae8a0, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
     { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
     { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&Row4_00694f00, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[4] = a; }
     { Attribute a("mInstrument", 0x4226189, 0x1c8, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&Row5_00694f00, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[5] = a; }

@@ -54,7 +54,7 @@ struct Codec {               // decoder instance (this = Dec19::codec)
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
 };
-void* FUN_011402c0(int);                           // 0x11402c0
+extern "C" void* FUN_011402c0(int);                           // 0x11402c0
 // ---- items of slice s01141a90 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

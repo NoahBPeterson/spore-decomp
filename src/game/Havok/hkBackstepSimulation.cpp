@@ -119,7 +119,7 @@ class hkStepInfo_s0109_8e50
 class hkEntity_s0109_8e50;
 class hkWorld_s0109_8e50;
 void hkSweptTransformUtil_backStepMotionState(float time, hkMotionState_s0109_8e50& motionState);   // 0x0120a260
-void hkLs_invalidateTimsOfEntity(hkEntity_s0109_8e50* entity, void* sibling);                        // 0x010a3890
+extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s0109_8e50* entity, void* sibling);                        // 0x010a3890
 void hkWorld_executePendingOperations(hkWorld_s0109_8e50* world);                                    // 0x01082bf0
 struct hkToiEvent
 {
@@ -267,7 +267,7 @@ void hkBackstepSimulation::simulateToi(hkWorld_s0109_8e50* world, hkToiEvent& ev
             motionState->m_sweptTransform.m_centerOfMass1.w = event.m_time;
             motionState->m_sweptTransform.m_rotation1.w = 0.0f;
 
-            hkLs_invalidateTimsOfEntity(entity, world->m_collisionInput);
+            hkWorldAgentUtil_invalidateTimOfEntity(entity, world->m_collisionInput);
 
             if (m_type == 1) {
                 FUN_010a08b0(this, entity);

@@ -206,8 +206,8 @@ extern "C" void __cdecl png_set_error_fn(png_structp, png_voidp, png_error_ptr,
 extern "C" png_voidp __cdecl png_malloc(png_structp, png_uint_32);                          // 0x0086d7f0
 extern "C" void __cdecl png_free(png_structp, png_voidp);                                   // 0x0086d850
 extern "C" png_voidp __cdecl png_zalloc(png_voidp, unsigned int, unsigned int);             // 0x0086a9d0
-extern "C" void __cdecl png_zfree(png_voidp, png_voidp);                                    // 0x0086aa20
-extern "C" const char* __cdecl png_get_libpng_ver(png_structp);                             // 0x0086aec0
+extern "C" void __cdecl FUN_0086aa20(png_voidp, png_voidp);                                    // 0x0086aa20
+extern "C" const char* __cdecl FUN_0086aec0(png_structp);                             // 0x0086aec0
 extern "C" void __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);                // 0x0086d910
 extern "C" int __cdecl inflateInit_(z_stream_s*, const char*, int);                         // 0x00868d90
 extern "C" int __cdecl inflate(z_stream_s*, int);                                           // 0x00868e90
@@ -268,8 +268,8 @@ extern "C" void __cdecl png_set_error_fn(png_structp, png_voidp, png_error_ptr,
 extern "C" png_voidp __cdecl png_malloc(png_structp, png_uint_32);                          // 0x0086d7f0
 extern "C" void __cdecl png_free(png_structp, png_voidp);                                   // 0x0086d850
 extern "C" png_voidp __cdecl png_zalloc(png_voidp, unsigned int, unsigned int);             // 0x0086a9d0
-extern "C" void __cdecl png_zfree(png_voidp, png_voidp);                                    // 0x0086aa20
-extern "C" const char* __cdecl png_get_libpng_ver(png_structp);                             // 0x0086aec0
+extern "C" void __cdecl FUN_0086aa20(png_voidp, png_voidp);                                    // 0x0086aa20
+extern "C" const char* __cdecl FUN_0086aec0(png_structp);                             // 0x0086aec0
 extern "C" void __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);                // 0x0086d910
 extern "C" int __cdecl inflateInit_(z_stream_s*, const char*, int);                         // 0x00868d90
 extern "C" int __cdecl inflate(z_stream_s*, int);                                           // 0x00868e90
@@ -318,9 +318,9 @@ png_structp __cdecl png_create_read_struct_2(const char* user_png_ver, png_voidp
         i = 0;
         do
         {
-            if (user_png_ver[i] != png_get_libpng_ver(NULL)[i])
+            if (user_png_ver[i] != FUN_0086aec0(NULL)[i])
                 png_ptr->flags |= PNG_FLAG_LIBRARY_MISMATCH;
-        } while (png_get_libpng_ver(NULL)[i++] != '\0');
+        } while (FUN_0086aec0(NULL)[i++] != '\0');
     }
     else
         png_ptr->flags |= PNG_FLAG_LIBRARY_MISMATCH;
@@ -328,8 +328,8 @@ png_structp __cdecl png_create_read_struct_2(const char* user_png_ver, png_voidp
     if ((png_ptr->flags & PNG_FLAG_LIBRARY_MISMATCH) != 0)
     {
         if (user_png_ver == NULL ||
-            user_png_ver[0] != png_get_libpng_ver(NULL)[0] ||
-            (user_png_ver[0] == '1' && user_png_ver[2] != png_get_libpng_ver(NULL)[2]) ||
+            user_png_ver[0] != FUN_0086aec0(NULL)[0] ||
+            (user_png_ver[0] == '1' && user_png_ver[2] != FUN_0086aec0(NULL)[2]) ||
             (user_png_ver[0] == '0' && user_png_ver[2] < '9'))
         {
             if (user_png_ver != NULL)
@@ -339,7 +339,7 @@ png_structp __cdecl png_create_read_struct_2(const char* user_png_ver, png_voidp
                 png_warning(png_ptr, msg);
             }
             _snprintf(msg, 0x50, "Application  is  running with png.c from libpng-%.20s",
-                      png_get_libpng_ver(NULL));
+                      FUN_0086aec0(NULL));
             png_warning(png_ptr, msg);
             png_ptr->flags = 0;
             png_error(png_ptr, "Incompatible libpng version in application and library");
@@ -349,7 +349,7 @@ png_structp __cdecl png_create_read_struct_2(const char* user_png_ver, png_voidp
     png_ptr->zbuf_size = PNG_ZBUF_SIZE;
     png_ptr->zbuf = (png_bytep)png_malloc(png_ptr, png_ptr->zbuf_size);
     png_ptr->zstream.zalloc = (void*)png_zalloc;
-    png_ptr->zstream.zfree = (void*)png_zfree;
+    png_ptr->zstream.zfree = (void*)FUN_0086aa20;
     png_ptr->zstream.opaque = png_ptr;
 
     switch (inflateInit_(&png_ptr->zstream, "1.2.3", sizeof(z_stream_s)))

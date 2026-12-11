@@ -327,7 +327,7 @@ struct CacheRef {
     CacheRes** AsPPTypeParam();                     // 0x00a16f40
 };
 
-extern CacheSrc* Fn8d5d00_src();                    // 0x008d5d00
+extern "C" CacheSrc* FUN_008d5d00();                    // 0x008d5d00
 
 struct ResObj {
     virtual void p0(); virtual void p1();
@@ -861,7 +861,7 @@ char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, vo
     void* dst = p2;
     char bl = reinterpret_cast<Slot5>((*reinterpret_cast<void***>(this))[0x14 / 4])(this, key, dst);
     if (!bl) {
-        EA::ResourceMan::CacheSrc* src = EA::ResourceMan::Fn8d5d00_src();
+        EA::ResourceMan::CacheSrc* src = EA::ResourceMan::FUN_008d5d00();
         found = 0;
         if (src) {
             if (src->Lookup(key, &found)) {

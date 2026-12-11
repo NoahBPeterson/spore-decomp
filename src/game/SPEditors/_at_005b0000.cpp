@@ -655,7 +655,7 @@ void FUN_00496300(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b
                   cSPVector3_s005b_c0f0 startPos, int unk);                                // 0x00496300
 }
 namespace SP {
-void FUN_004a6d20(cSPEditorBlock_s005b_c0f0* block, void* pile, int flag, int a, int b, int c,
+extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_c0f0* block, void* pile, int flag, int a, int b, int c,
                   int d, int e);                                                // 0x004a6d20
 }
 namespace SP {

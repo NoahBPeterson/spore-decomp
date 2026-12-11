@@ -1206,7 +1206,7 @@ struct hkSimpleCollisionResponse
 };
 void hkSimpleContactConstraintData_buildJacobianPass(hkContactPoint_s010a_3ed0* points, int numPoints, hkContactPointProperties* props,
                                                      hkUint8* flags, const hkConstraintQueryIn_s010a_3ed0* in, hkConstraintQueryOut_s010a_3ed0* out);
-void hkConstraintSolverSetup_zeroFromSchemas(void* solverInfo, char* a, void* b, void* c, void* d);   // 0x010b48b0 (equiv t3)
+extern "C" void hkSolver_solveJacobianSchemas_010b48b0(void* solverInfo, char* a, void* b, void* c, void* d);   // 0x010b48b0 (equiv t3)
 struct hkConstraintSolverResources
 {
 	const hkStepInfo_s010a_3ed0* m_stepInfo;       // 0
@@ -2842,9 +2842,9 @@ void hkConstraintSolverSetup_resetSolverBuffers(hkConstraintSolverResources& res
 		HK_RES(res, 0x10) = HK_RES(res, 0xd);
 	}
 	if (HK_RES(res, 0xc) != HK_RES(res, 0xb))
-		hkConstraintSolverSetup_zeroFromSchemas(res.m_solverInfo, HK_RES(res, 0xc), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
+		hkSolver_solveJacobianSchemas_010b48b0(res.m_solverInfo, HK_RES(res, 0xc), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
 	if (HK_RES(res, 0x10) != HK_RES(res, 0xf))
-		hkConstraintSolverSetup_zeroFromSchemas(res.m_solverInfo, HK_RES(res, 0x10), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
+		hkSolver_solveJacobianSchemas_010b48b0(res.m_solverInfo, HK_RES(res, 0x10), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
 	HK_RES(res, 0xc) = HK_RES(res, 0xb);
 	HK_RES(res, 0x10) = HK_RES(res, 0xf);
 }

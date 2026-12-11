@@ -20,7 +20,7 @@
 // ---- items of slice s009215c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Thread {
-unsigned GetThreadTime();              // 0x0094d340 (jmp GetTickCount)
+extern "C" unsigned FUN_0094d340();              // 0x0094d340 (jmp GetTickCount)
 }
 }
 namespace EA {
@@ -306,7 +306,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
             EnterCriticalSection((CRITICAL_SECTION*)this);
         } else if (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
             for (;;) {
-                unsigned now = GetThreadTime();
+                unsigned now = FUN_0094d340();
                 if (now >= timeout) return -2;
                 unsigned one = 1;
                 ThreadSleep(&one);
@@ -316,7 +316,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
     } else {
         unsigned t = timeout;
         if (t != 0xffffffffu && t != 0) {
-            unsigned now = GetThreadTime();
+            unsigned now = FUN_0094d340();
             t = (now < timeout) ? (timeout - now) : 0;
         }
         DWORD r = WaitForSingleObject(*(HANDLE*)mMutexData.mData, t);

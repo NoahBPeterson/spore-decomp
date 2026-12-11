@@ -275,7 +275,7 @@ __declspec(noinline) unsigned long long ParseInt64(uint8_t* s, uint8_t** end, un
 }
 
 // @ 0x0092d3e0
-uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr, unsigned int base, char group)
+extern "C" uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr, unsigned int base, char group)
 {
     const wchar_t* s = nptr;
     wchar_t c = *s;

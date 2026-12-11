@@ -27,8 +27,8 @@ extern "C" __declspec(dllimport) double __cdecl ldexp(double, int);   // msvcr90
 #define Ad(a)  (*(double*)(a))
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
 extern "C" __declspec(dllimport) double __cdecl ldexp(double, int);   // msvcr90
-void  __cdecl F_0113fec0(int);                          // 0x113fec0 (slice 16)
-int   __cdecl Sub_1141150(int);                         // 0x1141150
+extern "C" void  __cdecl F_0113fec0(int);                          // 0x113fec0 (slice 16)
+extern "C" int   __cdecl FUN_01141150(int);                         // 0x1141150
 int   __cdecl Sub_1156660(int, int*);                   // 0x1156660
 void  __cdecl Sub_1142a20(int, int, float);             // 0x1142a20
 void  __cdecl Sub_1156310(int, int);                    // 0x1156310
@@ -612,7 +612,7 @@ class ReverbIR1 { public:
 int F_01140030(int a, int val)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
-    int handle = Sub_1141150(a);
+    int handle = FUN_01141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);
@@ -628,7 +628,7 @@ int F_01140030(int a, int val)
 int F_011400a0(int a, int val)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
-    int handle = Sub_1141150(a);
+    int handle = FUN_01141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);
@@ -818,7 +818,7 @@ void SndDecoder::DecodeMul(int srcs, int n)
 extern "C" int F_011405e0(int a, int val) throw(...)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
-    int handle = Sub_1141150(a);
+    int handle = FUN_01141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);

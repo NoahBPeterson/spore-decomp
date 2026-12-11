@@ -14,7 +14,7 @@ extern "C" char g_1525ba4[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
-extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
+extern "C" int64_t __cdecl FUN_0092d710(wchar_t*, int, int);
 extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
@@ -45,7 +45,7 @@ struct PBase2 {
     PBase2() : mRef(0) {}
 };
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
-extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
+extern "C" int64_t __cdecl FUN_0092d710(wchar_t*, int, int);
 extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
@@ -147,7 +147,7 @@ bool SP::cSPUIAssetComments_s0064_dbd0::DoMessage(void* sender, int* msg)
             if (wcsncmp((const wchar_t*)*pp, (const wchar_t*)g_sporeprofile, g_sporeprofileLen) == 0) {
                 wchar_t* rest = (wchar_t*)(*pp + g_sporeprofileLen * 2);
                 if (rest) {
-                    int64_t parsed = StrtoU6416(rest, 0, 10);
+                    int64_t parsed = FUN_0092d710(rest, 0, 10);
                     void* ms = MessageServer();
                     ((void(__thiscall*)(void*, uint32_t, int64_t*, int))VT(ms)[0x14 / 4])(ms, 0x6299932, &parsed, 0);
                 }

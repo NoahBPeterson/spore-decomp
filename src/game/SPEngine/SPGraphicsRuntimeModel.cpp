@@ -121,7 +121,7 @@ extern Builder g_builder_1630b68;
 extern "C" void FUN_007740f0() throw(...);
 extern "C" int FUN_006ac0a0(int a, void* p) throw(...);
 bool FUN_00757d20(void* p);
-void FUN_0072fff0(void* p, RefVec* out);
+extern "C" void FUN_0072fff0(void* p, RefVec* out);
 int FUN_0071ddc0(void* m, int a, int b, int c, int d);
 BakeRec* FUN_0076fb10(void* p);
 void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
@@ -416,7 +416,7 @@ struct Pair8Iter {
     Pair8Iter& operator++() { ++mp; return *this; }
     bool operator!=(const Pair8Iter& o) const { return mp != o.mp; }
 };
-Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest)
+extern "C" Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest)
 {
     Pair8Iter cur(dest);
     for (; first != last; ++first, ++cur) {

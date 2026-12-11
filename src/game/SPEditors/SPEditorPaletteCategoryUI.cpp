@@ -556,7 +556,7 @@ namespace SP {
 extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result) throw(...);                // 0x006a11b0
 }
 namespace SP {
-bool GetPropertyColors(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
+extern "C" bool FUN_006a0a70(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
 }
 namespace SP {
 uint32_t kPaintPropertyGroup = 0x406a0200;  // 0x01515094
@@ -926,7 +926,7 @@ struct ImageRef {
   void** AsPPType() { return &mpObject; }  // 0xa16f40
 };
 namespace SPUIHelpers {
-bool __cdecl CreateImageFromResource(const void* key, void** image, int a, int b, int c);  // 0x806230
+extern "C" bool __cdecl FUN_00806230(const void* key, void** image, int a, int b, int c);  // 0x806230
 }
 namespace SPUIHelpers {
 void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
@@ -1134,14 +1134,14 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
     if (*(int*)p->iconKey) {
       ImageRef img;
       img.mpObject = 0;
-      if (SPUIHelpers::CreateImageFromResource(p->iconKey, img.AsPPType(), 0, -1, -1))
+      if (SPUIHelpers::FUN_00806230(p->iconKey, img.AsPPType(), 0, -1, -1))
         ((SPUIStdDrawable*)c)->SetImageIcon(0, (EA::UTFWin::Image*)img.mpObject);
       if (img.mpObject) vc0(img.mpObject, 4);
     }
     if (*(int*)p->iconKey2) {
       ImageRef img;
       img.mpObject = 0;
-      if (SPUIHelpers::CreateImageFromResource(p->iconKey2, img.AsPPType(), 0, -1, -1))
+      if (SPUIHelpers::FUN_00806230(p->iconKey2, img.AsPPType(), 0, -1, -1))
         vc2((char*)c + 0xc, 0x14, 0, (int)img.mpObject);
       if (img.mpObject) vc0(img.mpObject, 4);
     }
@@ -1631,7 +1631,7 @@ namespace SP {
 PageUIEntry_s005c_3cb0* uninitialized_copy_ptr(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);     // 0x005c2ef0
 }
 namespace SP {
-PageUIEntry_s005c_3cb0* destroy_range(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);              // 0x00f9ae40 (cdecl)
+extern "C" PageUIEntry_s005c_3cb0* FUN_00f9ae40(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);              // 0x00f9ae40 (cdecl)
 }
 namespace SP {
 template <typename T>
@@ -1643,7 +1643,7 @@ inline void destruct(T* first, T* last) {
 namespace SP {
 __forceinline PageUIEntry_s005c_3cb0* uninitialized_move_ptr(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result) {
   PageUIEntry_s005c_3cb0* const end = SP::uninitialized_copy_ptr(first, last, result);
-  SP::destroy_range(first, last, result);
+  SP::FUN_00f9ae40(first, last, result);
   return end;
 }
 }
@@ -2330,7 +2330,7 @@ bool cSPPaletteCategoryUI_s005c_2d30::HandleMessage(uint32_t messageID, void* me
               } else if (item->mItemType == 0xdee3d8a8) {
                 int count = 0;
                 cSPColorRGB* colors;
-                GetPropertyColors(list, 0xb0e066a8, &count, &colors);
+                FUN_006a0a70(list, 0xb0e066a8, &count, &colors);
                 cSPColorRGB color;
                 for (int k = 0; k < count; k++) {
                   if (colors[k] != kWhiteColor) {

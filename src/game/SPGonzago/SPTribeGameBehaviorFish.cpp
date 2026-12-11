@@ -446,7 +446,7 @@ struct EngVec {                                            // ecx = temp from 0x
     void __thiscall Add3(int a, int* b);                   // 0x00ac7eb0
 };
 void* FUN_00b0d350();                                                          // 0x00b0d350
-int   FUN_00d724f0(void* a);                                                   // 0x00d724f0
+extern "C" int   FUN_00d724f0(void* a);                                                   // 0x00d724f0
 char  FUN_004232c0(float* a, void* b);                                         // 0x004232c0
 void  FUN_00c9ae30(int spot, float delta);                                     // 0x00c9ae30
 void* FUN_00b3d2b0(float v, void* vec, int n);                                 // 0x00b3d2b0

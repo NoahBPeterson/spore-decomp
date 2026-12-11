@@ -8,7 +8,7 @@
 #include "EA/ArgScript/cError.h"
 void operator delete[](void*);  // 0x00f47380
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 using EA::ArgScript::cError;
 
 // unnamed retail callees and globals (address in the comment)
@@ -244,11 +244,11 @@ void cArguments::GatherUnprocessed(void* outList)
     }
 }
 
-void __cdecl ConstructCError(void* pOut, const char* pFormat, ...);     // 0x0052df30 (SP::cError ctor)
+extern "C" void __cdecl ErrorStringCtor(void* pOut, const char* pFormat, ...);     // 0x0052df30 (SP::cError ctor)
 static __forceinline void ThrowArgError(const char* pMessage)
 {
     char err[0x10];
-    ConstructCError(err, pMessage);
+    ErrorStringCtor(err, pMessage);
     CxxThrow(err, (void*)g_TI_cError);
 }
 

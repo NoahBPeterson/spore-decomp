@@ -312,7 +312,7 @@ extern "C" wchar_t g_1667bae;  // 0x01667bae
 extern void* g_154df28;  // 0x0154df28
 extern "C" void FUN_00623f40();  // 0x00623f40 (LAB_00623f40 callback)
 extern const wchar_t* g_0152694c;
-unsigned long long __cdecl StrtoU6416(const wchar_t* s, wchar_t** end, int base);  // 0x0092d710
+extern "C" unsigned long long __cdecl FUN_0092d710(const wchar_t* s, wchar_t** end, int base);  // 0x0092d710
 typedef void(__thiscall* FnPi)(void*, int);
 struct ResourceKey { uint32_t a, b, c; };
 struct cXHTMLFrameSet_s0065_d050 {
@@ -321,7 +321,7 @@ struct cXHTMLFrameSet_s0065_d050 {
 };
 unsigned int __cdecl FNVHash16(const wchar_t* s, unsigned int seed, int n);
 void SetNumberString(int value, int a, wchar_t* buf, int n);
-void* GetResourceProvider();  // 0x008fe480
+extern "C" void* FUN_008fe480();  // 0x008fe480
 void DoFreeNodes(void* a, void* b);
 struct cSPUILayout_s0065_d050;
 struct cSPUIFeedEditAssetView_s0065_d050 {
@@ -651,7 +651,7 @@ struct AssetVec {
     void push_back();                                                // 0065e6d0
 };
 extern "C" AssetInfo_s0065_df30* UninitMove(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest); // 0x65ce10
-extern "C" void  AssignRange(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest);     // 0x65c750
+extern "C" void  FUN_0065c750(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest);     // 0x65c750
 struct cSPUILayout_s0065_df30 { };
 struct cXHTMLFrameSet_s0065_df30 {
 };
@@ -1411,7 +1411,7 @@ struct CategoryUI {
     void    Update(unsigned);            // 0x005c28b0
 };
 void __stdcall FUN_00ed2970(int* a, int* b);                              // 0x00ed2970
-void* FUN_00ed2390(void* first, void* last, void* dst);                    // 0x00ed2390
+extern "C" void* FUN_00ed2390(void* first, void* last, void* dst);                    // 0x00ed2390
 struct TaskNode20 { void* mpTask; void* mpRef; int mPad08[3]; };            // 20-byte element of the 0x5c/0x70 vectors
 struct TaskNodeVec {                                                       // vector<TaskNode20>
     TaskNode20* mpBegin;
@@ -2263,7 +2263,7 @@ struct Panel_s00ed_6720 {                                       // primary objec
     void ShowCallout();                              // 0x00ed5910
     void UpdateModes();                              // 0x00ed63a0
 };
-int  __cdecl Panel_Find(void* p);                    // 0x00ed4f50
+extern "C" int  __cdecl FUN_00ed4f50(void* p);                    // 0x00ed4f50
 int  __cdecl Panel_Match(uint32_t a, uint32_t b, uint32_t c);   // 0x00ed5580
 int* __cdecl FUN_00ed29b0(void* begin, void* end, void* key, char c);   // 0x00ed29b0
 int  __cdecl FUN_00552300(void* p);                  // 0x00552300
@@ -2999,11 +2999,11 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
   while (*ge)
     ++ge;
   ((WStr_s0042_92a0*)&url)->Append((unsigned short const*)g, (unsigned short const*)(g + (ge - g)));
-  unsigned long long id = StrtoU6416(s, 0, 10);
+  unsigned long long id = FUN_0092d710(s, 0, 10);
   unsigned long num = wcstoul(s + n + 1, 0, 10);
   ReqObj* obj = new ("Sporepedia", 0, 0, 0, 0) ReqObj(id, num);
   (*(FnP)Vslot(obj, 4))(obj);
-  ResProvider* rp = (ResProvider*)GetResourceProvider();
+  ResProvider* rp = (ResProvider*)FUN_008fe480();
   char res[4];
   (*(void(__thiscall*)(void*, void*, const wchar_t*, void*, void*, int, int))Vslot(rp, 4))(
       rp, res, url.b, (void*)&AssetRequestCallBack, obj, 0, 0);
@@ -3056,7 +3056,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
                                                    (const char*)0x13ebb38, 0xd1);
     if (buf) {
         AssetInfo_s0065_df30* p = (AssetInfo_s0065_df30*)FUN_0065cdc0((AssetInfo*)begin, (AssetInfo*)position, (AssetInfo*)buf);
-        AssignRange(begin, position, buf);
+        FUN_0065c750(begin, position, buf);
         if (p) {
             // Field-wise copy (four dword moves at 0x0065e016-0x0065e02d): `*p = *value` makes cl emit
             // a movq pair through xmm0, a register the original never writes.
@@ -3066,7 +3066,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
             if (p->mpImage) (*(FnP)Vslot(p->mpImage, 0))(p->mpImage);
         }
         AssetInfo_s0065_df30* p2 = (AssetInfo_s0065_df30*)FUN_0065cdc0((AssetInfo*)position, (AssetInfo*)end, (AssetInfo*)(p + 1));
-        AssignRange(position, end, p + 1);
+        FUN_0065c750(position, end, p + 1);
         if (begin && (begin[-1].mnAssetID != 0)) operator delete[](begin);
         begin = buf;
         end = p2;
@@ -5194,7 +5194,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
     char* pb = (char*)data;
 
     if (key == 0x30c11c7) {
-        int* r = (int*)Panel_Find(pb + 0x10);
+        int* r = (int*)FUN_00ed4f50(pb + 0x10);
         if (r == 0 || pb[0x44] != 0)
             return false;
         int id = r[2];

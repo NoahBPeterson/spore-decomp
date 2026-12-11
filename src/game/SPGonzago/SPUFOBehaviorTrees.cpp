@@ -13,7 +13,7 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 struct VObj;
-void* FUN_00ae66f0(VObj*);  // 0x00ae66f0
+extern "C" void* FUN_00ae66f0(VObj*);  // 0x00ae66f0
 struct Stimulus;
 struct StimulusTarget;
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp

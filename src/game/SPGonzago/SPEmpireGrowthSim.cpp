@@ -108,7 +108,7 @@ Rule* CopyRange(Rule* first, Rule* last, Rule* dst);                            
 void FillConstruct(Rule* dst, uint32_t n, const Rule* value);                                    // 0x00fe8df0
 void UninitCopy(void* out, Rule* first, Rule* last, Rule* dst, Rule* tag);                        // 0x00fe8db0
 void CopyBackward(Rule* first, Rule* last, Rule* dst);                                            // 0x00fe8f20
-void DestroyRange(Rule* first, Rule* last, const Rule* value);                                    // 0x00fe8d80
+extern "C" void FUN_00fe8d80(Rule* first, Rule* last, const Rule* value);                                    // 0x00fe8d80
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct Property {
@@ -761,13 +761,13 @@ void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
             mpEnd = (Rule*)((char*)mpEnd + extra * 0x2c);
             UninitCopy(pos, pos, oldEnd, mpEnd, pos);
             mpEnd = (Rule*)((char*)mpEnd + after * 0x2c);
-            DestroyRange(pos, oldEnd, &tmp);
+            FUN_00fe8d80(pos, oldEnd, &tmp);
         } else {
             Rule* split = (Rule*)((char*)oldEnd - n * 0x2c);
             UninitCopy(split, split, oldEnd, oldEnd, pos);
             mpEnd = (Rule*)((char*)mpEnd + n * 0x2c);
             CopyBackward(pos, split, oldEnd);
-            DestroyRange(pos, (Rule*)((char*)pos + n * 0x2c), &tmp);
+            FUN_00fe8d80(pos, (Rule*)((char*)pos + n * 0x2c), &tmp);
         }
     }
 }

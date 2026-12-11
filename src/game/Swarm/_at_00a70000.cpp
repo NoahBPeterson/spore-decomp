@@ -287,8 +287,8 @@ struct MapInfo : SwarmRef {
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
     void Set(int kind, float* rect, IPxSource* src);                  // 0x00a77b70
 };
-void  Swarm_Normalize(float* out, const float* v);                       // 0x006e6df0
-void  Swarm_Min(float* out, const float* a, const float* b);             // 0x006e6e30
+extern "C" void  Normalize3(float* out, const float* v);                       // 0x006e6df0
+extern "C" void  MaxVector3(float* out, const float* a, const float* b);             // 0x006e6e30
 // ---- items of slice s00a76cf0 end
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -575,7 +575,7 @@ virtual void c7();
     virtual void c8();
     virtual bool Create(IVec3Source* a, CollectionResource* r, int arg, uint32_t tag);   // +0x24
 };
-IRefA* GetDefaultResource();   // 0x00a6b970
+extern "C" IRefA* FUN_00a6b970();   // 0x00a6b970
 struct Loader {
     ICreator* creator() { return (ICreator*)this; }
     bool Load(IVec3Source* a, CollectionResource** out, int arg, uint32_t tag);   // 0x00a7bba0
@@ -1412,30 +1412,30 @@ float* MapInfo::EvalVec3(float* out, int id)
     case 1: {
         float t[3];
         t[0] = fb[0] + fa[0]; t[1] = fb[1] + fa[1]; t[2] = fb[2] + fa[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     case 2: {
         float t[3];
         t[0] = fb[0] * fa[0]; t[1] = fb[1] * fa[1]; t[2] = fb[2] * fa[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     case 3: {
         float t[3];
         t[0] = fa[0] - fb[0]; t[1] = fa[1] - fb[1]; t[2] = fa[2] - fb[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     case 4:
         EA::Swarm::cMapInfo_SortRect2(out, fb, fa);
         break;
     case 5:
-        Swarm_Min(out, fb, fa);
+        MaxVector3(out, fb, fa);
         break;
     case 6: {
         float t[3];
         t[0] = fb[0] * fa[0] + fc[0];
         t[1] = fc[1] + fb[1] * fa[1];
         t[2] = fc[2] + fb[2] * fa[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     default:
         out[0] = g_1676d7c;
@@ -1488,7 +1488,7 @@ float* MapInfo::EvalVec4(float* out, int id)
         EA::Swarm::cMapInfo_SortRect2(out, b, a);
         break;
     case 5:
-        Swarm_Min(out, b, a);
+        MaxVector3(out, b, a);
         break;
     case 6:
         out[0] = b[0] * a[0] + c[0];
@@ -2182,7 +2182,7 @@ bool Loader::Load(IVec3Source* a, CollectionResource** out, int arg, uint32_t ta
 {
     if (tag == 0xea5118b0) {
         CollectionResource* obj = new("Swarm/CollectionResource", 0, 0, 0, 0) CollectionResource();
-        IRefA* res = GetDefaultResource();
+        IRefA* res = FUN_00a6b970();
         IRefA* old = obj->mpRes;
         if (res != old) {
             if (res) res->AddRef();

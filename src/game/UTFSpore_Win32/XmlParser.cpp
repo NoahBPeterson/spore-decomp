@@ -88,7 +88,7 @@ extern "C" int   XML_Parse(void* parser, const char* s, int len, int isFinal);
 extern "C" void* XML_GetBuffer(void* parser, int len);                          // 0x00903400
 extern "C" int   XML_ParseBuffer(void* parser, int len, int isFinal);           // 0x00904580
 extern "C" void  XML_DefaultCurrent(void* parser);
-extern "C" int   XML_GetErrorCode(void* parser);                                // 0x00903b40
+extern "C" int   FUN_00903b40(void* parser);                                // 0x00903b40
 extern "C" void  XML_SetUserData(void* parser, void* userData);                 // 0x009032e0
 extern "C" void  XML_SetElementHandler(void* parser, XML_StartElementHandler start, XML_EndElementHandler end); // 0x00903300
 extern "C" void  XML_SetCharacterDataHandler(void* parser, XML_CharacterDataHandler handler); // 0x00903320
@@ -189,7 +189,7 @@ __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
 int XmlParser::ReportError(void* parser, const wchar_t* uri)
 {
     int tag;
-    switch (XML_GetErrorCode(parser)) {
+    switch (FUN_00903b40(parser)) {
     case 1:  tag = 0x2320000; break;
     case 3:  tag = 0x2320002; break;
     case 4:  tag = 0x2320003; break;
@@ -311,7 +311,7 @@ int XmlParser::ExternalEntityRefHandler(void* top, void* entity, const char* bas
                 XML_SetUserData(parser, self);
                 FUN_009033d0((char*)parser, 2);
                 if (XML_Parse(parser, static_cast<const char*>(stream), ctx, 1) == 0)
-                    rc = XML_GetErrorCode(parser);
+                    rc = FUN_00903b40(parser);
                 XML_ParserFree(parser);
             }
             return rc == 0;

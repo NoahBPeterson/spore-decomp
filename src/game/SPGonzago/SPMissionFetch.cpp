@@ -566,10 +566,10 @@ CommMgr* __cdecl GetCommManager();                 // 0x00b3d4a0
 extern "C" bool   __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);  // 0x004eb930
 bool   __cdecl KeyNe(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x005f78f0
 Vec3*  __cdecl FindVec3(Vec3* first, Vec3* last, const Vec3* v);  // 0x00c52d30
-ArtItem*   __cdecl CastArt(void* p);               // 0x00c52220
-PlantItem* __cdecl CastPlant(void* p);             // 0x00c52240
-AnimItem*  __cdecl CastAnimal(void* p);            // 0x00c52260
-AnimItem*  __cdecl CastAnimal2(void* p);           // 0x00c4bbe0
+extern "C" ArtItem*   __cdecl FUN_00c52220(void* p);               // 0x00c52220
+extern "C" PlantItem* __cdecl FUN_00c52240(void* p);             // 0x00c52240
+extern "C" AnimItem*  __cdecl FUN_00c52260(void* p);            // 0x00c52260
+extern "C" AnimItem*  __cdecl FUN_00c4bbe0(void* p);           // 0x00c4bbe0
 struct SpawnParams {
     uint32_t a; Key_s00c5_4110 pos; uint16_t w; uint8_t b12; uint8_t pad; float f; uint32_t g[4]; uint8_t t28;
 };
@@ -1004,7 +1004,7 @@ bool FindPlayerItem(cVec3Vector* list, cVec3* out)
 }
 
 // @ 0x00c52f80
-void SP_SetMissionFlagDefault(void* a, void* b)
+extern "C" void SP_SetMissionFlagDefault(void* a, void* b)
 {
     cFlagState state;
     state.mEnabled = false;
@@ -1696,20 +1696,20 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         PosProv* pp = 0;
         switch ((int)F<uint32_t>(0x1c0)) {
         case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
-            AnimItem* a = CastAnimal2(src);
+            AnimItem* a = FUN_00c4bbe0(src);
             if (a && FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
                 pp = (PosProv*)((char*)a + 0xc0);
             break;
         }
         case (int)0xbfb44ccc: {
-            ArtItem* a = CastArt(src);
+            ArtItem* a = FUN_00c52220(src);
             if (a && *(int*)((char*)a + 0x658) == 4 &&
                 FUN_004eb930(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4)))
                 pp = (PosProv*)((char*)a + 0x34);
             break;
         }
         case 0x19ec2c8b: {
-            ArtItem* a = CastArt(src);
+            ArtItem* a = FUN_00c52220(src);
             if (a && FUN_004eb930(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) {
                 pp = (PosProv*)((char*)a + 0x34);
                 F<Vec3>(0x1d0) = *pp->GetPos();
@@ -1719,13 +1719,13 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
             Key_s00c5_4110* kp = &F<Key_s00c5_4110>(0x1dc);
             if (KeyNe(kp, &gNullKey)) {
-                PlantItem* a = CastPlant(src);
+                PlantItem* a = FUN_00c52240(src);
                 if (a && FUN_004eb930(a->GetKey(&f12plant), kp))
                     pp = (PosProv*)((char*)a + 0x34);
             } else {
                 kp = &F<Key_s00c5_4110>(0x1e8);
                 if (KeyNe(kp, &gNullKey)) {
-                    AnimItem* a = CastAnimal(src);
+                    AnimItem* a = FUN_00c52260(src);
                     if (a && FUN_004eb930(a->GetKey(), kp))
                         pp = (PosProv*)((char*)a + 0xc0);
                 }
@@ -1769,7 +1769,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         bool proceed = false;
         if (tp == 0) {
             if (F<uint32_t>(0x1c0) == 0x7ecbe6f5) {
-                ArtItem* a = CastArt(m->src);
+                ArtItem* a = FUN_00c52220(m->src);
                 if (a) proceed = SP::IsItemARare((unsigned int*)(a->GetKey(&f11rare)));
             }
         } else {
@@ -1778,18 +1778,18 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             if (GetActivePlanet() == tp2 && src) {
                 switch ((int)F<uint32_t>(0x1c0)) {
                 case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
-                    AnimItem* a = CastAnimal2(src);
+                    AnimItem* a = FUN_00c4bbe0(src);
                     if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
                     break;
                 }
                 case (int)0xbfb44ccc: {
-                    ArtItem* a = CastArt(src);
+                    ArtItem* a = FUN_00c52220(src);
                     if (a && *(int*)((char*)a + 0x658) == 4)
                         proceed = FUN_004eb930(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
                     break;
                 }
                 case 0x19ec2c8b: {
-                    ArtItem* a = CastArt(src);
+                    ArtItem* a = FUN_00c52220(src);
                     if (a && FUN_004eb930(a->GetKey(&f11art2), &F<Key_s00c5_4110>(0x1c4))) {
                         F<Vec3>(0x1d0) = gDefaultPos;
                         proceed = true;
@@ -1798,10 +1798,10 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 }
                 case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
                     if (KeyNe(&F<Key_s00c5_4110>(0x1dc), &gNullKey)) {
-                        PlantItem* a = CastPlant(src);
+                        PlantItem* a = FUN_00c52240(src);
                         if (a) proceed = FUN_004eb930(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
                     } else if (KeyNe(&F<Key_s00c5_4110>(0x1e8), &gNullKey)) {
-                        AnimItem* a = CastAnimal(src);
+                        AnimItem* a = FUN_00c52260(src);
                         if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
                     }
                     break;

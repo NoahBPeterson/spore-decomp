@@ -351,13 +351,13 @@ void  wt_695040_O(char*, void*);
 bool  uk_00b1fbf0_O();
 bool  u2_ae5700_O(void*, const char*, int);
 bool  rd_572810_D(void*, void*);
-bool  wr_ac88f0_D(void*, void*);
+extern "C" bool  FUN_00ac88f0(void*, void*);
 void  rt_6930b0_D(const void*, void*);
 void  wt_694fc0_D(char*, void*);
 bool  uk_00b1fbf0_D();
 bool  u2_acbb80_D(void*, const char*, int);
-bool  rd_ac8750_B(void*, void*);
-bool  wr_ac8780_B(void*, void*);
+extern "C" bool  FUN_00ac8750(void*, void*);
+extern "C" bool  FUN_00ac8780(void*, void*);
 void  rt_693090_B(const void*, void*);
 void  wt_694fa0_B(char*, void*);
 bool  uk_00b1fbf0_B();
@@ -368,14 +368,14 @@ void  rt_693090_S(const void*, void*);
 void  wt_694f00_S(char*, void*);
 bool  uk_00b1fbf0_S();
 bool  u2_675ca0_S(void*, const char*, int);
-bool  rd_ae3430_K(void*, void*);
+extern "C" bool  ReadKey_00ae3430(void*, void*);
 bool  wr_ae3450_K(void*, void*);
 void  rt_693150_K(const void*, void*);
 void  wt_695080_K(char*, void*);
 bool  uk_00b1fbf0_K();
 bool  u2_ae5720_K(void*, const char*, int);
-bool  rd_c88b60_E(void*, void*);
-bool  wr_c88b80_E(void*, void*);
+extern "C" bool  FUN_00c88b60(void*, void*);
+extern "C" bool  FUN_00c88b80(void*, void*);
 void  rt_c2e4e0_E(const void*, void*);
 void  wt_692fb0_E(char*, void*);
 bool  uk_00b1fbf0_E();
@@ -789,7 +789,7 @@ bool cSO::func7Ch(char a4, float* out)
 }
 
 // @ 0x00c89d60
-void __fastcall F89d60(Spatial* s, int, const SpatialXform* parent)
+extern "C" void __fastcall F89d60(Spatial* s, int, const SpatialXform* parent)
 {
     if (s->vecBegin == s->vecEnd) return;
 
@@ -910,7 +910,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
 }
 
 // @ 0x00c8a420
-void __fastcall F8a420(Spatial* s)
+extern "C" void __fastcall F8a420(Spatial* s)
 {
     s->vt = (void**)g_1473758;
     ((cSO*)s)->funcA4h();
@@ -960,7 +960,7 @@ cSPBoundingBox_s00c8_9d60* __fastcall GetWorldExtents(Spatial* s, int, cSPBoundi
 }
 
 // @ 0x00c8a550
-bool __fastcall LoadModel(Spatial* s, void*, void* model)
+extern "C" bool __fastcall LoadModel_00c8a550(Spatial* s, void*, void* model)
 {
     bool loaded = false;
     if (model == 0) goto finish;
@@ -1069,29 +1069,29 @@ void InitSpatialObjectAttributes()
 {
   gSpatialObjectAttributes[0] = Attribute("mPosition", 0x2416c5e, 0x4, rd_b6e3a0_P, wr_ac88c0_P, rt_6930f0_P, wt_695010_P, uk_00b1fbf0_P, u2_acbba0_P);
   gSpatialObjectAttributes[1] = Attribute("mOrientation", 0x2416c60, 0x10, rd_ae33d0_O, wr_ae3400_O, rt_693120_O, wt_695040_O, uk_00b1fbf0_O, u2_ae5700_O);
-  gSpatialObjectAttributes[2] = Attribute("mScale", 0x316f520, 0x64, rd_572810_D, wr_ac88f0_D, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[3] = Attribute("mIsInvalid", 0xd24b464b, 0x6e, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[4] = Attribute("mIsRolledOver", 0xb1a64f7b, 0x6d, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[5] = Attribute("mIsSelected", 0x2416c61, 0x6c, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[6] = Attribute("mbPickable", 0x2416c62, 0x6f, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[7] = Attribute("mbIsTangible", 0x2416c63, 0x70, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[8] = Attribute("mBoundingRadius", 0x2416c64, 0x5c, rd_572810_D, wr_ac88f0_D, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[9] = Attribute("mFootprintRadius", 0x49100ec, 0x60, rd_572810_D, wr_ac88f0_D, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[10] = Attribute("mbIsBeingEdited", 0x2416c65, 0x72, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[11] = Attribute("mModelChanged", 0x2416c66, 0x73, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[12] = Attribute("mbTransformDirty", 0x2416c67, 0x74, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[13] = Attribute("mbFixed", 0x2416c68, 0x71, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[14] = Attribute("mbEnabled", 0x2416c69, 0x75, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[15] = Attribute("mbInView", 0x2416c6a, 0x76, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[16] = Attribute("mDistanceFromCamera", 0x2416c6b, 0x68, rd_572810_D, wr_ac88f0_D, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[17] = Attribute("mbSupported", 0x2416c6c, 0x77, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[2] = Attribute("mScale", 0x316f520, 0x64, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
+  gSpatialObjectAttributes[3] = Attribute("mIsInvalid", 0xd24b464b, 0x6e, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[4] = Attribute("mIsRolledOver", 0xb1a64f7b, 0x6d, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[5] = Attribute("mIsSelected", 0x2416c61, 0x6c, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[6] = Attribute("mbPickable", 0x2416c62, 0x6f, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[7] = Attribute("mbIsTangible", 0x2416c63, 0x70, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[8] = Attribute("mBoundingRadius", 0x2416c64, 0x5c, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
+  gSpatialObjectAttributes[9] = Attribute("mFootprintRadius", 0x49100ec, 0x60, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
+  gSpatialObjectAttributes[10] = Attribute("mbIsBeingEdited", 0x2416c65, 0x72, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[11] = Attribute("mModelChanged", 0x2416c66, 0x73, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[12] = Attribute("mbTransformDirty", 0x2416c67, 0x74, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[13] = Attribute("mbFixed", 0x2416c68, 0x71, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[14] = Attribute("mbEnabled", 0x2416c69, 0x75, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[15] = Attribute("mbInView", 0x2416c6a, 0x76, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[16] = Attribute("mDistanceFromCamera", 0x2416c6b, 0x68, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
+  gSpatialObjectAttributes[17] = Attribute("mbSupported", 0x2416c6c, 0x77, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
   gSpatialObjectAttributes[18] = Attribute("mFlags", 0x2416c6d, 0x50, rd_572810_S, wr_572840_S, rt_693090_S, wt_694f00_S, uk_00b1fbf0_S, u2_675ca0_S);
   gSpatialObjectAttributes[19] = Attribute("mMaterialType", 0x2416c6e, 0x54, rd_572810_S, wr_572840_S, rt_693090_S, wt_694f00_S, uk_00b1fbf0_S, u2_675ca0_S);
-  gSpatialObjectAttributes[20] = Attribute("mbKeepPinnedToPlanet", 0x445dc86, 0xa6, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[21] = Attribute("mModelKey", 0x47df70d, 0x90, rd_ae3430_K, wr_ae3450_K, rt_693150_K, wt_695080_K, uk_00b1fbf0_K, u2_ae5720_K);
-  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
-  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
-  gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[20] = Attribute("mbKeepPinnedToPlanet", 0x445dc86, 0xa6, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[21] = Attribute("mModelKey", 0x47df70d, 0x90, ReadKey_00ae3430, wr_ae3450_K, rt_693150_K, wt_695080_K, uk_00b1fbf0_K, u2_ae5720_K);
+  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, FUN_00c88b60, FUN_00c88b80, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
+  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, FUN_00c88b60, FUN_00c88b80, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
+  gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
 }
 
 // globals this file uses, with the values the game starts with

@@ -665,7 +665,7 @@ void      ThrowHelper(void* self);                                // 0x00a646d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   SystemGetAssetManager();                                  // 0x00a67ce0
+extern "C" void*   FUN_00a67ce0();                                  // 0x00a67ce0
 }
 }
 }
@@ -2149,7 +2149,7 @@ int PauseCanvas(void* entry)
 namespace EA { namespace Audio { namespace Eapd {
 void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 {
-    void* sys = SystemGetAssetManager();
+    void* sys = FUN_00a67ce0();
     AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)&EA::Audio::Eapd::PauseCanvas);
     e->mKind10 = 1;
     e->mFloat14 = (float)v;

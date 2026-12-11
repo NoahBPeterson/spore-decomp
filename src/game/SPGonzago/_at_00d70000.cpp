@@ -174,7 +174,7 @@ namespace SP {
 cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 0x00d99980
 }
 namespace SP {
-cSPCreatureBase_s00d7_0080* FUN_00d99500(void* p);                           // 0x00d99500
+extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p);                           // 0x00d99500
 }
 namespace SP {
 void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
@@ -572,7 +572,7 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
     SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
     if (stim) {
         SP::cSPCreatureBase_s00d7_0080* a = SP::GetAnimalFromStimulus(stim);
-        SP::cSPCreatureBase_s00d7_0080* c = SP::FUN_00d99500(a);
+        SP::cSPCreatureBase_s00d7_0080* c = SP::BuildingTarget(a);
         if (c) {
             self->AssignInteractor(&c->mCombatant, 1, 0);
 

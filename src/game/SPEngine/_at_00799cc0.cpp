@@ -69,7 +69,7 @@ struct Elem_0079aaa0 {
 };
 
 // @ 0x0079aaa0
-Elem_0079aaa0 *FUN_0079aaa0(Elem_0079aaa0 *first, Elem_0079aaa0 *last, Elem_0079aaa0 *dest)
+extern "C" Elem_0079aaa0 *FUN_0079aaa0(Elem_0079aaa0 *first, Elem_0079aaa0 *last, Elem_0079aaa0 *dest)
 {
     while (last != first) {
         *--dest = *--last;

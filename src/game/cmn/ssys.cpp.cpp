@@ -13,16 +13,16 @@ int F_0113eda0(unsigned int*);  // 0x0113eda0
 extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
-extern int   __cdecl FUN_011390a0(void);               // 0x011390a0
-extern int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
+extern "C" int   __cdecl FUN_011390a0(void);               // 0x011390a0
+extern "C" int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
-extern int   __cdecl FUN_011390a0(void);               // 0x011390a0
-extern int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
+extern "C" int   __cdecl FUN_011390a0(void);               // 0x011390a0
+extern "C" int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
 class NodeList
 {

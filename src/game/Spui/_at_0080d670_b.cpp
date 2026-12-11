@@ -105,7 +105,7 @@ struct Win_80d670 {
 };
 
 // @ 0x0080d6d0
-u8 __cdecl FUN_0080d6d0(void* p, u8* p2)
+extern "C" u8 __cdecl FUN_0080d6d0(void* p, u8* p2)
 {
     void* x;
     int v = (p != 0 && (x = ((Win_80d670*)p)->GetText()) != 0) ? Fun104(x) : 0;

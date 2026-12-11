@@ -391,7 +391,7 @@ struct SnprintfContext16 {
     int    mnCount;           // +4
     int    mnMaxCount;        // +8
 };
-int StringWriter16(const wchar_t* pData, int nCount, void* pContext);  // 0x00939910
+extern "C" int FUN_00939910(const wchar_t* pData, int nCount, void* pContext);  // 0x00939910
 extern "C" int EcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer) throw(...);   // 0x0092ce80
 extern "C" int FcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer) throw(...);   // 0x0092cef0
 static int Strlen16(const short* s) {
@@ -1517,7 +1517,7 @@ int Vsnprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, va_
     context.mpDestination = pDestination;
     context.mnCount = 0;
     context.mnMaxCount = pDestination ? (int)n : 0;
-    int result = VprintfCore16(pFormat, StringWriter16, &context, arguments);
+    int result = VprintfCore16(pFormat, FUN_00939910, &context, arguments);
     if (pDestination && result >= 0) {
         if ((unsigned int)result < n)
             pDestination[result] = 0;
@@ -1536,7 +1536,7 @@ extern "C" int Sprintf16(short* pDestination, const wchar_t* pFormat, ...) throw
     context.mpDestination = pDestination;
     context.mnCount = 0;
     context.mnMaxCount = pDestination ? 0x7fffffff : 0;
-    int result = VprintfCore16(pFormat, StringWriter16, &context, arguments);
+    int result = VprintfCore16(pFormat, FUN_00939910, &context, arguments);
     if (pDestination && result >= 0) {
         if ((unsigned int)result < 0x7fffffff)
             pDestination[result] = 0;

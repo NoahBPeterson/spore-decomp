@@ -172,7 +172,7 @@ Vec4* Vec4Vec::DoAllocateAndCopy(unsigned n, Vec4* first, Vec4* last)
 }
 
 // @ 0x00424770
-Vec4* __cdecl CopyVec4(Vec4* first, Vec4* last, Vec4* dest)
+extern "C" Vec4* __cdecl CopyVec4_00424770(Vec4* first, Vec4* last, Vec4* dest)
 {
     bool b2 = false; bool tag = false; bool tag1 = false; Vec4* src = dest; Vec4* c = first;
     for (; c != last; ++src, ++c) { src->x = c->x; src->y = c->y; src->z = c->z; src->w = c->w; }

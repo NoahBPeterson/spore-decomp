@@ -22,7 +22,7 @@ void FUN_01133460() { g_016e61a8->Method(); }
 
 // @ 0x011402c0
 extern void (*g_016f16ec)();
-void FUN_011402c0() { g_016f16ec(); }
+extern "C" void FUN_011402c0() { g_016f16ec(); }
 
 // @ 0x01154f90
 struct C01154f90 { virtual void p0(int); virtual void f(int); void g(); };

@@ -182,7 +182,7 @@ struct cGlobalUI_s00d49b60 {
 };
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-cSPUILayout_s00d49b60* FUN_00d39000();                                            // 0x00d39000
+extern "C" cSPUILayout_s00d49b60* FUN_00d39000();                                            // 0x00d39000
 extern "C" cSPUILayout_s00d49b60* FUN_00cc8990() throw(...);                                            // 0x00cc8990
 cSPUILayout_s00d49b60* FUN_00d48b50(const void* key);                             // 0x00d48b50
 void FUN_00d49950(cSPUILayout_s00d49b60* layout, cSPUILayout_s00d49b60* window);  // 0x00d49950

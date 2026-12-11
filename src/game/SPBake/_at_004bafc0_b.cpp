@@ -25,7 +25,7 @@ const wchar_t* FUN_004bb490(uint32_t type) {
     }
 }
 
-const wchar_t* FUN_004bb510(int type) {
+extern "C" const wchar_t* FUN_004bb510(int type) {
     switch (type) {
     case (int)0xdfad9f51: return L"Cell"; break;
     case (int)0x9ea3031a: return L"AnimalCreature"; break;
@@ -91,7 +91,7 @@ uint32_t FUN_004bba50(int type) {
     return g_modelTypeVerbDefault;
 }
 
-uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) {
+extern "C" uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) {
     if (useSpecial && type == 0x366a930d)
         return 0x8a;
     switch (type) {

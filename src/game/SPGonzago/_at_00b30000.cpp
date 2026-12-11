@@ -225,18 +225,18 @@ extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x9216a0
-extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
-extern void __cdecl SortFunc2(void* a, void* b, void* c);   // 0xb363f0
+extern "C" void __cdecl FUN_00b363b0(void* a, void* b, void* c);   // 0xb363b0
+extern "C" void __cdecl FUN_00b363f0(void* a, void* b, void* c);   // 0xb363f0
 extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
 extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
 struct TerrainMgr_s00b3 {
     void* Fn1(int a, bool b);                              // 0x00b1daf0
 };
-extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
+extern "C" void* __cdecl FUN_00ad7360(void* a);           // 0xad7360
 struct SlotMessage_s00b3 {
 };
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
-extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
+extern "C" void* __cdecl FUN_00ad7360(void* a);             // 0xad7360
 extern void* g_167ecd0;   // 0x0167ecd0 planet placement manager
 #define VS1(p)  virtual void p##_a();
 #define VS2(p)  VS1(p##0) VS1(p##1)
@@ -1607,7 +1607,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
                 }
             }
         } else if (msg == 0x30c11c7u && arg != 0) {
-            int v = (int)GalaxyImpl_Fn7360((void*)(arg + 0x10));
+            int v = (int)FUN_00ad7360((void*)(arg + 0x10));
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
@@ -1649,7 +1649,7 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
     if (entry && *(void**)((char*)entry + 0x180)) {
         void* p = *(void**)((char*)entry + 0x180);
         p = (char*)p + 100;
-        void* h = *(void**)p ? PlanetModel_Fn2(p) : 0;
+        void* h = *(void**)p ? FUN_00ad7360(p) : 0;
         found = h ? (int)GetTableValue(h) : 0;
         if (found) {
             void* v = PlanetModel_Fn1((void*)found);
@@ -1750,7 +1750,7 @@ void HashHolder_PushOrientation2(HashHolder* self, void* p)
 // @ 0x00b370f0
 void RefPair_Sort(void* base, void* mid, void* end, void* key)
 {
-    SortFunc1(base, mid, key);
+    FUN_00b363b0(base, mid, key);
     for (char* p = (char*)mid; p < (char*)end; p += 4) {
         float a = SortKey(*(void**)p);
         float b = SortKey(*(void**)base);
@@ -1760,7 +1760,7 @@ void RefPair_Sort(void* base, void* mid, void* end, void* key)
             SortInsert(base, 0, (int)((char*)mid - (char*)base) >> 2, 0, v, key);
         }
     }
-    SortFunc2(base, mid, key);
+    FUN_00b363f0(base, mid, key);
 }
 
 // @ 0x00b38260

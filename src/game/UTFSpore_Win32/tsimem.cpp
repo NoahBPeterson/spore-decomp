@@ -68,7 +68,7 @@ extern "C" void tsi_Error(int tbl, int code) throw(...)
 }
 
 // @ 0x008d10f0
-void* tsi_NewCustomSizeMemhandler(int* out_err, int count)
+extern "C" void* tsi_NewCustomSizeMemhandler(int* out_err, int count)
 {
     tsiMemObject* m;
     int i;

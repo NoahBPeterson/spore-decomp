@@ -583,7 +583,7 @@ namespace Simulator {
 extern "C" bool FUN_00ac9110() throw(...);   // 0x00ac9110
 }
 namespace Simulator {
-bool Validate_00cd6630();   // 0x00cd6630
+extern "C" bool FUN_00cd6630();   // 0x00cd6630
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);   // 0x00b6f550
@@ -1009,7 +1009,7 @@ void InitMainAttributes()
     ADD_MAIN(5, "mCastMap",                0x04206671, 0x088,
              FUN_00ad0d90, FUN_00ac9040, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ac9110, FUN_00acb340)
     ADD_MAIN(6, "mInUseAnimals",           0x0656812e, 0x0e0,
-             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00cd6630, FUN_00acbc10)
+             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00cd6630, FUN_00acbc10)
 }
 }  // namespace Simulator
 

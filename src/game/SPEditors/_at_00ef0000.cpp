@@ -3061,7 +3061,7 @@ struct CUI {
     void  f_ef8ed0(int);
     void  f_ef8860();
 };
-void  __cdecl FUN_00804ed0(float*, float*);
+extern "C" void  __cdecl HelpWFun(float*, float*);
 void  __cdecl FUN_00efcae0();
 extern "C" void* __cdecl GetSystemAT() throw(...);
 void* __cdecl SP_ConfigManager_s00ef_b4e0();
@@ -3235,7 +3235,7 @@ virtual void t10();
   virtual V3_s00ef_d020* GetPos();          // +0x2c
   virtual V4_s00ef_d020* GetRot();          // +0x30
 };
-ThingA* GetThingA(Obj* o);                       // 0x00b18e00
+extern "C" ThingA* FUN_00b18e00_00b18e00(Obj* o);                       // 0x00b18e00
 float* GetRefCounted18(Obj* o);                  // 0x00eebf80
 V3_s00ef_d020* __cdecl FUN_0059aed0(V3_s00ef_d020* sret, const V3_s00ef_d020* a, const V3_s00ef_d020* b);   // 0x0059aed0 (hidden sret first)
 struct Picker {
@@ -8042,7 +8042,7 @@ void CUI::f_efbce0()
         if (mField3b != 0) {
             FUN_00efcae0();
             float a, c2;
-            FUN_00804ed0(&a, &c2);
+            HelpWFun(&a, &c2);
             char* sim = (char*)g_16c7aa4;
             ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 1000, a, c2, 8);
             ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 0x3ea, a, c2, 0x20);
@@ -8837,7 +8837,7 @@ __declspec(noinline) void ProjectHit(const V3_s00ef_d020* s, V3_s00ef_d020* hit,
 // @ 0x00efd8e0
 __declspec(noinline) V3_s00ef_d020* ObjPlaneVec(Obj* obj, V3_s00ef_d020* result)
 {
-  ThingA* t = GetThingA(obj);
+  ThingA* t = FUN_00b18e00_00b18e00(obj);
   float* rc = GetRefCounted18(obj);
   V4_s00ef_d020* src = rc ? (V4_s00ef_d020*)((char*)rc + 0x10) : t->GetRot();
   V4_s00ef_d020 q = *src;
@@ -8854,7 +8854,7 @@ extern "C" char PickUpdate(Obj* obj) throw(...)
 {
   V3_s00ef_d020 origin, dir;
   ((SP::cViewer*)AppGet()->GetViewer())->GetWorldLineFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
-  ThingA* t = GetThingA(obj);
+  ThingA* t = FUN_00b18e00_00b18e00(obj);
   V3_s00ef_d020 q1 = *t->GetPos();
   V4_s00ef_d020 q2 = *t->GetRot();
   V3_s00ef_d020 hit;
@@ -8899,7 +8899,7 @@ void ToolSnapUpdate()
   UICtx* g = g_UI;
   Obj* obj = (Obj*)g->fc;
   float* rc = GetRefCounted18(obj);
-  ThingA* t = GetThingA(obj);
+  ThingA* t = FUN_00b18e00_00b18e00(obj);
   const V3_s00ef_d020* s = &g_UI->v7c;
   V3_s00ef_d020 r;
   float f;

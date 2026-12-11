@@ -283,7 +283,7 @@ public:
 };
 }
 namespace SP {
-void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body);                     // 0x00B4D8E0
+extern "C" void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body);                     // 0x00B4D8E0
 }
 namespace SP {
 class D961 {

@@ -4,13 +4,13 @@
 
 #include "game/types.h"
 struct S_00a47f30;
-bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
 struct S_00a47f70;
-bool FUN_00a47f70(S_00a47f70*, void*);  // 0x00a47f70
+extern "C" bool FUN_00a47f70(S_00a47f70*, void*);  // 0x00a47f70
 struct S_00a47f10;
-bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
 struct S_00a47f90;
-bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 struct Atom;
@@ -87,7 +87,7 @@ t_symbol* gensym(t_symbol* out, const char* s);                                /
 t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2);                     // 0x00a48ea0
 bool      class_addcreator(void* newmethod, t_symbol name, int a3, int a4);    // 0x00a48e00
-bool      class_addsymbol(t_class* c, void* fn);                               // 0x00a47f50
+extern "C" bool      FUN_00a47f50(t_class* c, void* fn);                               // 0x00a47f50
 extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
 void*     outlet_new(void* owner, t_symbol name);                              // 0x00a49d30
 extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
@@ -153,7 +153,7 @@ bool g_bng_setup()
     bool ok = spBngClass != 0;
     ok &= FUN_00a47f10((S_00a47f10*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f30((S_00a47f30*)spBngClass, reinterpret_cast<void*>(bng_any));
-    ok &= class_addsymbol(spBngClass, reinterpret_cast<void*>(bng_any));
+    ok &= FUN_00a47f50(spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f70((S_00a47f70*)spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= FUN_00a47f90((S_00a47f90*)spBngClass, reinterpret_cast<void*>(bng_any));
     sym = gensym(&s, "loadbang");
@@ -248,9 +248,9 @@ struct TX : t_iemgui {            // 0x48 (slider)
     float mMax;                   // +0x44
 };
 
-void slider_loadbang();           // 0x00a61230
+extern "C" void FUN_00a61230();           // 0x00a61230
 void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv);
-void slider_float(TX* x);
+extern "C" void slider_float(TX* x);
 void slider_setfloat(TX* x, float v);
 
 // @ 0x00a60ef0
@@ -315,7 +315,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
 }
 
 // @ 0x00a61180
-void slider_float(TX* x)
+extern "C" void slider_float(TX* x)
 {
     float f = x->mValue;
     t_outlet* o = x->mpOutlet;
@@ -369,7 +369,7 @@ extern "C" uint8_t g_hslider_setup(void) throw(...)
     ok &= FUN_00a47f10((S_00a47f10*)spSliderClass, reinterpret_cast<void*>(slider_float));
     ok &= FUN_00a47f30((S_00a47f30*)spSliderClass, reinterpret_cast<void*>(slider_setfloat));
     p = gensym(&s, "loadbang");
-    ok &= EA::Audio::Eapd::class_addmethod(spSliderClass, reinterpret_cast<void*>(slider_loadbang), *p, 0);
+    ok &= EA::Audio::Eapd::class_addmethod(spSliderClass, reinterpret_cast<void*>(FUN_00a61230), *p, 0);
     return ok;
 }
 

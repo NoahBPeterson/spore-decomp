@@ -212,7 +212,7 @@ namespace SP {
 void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
 }
 namespace SP {
-void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag); // 0x00ac9310
+extern "C" void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag); // 0x00ac9310
 }
 namespace SP {
 Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,

@@ -1033,7 +1033,7 @@ namespace SP {
 extern void  RBTreeIncrement(void* node);                             // 0x00921580
 }
 namespace SP {
-extern void  CopyRange(void* first, void* last, void* dst);           // 0x0062ffd0
+extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst);           // 0x0062ffd0
 }
 namespace SP {
 extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190
@@ -1691,7 +1691,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
         if (t <= 0.0f) {
             c->mTimer = 0.0f;
             HandleAnimatedEvent(c);
-            if (it + 1 < end) SP::CopyRange(it + 1, end, it);
+            if (it + 1 < end) SP::FUN_0062ffd0(it + 1, end, it);
             end = (SP::CreatureData**)((char*)end - 4);
             *(SP::CreatureData***)((char*)this + 0x28) = end;
             SP::CreatureData* last = *end;

@@ -288,14 +288,14 @@ void binbuf_free(t_binbuf* b);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void pd_pushsym(t_glist* x);
+extern "C" void FUN_00a4a470(t_glist* x);
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void pd_popsym(t_glist* x);
+extern "C" void FUN_00a4a480(t_glist* x);
 }
 }
 }
@@ -365,7 +365,7 @@ int canvas_getindex(t_glist* x, t_gobj* y);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void linetraverser_start(t_linetraverser* t, t_glist* x);
+extern "C" void linetraverser_start(t_linetraverser* t, t_glist* x);
 }
 }
 }
@@ -940,9 +940,9 @@ void canvas_stowconnections(t_glist* x)
 namespace EA { namespace Audio { namespace Eapd {
 void canvas_restoreconnections(t_glist* x)
 {
-    pd_pushsym(x);
+    FUN_00a4a470(x);
     binbuf_eval(x->gl_editor->e_connectbuf, 0, 0, 0);
-    pd_popsym(x);
+    FUN_00a4a480(x);
 }
 }}}  // namespace EA::Audio::Eapd
 

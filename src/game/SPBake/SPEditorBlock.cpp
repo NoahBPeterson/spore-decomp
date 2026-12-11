@@ -4399,7 +4399,7 @@ public:
     virtual bool GetProperty(uint32_t id, Property_s0044_7150*& result);    // 0x24
     virtual Property_s0044_7150* GetPropertyObject(uint32_t id);            // 0x28
 };
-bool GetArrayBool(cPropertyList_s0044_7150* list, uint32_t id, int& cnt, bool*& values);  // 0x006a0760
+extern "C" bool FUN_006a0760(cPropertyList_s0044_7150* list, uint32_t id, int& cnt, bool*& values);  // 0x006a0760
 namespace SP {
 struct cSPEditorHandleDeform_s0044_7150 {
     uint32_t pad000[0x8c / 4];
@@ -7416,7 +7416,7 @@ void cSPEditorBlock_s0044_7150::InitializeHandleData(cPropertyList_s0044_7150* p
     if (propList->HasProperty(0x04604b04)) {  // modelHandleIsHidden
         int cnt = 0;
         bool* hidden;
-        GetArrayBool(mPropList, 0x04604b04, cnt, hidden);
+        FUN_006a0760(mPropList, 0x04604b04, cnt, hidden);
         for (int i = 0; i < cnt; i++) {
             if (i < handles.size() && handles[i] != 0)
                 handles[i]->mIsHiddenHandle = hidden[i];

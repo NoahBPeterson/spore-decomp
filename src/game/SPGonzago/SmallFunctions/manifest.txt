@@ -5,99 +5,99 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?assign@P_00572620@@QAEAAU1@PAUO_00572620@@@Z  00572620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00572730@@YAPAXPAUVObj@@@Z  00572730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00572770@@YAPAXABQAUVObj@@@Z  00572770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00572790@@YAPAXPAUVObj@@@Z  00572790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00572790  00572790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetUInt32Value@Property_s0057_27b0@@QAEPAXXZ  005727b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetFloatValue@Property_s0057_27e0@@QAEPAXXZ  005727e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_005fe5f0@WinObj_s005f_e5f0@@QAE_NXZ  005fe5f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_005febb0@FeedList_s005f_ebb0@@QAEXHH@Z  005febb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_005febd0@@YAPAXPAUVObj@@@Z  005febd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ac7880@@YAPAXPAUVObj@@@Z  00ac7880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ac80f0@@YIHPAX@Z  00ac80f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ac86d0@@YAPAXPAUVObj@@@Z  00ac86d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ac86f0@@YAPAXPAUVObj@@@Z  00ac86f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ac8710@@YAPAXPAUVObj@@@Z  00ac8710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ac8730@@YAPAXPAUVObj@@@Z  00ac8730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ac8960@@YAPAXPAUVObj@@@Z  00ac8960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_005febd0  005febd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ac7880  00ac7880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  @FUN_00ac80f0@4  00ac80f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ac86d0  00ac86d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ac86f0  00ac86f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ac8710  00ac8710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ac8730  00ac8730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ac8960  00ac8960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00accbb0@@YAXPAUOwner@@PAUSrc@@@Z  00accbb0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00accc30@@YAXPAUOwner@@PAUSrc@@@Z  00accc30  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00acdff0@@YAXPAUOwner@@PAUSrc@@@Z  00acdff0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ace070@@YAXPAUOwner@@PAUSrc@@@Z  00ace070  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ace070  00ace070  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ace0f0@@YAXPAUOwner@@PAUSrc@@@Z  00ace0f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad2620@cArtifact_s00ad_2620@@QAE?AUW3@@XZ  00ad2620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad2670@@YAPAXABQAUVObj@@@Z  00ad2670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad2690@@YAPAXABQAUVObj@@@Z  00ad2690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad26d0@@YAPAXPAUVObj@@@Z  00ad26d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad2730@@YAPAXPAUVObj@@@Z  00ad2730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ad2730  00ad2730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetBoundingRadius@ObjFeed_s00ad_2810@@QAEMXZ  00ad2810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetModelWorld@Species_s00ad_2830@@QAEPAUModel@@XZ  00ad2830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad48b0@@YAXPAUOwner@@PAUSrc@@@Z  00ad48b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad4930@@YAXPAUOwner@@PAUSrc@@@Z  00ad4930  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ad7360@@YAPAXABQAUVObj@@@Z  00ad7360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ad7360  00ad7360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Dtor@CActTarget_s00ad_7ad0@@QAEXXZ  00ad7ad0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Destroy@ObjVec_s00ad_92d0@@QAEXXZ  00ad92d0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae3310@@YA_NPAUObj@@PAX@Z  00ae3310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae3350@@YAPAXPAUVObj@@@Z  00ae3350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae3370@@YAPAXPAUVObj@@@Z  00ae3370  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae3310_00ae3310  00ae3310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae3350  00ae3350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae3370  00ae3370  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae3390@@YAPAXPAUVObj@@@Z  00ae3390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae33b0@@YAPAXPAUVObj@@@Z  00ae33b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae33b0  00ae33b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae38f0@Req_s00ae_38f0@@QAEXPAURefObj3@@@Z  00ae38f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae5ea0@@YAXPAUOwner@@PAUSrc@@@Z  00ae5ea0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?assign@P_00ae6690@@QAEAAU1@PAUO_00ae6690@@@Z  00ae6690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae66d0@@YAPAXPAUVObj@@@Z  00ae66d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae66f0@@YAPAXPAUVObj@@@Z  00ae66f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae6740@@YAPAXPAUVObj@@@Z  00ae6740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae6760@@YAPAXPAUVObj@@@Z  00ae6760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae66d0  00ae66d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae66f0  00ae66f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae6740  00ae6740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae6760  00ae6760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae6930@Opaque_s00ae_6930@@QAEXXZ  00ae6930  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Destroy@cStarRecordVector_s00ae_6970@@QAEXXZ  00ae6970  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae72d0@@YAXPAUOwner@@PAUSrc@@@Z  00ae72d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae9670@C_00ae9670@@QAEXXZ  00ae9670  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae97b0@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00ae97b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ae9dd0@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00ae9dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ae9dd0  00ae9dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00aeb7a0@@YAXXZ  00aeb7a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPending@Owner_s00ae_f400@@QAEPAHXZ  00aef400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ??0T_00af0d40@@QAE@ABU0@@Z  00af0d40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetPreRotate@cCommunityCamera_s00b0_f700@@QAEXMM@Z  00b0f700  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?AsInterface@cGameData_s00b1_8460@@QBEPAXI@Z  00b18460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Read@cGameData_s00b1_8600@@QAEXPAUStrm@@@Z  00b18600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18700@@YAPAXPAUVObj@@@Z  00b18700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18720@@YAPAXPAUVObj@@@Z  00b18720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18700  00b18700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18720  00b18720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18740@@YA_NPAUVObjQ@@@Z  00b18740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18790@@YA_NPAUVObjQ@@@Z  00b18790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b187b0@@YA_NPAUVObjQ@@@Z  00b187b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b187d0@@YA_NPAUVObjQ@@@Z  00b187d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b187f0@@YA_NPAUVObjQ@@@Z  00b187f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18810@@YA_NPAUVObjQ@@@Z  00b18810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18830@@YA_NPAUVObjQ@@@Z  00b18830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18850@@YA_NPAUVObjQ@@@Z  00b18850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18870@@YA_NPAUVObjQ@@@Z  00b18870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18890@@YA_NPAUVObjQ@@@Z  00b18890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18790  00b18790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b187b0  00b187b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b187d0  00b187d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b187f0  00b187f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18810  00b18810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18830  00b18830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18850  00b18850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18870  00b18870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b18890  00b18890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b18e00@@YAPAXPAUVObj@@@Z  00b18e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b199a0@@YAPAXABQAUVObj@@@Z  00b199a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b199a0  00b199a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00b1f9b0@@QAEPAHXZ  00b1f9b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetItemID@cGameNounManager_s00b1_f9c0@@QAEPAUcCreatureList@@XZ  00b1f9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b1fc00@@YAPAXPAUVObj@@@Z  00b1fc00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b1fc00  00b1fc00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b20570@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00b20570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b236c0@@YAXPAUOwner@@PAUSrc@@@Z  00b236c0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b2a390@@YAPAXPAUVObj@@@Z  00b2a390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b2a390  00b2a390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b2fa60@COps_s00b2_fa60@@QAEPAHXZ  00b2fa60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetMode@TerrainCursor_s00b2_fba0@@QAEXH@Z  00b2fba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?B33CE0@SScenario_s00b3_3ce0@@QAEXH@Z  00b33ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?B33CF0@SScenario_s00b3_3cf0@@QAEXH@Z  00b33cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b33e40@@YAPAXPAUVObj@@@Z  00b33e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b33e40  00b33e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b33e60@@YAPAXPAUVObj@@@Z  00b33e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b33f40@@YAIXZ  00b33f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b3d510@@YAIXZ  00b3d510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b33f40  00b33f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b3d510  00b3d510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b4d960@@YAPAXPAUVObj@@@Z  00b4d960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00b5c980@@QAE_NXZ  00b5c980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b60a50@@YAPAXPAUVObj@@@Z  00b60a50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b676c0@@YAPAXPAUVObj@@@Z  00b676c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b676c0  00b676c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b676e0@@YAPAXPAUVObj@@@Z  00b676e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b67700@@YAPAXPAUVObj@@@Z  00b67700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b67720@@YAPAXPAUVObj@@@Z  00b67720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b67740@@YAPAXPAUVObj@@@Z  00b67740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b67700  00b67700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b67720  00b67720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b67740  00b67740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b6fa00@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00b6fa00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b6fa30@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00b6fa30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b7c780@@YAEXZ  00b7c780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b6fa30  00b6fa30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b7c780  00b7c780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetValue@cBuilding_s00b7_e0a0@@QAEMXZ  00b7e0a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetIsPlanetLoaded@PlanetModel_s00b7_ec40@@QAE_NXZ  00b7ec40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPos@cModelObj_s00b8_d8e0@@QAEPAUcVec3@@XZ  00b8d8e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -115,7 +115,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?QueryList@cStarManager_s00ba_6300@@QAEPAUcStarManagerList@@XZ  00ba6300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetBadgeTree@tStarManager_s00ba_6430@@QAEPAVtU32Tree@@XZ  00ba6430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetTradeInfo@cStarManager_s00ba_6490@@QAEPAUTradeInfo@@XZ  00ba6490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ba8250@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00ba8250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ba8250  00ba8250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bb9ad0@cSim_s00bb_9ad0@@QAEXH@Z  00bb9ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?TestFlag@cStarRecord_s00bb_9af0@@QAE_NI@Z  00bb9af0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?f_00bb9b80@MC_s00bb_9b80@@QAEPAXXZ  00bb9b80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -136,7 +136,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bcc330@cCreatureOrWhatever_s00bc_c330@@QAEPAXXZ  00bcc330  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPoints@Host_s00bc_c6c0@@QAEPAUPointVec@@XZ  00bcc6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetNormals@Host_s00bc_c6d0@@QAEPAUPointVec@@XZ  00bcc6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bcd430@@YAPAXPAUVObj@@@Z  00bcd430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00bcd430  00bcd430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetModel@cBuilding_s00bc_e470@@QAEPAXXZ  00bce470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FaceAtTarget@cTurret_s00bc_e480@@QAEXPAURefObj4@@@Z  00bce480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bce4c0@Empire_s00bc_e4c0@@QAEPAXXZ  00bce4c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -154,9 +154,9 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetCityData@cCity_s00bd_81e0@@QAEXH@Z  00bd81e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Bd81f0@Any_s00bd_81f0@@QAEPAUAny@@XZ  00bd81f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetRoutes@City_s00bd_8230@@QAEPAURouteList@@XZ  00bd8230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bd8420@@YAPAXABQAUVObj@@@Z  00bd8420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bd8440@@YAPAXABQAUVObj@@@Z  00bd8440  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bd8460@@YAPAXPAUVObj@@@Z  00bd8460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00bd8420  00bd8420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00bd8440  00bd8440  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00bd8460  00bd8460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bd8d60@City_s00bd_8d60@@QAEHH@Z  00bd8d60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetCityHall@cCity_s00bd_9b40@@QAEPAUcCityHall@@XZ  00bd9b40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Count@S_00bd9b60@@QBEHXZ  00bd9b60  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -164,7 +164,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetCity@CColonyEntry_s00bd_9e30@@QAEPAXXZ  00bd9e30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bd9e40@City_s00bd_9e40@@QAEXXZ  00bd9e40  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?F_bddd10@Opaque_s00bd_dd10@@QAEPAXXZ  00bddd10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bebb10@@YIXPAD@Z  00bebb10  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  @FUN_00bebb10@4  00bebb10  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?IsCombatant@cTerritoryObject_s00be_bb20@@QAE_NXZ  00bebb20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetHallTarget@cCityHall_s00be_bdb0@@QAEPAUcHallTarget@@XZ  00bebdb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Fn_00bebdd0@ICivilization_s00be_bdd0@@QAEXABUV3_@@@Z  00bebdd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -180,19 +180,19 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Count@S_00bf0c50@@QBEHXZ  00bf0c50  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bf1780@CivStub_s00bf_1780@@QAEHH@Z  00bf1780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bf26b0@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00bf26b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bf26e0@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00bf26e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00bf26e0  00bf26e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bf3a90@Citizen_s00bf_3a90@@QAEHXZ  00bf3a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetModelTypeKey@ModelHolder_s00bf_9770@@QAEXXZ  00bf9770  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetDamageState@cCombatant_s00bf_c460@@QAEXH@Z  00bfc460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?DoC470@CSlot38_s00bf_c470@@QAEX_N@Z  00bfc470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bfc5e0@S_s00bf_c5e0@@QAEX_N@Z  00bfc5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bfc6c0@@YAPAXPAUVObj@@@Z  00bfc6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00bfc6c0  00bfc6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?BaseWriteAsText@cVehicle_s00bf_c860@@QAEXPAURefObj4@@@Z  00bfc860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00bfe220@Entry_s00bf_e220@@QAEXH@Z  00bfe220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetValue2c70@cCreature_s00c0_2c70@@QAEHXZ  00c02c70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c03170@IVM02_s00c0_3170@@QAEXH@Z  00c03170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetEmpireID@cCreatureBase_s00c0_3180@@QAEHXZ  00c03180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c032a0@@YAPAXPAUVObj@@@Z  00c032a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c032a0  00c032a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c04590@COps_s00c0_4590@@QAEPAXXZ  00c04590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetFlagB64@cCreatureBase_s00c0_b700@@QAE_NXZ  00c0b700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c0b750@cSPCreatureBase_s00c0_b750@@QAEHXZ  00c0b750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -203,10 +203,10 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?IsDisplayMode@cAvatar_s00c0_c120@@QAE_NXZ  00c0c120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00c0c1b0@@QAEHXZ  00c0c1b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetLOD@cAnimatingCreature_s00c0_c300@@QAEXH@Z  00c0c300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c0c320@@YAPAXABQAUVObj@@@Z  00c0c320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c0c340@@YAPAXPAUVObj@@@Z  00c0c340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c0c380@@YAPAXPAUVObj@@@Z  00c0c380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c0c3c0@@YAPAXPAUVObj@@@Z  00c0c3c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c0c320  00c0c320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c0c340  00c0c340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c0c380  00c0c380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c0c3c0  00c0c3c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Count@S_00c0f4f0@@QBEHXZ  00c0f4f0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c123f0@@YAXXZ  00c123f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c12400@@YAXXZ  00c12400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -215,7 +215,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Set@C_00c227d0@@QAEXH@Z  00c227d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00c227e0@@QAEHXZ  00c227e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetOrdersLocked@Citizen_s00c2_2860@@QAEX_N@Z  00c22860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c22df0@@YAPAXPAUVObj@@@Z  00c22df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c22df0  00c22df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?hasA@CStage_s00c2_32b0@@QAE_NXZ  00c232b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?IsValidTarget_c232c0@Citizen_s00c2_32c0@@QAE_NXZ  00c232c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_c2e7a0@cMission_s00c2_e7a0@@QAEPAXXZ  00c2e7a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -264,13 +264,13 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c485e0@@YAXXZ  00c485e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?push@O_00c48e50@@QAEXI@Z  00c48e50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c4b240@cMissionHelper_s00c4_b240@@QAEXH@Z  00c4b240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c4bbe0@@YAPAXPAUVObj@@@Z  00c4bbe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c52220@@YAPAXPAUVObj@@@Z  00c52220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c52240@@YAPAXPAUVObj@@@Z  00c52240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c52260@@YAPAXPAUVObj@@@Z  00c52260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c4bbe0  00c4bbe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c52220  00c52220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c52240  00c52240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c52260  00c52260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetIsRallied@cRaidEvent_s00c5_b360@@QAEX_N@Z  00c5b360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetEmpire@cSPMission_s00c5_b390@@QAEXH@Z  00c5b390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c5b430@@YAPAXPAUVObj@@@Z  00c5b430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c5b430  00c5b430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c5f3b0@cSPMission_s00c5_f3b0@@QAEHXZ  00c5f3b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?m@S_00c69bb0@@QAEXH@Z  00c69bb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Func_c6a020@NounObj3_s00c6_a020@@QAE_NXZ  00c6a020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -334,10 +334,10 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?C9e880@Obj_s00c9_e880@@QAEPAMXZ  00c9e880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetCivData@cVehicle_s00c9_eae0@@QAEXH@Z  00c9eae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c9ec40@cVehicle_s00c9_ec40@@QAEXH@Z  00c9ec40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c9f000@@YAPAXABQAUVObj@@@Z  00c9f000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c9f000  00c9f000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c9f020@@YAPAXABQAUVObj@@@Z  00c9f020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c9f040@@YAPAXABQAUVObj@@@Z  00c9f040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00c9f060@@YAPAXPAUVObj@@@Z  00c9f060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c9f040  00c9f040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00c9f060  00c9f060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Method@RemoveArg_s00ca_0000@@QAEXPAURefObj3@@@Z  00ca0000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cb37c0@cSubObject_s00cb_37c0@@QAEHXZ  00cb37c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cb3c70@@YIXPAD@Z  00cb3c70  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -345,16 +345,16 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPoints@cDefaultBeamProjectile_s00cb_3cf0@@QAEPAHXZ  00cb3cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetA@Projectile_s00cb_3d00@@QAEX_N@Z  00cb3d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?UseOrientation@cDefaultBeamProjectile_s00cb_3d10@@QAE_NXZ  00cb3d10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cb45b0@@YAPAXPAUVObj@@@Z  00cb45b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00cb45b0  00cb45b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cb45f0@@YAPAXABQAUVObj@@@Z  00cb45f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cb4630@@YAPAXABQAUVObj@@@Z  00cb4630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00cb4630  00cb4630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?HasTarget@cBeamProjectile_s00cb_5ba0@@QAE_NXZ  00cb5ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?f@S_00cb5bb0@@QAEXXZ  00cb5bb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Erase@Tree00cbae20@@QAEXPAUNode00cbae20@@@Z  00cbae20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetKeepClearSpots@ReservationGrid_s00cc_7070@@QAEPAXXZ  00cc7070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cc7f90@cSub558_s00cc_7f90@@QAEXUS_00cc7f90@@@Z  00cc7f90  /O2 /MD /Gy /EHsc /TP /GR- /GS- /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cca0c0@@YAPAXABQAUVObj@@@Z  00cca0c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cce8f0@@YAPAXPAUVObj@@@Z  00cce8f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00cca0c0  00cca0c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00cce8f0  00cce8f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cd36c0@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00cd36c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetDocument@RegFrameWindow_s00cd_8000@@QAEPAURegDocument@@XZ  00cd8000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?F0ce6920@Item_s00ce_6920@@QAEMXZ  00ce6920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -362,12 +362,12 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetRate@Strategy_s00ce_6940@@QAEMXZ  00ce6940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetCommContext@cStarRecordRef_s00ce_6950@@QAEPAXXZ  00ce6950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Count@S_00cee370@@QBEHXZ  00cee370  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cf1090@@YAPAXPAUVObj@@@Z  00cf1090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00cf1090  00cf1090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cf10b0@@YAPAXPAUVObj@@@Z  00cf10b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetSpecies@cTerrainSphereHelper_s00cf_6dc0@@QAEXABUV3_@@@Z  00cf6dc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cf7470@COps_s00cf_7470@@QAEX_N@Z  00cf7470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?M7480@CCivStrat_s00cf_7480@@QAE_NXZ  00cf7480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00cf7d20@@YAPAXPAUVObj@@@Z  00cf7d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00cf7d20  00cf7d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00d004b0@@YAIXZ  00d004b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?f@V_00d01790@@QAEXI@Z  00d01790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ??0T_00d01a40@@QAE@ABU0@@Z  00d01a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -380,24 +380,24 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetVelocity@Loco_s00d2_0610@@QAEPAHXZ  00d20610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_00d20940@@QAEHXZ  00d20940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetRuntime@SocialGoalContext_s00d2_ba50@@QAEPAUSocialGoalRuntime@@XZ  00d2ba50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00d2ec10@@YAPAXPAUVObj@@@Z  00d2ec10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00d2ec30@@YAPAXPAUVObj@@@Z  00d2ec30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00d57750@@YAPAXABQAUVObj@@@Z  00d57750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00d724f0@@YAPAXPAUVObj@@@Z  00d724f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00d2ec10  00d2ec10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00d2ec30  00d2ec30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00d57750  00d57750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00d724f0  00d724f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00d7cf70@@YAPAXABQAUVObj@@@Z  00d7cf70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00d7cf90@@YAPAXABQAUVObj@@@Z  00d7cf90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00dc4c80@@YAPAXPAUVObj@@@Z  00dc4c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00dc4ca0@@YAPAXPAUVObj@@@Z  00dc4ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00dc4c80  00dc4c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00dc4ca0  00dc4ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetTarget@cVehicle_s00dc_4d00@@QAEXPAURefObj4@@@Z  00dc4d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00dd1230@@YAEXZ  00dd1230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00dd1ca0@@YAPAXXZ  00dd1ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00dd1230  00dd1230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00dd1ca0  00dd1ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetPosition@cSPUIEventLog_s00dd_5a10@@QAEXMM@Z  00dd5a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00de46c0@@YAPAXABQAUVObj@@@Z  00de46c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00deced0@@YAPAXPAUVObj@@@Z  00deced0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00de46c0  00de46c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00deced0  00deced0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00df5420@cDownloadDialog_s00df_5420@@QAE_NXZ  00df5420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e00650@@YAXXZ  00e00650  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e06770@@YAPAXABQAUVObj@@@Z  00e06770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e09540@@YAEXZ  00e09540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00e09540  00e09540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Count@S_00e09c80@@QBEHXZ  00e09c80  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?At@VecMgr_s00e0_9c90@@QAEHH@Z  00e09c90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetOrigin@cMinimapWin_s00e0_acf0@@QAEPAHXZ  00e0acf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -409,31 +409,31 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetFlag@ModeStrategy_s00e3_1160@@QAEXH@Z  00e31160  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?IsBusy@SocialWidget_s00e3_1a90@@QAE_NXZ  00e31a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetCount@SocialGoalRuntime_s00e3_1b20@@QAEXH@Z  00e31b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e34ef0@@YAPAXPAUVObj@@@Z  00e34ef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e34f10@@YAPAXPAUVObj@@@Z  00e34f10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00e34ef0  00e34ef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00e34f10  00e34f10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?HideRelationship@cAssetView_s00e3_52b0@@QAEXXZ  00e352b0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e36dd0@cSelf_s00e3_6dd0@@QAE_NXZ  00e36dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e36e00@cSelf_s00e3_6e00@@QAE_NXZ  00e36e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e36e10@cSelf_s00e3_6e10@@QAE_NXZ  00e36e10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?IsReady@ISpaceModeManager_s00e3_6fa0@@QAE_NXZ  00e36fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00e4cc40@@YAXXZ  00e4cc40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00e4cc40  00e4cc40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00eab830@Noun_s00ea_b830@@QAEXABUV3_@@@Z  00eab830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetState@cPlayerCityMusic_s00ea_cda0@@QAEXH@Z  00eacda0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ead820@Thiscall_s00ea_d820@@QAE_NXZ  00ead820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00eb0230@V_00eb0230@@QAEXI@Z  00eb0230  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Erase@Tree00eb6280@@QAEXPAUNode00eb6280@@@Z  00eb6280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ec0250@@YAPAXPAUVObj@@@Z  00ec0250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00ec0250  00ec0250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00ec4320@@YI_NPAX@Z  00ec4320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?ElapsedMs@cCreatureInfo_s00f1_9190@@QAEHXZ  00f19190  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00f191e0@@YAPAXPAUVObj@@@Z  00f191e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00f19200@@YAPAXPAUVObj@@@Z  00f19200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00f191e0  00f191e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00f19200  00f19200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Count@S_00f19bc0@@QBEHXZ  00f19bc0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00f20240@@YAPAXABQAUVObj@@@Z  00f20240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00f20240  00f20240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00f25b60@@YA_NPAUObj@@PAX@Z  00f25b60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?NounFor@PaletteCtx_s00f3_1e40@@QAEPAXXZ  00f31e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetKey@cScenarioData_s00f3_bcb0@@QAEPADXZ  00f3bcb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?get@S_00f3bf60@@QAEHXZ  00f3bf60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00fd9e60@@YAPAXPAUVObj@@@Z  00fd9e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00fd9e60  00fd9e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00fe7290@@YAPAXPAUVObj@@@Z  00fe7290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00feba60@MissionManager_s00fe_ba60@@QAEX_N@Z  00feba60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00feba80@cMissionMgr_s00fe_ba80@@QAEX_N@Z  00feba80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -462,15 +462,15 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPlayerShip@cUFOSimulator_s00ff_c320@@QAEPAXXZ  00ffc320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01002be0@@YIXPAD@Z  01002be0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Fn3480@cGameNounManager_s0100_3480@@QAEXXZ  01003480  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_010061f0@@YA_NPAUVSink@@PAPAUVObj3@@@Z  010061f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01006220@@YA_NPAUVSink@@PAPAUVObj3@@@Z  01006220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01006250@@YA_NPAUVSink@@PAPAUVObj3@@@Z  01006250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_010061f0  010061f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_01006220  01006220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_01006250  01006250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01017000@tHost_s0101_7000@@QAEXXZ  01017000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_010213f0@@YA_NPAUVSink@@PAPAUVObj3@@@Z  010213f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_010213f0  010213f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01029790@@YAPAXXZ  01029790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetMaxCargo@cSpaceEconomyTuning_s0102_ff00@@QAEHXZ  0102ff00  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01030e40@@YAPAXPAUVObj@@@Z  01030e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01030e60@@YAPAXPAUVObj@@@Z  01030e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_01030e40  01030e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_01030e60  01030e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_0103a040@Engine_s0103_a040@@QAE_NXZ  0103a040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?TuningGetThreshold@cSpaceRelationshipTuning_s0104_0860@@QAEMXZ  01040860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_010408b0@@YAPAXXZ  010408b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -508,10 +508,10 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Get@C_0104cd70@@QAE_NXZ  0104cd70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?IsValid@CTarget_s0104_cd80@@QAE_NXZ  0104cd80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?m_104cda0@cSPSpaceTool_s0104_cda0@@QAE_NXZ  0104cda0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_0104e750@@YA_NPAUVSink@@PAPAUVObj3@@@Z  0104e750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_0104e780@@YA_NPAUVSink@@PAPAUVObj3@@@Z  0104e780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_010536c0@@YAPAXPAUVObj@@@Z  010536c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_0104e750  0104e750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_0104e780  0104e780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_010536c0  010536c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetTargetEmpires@cTutorialManager_s0106_62c0@@QAEPAUIdVector@@XZ  010662c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPanel@MinimapHost_s0106_7e60@@QAEPAXXZ  01067e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01075500@cSubObj_s0107_5500@@QAE_NXZ  01075500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_0107bcb0@@YAIXZ  0107bcb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_0107bcb0  0107bcb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

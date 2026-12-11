@@ -26,7 +26,7 @@ using rw::math::vpu::Quaternion;
 #include "SP/Accessor.h"
 struct Owner;
 struct Src;
-void FUN_00ace070(Owner*, Src*);  // 0x00ace070
+extern "C" void FUN_00ace070(Owner*, Src*);  // 0x00ace070
 struct cGameObject;
 struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Destroy();  // 0x00ad92d0
@@ -260,11 +260,11 @@ extern cEditorSvcA_s00d1_cdf0* FUN_00b3d3b0(void);   // 0x00b3d3b0
 extern cObstacleManager* FUN_00b3d3c0(void);  // 0x00b3d3c0
 extern cEditorSvcB_s00d1_cdf0* FUN_00b3d440(void);   // 0x00b3d440
 extern "C" void* FUN_00b5b820(void) throw(...);
-extern void* FUN_00bc30b0(void);
+extern "C" void* FUN_00bc30b0(void);
 extern char  FUN_00b7ec40(void);
 extern void  FUN_00bc2f00(float, float*);
 extern void  FUN_00bc40f0(void*);
-extern void  FUN_00c83c90(void*, void*, void*);
+extern "C" void  FUN_00c83c90(void*, void*, void*);
 extern char  FUN_00dc6640(void*, void*);   // 0x00dc6640 IsFormationMember (cdecl)
 extern void* SP_PlanetModel(void);
 extern float gDefVec_169dd94;

@@ -32,7 +32,7 @@ public:
 // @ 0x01133f40  destructor-like: notify, free storage, free self
 
 // @ 0x01133f80  allocate a 0x10-byte object owned by sys
-void* __cdecl FUN_01133f80(System* sys)
+extern "C" void* __cdecl FUN_01133f80_01133f80(System* sys)
 {
 	void* p = sys->Alloc(0x10, 0, 0x10, 0);
 	void*& obj = p;

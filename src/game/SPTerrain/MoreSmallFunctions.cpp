@@ -7,11 +7,11 @@ struct W3 { float x, y, z; };
 
 // @ 0x00f49020
 void ext_00f49020(int, int);
-void FUN_00f49020(int a, int b) { ext_00f49020(b, a); }
+extern "C" void FUN_00f49020(int a, int b) { ext_00f49020(b, a); }
 
 // @ 0x00f63170
 void ext_00f63170(int, int);
-void FUN_00f63170(int a, int b) { ext_00f63170(b, a); }
+extern "C" void FUN_00f63170(int a, int b) { ext_00f63170(b, a); }
 
 // @ 0x00f92500
 #pragma pack(push, 1)
@@ -21,15 +21,15 @@ void cTerrainMapSet_s00f9_2500::SetCliffGradients(float a0, float a1) { fa = a0;
 
 // @ 0x00f94dd0
 void ext_00f94dd0(int, int);
-void FUN_00f94dd0(int a, int b) { ext_00f94dd0(b, a); }
+extern "C" void FUN_00f94dd0(int a, int b) { ext_00f94dd0(b, a); }
 
 // @ 0x00f95400
 struct T_00f95400 { T_00f95400(void*); char d[228]; };
-void* FUN_00f95400(void* a) { return new("n", 0, 0u, (const char*)0, 0) T_00f95400(a); }
+extern "C" void* FUN_00f95400(void* a) { return new("n", 0, 0u, (const char*)0, 0) T_00f95400(a); }
 
 // @ 0x00fa23a0
 struct T_00fa23a0 { T_00fa23a0(); char d[2640]; };
-void* FUN_00fa23a0() { return new("T_00fa23a0", 0, 0u, (const char*)0, 0) T_00fa23a0; }
+extern "C" void* FUN_00fa23a0() { return new("T_00fa23a0", 0, 0u, (const char*)0, 0) T_00fa23a0; }
 
 // @ 0x00fb8db0
 #pragma pack(push, 1)
@@ -39,4 +39,4 @@ W3 C_00fb8db0::Get() { W3 r = {x, y, z}; return r; }
 
 // @ 0x00fc1e10
 struct T_00fc1e10 { T_00fc1e10(); char d[40]; };
-void* FUN_00fc1e10() { return new("T_00fc1e10", 0, 0u, (const char*)0, 0) T_00fc1e10; }
+extern "C" void* FUN_00fc1e10() { return new("T_00fc1e10", 0, 0u, (const char*)0, 0) T_00fc1e10; }

@@ -464,7 +464,7 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
 }
 void __cdecl CopyElement(VertexStream* dst, const DataAccessor* src, int count); // @ 0x007296e0
 void __cdecl CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count); // @ 0x00729760
-IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
+extern "C" IndexBuffer* __cdecl FUN_00762c60(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
 extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                                          // @ 0x00761840
 extern "C" void* __cdecl FUN_007617a0(BuildState* bs) throw(...);                              // @ 0x007617a0
 void __cdecl DestroyBuildState(BuildState* bs);                                 // @ 0x00761150
@@ -1992,7 +1992,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             const PrimitiveGroup& prim = cmesh->mPrims[p];
             bool b32 = sm.mVertexCount > 0x10000;
             int primType = kRwPrimTypes[prim.mPrimType];
-            IndexBuffer* ib = CreateIndexBuffer(b32 ? kIndexFormat32 : kIndexFormat16, 1,
+            IndexBuffer* ib = FUN_00762c60(b32 ? kIndexFormat32 : kIndexFormat16, 1,
                                                 prim.mEnd - prim.mStart, 8,
                                                 primType, 0);
             IndexLock il;

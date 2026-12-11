@@ -401,7 +401,7 @@ struct IResManager6 {
   virtual bool RegisterDatabase(int priority, void* db, int timeout);   // 0x50
 };
 extern IRef6* LRUCacheCreate(void* db, uint32_t arg);            // 0x006b0ed0
-extern DbService* F_6b00a0(void* db, IRef6* cache);              // 0x006b00a0
+extern "C" DbService* FUN_006b00a0(void* db, IRef6* cache);              // 0x006b00a0
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // EA::Allocator::ZoneObject::operator_new (0x926020)
 void __cdecl operator delete(void* p);                                 // 0x00f47380
     void operator delete(void*); // 0x00f47380
@@ -813,7 +813,7 @@ extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_
         files->ref.Release();
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -884,7 +884,7 @@ extern "C" bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, cons
         }
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -934,7 +934,7 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
         }
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }

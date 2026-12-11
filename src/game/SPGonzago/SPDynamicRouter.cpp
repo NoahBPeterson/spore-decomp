@@ -15,7 +15,7 @@ struct Vec3f : cSPVector3 {
     Vec3f(const Vec3f& o) { x = o.x; y = o.y; z = o.z; }
     Vec3f& operator=(const Vec3f& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-void __cdecl FUN_004fc5a0(cSPVector3* p, const cSPVector3* t);
+extern "C" void __cdecl SubInPlace(cSPVector3* p, const cSPVector3* t);
 cSPVector3* __cdecl FUN_0047ff90(cSPVector3* out, const cSPMatrix3* m, cSPVector3* p);
 
 // @ 0x004ff660
@@ -31,7 +31,7 @@ Vec3f* __cdecl FUN_004ff660(Vec3f* out, cSPTransform* t, Vec3f* in)
 // @ 0x004ff6d0
 void cSPTransform::BackTransformPoint(cSPVector3& p) const
 {
-    FUN_004fc5a0(&p, &mTranslation);
+    SubInPlace(&p, &mTranslation);
     if (mScale != 1.0f)
         SP::operator/=(p, mScale);
     if (mFlags & kHasRotation) {

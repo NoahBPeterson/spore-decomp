@@ -40,7 +40,7 @@ struct Vec12 {
 };
 
 // @ 0x00ae9ed0
-bool visit_vec(void* visitor, Vec12* v)
+extern "C" bool visit_vec(void* visitor, Vec12* v)
 {
     E12* p = v->mpBegin;
     E12* end = v->mpEnd;

@@ -14,7 +14,7 @@ typedef unsigned long long uint64;
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int); // 0x13cc4a8 IAT
-extern "C" uint64 __cdecl StrtoU6416(const wchar_t*, wchar_t**, int);                            // 0x0092d710
+extern "C" uint64 __cdecl FUN_0092d710(const wchar_t*, wchar_t**, int);                            // 0x0092d710
 
 // @ 0x008de0c0
 namespace EA {
@@ -26,7 +26,7 @@ bool ReadKey(wchar_t const * pString, Key & pKey)
     if (*pEnd != L':') return false;
     pKey.mGroup = (uint32)wcstoul(pEnd + 1, &pEnd, 16);
     if (*pEnd != L':') return false;
-    uint64 v = StrtoU6416(pEnd + 1, &pEnd, 16);
+    uint64 v = FUN_0092d710(pEnd + 1, &pEnd, 16);
     wchar_t* pStart = pEnd;
     uint32 lo = (uint32)v;
     uint32 hi = (uint32)(v >> 32);

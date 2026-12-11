@@ -333,19 +333,19 @@ void IMEServerWin32Ctor_s0084_a350::SetSomething(int a0) { field = a0; }
 
 // @ 0x00850370
 void FUN_00854ea0();
-void FUN_00850370() { FUN_00854ea0(); }
+extern "C" void FUN_00850370() { FUN_00854ea0(); }
 
 // @ 0x0086aec0
 extern char g_0141cc84;
-void* FUN_0086aec0() { return &g_0141cc84; }
+extern "C" void* FUN_0086aec0() { return &g_0141cc84; }
 
 // @ 0x0087cef0
 void FUN_0087d4c0();
-void FUN_0087cef0() { FUN_0087d4c0(); }
+extern "C" void FUN_0087cef0() { FUN_0087d4c0(); }
 
 // @ 0x00883870
 extern unsigned int g_016514cc;
-unsigned int FUN_00883870(unsigned int p) { unsigned int o = g_016514cc; g_016514cc = p; return o; }
+extern "C" unsigned int FUN_00883870(unsigned int p) { unsigned int o = g_016514cc; g_016514cc = p; return o; }
 
 // @ 0x00885c90
 #pragma pack(push, 1)
@@ -369,15 +369,15 @@ void V_0089cb60::FUN_0089cb60(unsigned n) {
 }
 
 // @ 0x008ac360
-int FUN_008ac360(int a1, int a2) { return a2; }
+extern "C" int FUN_008ac360(int a1, int a2) { return a2; }
 
 // @ 0x008c20c0
 extern char g_01435578;
-void* FUN_008c20c0() { return &g_01435578; }
+extern "C" void* FUN_008c20c0() { return &g_01435578; }
 
 // @ 0x008d3110
 extern unsigned int g_01667a6c;
-unsigned int FUN_008d3110() { return g_01667a6c; }
+extern "C" unsigned int FUN_008d3110() { return g_01667a6c; }
 
 // @ 0x008d3ac0
 struct S_008d3ac0 { char pad[4]; struct E { char b[16]; } *mBegin; E *mEnd; int Count() const; };
@@ -385,11 +385,11 @@ int S_008d3ac0::Count() const { return (int)(mEnd - mBegin); }
 
 // @ 0x008d5d00
 extern unsigned int g_01667a88;
-unsigned int FUN_008d5d00() { return g_01667a88; }
+extern "C" unsigned int FUN_008d5d00() { return g_01667a88; }
 
 // @ 0x008d5d10
 extern unsigned int g_01667a88;
-unsigned int FUN_008d5d10(unsigned int p) { unsigned int o = g_01667a88; g_01667a88 = p; return o; }
+extern "C" unsigned int FUN_008d5d10(unsigned int p) { unsigned int o = g_01667a88; g_01667a88 = p; return o; }
 
 // @ 0x008dc790
 class hkGenericConstraintDataScheme;
@@ -447,7 +447,7 @@ bool StyleState_s008f_ba70::HasBackground() { return field != 0; }
 
 // @ 0x008fe480
 extern char* g_01667b24;
-unsigned FUN_008fe480() { return *(unsigned*)(g_01667b24 + 16); }
+extern "C" unsigned FUN_008fe480() { return *(unsigned*)(g_01667b24 + 16); }
 
 // @ 0x00900680
 #pragma pack(push, 1)
@@ -464,15 +464,15 @@ struct XmlReader_s0090_0690 { char pad[0x40]; D_00900690* p; int Name(); };
 int XmlReader_s0090_0690::Name() { return p ? p->field : 0; }
 
 // @ 0x00903b40
-void* FUN_00903b40(char* p) { return *(void**)(p + 0x11c); }
+extern "C" void* FUN_00903b40(char* p) { return *(void**)(p + 0x11c); }
 
 // @ 0x009200a0
 extern unsigned int g_01667b84;
-unsigned int FUN_009200a0(unsigned int p) { unsigned int o = g_01667b84; g_01667b84 = p; return o; }
+extern "C" unsigned int FUN_009200a0(unsigned int p) { unsigned int o = g_01667b84; g_01667b84 = p; return o; }
 
 // @ 0x00921240
 extern unsigned int g_0154df14;
-unsigned int FUN_00921240() { return g_0154df14; }
+extern "C" unsigned int FUN_00921240() { return g_0154df14; }
 
 // @ 0x009227f0
 unsigned int FUN_009227f0() { return 0x10u; }
@@ -486,7 +486,7 @@ unsigned int FUN_00922bf0() { return 0x4u; }
 
 // @ 0x00926640
 void FUN_009265b0();
-void FUN_00926640() { FUN_009265b0(); }
+extern "C" void FUN_00926640() { FUN_009265b0(); }
 
 // @ 0x00928f70
 #pragma pack(push, 1)
@@ -499,8 +499,8 @@ void __cdecl FUN_0092d120(void*, void*, void*, int);
 void FUN_0092d6f0(void* a, void* b, void* c) { FUN_0092d120(a, b, c, 1); }
 
 // @ 0x0092d710
-void __cdecl FUN_0092d3e0(void*, void*, void*, int);
-void FUN_0092d710(void* a, void* b, void* c) { FUN_0092d3e0(a, b, c, 1); }
+extern "C" void __cdecl StrtoU64Common16(void*, void*, void*, int);
+extern "C" void FUN_0092d710(void* a, void* b, void* c) { StrtoU64Common16(a, b, c, 1); }
 
 // @ 0x0092f5d0
 #pragma pack(push, 1)
@@ -510,7 +510,7 @@ void FPWatcherObj_s0092_f5d0::SetOwner(int a0, int a1) { fa = a0; fb = a1; }
 
 // @ 0x00936400
 extern unsigned int g_01669948;
-unsigned int FUN_00936400() { return g_01669948; }
+extern "C" unsigned int FUN_00936400() { return g_01669948; }
 
 // @ 0x0093b6c0
 #pragma pack(push, 1)
@@ -554,15 +554,15 @@ HT_009486e0::iterator HT_009486e0::find(const char* const& k) {
 
 // @ 0x0094cd40
 extern unsigned int g_0166aa78;
-unsigned int FUN_0094cd40() { return g_0166aa78; }
+extern "C" unsigned int FUN_0094cd40() { return g_0166aa78; }
 
 // @ 0x0094d340
 extern void (*g_013cc130)();
-void FUN_0094d340() { g_013cc130(); }
+extern "C" void FUN_0094d340() { g_013cc130(); }
 
 // @ 0x0094f0d0
 extern unsigned int g_0166aaa8;
-unsigned int FUN_0094f0d0() { return g_0166aaa8; }
+extern "C" unsigned int FUN_0094f0d0() { return g_0166aaa8; }
 
 // @ 0x00950ea0
 bool __stdcall FUN_00950ea0(int, int) { return false; }

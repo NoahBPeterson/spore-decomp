@@ -45,11 +45,11 @@ void* g_CapabilitiesVec = 0;                                                    
 void* g_CapabilityNameMap = 0;                                                    // 0x0166c074
 void* g_DeformBlocksMap = 0;                                                      // 0x0166c078
 void* g_CapabilityExtraMap = 0;                                                   // 0x0166c080
-extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
-extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
+extern "C" void   FUN_009fc390(void* a, void* b, void* c);                                // 0x009fc390
+extern "C" void*  copy_backward_elem(void* first, void* last, void* result);                // 0x009fca70
 bool g_registered = false;                                                           // 0x0166cbd0
 float g_maxAnimTime = -0.1f;                                                          // 0x01550b84
-extern "C" void __cdecl CompareCapabilityNames();                                     // 0x009fc080
+extern "C" void __cdecl FUN_009fc080();                                     // 0x009fc080
 extern const char* g_cmdPriName;                                                      // 0x01551780
 extern const char* g_cmdCapName;                                                      // 0x01551770
 extern const char* g_cmdAggName;                                                      // 0x0155176c
@@ -581,7 +581,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
                 Elem14* out = 0;
                 ElemConstructRange(&out, (Elem14*)(end - n), (Elem14*)end, (Elem14*)end);
                 end += n;
-                CopyBackwardElem(out, end - n, end);
+                copy_backward_elem(out, end - n, end);
                 ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + n), (Elem14*)&temp);
             }
             else {
@@ -606,12 +606,12 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         if (nNewSize)
             pNewData = (CapName*)operator new[](nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
         CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)begin, (Elem14*)pos, (Elem14*)pNewData);
-        ElemDestroy3(begin, pos, pNewData);
+        FUN_009fc390(begin, pos, pNewData);
         ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value);
         CapName* pTail = pNewEnd + n;
         CapName* pOldEnd = end;
         CapName* pRes = (CapName*)ElemCopyRange((Elem14*)pos, (Elem14*)pOldEnd, (Elem14*)pTail);
-        ElemDestroy3(pos, pOldEnd, pTail);
+        FUN_009fc390(pos, pOldEnd, pTail);
         if (begin != 0 && *(uint32*)((char*)begin - 4) != 0)
             operator delete[](begin);
         begin = pNewData;
@@ -884,7 +884,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
                     ((CmdBase*)opened)->Execute();   // intrusive Release of the opened record
             }
         }
-        sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)CompareCapabilityNames);
+        sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)FUN_009fc080);
         g_registered = true;
         parser->v3();
         parser->v1();

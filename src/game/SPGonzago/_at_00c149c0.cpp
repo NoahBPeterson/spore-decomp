@@ -49,7 +49,7 @@ struct il2c_vc0 {
     virtual int s46(int);
 };
 
-extern "C" void __cdecl FUN_00c0b510(...);
+extern "C" void __cdecl SP_AddSetAnimationTargetModifierA(...);
 struct C_00c12310 { int FUN_00c12310(unsigned int, unsigned int, unsigned int); };
 
 // @ 0x00c149c0
@@ -75,7 +75,7 @@ extern "C" int __fastcall FUN_00c149c0(char* self, int edx_unused, int a4, int a
         t1016 = (int)((il2c_vc0*)(t1010))->s46((int)((int)(-297840274)));
         if (t1016 != (int)0) {
             t1017 = (int)((int)(a12));
-            FUN_00c0b510((unsigned int)(t1004), (unsigned int)(t1011), (unsigned int)(t1016), (unsigned int)(t1017));
+            SP_AddSetAnimationTargetModifierA((unsigned int)(t1004), (unsigned int)(t1011), (unsigned int)(t1016), (unsigned int)(t1017));
         }
         t1009 = (int)(t1011);
     }
