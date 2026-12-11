@@ -9,6 +9,7 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
@@ -423,7 +424,6 @@ struct MaterialDescription : B4 {
     void Clear();              // 0x00a78a80
 };
 void ReadParams(IStream* s, ParamVec* v);
-void SetSerializer();            // 0x00c2e4e0
 // ---- items of slice s00a77c80 end
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1777,7 +1777,7 @@ MaterialDescription* ReadMaterialDescription(IStream* s)
 void InitMaterialTable()
 {
     g_MaterialFns[0] = (void*)&AddMapDescription;
-    g_MaterialFns[1] = (void*)&SetSerializer;
+    g_MaterialFns[1] = (void*)&NoOp;
     g_MaterialFns[2] = (void*)&ReadMaterialDescription;
     g_MaterialFns[5] = 0;
     g_MaterialFns[6] = 0;

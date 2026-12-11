@@ -58,7 +58,6 @@ extern char sVtblMainWinHandler[];                                          // 0
 
 // Global heap operator new (EA allocator overload, retail 0x00f473a0) and delete[]
 void* __cdecl operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);
-void __cdecl EastlDealloc(void* ptr);                                       // 0x00f47380
 
 // Retail helper functions (outside this translation unit)
 extern "C" void sOnEnterEscKeys(int a, int b, int c);                       // 0x0080a1a0
@@ -100,7 +99,6 @@ struct IAppSystem {
     virtual void v14();
     virtual bool IsDebugEnabled();                                          // slot 21 (+0x54)
 };
-extern "C" IAppSystem* SP_AppSystem();                                      // 0x0067dd00
 
 // Retail SP::cConfigManager has +3 extra vtable slots before SetOption/GetOption/SavePreferences
 // compared to src/game/include/SP/cConfigManager.h (slots 8/9/12 in dev vs 11/12/15 in retail).
@@ -1120,7 +1118,7 @@ struct ReadmeWString {
     }
     void FreeBuf(wchar_t* p) {
         if ((((int)((char*)mpCapacity - (char*)p) & -2) > 2) && p) {
-            EastlDealloc(p);
+            operator delete[](p);
         }
     }
     void RangeInitialize(const wchar_t* s);                                 // 0x00579a90
@@ -1178,7 +1176,7 @@ bool SPUIMainWin::KeyHandler2(int a, int key, int mod)
     if (key == 0x56) {
         if (mod == 0) { MovieToggle(); return true; }
     } else if (key == 0x70) {
-        if (SP_AppSystem()->IsDebugEnabled() && SaveReadme(mod)) return true;
+        if (((IAppSystem*)SP::AppSystem())->IsDebugEnabled() && SaveReadme(mod)) return true;
     }
     if (mbRouteInput) {
         if (mpFocus) {
@@ -1282,10 +1280,10 @@ void FixedStringHashtable::DoFreeNodes(FixedHashNode** buckets, unsigned n)
             char* str = node->mpBegin;
             int cap = node->mpCapacity - str;
             if (cap > 1 && str && str != node->mpFixedBuf)
-                EastlDealloc(str);
+                operator delete[](str);
             if (node != mpPoolSentinel) {
                 if (node < mpPoolBegin || node >= mpPoolEnd)
-                    EastlDealloc(node);
+                    operator delete[](node);
                 else {
                     node->mpFreeNext = mpFreeHead;
                     mpFreeHead = node;
@@ -1309,11 +1307,11 @@ void UITextStyleReader::Dtor()
     FixedHashNode** buckets = mStyles.mpBucketArray;
     mStyles.mnElementCount = 0;
     if (mStyles.mnBucketCount > 1 && buckets)
-        EastlDealloc(buckets);
+        operator delete[](buckets);
     if (mpVecCap - mpVecBegin > 1 && mpVecBegin)
-        EastlDealloc(mpVecBegin);
+        operator delete[](mpVecBegin);
     if (mpMapCap - mpMapBegin > 1 && mpMapBegin)
-        EastlDealloc(mpMapBegin);
+        operator delete[](mpMapBegin);
 }
 
 struct StyleResKey {
@@ -1338,7 +1336,7 @@ struct StyleByteVec {
     uint32_t mAlloc2;
     StyleByteVec(unsigned int n, const uint8_t& alloc);                     // 0x005e9f50
     void FreeBuf(char* b) {
-        if (b && ((int*)b)[-1]) EastlDealloc(b);
+        if (b && ((int*)b)[-1]) operator delete[](b);
     }
 };
 

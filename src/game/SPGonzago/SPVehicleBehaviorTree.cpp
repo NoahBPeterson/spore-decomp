@@ -60,6 +60,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 class tSlot;
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     int Release();  // 0x00a05270
@@ -1818,7 +1819,6 @@ struct cNounManager_s00dc_d720 {
     cEmpire_s00dc_d720* GetEmpire(uint32_t politicalID);                      // 0x00b25f40
     VehicleList* GetVehicles();                                    // 0x00ae73b0
 };
-cNounManager_s00dc_d720* __cdecl NounManager_s00dc_d720();                               // 0x00b3d300
 struct cVehicleBase_s00dc_d720 {
     virtual void AddRef();
     virtual void Release();                                        // +0x04
@@ -4380,7 +4380,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                     }
                     int cntA = 0;
                     int cntB = 0;
-                    VehicleList* list = NounManager_s00dc_d720()->GetVehicles();
+                    VehicleList* list = ((cNounManager_s00dc_d720*)SP::NounManager())->GetVehicles();
                     int n = (int)(list->mpEnd - list->mpBegin);
                     for (int i = 0; i < n; ++i) {
                         cVehicle_s00dc_d720* v = list->mpBegin[i];
@@ -4415,7 +4415,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                         for (; it != end; ++it) {
                             cBuilding_s00dc_d720* o = *it;
                             if (IsValidFireTarget(self, o) && !o->FUN_00bd3550(self)) {
-                                VehicleList* list2 = NounManager_s00dc_d720()->GetVehicles();
+                                VehicleList* list2 = ((cNounManager_s00dc_d720*)SP::NounManager())->GetVehicles();
                                 int n2 = (int)(list2->mpEnd - list2->mpBegin);
                                 for (int j = 0; j < n2; ++j) {
                                     cVehicle_s00dc_d720* v = list2->mpBegin[j];
@@ -4457,7 +4457,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                                 int cnt = 0;
                                 bool ok = true;
                                 if (self->mLoco.Vf58()) {
-                                    VehicleList* list3 = NounManager_s00dc_d720()->GetVehicles();
+                                    VehicleList* list3 = ((cNounManager_s00dc_d720*)SP::NounManager())->GetVehicles();
                                     int n3 = (int)(list3->mpEnd - list3->mpBegin);
                                     for (int k = 0; k < n3; ++k) {
                                         cVehicle_s00dc_d720* v = list3->mpBegin[k];
@@ -4490,7 +4490,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                             cEntity* m = members->mpBegin[i];
                             if (IsValidFireTarget(self, m) && !m->FUN_00bd3280(self) && m->GetTypeID() == 0x1a56aba
                                 && ((m->mf298 - m->mf29c) > 0 || m->mf290 > 0)) {
-                                if (NounManager_s00dc_d720()->GetEmpire(self->GetPoliticalID())->FUN_00bf0d10(m) == 0) {
+                                if (((cNounManager_s00dc_d720*)SP::NounManager())->GetEmpire(self->GetPoliticalID())->FUN_00bf0d10(m) == 0) {
                                     self->FUN_00dc4d00(m->GetSpatial());
                                     self->SetAttackTarget(m);
                                     return true;

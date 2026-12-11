@@ -37,6 +37,7 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct Quat;
 struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
@@ -512,7 +513,6 @@ struct cTrailSample {
 };
 extern Vector3 gDefaultTrailOffset;              // 0x016c6350
 cPlanet* __cdecl SP_GetActivePlanet();           // 0x01021260
-cSPMissionManager_s00e9_8bd0* __cdecl SP_GetMissionManager(); // 0x00feb9f0
 cTerraformingInfo* __stdcall SP_TerraformingManager(Key* pOut);  // 0x00b3d430
 cTerraformingInfo* __cdecl SP_TerraformingManager();             // 0x00b3d430
 int32_t __cdecl SP_GetUniverseContext();         // 0x01021080
@@ -2150,7 +2150,6 @@ public:
 };
 }
 namespace SP {
-cSPMissionManager_s00e9_bb40* GetMissionManager();                  // 0x00feb9f0
 }
 namespace SP {
 typedef bool (*NounFilterFn)(cPropertyObject_s00e9_bb40*);
@@ -2217,7 +2216,7 @@ char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
     cMission* pEradicate = 0;
     cMission* pBiosphere = 0;
 
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cSPMissionManager_s00e9_8bd0*)SP::GetMissionManager())->GetMissionList();
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         cMission* pMission = pList->m_pBegin[i];
@@ -2249,7 +2248,7 @@ bool FUN_00e98bd0(void* pArg1, void* pArg2)
         return false;
 
     cSPMissionFetch* pFound = nullptr;
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cSPMissionManager_s00e9_8bd0*)SP::GetMissionManager())->GetMissionList();
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         if (pFound != nullptr)
@@ -2278,7 +2277,7 @@ bool FUN_00e98c80(void* pArg1, void* pArg2)
         return false;
 
     cSPMissionFetch* pFound = nullptr;
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cSPMissionManager_s00e9_8bd0*)SP::GetMissionManager())->GetMissionList();
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         if (pFound != nullptr)
@@ -3522,7 +3521,7 @@ namespace SP {
 bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 {
     bool bResult = false;
-    cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)GetMissionManager())->GetMissionByID(0x7bdbb97d);
+    cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
     bool bActive = false;
     if (mission) {
         cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);

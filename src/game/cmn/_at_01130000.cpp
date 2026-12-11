@@ -15,6 +15,9 @@ extern "C" char g_16e8114[];
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
+void F_0113fc50(void*);  // 0x0113fc50
+void F_0113fec0(int);  // 0x0113fec0
+int F_0113f1c0(int);  // 0x0113f1c0
 
 // Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
 // stand-in intrin.h that build uses (match/include/vc71) does not name it (as in s01080450.cpp).
@@ -32,7 +35,6 @@ extern int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
-extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
@@ -46,7 +48,6 @@ extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int);                // 0x01132300
 extern int   __cdecl FUN_01141150(int);                // 0x01141150
-extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
 extern void  __cdecl FUN_01140890(int);                // 0x01140890
@@ -81,7 +82,6 @@ extern int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
-extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
@@ -95,7 +95,6 @@ extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int);                // 0x01132300
 extern int   __cdecl FUN_01141150(int);                // 0x01141150
-extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
 extern void  __cdecl FUN_01140890(int);                // 0x01140890
@@ -235,7 +234,6 @@ void  __cdecl Sub_11564e0(int a);                      // 0x11564e0
 int   __cdecl SNDVOICEI_alloc(int a, int b, int* out, int c, int d); // 0x1140cb0
 int   __cdecl Sub_1140b70(int a, int b, int c, int d, void* e);      // 0x1140b70
 void  __cdecl SNDVOICEI_free(int a);                   // 0x1141020
-void  __cdecl Sub_113fc50(void* p);                    // 0x113fc50 (slice 17)
 void  __cdecl Sub_11433b0(int a);                      // 0x11433b0
 int   __cdecl Sub_1141150(int a);                      // 0x1141150
 int   __cdecl Sub_1156660(int a, int* out);            // 0x1156660
@@ -489,7 +487,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				int base = g_numChannels * 4 + 0x208;
 				char* region = (char*)state + base;
 				char* trackArea = region + numTracks * 0x28;
-				int avail = FUN_0113f1c0(a3);
+				int avail = F_0113f1c0(a3);
 
 				SNDMEMI_alloc(state, 0x208);
 				FUN_01141190(state->m_list114);
@@ -499,7 +497,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 					FUN_011411a0(state->m_list120, region + i * 0x28);
 
 				int res = FUN_0113f1d0((void*)&rw::audio::core::SndStream_releaseCallback, (void*)&rw::audio::core::SndStream_releaseLine,
-				                       state, trackArea, FUN_0113f1c0(a3));
+				                       state, trackArea, F_0113f1c0(a3));
 				state->m_result = res;
 				if (res < 0)
 				{
@@ -670,7 +668,7 @@ int __cdecl FUN_01132fe0(uint8_t* p)
 int __cdecl FUN_01133020(int a, int b)
 {
 	int t = g_numChannels + (a * 5 + 0x41) * 2;
-	return FUN_0113f1c0(b) + t * 4;
+	return F_0113f1c0(b) + t * 4;
 }
 
 // @ 0x011330e0
@@ -790,7 +788,7 @@ void __cdecl FUN_011332c0(void)
 			if (changed)
 			{
 				FUN_01143210(i);
-				FUN_0113fec0(i);
+				F_0113fec0(i);
 			}
 		}
 		off += 0x84;
@@ -947,7 +945,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 				{
 					c->m_volAcc = param_3;
 					c->m_volTarget = param_3;
-					FUN_0113fec0(s);
+					F_0113fec0(s);
 				}
 			}
 		}
@@ -965,7 +963,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 				{
 					c->m_volAcc = param_3;
 					c->m_volTarget = param_3;
-					FUN_0113fec0(s);
+					F_0113fec0(s);
 				}
 			}
 		}
@@ -1128,7 +1126,7 @@ extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4)
         if (*(unsigned char*)((char*)desc + 2) == 1) {
             *(unsigned short*)(base + 0x1c) = *(unsigned short*)(param4 + 6);
         } else {
-            Sub_113fc50((void*)base);
+            F_0113fc50((void*)base);
         }
         *(unsigned short*)(base + 0x12) = 0xffff;
         *(unsigned short*)(base + 0x4c) = 0;

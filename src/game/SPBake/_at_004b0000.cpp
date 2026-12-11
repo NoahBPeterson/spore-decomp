@@ -74,7 +74,6 @@ struct AutoRef_s004b_11f0 {
     AutoRef_s004b_11f0* Set(void* v);  // 0x004b09b0 (AutoRef::Set)
 };
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
-void EASTLFree(void* p);                                                         // 0x00F47380 operator delete[]
 namespace eastl {
 struct false_type {};
 }
@@ -211,7 +210,7 @@ class vector_s004b_11f0 { public:
     inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
     void DoInsertValues(T* position, uint32_t n, const T& value);
     T* DoRealloc(uint32_t n, const T* first, const T* last);                      // 0x0050E750 (S24)
     void DoAssignFromIterator(const T* first, const T* last, random_access_iterator_tag);

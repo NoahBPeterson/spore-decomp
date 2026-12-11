@@ -1208,7 +1208,6 @@ extern "C" void     __cdecl hkBoxBoxAgent3_commitPotential(hkAgentEntry_s010f_d4
 extern "C" void*    __cdecl hkBoxBoxAgent3_process(const hkAgent3ProcessInput& input, hkAgentEntry_s010f_d4c0* entry,
                                                    void* agentData, hkVector4_s010f_d4c0* separatingNormal,
                                                    hkProcessCollisionOutput_s010f_d4c0& result);                          // 0x010fdbe0
-extern "C" void     __cdecl hkBoxBox_createZombie(hkAgentEntry_s010f_d4c0* entry, void* agentData, hkContactPointId id);  // 0x00c2e4e0
 extern "C" void*    __cdecl hkPredGskCylinderAgent3_create(const hkAgent3Input& input, hkAgentEntry_s010f_d4c0* entry,
                                                            void* agentData);                               // 0x010fdf30
 extern "C" void*    __cdecl hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry_s010f_d4c0* entry, void* cache);      // 0x010ff820
@@ -2776,7 +2775,7 @@ void __cdecl hkCapsuleTriangleAgent3_register(hkCollisionDispatcher_s010f_d4c0* 
     funcs.m_cleanupFunc         = (void (*)())&hkCapsuleTriangleAgent3_cleanup;
     funcs.m_removePointFunc     = (void (*)())&hkCapsuleTriangleAgent3_removePoint;
     funcs.m_commitPotentialFunc = (void (*)())&hkCapsuleTriangleAgent3_commitPotential;
-    funcs.m_createZombieFunc    = (void (*)())&hkBoxBox_createZombie;
+    funcs.m_createZombieFunc    = (void (*)())(void (__cdecl*)(hkAgentEntry_s010f_d4c0*, void*, hkContactPointId))&NoOp;
     funcs.m_invalidateTimFunc   = 0;
     funcs.m_warpTimeFunc        = 0;
     funcs.m_ignoreSymmetricVersion = hkBool_s010f_d4c0(false);
@@ -2920,7 +2919,7 @@ void __cdecl hkBoxBoxAgent3_register(hkCollisionDispatcher_s010f_d4c0* dispatche
     funcs.m_cleanupFunc         = (void (*)())&hkBoxBoxAgent3_destroy;
     funcs.m_removePointFunc     = (void (*)())&hkBoxBoxAgent3_removePoint;
     funcs.m_commitPotentialFunc = (void (*)())&hkBoxBoxAgent3_commitPotential;
-    funcs.m_createZombieFunc    = (void (*)())&hkBoxBox_createZombie;
+    funcs.m_createZombieFunc    = (void (*)())(void (__cdecl*)(hkAgentEntry_s010f_d4c0*, void*, hkContactPointId))&NoOp;
     funcs.m_invalidateTimFunc   = 0;
     funcs.m_warpTimeFunc        = 0;
     funcs.m_ignoreSymmetricVersion = hkBool_s010f_d4c0(false);

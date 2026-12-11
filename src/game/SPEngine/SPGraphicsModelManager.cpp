@@ -25,6 +25,15 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
+struct Model;
+unsigned int Getb20(Model*);  // 0x00743b20
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
+namespace SP { class cModelInstance; }
+namespace SP { bool CreateModelInstance(unsigned int, unsigned int, SP::cModelInstance**, unsigned int); }  // 0x00754ba0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct CtrlObj;
 struct cBBoxPOD;
 struct cTransformData;
@@ -269,7 +278,6 @@ struct AutoRef { RefObj* mp; AutoRef* Release(); };
 struct Model_s0074_4ad0;
 struct cModelInstance_s0074_4ad0;
 void* __cdecl EA_New(unsigned, const char*, int, int, const char*, int);
-void  __cdecl EA_Free(void*);       // 0x00f47380
 void  __cdecl MemMove(void*, const void*, unsigned); // 0x13cc480 msvcr90!memmove
 int   __cdecl VecDoInsertValue();   // 0x011e0744
 void  __cdecl PropertyGetFloatArray(void*, const char*, void*, void*); // 0x006a08b0
@@ -584,7 +592,6 @@ struct SlotObj {
 #pragma inline_depth()
 void cHierGrid_Remove(void* grid, int id);                                     // 0x00704100
 void FUN_00745340(void);                                                       // 0x00745340
-void  operator_delete_(void* p);
 struct RCObj {
     virtual void s0();
     virtual void s1();
@@ -1050,7 +1057,6 @@ struct IPropList {
     virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
     virtual bool Get(uint32_t id, Property** out);       // +0x24
 };
-bool __cdecl GetPropertyAsFloatArray(IPropList* pl, uint32_t id, int* count, float** arr);   // 0x006a08b0
 struct BBoxMember : BBoxf {
     void TransformBy(XForm* t);             // 0x00409dd0 (cSPBoundingBox::Transform)
 };
@@ -1173,7 +1179,7 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
     }
     if (!(flags & 0x10000000)) {
         int count;
-        if (GetPropertyAsFloatArray(pl, 0x2e33a81, &count, &m->mpArr)) {
+        if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pl, 0x2e33a81, &count, &m->mpArr)) {
             if (count > 0)
                 m->mCount129 = (uint8_t)count;
             else
@@ -1536,7 +1542,6 @@ struct cModelFilter {
 struct cAppProps { char pad[0x2c]; int f2c; char pad30[0x94 - 0x30]; int f94; char pad98[0x118 - 0x98]; int f118; };
 struct cGlobalA { char pad[0x3c]; cAppProps* sub; };
 extern cGlobalA* g_015fd918;    // 0x015fd918 (SP::sAppProperties)
-bool __cdecl CreateModelInstance(uint32_t a, uint32_t b, CookieRef* out, uint32_t lod);   // 0x00754ba0 SP::CreateModelInstance
 uint32_t __cdecl FUN_007453d0(void* a, cCookie* c, uint32_t flags);                        // 0x007453d0
 struct cModelWorldQuery { int FUN_00702860(const float* p0, const float* p1, float radius, int max, cModelNode** out); };  // 0x00702860
 struct cModelWorld_s0074_d4b0 {
@@ -1644,9 +1649,7 @@ struct cModelWorld_s0074_e2b0 {
     bool FindModelsInShape(const void* p, float f, ModelVec* out, void* ctx);                 // 0x0074eb70
     bool RayCastModels(const struct Vec3_s0074_e2b0* start, const struct Vec3_s0074_e2b0* end, struct HitVec* out, const struct ModelFilter* filter, float radius);  // 0x0074e2b0
 };
-void __cdecl EASTL_allocator_deallocate(void* p);                   // 0x00f47380
 struct RBNodeBase { RBNodeBase* mpNodeRight; RBNodeBase* mpNodeLeft; RBNodeBase* mpNodeParent; char mColor; };
-RBNodeBase* __cdecl RBTreeIncrement(const RBNodeBase* pNode);       // 0x00921580
 void __cdecl RBTreeErase(RBNodeBase* pNode, RBNodeBase* pNodeAnchor); // 0x00921880
 struct IListenerV {           // vtable with slot 94
     virtual int AddRef();
@@ -1773,11 +1776,11 @@ struct ListenerMap {          // eastl::map<unsigned, AutoRefCount<IListenerV>> 
     {
         ((MapNode*)position.mpNode)->mpValue->Notify();
         --mnSize;
-        RBTreeIncrement(position.mpNode);
+        RBTreeIncrement((RBNode*)position.mpNode);
         RBTreeErase(position.mpNode, &mAnchor);
         IListenerV* pValue = *(IListenerV* volatile*)&((MapNode*)position.mpNode)->mpValue;
         if (pValue) pValue->Release();
-        EASTL_allocator_deallocate(position.mpNode);
+        operator delete[](position.mpNode);
     }
 };
 struct TableMap {             // second map at resource +0x28 (node nuke at 0x009a9600)
@@ -1790,7 +1793,7 @@ struct TableMap {             // second map at resource +0x28 (node nuke at 0x00
 struct IntVecSp {             // eastl::vector<int, sp_vector_allocator>
     int* mpBegin; int* mpEnd; int* mpCapacity;
     ~IntVecSp() throw() {
-        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
 };
 template <class T> struct AutoRef_s0074_e2b0 {
@@ -2348,7 +2351,6 @@ struct cOccluder {
 };
 }
 namespace SP {
-void EA_operator_delete_array(void* p);                 // 0x00f47380 (operator delete[])
 }
 namespace SP {
 struct OccluderFixedVector {                            // eastl::fixed_vector<cOccluder, 16>
@@ -2371,7 +2373,7 @@ struct OccluderFixedVector {                            // eastl::fixed_vector<c
     ~OccluderFixedVector()
     {
         if (mpBegin && mpBegin != mpPoolBegin)
-            EA_operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
     void push_back(const cOccluder& v);                 // 0x0074cdd0
 };
@@ -2563,7 +2565,6 @@ struct MWGroupDtorStub { void F(); };
 // ---- hand-kept items of s00751560 end
 
 // ---- hand-kept items of s00753270 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
-void* RBTreeIncrement(void*);
 struct TreeNode_00753540 {
   char pad_0[0x14];
   void* mObject;  // +0x14
@@ -2631,7 +2632,6 @@ struct SlotObj_s0074_5ac0 {
 // ---- items of slice s007469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void FUN_00745560(void* out, int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00745560
 char __fastcall FUN_007c4510(void* viewer, int, float x, float y, void* outA, void* outB);  // 0x007c4510 (ret 0x10; edx unused)
-extern "C" void FUN_00743b20();
 int  SP_GetPropertyAsIntArray(void* props, uint32_t key, int* count, int* data); // 0x0051e5e0
 void DrawRecord_CtorProto(void* owner);
 // ---- items of slice s007469b0 end
@@ -2678,12 +2678,10 @@ extern float g_162eb0c, g_162eb10, g_162eb14, g_1485720;
 extern char g_162ec4c[];
 extern void __cdecl PropGetTransforms(void* list, unsigned key, int* count, void* out);  // 0x6a0c30
 extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
-extern bool __cdecl CreateModelInstance(unsigned id, unsigned idx, void** out, unsigned flags); // 0x754ba0
 extern void __cdecl Sub7340(void* obj);                              // 0x747340
 extern "C" float __cdecl sqrtf(float);
 extern "C" void* __cdecl EffectsManager();     // 0x67ddd0
 extern bool __cdecl PropReserve(void* list, unsigned key, int* count, void* out);     // 0x6a0ae0
-extern bool __cdecl PropGetFloats(void* list, unsigned key, int* count, void* out);   // 0x6a08b0
 extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* list, unsigned key, int* count, void* out);     // 0x6a0990
 extern "C" void* __cdecl memset(void*, int, unsigned);
 static __forceinline void ReleaseSlot(void** slot)
@@ -2760,7 +2758,6 @@ struct Rec48_s0074_a290 {
     Rec48_s0074_a290();                                    // 0x746de0
     ~Rec48_s0074_a290() { if (obj) obj->Release(); }       // 0xae9670
 };
-void* operator new[](size_t, const char*, int, int, int, int);   // 0xf473a0
 #define VCALL(T, obj, off) ((T)VT(obj)[(off) / 4])
 // ---- items of slice s0074a290 end
 
@@ -2867,7 +2864,6 @@ extern float g_f1473c70;   // 0x01473c70
 extern float g_f1471064;   // 0x01471064 = 0.5
 extern float g_f1486110;   // 0x01486110
 extern float g_f1537b10, g_f1537b14, g_f1537b18, g_f1537b1c;
-void __cdecl operator_delete__(void* p) throw();   // 0x00f47380 (CRT operator delete)
 struct cSPTransform_s0075_3270 {
     uint32_t m[12];
     cSPTransform_s0075_3270& operator=(const cSPTransform_s0075_3270& o);
@@ -3165,7 +3161,7 @@ void __stdcall DestroyPtrRange(void** first, void** last)
 {
     for (; first < last; ++first) {
         if (*first)
-            EA_Free(*first);
+            operator delete[](*first);
     }
 }
 
@@ -4080,7 +4076,7 @@ void __fastcall DestroyChunk(int param_1)
     if (ref)
         ref->Release();
     if (*(int*)(param_1 + 0xc))
-        EA_Free(*(void**)(param_1 + 0xc));
+        operator delete[](*(void**)(param_1 + 0xc));
     int* q = (int*)(*(int*)(param_1 + 0x14) + 4);
     *(int**)(param_1 + 0x14) = q;
     *(int*)(param_1 + 0xc) = *q;
@@ -4095,7 +4091,7 @@ void __fastcall DequeDoPopFront(int* self)
     if (*self) {
         ((RangeDtor*)self)->Destroy((void**)self[5], (void**)(self[9] + 4));
         if (*self)
-            EA_Free((void*)*self);
+            operator delete[]((void*)*self);
     }
 }
 
@@ -4193,7 +4189,7 @@ void __fastcall DequeInsert(int* self, int, unsigned count, int flag)
         if (self[0])
             VecDoInsertValue();
         if (self[0])
-            EA_Free((void*)self[0]);
+            operator delete[]((void*)self[0]);
         self[0] = (int)p;
         self[1] = newcap;
         self[5] = (int)dst;
@@ -4537,7 +4533,7 @@ void __fastcall FUN_007462b0(void* self, int unused, void* handle, MaterialCommi
     }
     if (info->count != info->newCount) {
         info->count = info->newCount;
-        EASTL_allocator_deallocate(info->buffer);
+        operator delete[](info->buffer);
         info->buffer = new ("Graphics", 0, 0, 0, 0) MaterialCommitTriplet[info->count];
     }
 }
@@ -4568,7 +4564,7 @@ void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* ou
             if (c == 0xffffffffu)
                 c = 0;
             CookieRef ref;
-            CreateModelInstance(a, c, &ref, 0);
+            SP::CreateModelInstance(a, c, (SP::cModelInstance**)&ref, 0);
             if (ref.p) {
                 uint32_t* anim = (uint32_t*)((char*)p + 0xb4);
                 int i = 0;
@@ -4789,7 +4785,7 @@ void cModelWorld_ShutdownModel(CModelWorld* self, int model)
             it = (int*)*nx;
         }
         int* raw = (int*)p;
-        operator_delete_((char*)raw - 4);
+        operator delete[]((char*)raw - 4);
         *(int*)(model + 0xdc) = 0;
     }
     if (*(int**)(model + 0xe0)) {
@@ -4803,7 +4799,7 @@ void cModelWorld_ShutdownModel(CModelWorld* self, int model)
                 *(int*)(arr + 5 + i) = -1;
             }
         }
-        operator_delete_(arr);
+        operator delete[](arr);
         *(int*)(model + 0xe0) = 0;
     }
     unsigned char* l = *(unsigned char**)(b + 0x4c);
@@ -4843,10 +4839,10 @@ bool __fastcall FUN_00746cf0(void* self, int, float x, float y, void* viewer)
     query.mZero[0] = query.mZero[1] = query.mZero[2] = query.mZero[3] = 0;
     query.mKind = 4;
     query.mFlag = any;
-    query.mCallback = (void*)FUN_00743b20;
+    query.mCallback = (void*)&Getb20;
     char* n = *(char**)((char*)self + 0x14);
     char* end = (char*)self + 0x10;
-    for (; n != end; n = (char*)RBTreeIncrement(n)) {
+    for (; n != end; n = (char*)RBTreeIncrement((RBNode*)n)) {
         void* obj = *(void**)(n + 0x14);
         if (*((char*)obj + 0x24) != 0) {
             int r = (*(int(__thiscall**)(void*, void*, void*, float*, void*))
@@ -4919,11 +4915,11 @@ void FUN_00746fc0(void* self)
     unsigned char* b = (unsigned char*)self;
     void* p = *(void**)(b + 0xdc);
     if (p) {
-        operator_delete_((char*)p - 4);
+        operator delete[]((char*)p - 4);
         *(void**)(b + 0xdc) = 0;
     }
     if (*(int*)(b + 0xe0)) {
-        operator_delete_(*(void**)(b + 0xe0));
+        operator delete[](*(void**)(b + 0xe0));
         *(void**)(b + 0xe0) = 0;
     }
     RCObj* r = (RCObj*)*(void**)(b + 0xd8);
@@ -5139,11 +5135,11 @@ struct LoadQueueDequeStorageView {
             LoadQueueDequeEntryView** last = mpFinishNode + 1;
             for (LoadQueueDequeEntryView** p = mpStartNode; p < last; ++p) {
                 if (*p)
-                    operator_delete__(*p);
+                    operator delete[](*p);
             }
         }
         if (mpMap != 0)
-            operator_delete__(mpMap);
+            operator delete[](mpMap);
     }
 };
 struct LoadQueueDequeDtorView : LoadQueueDequeStorageView {
@@ -5205,7 +5201,7 @@ void FUN_007477d0(int self)
             if (r) (*(void(__thiscall**)(RCObj*, int))(((char*)(*(void**)r) + 4)))(r, 1);
             start += 0x1c;
         }
-        if (*(int*)(b + 0x1c)) operator_delete_(*(void**)(b + 0x1c));
+        if (*(int*)(b + 0x1c)) operator delete[](*(void**)(b + 0x1c));
     }
     uint32_t* p = (uint32_t*)(*(int*)(b + 0x14) + 4);
     while (p < *(uint32_t**)(b + 0x24)) {
@@ -5214,7 +5210,7 @@ void FUN_007477d0(int self)
             RCObj* r = (RCObj*)*(void**)(q + 4);
             if (r) (*(void(__thiscall**)(RCObj*, int))(((char*)(*(void**)r) + 4)))(r, 1);
         }
-        if (*p) operator_delete_((void*)*p);
+        if (*p) operator delete[]((void*)*p);
         ++p;
     }
     *(int*)(b + 0x18) = *(int*)(b + 8);
@@ -5237,7 +5233,7 @@ struct LoadQueueVectorStorageView {
     ~LoadQueueVectorStorageView()
     {
         if (mpBegin && mpBegin != mpPool)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct LoadQueueVectorDtorView : LoadQueueVectorStorageView {
@@ -5264,7 +5260,7 @@ void Stub00747920::F()
         if (RCObj_s0074_4ad0* r = mpCurrent->obj)
             r->Release();
     } else {
-        if (mpBegin) operator_delete_(mpBegin);
+        if (mpBegin) operator delete[](mpBegin);
         DequeElem_7920** pArray = mpCurrentArrayPtr - 1;
         mpCurrentArrayPtr = pArray;
         mpBegin = *pArray;
@@ -6120,21 +6116,21 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SubA920(void* list, void* obj, uint3
         void** slot = (void**)(o + 0x9c + i * 4);
         ReleaseSlot(slot);
         int idx = (k.idx == -1) ? *(int*)((char*)list + 0x10) : k.idx;
-        CreateModelInstance(k.id, idx, slot, flags);
+        SP::CreateModelInstance(k.id, idx, (SP::cModelInstance**)slot, flags);
     }
 
     if ((flags & 0x20) && GetPropertyAsKey(list, 0xf9efc1, &k)) {
         void** slot = (void**)(o + 0xb0);
         int idx = (k.idx == -1) ? *(int*)((char*)list + 0x10) : k.idx;
         ReleaseSlot(slot);
-        CreateModelInstance(k.id, idx, slot, 0);
+        SP::CreateModelInstance(k.id, idx, (SP::cModelInstance**)slot, 0);
     }
 
     if (GetPropertyAsKey(list, 0xf9efc0, &k)) {
         void** slot = (void**)(o + 0xac);
         int idx = (k.idx == -1) ? 0 : k.idx;
         ReleaseSlot(slot);
-        CreateModelInstance(k.id, idx, slot, 0);
+        SP::CreateModelInstance(k.id, idx, (SP::cModelInstance**)slot, 0);
     }
 
     Sub7340(obj);
@@ -6272,7 +6268,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
             }
         }
         if (*(int*)((char*)this + 0x1cc) != 0) {
-            if (PropGetFloats(list, 0x49fc837, &n, &first)) {
+            if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list, 0x49fc837, &n, (float**)&first)) {
                 unsigned size = n * 4 + 0x14;
                 int* p = (int*)GfxAlloc(size, "Graphics", 0, 0, 0, 0);
                 memset(p, 0, size);
@@ -6284,7 +6280,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
                     (*(int**)(m + 0xe0))[2] = 0;
                 if (GetPropertyAsVector3Array_006a0990(list, 0x49fc83a, &c2, *(char**)(m + 0xe0) + 0x10) && c2 != n)
                     (*(int**)(m + 0xe0))[4] = 0;
-                if (PropGetFloats(list, 0x49fc839, &c2, *(char**)(m + 0xe0) + 0xc) && c2 != n)
+                if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list, 0x49fc839, &c2, (float**)(*(char**)(m + 0xe0) + 0xc)) && c2 != n)
                     (*(int**)(m + 0xe0))[3] = 0;
             }
         }
@@ -6575,7 +6571,7 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
     }
     if (!(flags & 0x10000000)) {
         int count;
-        if (GetPropertyAsFloatArray(pl, 0x2e33a81, &count, &m->mpArr)) {
+        if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pl, 0x2e33a81, &count, &m->mpArr)) {
             if (count > 0)
                 m->mCount129 = (uint8_t)count;
             else
@@ -7038,9 +7034,9 @@ void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags
 
   CookieRef res;
   uint32_t lod = flags & 1;
-  if (!CreateModelInstance(a, b, &res, lod)) {
+  if (!SP::CreateModelInstance(a, b, (SP::cModelInstance**)&res, lod)) {
     if (g_015fd918->sub->f94 == 0) return 0;
-    if (!CreateModelInstance(0x1565205f, 0xd94352ed, &res, lod)) return 0;
+    if (!SP::CreateModelInstance(0x1565205f, 0xd94352ed, (SP::cModelInstance**)&res, lod)) return 0;
   }
   void* mem = gModelNodeAlloc.Alloc();
   cModelNode* n = mem ? new (mem) cModelNode(this) : 0;
@@ -7284,7 +7280,7 @@ ListenerResource::~ListenerResource()
 bool ListenerResource::Shutdown()
 {
     mpOwner = 0;
-    for (RBNodeBase* n = mListeners.mAnchor.mpNodeLeft; n != &mListeners.mAnchor; n = RBTreeIncrement(n))
+    for (RBNodeBase* n = mListeners.mAnchor.mpNodeLeft; n != &mListeners.mAnchor; n = (RBNodeBase*)RBTreeIncrement((RBNode*)n))
         ((MapNode*)n)->mpValue->Notify();
     mListeners.clear();
     return true;
@@ -7299,11 +7295,11 @@ void ListenerResource::RemoveListener(unsigned key)
         RBNodeBase* node = it.mpNode;
         ((MapNode*)node)->mpValue->Notify();
         --mListeners.mnSize;
-        RBTreeIncrement(node);
+        RBTreeIncrement((RBNode*)node);
         RBTreeErase(node, &mListeners.mAnchor);
         IListenerV* pRelease = ((MapNode*)node)->mpValue;
         if (pRelease) pRelease->Release();
-        EASTL_allocator_deallocate(node);
+        operator delete[](node);
     }
 }
 
@@ -8007,7 +8003,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
         if (entry->m1c == 0 || entry->mpJob != job) {
           ((VecBase*)scratch)->DestroyRange((void**)scratch[0], (void**)scratch[1]);
           if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
-            operator_delete__(scratch[0]);
+            operator delete[](scratch[0]);
           if (job != 0)
             job->Release();
           CModelWorld_ReleaseModel753270(model);
@@ -8020,7 +8016,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
     FinishBackgroundLoad_00751560(self, 0, entry);
     ((VecBase*)scratch)->DestroyRange((void**)scratch[0], (void**)scratch[1]);
     if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
-      operator_delete__(scratch[0]);
+      operator delete[](scratch[0]);
     if (job != 0)
       job->Release();
     CModelWorld_ReleaseModel753270(model);
@@ -8044,7 +8040,7 @@ void TreeWalker_00753540::ForEach(float a, float b)
   void* end = (char*)this + 0x10;
   while (n != end) {
     ((NodeRunThunk*)((TreeNode_00753540*)n)->mObject)->Run(a, b);
-    n = RBTreeIncrement(n);
+    n = (RBNodeBase*)RBTreeIncrement((RBNode*)n);
   }
 }
 
@@ -8058,7 +8054,7 @@ inline MWGroupFixedVecStorage::~MWGroupFixedVecStorage()
 {
   void* p = mpBegin;
   if (p != 0 && p != mpInline)
-    operator_delete__(p);
+    operator delete[](p);
 }
 
 // @ 0x00753630

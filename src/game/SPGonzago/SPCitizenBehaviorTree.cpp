@@ -37,6 +37,8 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace SP { void* CinematicManager(); }  // 0x00b3d4e0
 void operator delete[](void*);  // 0x00f47380
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 float* FUN_00d917f0(float*, void*);  // 0x00d917f0
@@ -235,7 +237,6 @@ typedef void  (__thiscall* FnV)(void*);
 typedef void  (__thiscall* Fn1)(void*, u32);
 typedef void* (__thiscall* FnP)(void*);
 typedef u32   (__thiscall* FnU1P)(void*, void*);
-void* FUN_00b3d4e0();                                        // 0x00b3d4e0
 struct Vec3f;
 struct C14750 { void Do(u32); };                           // 0x00c14750
 struct BC3DF0 { u8   Do(u32); };                           // 0x00bc3df0
@@ -317,7 +318,6 @@ struct PlanetModel_s00d9_22f0 {
     Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float minDist, float maxDist); // 0x00b81780
     Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* pos);                               // 0x00b815a0
 };
-int   GetPlayerEmpireID();                                 // 0x01021090
 struct EffectMgr {                                         // 0x00b3d240 returns this
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
     PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
@@ -1674,13 +1674,13 @@ bool FUN_00d91570(void* self, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
     Vec3f local;
     ((FnV)((void**)s->mpVtbl)[0xec / 4])(s);
     ((C14750*)c)->Do(0);
-    u32 id = ((BC64A0*)FUN_00b3d4e0())
+    u32 id = ((BC64A0*)SP::CinematicManager())
                  ->Do(0x499c0285, 0xa080e6cd,
                       (u32)((FnP)((void**)s->mpVtbl)[0x2c / 4])(s),
                       ((FnU1P)((void**)s->mpVtbl)[0x5c / 4])(s, &local));
     *out = id;
     if (id != 0xffffffff) {
-        ((BC4900*)FUN_00b3d4e0())->Do(id, (u32)c, 0);
+        ((BC4900*)SP::CinematicManager())->Do(id, (u32)c, 0);
         return true;
     }
     return false;
@@ -1689,15 +1689,15 @@ bool FUN_00d91570(void* self, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
 // @ 0x00d91600
 bool FUN_00d91600(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32* p)
 {
-    u8 r = ((BC3DF0*)FUN_00b3d4e0())->Do(*p);
+    u8 r = ((BC3DF0*)SP::CinematicManager())->Do(*p);
     return r == 0;
 }
 
 // @ 0x00d91620
 void FUN_00d91620(u32 p1, u32 a1, u32 a2, u32 a3, u32 a4, u32* p)
 {
-    ((BC52A0*)FUN_00b3d4e0())->Do(*p, p1);
-    ((BC5040*)FUN_00b3d4e0())->Do(*p);
+    ((BC52A0*)SP::CinematicManager())->Do(*p, p1);
+    ((BC5040*)SP::CinematicManager())->Do(*p);
 }
 
 // @ 0x00d91650
@@ -2140,7 +2140,7 @@ bool FUN_00d92cc0(Creature_s00d9_22f0* c, int, int, int, int, DangerState* st)
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         c->SetState(4);
-        if (st->mEmpire == GetPlayerEmpireID()) {
+        if (st->mEmpire == SP::GetPlayerEmpireID()) {
             if (c->GetCity() != 0) {
                 c->GetCity()->mCounter2D0++;
             }

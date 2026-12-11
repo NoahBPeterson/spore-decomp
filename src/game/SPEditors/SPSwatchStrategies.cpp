@@ -53,6 +53,9 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
+int GetRecorderState();  // 0x00435e90
 void operator delete[](void*);  // 0x00f47380
 struct LayeredObject;
 namespace SP {
@@ -850,7 +853,6 @@ cRenderManager* RenderManager();  // 0x0067cad0
 namespace SP {
 }
 namespace SP {
-int GetAudioSystem();                        // 0x00435e90
 }
 namespace SP {
 }
@@ -2506,7 +2508,6 @@ class cSPSwatchManager_s005f_4310 {
 };
 }
 namespace SP {
-cSPSwatchManager_s005f_4310* SwatchManager_s005f_4310();  // 0x00401020
 }
 namespace SP {
 class cICameraController_s005f_4310 {
@@ -3974,7 +3975,7 @@ bool cSPSwatch_s005f_2780::DoMessage(IWindow_s005f_2780* window, const Message_s
           const bool right = IsMouseButtonDown(0x3ea);
           const bool middle = IsMouseButtonDown(0x3e9);
           if (!left && !right && !middle) {
-            RecordEvent2(0xbb58117e, GetAudioSystem());
+            RecordEvent2(0xbb58117e, GetRecorderState());
             OnMouseEnter();
           }
         }
@@ -4744,7 +4745,7 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
   if (!mIsLocked && available)
     mWantToRenderModel = true;
 
-  cSPPaletteItemRollover_s005f_4310* rollover = SwatchManager_s005f_4310()->GetSwatchRollover();
+  cSPPaletteItemRollover_s005f_4310* rollover = ((cSPSwatchManager_s005f_4310*)SP::SwatchManager())->GetSwatchRollover();
   if (rollover != 0 && mAllowTooltip) {
     cSPPaletteItemRollover_s005f_4310* rollover2 = mInfo->mRollover;
     if (rollover2 != 0 && mInfo->mUseModelKeyForCost) {
@@ -4817,11 +4818,11 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
         return;
       if (mIsLocked)
         return;
-      RecordEvent2(0x4fc39619, GetAudioSystem());
+      RecordEvent2(0x4fc39619, GetRecorderState());
       return;
     }
     if (status == 3) {
-      RecordEvent2(0xdc91625a, GetAudioSystem());
+      RecordEvent2(0xdc91625a, GetRecorderState());
       return;
     }
     if (status != 1)
@@ -4845,7 +4846,7 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
     Point2D_s005f_4310 mousePos;
     WindowManager_s005f_4310()->GetMousePosition(&mousePos);
     mOriginalMousePosition = mousePos;
-    cSPPaletteItemRollover_s005f_4310* rollover = SwatchManager_s005f_4310()->GetSwatchRollover();
+    cSPPaletteItemRollover_s005f_4310* rollover = ((cSPSwatchManager_s005f_4310*)SP::SwatchManager())->GetSwatchRollover();
     if (rollover != 0) {
       cSPPaletteItemRollover_s005f_4310* rollover2 = mInfo->mRollover;
       if (rollover2 != 0)

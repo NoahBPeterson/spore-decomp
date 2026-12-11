@@ -13,6 +13,7 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
 };
@@ -1188,7 +1189,6 @@ void __fastcall FUN_00c50460(void* ecx_this, void* edx)
     ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
-extern "C" void* __cdecl FUN_00b3d480v();                // 0x00b3d480 SP::CastingManager
 
 struct CreatureBase {
     void DestroyEffect_00c17350(int effect, int b);      // 0x00c17350
@@ -1226,7 +1226,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
                 uint32_t political = mPoliticalID;
                 if (FUN_00c03180b(a) == political) {
                     ((CreatureBase*)a)->DestroyEffect_00c17350(eff, 1);
-                    ((GameCreature*)FUN_00b3d480v())->FUN_00aca360(a);
+                    ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
                 }
             }
         }

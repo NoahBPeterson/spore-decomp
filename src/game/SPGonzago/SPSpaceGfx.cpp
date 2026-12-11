@@ -22,6 +22,7 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+namespace SP { unsigned int GetActiveStarID(); }  // 0x01021230
 struct TimerOwner {  // defined in SPGonzago/_at_00af0000.cpp
     void Dtor();  // 0x00af1430
     TimerOwner* Ctor();  // 0x00af14b0
@@ -42,7 +43,6 @@ struct RBNode;
 using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 static const float kOne = 1.0f;              // 0x01485720  1.0f
 static const float kColorScale = 255.0f;       // 0x013eecd4  1/255
 extern const float kGalaxyOffsetA; // 0x016df3a8
@@ -225,7 +225,6 @@ public:
     uint8_t pad12c[0x10];                              // +0x12c
     void* mp13c;                                       // +0x13c
 };
-extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 void* operator_delete_array(void* p);                  // 0x00f47380
@@ -1060,7 +1059,7 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
         xform.mfScale = kOne;
         xform.mOrientation.Assign(kIdentityMatrix);
 
-        Vec3* pPos = ((PositionOwner_s0103_6830*)FUN_01021230())->FUN_00c8b360();
+        Vec3* pPos = ((PositionOwner_s0103_6830*)SP::GetActiveStarID())->FUN_00c8b360();
         xform.mPosition = *pPos;
         xform.mFlags |= 4;
         xform.mnChangeCount++;

@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_010d4280();
 extern "C" void FUN_010d4b00();
 extern "C" void FUN_010d4ed0();
 extern "C" void FUN_010ebc80();
@@ -30,6 +29,8 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
+void* hkCapsuleCapsuleAgent__create(void const*, void const*, void const*, void*);  // 0x010d4280
+void NoOp();  // 0x00c2e4e0
 #pragma intrinsic(__rdtsc)
 
 // ---- items of slice s010cfcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1139,8 +1140,6 @@ struct hkConvexListHullBody : hkCdBody_s010d_cd40 {
 
 // ---- items of slice s010df100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls;                                                // 0x016e4174
-extern void __cdecl hkAgentDefaultFunc();            // 0x00c2e4e0 (shared no-op used for the unused function slots)
-extern void __cdecl hkAgentDefaultLinearCastFunc_s010d_f100();   // 0x00c2e4e0 too: the linear-cast default, which the linker folded with hkAgentDefaultFunc
 class hkVector4_s010d_f100 { public: float x, y, z, w; };
 class hkQuaternion_s010d_f100 { public:
     hkVector4_s010d_f100 m_vec;
@@ -3416,7 +3415,7 @@ void __cdecl hkCapsuleCapsuleAgent__registerAgent(hkCollisionDispatcher_s010d_47
     hkAgentFuncs funcs;
     funcs.m_isFlipped = 0;
     funcs.m_isPredictive = 0;
-    funcs.m_createFunc = (hkAgentCreateFunc)FUN_010d4280;
+    funcs.m_createFunc = (hkAgentCreateFunc)(void (__cdecl*)())&hkCapsuleCapsuleAgent__create;
     funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc)FUN_010d4ed0;
     funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc)FUN_010d4b00;
     funcs.m_linearCastFunc = (hkAgentLinearCastFunc)FUN_010ebc80;
@@ -5286,8 +5285,8 @@ void __cdecl hkPhantomAgent::registerAgent(hkCollisionDispatcher_s010d_f100* dis
     f.m_isFlipped = 0;
     f.m_createFunc = &hkPhantomAgent::createPhantomAgent;
     f.m_getPenetrationsFunc = &hkPhantomAgent::staticGetPenetrations;
-    f.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_f100)&hkAgentDefaultFunc;
-    f.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_f100)&hkAgentDefaultLinearCastFunc_s010d_f100;
+    f.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_f100)&NoOp;
+    f.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_f100)&NoOp;
     f.m_isPredictive = 1;
     dispatcher->registerCollisionAgent(f, HK_SHAPE_PHANTOM_CALLBACK, -1);
     dispatcher->registerCollisionAgent(f, -1, HK_SHAPE_PHANTOM_CALLBACK);

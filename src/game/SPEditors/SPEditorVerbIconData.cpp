@@ -8,6 +8,8 @@
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include <intrin.h>
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -196,7 +198,6 @@ struct CreatureStats {
 };
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s005e_5470* list, uint32_t id, uint32_t* out);      // 0x006a12a0
 extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out);    // 0x006a1250
 extern "C" bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out);           // 0x006a1200
 extern "C" bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out);   // 0x006a1360
@@ -307,21 +308,21 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   }
   if (mConfig->HasProperty(0x4abbb0d)) {
     uint32_t value;
-    GetPropertyAsKeyInstance(mConfig, 0x4abbb0d, &value);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mConfig, 0x4abbb0d, &value);
     mTypeId = value;
   } else {
     mTypeId = 0;
   }
   mField28 = -1;
-  GetPropertyAsKeyInstance(mConfig, 0x4d7ff37, (uint32_t*)&mField28);
+  SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mConfig, 0x4d7ff37, (uint32_t*)&mField28);
   mPad90 = 0;
-  GetPropertyAsKeyInstance(mConfig, 0x626efe0, &mPad90);
+  SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mConfig, 0x626efe0, &mPad90);
   mPad94 = 0;
-  GetPropertyAsKeyInstance(mConfig, 0x62cc8d9, &mPad94);
+  SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mConfig, 0x62cc8d9, &mPad94);
   mPad98 = 0;
-  GetPropertyAsKeyInstance(mConfig, 0xc4548d94, &mPad98);
+  SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mConfig, 0xc4548d94, &mPad98);
   mPad2c[4] = 0;
-  GetPropertyAsKeyInstance(mConfig, 0x631d7b6, &mPad2c[4]);
+  SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mConfig, 0x631d7b6, &mPad2c[4]);
   GetPropertyAsKey_006a1250(mConfig, 0x64a5775, (PropKey_s005e_5470*)&mField40);
   mField44 = 0x510a95b;
   mField48 = 0x40464100;

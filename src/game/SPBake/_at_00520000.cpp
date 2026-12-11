@@ -6,6 +6,7 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+namespace SP { namespace EditorUtils { float GetExactSkinRadiusFromVertebra(float); } }  // 0x004a5b70
 struct ParticleSelectEntry;
 struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
@@ -411,7 +412,6 @@ float g_150cb04 = 0.7f;                                                         
 struct Vec3 { float x, y, z; };
 Vec3 __cdecl Vec3Sub(const Vec3& a, const Vec3& b);                 // 0041db10
 void __cdecl MakeBoneTip(Vec3* out, const Vec3* p, const Vec3* q, float r);   // 004a5c70
-float __cdecl GetExactSkinRadiusFromVertebra(float v);              // 004a5b70 (SP::EditorUtils)
 struct Row {                       // one output row: four bone bytes and four weights (0x14 bytes)
     unsigned char bone[4];
     float         weight[4];
@@ -1577,7 +1577,7 @@ extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int 
                     Bone* bone = &bones[b];
                     Vec3 tip;
                     MakeBoneTip(&tip, &bone->b, &bone->a, bone->radius);
-                    float skinRadius = GetExactSkinRadiusFromVertebra(bone->radius);
+                    float skinRadius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(bone->radius);
                     Vec3 rel = Vec3Sub(*pt, tip);
                     Vec3 relCopy = rel;
                     float dist = VectorLength((Vector3_s0040_a9c0 const*)&relCopy) - skinRadius;

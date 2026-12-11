@@ -41,6 +41,9 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct SlotMessage;
 namespace eastl { struct rbtree_node_base; }
 struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
@@ -1203,7 +1206,6 @@ void* __cdecl GetActivePlanet();                                  // 0x01021260
 cSPSimulatorSpaceGame_s0105_a110* __cdecl SpaceGameGet_s0105_a110();                    // 0x01002bd0
 cToolManager* __cdecl NounManager_s0105_a110();                              // 0x00b3d300
 void* __cdecl FUN_00c0c380(void* pObject);                        // 0x00c0c380
-void* __cdecl FUN_00b3d480();                                     // 0x00b3d480
 void* __cdecl FUN_00ace2c0();                                     // 0x00ace2c0
 extern "C" void* __cdecl FUN_00ac9dd0(void* pList, const Vector3& position); // 0x00ac9dd0
 void* __cdecl FUN_00acd9d0();                                     // 0x00acd9d0
@@ -1314,7 +1316,6 @@ class cEffectFactory;
 cGameNounManager_s0105_b960* NounManager_s0105_b960();                                     // 0x00b3d300
 cSpaceGame* SpaceGameGet_s0105_b960();                                          // 0x01002bd0
 cPlanetModel_s0105_b960* PlanetModel_s0105_b960();                                         // 0x00b3d350 (getter)
-uint32_t GetPlayerEmpireID();                                         // 0x01021090
 inline void* operator new(size_t n, const char* name, int flags, int debugFlags, int file, int line)
 {
     return operator new[](n, name, flags, debugFlags, (char const*)file, line);
@@ -2180,7 +2181,6 @@ public:
     bool DoMissionsPreventHostility(cPlanet_s0105_93e0* planet, const ResourceKey_s0105_93e0& toolID);   // 0x00fedea0
     void* CreateMissionFromID(uint32_t missionID, cPlanetRecord_s0105_93e0* planet, int a, int b);   // 0x00fec590
 };
-cMissionManager* GetMissionManager();                               // 0x00feb9f0
 class cEmpire_s0105_93e0;
 class cPlayerEmpireHolder {
 public:
@@ -4569,7 +4569,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
     cGameObject_s0105_93e0* pOwner = pTool->mpToolOwner;
     cSpaceShip* pShip;
     if (pOwner && (pShip = pOwner->Cast(0xb033b403)) != 0 && pShip->mnDisabled == 0) {
-        if (!GetMissionManager()->DoMissionsPreventHostility((cPlanet_s0105_93e0*)GetActivePlanet(), pTool->GetToolID())) {
+        if (!((cMissionManager*)SP::GetMissionManager())->DoMissionsPreventHostility((cPlanet_s0105_93e0*)GetActivePlanet(), pTool->GetToolID())) {
             cNounManager* pNouns = NounManager_s0105_93e0();
             void* pCities = pNouns->GetCityList();
             cCity_s0105_93e0* pCity = FindCityAt(pCities, position);
@@ -4591,9 +4591,9 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
                     float delta = pTool->GetRelationshipDelta();
                     float reaction = 0.0f;
                     if (delta > 0.0f)
-                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e56a, delta);
+                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), SP::GetPlayerEmpireID(), 0x526e56a, delta);
                     if (delta < 0.0f)
-                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e545, fabsf_(delta));
+                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), SP::GetPlayerEmpireID(), 0x526e545, fabsf_(delta));
                     DoCommunityReaction(pCity, reaction, pCity->mLocation.GetPosition());
                 }
             }
@@ -4604,7 +4604,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         }
 
         if (pTool->GetGalacticRelationshipDelta() != 0.0f && pTool->GetGalacticRelationshipRadius() > 0.0f) {
-            uint32_t playerEmpire = GetPlayerEmpireID();
+            uint32_t playerEmpire = SP::GetPlayerEmpireID();
             StarManager()->UpdateStarRecords();
             float delta = pTool->GetGalacticRelationshipDelta();
             float radius = pTool->GetGalacticRelationshipRadius();
@@ -4643,7 +4643,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         cPlanetRecord_s0105_93e0* pRecord = GetActivePlanetRecord();
         if (pRecord) {
             uint32_t ownerID = pRecord->GetOwner()->GetEmpireID();
-            if (ownerID != (uint32_t)-1 && ownerID != GetPlayerEmpireID()) {
+            if (ownerID != (uint32_t)-1 && ownerID != SP::GetPlayerEmpireID()) {
                 cTradeRouteManager* pTradeRoutes = StarManager()->GetTradeRouteManager();
                 if (pTradeRoutes->HasTradeRoute(pRecord->GetTradeRouteStar(), ownerID))
                     pTradeRoutes->ResetPlayerProgressOnTradeRoute(pRecord->GetTradeRouteStar(), ownerID, 100.0f);
@@ -4656,7 +4656,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         CreateCommEvent(0x16f8fdb4,
                         StarManager()->GetEmpireByID(GetPlayerEmpire_s0105_93e0()->GetEmpireID()),
                         ResourceKey_s0105_93e0(), ResourceKey_s0105_93e0(), homeStarID, 0, keyC, keyD);
-        ChangeStarEmpireOwnership(GetPlayerEmpire_s0105_93e0(), GetPlayerEmpireID());
+        ChangeStarEmpireOwnership(GetPlayerEmpire_s0105_93e0(), SP::GetPlayerEmpireID());
     } else if (pTool->GetToolID() == kToolCallForBackup) {
         PosseList* pPosse = GetUFOSimulator_s0105_93e0()->GetPosse();
         uint32_t count = 0;
@@ -4664,12 +4664,12 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
             ++count;
         if (count == NounManager2()->GetPosseHolder()->mnMaxPosseSize)
             ((cDepthCounter*)NounManager2()->GetPosseHolder())->Increment(1);
-        cPosseMember* pMember = GetUFOSimulator_s0105_93e0()->AddPosseMember(GetPlayerEmpireID(), 1);
+        cPosseMember* pMember = GetUFOSimulator_s0105_93e0()->AddPosseMember(SP::GetPlayerEmpireID(), 1);
         pMember->SetTargetPosition(position);
         ((UFO*)pMember)->func3daa0((float)sqrt(position.x * position.x + (position.y * position.y + position.z * position.z)));
         pMember->MoveTo(position);
     } else if (pTool->GetToolID() == kToolRaiderRally) {
-        cRaidEvent* pRaid = CastToRaidEvent(GetMissionManager()->CreateMissionFromID(0xbe436935, GetActivePlanetRecord(), 0, 0));
+        cRaidEvent* pRaid = CastToRaidEvent(((cMissionManager*)SP::GetMissionManager())->CreateMissionFromID(0xbe436935, GetActivePlanetRecord(), 0, 0));
         if (pRaid) {
             ReleaseCreaturePosse((cPlanet_s0105_93e0*)GetActivePlanet());
             pRaid->SetTargetEmpire(0);
@@ -4791,7 +4791,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                     if (!pUFO || pUFO->field714 == 0 || pUFO->field714 == 7) {
                         FUN_00c0c380(pSpatial);
                         if (pBuilding->byte_b67) {
-                            FUN_00acd2d0(FUN_00b3d480(), pBuilding);
+                            FUN_00acd2d0(SP::CastingManager(), pBuilding);
                         }
                         pBuilding->field2b0 = 4;
 
@@ -5202,7 +5202,7 @@ bool cSPCityMarkerStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, const
 {
     if (cSPDefaultProjectileWeapon::DoToolAction(pTool, position, a3, 0)) {
         FUN_00fdc340(position, g_radius100);
-        SimSingleton::Get()->AddMarker((void*)&FUN_01058c90, (int)GetPlayerEmpireID(), &position,
+        SimSingleton::Get()->AddMarker((void*)&FUN_01058c90, (int)SP::GetPlayerEmpireID(), &position,
                                        0, 0xfd701f6f, 0, 0, 0);
         return true;
     }

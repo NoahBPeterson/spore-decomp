@@ -36,6 +36,8 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP { class cSPSwatch_s005f_07e0; }
 struct cSPEditorColorPicker_s005a_4250 {  // defined in SPEditors/SPEditorColorPicker.cpp
     void SetDefault();  // 0x005a4fb0
@@ -925,7 +927,6 @@ struct AppPropsHolder {
 extern AppPropsHolder* g_AppProps;  // 0x15fd918
 struct SwatchHelper {
 };
-SwatchHelper* SwatchOwner();  // 0x401020
 namespace EA {
 namespace Messaging {
 void __cdecl RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x571db0
@@ -1346,7 +1347,6 @@ class cSPSwatchManager { public:
 };
 }
 namespace SP {
-cSPSwatchManager* GetSwatchManager();  // 0x00401020
 }
 namespace SP {
 struct cSPPaletteSubCategoryUI_s005c_53c0 {
@@ -2653,7 +2653,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     }
   }
   if (mPreviewSwatch) {
-    ((SP::cSPSwatchManager*)SwatchOwner())->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)mPreviewSwatch);
+    ((SP::cSPSwatchManager*)SP::SwatchManager())->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)mPreviewSwatch);
     ResetRef(&mPreviewSwatch, 4);
   }
   if (mWinPageButtons) ResetRef(&mWinPageButtons, 4);
@@ -2903,7 +2903,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
 
     IWindow* swatchWin = mLayout.mp->FindWindowByID(0x530c27bc, 1);
     if (swatchWin) {
-      mPreviewSwatch = GetSwatchManager()->CreateSwatch(0);
+      mPreviewSwatch = SP::SwatchManager()->CreateSwatch(0);
       if (mPreviewSwatch.mp) {
         Key swatchKey;
         swatchKey.mInstance = 0xef4519ff;

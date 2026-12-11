@@ -12,6 +12,8 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -70,12 +72,10 @@ struct WStrEmpty {
     WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
     ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
 };
-bool __cdecl WStrEquals(const WStrEmpty* s, const wchar_t* lit);  // 006ab760
 void* __cdecl SP_StringDetokenizer();                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out); // 00410370
-void __cdecl SetNumberStringD(double v, wchar_t* buf, unsigned cap, int flags);  // 00881ea0
 void __cdecl SetNumberStringI(__int64 v, wchar_t* buf, unsigned cap);             // 00881ae0
 struct cTokenTranslator : cTranslatorBase {
     IRef* mpPropList;                                            // +8
@@ -136,7 +136,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
             if (!VFN(d2, 0x10, bool(__thiscall*)(void*, const wchar_t*, void*))(d2, t2, &str2))
                 return result;
         }
-        if (WStrEquals(&str2, L"1"))
+        if (FUN_006ab760(&str2, L"1"))
             out->append(s.mpBegin + idx[1] + 1);
         else
             out->append(s.mpBegin + idx[2] + 1);
@@ -164,7 +164,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
             unsigned id = wcstoul(tok + 13, 0, 16);
             float fv;
             if (GetFloatProperty(mpPropList, id, &fv)) {
-                SetNumberStringD((double)fv, buf, 0x100, 0);
+                EA::Locale::SetNumberString((double)fv, buf, 0x100, 0);
                 out->append(buf);
                 result = true;
             }

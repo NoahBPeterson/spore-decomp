@@ -7,6 +7,7 @@
 #include <windows.h>
 #include <string.h>
 #include <wchar.h>
+void f_47410(void*, void*);  // 0x00f47410
 
 // ---- items of slice s00928b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -59,7 +60,6 @@ public:
 }
 }
 extern "C" void* SP_Pool_AllocGlobal(uint32 size, uint32* pActual, void* ctx); // 0x00928ad0
-extern "C" void  operator_delete__f47410(void* p, void* ctx);                  // 0x00f47410
 // ---- items of slice s00928b00 end
 
 // @ 0x00928b00
@@ -167,7 +167,7 @@ StackAllocator_s0092_8b00::StackAllocator_s0092_8b00(void* pBlock, uint32 blockS
     mpCurrentObjectBegin = 0;
     mpCurrentObjectEnd = 0;
     mpCoreAllocationFunction = alloc ? alloc : &SP_Pool_AllocGlobal;
-    mpCoreFreeFunction = free ? free : &operator_delete__f47410;
+    mpCoreFreeFunction = free ? free : (void (__cdecl*)(void*, void*))&f_47410;
     mpCoreFunctionContext = 0;
     mpTopBookmark = 0;
     if (blockSize != 0xffffffff)

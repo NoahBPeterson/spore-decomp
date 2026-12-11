@@ -35,6 +35,8 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
 struct ResourceKeyRec;
 namespace SP { class cSPEditorResourceFactory_s0057_44b0; }
 struct cGalaxyGameEntryImpl {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
@@ -795,7 +797,6 @@ class IOnlineManager {
 };
 }
 namespace SP {
-IOnlineManager* OnlineManager();  // FUN_00607a60
 }
 namespace SP {
 class IGameCamera {
@@ -1996,8 +1997,8 @@ namespace SP {
 void cSPEditorUI_s005d_cd80::OnSaveRequested()
 {
   if (((SP::cAppModeEditorBase_s0057_9e20*)mApp)->GetEditorSaveability() == 3) {
-    if (OnlineManager()->IsLoggedIn()) {
-      IOnlineManager* online = OnlineManager();
+    if (((IOnlineManager*)SP::Pollen::AuthManager())->IsLoggedIn()) {
+      IOnlineManager* online = (IOnlineManager*)SP::Pollen::AuthManager();
       online->SetState(0);
       online->Update();
       mCurrentCommand = 0x10a;

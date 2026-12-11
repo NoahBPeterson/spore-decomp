@@ -27,6 +27,7 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+void NoOp();  // 0x00c2e4e0
 namespace SP {
 struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
     int Contains(float const*);  // 0x005f2350
@@ -58,8 +59,6 @@ extern "C" void AnchorWindowToWindow_00807340(PieWindow* target, PieWindow* anch
 
 char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
 extern "C" void* GetDefaultAllocator_009512c0();                                                             // 0x009512c0
-void EASTLFree(void* p);                                                                // 0x00f47380
-void OnPieMenuLayoutReload(void*, cSPUILayout*, bool);                                  // 0x00c2e4e0
 void UpdateMouseFocus(int);                                                             // 0x00804f50
 
 template <typename T>
@@ -348,7 +347,7 @@ struct PieItemVector : public eastl::VectorBase<cPieMenuItemInfo, eastl::sp_vect
     PieItemVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~PieItemVector() {
         DestroyRange(mpBegin, mpEnd);
-        if (mpBegin && HasHeapHeader(mpBegin)) EASTLFree(mpBegin);
+        if (mpBegin && HasHeapHeader(mpBegin)) operator delete[](mpBegin);
     }
     void DestroyRange(cPieMenuItemInfo* first, cPieMenuItemInfo* last); // 0x00819f10 (callee ignores ecx)
     void Clear() {
@@ -1403,7 +1402,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     if (pk->mInstance != 0 || pk->mType != 0 || pk->mGroup != 0) {
         if (mMenuLayout.Init(*pk, true, 0x5b598fa)) {
             mMenuLayout.SetParentWin(0, false, 0x5b598fa);
-            mMenuLayout.SetReloadCallback(OnPieMenuLayoutReload, this);
+            mMenuLayout.SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&NoOp, this);
             ReloadIcons();
         }
     }
@@ -1411,7 +1410,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     *pk2 = *k1;
     if (mItemLayout.Init(*pk2, true, 0x5b598fa)) {
         mItemLayout.SetParentWin(0, false, 0x5b598fa);
-        mItemLayout.SetReloadCallback(OnPieMenuLayoutReload, this);
+        mItemLayout.SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&NoOp, this);
         return true;
     }
     return false;
@@ -1447,7 +1446,7 @@ void PieItemVector::DoInsertValue(cPieMenuItemInfo* pos, const cPieMenuItemInfo*
     cPieMenuItemInfo* oe = mpEnd;
     cPieMenuItemInfo* ne = UninitializedCopyPieItems(pos, oe, np + 1);
     DestroyPieItemsAdv(pos, oe, np + 1);
-    if (mpBegin && HasHeapHeader(mpBegin)) EASTLFree(mpBegin);
+    if (mpBegin && HasHeapHeader(mpBegin)) operator delete[](mpBegin);
     mpBegin = nb;
     mpEnd = ne;
     mpCapacity = nb + cap;

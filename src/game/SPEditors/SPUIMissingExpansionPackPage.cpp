@@ -21,6 +21,8 @@ extern char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
@@ -99,7 +101,6 @@ struct AssetDirectory {
   bool GetServerId(const void* key, unsigned long long* out, int flag) const;   // 0x0054e530
 };
 struct DownloadMgr_s0067_1840 { char pad[0x58]; AssetDirectory* mpAssets; };
-IAuthManager_s0067_1840* __cdecl Pollen_AuthManager();                     // 0x00607a60
 extern "C" DownloadMgr_s0067_1840* __cdecl Pollinator_0067cb30();                            // 0x0067cb30
 // ---- items of slice s00671840 end
 
@@ -193,7 +194,7 @@ void MissingPage::SetVisibility(int vis)
 // @ 0x00671840
 bool MissingPage::ShowMissingExpansionPacks(const void* key)
 {
-    const bool offline = Pollen_AuthManager()->IsOffline();
+    const bool offline = ((IAuthManager_s0067_1840*)SP::Pollen::AuthManager())->IsOffline();
 
     void* content = mpContentWin;
     void* flagWin = (void*)((FnVi2ii)((VObj*)content)->vt[0xf0 / 4])(content, 0x34a5bc7a, 1);

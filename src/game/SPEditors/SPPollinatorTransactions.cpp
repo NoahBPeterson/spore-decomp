@@ -52,6 +52,8 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace SP {
 namespace Pollen {
 struct AssetIdSetFreeTable {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
@@ -550,7 +552,6 @@ struct IResourceManager_s0061_6360 {
     virtual bool Dispose();
     virtual bool GetResource(const ResourceKey_s0061_6360* key, void* dst, void* a, void* b, void* c, void* d);   // 0x0c
 };
-IResourceManager_s0061_6360* GetManager2_s0061_6360();   // 0x008de1a0
 IMessageServer* GetMessageServer2();     // 0x00883860 (EA::Messaging::GetServer)
 struct IWorkerObj { virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4(); virtual int s5(); virtual int s6(); virtual int s7(); virtual int s8(); virtual int s9(); virtual int s10(); virtual int s11(); virtual int s12(); virtual int s13(); virtual int s14(); virtual int s15(); virtual void Fn40(int v); };
 struct IWorker {
@@ -3708,7 +3709,7 @@ bool cTxF::HandleResult(int err, void* a, void* b)
 {
     bool ok = false;
     if (err == 0) {
-        if (GetManager2_s0061_6360()->GetResource(&mKey, 0, 0, 0, 0, 0))
+        if (((IResourceManager_s0061_6360*)EA::ResourceMan::GetManager())->GetResource(&mKey, 0, 0, 0, 0, 0))
             ok = true;
     }
     if (mpWorker) mpWorker->Fn24();

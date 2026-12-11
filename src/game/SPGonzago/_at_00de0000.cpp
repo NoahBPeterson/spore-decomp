@@ -5,6 +5,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+bool IsKeyDown(unsigned int, unsigned int);  // 0x008d3200
 void operator delete[](void*);  // 0x00f47380
 struct cKey3;
 namespace eastl { struct rbtree_node_base; }
@@ -215,8 +219,6 @@ struct CBigEditorObject {
     void Activate(char, const char* tag, char); // 0xe3e350
 };
 CSimState*       __cdecl FUN_00b3d360();        // 0xb3d360
-CPlanetModel*    __cdecl SP_PlanetModel();      // 0xb3d350
-CBigEditorObject* __cdecl FUN_00b3d410();       // 0xb3d410
 struct CWString {
     wchar_t* mpBegin;   // +0x00
     wchar_t* mpEnd;     // +0x04
@@ -233,11 +235,10 @@ struct CDe1d8Block {
     unsigned int mCap;          // +0x08
     void Destroy();             // 0x4b5440
 };
-void __cdecl EA_OperatorDelete(void* p);      // 0xf47380
 __forceinline void FreeStringBuffer(wchar_t* begin, wchar_t* cap) {
     long bytes = (long)((char*)cap - (char*)begin);
     if (((bytes & ~1L) > 2) && begin != 0)
-        EA_OperatorDelete(begin);
+        operator delete[](begin);
 }
 struct CGGEUserData {
     void*           mpVtbl00;      // +0x000
@@ -820,14 +821,11 @@ extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 extern "C" void* __cdecl FUN_0067dd50();   // 0x67dd50
 extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
 extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
-extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
 extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl FUN_00804ed0(void* a, void* b);          // 0x804ed0
 extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
-extern "C" bool  __cdecl FUN_008d3200(int a, int b);              // 0x8d3200
-extern "C" void* __cdecl FUN_00921580(void* node);                // 0x921580  RBTreeIncrement
 extern "C" void  __cdecl FUN_00ddc8d0();                          // 0xddc8d0  final teardown
 extern "C" void  __fastcall FUN_0067c3b0(void* self, int, int hint, char flag);      // 0x67c3b0  UIHints::Next
 extern "C" void  __fastcall FUN_007c4010(void* self, int, uint32_t* out);            // 0x7c4010  cViewer::GetRect
@@ -1165,13 +1163,13 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             mTree58.mCount = 0;
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                FUN_00b3d410()->Activate(0, (const char*)0x1654c05, 0);
+                ((CBigEditorObject*)SP::Adjectives())->Activate(0, (const char*)0x1654c05, 0);
         }
     } else if (DAT_016a0e08 == 0) {
         if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                FUN_00b3d410()->Activate(0, (const char*)0x2ccd1d2, 0);
+                ((CBigEditorObject*)SP::Adjectives())->Activate(0, (const char*)0x2ccd1d2, 0);
         }
     } else {
         DAT_016a140c = 1;
@@ -1181,7 +1179,7 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             count++;
         CSimState* target = FUN_00b3d360();
         target->mSink.SetMinimap(roundedY, roundedX);
-        ((cPlanetModel_s00b8_c330*)SP_PlanetModel())->UpdateMinimap(roundedY, 0, 0);
+        ((cPlanetModel_s00b8_c330*)SP::PlanetModel())->UpdateMinimap(roundedY, 0, 0);
         if (count != DAT_016a1408)
             DAT_016a1408 = count;
     }
@@ -1854,7 +1852,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     }
 
     // Release every handler stored in the map at +0x124.
-    for (void* node = self->mpMapFirst; node != &self->mpMapSentinel; node = FUN_00921580(node)) {
+    for (void* node = self->mpMapFirst; node != &self->mpMapSentinel; node = RBTreeIncrement(node)) {
         void* handler = *(void**)((char*)node + 0x14);
         VCall0(handler, 0xf);                    // vt +0x3c
     }
@@ -2076,7 +2074,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         float v = FUN_00dde5c0(self->mp198, 0);
         float av = v < 0 ? -v : v;
         void* p;
-        if (FUN_008d3200(0x11, 0x3ff) && FUN_008d3200(0x10, 0x3ff)) {
+        if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
             p = self->mp170;
             if (p && g_fAbsThreshold < av && !VCallC(p, 4))  // vt +0x10
                 VCall1(p, 2, 0);                            // vt +0x08(0)
@@ -2091,13 +2089,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mn108 != self->mn10c) {
         if (self->mn108 == 0) {
             if (self->mn1ec == 6) {
-                void* galaxy = FUN_00b3d340();
+                void* galaxy = SP::GamePersistenceManager();
                 if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
                     int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
                     FUN_00809db0(&self->mpCalloutTarget, msg);
                     self->mn10c = 0;
                     self->mn108 = 0;
-                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
+                    ((uint8_t*)SP::GamePersistenceManager())[0x47] = 0;
                     goto mode_target;
                 }
                 self->mn108 = self->mn10c;

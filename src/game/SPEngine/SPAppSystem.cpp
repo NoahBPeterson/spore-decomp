@@ -34,6 +34,10 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+struct bio_method_st;
+struct bio_st;
+bio_st* BIO_new(bio_method_st*);  // 0x01177470
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Shutdown();  // 0x007c3ba0
@@ -123,8 +127,6 @@ void* __cdecl memcpy(void*, const void*, size_t);
 void operator_delete__(void* p); // 0x00f47380
 }
 
-void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
-void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d);
 void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f47410
@@ -161,7 +163,6 @@ struct AppSystemIface {
 };
 AppSystemIface* SP_AppSystem();
 
-void FreeWString(void* p);
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -171,7 +172,7 @@ struct WString {
     WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
     ~WString() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            FreeWString(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct WStringVec {
@@ -517,7 +518,7 @@ inline WStr::WStr(const WStr& o) {
     size_t cap = n + 1;
     wchar_t* p;
     if (cap > 1) {
-        p = (wchar_t*)operator_new(cap * 2, "App", 0, 0, kEastlAllocFile, 0xd1);
+        p = (wchar_t*)operator new[](cap * 2, (char const*)("App"), 0, 0, (char const*)kEastlAllocFile, 0xd1);
         mpCapacity = p + cap;
     } else {
         p = gEmptyWStr;
@@ -866,7 +867,6 @@ void* sk_new_null();
 void free_string(void* str);
 int strcmp(const char* a, const char* b);
 const void* BIO_s_file(void);
-BIO* BIO_new(const void* type);
 int BIO_read(BIO* b, void* data, int len);
 void EVP_MD_CTX_init(void* ctx);
 int EVP_MD_CTX_cleanup(void* ctx);
@@ -1385,7 +1385,7 @@ void QuitCheat::Execute(cArguments* args)
     long v = 0;
     if (count > 0)
         v = atol(argv[0]);
-    MsgObj* m = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
+    MsgObj* m = (MsgObj*)operator new[](0x40, (char const*)&gAllocator_13ebc58, 0, 0, 0, 0);
     if (m) {
         m->f30 = 0;
         m->vt = &gVtbl_13eb90c;
@@ -1670,7 +1670,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
     }
     size_t n = mpEnd - mpBegin;
     size_t newCap = n ? n * 2 : 1;
-    RCObj** p = newCap ? (RCObj**)operator_new(newCap * 4, "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
+    RCObj** p = newCap ? (RCObj**)operator new[](newCap * 4, (char const*)("App"), 0, 0, (char const*)kEastlAllocFile, 0xd1) : 0;
     size_t before = (char*)position - (char*)mpBegin;
     RCObj** newPos = (RCObj**)memcpy(p, mpBegin, before) + (before >> 2);
     if (newPos) {
@@ -2457,7 +2457,7 @@ int pem_read_bio_x509_aux(BIO* bio, X509_EXT_INFO** out, const char* name, const
 
     if (bio == 0)
     {
-        bio = BIO_new(BIO_s_file());
+        bio = (BIO*)BIO_new((bio_method_st*)(BIO_s_file()));
         if (bio == 0)
         {
             ERR_put_error(9, 0x74, 0x41, 0, 0);

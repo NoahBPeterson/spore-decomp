@@ -38,6 +38,7 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cTerrainSphere; }
 namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
@@ -819,10 +820,8 @@ class cStarManager {
 public:
     void* GetEmpireByID(void* pAvatar);             // 0x00ba9370
 };
-cGameNounManager* __cdecl NounManager();            // 0x00b3d300
 cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
 extern "C" cGameNounManager* __cdecl SpaceGameGet();           // 0x01002bd0
-int32_t  __cdecl GetPlayerEmpireID();               // 0x01021090
 int32_t  __cdecl GetUniverseContext();              // 0x01021080
 cPlanet* __cdecl GetActivePlanetRecord();           // 0x010212a0
 class tRefRange {
@@ -1368,7 +1367,7 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet)
             cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
             if (GetUniverseContext() == 0 && GetActivePlanetRecord() == pCur)
             {
-                cGameNounManager* pManager = NounManager();
+                cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
                 tGameDataList* pList = pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                                    (void*)FUN_00acdff0, (void*)FUN_00b1e500,
                                                                    g_nounListPlanet);
@@ -1408,7 +1407,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
 
     if (pPlanet == GetActivePlanetRecord() && GetUniverseContext() == 0)
     {
-        cGameNounManager* pManager = NounManager();
+        cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
         tGameDataList* pList = pManager->GetGameDataVector((void*)FUN_00b21080, (void*)Fn_00d3d420,
                                                            (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                                            g_nounListTribe);
@@ -1433,7 +1432,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
                 void* pEntry = pNew[k];
                 if (nRemaining > 0)
                 {
-                    ((SP::cGameNounManager*)NounManager())->RemoveNoun((SP::cGameData*)pEntry);
+                    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pEntry);
                     --nRemaining;
                 }
                 else
@@ -1568,7 +1567,7 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
 extern "C" void FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire)
 {
     FUN_00c8c9d0(pPlanet);
-    if (nEmpire == GetPlayerEmpireID())
+    if (nEmpire == SP::GetPlayerEmpireID())
     {
         FUN_00c8ce40(pPlanet, GetSpaceCombatTuning()->GetMilitaryCaptureRemainingPlanetRatio(), 1,
                      GetSpaceCombatTuning()->GetMilitaryCaptureRemainingCityRatio(), 1, 1.0, 1);
@@ -1617,7 +1616,7 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet)
     if (nEmpire == -1)
         return;
 
-    if (nEmpire != GetPlayerEmpireID())
+    if (nEmpire != SP::GetPlayerEmpireID())
     {
     FUN_00c8d000(pPlanet, nEmpire);
     cPlanet* pActive = GetActivePlanetRecord();
@@ -1650,7 +1649,7 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet)
         pAudio->v58();
         _ReadWriteBarrier();
     }
-    cTerrainSphere* pSphere = (cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = (cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     if (pSphere != 0 && !((cHashTableD*)pSphere)->Contains(0x06627823))
     {
         ((SP::cPlayer_s00c7_7380*)pSphere)->HasFlagOrInsert(0x06627823);

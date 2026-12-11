@@ -9,6 +9,8 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP {
 namespace Pollen {
 struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
@@ -668,7 +670,6 @@ namespace SP {
 struct cAssetBrowser { uint32_t pad[0x1cc / 4]; uint32_t mFilterModelType; };
 }
 namespace SP {
-cAssetBrowser* __cdecl AssetBrowser();                                    // 00401030
 }
 namespace SP {
 int __cdecl GetEditorForModelType(uint32_t modelType);                    // 004BB860
@@ -1560,8 +1561,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             ResourceKey verbKey;
             ResourceKey layoutKey;
             uint32_t modelType = mAssetData->GetModelType();
-            if (AssetBrowser() && AssetBrowser()->mFilterModelType) {
-                uint32_t filterType = AssetBrowser()->mFilterModelType;
+            if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mFilterModelType) {
+                uint32_t filterType = ((cAssetBrowser*)SP::AssetBrowser())->mFilterModelType;
                 if (GetEditorForModelType(filterType) == GetEditorForModelType(modelType))
                     modelType = filterType;
             }

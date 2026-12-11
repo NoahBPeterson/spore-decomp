@@ -35,13 +35,13 @@ extern bool  F_b187d0(void* obj);                                    // 0x00b187
 extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
 extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
 extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern int   GetPlayerEmpireID();                                    // 0x01021090
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 #include <math.h>
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -91,7 +91,6 @@ extern bool  F_b187d0(void* obj);                                    // 0x00b187
 extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
 extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
 extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern int   GetPlayerEmpireID();                                    // 0x01021090
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 struct Timer {
@@ -561,7 +560,7 @@ static bool TrikeCheck(VtObj* self, int arg)
             return false;
         if (!F_b187d0(self) && !F_b18870(self) && !F_b18760(self))
             return false;
-        int empire = GetPlayerEmpireID();
+        int empire = SP::GetPlayerEmpireID();
         if (arg != empire) {
             if (o != (AnimObj*)((Opaque*)GetUFOSimulator())->F_bddd10())
                 return false;
@@ -749,7 +748,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                             void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
                             bool unchanged = false;
-                            if (emp != GetPlayerEmpireID()) {
+                            if (emp != SP::GetPlayerEmpireID()) {
                                 void* key = ((GetAccessor)(*(void***)source)[4])(source);
                                 void* hit = FUN_00d61ce0(&key, (unsigned)(uintptr_t)sim, sim, &key);
                                 unchanged = (*(void**)hit == sim);

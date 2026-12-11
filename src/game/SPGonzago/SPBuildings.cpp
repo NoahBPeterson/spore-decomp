@@ -43,6 +43,21 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+#include "SP/Accessor.h"
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+void NoOp();  // 0x00c2e4e0
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+void* __fastcall FUN_00c6f660(void*, void*);  // 0x00c6f660
+struct Vec3_s00bf_4170;
+void __fastcall SetModelTypeKey(void*, int, int*, Vec3_s00bf_4170 const*);  // 0x00bf4a60
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 void operator delete[](void*);  // 0x00f47380
 struct Vector3;
 Vector3* FUN_00bcebc0();  // 0x00bcebc0
@@ -355,7 +370,6 @@ typedef bool (*ValidateFunction_t)();
 typedef bool (*ToXmlFunction_t)(void*, const char*, int);
 typedef void* (*OffsetFunction_t)(void*);
 typedef void (*SetDefaultFunction_t)(void*);
-void* DefaultOffset(void* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 struct Attribute
 {
     // Offset is written last, after every callback slot -- matches the binary.
@@ -369,7 +383,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(void*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -401,13 +415,8 @@ template<typename T> bool Write4(void*, void*);                       // 0x00572
 template<typename T> void ReadTextT(const string8_s0132_abc0&, void*);           // 0x00692ff0
 template<typename T> void WriteTextT(char*, void*);                   // 0x00694ee0
 template<typename T> bool ToXmlT(void*, const char*, int);            // 0x0057cde0
-bool Valid_00b1fbf0();                                                // 0x00b1fbf0
-bool ToXml_0057cde0(void*, const char*, int);                         // 0x0057cde0
 struct TBld0{}; struct TBld1{}; struct TBld2{}; struct TBld3{}; struct TBld4{}; struct TBld5{};
 struct TBld6{}; struct TBld7{}; struct TBld8{}; struct TBld9{}; struct TBld10{}; struct TBld11{}; struct TBld12{};
-void ReadText_00c2e4e0(const string8_s0132_abc0&, void*);                        // 0x00c2e4e0
-void WriteText_00692fb0(char*, void*);                                // 0x00692fb0
-bool ToXml_00ac8050(void*, const char*, int);                         // 0x00ac8050
 struct AttrSlot { uint32_t d[15]; };
 #define ADD_ATTR(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&TABLE[IDX] = a; }
 extern AttrSlot sBuildingsAttributes[13];
@@ -469,7 +478,6 @@ void*  __fastcall FUN_0108db30(void* self, int);                 // 0x108db30 wa
 float  __fastcall FUN_00b81470(void* self, int, void* planet, void* point); // 0xb81470 cPlanetModel::DistanceBetweenPoints
 void*  __cdecl FUN_00c00b00(void* a, void* b, void* c);          // 0xc00b00
 void*  __cdecl FUN_00bf02b0(void* a, void* b);                   // 0xbf02b0 city_flags_update
-void*  __cdecl FUN_00c6f660(void* a);                            // 0xc6f660
 void*  __cdecl FUN_00b3d310();          // 0xb3d310
 void*  __cdecl FUN_00b452f0(void* a, void* b, void* c);          // 0xb452f0
 void*  __cdecl FUN_00b4c600(void* a, void* b, void* c);          // 0xb4c600
@@ -587,7 +595,6 @@ virtual void s24();
 virtual void s28();
     virtual bool CreateEffect(uint id, int unused, IEffect** out);   // 0x2c
 };
-EffectsMgr* __cdecl EffectsManager();                                // 0x0067ddd0
 struct Timer {                           // SP::cSPTimer
     char d[0x20];
     void Restart();                      // 0x00bc3130
@@ -675,7 +682,6 @@ namespace SP {
 unsigned __cdecl GetCurrentGameMode();                         // 0x00b5b800
 }
 namespace SP {
-int __cdecl GetPlayerEmpireID();                               // 0x01021090 (cSPLivingUniverse)
 }
 namespace SP {
 Planet* __cdecl GetActivePlanet();                             // 0x01021260
@@ -948,7 +954,6 @@ extern const float g_f13ec4b8;  // 0x013ec4b8  +1e-08f
 extern const wchar_t kWUint32[] = L"uint32_t";    // 0x01401158  L"uint32_t"
 extern "C" float __fastcall SampleChildField260(void* child);       // 0x00bebe40
 extern "C" void* __fastcall CommunityKey(void* self);              // 0x00c9fee0
-extern "C" void* __cdecl FUN_00cd7d10();                           // 0x00cd7d10
 extern "C" void* __cdecl FUN_00d3d420();                           // 0x00d3d420
 extern "C" void* __cdecl FUN_00ae72d0();                           // 0x00ae72d0
 extern "C" void* __cdecl FUN_00b1e500();                           // 0x00b1e500
@@ -1305,7 +1310,6 @@ void* __cdecl SP_ResourceMan_GetManager();                   // 0x0067dcd0
 void  __cdecl FUN_00ba5df0(void* a, void* b);                // 0x00ba5df0
 bool  __cdecl FUN_00bf2c80(void* a, void* b);                // 0x00bf2c80
 void* __cdecl FUN_00bf9700(void* a, void* b);                // 0x00bf9700
-void  __cdecl FUN_00bf4a60(void* a, void* b, void* c);       // 0x00bf4a60
 void* __cdecl FUN_00bf9770(void* a, void* b);                // 0x00bf9770
 void  __cdecl FUN_00bf4b10(void* a, void* b, void* c);       // 0x00bf4b10
 struct IRef {
@@ -2283,7 +2287,7 @@ void cOwnerT::RefreshModelKeys()
         if (obj == 0) continue;
         ((void (__thiscall*)(void*))vc(obj, 4))(obj);
         ((void (__thiscall*)(void*, void*))vc(mpField_1ec, 0x78))(mpField_1ec, obj);
-        void* a = ((void* (__thiscall*)(void*))FUN_00c6f660)(obj);
+        void* a = ((void* (__thiscall*)(void*))(void* (__cdecl*)(void*))&FUN_00c6f660)(obj);
         if (a == 0) {
             ((void (__thiscall*)(void*))vc(obj, 8))(obj);
             continue;
@@ -2829,7 +2833,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         }
     } else if (type == 0x10) {
         IEffect* eff = 0;
-        EffectsMgr* mgr = EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         if (eff) {
             IEffect* o = eff;
             eff = 0;
@@ -2932,7 +2936,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
             if (!skip && sp->IsOnView()) {
                 EffectRef ref;
                 ref.p = 0;
-                if (EffectsManager()->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
+                if (((EffectsMgr*)SP::EffectsManager())->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
                     XformMsg msg;
                     float h = sp->GetLocalExtents().hi.z + 2.0f;
                     Vector3_s00bc_f6f0 n = SP::normalized_safe(sp->GetPosition());
@@ -3281,7 +3285,7 @@ uint8_t cCommunity_s00bd_2840::FindPeerA(cCommunity_s00bd_2840* other)
     }
 
     int* vec = (int*)((cGameNounManager_s00bd_2840*)SP_NounManager_s00bd_2840())->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
+        (void*)&CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
         (void*)0x018c6de8);
     int count = (int)(vec[2] - vec[1]) >> 2;
     for (int i = 0; i < count; ++i) {
@@ -3359,7 +3363,7 @@ uint8_t cCommunity_s00bd_2840::FindPeerB(cCommunity_s00bd_2840* other)
     }
 
     int* vec = (int*)((cGameNounManager_s00bd_2840*)SP_NounManager_s00bd_2840())->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
+        (void*)&CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
         (void*)0x018c6de8);
     int count = (int)(vec[2] - vec[1]) >> 2;
     for (int i = 0; i < count; ++i) {
@@ -3448,7 +3452,7 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
       if (((bool(__thiscall*)(void*, void*))FUN_00bf2c80)(slot, (void*)prop)) {
         uint* p = (uint*)((void*(__thiscall*)(void*, void*))FUN_00bf9700)(slot, (void*)prop);
         if (p[0] == kInstance && p[1] == kType && p[2] == kGroup)
-          ((void(__thiscall*)(void*, void*, void*))FUN_00bf4a60)(slot, (void*)prop, (void*)found);
+          ((void(__thiscall*)(void*, void*, void*))(void (__cdecl*)(void*, void*, void*))&SetModelTypeKey)(slot, (void*)prop, (void*)found);
       }
     }
     GameDataVec* v = NounManager_s00bd_5ea0()->GetGameDataVector(
@@ -3474,16 +3478,16 @@ void* __fastcall FUN_00bd6180(char* self)
 void FUN_0132abc0()
 {
     ADD_ATTR(sBuildingsAttributes, 0, "mIsOn", 0x02416eb8, 0x1f4, Read4<TBld0>, Write4<TBld0>, ReadTextT<TBld0>, WriteTextT<TBld0>, Valid<TBld0>, ToXmlT<TBld0>)              // 0xac8750 0xac8780 0x693090 0x694fa0 0xb1fbf0 0x57ce00
-    ADD_ATTR(sBuildingsAttributes, 1, "mpOwnerCity", 0x02416ebb, 0x1f0, Read4<TBld1>, Write4<TBld1>, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TBld1>, ToXmlT<TBld1>)       // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
-    ADD_ATTR(sBuildingsAttributes, 2, "mEvents", 0x041614aa, 0x1f8, Read4<TBld2>, Write4<TBld2>, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TBld2>, ToXmlT<TBld2>)           // 0xbd16d0 0xbd0bb0 0xc2e4e0 0x692fb0 0xbd0c80 0xbd2840
-    ADD_ATTR(sBuildingsAttributes, 3, "mAttackTimer", 0x04ac7af1, 0x238, Read4<TBld3>, Write4<TBld3>, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TBld3>, ToXmlT<TBld3>)       // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
-    ADD_ATTR(sBuildingsAttributes, 4, "mDestroyTimer", 0x05b9555b, 0x258, Read4<TBld4>, Write4<TBld4>, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TBld4>, ToXmlT<TBld4>)      // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
+    ADD_ATTR(sBuildingsAttributes, 1, "mpOwnerCity", 0x02416ebb, 0x1f0, Read4<TBld1>, Write4<TBld1>, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TBld1>, ToXmlT<TBld1>)       // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
+    ADD_ATTR(sBuildingsAttributes, 2, "mEvents", 0x041614aa, 0x1f8, Read4<TBld2>, Write4<TBld2>, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TBld2>, ToXmlT<TBld2>)           // 0xbd16d0 0xbd0bb0 0xc2e4e0 0x692fb0 0xbd0c80 0xbd2840
+    ADD_ATTR(sBuildingsAttributes, 3, "mAttackTimer", 0x04ac7af1, 0x238, Read4<TBld3>, Write4<TBld3>, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TBld3>, ToXmlT<TBld3>)       // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
+    ADD_ATTR(sBuildingsAttributes, 4, "mDestroyTimer", 0x05b9555b, 0x258, Read4<TBld4>, Write4<TBld4>, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TBld4>, ToXmlT<TBld4>)      // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
     ADD_ATTR(sBuildingsAttributes, 5, "mConnected", 0x04b74e33, 0x289, Read4<TBld5>, Write4<TBld5>, ReadTextT<TBld5>, WriteTextT<TBld5>, Valid<TBld5>, ToXmlT<TBld5>)           // 0xac8750 0xac8780 0x693090 0x694fa0 0xb1fbf0 0x57ce00
-    ADD_ATTR(sBuildingsAttributes, 6, "mEffectiveness", 0x04b74e34, 0x28c, Read4<TBld6>, Write4<TBld6>, ReadTextT<TBld6>, WriteTextT<TBld6>, Valid_00b1fbf0, ToXml_0057cde0)     // 0x572810 0x572840 0x692ff0 0x694ee0
-    ADD_ATTR(sBuildingsAttributes, 7, "mFreezeCount", 0x04b74e37, 0x290, Read4<TBld7>, Write4<TBld7>, ReadTextT<TBld7>, WriteTextT<TBld7>, Valid_00b1fbf0, ToXml_0057cde0)       // 0x572810 0x572840 0x692ff0 0x694ee0
-    ADD_ATTR(sBuildingsAttributes, 8, "mMoneyCount", 0x04efa697, 0x294, Read4<TBld8>, Write4<TBld8>, ReadTextT<TBld8>, WriteTextT<TBld8>, Valid_00b1fbf0, ToXml_0057cde0)        // 0x572810 0x572840 0x692ff0 0x694ee0
-    ADD_ATTR(sBuildingsAttributes, 9, "mHappyCount", 0x04efa698, 0x298, Read4<TBld9>, Write4<TBld9>, ReadTextT<TBld9>, WriteTextT<TBld9>, Valid_00b1fbf0, ToXml_0057cde0)        // 0x572810 0x572840 0x692ff0 0x694ee0
-    ADD_ATTR(sBuildingsAttributes, 10, "mUnhappyCount", 0x04efa699, 0x29c, Read4<TBld10>, Write4<TBld10>, ReadTextT<TBld10>, WriteTextT<TBld10>, Valid_00b1fbf0, ToXml_0057cde0)  // 0x572810 0x572840 0x692ff0 0x694ee0
+    ADD_ATTR(sBuildingsAttributes, 6, "mEffectiveness", 0x04b74e34, 0x28c, Read4<TBld6>, Write4<TBld6>, ReadTextT<TBld6>, WriteTextT<TBld6>, SP::AlwaysTrue, Simulator::ToXmlInt32)     // 0x572810 0x572840 0x692ff0 0x694ee0
+    ADD_ATTR(sBuildingsAttributes, 7, "mFreezeCount", 0x04b74e37, 0x290, Read4<TBld7>, Write4<TBld7>, ReadTextT<TBld7>, WriteTextT<TBld7>, SP::AlwaysTrue, Simulator::ToXmlInt32)       // 0x572810 0x572840 0x692ff0 0x694ee0
+    ADD_ATTR(sBuildingsAttributes, 8, "mMoneyCount", 0x04efa697, 0x294, Read4<TBld8>, Write4<TBld8>, ReadTextT<TBld8>, WriteTextT<TBld8>, SP::AlwaysTrue, Simulator::ToXmlInt32)        // 0x572810 0x572840 0x692ff0 0x694ee0
+    ADD_ATTR(sBuildingsAttributes, 9, "mHappyCount", 0x04efa698, 0x298, Read4<TBld9>, Write4<TBld9>, ReadTextT<TBld9>, WriteTextT<TBld9>, SP::AlwaysTrue, Simulator::ToXmlInt32)        // 0x572810 0x572840 0x692ff0 0x694ee0
+    ADD_ATTR(sBuildingsAttributes, 10, "mUnhappyCount", 0x04efa699, 0x29c, Read4<TBld10>, Write4<TBld10>, ReadTextT<TBld10>, WriteTextT<TBld10>, SP::AlwaysTrue, Simulator::ToXmlInt32)  // 0x572810 0x572840 0x692ff0 0x694ee0
     ADD_ATTR(sBuildingsAttributes, 11, "mNormalModelKey", 0x05e4d3d3, 0x224, Read4<TBld11>, Write4<TBld11>, ReadTextT<TBld11>, WriteTextT<TBld11>, Valid<TBld11>, ToXmlT<TBld11>)  // 0xae3430 0xae3450 0x693150 0x695080 0xb1fbf0 0xae5720
     ADD_ATTR(sBuildingsAttributes, 12, "mbIrradiated", 0x05e4d3d4, 0x230, Read4<TBld12>, Write4<TBld12>, ReadTextT<TBld12>, WriteTextT<TBld12>, Valid<TBld12>, ToXmlT<TBld12>)     // 0xac8750 0xac8780 0x693090 0x694fa0 0xb1fbf0 0x57ce00
 }
@@ -3491,14 +3495,14 @@ void FUN_0132abc0()
 // @ 0x0132b1f0
 void FUN_0132b1f0()
 {
-    ADD_ATTR(sBuildingWeaponsAttributes, 0, "mpCity", 0x044585b1, 0x688, Read4<TW0>, Write4<TW0>, ReadTextT<TW0>, WriteText_00692fb0, Valid<TW0>, ToXml_00ac8050)                    // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 1, "mpWeapon", 0x044585b2, 0x68c, Read4<TW1>, Write4<TW1>, ReadTextT<TW1>, WriteText_00692fb0, Valid<TW1>, ToXml_00ac8050)                  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 2, "mpCivTurretWeapon", 0x04c5a1ef, 0x690, Read4<TW2>, Write4<TW2>, ReadTextT<TW2>, WriteText_00692fb0, Valid<TW2>, ToXml_00ac8050)         // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 3, "mpSpaceBeamWeapon", 0x04c5a1f5, 0x694, Read4<TW3>, Write4<TW3>, ReadTextT<TW3>, WriteText_00692fb0, Valid<TW3>, ToXml_00ac8050)          // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 4, "mpSpaceDefenseMissileWeapon", 0x05790752, 0x698, Read4<TW4>, Write4<TW4>, ReadTextT<TW4>, WriteText_00692fb0, Valid<TW4>, ToXml_00ac8050)  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 5, "mpSpaceTurretFlak", 0x0579fa14, 0x69c, Read4<TW5>, Write4<TW5>, ReadTextT<TW5>, WriteText_00692fb0, Valid<TW5>, ToXml_00ac8050)           // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 6, "mDestroyTimer", 0x04161444, 0x660, Read4<TW6>, Write4<TW6>, ReadTextT<TW6>, WriteText_00692fb0, Valid<TW6>, ToXml_00ac8050)             // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 0, "mpCity", 0x044585b1, 0x688, Read4<TW0>, Write4<TW0>, ReadTextT<TW0>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW0>, Simulator::ToXmlObjectPtr)                    // 0xae9e00 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 1, "mpWeapon", 0x044585b2, 0x68c, Read4<TW1>, Write4<TW1>, ReadTextT<TW1>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW1>, Simulator::ToXmlObjectPtr)                  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 2, "mpCivTurretWeapon", 0x04c5a1ef, 0x690, Read4<TW2>, Write4<TW2>, ReadTextT<TW2>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW2>, Simulator::ToXmlObjectPtr)         // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 3, "mpSpaceBeamWeapon", 0x04c5a1f5, 0x694, Read4<TW3>, Write4<TW3>, ReadTextT<TW3>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW3>, Simulator::ToXmlObjectPtr)          // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 4, "mpSpaceDefenseMissileWeapon", 0x05790752, 0x698, Read4<TW4>, Write4<TW4>, ReadTextT<TW4>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW4>, Simulator::ToXmlObjectPtr)  // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 5, "mpSpaceTurretFlak", 0x0579fa14, 0x69c, Read4<TW5>, Write4<TW5>, ReadTextT<TW5>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW5>, Simulator::ToXmlObjectPtr)           // 0xbceb00 0xbd1780 0xc2e4e0 0x692fb0 0xc87090 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 6, "mDestroyTimer", 0x04161444, 0x660, Read4<TW6>, Write4<TW6>, ReadTextT<TW6>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW6>, Simulator::ToXmlObjectPtr)             // 0xae3470 0xae3490 0xc2e4e0 0x692fb0 0xae3310 0xac8050
     ADD_ATTR(sBuildingWeaponsAttributes, 7, "mFreezeCount", 0x04161445, 0x684, Read4<TW7>, Write4<TW7>, ReadTextT<TW7>, WriteTextT<TW7>, Valid<TW7>, ToXmlT<TW7>)                    // 0x572810 0x572840 0x692ff0 0x694ee0 0xb1fbf0 0x57cde0
-    ADD_ATTR(sBuildingWeaponsAttributes, 8, "mpHitSphere", 0x04161446, 0x6a0, Read4<TW8>, Write4<TW8>, ReadTextT<TW8>, WriteText_00692fb0, Valid<TW8>, ToXml_00ac8050)                // 0xbd0cb0 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
-    ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, Read4<TW9>, Write4<TW9>, ReadTextT<TW9>, WriteText_00692fb0, Valid<TW9>, ToXml_00ac8050)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 8, "mpHitSphere", 0x04161446, 0x6a0, Read4<TW8>, Write4<TW8>, ReadTextT<TW8>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW8>, Simulator::ToXmlObjectPtr)                // 0xbd0cb0 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
+    ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, Read4<TW9>, Write4<TW9>, ReadTextT<TW9>, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid<TW9>, Simulator::ToXmlObjectPtr)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
 }

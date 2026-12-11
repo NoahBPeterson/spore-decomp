@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+namespace SP { void* CastingManager(); }  // 0x00b3d480
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cMissionMultiStep {  // defined in SPGonzago/SPMissionMultiStep.cpp
     void FUN_00c59dc0();  // 0x00c59dc0
     void FUN_00c59e20();  // 0x00c59e20
@@ -266,7 +269,6 @@ class cHerdEntryTable {
 public:
     void* Lookup(void* pEntry);                 // 0x004df550
 };
-cHerdEntryTable* GetHerdEntryTable();           // 0x00401090
 int32_t GetUniverseContext();
 void* GetActivePlanet();
 void* GetTargetPlanet(void* pMission);
@@ -291,7 +293,6 @@ public:
 class cSpeciesScan {
 public:
 };
-cSpeciesScan* __cdecl MarkSpeciesScanned();                   // 0x00b3d480
 // the mission base's HandleMessage (0x00c4a6b0): a thiscall method of the mission object
 class cMissionBase {
 public:
@@ -373,7 +374,7 @@ void cSPMissionFlight101::SetupEradicateObjects()
     mnDiseaseEffectID = (int32_t)((SP::cSPMissionEradicate*)mpEradicateMission)->GetDiseaseEffectID();
 
     FUN_00feff80(
-        GetHerdEntryTable()->Lookup(mTextBuilder),
+        ((cHerdEntryTable*)SP::GetSpeciesManagerInstance())->Lookup(mTextBuilder),
         ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b0(),
         ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b4(),
         ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b8(),
@@ -498,7 +499,7 @@ char cSPMissionFetch::SetupHerds()
         void* pEntry = (uint8_t*)pList->mpBegin + i * 0xc;
         if (((PlanetCls*)GetTargetPlanet())->SetSpeciesAsScanned(pEntry))
             continue;
-        mpSelectedHerd = GetHerdEntryTable()->Lookup(pEntry);
+        mpSelectedHerd = ((cHerdEntryTable*)SP::GetSpeciesManagerInstance())->Lookup(pEntry);
         break;
     }
 
@@ -658,7 +659,7 @@ void cSPMissionFlight101::CollectMissionHerds()
             cSpeciesObject* pSpecies = (cSpeciesObject*)pHerd->mpSpeciesBegin[i];
             if (pSpecies != nullptr && pSpecies->GetPlanetRecord() == mpHerdTargetKey) {
                 pSpecies->AddDiseaseEffect((uint32_t)mnDiseaseEffectID, 1);
-                ((GameCreature*)MarkSpeciesScanned())->FUN_00aca360(pSpecies);
+                ((GameCreature*)SP::CastingManager())->FUN_00aca360(pSpecies);
             }
         }
     }

@@ -27,6 +27,41 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
+void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+namespace Simulator { bool ToXmlKeyList(void*, char const*, int); }  // 0x00ae5700
+void FormatVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695040
+void ParseVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693120
+namespace Simulator { bool ToXmlBoolFlag(void*, char const*, int); }  // 0x00595a50
+void FormatUInt8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f80
+void ParseUChar(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693070
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+void NoOp();  // 0x00c2e4e0
+bool FUN_00c7e9f0(void*, void**);  // 0x00c7e9f0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+namespace eastl { class allocator; }
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32x3(Simulator::ISerializerReadStream*, void*); }  // 0x00b6e3a0
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
@@ -1106,22 +1141,16 @@ namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-bool R0(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-bool W0(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-void RT0(const string8_s0139_6a80&, void*);
 }
 namespace Simulator {
-void WT0(char*, void*);
 }
 namespace Simulator {
-bool V0();
 }
 namespace Simulator {
-bool X0(void*, const char*, int);
 }
 namespace Simulator {
 bool R1(ISerializerReadStream*, void*);
@@ -1130,16 +1159,12 @@ namespace Simulator {
 bool W1(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-void RT1(const string8_s0139_6a80&, void*);
 }
 namespace Simulator {
-void WT1(char*, void*);
 }
 namespace Simulator {
-bool V1();
 }
 namespace Simulator {
-bool X1(void*, const char*, int);
 }
 namespace Simulator {
 bool R2(ISerializerReadStream*, void*);
@@ -1148,34 +1173,25 @@ namespace Simulator {
 bool W2(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-void RT2(const string8_s0139_6a80&, void*);
 }
 namespace Simulator {
-void WT2(char*, void*);
 }
 namespace Simulator {
-bool V2();
 }
 namespace Simulator {
-bool X2(void*, const char*, int);
 }
 namespace Simulator {
 bool R3(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-bool W3(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-void RT3(const string8_s0139_6a80&, void*);
 }
 namespace Simulator {
-void WT3(char*, void*);
 }
 namespace Simulator {
-bool V3();
 }
 namespace Simulator {
-bool X3(void*, const char*, int);
 }
 namespace Simulator {
 bool R4(ISerializerReadStream*, void*);
@@ -1184,34 +1200,25 @@ namespace Simulator {
 bool W4(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-void RT4(const string8_s0139_6a80&, void*);
 }
 namespace Simulator {
-void WT4(char*, void*);
 }
 namespace Simulator {
-bool V4();
 }
 namespace Simulator {
-bool X4(void*, const char*, int);
 }
 namespace Simulator {
 bool R5(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-bool W5(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-void RT5(const string8_s0139_6a80&, void*);
 }
 namespace Simulator {
-void WT5(char*, void*);
 }
 namespace Simulator {
-bool V5();
 }
 namespace Simulator {
-bool X5(void*, const char*, int);
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&g_sAttributes[IDX] = a; }
@@ -1313,46 +1320,15 @@ extern AttrSlot gAttr01397890[19];
 extern AttrSlot gAttr01397ff0[6];
 extern AttrSlot gAttr01398270[4];
 extern AttrSlot gAttr01398420[5];
-bool F_01397890_0_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_0_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_0_2(const char*, void*);
-void F_01397890_0_3(char*, void*);
-bool F_01397890_0_4();
-bool F_01397890_0_5(void*, const char*, int);
 bool F_01397890_1_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_1_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_1_2(const char*, void*);
-void F_01397890_1_3(char*, void*);
-bool F_01397890_1_4();
-bool F_01397890_1_5(void*, const char*, int);
 bool F_01397890_2_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_2_2(const char*, void*);
-void F_01397890_2_3(char*, void*);
-bool F_01397890_2_4();
-bool F_01397890_2_5(void*, const char*, int);
 bool F_01397890_3_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_3_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_3_2(const char*, void*);
-void F_01397890_3_3(char*, void*);
-bool V_INT();
-bool X_INT(void*, const char*, int);
-void R_STL(const char*, void*);   // 0x00c2e4e0 shared readText, records 7..9
-void W_STL(char*, void*);         // 0x00692fb0 shared writeText, records 7..9
 bool F_01397890_4_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_4_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_4_2(const char*, void*);
-void F_01397890_4_3(char*, void*);
 bool F_01397890_5_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_5_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_5_2(const char*, void*);
-void F_01397890_5_3(char*, void*);
 bool F_01397890_6_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_6_2(const char*, void*);
-void F_01397890_6_3(char*, void*);
-bool F_01397890_6_4();
-bool F_01397890_6_5(void*, const char*, int);
 bool F_01397890_7_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_7_1(ISerializerWriteStream_s0139_7890*, void*);
 bool F_01397890_7_4();
@@ -1366,143 +1342,40 @@ bool F_01397890_9_1(ISerializerWriteStream_s0139_7890*, void*);
 bool F_01397890_9_4();
 bool F_01397890_9_5(void*, const char*, int);
 bool F_01397890_10_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_10_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_10_2(const char*, void*);
-void F_01397890_10_3(char*, void*);
-bool V_SHRT();
-bool X_SHRT(void*, const char*, int);
-bool F_01397890_11_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_11_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_11_2(const char*, void*);
-void F_01397890_11_3(char*, void*);
-bool F_01397890_11_4();
-bool F_01397890_11_5(void*, const char*, int);
 extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_12_2(const char*, void*);
 void F_01397890_12_3(char*, void*);
-bool F_01397890_12_4();
-bool F_01397890_12_5(void*, const char*, int);
 extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_13_2(const char*, void*);
 void F_01397890_13_3(char*, void*);
-bool F_01397890_13_4();
-bool F_01397890_13_5(void*, const char*, int);
 bool F_01397890_14_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_14_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_14_2(const char*, void*);
-void F_01397890_14_3(char*, void*);
 bool F_01397890_15_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_15_2(const char*, void*);
-void F_01397890_15_3(char*, void*);
-bool F_01397890_15_4();
-bool F_01397890_15_5(void*, const char*, int);
 bool F_01397890_16_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_16_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_16_2(const char*, void*);
-void F_01397890_16_3(char*, void*);
-bool F_01397890_16_4();
-bool F_01397890_16_5(void*, const char*, int);
 bool F_01397890_17_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_17_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_17_2(const char*, void*);
-void F_01397890_17_3(char*, void*);
 bool F_01397890_18_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_18_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_18_2(const char*, void*);
-void F_01397890_18_3(char*, void*);
 bool F_01397ff0_0_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397ff0_0_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397ff0_0_2(const char*, void*);
-void F_01397ff0_0_3(char*, void*);
-bool F_01397ff0_0_4();
-bool F_01397ff0_0_5(void*, const char*, int);
 bool F_01397ff0_1_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397ff0_1_2(const char*, void*);
-void F_01397ff0_1_3(char*, void*);
-bool F_01397ff0_1_4();
-bool F_01397ff0_1_5(void*, const char*, int);
 bool F_01397ff0_2_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397ff0_2_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397ff0_2_2(const char*, void*);
-void F_01397ff0_2_3(char*, void*);
-bool F_01397ff0_2_4();
-bool F_01397ff0_2_5(void*, const char*, int);
 bool F_01397ff0_3_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397ff0_3_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397ff0_3_2(const char*, void*);
-void F_01397ff0_3_3(char*, void*);
-bool F_01397ff0_3_4();
-bool F_01397ff0_3_5(void*, const char*, int);
 bool F_01397ff0_4_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397ff0_4_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397ff0_4_2(const char*, void*);
-void F_01397ff0_4_3(char*, void*);
-bool F_01397ff0_4_4();
-bool F_01397ff0_4_5(void*, const char*, int);
 bool F_01397ff0_5_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00c6adc0(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397ff0_5_2(const char*, void*);
-void F_01397ff0_5_3(char*, void*);
-bool F_01397ff0_5_4();
 extern "C" bool FUN_00c6c4e0(void*, const char*, int);
 bool F_01398270_0_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398270_0_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398270_0_2(const char*, void*);
-void F_01398270_0_3(char*, void*);
-bool F_01398270_0_4();
-bool F_01398270_0_5(void*, const char*, int);
-bool F_01398270_1_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398270_1_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398270_1_2(const char*, void*);
-void F_01398270_1_3(char*, void*);
-bool F_01398270_1_4();
-bool F_01398270_1_5(void*, const char*, int);
 bool F_01398270_2_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398270_2_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398270_2_2(const char*, void*);
-void F_01398270_2_3(char*, void*);
-bool F_01398270_2_4();
-bool F_01398270_2_5(void*, const char*, int);
 bool F_01398270_3_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398270_3_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398270_3_2(const char*, void*);
-void F_01398270_3_3(char*, void*);
-bool F_01398270_3_4();
-bool F_01398270_3_5(void*, const char*, int);
 bool F_01398420_0_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398420_0_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398420_0_2(const char*, void*);
-void F_01398420_0_3(char*, void*);
-bool F_01398420_0_4();
-bool F_01398420_0_5(void*, const char*, int);
 bool F_01398420_1_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398420_1_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398420_1_2(const char*, void*);
-void F_01398420_1_3(char*, void*);
-bool F_01398420_1_4();
-bool F_01398420_1_5(void*, const char*, int);
-bool F_01398420_2_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398420_2_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398420_2_2(const char*, void*);
-void F_01398420_2_3(char*, void*);
-bool F_01398420_2_4();
-bool F_01398420_2_5(void*, const char*, int);
 bool F_01398420_3_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398420_3_1(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398420_3_2(const char*, void*);
-void F_01398420_3_3(char*, void*);
-bool F_01398420_3_4();
-bool F_01398420_3_5(void*, const char*, int);
 extern "C" bool FUN_00ac8750(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac8780(ISerializerWriteStream_s0139_7890*, void*);
-void F_01398420_4_2(const char*, void*);
-void F_01398420_4_3(char*, void*);
-bool F_01398420_4_4();
-bool F_01398420_4_5(void*, const char*, int);
 // ---- items of slice s01397890 end
 
 // ---- items of slice s00ff1290 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1608,7 +1481,6 @@ struct cOrnamentDataA_s00ff_1530 {
     float mF08;                    // 0x08
     cOrnamentTail_s00ff_1530 mTail;           // 0x0c
 };
-void FreeArray(void* p);                                                                          // 0x00f47380
 cOrnamentDataA_s00ff_1530* CopyOrnamentRange(cOrnamentDataA_s00ff_1530* first, cOrnamentDataA_s00ff_1530* last, cOrnamentDataA_s00ff_1530* dest); // 0x00ff1290
 static const char* const kAllocName = "cOrnamentDataA";
 static const char* const kAllocFile =
@@ -2492,7 +2364,7 @@ void OrnamentVector::reserve(uint32_t n)
     CopyOrnamentRange(mpBegin, mpEnd, p);
 
     if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-        FreeArray(mpBegin);
+        operator delete[](mpBegin);
 
     uint32 oldSize = (uint32)(mpEnd - mpBegin);
     mpBegin = p;
@@ -3029,67 +2901,67 @@ void InitE231()
 namespace Simulator {
 void InitE235()
 {
-    ADD(0, "mPosition",     0x4acb9a9, 0x00, R0, W0, RT0, WT0, V0, X0)
-    ADD(1, "mOrientation",  0x4acb9b7, 0x0c, R1, W1, RT1, WT1, V1, X1)
-    ADD(2, "mModelKey",     0x4acb9ba, 0x24, R2, W2, RT2, WT2, V2, X2)
-    ADD(3, "mClassId",      0x4acb9bc, 0x30, R3, W3, RT3, WT3, V3, X3)
-    ADD(4, "mHealthPoints", 0x4acb9bf, 0x1c, R4, W4, RT4, WT4, V4, X4)
-    ADD(5, "mDamageState",  0x4acb9c1, 0x20, R5, W5, RT5, WT5, V5, X5)
+    ADD(0, "mPosition",     0x4acb9a9, 0x00, Simulator::ReadInt32x3, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0139_6a80&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, SP::AlwaysTrue, Simulator::ToXmlInt32x3)
+    ADD(1, "mOrientation",  0x4acb9b7, 0x0c, R1, W1, (void (__cdecl*)(const string8_s0139_6a80&, void*))&ParseVector4, (void (__cdecl*)(char*, void*))&FormatVector4, SP::AlwaysTrue, Simulator::ToXmlKeyList)
+    ADD(2, "mModelKey",     0x4acb9ba, 0x24, R2, W2, (void (__cdecl*)(const string8_s0139_6a80&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, SP::AlwaysTrue, Simulator::ToXmlResourceKey)
+    ADD(3, "mClassId",      0x4acb9bc, 0x30, R3, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0139_6a80&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32)
+    ADD(4, "mHealthPoints", 0x4acb9bf, 0x1c, R4, W4, (void (__cdecl*)(const string8_s0139_6a80&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat)
+    ADD(5, "mDamageState",  0x4acb9c1, 0x20, R5, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0139_6a80&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32)
 }
 }  // namespace Simulator
 
 // @ 0x01397890
 void __cdecl FUN_01397890()
 {
-    { Attribute_s0139_7890 a("mPosition", 0x3221494, 0, F_01397890_0_0, F_01397890_0_1, F_01397890_0_2, F_01397890_0_3, F_01397890_0_4, F_01397890_0_5); *(Attribute_s0139_7890*)&gAttr01397890[0] = a; }
-    { Attribute_s0139_7890 a("mOrientation", 0x3e44212, 0xc, F_01397890_1_0, F_01397890_1_1, F_01397890_1_2, F_01397890_1_3, F_01397890_1_4, F_01397890_1_5); *(Attribute_s0139_7890*)&gAttr01397890[1] = a; }
-    { Attribute_s0139_7890 a("mSpiceProduction", 0x32214b1, 0x1c, F_01397890_2_0, FUN_00ac88f0, F_01397890_2_2, F_01397890_2_3, F_01397890_2_4, F_01397890_2_5); *(Attribute_s0139_7890*)&gAttr01397890[2] = a; }
-    { Attribute_s0139_7890 a("mMaxSize", 0x32214b6, 0x20, F_01397890_3_0, F_01397890_3_1, F_01397890_3_2, F_01397890_3_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[3] = a; }
-    { Attribute_s0139_7890 a("mSize", 0x32214bc, 0x24, F_01397890_4_0, F_01397890_4_1, F_01397890_4_2, F_01397890_4_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[4] = a; }
-    { Attribute_s0139_7890 a("mFinalIncome", 0x32214c2, 0x2c, F_01397890_5_0, F_01397890_5_1, F_01397890_5_2, F_01397890_5_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[5] = a; }
-    { Attribute_s0139_7890 a("mHappiness", 0x32214c5, 0x30, F_01397890_6_0, FUN_00ac88f0, F_01397890_6_2, F_01397890_6_3, F_01397890_6_4, F_01397890_6_5); *(Attribute_s0139_7890*)&gAttr01397890[6] = a; }
-    { Attribute_s0139_7890 a("mBuilding", 0x34da69b, 0x7c, F_01397890_7_0, F_01397890_7_1, R_STL, W_STL, F_01397890_7_4, F_01397890_7_5); *(Attribute_s0139_7890*)&gAttr01397890[7] = a; }
-    { Attribute_s0139_7890 a("mOrnament", 0x34da69f, 0x90, F_01397890_8_0, F_01397890_8_1, R_STL, W_STL, F_01397890_8_4, F_01397890_8_5); *(Attribute_s0139_7890*)&gAttr01397890[8] = a; }
-    { Attribute_s0139_7890 a("mWall", 0x34da69c, 0xa4, F_01397890_9_0, F_01397890_9_1, R_STL, W_STL, F_01397890_9_4, F_01397890_9_5); *(Attribute_s0139_7890*)&gAttr01397890[9] = a; }
-    { Attribute_s0139_7890 a("mWallStyle", 0x34da69e, 0xb8, F_01397890_10_0, F_01397890_10_1, F_01397890_10_2, F_01397890_10_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[10] = a; }
-    { Attribute_s0139_7890 a("mVehicleSpecialty", 0x510c373, 0x34, F_01397890_11_0, F_01397890_11_1, F_01397890_11_2, F_01397890_11_3, F_01397890_11_4, F_01397890_11_5); *(Attribute_s0139_7890*)&gAttr01397890[11] = a; }
-    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, F_01397890_12_3, F_01397890_12_4, F_01397890_12_5); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
-    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, F_01397890_13_2, F_01397890_13_3, F_01397890_13_4, F_01397890_13_5); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
-    { Attribute_s0139_7890 a("mCaptureID", 0x55ba598, 0x38, F_01397890_14_0, F_01397890_14_1, F_01397890_14_2, F_01397890_14_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[14] = a; }
-    { Attribute_s0139_7890 a("mCapturePercent", 0x55ba59e, 0x3c, F_01397890_15_0, FUN_00ac88f0, F_01397890_15_2, F_01397890_15_3, F_01397890_15_4, F_01397890_15_5); *(Attribute_s0139_7890*)&gAttr01397890[15] = a; }
-    { Attribute_s0139_7890 a("mTurretLocations", 0x55a554d, 0x28, F_01397890_16_0, F_01397890_16_1, F_01397890_16_2, F_01397890_16_3, F_01397890_16_4, F_01397890_16_5); *(Attribute_s0139_7890*)&gAttr01397890[16] = a; }
-    { Attribute_s0139_7890 a("mLevelHandle", 0x689db9f, 0xbc, F_01397890_17_0, F_01397890_17_1, F_01397890_17_2, F_01397890_17_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[17] = a; }
-    { Attribute_s0139_7890 a("mTextureHandle", 0x689dba2, 0xc0, F_01397890_18_0, F_01397890_18_1, F_01397890_18_2, F_01397890_18_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[18] = a; }
+    { Attribute_s0139_7890 a("mPosition", 0x3221494, 0, (bool (__cdecl*)(ISerializerReadStream_s0139_7890*, void*))&Simulator::ReadInt32x3, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const char*, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, SP::AlwaysTrue, Simulator::ToXmlInt32x3); *(Attribute_s0139_7890*)&gAttr01397890[0] = a; }
+    { Attribute_s0139_7890 a("mOrientation", 0x3e44212, 0xc, F_01397890_1_0, F_01397890_1_1, (void (__cdecl*)(const char*, void*))&ParseVector4, (void (__cdecl*)(char*, void*))&FormatVector4, SP::AlwaysTrue, Simulator::ToXmlKeyList); *(Attribute_s0139_7890*)&gAttr01397890[1] = a; }
+    { Attribute_s0139_7890 a("mSpiceProduction", 0x32214b1, 0x1c, F_01397890_2_0, FUN_00ac88f0, (void (__cdecl*)(const char*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397890[2] = a; }
+    { Attribute_s0139_7890 a("mMaxSize", 0x32214b6, 0x20, F_01397890_3_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397890[3] = a; }
+    { Attribute_s0139_7890 a("mSize", 0x32214bc, 0x24, F_01397890_4_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397890[4] = a; }
+    { Attribute_s0139_7890 a("mFinalIncome", 0x32214c2, 0x2c, F_01397890_5_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397890[5] = a; }
+    { Attribute_s0139_7890 a("mHappiness", 0x32214c5, 0x30, F_01397890_6_0, FUN_00ac88f0, (void (__cdecl*)(const char*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397890[6] = a; }
+    { Attribute_s0139_7890 a("mBuilding", 0x34da69b, 0x7c, F_01397890_7_0, F_01397890_7_1, (void (__cdecl*)(const char*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, F_01397890_7_4, F_01397890_7_5); *(Attribute_s0139_7890*)&gAttr01397890[7] = a; }
+    { Attribute_s0139_7890 a("mOrnament", 0x34da69f, 0x90, F_01397890_8_0, F_01397890_8_1, (void (__cdecl*)(const char*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, F_01397890_8_4, F_01397890_8_5); *(Attribute_s0139_7890*)&gAttr01397890[8] = a; }
+    { Attribute_s0139_7890 a("mWall", 0x34da69c, 0xa4, F_01397890_9_0, F_01397890_9_1, (void (__cdecl*)(const char*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, F_01397890_9_4, F_01397890_9_5); *(Attribute_s0139_7890*)&gAttr01397890[9] = a; }
+    { Attribute_s0139_7890 a("mWallStyle", 0x34da69e, 0xb8, F_01397890_10_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[10] = a; }
+    { Attribute_s0139_7890 a("mVehicleSpecialty", 0x510c373, 0x34, (bool (__cdecl*)(ISerializerReadStream_s0139_7890*, void*))&FUN_00c7e9f0, F_01397890_11_1, (void (__cdecl*)(const char*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, SP::AlwaysTrue, (bool (__cdecl*)(void*, const char*, int))&SP::AlwaysTrue); *(Attribute_s0139_7890*)&gAttr01397890[11] = a; }
+    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, F_01397890_12_3, SP::AlwaysTrue, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
+    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, F_01397890_13_2, F_01397890_13_3, SP::AlwaysTrue, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
+    { Attribute_s0139_7890 a("mCaptureID", 0x55ba598, 0x38, F_01397890_14_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[14] = a; }
+    { Attribute_s0139_7890 a("mCapturePercent", 0x55ba59e, 0x3c, F_01397890_15_0, FUN_00ac88f0, (void (__cdecl*)(const char*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397890[15] = a; }
+    { Attribute_s0139_7890 a("mTurretLocations", 0x55a554d, 0x28, F_01397890_16_0, F_01397890_16_1, (void (__cdecl*)(const char*, void*))&ParseUChar, (void (__cdecl*)(char*, void*))&FormatUInt8, SP::AlwaysTrue, Simulator::ToXmlBoolFlag); *(Attribute_s0139_7890*)&gAttr01397890[16] = a; }
+    { Attribute_s0139_7890 a("mLevelHandle", 0x689db9f, 0xbc, F_01397890_17_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[17] = a; }
+    { Attribute_s0139_7890 a("mTextureHandle", 0x689dba2, 0xc0, F_01397890_18_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[18] = a; }
 }
 
 // @ 0x01397ff0
 void __cdecl FUN_01397ff0()
 {
-    { Attribute_s0139_7890 a("mPoliticalID", 0x32218ad, 0x14, F_01397ff0_0_0, F_01397ff0_0_1, F_01397ff0_0_2, F_01397ff0_0_3, F_01397ff0_0_4, F_01397ff0_0_5); *(Attribute_s0139_7890*)&gAttr01397ff0[0] = a; }
-    { Attribute_s0139_7890 a("mWealth", 0x32218d3, 0x1c, F_01397ff0_1_0, FUN_00ac88f0, F_01397ff0_1_2, F_01397ff0_1_3, F_01397ff0_1_4, F_01397ff0_1_5); *(Attribute_s0139_7890*)&gAttr01397ff0[1] = a; }
-    { Attribute_s0139_7890 a("mColorID", 0x5d6ab6b, 0x18, F_01397ff0_2_0, F_01397ff0_2_1, F_01397ff0_2_2, F_01397ff0_2_3, F_01397ff0_2_4, F_01397ff0_2_5); *(Attribute_s0139_7890*)&gAttr01397ff0[2] = a; }
-    { Attribute_s0139_7890 a("mNumBuildings", 0x3718b19, 0x24, F_01397ff0_3_0, F_01397ff0_3_1, F_01397ff0_3_2, F_01397ff0_3_3, F_01397ff0_3_4, F_01397ff0_3_5); *(Attribute_s0139_7890*)&gAttr01397ff0[3] = a; }
-    { Attribute_s0139_7890 a("mNumTurrets", 0x3718b1a, 0x20, F_01397ff0_4_0, F_01397ff0_4_1, F_01397ff0_4_2, F_01397ff0_4_3, F_01397ff0_4_4, F_01397ff0_4_5); *(Attribute_s0139_7890*)&gAttr01397ff0[4] = a; }
-    { Attribute_s0139_7890 a("mModelKeys", 0x4acca33, 0, F_01397ff0_5_0, FUN_00c6adc0, F_01397ff0_5_2, F_01397ff0_5_3, F_01397ff0_5_4, FUN_00c6c4e0); *(Attribute_s0139_7890*)&gAttr01397ff0[5] = a; }
+    { Attribute_s0139_7890 a("mPoliticalID", 0x32218ad, 0x14, F_01397ff0_0_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397ff0[0] = a; }
+    { Attribute_s0139_7890 a("mWealth", 0x32218d3, 0x1c, F_01397ff0_1_0, FUN_00ac88f0, (void (__cdecl*)(const char*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397ff0[1] = a; }
+    { Attribute_s0139_7890 a("mColorID", 0x5d6ab6b, 0x18, F_01397ff0_2_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397ff0[2] = a; }
+    { Attribute_s0139_7890 a("mNumBuildings", 0x3718b19, 0x24, F_01397ff0_3_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397ff0[3] = a; }
+    { Attribute_s0139_7890 a("mNumTurrets", 0x3718b1a, 0x20, F_01397ff0_4_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397ff0[4] = a; }
+    { Attribute_s0139_7890 a("mModelKeys", 0x4acca33, 0, F_01397ff0_5_0, FUN_00c6adc0, (void (__cdecl*)(const char*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, SP::AlwaysTrue, FUN_00c6c4e0); *(Attribute_s0139_7890*)&gAttr01397ff0[5] = a; }
 }
 
 // @ 0x01398270
 void __cdecl FUN_01398270()
 {
-    { Attribute_s0139_7890 a("mPoliticalID", 0x3225179, 0, F_01398270_0_0, F_01398270_0_1, F_01398270_0_2, F_01398270_0_3, F_01398270_0_4, F_01398270_0_5); *(Attribute_s0139_7890*)&gAttr01398270[0] = a; }
-    { Attribute_s0139_7890 a("mPosition", 0x3225193, 4, F_01398270_1_0, F_01398270_1_1, F_01398270_1_2, F_01398270_1_3, F_01398270_1_4, F_01398270_1_5); *(Attribute_s0139_7890*)&gAttr01398270[1] = a; }
-    { Attribute_s0139_7890 a("mPopulation", 0x32251a8, 0x10, F_01398270_2_0, F_01398270_2_1, F_01398270_2_2, F_01398270_2_3, F_01398270_2_4, F_01398270_2_5); *(Attribute_s0139_7890*)&gAttr01398270[2] = a; }
-    { Attribute_s0139_7890 a("mFood", 0x32251b8, 0x14, F_01398270_3_0, F_01398270_3_1, F_01398270_3_2, F_01398270_3_3, F_01398270_3_4, F_01398270_3_5); *(Attribute_s0139_7890*)&gAttr01398270[3] = a; }
+    { Attribute_s0139_7890 a("mPoliticalID", 0x3225179, 0, F_01398270_0_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01398270[0] = a; }
+    { Attribute_s0139_7890 a("mPosition", 0x3225193, 4, (bool (__cdecl*)(ISerializerReadStream_s0139_7890*, void*))&Simulator::ReadInt32x3, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const char*, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, SP::AlwaysTrue, Simulator::ToXmlInt32x3); *(Attribute_s0139_7890*)&gAttr01398270[1] = a; }
+    { Attribute_s0139_7890 a("mPopulation", 0x32251a8, 0x10, F_01398270_2_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398270[2] = a; }
+    { Attribute_s0139_7890 a("mFood", 0x32251b8, 0x14, F_01398270_3_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398270[3] = a; }
 }
 
 // @ 0x01398420
 void __cdecl FUN_01398420()
 {
-    { Attribute_s0139_7890 a("mItemID", 0x355ee20, 4, F_01398420_0_0, F_01398420_0_1, F_01398420_0_2, F_01398420_0_3, F_01398420_0_4, F_01398420_0_5); *(Attribute_s0139_7890*)&gAttr01398420[0] = a; }
-    { Attribute_s0139_7890 a("mNumCharges", 0x355ee48, 0x10, F_01398420_1_0, F_01398420_1_1, F_01398420_1_2, F_01398420_1_3, F_01398420_1_4, F_01398420_1_5); *(Attribute_s0139_7890*)&gAttr01398420[1] = a; }
-    { Attribute_s0139_7890 a("mPosition", 0x355ee49, 0x18, F_01398420_2_0, F_01398420_2_1, F_01398420_2_2, F_01398420_2_3, F_01398420_2_4, F_01398420_2_5); *(Attribute_s0139_7890*)&gAttr01398420[2] = a; }
-    { Attribute_s0139_7890 a("mItemType", 0x355ee4a, 0, F_01398420_3_0, F_01398420_3_1, F_01398420_3_2, F_01398420_3_3, F_01398420_3_4, F_01398420_3_5); *(Attribute_s0139_7890*)&gAttr01398420[3] = a; }
-    { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, FUN_00ac8750, FUN_00ac8780, F_01398420_4_2, F_01398420_4_3, F_01398420_4_4, F_01398420_4_5); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
+    { Attribute_s0139_7890 a("mItemID", 0x355ee20, 4, F_01398420_0_0, F_01398420_0_1, (void (__cdecl*)(const char*, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, SP::AlwaysTrue, Simulator::ToXmlResourceKey); *(Attribute_s0139_7890*)&gAttr01398420[0] = a; }
+    { Attribute_s0139_7890 a("mNumCharges", 0x355ee48, 0x10, F_01398420_1_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398420[1] = a; }
+    { Attribute_s0139_7890 a("mPosition", 0x355ee49, 0x18, (bool (__cdecl*)(ISerializerReadStream_s0139_7890*, void*))&Simulator::ReadInt32x3, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const char*, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, SP::AlwaysTrue, Simulator::ToXmlInt32x3); *(Attribute_s0139_7890*)&gAttr01398420[2] = a; }
+    { Attribute_s0139_7890 a("mItemType", 0x355ee4a, 0, F_01398420_3_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398420[3] = a; }
+    { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
 }
 
 // @ 0x006c0200

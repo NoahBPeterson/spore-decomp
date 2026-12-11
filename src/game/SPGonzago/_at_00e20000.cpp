@@ -18,6 +18,8 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
+bool FUN_00e21720(void*);  // 0x00e21720
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP {
 struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void SetVisibleSlot(int);  // 0x00e18860
@@ -816,13 +818,11 @@ struct IWindow {
     virtual void      v108(void* pArg);                     // +0x108
 };
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
-void            __cdecl SPUIFrameCallbackB();              // 0x00e21720
 // ---- items of slice s00e21880 end
 
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_kHundred;               // 0x013ec4d0 100.0f
 extern float  g_kPercent;               // 0x013eb960 0.01f
-uint32_t __cdecl GetPlayerEmpireID();                                  // 0x01021090
 class tIWindow;
 class tIWindow {
 public:
@@ -1542,7 +1542,7 @@ void __fastcall PosseSetFrameCallbackA(IWindow* pThis)
 // @ 0x00e21980
 void __fastcall PosseSetFrameCallbackB(IWindow* pThis)
 {
-    pThis->v0a0(SPUIFrameCallbackB, 0);
+    pThis->v0a0((void (__cdecl*)())&FUN_00e21720, 0);
 }
 
 // @ 0x00e21ab0
@@ -1554,7 +1554,7 @@ int32_t SPUIInvalidIndex()
 // @ 0x00e2e6e0
 extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
 {
-    uint32_t nPlayer = GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     bool bFriend = nEmpire == nPlayer;
     if (nEmpire != 0xffffffffu && nPlayer != 0xffffffffu && nPlayer != nEmpire)
         bFriend = ((cRelationshipManager*)SP::RelationshipManager())->FUN_00d01b50(nEmpire, nPlayer) != 0;

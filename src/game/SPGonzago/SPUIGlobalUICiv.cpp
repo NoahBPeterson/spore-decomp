@@ -86,7 +86,6 @@ struct KeyVec {
     KeyVec& operator=(const KeyVec& o);
 };
 void* __cdecl SP_PropertyManager();                                 // 0x0067de30
-extern "C" void  __cdecl StarMapInit(void* self);                             // 0x00bf2c60
 extern "C" void  __cdecl SetModelTypeKey(u32 key, void* value);                   // 0x00bf4a60
 int*  __cdecl Property_GetInt(void* prop);                          // 0x0041e990
 void  __cdecl FUN_00c35310(void* self);                             // 0x00c35310
@@ -154,6 +153,9 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+struct StarTree;
+StarTree* __fastcall StarMapInit(StarTree*);  // 0x00bf2c60
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
@@ -210,7 +212,6 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
 };
 struct Species { };            // 0xb8f860 (this = species)
 struct SpeciesManager { Species* FUN_00b90410(const Key& id); };       // 0xb90410
-SpeciesManager* FUN_00b3d420();                         // 0xb3d420
 struct Random { }; // 0xa68fb0
 extern Random g_mathRandom;                             // 0x1601760
 static inline uint32_t Rnd(uint32_t max) { return ((EA::Random::RandomLinearCongruential*)&g_mathRandom)->RandomUint32Uniform(max); }
@@ -760,7 +761,6 @@ class cCommScreen {
 public:
     bool IsActive();            // 0x00ae9390 ret 0
 };
-cCommScreen* CommManager();     // 0x00b3d4a0
 class cCivModeState;
 class cCommRelay {
 public:
@@ -1018,7 +1018,6 @@ class cCommManager {
 public:
     bool IsActive();                             // 0x00ae9390
 };
-cCommManager* __cdecl CommManager_s00e0_6220();             // 0x00b3d4a0
 class cCivIndexMap_s00e0_6220 {
 public:
     struct Node {
@@ -1210,7 +1209,7 @@ void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
     int   val = 0;
     void* propMap = p;                     // no-op guard mirroring the original's local
     propMap = propMap;
-    StarMapInit((char*)p);                // build the local property map
+    StarMapInit((StarTree*)p);                // build the local property map
 
     void* ctx = p;                         // this property-manager interface (reloaded)
     int v1 = 0;
@@ -1703,7 +1702,7 @@ extern "C" u8 FUN_00bab740(char* self, int* tree)
 void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3, int mode, char flag, KeyVec_s00ba_c830* out)
 {
     out->clear();
-    SpeciesManager* mgr = FUN_00b3d420();
+    SpeciesManager* mgr = (SpeciesManager*)SP::PlantSpeciesManager();
 
     KeyVec_s00ba_c830 vA = { 0, 0, 0 };        // hash 0x6d60a1cc
     KeyVec_s00ba_c830 vB = { 0, 0, 0 };        // hash 0x29c388a
@@ -2170,8 +2169,8 @@ void cStarManager::UpdateVisibility(void* pStar, void* pPlanet, float fNear, flo
 // @ 0x00badd10
 void cStarManager::UpdateItem(void* pItem, void* pConfig)
 {
-    FUN_00b3d420();
-    if (FUN_00b3d420(), *(int32_t*)((uint8_t*)FUN_006b42e0(nullptr) + 0x14) == 0)
+    SP::PlantSpeciesManager();
+    if ((SpeciesManager*)SP::PlantSpeciesManager(), *(int32_t*)((uint8_t*)FUN_006b42e0(nullptr) + 0x14) == 0)
         return;
 
     uint32_t nFlags = mnFlags;
@@ -2551,7 +2550,6 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
 }
 
 // @ 0x00e04d10
-void* __cdecl FUN_00b3d4a0();                                       // 0x00b3d4a0 (CommManager)
 bool __fastcall FUN_00ae9f10(void* pCommManager, int unused, void* pContext);   // 0x00ae9f10 (SpaceTool::MatchesCiv)
 void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int unused, int index)
 {
@@ -2567,7 +2565,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int unused, int index)
 
     bool flashing = false;
     if (context != 0 && *(int*)((char*)context + 0x2a0) != -1) {
-        bool visible = FUN_00ae9f10(FUN_00b3d4a0(), 0, context);
+        bool visible = FUN_00ae9f10(SP::GetCommManager(), 0, context);
         if (!visible) {
             entry->mbVisible = 1;
             FlashCivCommButton(unused, child1, (int)entry);
@@ -2977,7 +2975,7 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
             return bResult;
         }
     } else if (pMsg->mnId == 0x287259f6) {
-        if (CommManager()->IsActive())
+        if (((cCommScreen*)SP::GetCommManager())->IsActive())
             return bResult;
         uint32_t nCommand = pMsg->mnParam;
         bool bStance1 = false;
@@ -3063,7 +3061,7 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
 {
     m_fCommRelTimer += (float)(uint32_t)nDelta;
 
-    bool bCommActive = CommManager_s00e0_6220()->IsActive();
+    bool bCommActive = ((cCommManager*)SP::GetCommManager())->IsActive();
     const uint32_t aWindowIDs[2] = { kCommWindowIDs[0], kCommWindowIDs[1] };
     for (int32_t i = 0; i < 2; ++i) {
         IWindow* pWindow = FindWindowByID(aWindowIDs[i]);

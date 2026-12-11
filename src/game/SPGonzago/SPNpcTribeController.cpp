@@ -9,6 +9,31 @@ extern "C" char g_156ad88[];
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+class cTimerFactory;
+class cTimerMap;
+bool ForEach(cTimerFactory*, cTimerMap*);  // 0x00cc5010
+void NoOp();  // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteTimer(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3490
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 class cTool;
 namespace SP { class cGameData; }
 namespace SP { class cTribe; }
@@ -109,7 +134,6 @@ public:
     void Write(void* pSerializer);                       // 0x00b638d0
     void Read(void* pSerializer);                        // 0x00b63930
 };
-void* RBTreeIncrement(void* pNode);                      // 0x00921580
 void  RBTreeErase(void* pNode, void* pAnchor);           // 0x00921880
 struct cTreeNode
 {
@@ -204,7 +228,6 @@ public:
     float x, y, z;
 };
 class cPlanetModel;
-cPlanetModel* PlanetModel();                                  // 0x00b3d350
 class cWorldOwner
 {
 public:
@@ -625,22 +648,10 @@ cGameNounManager* NounManager();                          // 0x00b3d300
 // ---- items of slice s00cc4fa0 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void fn_00692ca0();
 extern "C" void fn_00ae3470();
-extern "C" void fn_00ae3490();
 extern "C" void fn_00ae3310();
-extern "C" void fn_00ac8050();
-extern "C" void fn_00572810();
-extern "C" void fn_00572840();
-extern "C" void fn_00693090();
-extern "C" void fn_00694f00();
-extern "C" void fn_00b1fbf0();
-extern "C" void fn_00675ca0();
 extern "C" void fn_00cc5d40();
 extern "C" void fn_00cc54f0();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
-extern "C" void fn_00cc5010();
 extern "C" void FUN_00d022e0();
 extern "C" void fn_00c95780();
 extern "C" void FUN_00c6adc0();
@@ -832,7 +843,6 @@ bool GetPropertyAsUint32Array(cPropertyList* l, uint32_t id, int* pCount, uint32
 float GetPropertyFloat(cPropertyList* l, uint32_t id, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 extern cPropertyList* g_pGameProps;                     // 0x01581288
 struct cSettings { };         // 0x004df420 (thiscall, no args)
-cSettings* GetSetting9();                               // 0x00401090
 struct cResourceDB
 {
 virtual void v0();
@@ -946,7 +956,6 @@ struct cSList
 };
 extern cSList* g_pSList;                                // 0x0169b41c
 struct cTerraformingMgr { };   // 0x00bbec60 (ret 4)
-cTerraformingMgr* TerraformingManager();                // 0x00b3d430
 struct cPlanetModel_s00cc_5fe0
 {
     void FUN_00b83c40(const Vec3* pos, float f, uint32_t flags, int z);   // ret 0x10
@@ -1134,7 +1143,6 @@ virtual void v10();
 virtual void v11();
     virtual int  GetFlag(uint32_t id);          // +0x30
 };
-cConfigManager* ConfigManager();                        // 0x0067dd30
 bool  TerrainHasKey(uint32_t id);                       // 0x00cd4460 (ret 4), this=strategy
 extern "C" void* TribeMissionManager();                                   // 0x00cd3440
 void  FUN_00b706a0(uint32_t id);                        // 0x00b706a0 (ret 4)
@@ -1219,7 +1227,7 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
         cGonzagoTimer* pTimer = &pNode->mValue.mTimer;
         if (pTimer)
             pFactory->InitTimer(pTimer, (void*)g_156ad88, L"cGonzagoTime");
-        pNode = (cTimerNode*)RBTreeIncrement(pNode);
+        pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
     }
     return true;
 }
@@ -1275,15 +1283,15 @@ cEventTimerValue::cEventTimerValue(const cEventTimerValue& x)
 // @ 0x00cc5290
 void __declspec(noinline) cWorldMapReset()
 {
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     if (pModel)
     {
-        cWorldOwner* pOwner = PlanetModel()->mpWorldOwner;
+        cWorldOwner* pOwner = ((cPlanetModel*)SP::PlanetModel())->mpWorldOwner;
         if (pOwner)
         {
             for (cWorldNode* pNode = gWorldMap.mpNodeRight;
                  pNode != (cWorldNode*)&gWorldMap.mpNodeLeft;
-                 pNode = (cWorldNode*)RBTreeIncrement(pNode))
+                 pNode = (cWorldNode*)RBTreeIncrement((RBNode*)pNode))
             {
                 if (pNode->mID != 0xffffffff)
                     pOwner->NotifyWorldRemoved(pNode->mID);
@@ -1307,7 +1315,7 @@ void __declspec(noinline) cWorldMapReset()
 void __declspec(noinline) cTimerMap::Erase(cTimerNode** ppNext, cTimerNode* pNode)
 {
     --mnSize;
-    cTreeNode* pNext = (cTreeNode*)RBTreeIncrement(pNode);
+    cTreeNode* pNext = (cTreeNode*)RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, &mpNodeLeft);
     pNode->mValue.mTimer.Destroy();
     if (pNode->mValue.Event())
@@ -1345,7 +1353,7 @@ void __declspec(noinline) SerializeTimerMap(cSerializer* pSerializer, cTimerMap*
     EA_IO_WriteUint32(pStream, &nSize, 1, 0);
 
     for (cTimerNode* pNode = pMap->begin(); pNode != pMap->end();
-         pNode = (cTimerNode*)RBTreeIncrement(pNode))
+         pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode))
     {
         uint32_t nID = 0;
         cFeedbackEvent* pEvent = pNode->mValue.Event();
@@ -1374,7 +1382,7 @@ void __declspec(noinline) cNpcTribeController::PurgeTimersAndSerialize(void* pSt
         cFeedbackEvent* pEvent = pNode->mValue.Event();
         if (pEvent && !pEvent->IsDone() && pEvent->mbField135)
         {
-            pNode = (cTimerNode*)RBTreeIncrement(pNode);
+            pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
             continue;
         }
         cTimerNode* pNext;
@@ -1392,7 +1400,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
     if (pTribe->mHerdSphere.IsTracking())
         return;
 
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     cWorldOwner* pOwner = pModel->mpWorldOwner;
     if (!pOwner)
         return;
@@ -1731,7 +1739,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     if (!GetPropertyAsUint32Array(g_pGameProps, mTribePropId, &count, &table) || count < nTribes * 2)
         return;
 
-    ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9())->GetAvatarProfile();
+    ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
     cTribe* player = NounManager_s00cc_5fe0()->GetPlayerTribe();
     const Vec3* playerPos = player->mSpatial.GetPosition();
 
@@ -1824,7 +1832,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
         }
     }
 
-    ((SimHashOwner*)TerraformingManager())->FUN_00bbec60(best->mTerraformId);
+    ((SimHashOwner*)SP::TerraformingManager())->FUN_00bbec60(best->mTerraformId);
     const Vec3* tribePos = tribe->mSpatial.GetPosition();
     float radius = tribe->GetRadius();
     float pa = GetPropertyFloat(g_pGameProps, 0x80e984f, 1.0f);
@@ -1901,7 +1909,7 @@ goTail:
             {
             case 0:
             {
-                int flag = ConfigManager()->GetFlag(0x4ea96cb);
+                int flag = ((cConfigManager*)SP::ConfigManager())->GetFlag(0x4ea96cb);
                 bool b3 = (flag == 0);
                 bool b1 = TerrainHasKey(0x11ade9ce);
                 if (b1 || b3)
@@ -2072,9 +2080,9 @@ goTail:
 // @ 0x0135d100
 void FUN_0135d100()
 {
-    gPostTutorialDelayTimerMatingProperty = T("mPostTutorialDelayTimer_Mating", 0x5ee5e11u, 0x10, fn_00692ca0, fn_00ae3470, fn_00ae3490, fn_00c2e4e0, fn_00692fb0, fn_00ae3310, fn_00ac8050);
-    gPostTutorialDelayTimerFoodProperty = T("mPostTutorialDelayTimer_Food", 0x66a2038u, 0x30, fn_00692ca0, fn_00ae3470, fn_00ae3490, fn_00c2e4e0, fn_00692fb0, fn_00ae3310, fn_00ac8050);
-    gTribeAppearanceProperty = T("mTribeAppearanceProperty", 0x629a22du, 0xfc, fn_00692ca0, fn_00572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
-    gBabyGrowthTimersProperty = T("mBabyGrowthTimers", 0x57a481eu, 0x60, fn_00692ca0, fn_00cc5d40, fn_00cc54f0, fn_00c2e4e0, fn_00692fb0, fn_00cc5010, FUN_00d022e0);
-    gNPCTribeSpeciesKeysProperty = T("mNPCTribeSpeciesKeys", 0x600dd49u, 0x7c, fn_00692ca0, fn_00c95780, FUN_00c6adc0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, FUN_00c6c4e0);
+    gPostTutorialDelayTimerMatingProperty = T("mPostTutorialDelayTimer_Mating", 0x5ee5e11u, 0x10, (void (__cdecl*)())&Info_AddOffset, fn_00ae3470, (void (__cdecl*)())&Simulator::WriteTimer, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    gPostTutorialDelayTimerFoodProperty = T("mPostTutorialDelayTimer_Food", 0x66a2038u, 0x30, (void (__cdecl*)())&Info_AddOffset, fn_00ae3470, (void (__cdecl*)())&Simulator::WriteTimer, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    gTribeAppearanceProperty = T("mTribeAppearanceProperty", 0x629a22du, 0xfc, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
+    gBabyGrowthTimersProperty = T("mBabyGrowthTimers", 0x57a481eu, 0x60, (void (__cdecl*)())&Info_AddOffset, fn_00cc5d40, fn_00cc54f0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&ForEach, FUN_00d022e0);
+    gNPCTribeSpeciesKeysProperty = T("mNPCTribeSpeciesKeys", 0x600dd49u, 0x7c, (void (__cdecl*)())&Info_AddOffset, fn_00c95780, FUN_00c6adc0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, FUN_00c6c4e0);
 }

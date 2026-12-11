@@ -34,7 +34,6 @@ namespace SP {
 extern cSlotVTable gSlotVtbl;                            // 0x01479070
 }
 namespace SP {
-void __cdecl operator_delete_array(void* p);             // 0x00f47380
 }
 namespace SP {
 class cCountedSlot {
@@ -249,7 +248,7 @@ void* __thiscall cCountedSlot::FUN_00d070b0(uint32_t flags)
     if (p4)
         p4->Destroy();
     if (flags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace SP
@@ -274,7 +273,7 @@ void* __thiscall cCountedSlot2::FUN_00d07590(uint32_t flags)
     if (p4)
         p4->Destroy();
     if (flags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace SP

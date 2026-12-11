@@ -32,6 +32,24 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+class cOutStream;
+bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadUint64(Simulator::ISerializerReadStream*, void*); }  // 0x00aff840
+namespace eastl { class allocator; }
+void FormatUInt64(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ec0
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
     bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
@@ -69,7 +87,6 @@ struct RuleVector {
     void insert(Rule* pos, uint32_t n, const Rule* value);
     void resize(uint32_t newSize);
 };
-void FreeArray(void* p);                                                                          // 0x00f47380
 Rule* CopyRange(Rule* first, Rule* last, Rule* dst);                                             // 0x00b3d890
 void FillConstruct(Rule* dst, uint32_t n, const Rule* value);                                    // 0x00fe8df0
 void UninitCopy(void* out, Rule* first, Rule* last, Rule* dst, Rule* tag);                        // 0x00fe8db0
@@ -660,7 +677,7 @@ void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
         Rule* end = CopyRange(pos, mpEnd, (Rule*)((char*)mid + n * 0x2c));
         Rule* old = mpBegin;
         if (old != 0 && old != mpBuffer)
-            FreeArray(old);
+            operator delete[](old);
         mpBegin = buf;
         mpEnd = end;
         mpCapacity = (Rule*)((char*)buf + newCap * 0x2c);
@@ -1001,7 +1018,7 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
 
     if (buf)
-        FreeArray(buf);
+        operator delete[](buf);
 }
 
 extern "C" void FUN_00572810();   // 0x00572810
@@ -1032,37 +1049,14 @@ extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Shared0_00692ca0();
-void Row0_00aff840();
-void Row0_00aff870();
 extern "C" void ParseInt64_00692fd0();
-void Row0_00694ec0();
-void Shared1_00b1fbf0();
-void Shared2_00595a70();
-void Row1_00aff840();
-void Row1_00aff870();
 extern "C" void ParseInt64_00692fd0();
-void Row1_00694ec0();
 void Row2_00572810();
-void Row2_00572840();
-void Row2_00692ff0();
-void Row2_00694ee0();
-void Shared3_00b1fbf0();
-void Shared4_0057cde0();
 void Row3_00572810();
-void Row3_00572840();
-void Row3_00692ff0();
-void Row3_00694ee0();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-void Row4_00693090();
-void Row4_00694fa0();
-void Shared5_00b1fbf0();
-void Shared6_0057ce00();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-void Row5_00693090();
-void Row5_00694fa0();
 
 // @ 0x01396440
 void init_15b47b8()
@@ -1072,78 +1066,78 @@ void init_15b47b8()
     d.hash = 0x42a2fbd;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row0_00aff840;
-    d.fn4 = (const void*)Row0_00aff870;
+    d.fn2 = (const void*)&Info_AddOffset;
+    d.fn3 = (const void*)&Simulator::ReadUint64;
+    d.fn4 = (const void*)&WriteUint64Value;
     d.fn5 = (const void*)ParseInt64_00692fd0;
-    d.fn6 = (const void*)Row0_00694ec0;
-    d.fn7 = (const void*)Shared1_00b1fbf0;
-    d.fn8 = (const void*)Shared2_00595a70;
+    d.fn6 = (const void*)&FormatUInt64;
+    d.fn7 = (const void*)&SP::AlwaysTrue;
+    d.fn8 = (const void*)&Simulator::ToXmlInt64;
     d.size = 0x38;
     g_15b47b8[0] = d;
     d.name = g_149481c;
     d.hash = 0x5a5bc48;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row1_00aff840;
-    d.fn4 = (const void*)Row1_00aff870;
+    d.fn2 = (const void*)&Info_AddOffset;
+    d.fn3 = (const void*)&Simulator::ReadUint64;
+    d.fn4 = (const void*)&WriteUint64Value;
     d.fn5 = (const void*)ParseInt64_00692fd0;
-    d.fn6 = (const void*)Row1_00694ec0;
-    d.fn7 = (const void*)Shared1_00b1fbf0;
-    d.fn8 = (const void*)Shared2_00595a70;
+    d.fn6 = (const void*)&FormatUInt64;
+    d.fn7 = (const void*)&SP::AlwaysTrue;
+    d.fn8 = (const void*)&Simulator::ToXmlInt64;
     d.size = 0x40;
     g_15b47b8[1] = d;
     d.name = g_1494808;
     d.hash = 0x54ffe6e;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)&Info_AddOffset;
     d.fn3 = (const void*)Row2_00572810;
-    d.fn4 = (const void*)Row2_00572840;
-    d.fn5 = (const void*)Row2_00692ff0;
-    d.fn6 = (const void*)Row2_00694ee0;
-    d.fn7 = (const void*)Shared3_00b1fbf0;
-    d.fn8 = (const void*)Shared4_0057cde0;
+    d.fn4 = (const void*)&WriteUint32Value;
+    d.fn5 = (const void*)&ParseLong;
+    d.fn6 = (const void*)&FormatUInt32;
+    d.fn7 = (const void*)&SP::AlwaysTrue;
+    d.fn8 = (const void*)&Simulator::ToXmlInt32;
     d.size = 0x58;
     g_15b47b8[2] = d;
     d.name = g_14947f8;
     d.hash = 0x54ffe6d;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)&Info_AddOffset;
     d.fn3 = (const void*)Row3_00572810;
-    d.fn4 = (const void*)Row3_00572840;
-    d.fn5 = (const void*)Row3_00692ff0;
-    d.fn6 = (const void*)Row3_00694ee0;
-    d.fn7 = (const void*)Shared3_00b1fbf0;
-    d.fn8 = (const void*)Shared4_0057cde0;
+    d.fn4 = (const void*)&WriteUint32Value;
+    d.fn5 = (const void*)&ParseLong;
+    d.fn6 = (const void*)&FormatUInt32;
+    d.fn7 = (const void*)&SP::AlwaysTrue;
+    d.fn8 = (const void*)&Simulator::ToXmlInt32;
     d.size = 0x5c;
     g_15b47b8[3] = d;
     d.name = g_14947ec;
     d.hash = 0x57e1d98;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)&Info_AddOffset;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)Row4_00693090;
-    d.fn6 = (const void*)Row4_00694fa0;
-    d.fn7 = (const void*)Shared5_00b1fbf0;
-    d.fn8 = (const void*)Shared6_0057ce00;
+    d.fn5 = (const void*)&ParseULong;
+    d.fn6 = (const void*)&FormatBool8;
+    d.fn7 = (const void*)&SP::AlwaysTrue;
+    d.fn8 = (const void*)&Simulator::ToXmlBool;
     d.size = 0x48;
     g_15b47b8[4] = d;
     d.name = g_14947d8;
     d.hash = 0x66b6169;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)&Info_AddOffset;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)Row5_00693090;
-    d.fn6 = (const void*)Row5_00694fa0;
-    d.fn7 = (const void*)Shared5_00b1fbf0;
-    d.fn8 = (const void*)Shared6_0057ce00;
+    d.fn5 = (const void*)&ParseULong;
+    d.fn6 = (const void*)&FormatBool8;
+    d.fn7 = (const void*)&SP::AlwaysTrue;
+    d.fn8 = (const void*)&Simulator::ToXmlBool;
     d.size = 0x49;
     g_15b47b8[5] = d;
 }

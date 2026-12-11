@@ -33,6 +33,7 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00aca360(void*);  // 0x00aca360
 };
@@ -294,7 +295,6 @@ public:
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                   // the active planet
 extern "C" void* __cdecl FUN_01021080();                   // living-universe context
-extern "C" void* __cdecl FUN_00b3d480();                   // the global cargo manager
 extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
 extern "C" void* __cdecl SpaceGameGet();                   // SpaceGameGet
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
@@ -959,7 +959,7 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
                     eff = key[0];
                 }
                 FUN_00c17350(a, eff, 1);
-                ((GameCreature*)FUN_00b3d480())->FUN_00aca360(a);
+                ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
             }
         }
         it++;
@@ -1028,7 +1028,7 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
                 int pid = mPoliticalID_24;
                 if (a->GetEmpireID() == pid) {
                     FUN_00c17350(a, eff, 1);
-                    ((GameCreature*)FUN_00b3d480())->FUN_00aca360(a);
+                    ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
                 }
             }
         }

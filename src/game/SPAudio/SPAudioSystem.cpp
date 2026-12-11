@@ -16,6 +16,9 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+namespace SP { namespace Audio { unsigned int StaticConvertSymbolToId(char const*); } }  // 0x00a42200
+namespace SP { namespace Audio { class cEmitterModelSound; } }
+SP::Audio::cEmitterModelSound* ConstructcEmitterModelSound();  // 0x00a42190
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
@@ -133,8 +136,6 @@ extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (
 extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
 extern "C" void ConstructcEmitterSndPlayer();                     // 0x00a420d0 (ConstructcEmitterSndPlayer)
 extern "C" void ConstructcEmitterEAPD();                     // 0x00a42130 (ConstructcEmitterEAPD)
-extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
-extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
 extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
 static const float kEpsilon = 1e-08f;                        // 0x013ec4b8
 extern char gEmptyString16[];                       // 0x01667bac
@@ -1995,7 +1996,7 @@ bool cAudioSystem::InitAT()
     cEventModifier_Init(mSystem.mpEventModifier.mpObject);
 
     uint32_t ids[3] = { 0x1a527db, 0x22d2c83, 0x7c05b331 };
-    uint32_t fns[3] = { (uint32_t)ConstructcEmitterSndPlayer, (uint32_t)ConstructcEmitterEAPD, (uint32_t)FUN_00a42190 };
+    uint32_t fns[3] = { (uint32_t)ConstructcEmitterSndPlayer, (uint32_t)ConstructcEmitterEAPD, (uint32_t)&ConstructcEmitterModelSound };
     for (int i = 0; i < 3; i++) {
         AudioHashIterator it;
         mSymbolTable.find(&it, &ids[i]);
@@ -2030,7 +2031,7 @@ bool cAudioSystem::InitAT()
     cfg.mMaxGroups      = 0x20;
     cfg.mpVoiceManager  = mSystem.mpVoiceManager;
     cfg.mReserved2c     = 0;
-    cfg.mpSymbolCallback = (void*)FUN_00a42200;
+    cfg.mpSymbolCallback = (void*)&SP::Audio::StaticConvertSymbolToId;
     cfg.mReserved34     = 0;
     cfg.mReserved38     = 0;
     cfg.mReserved3c     = 0;

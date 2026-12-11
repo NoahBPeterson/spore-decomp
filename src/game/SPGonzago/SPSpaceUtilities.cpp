@@ -23,6 +23,7 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "cRefObject.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 void* FUN_010666a0();  // 0x010666a0
 namespace SP { class cIApp; }
@@ -354,7 +355,6 @@ struct MinimapSource {
 void* __cdecl GetUFOSimulator_s0104_14c0();                                                      // 0x00ffbe50
 void* __cdecl SpaceGameGet_s0104_14c0();                                                          // 0x01002bd0
 void* __stdcall FUN_01021300(void* out);                                               // 0x01021300
-void* __cdecl CommManager();                                                           // 0x00b3d4a0
 void* __stdcall StarManagerArg(int id);                                                // 0x00b3d2a0 (callee pops)
 uint32_t __cdecl ColorRGBAToU32(const Color4f* c);                                     // 0x004580c0
 bool  __cdecl FUN_00ff3bf0(void* self);                                                // 0x00ff3bf0
@@ -508,7 +508,7 @@ bool __cdecl FUN_010423d0()
     void* mode = ((VfnP)(*(void***)app)[0x50 / 4])(app);
     void* obj = ((VfnP)(*(void***)mode)[0x38 / 4])(mode);
     if (obj != 0 && ((VfnIUI)(*(void***)obj)[0xc / 4])(obj, 0x303154cc) != 0 &&
-        !((CommScreen*)CommManager())->IsActive() &&
+        !((CommScreen*)SP::GetCommManager())->IsActive() &&
         (((GameTimeMgr*)SP::GameTimeManager())->mFlags48 & 1) == 0 &&
         ((Inventory*)((UFOSim*)SpaceGameGet_s0104_14c0())->GetPlayerInventory())->FUN_00ff3bf0() &&
         ((Inventory*)((UFOSim*)GetUFOSimulator_s0104_14c0())->GetPlayerInventory())->mFlag74C != 0)

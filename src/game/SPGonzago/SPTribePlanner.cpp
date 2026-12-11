@@ -20,6 +20,33 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+void NoOp();  // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+struct Tribe;
+bool __fastcall F8e850(Tribe*);  // 0x00c8e850
 class cTool;
 struct Variant;
 struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
@@ -493,7 +520,6 @@ struct cTribe {
 struct cRelationshipManager {
     int   d00780(float f);                          // 0x00d00780 (ret 4)
 };
-cRelationshipManager* RelationshipManager();        // 0x00b3d2c0
 struct cEventLog {
     int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
 };
@@ -694,10 +720,8 @@ struct PlanConfigNode {
 void __cdecl g_statStringDtor(void);        // 0x013c4880
 void __cdecl g_planCfgTableDtor(void);      // 0x013c48b0
 int  __cdecl WStr_Format(void* pDest, const wchar_t* pFormat, ...);          // 0x0041e050
-void __cdecl ReadInt32(void* pStream, void* pData, int nCount, int nArg);           // 0x0093a9e0
 PlannerGroup* __cdecl LowerBound(const PlannerGroup* pFirst, const PlannerGroup* pLast,
                                  const uint32_t* pKey, uint8_t uCompare);            // 0x00612db0
-bool  __fastcall FUN_00c8e850(void* pObject);                                        // 0x00c8e850
 bool  __fastcall FUN_00c8e870(void* pObject);                                        // 0x00c8e870
 bool  __fastcall FUN_00b1fbf0(SP::cTribe* pTribe);                                      // 0x00b1fbf0
 float* __fastcall GetClosestWater(SP::cTribe* pTribe);                                  // 0x00c8fe20
@@ -1156,30 +1180,13 @@ public:
 // ---- items of slice s00ce4e10 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void fn_00692ca0();
-extern "C" void fn_00572810();
-extern "C" void fn_00572840();
-extern "C" void fn_00693090();
-extern "C" void fn_00694f00();
-extern "C" void fn_00b1fbf0();
-extern "C" void fn_00675ca0();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
 extern "C" void FUN_00aca730();
 extern "C" void FUN_00b6f860();
 extern "C" void FUN_00c6c390();
 extern "C" void FUN_00ac88f0();
-extern "C" void fn_006930b0();
-extern "C" void fn_00694fc0();
-extern "C" void fn_00acbb80();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-extern "C" void fn_00694fa0();
-extern "C" void fn_0057ce00();
 extern "C" void fn_00ce26c0();
-extern "C" void fn_0057cde0();
-extern "C" void fn_00692ff0();
-extern "C" void fn_00694ee0();
 typedef void (__cdecl *fp)();
 struct T {
     const char* name;
@@ -1748,9 +1755,9 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = ((RelBook*)RelationshipManager())->GetRel(
+                        float score = ((RelBook*)SP::RelationshipManager())->GetRel(
                             pTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
-                        if (RelationshipManager()->d00780(score) >= 2) return false;
+                        if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
                     }
                     {
                         WorkerFilter filter;
@@ -1787,9 +1794,9 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = ((RelBook*)RelationshipManager())->GetRel(
+                        float score = ((RelBook*)SP::RelationshipManager())->GetRel(
                             ourTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
-                        if (RelationshipManager()->d00780(score) >= 2) return false;
+                        if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
                     }
                 }
             }
@@ -1987,13 +1994,13 @@ extern "C" void FUN_00ce27a0(int* pSerializer, PtrVector* pVector)
     pVector->mpEnd = pVector->mpBegin;
 
     uint32_t uCount = 0;
-    ReadInt32(pSer->GetIO()->GetStream(), &uCount, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uCount, 1, 0);
     pVector->reserve(uCount);
 
     uint32_t uIndex = 0;
     uint32_t uValue;
     while (uIndex < uCount) {
-        ReadInt32(pSer->GetIO()->GetStream(), &uValue, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uValue, 1, 0);
         uint32_t* pEnd = pVector->mpEnd;
         if (pEnd < pVector->mpCapacity) {
             pVector->mpEnd = pEnd + 1;
@@ -2384,7 +2391,7 @@ float FUN_00ce3170(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 float FUN_00ce31e0(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
     SP::cTribe* pTribe = pContext->mpTribe;
-    if (FUN_00c8e850(pTribe)) {
+    if (F8e850((Tribe*)pTribe)) {
         if (CreateLayoutManager()->LookupC(pTribe, 4, 0)) {
             uint32_t uStep = FUN_00ce2f00(pContext, 4, 0);
             if (uStep != 0xffffffffu) {
@@ -2432,7 +2439,7 @@ float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
         void* pTarget = pContext->mpTarget->AsInterface(0x4f396a66);
         if (pTarget != 0) {
             if (FUN_00cee380(&((cPlannerTargetView*)pTarget)->mValue) > 0.0f) {
-                if ((FUN_00c8e850(pTarget) && FUN_00c8e850(pTribe))
+                if ((F8e850((Tribe*)pTarget) && F8e850((Tribe*)pTribe))
                     || (FUN_00c8e870(pTarget) && FUN_00c8e870(pTribe))) {
                     uint32_t uStep = FUN_00ce2f00(pContext, 10, 0);
                     if (uStep != 0xffffffffu) {
@@ -3317,27 +3324,27 @@ void FUN_0135e000()
 {
     T t;
     t.name = "mID"; t.hash = 0x58b5360u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=(void (__cdecl*)())&Simulator::ReadInt32; t.f[2]=(void (__cdecl*)())&WriteUint32Value; t.f[3]=(void (__cdecl*)())&ParseULong; t.f[4]=(void (__cdecl*)())&FormatInt32; t.f[5]=(void (__cdecl*)())&SP::AlwaysTrue; t.f[6]=(void (__cdecl*)())&Simulator::ToXmlUint32; t.off=0;
     g_01580de0 = t;
     t.name = "mState"; t.hash = 0x58b5361u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0x4;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=(void (__cdecl*)())&Simulator::ReadInt32; t.f[2]=(void (__cdecl*)())&WriteUint32Value; t.f[3]=(void (__cdecl*)())&ParseULong; t.f[4]=(void (__cdecl*)())&FormatInt32; t.f[5]=(void (__cdecl*)())&SP::AlwaysTrue; t.f[6]=(void (__cdecl*)())&Simulator::ToXmlUint32; t.off=0x4;
     g_01580e1c = t;
     t.name = "mFrequency"; t.hash = 0x58b5362u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0x8;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=(void (__cdecl*)())&Simulator::ReadInt32; t.f[2]=(void (__cdecl*)())&WriteUint32Value; t.f[3]=(void (__cdecl*)())&ParseULong; t.f[4]=(void (__cdecl*)())&FormatInt32; t.f[5]=(void (__cdecl*)())&SP::AlwaysTrue; t.f[6]=(void (__cdecl*)())&Simulator::ToXmlUint32; t.off=0x8;
     g_01580e58 = t;
     t.name = "mCheckTime"; t.hash = 0x58b5363u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=FUN_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0xc;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=(void (__cdecl*)())&Simulator::ReadInt32; t.f[2]=FUN_00ac88f0; t.f[3]=(void (__cdecl*)())&ParseFloat; t.f[4]=(void (__cdecl*)())&FormatFloat; t.f[5]=(void (__cdecl*)())&SP::AlwaysTrue; t.f[6]=(void (__cdecl*)())&Simulator::ToXmlFloat; t.off=0xc;
     g_01580e94 = t;
     t.name = "mFoodRequired"; t.hash = 0x58b5364u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00692ff0; t.f[4]=fn_00694ee0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057cde0; t.off=0x10;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=(void (__cdecl*)())&Simulator::ReadInt32; t.f[2]=(void (__cdecl*)())&WriteUint32Value; t.f[3]=(void (__cdecl*)())&ParseLong; t.f[4]=(void (__cdecl*)())&FormatUInt32; t.f[5]=(void (__cdecl*)())&SP::AlwaysTrue; t.f[6]=(void (__cdecl*)())&Simulator::ToXmlInt32; t.off=0x10;
     g_01580ed0 = t;
     t.name = "mFoodAccumulated"; t.hash = 0x58b5365u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=FUN_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0x14;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=(void (__cdecl*)())&Simulator::ReadInt32; t.f[2]=FUN_00ac88f0; t.f[3]=(void (__cdecl*)())&ParseFloat; t.f[4]=(void (__cdecl*)())&FormatFloat; t.f[5]=(void (__cdecl*)())&SP::AlwaysTrue; t.f[6]=(void (__cdecl*)())&Simulator::ToXmlFloat; t.off=0x14;
     g_01580f0c = t;
     t.name = "mbCheck"; t.hash = 0x58b5366u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=FUN_00ac8750; t.f[2]=FUN_00ac8780; t.f[3]=fn_00693090; t.f[4]=fn_00694fa0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057ce00; t.off=0x18;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=FUN_00ac8750; t.f[2]=FUN_00ac8780; t.f[3]=(void (__cdecl*)())&ParseULong; t.f[4]=(void (__cdecl*)())&FormatBool8; t.f[5]=(void (__cdecl*)())&SP::AlwaysTrue; t.f[6]=(void (__cdecl*)())&Simulator::ToXmlBool; t.off=0x18;
     g_01580f48 = t;
     t.name = "mWorkers"; t.hash = 0x58b536fu; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=FUN_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=FUN_00b6f860; t.f[6]=FUN_00c6c390; t.off=0x1c;
+    t.f[0]=(void (__cdecl*)())&Info_AddOffset; t.f[1]=fn_00ce26c0; t.f[2]=FUN_00aca730; t.f[3]=(void (__cdecl*)())&NoOp; t.f[4]=(void (__cdecl*)())&ClearBuffer; t.f[5]=FUN_00b6f860; t.f[6]=FUN_00c6c390; t.off=0x1c;
     g_01580f84 = t;
 }

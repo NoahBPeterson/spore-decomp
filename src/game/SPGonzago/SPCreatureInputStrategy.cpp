@@ -32,6 +32,7 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 namespace SP { class cTerrainSphere; }
 namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
@@ -437,7 +438,6 @@ struct cSub48 { };
 struct cSub4c { char pad[0x1d8]; int mState; };
 struct cB2 { char pad[2]; char mB2; };
 struct cAvatarSystem { };
-cAvatarSystem* __cdecl FUN_00b3d4c0();           // singleton getter
 struct cNounManager {
     cSPCreatureBase* GetAvatar();                // 0x00b1fdb0
 };
@@ -2713,7 +2713,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (v >> 8 & 1) return 0xa;
         if (IsHUDHidden() == 0) {
             if (avatar->mpB4C->mState == 0x39f6486) return 0xb;
-            if (((Goal*)FUN_00b3d4c0())->Resolve((void const*)(c->FUN_00c0bc00()), c, avatar) == 5 &&
+            if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(c->FUN_00c0bc00()), c, avatar) == 5 &&
                 ((cAgentOrderManager*)c->mpB48)->FindSlot(2, 1, 0, 0) == -1)
                 return 0xe;
             if (SP::GetCurrentGameMode() == 0x1654c10 && ((C_s00c0_bd70*)c)->Flag388()) return 0xe;
@@ -2731,7 +2731,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         cObjClick2a034cd* o = (cObjClick2a034cd*)ObjCast(obj, 0x2a034cd);
         if (o->mpF4 && o->mpF4->mA4 && o->mpF4->mA4 != avatar->mB20 && IsHUDHidden() == 1 &&
             o->mState != 4 && o->mState != 5 && o->mState != 3) {
-            if (((Goal*)FUN_00b3d4c0())->Resolve((void const*)(o->mpF4->mA4 + 0x504), 0, 0) != 6) return 0x15;
+            if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(o->mpF4->mA4 + 0x504), 0, 0) != 6) return 0x15;
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) return NotHandled(pHandled);

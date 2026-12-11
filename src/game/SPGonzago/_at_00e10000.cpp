@@ -24,6 +24,11 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP {
 class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
 public:
@@ -81,13 +86,11 @@ namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x004
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
-extern "C" void  *FUN_00b3d3f0();                           // 0x00b3d3f0
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
-extern "C" void  *FUN_00b3d3f0();                           // 0x00b3d3f0
 extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
@@ -280,7 +283,6 @@ struct cSkinPaintClear {
     int   mField8;       // +0x08
     void FUN_00e19230(int);                                         // 0x00e19230
 };
-void* FUN_00b3d4d0();                                   // 0x00b3d4d0 trigger mgr getter
 extern "C" void* GetSystemAT();                           // 0x00a206f0
 extern "C" void* CivModeStrategy();                            // 0x00cf74c0
 extern "C" void* TribeModeStrategy();                  // 0x00cd40b0
@@ -383,7 +385,6 @@ void __cdecl SPUIHelpers_BeginModal(IWindow* pWindow, void* pContext, bool bModa
 class cGameTimeManager_s00e1_d020 {
 public:
 };
-cGameTimeManager_s00e1_d020* __cdecl GameTimeManager();
 class WString {
 public:
     wchar_t* mpBegin;           // +0x00
@@ -449,11 +450,9 @@ struct cRefCountedList_e1dc80 {
     virtual void v00();
     virtual void Release();                                         // +0x04
 };
-extern "C" void* __cdecl FUN_00401090();                            // 0x00401090
 extern "C" void  __fastcall FUN_004df400(void*);                    // 0x004df400 (thiscall)
 extern "C" int   __cdecl FUN_00401030();                            // 0x00401030 GetSetting3
 extern "C" void  __cdecl FUN_00646370();                            // 0x00646370 CloneModelAsset (thiscall, pops 0x18)
-extern "C" void* __cdecl FUN_01021300();                            // 0x01021300
 extern "C" void  __cdecl FUN_00c30fa0();                            // 0x00c30fa0 (thiscall, pops 4)
 extern "C" void  __cdecl FUN_00ba5650(void* pKey, int nFlags);      // 0x00ba5650
 extern "C" char  g_15a51d8[];                                       // 0x015a51d8 the editor property-list key
@@ -803,9 +802,9 @@ struct MissionMsgHub_e18a30 {
 };
 void cUIMissionCardPanel::ShutdownA()
 {
-    void *mgr = FUN_00b3d3f0();
+    void *mgr = SP::MissionUI();
     (*(MissionMsgHub_e18a30 **)((u8 *)mgr + 0x5c))->FUN_00e30a60(m_field14);
-    void *mgr2 = FUN_00b3d3f0();
+    void *mgr2 = SP::MissionUI();
     ((VecHolder*)(*(MissionMsgHub_e18a30 **)((u8 *)mgr2 + 0x5c)))->remove_off8(0xf45f7d78);
     void *node = m_treeBegin34;
     void *base = &m_treeBegin34;
@@ -988,7 +987,7 @@ cFeedbackTree::iterator cFeedbackTree::FUN_00e18d40(void* pos, int* value, char 
 // @ 0x00e18dd0
 void cPanel::FUN_00e18dd0(void* p, int)
 {
-    int state = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
+    int state = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
     if (state == 1 || state == 2) return;
 
     void* wm = SP::WindowManager();
@@ -1109,7 +1108,7 @@ void cPanel::FUN_00e190c0(void* p)
 // @ 0x00e19230
 void cSkinPaintClear::FUN_00e19230(int)
 {
-    ((cPanel*)FUN_00b3d3f0())->FUN_00e190c0(0);
+    ((cPanel*)SP::MissionUI())->FUN_00e190c0(0);
 }
 
 // @ 0x00e19250
@@ -1478,7 +1477,7 @@ void cTradeUI::Activate()
 // @ 0x00e1db60
 void cUITradingActivity::Deactivate(uint32_t nReason)
 {
-    cGameTimeManager_s00e1_d020* pTime = GameTimeManager();
+    cGameTimeManager_s00e1_d020* pTime = (cGameTimeManager_s00e1_d020*)SP::GameTimeManager();
     ((SP::cGameTimeManager*)pTime)->IncPauseGate(0x4bf38a7);
 
     // the window-id block is walked as three raw dwords
@@ -1528,7 +1527,7 @@ void FUN_00e1dc70()
 // @ 0x00e1dc80
 void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 {
-    ((SP::cGameTimeManager*)GameTimeManager())->DecPauseGate(0x4bf38a7);
+    ((SP::cGameTimeManager*)SP::GameTimeManager())->DecPauseGate(0x4bf38a7);
 
     if (nReason == 1) {
         IWindow* pWindow = mLayout.FindWindowByID(0x7d4c4be, 1);
@@ -1537,7 +1536,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
             if (pCard != nullptr) {
                 Key3_e1dc80 key = { 0, 0, 0 };
                 const Key3_e1dc80* pDefault =
-                    ((const Key3_e1dc80* (__thiscall*)(void*))FUN_004df400)(FUN_00401090());
+                    ((const Key3_e1dc80* (__thiscall*)(void*))FUN_004df400)(SP::GetSpeciesManagerInstance());
                 ((void (__thiscall*)(int, Key3_e1dc80, Key3_e1dc80*, int, int))FUN_00646370)(
                     FUN_00401030(), *pDefault, &key, 0x4178b8e8, 1);
 
@@ -1554,7 +1553,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                     operator delete[](caption.mpBegin);
 
                 ((cMessageServer_e1dc80*)SP::MessageServer())->Post(0x73e46f6, &key, 0);
-                ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(FUN_01021300(), &key);
+                ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(SP::GetPlayerEmpire(), &key);
                 FUN_00ba5650(&key, 8);
 
                 Range3_e1dc80 rangeA = { 0, 0, 0 };
@@ -2158,7 +2157,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
     void* recPtr = (char*)*(void**)((char*)self + 0xc0) + rec * 0xc;
     void* ref = *(void**)((char*)recPtr + 8);
 
-    void* wrapObj = FUN_00b3d3f0();
+    void* wrapObj = SP::MissionUI();
     void* wrap = *(void**)((char*)wrapObj + 0x5c);
     FUN_00e30a60_s00e1_eab0(wrap, 0, idx);
     FUN_00eada10((char*)self + 0x34, 0, (char*)ref + 0xc);

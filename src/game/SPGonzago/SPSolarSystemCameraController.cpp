@@ -22,6 +22,26 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_01043580(float*, float*, float*, float*);  // 0x01043580
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+bool c8b520(int);  // 0x00c8b520
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+namespace eastl { class allocator; }
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct cSPPlayerInventory;
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
@@ -191,7 +211,6 @@ public:
     bool FUN_01044920();
 };
 #define MOPS(p) ((COps*)(p))
-extern void __cdecl FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);
 extern f32 __cdecl FUN_010433e0(void* a, u32 b, f32 c, u32 d);
 extern f32 __cdecl FUN_01043310(void* a, u32 b, f32 c, u32 d);
 struct cGameTimeManager {
@@ -628,17 +647,7 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_0c40[11];   // 0x15b6e28  (stride 0x3c)
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
-void ParseVector3(const char** src, float* out);  // 0x006930f0
-void FUN_00572810();
-void FUN_00694fc0();
-void FUN_00695010();
-void FUN_00ac88c0();
 extern "C" void FUN_00ac88f0();
-void FUN_00acbb80();
-void FUN_00acbba0();
-void FUN_00b1fbf0();
 void FUN_00b6e3a0();
 // ---- items of slice s01399700 end
 
@@ -981,7 +990,6 @@ void RecordEvent2(uint32_t a, uint32_t b);  // KillSetiEffects
 void  __cdecl FUN_01017fe0();                        // 0x01017fe0
 void* __cdecl FUN_010666a0();                        // 0x010666a0
 void* __cdecl FUN_0067cac0();                        // 0x0067cac0
-void* __cdecl FUN_00b3d4d0();                        // GetTriggerMgr
 unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
@@ -1145,7 +1153,6 @@ namespace SP {
 cCivData_s0101_bd10* GetPlayerCiv();                        // 0x01021240
 }
 namespace SP {
-bool  IsCivOutsideRange(int civ);                // 0x00c8b520 (true when the civ id is 0 or > 3)
 }
 namespace SP {
 Vector3* ComputeUFOOffsetPos(Vector3* out, int unused, float scale);  // 0x0105c5d0
@@ -1434,7 +1441,6 @@ static void* VCall0(void* obj, int byte_offset)
 // ---- items of slice s0101ec40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00a1ad60();                     // 0xa1ad60  cSPSimulatorSpaceGame::GetPlayerInventory (thiscall)
 extern "C" void  FUN_0101d130();                     // 0x101d130 (thiscall, 2 args, ret 8)
-extern "C" void  FUN_01043580(void*, void*, void*, void*); // 0x1043580 (cdecl, 4 args)
 extern "C" void  FUN_007c4ba0();                     // 0x7c4ba0  cViewer::FUN_007c4ba0 (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_007c4bc0();                     // 0x7c4bc0  cViewer::FUN_007c4bc0 (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_007c5350();                     // 0x7c5350  cViewer::SetViewAngle (thiscall, 1 arg, ret 4)
@@ -1932,7 +1938,7 @@ void cEditorTraceObject::FUN_01018060()
     u32 h = this->m18;
     if (h != 0) {
         this->m18 = 0;
-        FUN_00571db0((void*)h, this->m1C, this->m20, this->m24, this->m28);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)this->m1C, (unsigned int const*)this->m20, this->m24, this->m28);
     }
 
     void* p14 = this->m14;
@@ -2687,7 +2693,7 @@ void UFO::b670(float param)
     void* inv = ((SP::cSPSimulatorSpaceGame*)E_s0101_aea0(FUN_00ffbe50()))->GetPlayerInventory();
     if (!inv) return;
     if (!E_s0101_aea0(inv)->FUN_00c37170()) return;
-    void* tm = FUN_00b3d4d0();
+    void* tm = SP::TribeRelationshipManager();
     if (*(int*)((char*)tm + 0x2c) == 1 || *(int*)((char*)tm + 0x2c) == 2) return;
 
     float camDist = E_s0101_aea0(FUN_00c37360())->FUN_00fb7ba0();
@@ -2894,7 +2900,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::snapToHome()
     mFocus = SP::kCamOrigin;
     mFocusVel = SP::kCamOrigin;
 
-    if (SP::IsCivOutsideRange(SP::GetPlayerCiv()->GetContext())) {
+    if (c8b520(SP::GetPlayerCiv()->GetContext())) {
         mState = 4;
         ((UFO*)this)->b4c0(SP::gCamK3bc);
         mTargetZoom = SP::gCamK3c0;
@@ -3279,7 +3285,7 @@ L_ec80:
   }
 
   float local_40[16];
-  FUN_01043580(pf, (void*)iVar2, pf, local_40);
+  FUN_01043580((float*)pf, (float*)iVar2, (float*)pf, (float*)local_40);
 
   ((void (__thiscall*)(void*, float))FUN_007c4ba0)(param_3, 2.0f);
   ((void (__thiscall*)(void*, float))FUN_007c4bc0)(param_3, 3000.0f);
@@ -3513,61 +3519,61 @@ void PropTableInit_0c40()
     PropDesc d;
     d.name = "mScaleFactor"; d.hash = 0x3a212e6u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
-    d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)(bool (*)())&AlwaysValid<float>;
-    d.f38 = (void*)&FUN_00acbb80;
+    d.f30 = (void*)&FormatFloat; d.f34 = (void*)(bool (*)())&AlwaysValid<float>;
+    d.f38 = (void*)&Simulator::ToXmlFloat;
     d.offset = 0xbcu;
     g_props_0c40[0] = d;
 
     d.name = "mLookAtCenter"; d.hash = 0x3a212f4u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
-    d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbba0;
+    d.f28 = (void*)&Simulator::WriteInt32x3; d.f2c = (void*)&ParseVector3;
+    d.f30 = (void*)&FormatVector3; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f38 = (void*)&Simulator::ToXmlInt32x3;
     d.offset = 0x8cu;
     g_props_0c40[1] = d;
 
     d.name = "mLookAtCurrent"; d.hash = 0x3a21303u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
-    d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbba0;
+    d.f28 = (void*)&Simulator::WriteInt32x3; d.f2c = (void*)&ParseVector3;
+    d.f30 = (void*)&FormatVector3; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f38 = (void*)&Simulator::ToXmlInt32x3;
     d.offset = 0x98u;
     g_props_0c40[2] = d;
 
     d.name = "mLookAtVelocity"; d.hash = 0x3a21318u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
-    d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbba0;
+    d.f28 = (void*)&Simulator::WriteInt32x3; d.f2c = (void*)&ParseVector3;
+    d.f30 = (void*)&FormatVector3; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f38 = (void*)&Simulator::ToXmlInt32x3;
     d.offset = 0xa4u;
     g_props_0c40[3] = d;
 
     d.name = "mOffsetCurrent"; d.hash = 0x3a21342u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
-    d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbba0;
+    d.f28 = (void*)&Simulator::WriteInt32x3; d.f2c = (void*)&ParseVector3;
+    d.f30 = (void*)&FormatVector3; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f38 = (void*)&Simulator::ToXmlInt32x3;
     d.offset = 0x68u;
     g_props_0c40[4] = d;
 
     d.name = "mLastGalacticOffset"; d.hash = 0x684df08u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00b6e3a0;
-    d.f28 = (void*)&FUN_00ac88c0; d.f2c = (void*)&ParseVector3;
-    d.f30 = (void*)&FUN_00695010; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbba0;
+    d.f28 = (void*)&Simulator::WriteInt32x3; d.f2c = (void*)&ParseVector3;
+    d.f30 = (void*)&FormatVector3; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f38 = (void*)&Simulator::ToXmlInt32x3;
     d.offset = 0x74u;
     g_props_0c40[5] = d;
 
     d.name = "mZoomTarget"; d.hash = 0x3a21345u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)(void (*)())&ParseFloatT<int>;
     d.f30 = (void*)(void (*)())&WriteTextFloat<int>; d.f34 = (void*)(bool (*)())&AlwaysValid<int>;
     d.f38 = (void*)(void (*)())&ToXmlFloat<int>;
@@ -3576,7 +3582,7 @@ void PropTableInit_0c40()
 
     d.name = "mZoomVelocity"; d.hash = 0x3a2135bu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)(void (*)())&ParseFloatT<uint32_t>;
     d.f30 = (void*)(void (*)())&WriteTextFloat<uint32_t>; d.f34 = (void*)(bool (*)())&AlwaysValid<uint32_t>;
     d.f38 = (void*)(void (*)())&ToXmlFloat<uint32_t>;
@@ -3585,7 +3591,7 @@ void PropTableInit_0c40()
 
     d.name = "mLastDeltaPhi"; d.hash = 0x22556efu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)(void (*)())&ParseFloatT<bool>;
     d.f30 = (void*)(void (*)())&WriteTextFloat<bool>; d.f34 = (void*)(bool (*)())&AlwaysValid<bool>;
     d.f38 = (void*)(void (*)())&ToXmlFloat<bool>;

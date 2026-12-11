@@ -237,7 +237,6 @@ PAD(5);
     virtual void Slot18(unsigned a, int b, int c, int d);   // +0x18
 };
 struct Global16E0D08 { char pad[0x38]; int mField38; };
-extern "C" cSPSpaceTrading* GetSpaceTrading(void);             // 0x00b3d3d0
 extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x00dd1ca0 (global layout getter)
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
@@ -298,7 +297,6 @@ struct cSPUISpaceTrading {
 // ---- items of slice s010759c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cSPSpaceTrading* GetSpaceTrading(void);             // 0x00b3d3d0
 extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x00dd1ca0 (global layout getter)
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
@@ -1030,10 +1028,10 @@ void cSPUISpaceTrading::Fn10759C0(IWindow* w, TradeItem* item, unsigned isUser)
         t = 0;
     }
     else if (mField124) {
-        t = GetSpaceTrading()->GetUserItem(idx);
+        t = ((cSPSpaceTrading*)SP::SpaceTrading())->GetUserItem(idx);
     }
     else {
-        t = GetSpaceTrading()->GetNPCItem(idx);
+        t = ((cSPSpaceTrading*)SP::SpaceTrading())->GetNPCItem(idx);
     }
 
     int saved = 0;
@@ -1041,7 +1039,7 @@ void cSPUISpaceTrading::Fn10759C0(IWindow* w, TradeItem* item, unsigned isUser)
         saved = t->mCount;
         t->mCount = 0;
     }
-    int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading())->ModifyTrade(1, isUser, (cSpaceInventoryItem*)((cSpaceInventoryItem*)item), 0);
+    int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(1, isUser, (cSpaceInventoryItem*)((cSpaceInventoryItem*)item), 0);
     if (t != 0) {
         t->mCount = saved;
     }
@@ -1187,7 +1185,7 @@ void cSPUISpaceTrading::Deactivate()
         RemoveHandler(h, mH10C, mH110, mH114, mH118);
     }
 
-    ((cPaletteHost*)GetSpaceTrading())->FUN_0103dbd0(1);
+    ((cPaletteHost*)SP::SpaceTrading())->FUN_0103dbd0(1);
 
     while (mItems.mpBegin != mItems.mpEnd) {
         ((cSPUILayout*)((cSPUILayout_s0107_59c0**)mItems.mpEnd)[-1])->Shutdown(1);
@@ -1217,8 +1215,8 @@ void cSPUISpaceTrading::Deactivate()
 void cSPUISpaceTrading::UpdateMidPanel()
 {
     if (mField120 != -1) {
-        TradeItem* item = mField124 ? GetSpaceTrading()->GetUserItem(mField120)
-                                    : GetSpaceTrading()->GetNPCItem(mField120);
+        TradeItem* item = mField124 ? ((cSPSpaceTrading*)SP::SpaceTrading())->GetUserItem(mField120)
+                                    : ((cSPSpaceTrading*)SP::SpaceTrading())->GetNPCItem(mField120);
         if (item != 0) {
             wchar_t money[0x18];
             wchar_t num[0x18];
@@ -1238,11 +1236,11 @@ void cSPUISpaceTrading::UpdateMidPanel()
 
             int n;
             if (mField124) {
-                void* p = ((SP::cSPSpaceTrading*)GetSpaceTrading())->FindStoreItem((cSpaceInventoryItem*)item);
+                void* p = ((SP::cSPSpaceTrading*)SP::SpaceTrading())->FindStoreItem((cSpaceInventoryItem*)item);
                 n = (p != 0) ? ((ItemInfo*)p)->mValue : 0;
             }
             else {
-                n = ((SP::cSPSpaceTrading*)GetSpaceTrading())->GetItemValue((cSpaceInventoryItem*)((cSpaceInventoryItem*)item));
+                n = ((SP::cSPSpaceTrading*)SP::SpaceTrading())->GetItemValue((cSpaceInventoryItem*)((cSpaceInventoryItem*)item));
             }
             wchar_t num2[0x18];
             SetNumberString(n, n >> 31, num2, 0x10);
@@ -1351,13 +1349,13 @@ cSPUISpaceTrading* cSPUISpaceTrading::Fn10762E0()
 void cSPUISpaceTrading::Fn10763C0()
 {
     if (mField120 != -1) {
-        TradeItem* item = mField124 ? GetSpaceTrading()->GetUserItem(mField120)
-                                    : GetSpaceTrading()->GetNPCItem(mField120);
+        TradeItem* item = mField124 ? ((cSPSpaceTrading*)SP::SpaceTrading())->GetUserItem(mField120)
+                                    : ((cSPSpaceTrading*)SP::SpaceTrading())->GetNPCItem(mField120);
         if (item != 0) {
             item->Slot28();
 
             bool flag = true;
-            int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading())->ModifyTrade(1, mField124, (cSpaceInventoryItem*)((cSpaceInventoryItem*)item), 1);
+            int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(1, mField124, (cSpaceInventoryItem*)((cSpaceInventoryItem*)item), 1);
             if (kind - 1 == 0 || kind - 2 == 0 || kind - 3 == 0) {
                 flag = false;
             }

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 namespace SP {
 struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
@@ -149,7 +150,6 @@ class cNotificationMgr {
 public:
     void Send(int a, void* b, int c);      // 0x00ba48b0
 };
-cNotificationMgr* NotificationMgr();       // 0x00b3d4c0
 struct EggCtx {
     int      mState;        // +0x00
     float    mTimer;        // +0x04
@@ -263,7 +263,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         if (loco->IsNearGoal())
         {
             if (loco->v58())
-                NotificationMgr()->Send(6, (char*)food->mpField1f4 + 0x98, 0);
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(6, (char*)food->mpField1f4 + 0x98, 0);
             ctx->mTimer = 1.0f;
             ctx->mState = 1;
             return true;
@@ -307,7 +307,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             if (loco->v58())
                 NotifyEvent(g_f0169e278);
             if (loco->v58())
-                NotificationMgr()->Send(7, (char*)food->mpField1f4 + 0x98, 0);
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(7, (char*)food->mpField1f4 + 0x98, 0);
 
             EatFood(self, (const char*)&g_f01687a48, 0x133b8599, 1);
             AchievementCtx ac;

@@ -76,7 +76,6 @@ extern const uint32_t g_alphaIndexTable[8];                                     
 static const __m64 kMaskRGB = { 0x0000000000ffffffULL };                          // @ 0x0140fbd0
 static const __m64 kThird = { 0x5555555555555555ULL };                            // @ 0x0140fbc8
 
-void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
 // Retail passes c0 in ecx and c1 in eax (an LTCG register convention no MSVC keyword spells); the body in
 // slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
 extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
@@ -153,7 +152,7 @@ public:
     }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
     void reserve(uint32_t n);
 };
 
@@ -1804,7 +1803,7 @@ ImageVector* ImageVector::ScalarDelete(unsigned int flags)
 {
     this->ImageVector::~ImageVector();
     if (flags & 1)
-        EASTLFree(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1897,7 +1896,7 @@ void** VecDst::Assign(MipVec* other)
         void** p = (void**)((VecGrow*)this)->Grow(n, otherBegin, otherEnd);
         ((VecCore*)this)->DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTLFree(mpBegin);
+            operator delete[](mpBegin);
         mpCapacity = p + n;
         mpEnd = p + n;
         mpBegin = p;
@@ -1943,7 +1942,7 @@ void C20::grow(T20* pos, const T20& v)
         *q = v;
     T20* ne = (T20*)MoveNodes(pos, e, (char*)q + 0x20);
     if (begin && *((int*)begin - 1))
-        EASTLFree(begin);
+        operator delete[](begin);
     end = ne;
     cap = (T20*)((char*)p + n * 0x20);
     begin = p;
@@ -1985,7 +1984,7 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
         FillN(q, n0, v, pos);
         T20* ne = (T20*)MoveNodes(pos, end, q + n0);
         if (begin && ((int*)begin)[-1])
-            EASTLFree(begin);
+            operator delete[](begin);
         begin = p;
         end = ne;
         cap = p + n;
@@ -2001,7 +2000,7 @@ void C4::assign(void** first, void** last, void* tag)
         void** p = DoRealloc(n, first, last);
         DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1])
-            EASTLFree(begin);
+            operator delete[](begin);
         begin = p;
         end = begin + n;
         cap = end;

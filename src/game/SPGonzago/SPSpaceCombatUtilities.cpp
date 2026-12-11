@@ -22,6 +22,8 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct Quat;
 struct Vec3;
 namespace SP {
@@ -98,7 +100,6 @@ extern "C" int   __cdecl FUN_01021080(void);          // cSPLivingUniverse::GetU
 extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetPlayerEmpireID
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
-extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
@@ -140,7 +141,6 @@ extern "C" int   __cdecl FUN_01021080(void);          // cSPLivingUniverse::GetU
 extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetPlayerEmpireID
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
-extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
@@ -1281,7 +1281,7 @@ extern "C" void __cdecl FUN_0102b780(void* param_1, float* param_2)
         (pm, param_1, 0x30608f0b, &prop);
     uint32_t key = 0;
     FUN_006a12a0((void*)prop, 0x4e3eca1, &key);
-    int pe = *(int*)((char*)FUN_01021300() + 0x84);
+    int pe = *(int*)((char*)SP::GetPlayerEmpire() + 0x84);
     uint32_t key2 = 0;
     void* ufo = SP_CreateUFO(1, (int*)&pe, (Vec3*)&key2);
     Obj* planet = (Obj*)SP::PlanetModel();

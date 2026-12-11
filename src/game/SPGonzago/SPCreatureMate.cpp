@@ -10,6 +10,7 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct cGameObject;
 struct cSim_s00b4_8110 {  // defined in SPGonzago/_at_00b40000.cpp
     void Fn_00b48770(cGameObject*, bool);  // 0x00b48770
@@ -59,7 +60,6 @@ extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, f
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern "C" void*        __cdecl   DramaManagerInstance();                         // 0xd51660
-extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
 
 // ---- items of slice s00d6ca50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -78,7 +78,6 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern "C" void*        __cdecl   DramaManagerInstance();                         // 0xd51660
-extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
@@ -411,7 +410,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                     void* actSub = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
                     ActionTarget target_;
                     ActionTarget* pat = target_.FUN_00ad7a30(actSub);
-                    ((Engine*)FUN_00b3d4d0())->FUN_00ae09b0(0x28930a2c, pat, 0);
+                    ((Engine*)SP::TribeRelationshipManager())->FUN_00ae09b0(0x28930a2c, pat, 0);
                     target_.FUN_00ad7ad0();
                     void* ms = SP::MessageServer();
                     ((VFn_viii)VSLOT(ms, 0x14))(ms, 0x445f729, 0, 0);

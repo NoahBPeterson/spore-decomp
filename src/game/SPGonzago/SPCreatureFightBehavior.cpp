@@ -16,6 +16,10 @@ extern "C" char g_1601760[];
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct cTreeRing;
+bool RingNodeMatches(cTreeRing*, unsigned int const*);  // 0x00d995c0
+void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
 struct Stimulus;
 struct StimulusTarget;
 struct TuningObj {  // defined in SPBake/SPEditorSpeciesManager.cpp
@@ -130,7 +134,6 @@ struct GameObject {
 };
 typedef int (__thiscall* FnI)(void*);
 typedef int (__thiscall* FnIi)(void*, int);
-void   FUN_00d99e20(int a, int b);                     // 0x00d99e20
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
 int    __fastcall FUN_00c0f8f0(void* pCreature, int nEdx, int nCombatant);          // 0x00c0f8f0
 struct OrderQueueEx {
@@ -531,7 +534,6 @@ extern "C" void* SP_GetCreatureFromStimulus(void* s);
 extern "C" void* SP_GetSpeciesProfile(void* creature);
 extern "C" void* SP_cTribeModeStrategy_Instance();
 extern "C" void* SP_cCreatureModeStrategy_Instance(int key, void* out);
-extern "C" int   FUN_00d995c0();
 typedef unsigned char  U8;
 typedef unsigned short U16;
 typedef unsigned int   U32;
@@ -1539,7 +1541,6 @@ namespace SP {
 char     Vector3Equal(const Vec3* a, const Vec3* b);
 }
 namespace SP {
-void     FUN_00d99e20(Vec3* pos, Vec3* res);
 }
 namespace SP {
 bool     GetFightSlots(cSPCreatureBase_s00d6_97a0* c, int* slot, int arg);
@@ -1605,7 +1606,7 @@ int FUN_00d65580(int param1, int param2, int param3)
 
   GameObject* go = (GameObject*)param2;
   if (go->mFlagF90 != 0) {
-    FUN_00d99e20(((FnI)go->mpVtable[0x2c / 4])(&go->mpVtable), param1);
+    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(((FnI)go->mpVtable[0x2c / 4])(&go->mpVtable)), (rw::math::fpu::Vector3Template<float, 0>*)param1);
   }
   return param1;}
 
@@ -2445,7 +2446,7 @@ void FindGroup(Creature* creature)
     key.mpObject = objA;
     key.mpCreature = creature;
 
-    void* group = ((cOrderMgr_s00d6_7700*)manager)->FindNode(0x60995fc, (void*)&FUN_00d995c0, &key);
+    void* group = ((cOrderMgr_s00d6_7700*)manager)->FindNode(0x60995fc, (void*)&RingNodeMatches, &key);
     if (group != 0) {
         if (((FnBC9B50*)group)->f() == 0) {
             return;
@@ -3365,7 +3366,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                         res.x = tpos->x + x * n->x;
                         res.y = tpos->y + n->y * x;
                         res.z = tpos->z + n->z * x;
-                        FUN_00d99e20(pos, &res);
+                        ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)pos, (rw::math::fpu::Vector3Template<float, 0>*)&res);
                         self->MoveToPointAtSpeed(2, &res, 0.2f, dt);
                         loco->GetState()->mMoveFlags |= 1;
                     }
@@ -3460,7 +3461,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                     res.x = tpos->x + n->x * x;
                     res.y = tpos->y + n->y * x;
                     res.z = tpos->z + n->z * x;
-                    FUN_00d99e20(pos, &res);
+                    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)pos, (rw::math::fpu::Vector3Template<float, 0>*)&res);
                     self->MoveToPointAtSpeed(2, &res, 0.2f, dt);
                     loco->GetState()->mMoveFlags |= 1;
                     break;

@@ -12,12 +12,12 @@ extern void* rwArenaSectionsInitialize(void* arr, int count, void* data, int a, 
 extern void  __stdcall ehVectorCtor(void* p, int elemSize, int count, void* ctorFn, void* dtorFn);   // 0x011e0b85
 extern void  __stdcall ehVectorDtor(void* p, int elemSize, int count, void* dtorFn);                 // 0x011e0b22
 extern void  FUN_006c0fa0();                                                            // 0x006c0fa0 element constructor
-extern void  FUN_00c2e4e0();                                                            // 0x00c2e4e0 element destructor
 #include <string.h>
 #include <new>
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
+void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
@@ -208,7 +208,7 @@ BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* 
     field20 = (u32)sections;
 
     u32 descArgs[8];
-    ehVectorCtor(descArgs, 8, 4, (void*)FUN_006c0fa0, (void*)FUN_00c2e4e0);
+    ehVectorCtor(descArgs, 8, 4, (void*)FUN_006c0fa0, (void*)&NoOp);
     descArgs[0] = 0;
     descArgs[1] = 1;
 
@@ -219,9 +219,9 @@ BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* 
     f18 = (u32)arena;
     mgr->Finalize(arena);
 
-    ehVectorDtor(descBuffer, 8, 4, (void*)FUN_00c2e4e0);
-    ehVectorDtor(descArgs, 8, 4, (void*)FUN_00c2e4e0);
-    ehVectorDtor(secBuffer, 8, 4, (void*)FUN_00c2e4e0);
+    ehVectorDtor(descBuffer, 8, 4, (void*)&NoOp);
+    ehVectorDtor(descArgs, 8, 4, (void*)&NoOp);
+    ehVectorDtor(secBuffer, 8, 4, (void*)&NoOp);
     return this;
 }
 
@@ -278,7 +278,7 @@ u32 sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* n
         u8 buf[0x38];
         memcpy(buf, &recs[i], 0x38);
         ((ArenaAddObjectFn)0x011e3300)(arena, buf + 8, *(u32*)buf, buf + 0x18);
-        ehVectorDtor(buf + 0x18, 8, 4, (void*)FUN_00c2e4e0);
+        ehVectorDtor(buf + 0x18, 8, 4, (void*)&NoOp);
     }
 
     *(BakedArenaResource**)a = res;

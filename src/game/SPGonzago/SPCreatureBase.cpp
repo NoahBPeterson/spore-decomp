@@ -73,6 +73,53 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPVector3.h"
 #include <xmmintrin.h>
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+unsigned int* FUN_00bc4030(unsigned int const*, unsigned int const*, unsigned int*);  // 0x00bc4030
+namespace SP { void* CastingManager(); }  // 0x00b3d480
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+class cOutStream;
+bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteKey(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3450
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void FormatUInt64(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ec0
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+bool FUN_00c7e9f0(void*, void**);  // 0x00c7e9f0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+void NoOp();  // 0x00c2e4e0
+void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+namespace eastl { class allocator; }
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+void* PosseSim_Instance();  // 0x00d539d0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+float DistanceBetweenBodies(rw::math::fpu::Vector3Template<float, 0> const*, float, rw::math::fpu::Vector3Template<float, 0> const*, float, bool);  // 0x00d99a60
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 struct IRefCount_s00bc_a040;
 struct IUnknown_s00a0_3da0;
 struct PHNode;
@@ -248,7 +295,6 @@ typedef Vec3f Vec3_s00c1_bad0;
 extern float  gF_1687a10, gF_1572040;
 extern uint8_t g_169e37c;
 void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
-void* __cdecl FUN_00401090();                          // 0x401090
 void  __cdecl FUN_00ef1930(void*, float);              // 0xef1930
 struct cSim {
   void FUN_00ef1930(int a, float b);                   // 0xef1930
@@ -766,7 +812,6 @@ struct CManager {
 };
 CManager* FUN_00b3d240();                                    // 0x00b3d240 (cdecl)
 struct StateObj { uint8_t pad[0x2c]; int mState; };
-StateObj* FUN_00b3d4d0();                                    // 0x00b3d4d0 (cdecl)
 bool FUN_00ba6650(uint32_t id);                              // 0x00ba6650 (cdecl)
 int FUN_00ac80d0(CBase* b, uint32_t id);                     // 0x00ac80d0 (cdecl)
 void Vector3_Normalize(Vec3f* out, const Vec3f* in);     // 0x00436ce0 (cdecl)
@@ -1031,7 +1076,6 @@ virtual void s28();
     virtual float GetRadius();                                          // slot 29 (+0x74)
     const void* GetBodyPos();                                           // 0x00c42de0
 };
-float DistanceBetweenBodies(const void* posA, float radiusA, const void* posB, float radiusB, bool clamp0);  // 0x00d99a60
 struct Creature {
 virtual void s0();
 virtual void s1();
@@ -1337,7 +1381,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 struct Attribute
@@ -1352,7 +1395,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -1380,7 +1423,6 @@ struct Attribute
 };
 }
 namespace Simulator {
-bool Read_00572810(ISerializerReadStream* pStream, void* pData);  // 0x00572810
 }
 namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
@@ -1410,10 +1452,8 @@ namespace Simulator {
 bool Read_00c21260(ISerializerReadStream* pStream, void* pData);  // 0x00c21260
 }
 namespace Simulator {
-bool Read_00c7e9f0(ISerializerReadStream* pStream, void* pData);  // 0x00c7e9f0
 }
 namespace Simulator {
-bool Write_00572840(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
 }
 namespace Simulator {
 extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
@@ -1425,13 +1465,11 @@ namespace Simulator {
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
 }
 namespace Simulator {
-bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3450
 }
 namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3490
 }
 namespace Simulator {
-bool Write_00aff870(ISerializerWriteStream* pStream, void* pData);  // 0x00aff870
 }
 namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);  // 0x00bca960
@@ -1452,52 +1490,39 @@ namespace Simulator {
 extern "C" void ParseInt64_00692fd0(const string8_s0133_5000& text, void* pData);  // 0x00692fd0
 }
 namespace Simulator {
-void ReadText_00692ff0(const string8_s0133_5000& text, void* pData);  // 0x00692ff0
 }
 namespace Simulator {
-void ReadText_00693090(const string8_s0133_5000& text, void* pData);  // 0x00693090
 }
 namespace Simulator {
-void ReadText_006930b0(const string8_s0133_5000& text, void* pData);  // 0x006930b0
 }
 namespace Simulator {
-void ReadText_00693150(const string8_s0133_5000& text, void* pData);  // 0x00693150
 }
 namespace Simulator {
 void ReadText_00694c80(const string8_s0133_5000& text, void* pData);  // 0x00694c80
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0133_5000& text, void* pData);  // 0x00c2e4e0
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);  // 0x00692fb0
 }
 namespace Simulator {
 void WriteText_00694c10(char* pBuffer, void* pData);  // 0x00694c10
 }
 namespace Simulator {
-void WriteText_00694ec0(char* pBuffer, void* pData);  // 0x00694ec0
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);  // 0x00694ee0
 }
 namespace Simulator {
-void WriteText_00694f00(char* pBuffer, void* pData);  // 0x00694f00
 }
 namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);  // 0x00694fa0
 }
 namespace Simulator {
-void WriteText_00694fc0(char* pBuffer, void* pData);  // 0x00694fc0
 }
 namespace Simulator {
-void WriteText_00695080(char* pBuffer, void* pData);  // 0x00695080
 }
 namespace Simulator {
 bool Validate_00ae3310();  // 0x00ae3310
 }
 namespace Simulator {
-bool Validate_00b1fbf0();  // 0x00b1fbf0
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550();  // 0x00b6f550
@@ -1506,28 +1531,20 @@ namespace Simulator {
 bool Validate_00c0fc10();  // 0x00c0fc10
 }
 namespace Simulator {
-bool ToXml_0057cde0(void* pData, const char* pName, int depth);  // 0x0057cde0
 }
 namespace Simulator {
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);  // 0x0057ce00
 }
 namespace Simulator {
-bool ToXml_00595a70(void* pData, const char* pName, int depth);  // 0x00595a70
 }
 namespace Simulator {
-bool ToXml_00675ca0(void* pData, const char* pName, int depth);  // 0x00675ca0
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);  // 0x00ac8050
 }
 namespace Simulator {
-bool ToXml_00acbb80(void* pData, const char* pName, int depth);  // 0x00acbb80
 }
 namespace Simulator {
-bool ToXml_00acbbc0(void* pData, const char* pName, int depth);  // 0x00acbbc0
 }
 namespace Simulator {
-bool ToXml_00ae5720(void* pData, const char* pName, int depth);  // 0x00ae5720
 }
 namespace Simulator {
 bool ToXml_00c19b60(void* pData, const char* pName, int depth);  // 0x00c19b60
@@ -1580,7 +1597,6 @@ bool __cdecl WriteUint32(void* stream, const void* data, int count, int flags);
 bool __cdecl WriteUint64(void* stream, const void* data, int count, int flags);
 bool __cdecl ReadUint64(void* stream, void* data, int count, int flags);
 bool __cdecl ReadInt32(void* stream, void* data, int count, int flags);
-bool __cdecl ReadBool(void* stream, void* data);
 void __cdecl StreamWriteBool(void* stream, const void* data, int count);
 namespace Simulator {
 struct SpeciesData_s00c0_acd0 {
@@ -1987,7 +2003,6 @@ void        FUN_00c104d0v(void* out, const void* a, const void* b); // 0x00c104d
 void*       FUN_00449c20(void* out, const void* v);               // 0x00449c20 normalized_safe
 void*       FUN_00ae66f0(void* creature);                          // 0x00ae66f0 CastCreature
 void*       FUN_00d38840();                                        // 0x00d38840 cCreatureModeStrategy::Instance
-float       FUN_004e1c70(int a, int key, float def);               // 0x004e1c70 SP::GetPropertyT<float>
 void*       FUN_00b3d310(void* a, int b);                          // 0x00b3d310
 int         FUN_0064f350(int a, int key, int b);                   // 0x0064f350 parser/state
 void        FUN_00d7d220(void* a, void* b);                        // 0x00d7d220
@@ -2654,8 +2669,6 @@ typedef unsigned int   uint32;
 struct InventoryItem;
 bool   Vector3Equal(const Vec3f* a, const Vec3f* b);                  // 0x004232c0 (cdecl)
 Vec3f* normalized_safe(Vec3f* out, const Vec3f* in);                // 0x00449c20 (cdecl)
-void*  operator_new(uint32 size, const char* name, int a, int b,
-                    const char* file, int line);                          // 0x00f473a0 (cdecl)
 void*  FUN_00ac2130(void* begin, void* end, void* dst);                   // 0x00ac2130 (cdecl, copy range)
 int    EvaluateContextTargetQuery(void* out, int max, void* abilities,
                                   void* ctx, int a, int b);               // 0x009b2340 (cdecl)
@@ -4020,7 +4033,6 @@ void __cdecl FUN_00c06120(P*, P*, P);                          // 0x00c06120
 void __cdecl FUN_00c06160(P*, P*, P);                          // 0x00c06160
 void __cdecl FUN_00c04960(P*, int, int, int, P, P);            // 0x00c04960
 E32* __cdecl FUN_00c033a0(E32*, E32*, E32*);                   // 0x00c033a0
-void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0xf473a0
 void  __cdecl FUN_00d7ca90(void*);                             // 0x00d7ca90
 void* __cdecl FUN_00f3c0e0(void*);                             // 0x00f3c0e0
 void  __cdecl FUN_00d9a290(void*, void*, void*);               // 0x00d9a290
@@ -4409,7 +4421,6 @@ struct cSpeciesArchetype_s00c0_7480 {
 struct cSpeciesArchetypeManager {
     cSpeciesArchetype_s00c0_7480* GetArchetype(uint32_t a, uint32_t b);   // 0x004e0050
 };
-cSpeciesArchetypeManager* SpeciesArchetypeManager();          // 0x00401090
 struct cNearbyEntry { uint32_t pad[2]; cCreatureBase_s00c0_7480* mpCreature; };
 struct cNearbyVector { cNearbyEntry** mpBegin; cNearbyEntry** mpEnd; };
 struct cNearbyFilter { bool operator()(cNearbyEntry* e); };   // 0x00c02600
@@ -4472,7 +4483,6 @@ struct cRelationshipManager {
 };
 cRelationshipManager* RelationshipManager();        // 0x00b3d4c0
 struct cPosseSimulator { void OnEvent(int type, int arg); };   // 0x00d52e90
-cPosseSimulator* PosseSimulator();                  // 0x00d539d0
 struct cCreatureStat { uint32_t pad[0x2c / 4]; int field_2C; int field_30; int field_34; };
 struct cCreatureStatRecord { uint32_t pad[0xc / 4]; cCreatureStat* mpStat; };
 struct cKillInfo { cCreatureBase_s00c0_7480* mpVictim; int field_4; int mDamageType; };
@@ -4535,7 +4545,6 @@ template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) 
 // ---- items of slice s00c080b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 cVector3 gCreatureDefaultOrientation;                                // 0x0168d844 default orientation x, y, z
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-void* SP_PosseSimulator();                                  // 0x00d539d0
 void  FUN_011e0744(void* first, void* last, int value);     // 0x011e0744 eastl::vector<bool>::DoInsertValue
 void  remove_1st(void* vec, void* value);                   // 0x00acca00 spstl::remove_1st<...>
 struct AllocHeader { int mOwner; };
@@ -4639,7 +4648,6 @@ struct cGameData_s00c0_80b0
 // ---- items of slice s00c080b0 end
 
 // ---- items of slice s00c09410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00b3d480();                 // cCityVisualizer accessor
 extern "C" void* ObjectTemplateDB_0067cb40();                 // SP::ObjectTemplateDB
 extern "C" void* FUN_0067cb30(int, void*);       // resource key lookup
 extern "C" float   FUN_00d38a30(int, void*);     // creature tuning scalar
@@ -5091,7 +5099,6 @@ struct VisualEffectRef {
     EA::Swarm::cIVisualEffect_s00c1_2640* mpObject;
     void** AsPPTypeParam();                          // 0x00a16f40
 };
-cEffectsManager* EffectsManager_s00c1_2640();                   // 0x0067ddd0
 namespace nSPCreatureAnim {
 struct creature_instance_data_s00c1_2640 {
     void HitBody(int a, const Vector3Ops* impulse, int b, int c, float d);   // 0x009bb680
@@ -5415,7 +5422,6 @@ struct TerrainObj {
     char pad_e58[0xe58];
     float f_e58;
 };
-extern "C" GameModeObj* __cdecl FUN_00b3d320_s00c1_6340();                          // global game-mode getter
 // ---- items of slice s00c16340 end
 
 // ---- items of slice s00c17de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5699,7 +5705,6 @@ virtual void m03();
     virtual void PostMessage(uint32_t nID, int nA, int nB);       // +0x14
 };
 cMessageServer* MessageServer_s00c1_7de0();                                  // 0x0067dcc0
-cPlanetModel_s00c1_7de0* PlanetModel_s00c1_7de0();                                      // 0x00b3d350
 void* FUN_00b3d240_s00c1_7de0();                                             // 0x00b3d240
 void* WatchMemoryBlock(void* pBlock);                             // 0x00d999d0
 void* FUN_00ac80d0(cSPCreatureBase_s00c1_7de0* pCreature, uint32_t nID);    // 0x00ac80d0
@@ -6211,7 +6216,7 @@ void __thiscall CCAnimal::Ctor()
     void* v = FUN_00c06000();
     ((Fn421b0*)(self + 0xc0))->f(v);
     (void)eax;
-    void* mem = operator_new(0xe4, "Simulator/cAIMemory", 0, 0, 0, 0);
+    void* mem = operator new[](0xe4, "Simulator/cAIMemory", 0, 0, 0, 0);
     if (mem != 0) { ((State1c*)mem)->Reset(); }
     else mem = 0;
     FUN_00d7ca90(self);
@@ -6245,7 +6250,7 @@ void __thiscall V32::insert(E32* pos, E32* val)
     int cap = (n <= 0) ? 1 : n * 2;
     E32* buf = 0;
     if (cap != 0) {
-        buf = (E32*)operator_new(cap << 5, "Simulator", 0, 0,
+        buf = (E32*)operator new[](cap << 5, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     E32* r = FUN_00c033a0(mpBegin, pos, buf);
@@ -6568,7 +6573,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (pEvent) {
             pEvent->field_0C = damageType;
             if (bIsAvatar)
-                PosseSimulator()->OnEvent(0x400, 0);
+                ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x400, 0);
         }
     }
 
@@ -6679,7 +6684,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         int defenders = 0;
         int alertRadius = 0;
         if (eventType == 0x200 && defenders == 0 && mpHerd) {
-            cSpeciesArchetype_s00c0_7480* pArchetype = SpeciesArchetypeManager()->GetArchetype(mpHerd->field_88, mpHerd->field_F0);
+            cSpeciesArchetype_s00c0_7480* pArchetype = ((cSpeciesArchetypeManager*)SP::GetSpeciesManagerInstance())->GetArchetype(mpHerd->field_88, mpHerd->field_F0);
             if (pArchetype) {
                 int busy = 0;
                 if (mpBehaviorTree->mTreeID == 0x2D852E6 && mpBehaviorTree->field_600)
@@ -6797,7 +6802,7 @@ void cGameData_s00c0_80b0::RemoveOwner()
         SP::NounManager()->SetAvatar(0);
 
     if (*(uint32_t*)&flagsB58 & 0x100)
-        ((cPosseSimulator_s00c0_80b0*)SP_PosseSimulator())->RemovePosseMember(this, 0, 1);
+        ((cPosseSimulator_s00c0_80b0*)PosseSim_Instance())->RemovePosseMember(this, 0, 1);
 
     cBehaviorManager* bm = (cBehaviorManager*)SP::BehaviorManager();
     ((void (__thiscall*)(void*, void*))VTC(bm, 0x3c))(bm, &agent58);
@@ -7005,7 +7010,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	int useFallback = 1;
 	if (flagB != 0)
 	{
-		SP::cSPCreatureAnimal* p = (SP::cSPCreatureAnimal*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, pProfileSlot);
+		SP::cSPCreatureAnimal* p = (SP::cSPCreatureAnimal*)((M*)SP::CastingManager())->FUN_00ad20e0(profile, pProfileSlot);
 		if (p != 0 && vp0(p, 0x20) == (void*)0x18eb45e)
 		{
 			pObject = p;
@@ -7037,21 +7042,21 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 		}
 	}
 
-	int avatarProfile = (int)((M*)FUN_00401090())->FUN_004df420();
+	int avatarProfile = (int)((M*)SP::GetSpeciesManagerInstance())->FUN_004df420();
 	if (pProfileSlot != 0)
 	{
 		void* e84Value;
 		if (profile == (int*)avatarProfile)
-			e84Value = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetDefaultArchetype();
+			e84Value = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetDefaultArchetype();
 		else
-			e84Value = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetSpeciesArchetype(*(int*)(p2 + 0x58c),
+			e84Value = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(*(int*)(p2 + 0x58c),
 													   *(int*)(p2 + 0x5f4));
 		((C_s00c0_bd70*)pObject)->SetE84(e84Value);
 	}
 	if (flagA != 0)
 	{
 		SP::NounManager()->SetAvatar(pObject);
-		void* setting = FUN_00401090();
+		void* setting = SP::GetSpeciesManagerInstance();
 		if (profile != (int*)avatarProfile)
 			((SP::cSPEditorSpeciesManager_s004d_f2d0*)setting)->SetAvatarProfile((SP::cSpeciesProfile_s004d_f2d0*)profile);
 	}
@@ -7273,10 +7278,10 @@ int* __cdecl FUN_00c0b100(int* stream, char* data)
   ReadInt32(s, data + 4, 1, 0);
 
   inner = ((void* (__thiscall*)(void*))(*(void***)stream)[0x20 / 4])(stream);
-  ReadBool(((void* (__thiscall*)(void*))(*(void***)inner)[0x18 / 4])(inner), data);
+  EA::IO::ReadBool8((EA::IO::IStream*)(((void* (__thiscall*)(void*))(*(void***)inner)[0x18 / 4])(inner)), (bool*)data);
 
   inner = ((void* (__thiscall*)(void*))(*(void***)stream)[0x20 / 4])(stream);
-  ReadBool(((void* (__thiscall*)(void*))(*(void***)inner)[0x18 / 4])(inner), data + 1);
+  EA::IO::ReadBool8((EA::IO::IStream*)(((void* (__thiscall*)(void*))(*(void***)inner)[0x18 / 4])(inner)), (bool*)(data + 1));
   return stream;
 }
 
@@ -7821,7 +7826,7 @@ int __thiscall C_s00c0_bd70::C0c250_()
 // @ 0x00c0c2d0
 bool __thiscall C::IsDefaultSpecies_()
 {
-  cSpeciesManager* mgr = (cSpeciesManager*)FUN_00401090();
+  cSpeciesManager* mgr = (cSpeciesManager*)SP::GetSpeciesManagerInstance();
   return mgr->GetAvatarProfile() == (cSpeciesProfile_s00c2_2010*)mProfile;
 }
 
@@ -8508,7 +8513,6 @@ float __cdecl FUN_00c0db80(float amount, int creature)
 struct CreatureModePropertyManager {
     const SP::cPropertyList* GetProperties(SP::eGameMode mode, bool usePlanet); // 0x00b1daf0
 };
-CreatureModePropertyManager* __cdecl GetCreatureModePropertyManager(); // 0x00b3d320
 extern const float kCreatureSizeReduction; // 0x013eb8a0
 
 struct CreatureSizeProperty {
@@ -8520,7 +8524,7 @@ struct CreatureSizeProperty {
 float __cdecl FUN_00c0dcb0(float size)
 {
     const SP::cPropertyList* properties =
-        GetCreatureModePropertyManager()->GetProperties(SP::GetCurrentGameMode(), true);
+        ((CreatureModePropertyManager*)SP::GameModeManager())->GetProperties(SP::GetCurrentGameMode(), true);
     CreatureSizeProperty value;
     value.mReduction = kCreatureSizeReduction;
     if (properties) {
@@ -10425,7 +10429,7 @@ void cCreatureBase_s00c1_2640::UpdateRangedAttacks(float deltaTime)
                         attack->mState = 2;
                         if (attack->mpTrailEffect)
                             attack->mpTrailEffect->Stop(0);
-                        if (EffectsManager_s00c1_2640()->CreateVisualEffect(ability->mImpactEffectID, 0,
+                        if (((cEffectsManager*)SP::EffectsManager())->CreateVisualEffect(ability->mImpactEffectID, 0,
                                                                  attack->mpHitEffect.AsPPTypeParam())) {
                             Transform_s00c1_2640 t;
                             t.SetOffsetOutOfLine(attack->mPosition);
@@ -10730,7 +10734,7 @@ uint8_t __fastcall FUN_00c13c60(CCreature* self, void* edx, int* target, uint8_t
         float limit = gFallbackRange;
         if (creature) {
             void* strat = FUN_00d38840();
-            limit = FUN_004e1c70(*(int*)((char*)strat + 0xb4), (int)0xd7e2f8aa, 0.5f);
+            limit = SP::GetPropertyFloat((SP::cPropertyList const*)(*(int*)((char*)strat + 0xb4)), (int)0xd7e2f8aa, 0.5f);
         }
         if (ratio > limit)
             return result;
@@ -11921,7 +11925,7 @@ extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, flo
 // @ 0x00c16340
 double FUN_00c16340(float amount, TerrainObj* creature)
 {
-    GameModeObj* p = FUN_00b3d320_s00c1_6340()->Fn1(SP::GetCurrentGameMode(), 1);
+    GameModeObj* p = ((GameModeObj*)SP::GameModeManager())->Fn1(SP::GetCurrentGameMode(), 1);
     float f = 100.0f;
     if (p != 0) {
         PropObj* out;
@@ -12273,7 +12277,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
                     vPos.x = pPosition->x + vScale.x;
                     vPos.y = pPosition->y + vScale.y;
                     vPos.z = pPosition->z + vScale.z;
-                    cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
+                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::PlanetModel();
                     vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
                 }
                 else
@@ -12293,7 +12297,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
                     vPos.x = pPosition->x + vScale.x;
                     vPos.y = pPosition->y + vScale.y;
                     vPos.z = pPosition->z + vScale.z;
-                    cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
+                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::PlanetModel();
                     vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
                 }
             }
@@ -12314,7 +12318,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
                     vPos.x = pPosition->x + vScale.x;
                     vPos.y = pPosition->y + vScale.y;
                     vPos.z = pPosition->z + vScale.z;
-                    cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
+                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::PlanetModel();
                     vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
                 }
             }
@@ -12483,7 +12487,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBl
 {
     cVector3_s00c1_7de0* pPos = mLocomotion.GetPosition();
     float fDist = sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z);
-    float fRange = PlanetModel_s00c1_7de0()->GetLookAtRange();
+    float fRange = ((cPlanetModel_s00c1_7de0*)SP::PlanetModel())->GetLookAtRange();
 
     if (fDist > fRange)
     {
@@ -12943,7 +12947,7 @@ void Vector003c::reserve(uint32 count)
         return;
     char* p;
     if (count != 0) {
-        p = (char*)operator_new(count * 0x3c, "Simulator", 0, 0,
+        p = (char*)operator new[](count * 0x3c, "Simulator", 0, 0,
                (const char*)&gAbilityStatesAllocator, 0xd1);
     } else {
         p = 0;
@@ -12969,7 +12973,7 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
 
     CLoco* loco = Loco();
     if (loco->IsLocomotive()) {
-        int s = FUN_00b3d4d0()->mState;
+        int s = ((StateObj*)SP::TribeRelationshipManager())->mState;
         if (s == 1 || s == 2)
             return;
     }
@@ -14218,7 +14222,7 @@ uint Creature::ChooseAbility(AbilityMask* mask, Creature* target, float dist, bo
         if ((void*)owner == this) {
             Body_s00c1_d640* tb = &tc->mBody;
             Body_s00c1_d640* mb = &mBody;
-            float d = DistanceBetweenBodies(mb->GetPos(), mb->GetRadius(), tb->GetBodyPos(), tb->GetRadius(), true);
+            float d = DistanceBetweenBodies((rw::math::fpu::Vector3Template<float, 0> const*)(mb->GetPos()), mb->GetRadius(), (rw::math::fpu::Vector3Template<float, 0> const*)(tb->GetBodyPos()), tb->GetRadius(), true);
             if (dist < 5.0f || d < 5.0f)
                 nearTarget = true;
         }
@@ -14643,7 +14647,6 @@ public:
     void insert(void* position, const uint* first, const uint* last, uint); // 0x00c1f6d0
 };
 extern "C" void* __cdecl operator_new_fun_00f473a0(uint size, const char* name, int a3, int a4, const char* file, int line);
-extern "C" void  __cdecl FUN_00bc4030(void* a, const void* b, const void* c);
 
 // @ 0x00c1f6d0
 void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uint* last, uint)
@@ -14662,7 +14665,7 @@ void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uin
         if (after <= count) {
             // The run reaches past the old end: the input tail moves into the
             // free room, then the old tail slides up behind it.
-            FUN_00bc4030((uint*)first + after, last, pEnd);
+            FUN_00bc4030((unsigned int const*)((uint*)first + after), (unsigned int const*)last, (unsigned int*)pEnd);
             mpEnd = pEnd + (count - after);
 
             memmove((void*)mpEnd, (const void*)position, (size_t)((char*)pEnd - (char*)position));
@@ -14680,7 +14683,7 @@ void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uin
             memmove((void*)((char*)pEnd - ((char*)pShift - (char*)position)),
                     (const void*)position, (size_t)((char*)pShift - (char*)position));
 
-            FUN_00bc4030((uint*)first, (uint*)last, position);
+            FUN_00bc4030((unsigned int const*)((uint*)first), (unsigned int const*)((uint*)last), (unsigned int*)position);
         }
         return;
     }
@@ -15142,7 +15145,7 @@ void cSPCreatureBase_s00c2_2010::FUN_00c222f0(cSpeciesProfile_s00c2_2010* pNew)
         mKey0xB28.mB = ((uint32_t*)&pNew->mf0504)[1];
         mKey0xB28.mC = ((uint32_t*)&pNew->mf0504)[2];
     } else {
-        cSpeciesManager* mgr = (cSpeciesManager*)FUN_00401090();
+        cSpeciesManager* mgr = (cSpeciesManager*)SP::GetSpeciesManagerInstance();
         cSpeciesProfile_s00c2_2010* p = mgr->GetAvatarProfile();
         mpSpeciesProfile = p;
         if (p != 0) {
@@ -15176,7 +15179,7 @@ bool cSPCreatureBase_s00c2_2010::FUN_00c22470(void* pArg)
     if (mb0xB67 != 0 && mb0x75 == 0)
         return true;
 
-    cSpeciesProfile_s00c2_2010* p1 = ((cSpeciesManager*)FUN_00401090())->GetProfile(mKey0xB28);
+    cSpeciesProfile_s00c2_2010* p1 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
     if (FUN_00b183f0(pArg) == 0)
         return false;
 
@@ -15184,7 +15187,7 @@ bool cSPCreatureBase_s00c2_2010::FUN_00c22470(void* pArg)
     if (mKey0xB28.mA == 0) {
         b = (mb0x75 == 0);
     } else {
-        cSpeciesProfile_s00c2_2010* p2 = ((cSpeciesManager*)FUN_00401090())->GetProfile(mKey0xB28);
+        cSpeciesProfile_s00c2_2010* p2 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
         if (p1 != p2) {
             FUN_00c222f0(p2);
             b = (mpSpeciesProfile != 0);
@@ -15195,7 +15198,7 @@ bool cSPCreatureBase_s00c2_2010::FUN_00c22470(void* pArg)
         }
     }
     if (b && mp0xE80 != 0)
-        mp0xE84 = (cSpeciesArchetype*)((cSpeciesManager*)FUN_00401090())
+        mp0xE84 = (cSpeciesArchetype*)((cSpeciesManager*)SP::GetSpeciesManagerInstance())
                       ->GetSpeciesArchetype(mp0xE80, 0);
     return b;
 }
@@ -15251,211 +15254,211 @@ void InitCreatureBaseAttributes()
 {
     {
         Attribute a("mbTeleport", 0x02415ec6, 0xb5d,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[0] = a;
     }
     {
         Attribute a("mbDead", 0x02415ebc, 0xb5e,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[1] = a;
     }
     {
         Attribute a("mbUpdateInteractionEffect", 0x02415ebd, 0xb60,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[2] = a;
     }
     {
         Attribute a("mbUpdateMotiveEffect", 0x02415ebe, 0xb61,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[3] = a;
     }
     {
         Attribute a("mbIsDiseased", 0x0303fb98, 0xb62,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[4] = a;
     }
     {
         Attribute a("mLastInteractionEffect", 0x021d1baa, 0xcc4,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlInt32);
         *(Attribute*)&cCreatureBase_sAttributes[5] = a;
     }
     {
         Attribute a("mLastMotiveState", 0x021d1bab, 0xcc0,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlInt32);
         *(Attribute*)&cCreatureBase_sAttributes[6] = a;
     }
     {
         Attribute a("mSpeciesKey", 0x03f64a78, 0xb28,
-                  ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  ReadKey_00ae3430, Simulator::WriteKey, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB,
+                  SP::AlwaysTrue, Simulator::ToXmlResourceKey);
         *(Attribute*)&cCreatureBase_sAttributes[7] = a;
     }
     {
         Attribute a("mProfileSeq", 0x02415ec8, 0xb24,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[8] = a;
     }
     {
         Attribute a("mAge", 0x52773f6f, 0xb34,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlInt32);
         *(Attribute*)&cCreatureBase_sAttributes[9] = a;
     }
     {
         Attribute a("mbCasted", 0x024cd902, 0xb67,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[10] = a;
     }
     {
         Attribute a("mpWhoIsInteractingWithMe", 0xb2774021, 0xb50,
-                  Read_00b02540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
-                  FUN_00b6f550, ToXml_00ac8050);
+                  Read_00b02540, FUN_00bca960, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+                  FUN_00b6f550, Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[11] = a;
     }
     {
         Attribute a("mbStealthed", 0x06948b64, 0xbb1,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[12] = a;
     }
     {
         Attribute a("mCurrentLoudness", 0xd277405a, 0xb80,
-                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
+                  SP::AlwaysTrue, Simulator::ToXmlFloat);
         *(Attribute*)&cCreatureBase_sAttributes[13] = a;
     }
     {
         Attribute a("mFoodValue", 0x021d1ba5, 0xb84,
-                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
+                  SP::AlwaysTrue, Simulator::ToXmlFloat);
         *(Attribute*)&cCreatureBase_sAttributes[14] = a;
     }
     {
         Attribute a("mbHasBeenEaten", 0x72774074, 0xb5f,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[15] = a;
     }
     {
         Attribute a("mStrengthRating", 0x021d1bac, 0xb88,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlInt32);
         *(Attribute*)&cCreatureBase_sAttributes[16] = a;
     }
     {
         Attribute a("mSpeedState", 0x02415eca, 0xf98,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlInt32);
         *(Attribute*)&cCreatureBase_sAttributes[17] = a;
     }
     {
         Attribute a("mCreatureName", 0x03d97b19, 0xb38,
                   FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
-                  Validate_00b1fbf0, ToXml_00acbbc0);
+                  SP::AlwaysTrue, Simulator::ToXmlInt32x4);
         *(Attribute*)&cCreatureBase_sAttributes[18] = a;
     }
     {
         Attribute a("mCurrentAttackIdx", 0x021d239f, 0xe8c,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[19] = a;
     }
     {
         Attribute a("mCurrentAttackAnimId", 0x0547c1bf, 0xe90,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[20] = a;
     }
     {
         Attribute a("mbColorIsIdentity", 0x042a2b0e, 0xb65,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
+                  SP::AlwaysTrue, Simulator::ToXmlBool);
         *(Attribute*)&cCreatureBase_sAttributes[21] = a;
     }
     {
         Attribute a("mHunger", 0x05501f64, 0xbbc,
-                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
+                  SP::AlwaysTrue, Simulator::ToXmlFloat);
         *(Attribute*)&cCreatureBase_sAttributes[22] = a;
     }
     {
         Attribute a("mHungerDelta", 0x05501f65, 0xbb8,
-                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
+                  SP::AlwaysTrue, Simulator::ToXmlFloat);
         *(Attribute*)&cCreatureBase_sAttributes[23] = a;
     }
     {
         Attribute a("mHungerDelayTimer", 0x04653b60, 0xb90,
-                  Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00ae3310, ToXml_00ac8050);
+                  Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+                  Validate_00ae3310, Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[24] = a;
     }
     {
         Attribute a("mArchetype", 0x33ace6b5, 0xe80,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[25] = a;
     }
     {
         Attribute a("mGeneralFlags", 0x051b38ff, 0xb58,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0);
+                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
+                  SP::AlwaysTrue, Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[26] = a;
     }
     {
         Attribute a("mNoAttackTimer", 0x5242896a, 0xb78,
-                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
+                  SP::AlwaysTrue, Simulator::ToXmlFloat);
         *(Attribute*)&cCreatureBase_sAttributes[27] = a;
     }
     {
         Attribute a("DEPRECATED_mRechargingAbilityBits", 0x0528933e, 0xc18,
-                  Read_00aff840, Write_00aff870, ParseInt64_00692fd0, WriteText_00694ec0,
-                  Validate_00b1fbf0, ToXml_00595a70);
+                  Read_00aff840, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint64Value, ParseInt64_00692fd0, (void (__cdecl*)(char*, void*))&FormatUInt64,
+                  SP::AlwaysTrue, Simulator::ToXmlInt64);
         *(Attribute*)&cCreatureBase_sAttributes[28] = a;
     }
     {
         Attribute a("DEPRECATED_mInUseAbilityBits", 0x0535a140, 0xc10,
-                  Read_00aff840, Write_00aff870, ParseInt64_00692fd0, WriteText_00694ec0,
-                  Validate_00b1fbf0, ToXml_00595a70);
+                  Read_00aff840, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint64Value, ParseInt64_00692fd0, (void (__cdecl*)(char*, void*))&FormatUInt64,
+                  SP::AlwaysTrue, Simulator::ToXmlInt64);
         *(Attribute*)&cCreatureBase_sAttributes[29] = a;
     }
     {
         Attribute a("mRechargingAbilityBits", 0x076c8f4d, 0xbf8,
-                  Read_00c143c0, Write_00c143e0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00ac8050);
+                  Read_00c143c0, Write_00c143e0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+                  SP::AlwaysTrue, Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[30] = a;
     }
     {
         Attribute a("mInUseAbilityBits", 0x076c8f46, 0xbec,
-                  Read_00c143c0, Write_00c143e0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00ac8050);
+                  Read_00c143c0, Write_00c143e0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+                  SP::AlwaysTrue, Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[31] = a;
     }
     {
         Attribute a("mIntentionTowardsTarget", 0x05675535, 0xb74,
-                  Read_00c7e9f0, Write_00cd44e0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, (ToXmlFunction_t)Validate_00b1fbf0);  // same stub in both slots
+                  (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00c7e9f0, Write_00cd44e0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+                  SP::AlwaysTrue, (ToXmlFunction_t)&SP::AlwaysTrue);  // same stub in both slots
         *(Attribute*)&cCreatureBase_sAttributes[32] = a;
     }
     {
         Attribute a("mAbilityStates", 0x0521e608, 0xc28,
-                  Read_00c1b8c0, Write_00c0fba0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00ca8710);
+                  Read_00c1b8c0, Write_00c0fba0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+                  SP::AlwaysTrue, ToXml_00ca8710);
         *(Attribute*)&cCreatureBase_sAttributes[33] = a;
     }
     {
         Attribute a("mItemInventory", 0x05ef360e, 0xe40,
-                  Read_00c21260, Write_00c15f60, ReadText_00c2e4e0, WriteText_00692fb0,
+                  Read_00c21260, Write_00c15f60, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
                   Validate_00c0fc10, ToXml_00c19b60);
         *(Attribute*)&cCreatureBase_sAttributes[34] = a;
     }

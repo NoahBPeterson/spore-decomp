@@ -10,6 +10,7 @@
 #include "XML_ParsingStatus.h"
 #include "EA/IO/IStream.h"
 #include "EA/XHTML/DOM/Document.h"
+void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 int FUN_009033d0(char*, int);  // 0x009033d0
 void XmlGetParsingStatus(char*, int*);  // 0x009035d0
@@ -96,7 +97,6 @@ extern "C" void  FUN_00903350(void* parser, XML_DefaultHandler handler); // 0x00
 extern "C" void  FUN_00903370(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end); // 0x00903370
 extern "C" void  XML_SetExternalEntityRefHandler(void* parser, XML_ExternalEntityRefHandler handler); // 0x009033b0
 extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHandler handler); // 0x009033c0
-extern "C" void  XmlNoOpHandler(void);                                          // 0x00c2e4e0
 
 // Callees defined in other modules (address in the comment).
 namespace EA {
@@ -453,7 +453,7 @@ XmlParser::XmlParser(Document* doc)
     XML_SetElementHandler(mpExpatParser, &StartElementHandler, &EndElementHandler);
     XML_SetCharacterDataHandler(mpExpatParser, &CharacterDataHandler);
     FUN_00903340(mpExpatParser, &CommentHandler);
-    FUN_00903370(mpExpatParser, &XmlNoOpHandler, &XmlNoOpHandler);
+    FUN_00903370(mpExpatParser, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
     XML_SetExternalEntityRefHandler(mpExpatParser, &ExternalEntityRefHandler);
     FUN_00903350(mpExpatParser, &Fn8e5980);
     XML_SetSkippedEntityHandler(mpExpatParser, &SkippedEntityHandler);
@@ -476,7 +476,7 @@ void XmlParser::ReInitParser()
     XML_SetElementHandler(xp, &StartElementHandler, &EndElementHandler);
     XML_SetCharacterDataHandler(xp, &CharacterDataHandler);
     FUN_00903340(xp, &CommentHandler);
-    FUN_00903370(xp, &XmlNoOpHandler, &XmlNoOpHandler);
+    FUN_00903370(xp, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
     XML_SetExternalEntityRefHandler(xp, &ExternalEntityRefHandler);
     FUN_00903350(xp, &Fn8e5980);
     XML_SetSkippedEntityHandler(xp, &SkippedEntityHandler);

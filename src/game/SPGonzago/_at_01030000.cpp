@@ -30,6 +30,9 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { void* TerrainEditor(); }  // 0x00f48a70
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
     void ActivateGraphics(bool);  // 0x00c86c70
 };
@@ -134,7 +137,6 @@ struct GameNounManager {
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
 extern "C" int   f0102f820(float value);                             // 0x0102f820
-void* GetPlayerEmpire();                                     // 0x01021300
 struct cEmpireS {
     int FUN_00c30cb0();                                      // 0x00c30cb0
 };
@@ -334,7 +336,6 @@ public:
     cTerrainSphere* GetCurrentTerrainSphere();                  // 0x00f67d90
 };
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
-cTerrainEditor* SP_TerrainEditor();                             // 0x00f48a70
 // ---- items of slice s010377f0 end
 
 // @ 0x01030b70
@@ -364,7 +365,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     }
     int result = RoundUp(amount * factor);
     if (factor > _HK_REAL_ZERO) {
-        int empire = ((cEmpireS*)GetPlayerEmpire())->FUN_00c30cb0();
+        int empire = ((cEmpireS*)SP::GetPlayerEmpire())->FUN_00c30cb0();
         float limit = (float)((empire < result) ? empire : result) / factor;
         amount = (amount > limit) ? limit : amount;
         result = RoundUp(amount * factor);
@@ -521,7 +522,7 @@ void SP_CaptureImposterModel(void* pPlanet)
 {
     if (pPlanet == 0)
         pPlanet = cSPLivingUniverse_GetActivePlanet();
-    cTerrainSphere* pSphere = SP_TerrainEditor()->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = ((cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere();
     if (pPlanet != 0 && pSphere != 0) {
         ((void (__thiscall*)(cTerrainSphere*))((void**)pSphere->mpVtable)[0x0c / 4])(pSphere);
         pSphere->GenerateImpostor(0x29ffa8d);

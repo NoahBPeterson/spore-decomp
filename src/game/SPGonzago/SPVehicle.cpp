@@ -1,5 +1,4 @@
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
 
 #include <string.h>
@@ -66,6 +65,29 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "EA/Swarm/SwarmMath.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+bool FUN_00c7e9f0(void*, void**);  // 0x00c7e9f0
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_017f243b(Simulator::ISerializerReadStream*, void*); }  // 0x00aca060
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
@@ -1579,7 +1601,6 @@ struct EastlString {
 };
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
-void* __cdecl FUN_00401090(void);                       // editor species manager
 extern "C" void* __cdecl GetSystemAT(void);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
@@ -2946,8 +2967,6 @@ struct Sim34d0 {
 // ---- items of slice s00cb2f70 end
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void U_01352460_0_34();   // 0x00b1fbf0
-extern void U_01352460_0_38();   // 0x00b1fbf0
 struct PropDesc {
     const char* mName;   // +0x00
     u32 mHash;   // +0x04
@@ -2995,36 +3014,14 @@ struct SimAttr {
 // ---- items of slice s01354df0 end
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void E607_1_24();   // 0x00aca060
 extern "C" void FUN_00bca960();   // 0x00bca960
-extern void E607_1_2C();   // 0x00c2e4e0
-extern void E607_1_30();   // 0x00692fb0
 extern "C" void FUN_00b6f550();   // 0x00b6f550
-extern void E607_1_38();   // 0x00ac8050
 extern void E607_2_24();   // 0x00572810
-extern void E607_2_28();   // 0x00572840
-extern void E607_2_2C();   // 0x00692ff0
-extern void E607_2_30();   // 0x00694ee0
-extern void E607_2_34();   // 0x00b1fbf0
-extern void E607_2_38();   // 0x0057cde0
 extern void E607_3_24();   // 0x00b6e3a0
-extern void E607_3_28();   // 0x00ac88c0
-extern void E607_3_2C();   // 0x006930f0
-extern void E607_3_30();   // 0x00695010
-extern void E607_3_34();   // 0x00b1fbf0
-extern void E607_3_38();   // 0x00acbba0
 extern void E607_4_24();   // 0x00572810
-extern void E607_4_28();   // 0x00572840
-extern void E607_4_2C();   // 0x00693090
-extern void E607_4_30();   // 0x00694f00
-extern void E607_4_34();   // 0x00b1fbf0
-extern void E607_4_38();   // 0x00675ca0
 extern void E611_24();     // 0x00bceb00
 extern void E611_28();     // 0x00bd1780
-extern void E611_2C();     // 0x00c2e4e0
-extern void E611_30();     // 0x00692fb0
 extern "C" void WriteSingleItem();     // 0x00c87090
-extern void E611_38();     // 0x00ac8050
 extern "C" int   __cdecl lib_atexit(void (__cdecl*)());   // 0x011e07ef
 typedef int            s32;
 typedef float          f32;
@@ -5624,7 +5621,7 @@ void SpatialObject::FUN_00ca7520(ModelKey* key)
         return;
 
     case 0x2b978c46: {
-        void* profile = ((ExtObj*)FUN_00401090())->GetProfile(key);
+        void* profile = ((ExtObj*)SP::GetSpeciesManagerInstance())->GetProfile(key);
         mpProfile = profile;
         if (profile == 0)
             return;
@@ -7126,12 +7123,12 @@ void FUN_01352460(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = FUN_00c7e9f0;
+    d.mFn24 = (void (__cdecl*)())&FUN_00c7e9f0;
     d.mFn28 = FUN_00cd44e0;
     d.mFn2C = NoOp;
     d.mFn30 = (void (*)())ClearBuffer;
-    d.mFn34 = U_01352460_0_34;
-    d.mFn38 = U_01352460_0_38;
+    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn38 = (void (__cdecl*)())&SP::AlwaysTrue;
     d.mType = 0x0;
     g_1579c58 = d;
 }
@@ -7420,12 +7417,12 @@ void FUN_01357d00(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = E607_1_24;
+    d.mFn24 = (void (__cdecl*)())&Simulator::ReadObjectPtr_017f243b;
     d.mFn28 = FUN_00bca960;
-    d.mFn2C = E607_1_2C;
-    d.mFn30 = E607_1_30;
+    d.mFn2C = NoOp;
+    d.mFn30 = (void (__cdecl*)())&ClearBuffer;
     d.mFn34 = FUN_00b6f550;
-    d.mFn38 = E607_1_38;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlObjectPtr;
     d.mType = 0x0;
     gTargetPropDesc = d;
 
@@ -7435,11 +7432,11 @@ void FUN_01357d00(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E607_2_24;
-    d.mFn28 = E607_2_28;
-    d.mFn2C = E607_2_2C;
-    d.mFn30 = E607_2_30;
-    d.mFn34 = E607_2_34;
-    d.mFn38 = E607_2_38;
+    d.mFn28 = (void (__cdecl*)())&WriteUint32Value;
+    d.mFn2C = (void (__cdecl*)())&ParseLong;
+    d.mFn30 = (void (__cdecl*)())&FormatUInt32;
+    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlInt32;
     d.mType = 0x10;
     gActionPropDesc = d;
 
@@ -7449,11 +7446,11 @@ void FUN_01357d00(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E607_3_24;
-    d.mFn28 = E607_3_28;
-    d.mFn2C = E607_3_2C;
-    d.mFn30 = E607_3_30;
-    d.mFn34 = E607_3_34;
-    d.mFn38 = E607_3_38;
+    d.mFn28 = (void (__cdecl*)())&Simulator::WriteInt32x3;
+    d.mFn2C = (void (__cdecl*)())&ParseVector3;
+    d.mFn30 = (void (__cdecl*)())&FormatVector3;
+    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlInt32x3;
     d.mType = 0x4;
     gMovePointPropDesc = d;
 
@@ -7463,11 +7460,11 @@ void FUN_01357d00(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E607_4_24;
-    d.mFn28 = E607_4_28;
-    d.mFn2C = E607_4_2C;
-    d.mFn30 = E607_4_30;
-    d.mFn34 = E607_4_34;
-    d.mFn38 = E607_4_38;
+    d.mFn28 = (void (__cdecl*)())&WriteUint32Value;
+    d.mFn2C = (void (__cdecl*)())&ParseULong;
+    d.mFn30 = (void (__cdecl*)())&FormatInt32;
+    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlUint32;
     d.mType = 0x14;
     gPlayerIDPropDesc = d;
 }
@@ -7484,10 +7481,10 @@ void FUN_01357eb0(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E611_24;
     d.mFn28 = E611_28;
-    d.mFn2C = E611_2C;
-    d.mFn30 = E611_30;
+    d.mFn2C = NoOp;
+    d.mFn30 = (void (__cdecl*)())&ClearBuffer;
     d.mFn34 = WriteSingleItem;
-    d.mFn38 = E611_38;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlObjectPtr;
     d.mType = 0x0;
     g_157ca50 = d;
 }

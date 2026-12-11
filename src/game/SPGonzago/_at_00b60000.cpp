@@ -38,6 +38,33 @@ using SP::cGonzagoTimer;
 using SP::cSpeciesProfile;
 #include "eastl/map.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct Vec2;
+struct Vec3;
+bool FUN_00b67dc0(Vec3 const*, Vec2*);  // 0x00b67dc0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
+int FUN_00b675a0(unsigned int);  // 0x00b675a0
+int FUN_00b67530(unsigned int, char);  // 0x00b67530
+int FUN_00b674d0(unsigned int);  // 0x00b674d0
+void FUN_00b67440(float, void const*, void*);  // 0x00b67440
+void FUN_00b64390(void*, int*, int*);  // 0x00b64390
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+struct UIWindowInterface;
+void AnchorWindowToScreen(float*, UIWindowInterface*, int, UIWindowInterface*);  // 0x008070d0
 struct EStr;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP { class cCivilization; }
@@ -106,7 +133,6 @@ extern void* gMapEmpty;    // 0x0154df28
 // ---- items of slice s00b634d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint;
 typedef unsigned char uchar;
-void __cdecl opdel_check(void* p);   // 0x00f47380 operator delete (eastl)
 struct CSBase {
     void Init(void (*cb)());
     char IsRunning();            // 0x00feba90
@@ -421,7 +447,6 @@ typedef int (*ShapeBuilderFn)(void* owner, float scale, void* source);
 struct cModelInstance {
 };
 void FUN_00734d00(const cSPTransform_s00b6_4470* xf, MeshGroup* group);  // 0x00734d00
-void FUN_00b64390(MeshGroup* group, int* numVerts, int* numTris);      // 0x00b64390
 // ---- items of slice s00b64470 end
 
 // ---- items of slice s00b65b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -843,14 +868,9 @@ struct LabelMgr
 	void* Func_b721d0(int* entry);                    // 0x00b721d0  find entry
 };
 void* __cdecl SP_NounManager();                       // 0x00b3d300
-void* __cdecl SP_StarManager();                       // 0x00b3d2a0
-void* __cdecl SP_RelationshipManager();               // 0x00b3d2c0
 void* __cdecl SP_App();                               // 0x0067dd10
 int   __cdecl FUN_01021090();                         // 0x01021090  player empire id
-void* __cdecl FUN_00b3d4c0();                         // 0x00b3d4c0
-void* __cdecl FUN_00401090();                         // 0x00401090  species manager
 void* __cdecl FUN_00cd40b0();                         // 0x00cd40b0  tribe-mode strategy
-Vec4* SPUIHelpers_GetMainWindowArea(Vec4* out);  // 0x00805ea0  main window area
 void* __cdecl FUN_00eec990(void*);                    // 0x00eec990
 void* __cdecl FUN_00b6f0c0(int);                      // 0x00b6f0c0
 void* __cdecl FUN_00b676c0(void*);                    // 0x00b676c0
@@ -1083,16 +1103,11 @@ bool  __cdecl FUN_00b6a200(Obj_s00b6_a420* o, float* p2);                       
 bool  __cdecl FUN_00b69cf0(void* c, float* p2, float* p3);                         // 0x00b69cf0
 bool  __cdecl FUN_00b67ef0(void* c, float* p2, float* p3);                         // 0x00b67ef0
 static void FUN_00b686a0(int* p);                                                  // 0x00b686a0
-int   __cdecl FUN_00b675a0(int a);                                                 // 0x00b675a0
-int   __cdecl FUN_00b67530(int a, char b);                                         // 0x00b67530
-int   __cdecl FUN_00b674d0(int a);                                                 // 0x00b674d0
-void  __cdecl FUN_00b67440(float a, const void* color, IV* ui);                    // 0x00b67440
 void  __cdecl FUN_00b693b0(IV* provider, void* target, float width, float alpha);                            // 0x00b693b0
 void  __cdecl FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3);    // 0x00b6a720
 void  __cdecl SetNumberString(int value, int hi, wchar_t* buf, int count);         // 0x00881ae0
 int   __cdecl WStr_Format(wchar_t* buf, const wchar_t* fmt, ...);                  // 0x0041e050
 void  __cdecl SetTooltipText(IV* win, const wchar_t* text, int a, int b);          // 0x00806de0
-void* __cdecl SP_cTribeModeStrategy_Instance(void);                                // 0x00cd40b0
 int   __cdecl FUN_00cd5750(void* p);                                               // 0x00cd5750
 int   __cdecl FUN_00a1ad10(void* tribe);                                           // 0x00a1ad10
 struct eastl_string {
@@ -1438,7 +1453,6 @@ virtual void c2();
 struct StarMgr_s00b6_baf0 {
     Civ* GetEmpireByID(int id);                 // 0x00BA9370
 };
-StarMgr_s00b6_baf0* StarManager();                                         // 0x00B3D2A0
 struct StrNode {
     char pad[0x14]; const wchar_t* value;       // key at +0x10, value at +0x14
 };
@@ -1470,7 +1484,6 @@ struct Creature {
 struct SpeciesMgr_s00b6_baf0 {
     Species* GetAvatarProfile();             // 0x004DF420
 };
-SpeciesMgr_s00b6_baf0* GetSetting9();                                      // 0x00401090
 struct Terrain {
     bool Check(uint32_t id, uint32_t* out);     // 0x00C77380
 };
@@ -1679,7 +1692,6 @@ struct UIMgr {
 extern UIMgr* gUIMgr;                                            // 0x01687348
 void* SporeAlloc(int size, const wchar_t* pName, int a, int b, int c, int d);   // 0x00F473A0
 int   FindOrCreateKey(int key);                                                  // 0x00B687D0
-void  AnchorWindowToScreen(float* pRect, SimView* pWindow, int flags, int arg);  // 0x008070D0
 Vec3  GetSimulatorPos(VObj* pObj);                                               // 0x00B677E0
 float GetSimulatorFloat(VObj* pObj);                                             // 0x00B685E0
 int   GetSimulatorInt1(VObj* pObj);                                              // 0x00B682A0
@@ -1791,7 +1803,6 @@ struct WString_s00b6_d3c0 {
     }
 };
 struct cEmpire { Vec3 GetColor(); };                            // 0x00c32cd0 (sret, ret 4)
-cEmpire* GetPlayerEmpire();                                     // 0x01021300 (cdecl)
 struct Event {
     int mKey;                                                   // +0x00
     Obj_s00b6_d3c0* mpObj;                                                 // +0x04
@@ -1877,13 +1888,9 @@ struct CTriggerMgr {
 };
 struct CState {
 };
-void* GetTriggerMgr();                                          // 0x00b3d4d0 (cdecl)
-IWindowMgr* WindowManager_s00b6_d3c0();                                    // 0x0067caa0 (cdecl)
 struct CommMgr {
     bool IsActive();                                            // 0x00ae9390 (thiscall)
 };
-CommMgr* GetCommManager();                                      // 0x00b3d4a0 (cdecl)
-void* FUN_00b3d3f0();                                           // 0x00b3d3f0 (cdecl)
 void RemoveUICtx(int key);  // 0x00b6c200 (cdecl, RemoveUICtx)
 void FUN_00b686a0(int key);                                     // 0x00b686a0 (key in EAX originally)
 void FUN_00b6a610(Event* e);                                    // 0x00b6a610 (cdecl)
@@ -1935,7 +1942,6 @@ struct Vec3F {
   Vec3F& operator=(const Vec3F& v) { x = v.x; y = v.y; z = v.z; return *this; }
   Vec3F(const Vec3F& v) : x(v.x), y(v.y), z(v.z) {}
 };
-rbtree_node_base* RBTreeIncrement(const rbtree_node_base* pNode);  // @ 0x921580
 extern "C" void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);  // @ 0x9216a0
 struct wstr {
   wchar_t* mpBegin;
@@ -2050,7 +2056,6 @@ struct StringSetT {
   StrMap_s00b6_e3d0 mMap;
   const wchar_t* Get(int idx);  // @ 0xb6a6e0
 };
-unsigned int FNV1_String16(const wchar_t* s, unsigned int basis, int lower);  // @ 0x932f30
 struct ColorTranslator : cStringTokenTranslator {
   wstr mText0;        // +8
   wstr mText1;        // +0x18
@@ -2199,7 +2204,6 @@ struct Mgr_s00b6_94a0 {
     Label_s00b6_94a0*  At(int handle);                 // 0x00b72210  (ret 4)
 };
 Mgr_s00b6_94a0* g_pMgr_s00b6_94a0;                                // 0x01687348
-void*  __cdecl GetTriggerMgr();             // 0x00b3d4d0
 void*  __cdecl FUN_00b3d230();              // 0x00b3d230
 struct Checkable { unsigned char Check(); };// 0x00b5ca60
 void*  __cdecl WindowManager();             // 0x0067caa0
@@ -2212,8 +2216,6 @@ int    __cdecl FUN_00b687d0(int handle);    // 0x00b687d0
 bool   __cdecl FUN_00b67ef0(void* ctx, Vec2* out, Vec2* out2);  // 0x00b67ef0
 void*  __cdecl GetUniverseContext_s00b6_94a0();        // 0x01021080
 Vec4*  __cdecl GetMainWindowArea(Vec4* out);                 // 0x00805ea0
-void   __cdecl AnchorWindowToScreen(Vec4* out, void* win, int flags, void* parent);  // 0x008070d0
-bool   __cdecl ProjectPoint(const Vec3* p, Vec2* out);   // 0x00b67dc0
 void*  __cdecl GetLayoutManager();          // 0x00805070
 struct LayoutMgr { };  // 0x00810620
 struct Layout { };  // 0x008121b0
@@ -2262,11 +2264,11 @@ void Obj63B60::F()
     MapU32* a = (MapU32*)((char*)self + 0x1138);
     a->DoAllocateBuckets(*(uint*)((char*)self + 0x113c), *(uint*)((char*)self + 0x1140));
     *(uint*)((char*)self + 0x1144) = 0;
-    if (*(uint*)((char*)self + 0x1140) > 1) opdel_check(*(void**)((char*)self + 0x113c));
+    if (*(uint*)((char*)self + 0x1140) > 1) operator delete[](*(void**)((char*)self + 0x113c));
     MapU32* b = (MapU32*)((char*)self + 0x1118);
     b->DoAllocateBuckets(*(uint*)((char*)self + 0x111c), *(uint*)((char*)self + 0x1120));
     *(uint*)((char*)self + 0x1124) = 0;
-    if (*(uint*)((char*)self + 0x1120) > 1) opdel_check(*(void**)((char*)self + 0x111c));
+    if (*(uint*)((char*)self + 0x1120) > 1) operator delete[](*(void**)((char*)self + 0x111c));
 }
 
 // @ 0x00b63bd0
@@ -3353,7 +3355,7 @@ Vec3 FUN_00b677e0(Obj* o)
 	case 0xb033b403:
 		{
 			int id = o->vt->m4c(o);
-			EmpireObj* e = (EmpireObj*)((StarMgr*)SP_StarManager())->Func_ba9370(id);
+			EmpireObj* e = (EmpireObj*)((StarMgr*)SP::StarManager())->Func_ba9370(id);
 			if (e != 0)
 				return e->GetColor();
 		}
@@ -3555,7 +3557,7 @@ bool FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2)
 	Vec2 s;
 	bool ok = FUN_00b67dc0(&p, &s);
 
-	SPUIHelpers_GetMainWindowArea((Vec4*)def);
+	SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)((Vec4*)def));
 
 	float fx = ((s.x + DAT_01485720) * def[2]) * DAT_01471064;
 	float fy = ((DAT_01485720 - s.y) * def[3]) * DAT_01471064;
@@ -3609,7 +3611,7 @@ int FUN_00b68090(Obj* o)
 	Obj* c = (Obj*)o->vt->query(o, 0xb033b403);
 	if (c != 0 && ((ObjC37710*)c)->Func_c37710() != 0)
 	{
-		if (!((RelMgr*)SP_RelationshipManager())->Func_d01b50(owner, player))
+		if (!((RelMgr*)SP::RelationshipManager())->Func_d01b50(owner, player))
 		{
 			void* v = FUN_00b67700(((ObjC37710*)c)->Func_c37710());
 			if (v != 0 && *(char*)((char*)v + 0x21c) != 0)
@@ -3617,7 +3619,7 @@ int FUN_00b68090(Obj* o)
 		}
 	}
 
-	switch (((RelBook*)SP_RelationshipManager())->GetRelLevel(owner, player, 1))
+	switch (((RelBook*)SP::RelationshipManager())->GetRelLevel(owner, player, 1))
 	{
 	case 0:
 		return 5;
@@ -3726,7 +3728,7 @@ int FUN_00b682a0(Obj* o)
 				return 6;
 			if ((unsigned char)(*(unsigned int*)((char*)c + 0xb58) >> 4) & 1 && c->vt->md0(c))
 				return 7;
-			return (int)((PlacementObj*)FUN_00b3d4c0())->Func_ba3f90((char*)c + 0xb28, c, 0);
+			return (int)((PlacementObj*)SP::SpeciesRelationshipManager())->Func_ba3f90((char*)c + 0xb28, c, 0);
 		}
 
 	case 0xee02c7:
@@ -3759,11 +3761,11 @@ int FUN_00b682a0(Obj* o)
 			if ((*(unsigned char*)(x + 0x124) & 1) == 0)
 				return 0;
 			int base = *(int*)(*(int*)(x + 0x128) + 0xa4) + 0x504;
-			int v = (int)((PlacementObj*)FUN_00b3d4c0())->Func_ba3f90((void*)base, 0, 0);
+			int v = (int)((PlacementObj*)SP::SpeciesRelationshipManager())->Func_ba3f90((void*)base, 0, 0);
 			if (v == 0)
 			{
 				char* s = (char*)*(int*)(x + 0x128);
-				void* a = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetSpeciesArchetype(
+				void* a = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(
 					*(int*)(s + 0x88), *(int*)(s + 0xf0));
 				if (a != 0)
 					v = *(int*)((char*)a + 0x390);
@@ -4301,7 +4303,7 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
             IV_s00b6_94a0* q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[g_layout[i * 4]], 1);
             IV_s00b6_94a0* t = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0xf0))(q, 0x7392bd8, 0);
             ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(t, 0x7c))(t, 1, 0);
-            AnchorWindowToScreen((Vec4*)box, t, 0x300, w);
+            AnchorWindowToScreen((float*)((Vec4*)box), (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
 
             Vec4 r1 = *(Vec4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x38))(w));
             IV_s00b6_94a0* par = (IV_s00b6_94a0*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x10))(w));
@@ -4335,7 +4337,7 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
     }
     IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(last, 0xf0))(last, 0x7392bd8, 0);
     e->mpWidget2 = win;
-    AnchorWindowToScreen((Vec4*)box, win, 0x300, w);
+    AnchorWindowToScreen((float*)((Vec4*)box), (UIWindowInterface*)win, 0x300, (UIWindowInterface*)w);
 }
 
 // @ 0x00b69890
@@ -4379,7 +4381,7 @@ extern "C" void FUN_00b69930(IV_s00b6_94a0* o, float f, char b)
 extern "C" void FUN_00b69990(IV_s00b6_94a0* o)
 {
     if (!o) return;
-    void* trig = GetTriggerMgr();
+    void* trig = SP::TribeRelationshipManager();
     int st = *(int*)((char*)trig + 0x2c);
     if (st == 1 || st == 2) return;
     Checkable* c = (Checkable*)FUN_00b3d230();
@@ -4409,7 +4411,7 @@ extern "C" void FUN_00b69990(IV_s00b6_94a0* o)
 void FUN_00b69aa0(IV_s00b6_94a0* o, float x, float y, uint32_t layoutId)
 {
     if (!o) return;
-    void* trig = GetTriggerMgr();
+    void* trig = SP::TribeRelationshipManager();
     int st = *(int*)((char*)trig + 0x2c);
     if (st == 1 || st == 2) return;
     Label_s00b6_94a0* e = FUN_00b68aa0(o, FUN_00b67c70(o), g_neg1);
@@ -4508,7 +4510,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
     pos.z = uz * h + dz;
 
     Vec2 cur;
-    bool vis = ProjectPoint(&pos, &cur);
+    bool vis = FUN_00b67dc0(&pos, &cur);
     float step = h * 0.14285715f;
     h -= step;
     char cv = vis;
@@ -4523,7 +4525,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                 pos.x = ux * h + dx;
                 pos.y = uy * h + dy;
                 pos.z = uz * h + dz;
-                vis = ProjectPoint(&pos, &cur);
+                vis = FUN_00b67dc0(&pos, &cur);
                 if (vis) {
                     Vec4 a2;
                     GetMainWindowArea(&a2);
@@ -4539,7 +4541,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                 pos.x = ux * step + dx;
                 pos.y = uy * step + dy;
                 pos.z = uz * step + dz;
-                vis = ProjectPoint(&pos, &cur);
+                vis = FUN_00b67dc0(&pos, &cur);
                 if (vis) {
                     Vec4 a3;
                     GetMainWindowArea(&a3);
@@ -4853,13 +4855,13 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
         if (e->mpObj) {
             Obj_s00b6_a420* t = (Obj_s00b6_a420*)e->mpObj->Cast(0xee02c7);
             if (t && ((bool(__thiscall*)(Obj_s00b6_a420*))VT(t, 0x58))(t)) {
-                void* tribe = SP_cTribeModeStrategy_Instance();
+                void* tribe = SP::TribeModeStrategy();
                 TribeStrategy* v2 = ((TribeStrategy*(__thiscall*)(void*))VT(tribe, 0x70))(tribe);
                 if (!v2->m5c->Has()) {
                     show = true;
                     IV* win = (IV*)e->p50->FindWindowByID(0x625cd52, true);
                     if (win) {
-                        void* tribe2 = SP_cTribeModeStrategy_Instance();
+                        void* tribe2 = SP::TribeModeStrategy();
                         char bv = (char)FUN_00cd5750(tribe2);
                         ((void(__thiscall*)(IV*, int, int))VT(win, 0x7c))(win, 2, bv);
                         eastl_string tt;
@@ -5096,7 +5098,7 @@ extern "C" cVar ResolveVar(VObj* obj)
         {
             VObj* p = CastB033(obj);
             int id = p->GetID();
-            Civ* e = StarManager()->GetEmpireByID(id);
+            Civ* e = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
             if (e)
                 return cVar(*e->GetNamePtr());
             cString_s00b6_baf0 s;
@@ -5143,7 +5145,7 @@ extern "C" cVar ResolveVar(VObj* obj)
             Herd* h = c->m128;
             if (!h)
                 break;
-            if (h->ma4 == GetSetting9()->GetAvatarProfile())
+            if (h->ma4 == ((SpeciesMgr_s00b6_baf0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile())
             {
                 uint32_t k;
                 if (NounManager()->GetTerrain()->Check(0x514a219, &k))
@@ -5245,7 +5247,7 @@ extern "C" cVar ResolveVar(VObj* obj)
                     id = bld->GetID();
                 else if (oth)
                     id = oth->GetID();
-                civ = StarManager()->GetEmpireByID(id);
+                civ = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
                 break;
             }
             default:
@@ -5414,7 +5416,7 @@ void UpdateUIContexts(float dt)
                     rect[1] = y - 0.5f;
                     rect[2] = x + 0.5f;
                     rect[3] = y + 0.5f;
-                    AnchorWindowToScreen(rect, pCtx->mWindow, 0x102, 0);
+                    AnchorWindowToScreen((float*)rect, (UIWindowInterface*)pCtx->mWindow, 0x102, 0);
                 }
             }
         }
@@ -5506,7 +5508,7 @@ void ProcessLabelEvents(float dt)
         case 10: {
             Obj_s00b6_d3c0* o = e->mpObj;
             WString_s00b6_d3c0 name = FUN_00b6baf0(o);
-            FUN_00b6a970(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, GetPlayerEmpire()->GetColor(),
+            FUN_00b6a970(e, flag, &pos, FUN_00b685e0(e->mpObj), name.mpBegin, ((cEmpire*)SP::GetPlayerEmpire())->GetColor(),
                          FUN_00b67b90(o), 0, dt);
             break;
         }
@@ -5614,11 +5616,11 @@ void FUN_00b6dbd0(float dt)
             continue;
         }
         if (e->mArmed) {
-            int mode = ((CTriggerMgr*)GetTriggerMgr())->mMode;
+            int mode = ((CTriggerMgr*)SP::TribeRelationshipManager())->mMode;
             if (mode == 1 || mode == 2
-                || WindowManager_s00b6_d3c0()->V21() != 0
-                || GetCommManager()->IsActive()
-                || ((cUIMissionCardPanel*)FUN_00b3d3f0())->ShouldShow(0))
+                || ((IWindowMgr*)SP::WindowManager())->V21() != 0
+                || ((CommMgr*)SP::GetCommManager())->IsActive()
+                || ((cUIMissionCardPanel*)SP::MissionUI())->ShouldShow(0))
                 FUN_00b686a0(e->mKey);
         }
         if (e->mArmed) {
@@ -5806,7 +5808,7 @@ unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
   float best = *(const float*)&kMaxBits;
   unsigned int bestKey = 0x53dbcf3;
   float x = c.x, y = c.y, z = c.z;
-  for (rbtree_node_base* n = g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = RBTreeIncrement(n)) {
+  for (rbtree_node_base* n = g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = (rbtree_node_base*)RBTreeIncrement((RBNode*)n)) {
     ColorNode* cn = (ColorNode*)n;
     Vec3 d;
     d.x = cn->val.x - x;
@@ -5880,7 +5882,7 @@ bool ColorTranslator::Translate(const wchar_t* token, wstr* out)
 {
   unsigned int key;
   bool ok = true;
-  switch (FNV1_String16(token, 0x811c9dc5, 1)) {
+  switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
     case 0x24b3c25fu: out->append(mSetC->Get(1)); break;
     case 0x0e76b271u: out->append(mSetA->Get(0)); break;
     case 0x04603dc6u: out->append(mSetC->Get(0)); break;

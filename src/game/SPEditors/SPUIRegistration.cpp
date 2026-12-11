@@ -26,6 +26,8 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
 namespace EA { namespace XHTML { namespace DOM {
 struct Element {  // defined in UTFSpore_Win32/Document.cpp
     void ReleaseChildren();  // 0x008e48a0
@@ -448,7 +450,6 @@ class IAuthManager : public EA::COM::IUnknown32_s0061_fbd0 {
 }
 namespace SP {
 namespace Pollen {
-IAuthManager* AuthManager();  // 0x00607a60
 }
 }
 namespace EA {
@@ -968,7 +969,7 @@ bool cCancelConfirmationDialog::HandleUIMessage(IWindow_s0061_fbd0* pWindow, con
 {
   if (pWindow->GetControlID() == 0x65cf488 && msg.mEventType == 0x287259f6) {
     if (msg.mpSource->GetControlID() == 0xfffffff1 || msg.mpSource->GetControlID() == 0xfffffff2) {
-      IAuthManager* auth = AuthManager();
+      IAuthManager* auth = SP::Pollen::AuthManager();
       if (msg.mpSource->GetControlID() == 0xfffffff1) {
         IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0x65cf570, true);
         if (w) auth->SetRememberPassword(!((w->GetFlags() >> 2) & 1));
@@ -991,7 +992,7 @@ bool cCancelConfirmationDialog::HandleUIMessage(IWindow_s0061_fbd0* pWindow, con
 namespace SP { namespace Pollen {
 void cRegistrationDialog_s0061_fbd0::ConfirmLogin()
 {
-  IAuthManager* auth = AuthManager();
+  IAuthManager* auth = SP::Pollen::AuthManager();
   auth->ShowLoginDialog(true);
   auth->SavePrefs();
   if (gpUIRoot->mpState->mbModalCursor) {

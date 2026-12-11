@@ -16,6 +16,8 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cEmpire;
 struct MissionWideStringAlloc;
 namespace SP {
@@ -631,8 +633,6 @@ struct FetchMission {
     bool HasPickedFetchItem();               // 0x00c52930
 };
 extern "C" bool  __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b);      // 0x004eb930
-void* __cdecl FUN_00401090();                          // 0x00401090 species mgr
-void* __cdecl FUN_00b3d420();                          // 0x00b3d420 plant species mgr
 struct SpeciesMgr { void* GetByKey(const Key_s00c5_4110* k); };   // 0x004df550 (editor) / 0x00b90410 (plant)
 extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y); // 0x00bc1b10
 void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
@@ -712,7 +712,6 @@ public:
     cSearchVector* GetHerdSearchList();
 };
 void* GetTargetPlanet(void* pMission);
-void* NounManager();
 char CompareResourceHandle(const void* pHandle, const void* pValue);
 void* FindAliensSubMission(void* pSearch, void* pTarget);
 void* FindHerdSubMission(void* pSearch, void* pTarget);
@@ -1462,7 +1461,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
             if (*(uint32_t*)&mKeyA != *(uint32_t*)0x016907d4 ||
                 *(uint32_t*)((char*)&mKeyA + 4) != *(uint32_t*)0x016907d8 ||
                 *(uint32_t*)((char*)&mKeyA + 8) != *(uint32_t*)0x016907dc) {
-                if (((SpeciesMgr*)FUN_00b3d420())->GetByKey(&mKeyA) &&
+                if (((SpeciesMgr*)SP::PlantSpeciesManager())->GetByKey(&mKeyA) &&
                     (pKey == 0 || !FUN_004eb930(pKey, &mKeyA))) {
                     if (((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem())
                         mValidateState = 0;
@@ -1476,7 +1475,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
             if (*(uint32_t*)&mKeyB != *(uint32_t*)0x016907d4 ||
                 *(uint32_t*)((char*)&mKeyB + 4) != *(uint32_t*)0x016907d8 ||
                 *(uint32_t*)((char*)&mKeyB + 8) != *(uint32_t*)0x016907dc) {
-                if (((SpeciesMgr*)FUN_00401090())->GetByKey(&mKeyB) &&
+                if (((SpeciesMgr*)SP::GetSpeciesManagerInstance())->GetByKey(&mKeyB) &&
                     (pKey == 0 || !FUN_004eb930(pKey, &mKeyB)) &&
                     ((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem()) {
                     mValidateState = 0;
@@ -1495,9 +1494,9 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
                 Key_s00c5_4110* k = (Key_s00c5_4110*)(e + 4);
                 void* profile;
                 if (*e != 0) {
-                    profile = ((SpeciesMgr*)FUN_00401090())->GetByKey(k);
+                    profile = ((SpeciesMgr*)SP::GetSpeciesManagerInstance())->GetByKey(k);
                 } else {
-                    profile = ((SpeciesMgr*)FUN_00b3d420())->GetByKey(k);
+                    profile = ((SpeciesMgr*)SP::PlantSpeciesManager())->GetByKey(k);
                 }
                 if (!profile || (pKey != 0 && FUN_004eb930(pKey, k))) {
                     found = true;
@@ -1840,7 +1839,7 @@ char cSPMissionFetch_s00c5_4f90::VerifyTargetPlanet(void* pTarget, void* pOut)
     uint32_t nType = mnTargetType;
     if ((int32_t)nType >= 0x3e994b2c) {
         if (nType == 0x69412983) {
-            cSearchVector* pSearch = ((cNounManager*)NounManager())->GetHerdSearchList();
+            cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetHerdSearchList();
             if (pSearch->mpBegin == pSearch->mpEnd)
                 return 0;
             void* pFound = FindHerdSubMission(pSearch, pTarget);
@@ -1860,7 +1859,7 @@ char cSPMissionFetch_s00c5_4f90::VerifyTargetPlanet(void* pTarget, void* pOut)
     }
 
     if (nType == 0x3e994b2b) {
-        cSearchVector* pSearch = ((cNounManager*)NounManager())->GetHerdSearchList();
+        cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetHerdSearchList();
         if (pSearch->mpBegin == pSearch->mpEnd)
             return 0;
         void* pFound = FindHerdSubMission(pSearch, pTarget);
@@ -1873,7 +1872,7 @@ char cSPMissionFetch_s00c5_4f90::VerifyTargetPlanet(void* pTarget, void* pOut)
         return 1;
     }
     if (nType == 0xfb3b1635) {
-        cSearchVector* pSearch = ((cNounManager*)NounManager())->GetAlienSearchList();
+        cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetAlienSearchList();
         if (pSearch->mpBegin == pSearch->mpEnd)
             return 0;
         void* pFound = FindAliensSubMission(pSearch, pTarget);

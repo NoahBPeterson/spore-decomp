@@ -55,6 +55,10 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
@@ -1706,8 +1710,6 @@ struct S_e277b0 {
     bool f(int w);  // 0x00e277b0  cSPUIPosseItem::init
 };
 void  __cdecl FUN_00571db0(int, int, int, int, int);            // EA::Messaging::RemoveHandler
-void* __cdecl FUN_008de1a0(void);                               // 0x008de1a0
-void* __cdecl FUN_00607a60(void);                               // 0x00607a60
 typedef void  (__thiscall *FV_v)(void*);
 typedef void* (__thiscall *FV_p)(void*);
 typedef void  (__thiscall *FV_i_s00ed_4730)(void*, int);
@@ -4421,11 +4423,11 @@ bool __stdcall Panel_Match(int a1, int a2, int a3)
     PanelMatchDesc* desc = (PanelMatchDesc*)&a1;
     desc->m_typeId = 0x30bdee3;
     ResPtr_ed5580 res;
-    if (((IResMgr_ed5580*)FUN_008de1a0())->GetResource(desc, res.AsPointer(), 0, 0, 0, 0)) {
+    if (((IResMgr_ed5580*)EA::ResourceMan::GetManager())->GetResource(desc, res.AsPointer(), 0, 0, 0, 0)) {
         if (res.mp == 0)
             return false;
         if (S_5508a0* meta = res.mp->Cast(0x30bdee3)) {
-            unsigned long long user = ((IAuth_ed5580*)FUN_00607a60())->GetUserID();
+            unsigned long long user = ((IAuth_ed5580*)SP::Pollen::AuthManager())->GetUserID();
             bool r = meta->f() == user;
             res.Drop();
             return r;

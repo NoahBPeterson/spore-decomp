@@ -175,7 +175,6 @@ extern "C" bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, 
 bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
 class cTerrainEditor { };   // 0x00f67d90
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
-TerrainMgr* GetTerrainMgr();                                           // 0x00b3d320
 extern const char kTribeTuningKey[];                                   // 0x01654c02
 namespace eastl {
     template <typename T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
@@ -333,7 +332,7 @@ void cTribeTuningData::Init()
 {
     cPropertyManager_s00ce_6af0* pPropManager = (cPropertyManager_s00ce_6af0*)SP::PropertyManager();
     bool bSphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0;
-    mpTribeTuningPropList = GetTerrainMgr()->Fn1(kTribeTuningKey, bSphere);
+    mpTribeTuningPropList = ((TerrainMgr*)SP::GameModeManager())->Fn1(kTribeTuningKey, bSphere);
     mpTribePropList = mpTribeTuningPropList;
     pPropManager->GetPropertyList(0x6b3f727b /*CommunityEditor*/, 0, mpCommunityEditorPropList);
     pPropManager->GetPropertyList(0xe289a5f1, 0, mpTribeHitHutPropList);

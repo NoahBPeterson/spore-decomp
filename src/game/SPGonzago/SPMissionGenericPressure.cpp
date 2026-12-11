@@ -162,7 +162,6 @@ namespace SP {
 extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
 }
 namespace SP {
-void __cdecl FreeArray(void* block);                   // 0x00f47380 operator delete[]
 }
 namespace SP {
 struct WString {
@@ -181,7 +180,7 @@ struct WString {
     {
         if (((int32_t)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2) {
             if (mpBegin)
-                FreeArray(mpBegin);
+                operator delete[](mpBegin);
         }
     }
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650

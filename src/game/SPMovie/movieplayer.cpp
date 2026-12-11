@@ -6,11 +6,11 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_011e7910(int a, void* b, int c, int d, int e, int f);
-extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
 extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 struct Vp6Ext {  // defined in SPMovie/_at_00fc0000.cpp
     Vp6Ext* Ctor3c0();  // 0x00fcd3c0
 };
@@ -935,7 +935,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off, mStreamerAudioFilterFunc, 0);
         mAudioNullStream = ((rw::core::filesys::Stream*)mAudioStream)->CreateReadRequest();
         int off2 = ((rw::core::filesys::Stream*)mAudioNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off2, (void*)FUN_00b1fbf0, 0);
+        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off2, (void*)&SP::AlwaysTrue, 0);
 
         rw::movie::StreamContext* sc = &mAudioStreamingContext;
         sc->mStreamEnd = 0;
@@ -982,7 +982,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         }
         mNullStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
         int o2 = ((rw::core::filesys::Stream*)mNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o2, (void*)FUN_00b1fbf0, 0);
+        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o2, (void*)&SP::AlwaysTrue, 0);
 
         rw::movie::StreamContext* vc = &mVideoStreamingContext;
         vc->mStreamEnd = 0;
@@ -1033,7 +1033,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
                                               mStreamerSubtitleFilterContext);
         mSubtitleNullStream = ((rw::core::filesys::Stream*)mSubtitleStream)->CreateReadRequest();
         int o = ((rw::core::filesys::Stream*)mSubtitleNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(o, (void*)FUN_00b1fbf0, 0);
+        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(o, (void*)&SP::AlwaysTrue, 0);
 
         rw::movie::StreamContext* sc = &mSubtitleStreamingContext;
         sc->mStreamEnd = 0;

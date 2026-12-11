@@ -7,6 +7,13 @@
 #include "SP/cTribe.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
     void RefreshAll(int, int);  // 0x00b6f650
     void RefreshCards();  // 0x00b6f760
@@ -27,10 +34,6 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void fn_00692ca0();
-extern "C" void fn_00ac8050();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
 extern "C" void fn_00cd36c0();
 extern "C" void FUN_00bca960();
 extern "C" void FUN_00b6f550();
@@ -58,10 +61,6 @@ struct T {
     }
 };
 T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
-extern "C" void fn_00692ca0();
-extern "C" void fn_00ac8050();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
 extern "C" void fn_00cd36c0();
 extern "C" void FUN_00bca960();
 extern "C" void FUN_00b6f550();
@@ -117,7 +116,6 @@ struct cVarListSerializer {
     bool Serialize(void* stream);                           // 0x692900
     bool Read(void* stream);                                // 0x693e10
 };
-void*         FUN_00b3d400(void);                            // 0x00b3d400
 void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
 int           ReadInt32(void* s, void* p, int c, int f);     // 0x0093a780
 unsigned char ToXml_00ac8050(void* s, int a, void* value);   // 0x00ac8050
@@ -273,7 +271,7 @@ void TM::F_cd35c0(int a, int b)
 void TM::F_cd3610()
 {
     ((MissionMgr*)this)->RefreshCards();
-    void* panel = FUN_00b3d400();
+    void* panel = SP::Timeline();
     if (panel != 0 && mpTribeToTribeMission != 0) {
         if (!((CPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
             ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mpTribeToTribeMission, 0, 1, 0);
@@ -296,8 +294,8 @@ void TM::F_cd3670(void* a)
 {
     ((MMgr*)this)->ClearCard(a);
     if (a == mpTribeToTribeMission) {
-        if (FUN_00b3d400() != 0) {
-            ((cUIMissionCardPanel_s00e1_7c10*)FUN_00b3d400())->RemoveMissionCard(mpTribeToTribeMission);
+        if (SP::Timeline() != 0) {
+            ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->RemoveMissionCard(mpTribeToTribeMission);
         }
         void* p = mpTribeToTribeMission;
         if (p != 0) {
@@ -500,6 +498,6 @@ TM::~TM()
 // @ 0x0135d720
 void FUN_0135d720()
 {
-    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, fn_00692ca0, fn_00cd36c0, FUN_00bca960, fn_00c2e4e0, fn_00692fb0, FUN_00b6f550, fn_00ac8050);
-    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, fn_00692ca0, fn_00cd37b0, fn_00b6fc90, fn_00c2e4e0, fn_00692fb0, fn_00cd36f0, fn_00cd3920);
+    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, (void (__cdecl*)())&Info_AddOffset, fn_00cd36c0, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00b6f550, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, fn_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00cd36f0, fn_00cd3920);
 }

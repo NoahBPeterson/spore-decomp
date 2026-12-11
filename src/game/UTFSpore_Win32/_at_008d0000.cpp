@@ -33,6 +33,7 @@ extern "C" const float g_13ef574;   // 0x013ef574
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
+void* __fastcall FUN_0093bd50(void*, int, int);  // 0x0093bd50
 namespace EA {
 namespace IO {
 struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
@@ -866,7 +867,6 @@ extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b, 
 extern "C" void* __cdecl operator_new_arr(void* p, int a, int n);          // 0x11e073e
 extern "C" void* __cdecl operator_delete__(void* p);                        // 0xf47380
 extern void* g_pMemAlloc;                           // 0x16c8b44
-extern "C" void* __cdecl FUN_0093bd50(const char* name);                    // 0x93bd50
 extern "C" void  __cdecl FUN_0093bb40(int a, float b);                      // 0x93bb40
 extern "C" void  __cdecl FUN_0093be30(void* self, void* a, void* b, int c, int d, void* e); // 0x93be30
 extern "C" void* __cdecl FUN_0093bde0(void* self);                          // 0x93bde0
@@ -2129,7 +2129,7 @@ void* PFRecordWrite_s008d_d0d0::ctor(int a2, int a3, int a4, void* a5, int a6)
     vtbl20 = (void**)g_143692c;
     vtbl = (void**)g_1436968;
     vtbl20 = (void**)g_143692c;
-    ((void* (__thiscall*)(void*, void*))FUN_0093bd50)(mMemStream, (void*)"ResourceMan/PFRecordWrite");
+    ((void* (__thiscall*)(void*, void*))(void* (__cdecl*)(const char*))&FUN_0093bd50)(mMemStream, (void*)"ResourceMan/PFRecordWrite");
     ((void* (__thiscall*)(void*, int))FUN_00931da0)(mFileStream, 0);
     *((char*)this + 0x274) = 0;
     _InterlockedExchange((volatile long*)((char*)this + 0x278), 1);

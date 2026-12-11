@@ -25,6 +25,8 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -65,7 +67,6 @@ extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z);            
 struct PropertyMapVector {
     void resize(unsigned n);                                                                                 // 0x006a2b80
 };
-EA::ResourceMan::Manager* GetResourceManager();                                                          // 0x008de1a0
 int __fastcall VariantGetElementCount(const EA::Variant* v);                                               // 0x00571ef0
 extern "C" void* __fastcall Sub_446ff0(const EA::Variant* v);                                               // 0x00446ff0
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
@@ -802,11 +803,11 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                             DeadEh5 eh5;
                             int zero = 0;
                             if (zero)
-                                GetResourceManager();
+                                EA::ResourceMan::GetManager();
                         }
                         keyElems[i].mGroup = 0x21407ee;
                         keyElems[i].mType = 0x2b9f662;
-                        ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(GetResourceManager());
+                        ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(EA::ResourceMan::GetManager());
                         rm->GetNameFromKey(keyElems[i], keyName);
                         if (keyName.find(L'!', 0) != -1) {
                             GetNameFromDatabaseKey(&keyElems[i], &keyName, db);
@@ -1428,7 +1429,7 @@ bool EA::Audio::ResourceConfiguration::Read(EA::IO::IStream* reader)
         EA::ResourceMan::Key parentKey;
         if (!EA::IO::ReadInt32(reader, (int*)&parentKey, 3, 0)) return false;
 
-        EA::ResourceMan::Manager* mgr = GetResourceManager();
+        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
         EA::Audio::ResourceConfiguration* oldParent = mParent.mpObject;
         if (oldParent != 0) {
             mParent.mpObject = 0;
@@ -1514,7 +1515,7 @@ bool EA::Audio::FactoryConfiguration::ReadResource(
             parentKey.mType = 0x2b9f662u;
 
         AutoRef_00a19fb0<EA::ResourceMan::Resource> res;
-        EA::ResourceMan::Manager* mgr = GetResourceManager();
+        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
         if (mgr->GetResource(parentKey, res.Put(), 0, 0, 0, 0)) {
             parent = static_cast<EA::Audio::ResourceConfiguration*>(res.mpObject);
         }

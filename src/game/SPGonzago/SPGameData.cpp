@@ -8,6 +8,18 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_017f243b(Simulator::ISerializerReadStream*, void*); }  // 0x00aca060
+void NoOp();  // 0x00c2e4e0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
@@ -171,7 +183,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -192,7 +203,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -285,7 +296,6 @@ namespace Simulator {
 bool Read_00b1fbf0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00aca060(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00aca090(ISerializerReadStream* pStream, void* pData);
@@ -342,19 +352,15 @@ namespace Simulator {
 void ReadText_00693150(const string8_s0131_8c70& text, void* pData);
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0131_8c70& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694f00(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 void WriteText_00695080(char* pBuffer, void* pData);
@@ -384,13 +390,10 @@ namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00675ca0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00ae5720(void* pData, const char* pName, int depth);
@@ -583,10 +586,10 @@ cGameData_s00b1_81d0::cGameData_s00b1_81d0()
 namespace Simulator {
 void InitGameDataAttributes()
 {
-    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Read_00aca060, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050); *(Attribute*)&GameData_sAttributes[0] = a; }
-    { Attribute a("mIsDestroyed", 0x240e422, 0x21, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00); *(Attribute*)&GameData_sAttributes[1] = a; }
-    { Attribute a("mPoliticalID", 0x240e423, 0x30, Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0); *(Attribute*)&GameData_sAttributes[2] = a; }
-    { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0); *(Attribute*)&GameData_sAttributes[3] = a; }
-    { Attribute a("mID", 0x3cdd54b, 0x24, Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0); *(Attribute*)&GameData_sAttributes[4] = a; }
+    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Simulator::ReadObjectPtr_017f243b, FUN_00bca960, (void (__cdecl*)(const string8_s0131_8c70&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6f550, Simulator::ToXmlObjectPtr); *(Attribute*)&GameData_sAttributes[0] = a; }
+    { Attribute a("mIsDestroyed", 0x240e422, 0x21, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool); *(Attribute*)&GameData_sAttributes[1] = a; }
+    { Attribute a("mPoliticalID", 0x240e423, 0x30, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[2] = a; }
+    { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[3] = a; }
+    { Attribute a("mID", 0x3cdd54b, 0x24, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[4] = a; }
 }
 }  // namespace Simulator

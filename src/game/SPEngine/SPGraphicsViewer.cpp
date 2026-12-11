@@ -814,7 +814,6 @@ __declspec(noinline) void cViewerOps::CopyFromViewer(cViewerOps* src)
 extern cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
 extern int g_16f8a38;                     // 0x016f8a38 soft-state dirty flags
 extern int g_16f9110;                     // 0x016f9110 soft-state dirty flags
-void __cdecl EASTL_deallocate(void*);     // 0x00f47380
 void __cdecl FUN_00f47410(void*);         // 0x00f47410 (frees a Camera)
 
 // @ 0x007c3ba0
@@ -826,7 +825,7 @@ bool SP::cViewer::Shutdown()
             g_16f9110 = g_16f9110 | 8;
             g_16f6dac = 0;
         }
-        EASTL_deallocate(mShaderDataRT);
+        operator delete[](mShaderDataRT);
         mShaderDataRT = 0;
     }
     if (mCamera != 0) {

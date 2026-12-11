@@ -21,6 +21,8 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP {
 class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
 public:
@@ -430,7 +432,6 @@ char gRootWinProcName[] = "Simulator/cSPUIGlobalUIRootWinProc";  // 0x0147f214 "
 char gGlobalOptionsName[] = "UI/cSPUIGlobalOptions";// 0x0147f1fc "UI/cSPUIGlobalOptions"
 typedef unsigned short wchar16;
 typedef unsigned int   uint32;
-void*     FUN_00b3d410();                              // 0x00b3d410
 void*     FUN_01021080();                              // 0x01021080  GetUniverseContext
 void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapObject::operator_new
 void*     FUN_0067cac0();                              // 0x0067cac0  (returns cUIHints*)
@@ -724,10 +725,8 @@ static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(SP::GameTi
 // ---- items of slice s00e033d0 end
 
 // ---- items of slice s00e00760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d4d0();                 // 0x00b3d4d0
 extern "C" void* __cdecl GetHud();                 // 0x01015df0 universe context
 extern "C" void* __cdecl FUN_00ffbe50();                 // 0x00ffbe50
-extern "C" void* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 extern "C" void  __cdecl FUN_00b32280();
 extern "C" void  __cdecl FUN_00b32250();
 extern "C" void  __cdecl FUN_00b32220();
@@ -942,7 +941,7 @@ char FUN_00e00c40_impl()
     bool b1 = m && (((TC*)((char*)((TC*)FUN_00ffbe50())->F_00a1ad60() + 0x508))->F_008e7f80() == 2);
     bool bv = m && (((uint8_t*)FUN_00ffbe50())[0x18] != 0);
     if (b0 || b1 || bv || (b2 && prop == 0) ||
-        (FUN_00b3d4a0() != 0 && ((TC*)FUN_00b3d4a0())->F_00ae9390()))
+        (SP::GetCommManager() != 0 && ((TC*)SP::GetCommManager())->F_00ae9390()))
         return 1;
     return 0;}
 
@@ -1252,8 +1251,8 @@ char GlobalUI::IsVisible()
 // @ 0x00e01390
 char FUN_00e01390_impl()
 {
-    if (FUN_00b3d4d0() != 0) {
-        int v = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
+    if (SP::TribeRelationshipManager() != 0) {
+        int v = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
         if (v == 1 || v == 2) return 0;
     }
     void* wm = SP::WindowManager();
@@ -2258,10 +2257,10 @@ char UIThing::FUN_00e02f00(int a, void* msg)
         }
     }
     {
-        char cVar2 = FUN_00e36fa0(FUN_00b3d410());
+        char cVar2 = FUN_00e36fa0(SP::Adjectives());
         char bVar4;
         if (((((GameTimeManager*)SP::GameTimeManager())->m48 >> 1) & 1) != 0 &&
-            FUN_00e393b0(FUN_00b3d410()) == 0)
+            FUN_00e393b0(SP::Adjectives()) == 0)
             bVar4 = 1;
         else
             bVar4 = 0;

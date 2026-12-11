@@ -25,6 +25,18 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+void SetGlobalProperty(int, float);  // 0x005ca880
+float SseClamp01(float);  // 0x005a6e00
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+struct Vec3;
+void FUN_00e39420(void*, int, Vec3*);  // 0x00e39420
 using SP::cString;
 using EA::UTFWin::IWinProc;
 
@@ -112,7 +124,6 @@ struct cRenderTargetUser {
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10) IOFF(14) IOFF(18) IOFF(1c)
     virtual void SetCallbackTarget(void* target);          // +0x20
 };
-cConfigManager* SP_ConfigManager();                        // 0x0067dd30
 void EA_Messaging_RemoveHandler(void* handler, void* owner, void* ids,
                                 void* extra, unsigned flags); // 0x00571db0
 extern "C" cNotifier67dd50* Renderer_0067dd50();                // 0x0067dd50
@@ -361,8 +372,6 @@ extern "C" void*  __cdecl SP_GetCurrentGameMode();                              
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
 extern "C" char   __cdecl SP_GetPropertyAsText(void* obj, int key, void* out);        // 0x006a1360
 extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);             // 0x00407190
-extern "C" void   __cdecl SetGlobalProperty(int key, float v);                      // 0x005ca880
-extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
 extern "C" void   __cdecl FUN_00808b20(void* a, void* b, char c);                   // 0x00808b20
 struct PopupCalls {                                                                 // the popup object (thiscall)
@@ -580,7 +589,6 @@ struct WString {
 };
 void* __cdecl SP_PropertyManager();                                          // 0x67de30
 char  __cdecl SP_VectorReserve(void* pm, u32 key, void* out, void* out2);    // 0x6a0ae0
-void* __cdecl SP_GlobalGet();                                                // 0xb3d410 (returns *(void**)0x167eb28)
 struct LayoutCalls { void* FUN_008105b0(u32 id, int b); };                       // 0x8105b0 cSPUILayout::FindWindowByID (thiscall, ret 8)
 struct Vec2 {
     float x, y;
@@ -1173,7 +1181,6 @@ IResMan* GetManager();                                              // 0x0067dcd
 bool GetArrayKeys(IPropList* p, uint32_t id, int* count, Key3** keys);   // 0x006a0ae0
 extern "C" bool TryGetUIntProperty(IPropList* p, uint32_t id, uint32_t* out);  // 0x00410370
 bool GetPropertyAsText(IPropList* p, uint32_t id, cString_s00e4_7930* s);      // 0x006a1360
-bool GetPropertyAsKeyInstance(IPropList* p, uint32_t id, uint32_t* out);  // 0x006a12a0
 bool GetPropertyAsKey(IPropList* p, uint32_t id, Key3* out);        // 0x006a1250
 bool GetPropertyAsColorRGB(IPropList* p, uint32_t id, V3* out);     // 0x006a11b0
 void SetNumberString(int64_t v, wchar_t* buf, int n);               // 0x00881ae0
@@ -1181,9 +1188,7 @@ void SetWindowImage(IWindow_s00e4_7930* w, Key3* k, int a);                    /
 extern "C" void SetWindowScale_00808210(IWindow_s00e4_7930* w, float s);                           // 0x00808210
 void SetImageFromLayout(IWindow_s00e4_7930* w, cSPUILayout_s00e4_7930* l, uint32_t id, int a);   // 0x00806a60
 uint32_t ColorFromId(uint32_t id);                                  // 0x00b6f0d0
-SpeciesRoot* GetSpeciesRoot();                                      // 0x00401090 (global getter; ignores the pushed key)
 void FillTimelineData(Owner* o, TLocal* t, uint32_t inst, IPropList* p);  // 0x00e45e90
-void FillKey(Owner* o, int a, Key3* k);                             // 0x00e39420
 extern "C" void* GetDefaultAllocator_009512c0();                                                   // 0x009512c0
 void* EAAlloc(unsigned int size, int align, const char* name, void* alloc);   // 0x009512d0
 struct cEditorVerbIconPanel {
@@ -1276,11 +1281,7 @@ void* __cdecl VecInsert(void* dst, const void* src, u32_s00e4_8bb0 n);      // 0
 void* __cdecl memmove_(void* d, const void* s, u32_s00e4_8bb0 n);
 void* __cdecl PropertyManager_s00e4_8bb0();                                 // 0x67de30
 void* __cdecl MessageServer();                                   // 0x67dcc0
-void* __cdecl GetGlobal();                                       // 0xb3d410
 void* __fastcall LayoutCtor(void* p);                             // 0x810000
-void  __cdecl FillKey(void* a, int b, void* out);                // 0xe39420
-void  __cdecl SetImageOnWin(void* w, void* img, int idx);        // 0x8068d0
-bool  __cdecl GetPropertyAsKeyInstance(void* p, u32_s00e4_8bb0 id, void* out); // 0x6a12a0
 bool  __cdecl GetPropertyAsText(void* p, u32_s00e4_8bb0 id, void* out);     // 0x6a1360
 extern "C" void  __cdecl SetMoneyString_008822e0(double v, void* buf, int n, const wchar_t* fmt, int x); // 0x8822e0
 void  __cdecl ReloadCB(void* a, void* b);                        // 0xe48da0
@@ -1710,7 +1711,7 @@ bool cSPUITimeline::HandleTimelineMessage(uint32_t msgID, void* payload)
             int kind = data[2];
             mnGameLevel = data[4];
             if (gForceTimelineMode || kind == 1)
-                mnShowMode = SP_ConfigManager()->GetChoice(0x4ea96cb) ? 1 : 2;
+                mnShowMode = ((cConfigManager*)SP::ConfigManager())->GetChoice(0x4ea96cb) ? 1 : 2;
             Show(1);
             return true;
         }
@@ -2211,7 +2212,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                             if (pcVar6 != 0 && *(int*)((char*)pcVar6 + 0xe4) == (int)0xbeb528cb) {
                                 int idx = ((cCameraManager*)pcVar6)->ActiveControllerIndex();
                                 if (idx != 0) {
-                                    fStack_54 = (float)FUN_005a6e00(*(float*)(*(int*)(idx + 0xc) + 100));
+                                    fStack_54 = (float)SseClamp01(*(float*)(*(int*)(idx + 0xc) + 100));
                                 }
                             }
                             float fStack_3c, fStack_40, fStack_38;
@@ -2663,17 +2664,17 @@ void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
 
     {
         void* r;
-        r = SP_GlobalGet();
+        r = SP::Adjectives();
         {
             float* f = ((LayoutObj_s00e4_6600*)r)->GetF1(tmp, this);
             this->f74 = f[0];
         }
-        r = SP_GlobalGet();
+        r = SP::Adjectives();
         {
             float* f = ((LayoutObj_s00e4_6600*)r)->GetF1(tmp, this);
             this->f70 = f[1];
         }
-        r = SP_GlobalGet();
+        r = SP::Adjectives();
         {
             float* f = ((LayoutObj_s00e4_6600*)r)->GetF2(tmp);
             this->f78  = f[0];
@@ -2726,7 +2727,7 @@ void Timeline::FUN_00e46880(int param_2)
         ((void (*)(void*, float, float))VTOBJ(this->p20)[0x70 / 4])(this->p20, fStack_20, fStack_1c);
     }
     if (this->p10 != 0) {
-        if (SP_GlobalGet() != 0) {
+        if (SP::Adjectives() != 0) {
             void* piVar4 = ((LayoutCalls*)this->p10)->FUN_008105b0(0x55541be1, 1);
             if (this->p20 != 0) {
                 if (piVar4 != 0) {
@@ -2747,7 +2748,7 @@ void Timeline::FUN_00e46880(int param_2)
                         float fStack_8 = fStack_18 - fStack_20;
                         float fStack_24 = (fStack_30 + unaff_EBX) * DAT_01471064;
                         void* uVar6 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
-                        void* g = SP_GlobalGet();
+                        void* g = SP::Adjectives();
                         float fVar9 = ((GmeGlobal*)g)->FUN_00e37f30(uVar6);
                         float fStack_14 = fStack_24 - (fVar10 - fVar1) * DAT_01471064 + fVar9;
                         float fStack_c = fStack_14 + (fVar10 - fVar1);
@@ -2764,7 +2765,7 @@ void Timeline::FUN_00e46880(int param_2)
             if (((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20) != 0) {
                 if (piVar4 != 0) {
                     if (((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4) != 0) {
-                        if (SP_GlobalGet() != 0) {
+                        if (SP::Adjectives() != 0) {
                             void* piVar5 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
                             int iVar3 = ((int (*)(void*))VTOBJ(piVar5)[0x38 / 4])(piVar5);
                             fStack_1c = *(float*)(iVar3 + 4);
@@ -3324,7 +3325,7 @@ void cEditorVerbIconPanel::RefreshUI()
             if (w) w->SetColor(ColorFromId(mOwner->info->colB));
 
             uint32_t inst = 0;
-            if (GetPropertyAsKeyInstance(mProps.p, 0x60b3e90, &inst)) {
+            if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mProps.p, 0x60b3e90, &inst)) {
                 uint32_t col[3];
                 col[0] = col[1] = col[2] = 0;
                 int n = -1;
@@ -3412,7 +3413,7 @@ void cEditorVerbIconPanel::RefreshUI()
 
     // Timeline / sporepedia data.
     uint32_t inst2 = 0;
-    if (GetPropertyAsKeyInstance(mProps.p, 0x608db3f, &inst2)) {
+    if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mProps.p, 0x608db3f, &inst2)) {
         TLocal tl;
         tl.Set(2);
         tl.arr = 0; tl.e = 0; tl.c = 0;
@@ -3464,13 +3465,13 @@ void cEditorVerbIconPanel::RefreshUI()
         KeyPtr kp = { 0, 0, 0, 0 };
         Key3 kk = { 0, 0, 0 };
         Fn7100(&kp);
-        FillKey(mOwner, 0x10, &kk);
+        FUN_00e39420(mOwner, 0x10, (Vec3*)&kk);
         AutoRef_s00e4_7930<IPropList> pr;
         pr.p = 0;
         IPropMgr* pm = PropertyManager();
         pr.Clear();
         pm->Get(kk.a, kk.c, &pr);
-        SpeciesMgr* sm = GetSpeciesRoot()->Get(&kp);
+        SpeciesMgr* sm = ((SpeciesRoot*)SP::GetSpeciesManagerInstance())->Get(&kp);
         if (sm) {
             int n = (int)(sm->end - sm->begin);
             if (n > 0) {
@@ -3712,7 +3713,7 @@ void C::Load(int a, int b, int c, int d)
         CALL0(old, 1);
     }
     CALLG3(pm, 11, b, (int)0xe1d7164f, &mpProps);
-    GetPropertyAsKeyInstance(mpProps, 0x91ad064, &mKeyInstance);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mpProps, 0x91ad064, &mKeyInstance);
     void* k = *(void**)((KeyMgr*)a)->Resolve(&mKeyInstance);
     ((Timeline_s00e4_8bb0*)this)->FUN_00e46600(k, b, c, d);
 }
@@ -3746,7 +3747,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
     int count = (*(int**)((char*)this + 0xc4) - *(int**)((char*)this + 0xc0));
     if (count <= 0)
         return;
-    if (!GetGlobal())
+    if (!SP::Adjectives())
         return;
 
     float limit = *(float*)((char*)this + 0x70) + f;
@@ -3773,7 +3774,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
             if (*(u32_s00e4_8bb0*)((char*)ch + 0x68) != 0x6701aff5 && *(void**)((char*)ch + 0xa8)) {
                 Key3_s00e4_8bb0 kk;
                 kk.a = kk.b = kk.c = 0;
-                FillKey(*(void**)((char*)ch + 0xa8), 0x10, &kk);
+                FUN_00e39420(*(void**)((char*)ch + 0xa8), 0x10, (Vec3*)&kk);
 
                 void* props = 0;
                 void* pm = PropertyManager_s00e4_8bb0();
@@ -3791,7 +3792,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
 
                 V2 sz;
                 sz.x = sz.y = 0.0f;
-                ((LayoutObj*)GetGlobal())->GetF1(&sz, ch);
+                ((LayoutObj*)SP::Adjectives())->GetF1(&sz, ch);
                 float s = sz.y;
 
                 if (kind == 1) {
@@ -3904,7 +3905,7 @@ void C::RefreshBig(int p2, int p3, int p4)
         if (img)
             CALL0(img, 0);
     }
-    SetImageOnWin(*(void**)((char*)this + 0x2c), img, -1);
+    SetWindowDrawableImage((UIWindowInterface*)(*(void**)((char*)this + 0x2c)), img, -1);
 
     void* props = 0;
     void* pm = PropertyManager_s00e4_8bb0();

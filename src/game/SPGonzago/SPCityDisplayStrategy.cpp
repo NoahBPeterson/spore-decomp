@@ -364,7 +364,6 @@ struct EffectDesc {
 void* __fastcall FUN_00cf74f0(void* self, void* edx);                                 // 0x00cf74f0 GetState
 void* __cdecl FUN_00bda200(void*, int, int*);                      // 0x00bda200
 void  __cdecl FUN_00dd8da0(void* self, u8 v);        // 0x00dd8da0 SP::cSPUIEventLog::SetVisibility
-void* __cdecl FUN_00b3d400();                        // 0x00b3d400 mission card panel accessor
 void  __cdecl FUN_00e14c10(void* self, u8 v);        // 0x00e14c10 cUIMissionCardPanel::SetCardsVisibility
 // Window id looked up in the global civ UI by FindGlobalCivUIWindow (the window's role is unknown).
 enum { kCivWindowId = 0x5e66e88 };
@@ -1392,9 +1391,9 @@ void Simulator::cCityDisplayStrategy::SetVisibility(u8 visible)
         n--;
     } while (n != 0);
     ((void(__thiscall*)(void*, u8))FUN_00dd8da0)(SP::EventLog(), visible);
-    char* pp = (char*)FUN_00b3d400();
+    char* pp = (char*)SP::Timeline();
     if (pp != 0) {
-        ((void(__thiscall*)(void*, u8))FUN_00e14c10)((void*)FUN_00b3d400(), visible);
+        ((void(__thiscall*)(void*, u8))FUN_00e14c10)((void*)SP::Timeline(), visible);
     }
 }
 

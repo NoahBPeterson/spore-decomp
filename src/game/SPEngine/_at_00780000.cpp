@@ -437,7 +437,6 @@ float FUN_00782d40(int a, int b);
 // the placement delete is what makes cl emit the EH frame of a `new (p) T(copy)` whose copy ctor can throw
 // (Vec12::push_back 0x782540: the original restores the vector's end pointer through an __ehhandler)
 inline void operator delete(void*, void*) {}
-void  EastlFree(void* p) throw();
 // the destructor's view of Vec12: the storage base frees the heap block, the vector releases each element first
 struct Vec12Storage {
     E12* begin;                     // +0x0
@@ -445,7 +444,7 @@ struct Vec12Storage {
     E12* cap;                       // +0x8
     ~Vec12Storage() {
         if (begin && *(int*)((char*)begin - 4) != 0)
-            EastlFree(begin);
+            operator delete[](begin);
     }
 };
 struct Vec12Obj : Vec12Storage { ~Vec12Obj(); };
@@ -454,7 +453,7 @@ struct E36VecStorage {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
-    ~E36VecStorage() { if (mpBegin && *(int*)(mpBegin - 4) != 0) EastlFree(mpBegin); }
+    ~E36VecStorage() { if (mpBegin && *(int*)(mpBegin - 4) != 0) operator delete[](mpBegin); }
 };
 struct E36Vec : E36VecStorage { ~E36Vec(); };
 __declspec(noinline) void __fastcall FUN_00781CF0(void* v);  // E36 vector destroy

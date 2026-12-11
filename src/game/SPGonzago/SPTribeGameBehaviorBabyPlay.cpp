@@ -21,6 +21,7 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
@@ -293,7 +294,6 @@ class cNotificationMgr {
 public:
     void Send(int a, void* b, int c);      // 0x00ba48b0
 };
-cNotificationMgr* NotificationMgr();       // 0x00b3d4c0
 
 // ---------------------------------------------------------------------------
 // locomotion object, embedded at creature+0xc0
@@ -907,7 +907,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         if (loco->IsNearGoal())
         {
             if (loco->v58())
-                NotificationMgr()->Send(6, (char*)food->mpField1f4 + 0x98, 0);
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(6, (char*)food->mpField1f4 + 0x98, 0);
             ctx->mTimer = 1.0f;
             ctx->mState = 1;
             return true;
@@ -951,7 +951,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             if (loco->v58())
                 NotifyEvent(g_f0169e278);
             if (loco->v58())
-                NotificationMgr()->Send(7, (char*)food->mpField1f4 + 0x98, 0);
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(7, (char*)food->mpField1f4 + 0x98, 0);
 
             EatFood(self, g_f01687a48, 0x133b8599, 1);
             AchievementCtx ac;

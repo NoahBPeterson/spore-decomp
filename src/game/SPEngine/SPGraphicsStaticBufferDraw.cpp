@@ -20,6 +20,7 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cViewer.h"
 #include <math.h>
 #include <stdlib.h>
+void DestroyVertexBufferEntry(void*);  // 0x00762a00
 void operator delete[](void*);  // 0x00f47380
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
@@ -72,7 +73,6 @@ extern "C" void  EXT_6de350(...);
 struct PtrVecRaw {
 };
 extern "C" void* Obj15_20200(...);
-extern "C" void  EXT_762a00(...);
 extern "C" void  DestroyIndexBufferEntry(...);
 extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
@@ -176,7 +176,7 @@ cStaticBuffer::~cStaticBuffer()
   int nVertex = (int)(mVertexBuffers.mpEnd - mVertexBuffers.mpBegin);
   for (int i = 0; i < nVertex; ++i) {
     if (mVertexBuffers.mpBegin[i].v0 != 0) {
-      EXT_762a00((void*)mVertexBuffers.mpBegin[i].v0);
+      DestroyVertexBufferEntry((void*)mVertexBuffers.mpBegin[i].v0);
     }
     mVertexBuffers.mpBegin[i].v0 = 0;
   }

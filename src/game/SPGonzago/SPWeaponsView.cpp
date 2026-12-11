@@ -31,6 +31,7 @@ using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
     void StopEffect(int, int);  // 0x00c889c0
 };
@@ -333,7 +334,6 @@ struct cViewBeamData {                               // what an object's Query(0
 };
 struct cNounLookup {
 };
-cNounLookup* __cdecl SP_NounLookup();                // 0x00b3d300
 struct cEffectHandle {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -851,7 +851,7 @@ cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
     ((cSpatialObject*)pView->mpObject)->StartEffect(pArea->FUN_00cb6060(), 0, 0x4178e6f);
 
     if (VT_4C_0(pArea) != -1) {
-        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(VT_4C_0(pArea));
+        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(pArea));
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -887,7 +887,7 @@ cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
     ((Simulator::cSpatialObject*)pObj)->F00(0, g_14767c4);
     cEffectHandle* e = (cEffectHandle*)pObj->GetEffectObject(0);
     if (e) {
-        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(VT_4C_0(pObject));
+        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(pObject));
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -959,7 +959,7 @@ void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
     cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0);
     if (e) {
         u32 empireId = VT_4C_0(p);
-        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(empireId);
+        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(empireId);
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -1113,7 +1113,7 @@ void* __stdcall cArtilleryProjectileView::MakeView(cSpatialObject* p)
     u32 kind = (sub->FUN_00cb37c0() == 3) ? 0x91a80211 : 0x6211b885;
     obj->StartEffect(kind, 0, 0);
     if (VT_4C_0(sub) != -1) {
-        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(VT_4C_0(sub));
+        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(sub));
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);

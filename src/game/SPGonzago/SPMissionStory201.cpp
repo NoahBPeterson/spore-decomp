@@ -29,6 +29,7 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -539,7 +540,6 @@ public:
 }
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
-void* __cdecl CommManager();                            // 0x00b3d4a0
 extern "C" cAudioSystem* __cdecl GetSystemAT();                 // 0x00a206f0
 void* __cdecl GetUFOSimulator();                        // 0x00ffbe50
 void __cdecl SP_KillSetiEffects(uint32_t id, void* pHandle);    // 0x00435ed0
@@ -1007,7 +1007,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         cStarRecordRef* pStarRecord = (cStarRecordRef*)pPlanet->mpStarRecord;
         void* pHandle = pMission->Vtbl()->FindMissionRecord(0xdd0f716a, pMission, 0);
         void* pContext = pStarRecord->GetCommContext();
-        ((cCommManager*)CommManager())->FUN_00aeb720(-1, pContext, pHandle,
+        ((cCommManager*)SP::GetCommManager())->FUN_00aeb720(-1, pContext, pHandle,
                                                      0xdd0f716a, pMission, 0);
         cAudioSystem* pAudio = GetSystemAT();
         if (pAudio)

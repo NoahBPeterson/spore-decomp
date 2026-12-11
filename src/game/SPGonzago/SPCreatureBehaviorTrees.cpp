@@ -30,6 +30,8 @@ using SP::cTribe;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPCreatureBase_s00d9_ec20;
+bool FindSocialBandGroup(cSPCreatureBase_s00d9_ec20*, int const*);  // 0x00d9f0a0
 struct TuningObj {  // defined in SPBake/SPEditorSpeciesManager.cpp
     unsigned int GetAt(unsigned int);  // 0x004d3cd0
 };
@@ -1394,7 +1396,6 @@ virtual void v11();
 };
 struct cGameNounManager_s00da_5900 {
 };
-cGameNounManager_s00da_5900* NounManager();                   // returns FUN_00b3d300()
 struct cSocialBand_s00da_5900 {
     cSocialBand_s00da_5900();
     cSocialBand_s00da_5900(const cSocialBand_s00da_5900&);
@@ -1438,7 +1439,6 @@ struct cAgentOrderManager {
 extern "C" cAgentOrderManager* GetOrderManager();           // returns FUN_00bc9b00()
 void __cdecl FUN_00da05f0();                       // 0x00da05f0
 void __cdecl FUN_00d9f130();                       // 0x00d9f130 FindPrimaryAgentForSocialBandGroup
-void __cdecl FUN_00d9f0a0();                       // 0x00d9f0a0 FindSocialBandGroup
 struct cTribeModeStrategy {
     char mPad00[0x94];
     cSPCreatureCitizen** mpBegin;                  // +0x94
@@ -1725,7 +1725,6 @@ struct OrderManager {
     OrderNode* FindNode(uint32_t id, void* fn, void* ctx);          // 0x00bca620 (thiscall, ret 0xc)
 };
 OrderManager* __cdecl FUN_00bc9b00(uint32_t id, void* fn, void* ctx);   // 0x00bc9b00
-void* __cdecl SP_FindSocialBandGroup(BandKey* key);                     // 0x00d9f0a0 (address used only)
 void* __cdecl WatchMemoryBlock(void* block);                            // 0x00d999d0
 Creature_s00da_1330* __cdecl FUN_00d994c0_s00da_1330(void* block);                            // 0x00d994c0
 struct ReactResult {
@@ -3754,7 +3753,7 @@ bool FUN_00da1c10(Creature_s00da_1330* c, int, int, int, ReactResult* res)
     key.mTribe2 = c->GetTribe();
     key.mPos = *c->sub.GetPos();
     BandKey* kp = &key;
-    void* fn = (void*)&SP_FindSocialBandGroup;
+    void* fn = (void*)&FindSocialBandGroup;
     OrderManager* mgr = FUN_00bc9b00(0xf445d1cc, fn, kp);
     OrderNode* node = mgr->FindNode(0xf445d1cc, fn, kp);
     if (!node)
@@ -4967,7 +4966,7 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
     if (pcVar6 == 0)
         return false;
 
-    playerTribe = ((SP::cGameNounManager*)NounManager())->GetPlayerTribe();
+    playerTribe = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
     if (pcVar3 != 0)
         playerTribe = ((SP::cSPCreatureCitizen*)pcVar3)->GetTribe();
     otherTribe = ((SP::cSPCreatureCitizen*)pcVar6)->GetTribe();
@@ -4977,7 +4976,7 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
     args.b = otherTribe;
     args.pos = *pcVar6->mPos.GetPos();
 
-    node = GetOrderManager()->FindNode(0xf445d1cc, (void*)&FUN_00d9f0a0, &args);
+    node = GetOrderManager()->FindNode(0xf445d1cc, (void*)&FindSocialBandGroup, &args);
     if (node == 0) {
         if (pcVar3 == 0)
             return false;
@@ -4990,7 +4989,7 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
         ((Stimuli*)&pcVar6->mpBTree->mStimuli)->Add(0, 0x200000, 5.0f, (StimulusTarget*)c);
     }
 
-    c->mpBTree->OrderOp(node, c, 0, (void*)&FUN_00d9f0a0);
+    c->mpBTree->OrderOp(node, c, 0, (void*)&FindSocialBandGroup);
     ((SocialBand*)gSocialBandPool.GetObject(node->mBand))->AddCreature((Creature_s00da_1330*)c);
     c->SetInteractionTarget(0.0f);
 

@@ -14,6 +14,7 @@ extern "C" char g_147a96c[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
 struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
     void RefreshCards();  // 0x00b6f760
     void Shutdown();  // 0x00b70070
@@ -40,7 +41,6 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
-extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 extern void* g_CreatureMissionManager;     // 0x00169e230
@@ -52,7 +52,6 @@ struct RectT_M { u32 a, b, c; };
 typedef void  (__thiscall *FnV0)(void*);
 static inline void** VTBL(void* p) { return *(void***)p; }
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
-extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 struct NounVec {                           // cGameNounManager::GetGameDataVector result
@@ -400,8 +399,8 @@ float FUN_00d386a0()
     if (0.0f < total)
         t = (a - b) / total;
 
-    if (X_GlobalGet() != 0)
-        t = t + ((Cls_e3f7a0*)X_GlobalGet())->F(0xa426730b);
+    if (SP::Adjectives() != 0)
+        t = t + ((Cls_e3f7a0*)SP::Adjectives())->F(0xa426730b);
 
     return SseClamp(t, -1.0f, 1.0f);
 }

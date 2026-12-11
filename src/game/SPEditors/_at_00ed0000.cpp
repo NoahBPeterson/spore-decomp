@@ -18,6 +18,7 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 class cSPUIPopupMenuItemWin;
 struct V3;
 namespace SP {
@@ -977,7 +978,6 @@ void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
 void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
-void* __cdecl FUN_00b3d4d0(void);              // 0xb3d4d0
 char  __fastcall FUN_00b5ca60(void*, int);     // 0xb5ca60 (edx = dummy)
 void* __cdecl FUN_00b18e00(void*);             // 0xb18e00
 char  __cdecl FUN_00dd18b0(void*);             // 0xdd18b0
@@ -2957,7 +2957,7 @@ tail:
 bool __stdcall FUN_00ed9cd0(int unused)
 {
     (void)unused;
-    void* p = FUN_00b3d4d0();
+    void* p = SP::TribeRelationshipManager();
     int t = *(int*)((char*)p + 0x2c);
     if (t == 1 || t == 2)
         return false;

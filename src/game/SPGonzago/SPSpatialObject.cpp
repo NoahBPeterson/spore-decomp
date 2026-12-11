@@ -20,6 +20,35 @@ extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+#include "SP/GonzagoSystems.h"
+void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
+void FormatVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695040
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlKeyList(void*, char const*, int); }  // 0x00ae5700
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+void NoOp();  // 0x00c2e4e0
+void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
+void ParseVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693120
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+namespace eastl { class allocator; }
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -122,7 +151,6 @@ extern Quat    g_quat157a1c8;  // 0x0157a1c8
 cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
 Vec3 g_vec1695304;   // 0x01695304
-void*         FUN_00b3d3c0(void);                               // 0x00b3d3c0
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
 void          Matrix3FromQuaternion(Matrix3* m, Quat* q);       // 0x0059c190
 struct Matrix3Shim { float m[9]; void Assign(const Matrix3* src) const; };  // 0x0041cb40
@@ -261,7 +289,6 @@ static inline cSPVector3_s00c8_9d60 Rotate(const Matrix33* m, const cSPVector3_s
 }
 void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor (only the goto function Finish path still calls it)
 void  __fastcall FUN_00478db0(void* self, int, void* src);            // 0x478db0 ref assign
-void* __cdecl    FUN_00b3d240();                                      // 0xb3d240 simulator
 char  __fastcall FUN_00b33e10(void* self, int, u32 key);              // 0xb33e10
 void* __cdecl    FUN_00401010();                                      // 0x401010 noun manager
 void* __cdecl    FUN_0059c190(void* dst, void* src);                  // 0x59c190 matrix copy
@@ -339,47 +366,15 @@ struct Attribute;
 typedef void* (*OffsetFn)(Attribute*);
 void* DefaultOffset(Attribute*);                       // 0x692ca0
 bool  rd_b6e3a0_P(void*, void*);
-bool  wr_ac88c0_P(void*, void*);
-void  rt_6930f0_P(const void*, void*);
-void  wt_695010_P(char*, void*);
-bool  uk_00b1fbf0_P();
-bool  u2_acbba0_P(void*, const char*, int);
 bool  rd_ae33d0_O(void*, void*);
 bool  wr_ae3400_O(void*, void*);
-void  rt_693120_O(const void*, void*);
-void  wt_695040_O(char*, void*);
-bool  uk_00b1fbf0_O();
-bool  u2_ae5700_O(void*, const char*, int);
-bool  rd_572810_D(void*, void*);
 extern "C" bool  FUN_00ac88f0(void*, void*);
-void  rt_6930b0_D(const void*, void*);
-void  wt_694fc0_D(char*, void*);
-bool  uk_00b1fbf0_D();
-bool  u2_acbb80_D(void*, const char*, int);
 extern "C" bool  FUN_00ac8750(void*, void*);
 extern "C" bool  FUN_00ac8780(void*, void*);
-void  rt_693090_B(const void*, void*);
-void  wt_694fa0_B(char*, void*);
-bool  uk_00b1fbf0_B();
-bool  u2_57ce00_B(void*, const char*, int);
-bool  rd_572810_S(void*, void*);
-bool  wr_572840_S(void*, void*);
-void  rt_693090_S(const void*, void*);
-void  wt_694f00_S(char*, void*);
-bool  uk_00b1fbf0_S();
-bool  u2_675ca0_S(void*, const char*, int);
 extern "C" bool  ReadKey_00ae3430(void*, void*);
 bool  wr_ae3450_K(void*, void*);
-void  rt_693150_K(const void*, void*);
-void  wt_695080_K(char*, void*);
-bool  uk_00b1fbf0_K();
-bool  u2_ae5720_K(void*, const char*, int);
 bool  rd_c88b60_E(void*, void*);
 bool  wr_c88b80_E(void*, void*);
-void  rt_c2e4e0_E(const void*, void*);
-void  wt_692fb0_E(char*, void*);
-bool  uk_00b1fbf0_E();
-bool  u2_ac8050_E(void*, const char*, int);
 struct Attribute {
   const char* name;
   uint32_t id;
@@ -686,7 +681,7 @@ void cSO::funcA4h()
     void* pMVar3 = mp9c;
     if (pMVar3 == 0)
         return;
-    ((Mgr*)FUN_00b3d3c0())->Fn(pMVar3);
+    ((Mgr*)SP::ObstacleManager())->Fn(pMVar3);
     pMVar3 = mp9c;
     {
         void* iface = *(void**)pMVar3;
@@ -978,7 +973,7 @@ bool __fastcall LoadModel(Spatial* s, void*, void* model)
             desc.mPad06 = 0;
             if (((char (__thiscall*)(Spatial*))vfn(s, 0x58))(s)) desc.mKind = 2;
 
-            SimFlags* sim = (SimFlags*)FUN_00b3d240();
+            SimFlags* sim = (SimFlags*)SP::GameViewManager();
             bool wantFlag = false;
             if (sim->mFlag10c != 0 &&
                 FUN_00b33e10(sim, 0, s->mNameSize_94) != 0) {
@@ -992,7 +987,7 @@ bool __fastcall LoadModel(Spatial* s, void*, void* model)
                 model, wantFlag ? 0x20u : 0u, s->mNameCap_98, s->mNameData_90);
             FUN_00478db0(&holder, 0, holder.mpObject);
             if (holder.mpObject != 0 && wantFlag &&
-                ((SimFlags*)FUN_00b3d240())->mFlag10d != 0)
+                ((SimFlags*)SP::GameViewManager())->mFlag10d != 0)
                 holder.mFlags |= 0x2000;
         } else {
             // Unknown key: let the model build its own reference.
@@ -1067,29 +1062,29 @@ finish:
 // @ 0x01353d90
 void InitSpatialObjectAttributes()
 {
-  gSpatialObjectAttributes[0] = Attribute("mPosition", 0x2416c5e, 0x4, rd_b6e3a0_P, wr_ac88c0_P, rt_6930f0_P, wt_695010_P, uk_00b1fbf0_P, u2_acbba0_P);
-  gSpatialObjectAttributes[1] = Attribute("mOrientation", 0x2416c60, 0x10, rd_ae33d0_O, wr_ae3400_O, rt_693120_O, wt_695040_O, uk_00b1fbf0_O, u2_ae5700_O);
-  gSpatialObjectAttributes[2] = Attribute("mScale", 0x316f520, 0x64, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[3] = Attribute("mIsInvalid", 0xd24b464b, 0x6e, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[4] = Attribute("mIsRolledOver", 0xb1a64f7b, 0x6d, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[5] = Attribute("mIsSelected", 0x2416c61, 0x6c, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[6] = Attribute("mbPickable", 0x2416c62, 0x6f, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[7] = Attribute("mbIsTangible", 0x2416c63, 0x70, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[8] = Attribute("mBoundingRadius", 0x2416c64, 0x5c, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[9] = Attribute("mFootprintRadius", 0x49100ec, 0x60, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[10] = Attribute("mbIsBeingEdited", 0x2416c65, 0x72, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[11] = Attribute("mModelChanged", 0x2416c66, 0x73, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[12] = Attribute("mbTransformDirty", 0x2416c67, 0x74, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[13] = Attribute("mbFixed", 0x2416c68, 0x71, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[14] = Attribute("mbEnabled", 0x2416c69, 0x75, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[15] = Attribute("mbInView", 0x2416c6a, 0x76, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[16] = Attribute("mDistanceFromCamera", 0x2416c6b, 0x68, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, u2_acbb80_D);
-  gSpatialObjectAttributes[17] = Attribute("mbSupported", 0x2416c6c, 0x77, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[18] = Attribute("mFlags", 0x2416c6d, 0x50, rd_572810_S, wr_572840_S, rt_693090_S, wt_694f00_S, uk_00b1fbf0_S, u2_675ca0_S);
-  gSpatialObjectAttributes[19] = Attribute("mMaterialType", 0x2416c6e, 0x54, rd_572810_S, wr_572840_S, rt_693090_S, wt_694f00_S, uk_00b1fbf0_S, u2_675ca0_S);
-  gSpatialObjectAttributes[20] = Attribute("mbKeepPinnedToPlanet", 0x445dc86, 0xa6, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
-  gSpatialObjectAttributes[21] = Attribute("mModelKey", 0x47df70d, 0x90, ReadKey_00ae3430, wr_ae3450_K, rt_693150_K, wt_695080_K, uk_00b1fbf0_K, u2_ae5720_K);
-  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
-  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
-  gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
+  gSpatialObjectAttributes[0] = Attribute("mPosition", 0x2416c5e, 0x4, rd_b6e3a0_P, (bool (__cdecl*)(void*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const void*, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, SP::AlwaysTrue, Simulator::ToXmlInt32x3);
+  gSpatialObjectAttributes[1] = Attribute("mOrientation", 0x2416c60, 0x10, rd_ae33d0_O, wr_ae3400_O, (void (__cdecl*)(const void*, void*))&ParseVector4, (void (__cdecl*)(char*, void*))&FormatVector4, SP::AlwaysTrue, Simulator::ToXmlKeyList);
+  gSpatialObjectAttributes[2] = Attribute("mScale", 0x316f520, 0x64, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const void*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[3] = Attribute("mIsInvalid", 0xd24b464b, 0x6e, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[4] = Attribute("mIsRolledOver", 0xb1a64f7b, 0x6d, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[5] = Attribute("mIsSelected", 0x2416c61, 0x6c, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[6] = Attribute("mbPickable", 0x2416c62, 0x6f, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[7] = Attribute("mbIsTangible", 0x2416c63, 0x70, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[8] = Attribute("mBoundingRadius", 0x2416c64, 0x5c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const void*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[9] = Attribute("mFootprintRadius", 0x49100ec, 0x60, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const void*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[10] = Attribute("mbIsBeingEdited", 0x2416c65, 0x72, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[11] = Attribute("mModelChanged", 0x2416c66, 0x73, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[12] = Attribute("mbTransformDirty", 0x2416c67, 0x74, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[13] = Attribute("mbFixed", 0x2416c68, 0x71, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[14] = Attribute("mbEnabled", 0x2416c69, 0x75, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[15] = Attribute("mbInView", 0x2416c6a, 0x76, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[16] = Attribute("mDistanceFromCamera", 0x2416c6b, 0x68, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const void*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[17] = Attribute("mbSupported", 0x2416c6c, 0x77, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[18] = Attribute("mFlags", 0x2416c6d, 0x50, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32);
+  gSpatialObjectAttributes[19] = Attribute("mMaterialType", 0x2416c6e, 0x54, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32);
+  gSpatialObjectAttributes[20] = Attribute("mbKeepPinnedToPlanet", 0x445dc86, 0xa6, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[21] = Attribute("mModelKey", 0x47df70d, 0x90, ReadKey_00ae3430, wr_ae3450_K, (void (__cdecl*)(const void*, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, SP::AlwaysTrue, Simulator::ToXmlResourceKey);
+  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, rd_c88b60_E, wr_c88b80_E, (void (__cdecl*)(const void*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, SP::AlwaysTrue, Simulator::ToXmlObjectPtr);
+  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, rd_c88b60_E, wr_c88b80_E, (void (__cdecl*)(const void*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, SP::AlwaysTrue, Simulator::ToXmlObjectPtr);
+  gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const void*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool);
 }

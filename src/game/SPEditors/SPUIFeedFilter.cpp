@@ -20,6 +20,12 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 struct AnimationStorage;
 struct T12;
 namespace EA { namespace COM { class IRefCount; } }
@@ -77,7 +83,6 @@ uint32_t g_feedKey2 = 0xb39914fa;   // 0x0140041c
 uint32_t g_feedTable[24] = { 0x2ac80dad, 0xa80283d6, 0xa411ad1a, 0x352db4a9, 0xdb7e107c, 0xc329bdc1, 0xb6253939, 0xc560a3f3, 0x3a68c7b9, 0x54859571, 0xfab10540, 0xe1547edb, 0x888e836c, 0xc4ade3b3, 0xe9571665, 0x88533dca, 0xdaf1f5f2, 0xfb1c572b, 0xf8749412, 0x73e85db2, 0x4c70415a, 0x7629921c, 0x5b84b184, 0xaf23bd03 };  // 0x01400480
 extern char g_animTargetVtbl[];                 // 0x013f6400
 extern char g_animTargetVtbl2[];                // 0x013f63fc
-void  __cdecl EASTL_allocator_deallocate(void* p);                                                                                 // 0x00f47380
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct IWindow_s0065_f970 {
     virtual void      s00();                       // +0x00
@@ -279,7 +284,6 @@ struct FeedTreeNode {
     char pad00[0x14];
     IWindow_s0065_f970* mWin;     // +0x14
 };
-void* __cdecl RBTreeIncrement(void* n);   // 0x00921580
 struct FeedFilterC {
     char pad[0xa0];
     FeedTreeNode* mEnd;    // +0xa0
@@ -578,7 +582,7 @@ struct FMConstraintVec {                             // eastl::vector<Constraint
     void DoDestroyValues(FMConstraint* first, FMConstraint* last);             // 0x004E39A0
     ~FMConstraintVec() {
         DoDestroyValues(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
 };
 enum FMEqual { kEquals = 0 };
@@ -927,7 +931,6 @@ struct CFHash {
     void** find(void* out, const CFKey* key);       // 0x00833840
     CFLayoutRef* Index(const CFKey* k);             // 0x00660c10
 };
-float     __cdecl CF_GetPropertyFloat(void* obj, uint32_t id, float def);           // 0x004e1c70
 CFPropMgr* __cdecl CF_PropertyManager();                                            // 0x0067de30
 bool      __cdecl CF_GetPropVec2(CFPlist* pl, uint32_t id, float* a, float* b);     // 0x006a0ae0
 bool      __cdecl CF_GetPropArray(CFPlist* pl, uint32_t id, int* count, CFKey** arr);    // 0x006a0ae0
@@ -939,7 +942,6 @@ extern "C" CFWin*    __cdecl SPUIHelpers_SetButtonImages(uint32_t a, int t, int 
 extern "C" CFWin*    __cdecl CreateImageButton(CFKey* k, int t, int key, CFVec2 pos, CFWin* parent);    // 0x00807a50
 CFWin*    __cdecl CF_InterfaceCast(CFWinRef* r);                                    // 0x005c2570
 extern "C" void*     __cdecl GetDefaultAllocator_009512c0();                                            // 0x009512c0
-void*     __cdecl CF_AllocTooltip(int size, int align, const char* name, void* heap);  // 0x009512d0
 struct CFTooltip {
     CFTooltip* Ctor(const wchar_t* name, uint32_t id, const wchar_t* text, float* off, int a, const void* b, int c);  // 0x00835e30
 };
@@ -1127,7 +1129,7 @@ AreaRec::AreaRec(const AreaRec& o)
 // @ 0x0065fd30
 void EventLog::DoMessage()
 {
-    for (EventNode* it = mBegin; it != (EventNode*)&mEnd; it = (EventNode*)RBTreeIncrement(it)) {
+    for (EventNode* it = mBegin; it != (EventNode*)&mEnd; it = (EventNode*)RBTreeIncrement((RBNode*)it)) {
         if (it->b18) {
             if (!it->mWin) continue;
             IButton* btn = (IButton*)it->mWin->FindWindow(0x8ed27e7a);
@@ -1264,7 +1266,7 @@ void cSPUIFeedFilter_s0065_f970::GetSupportedFilterTypes(int param)
 // @ 0x00660360
 void FeedFilterC::LockFilterUI(bool locked)
 {
-    for (FeedTreeNode* it = mBegin; it != (FeedTreeNode*)&mEnd; it = (FeedTreeNode*)RBTreeIncrement(it)) {
+    for (FeedTreeNode* it = mBegin; it != (FeedTreeNode*)&mEnd; it = (FeedTreeNode*)RBTreeIncrement((RBNode*)it)) {
         IWindow_s0065_f970* w = it->mWin;
         if (w) {
             w->SetFlag(0x10, locked);
@@ -1324,10 +1326,10 @@ extern "C" FeedEntry* __cdecl FeedDestroyRange(FeedEntry* first, FeedEntry* last
     while (first != last) {
         void* p = *(void**)((char*)first + 0x20);
         if (p && *(int*)((char*)p - 4) != 0)
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
         void* q = *(void**)((char*)first + 0x08);
         if (q && *(int*)((char*)q - 4) != 0)
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         ++first;
         ++out;
     }
@@ -1387,7 +1389,7 @@ KeyVec& KeyVec::operator=(const KeyVec& o)
         Key* p = KeyVecAlloc(n, o.mBegin, o.mEnd);
         if (mBegin) {
             if (*(int*)((char*)mBegin - 4) != 0)
-                EASTL_allocator_deallocate(mBegin);
+                operator delete[](mBegin);
         }
         mCap = p + n;
         mBegin = p;
@@ -1452,7 +1454,7 @@ extern "C" FeedEntry* __cdecl FeedUninitCopy(FeedEntry* first, FeedEntry* last, 
 // 0x00660b90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00660b90/s00660b90.cpp
 void FeedFilterD::Clear()
 {
-    for (FeedTreeNode* it = mBegin; it != (FeedTreeNode*)&mEnd; it = (FeedTreeNode*)RBTreeIncrement(it)) {
+    for (FeedTreeNode* it = mBegin; it != (FeedTreeNode*)&mEnd; it = (FeedTreeNode*)RBTreeIncrement((RBNode*)it)) {
         IWindow_s0065_f970* w = it->mWin;
         if (w) {
             IWindow_s0065_f970* q = w->GetSomething();
@@ -1520,12 +1522,12 @@ void cSPUIFeedFilter::dtor()
     *(void**)(p + 4) = (void*)0x14000d0;
     *(void**)(p + 8) = (void*)0x14000c0;
     void* v = *(void**)(p + 0xf4);
-    if (v) EASTL_allocator_deallocate(v);
+    if (v) operator delete[](v);
     ((SubD8*)(p + 0xd8))->FUN_0065f9e0();
     { typedef void (__thiscall *FVec2)(void*, void*, void*);   // ecx is a scratch register for the stdcall callee
       ((FVec2)&FUN_00660720)(p + 0xb8, *(void**)(p + 0xbc), *(void**)(p + 0xc0)); }
     *(void**)(p + 0xc4) = 0;
-    if (*(uint32_t*)(p + 0xc0) > 1) EASTL_allocator_deallocate(*(void**)(p + 0xbc));
+    if (*(uint32_t*)(p + 0xc0) > 1) operator delete[](*(void**)(p + 0xbc));
     { typedef void (__thiscall *FTree1)(void*, void*);
       ((FTree1)&FUN_00d0c930)(p + 0x9c, *(void**)(p + 0xa8)); }
     void* h = *(void**)(p + 0x7c);
@@ -1539,11 +1541,11 @@ void cSPUIFeedFilter::dtor()
     { typedef void (__thiscall *FRange2)(void*, void*, void*);
       Vec34* w = (Vec34*)(p + 0x30);
       ((FRange2)&sub_646d70)(w, w->begin, w->end);
-      if (w->begin && *(int*)((char*)w->begin - 4) != 0) EASTL_allocator_deallocate(w->begin); }
+      if (w->begin && *(int*)((char*)w->begin - 4) != 0) operator delete[](w->begin); }
     { typedef void (__thiscall *FRange2)(void*, void*, void*);
       Vec34* w = (Vec34*)(p + 0x1c);
       ((FRange2)&sub_646d70)(w, w->begin, w->end);
-      if (w->begin && *(int*)((char*)w->begin - 4) != 0) EASTL_allocator_deallocate(w->begin); }
+      if (w->begin && *(int*)((char*)w->begin - 4) != 0) operator delete[](w->begin); }
     *(void**)(p + 8) = (void*)0x13ec458;
     *(void**)(p + 4) = (void*)0x13eb394;
     *(void**)(p + 0) = (void*)0x13eb938;
@@ -1638,7 +1640,7 @@ __declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
         if (cap < n) {
             E34* buf = AllocCopy(n, o->begin, o->end);
             sub_646d70(begin, end);
-            if (begin && *(int*)((char*)begin - 4) != 0) EASTL_allocator_deallocate(begin);
+            if (begin && *(int*)((char*)begin - 4) != 0) operator delete[](begin);
             end = buf + n; begin = buf; this->cap = buf + n;
             return this;
         }
@@ -1689,7 +1691,7 @@ __declspec(noinline) E34* Vec34::FUN_006614d0(E34* pos, E34* value)
         if (p) { E34* s = (E34*)value; p->a=s->a; p->b=s->b; p->c.Assign(&s->c); p->d=s->d; p->e.Assign(&s->e); }
         E34* p2 = (E34*)Fun0066_0b30(pos, v->end, (char*)p + 0x34);
         Fun0066_0510(pos, v->end, (char*)p + 0x34);
-        if (v->begin && *(int*)((char*)v->begin - 4) != 0) EASTL_allocator_deallocate(v->begin);
+        if (v->begin && *(int*)((char*)v->begin - 4) != 0) operator delete[](v->begin);
         v->end = p2; v->begin = buf; v->cap = buf + nc;
     }
     return pos;
@@ -1718,9 +1720,9 @@ void Vec34::FUN_00661670()
     tmp.w20 = 0; tmp.w24 = 0; tmp.w28 = 0;
     FUN_006614d0(e, (E34*)&tmp);
     void* pe = (void*)tmp.w20;
-    if (pe && *(int*)((char*)pe - 4) != 0) EASTL_allocator_deallocate(pe);
+    if (pe && *(int*)((char*)pe - 4) != 0) operator delete[](pe);
     void* pc = (void*)tmp.w08;
-    if (pc && *(int*)((char*)pc - 4) != 0) EASTL_allocator_deallocate(pc);
+    if (pc && *(int*)((char*)pc - 4) != 0) operator delete[](pc);
 }
 
 // @ 0x00661700
@@ -1815,7 +1817,7 @@ bool cSPUIFeedFilter::HasAnyAsset(unsigned key)
     }
     keys.DestroyRange(keys.begin, keys.end);
     if (keys.begin && ((int*)keys.begin)[-1])
-        EASTL_allocator_deallocate(keys.begin);
+        operator delete[](keys.begin);
     return found;
 }
 
@@ -1879,7 +1881,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
     if ((char)flag == 0) {
         float add = 0.0f;
         if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18))
-            add = CF_GetPropertyFloat(*(void**)((char*)SP::AssetBrowser() + 0x18), 0x5b9cdcf4, 0.0f);
+            add = SP::GetPropertyFloat((SP::cPropertyList const*)(*(void**)((char*)SP::AssetBrowser() + 0x18)), 0x5b9cdcf4, 0.0f);
         pos.x += add;
     }
     md8 = depth;
@@ -1961,7 +1963,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                         btn->GetInner()->SetFlag2(0xaf14b67e);
                         btn->GetInner()->Finish();
                     } else {
-                        void* mem = CF_AllocTooltip(0x68, 4, "UI/Tooltip", GetDefaultAllocator_009512c0());
+                        void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
                         CFTooltip* tt = 0;
                         if (mem) {
                             float off[2]; off[0] = 0.0f; off[1] = *(float*)0x14000fc;
@@ -2017,7 +2019,7 @@ void FeedList::FUN_006624d0(int param)
     int local = 0;
     CreateFilterButtons(param, 1, 0, &local);
     bool b = local != 1;
-    for (FeedTreeNode_s0066_1d10* it = mBegin; it != (FeedTreeNode_s0066_1d10*)&mEnd; it = (FeedTreeNode_s0066_1d10*)RBTreeIncrement(it)) {
+    for (FeedTreeNode_s0066_1d10* it = mBegin; it != (FeedTreeNode_s0066_1d10*)&mEnd; it = (FeedTreeNode_s0066_1d10*)RBTreeIncrement((RBNode*)it)) {
         if (it->b18) {
             IWindow_s0066_1d10* w = it->mWin;
             if (w) {
@@ -2030,7 +2032,7 @@ void FeedList::FUN_006624d0(int param)
 // @ 0x00662540
 void FeedList::FUN_00662540()
 {
-    for (FeedTreeNode_s0066_1d10* it = mBegin; it != (FeedTreeNode_s0066_1d10*)&mEnd; it = (FeedTreeNode_s0066_1d10*)RBTreeIncrement(it)) {
+    for (FeedTreeNode_s0066_1d10* it = mBegin; it != (FeedTreeNode_s0066_1d10*)&mEnd; it = (FeedTreeNode_s0066_1d10*)RBTreeIncrement((RBNode*)it)) {
         it->b18 = false;
         it->b19 = false;
     }

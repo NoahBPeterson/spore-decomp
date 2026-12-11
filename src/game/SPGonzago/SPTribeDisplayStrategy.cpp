@@ -28,6 +28,8 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cInteractiveOrnament_s00c4_04c0 {  // defined in SPGonzago/SPOrnament.cpp
     void Update_00c408f0(int);  // 0x00c408f0
 };
@@ -116,7 +118,6 @@ struct Tribe8a30 {
 struct Setting8a30 {
     Profile8a30* GetAvatarProfile(); // 0x004df420
 };
-Setting8a30* GetSetting9(); // 0x00401090
 struct BuffWriter {
     void* GetBuffer(); // 0x0093b6c0
 };
@@ -1205,7 +1206,7 @@ void TribeStrategy::FUN_00cc8a30(void* pose, Citizen8a30* citizen)
 {    Tribe8a30* tribe = (Tribe8a30*)citizen->GetTribe(0);
     Profile8a30* profile = tribe->GetSlot0();
     if (!profile)
-        profile = GetSetting9()->GetAvatarProfile();
+        profile = ((Setting8a30*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
     mVec = *(Vec3u*)&profile->m504;
     mVec.y = 0x2f7d0004;
     V2<void, Vec3u*, int>(pose, 0x90, &mVec, 0);}

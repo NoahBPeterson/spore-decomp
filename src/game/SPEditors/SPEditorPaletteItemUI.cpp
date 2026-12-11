@@ -27,6 +27,9 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
+int GetRecorderState();  // 0x00435e90
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
@@ -226,7 +229,6 @@ namespace SP {
 bool IsDescendant(IWindow_s005c_6340* window, IWindow_s005c_6340* child);                                 // 0x00805150
 }
 namespace SP {
-int GetAudioSystem();                                                               // 0x00435e90
 }
 namespace SP {
 }
@@ -684,7 +686,6 @@ class cSPSwatchManager {
 };
 }
 namespace SP {
-cSPSwatchManager* GetSwatchManager();                                       // 0x00401020
 }
 namespace SP {
 uint64_t MakeKey64(uint32_t hi, uint32_t lo);                                // 0x00593980
@@ -842,7 +843,7 @@ bool cSPPaletteItemUI_s005c_6340::DoMessage(IWindow_s005c_6340* window, const Me
     case 7:
       if (message.mButton == 1000) {
         OnMouseUp();
-        RecordEvent2(0xa03e74b2, GetAudioSystem());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
       }
       break;
   }
@@ -1092,7 +1093,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
         case 0x2b885df4:
         case 0xe73759f3:
           if (swatch) {
-            obj = GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy());
+            obj = SP::SwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy());
             if (obj)
               obj->AddRef();
             create = true;
@@ -1102,7 +1103,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
         case 0xc9db779b:
           if (swatch) {
             DragAndBuyRef r(
-                GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy()));
+                SP::SwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy()));
             obj = r.mpObject;
             create = true;
           }

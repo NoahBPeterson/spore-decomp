@@ -23,6 +23,8 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl_shim { struct RbNode; }
 namespace eastl_shim {
@@ -139,7 +141,6 @@ struct RbNode {
     Key key;
     Record* value;
 };
-RbNode* __cdecl RBTreeIncrement(RbNode*);
 void __cdecl RBTreeErase(RbNode*, RbNode* anchor);
 void __cdecl RBTreeInsert(RbNode* node, RbNode* parent, RbNode* anchor, int side);
 struct RbIter {
@@ -330,7 +331,6 @@ struct DatabasePackedFile : DBase1 {
 
 // ---- items of slice s008da140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl operator_delete__(void* p);                              // 0xf47380
-extern "C" void* __cdecl RBTreeIncrement(void* node);                             // 0x921580
 extern "C" void* __cdecl RBTreeErase(void* node, void* header);                   // 0x921880
 extern "C" void* __cdecl ZoneObject_operator_new(unsigned size, void* alloc, const char* name);
 extern "C" void* __fastcall DatabasePackedFile_ctor(void* mem, int unused, const wchar_t* path, void* alloc);   // 0x008d9f80
@@ -1517,7 +1517,7 @@ RbIter RecMap::erase(RbIter it)
 {
     RbNode* node = it.p;
     --mnSize;
-    RbNode* next = RBTreeIncrement(node);
+    RbNode* next = (RbNode*)RBTreeIncrement((RBNode*)node);
     RBTreeErase(node, Anchor());
     mpAlloc->Free(node, 0x20);
     return RbIter(next);
@@ -1578,7 +1578,7 @@ int DatabasePackedFile::GetOpenCount(const Key* key)
         RbNode* end = mMap.Anchor();
         while (n != end && n->key.inst == key->inst && n->key.type == key->type && n->key.group == key->group) {
             ++count;
-            n = RBTreeIncrement(n);
+            n = (RbNode*)RBTreeIncrement((RBNode*)n);
         }
     }
     ((EA::Thread::Mutex*)&MutexM())->Unlock();
@@ -1743,7 +1743,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
             found = true;
             break;
         }
-        it = RBTreeIncrement(it);
+        it = (RbNode*)RBTreeIncrement((RBNode*)it);
     }
     if (!found) {
         ((EA::Thread::Mutex*)&mtx)->Unlock();
@@ -1753,7 +1753,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
         rec->Detach();
         rec->Release();
         --map->mnSize;
-        RBTreeIncrement(it);
+        RBTreeIncrement((RBNode*)it);
         RBTreeErase(it, map->Anchor());
         map->mpAlloc->Free(it, 0x20);
         ((EA::Thread::Mutex*)&mtx)->Unlock();
@@ -1849,14 +1849,14 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     while (it2 != end && it2->key.inst == key.inst && it2->key.type == key.type && it2->key.group == key.group) {
         if (it2->value == rec) {
             --map->mnSize;
-            RBTreeIncrement(it2);
+            RBTreeIncrement((RBNode*)it2);
             RBTreeErase(it2, map->Anchor());
             map->mpAlloc->Free(it2, 0x20);
             rec->Detach();
             rec->Release();
             break;
         }
-        it2 = RBTreeIncrement(it2);
+        it2 = (RbNode*)RBTreeIncrement((RBNode*)it2);
     }
     ((EA::Thread::Mutex*)&mtx)->Unlock();
     return bAdded;
@@ -2255,7 +2255,7 @@ void FUN_008dadd0(SortNode** array, int topIndex, int length, int holeIndex, Sor
 int HoleSet_s008d_a140::GetTotalSize()
 {
     int nSum = 0;
-    for (void* p = *(void**)((char*)this + 0xc); p != (char*)this + 8; p = RBTreeIncrement(p))
+    for (void* p = *(void**)((char*)this + 0xc); p != (char*)this + 8; p = (RbNode*)RBTreeIncrement((RBNode*)p))
         nSum += *(int*)((char*)p + 0x14);
     return nSum;
 }
@@ -2264,7 +2264,7 @@ int HoleSet_s008d_a140::GetTotalSize()
 void HoleSet_s008d_a140::Erase(void** ppOut, void* pNode)
 {
     --*(int*)((char*)this + 0x14);
-    void* pNext = RBTreeIncrement(pNode);
+    void* pNext = (RbNode*)RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, (char*)this + 4);
     operator_delete__(pNode);
     *ppOut = pNext;
@@ -2927,14 +2927,14 @@ HoleNode* HoleSet_s008d_aff0::AllocAt(int size)
                 if (holeSize == (unsigned)size)
                     break;
             }
-            p = (HoleNode*)RBTreeIncrement(p);
+            p = (HoleNode*)RBTreeIncrement((RBNode*)p);
         } while (p != anchor);
         if (best != anchor) {
             unsigned pos = best->mnPos;
             unsigned holeSize = best->mnSize;
-            HoleNode* next = (HoleNode*)RBTreeIncrement(best);
+            HoleNode* next = (HoleNode*)RBTreeIncrement((RBNode*)best);
             --mnSize;
-            RBTreeIncrement(best);
+            RBTreeIncrement((RBNode*)best);
             RBTreeErase(best, (char*)this + 8);
             operator_delete__(best);
             unsigned rest = holeSize - (unsigned)size;
@@ -2978,7 +2978,7 @@ void HoleSet_s008d_aff0::Release(unsigned pos, int size)
             --mnSize;
             sz = ps + size;
             base = pp;
-            RBTreeIncrement(prev);
+            RBTreeIncrement((RBNode*)prev);
             RBTreeErase(prev, (char*)this + 8);
             operator_delete__(prev);
         }
@@ -2990,9 +2990,9 @@ void HoleSet_s008d_aff0::Release(unsigned pos, int size)
         }
     } else if (base + sz == slot->mnPos) {
         sz += slot->mnSize;
-        HoleNode* next = (HoleNode*)RBTreeIncrement(slot);
+        HoleNode* next = (HoleNode*)RBTreeIncrement((RBNode*)slot);
         --mnSize;
-        RBTreeIncrement(slot);
+        RBTreeIncrement((RBNode*)slot);
         RBTreeErase(slot, (char*)this + 8);
         operator_delete__(slot);
         slot = next;
@@ -3008,7 +3008,7 @@ void HoleSet_s008d_aff0::Release(unsigned pos, int size)
 void HoleSet_s008d_aff0::MergeFrom(HoleSet_s008d_aff0* other)
 {
     HoleNode* anchor = (HoleNode*)((char*)other + 8);
-    for (HoleNode* p = other->mRoot; p != anchor; p = (HoleNode*)RBTreeIncrement(p))
+    for (HoleNode* p = other->mRoot; p != anchor; p = (HoleNode*)RBTreeIncrement((RBNode*)p))
         Release(p->mnPos, p->mnSize);
     char* b = (char*)other + 4;
     HoleNode* q = *(HoleNode**)(b + 0xc);

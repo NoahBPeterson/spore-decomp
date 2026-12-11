@@ -34,6 +34,8 @@
 #include <xmmintrin.h>
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cSPEditorBlock_s004a_5970; }
+namespace SP { namespace EditorUtils { bool IsLimbPart(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a6270
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -3598,7 +3600,6 @@ struct cSPEditorModel {
 };
 typedef fixed_ref_vector<cSPEditorBlock_s0044_f7c0>  BlockRefVector;
 typedef fixed_ref_vector<cSPEditorHandle> HandleRefVector;
-bool IsBlockMirrorable(cSPEditorBlock_s0044_f7c0* block);                  // 0x004a6270
 struct cSPEditorBlock_s0044_f7c0 {
     virtual ~cSPEditorBlock_s0044_f7c0();
     virtual int AddRef();
@@ -8805,7 +8806,7 @@ cSPEditorBlock_s0044_f7c0* cSPEditorBlock_s0044_f7c0::CloneBlock(int type, cSPEd
         }
         block->mpPinningInfo->mTarget = 0;
 
-        if (!mBooleanAttributes.test(3) || IsBlockMirrorable(this)) {
+        if (!mBooleanAttributes.test(3) || SP::EditorUtils::IsLimbPart((SP::cSPEditorBlock_s004a_5970*)this)) {
             block->SetModelScaleA(mScale2, 1);
             block->SetModelScaleB(mScale, 0);
             block->SetBaseMuscleScale(mBaseMuscleScale);

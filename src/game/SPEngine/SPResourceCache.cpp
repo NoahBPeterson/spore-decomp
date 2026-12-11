@@ -1093,7 +1093,6 @@ struct CacheMgrBaseA { virtual void a0(); ~CacheMgrBaseA() {} };
 struct CacheMgrBaseB { virtual void b0(); ~CacheMgrBaseB() {} uint32_t m08; };
 struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
 struct CacheMgrMap : AreaMap { ~CacheMgrMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)m0c); } };
-void EAFreeNothrow(void* p) throw(); // 0x00f47380
 struct CacheMgrList {
   AreaListNode anchor;
   ~CacheMgrList()
@@ -1102,7 +1101,7 @@ struct CacheMgrList {
     while (it != &anchor) {
       AreaListNode* tmp = it;
       it = it->mpNext;
-      EAFreeNothrow(tmp);
+      operator delete[](tmp);
     }
   }
 };

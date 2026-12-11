@@ -26,6 +26,7 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -47,7 +48,6 @@ using EA::Messaging::MessageRC;
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
-extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
 extern "C" void* __cdecl ErrorStringCtor(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
@@ -58,7 +58,6 @@ void  operator delete(void* p);
 void  operator delete[](void* p);
 
 extern "C" void  EASTL_allocator_deallocate(void* p) throw(); // 0x00f47380
-extern "C" void* EAlloc6(int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  EAllocAndZero(void* dst, int zero, unsigned size);  // 0x011e073e
 extern "C" void* memcpyE(void* dst, const void* src, size_t n);       // 0x011e0744
 extern "C" void* copy_705250(void* out, void* f, void* l, void* d, void* a); // 0x0076ffd0
@@ -487,12 +486,12 @@ struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
     }
 };
 static inline BehaviorMessageV* NewBehaviorMessageV(int msgid) {
-    BehaviorMessageV* m = ::new (FUN_00f473a0(sizeof(BehaviorMessageV), "App", 0, 0, 0, 0)) BehaviorMessageV();
+    BehaviorMessageV* m = ::new (operator new[](sizeof(BehaviorMessageV), (char const*)("App"), 0, 0, 0, 0)) BehaviorMessageV();
     m->field30 = msgid;
     return m;
 }
 static inline BehaviorMessage* NewBehaviorMessage(int msgid) {
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (operator new[](sizeof(BehaviorMessage), (char const*)("App"), 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = msgid;
     return m;
 }
@@ -650,7 +649,7 @@ void cStateFlag2Command::Execute(cArguments& args)
 void HashTable::rehash(int n)
 {
     unsigned size = n * 4;
-    char* p = (char*)EAlloc6((int)(size + 4), "App", 0, 0, kEaStlAllocH, 0xd1);
+    char* p = (char*)operator new[]((int)(size + 4), "App", 0, 0, kEaStlAllocH, 0xd1);
     EAllocAndZero(p, 0, size);
     *(uint32_t*)(p + size) = 0xffffffff;
     unsigned i = 0;
@@ -1131,7 +1130,7 @@ struct BehaviorMessageHold {      // releases the message when it leaves scope, 
 static __forceinline void PostStateChange(cAppStateManager* mgr, uint32_t next, uint32_t id)
 {
     BehaviorMessageHold hold;
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (operator new[](sizeof(BehaviorMessage), (char const*)("App"), 0, 0, 0, 0)) BehaviorMessage();
     hold.mp = m;
     if (m)
         m->b1();
@@ -1314,7 +1313,7 @@ static __forceinline void AddMessageInline(cAppStateManagerOps* mgr, cArguments*
 void __fastcall FUN_007e42d0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (operator new[](sizeof(BehaviorMessage), (char const*)("App"), 0, 0, 0, 0)) BehaviorMessage();
     args->MainArguments(0);
     cRetailArgScriptParser* parser = (cRetailArgScriptParser*)self->mParser;
     const char* const* opt = args->OptionArguments("id", 1);
@@ -1343,7 +1342,7 @@ void __fastcall FUN_007e44c0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
     const char* const* av = args->MainArguments(1);
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (operator new[](sizeof(BehaviorMessage), (char const*)("App"), 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = 0xcef220dd;
     m->field30 += args->HasFlag("noStop") ? 1 : 0;
     SetMessageString8(m, 0, av[0]);
@@ -1640,8 +1639,8 @@ void cActionsVecErase::DoInsert(cActionsLocal* pos, const cActionsLocal& value)
     unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
     unsigned int newCap = oldSize ? oldSize * 2 : 1;
     cActionsLocal* newData = newCap
-        ? (cActionsLocal*)FUN_00f473a0(newCap * sizeof(cActionsLocal), "App", 0, 0,
-            (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        ? (cActionsLocal*)operator new[](newCap * sizeof(cActionsLocal), (char const*)("App"), 0, 0,
+            (char const*)((int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1) : 0;
     cActionsLocal* newPos = FUN_007e2c10(mpBegin, pos, newData);
     FUN_007e2ca0(mpBegin, pos, newData);
     if (newPos)

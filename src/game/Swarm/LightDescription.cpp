@@ -11,7 +11,6 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern void  operator_delete(void* p);                                    // (0xf47380)
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
@@ -26,7 +25,6 @@ extern char vtable_Light1[];          // (0x1458848)
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
-extern void  operator_delete(void* p);                                    // (0xf47380)
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
@@ -47,7 +45,7 @@ struct Str16                          // eastl::string16-ish (0xc bytes)
 static inline void DestroySpVector(void* mpBegin)
 {
 	if (mpBegin && ((int*)mpBegin)[-1])
-		operator_delete(mpBegin);
+		operator delete[](mpBegin);
 }
 struct EffectObjB
 {

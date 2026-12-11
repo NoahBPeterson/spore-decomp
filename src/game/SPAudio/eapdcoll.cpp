@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { struct Atom; } } }
+namespace EA { namespace Audio { namespace Eapd { void FUN_00a58e70(void*, unsigned int, char const*, int, EA::Audio::Eapd::Atom*); } } }  // 0x00a58e70
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -263,7 +265,6 @@ void      CollFloat(void* x, float f);                                          
 void      CollWriteDelete(void* x, unsigned a, unsigned b, int argc, void* argv); // 0xa588d0
 void      CollWriteClear(void* x, unsigned a, unsigned b);                      // 0xa58920
 void      CollParseOldData(t_coll* x, int arg2, int arg3, int count, Atom* atoms); // 0xa58cf0
-void      CollWriteList(void* x, uint32_t, const char*, int argc, Atom* argv);  // 0xa58e70
 bool      CollWriteClassNew();                                                  // 0xa58ec0
 
 extern t_symbol    gListSymbol;        // 0x16758ac
@@ -734,7 +735,7 @@ NOINLINE bool FUN_00a58ec0()
     gCollWriteClass = class_new(p->mHash, p->mpName, reinterpret_cast<void*>(CollWriteNew),
                                 0, 0x30, 0, 6, 0);
     bool ok = gCollWriteClass != 0;
-    ok &= class_addlist(gCollWriteClass, reinterpret_cast<void*>(CollWriteList));
+    ok &= class_addlist(gCollWriteClass, reinterpret_cast<void*>(EA::Audio::Eapd::FUN_00a58e70));
     p = gensym(&s, "delete");
     ok &= class_addmethod(gCollWriteClass, reinterpret_cast<void*>(CollWriteDelete),
                           p->mHash, p->mpName, 9, 0);

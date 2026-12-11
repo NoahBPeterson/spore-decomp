@@ -150,7 +150,6 @@ struct LerpChannel {
     float rate;
 };
 
-void __cdecl opDelete(void* p) throw();  // 0xf47380 operator delete
 
 struct ResponseCurveInline {
     void*    mBegin;
@@ -164,7 +163,7 @@ struct ResponseCurveInline {
     ~ResponseCurveInline()
     {
         if (mBegin && mBegin != mPool)
-            opDelete(mBegin);
+            operator delete[](mBegin);
     }
     bool InitFromConfiguration(IAudioConfig* cfg, uint32_t key)
     {

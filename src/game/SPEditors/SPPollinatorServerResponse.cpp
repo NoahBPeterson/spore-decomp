@@ -18,6 +18,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+void f_47410(void*, void*);  // 0x00f47410
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
     void AllocateSelf(unsigned int);  // 0x00429760
@@ -881,7 +882,6 @@ void SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse()
 // the game's allocator entry points that XML_ParserCreate_MM is given
 extern "C" void* __cdecl FUN_006abeb0(size_t size);                  // 0x006abeb0
 extern "C" void* __cdecl FUN_00900b10(void* p, size_t size);       // 0x00900b10
-extern void __cdecl XMLFree(void* p);                        // 0x00f47410
 
 // @ 0x006155f0
 void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
@@ -905,7 +905,7 @@ void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
     gEndHandlers.insert(p);
     gXMLMemorySuite.malloc_fcn = FUN_006abeb0;
     gXMLMemorySuite.realloc_fcn = FUN_00900b10;
-    gXMLMemorySuite.free_fcn = XMLFree;
+    gXMLMemorySuite.free_fcn = (void (__cdecl*)(void*))&f_47410;
     gbDictInit = true;
 }
 

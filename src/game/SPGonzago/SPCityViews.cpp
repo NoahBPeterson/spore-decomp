@@ -32,6 +32,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct ILink;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace Simulator { struct SpatialEffect; }
@@ -803,7 +804,6 @@ extern "C" cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
 void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = ref)
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
-cNounRef*      sub_b3d480();                          // 0x00b3d480 (cdecl, no args)
 void*          sub_b3d240();                          // 0x00b3d240
 Vec3*          Swarm_Normalize(Vec3* out, const Vec3* in);   // 0x006e6df0
 float*         Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
@@ -3011,7 +3011,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     if (VC0(int, C, 0x20) == 0x18ea2cc) {
         void* owner = VC0(void*, C, 0x84);
-        if (sub_b3d480()->sub_ac8d60(owner)) {
+        if (((cNounRef*)SP::CastingManager())->sub_ac8d60(owner)) {
             int v = FI32(C, 0x294);
             int cap = 0x4b0;
             int* sel = (v > 0x4b0) ? &cap : &v;

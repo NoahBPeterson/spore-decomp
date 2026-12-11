@@ -24,6 +24,8 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct MsgRefInit {  // defined in SPGonzago/SPFruitManager.cpp
     MsgRefInit* Ctor();  // 0x0040fd50
 };
@@ -985,7 +987,6 @@ struct PluginWinProc {
 void* gBehaviorEventGlobal = 0;
 
 BehaviorGlobalSingleton* GetBehaviorGlobalSingleton();             // 0x007f93e0
-EA::Messaging::Server* GetMessagingServer();                       // 0x00883860
 void SetMessagingServer(EA::Messaging::Server* s);                 // 0x00883870
 void* GetBehaviorProcProxy(void* eventBase);                       // 0x007fa750
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
@@ -1858,7 +1859,7 @@ void ShutdownBehaviorWorld(IWorldHost* host)
   if (sBehaviorSystemInitialized) {
     IModelWorld* modelWorld = host->GetWorld();
     modelWorld->SetCurrent(sPrevBehaviorWorld);
-    EA::Messaging::Server* server = GetMessagingServer();
+    EA::Messaging::Server* server = EA::Messaging::GetServer();
     SetMessagingServer(0);
     server->Shutdown();
     delete server;
@@ -2243,7 +2244,7 @@ bool EventDispatchHandler::HandleProcessQueue(int msg, void* arg)
 {
   BaseHandle(msg, arg);
   if (msg == 0xc) {
-    GetMessagingServer()->ProcessQueue();
+    EA::Messaging::GetServer()->ProcessQueue();
   }
   return false;
 }

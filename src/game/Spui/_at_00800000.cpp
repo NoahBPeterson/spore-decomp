@@ -23,6 +23,7 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
@@ -397,8 +398,6 @@ VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* ds
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
                             VecRec* dst);                                           // 0x80b970
-void* __cdecl GameAlloc(unsigned int size, const char* name, int a, int b,
-                        const char* file, int line);                                // 0xf473a0
 struct RecVec {
     VecRec* begin;      // +0x00
     VecRec* end;        // +0x04
@@ -479,7 +478,6 @@ typedef unsigned char  u8;
 typedef unsigned int   u32;
 typedef int            i32;
 typedef float          f32;
-void* __cdecl  GameAlloc(size_t size, const char* name, int, int, const char* file, int line);
 void  __stdcall ArrayCopy(void* dst, const void* src, unsigned elemSize, int count, void* copyfn);
 void  __fastcall ElemCopy28(void* dst, const void* src);
 void* __fastcall LayoutCtor(void* self);              // 0x810000
@@ -1158,7 +1156,7 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
     unsigned int newCap = n != 0 ? (unsigned int)n * 2 : 1;
     VecRec* mem = 0;
     if (newCap != 0)
-        mem = (VecRec*)GameAlloc(newCap * 0x34, (const char*)0x13f6b3c, 0, 0,
+        mem = (VecRec*)operator new[](newCap * 0x34, (const char*)0x13f6b3c, 0, 0,
                                  (const char*)0x13ebb38, 0xd1);
     VecRec* mid = UninitCopy(begin, pos, mem);
     DestroyRange(begin, pos, mem);
@@ -1462,7 +1460,7 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor(const void* src)
     layout = 0;
     flag41c = 1;
     void* w = f4 ? f4 : (void*)0x40464100;
-    cSPUILayout* lay = (cSPUILayout*)GameAlloc(0x18, "UI/cSPUIInfoLine", 0, 0, 0, 0);
+    cSPUILayout* lay = (cSPUILayout*)operator new[](0x18, "UI/cSPUIInfoLine", 0, 0, 0, 0);
     if (lay) lay = (cSPUILayout*)LayoutCtor(lay);
     if (lay != layout) {
         if (lay) lay->AddRef();
@@ -1566,7 +1564,7 @@ void __thiscall InfoVec::Insert(cSPUIInfoLine* pos, const cSPUIInfoLine* val)
     i32 n = (i32)((u8*)end - (u8*)begin) / 0x42c;
     u32 newCap = n ? (u32)n * 2 : 1;
     u8* mem;
-    if (newCap) mem = (u8*)GameAlloc(newCap * 0x42c, "EASTL", 0, 0, "vector.h", 0xd1);
+    if (newCap) mem = (u8*)operator new[](newCap * 0x42c, "EASTL", 0, 0, "vector.h", 0xd1);
     else        mem = 0;
     cSPUIInfoLine* b = begin;
     u8* p = (u8*)VecCopyCtor(b, pos, mem);

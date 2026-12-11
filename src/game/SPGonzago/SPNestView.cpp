@@ -13,6 +13,8 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace SP {
 struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetPropThemeID();  // 0x0113ae10
@@ -115,7 +117,6 @@ extern void* gVtableEgg;
 struct cToolOwner_s00e8_df50 {
 };
 extern "C" cToolOwner_s00e8_df50* __cdecl DramaManagerInstance();          // 0x00d51660
-extern "C" void* __cdecl FUN_00401090();                // 0x00401090 the species manager
 struct cSpeciesMgr_s00e8_df50 {
 };
 struct cNestHerd_s00e8_df50 {                           // the herd a nest belongs to
@@ -488,7 +489,7 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
     key.mGroup = 0;
 
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-        void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetAvatarProfile();
+        void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
         if (pNest->GetSpeciesProfile() == pAvatarProfile) {
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
             int nState = 0;

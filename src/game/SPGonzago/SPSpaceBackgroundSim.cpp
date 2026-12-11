@@ -20,6 +20,16 @@
 #include <math.h>
 #include <string.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteObjectId_lookup(Simulator::ISerializerWriteStream*, void*); }  // 0x00bd1780
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // unnamed retail callees and globals (address in the comment)
 extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
@@ -53,7 +63,6 @@ static inline void** VTP(void* o) { return *(void***)o; }
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 __declspec(noinline) void* FUN_01021260();  // 0x01021260 (stays in the slice: not this object's)
-void* FUN_01021300();  // 0x01021300 (stays in the slice: not this object's)
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -175,16 +184,10 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_1150[8];    // 0x15b70d0  (stride 0x3c)
-void FUN_00572810();
-void FUN_0057cde0();
-void FUN_00675ca0();
-void FUN_00ac8050();
 extern "C" void FUN_00ac88f0();
-void FUN_00acbb80();
 extern "C" void FUN_00b6f550();
 extern "C" void FUN_00b6f860();
 extern "C" void FUN_00bca960();
-void FUN_00bd1780();
 extern "C" void FUN_00bdd350();
 struct IStreamWrite; struct SpatialObjectVector;
 extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects);  // 0x00c43790
@@ -308,7 +311,7 @@ extern "C" int FUN_01021240()
 // @ 0x01021370
 void* FUN_01021370()
 {
-    if (FUN_01021300()) {
+    if (SP::GetPlayerEmpire()) {
         void* home = cEmpireGetHomePlanet(SP::GetPlayerEmpire());
         if (home) return cEmpireGetHomePlanet(SP::GetPlayerEmpire());
         void* ap = FUN_01021260();
@@ -612,10 +615,10 @@ void PropTableInit_1150()
     PropDesc d;
     d.name = "mMillisecondsSinceLastUpdate"; d.hash = 0x366df4cu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
     d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_0057cde0;
+    d.f38 = (void*)&Simulator::ToXmlInt32;
     d.offset = 0u;
     g_props_1150[0] = d;
 
@@ -624,7 +627,7 @@ void PropTableInit_1150()
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c3b930;
     d.f28 = (void*)&FUN_00bdd350; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
-    d.f38 = (void*)&FUN_00ac8050;
+    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 4u;
     g_props_1150[1] = d;
 
@@ -633,43 +636,43 @@ void PropTableInit_1150()
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_010213f0;
     d.f28 = (void*)&FUN_00bca960; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
-    d.f38 = (void*)&FUN_00ac8050;
+    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 8u;
     g_props_1150[2] = d;
 
     d.name = "mCurrentContext"; d.hash = 0x366e013u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
     d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_0057cde0;
+    d.f38 = (void*)&Simulator::ToXmlInt32;
     d.offset = 0x10u;
     g_props_1150[3] = d;
 
     d.name = "mRotationRateFactor"; d.hash = 0x366e045u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
     d.f30 = (void*)&FormatFloat; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00acbb80;
+    d.f38 = (void*)&Simulator::ToXmlFloat;
     d.offset = 0x14u;
     g_props_1150[4] = d;
 
     d.name = "mPlayerEmpire"; d.hash = 0x366e0c2u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseULong;
     d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00675ca0;
+    d.f38 = (void*)&Simulator::ToXmlUint32;
     d.offset = 0x18u;
     g_props_1150[5] = d;
 
     d.name = "mTribeCivRelationships"; d.hash = 0x6494431u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_01021b70;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&Simulator::WriteObjectId_lookup; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
-    d.f38 = (void*)&FUN_00ac8050;
+    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 0xcu;
     g_props_1150[6] = d;
 

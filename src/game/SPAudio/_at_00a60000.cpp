@@ -4,13 +4,13 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1403934[];
-extern "C" void FUN_00a64a10();
 extern "C" char g_13f5b98[];
 
 #include <intrin.h>
 #include <string.h>
 #include "game/types.h"
 #include <new>
+namespace EA { namespace Audio { namespace Eapd { int PauseCanvas(void*); } } }  // 0x00a64a10
 struct RBNode;
 namespace EA {
 namespace Random {
@@ -2156,7 +2156,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 {
     void* sys = SystemGetAssetManager();
-    AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)FUN_00a64a10);
+    AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)&EA::Audio::Eapd::PauseCanvas);
     e->mKind10 = 1;
     e->mFloat14 = (float)v;
 }

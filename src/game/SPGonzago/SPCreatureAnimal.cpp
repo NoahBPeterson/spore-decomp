@@ -6,6 +6,21 @@
 #include "SP/cGameBundleContainer.h"
 #include <float.h>
 #include <stdlib.h>
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadTimer(Simulator::ISerializerReadStream*, void*); }  // 0x00ae3470
+void NoOp();  // 0x00c2e4e0
+namespace eastl { class allocator; }
+void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // ---- items of slice s013329c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -46,7 +61,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -65,7 +79,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -139,7 +153,6 @@ namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
 namespace Simulator {
-bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
@@ -148,13 +161,10 @@ namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 bool Validate_00ae3310();
@@ -163,10 +173,8 @@ namespace Simulator {
 extern "C" bool FUN_00b6f550();
 }
 namespace Simulator {
-bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);      // 0x00ae3430
@@ -175,13 +183,10 @@ namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);    // 0x00ae3450
 }
 namespace Simulator {
-void ReadText_00693150(const string8_s0133_29c0& text, void* pData);             // 0x00693150
 }
 namespace Simulator {
-void WriteText_00695080(char* pBuffer, void* pData);                  // 0x00695080
 }
 namespace Simulator {
-bool ToXml_00ae5720(void* pData, const char* pName, int depth);       // 0x00ae5720
 }
 namespace Simulator {
 bool Read_00b20540(ISerializerReadStream* pStream, void* pData);      // 0x00b20540
@@ -190,7 +195,6 @@ namespace Simulator {
 bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);      // 0x00b6e3a0
 }
 namespace Simulator {
-bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);    // 0x00ac88c0
 }
 namespace Simulator {
 bool Read_00bd0d50(ISerializerReadStream* pStream, void* pData);      // 0x00bd0d50
@@ -223,23 +227,23 @@ void InitSPCreatureAnimalAttributes()
 {
 #undef DECL_FAMILY  // the declarations above are all the table below needs
     ADD_TO(cSPCreatureAnimal_sAttributes, 0, "mPlayerAlertState", 0xd2708c85, 0x101c,
-           Read_00572810_r0, Write_00572840_r0, ReadText_00692ff0_r0, WriteText_00694ee0,
-           Validate_00b1fbf0_r0, ToXml_0057cde0)
+           Read_00572810_r0, Write_00572840_r0, ReadText_00692ff0_r0, (void (__cdecl*)(char*, void*))&FormatUInt32,
+           Validate_00b1fbf0_r0, Simulator::ToXmlInt32)
     ADD_TO(cSPCreatureAnimal_sAttributes, 1, "mNextSpecies", 0x03f6565d, 0x1004,
-           ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-           Validate_00b1fbf0_r1, ToXml_00ae5720)
+           ReadKey_00ae3430, Write_00ae3450, (void (__cdecl*)(const string8_s0133_29c0&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB,
+           Validate_00b1fbf0_r1, Simulator::ToXmlResourceKey)
     ADD_TO(cSPCreatureAnimal_sAttributes, 2, "mHerd", 0x72ae9fe0, 0x1674,
-           Read_00b20540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
-           FUN_00b6f550, ToXml_00ac8050)
+           Read_00b20540, FUN_00bca960, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+           FUN_00b6f550, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 3, "mNoDamageTimer", 0x05c02449, 0xfc0,
-           Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0,
-           Validate_00ae3310, ToXml_00ac8050)
+           Simulator::ReadTimer, Write_00ae3490, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+           Validate_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 4, "mLastAvatarDamageTimer", 0x05ee740c, 0xfe0,
-           Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0,
-           Validate_00ae3310, ToXml_00ac8050)
+           Simulator::ReadTimer, Write_00ae3490, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+           Validate_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 5, "mPregnantEggs", 0x52709079, 0x1678,
-           Read_00572810_r5, Write_00572840_r5, ReadText_00692ff0_r5, WriteText_00694ee0,
-           Validate_00b1fbf0_r5, ToXml_0057cde0)
+           Read_00572810_r5, Write_00572840_r5, ReadText_00692ff0_r5, (void (__cdecl*)(char*, void*))&FormatUInt32,
+           Validate_00b1fbf0_r5, Simulator::ToXmlInt32)
     ADD_TO(cSPCreatureAnimal_sAttributes, 6, "mUntargetDistanceTime", 0x021d2388, 0x167c,
            Read_00572810_r6, Write_00ac88f0_r6, ReadText_006930b0_r6, WriteText_00694fc0_r6,
            Validate_00b1fbf0_r6, ToXml_00acbb80_r6)
@@ -247,11 +251,11 @@ void InitSPCreatureAnimalAttributes()
            Read_00572810_r7, Write_00572840_r7, ReadText_00693090_r7, WriteText_00694f00_r7,
            Validate_00b1fbf0_r7, ToXml_00675ca0_r7)
     ADD_TO(cSPCreatureAnimal_sAttributes, 8, "mPersonality", 0x72709236, 0x1684,
-           Read_00572810_r8, Write_00572840_r8, ReadText_00692ff0_r8, WriteText_00694ee0,
-           Validate_00b1fbf0_r8, ToXml_0057cde0)
+           Read_00572810_r8, Write_00572840_r8, ReadText_00692ff0_r8, (void (__cdecl*)(char*, void*))&FormatUInt32,
+           Validate_00b1fbf0_r8, Simulator::ToXmlInt32)
     ADD_TO(cSPCreatureAnimal_sAttributes, 9, "mColor", 0x042a2b01, 0x1010,
-           Read_00b6e3a0, Write_00ac88c0, ReadText_00c2e4e0, WriteText_00692fb0,
-           Validate_00b1fbf0_r9, ToXml_00ac8050)
+           Read_00b6e3a0, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+           Validate_00b1fbf0_r9, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 10, "mCharmDamage", 0x0666441b, 0x1694,
            Read_00572810_r10, Write_00ac88f0_r10, ReadText_006930b0_r10, WriteText_00694fc0_r10,
            Validate_00b1fbf0_r10, ToXml_00acbb80_r10)
@@ -259,7 +263,7 @@ void InitSPCreatureAnimalAttributes()
            Read_00572810_r11, Write_00ac88f0_r11, ReadText_006930b0_r11, WriteText_00694fc0_r11,
            Validate_00b1fbf0_r11, ToXml_00acbb80_r11)
     ADD_TO(cSPCreatureAnimal_sAttributes, 12, "mpCharmer", 0x06664454, 0x1698,
-           Read_00bd0d50, Write_00bd17b0, ReadText_00c2e4e0, WriteText_00692fb0,
-           FUN_00bcd450, ToXml_00ac8050)
+           Read_00bd0d50, Write_00bd17b0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+           FUN_00bcd450, Simulator::ToXmlObjectPtr)
 }
 }  // namespace Simulator

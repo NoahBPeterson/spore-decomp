@@ -15,6 +15,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t kIntFormat[];                      // 0x013f01bc
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace SP { class cSPPaletteItem; }
 struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void RemoveToolVector1bc();  // 0x00c461d0
@@ -205,7 +208,6 @@ public:
     int FUN_00c615c0(int deltaMs);                      // 0x00c615c0
 };
 extern "C" void* __cdecl SpaceGameGet();                           // 0x01002bd0
-cTerraformingManager* __cdecl TerraformingManager();    // 0x00b3d430
 void __cdecl WStr_Format(wstring* pOut, const wchar_t* pFormat, int value);  // 0x0041e050
 extern const wchar_t kIntFormat[];                      // 0x013f01bc
 extern const ResourceKey kNoPlanetKey;                  // 0x01693170
@@ -260,7 +262,6 @@ struct Mission {
 };
 void* FUN_01021260();
 void* FUN_01021080();
-void* FUN_01021300();
 void* FUN_00b3d430();
 char  FUN_005f78f0(const void* a, const void* b);
 char  FUN_00c70150(void* civs, void* owner, int flag);
@@ -321,11 +322,11 @@ bool cSPMissionTerraform::IsStageOneComplete()
         return false;
     int score = GetTargetTerraformScore();
     ResourceKey value;
-    bool bLevelA = *TerraformingManager()->QueryLevelValues(&value, score, 0x6d60a1cc, 0) !=
+    bool bLevelA = *((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&value, score, 0x6d60a1cc, 0) !=
                    kNoPlanetKey;
-    bool bLevelB = *TerraformingManager()->QueryLevelValues(&value, score, 0x29c388a, 0) !=
+    bool bLevelB = *((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&value, score, 0x29c388a, 0) !=
                    kNoPlanetKey;
-    bool bLevelC = *TerraformingManager()->QueryLevelValues(&value, score, 0x3a8be428, 0) !=
+    bool bLevelC = *((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&value, score, 0x3a8be428, 0) !=
                    kNoPlanetKey;
     bool bToolA = false;
     bool bToolB = false;
@@ -370,9 +371,9 @@ bool cSPMissionTerraform::IsStageTwoComplete()
     ResourceKey faceKey;
     ResourceKey valueKey;
     int score = GetTargetTerraformScore();
-    bool bFaceA = *TerraformingManager()->QueryFaceValues(&faceKey, score, 0, 0) != kNoPlanetKey;
-    bool bFaceB = *TerraformingManager()->QueryFaceValues(&valueKey, score, 1, 0) != kNoPlanetKey;
-    bool bValue = *TerraformingManager()->QueryValue(&valueKey, score, 0) != kNoPlanetKey;
+    bool bFaceA = *((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&faceKey, score, 0, 0) != kNoPlanetKey;
+    bool bFaceB = *((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&valueKey, score, 1, 0) != kNoPlanetKey;
+    bool bValue = *((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&valueKey, score, 0) != kNoPlanetKey;
     int faces = (bFaceB ? 1 : 0) + (bFaceA ? 1 : 0);
     int values = bValue ? 1 : 0;
     int countA = 0;
@@ -444,7 +445,7 @@ float cSPMissionTerraform::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
     float value = FUN_00c44d00(pPlanet, arg);
     if (0.0f < value) {
         int score = GetTargetPlanetScore();
-        int level = TerraformingManager()->GetTerraformLevel(pPlanet);
+        int level = ((cTerraformingManager*)SP::TerraformingManager())->GetTerraformLevel(pPlanet);
         if (score == -1) {
             if (level == 3)
                 return 1.0f;
@@ -557,15 +558,15 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
         int score = GetTargetTerraformScore();
         ResourceKey k1, k2, k3;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryLevelValues(&k2, score, 0x029c388a, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k2, score, 0x029c388a, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryLevelValues(&k3, score, 0x3a8be428, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k3, score, 0x3a8be428, 0),
                 (void*)0x01693170))
             break;
 
@@ -588,22 +589,22 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
         int score = GetTargetTerraformScore();
         ResourceKey k1, k2, k3;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryFaceValues(&k1, score, 0, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k1, score, 0, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryFaceValues(&k2, score, 1, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k2, score, 1, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryValue(&k3, score, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&k3, score, 0),
                 (void*)0x01693170))
             break;
 
         if (*(int*)((char*)this + 0x78) == (int)0xd85005e9) {
             void* p = ((SP::cSPMission*)this)->GetTargetPlanet();
             int civs = *(int*)((char*)p + 0x13c);
-            if (((Mission*)FUN_01021300())->FUN_00c308e0(civs)) {
+            if (((Mission*)SP::GetPlayerEmpire())->FUN_00c308e0(civs)) {
                 if (*(int*)((char*)this + 0x1f0) == 3)
                     break;
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)

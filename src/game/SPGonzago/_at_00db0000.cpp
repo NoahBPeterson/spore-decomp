@@ -10,6 +10,12 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+struct cCombatant_s00cc_15b0;
+struct cTribe;
+cCombatant_s00cc_15b0* GetBestCityTarget(cTribe*, cCombatant_s00cc_15b0*);  // 0x00cc15b0
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
 };
@@ -144,7 +150,6 @@ struct MissionRecord {
 struct StarMgrObj {
     Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
 };
-int    __cdecl GetPlayerEmpireID();           // 0x01021090
 TriggerMgr* __cdecl GetTriggerMgr();          // 0x00b3d4d0
 UfoSim* __cdecl GetUFOSimulator();            // 0x00ffbe50
 PlanetRecord* __cdecl GetActivePlanetRecord();// 0x010212a0
@@ -304,7 +309,6 @@ extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning();         // 0x
 extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record);   // 0x01029a10 IsValidSpaceCommTarget
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
-void*  __cdecl f_01021300();                          // 0x01021300 GetPlayerEmpire
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
@@ -314,7 +318,6 @@ namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
 void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
-void*  __cdecl f_00cc15b0(char* entity, void* calc);  // 0x00cc15b0
 void*  __cdecl f_00ffbe50();                          // 0x00ffbe50 SP::GetUFOSimulator
 struct Rng { };
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
@@ -392,8 +395,8 @@ float __cdecl FUN_00dbed50(UfoBehaviour* self)
 float __cdecl FUN_00dbed70(EmpireRef* obj)
 {
     int const id = obj->GetEmpireID();
-    if (id != GetPlayerEmpireID()) {
-        if (!((RelMgr*)SP::RelationshipManager())->IsAllied(obj->GetEmpireID(), GetPlayerEmpireID())) return 1.0f;
+    if (id != SP::GetPlayerEmpireID()) {
+        if (!((RelMgr*)SP::RelationshipManager())->IsAllied(obj->GetEmpireID(), SP::GetPlayerEmpireID())) return 1.0f;
     }
     return 0.0f;
 }
@@ -977,7 +980,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 
     void* handle;
     if (ship != 0) {
-        handle = (void*)f_00cc15b0((char*)ship, self->mSelf.Slot54());
+        handle = (void*)GetBestCityTarget((cTribe*)ship, (cCombatant_s00cc_15b0*)(self->mSelf.Slot54()));
     } else {
         handle = place != 0 ? (char*)place + 0x508 : 0;
     }
@@ -1009,7 +1012,7 @@ bool f_00dbfe80(Behaviour* self)
         if ((unsigned)t <= 8)
             setId = kSetiByType[t];
         else
-            setId = (void*)empire == f_01021300() ? 0xea351526u : 0u;
+            setId = (void*)empire == SP::GetPlayerEmpire() ? 0xea351526u : 0u;
 
         void* aud = GetSystemAT();
         void* audSys = 0;

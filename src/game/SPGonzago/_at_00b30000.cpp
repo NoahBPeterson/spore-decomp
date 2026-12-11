@@ -18,6 +18,9 @@ using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 struct Vec3;
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
@@ -163,8 +166,6 @@ void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
     return operator_new(n, name, a, b, c, d);
 }
-World*       __cdecl GetGonzagoModelWorld();             // 0xb3d520
-SceneB*      __cdecl GetSceneB();                        // 0xb3d320
 struct NounInfo { char pad[0xc4]; Vec3 v; };
 struct NounMgr { NounInfo* Get(); };                     // 0xb25f40
 NounMgr*     __stdcall GetNounManager(u32 id);           // 0xb3d300
@@ -218,7 +219,6 @@ extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
 struct TerrainMgr_s00b3 {
     void* Fn1(int a, bool b);                              // 0x00b1daf0
 };
-extern TerrainMgr_s00b3* __cdecl Gonzago_Fn1();            // 0xb3d320  returns the terrain manager global
 extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
 struct SlotMessage_s00b3 {
 };
@@ -1258,7 +1258,7 @@ bool __stdcall PickSegment(Thing* obj, Vec3* a, Vec3* b, Vec3* out)
         if (c)
             return ((Simulator_cCreatureBase*)c)->TraceTo(a, b, out);
     }
-    World* w = GetGonzagoModelWorld();
+    World* w = (World*)SP::GonzagoModelWorld();
     if (w)
         w->AddRef();
     Handle* h = obj->GetHandle();
@@ -1299,7 +1299,7 @@ bool Owner::FindNearest(Vec3* pos, float r, u32 p4, RefObj** out)
         *out = 0;
         old->Release();
     }
-    World* w = GetGonzagoModelWorld();
+    World* w = (World*)SP::GonzagoModelWorld();
     if (w)
         w->AddRef();
     if ((w && w->Cast(pos, r, &vbeg, &f)) || w1->Cast(pos, r, &vbeg, &f)) {
@@ -1340,7 +1340,7 @@ bool Owner::Pick(int a, int b, u32 d, RefPtr* r, Vec3* out, u8 e)
     f.type = e;
     f.z = 0;
     f.e = d;
-    Obj* o = GetGonzagoModelWorld()->Pick(a, b, 0, &loc, 0, &f, 0, 0);
+    Obj* o = ((World*)SP::GonzagoModelWorld())->Pick(a, b, 0, &loc, 0, &f, 0, 0);
     if (!o) {
         o = w1->Pick(a, b, 0, &loc, 0, &f, 0, 0);
         if (!o)
@@ -1365,7 +1365,7 @@ float GetEditorFloat()
     Prop* p;
     if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
-    PropList* t = GetSceneB()->Fn2();
+    PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
     if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
     return f;
@@ -1582,7 +1582,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (w) {
                 w->v00();
-                void* b = Gonzago_Fn1()->Fn1((int)p, false);
+                void* b = ((TerrainMgr_s00b3*)SP::GameModeManager())->Fn1((int)p, false);
                 w->v18(b, 0);
                 w->v04();
                 return 0;

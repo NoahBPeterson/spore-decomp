@@ -37,6 +37,7 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct SPShape {  // defined in SPGonzago/SweepQueries.cpp
     SPShape* InitDefault();  // 0x00af4da0
 };
@@ -348,7 +349,6 @@ struct Pm_s00c289b0 {
 	float HeightAt(const Vec3_s00c289b0* in);                                        // 0x00b7ecc0
 };
 struct Chunk_s00c296b0 { char _pad[0x100]; };   // 0x00af4da0
-void*  __cdecl F_GetTriggerMgr();                        // 0x00b3d4d0
 void*  __cdecl F_GetCurrentGameMode();                   // 0x00b5b800
 extern Vec3_s00c289b0 g_168dd78_s00c2_89b0;   // 0x0168dd78
 struct C_s00c296b0
@@ -1509,7 +1509,7 @@ extern "C" bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3
 
 	if ((self->m110 & 0x1000) == 0)
 	{
-		int st = *(int*)((char*)F_GetTriggerMgr() + 0x2c);
+		int st = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
 		bool skip = (st == 1 || st == 2) || (iVar8 < 2 && self->mF90 == 0);
 		if (skip)
 		{

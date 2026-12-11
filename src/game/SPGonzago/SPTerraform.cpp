@@ -251,7 +251,6 @@ struct cTerraformMgr
 };
 struct cPlantFloodMgr { void Flood(bool b); };                             // 0x00b2bf10
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
-cPlantSpeciesManager* PlantSpeciesManager();       // 0x00b3d420
 cAnimalSpeciesManager* AnimalSpeciesManager();     // 0x00b3d450
 cTerraformMgr* TerraformingManager();              // 0x00b3d430
 extern "C" cCubemapState* CubemapState();                     // 0x00f48a60
@@ -304,7 +303,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			int n = (int)(data->mPlantKeysEnd - data->mPlantKeysBegin);
 			for (int i = 0; i < n; ++i)
 			{
-				cPlantSpecies* species = PlantSpeciesManager()->GetSpeciesFromID(&data->mPlantKeysBegin[i]);
+				cPlantSpecies* species = ((cPlantSpeciesManager*)SP::PlantSpeciesManager())->GetSpeciesFromID(&data->mPlantKeysBegin[i]);
 				if (species)
 				{
 					cInventoryItem* item = 0;

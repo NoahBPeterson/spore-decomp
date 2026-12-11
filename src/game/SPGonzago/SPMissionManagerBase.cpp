@@ -15,6 +15,12 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+void NoOp();  // 0x00c2e4e0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -41,7 +47,6 @@ using eastl::rbtree_node_base;
 extern "C" bool __cdecl WriteUint32(void* stream, const void* src, int count, int endian);  // 0x0093aa70
 
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl FUN_00b3d400();
 extern "C" bool __cdecl ReadInt32(void* stream, void* dst, int count, int endian);          // 0x0093a780
 #define ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -109,7 +114,6 @@ struct VecOps {
 struct VecOps2 {
     void __thiscall EraseRange(void* first, void* last);                             // 0x00e25bd0 (this = &vec)
 };
-void* __cdecl FUN_00b3d400();                        // 0x00b3d400  mission-card panel getter
 struct StrategyCallee {
 };
 struct TutCallee {
@@ -281,7 +285,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -300,7 +303,7 @@ struct Attribute : SP::cDataSerializerGeneric
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -348,13 +351,10 @@ struct Attribute : SP::cDataSerializerGeneric
 };
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0132_0f20& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool Read_00c95780(ISerializerReadStream* pStream, void* pData);
@@ -472,7 +472,7 @@ void __thiscall MissionMgr::Write(ISerializer* s)
 void __thiscall MissionMgr::RefreshAll(int a, int b)
 {
     (void)a; (void)b;
-    PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
+    PanelCallee* panel = (PanelCallee*)SP::Timeline();
     IRefLite** begin = mObjectsBegin;
     IRefLite** end = mObjectsEnd;
     MissionStrategy* best = 0;
@@ -537,7 +537,7 @@ void __thiscall MissionMgr::RefreshCards()
 {
     SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)SP::SimTicker();
     ticker->AddTicker(this);
-    PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
+    PanelCallee* panel = (PanelCallee*)SP::Timeline();
     if (!panel) return;
     if (mCard68 && !panel->HasMissionCard(mCard68))
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard68, 0, 1, 0);
@@ -564,9 +564,9 @@ bool __thiscall MMgr::IsTracked(void* p)
 void __thiscall MMgr::ClearCard(void* p)
 {
     if (p == *(void**)((char*)this + 0x68)) {
-        if (FUN_00b3d400()) {
+        if (SP::Timeline()) {
             void* card = *(void**)((char*)this + 0x68);
-            ((cUIMissionCardPanel_s00e1_7c10*)FUN_00b3d400())->RemoveMissionCard(card);
+            ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->RemoveMissionCard(card);
         }
         IRefLite* c = *(IRefLite**)((char*)this + 0x68);
         if (c) {
@@ -1015,27 +1015,27 @@ void InitMissionAttributes()
 {
     {
         Attribute a("mCreatureMissionList", 0x940fd9b5, 0x14, Read_00b701b0, FUN_00aca730,
-                    ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f860, ToXml_00c6c390);
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b6f860, ToXml_00c6c390);
         sMissionAttributes[0] = a;
     }
     {
         Attribute a("mCreatureMissionMap", 0x53540b3, 0x28, Read_00b6fb20, Write_00b6fc90,
-                    ReadText_00c2e4e0, WriteText_00692fb0, Valid_00cd36f0, ToXml_00cd3920);
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00cd36f0, ToXml_00cd3920);
         sMissionAttributes[1] = a;
     }
     {
         Attribute a("mSpeciesMissionMap", 0xf40fd9b4, 0x48, Read_00b70290, Write_00b6ffa0,
-                    ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6fd80, ToXml_00b70410);
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b6fd80, ToXml_00b70410);
         sMissionAttributes[2] = a;
     }
     {
         Attribute a("mpDisplayedSpeciesMission", 0xb40fd9ab, 0x68, Read_00b6fa00, FUN_00bca960,
-                    ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f550, ToXml_00ac8050);
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b6f550, Simulator::ToXmlObjectPtr);
         sMissionAttributes[3] = a;
     }
     {
         Attribute a("mpDisplayedTutorialMission", 0xb40fd9ac, 0x6c, Read_00b6fa30, FUN_00bca960,
-                    ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f550, ToXml_00ac8050);
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b6f550, Simulator::ToXmlObjectPtr);
         sMissionAttributes[4] = a;
     }
 }

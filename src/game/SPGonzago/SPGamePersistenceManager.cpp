@@ -3,6 +3,18 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace SP { class cIObjectDatabaseOStream; }
+void FUN_00ba7590(SP::cIObjectDatabaseOStream*, char*);  // 0x00ba7590
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteKey(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3450
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadGameTime(Simulator::ISerializerReadStream*, void*); }  // 0x00b26970
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // ---- items of slice s01318c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -43,7 +55,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -64,7 +75,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -169,7 +180,6 @@ namespace Simulator {
 bool Read_00b21e60(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00b26970(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00b1fbf0(ISerializerReadStream* pStream, void* pData);
@@ -211,7 +221,6 @@ namespace Simulator {
 bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ba7590(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
@@ -223,7 +232,6 @@ namespace Simulator {
 extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_8c70& text, void* pData);
@@ -271,19 +279,15 @@ namespace Simulator {
 bool Validate_00d011e0();
 }
 namespace Simulator {
-bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00675ca0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00ae5720(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00c6c390(void* pData, const char* pName, int depth);
@@ -392,27 +396,27 @@ void InitGameSnapshotAttributes()
 {
     ADD_SNAP(0, "mFileVersionMajor", 0x4162d88, 0xc, Read4i<0>, Write4i<0>, ReadTexti<0>, WriteTexti<0>, AlwaysValidi<0>, ToXmli<0>)
     ADD_SNAP(1, "mFileVersionMinor", 0x4162d89, 0x10, Read4i<1>, Write4i<1>, ReadTexti<1>, WriteTexti<1>, AlwaysValidi<1>, ToXmli<1>)
-    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, FUN_00bab620, Write_00ba7590, ReadTexti<2>, WriteTexti<2>, Validate_00d011e0, FUN_00fe4be0)
-    ADD_SNAP(3, "mTimeStamp", 0x4162d8b, 0x30, Read_00b26970, Write_00b26990, ReadTexti<3>, WriteTexti<3>, AlwaysValidi<3>, ToXml_00ac8050)
+    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, FUN_00bab620, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7590, ReadTexti<2>, WriteTexti<2>, Validate_00d011e0, FUN_00fe4be0)
+    ADD_SNAP(3, "mTimeStamp", 0x4162d8b, 0x30, Simulator::ReadGameTime, Write_00b26990, ReadTexti<3>, WriteTexti<3>, AlwaysValidi<3>, Simulator::ToXmlObjectPtr)
     {
         Attribute a;
         a.name = "mGameMode";
         a.id = 0x4162d8c;
         a.pCurrentObject = 0;
         a.setDefaultFunction = SetDefault_00b269b0;
-        a.offsetFunction = DefaultOffset;
+        a.offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         a.readFunction = Read4i<4>;
         a.writeFunction = Write4i<4>;
         a.readTextFunction = ReadText_00692ff0;
         a.writeTextFunction = WriteText_00694ee0;
         a.validateFunction = AlwaysValidi<4>;
-        a.toXmlFunction = ToXml_0057cde0;
+        a.toXmlFunction = Simulator::ToXmlInt32;
         gGameModeDefault = (const char*)&g_01654c01;
         a.offset = 0x54;
         *(Attribute*)&GameSnapshot_sAttributes[4] = a;
     }
-    ADD_SNAP(5, "mbSnapshot", 0x64bc1cf, 0x58, FUN_00ac8750, FUN_00ac8780, ReadTexti<5>, WriteText_00694fa0, AlwaysValidi<5>, ToXml_0057ce00, SetDefault_00b269d0)
-    ADD_SNAP(6, "mCurrentPlanetKey", 0x64be534, 0x5c, ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValidi<6>, ToXml_00ae5720)
+    ADD_SNAP(5, "mbSnapshot", 0x64bc1cf, 0x58, FUN_00ac8750, FUN_00ac8780, ReadTexti<5>, WriteText_00694fa0, AlwaysValidi<5>, Simulator::ToXmlBool, SetDefault_00b269d0)
+    ADD_SNAP(6, "mCurrentPlanetKey", 0x64be534, 0x5c, ReadKey_00ae3430, Simulator::WriteKey, ReadText_00693150, WriteText_00695080, AlwaysValidi<6>, Simulator::ToXmlResourceKey)
     g_0167e068 = 0;
 }
 }  // namespace Simulator

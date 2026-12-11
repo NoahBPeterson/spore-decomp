@@ -3,6 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_ee9b2232(Simulator::ISerializerReadStream*, void*); }  // 0x00ae9e00
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // ---- items of slice s00553cc0 begin (verbatim: the EASTL reconstruction the class instantiation needs)
 // Slice s00553cc0: EASTL template instances used by SP::Pollen (cAssetDirectory / cAssetMetadata):
@@ -679,7 +683,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -698,7 +701,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -741,7 +744,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -836,7 +839,6 @@ namespace Simulator {
 bool Read_00ae97b0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00ae9e00(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00ae9e30(ISerializerReadStream* pStream, void* pData);
@@ -969,8 +971,8 @@ void InitCommEventAttributes()
     ADD(5,  "mDialogID", 0x037add3f, 0x3c, INT_ATTR(Int_mDialogID))
     ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, Read_00ae97b0, FUN_00bca960, FUN_00b6f550))
     ADD(7,  "mPriority", 0x037add41, 0x44, INT_ATTR(Int_mPriority))
-    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Read_00ae9e00, FUN_00bca960, FUN_00b6f550))
-    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Read_00ae9e00, FUN_00bca960, FUN_00b6f550))
+    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Simulator::ReadObjectPtr_ee9b2232, FUN_00bca960, FUN_00b6f550))
+    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Simulator::ReadObjectPtr_ee9b2232, FUN_00bca960, FUN_00b6f550))
     ADD(10, "mpTargetCivilization", 0x037add45, 0x2c, PTR_ATTR(cCivilization, Read_00ae9e30, FUN_00bca960, FUN_00b6f550))
     ADD(11, "mpSourceCivilization", 0x037add46, 0x28, PTR_ATTR(cCivilization, Read_00ae9e30, FUN_00bca960, FUN_00b6f550))
     ADD(12, "mbVisibleInGalaxy", 0x037add47, 0x30, BOOL_ATTR)

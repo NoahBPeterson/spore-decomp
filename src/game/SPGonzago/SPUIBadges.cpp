@@ -6,6 +6,7 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
@@ -40,7 +41,6 @@ void* __cdecl FUN_00575ea0(void* self);                // 0x00575ea0 GetDefaultI
 void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
 void  __cdecl FUN_00e30a60(void* self, void* a);       // 0x00e30a60
 s32   __cdecl FUN_00febe90(void* self);                // 0x00febe90
-void* __cdecl FUN_00feb9f0();                          // 0x00feb9f0 SP::GetMissionManager
 void  __cdecl FUN_00fe3cc0(void* self, void* a);       // 0x00fe3cc0
 void* __cdecl FUN_00f67d90(void* self);                // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 u8    __cdecl FUN_00c772c0(void* self, u32 id);        // 0x00c772c0
@@ -205,7 +205,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
       return false;
     }
     if (*(void**)(m + 0x14) != 0) {
-      void* mm = FUN_00feb9f0();
+      void* mm = SP::GetMissionManager();
       s32 lvl = ((s32(__thiscall*)(void*))FUN_00febe90)(mm);
       if (lvl >= 3) {
         u32 box[3];

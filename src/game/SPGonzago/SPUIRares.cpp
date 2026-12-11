@@ -10,6 +10,7 @@
 #include "Spui/SPUIHelpers.h"
 #include <math.h>
 #include <intrin.h>
+#include "SP/GonzagoSystems.h"
 namespace SP {
 struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void ShutdownCard();  // 0x00e18810
@@ -58,7 +59,6 @@ public:
     virtual void v08();          // +0x08
     virtual void v0c();          // +0x0c
 };
-void*  FUN_00b3d3f0();
 void*  PropertyManager_67de30();
 void   RemoveHandler_571db0(void*, void*, void*, void*, void*);
 void   KillSetiEffects_435ed0(void* a, int id);
@@ -498,7 +498,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
                 sys = ((TcRp)VTS(sys, 0x20))(sys);
             KillSetiEffects_435ed0(sys, 0x806318da);
             empireFromB(this)->PopulateLeft_01064b60();
-            void* sim = FUN_00b3d3f0();
+            void* sim = SP::MissionUI();
             ((VecHolder*)((SimSlot*)sim)->mpE30)->remove_head(v);
         }
     }

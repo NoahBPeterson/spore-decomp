@@ -17,6 +17,9 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+void RemovePosseMember(void*, int, char, char);  // 0x00d53490
+void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
 namespace SP { class cSPCreatureAnimal; }
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPCommParser.cpp
@@ -218,7 +221,6 @@ struct NounMgr { };               // 0x00b1fdb0
 NounMgr* NounManager();                              // 0x00b3d300
 struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816f0 (ret 8)
 PlanetModelT* PlanetModel();                         // 0x00b3d350
-void FUN_00d99e20(const Vec3* pos, Vec3* res);       // cdecl
 struct cCreatureHungerView {
 };
 extern const float kPosseHungerClamp;                // 0x01687a00
@@ -535,7 +537,6 @@ extern "C" void* __cdecl FUN_00c04590();                                    // 0
 void          PosseSim_QueueEffect(void*, int, int, float, int);            // thiscall body
 extern "C" void* __stdcall GetController_00675250(void* key, int n);                       // stdcall
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
-void          PosseSim_RemoveMember(PosseSim*, PosseNoun*, int, int);       // thiscall body
 // ---- items for PosseSim::OnTick end
 
 // @ 0x00d53790
@@ -556,7 +557,7 @@ void PosseSim::OnTick(int arg1, int arg2)
                     ((void(__thiscall*)(void*))PosseSim_SetGroupFlag)(
                         ((void* (__stdcall*)(void*, int))GetController_00675250)((void*)0xfbf10c5eu, 1));
                 }
-                ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))PosseSim_RemoveMember)(self, noun, 1, 0);
+                ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))(void (__cdecl*)(PosseSim*, PosseNoun*, int, int))&RemovePosseMember)(self, noun, 1, 0);
                 end = list->mpEnd;
             } else {
                 if (noun->mpFieldB4c->mpField00 != (void*)&gPosseTickKey) {
@@ -775,7 +776,7 @@ Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
     t.y = pa->y + off.y;
     Vec3* proj = PlanetModel()->Project(&off, &t);
     *outPos = *proj;
-    FUN_00d99e20(tsub->GetPosition(), outPos);
+    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(tsub->GetPosition()), (rw::math::fpu::Vector3Template<float, 0>*)outPos);
     return chosen;
 }
 

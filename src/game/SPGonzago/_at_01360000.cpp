@@ -6,30 +6,11 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_01582786, g_0169defc;
-extern "C" void fn_00692ca0();
-extern "C" void fn_00ac8050();
-extern "C" void fn_00572840();
-extern "C" void fn_00693090();
-extern "C" void fn_00694f00();
-extern "C" void fn_00b1fbf0();
-extern "C" void fn_00675ca0();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
 extern "C" void FUN_00ac88f0();
-extern "C" void fn_006930b0();
-extern "C" void fn_00694fc0();
-extern "C" void fn_00acbb80();
-extern "C" void fn_00692ff0();
-extern "C" void fn_00694ee0();
 extern "C" void fn_00aff840();
-extern "C" void fn_00aff870();
 extern "C" void ParseInt64_00692fd0();
-extern "C" void fn_00694ec0();
-extern "C" void fn_00595a70();
 extern "C" void fn_00c143c0();
 extern "C" void fn_00c143e0();
-extern "C" void fn_00572810();
-extern "C" void fn_0057cde0();
 
 // Property descriptor (Simulator::Attribute) and the mutable tables it fills.
 // The T layout below is the initializer form used by FUN_01364240: same 0x3c-byte
@@ -58,6 +39,41 @@ extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
 #include "SP/NoOp.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+class cOutStream;
+bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void FormatUInt64(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ec0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
+struct CRecordSource;
+struct ERBTree;
+void FUN_00de6840(CRecordSource*, ERBTree*);  // 0x00de6840
+class tRBTree;
+namespace SP { class cIObjectDatabaseOStream; }
+void FUN_00de4c80(SP::cIObjectDatabaseOStream*, tRBTree*);  // 0x00de4c80
+namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+void NoOp();  // 0x00c2e4e0
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+class tLoudnessStim;
+bool AddLoudness(tLoudnessStim*);  // 0x00d85370
+class tHeldStim;
+bool AddAlphaFade(tHeldStim*, float);  // 0x00d854f0
 struct StrBuf;
 struct Reader;
 struct WorldMap;
@@ -68,20 +84,15 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap);                             
 extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap);  // 0x00de7330
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
-extern "C" void FUN_0057cde0();
 extern "C" void FUN_00675ca0();
 extern "C" void FUN_00694c80();
-extern "C" void FUN_00ac8050();
 extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00acbbc0();
 extern "C" void FUN_00d011e0();
 extern "C" void FUN_00de46a0();
-extern "C" void FUN_00de4c80();
 extern "C" void FUN_00de4d10();
 extern "C" void FUN_00de4d50();
 extern "C" void FUN_00de4d90();
-extern "C" void FUN_00de6840();
 extern "C" void FUN_00de70a0();
 static const float kStimulusMaxRange = 3.4028234663852886e+38f;                      // 0x0147c030 FLT_MAX
 extern void        FUN_013c5790();                         // 0x013c5790 atexit destructor
@@ -116,11 +127,9 @@ extern Attribute g_scenarioTerrainAttributes[4];           // 0x015a3a60
 
 // Stimulus callbacks and the stimulus objects they belong to.
 namespace SP {
-bool AddLoudness(void* stimulus);        // 0x00d85370
 bool RemoveLoudness(void* stimulus);     // 0x00d853b0
 bool UpdateLoudness(void* stimulus);     // 0x00d85400
 bool AddHeldObject(void* stimulus);      // 0x00d85480
-bool AddAlphaFade(void* stimulus);       // 0x00d854f0
 }
 
 typedef bool (__cdecl* StimulusCallback)(void* stimulus);
@@ -143,24 +152,24 @@ void FUN_01363fe0()
 // @ 0x01364240
 void FUN_01364240()
 {
-    g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, fn_00572810, FUN_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, fn_00692ca0, fn_00572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
-    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, fn_00572810, FUN_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, ParseInt64_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
-    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, fn_00692ca0, fn_00c143c0, fn_00c143e0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00ac8050);
+    g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseLong, (void (__cdecl*)())&FormatUInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt32);
+    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)())&ParseFloat, (void (__cdecl*)())&FormatFloat, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlFloat);
+    g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseLong, (void (__cdecl*)())&FormatUInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt32);
+    g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
+    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)())&ParseFloat, (void (__cdecl*)())&FormatFloat, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlFloat);
+    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, (void (__cdecl*)())&Info_AddOffset, fn_00aff840, (void (__cdecl*)())&WriteUint64Value, ParseInt64_00692fd0, (void (__cdecl*)())&FormatUInt64, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt64);
+    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (void (__cdecl*)())&Info_AddOffset, fn_00c143c0, fn_00c143e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
 }
 
 // @ 0x013674d0
 void init_169f0f0()
 {
-    g_loudnessStimulus.FUN_00bc9e30(kStimulusMaxRange, SP::AddLoudness, SP::RemoveLoudness,
+    g_loudnessStimulus.FUN_00bc9e30(kStimulusMaxRange, (bool (__cdecl*)(void*))&AddLoudness, SP::RemoveLoudness,
                                     SP::UpdateLoudness, "Loudness");
     g_heardRagingRoarStimulus.FUN_00bc9e30(kStimulusMaxRange, 0, SP::AddHeldObject,
                                            0, "HeardRagingRoar");
     g_heardSirenSongStimulus.FUN_00bc9e30(kStimulusMaxRange, 0, SP::AddHeldObject,
-                                          SP::AddAlphaFade, "HeardSirenSong");
+                                          (bool (__cdecl*)(void*))&AddAlphaFade, "HeardSirenSong");
     g_wasMotherStimulus.FUN_00bc9e30(kStimulusMaxRange, 0, 0, 0, "WasMother");
     atexit(&FUN_013c5790);
 }
@@ -175,36 +184,14 @@ void init_15a3078()
 
 extern "C" void FUN_00572840();
 extern "C" void FUN_00692fb0();
-extern "C" void FUN_00692ff0();
 extern "C" void FUN_00693090();
 extern "C" void FUN_00694c10();
-extern "C" void FUN_00694ee0();
 extern "C" void FUN_00694f00();
 extern "C" void FUN_00b1fbf0();
 extern "C" void FUN_00c2e4e0();
 
 // Rows name their own callback instance: retail's per-type instances are folded by the linker (ICF) and only
 // the offset getter is shared, so only it is kept in a register.
-void Row0_00c2e4e0();
-void Row0_00692fb0();
-void Row1_00b1fbf0();
-void Row2_00572810();
-void Row2_00572840();
-void Row2_00b1fbf0();
-void Row3_00572810();
-void Row3_00572840();
-void Row3_00693090();
-void Row3_00694f00();
-void Row3_00b1fbf0();
-void Row3_00675ca0();
-void Row4_00572810();
-void Row4_00572840();
-void Row4_00693090();
-void Row4_00694f00();
-void Row4_00b1fbf0();
-void Row4_00675ca0();
-void Row5_00c2e4e0();
-void Row5_00692fb0();
 
 // @ 0x0136da30
 void init_15a38b8()
@@ -218,8 +205,8 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de6840;
     a.mpFn28   = (void*)&FUN_00de4c80;
-    a.mpFn2c   = (void*)&Row0_00c2e4e0;
-    a.mpFn30   = (void*)&Row0_00692fb0;
+    a.mpFn2c   = (void*)&NoOp;
+    a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de70a0;
     a.mLocation = 0x254;
@@ -234,8 +221,8 @@ void init_15a38b8()
     a.mpFn28   = (void*)&FUN_00ac87f0;
     a.mpFn2c   = (void*)&FUN_00694c80;
     a.mpFn30   = (void*)&FUN_00694c10;
-    a.mpFn34   = (void*)&Row1_00b1fbf0;
-    a.mpFn38   = (void*)&FUN_00acbbc0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn38   = (void*)&Simulator::ToXmlInt32x4;
     a.mLocation = 0xd0;
     g_spaceGameDataAttributes[1] = a;
 
@@ -244,12 +231,12 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Row2_00572810;
-    a.mpFn28   = (void*)&Row2_00572840;
-    a.mpFn2c   = (void*)&FUN_00692ff0;
-    a.mpFn30   = (void*)&FUN_00694ee0;
-    a.mpFn34   = (void*)&Row2_00b1fbf0;
-    a.mpFn38   = (void*)&FUN_0057cde0;
+    a.mpFn24   = (void*)&Simulator::ReadInt32;
+    a.mpFn28   = (void*)&WriteUint32Value;
+    a.mpFn2c   = (void*)&ParseLong;
+    a.mpFn30   = (void*)&FormatUInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn38   = (void*)&Simulator::ToXmlInt32;
     a.mLocation = 0xe0;
     g_spaceGameDataAttributes[2] = a;
 
@@ -258,12 +245,12 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Row3_00572810;
-    a.mpFn28   = (void*)&Row3_00572840;
-    a.mpFn2c   = (void*)&Row3_00693090;
-    a.mpFn30   = (void*)&Row3_00694f00;
-    a.mpFn34   = (void*)&Row3_00b1fbf0;
-    a.mpFn38   = (void*)&Row3_00675ca0;
+    a.mpFn24   = (void*)&Simulator::ReadInt32;
+    a.mpFn28   = (void*)&WriteUint32Value;
+    a.mpFn2c   = (void*)&ParseULong;
+    a.mpFn30   = (void*)&FormatInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
     a.mLocation = 0x1f8;
     g_spaceGameDataAttributes[3] = a;
 
@@ -272,12 +259,12 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Row4_00572810;
-    a.mpFn28   = (void*)&Row4_00572840;
-    a.mpFn2c   = (void*)&Row4_00693090;
-    a.mpFn30   = (void*)&Row4_00694f00;
-    a.mpFn34   = (void*)&Row4_00b1fbf0;
-    a.mpFn38   = (void*)&Row4_00675ca0;
+    a.mpFn24   = (void*)&Simulator::ReadInt32;
+    a.mpFn28   = (void*)&WriteUint32Value;
+    a.mpFn2c   = (void*)&ParseULong;
+    a.mpFn30   = (void*)&FormatInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
     a.mLocation = 0x1fc;
     g_spaceGameDataAttributes[4] = a;
 
@@ -288,10 +275,10 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de4d10;
     a.mpFn28   = (void*)&FUN_00de4d50;
-    a.mpFn2c   = (void*)&Row5_00c2e4e0;
-    a.mpFn30   = (void*)&Row5_00692fb0;
+    a.mpFn2c   = (void*)&NoOp;
+    a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00de46a0;
-    a.mpFn38   = (void*)&FUN_00ac8050;
+    a.mpFn38   = (void*)&Simulator::ToXmlObjectPtr;
     a.mLocation = 0x3c;
     g_spaceGameDataAttributes[5] = a;
 }

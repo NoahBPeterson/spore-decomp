@@ -27,6 +27,11 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+struct cGameNoun;
+bool CompareProtectorDistances(cGameNoun*, cGameNoun*);  // 0x0100d960
+struct SimCivObject_c7;
+int SimCivObject_CountBuildings(SimCivObject_c7*);  // 0x00c702f0
 namespace SP { class cEmpire; }
 namespace SP {
 struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
@@ -630,13 +635,10 @@ struct GrobTeaseRaidEvent_s0101_37b0 {
   u32  TryCreateMission(cMissionIface* iface, u32 param); // 0x010143d0
 };
 u64   __cdecl GameTimeGet();                           // 0x00b316c0
-u32   __cdecl GetPlayerEmpireID();                     // 0x01021090
 cEmpire* __cdecl GetPlayerEmpire();                    // SP::cSPLivingUniverse
 cStarManager_s0101_37b0* __cdecl StarManager();                   // 0x00b3d2a0
 void  __cdecl FUN_010129c0(U32Vec* out);               // 0x010129c0
-void  __cdecl FUN_0100d960();                          // the shock comparator
 void* __cdecl FUN_0107bcb0();                          // 0x0107bcb0
-u32   __cdecl FUN_00c702f0(u32 planet);                // 0x00c702f0
 void  __cdecl FUN_01024df0(u32* first, u32* last, void* cmp);   // 0x01024df0
 extern "C" void  __cdecl UninitCopyRefs_00829110(U32Vec* out, u32* a, u32* b, u32* c, void* d);
 void  __cdecl FUN_010144c0(void* self, cStarRefVec* refs);       // 0x010144c0
@@ -1516,7 +1518,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateEmpires(u64 elapsed)
 {
   float dt = (float)elapsed * 0.001f;
   u64 now = GameTimeGet();
-  u32 playerEmpire = GetPlayerEmpireID();
+  u32 playerEmpire = SP::GetPlayerEmpireID();
 
   U32Vec empires;
   empires.mpBegin = 0;
@@ -1626,7 +1628,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateAwareness(u32 elapsedLo, u32 elapsedHi
   float dt = (float)elapsed * 0.001f;
 
   s32 id = StarManager()->FUN_00885c90();
-  u32 playerEmpire = GetPlayerEmpireID();
+  u32 playerEmpire = SP::GetPlayerEmpireID();
   float rate = mPlayerRate_154;
 
   FUN_010107b0((float)id);
@@ -1833,7 +1835,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
   merged.mpCap = 0;
   UninitCopyRefs_00829110(&merged, stars->mStars2_2c.mpBegin, stars->mStars2_2c.mpEnd,
                tmp.mpBegin, iface);
-  FUN_01024df0(tmp.mpBegin, merged.mpBegin, (void*)FUN_0100d960);
+  FUN_01024df0(tmp.mpBegin, merged.mpBegin, (void*)&CompareProtectorDistances);
 
   s32 n = (s32)(merged.mpBegin - tmp.mpBegin);
   s32 start = ((EA::Random::RandomLinearCongruential*)(s32)((RandomLinearCongruential_s0101_37b0*)0x1601760))->RandomUint32Uniform(
@@ -1846,7 +1848,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
     if (tmp.mpBegin[i] == homePlanet) {
       cGameData* gd = (cGameData*)FUN_0107bcb0();
       u32 owner = gd->GetGameDataOwner();
-      if (owner <= FUN_00c702f0(homePlanet))
+      if (owner <= SimCivObject_CountBuildings((SimCivObject_c7*)homePlanet))
         candidate = tmp.mpBegin[i];
       else
         candidate = 0;
@@ -1893,7 +1895,7 @@ u32 GrobTeaseRaidEvent_s0101_37b0::TryCreateMission(cMissionIface* iface, u32 pa
   out.mpCap = 0;
   UninitCopyRefs_00829110(&out, stars->mStars_18.mpBegin, stars->mStars_18.mpEnd,
                src.mpBegin, iface);
-  FUN_01024df0(src.mpBegin, out.mpBegin, (void*)FUN_0100d960);
+  FUN_01024df0(src.mpBegin, out.mpBegin, (void*)&CompareProtectorDistances);
 
   s32 n = (s32)(out.mpBegin - src.mpBegin);
   u32 result = 0;

@@ -5,6 +5,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { int SendSymbolToAll(void*); } } }  // 0x00a64820
+namespace EA { namespace Audio { namespace Eapd { int SendSymbolList(void*); } } }  // 0x00a64870
+namespace EA { namespace Audio { namespace Eapd { int SendFloatToAll(void*); } } }  // 0x00a647b0
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
@@ -31,9 +34,6 @@ extern "C" void*         gGroupMapVtbl[];       // 0x01455668
 extern "C" AllocatorVtbl gInstanceManagerVtbl;  // 0x014556c0
 extern "C" void*         gEmptyBucketSentinel[];// 0x0154df28
 
-extern "C" void SendFloatToAll();               // 0x00a647b0
-extern "C" void SendSymbolToAll();              // 0x00a64820
-extern "C" void SendSymbolList();               // 0x00a64870
 
 extern "C" void* memset_f(void* d, int c, unsigned n); // 0x011e073e
 
@@ -404,7 +404,6 @@ struct GroupMapBase {
     ~GroupMapBase() { mpVtbl = gGroupMapBaseVtbl; }
 };
 
-void OperatorDeleteNothrow(void* p) throw(); // 0x00f47380
 
 struct GroupMap : GroupMapBase {
     InputHashTable mGroups; // +0x10
@@ -950,7 +949,7 @@ bool InputChannel::MakeFloatHandler(float value)
     bool ok = false;
     if (mType == 0) {
         CallbackManager* sys = SystemGetCallbackManager();
-        CallbackNode* e = sys->NewEntryNode(this, SendFloatToAll);
+        CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendFloatToAll);
         if (e) {
             e->mKind = 1;
             e->mFloat = value;
@@ -970,7 +969,7 @@ bool InputChannel::MakeSymbolHandler(const char* name)
         PgSymbol sym;
         gensym(&sym, name);
         CallbackManager* sys = SystemGetCallbackManager();
-        CallbackNode* e = sys->NewEntryNode(this, SendSymbolToAll);
+        CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolToAll);
         if (e) {
             e->mKind = 2;
             e->mSymHash = sym.mHash;
@@ -989,7 +988,7 @@ bool InputChannel::MakeListHandler()
     bool ok = false;
     if (mType == 2) {
         CallbackManager* sys = SystemGetCallbackManager();
-        CallbackNode* e = sys->NewEntryNode(this, SendSymbolList);
+        CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolList);
         if (e)
             ok = true;
     }
@@ -1333,7 +1332,7 @@ GroupMap* GroupMap::ScalarDtor(uint32_t flags)
 {
     this->~GroupMap();
     if (flags & 1)
-        OperatorDeleteNothrow(this);
+        operator delete[](this);
     return this;
 }
 }}}  // namespace EA::Audio::Eapd

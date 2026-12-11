@@ -11,6 +11,8 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
+void SpeciesDB_Op2(void*);  // 0x004d47d0
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };
@@ -54,7 +56,6 @@ void*  FUN_00d99500(void*);                           // 0x00d99500 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
 void*  FUN_00c0ee60(void*);                           // 0x00c0ee60 thiscall
-void*  FUN_00b3d4c0();                                // 0x00b3d4c0 cdecl
 int    FUN_00c0f570(void*);                           // 0x00c0f570 thiscall (CountValid)
 uint32_t FUN_00c0f780(void*);                         // 0x00c0f780 thiscall (FindFirstValid)
 void*  FUN_00c0f8a0(void*, uint32_t);                 // 0x00c0f8a0 thiscall (GetAt)
@@ -259,7 +260,6 @@ public:
 
 // ---- items of slice s00d6e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;                         // 0x01470f1c 2.0f
-void* FUN_004d47d0(void*, int);                 // 0x004d47d0 thiscall, one stack arg
 extern "C" void* GetOrderManager(uint32_t, void*, void*);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
 void* FUN_00bca620(void*);                      // 0x00bca620 thiscall
 char  FUN_00c0b770(void*);                      // 0x00c0b770 thiscall
@@ -329,7 +329,7 @@ float __cdecl PLAY_FIGHT_Decide(Creature_s00d6_e2e0* self, int a1, int a2, int a
 {
     (void)a1; (void)a2; (void)a3; (void)stimuli; (void)out; (void)a6; (void)p7;
 
-    if (TCS(void*, (void*, int), FUN_004d47d0)(self->mpSpecies, 0x1f)
+    if (TCS(void*, (void*, int), (void* (__cdecl*)(void*, int))&SpeciesDB_Op2)(self->mpSpecies, 0x1f)
         && !(g_1470f1c > ((Species*)self->mpSpecies)->mf58c)) {
         void* it = ((void*(__stdcall*)(uint32_t, void*, void*)) GetOrderManager)(
                         (uint32_t)0x53031f1, (void*)FUN_00d6dcf0, (void*)self);
@@ -505,7 +505,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
         void* t = ((ThisStub*)((void*)pcVar3))->FUN_00c0ee70();
         if (t != (void*)self) {
             float thr = g_147bc88;
-            void* iv = FUN_00b3d4c0();
+            void* iv = SP::SpeciesRelationshipManager();
             if (iv != 0) {
                 void* u = ((ThisStub*)((void*)self))->FUN_00c0bc00();
                 int r = ((Goal*)(iv))->Resolve(u, (void*)self, (void*)pcVar3);

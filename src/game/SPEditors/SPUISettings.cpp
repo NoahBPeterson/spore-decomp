@@ -34,6 +34,8 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -1248,7 +1250,6 @@ class IAuthService {
 };
 }
 namespace SP {
-IAuthService* AuthManager_s0060_1fd0();   // 0x00607a60
 }
 namespace SP {
 void WStr_Format_s0060_1fd0(WString* str, const wchar_t* fmt, ...);   // 0x0041e050
@@ -2733,7 +2734,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
         }
       }
     } else if (id == 0x43b6178) {
-      if (SP::AuthManager_s0060_1fd0()) SP::AuthManager_s0060_1fd0()->OnLogin();
+      if ((IAuthService*)SP::Pollen::AuthManager()) ((IAuthService*)SP::Pollen::AuthManager())->OnLogin();
       return true;
     } else if (id == 0x56648f8) {
       IWindow_s0060_1fd0* w = mLayout.FindWindowByID(0x56648f8, true);

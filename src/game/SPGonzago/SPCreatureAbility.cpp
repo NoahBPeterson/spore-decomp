@@ -24,6 +24,9 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };
@@ -171,8 +174,6 @@ struct AvatarProfile {
 };
 void* __cdecl SP_NounManager();                     // 0x00b3d300
 extern "C" void* __cdecl DramaManagerInstance();                       // 0x00d51660
-SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
-void* __cdecl GetSetting9();                        // 0x00401090
 extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 // ---- items of slice s00d1df40 end
@@ -465,7 +466,7 @@ extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2)
     if (param_2 == 0)
         return 4;
     void* key = param_2->FUN_00c0bc00();
-    int res = ((Goal*)FUN_00b3d4c0())->Resolve(key, param_2, param_1);
+    int res = ((Goal*)SP::SpeciesRelationshipManager())->Resolve(key, param_2, param_1);
     if (res == 5 && ((cAgentOrderManager*)((OrderLink*)param_2)->mpOrder)->FindSlot(2, 1, 0, 0) == -1)
         return 1;
     if (param_2->mFlagB5e != 0)
@@ -513,7 +514,7 @@ void* __cdecl FUN_00d1e830(int param_1)
     }
     if (SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != 0x1654c10)
         return 0;
-    AvatarProfile* profile = ((SpeciesMgr*)GetSetting9())->GetAvatarProfile();
+    AvatarProfile* profile = ((SpeciesMgr*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
     return (void*)(uintptr_t)profile->mpIds[param_1];
 }
 

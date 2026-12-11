@@ -17,6 +17,9 @@ extern "C" char g_16ca400[];
 #include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int atexit(void (__cdecl*)());
@@ -68,8 +71,6 @@ struct PropDesc {
 extern PropDesc g_props_e870[2];    // 0x15b6a80  (stride 0x3c)
 
 // per-descriptor handlers stored by PropTableInit_e870 (f20..f38)
-void FUN_00572810();
-void FUN_00675ca0();
 
 // a bound member-function slot: the code pointer and a this-adjust of 0
 struct Single_s01390c90 { void FUN_00803000(); };            // 0x803000
@@ -317,19 +318,19 @@ void PropTableInit_e870()
     PropDesc d;
     d.name = "mKillerPoliticalID"; d.hash = 0xb3f2c2a7u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseULong;
     d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00675ca0;
+    d.f38 = (void*)&Simulator::ToXmlUint32;
     d.offset = 0u;
     g_props_e870[0] = d;
 
     d.name = "mRemainingTime"; d.hash = 0xa3f2c2a8u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseULong;
     d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00675ca0;
+    d.f38 = (void*)&Simulator::ToXmlUint32;
     d.offset = 4u;
     g_props_e870[1] = d;
 }

@@ -1933,7 +1933,6 @@ IRenderView* RenderView();                                       // 0x0067dd40
 extern "C" cCaptureJob* GraphicsSystem_0067dda0();                                       // 0x0067dda0
 extern "C" ICameraManager* Renderer_0067dd50();                                 // 0x0067dd50
 cSPUILayoutCollection* LayoutCollection();                       // 0x0067cab0
-cSPUIAssetBrowser_s0064_c8e0* AssetBrowser_s0064_c8e0();                               // 0x00401030
 uint32_t SPIDFromName(const char* name);                         // 0x00571cf0
 extern "C" bool FUN_004eb930(const ResourceKey_s0064_c8e0* a, const ResourceKey_s0064_c8e0* b);      // 0x004eb930
 extern AppProperties* sAppProperties;                            // 0x015fd918
@@ -4873,12 +4872,12 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
     }
 
     case 0xbf7280e2:
-        if (AssetBrowser_s0064_c8e0() && AssetBrowser_s0064_c8e0()->CanLaunchEditor()) {
+        if ((cSPUIAssetBrowser_s0064_c8e0*)SP::AssetBrowser() && ((cSPUIAssetBrowser_s0064_c8e0*)SP::AssetBrowser())->CanLaunchEditor()) {
             mbEnteringEditor = true;
             if (sAppProperties->mpInner->mValue && ((IGameModeManager*)SP::App())->GetActiveModeID() == 0xdbdba1) {
                 MessageServer_s0064_c8e0()->MessageSend(0x56d39e9, 0, 0);
                 mbEnteringEditor = false;
-                ((cSPUIAssetBrowser_s0064_9f60*)AssetBrowser_s0064_c8e0())->SetVisibility(0, 0, 0);
+                ((cSPUIAssetBrowser_s0064_9f60*)SP::AssetBrowser())->SetVisibility(0, 0, 0);
             } else {
                 OnEditorChosen();
             }

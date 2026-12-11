@@ -29,6 +29,8 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
+struct ResKey;
+bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
 namespace EA {
 namespace Thread {
 struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
@@ -438,7 +440,6 @@ bool  PropList_Lookup(void* list, const void* name, void** out); // 0x0041e8d0
 struct PropAcc {
     bool*  GetBool();                                           // 0x0041e920
 };
-void  SPKeyFromName(void* key, const char* name, int, int);      // 0x0068d5a0
 void  EA_ConvertToString16(void* out, const wchar_t* in, int len); // 0x0093c5a0
 // recording settings; the same struct sits at cMovieSystem+0xb8. Defaults are literals (15 fps, quality 0.8):
 // compiler constants can't alias the stores, which lets cl hoist the fps load like retail.
@@ -1292,7 +1293,7 @@ void cMovieCheat::Execute(int argc)
             *(bool*)(p + 0xf4) = ((flags >> 7) & 1) != 0;
             *(bool*)(p + 0xf5) = ((flags >> 5) & 1) != 0;
             int key[3] = {0, 0, 0};
-            SPKeyFromName(key, *(const char**)(p + 0xdc), 0, 0);
+            SPKeyFromName((ResKey*)key, *(const char**)(p + 0xdc), 0, 0);
             if (!((Fi2)Vt(owner)[0x10 / 4])(owner, (int)key, (int)(p + 0xe0)))
                 ArgScript_Output(*(void**)(p + 4), (const char*)0x01493c3c);
         }

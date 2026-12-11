@@ -14,6 +14,9 @@ extern "C" char g_13fa1d4[];
 #include <math.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct cFillEntry;
 struct cStarRecord_s0103_93a0;
 namespace SP { class cEmpire; }
@@ -201,7 +204,6 @@ void* CreateWantedMission(void* pPlanet, void* pKey);
 void* SetMissionResult(void* pA, void* pB);
 void* GetSpiceManager();
 void* __stdcall GetRewardReceiver(uint32_t nId);
-void* GetMissionStepHandler();
 void* GetMissionManager();
 void SetSpeakerText(void* pText);
 void SetResponseCount(uint32_t nCount);
@@ -288,7 +290,6 @@ struct EvtData {
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
 extern "C" Obj* GetSystemAT();                        // 0x00a206f0 EA::Audio::GetSystemAT
-uint GetPlayerEmpireID();                  // SP::cSPLivingUniverse::GetPlayerEmpireID
 Obj* GetPlayerEmpire_s0102_df20();                    // SP::cSPLivingUniverse::GetPlayerEmpire
 int GetUniverseContext();                  // 0x01021080
 extern "C" Obj* FUN_01021240();
@@ -502,7 +503,6 @@ void Fn_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, f
 void Fn_00e39ab0(int key, Obj_s0102_cd90* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
 void  __cdecl StrCopy(void* dst, const void* src, uint n);                     // 0x011e0744 (memcpy)
 NounMgr*      NounManager_s0102_cd90();                   // 0x00b3d300
-MissionMgr*   GetMissionManager_s0102_cd90();             // 0x00feb9f0
 RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshipTuning
 extern "C" Obj_s0102_cd90*          Pollinator_0067cb30();                   // 0x0067cb30 manager getter
 char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
@@ -681,7 +681,7 @@ extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pP
     }
 
     void* pLookup = pKey->GetRewardTable();
-    ((cMissionStep*)GetMissionStepHandler())
+    ((cMissionStep*)SP::GetCommManager())
         ->CompleteStep(pPlanet, pLookup, nKeyA, nKeyB, pMission, 0);
 }
 
@@ -690,7 +690,7 @@ extern "C" void CollectSpice(void* pPlanet, cMissionData* pData)
 {
     cSpiceManager* pManager = (cSpiceManager*)GetSpiceManager();
     pManager->AutoAddSpiceToCargo(pData);
-    ((cMissionStep*)GetMissionStepHandler())
+    ((cMissionStep*)SP::GetCommManager())
         ->CompleteStep(pPlanet, pData->mpMissionKey->GetRewardTable(), 0xc8fbf7d7,
                        0x2ea8fb98, 0, 0);
 }
@@ -920,7 +920,7 @@ extern "C" void AttackPlanet(int param1, int param2)
     Obj_s0102_cd90* empire = StarManager_s0102_cd90()->m_ba9370(param1);
     Obj_s0102_cd90* avatar = ((Obj_s0102_cd90*)param2)->m_b8de30()->m_b1fdb0();
     Obj_s0102_cd90* empire2 = StarManager_s0102_cd90()->m_ba9370((int)avatar);
-    Obj_s0102_cd90* mission = GetMissionManager_s0102_cd90()->m_fec590(0xbbae6b99, param2, empire2, 0);
+    Obj_s0102_cd90* mission = ((MissionMgr*)SP::GetMissionManager())->m_fec590(0xbbae6b99, param2, empire2, 0);
     if (!mission)
         return;
     Obj_s0102_cd90* raid = vc1<Obj_s0102_cd90*>(mission, 0xc, 0x3960c0a);
@@ -940,7 +940,7 @@ int GetAttackRequestResponse(int param)
     int idx = g_targetPlanetIndex;
     Obj_s0102_cd90* banners = StarManager_s0102_cd90()->m_ba6dc0(g_attackRequestPlanets[idx]);
     int local;
-    if (((cSPMissionManager_s00fe_e3d0*)GetMissionManager_s0102_cd90())->IsPlanetARaidTarget(banners, (unsigned int*)&local)) {
+    if (((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->IsPlanetARaidTarget(banners, (unsigned int*)&local)) {
         if (local == param)
             ret = 0x6f3064cc;
         else
@@ -962,7 +962,7 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
     int delta = price - basePrice;
     bool capture = true;
     if (delta > Fn_0102f810_s0102_cd90()->m_102ffc0()) {
-        RelationshipManager_s0102_cd90()->m_d06240(arg, GetPlayerEmpireID(), 0x55901b3, 1.0f);
+        RelationshipManager_s0102_cd90()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x55901b3, 1.0f);
         key = 0xe8a568ec;
     } else if (delta > Fn_0102f810_s0102_cd90()->m_102ff40()) {
         key = 0x57c98667;
@@ -970,7 +970,7 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         if (delta > Fn_0102f810_s0102_cd90()->m_102ff80()) {
             key = 0x81034ee0;
         } else {
-            RelationshipManager_s0102_cd90()->m_d06240(arg, GetPlayerEmpireID(), 0x5590199, 1.0f);
+            RelationshipManager_s0102_cd90()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x5590199, 1.0f);
             key = 0x92a95b57;
         }
         capture = false;
@@ -1166,7 +1166,7 @@ extern "C" void FUN_0102daa0(cGameNounManager* param_1)
 
         if (avatar == playerAvatar)
             continue;
-        if (avatar == (void*)GetPlayerEmpireID())
+        if (avatar == (void*)SP::GetPlayerEmpireID())
             continue;
         if (!civ->Flag())
             continue;
@@ -1327,7 +1327,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         return;
     case (int)0xae44b32e:
     case 0x577614c6:
-        RelationshipManager()->m_d06240(arg, GetPlayerEmpireID(), 0x5b6cf09, 1.0f);
+        RelationshipManager()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x5b6cf09, 1.0f);
         ((SP::cPlayer_s00c7_7380*)NounManager_s0102_df20()->m_f67d90())->HasFlagOrInsert(0x5f1f0ca);
         LogTail(arg, planet, 0x2ea8fb98);
         return;
@@ -1378,7 +1378,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
             int n = list->e - list->b;
             for (int i = 0; i < n; i++) {
                 Obj* it = list->b[i];
-                if (c8b920((int)nounField(it, 0x13c), GetPlayerEmpireID())) {
+                if (c8b920((int)nounField(it, 0x13c), SP::GetPlayerEmpireID())) {
                     Vec3* q = vc0<Vec3*>(it, 0x2c);
                     float dx = P.x - q->x, dy = P.y - q->y, dz = P.z - q->z;
                     if (dz * dz + dy * dy + dx * dx < 3.40282346e+38f) best = it;
@@ -1399,13 +1399,13 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
             }
         }
         Obj* avatar = FUN_01021240()->m_b1fdb0();
-        FUN_00c8d000(FUN_01021240(), GetPlayerEmpireID());
+        FUN_00c8d000(FUN_01021240(), SP::GetPlayerEmpireID());
         int count = 0;
         PtrVec* lst = (PtrVec*)FUN_01021240()->m_bba790();
         int n = lst->e - lst->b;
         for (int i = 0; i < n; i++)
             if (lst->b[i]->m_b8dab0() == 5) count++;
-        char ok = (char)Fn_0102b690(avatar, GetPlayerEmpireID(), count);
+        char ok = (char)Fn_0102b690(avatar, SP::GetPlayerEmpireID(), count);
         Fn_00675250()->m_676e90(0xd3f14a26, 1);
         if (ok) return;
         Fn_00b3d4a0()->m_aea210();
@@ -1473,18 +1473,18 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Obj* tm = StarManager()->m_ba6490();
         int max = Fn_0102f810()->m_1030390();
         if (max > 0 && ((cSpaceTradeRouteManager*)tm)->GetNumberOfPlayerTradeRoutes() >= max) status = (int)0xdc68eaa0;
-        int rel = ((RelBook*)RelationshipManager())->GetRelLevel(arg, GetPlayerEmpireID(), 1);
+        int rel = ((RelBook*)RelationshipManager())->GetRelLevel(arg, SP::GetPlayerEmpireID(), 1);
         if (rel < 3) {
             status = 0x4584b3cd;
         } else if (status == (int)0x917bee91) {
-            ((cSpaceTradeRouteManager_s0103_93a0*)StarManager()->m_ba6490())->AddTradeRoute((cStarRecord_s0103_93a0*)sort, arg, (cStarRecord_s0103_93a0*)key, GetPlayerEmpireID());
+            ((cSpaceTradeRouteManager_s0103_93a0*)StarManager()->m_ba6490())->AddTradeRoute((cStarRecord_s0103_93a0*)sort, arg, (cStarRecord_s0103_93a0*)key, SP::GetPlayerEmpireID());
             ((SP::cSPBadgeManager*)SpaceGameGet_s0102_df20()->m_bfc5f0())->FUN_00fe5430(0x19, 1);
         }
         LogTail(arg, planet, status);
         return;
     }
     case 0x1a771205: {
-        RelationshipManager()->m_d06240(arg, GetPlayerEmpireID(), 0x594afff, 1.0f);
+        RelationshipManager()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x594afff, 1.0f);
         Obj* e = StarManager()->m_ba9370(arg);
         e->m_c30bb0();
         Fn_00b3d4a0()->m_aea210();
@@ -1499,7 +1499,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         LogTail(arg, planet, 0x2ea8fb98);
         return;
     case 0x2125a82a:
-        RelationshipManager()->m_d06240(arg, GetPlayerEmpireID(), 0x5f62736, 1.0f);
+        RelationshipManager()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x5f62736, 1.0f);
         Fn_00b3d4a0()->m_aea210();
         return;
     case 0x2e42264b:
@@ -1529,7 +1529,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Fn_00b3d4a0()->m_aea210();
         return;
     case 0x3de7cb69: {
-        uint pid = GetPlayerEmpireID();
+        uint pid = SP::GetPlayerEmpireID();
         ((RelBook*)RelationshipManager())->ClearEvents(arg, pid);
         Obj* e = StarManager()->m_ba9370(arg);
         ((SP::cRelationshipManager*)RelationshipManager())->StartPeace((SP::cEmpire*)((SP::cEmpire*)e), (SP::cEmpire*)((SP::cEmpire*)(GetPlayerEmpire_s0102_df20())));
@@ -1568,7 +1568,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
     }
     case 0x52b8a79f:
         GetPlayerEmpire_s0102_df20()->m_c31a00(GetSpaceRelationshipTuning_s0102_df20()->f90);
-        RelationshipManager()->m_d06240(arg, GetPlayerEmpireID(), 0x594b017, 1.0f);
+        RelationshipManager()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x594b017, 1.0f);
         Fn_00b3d4a0()->m_aea210();
         return;
     case 0x5c2efcb0: {
@@ -1581,7 +1581,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
     case 0x5d79f0cb: {
         if (!mission) return;
         ((SP::cSPMission*)mission)->Accept();
-        uint pid = GetPlayerEmpireID();
+        uint pid = SP::GetPlayerEmpireID();
         if (arg != (int)pid) RelationshipManager()->m_d06240(arg, pid, 0x5b6ce81, 1.0f);
         return;
     }

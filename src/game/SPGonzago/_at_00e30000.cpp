@@ -993,7 +993,6 @@ void* __cdecl SP_WindowManager();                // 0x0067caa0
 extern "C" void* __cdecl Canvas_0067cad0();   // 0x0067cad0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0();                    // 0x009512c0
 void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
-void __stdcall operator_delete_array(void* pObject);           // 0x00f47380
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
                                   bool bFilter);  // 0x00e36670
 class cSPUITooltipPanel : public IBase {
@@ -2340,7 +2339,7 @@ void* cUITimedTooltip::DestroyDeleting(bool bDelete)
     if (m_pLayout != nullptr)
         m_pLayout->Release2();
     if (bDelete)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 

@@ -34,6 +34,8 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSortTriple;
 struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp
     bool HasKey(cSortTriple const*);  // 0x00ba9f80
@@ -425,7 +427,6 @@ namespace SP {
 cGameTimeManager* __cdecl GameTimeManager();            // 0x00b3d380
 }
 namespace SP {
-void* __cdecl GetPlayerEmpire();                        // 0x01021300
 }
 namespace SP {
 int  __cdecl FUN_00552300(int* pKey);                   // 0x00552300
@@ -814,7 +815,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
                      pInventory->mKey.mName == (uint32_t)pKey[2];
         bool bBanned = bSame;
         if (!bSame) {
-            bBanned = ((cEmpire_s00c328c0*)GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
+            bBanned = ((cEmpire_s00c328c0*)SP::GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
         }
         if (bBanned)
             result = 3;

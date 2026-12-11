@@ -13,6 +13,7 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
+void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
     void push_back(unsigned short const&);  // 0x006f66a0
@@ -65,7 +66,6 @@ extern int V_140f570;
 extern int V_140f578;
 extern "C" const char g_013eb8a4[] = "Graphics";
 extern "C" const char g_013ebb38[];
-extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
 #define ABS(x) fabs(x)
 extern int (*DAT_01634378_s0079_8d30)(...);
 struct VObj { virtual void f0(); virtual void f1(int); };
@@ -2613,7 +2613,7 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
     gPoseTransform[13] = 0.0f;
     gPoseTransform[14] = 0.0f;
     gPoseTransform[15] = 0.0f;
-    DAT_01634378_s0079_8d30 = (int (*)(...)) & FUN_00c2e4e0;
+    DAT_01634378_s0079_8d30 = (int (*)(...)) & NoOp;
     return;
 }
 

@@ -17,12 +17,12 @@
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
 #include "sse_helpers.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::ArgScript::cError;
 using EA::ArgScript::cExpression;
 using EA::ArgScript::cExprFunction;
 
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" __declspec(dllimport) int           __cdecl isspace(int);
 extern "C" __declspec(dllimport) int           __cdecl isdigit(int);
@@ -123,7 +123,7 @@ struct ScopedString8 : public eastl::string8 {
             mpBegin    = g_1667bac;
             mpCapacity = g_1667bac + 1;
         } else {
-            mpBegin    = static_cast<char*>(EASTL_allocator_allocate(n, g_141b18c, 0, 0, g_13ebb38, 0xd1));
+            mpBegin    = static_cast<char*>(operator new[](n, g_141b18c, 0, 0, g_13ebb38, 0xd1));
             mpCapacity = mpBegin + n;
         }
         FUN_011e0744(mpBegin, first, static_cast<unsigned>(last - first));

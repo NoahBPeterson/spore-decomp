@@ -4,6 +4,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 #pragma warning(disable: 4100)
 
 // This module rebuilds the SPGonzago city input/display strategy entry points
@@ -119,7 +120,6 @@ struct cCityInputStrategy
 
 // Accessors, singleton getters and constructors defined in sibling modules.
 extern const float kOne;        // 0x1485720 == 1.0f
-extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 extern "C" void FUN_00b32250();          // 0x00b32250 DecPauseGate (thiscall)
 extern "C" void   FUN_00e2f270();                               // 0x00e2f270
 extern const float kCivRatioConst;      // 0x1471064
@@ -226,9 +226,9 @@ void FUN_00cf6df0()
     void *gtm = SP::GameTimeManager();
     typedef void (__thiscall *DecPauseFn)(void *self, u32 hash);
     ((DecPauseFn)FUN_00b32250)(gtm, kGameTimeCityGate);
-    while (*(u32 *)((u8 *)FUN_00b3d4f0() + 0x54) != 0) {
+    while (*(u32 *)((u8 *)SP::VignetteManager() + 0x54) != 0) {
         typedef void (__thiscall *StepFn)(void *self, int v);
-        ((StepFn)FUN_00e2f270)(FUN_00b3d4f0(), 0);
+        ((StepFn)FUN_00e2f270)(SP::VignetteManager(), 0);
     }
 }
 

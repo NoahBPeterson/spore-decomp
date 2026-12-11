@@ -34,7 +34,6 @@ void __stdcall FUN_0059c410(int, int);
 void FUN_00700670(void*, void*, void*);
 void FUN_00d018d0(void*, void*, void*);
 void FUN_0041f270(void*);
-void operator_delete_f47380(void*);
 void __stdcall vec_dtor_iter_(void*, unsigned, int, void*);
 void FUN_00472520(void*);
 void FUN_007a9610(void*);
@@ -70,7 +69,7 @@ static inline void ClearRefVec(void** pBegin, void** pEnd) {
   *pEnd = *pBegin;
 }
 static inline void FreeBuffer(void* p) {
-  if (p && *(int*)((char*)p - 4) != 0) operator_delete_f47380(p);
+  if (p && *(int*)((char*)p - 4) != 0) operator delete[](p);
 }
 class IFoo_755d40 {
  public:

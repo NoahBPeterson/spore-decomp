@@ -38,6 +38,9 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct cSPUIFeedListCategory_s0066_4c90 {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void ShutdownChildren();  // 0x006657a0
 };
@@ -433,7 +436,6 @@ extern "C" void  *FUN_006c0200(void *o);                     // 0x006c0200
 extern "C" void   FUN_006782c0(void *first, void *last, void *dst); // 0x006782c0 copy
 extern "C" bool   FUN_00c44c80(void *mission);               // 0x00c44c80 cSPMission::IsActive
 extern "C" void  *FUN_00febc70(void *mgr);                   // 0x00febc70
-extern "C" void  *GetMissionManager();                       // 0x00feb9f0
 extern "C" void  *FUN_00fedd50(void *mgr);                   // 0x00fedd50 GetMissionList
 extern "C" void  *SpaceGameGet();                         // 0x01002bd0
 extern "C" void  *FUN_00bfc5f0(void *o);                     // 0x00bfc5f0 SetGameDataOwner2
@@ -2287,7 +2289,6 @@ template<class T> struct RefPtr {
 typedef RefPtr<cSPUIRelationshipStrip_s00e1_5c00> StripPtr;
 typedef RefPtr<cSPUILayout_s00e1_5c00> LayoutPtr;
 void SetImageFromLayout(IWindow_s00e1_5c00* w, void* cache, int layoutId, int flags);   // 0x00806a60 (cdecl)
-void* GetImageCache();                                                       // 0x00b3d400 (cdecl)
 IWinText* CastToText(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
 class cImageCacheOwner {
@@ -2548,7 +2549,6 @@ struct cMissionLog_s00e1_8d40 {
     unsigned FUN_00e19c70(int mode);                                // 0x00e19c70
     void FUN_00e19d10(int x);                                       // 0x00e19d10
 };
-void* SP_GetMissionManager();                           // 0x00feb9f0
 // ---- items of slice s00e18d40 end
 
 // ---- items of slice s00e1bbc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2809,7 +2809,6 @@ extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
 #pragma intrinsic(wcscmp)
 void* __fastcall FUN_00c451e0(void* record);   // 0xc451e0 owner empire of record
 void* __fastcall FUN_005c65e0(void* empire);   // 0x5c65e0 -> &empire->mName (+0x3c)
-u32   __cdecl    FUN_01021090();               // 0x1021090 local player empire id
 struct KeyObject_s00e19f60 {
     virtual void* GetSlot0();
     virtual void* GetSlot1();
@@ -4085,7 +4084,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         int layoutId = ((SP::cSPCreatureMission*)m)->GetProgressLayoutID();
         if (layoutId) {
             hasLayout = true;
-            void* cache = ((SP::cUIMissionCardPanel*)GetImageCache())->GetPanelLayout();
+            void* cache = ((SP::cUIMissionCardPanel*)SP::Timeline())->GetPanelLayout();
             SetImageFromLayout(wIcon, cache, layoutId, -1);
         } else {
             wIcon->SetFlag(1, false);
@@ -4828,8 +4827,8 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
         }
         if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(this, mission)) {
             if (((bool (__thiscall *)(void *))FUN_00c44c80)(mission)) {
-                if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0)
-                    || ((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
+                if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0)
+                    || ((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
                     self->UpdateCardDetails(mission);
                 } else {
                     self->RemoveMissionCard(mission);
@@ -4839,7 +4838,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
             }
             return 0;
         }
-        if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0)) {
+        if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0)) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 self->SetupMissionCard(mission, 1, 1, 0);
             } else {
@@ -4848,7 +4847,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
             }
             return 0;
         }
-        if (((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
+        if (((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 self->SetupMissionCard(mission, 1, 1, 0);
             } else {
@@ -4878,7 +4877,7 @@ void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
     if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
         return;
     }
-    void *list = ((void *(__thiscall *)(void *))FUN_00fedd50)(GetMissionManager());
+    void *list = ((void *(__thiscall *)(void *))FUN_00fedd50)(SP::GetMissionManager());
     int n = (int)(*(void ***)((u8 *)list + 4) - *(void ***)list);
     for (int i = 0; i < n; i++) {
         void *m = (*(void ***)list)[i];
@@ -4892,8 +4891,8 @@ void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
         if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(this, mission)) {
             continue;
         }
-        if ((mission != 0 && ((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0))
-            || ((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
+        if ((mission != 0 && ((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0))
+            || ((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
             SetupMissionCard(mission, 0, 1, 0);
         }
     }
@@ -4930,7 +4929,7 @@ bool cSortMissions::operator()(int* a, int* b)
 {
     int* pa = a ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)a) + 0xc))(a, 0x2aa5ada) : 0;
     int* pb = b ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)b) + 0xc))(b, 0x2aa5ada) : 0;
-    void* list = ((cSPMissionManager_s00fe_d430*)SP_GetMissionManager())->GetMissionList();
+    void* list = ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
     int* cur = (int*)*(int*)list;
     int n = (*((int*)list + 1) - (int)cur) >> 2;
     int k1 = -1;
@@ -4957,7 +4956,7 @@ extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
     case 0x1654c05: {
         int* pa = a ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)a) + 0xc))(a, 0x2aa5ada) : 0;
         int* pb = b ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)b) + 0xc))(b, 0x2aa5ada) : 0;
-        void* list = ((cSPMissionManager_s00fe_d430*)GetMissionManager())->GetMissionList();
+        void* list = ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
         int* cur = (int*)*(int*)list;
         int n = (*((int*)list + 1) - (int)cur) >> 2;
         int k1 = -1;
@@ -5016,7 +5015,7 @@ bool __stdcall CompareWString(void* pa, void* pb)
     if (!eb)
         return true;
 
-    u32 playerEmpire = FUN_01021090();
+    u32 playerEmpire = SP::GetPlayerEmpireID();
 
     if (ea->mEmpireID == playerEmpire && eb->mEmpireID != playerEmpire)
         return true;

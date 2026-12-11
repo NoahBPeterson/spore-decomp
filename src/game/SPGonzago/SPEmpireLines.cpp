@@ -3,11 +3,13 @@
 #include <math.h>
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cIMaterialManager; }
 namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-void FreeArray(void* p);                                                                          // 0x00f47380
 void* GetPlayerEmpire();                          // 0x01021300
 void GetPlayerEmpireID();                               // 0x01021090
 struct IUniverseCtx { bool FUN_010449e0(); };
@@ -23,7 +25,6 @@ typedef signed int         i32;
 #define MOPS(p) ((COps*)(p))
 static inline void** vtbl(const void* p) { return *(void***)p; }
 void* FUN_01046fc0();                                  // 0x01046fc0
-void* FUN_01021300();                                  // 0x01021300
 extern "C" i32   __cdecl   FUN_006dde90(int n, void** out, void* a, void* b); // 0x006dde90
 void  __cdecl   FUN_006ddee0();                        // 0x006ddee0
 void  __cdecl   FUN_006ddef0(void* mesh);              // 0x006ddef0
@@ -67,7 +68,6 @@ void* __stdcall FUN_01021230(void* box, void* vec);    // 0x01021230
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
 void* __cdecl   memcpy(void* d, const void* s, unsigned int n);    // 0x011e0744
-u32   FUN_01021090();                                  // 0x01021090
 struct COps_s00fe_b120
 {
     u8  FUN_00bb9c00();                    // 0x00bb9c00
@@ -151,7 +151,7 @@ void __fastcall FUN_00feb0f0(ViewerHolder* self)
         SP::cViewer* viewer = self->mpViewer;
         if (viewer) {
             viewer->~cViewer();
-            FreeArray(viewer);
+            operator delete[](viewer);
         }
     }
 }
@@ -292,7 +292,7 @@ void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
     dir[1] = inv * posB.y;
     dir[2] = inv * posB.z;
 
-    void* playerEmpire = FUN_01021300();
+    void* playerEmpire = SP::GetPlayerEmpire();
     u8 colorEnabled = MOPS_s00fe_b120(playerEmpire)->FUN_00c31bc0();
 
     void* mat = (*(void* (__thiscall**)(u32, void*))((char*)vtbl(SP::MaterialManager()) + 0x28))(0x71f30f82, empire);
@@ -417,13 +417,13 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
         void* star = FUN_00b3d2a0((void*)id);
         void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370();
 
-        FUN_01021090();
+        SP::GetPlayerEmpireID();
 
         bool draw = false;
         if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(1) != 0)
             draw = true;
         else if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(id) != 0 &&
-                 FUN_01021300() == emp)
+                 SP::GetPlayerEmpire() == emp)
             draw = true;
 
         if (draw)

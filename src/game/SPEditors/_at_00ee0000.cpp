@@ -62,6 +62,13 @@ extern "C" char g_15ac738[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/GonzagoSystems.h"
+double iat_floor(double);  // 0x011e0906
+void f00ee3400(void*);  // 0x00ee3400
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void operator delete[](void*);  // 0x00f47380
 extern "C" int FUN_00efc910();  // 0x00efc910
 extern "C" int FUN_00efc8f0();  // 0x00efc8f0
@@ -387,7 +394,6 @@ public:
             SetID(id);
     }
 };
-void __cdecl FreeArray(void* p);                                          // 0x00f47380 (operator delete[])
 struct string16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -403,7 +409,7 @@ struct string16 {
     void DoFree(wchar_t* p, uint32_t)
     {
         if (p)
-            FreeArray(p);
+            operator delete[](p);
     }
     const wchar_t* c_str() const { return mpBegin; }
 };
@@ -566,7 +572,6 @@ extern "C" int   FUN_00f0bc80(int*);
 extern "C" int   FUN_00edd310(void*, int, int);           // cdecl 3
 extern "C" char  FUN_00edd370(void*, int, int);           // cdecl 3
 extern "C" void* FUN_00edca20(void*);                     // cdecl 1
-extern "C" void* SP_NounManager();                        // 0x00b3d300
 extern "C" int   FUN_007f54d0();                          // thiscall () -> int
 typedef unsigned int   u32;
 struct Mgrs {
@@ -1126,7 +1131,6 @@ class cGameNounManager_s00ee_4390 {
 public:
     cAvatar* GetAvatar();                                                 // 0x00b1fdb0
 };
-cGameNounManager_s00ee_4390* __cdecl NounManager();                                  // 0x00b3d300
 class cScenarioTutorials {
 public:
     void SetSelectedWindow(int window);                                   // 0x00efe930
@@ -1156,16 +1160,13 @@ void  __cdecl MoveWindowTo(IWindow_s00ee_4390* w, Point p);                     
 bool  __cdecl CanPlace(ScenarioItem* item, int selected, uint32_t controlID, int index, bool commit); // 0x00ee41e0
 bool  __cdecl IsTextFieldActive(IWindow_s00ee_4390* w, int a, int b);                // 0x00ec7490
 bool  __cdecl IsEditing();                                                // 0x008053b0
-void  __cdecl SetWindowVisible(IWindow_s00ee_4390* w, bool visible);                 // 0x00e12f80
 void  __cdecl SetPageLabel(IWindow_s00ee_4390* w, int page);                         // 0x00ed1350
-bool  __cdecl EndModal(IWindow_s00ee_4390* w, int ok, bool b);                      // 0x00809c50
 bool  __cdecl BeginModal(IWindow_s00ee_4390* w, void* proc, bool b);                 // 0x008099a0
 int   __cdecl GetRecorderState();                                         // 0x00435e90
 void* __cdecl GetObjectByID(int id);                                      // 0x00b18e00
 void  __cdecl ClearBehaviorSelection();                                   // 0x00ecb730
 void  __cdecl ShowItemPanel(ScenarioItem* item);                          // 0x00f0bc80
 void  __cdecl OnPieMenuChoice(void* context, int choice);                 // 0x00ee3430
-void  __cdecl OnPieMenuMoved(void* context);                              // 0x00ee3400
 class IPanelBase {
 public:
     virtual void Destroy();
@@ -1915,7 +1916,6 @@ void* FUN_00b18e00(void* p);                                // 0xb18e00
 void  eastl_move(void* dst, const void* src, uint32_t n);   // 0x11e0744
 void* Matrix3FromQuaternion(void* out, void* q);            // 0x59c190
 int   atexit(void (*fn)());                                 // 0x11e07ef
-double floor(double x);                                     // 0x11e0906
 struct cRegNode {
     void  Construct(void* arg);                             // 0x692f60
     uint8_t Flag();                                         // 0xab30c0
@@ -1997,7 +1997,6 @@ struct TutorialsUI_s00ee_9840 {
 };
 uint32_t ColorRGBToU32(const float* pColor); // 0x458a40
 EA::UTFWinControls::IWinButton* InterfaceCast_IWinButton(EA::UTFWin::IWindow* p); // 0x5ca960
-void*  GetSpeciesManager();                  // 0x401090
 struct SpeciesMgr;
 struct ProfileVector {
     void* mBegin;   // +0x00
@@ -2532,7 +2531,6 @@ extern "C" float     FUN_00eed280(cNoun* key, int extra);
 extern "C" NounMgr_s00ee_d3f0*  FUN_00b3d300();
 extern "C" PropMgr*  FUN_0067de30();
 extern "C" PollinatorHolder* FUN_0067cb30();
-extern "C" cPlanetModel_s00ee_d3f0* FUN_00b3d350();
 extern "C" void      FUN_00b668c0(RadialRay* r, cPlanetModel_s00ee_d3f0* planet, hkWorld_s00ee_d3f0* world,
                                   RayObj* obj, bool useWorld, RayHitResult_s00ee_d3f0* out, bool adjust);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);     // 0x00f473a0
@@ -2646,7 +2644,6 @@ struct PropMgr_s00ee_de20 {
 };
 struct GameState { char pad[0xcc]; int mMode; };
 NounMgr_s00ee_de20* __cdecl NounManager_s00ee_de20();                                  // 0x00b3d300
-SpeciesMgr_s00ee_de20* __cdecl FUN_00401090();                              // species manager
 PropMgr_s00ee_de20* __cdecl FUN_0067de30_s00ee_de20();                                 // PropertyManager
 Spatial* __cdecl FUN_00b18e00_s00ee_de20(void* noun);                       // Cast(0x1186577) or 0
 Noun* __cdecl FUN_00c9f060(void* obj);
@@ -3737,7 +3734,7 @@ void __cdecl f00ee3230(int key, void* self)
         FUN_00f0bc80(r);
     }
 
-    void* av = ((NounMgr*)SP_NounManager())->GetAvatar();
+    void* av = ((NounMgr*)SP::NounManager())->GetAvatar();
     if (av != 0)
     {
         void* q = (char*)av + 0x5a8;
@@ -4283,7 +4280,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
             void* object = GetObjectByID(data->GetItemObjectID(selected));
             HideOnMoveRef anchor(
                 new ("Simulator/cHideOnMoveScreenPosition", 0, 0, 0, 0)
-                    cHideOnMoveScreenPosition(object, OnPieMenuMoved, this));
+                    cHideOnMoveScreenPosition(object, f00ee3400, this));
             cHideOnMoveScreenPosition* pAnchor = anchor.mpObject;
             float x, y;
             pAnchor->GetScreenPosition(&x, &y);
@@ -4312,7 +4309,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
                 break;
             GetScenarioData()->Commit();
             Refresh();
-            if (cAvatar* avatar = NounManager()->GetAvatar())
+            if (cAvatar* avatar = ((cGameNounManager_s00ee_4390*)SP::NounManager())->GetAvatar())
                 g_15ad328.SetSelectedWindow(avatar->mSelection.GetSelectedWindow());
             if (item->mKind == 6)
                 g_16c7aa4_s00ee_4390->mpChecklist->ToggleHint(0x7e, 0x7f);
@@ -4345,7 +4342,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
             break;
         if (mbNameFocused && !IsEditing() && !IsTextFieldActive(mpWindow, 0, 1)) {
             RecordEvent2(0x1db24d95, GetRecorderState());
-            SetWindowVisible(mpWindow->FindWindowByID(0x75f60b0, true), false);
+            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
             mbNameFocused = false;
         }
         if (mbPieMenuShown && !IsTextFieldActive(mpPieWindow, 0, 1)) {
@@ -4381,7 +4378,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
             break;
         if (msg.focus.window->GetControlID() != 0x743b978)
             break;
-        SetWindowVisible(mpWindow->FindWindowByID(0x75f60b0, true), true);
+        FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), true);
         SetPageLabel(mpWindow->FindWindowByID(0x453ef531, true), 1);
         RecordEvent2(0x72d342a9, GetRecorderState());
         mbNameFocused = true;
@@ -4398,7 +4395,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
 
         case -15:
         case -14:
-            EndModal(WindowManager()->GetModalWindow(), msg.button.controlID == -15, true);
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)(WindowManager()->GetModalWindow()), msg.button.controlID == -15, true);
             RecordEvent2(0x1db24d95, GetRecorderState());
             return false;
 
@@ -4495,7 +4492,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
             break;
 
         case 0x453ef531:
-            SetWindowVisible(mpWindow->FindWindowByID(0x75f60b0, true), false);
+            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
             RecordEvent2(0x1db24d95, GetRecorderState());
             mbNameFocused = false;
             return false;
@@ -5716,7 +5713,7 @@ void OBJ174::Update()
         float* tp = tw->V38();
         float c0 = tp[0];
         float c2 = tp[2];
-        tw->V70((float)floor((double)(a0 + ((a2 - a0) - (c2 - c0)) * 0.5f)));
+        tw->V70((float)iat_floor((double)(a0 + ((a2 - a0) - (c2 - c0)) * 0.5f)));
     }
 }
 
@@ -6023,7 +6020,7 @@ uint8_t MsgHandler::Handle(EA::UTFWin::IWindow* sender, Msg* msg)
             uint32_t r = vcallRA<uint32_t, Obj, 0x1c>((Obj*)p, &b);
             (void)a;
             FindPlanetSlot(r, &a, &b);
-            int n = ((SpeciesMgr*)GetSpeciesManager())
+            int n = ((SpeciesMgr*)SP::GetSpeciesManagerInstance())
                         ->GetMatchingPlantProfiles(&vec, 1, FUN_00ee7810(msg));
             if (n == 1) {
                 ((Host*)((uint8_t*)this - 8))->Fn9690(p, (char*)vec.mBegin + 0x504);
@@ -7375,7 +7372,7 @@ bool __cdecl f00eedc10(cSpinPoint* point, void* view)
         res.mDistOut = 0;
         res.mUserData = 0;
         res.mEntity = 0;
-        FUN_00b668c0(&ray, FUN_00b3d350(), (hkWorld_s00ee_d3f0*)g_167ecd0, 0, true, &res, false);
+        FUN_00b668c0(&ray, (cPlanetModel_s00ee_d3f0*)SP::PlanetModel(), (hkWorld_s00ee_d3f0*)g_167ecd0, 0, true, &res, false);
         return view == FUN_00b18e00(res.mUserData);
     }
     return false;
@@ -7458,7 +7455,7 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         break;
     case 0x2b978c46:
         {
-            SpeciesProfile* prof = FUN_00401090()->GetProfile(&out);
+            SpeciesProfile* prof = ((SpeciesMgr_s00ee_de20*)SP::GetSpeciesManagerInstance())->GetProfile(&out);
             if (prof) {
                 Herd* herd = NounManager_s00ee_de20()->CreateHerd(pos, prof, 1, bOwned, 0xb, 0);
                 if (herd) {

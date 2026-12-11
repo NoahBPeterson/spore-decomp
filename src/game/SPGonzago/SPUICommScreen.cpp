@@ -31,6 +31,8 @@ extern "C" char g_1667bae[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct cUIHints {  // defined in Spui/SPHints.cpp
     int SetEnabled(char, int);  // 0x0067c420
 };
@@ -455,7 +457,6 @@ namespace SP {
 void*  RelationshipManager();                                // 0x00b3d2c0
 }
 namespace SP {
-void*  CommManager();                                        // 0x00b3d4a0
 }
 namespace SP {
 }
@@ -770,7 +771,6 @@ public:
     unsigned short* mpArrayF4;     // +0xf4
 };
 cUIHints_s00dd_30d0*    FUN_0067cac0_s00dd_30d0();                                // 0x0067cac0
-cGlobalUI*   FUN_010666a0_s00dd_30d0();                                // 0x010666a0
 cUIWindow*   FUN_00b3d400_s00dd_30d0();                                // 0x00b3d400
 cUIWindow*   __stdcall FUN_00b3d4f0(int flag);              // 0x00b3d4f0
 cUIWindow*   FUN_0067ddc0_s00dd_30d0();                                // 0x0067ddc0
@@ -1230,7 +1230,6 @@ struct cStarRecordRef {
 };
 int __cdecl GetRecorderState();                                    // 0x00435e90
 void ClearAttackRequest(void);  // 0x0102d7e0
-int __cdecl GetPlayerEmpireID();                                   // 0x01021090
 class cSPUICommScreen_s00dd_4b20 {
 public:
     uint32_t pad00[2];                                             // +0x00
@@ -1669,7 +1668,7 @@ void cSPUICommScreen::FUN_00dd27c0()
     IWin* w = mLayout_0c->FindWindowByID(0x4a4504f, 1);
     if (w != 0)
     {
-        cLocation_s00dd_2240* loc = (cLocation_s00dd_2240*)((cDatabasePackedFile*)CommManager())->GetLocation();
+        cLocation_s00dd_2240* loc = (cLocation_s00dd_2240*)((cDatabasePackedFile*)SP::GetCommManager())->GetLocation();
         if (loc != 0)
         {
             FUN_00e2e6e0(((SP::cCivData*)loc)->GetColorID(), (tIWindow*)w);
@@ -1691,7 +1690,7 @@ void cSPUICommScreen::FUN_00dd2800(void* w)
 namespace SP {
 void cSPUICommScreen::FUN_00dd2820()
 {
-    cLocation_s00dd_2240* loc = (cLocation_s00dd_2240*)((cDatabasePackedFile*)CommManager())->GetLocation();
+    cLocation_s00dd_2240* loc = (cLocation_s00dd_2240*)((cDatabasePackedFile*)SP::GetCommManager())->GetLocation();
     IWin* piVar5;
     if (loc->IsHomeWorld())
     {
@@ -2025,7 +2024,7 @@ void cSPUICommScreen_s00dd_30d0::Hide()
         ((cUIHints*)FUN_0067cac0_s00dd_30d0())->SetEnabled(1, 1);
 
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            ((cSPUISpace_s0106_78e0*)FUN_010666a0_s00dd_30d0())->FUN_01068300();
+            ((cSPUISpace_s0106_78e0*)FUN_010666a0())->FUN_01068300();
         }
 
         if (FUN_00b3d400_s00dd_30d0() != 0) {
@@ -2044,7 +2043,7 @@ void cSPUICommScreen_s00dd_30d0::Hide()
         if (w != 0) w->SetState(1, 0);
 
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cUIWindow* g = FUN_010666a0_s00dd_30d0()->mpFinder224->FindWindowByID(0x64e7368);
+            cUIWindow* g = ((cGlobalUI*)FUN_010666a0())->mpFinder224->FindWindowByID(0x64e7368);
             if (g != 0) g->v10()->SetState(1, 0);
         }
 
@@ -2911,7 +2910,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
                 cCommEvent* commEvent = CommManager_s00dd_4b20()->GetEvent();
                 if (commEvent) {
                     int empireId = ((SP::cCivData*)commEvent)->GetColorID();
-                    if (empireId != -1 && empireId != GetPlayerEmpireID()) {
+                    if (empireId != -1 && empireId != SP::GetPlayerEmpireID()) {
                         ((cSPUIRolloverCivRelationship_s00e2_d6a0*)TutorialManagerRel()->mpRollover)->ShowRelationshipRollover(
                             (IWindow*)((IWindow_s00dd_4b20*)target), empireId, 1);
                     }

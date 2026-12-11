@@ -30,6 +30,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct cUFOKinestheticsTuning_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
     float GetGalaxyWarpMultiplier(int, int);  // 0x00c3b880
 };
@@ -311,7 +312,6 @@ void* __cdecl FindGameDataContext();                                      // 0x0
 extern "C" cUFOKinestheticsTuning* __cdecl GetUFOKinestheticsTuning();                  // 0x00c37360
 int32_t __cdecl GetUniverseContext();                                     // 0x01021080
 cUniverseContext* __cdecl GetUniverseContextObject();                     // 0x01021230
-cGameContext* __cdecl GetGameContext();                                   // 0x00b3d4d0
 void __cdecl PhysicsMoveUFO(cSPVector3_s0105_f2d0* pPosition, cSPVector3_s0105_f2d0* pVelocity,
                             const cSPVector3_s0105_f2d0* pTarget, float fMaxPlump,
                             float fPush, float fDeltaSeconds);            // 0x010426a0
@@ -692,7 +692,6 @@ namespace SP {
 cGameTimeManager*  GameTimeManager();              // 0x00B3D380
 }
 namespace SP {
-cGameModeState*    GameModeState();                // 0x00B3D4D0
 }
 namespace SP {
 cPlanetModel_s0106_0df0*      PlanetModel();                  // 0x00B3D350
@@ -964,10 +963,10 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
     if (nContext == 1) {
         cUniverseContext* pUniverse = GetUniverseContextObject();
         if (!((Obj48*)pUniverse)->CanHavePlanets()) {
-            cGameContext* pContext = GetGameContext();
+            cGameContext* pContext = (cGameContext*)SP::TribeRelationshipManager();
             int32_t nMode = pContext->mnGameMode;
             if ((nMode == 1 || nMode == 2) &&
-                GetGameContext()->mnModeToken == 0x2f7c7bda)
+                ((cGameContext*)SP::TribeRelationshipManager())->mnModeToken == 0x2f7c7bda)
                 return;
             this->UpdateCourse(pState, nDeltaMs);
             return;
@@ -1339,7 +1338,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
     // Paused game (outside game-mode states 1 and 2): only settle vertically, then return.
     if ((SP::GameTimeManager()->mFlags & 1) != 0) {
-        int state = SP::GameModeState()->mState;
+        int state = ((cGameModeState*)SP::TribeRelationshipManager())->mState;
         if (state != 1 && state != 2) {
             Vector3_s0106_0df0 oldPos = ufo->mNextPosition;
             ClampAltitude(ufo, &ufo->mDestination, minAltitude);

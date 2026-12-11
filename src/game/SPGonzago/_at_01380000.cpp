@@ -11,6 +11,27 @@ bool gOwnsSharedAllocator;        // set when this module created the shared all
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
+class cOutStream;
+bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteKey(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3450
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlKeyList(void*, char const*, int); }  // 0x00ae5700
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 struct PL_s00f0_31a0 {  // defined in SPEditors/_at_00f00000.cpp
     void f03290();  // 0x00f03290
 };
@@ -61,16 +82,10 @@ typedef bool (*Unk2Fn)(void*, const char*, int);
 struct Attribute;
 typedef void (*SetDefaultFn)(Attribute*);
 typedef void* (*OffsetFn)(Attribute*);
-void* DefaultOffset(Attribute*);                       // 0x692ca0
-bool  rd_00572810(void*, void*);
-bool  wr_00572840(void*, void*);
 void  rt_00692ff0(const void*, void*);
 void  wt_00694ee0(char*, void*);
-bool  uk_00b1fbf0();                                   // shared "return true" stub
-bool  u2_0057cde0(void*, const char*, int);
 bool  rd_00f2c950(void*, void*);
 bool  wr_00f268f0(void*, void*);
-void  rt_00c2e4e0(const void*, void*);
 void  wt_00692fb0(char*, void*);
 bool  uk_00f26990();
 bool  u2_00f29410(void*, const char*, int);
@@ -104,7 +119,7 @@ struct Attribute {
     id = i;
     pCurrentObject = 0;
     setDefaultFunction = 0;
-    offsetFunction = DefaultOffset;
+    offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
     readFunction = r;
     writeFunction = w;
     readTextFunction = rt;
@@ -121,7 +136,7 @@ struct Attribute {
     id = i;
     pCurrentObject = 0;
     setDefaultFunction = sd;
-    offsetFunction = DefaultOffset;
+    offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
     readFunction = r;
     writeFunction = w;
     readTextFunction = rt;
@@ -132,19 +147,10 @@ struct Attribute {
     offset = o;
   }
 };
-bool rd_00572810_g1(void*, void*);
-bool rd_00572810_g2(void*, void*);
 extern "C" bool FUN_00ac8750(void*, void*);
 void rt_00692ff0_g1(const void*, void*);
 void rt_00693090_g3(const void*, void*);
 void rt_006930b0_g2(const void*, void*);
-bool u2_0057cde0_g1(void*, const char*, int);
-bool u2_0057ce00_g3(void*, const char*, int);
-bool u2_00acbb80_g2(void*, const char*, int);
-bool uk_00b1fbf0_g1();
-bool uk_00b1fbf0_g2();
-bool uk_00b1fbf0_g3();
-bool wr_00572840_g1(void*, void*);
 extern "C" bool FUN_00ac8780(void*, void*);
 extern "C" bool FUN_00ac88f0(void*, void*);
 void wt_00694ee0_g1(char*, void*);
@@ -159,29 +165,15 @@ void AtExit013c9140();               // 0x013c9140
 Attribute gScenarioClassActAttributes[25];
 Attribute gServerIdAttributes[4];   // 0x015adbd0
 extern "C" bool ReadKey_00ae3430(void*, void*);
-bool wr_00ae3450_r0(void*, void*);
 void rt_00693150_r0(const void*, void*);
 void wt_00695080_r0(char*, void*);
-bool uk_00b1fbf0_r0();
-bool u2_00ae5720_r0(void*, const char*, int);
-bool rd_00572810_r1(void*, void*);
-bool wr_00572840_r1(void*, void*);
 void rt_00693090_r1(const void*, void*);
 void wt_00694f00_r1(char*, void*);
-bool uk_00b1fbf0_r1();
-bool u2_00675ca0_r1(void*, const char*, int);
 bool rd_00aff840_r2(void*, void*);
-bool wr_00aff870_r2(void*, void*);
 extern "C" void ParseInt64_00692fd0(const void*, void*);
 void wt_00694ec0_r2(char*, void*);
-bool uk_00b1fbf0_r2();
-bool u2_00595a70_r2(void*, const char*, int);
-bool rd_00572810_r3(void*, void*);
-bool wr_00572840_r3(void*, void*);
 void rt_00693090_r3(const void*, void*);
 void wt_00694f00_r3(char*, void*);
-bool uk_00b1fbf0_r3();
-bool u2_00675ca0_r3(void*, const char*, int);
 Attribute gSensorTagAttributes[8];   // 0x015add00
 // ---- items of slice s013894f0 end
 
@@ -295,12 +287,6 @@ static char S_5_n[1], S_5_d[1], S_5_e[1], S_5_f[1], S_5_g[1], S_5_h[1], S_5_i[1]
 // ---- items of slice s0138c040 end
 
 // ---- attribute callbacks named by retail address (one symbol per record type, as the compiler sees them)
-bool rd_p1_00572810(void*, void*);
-bool rd_p11_00572810(void*, void*);
-bool rd_p17_00572810(void*, void*);
-bool rd_p24_00572810(void*, void*);
-bool rd_p27_00572810(void*, void*);
-bool rd_p9_00572810(void*, void*);
 extern "C" bool FUN_00ac8750(void*, void*);
 bool rd_p14_00ae33d0(void*, void*);
 extern "C" bool ReadKey_00ae3430(void*, void*);
@@ -333,22 +319,8 @@ void rt_p27_006930b0(const void*, void*);
 void rt_p12_006930f0(const void*, void*);
 void rt_p14_00693120(const void*, void*);
 void rt_p8_00693150(const void*, void*);
-void rt_00c2e4e0(const void*, void*);
 extern "C" void fn26ac0(Attribute*);
 extern "C" void fn26c60(Attribute*);
-bool u2_p1_0057cde0(void*, const char*, int);
-bool u2_p2_0057ce00(void*, const char*, int);
-bool u2_p10_00595a70(void*, const char*, int);
-bool u2_p9_00675ca0(void*, const char*, int);
-bool u2_00ac8050(void*, const char*, int);
-bool u2_p11_00acbb80(void*, const char*, int);
-bool u2_p17_00acbb80(void*, const char*, int);
-bool u2_p24_00acbb80(void*, const char*, int);
-bool u2_p27_00acbb80(void*, const char*, int);
-bool u2_p12_00acbba0(void*, const char*, int);
-bool u2_p14_00ae5700(void*, const char*, int);
-bool u2_p8_00ae5720(void*, const char*, int);
-bool u2_p22_00b1fbf0(void*, const char*, int);
 bool u2_p13_00c41b00(void*, const char*, int);
 extern "C" bool FUN_00c6c4e0(void*, const char*, int);
 extern "C" bool fn28880(void*, const char*, int);
@@ -363,23 +335,6 @@ bool u2_p23_00f2a100(void*, const char*, int);
 bool u2_p25_00f2a250(void*, const char*, int);
 bool u2_p7_00f2a510(void*, const char*, int);
 bool u2_p15_0103c3a0(void*, const char*, int);
-bool uk_p1_00b1fbf0();
-bool uk_p10_00b1fbf0();
-bool uk_p11_00b1fbf0();
-bool uk_p12_00b1fbf0();
-bool uk_p13_00b1fbf0();
-bool uk_p14_00b1fbf0();
-bool uk_p15_00b1fbf0();
-bool uk_p17_00b1fbf0();
-bool uk_p2_00b1fbf0();
-bool uk_p22_00b1fbf0();
-bool uk_p23_00b1fbf0();
-bool uk_p24_00b1fbf0();
-bool uk_p26_00b1fbf0();
-bool uk_p27_00b1fbf0();
-bool uk_p4_00b1fbf0();
-bool uk_p8_00b1fbf0();
-bool uk_p9_00b1fbf0();
 bool uk_p6_00f25b60();
 bool uk_p7_00f25b80();
 bool uk_p3_00f26990();
@@ -390,8 +345,6 @@ extern "C" bool fn26fd0();
 bool uk_p20_00f270b0();
 extern "C" bool fn270f0();
 bool uk_p25_00f27330();
-bool wr_p1_00572840(void*, void*);
-bool wr_p9_00572840(void*, void*);
 extern "C" bool FUN_00ac8780(void*, void*);
 bool wr_p12_00ac88c0(void*, void*);
 extern "C" bool FUN_00ac88f0(void*, void*);
@@ -399,8 +352,6 @@ extern "C" bool FUN_00ac88f0(void*, void*);
 extern "C" bool FUN_00ac88f0(void*, void*);
 extern "C" bool FUN_00ac88f0(void*, void*);
 bool wr_p14_00ae3400(void*, void*);
-bool wr_p8_00ae3450(void*, void*);
-bool wr_p10_00aff870(void*, void*);
 extern "C" bool FUN_00c40e80(void*, void*);
 extern "C" bool FUN_00c6adc0(void*, void*);
 extern "C" bool fn25d80(void*, void*);
@@ -510,81 +461,81 @@ void InitHeadArray()
 // @ 0x0138a250
 void InitServerIdAttributes()
 {
-  gServerIdAttributes[0] = Attribute("mKey",       0x62b74270, 0x00, ReadKey_00ae3430, wr_00ae3450_r0, rt_00693150_r0, wt_00695080_r0, uk_00b1fbf0_r0, u2_00ae5720_r0);
-  gServerIdAttributes[1] = Attribute("mMachineId", 0x62b74271, 0x0c, rd_00572810_r1, wr_00572840_r1, rt_00693090_r1, wt_00694f00_r1, uk_00b1fbf0_r1, u2_00675ca0_r1);
-  gServerIdAttributes[2] = Attribute("mServerId",  0x62b74272, 0x10, rd_00aff840_r2, wr_00aff870_r2, ParseInt64_00692fd0, wt_00694ec0_r2, uk_00b1fbf0_r2, u2_00595a70_r2);
-  gServerIdAttributes[3] = Attribute("mModelType", 0x62b74273, 0x18, rd_00572810_r3, wr_00572840_r3, rt_00693090_r3, wt_00694f00_r3, uk_00b1fbf0_r3, u2_00675ca0_r3);
+  gServerIdAttributes[0] = Attribute("mKey",       0x62b74270, 0x00, ReadKey_00ae3430, (bool (__cdecl*)(void*, void*))&Simulator::WriteKey, rt_00693150_r0, wt_00695080_r0, SP::AlwaysTrue, Simulator::ToXmlResourceKey);
+  gServerIdAttributes[1] = Attribute("mMachineId", 0x62b74271, 0x0c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00693090_r1, wt_00694f00_r1, SP::AlwaysTrue, Simulator::ToXmlUint32);
+  gServerIdAttributes[2] = Attribute("mServerId",  0x62b74272, 0x10, rd_00aff840_r2, (bool (__cdecl*)(void*, void*))&WriteUint64Value, ParseInt64_00692fd0, wt_00694ec0_r2, SP::AlwaysTrue, Simulator::ToXmlInt64);
+  gServerIdAttributes[3] = Attribute("mModelType", 0x62b74273, 0x18, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00693090_r3, wt_00694f00_r3, SP::AlwaysTrue, Simulator::ToXmlUint32);
 }
 
 // @ 0x0138a400
 void InitSensorTagAttributes()
 {
-  gSensorTagAttributes[0] = Attribute("condition.conditionType",       0x7b78783, 0x00, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
-  gSensorTagAttributes[1] = Attribute("condition.target.type",         0x7b7a2f2, 0x04, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
-  gSensorTagAttributes[2] = Attribute("condition.target.value",        0x7b7a2f3, 0x08, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
-  gSensorTagAttributes[3] = Attribute("action.actionType",             0x7b78786, 0x0c, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
-  gSensorTagAttributes[4] = Attribute("action.target.type",            0x7bd3fae, 0x10, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
-  gSensorTagAttributes[5] = Attribute("action.target.value",           0x7bd3fb4, 0x14, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
-  gSensorTagAttributes[6] = Attribute("action.secondaryTarget.type",   0x7bd3fb8, 0x18, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
-  gSensorTagAttributes[7] = Attribute("action.secondaryTarget.value",  0x7bd3fbd, 0x1c, rd_00572810, wr_00572840, rt_00692ff0, wt_00694ee0, uk_00b1fbf0, u2_0057cde0);
+  gSensorTagAttributes[0] = Attribute("condition.conditionType",       0x7b78783, 0x00, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gSensorTagAttributes[1] = Attribute("condition.target.type",         0x7b7a2f2, 0x04, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gSensorTagAttributes[2] = Attribute("condition.target.value",        0x7b7a2f3, 0x08, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gSensorTagAttributes[3] = Attribute("action.actionType",             0x7b78786, 0x0c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gSensorTagAttributes[4] = Attribute("action.target.type",            0x7bd3fae, 0x10, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gSensorTagAttributes[5] = Attribute("action.target.value",           0x7bd3fb4, 0x14, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gSensorTagAttributes[6] = Attribute("action.secondaryTarget.type",   0x7bd3fb8, 0x18, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gSensorTagAttributes[7] = Attribute("action.secondaryTarget.value",  0x7bd3fbd, 0x1c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0, wt_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
 }
 
 // @ 0x0138a710
 void InitScenarioClassActAttributes()
 {
-  gScenarioClassActAttributes[0] = Attribute("teamBehavior", 0x7114ed5, 0x4a8, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[1] = Attribute("stanceBehavior", 0x7114ed6, 0x4ac, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[2] = Attribute("pickupBehavior", 0x7114ed7, 0x4b0, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[3] = Attribute("giveBehavior", 0x73923ef, 0x4b4, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[4] = Attribute("movementBehavior", 0x7114ed8, 0x4b8, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[5] = Attribute("pickupTargetClassIndex", 0x7114ed9, 0x4bc, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[6] = Attribute("giveTargetClassIndex", 0x73b8345, 0x4c0, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[7] = Attribute("trackTargetClassIndex", 0x7114eda, 0x4c4, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[8] = Attribute("awareness", 0x7114edb, 0x484, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[9] = Attribute("damageMultiplier", 0x7cc8d8a, 0x494, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[10] = Attribute("speedMultiplier", 0x7cc8d8f, 0x490, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[11] = Attribute("health_DEPRECATED", 0x7114edc, 0x488, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[12] = Attribute("healthMultiplier", 0x7cf7330, 0x48c, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[13] = Attribute("damageTuning", 0x7cf7430, 0x49c, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[14] = Attribute("radiusTuning", 0x7cf7530, 0x498, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[15] = Attribute("jumpTuning", 0x7cf7630, 0x4a0, rd_00572810_g2, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, uk_00b1fbf0_g2, u2_00acbb80_g2);
-  gScenarioClassActAttributes[16] = Attribute("spawnDelay_", 0x7114fdd, 0x4a4, rd_00572810_g1, wr_00572840_g1, rt_00692ff0_g1, wt_00694ee0_g1, uk_00b1fbf0_g1, u2_0057cde0_g1);
-  gScenarioClassActAttributes[17] = Attribute("invulnerable", 0x75f7aa0, 0x1, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, uk_00b1fbf0_g3, u2_0057ce00_g3);
-  gScenarioClassActAttributes[18] = Attribute("isDead", 0x75f7aa1, 0x2, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, uk_00b1fbf0_g3, u2_0057ce00_g3);
-  gScenarioClassActAttributes[19] = Attribute("visible", 0x7114ede, 0x0, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, uk_00b1fbf0_g3, u2_0057ce00_g3);
-  gScenarioClassActAttributes[20] = Attribute("dialogs_chatter", 0x7114ee1, 0x4, rd_00f2c950, wr_00f268f0, rt_00c2e4e0, wt_00692fb0, uk_00f26990, u2_00f29410);
-  gScenarioClassActAttributes[21] = Attribute("dialogs_inspect", 0x7114ee3, 0x170, rd_00f2c950, wr_00f268f0, rt_00c2e4e0, wt_00692fb0, uk_00f26990, u2_00f29410);
-  gScenarioClassActAttributes[22] = Attribute("descriptionDEPRECATED", 0x7114edf, 0x448, rd_00f293f0, wr_00f268b0, rt_00c2e4e0, wt_00692fb0, uk_00f25b60, fn28880);
-  gScenarioClassActAttributes[23] = Attribute("customBehavior", 0x7b787ea, 0x4c8, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, uk_00b1fbf0_g3, u2_0057ce00_g3);
-  gScenarioClassActAttributes[24] = Attribute("customBehaviorEntries", 0x7b787fd, 0x4cc, rd_00f29560, wr_00f269d0, rt_00c2e4e0, wt_00692fb0, uk_00f26a60, u2_00f29650);
+  gScenarioClassActAttributes[0] = Attribute("teamBehavior", 0x7114ed5, 0x4a8, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[1] = Attribute("stanceBehavior", 0x7114ed6, 0x4ac, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[2] = Attribute("pickupBehavior", 0x7114ed7, 0x4b0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[3] = Attribute("giveBehavior", 0x73923ef, 0x4b4, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[4] = Attribute("movementBehavior", 0x7114ed8, 0x4b8, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[5] = Attribute("pickupTargetClassIndex", 0x7114ed9, 0x4bc, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[6] = Attribute("giveTargetClassIndex", 0x73b8345, 0x4c0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[7] = Attribute("trackTargetClassIndex", 0x7114eda, 0x4c4, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[8] = Attribute("awareness", 0x7114edb, 0x484, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[9] = Attribute("damageMultiplier", 0x7cc8d8a, 0x494, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[10] = Attribute("speedMultiplier", 0x7cc8d8f, 0x490, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[11] = Attribute("health_DEPRECATED", 0x7114edc, 0x488, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[12] = Attribute("healthMultiplier", 0x7cf7330, 0x48c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[13] = Attribute("damageTuning", 0x7cf7430, 0x49c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[14] = Attribute("radiusTuning", 0x7cf7530, 0x498, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[15] = Attribute("jumpTuning", 0x7cf7630, 0x4a0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_006930b0_g2, wt_00694fc0_g2, SP::AlwaysTrue, Simulator::ToXmlFloat);
+  gScenarioClassActAttributes[16] = Attribute("spawnDelay_", 0x7114fdd, 0x4a4, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_00692ff0_g1, wt_00694ee0_g1, SP::AlwaysTrue, Simulator::ToXmlInt32);
+  gScenarioClassActAttributes[17] = Attribute("invulnerable", 0x75f7aa0, 0x1, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gScenarioClassActAttributes[18] = Attribute("isDead", 0x75f7aa1, 0x2, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gScenarioClassActAttributes[19] = Attribute("visible", 0x7114ede, 0x0, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gScenarioClassActAttributes[20] = Attribute("dialogs_chatter", 0x7114ee1, 0x4, rd_00f2c950, wr_00f268f0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f26990, u2_00f29410);
+  gScenarioClassActAttributes[21] = Attribute("dialogs_inspect", 0x7114ee3, 0x170, rd_00f2c950, wr_00f268f0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f26990, u2_00f29410);
+  gScenarioClassActAttributes[22] = Attribute("descriptionDEPRECATED", 0x7114edf, 0x448, rd_00f293f0, wr_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f25b60, fn28880);
+  gScenarioClassActAttributes[23] = Attribute("customBehavior", 0x7b787ea, 0x4c8, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, SP::AlwaysTrue, Simulator::ToXmlBool);
+  gScenarioClassActAttributes[24] = Attribute("customBehaviorEntries", 0x7b787fd, 0x4cc, rd_00f29560, wr_00f269d0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f26a60, u2_00f29650);
 }
 
 // @ 0x0138b190
 void InitClassAttributes()
 {
-    gClassAttributes[0] = Attribute("type", 0x7114b5f, 0x0, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gClassAttributes[1] = Attribute("targetClassIndex", 0x7114b60, 0x4, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gClassAttributes[2] = Attribute("targetClass2Index", 0x733df78, 0x8, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gClassAttributes[3] = Attribute("requiredCount", 0x71d3b1d, 0xc, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gClassAttributes[4] = Attribute("visibility", 0x71d3b1e, 0x10, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, uk_p2_00b1fbf0, u2_p2_0057ce00);
-    gClassAttributes[5] = Attribute("dialog", 0x728ffd81, 0x18, rd_p3_00f2c950, wr_p3_00f268f0, rt_00c2e4e0, wt_00692fb0, uk_p3_00f26990, u2_p3_00f29410);
-    gClassAttributes[6] = Attribute("flags", 0x7bbdea5, 0x14, rd_p4_00f26aa0, wr_p4_00f27ec0, rt_00c2e4e0, wt_00692fb0, uk_p4_00b1fbf0, u2_00ac8050, fn26ac0, StoreDefault00f26ac0());
+    gClassAttributes[0] = Attribute("type", 0x7114b5f, 0x0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gClassAttributes[1] = Attribute("targetClassIndex", 0x7114b60, 0x4, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gClassAttributes[2] = Attribute("targetClass2Index", 0x733df78, 0x8, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gClassAttributes[3] = Attribute("requiredCount", 0x71d3b1d, 0xc, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gClassAttributes[4] = Attribute("visibility", 0x71d3b1e, 0x10, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
+    gClassAttributes[5] = Attribute("dialog", 0x728ffd81, 0x18, rd_p3_00f2c950, wr_p3_00f268f0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p3_00f26990, u2_p3_00f29410);
+    gClassAttributes[6] = Attribute("flags", 0x7bbdea5, 0x14, rd_p4_00f26aa0, wr_p4_00f27ec0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, SP::AlwaysTrue, Simulator::ToXmlObjectPtr, fn26ac0, StoreDefault00f26ac0());
 }
 
 // @ 0x0138b560
 void InitSimulatorAttributes()
 {
-    gSimulatorAttributes[0] = Attribute("acts", 0x7114973, 0x70, rd_p5_00f2e370, fn26b00, rt_00c2e4e0, wt_00692fb0, uk_p5_00f26ba0, u2_p5_00f297a0);
-    gSimulatorAttributes[1] = Attribute("castName", 0x7114975, 0x2788, rd_p6_00f293f0, wr_p6_00f268b0, rt_00c2e4e0, wt_00692fb0, uk_p6_00f25b60, fn28880);
-    gSimulatorAttributes[2] = Attribute("mAsset", 0x7114976, 0x0, rd_p7_00f26be0, wr_p7_00f26c20, rt_00c2e4e0, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
-    gSimulatorAttributes[3] = Attribute("isDeepEditEnabled", 0x96a9466b, 0x20, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, uk_p2_00b1fbf0, u2_p2_0057ce00);
-    gSimulatorAttributes[4] = Attribute("gameplayObjectGfxOverrideAsset", 0x96a94671, 0x28, rd_p7_00f26be0, wr_p7_00f26c20, rt_00c2e4e0, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
-    gSimulatorAttributes[5] = Attribute("gameplayObjectGfxOverrideAsset_Secondary", 0x96a94670, 0x50, rd_p7_00f26be0, wr_p7_00f26c20, rt_00c2e4e0, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
-    gSimulatorAttributes[6] = Attribute("gfxOverideType", 0x96a9466e, 0x24, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gSimulatorAttributes[7] = Attribute("gfxOverideTypeSecondary", 0x96a9466f, 0x48, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gSimulatorAttributes[8] = Attribute("assetKeyDEPRECATED", 0x7114972, 0x27c4, ReadKey_00ae3430, wr_p8_00ae3450, rt_p8_00693150, wt_p8_00695080, uk_p8_00b1fbf0, u2_p8_00ae5720);
-    gSimulatorAttributes[9] = Attribute("modelTypeDEPRECATED", 0x74fc4f6, 0x27d0, rd_p9_00572810, wr_p9_00572840, rt_p9_00693090, wt_p9_00694f00, uk_p9_00b1fbf0, u2_p9_00675ca0);
-    gSimulatorAttributes[10] = Attribute("serverIDDEPRECATED", 0x7114974, 0x27d8, rd_p10_00aff840, wr_p10_00aff870, ParseInt64_00692fd0, wt_p10_00694ec0, uk_p10_00b1fbf0, u2_p10_00595a70);
+    gSimulatorAttributes[0] = Attribute("acts", 0x7114973, 0x70, rd_p5_00f2e370, fn26b00, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p5_00f26ba0, u2_p5_00f297a0);
+    gSimulatorAttributes[1] = Attribute("castName", 0x7114975, 0x2788, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
+    gSimulatorAttributes[2] = Attribute("mAsset", 0x7114976, 0x0, rd_p7_00f26be0, wr_p7_00f26c20, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
+    gSimulatorAttributes[3] = Attribute("isDeepEditEnabled", 0x96a9466b, 0x20, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
+    gSimulatorAttributes[4] = Attribute("gameplayObjectGfxOverrideAsset", 0x96a94671, 0x28, rd_p7_00f26be0, wr_p7_00f26c20, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
+    gSimulatorAttributes[5] = Attribute("gameplayObjectGfxOverrideAsset_Secondary", 0x96a94670, 0x50, rd_p7_00f26be0, wr_p7_00f26c20, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
+    gSimulatorAttributes[6] = Attribute("gfxOverideType", 0x96a9466e, 0x24, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gSimulatorAttributes[7] = Attribute("gfxOverideTypeSecondary", 0x96a9466f, 0x48, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gSimulatorAttributes[8] = Attribute("assetKeyDEPRECATED", 0x7114972, 0x27c4, ReadKey_00ae3430, (bool (__cdecl*)(void*, void*))&Simulator::WriteKey, rt_p8_00693150, wt_p8_00695080, SP::AlwaysTrue, Simulator::ToXmlResourceKey);
+    gSimulatorAttributes[9] = Attribute("modelTypeDEPRECATED", 0x74fc4f6, 0x27d0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p9_00693090, wt_p9_00694f00, SP::AlwaysTrue, Simulator::ToXmlUint32);
+    gSimulatorAttributes[10] = Attribute("serverIDDEPRECATED", 0x7114974, 0x27d8, rd_p10_00aff840, (bool (__cdecl*)(void*, void*))&WriteUint64Value, ParseInt64_00692fd0, wt_p10_00694ec0, SP::AlwaysTrue, Simulator::ToXmlInt64);
 }
 
 // @ 0x0138b9b0
@@ -756,30 +707,30 @@ void InitAssetPartAttributes()
 // @ 0x0138be20
 void InitPatrolAttributes()
 {
-    gPatrolAttributes[0] = Attribute("wanderRadius", 0x76dc170, 0x0, rd_p11_00572810, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, uk_p11_00b1fbf0, u2_p11_00acbb80);
-    gPatrolAttributes[1] = Attribute("patrolPositionDEPRECATED", 0x76dc171, 0x4, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, uk_p12_00b1fbf0, u2_p12_00acbba0);
-    gPatrolAttributes[2] = Attribute("teleportPositionDEPRECATED", 0x76dc172, 0x10, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, uk_p12_00b1fbf0, u2_p12_00acbba0);
-    gPatrolAttributes[3] = Attribute("patrolPath", 0x7114773, 0x1c, rd_p13_00c41210, FUN_00c40e80, rt_00c2e4e0, wt_00692fb0, uk_p13_00b1fbf0, u2_p13_00c41b00);
-    gPatrolAttributes[4] = Attribute("patrolStyle", 0x7114774, 0x30, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
+    gPatrolAttributes[0] = Attribute("wanderRadius", 0x76dc170, 0x0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gPatrolAttributes[1] = Attribute("patrolPositionDEPRECATED", 0x76dc171, 0x4, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, SP::AlwaysTrue, Simulator::ToXmlInt32x3);
+    gPatrolAttributes[2] = Attribute("teleportPositionDEPRECATED", 0x76dc172, 0x10, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, SP::AlwaysTrue, Simulator::ToXmlInt32x3);
+    gPatrolAttributes[3] = Attribute("patrolPath", 0x7114773, 0x1c, rd_p13_00c41210, FUN_00c40e80, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, SP::AlwaysTrue, u2_p13_00c41b00);
+    gPatrolAttributes[4] = Attribute("patrolStyle", 0x7114774, 0x30, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
 }
 
 // @ 0x0138c040
 void f0138c040()
 {
-    gNodeAttributes[0] = Attribute("classIndex", 0x71147e5, 0x0, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gNodeAttributes[1] = Attribute("position", 0x71147e6, 0x4, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, uk_p12_00b1fbf0, u2_p12_00acbba0);
-    gNodeAttributes[2] = Attribute("orientation", 0x71147e7, 0x10, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, uk_p14_00b1fbf0, u2_p14_00ae5700);
-    gNodeAttributes[3] = Attribute("elevation", 0x71147ea, 0x220, rd_p11_00572810, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, uk_p11_00b1fbf0, u2_p11_00acbb80);
-    gNodeAttributes[4] = Attribute("mFlags", 0x71147eb, 0x224, rd_p4_00f26aa0, wr_p4_00f27ec0, rt_00c2e4e0, wt_00692fb0, uk_p4_00b1fbf0, u2_00ac8050, fn26c60, StoreDefault00f26c60());
-    gNodeAttributes[5] = Attribute("scale", 0x71147e8, 0x20, rd_p11_00572810, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, uk_p11_00b1fbf0, u2_p11_00acbb80);
-    gNodeAttributes[6] = Attribute("relativeScaleToDefault", 0x71147e9, 0x24, rd_p11_00572810, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, uk_p11_00b1fbf0, u2_p11_00acbb80);
-    gNodeAttributes[7] = Attribute("pitch", 0x78d5a93, 0x1e0, rd_p11_00572810, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, uk_p11_00b1fbf0, u2_p11_00acbb80);
-    gNodeAttributes[8] = Attribute("gain", 0x78d5a94, 0x1e4, rd_p11_00572810, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, uk_p11_00b1fbf0, u2_p11_00acbb80);
-    gNodeAttributes[9] = Attribute("teleportPosition", 0x78d5895, 0x1e8, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, uk_p12_00b1fbf0, u2_p12_00acbba0);
-    gNodeAttributes[10] = Attribute("teleportOrientation", 0x71148e7, 0x1f4, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, uk_p14_00b1fbf0, u2_p14_00ae5700);
-    gNodeAttributes[11] = Attribute("teleportScale", 0x71148ea, 0x204, rd_p11_00572810, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, uk_p11_00b1fbf0, u2_p11_00acbb80);
-    gNodeAttributes[12] = Attribute("oldDistances", 0x71148e9, 0x20c, FUN_00ce27a0, fn26ca0, rt_00c2e4e0, wt_00692fb0, uk_p15_00b1fbf0, u2_p15_0103c3a0);
-    gNodeAttributes[13] = Attribute("acts", 0x76ca8d3, 0x28, rd_p16_00f2d430, wr_p16_00f26d30, rt_00c2e4e0, wt_00692fb0, uk_p16_00f26dd0, u2_p16_00f298f0);
+    gNodeAttributes[0] = Attribute("classIndex", 0x71147e5, 0x0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gNodeAttributes[1] = Attribute("position", 0x71147e6, 0x4, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, SP::AlwaysTrue, Simulator::ToXmlInt32x3);
+    gNodeAttributes[2] = Attribute("orientation", 0x71147e7, 0x10, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, SP::AlwaysTrue, Simulator::ToXmlKeyList);
+    gNodeAttributes[3] = Attribute("elevation", 0x71147ea, 0x220, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gNodeAttributes[4] = Attribute("mFlags", 0x71147eb, 0x224, rd_p4_00f26aa0, wr_p4_00f27ec0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, SP::AlwaysTrue, Simulator::ToXmlObjectPtr, fn26c60, StoreDefault00f26c60());
+    gNodeAttributes[5] = Attribute("scale", 0x71147e8, 0x20, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gNodeAttributes[6] = Attribute("relativeScaleToDefault", 0x71147e9, 0x24, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gNodeAttributes[7] = Attribute("pitch", 0x78d5a93, 0x1e0, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gNodeAttributes[8] = Attribute("gain", 0x78d5a94, 0x1e4, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gNodeAttributes[9] = Attribute("teleportPosition", 0x78d5895, 0x1e8, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, SP::AlwaysTrue, Simulator::ToXmlInt32x3);
+    gNodeAttributes[10] = Attribute("teleportOrientation", 0x71148e7, 0x1f4, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, SP::AlwaysTrue, Simulator::ToXmlKeyList);
+    gNodeAttributes[11] = Attribute("teleportScale", 0x71148ea, 0x204, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p11_006930b0, wt_p11_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gNodeAttributes[12] = Attribute("oldDistances", 0x71148e9, 0x20c, FUN_00ce27a0, fn26ca0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, SP::AlwaysTrue, u2_p15_0103c3a0);
+    gNodeAttributes[13] = Attribute("acts", 0x76ca8d3, 0x28, rd_p16_00f2d430, wr_p16_00f26d30, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p16_00f26dd0, u2_p16_00f298f0);
 }
 
 // @ 0x0138c5d0
@@ -822,40 +773,40 @@ void f0138c5d0()
 namespace Simulator {
 void InitScenarioResourceAttributes()
 {
-    gScenarioResourceAttributes[0] = Attribute("avatarPosition", 0x7102e68, 0x150, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, uk_p12_00b1fbf0, u2_p12_00acbba0);
-    gScenarioResourceAttributes[1] = Attribute("avatarHealthMultiplier", 0x7c8cbfe, 0x170, rd_p17_00572810, FUN_00ac88f0, rt_p17_006930b0, wt_p17_00694fc0, uk_p17_00b1fbf0, u2_p17_00acbb80);
-    gScenarioResourceAttributes[2] = Attribute("avatarIsInvulnerable", 0x7c8d9a6, 0x174, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, uk_p2_00b1fbf0, u2_p2_0057ce00);
-    gScenarioResourceAttributes[3] = Attribute("avatarOrientation", 0x7102e69, 0x15c, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, uk_p14_00b1fbf0, u2_p14_00ae5700);
-    gScenarioResourceAttributes[4] = Attribute("avatarScale", 0x7579cb4, 0x16c, rd_p17_00572810, FUN_00ac88f0, rt_p17_006930b0, wt_p17_00694fc0, uk_p17_00b1fbf0, u2_p17_00acbb80);
-    gScenarioResourceAttributes[5] = Attribute("bAvatarLocked", 0x7734a68, 0x175, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, uk_p2_00b1fbf0, u2_p2_0057ce00);
-    gScenarioResourceAttributes[6] = Attribute("initialPosseMembers", 0x7749ad3, 0x178, rd_p18_00f2ae60, fn26ef0, rt_00c2e4e0, wt_00692fb0, uk_p18_00f26f90, u2_p18_00f29b90);
-    gScenarioResourceAttributes[7] = Attribute("numAllowedPosseMembers", 0x7749afe, 0x238, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gScenarioResourceAttributes[8] = Attribute("classes", 0x72a9b58, 0x2bf4, rd_p19_00f2f6c0, fn27ee0, rt_00c2e4e0, wt_00692fb0, fn26fd0, u2_p19_00f29ce0);
-    gScenarioResourceAttributes[9] = Attribute("acts", 0x7102e6a, 0x23c, rd_p20_00f2f4f0, fn27010, rt_00c2e4e0, wt_00692fb0, uk_p20_00f270b0, u2_p20_00f29e30);
-    gScenarioResourceAttributes[10] = Attribute("markers", 0x7102e6c, 0x2c10, rd_p21_00f2f1b0, fn28ce0, rt_00c2e4e0, wt_00692fb0, fn270f0, u2_p21_00f29f80);
-    gScenarioResourceAttributes[11] = Attribute("winText", 0x7102e70, 0xb8, rd_p6_00f293f0, wr_p6_00f268b0, rt_00c2e4e0, wt_00692fb0, uk_p6_00f25b60, fn28880);
-    gScenarioResourceAttributes[12] = Attribute("loseText", 0x7102e71, 0xf4, rd_p6_00f293f0, wr_p6_00f268b0, rt_00c2e4e0, wt_00692fb0, uk_p6_00f25b60, fn28880);
-    gScenarioResourceAttributes[13] = Attribute("introText", 0x7102e72, 0x7c, rd_p6_00f293f0, wr_p6_00f268b0, rt_00c2e4e0, wt_00692fb0, uk_p6_00f25b60, fn28880);
-    gScenarioResourceAttributes[14] = Attribute("type", 0x7102e76, 0x78, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gScenarioResourceAttributes[15] = Attribute("bIsMission", 0x7102e77, 0x2c2c, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, uk_p2_00b1fbf0, u2_p2_0057ce00);
-    gScenarioResourceAttributes[16] = Attribute("classIDCounter", 0x7906d3c, 0x2c0c, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gScenarioResourceAttributes[17] = Attribute("mScreenshotTypes", 0x7cf8e1b, 0x68, fn27170, fn25d80, rt_00c2e4e0, wt_00692fb0, uk_p22_00b1fbf0, u2_p22_00b1fbf0);
-    gScenarioResourceAttributes[18] = Attribute("mAvatarAsset", 0x7102e78, 0x130, rd_p7_00f26be0, wr_p7_00f26c20, rt_00c2e4e0, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
-    gScenarioResourceAttributes[19] = Attribute("markerPositioningVersion", 0x7f33740, 0x2c50, rd_p1_00572810, wr_p1_00572840, rt_p1_00692ff0, wt_p1_00694ee0, uk_p1_00b1fbf0, u2_p1_0057cde0);
-    gScenarioResourceAttributes[20] = Attribute("usedAppPackIds", 0x7f33741, 0x2c54, rd_p23_00f2b8d0, fn27200, rt_00c2e4e0, wt_00692fb0, uk_p23_00b1fbf0, u2_p23_00f2a100);
-    gScenarioResourceAttributes[21] = Attribute("cameraTarget", 0x7ea0c00, 0x2c30, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, uk_p12_00b1fbf0, u2_p12_00acbba0);
-    gScenarioResourceAttributes[22] = Attribute("cameraOrientation", 0x7ea0c10, 0x2c3c, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, uk_p14_00b1fbf0, u2_p14_00ae5700);
-    gScenarioResourceAttributes[23] = Attribute("cameraDistance", 0x7ea0c20, 0x2c4c, rd_p24_00572810, FUN_00ac88f0, rt_p24_006930b0, wt_p24_00694fc0, uk_p24_00b1fbf0, u2_p24_00acbb80);
-    gScenarioResourceAttributes[24] = Attribute("avatarAssetKeyDEPRECATED", 0x7102e67, 0x2c94, ReadKey_00ae3430, wr_p8_00ae3450, rt_p8_00693150, wt_p8_00695080, uk_p8_00b1fbf0, u2_p8_00ae5720);
-    gScenarioResourceAttributes[25] = Attribute("avatarServerIDDEPRECATED", 0x7102e6f, 0x2ca0, rd_p10_00aff840, wr_p10_00aff870, ParseInt64_00692fd0, wt_p10_00694ec0, uk_p10_00b1fbf0, u2_p10_00595a70);
-    gScenarioResourceAttributes[26] = Attribute("atmosphereScoreDEPRECATED", 0x7102e6d, 0x54, rd_p24_00572810, FUN_00ac88f0, rt_p24_006930b0, wt_p24_00694fc0, uk_p24_00b1fbf0, u2_p24_00acbb80);
-    gScenarioResourceAttributes[27] = Attribute("temperatureScoreDEPRECATED", 0x7102e6e, 0x58, rd_p24_00572810, FUN_00ac88f0, rt_p24_006930b0, wt_p24_00694fc0, uk_p24_00b1fbf0, u2_p24_00acbb80);
-    gScenarioResourceAttributes[28] = Attribute("classesOld", 0x7102e6b, 0x2c6c, rd_p25_00f2f5e0, wr_p25_00f27290, rt_00c2e4e0, wt_00692fb0, uk_p25_00f27330, u2_p25_00f2a250);
-    gScenarioResourceAttributes[29] = Attribute("initialPosseMemberKeysDEPRECATED", 0x7749ad2, 0x2c80, rd_p26_00c95780, FUN_00c6adc0, rt_00c2e4e0, wt_00692fb0, uk_p26_00b1fbf0, FUN_00c6c4e0);
-    gScenarioResourceAttributes[30] = Attribute("waterScoreDEPRECATED", 0x7102e73, 0x50, rd_p27_00572810, FUN_00ac88f0, rt_p27_006930b0, wt_p27_00694fc0, uk_p27_00b1fbf0, u2_p27_00acbb80);
-    gScenarioResourceAttributes[31] = Attribute("mbIsTimeLockedDEPRECATED", 0x7102e74, 0x5c, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, uk_p2_00b1fbf0, u2_p2_0057ce00);
-    gScenarioResourceAttributes[32] = Attribute("mTimeElapsedDEPRECATED", 0x7102e75, 0x60, rd_p27_00572810, FUN_00ac88f0, rt_p27_006930b0, wt_p27_00694fc0, uk_p27_00b1fbf0, u2_p27_00acbb80);
-    gScenarioResourceAttributes[33] = Attribute("mbCustomScreenshotThumbnailDEPRECATED", 0x74b9f5a, 0x64, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, uk_p2_00b1fbf0, u2_p2_0057ce00);
+    gScenarioResourceAttributes[0] = Attribute("avatarPosition", 0x7102e68, 0x150, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, SP::AlwaysTrue, Simulator::ToXmlInt32x3);
+    gScenarioResourceAttributes[1] = Attribute("avatarHealthMultiplier", 0x7c8cbfe, 0x170, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p17_006930b0, wt_p17_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[2] = Attribute("avatarIsInvulnerable", 0x7c8d9a6, 0x174, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
+    gScenarioResourceAttributes[3] = Attribute("avatarOrientation", 0x7102e69, 0x15c, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, SP::AlwaysTrue, Simulator::ToXmlKeyList);
+    gScenarioResourceAttributes[4] = Attribute("avatarScale", 0x7579cb4, 0x16c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p17_006930b0, wt_p17_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[5] = Attribute("bAvatarLocked", 0x7734a68, 0x175, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
+    gScenarioResourceAttributes[6] = Attribute("initialPosseMembers", 0x7749ad3, 0x178, rd_p18_00f2ae60, fn26ef0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p18_00f26f90, u2_p18_00f29b90);
+    gScenarioResourceAttributes[7] = Attribute("numAllowedPosseMembers", 0x7749afe, 0x238, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gScenarioResourceAttributes[8] = Attribute("classes", 0x72a9b58, 0x2bf4, rd_p19_00f2f6c0, fn27ee0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, fn26fd0, u2_p19_00f29ce0);
+    gScenarioResourceAttributes[9] = Attribute("acts", 0x7102e6a, 0x23c, rd_p20_00f2f4f0, fn27010, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p20_00f270b0, u2_p20_00f29e30);
+    gScenarioResourceAttributes[10] = Attribute("markers", 0x7102e6c, 0x2c10, rd_p21_00f2f1b0, fn28ce0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, fn270f0, u2_p21_00f29f80);
+    gScenarioResourceAttributes[11] = Attribute("winText", 0x7102e70, 0xb8, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
+    gScenarioResourceAttributes[12] = Attribute("loseText", 0x7102e71, 0xf4, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
+    gScenarioResourceAttributes[13] = Attribute("introText", 0x7102e72, 0x7c, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
+    gScenarioResourceAttributes[14] = Attribute("type", 0x7102e76, 0x78, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gScenarioResourceAttributes[15] = Attribute("bIsMission", 0x7102e77, 0x2c2c, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
+    gScenarioResourceAttributes[16] = Attribute("classIDCounter", 0x7906d3c, 0x2c0c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gScenarioResourceAttributes[17] = Attribute("mScreenshotTypes", 0x7cf8e1b, 0x68, fn27170, fn25d80, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, SP::AlwaysTrue, (bool (__cdecl*)(void*, const char*, int))&SP::AlwaysTrue);
+    gScenarioResourceAttributes[18] = Attribute("mAvatarAsset", 0x7102e78, 0x130, rd_p7_00f26be0, wr_p7_00f26c20, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
+    gScenarioResourceAttributes[19] = Attribute("markerPositioningVersion", 0x7f33740, 0x2c50, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
+    gScenarioResourceAttributes[20] = Attribute("usedAppPackIds", 0x7f33741, 0x2c54, rd_p23_00f2b8d0, fn27200, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, SP::AlwaysTrue, u2_p23_00f2a100);
+    gScenarioResourceAttributes[21] = Attribute("cameraTarget", 0x7ea0c00, 0x2c30, rd_p12_00b6e3a0, wr_p12_00ac88c0, rt_p12_006930f0, wt_p12_00695010, SP::AlwaysTrue, Simulator::ToXmlInt32x3);
+    gScenarioResourceAttributes[22] = Attribute("cameraOrientation", 0x7ea0c10, 0x2c3c, rd_p14_00ae33d0, wr_p14_00ae3400, rt_p14_00693120, wt_p14_00695040, SP::AlwaysTrue, Simulator::ToXmlKeyList);
+    gScenarioResourceAttributes[23] = Attribute("cameraDistance", 0x7ea0c20, 0x2c4c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p24_006930b0, wt_p24_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[24] = Attribute("avatarAssetKeyDEPRECATED", 0x7102e67, 0x2c94, ReadKey_00ae3430, (bool (__cdecl*)(void*, void*))&Simulator::WriteKey, rt_p8_00693150, wt_p8_00695080, SP::AlwaysTrue, Simulator::ToXmlResourceKey);
+    gScenarioResourceAttributes[25] = Attribute("avatarServerIDDEPRECATED", 0x7102e6f, 0x2ca0, rd_p10_00aff840, (bool (__cdecl*)(void*, void*))&WriteUint64Value, ParseInt64_00692fd0, wt_p10_00694ec0, SP::AlwaysTrue, Simulator::ToXmlInt64);
+    gScenarioResourceAttributes[26] = Attribute("atmosphereScoreDEPRECATED", 0x7102e6d, 0x54, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p24_006930b0, wt_p24_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[27] = Attribute("temperatureScoreDEPRECATED", 0x7102e6e, 0x58, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p24_006930b0, wt_p24_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[28] = Attribute("classesOld", 0x7102e6b, 0x2c6c, rd_p25_00f2f5e0, wr_p25_00f27290, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p25_00f27330, u2_p25_00f2a250);
+    gScenarioResourceAttributes[29] = Attribute("initialPosseMemberKeysDEPRECATED", 0x7749ad2, 0x2c80, rd_p26_00c95780, FUN_00c6adc0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, SP::AlwaysTrue, FUN_00c6c4e0);
+    gScenarioResourceAttributes[30] = Attribute("waterScoreDEPRECATED", 0x7102e73, 0x50, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p27_006930b0, wt_p27_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[31] = Attribute("mbIsTimeLockedDEPRECATED", 0x7102e74, 0x5c, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
+    gScenarioResourceAttributes[32] = Attribute("mTimeElapsedDEPRECATED", 0x7102e75, 0x60, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, rt_p27_006930b0, wt_p27_00694fc0, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[33] = Attribute("mbCustomScreenshotThumbnailDEPRECATED", 0x74b9f5a, 0x64, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
 }
 }  // namespace Simulator
 

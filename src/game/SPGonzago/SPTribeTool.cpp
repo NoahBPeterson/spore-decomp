@@ -291,7 +291,6 @@ extern cTribeToolData* gTribeTools[12];              // 01699a14
 float   FUN_00bfc490(void* p);                      // 00bfc490
 void* FUN_00b18460(void* p);                         // 00b18460
 uint32_t FUN_011e0810(float f);                      // 011e0810
-cPlanetModel* PlanetModel_s00c9_c1b0();                         // 00b3d350
 class cTribeTool_s00c9_c1b0 {
 public:
     // --- vtable (this+0x00)
@@ -836,7 +835,7 @@ extern "C" void _ReadWriteBarrier(void);
 // @ 0x00c9d030
 void cTribeTool_s00c9_c1b0::ReleaseToolIcon()
 {
-    Worm* p = PlanetModel_s00c9_c1b0() ? PlanetModel_s00c9_c1b0()->mp24 : 0;
+    Worm* p = (cPlanetModel*)SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->mp24 : 0;
     _ReadWriteBarrier();
     if (p && mpField248) {
         p->vf58(mpField248, 1);

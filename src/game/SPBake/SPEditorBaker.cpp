@@ -48,6 +48,14 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
+void f_47410(void*, void*);  // 0x00f47410
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+struct PropList_s0041_7d60;
+bool CheckMatchingProps(PropList_s0041_7d60*);  // 0x00418440
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
+struct Unknown;
+void* QueryA(Unknown**);  // 0x00421eb0
 void operator delete[](void*);  // 0x00f47380
 struct MsgIn;
 struct EditorMessage;
@@ -198,7 +206,6 @@ struct IResourceManager {
     virtual void Unk10();
     virtual bool GetResource(const ResourceKey& key, Resource** ppResourceOut);
 };
-IResourceManager* ResourceManager();  // 0x0067DCD0
 struct ICreator {
     virtual void Unk00();
     virtual void Unk04();
@@ -548,7 +555,6 @@ public:
 };
 IUndoManager* GetUndoManager();  // 0x0068f4d0
 void PostMessage(int id, Result* result);     // 0x006ac0a0
-Result* CombineResults(intrusive_ptr_s0040_2cc0<Result>* results);   // 0x00421eb0
 inline bool IsPlayMode(int mode) { return mode >= 7 && mode <= 8; }
 class BlockLoader {
 public:
@@ -577,7 +583,6 @@ struct BlockDataCache {                   // 0x24 bytes, ctor 0x00928cd0
     unsigned int mData[9];
 };
 extern "C" void* FUN_00928ad0();
-extern "C" void FUN_00f47410(int);
 template <class T> struct RefPtr_s0040_2cc0 {
     RefPtr_s0040_2cc0() : mpObject(0) {}
     T* mpObject;
@@ -747,7 +752,6 @@ extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 #pragma intrinsic(_InterlockedExchange)
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int align,
                                        const char* file, int line);
-void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 struct WideFixedBuf {
     wchar_t* mBegin;
@@ -785,7 +789,7 @@ struct DelB1 { virtual ~DelB1(); };
 struct DelB2 { virtual ~DelB2(); };
 struct DelObj : DelB0, DelB1, DelB2 {
     virtual ~DelObj();                                    // @ 0x004037B0
-    void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    void operator delete(void* p) { operator delete[](p); }
     DelObj();
 };
 struct EdB0 { virtual ~EdB0(); };
@@ -908,7 +912,6 @@ extern IPropHost* g_pApp;                                 // 0x015FD918
 void* __cdecl GetUnk67dd60();                             // @ 0x0067DD60
 ISettings*    __cdecl GetSettings();                      // @ 0x0067DD40
 IBuilder*     __cdecl GetBuilder();                       // @ 0x0067DDB0
-IResourceMgr* __cdecl GetResourceMgr();                   // @ 0x0067DE30
 struct PropHostRef {
     IPropHost* p;
     PropHostRef() { p = 0; }
@@ -1030,7 +1033,7 @@ struct BakeSpritesResource : BakeSprites, cCreatureAbility {
         // compiler-generated scalar deleting destructor at 0x004302F0).
         ScratchSlots<13>();
     }
-    void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    void operator delete(void* p) { operator delete[](p); }
 };
 // ---- items of slice s0042f9d0 end
 
@@ -1087,7 +1090,6 @@ struct IWindowManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual IWindowGroup* FindWindowByID(unsigned int id, int a, int b);
 };
-IWindowManager* WindowManager();  // 0x0067DD80
 struct DefaultRefCounted_s0040_3af0 {
     void* vtable;
     int mnRefCount;
@@ -1108,7 +1110,6 @@ struct IMessageManager {
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
     virtual void AddListener(IMessageListener* listener, unsigned int messageID);
 };
-IMessageManager* MessageManager();  // 0x0067DCC0
 void AddListeners(IMessageManager* pManager, IMessageListener* pListener, const unsigned int* pIDs, unsigned int count);  // 0x004043f0 (defined below; used by a stub's inline body)
 struct MessageRegistration {
     IMessageManager* mpManager;
@@ -1172,7 +1173,7 @@ class PaintSystem {
 public:
     virtual ~PaintSystem() {}
     virtual bool IsEqual(const PaintSystem& other) const = 0;
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 }
 namespace Skinner {
@@ -1189,7 +1190,6 @@ struct IResourceManager_s0040_3af0 {
     virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
     virtual void FindRecords(vector_s0040_3af0<ResourceKey_s0040_3af0>* keys, const Skinner::PaintSystem& filter, vector_s0040_3af0<IDatabase*>* dbs);
 };
-IResourceManager_s0040_3af0* ResourceManager_s0040_3af0();  // 0x0067DCD0
 struct BufferPool { void* Alloc(int size, int flags); };
 struct BufferMap { void*& operator[](const unsigned __int64& key); };
 union PropertyID {
@@ -1223,7 +1223,6 @@ struct IPropManager {
 };
 IPropManager* PropManager();  // 0x0067DE30
 bool GetPropertyKeys(IPropList* list, unsigned int id, int* count, ResourceKey_s0040_3af0** keys);
-bool GetPropertyFloats(IPropList* list, unsigned int id, int* count, float** values);
 struct FloatMap { float& operator[](const ResourceKey_s0040_3af0& key); unsigned int pad[8]; };
 struct Blob56 { unsigned int d[14]; Blob56(); };
 struct SortEntry { unsigned int a, b, c; };
@@ -2028,7 +2027,6 @@ virtual void v9();
 virtual void v10();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s0040_6ac0** ppDst); // +0x2c
 };
-PropertyManager_s0040_6ac0* PropertyManager_Get();   // 0x0067de30
 inline bool GetBoolPropertyInline(PropertyList_s0040_6ac0* list, uint32_t propertyID, bool& result)
 {
     Property_s0040_6ac0* pProp;
@@ -2541,7 +2539,6 @@ struct Provider {
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
     virtual bool GetProp(uint32_t id, Prop** out);                // slot 9 (0x24)
 };
-App* GetApp();                    // FUN_0067dd10
 Sink* GetSink();                  // FUN_0067de30
 extern "C" bool __cdecl GetPropertyAsKeyGroup(Releasable* obj, uint32_t id, void** out);   // FUN_006a12e0
 Dir* __cdecl GetDir(void* p);                                               // FUN_006b1f90
@@ -2962,7 +2959,6 @@ void* GetCompareFn();   // 0x00921240
 void SortEntriesImpl(Entry* b, Entry* e, void* cmp, Tag tag);   // 0x0042bee0
 inline void SortEntries_s0041_24b0(Entry* b, Entry* e) { SortEntriesImpl(b, e, GetCompareFn(), Tag()); }
 bool GetArrayProp(IRefCounted_s0041_24b0* o, uint32_t id, int* count, Entry** data);    // 0x006a0ae0
-bool GetArrayPropB(IRefCounted_s0041_24b0* o, uint32_t id, int* count, int** data);     // 0x006a08b0
 extern "C" bool GetPropertyAsVector3Array_006a0990(IRefCounted_s0041_24b0* o, uint32_t id, int* count, void** data);    // 0x006a0990
 // ---- items of slice s004124b0 end
 
@@ -3167,7 +3163,6 @@ virtual void v24();
     virtual void v28();
     virtual bool GetPropertyList(unsigned int a, unsigned int b, IPropList_s0041_45c0** pp);
 };
-IPropManager_s0041_45c0* PropManager_s0041_45c0();
 template <class T> struct ip {
     T* p;
     ip() : p(0) {}
@@ -3406,7 +3401,6 @@ struct ResourceManager_s0041_4e30 {
     virtual void v50(); virtual void v54();
     virtual int ResourceExists(ResourceKey_s0041_4e30* key);  // +0x58
 };
-ResourceManager_s0041_4e30* GetResourceManager_s0041_4e30();  // 0x0067DCD0
 struct ConfigManager_s0041_4e30 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
@@ -3680,7 +3674,6 @@ struct IResourceManager_s0041_7600 {
     virtual void v8(); virtual void v9(); virtual void v10();
     virtual bool Load(uint32_t instance, uint32_t group, IResource** out);   // +0x2c
 };
-IResourceManager_s0041_7600* GetResourceManager_s0041_7600();                      // 0x0067de30
 template <> IResource** intrusive_ptr_s0041_7600<IResource>::GetAddress();
 struct WString {
     wchar_t* mpBegin;
@@ -3704,7 +3697,6 @@ struct IWindow {
     virtual void v12();
     virtual bool Contains(ResourceKey_s0041_7600* key, int a, int b, int c, int d, int e);   // +0x34
 };
-void* LookupName(uint32_t nameAddr);                         // 0x006b1f90
 extern "C" IWindow* QueryByHolder(void* name);                             // 0x00422950
 struct HitEntry { uint32_t a, b, c; };
 template <class T> struct vector_s0041_7600 {
@@ -5010,7 +5002,6 @@ virtual void f20();
 virtual void f24();
     virtual Object_s0040_1200* GetObject(uint32_t id);  // slot 0x28
 };
-IObjectManager* GetObjectManager();  // 0x0067DD70
 inline uint32_t* GetIndexComponent(Thing* t)
 {
     if (t && t->HasIndex())
@@ -5082,7 +5073,6 @@ virtual void f24();
 virtual void f28();
     virtual bool GetPropertyList(unsigned int instanceID, unsigned int groupID, PropertyList_s0040_63d0** ppList);
 };
-IPropManager_s0040_63d0* PropManager_s0040_63d0();   // 0x0067de30
 class IEditorModel { public: virtual void f0(); };
 class EditorModel : public IEditorModel, public DefaultRefCounted_s0040_63d0 {
 public:
@@ -5547,7 +5537,7 @@ public:
 class SlotAbility_s0040_ccb0 : public CreatureAbility_s0040_ccb0 {
 public:
     SlotAbility_s0040_ccb0();  // 0x0040d010 (SlotAbility::SlotAbility_s0040_ccb0)
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
     SlotTable mSlots;   // +0x0c
 };
 struct Allocator { const char* mpName; uint32_t mFlags; Allocator() {} };
@@ -5599,7 +5589,7 @@ public:
 class ListAbility_s0040_ccb0 : public RefCountedAbility {
 public:
     ListAbility_s0040_ccb0();  // 0x0040d160 (ListAbility::ListAbility_s0040_ccb0)
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
     OpaqueVectorA mA;          // +0x08
     OpaqueVectorB mB;          // +0x1C
     vector_s0040_ccb0<Entry20_s0040_ccb0> mEntries;  // +0x30
@@ -6547,7 +6537,6 @@ struct AbilityIface { virtual void v0(); virtual void Release(); };
 ResMgr* __cdecl GetResMgr_s0041_a0c0();                 // 0x0067de30
 void** __fastcall OutPtr(void** pp);         // 0x0041d870
 bool __cdecl PropGet(void* list, uint32_t id, void* out);    // 0x006a1250
-Dispatcher_s0041_a0c0* __cdecl GetLoader();             // 0x0067dcd0
 void* __cdecl Deref(void** pp);              // 0x00422ab0
 MsgDispatcher* __cdecl GetMsgs();            // 0x0067dcc0
 void __fastcall BehInit(void* m);            // 0x0040fd50
@@ -6927,7 +6916,7 @@ void ConvertObjectIdsToIndices(BlockContainer* container)
     Obj15_20070(&b);
     for (int i = 0, n = a.mnCount; i < n; ++i) {
         uint32_t handle = a.At(i);
-        Object_s0040_1200* object = GetObjectManager()->GetObject(handle);
+        Object_s0040_1200* object = ((IObjectManager*)SP::MaterialManager())->GetObject(handle);
         uint32_t* comp = GetIndexComponent(object->mpThing);
         uint32_t value = comp ? *comp : 0xffffffff;
         b.At(i) = value;
@@ -6968,7 +6957,7 @@ void ResourceCollector::AddResource(ResourceKey key)
     intrusive_ptr<Resource> pResource;
 
     key.typeID = 0x2f4e681b;
-    if (ResourceManager()->GetResource(key, pResource.GetAddressForWrite()))
+    if (((IResourceManager*)SP::ResourceManager())->GetResource(key, pResource.GetAddressForWrite()))
         mResources.push_back(pResource);
     else
         mMissingKeys.push_back(key);
@@ -6980,7 +6969,7 @@ void ResourceCollector::AddResource(ResourceKey key)
         ((groupID >> 24) & 0x1f) == 0) {
         tempKey = key;
         ConvertKey(&tempKey, 1);
-        if (ResourceManager()->GetResource(tempKey, pResource.GetAddressForWrite()))
+        if (((IResourceManager*)SP::ResourceManager())->GetResource(tempKey, pResource.GetAddressForWrite()))
             mResources.push_back(pResource);
         else
             mMissingKeys.push_back(tempKey);
@@ -6990,7 +6979,7 @@ void ResourceCollector::AddResource(ResourceKey key)
         return;
 
     key.typeID = 0x01c135da;
-    if (ResourceManager()->GetResource(key, pResource.GetAddressForWrite()))
+    if (((IResourceManager*)SP::ResourceManager())->GetResource(key, pResource.GetAddressForWrite()))
         mResources.push_back(pResource);
     else
         mMissingKeys.push_back(key);
@@ -7159,7 +7148,7 @@ void BlockLoader::Update()
                 mbApplyResults = false;
                 intrusive_ptr_s0040_2cc0<Result> combined;
                 if (!mResults.empty())
-                    combined = CombineResults(mResults.begin());
+                    combined = (Result*)QueryA((Unknown**)(mResults.begin()));
                 if (combined)
                     ApplyResult(combined, mbApplyFlag);
                 else
@@ -7180,7 +7169,7 @@ void BlockLoader::Update()
 
 // @ 0x00403240
 EditorBlockData::EditorBlockData()
-: mCache(0, -1, FUN_00928ad0, FUN_00f47410, "Editor/BlockData"),
+: mCache(0, -1, FUN_00928ad0, (void (__cdecl*)(int))&f_47410, "Editor/BlockData"),
       mFlagC0(true), mFieldC4(0), mFlag258(false), mFlag259(false), mFlag2C4(false),
       mWatch1138(5, 0), mWatch1150(5, 0), mFlag1180(false)
 {
@@ -7230,16 +7219,16 @@ bool cBaker::Initialize()
     mSettings = Blob56();
     ScratchSlots<1>();
 
-    mpWindow = WindowManager()->FindWindowByID(0x227d899, 0, 0);
+    mpWindow = ((IWindowManager*)SP::ModelManager())->FindWindowByID(0x227d899, 0, 0);
     mpWindow->SetFlag(1, 0, 0);
     mpWindow->SetVisible(true);
-    mpProgress = WindowManager()->FindWindowByID(0x227d89a, 0, 0);
+    mpProgress = ((IWindowManager*)SP::ModelManager())->FindWindowByID(0x227d89a, 0, 0);
     mpProgress->SetVisible(false);
 
     mpBlockData = new("Editor", 0, 0, 0, 0) cBlockData();
     mpQueue = new("Editor", 0, 0, 0, 0) cBakeQueue(1.0f);
 
-    mMessages.Init(MessageManager(), this, kMessageIDs, 13);
+    mMessages.Init((IMessageManager*)SP::MessageServer(), this, kMessageIDs, 13);
     Reset(0);
     new("Editor", 0, 0, 0, 0) BakerCommand(this);
     Function_0067de20();
@@ -7247,7 +7236,7 @@ bool cBaker::Initialize()
     vector_s0040_3af0<ResourceKey_s0040_3af0> keys((KeyAllocator()));
     vector_s0040_3af0<IDatabase*> dbList((KeyAllocator()));
     keys.reserve(0x800);
-    ((IResourceManager_s0040_3af0 *)ResourceManager_s0040_3af0())->FindRecords(&keys, Skinner::IdPaintSystem(0x5caa5e28), &dbList);
+    ((IResourceManager_s0040_3af0 *)SP::ResourceManager())->FindRecords(&keys, Skinner::IdPaintSystem(0x5caa5e28), &dbList);
 
     for (int i = 0, n = (int)keys.size(); i < n; i++) {
         ResourceKey_s0040_3af0 key = keys[i];
@@ -7281,7 +7270,7 @@ bool cBaker::Initialize()
             int valueCount;
             float* pValues;
             if (GetPropertyKeys(pList.get(), 0x66f235b, &keyCount, &pKeyList) &&
-                GetPropertyFloats(pList.get(), 0x66f235c, &valueCount, &pValues) &&
+                SP::GetPropertyAsFloatArray((SP::cPropertyList const*)(pList.get()), 0x66f235c, &valueCount, &pValues) &&
                 keyCount == valueCount) {
                 for (int j = 0; j < keyCount; j++)
                     mGeomInfo[i][pKeyList[j]] = pValues[j];
@@ -7584,7 +7573,7 @@ bool EditorLoader::Load()
     intrusive_ptr_s0040_63d0<PropertyList_s0040_63d0>& propList = mData.mpPropList;
     mb425 = false;
     mn428 = 0;
-    if (PropManager_s0040_63d0()->GetPropertyList(key.instanceID, key.groupID, propList.AsPointer())) {
+    if (((IPropManager_s0040_63d0*)SP::PropertyManager())->GetPropertyList(key.instanceID, key.groupID, propList.AsPointer())) {
         ReadFloat(propList.get(), 0x2f35189, mData.mfScale);
         ReadBool(propList.get(), 0x339ff24, mb425);
         ReadInt(propList.get(), 0x339ffa9, mn428);
@@ -7642,15 +7631,15 @@ bool ResourceFlagQuery::IsFlagged(const ResourceKey& key, bool requireSecondary)
         bool baseFlag = false;
         bool flag1 = false;
         intrusive_ptr_s0040_6ac0<PropertyList_s0040_6ac0> pPropList;
-        if (PropertyManager_Get()->GetPropertyList(key.instanceID, primaryGroup, pPropList.AsOutParam()))
+        if (((PropertyManager_s0040_6ac0*)SP::PropertyManager())->GetPropertyList(key.instanceID, primaryGroup, pPropList.AsOutParam()))
             GetBoolPropertyOutOfLine(pPropList, kPropEnabled, baseFlag);
-        if (PropertyManager_Get()->GetPropertyList(key.instanceID, otherGroup, pPropList.AsOutParam()))
+        if (((PropertyManager_s0040_6ac0*)SP::PropertyManager())->GetPropertyList(key.instanceID, otherGroup, pPropList.AsOutParam()))
             GetBoolPropertyOutOfLine(pPropList, kPropEnabled, flag1);
         return baseFlag && flag1;
     }
     bool flag = false;
     intrusive_ptr_s0040_6ac0<PropertyList_s0040_6ac0> pPropList;
-    if (PropertyManager_Get()->GetPropertyList(key.instanceID, key.groupID, pPropList.AsOutParam())) {
+    if (((PropertyManager_s0040_6ac0*)SP::PropertyManager())->GetPropertyList(key.instanceID, key.groupID, pPropList.AsOutParam())) {
         GetBoolPropertyInline(pPropList.get(), kPropEnabled, flag);
         if (flag && requireSecondary) {
             flag = false;
@@ -8824,8 +8813,8 @@ bool Obj::OnA(int)
         wchar_t* name = L"unknown";
         res.p = 0;
         void* dirOwner;
-        if (GetApp()->GetKind() == 0xDBDBA1) {
-            PathProvider* pp = GetApp()->GetPathProvider();
+        if (((App*)SP::App())->GetKind() == 0xDBDBA1) {
+            PathProvider* pp = ((App*)SP::App())->GetPathProvider();
             name = ((PathNameRef*)pp->GetName())->GetString();
             GetSink()->Set(pp->Lookup(g_SomeKey, res.Reset()));
         }
@@ -9083,7 +9072,7 @@ bool EditorHost2::OnFrame(int)
     int n = mVec.Count();
     for (; i < n; ++i) {
         void* p = mVec.PtrAt(i);
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
     }
     mVec.DestroyRange(mVec.mpBegin, mVec.mpEnd);
     mTimerB.Update();
@@ -9321,8 +9310,8 @@ void Owner::Rebuild()
                     int* dataB; int cntA; void* dataA; int cntC; int* dataC; int cntB;
                     if (mgr->GetResource(subs[j].key, g_ResourceGroup, sub.Out())) {
                         if (GetPropertyAsVector3Array_006a0990(sub.p, 0x105f5303, &cntA, &dataA) &&
-                            GetArrayPropB(sub.p, 0x105f5302, &cntB, &dataB) &&
-                            GetArrayPropB(sub.p, 0x105f5304, &cntC, &dataC) &&
+                            SP::GetPropertyAsFloatArray((SP::cPropertyList const*)sub.p, 0x105f5302, &cntB, (float**)&dataB) &&
+                            SP::GetPropertyAsFloatArray((SP::cPropertyList const*)sub.p, 0x105f5304, &cntC, (float**)&dataC) &&
                             cntA >= 3 && cntA == cntB && cntA == cntC)
                         {
                             ((TripleVec*)&entries)->PushBackDefault();
@@ -9637,7 +9626,7 @@ bool PaletteEditor::AddEntry(DefRef* src, ExtraInfo* extra, IRefCounted_s0041_45
     bool enableAll = true;
     bool isDebug = false;
     ip<IPropList_s0041_45c0> pDesc;
-    if (PropManager_s0041_45c0()->GetPropertyList(objKey.instanceID, objKey.groupID, pDesc.AsOutParamX())) {
+    if (((IPropManager_s0041_45c0*)SP::PropertyManager())->GetPropertyList(objKey.instanceID, objKey.groupID, pDesc.AsOutParamX())) {
         GetIntProp_s0041_45c0(pDesc.get(), 0x4c6ba29, editSize);
         GetIntProp_s0041_45c0(pDesc.get(), 0x52f7b17, seq);
         GetBoolProp_s0041_45c0(pDesc.get(), 0x521fc0e, enableAll);
@@ -9668,7 +9657,7 @@ bool PaletteEditor::AddEntry(DefRef* src, ExtraInfo* extra, IRefCounted_s0041_45
             self->ids2[i] = rank->ids2[i];
         }
         ip<IPropList_s0041_45c0> otherList;
-        if (PropManager_s0041_45c0()->GetPropertyList(SP::Editor::GetConfigFromModelType(rank->nameHash), g_015d13e8, otherList.AsOutParam())) {
+        if (((IPropManager_s0041_45c0*)SP::PropertyManager())->GetPropertyList(SP::Editor::GetConfigFromModelType(rank->nameHash), g_015d13e8, otherList.AsOutParam())) {
             PropArray a2;
             if (GetArrayImpl(otherList.get(), 0x5e68c2e, &a2.count, &a2.data)) {
                 for (int jj = 0; jj < 3 && jj < a2.count; jj++) {
@@ -9855,7 +9844,7 @@ bool ConfigManager_s0041_4e30::FindModelKey(unsigned int instanceID, unsigned in
     ResourceKey_s0041_4e30 key;
     if (GetKeyValue(FindPropertyList(instanceID, groupID), 0xF9EFBB, &key)) {
         ConvertKeyType(&key, 0x61, 0);
-        if (GetResourceManager_s0041_4e30()->ResourceExists(&key)) {
+        if (((ResourceManager_s0041_4e30*)SP::ResourceManager())->ResourceExists(&key)) {
             *dst = key;
             return true;
         }
@@ -10268,11 +10257,11 @@ void Panel::Apply(ResourceKey_s0041_7600* key, bool flag, void* extra)
     if (!name) return;
 
     intrusive_ptr_s0041_7600<IResource> res;
-    if (GetResourceManager_s0041_7600()->Load(key->instance, key->group, res.AsOutParam())) {
+    if (((IResourceManager_s0041_7600*)SP::PropertyManager())->Load(key->instance, key->group, res.AsOutParam())) {
         res->SetProperty(0x66fadbd, Variant(true));
         FUN_006b2090(res.get(), 1);
         if (KeyGroupTag_s0041_7600(key->GetGroup()) == 0x62 && KeyFlags_s0041_7600(key->GetGroup()) == 0) {
-            IResourceManager_s0041_7600* mgr = GetResourceManager_s0041_7600();
+            IResourceManager_s0041_7600* mgr = (IResourceManager_s0041_7600*)SP::PropertyManager();
             res.Reset();
             if (mgr->Load(key->instance, KeyWithFlags(key->group, 1), (IResource**)&res)) {
                 res->SetProperty(0x66fadbd, Variant(true));
@@ -10283,8 +10272,8 @@ void Panel::Apply(ResourceKey_s0041_7600* key, bool flag, void* extra)
     }
 
     FUN_006b4840();
-    IWindow* winA = QueryByHolder(LookupName(0x11ac1ac));
-    IWindow* winB = QueryByHolder(LookupName(0x11ac19c));
+    IWindow* winA = QueryByHolder(SP_GetSaveArea(0x11ac1ac));
+    IWindow* winB = QueryByHolder(SP_GetSaveArea(0x11ac19c));
     ResourceKey_s0041_7600 key2 = *key;
     key2.type = 0x1a99b06b;
     IEditorServices* services = GetServices();
@@ -10603,7 +10592,6 @@ struct CounterRef_s0041_9780   { DefaultRefCounted_s0041_9780* p; void* Get(); }
 int  GetIntProperty(PropertyList* p, uint32_t key, int* count, int** values);      // 0x006A0840 cdecl
 int  GetFloatProperty(PropertyList* p, uint32_t key, int* count, float** values);  // 0x006A08B0 cdecl
 int  Evaluate5(void* obj, int mode);          // 0x0071DD80 cdecl
-bool IsValidResource(void* obj);              // 0x00418440 cdecl
 void BindResource(IRefObject_s0041_9780* a, void* b);    // 0x006C1AE0 cdecl
 template<class T> inline T ClampF_s0041_9780(T v, T lo, T hi) {
     T r = lo;
@@ -10651,7 +10639,7 @@ bool Updater::UpdateModels(RequestState* st)
                 if (!beh->Evaluate(table[i], &list, (int)anim, (int)cnt, &xf)) {
                     list.Assign(list.items, list.count);
                 }
-                if (!list.IsEmpty() && IsValidResource(list.begin()->p)) {
+                if (!list.IsEmpty() && CheckMatchingProps((PropList_s0041_7d60*)(list.begin()->p))) {
                     this->budget += Evaluate5(list.begin()->p, 5);
                     if (this->budget <= limit) {
                         IRefObject_s0041_9780* hold = animObj;
@@ -10745,9 +10733,9 @@ bool Part_s0041_a0c0::Bake(int)
                 PropList_s0041_a0c0* X = 0; PropList_s0041_a0c0* Y = 0;
                 Value v = {0, 0, 0};
                 if (PropGet(B, 0xf9efbb, &v)) {
-                    if (GetLoader()->Load(&v, OutPtr((void**)&X), 0, 0, 0, 0)) {
+                    if (((Dispatcher_s0041_a0c0*)SP::ResourceManager())->Load(&v, OutPtr((void**)&X), 0, 0, 0, 0)) {
                         if (PropGet(A_s0041_a0c0, 0xf9efbb, &v)) {
-                            if (GetLoader()->Load(&v, OutPtr((void**)&Y), 0, 0, 0, 0)) {
+                            if (((Dispatcher_s0041_a0c0*)SP::ResourceManager())->Load(&v, OutPtr((void**)&Y), 0, 0, 0, 0)) {
                                 char* r1 = (char*)Deref((void**)&X);
                                 char* r2 = (char*)Deref((void**)&Y);
                                 if (r1 && r2)
@@ -11232,7 +11220,7 @@ bool __cdecl BakeSpritesLoadAndBuild(void* p1, uint32_t resA, uint32_t resB, uin
     uint32_t bakeFlags = 0x100;
     PropHostRef host;
     bool isSet;
-    if (GetResourceMgr()->Find(resA, resB, &host)) {
+    if (((IResourceMgr*)SP::PropertyManager())->Find(resA, resB, &host)) {
         isSet = TryGetInt(host, 0x4c6ba3c, spriteMode);
         isSet = TryGetUInt(host, 0x4c6ba29, bakeFlags);
     }

@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <setjmp.h>
+void NoOp();  // 0x00c2e4e0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
@@ -120,7 +121,6 @@ struct cquantize_s_s0086_5150 {
 struct jpeg_decompress_struct_s0086_5150;
 extern "C" void FUN_00864a20_s0086_5150(struct jpeg_decompress_struct_s0086_5150* cinfo);  // create_colormap
 extern "C" void FUN_00864b90_s0086_5150(struct jpeg_decompress_struct_s0086_5150* cinfo);  // create_colorindex
-extern "C" void FUN_00c2e4e0(void*);  // finish_pass_1_quant (ICF empty stub)
 extern "C" void FUN_00865430(void*);  // new_color_map_1_quant
 extern "C" int  FUN_00865950(struct jpeg_decompress_struct_s0086_5150*, int*, int, int); // median_cut
 void FUN_00865150(struct jpeg_decompress_struct_s0086_5150*, u8**, u8**, int);
@@ -671,7 +671,7 @@ extern "C" void FUN_00865450(struct jpeg_decompress_struct_s0086_5150* cinfo)
 
     cinfo->cquantize = cq;
     cq->start_pass = (void (*)(void*))FUN_00865340;
-    cq->finish_pass = FUN_00c2e4e0;
+    cq->finish_pass = (void (__cdecl*)(void*))&NoOp;
     cq->new_color_map = FUN_00865430;
     cq->fserrors[0] = NULL;
     cq->odither[0] = 0;

@@ -36,6 +36,7 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { unsigned int PropValF(int); }  // 0x00e4a9c0
 void operator delete[](void*);  // 0x00f47380
 void FUN_00e85a60(int, rw::math::fpu::Vector3Template<float, 0> const*, float const*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, float*);  // 0x00e85a60
 bool SetCachingType(int, void*);  // 0x006ac040
@@ -70,7 +71,6 @@ extern cPropRecord gPropTable_15a7948[];  // 0x015a7948
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s01374720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int FUN_00e4a9c0(...);   // builds a property type descriptor
 extern "C" int sHash(...);          // SP::sHash
 extern int  G[0x200];                 // the table at 0x016b312c
 extern char UNK_014829f0, UNK_01482928;
@@ -80,7 +80,6 @@ extern char _DT_CELL_SP__3VcTypeDef_1_B;
 // ---- items of slice s01374720 end
 
 // ---- items of slice s01376850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int Conv(int);              // 0x00e4a9c0
 extern "C" int ConvF(float);           // 0x00e4a9c0
 extern int  g_ctPopulation;  // 0x016b0a80  _DT_CELL_POPULATION_SP__3VcTypeDef_1_B
 extern int  g_type1;         // 0x01482b28  PTR_s_type1_01482b28
@@ -139,7 +138,6 @@ struct PropDesc
     u32 f20;    // +0x20
     u32 f24;    // +0x24  name pointer (untouched on the terminator)
 };
-extern "C" u32 PropValI(u32 v);
 extern "C" u32 PropValF(float v);
 PropDesc gLookTableProps[13];  // 0x015a68b4  12 rows + terminator
 PropDesc gWeightProps[4];   // 0x016b2434   3 rows + terminator
@@ -1032,38 +1030,38 @@ void FUN_01374720(void)
   G[0x000] = sHash(0);
   G[0x001] = 0;
   G[0x002] = 0;
-  G[0x003] = FUN_00e4a9c0(5);
-  G[0x004] = FUN_00e4a9c0(0);
+  G[0x003] = SP::PropValF(5);
+  G[0x004] = SP::PropValF(0);
   G[0x005] = 0;
-  G[0x006] = FUN_00e4a9c0(0);
+  G[0x006] = SP::PropValF(0);
   G[0x007] = 0;
   G[0x008] = (int)&UNK_014829f0;
   G[0x009] = (int)"movementStyle";
   G[0x00a] = sHash("movementStyle");
   G[0x00b] = 0x10;
   G[0x00c] = 0;
-  G[0x00d] = FUN_00e4a9c0(5);
-  G[0x00e] = FUN_00e4a9c0(0);
+  G[0x00d] = SP::PropValF(5);
+  G[0x00e] = SP::PropValF(0);
   G[0x00f] = 0;
-  G[0x010] = FUN_00e4a9c0(0);
+  G[0x010] = SP::PropValF(0);
   G[0x011] = 2;
   G[0x012] = (int)&UNK_01482928;
   G[0x013] = (int)"flocking";
   G[0x014] = sHash("flocking");
   G[0x015] = 0x14;
   G[0x016] = 0;
-  G[0x017] = FUN_00e4a9c0(6);
-  G[0x018] = FUN_00e4a9c0(0);
+  G[0x017] = SP::PropValF(6);
+  G[0x018] = SP::PropValF(0);
   G[0x019] = 0;
-  G[0x01a] = FUN_00e4a9c0(0);
+  G[0x01a] = SP::PropValF(0);
   G[0x01b] = 2;
   G[0x01c] = 0;
   G[0x01d] = (int)"speed";
   G[0x01e] = sHash("speed");
   G[0x01f] = 0x18;
   G[0x020] = 0;
-  G[0x021] = FUN_00e4a9c0(2);
-  G[0x022] = FUN_00e4a9c0(0);
+  G[0x021] = SP::PropValF(2);
+  G[0x022] = SP::PropValF(0);
   G[0x023] = 0;
   G[0x024] = SP::PropValF(1.0f);
   G[0x025] = 2;
@@ -1072,8 +1070,8 @@ void FUN_01374720(void)
   G[0x028] = sHash("wanderSpeed");
   G[0x029] = 0x20;
   G[0x02a] = 0;
-  G[0x02b] = FUN_00e4a9c0(2);
-  G[0x02c] = FUN_00e4a9c0(0);
+  G[0x02b] = SP::PropValF(2);
+  G[0x02c] = SP::PropValF(0);
   G[0x02d] = 0;
   G[0x02e] = SP::PropValF(0.0f);
   G[0x02f] = 2;
@@ -1082,8 +1080,8 @@ void FUN_01374720(void)
   G[0x032] = sHash("chaseSpeed");
   G[0x033] = 0x1c;
   G[0x034] = 0;
-  G[0x035] = FUN_00e4a9c0(2);
-  G[0x036] = FUN_00e4a9c0(0);
+  G[0x035] = SP::PropValF(2);
+  G[0x036] = SP::PropValF(0);
   G[0x037] = 0;
   G[0x038] = SP::PropValF(0.0f);
   G[0x039] = 2;
@@ -1092,8 +1090,8 @@ void FUN_01374720(void)
   G[0x03c] = sHash("fleeSpeed");
   G[0x03d] = 0x24;
   G[0x03e] = 0;
-  G[0x03f] = FUN_00e4a9c0(2);
-  G[0x040] = FUN_00e4a9c0(0);
+  G[0x03f] = SP::PropValF(2);
+  G[0x040] = SP::PropValF(0);
   G[0x041] = 0;
   G[0x042] = SP::PropValF(0.0f);
   G[0x043] = 2;
@@ -1102,8 +1100,8 @@ void FUN_01374720(void)
   G[0x046] = sHash("turnFactor");
   G[0x047] = 0x40;
   G[0x048] = 0;
-  G[0x049] = FUN_00e4a9c0(2);
-  G[0x04a] = FUN_00e4a9c0(0);
+  G[0x049] = SP::PropValF(2);
+  G[0x04a] = SP::PropValF(0);
   G[0x04b] = 0;
   G[0x04c] = SP::PropValF(1.0f);
   G[0x04d] = 2;
@@ -1112,18 +1110,18 @@ void FUN_01374720(void)
   G[0x050] = sHash("axialMovement");
   G[0x051] = 0x44;
   G[0x052] = 0;
-  G[0x053] = FUN_00e4a9c0(6);
-  G[0x054] = FUN_00e4a9c0(0);
+  G[0x053] = SP::PropValF(6);
+  G[0x054] = SP::PropValF(0);
   G[0x055] = 0;
-  G[0x056] = FUN_00e4a9c0(0);
+  G[0x056] = SP::PropValF(0);
   G[0x057] = 2;
   G[0x058] = 0;
   G[0x059] = (int)"spawnTime";
   G[0x05a] = sHash("spawnTime");
   G[0x05b] = 0x48;
   G[0x05c] = 0;
-  G[0x05d] = FUN_00e4a9c0(2);
-  G[0x05e] = FUN_00e4a9c0(0);
+  G[0x05d] = SP::PropValF(2);
+  G[0x05e] = SP::PropValF(0);
   G[0x05f] = 0;
   G[0x060] = SP::PropValF(0.0f);
   G[0x061] = 2;
@@ -1132,8 +1130,8 @@ void FUN_01374720(void)
   G[0x064] = sHash("spawnRestTime");
   G[0x065] = 0x4c;
   G[0x066] = 0;
-  G[0x067] = FUN_00e4a9c0(2);
-  G[0x068] = FUN_00e4a9c0(0);
+  G[0x067] = SP::PropValF(2);
+  G[0x068] = SP::PropValF(0);
   G[0x069] = 0;
   G[0x06a] = SP::PropValF(0.0f);
   G[0x06b] = 2;
@@ -1142,18 +1140,18 @@ void FUN_01374720(void)
   G[0x06e] = sHash("spawnOutput");
   G[0x06f] = 0x50;
   G[0x070] = 0;
-  G[0x071] = FUN_00e4a9c0(3);
-  G[0x072] = FUN_00e4a9c0((int)&_DT_LOOT_TABLE_SP__3VcTypeDef_1_B);
+  G[0x071] = SP::PropValF(3);
+  G[0x072] = SP::PropValF((int)&_DT_LOOT_TABLE_SP__3VcTypeDef_1_B);
   G[0x073] = 0;
-  G[0x074] = FUN_00e4a9c0(0);
+  G[0x074] = SP::PropValF(0);
   G[0x075] = 2;
   G[0x076] = 0;
   G[0x077] = (int)"arcLength";
   G[0x078] = sHash("arcLength");
   G[0x079] = 0x54;
   G[0x07a] = 0;
-  G[0x07b] = FUN_00e4a9c0(2);
-  G[0x07c] = FUN_00e4a9c0(0);
+  G[0x07b] = SP::PropValF(2);
+  G[0x07c] = SP::PropValF(0);
   G[0x07d] = 0;
   G[0x07e] = SP::PropValF(3.0f);
   G[0x07f] = 2;
@@ -1162,8 +1160,8 @@ void FUN_01374720(void)
   G[0x082] = sHash("arcLengthSecondary");
   G[0x083] = 0x58;
   G[0x084] = 0;
-  G[0x085] = FUN_00e4a9c0(2);
-  G[0x086] = FUN_00e4a9c0(0);
+  G[0x085] = SP::PropValF(2);
+  G[0x086] = SP::PropValF(0);
   G[0x087] = 0;
   G[0x088] = SP::PropValF(0.0f);
   G[0x089] = 2;
@@ -1172,18 +1170,18 @@ void FUN_01374720(void)
   G[0x08c] = sHash("numArcs");
   G[0x08d] = 0x5c;
   G[0x08e] = 0;
-  G[0x08f] = FUN_00e4a9c0(1);
-  G[0x090] = FUN_00e4a9c0(0);
+  G[0x08f] = SP::PropValF(1);
+  G[0x090] = SP::PropValF(0);
   G[0x091] = 0;
-  G[0x092] = FUN_00e4a9c0(3);
+  G[0x092] = SP::PropValF(3);
   G[0x093] = 2;
   G[0x094] = 0;
   G[0x095] = (int)"awarenessRadius";
   G[0x096] = sHash("awarenessRadius");
   G[0x097] = 4;
   G[0x098] = 0;
-  G[0x099] = FUN_00e4a9c0(2);
-  G[0x09a] = FUN_00e4a9c0(0);
+  G[0x099] = SP::PropValF(2);
+  G[0x09a] = SP::PropValF(0);
   G[0x09b] = 0;
   G[0x09c] = SP::PropValF(10.0f);
   G[0x09d] = 2;
@@ -1192,8 +1190,8 @@ void FUN_01374720(void)
   G[0x0a0] = sHash("awarenessRadiusFood");
   G[0x0a1] = 8;
   G[0x0a2] = 0;
-  G[0x0a3] = FUN_00e4a9c0(2);
-  G[0x0a4] = FUN_00e4a9c0(0);
+  G[0x0a3] = SP::PropValF(2);
+  G[0x0a4] = SP::PropValF(0);
   G[0x0a5] = 0;
   G[0x0a6] = SP::PropValF(0.0f);
   G[0x0a7] = 2;
@@ -1202,8 +1200,8 @@ void FUN_01374720(void)
   G[0x0aa] = sHash("awarenessRadiusPredator");
   G[0x0ab] = 0xc;
   G[0x0ac] = 0;
-  G[0x0ad] = FUN_00e4a9c0(2);
-  G[0x0ae] = FUN_00e4a9c0(0);
+  G[0x0ad] = SP::PropValF(2);
+  G[0x0ae] = SP::PropValF(0);
   G[0x0af] = 0;
   G[0x0b0] = SP::PropValF(0.0f);
   G[0x0b1] = 2;
@@ -1212,58 +1210,58 @@ void FUN_01374720(void)
   G[0x0b4] = sHash("keyTransformation");
   G[0x0b5] = 0x60;
   G[0x0b6] = 0;
-  G[0x0b7] = FUN_00e4a9c0(3);
-  G[0x0b8] = FUN_00e4a9c0((int)&_DT_CELL_SP__3VcTypeDef_1_B);
+  G[0x0b7] = SP::PropValF(3);
+  G[0x0b8] = SP::PropValF((int)&_DT_CELL_SP__3VcTypeDef_1_B);
   G[0x0b9] = 0;
-  G[0x0ba] = FUN_00e4a9c0(0);
+  G[0x0ba] = SP::PropValF(0);
   G[0x0bb] = 2;
   G[0x0bc] = 0;
   G[0x0bd] = (int)"keyProjectile";
   G[0x0be] = sHash("keyProjectile");
   G[0x0bf] = 100;
   G[0x0c0] = 0;
-  G[0x0c1] = FUN_00e4a9c0(3);
-  G[0x0c2] = FUN_00e4a9c0((int)&_DT_CELL_SP__3VcTypeDef_1_B);
+  G[0x0c1] = SP::PropValF(3);
+  G[0x0c2] = SP::PropValF((int)&_DT_CELL_SP__3VcTypeDef_1_B);
   G[0x0c3] = 0;
-  G[0x0c4] = FUN_00e4a9c0(0);
+  G[0x0c4] = SP::PropValF(0);
   G[0x0c5] = 2;
   G[0x0c6] = 0;
   G[0x0c7] = (int)"food";
   G[0x0c8] = sHash((int)"food");
   G[0x0c9] = 0x68;
   G[0x0ca] = 0;
-  G[0x0cb] = FUN_00e4a9c0(5);
-  G[0x0cc] = FUN_00e4a9c0(0);
+  G[0x0cb] = SP::PropValF(5);
+  G[0x0cc] = SP::PropValF(0);
   G[0x0cd] = 0;
-  G[0x0ce] = FUN_00e4a9c0(3);
+  G[0x0ce] = SP::PropValF(3);
   G[0x0cf] = 2;
   G[0x0d0] = (int)&PTR_DAT_014828a8;
   G[0x0d1] = (int)"growCount";
   G[0x0d2] = sHash("growCount");
   G[0x0d3] = 0x6c;
   G[0x0d4] = 0;
-  G[0x0d5] = FUN_00e4a9c0(1);
-  G[0x0d6] = FUN_00e4a9c0(0);
+  G[0x0d5] = SP::PropValF(1);
+  G[0x0d6] = SP::PropValF(0);
   G[0x0d7] = 0;
-  G[0x0d8] = FUN_00e4a9c0(0);
+  G[0x0d8] = SP::PropValF(0);
   G[0x0d9] = 2;
   G[0x0da] = 0;
   G[0x0db] = (int)"digestionCount";
   G[0x0dc] = sHash("digestionCount");
   G[0x0dd] = 0x70;
   G[0x0de] = 0;
-  G[0x0df] = FUN_00e4a9c0(1);
-  G[0x0e0] = FUN_00e4a9c0(0);
+  G[0x0df] = SP::PropValF(1);
+  G[0x0e0] = SP::PropValF(0);
   G[0x0e1] = 0;
-  G[0x0e2] = FUN_00e4a9c0(0);
+  G[0x0e2] = SP::PropValF(0);
   G[0x0e3] = 2;
   G[0x0e4] = 0;
   G[0x0e5] = (int)"digestionTime";
   G[0x0e6] = sHash("digestionTime");
   G[0x0e7] = 0x74;
   G[0x0e8] = 0;
-  G[0x0e9] = FUN_00e4a9c0(2);
-  G[0x0ea] = FUN_00e4a9c0(0);
+  G[0x0e9] = SP::PropValF(2);
+  G[0x0ea] = SP::PropValF(0);
   G[0x0eb] = 0;
   G[0x0ec] = SP::PropValF(0.0f);
   G[0x0ed] = 2;
@@ -1272,18 +1270,18 @@ void FUN_01374720(void)
   G[0x0f0] = sHash("digestionOutput");
   G[0x0f1] = 0x78;
   G[0x0f2] = 0;
-  G[0x0f3] = FUN_00e4a9c0(3);
-  G[0x0f4] = FUN_00e4a9c0((int)&_DT_LOOT_TABLE_SP__3VcTypeDef_1_B);
+  G[0x0f3] = SP::PropValF(3);
+  G[0x0f4] = SP::PropValF((int)&_DT_LOOT_TABLE_SP__3VcTypeDef_1_B);
   G[0x0f5] = 0;
-  G[0x0f6] = FUN_00e4a9c0(0);
+  G[0x0f6] = SP::PropValF(0);
   G[0x0f7] = 2;
   G[0x0f8] = 0;
   G[0x0f9] = (int)"fleeTime";
   G[0x0fa] = sHash("fleeTime");
   G[0x0fb] = 0x7c;
   G[0x0fc] = 0;
-  G[0x0fd] = FUN_00e4a9c0(2);
-  G[0x0fe] = FUN_00e4a9c0(0);
+  G[0x0fd] = SP::PropValF(2);
+  G[0x0fe] = SP::PropValF(0);
   G[0x0ff] = 0;
   G[0x100] = SP::PropValF(5.0f);
   G[0x101] = 2;
@@ -1292,8 +1290,8 @@ void FUN_01374720(void)
   G[0x104] = sHash("fleeRestTime");
   G[0x105] = 0x80;
   G[0x106] = 0;
-  G[0x107] = FUN_00e4a9c0(2);
-  G[0x108] = FUN_00e4a9c0(0);
+  G[0x107] = SP::PropValF(2);
+  G[0x108] = SP::PropValF(0);
   G[0x109] = 0;
   G[0x10a] = SP::PropValF(0.0f);
   G[0x10b] = 2;
@@ -1302,8 +1300,8 @@ void FUN_01374720(void)
   G[0x10e] = sHash("chaseTime");
   G[0x10f] = 0x84;
   G[0x110] = 0;
-  G[0x111] = FUN_00e4a9c0(2);
-  G[0x112] = FUN_00e4a9c0(0);
+  G[0x111] = SP::PropValF(2);
+  G[0x112] = SP::PropValF(0);
   G[0x113] = 0;
   G[0x114] = SP::PropValF(10000.0f);
   G[0x115] = 2;
@@ -1312,8 +1310,8 @@ void FUN_01374720(void)
   G[0x118] = sHash("chaseRestTime");
   G[0x119] = 0x88;
   G[0x11a] = 0;
-  G[0x11b] = FUN_00e4a9c0(2);
-  G[0x11c] = FUN_00e4a9c0(0);
+  G[0x11b] = SP::PropValF(2);
+  G[0x11c] = SP::PropValF(0);
   G[0x11d] = 0;
   G[0x11e] = SP::PropValF(0.0f);
   G[0x11f] = 2;
@@ -1322,78 +1320,78 @@ void FUN_01374720(void)
   G[0x122] = sHash("chasesDamage");
   G[0x123] = 0x8c;
   G[0x124] = 0;
-  G[0x125] = FUN_00e4a9c0(6);
-  G[0x126] = FUN_00e4a9c0(0);
+  G[0x125] = SP::PropValF(6);
+  G[0x126] = SP::PropValF(0);
   G[0x127] = 0;
-  G[0x128] = FUN_00e4a9c0(1);
+  G[0x128] = SP::PropValF(1);
   G[0x129] = 2;
   G[0x12a] = 0;
   G[0x12b] = (int)"fearsMouths";
   G[0x12c] = sHash("fearsMouths");
   G[0x12d] = 0x8d;
   G[0x12e] = 0;
-  G[0x12f] = FUN_00e4a9c0(6);
-  G[0x130] = FUN_00e4a9c0(0);
+  G[0x12f] = SP::PropValF(6);
+  G[0x130] = SP::PropValF(0);
   G[0x131] = 0;
-  G[0x132] = FUN_00e4a9c0(1);
+  G[0x132] = SP::PropValF(1);
   G[0x133] = 2;
   G[0x134] = 0;
   G[0x135] = (int)"fearsWeapons";
   G[0x136] = sHash("fearsWeapons");
   G[0x137] = 0x8e;
   G[0x138] = 0;
-  G[0x139] = FUN_00e4a9c0(6);
-  G[0x13a] = FUN_00e4a9c0(0);
+  G[0x139] = SP::PropValF(6);
+  G[0x13a] = SP::PropValF(0);
   G[0x13b] = 0;
-  G[0x13c] = FUN_00e4a9c0(1);
+  G[0x13c] = SP::PropValF(1);
   G[0x13d] = 2;
   G[0x13e] = 0;
   G[0x13f] = (int)"fearsDamage";
   G[0x140] = sHash("fearsDamage");
   G[0x141] = 0x91;
   G[0x142] = 0;
-  G[0x143] = FUN_00e4a9c0(6);
-  G[0x144] = FUN_00e4a9c0(0);
+  G[0x143] = SP::PropValF(6);
+  G[0x144] = SP::PropValF(0);
   G[0x145] = 0;
-  G[0x146] = FUN_00e4a9c0(1);
+  G[0x146] = SP::PropValF(1);
   G[0x147] = 2;
   G[0x148] = 0;
   G[0x149] = (int)"fearsElectric";
   G[0x14a] = sHash("fearsElectric");
   G[0x14b] = 0x8f;
   G[0x14c] = 0;
-  G[0x14d] = FUN_00e4a9c0(6);
-  G[0x14e] = FUN_00e4a9c0(0);
+  G[0x14d] = SP::PropValF(6);
+  G[0x14e] = SP::PropValF(0);
   G[0x14f] = 0;
-  G[0x150] = FUN_00e4a9c0(1);
+  G[0x150] = SP::PropValF(1);
   G[0x151] = 2;
   G[0x152] = 0;
   G[0x153] = (int)"fearsPoison";
   G[0x154] = sHash("fearsPoison");
   G[0x155] = 0x90;
   G[0x156] = 0;
-  G[0x157] = FUN_00e4a9c0(6);
-  G[0x158] = FUN_00e4a9c0(0);
+  G[0x157] = SP::PropValF(6);
+  G[0x158] = SP::PropValF(0);
   G[0x159] = 0;
-  G[0x15a] = FUN_00e4a9c0(1);
+  G[0x15a] = SP::PropValF(1);
   G[0x15b] = 2;
   G[0x15c] = 0;
   G[0x15d] = (int)"ignoresFood";
   G[0x15e] = sHash("ignoresFood");
   G[0x15f] = 0x92;
   G[0x160] = 0;
-  G[0x161] = FUN_00e4a9c0(6);
-  G[0x162] = FUN_00e4a9c0(0);
+  G[0x161] = SP::PropValF(6);
+  G[0x162] = SP::PropValF(0);
   G[0x163] = 0;
-  G[0x164] = FUN_00e4a9c0(0);
+  G[0x164] = SP::PropValF(0);
   G[0x165] = 2;
   G[0x166] = 0;
   G[0x167] = (int)"poisonRecharge";
   G[0x168] = sHash("poisonRecharge");
   G[0x169] = 0xa4;
   G[0x16a] = 0;
-  G[0x16b] = FUN_00e4a9c0(2);
-  G[0x16c] = FUN_00e4a9c0(0);
+  G[0x16b] = SP::PropValF(2);
+  G[0x16c] = SP::PropValF(0);
   G[0x16d] = 0;
   G[0x16e] = SP::PropValF(0.0f);
   G[0x16f] = 2;
@@ -1402,8 +1400,8 @@ void FUN_01374720(void)
   G[0x172] = sHash("electricRecharge");
   G[0x173] = 0xa8;
   G[0x174] = 0;
-  G[0x175] = FUN_00e4a9c0(2);
-  G[0x176] = FUN_00e4a9c0(0);
+  G[0x175] = SP::PropValF(2);
+  G[0x176] = SP::PropValF(0);
   G[0x177] = 0;
   G[0x178] = SP::PropValF(-1.0f);
   G[0x179] = 2;
@@ -1412,8 +1410,8 @@ void FUN_01374720(void)
   G[0x17c] = sHash("electricRechargeVsSmall");
   G[0x17d] = 0xac;
   G[0x17e] = 0;
-  G[0x17f] = FUN_00e4a9c0(2);
-  G[0x180] = FUN_00e4a9c0(0);
+  G[0x17f] = SP::PropValF(2);
+  G[0x180] = SP::PropValF(0);
   G[0x181] = 0;
   G[0x182] = SP::PropValF(-1.0f);
   G[0x183] = 2;
@@ -1422,8 +1420,8 @@ void FUN_01374720(void)
   G[0x186] = sHash("electricDischarge");
   G[0x187] = 0xb0;
   G[0x188] = 0;
-  G[0x189] = FUN_00e4a9c0(2);
-  G[0x18a] = FUN_00e4a9c0(0);
+  G[0x189] = SP::PropValF(2);
+  G[0x18a] = SP::PropValF(0);
   G[0x18b] = 0;
   G[0x18c] = SP::PropValF(0.0f);
   G[0x18d] = 2;
@@ -1432,8 +1430,8 @@ void FUN_01374720(void)
   G[0x190] = sHash("awakeTime");
   G[0x191] = 0x94;
   G[0x192] = 0;
-  G[0x193] = FUN_00e4a9c0(2);
-  G[0x194] = FUN_00e4a9c0(0);
+  G[0x193] = SP::PropValF(2);
+  G[0x194] = SP::PropValF(0);
   G[0x195] = 0;
   G[0x196] = SP::PropValF(0.0f);
   G[0x197] = 2;
@@ -1442,8 +1440,8 @@ void FUN_01374720(void)
   G[0x19a] = sHash("sleepTime");
   G[0x19b] = 0x98;
   G[0x19c] = 0;
-  G[0x19d] = FUN_00e4a9c0(2);
-  G[0x19e] = FUN_00e4a9c0(0);
+  G[0x19d] = SP::PropValF(2);
+  G[0x19e] = SP::PropValF(0);
   G[0x19f] = 0;
   G[0x1a0] = SP::PropValF(0.0f);
   G[0x1a1] = 2;
@@ -1452,18 +1450,18 @@ void FUN_01374720(void)
   G[0x1a4] = sHash("growAmount");
   G[0x1a5] = 0x9c;
   G[0x1a6] = 0;
-  G[0x1a7] = FUN_00e4a9c0(1);
-  G[0x1a8] = FUN_00e4a9c0(0);
+  G[0x1a7] = SP::PropValF(1);
+  G[0x1a8] = SP::PropValF(0);
   G[0x1a9] = 0;
-  G[0x1aa] = FUN_00e4a9c0(1);
+  G[0x1aa] = SP::PropValF(1);
   G[0x1ab] = 2;
   G[0x1ac] = 0;
   G[0x1ad] = (int)"hatchDuration";
   G[0x1ae] = sHash("hatchDuration");
   G[0x1af] = 0xa0;
   G[0x1b0] = 0;
-  G[0x1b1] = FUN_00e4a9c0(2);
-  G[0x1b2] = FUN_00e4a9c0(0);
+  G[0x1b1] = SP::PropValF(2);
+  G[0x1b2] = SP::PropValF(0);
   G[0x1b3] = 0;
   G[0x1b4] = SP::PropValF(10.0f);
   G[0x1b5] = 2;
@@ -1472,8 +1470,8 @@ void FUN_01374720(void)
   G[0x1b8] = sHash("fearsNearbyDamageRadius");
   G[0x1b9] = 0x28;
   G[0x1ba] = 0;
-  G[0x1bb] = FUN_00e4a9c0(2);
-  G[0x1bc] = FUN_00e4a9c0(0);
+  G[0x1bb] = SP::PropValF(2);
+  G[0x1bc] = SP::PropValF(0);
   G[0x1bd] = 0;
   G[0x1be] = SP::PropValF(0.0f);
   G[0x1bf] = 2;
@@ -1482,8 +1480,8 @@ void FUN_01374720(void)
   G[0x1c2] = sHash("fearsNearbyDeathRadius");
   G[0x1c3] = 0x2c;
   G[0x1c4] = 0;
-  G[0x1c5] = FUN_00e4a9c0(2);
-  G[0x1c6] = FUN_00e4a9c0(0);
+  G[0x1c5] = SP::PropValF(2);
+  G[0x1c6] = SP::PropValF(0);
   G[0x1c7] = 0;
   G[0x1c8] = SP::PropValF(0.0f);
   G[0x1c9] = 2;
@@ -1492,8 +1490,8 @@ void FUN_01374720(void)
   G[0x1cc] = sHash("fearsNearbyDamageTime");
   G[0x1cd] = 0x30;
   G[0x1ce] = 0;
-  G[0x1cf] = FUN_00e4a9c0(2);
-  G[0x1d0] = FUN_00e4a9c0(0);
+  G[0x1cf] = SP::PropValF(2);
+  G[0x1d0] = SP::PropValF(0);
   G[0x1d1] = 0;
   G[0x1d2] = SP::PropValF(0.0f);
   G[0x1d3] = 2;
@@ -1502,8 +1500,8 @@ void FUN_01374720(void)
   G[0x1d6] = sHash("fearsNearbyDeathTime");
   G[0x1d7] = 0x34;
   G[0x1d8] = 0;
-  G[0x1d9] = FUN_00e4a9c0(2);
-  G[0x1da] = FUN_00e4a9c0(0);
+  G[0x1d9] = SP::PropValF(2);
+  G[0x1da] = SP::PropValF(0);
   G[0x1db] = 0;
   G[0x1dc] = SP::PropValF(0.0f);
   G[0x1dd] = 2;
@@ -1512,8 +1510,8 @@ void FUN_01374720(void)
   G[0x1e0] = sHash("protectRadius");
   G[0x1e1] = 0x38;
   G[0x1e2] = 0;
-  G[0x1e3] = FUN_00e4a9c0(2);
-  G[0x1e4] = FUN_00e4a9c0(0);
+  G[0x1e3] = SP::PropValF(2);
+  G[0x1e4] = SP::PropValF(0);
   G[0x1e5] = 0;
   G[0x1e6] = SP::PropValF(0.0f);
   G[0x1e7] = 2;
@@ -1522,8 +1520,8 @@ void FUN_01374720(void)
   G[0x1ea] = sHash("protectTime");
   G[0x1eb] = 0x3c;
   G[0x1ec] = 0;
-  G[0x1ed] = FUN_00e4a9c0(2);
-  G[0x1ee] = FUN_00e4a9c0(0);
+  G[0x1ed] = SP::PropValF(2);
+  G[0x1ee] = SP::PropValF(0);
   G[0x1ef] = 0;
   G[0x1f0] = SP::PropValF(0.0f);
   G[0x1f1] = 2;
@@ -1532,10 +1530,10 @@ void FUN_01374720(void)
   G[0x1f4] = sHash(0);
   G[0x1f5] = 0xffffffff;
   G[0x1f6] = 0;
-  G[0x1f7] = FUN_00e4a9c0(0);
-  G[0x1f8] = FUN_00e4a9c0(0);
+  G[0x1f7] = SP::PropValF(0);
+  G[0x1f8] = SP::PropValF(0);
   G[0x1f9] = 0;
-  G[0x1fa] = FUN_00e4a9c0(0);
+  G[0x1fa] = SP::PropValF(0);
   G[0x1fb] = 0;
   G[0x1fc] = 0;
 }
@@ -1544,65 +1542,65 @@ void FUN_01374720(void)
 void InitPropTable_16b1584(void)
 {
     g_16b1584[0].hash = SP_sHash(0);          g_16b1584[0].offset = 0x14;  g_16b1584[0].auxOffset = 0;
-    g_16b1584[0].type = Conv(1);              g_16b1584[0].typeDesc = Conv(0);
-    g_16b1584[0].argIndex = 0;                g_16b1584[0].defaultValue = Conv(0);
+    g_16b1584[0].type = SP::PropValF(1);              g_16b1584[0].typeDesc = SP::PropValF(0);
+    g_16b1584[0].argIndex = 0;                g_16b1584[0].defaultValue = SP::PropValF(0);
     g_16b1584[0].flags = 8;                   g_16b1584[0].enumTable = 0;  g_16b1584[0].name = 0;
 
     g_16b1584[1].hash = SP_sHash(0);          g_16b1584[1].offset = 0x28;  g_16b1584[1].auxOffset = 0;
-    g_16b1584[1].type = Conv(1);              g_16b1584[1].typeDesc = Conv(0);
-    g_16b1584[1].argIndex = 0;                g_16b1584[1].defaultValue = Conv(2);
+    g_16b1584[1].type = SP::PropValF(1);              g_16b1584[1].typeDesc = SP::PropValF(0);
+    g_16b1584[1].argIndex = 0;                g_16b1584[1].defaultValue = SP::PropValF(2);
     g_16b1584[1].flags = 8;                   g_16b1584[1].enumTable = 0;  g_16b1584[1].name = 0;
 
     g_16b1584[2].hash = SP_sHash(0);          g_16b1584[2].offset = 0x24;  g_16b1584[2].auxOffset = 0;
-    g_16b1584[2].type = Conv(5);              g_16b1584[2].typeDesc = Conv(0);
-    g_16b1584[2].argIndex = 0;                g_16b1584[2].defaultValue = Conv(0);
+    g_16b1584[2].type = SP::PropValF(5);              g_16b1584[2].typeDesc = SP::PropValF(0);
+    g_16b1584[2].argIndex = 0;                g_16b1584[2].defaultValue = SP::PropValF(0);
     g_16b1584[2].flags = 0;                   g_16b1584[2].enumTable = (int)&g_type1;
     g_16b1584[2].name = "count";
 
     g_16b1584[3].hash = SP_sHash("count");    g_16b1584[3].offset = 0x2c;  g_16b1584[3].auxOffset = 0;
-    g_16b1584[3].type = Conv(2);              g_16b1584[3].typeDesc = Conv(0);
+    g_16b1584[3].type = SP::PropValF(2);              g_16b1584[3].typeDesc = SP::PropValF(0);
     g_16b1584[3].argIndex = 0;                g_16b1584[3].defaultValue = ConvF(-1.0f);
     g_16b1584[3].flags = 2;                   g_16b1584[3].enumTable = 0;
     g_16b1584[3].name = "count_med";
 
     g_16b1584[4].hash = SP_sHash("count_med"); g_16b1584[4].offset = 0x34; g_16b1584[4].auxOffset = 0;
-    g_16b1584[4].type = Conv(2);              g_16b1584[4].typeDesc = Conv(0);
+    g_16b1584[4].type = SP::PropValF(2);              g_16b1584[4].typeDesc = SP::PropValF(0);
     g_16b1584[4].argIndex = 0;                g_16b1584[4].defaultValue = ConvF(-1.0f);
     g_16b1584[4].flags = 2;                   g_16b1584[4].enumTable = 0;
     g_16b1584[4].name = "count_easy";
 
     g_16b1584[5].hash = SP_sHash("count_easy"); g_16b1584[5].offset = 0x30; g_16b1584[5].auxOffset = 0;
-    g_16b1584[5].type = Conv(2);              g_16b1584[5].typeDesc = Conv(0);
+    g_16b1584[5].type = SP::PropValF(2);              g_16b1584[5].typeDesc = SP::PropValF(0);
     g_16b1584[5].argIndex = 0;                g_16b1584[5].defaultValue = ConvF(-1.0f);
     g_16b1584[5].flags = 2;                   g_16b1584[5].enumTable = 0;
     g_16b1584[5].name = "count_hard";
 
     g_16b1584[6].hash = SP_sHash("count_hard"); g_16b1584[6].offset = 0x38; g_16b1584[6].auxOffset = 0;
-    g_16b1584[6].type = Conv(2);              g_16b1584[6].typeDesc = Conv(0);
+    g_16b1584[6].type = SP::PropValF(2);              g_16b1584[6].typeDesc = SP::PropValF(0);
     g_16b1584[6].argIndex = 0;                g_16b1584[6].defaultValue = ConvF(-1.0f);
     g_16b1584[6].flags = 2;                   g_16b1584[6].enumTable = 0;
     g_16b1584[6].name = g_strSize;
 
     g_16b1584[7].hash = SP_sHash(g_strSize);  g_16b1584[7].offset = 0x3c;  g_16b1584[7].auxOffset = 0;
-    g_16b1584[7].type = Conv(5);              g_16b1584[7].typeDesc = Conv(0);
-    g_16b1584[7].argIndex = 0;                g_16b1584[7].defaultValue = Conv(1);
+    g_16b1584[7].type = SP::PropValF(5);              g_16b1584[7].typeDesc = SP::PropValF(0);
+    g_16b1584[7].argIndex = 0;                g_16b1584[7].defaultValue = SP::PropValF(1);
     g_16b1584[7].flags = 2;                   g_16b1584[7].enumTable = (int)&g_kTilings;
     g_16b1584[7].name = "zOffset";
 
     g_16b1584[8].hash = SP_sHash("zOffset");  g_16b1584[8].offset = 0xc;   g_16b1584[8].auxOffset = 0;
-    g_16b1584[8].type = Conv(2);              g_16b1584[8].typeDesc = Conv(0);
+    g_16b1584[8].type = SP::PropValF(2);              g_16b1584[8].typeDesc = SP::PropValF(0);
     g_16b1584[8].argIndex = 0;                g_16b1584[8].defaultValue = ConvF(0.0f);
     g_16b1584[8].flags = 2;                   g_16b1584[8].enumTable = 0;
     g_16b1584[8].name = "zOffsetMax";
 
     g_16b1584[9].hash = SP_sHash("zOffsetMax"); g_16b1584[9].offset = 0x10; g_16b1584[9].auxOffset = 0;
-    g_16b1584[9].type = Conv(2);              g_16b1584[9].typeDesc = Conv(0);
+    g_16b1584[9].type = SP::PropValF(2);              g_16b1584[9].typeDesc = SP::PropValF(0);
     g_16b1584[9].argIndex = 0;                g_16b1584[9].defaultValue = ConvF(0.0f);
     g_16b1584[9].flags = 2;                   g_16b1584[9].enumTable = 0;  g_16b1584[9].name = 0;
 
     g_16b1584[10].hash = SP_sHash(0);         g_16b1584[10].offset = -1;   g_16b1584[10].auxOffset = 0;
-    g_16b1584[10].type = Conv(0);             g_16b1584[10].typeDesc = Conv(0);
-    g_16b1584[10].argIndex = 0;               g_16b1584[10].defaultValue = Conv(0);
+    g_16b1584[10].type = SP::PropValF(0);             g_16b1584[10].typeDesc = SP::PropValF(0);
+    g_16b1584[10].argIndex = 0;               g_16b1584[10].defaultValue = SP::PropValF(0);
     g_16b1584[10].flags = 0;                  g_16b1584[10].enumTable = 0;
 }
 
@@ -1610,53 +1608,53 @@ void InitPropTable_16b1584(void)
 void InitPropTable_16b277c(void)
 {
     gEncounterScaleFieldDefs[0].hash = SP_sHash(0);          gEncounterScaleFieldDefs[0].offset = 0x14;  gEncounterScaleFieldDefs[0].auxOffset = 0;
-    gEncounterScaleFieldDefs[0].type = Conv(1);              gEncounterScaleFieldDefs[0].typeDesc = Conv(0);
-    gEncounterScaleFieldDefs[0].argIndex = 0;                gEncounterScaleFieldDefs[0].defaultValue = Conv(0);
+    gEncounterScaleFieldDefs[0].type = SP::PropValF(1);              gEncounterScaleFieldDefs[0].typeDesc = SP::PropValF(0);
+    gEncounterScaleFieldDefs[0].argIndex = 0;                gEncounterScaleFieldDefs[0].defaultValue = SP::PropValF(0);
     gEncounterScaleFieldDefs[0].flags = 8;                   gEncounterScaleFieldDefs[0].enumTable = 0;  gEncounterScaleFieldDefs[0].name = 0;
 
     gEncounterScaleFieldDefs[1].hash = SP_sHash(0);          gEncounterScaleFieldDefs[1].offset = 0x28;  gEncounterScaleFieldDefs[1].auxOffset = 0;
-    gEncounterScaleFieldDefs[1].type = Conv(1);              gEncounterScaleFieldDefs[1].typeDesc = Conv(0);
-    gEncounterScaleFieldDefs[1].argIndex = 0;                gEncounterScaleFieldDefs[1].defaultValue = Conv(3);
+    gEncounterScaleFieldDefs[1].type = SP::PropValF(1);              gEncounterScaleFieldDefs[1].typeDesc = SP::PropValF(0);
+    gEncounterScaleFieldDefs[1].argIndex = 0;                gEncounterScaleFieldDefs[1].defaultValue = SP::PropValF(3);
     gEncounterScaleFieldDefs[1].flags = 8;                   gEncounterScaleFieldDefs[1].enumTable = 0;  gEncounterScaleFieldDefs[1].name = 0;
 
     gEncounterScaleFieldDefs[2].hash = SP_sHash(0);          gEncounterScaleFieldDefs[2].offset = 0x20;  gEncounterScaleFieldDefs[2].auxOffset = 0;
-    gEncounterScaleFieldDefs[2].type = Conv(3);              gEncounterScaleFieldDefs[2].typeDesc = Conv((int)&g_ctPopulation);
-    gEncounterScaleFieldDefs[2].argIndex = 0;                gEncounterScaleFieldDefs[2].defaultValue = Conv(0);
+    gEncounterScaleFieldDefs[2].type = SP::PropValF(3);              gEncounterScaleFieldDefs[2].typeDesc = SP::PropValF((int)&g_ctPopulation);
+    gEncounterScaleFieldDefs[2].argIndex = 0;                gEncounterScaleFieldDefs[2].defaultValue = SP::PropValF(0);
     gEncounterScaleFieldDefs[2].flags = 0;                   gEncounterScaleFieldDefs[2].enumTable = 0;
     gEncounterScaleFieldDefs[2].name = "encounterScale";
 
     gEncounterScaleFieldDefs[3].hash = SP_sHash("encounterScale"); gEncounterScaleFieldDefs[3].offset = 0x48; gEncounterScaleFieldDefs[3].auxOffset = 0;
-    gEncounterScaleFieldDefs[3].type = Conv(2);              gEncounterScaleFieldDefs[3].typeDesc = Conv(0);
+    gEncounterScaleFieldDefs[3].type = SP::PropValF(2);              gEncounterScaleFieldDefs[3].typeDesc = SP::PropValF(0);
     gEncounterScaleFieldDefs[3].argIndex = 0;                gEncounterScaleFieldDefs[3].defaultValue = ConvF(0.5f);
     gEncounterScaleFieldDefs[3].flags = 2;                   gEncounterScaleFieldDefs[3].enumTable = 0;
     gEncounterScaleFieldDefs[3].name = "count";
 
     gEncounterScaleFieldDefs[4].hash = SP_sHash("count");    gEncounterScaleFieldDefs[4].offset = 0x2c;  gEncounterScaleFieldDefs[4].auxOffset = 0;
-    gEncounterScaleFieldDefs[4].type = Conv(2);              gEncounterScaleFieldDefs[4].typeDesc = Conv(0);
+    gEncounterScaleFieldDefs[4].type = SP::PropValF(2);              gEncounterScaleFieldDefs[4].typeDesc = SP::PropValF(0);
     gEncounterScaleFieldDefs[4].argIndex = 0;                gEncounterScaleFieldDefs[4].defaultValue = ConvF(-1.0f);
     gEncounterScaleFieldDefs[4].flags = 2;                   gEncounterScaleFieldDefs[4].enumTable = 0;
     gEncounterScaleFieldDefs[4].name = "count_med";
 
     gEncounterScaleFieldDefs[5].hash = SP_sHash("count_med"); gEncounterScaleFieldDefs[5].offset = 0x34; gEncounterScaleFieldDefs[5].auxOffset = 0;
-    gEncounterScaleFieldDefs[5].type = Conv(2);              gEncounterScaleFieldDefs[5].typeDesc = Conv(0);
+    gEncounterScaleFieldDefs[5].type = SP::PropValF(2);              gEncounterScaleFieldDefs[5].typeDesc = SP::PropValF(0);
     gEncounterScaleFieldDefs[5].argIndex = 0;                gEncounterScaleFieldDefs[5].defaultValue = ConvF(-1.0f);
     gEncounterScaleFieldDefs[5].flags = 2;                   gEncounterScaleFieldDefs[5].enumTable = 0;
     gEncounterScaleFieldDefs[5].name = "count_easy";
 
     gEncounterScaleFieldDefs[6].hash = SP_sHash("count_easy"); gEncounterScaleFieldDefs[6].offset = 0x30; gEncounterScaleFieldDefs[6].auxOffset = 0;
-    gEncounterScaleFieldDefs[6].type = Conv(2);              gEncounterScaleFieldDefs[6].typeDesc = Conv(0);
+    gEncounterScaleFieldDefs[6].type = SP::PropValF(2);              gEncounterScaleFieldDefs[6].typeDesc = SP::PropValF(0);
     gEncounterScaleFieldDefs[6].argIndex = 0;                gEncounterScaleFieldDefs[6].defaultValue = ConvF(-1.0f);
     gEncounterScaleFieldDefs[6].flags = 2;                   gEncounterScaleFieldDefs[6].enumTable = 0;
     gEncounterScaleFieldDefs[6].name = "count_hard";
 
     gEncounterScaleFieldDefs[7].hash = SP_sHash("count_hard"); gEncounterScaleFieldDefs[7].offset = 0x38; gEncounterScaleFieldDefs[7].auxOffset = 0;
-    gEncounterScaleFieldDefs[7].type = Conv(2);              gEncounterScaleFieldDefs[7].typeDesc = Conv(0);
+    gEncounterScaleFieldDefs[7].type = SP::PropValF(2);              gEncounterScaleFieldDefs[7].typeDesc = SP::PropValF(0);
     gEncounterScaleFieldDefs[7].argIndex = 0;                gEncounterScaleFieldDefs[7].defaultValue = ConvF(-1.0f);
     gEncounterScaleFieldDefs[7].flags = 2;                   gEncounterScaleFieldDefs[7].enumTable = 0;  gEncounterScaleFieldDefs[7].name = 0;
 
     gEncounterScaleFieldDefs[8].hash = SP_sHash(0);          gEncounterScaleFieldDefs[8].offset = -1;    gEncounterScaleFieldDefs[8].auxOffset = 0;
-    gEncounterScaleFieldDefs[8].type = Conv(0);              gEncounterScaleFieldDefs[8].typeDesc = Conv(0);
-    gEncounterScaleFieldDefs[8].argIndex = 0;                gEncounterScaleFieldDefs[8].defaultValue = Conv(0);
+    gEncounterScaleFieldDefs[8].type = SP::PropValF(0);              gEncounterScaleFieldDefs[8].typeDesc = SP::PropValF(0);
+    gEncounterScaleFieldDefs[8].argIndex = 0;                gEncounterScaleFieldDefs[8].defaultValue = SP::PropValF(0);
     gEncounterScaleFieldDefs[8].flags = 0;                   gEncounterScaleFieldDefs[8].enumTable = 0;
 }
 
@@ -1664,65 +1662,65 @@ void InitPropTable_16b277c(void)
 void InitPropTable_16b119c(void)
 {
     g_16b119c[0].hash = SP_sHash(0);          g_16b119c[0].offset = 0x14;  g_16b119c[0].auxOffset = 0;
-    g_16b119c[0].type = Conv(1);              g_16b119c[0].typeDesc = Conv(0);
-    g_16b119c[0].argIndex = 0;                g_16b119c[0].defaultValue = Conv(0);
+    g_16b119c[0].type = SP::PropValF(1);              g_16b119c[0].typeDesc = SP::PropValF(0);
+    g_16b119c[0].argIndex = 0;                g_16b119c[0].defaultValue = SP::PropValF(0);
     g_16b119c[0].flags = 8;                   g_16b119c[0].enumTable = 0;  g_16b119c[0].name = 0;
 
     g_16b119c[1].hash = SP_sHash(0);          g_16b119c[1].offset = 0x28;  g_16b119c[1].auxOffset = 0;
-    g_16b119c[1].type = Conv(1);              g_16b119c[1].typeDesc = Conv(0);
-    g_16b119c[1].argIndex = 0;                g_16b119c[1].defaultValue = Conv(0);
+    g_16b119c[1].type = SP::PropValF(1);              g_16b119c[1].typeDesc = SP::PropValF(0);
+    g_16b119c[1].argIndex = 0;                g_16b119c[1].defaultValue = SP::PropValF(0);
     g_16b119c[1].flags = 8;                   g_16b119c[1].enumTable = 0;  g_16b119c[1].name = 0;
 
     g_16b119c[2].hash = SP_sHash(0);          g_16b119c[2].offset = 0x18;  g_16b119c[2].auxOffset = 0;
-    g_16b119c[2].type = Conv(3);              g_16b119c[2].typeDesc = Conv((int)&g_dtCell);
-    g_16b119c[2].argIndex = 0;                g_16b119c[2].defaultValue = Conv(0);
+    g_16b119c[2].type = SP::PropValF(3);              g_16b119c[2].typeDesc = SP::PropValF((int)&g_dtCell);
+    g_16b119c[2].argIndex = 0;                g_16b119c[2].defaultValue = SP::PropValF(0);
     g_16b119c[2].flags = 0;                   g_16b119c[2].enumTable = 0;
     g_16b119c[2].name = "count";
 
     g_16b119c[3].hash = SP_sHash("count");    g_16b119c[3].offset = 0x2c;  g_16b119c[3].auxOffset = 0;
-    g_16b119c[3].type = Conv(2);              g_16b119c[3].typeDesc = Conv(0);
+    g_16b119c[3].type = SP::PropValF(2);              g_16b119c[3].typeDesc = SP::PropValF(0);
     g_16b119c[3].argIndex = 0;                g_16b119c[3].defaultValue = ConvF(-1.0f);
     g_16b119c[3].flags = 2;                   g_16b119c[3].enumTable = 0;
     g_16b119c[3].name = "count_med";
 
     g_16b119c[4].hash = SP_sHash("count_med"); g_16b119c[4].offset = 0x34; g_16b119c[4].auxOffset = 0;
-    g_16b119c[4].type = Conv(2);              g_16b119c[4].typeDesc = Conv(0);
+    g_16b119c[4].type = SP::PropValF(2);              g_16b119c[4].typeDesc = SP::PropValF(0);
     g_16b119c[4].argIndex = 0;                g_16b119c[4].defaultValue = ConvF(-1.0f);
     g_16b119c[4].flags = 2;                   g_16b119c[4].enumTable = 0;
     g_16b119c[4].name = "count_easy";
 
     g_16b119c[5].hash = SP_sHash("count_easy"); g_16b119c[5].offset = 0x30; g_16b119c[5].auxOffset = 0;
-    g_16b119c[5].type = Conv(2);              g_16b119c[5].typeDesc = Conv(0);
+    g_16b119c[5].type = SP::PropValF(2);              g_16b119c[5].typeDesc = SP::PropValF(0);
     g_16b119c[5].argIndex = 0;                g_16b119c[5].defaultValue = ConvF(-1.0f);
     g_16b119c[5].flags = 2;                   g_16b119c[5].enumTable = 0;
     g_16b119c[5].name = "count_hard";
 
     g_16b119c[6].hash = SP_sHash("count_hard"); g_16b119c[6].offset = 0x38; g_16b119c[6].auxOffset = 0;
-    g_16b119c[6].type = Conv(2);              g_16b119c[6].typeDesc = Conv(0);
+    g_16b119c[6].type = SP::PropValF(2);              g_16b119c[6].typeDesc = SP::PropValF(0);
     g_16b119c[6].argIndex = 0;                g_16b119c[6].defaultValue = ConvF(-1.0f);
     g_16b119c[6].flags = 2;                   g_16b119c[6].enumTable = 0;
     g_16b119c[6].name = g_strSize;
 
     g_16b119c[7].hash = SP_sHash(g_strSize);  g_16b119c[7].offset = 0x3c;  g_16b119c[7].auxOffset = 0;
-    g_16b119c[7].type = Conv(5);              g_16b119c[7].typeDesc = Conv(0);
-    g_16b119c[7].argIndex = 0;                g_16b119c[7].defaultValue = Conv(1);
+    g_16b119c[7].type = SP::PropValF(5);              g_16b119c[7].typeDesc = SP::PropValF(0);
+    g_16b119c[7].argIndex = 0;                g_16b119c[7].defaultValue = SP::PropValF(1);
     g_16b119c[7].flags = 2;                   g_16b119c[7].enumTable = (int)&g_kTilings;
     g_16b119c[7].name = "zOffset";
 
     g_16b119c[8].hash = SP_sHash("zOffset");  g_16b119c[8].offset = 0xc;   g_16b119c[8].auxOffset = 0;
-    g_16b119c[8].type = Conv(2);              g_16b119c[8].typeDesc = Conv(0);
+    g_16b119c[8].type = SP::PropValF(2);              g_16b119c[8].typeDesc = SP::PropValF(0);
     g_16b119c[8].argIndex = 0;                g_16b119c[8].defaultValue = ConvF(0.0f);
     g_16b119c[8].flags = 2;                   g_16b119c[8].enumTable = 0;
     g_16b119c[8].name = "zOffsetMax";
 
     g_16b119c[9].hash = SP_sHash("zOffsetMax"); g_16b119c[9].offset = 0x10; g_16b119c[9].auxOffset = 0;
-    g_16b119c[9].type = Conv(2);              g_16b119c[9].typeDesc = Conv(0);
+    g_16b119c[9].type = SP::PropValF(2);              g_16b119c[9].typeDesc = SP::PropValF(0);
     g_16b119c[9].argIndex = 0;                g_16b119c[9].defaultValue = ConvF(0.0f);
     g_16b119c[9].flags = 2;                   g_16b119c[9].enumTable = 0;  g_16b119c[9].name = 0;
 
     g_16b119c[10].hash = SP_sHash(0);         g_16b119c[10].offset = -1;   g_16b119c[10].auxOffset = 0;
-    g_16b119c[10].type = Conv(0);             g_16b119c[10].typeDesc = Conv(0);
-    g_16b119c[10].argIndex = 0;               g_16b119c[10].defaultValue = Conv(0);
+    g_16b119c[10].type = SP::PropValF(0);             g_16b119c[10].typeDesc = SP::PropValF(0);
+    g_16b119c[10].argIndex = 0;               g_16b119c[10].defaultValue = SP::PropValF(0);
     g_16b119c[10].flags = 0;                  g_16b119c[10].enumTable = 0;
 }
 
@@ -1730,69 +1728,69 @@ void InitPropTable_16b119c(void)
 void InitPropTable_16b222c(void)
 {
     gPartsFieldDefs[0].hash = SP_sHash(0);          gPartsFieldDefs[0].offset = 0x14;  gPartsFieldDefs[0].auxOffset = 0;
-    gPartsFieldDefs[0].type = Conv(1);              gPartsFieldDefs[0].typeDesc = Conv(0);
-    gPartsFieldDefs[0].argIndex = 0;                gPartsFieldDefs[0].defaultValue = Conv(0);
+    gPartsFieldDefs[0].type = SP::PropValF(1);              gPartsFieldDefs[0].typeDesc = SP::PropValF(0);
+    gPartsFieldDefs[0].argIndex = 0;                gPartsFieldDefs[0].defaultValue = SP::PropValF(0);
     gPartsFieldDefs[0].flags = 8;                   gPartsFieldDefs[0].enumTable = 0;   gPartsFieldDefs[0].name = 0;
 
     gPartsFieldDefs[1].hash = SP_sHash(0);          gPartsFieldDefs[1].offset = 0x28;  gPartsFieldDefs[1].auxOffset = 0;
-    gPartsFieldDefs[1].type = Conv(1);              gPartsFieldDefs[1].typeDesc = Conv(0);
-    gPartsFieldDefs[1].argIndex = 0;                gPartsFieldDefs[1].defaultValue = Conv(1);
+    gPartsFieldDefs[1].type = SP::PropValF(1);              gPartsFieldDefs[1].typeDesc = SP::PropValF(0);
+    gPartsFieldDefs[1].argIndex = 0;                gPartsFieldDefs[1].defaultValue = SP::PropValF(1);
     gPartsFieldDefs[1].flags = 8;                   gPartsFieldDefs[1].enumTable = 0;   gPartsFieldDefs[1].name = 0;
 
     gPartsFieldDefs[2].hash = SP_sHash(0);          gPartsFieldDefs[2].offset = 0x1c;  gPartsFieldDefs[2].auxOffset = 0;
-    gPartsFieldDefs[2].type = Conv(3);              gPartsFieldDefs[2].typeDesc = Conv((int)&g_dtCell);
-    gPartsFieldDefs[2].argIndex = 0;                gPartsFieldDefs[2].defaultValue = Conv(0);
+    gPartsFieldDefs[2].type = SP::PropValF(3);              gPartsFieldDefs[2].typeDesc = SP::PropValF((int)&g_dtCell);
+    gPartsFieldDefs[2].argIndex = 0;                gPartsFieldDefs[2].defaultValue = SP::PropValF(0);
     gPartsFieldDefs[2].flags = 0;                   gPartsFieldDefs[2].enumTable = 0;   gPartsFieldDefs[2].name = "parts";
 
     gPartsFieldDefs[3].hash = SP_sHash("parts");    gPartsFieldDefs[3].offset = 0x40;  gPartsFieldDefs[3].auxOffset = 0;
-    gPartsFieldDefs[3].type = Conv(1);              gPartsFieldDefs[3].typeDesc = Conv(0);
-    gPartsFieldDefs[3].argIndex = 0;                gPartsFieldDefs[3].defaultValue = Conv(5);
+    gPartsFieldDefs[3].type = SP::PropValF(1);              gPartsFieldDefs[3].typeDesc = SP::PropValF(0);
+    gPartsFieldDefs[3].argIndex = 0;                gPartsFieldDefs[3].defaultValue = SP::PropValF(5);
     gPartsFieldDefs[3].flags = 2;                   gPartsFieldDefs[3].enumTable = 0;   gPartsFieldDefs[3].name = "count";
 
     gPartsFieldDefs[4].hash = SP_sHash("count");    gPartsFieldDefs[4].offset = 0x2c;  gPartsFieldDefs[4].auxOffset = 0;
-    gPartsFieldDefs[4].type = Conv(2);              gPartsFieldDefs[4].typeDesc = Conv(0);
+    gPartsFieldDefs[4].type = SP::PropValF(2);              gPartsFieldDefs[4].typeDesc = SP::PropValF(0);
     gPartsFieldDefs[4].argIndex = 0;                gPartsFieldDefs[4].defaultValue = ConvF(-1.0f);
     gPartsFieldDefs[4].flags = 2;                   gPartsFieldDefs[4].enumTable = 0;   gPartsFieldDefs[4].name = "count_med";
 
     gPartsFieldDefs[5].hash = SP_sHash("count_med"); gPartsFieldDefs[5].offset = 0x34; gPartsFieldDefs[5].auxOffset = 0;
-    gPartsFieldDefs[5].type = Conv(2);              gPartsFieldDefs[5].typeDesc = Conv(0);
+    gPartsFieldDefs[5].type = SP::PropValF(2);              gPartsFieldDefs[5].typeDesc = SP::PropValF(0);
     gPartsFieldDefs[5].argIndex = 0;                gPartsFieldDefs[5].defaultValue = ConvF(-1.0f);
     gPartsFieldDefs[5].flags = 2;                   gPartsFieldDefs[5].enumTable = 0;   gPartsFieldDefs[5].name = "count_easy";
 
     gPartsFieldDefs[6].hash = SP_sHash("count_easy"); gPartsFieldDefs[6].offset = 0x30; gPartsFieldDefs[6].auxOffset = 0;
-    gPartsFieldDefs[6].type = Conv(2);              gPartsFieldDefs[6].typeDesc = Conv(0);
+    gPartsFieldDefs[6].type = SP::PropValF(2);              gPartsFieldDefs[6].typeDesc = SP::PropValF(0);
     gPartsFieldDefs[6].argIndex = 0;                gPartsFieldDefs[6].defaultValue = ConvF(-1.0f);
     gPartsFieldDefs[6].flags = 2;                   gPartsFieldDefs[6].enumTable = 0;   gPartsFieldDefs[6].name = "count_hard";
 
     gPartsFieldDefs[7].hash = SP_sHash("count_hard"); gPartsFieldDefs[7].offset = 0x38; gPartsFieldDefs[7].auxOffset = 0;
-    gPartsFieldDefs[7].type = Conv(2);              gPartsFieldDefs[7].typeDesc = Conv(0);
+    gPartsFieldDefs[7].type = SP::PropValF(2);              gPartsFieldDefs[7].typeDesc = SP::PropValF(0);
     gPartsFieldDefs[7].argIndex = 0;                gPartsFieldDefs[7].defaultValue = ConvF(-1.0f);
     gPartsFieldDefs[7].flags = 2;                   gPartsFieldDefs[7].enumTable = 0;   gPartsFieldDefs[7].name = "size";
 
     gPartsFieldDefs[8].hash = SP_sHash("size");     gPartsFieldDefs[8].offset = 0x3c;  gPartsFieldDefs[8].auxOffset = 0;
-    gPartsFieldDefs[8].type = Conv(5);              gPartsFieldDefs[8].typeDesc = Conv(0);
-    gPartsFieldDefs[8].argIndex = 0;                gPartsFieldDefs[8].defaultValue = Conv(1);
+    gPartsFieldDefs[8].type = SP::PropValF(5);              gPartsFieldDefs[8].typeDesc = SP::PropValF(0);
+    gPartsFieldDefs[8].argIndex = 0;                gPartsFieldDefs[8].defaultValue = SP::PropValF(1);
     gPartsFieldDefs[8].flags = 2;                   gPartsFieldDefs[8].enumTable = (int)&g_kTilings;
     gPartsFieldDefs[8].name = "zOffset";
 
     gPartsFieldDefs[9].hash = SP_sHash("zOffset");  gPartsFieldDefs[9].offset = 0xc;   gPartsFieldDefs[9].auxOffset = 0;
-    gPartsFieldDefs[9].type = Conv(2);              gPartsFieldDefs[9].typeDesc = Conv(0);
+    gPartsFieldDefs[9].type = SP::PropValF(2);              gPartsFieldDefs[9].typeDesc = SP::PropValF(0);
     gPartsFieldDefs[9].argIndex = 0;                gPartsFieldDefs[9].defaultValue = ConvF(0.0f);
     gPartsFieldDefs[9].flags = 2;                   gPartsFieldDefs[9].enumTable = 0;   gPartsFieldDefs[9].name = "zOffsetMax";
 
     gPartsFieldDefs[10].hash = SP_sHash("zOffsetMax"); gPartsFieldDefs[10].offset = 0x10; gPartsFieldDefs[10].auxOffset = 0;
-    gPartsFieldDefs[10].type = Conv(2);             gPartsFieldDefs[10].typeDesc = Conv(0);
+    gPartsFieldDefs[10].type = SP::PropValF(2);             gPartsFieldDefs[10].typeDesc = SP::PropValF(0);
     gPartsFieldDefs[10].argIndex = 0;               gPartsFieldDefs[10].defaultValue = ConvF(0.0f);
     gPartsFieldDefs[10].flags = 2;                  gPartsFieldDefs[10].enumTable = 0;  gPartsFieldDefs[10].name = "linear";
 
     gPartsFieldDefs[11].hash = SP_sHash("linear");  gPartsFieldDefs[11].offset = 0x44; gPartsFieldDefs[11].auxOffset = 0;
-    gPartsFieldDefs[11].type = Conv(6);             gPartsFieldDefs[11].typeDesc = Conv(0);
-    gPartsFieldDefs[11].argIndex = 0;               gPartsFieldDefs[11].defaultValue = Conv(0);
+    gPartsFieldDefs[11].type = SP::PropValF(6);             gPartsFieldDefs[11].typeDesc = SP::PropValF(0);
+    gPartsFieldDefs[11].argIndex = 0;               gPartsFieldDefs[11].defaultValue = SP::PropValF(0);
     gPartsFieldDefs[11].flags = 2;                  gPartsFieldDefs[11].enumTable = 0;  gPartsFieldDefs[11].name = 0;
 
     gPartsFieldDefs[12].hash = SP_sHash(0);         gPartsFieldDefs[12].offset = -1;   gPartsFieldDefs[12].auxOffset = 0;
-    gPartsFieldDefs[12].type = Conv(0);             gPartsFieldDefs[12].typeDesc = Conv(0);
-    gPartsFieldDefs[12].argIndex = 0;               gPartsFieldDefs[12].defaultValue = Conv(0);
+    gPartsFieldDefs[12].type = SP::PropValF(0);             gPartsFieldDefs[12].typeDesc = SP::PropValF(0);
+    gPartsFieldDefs[12].argIndex = 0;               gPartsFieldDefs[12].defaultValue = SP::PropValF(0);
     gPartsFieldDefs[12].flags = 0;                  gPartsFieldDefs[12].enumTable = 0;
 }
 
@@ -1800,39 +1798,39 @@ void InitPropTable_16b222c(void)
 void InitPropTable_15a77cc(void)
 {
     gPopulationFieldDefs[0].hash = SP_sHash("scale");    gPopulationFieldDefs[0].offset = 0;     gPopulationFieldDefs[0].auxOffset = 0;
-    gPopulationFieldDefs[0].type = Conv(5);              gPopulationFieldDefs[0].typeDesc = Conv(0);
-    gPopulationFieldDefs[0].argIndex = 0;                gPopulationFieldDefs[0].defaultValue = Conv(0);
+    gPopulationFieldDefs[0].type = SP::PropValF(5);              gPopulationFieldDefs[0].typeDesc = SP::PropValF(0);
+    gPopulationFieldDefs[0].argIndex = 0;                gPopulationFieldDefs[0].defaultValue = SP::PropValF(0);
     gPopulationFieldDefs[0].flags = 4;                   gPopulationFieldDefs[0].enumTable = (int)&g_kTilings;
     gPopulationFieldDefs[0].name = "maskTexture";
 
     gPopulationFieldDefs[1].hash = SP_sHash("maskTexture"); gPopulationFieldDefs[1].offset = 4;  gPopulationFieldDefs[1].auxOffset = 4;
-    gPopulationFieldDefs[1].type = Conv(7);              gPopulationFieldDefs[1].typeDesc = Conv(0);
-    gPopulationFieldDefs[1].argIndex = 0;                gPopulationFieldDefs[1].defaultValue = Conv(0);
+    gPopulationFieldDefs[1].type = SP::PropValF(7);              gPopulationFieldDefs[1].typeDesc = SP::PropValF(0);
+    gPopulationFieldDefs[1].argIndex = 0;                gPopulationFieldDefs[1].defaultValue = SP::PropValF(0);
     gPopulationFieldDefs[1].flags = 6;                   gPopulationFieldDefs[1].enumTable = 0;   gPopulationFieldDefs[1].name = "distribute";
 
     gPopulationFieldDefs[2].hash = SP_sHash("distribute"); gPopulationFieldDefs[2].offset = 0xc; gPopulationFieldDefs[2].auxOffset = 8;
-    gPopulationFieldDefs[2].type = Conv((int)&g_dtDistribute); gPopulationFieldDefs[2].typeDesc = Conv(4);
-    gPopulationFieldDefs[2].argIndex = 0;                gPopulationFieldDefs[2].defaultValue = Conv(0);
+    gPopulationFieldDefs[2].type = SP::PropValF((int)&g_dtDistribute); gPopulationFieldDefs[2].typeDesc = SP::PropValF(4);
+    gPopulationFieldDefs[2].argIndex = 0;                gPopulationFieldDefs[2].defaultValue = SP::PropValF(0);
     gPopulationFieldDefs[2].flags = 4;                   gPopulationFieldDefs[2].enumTable = 0;   gPopulationFieldDefs[2].name = "cluster";
 
     gPopulationFieldDefs[3].hash = SP_sHash("cluster");  gPopulationFieldDefs[3].offset = 0xc;   gPopulationFieldDefs[3].auxOffset = 8;
-    gPopulationFieldDefs[3].type = Conv((int)&g_dtCluster); gPopulationFieldDefs[3].typeDesc = Conv(4);
-    gPopulationFieldDefs[3].argIndex = 0;                gPopulationFieldDefs[3].defaultValue = Conv(0);
+    gPopulationFieldDefs[3].type = SP::PropValF((int)&g_dtCluster); gPopulationFieldDefs[3].typeDesc = SP::PropValF(4);
+    gPopulationFieldDefs[3].argIndex = 0;                gPopulationFieldDefs[3].defaultValue = SP::PropValF(0);
     gPopulationFieldDefs[3].flags = 4;                   gPopulationFieldDefs[3].enumTable = 0;   gPopulationFieldDefs[3].name = "plant";
 
     gPopulationFieldDefs[4].hash = SP_sHash("plant");    gPopulationFieldDefs[4].offset = 0xc;   gPopulationFieldDefs[4].auxOffset = 8;
-    gPopulationFieldDefs[4].type = Conv((int)&g_dtPlant); gPopulationFieldDefs[4].typeDesc = Conv(4);
-    gPopulationFieldDefs[4].argIndex = 0;                gPopulationFieldDefs[4].defaultValue = Conv(0);
+    gPopulationFieldDefs[4].type = SP::PropValF((int)&g_dtPlant); gPopulationFieldDefs[4].typeDesc = SP::PropValF(4);
+    gPopulationFieldDefs[4].argIndex = 0;                gPopulationFieldDefs[4].defaultValue = SP::PropValF(0);
     gPopulationFieldDefs[4].flags = 4;                   gPopulationFieldDefs[4].enumTable = 0;   gPopulationFieldDefs[4].name = "encounter";
 
     gPopulationFieldDefs[5].hash = SP_sHash("encounter"); gPopulationFieldDefs[5].offset = 0xc;  gPopulationFieldDefs[5].auxOffset = 8;
-    gPopulationFieldDefs[5].type = Conv((int)&g_dtEncounter); gPopulationFieldDefs[5].typeDesc = Conv(4);
-    gPopulationFieldDefs[5].argIndex = 0;                gPopulationFieldDefs[5].defaultValue = Conv(0);
+    gPopulationFieldDefs[5].type = SP::PropValF((int)&g_dtEncounter); gPopulationFieldDefs[5].typeDesc = SP::PropValF(4);
+    gPopulationFieldDefs[5].argIndex = 0;                gPopulationFieldDefs[5].defaultValue = SP::PropValF(0);
     gPopulationFieldDefs[5].flags = 4;                   gPopulationFieldDefs[5].enumTable = 0;   gPopulationFieldDefs[5].name = 0;
 
     gPopulationFieldDefs[6].hash = SP_sHash(0);          gPopulationFieldDefs[6].offset = -1;    gPopulationFieldDefs[6].auxOffset = 0;
-    gPopulationFieldDefs[6].type = Conv(0);              gPopulationFieldDefs[6].typeDesc = Conv(0);
-    gPopulationFieldDefs[6].argIndex = 0;                gPopulationFieldDefs[6].defaultValue = Conv(0);
+    gPopulationFieldDefs[6].type = SP::PropValF(0);              gPopulationFieldDefs[6].typeDesc = SP::PropValF(0);
+    gPopulationFieldDefs[6].argIndex = 0;                gPopulationFieldDefs[6].defaultValue = SP::PropValF(0);
     gPopulationFieldDefs[6].flags = 0;                   gPopulationFieldDefs[6].enumTable = 0;
 }
 
@@ -1840,24 +1838,24 @@ void InitPropTable_15a77cc(void)
 void InitPropTable_16b2e0c(void)
 {
     gStartTileFieldDefs[0].hash = SP_sHash(0);          gStartTileFieldDefs[0].offset = 0;     gStartTileFieldDefs[0].auxOffset = 0;
-    gStartTileFieldDefs[0].type = Conv(3);              gStartTileFieldDefs[0].typeDesc = Conv((int)&g_dtPopulation);
-    gStartTileFieldDefs[0].argIndex = 0;                gStartTileFieldDefs[0].defaultValue = Conv(0);
+    gStartTileFieldDefs[0].type = SP::PropValF(3);              gStartTileFieldDefs[0].typeDesc = SP::PropValF((int)&g_dtPopulation);
+    gStartTileFieldDefs[0].argIndex = 0;                gStartTileFieldDefs[0].defaultValue = SP::PropValF(0);
     gStartTileFieldDefs[0].flags = 0;                   gStartTileFieldDefs[0].enumTable = 0;   gStartTileFieldDefs[0].name = "startTile";
 
     gStartTileFieldDefs[1].hash = SP_sHash("startTile"); gStartTileFieldDefs[1].offset = 4;    gStartTileFieldDefs[1].auxOffset = 0;
-    gStartTileFieldDefs[1].type = Conv(6);              gStartTileFieldDefs[1].typeDesc = Conv(0);
-    gStartTileFieldDefs[1].argIndex = 0;                gStartTileFieldDefs[1].defaultValue = Conv(0);
+    gStartTileFieldDefs[1].type = SP::PropValF(6);              gStartTileFieldDefs[1].typeDesc = SP::PropValF(0);
+    gStartTileFieldDefs[1].argIndex = 0;                gStartTileFieldDefs[1].defaultValue = SP::PropValF(0);
     gStartTileFieldDefs[1].flags = 2;                   gStartTileFieldDefs[1].enumTable = 0;   gStartTileFieldDefs[1].name = "playerSize";
 
     gStartTileFieldDefs[2].hash = SP_sHash("playerSize"); gStartTileFieldDefs[2].offset = 8;   gStartTileFieldDefs[2].auxOffset = 0;
-    gStartTileFieldDefs[2].type = Conv(5);              gStartTileFieldDefs[2].typeDesc = Conv(0);
-    gStartTileFieldDefs[2].argIndex = 0;                gStartTileFieldDefs[2].defaultValue = Conv(-1);
+    gStartTileFieldDefs[2].type = SP::PropValF(5);              gStartTileFieldDefs[2].typeDesc = SP::PropValF(0);
+    gStartTileFieldDefs[2].argIndex = 0;                gStartTileFieldDefs[2].defaultValue = SP::PropValF(-1);
     gStartTileFieldDefs[2].flags = 2;                   gStartTileFieldDefs[2].enumTable = (int)&g_kTilings;
     gStartTileFieldDefs[2].name = 0;
 
     gStartTileFieldDefs[3].hash = SP_sHash(0);          gStartTileFieldDefs[3].offset = -1;    gStartTileFieldDefs[3].auxOffset = 0;
-    gStartTileFieldDefs[3].type = Conv(0);              gStartTileFieldDefs[3].typeDesc = Conv(0);
-    gStartTileFieldDefs[3].argIndex = 0;                gStartTileFieldDefs[3].defaultValue = Conv(0);
+    gStartTileFieldDefs[3].type = SP::PropValF(0);              gStartTileFieldDefs[3].typeDesc = SP::PropValF(0);
+    gStartTileFieldDefs[3].argIndex = 0;                gStartTileFieldDefs[3].defaultValue = SP::PropValF(0);
     gStartTileFieldDefs[3].flags = 0;                   gStartTileFieldDefs[3].enumTable = 0;
 }
 
@@ -1865,40 +1863,40 @@ void InitPropTable_16b2e0c(void)
 void InitPropTable_16b209c(void)
 {
     gStrengthPeriodFieldDefs[0].hash = SP_sHash(0);          gStrengthPeriodFieldDefs[0].offset = 0;     gStrengthPeriodFieldDefs[0].auxOffset = 0;
-    gStrengthPeriodFieldDefs[0].type = Conv(5);              gStrengthPeriodFieldDefs[0].typeDesc = Conv(0);
-    gStrengthPeriodFieldDefs[0].argIndex = 0;                gStrengthPeriodFieldDefs[0].defaultValue = Conv(0);
+    gStrengthPeriodFieldDefs[0].type = SP::PropValF(5);              gStrengthPeriodFieldDefs[0].typeDesc = SP::PropValF(0);
+    gStrengthPeriodFieldDefs[0].argIndex = 0;                gStrengthPeriodFieldDefs[0].defaultValue = SP::PropValF(0);
     gStrengthPeriodFieldDefs[0].flags = 0;                   gStrengthPeriodFieldDefs[0].enumTable = (int)&g_kTilings;
     gStrengthPeriodFieldDefs[0].name = 0;
 
     gStrengthPeriodFieldDefs[1].hash = SP_sHash(0);          gStrengthPeriodFieldDefs[1].offset = 0x14;  gStrengthPeriodFieldDefs[1].auxOffset = 0x14;
-    gStrengthPeriodFieldDefs[1].type = Conv(7);              gStrengthPeriodFieldDefs[1].typeDesc = Conv(0);
-    gStrengthPeriodFieldDefs[1].argIndex = 1;                gStrengthPeriodFieldDefs[1].defaultValue = Conv(0);
+    gStrengthPeriodFieldDefs[1].type = SP::PropValF(7);              gStrengthPeriodFieldDefs[1].typeDesc = SP::PropValF(0);
+    gStrengthPeriodFieldDefs[1].argIndex = 1;                gStrengthPeriodFieldDefs[1].defaultValue = SP::PropValF(0);
     gStrengthPeriodFieldDefs[1].flags = 0;                   gStrengthPeriodFieldDefs[1].enumTable = 0;   gStrengthPeriodFieldDefs[1].name = "playerSize";
 
     gStrengthPeriodFieldDefs[2].hash = SP_sHash("playerSize"); gStrengthPeriodFieldDefs[2].offset = 4;   gStrengthPeriodFieldDefs[2].auxOffset = 0;
-    gStrengthPeriodFieldDefs[2].type = Conv(5);              gStrengthPeriodFieldDefs[2].typeDesc = Conv(0);
-    gStrengthPeriodFieldDefs[2].argIndex = 0;                gStrengthPeriodFieldDefs[2].defaultValue = Conv(-1);
+    gStrengthPeriodFieldDefs[2].type = SP::PropValF(5);              gStrengthPeriodFieldDefs[2].typeDesc = SP::PropValF(0);
+    gStrengthPeriodFieldDefs[2].argIndex = 0;                gStrengthPeriodFieldDefs[2].defaultValue = SP::PropValF(-1);
     gStrengthPeriodFieldDefs[2].flags = 2;                   gStrengthPeriodFieldDefs[2].enumTable = (int)&g_kTilings;
     gStrengthPeriodFieldDefs[2].name = "strength";
 
     gStrengthPeriodFieldDefs[3].hash = SP_sHash("strength"); gStrengthPeriodFieldDefs[3].offset = 8;    gStrengthPeriodFieldDefs[3].auxOffset = 0;
-    gStrengthPeriodFieldDefs[3].type = Conv(2);              gStrengthPeriodFieldDefs[3].typeDesc = Conv(0);
+    gStrengthPeriodFieldDefs[3].type = SP::PropValF(2);              gStrengthPeriodFieldDefs[3].typeDesc = SP::PropValF(0);
     gStrengthPeriodFieldDefs[3].argIndex = 0;                gStrengthPeriodFieldDefs[3].defaultValue = ConvF(3.5f);
     gStrengthPeriodFieldDefs[3].flags = 2;                   gStrengthPeriodFieldDefs[3].enumTable = 0;   gStrengthPeriodFieldDefs[3].name = "variance";
 
     gStrengthPeriodFieldDefs[4].hash = SP_sHash("variance"); gStrengthPeriodFieldDefs[4].offset = 0xc;  gStrengthPeriodFieldDefs[4].auxOffset = 0;
-    gStrengthPeriodFieldDefs[4].type = Conv(2);              gStrengthPeriodFieldDefs[4].typeDesc = Conv(0);
+    gStrengthPeriodFieldDefs[4].type = SP::PropValF(2);              gStrengthPeriodFieldDefs[4].typeDesc = SP::PropValF(0);
     gStrengthPeriodFieldDefs[4].argIndex = 0;                gStrengthPeriodFieldDefs[4].defaultValue = ConvF(0.0f);
     gStrengthPeriodFieldDefs[4].flags = 2;                   gStrengthPeriodFieldDefs[4].enumTable = 0;   gStrengthPeriodFieldDefs[4].name = "period";
 
     gStrengthPeriodFieldDefs[5].hash = SP_sHash("period");   gStrengthPeriodFieldDefs[5].offset = 0x10;  gStrengthPeriodFieldDefs[5].auxOffset = 0;
-    gStrengthPeriodFieldDefs[5].type = Conv(2);              gStrengthPeriodFieldDefs[5].typeDesc = Conv(0);
+    gStrengthPeriodFieldDefs[5].type = SP::PropValF(2);              gStrengthPeriodFieldDefs[5].typeDesc = SP::PropValF(0);
     gStrengthPeriodFieldDefs[5].argIndex = 0;                gStrengthPeriodFieldDefs[5].defaultValue = ConvF(1.0f);
     gStrengthPeriodFieldDefs[5].flags = 2;                   gStrengthPeriodFieldDefs[5].enumTable = 0;   gStrengthPeriodFieldDefs[5].name = 0;
 
     gStrengthPeriodFieldDefs[6].hash = SP_sHash(0);          gStrengthPeriodFieldDefs[6].offset = -1;    gStrengthPeriodFieldDefs[6].auxOffset = 0;
-    gStrengthPeriodFieldDefs[6].type = Conv(0);              gStrengthPeriodFieldDefs[6].typeDesc = Conv(0);
-    gStrengthPeriodFieldDefs[6].argIndex = 0;                gStrengthPeriodFieldDefs[6].defaultValue = Conv(0);
+    gStrengthPeriodFieldDefs[6].type = SP::PropValF(0);              gStrengthPeriodFieldDefs[6].typeDesc = SP::PropValF(0);
+    gStrengthPeriodFieldDefs[6].argIndex = 0;                gStrengthPeriodFieldDefs[6].defaultValue = SP::PropValF(0);
     gStrengthPeriodFieldDefs[6].flags = 0;                   gStrengthPeriodFieldDefs[6].enumTable = 0;
 }
 
@@ -1906,18 +1904,18 @@ void InitPropTable_16b209c(void)
 void InitPropTable_15a7754(void)
 {
     gLevelFieldDefs[0].hash = SP_sHash("populate"); gLevelFieldDefs[0].offset = 4;    gLevelFieldDefs[0].auxOffset = 0;
-    gLevelFieldDefs[0].type = Conv((int)&g_dtLevelEntry); gLevelFieldDefs[0].typeDesc = Conv(4);
-    gLevelFieldDefs[0].argIndex = 0;                gLevelFieldDefs[0].defaultValue = Conv(0);
+    gLevelFieldDefs[0].type = SP::PropValF((int)&g_dtLevelEntry); gLevelFieldDefs[0].typeDesc = SP::PropValF(4);
+    gLevelFieldDefs[0].argIndex = 0;                gLevelFieldDefs[0].defaultValue = SP::PropValF(0);
     gLevelFieldDefs[0].flags = 4;                   gLevelFieldDefs[0].enumTable = 0;   gLevelFieldDefs[0].name = "advect";
 
     gLevelFieldDefs[1].hash = SP_sHash("advect");   gLevelFieldDefs[1].offset = 0xc;   gLevelFieldDefs[1].auxOffset = 8;
-    gLevelFieldDefs[1].type = Conv((int)&g_dtAdvectEntry); gLevelFieldDefs[1].typeDesc = Conv(4);
-    gLevelFieldDefs[1].argIndex = 0;                gLevelFieldDefs[1].defaultValue = Conv(0);
+    gLevelFieldDefs[1].type = SP::PropValF((int)&g_dtAdvectEntry); gLevelFieldDefs[1].typeDesc = SP::PropValF(4);
+    gLevelFieldDefs[1].argIndex = 0;                gLevelFieldDefs[1].defaultValue = SP::PropValF(0);
     gLevelFieldDefs[1].flags = 4;                   gLevelFieldDefs[1].enumTable = 0;   gLevelFieldDefs[1].name = 0;
 
     gLevelFieldDefs[2].hash = SP_sHash(0);          gLevelFieldDefs[2].offset = -1;    gLevelFieldDefs[2].auxOffset = 0;
-    gLevelFieldDefs[2].type = Conv(0);              gLevelFieldDefs[2].typeDesc = Conv(0);
-    gLevelFieldDefs[2].argIndex = 0;                gLevelFieldDefs[2].defaultValue = Conv(0);
+    gLevelFieldDefs[2].type = SP::PropValF(0);              gLevelFieldDefs[2].typeDesc = SP::PropValF(0);
+    gLevelFieldDefs[2].argIndex = 0;                gLevelFieldDefs[2].defaultValue = SP::PropValF(0);
     gLevelFieldDefs[2].flags = 0;                   gLevelFieldDefs[2].enumTable = 0;
 }
 
@@ -1925,18 +1923,18 @@ void InitPropTable_15a7754(void)
 void InitPropTable_16b1bc4(void)
 {
     g_16b1bc4[0].hash = SP_sHash(0);          g_16b1bc4[0].offset = 0;     g_16b1bc4[0].auxOffset = 0;
-    g_16b1bc4[0].type = Conv(1);              g_16b1bc4[0].typeDesc = Conv(0);
-    g_16b1bc4[0].argIndex = 0;                g_16b1bc4[0].defaultValue = Conv(0);
+    g_16b1bc4[0].type = SP::PropValF(1);              g_16b1bc4[0].typeDesc = SP::PropValF(0);
+    g_16b1bc4[0].argIndex = 0;                g_16b1bc4[0].defaultValue = SP::PropValF(0);
     g_16b1bc4[0].flags = 8;                   g_16b1bc4[0].enumTable = 0;   g_16b1bc4[0].name = 0;
 
     g_16b1bc4[1].hash = SP_sHash(0);          g_16b1bc4[1].offset = 4;     g_16b1bc4[1].auxOffset = 0;
-    g_16b1bc4[1].type = Conv(2);              g_16b1bc4[1].typeDesc = Conv(0);
-    g_16b1bc4[1].argIndex = 0;                g_16b1bc4[1].defaultValue = Conv(0);
+    g_16b1bc4[1].type = SP::PropValF(2);              g_16b1bc4[1].typeDesc = SP::PropValF(0);
+    g_16b1bc4[1].argIndex = 0;                g_16b1bc4[1].defaultValue = SP::PropValF(0);
     g_16b1bc4[1].flags = 0;                   g_16b1bc4[1].enumTable = 0;   g_16b1bc4[1].name = 0;
 
     g_16b1bc4[2].hash = SP_sHash(0);          g_16b1bc4[2].offset = -1;    g_16b1bc4[2].auxOffset = 0;
-    g_16b1bc4[2].type = Conv(0);              g_16b1bc4[2].typeDesc = Conv(0);
-    g_16b1bc4[2].argIndex = 0;                g_16b1bc4[2].defaultValue = Conv(0);
+    g_16b1bc4[2].type = SP::PropValF(0);              g_16b1bc4[2].typeDesc = SP::PropValF(0);
+    g_16b1bc4[2].argIndex = 0;                g_16b1bc4[2].defaultValue = SP::PropValF(0);
     g_16b1bc4[2].flags = 0;                   g_16b1bc4[2].enumTable = 0;
 }
 
@@ -1946,10 +1944,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[0].hash = SP_sHash("up");
     gLookTableProps[0].f04 = 0;
     gLookTableProps[0].f08 = 4;
-    gLookTableProps[0].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_UP);
-    gLookTableProps[0].f10 = PropValI(4);
+    gLookTableProps[0].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_UP);
+    gLookTableProps[0].f10 = SP::PropValF(4);
     gLookTableProps[0].f14 = 0;
-    gLookTableProps[0].f18 = PropValI(0);
+    gLookTableProps[0].f18 = SP::PropValF(0);
     gLookTableProps[0].f1c = 4;
     gLookTableProps[0].f20 = 0;
     gLookTableProps[0].f24 = (int)"forward";
@@ -1957,10 +1955,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[1].hash = SP_sHash("forward");
     gLookTableProps[1].f04 = 0;
     gLookTableProps[1].f08 = 4;
-    gLookTableProps[1].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_FORWARD);
-    gLookTableProps[1].f10 = PropValI(4);
+    gLookTableProps[1].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_FORWARD);
+    gLookTableProps[1].f10 = SP::PropValF(4);
     gLookTableProps[1].f14 = 0;
-    gLookTableProps[1].f18 = PropValI(0);
+    gLookTableProps[1].f18 = SP::PropValF(0);
     gLookTableProps[1].f1c = 4;
     gLookTableProps[1].f20 = 0;
     gLookTableProps[1].f24 = (int)"left";
@@ -1968,10 +1966,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[2].hash = SP_sHash("left");
     gLookTableProps[2].f04 = 0;
     gLookTableProps[2].f08 = 4;
-    gLookTableProps[2].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_LEFT);
-    gLookTableProps[2].f10 = PropValI(4);
+    gLookTableProps[2].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_LEFT);
+    gLookTableProps[2].f10 = SP::PropValF(4);
     gLookTableProps[2].f14 = 0;
-    gLookTableProps[2].f18 = PropValI(0);
+    gLookTableProps[2].f18 = SP::PropValF(0);
     gLookTableProps[2].f1c = 4;
     gLookTableProps[2].f20 = 0;
     gLookTableProps[2].f24 = (int)"right";
@@ -1979,10 +1977,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[3].hash = SP_sHash("right");
     gLookTableProps[3].f04 = 0;
     gLookTableProps[3].f08 = 4;
-    gLookTableProps[3].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_RIGHT);
-    gLookTableProps[3].f10 = PropValI(4);
+    gLookTableProps[3].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_RIGHT);
+    gLookTableProps[3].f10 = SP::PropValF(4);
     gLookTableProps[3].f14 = 0;
-    gLookTableProps[3].f18 = PropValI(0);
+    gLookTableProps[3].f18 = SP::PropValF(0);
     gLookTableProps[3].f1c = 4;
     gLookTableProps[3].f20 = 0;
     gLookTableProps[3].f24 = (int)"pursue_target";
@@ -1990,10 +1988,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[4].hash = SP_sHash("pursue_target");
     gLookTableProps[4].f04 = 0;
     gLookTableProps[4].f08 = 4;
-    gLookTableProps[4].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_PURSUE_TARGET);
-    gLookTableProps[4].f10 = PropValI(4);
+    gLookTableProps[4].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_PURSUE_TARGET);
+    gLookTableProps[4].f10 = SP::PropValF(4);
     gLookTableProps[4].f14 = 0;
-    gLookTableProps[4].f18 = PropValI(0);
+    gLookTableProps[4].f18 = SP::PropValF(0);
     gLookTableProps[4].f1c = 4;
     gLookTableProps[4].f20 = 0;
     gLookTableProps[4].f24 = (int)"flee_target";
@@ -2001,10 +1999,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[5].hash = SP_sHash("flee_target");
     gLookTableProps[5].f04 = 0;
     gLookTableProps[5].f08 = 4;
-    gLookTableProps[5].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_FLEE_TARGET);
-    gLookTableProps[5].f10 = PropValI(4);
+    gLookTableProps[5].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_FLEE_TARGET);
+    gLookTableProps[5].f10 = SP::PropValF(4);
     gLookTableProps[5].f14 = 0;
-    gLookTableProps[5].f18 = PropValI(0);
+    gLookTableProps[5].f18 = SP::PropValF(0);
     gLookTableProps[5].f1c = 4;
     gLookTableProps[5].f20 = 0;
     gLookTableProps[5].f24 = (int)"object";
@@ -2012,10 +2010,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[6].hash = SP_sHash("object");
     gLookTableProps[6].f04 = 0;
     gLookTableProps[6].f08 = 4;
-    gLookTableProps[6].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_OBJECT);
-    gLookTableProps[6].f10 = PropValI(4);
+    gLookTableProps[6].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_OBJECT);
+    gLookTableProps[6].f10 = SP::PropValF(4);
     gLookTableProps[6].f14 = 0;
-    gLookTableProps[6].f18 = PropValI(0);
+    gLookTableProps[6].f18 = SP::PropValF(0);
     gLookTableProps[6].f1c = 4;
     gLookTableProps[6].f20 = 0;
     gLookTableProps[6].f24 = (int)"food";
@@ -2023,10 +2021,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[7].hash = SP_sHash("food");
     gLookTableProps[7].f04 = 0;
     gLookTableProps[7].f08 = 4;
-    gLookTableProps[7].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_FOOD);
-    gLookTableProps[7].f10 = PropValI(4);
+    gLookTableProps[7].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_FOOD);
+    gLookTableProps[7].f10 = SP::PropValF(4);
     gLookTableProps[7].f14 = 0;
-    gLookTableProps[7].f18 = PropValI(0);
+    gLookTableProps[7].f18 = SP::PropValF(0);
     gLookTableProps[7].f1c = 4;
     gLookTableProps[7].f20 = 0;
     gLookTableProps[7].f24 = (int)"predator";
@@ -2034,10 +2032,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[8].hash = SP_sHash("predator");
     gLookTableProps[8].f04 = 0;
     gLookTableProps[8].f08 = 4;
-    gLookTableProps[8].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_PREDATOR);
-    gLookTableProps[8].f10 = PropValI(4);
+    gLookTableProps[8].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_PREDATOR);
+    gLookTableProps[8].f10 = SP::PropValF(4);
     gLookTableProps[8].f14 = 0;
-    gLookTableProps[8].f18 = PropValI(0);
+    gLookTableProps[8].f18 = SP::PropValF(0);
     gLookTableProps[8].f1c = 4;
     gLookTableProps[8].f20 = 0;
     gLookTableProps[8].f24 = (int)"destination";
@@ -2045,10 +2043,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[9].hash = SP_sHash("destination");
     gLookTableProps[9].f04 = 0;
     gLookTableProps[9].f08 = 4;
-    gLookTableProps[9].f0c = PropValI((int)g_16b0e7c);
-    gLookTableProps[9].f10 = PropValI(4);
+    gLookTableProps[9].f0c = SP::PropValF((int)g_16b0e7c);
+    gLookTableProps[9].f10 = SP::PropValF(4);
     gLookTableProps[9].f14 = 0;
-    gLookTableProps[9].f18 = PropValI(0);
+    gLookTableProps[9].f18 = SP::PropValF(0);
     gLookTableProps[9].f1c = 4;
     gLookTableProps[9].f20 = 0;
     gLookTableProps[9].f24 = (int)"cursor";
@@ -2056,10 +2054,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[10].hash = SP_sHash("cursor");
     gLookTableProps[10].f04 = 0;
     gLookTableProps[10].f08 = 4;
-    gLookTableProps[10].f0c = PropValI((int)g_16b0e18);
-    gLookTableProps[10].f10 = PropValI(4);
+    gLookTableProps[10].f0c = SP::PropValF((int)g_16b0e18);
+    gLookTableProps[10].f10 = SP::PropValF(4);
     gLookTableProps[10].f14 = 0;
-    gLookTableProps[10].f18 = PropValI(0);
+    gLookTableProps[10].f18 = SP::PropValF(0);
     gLookTableProps[10].f1c = 4;
     gLookTableProps[10].f20 = 0;
     gLookTableProps[10].f24 = (int)"player";
@@ -2067,10 +2065,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[11].hash = SP_sHash("player");
     gLookTableProps[11].f04 = 0;
     gLookTableProps[11].f08 = 4;
-    gLookTableProps[11].f0c = PropValI((int)DT_LOOK_TABLE_ENTRY_DESTINATION);
-    gLookTableProps[11].f10 = PropValI(4);
+    gLookTableProps[11].f0c = SP::PropValF((int)DT_LOOK_TABLE_ENTRY_DESTINATION);
+    gLookTableProps[11].f10 = SP::PropValF(4);
     gLookTableProps[11].f14 = 0;
-    gLookTableProps[11].f18 = PropValI(0);
+    gLookTableProps[11].f18 = SP::PropValF(0);
     gLookTableProps[11].f1c = 4;
     gLookTableProps[11].f20 = 0;
     gLookTableProps[11].f24 = 0;
@@ -2078,10 +2076,10 @@ void InitPropTable_15a68b4(void)
     gLookTableProps[12].hash = SP_sHash(0);
     gLookTableProps[12].f04 = 0xffffffff;
     gLookTableProps[12].f08 = 0;
-    gLookTableProps[12].f0c = PropValI(0);
-    gLookTableProps[12].f10 = PropValI(0);
+    gLookTableProps[12].f0c = SP::PropValF(0);
+    gLookTableProps[12].f10 = SP::PropValF(0);
     gLookTableProps[12].f14 = 0;
-    gLookTableProps[12].f18 = PropValI(0);
+    gLookTableProps[12].f18 = SP::PropValF(0);
     gLookTableProps[12].f1c = 0;
     gLookTableProps[12].f20 = 0;
 }
@@ -2092,10 +2090,10 @@ void InitPropTable_16b2434(void)
     gWeightProps[0].hash = SP_sHash(0);
     gWeightProps[0].f04 = 0;
     gWeightProps[0].f08 = 0;
-    gWeightProps[0].f0c = PropValI(5);
-    gWeightProps[0].f10 = PropValI(0);
+    gWeightProps[0].f0c = SP::PropValF(5);
+    gWeightProps[0].f10 = SP::PropValF(0);
     gWeightProps[0].f14 = 0;
-    gWeightProps[0].f18 = PropValI(0);
+    gWeightProps[0].f18 = SP::PropValF(0);
     gWeightProps[0].f1c = 8;
     gWeightProps[0].f20 = 0;
     gWeightProps[0].f24 = 0;
@@ -2103,10 +2101,10 @@ void InitPropTable_16b2434(void)
     gWeightProps[1].hash = SP_sHash(0);
     gWeightProps[1].f04 = 4;
     gWeightProps[1].f08 = 4;
-    gWeightProps[1].f0c = PropValI(7);
-    gWeightProps[1].f10 = PropValI(0);
+    gWeightProps[1].f0c = SP::PropValF(7);
+    gWeightProps[1].f10 = SP::PropValF(0);
     gWeightProps[1].f14 = 0;
-    gWeightProps[1].f18 = PropValI(0);
+    gWeightProps[1].f18 = SP::PropValF(0);
     gWeightProps[1].f1c = 0;
     gWeightProps[1].f20 = 0;
     gWeightProps[1].f24 = (int)"weight";
@@ -2114,8 +2112,8 @@ void InitPropTable_16b2434(void)
     gWeightProps[2].hash = SP_sHash("weight");
     gWeightProps[2].f04 = 8;
     gWeightProps[2].f08 = 0;
-    gWeightProps[2].f0c = PropValI(2);
-    gWeightProps[2].f10 = PropValI(0);
+    gWeightProps[2].f0c = SP::PropValF(2);
+    gWeightProps[2].f10 = SP::PropValF(0);
     gWeightProps[2].f14 = 0;
     gWeightProps[2].f18 = PropValF(1.0f);
     gWeightProps[2].f1c = 2;
@@ -2125,10 +2123,10 @@ void InitPropTable_16b2434(void)
     gWeightProps[3].hash = SP_sHash(0);
     gWeightProps[3].f04 = 0xffffffff;
     gWeightProps[3].f08 = 0;
-    gWeightProps[3].f0c = PropValI(0);
-    gWeightProps[3].f10 = PropValI(0);
+    gWeightProps[3].f0c = SP::PropValF(0);
+    gWeightProps[3].f10 = SP::PropValF(0);
     gWeightProps[3].f14 = 0;
-    gWeightProps[3].f18 = PropValI(0);
+    gWeightProps[3].f18 = SP::PropValF(0);
     gWeightProps[3].f1c = 0;
     gWeightProps[3].f20 = 0;
 }
@@ -2139,10 +2137,10 @@ void InitPropTable_16b1a0c(void)
     gWeightSpeedDangerProps[0].hash = SP_sHash(0);
     gWeightSpeedDangerProps[0].f04 = 0;
     gWeightSpeedDangerProps[0].f08 = 0;
-    gWeightSpeedDangerProps[0].f0c = PropValI(5);
-    gWeightSpeedDangerProps[0].f10 = PropValI(0);
+    gWeightSpeedDangerProps[0].f0c = SP::PropValF(5);
+    gWeightSpeedDangerProps[0].f10 = SP::PropValF(0);
     gWeightSpeedDangerProps[0].f14 = 0;
-    gWeightSpeedDangerProps[0].f18 = PropValI(1);
+    gWeightSpeedDangerProps[0].f18 = SP::PropValF(1);
     gWeightSpeedDangerProps[0].f1c = 8;
     gWeightSpeedDangerProps[0].f20 = 0;
     gWeightSpeedDangerProps[0].f24 = (int)"weight";
@@ -2150,8 +2148,8 @@ void InitPropTable_16b1a0c(void)
     gWeightSpeedDangerProps[1].hash = SP_sHash("weight");
     gWeightSpeedDangerProps[1].f04 = 8;
     gWeightSpeedDangerProps[1].f08 = 0;
-    gWeightSpeedDangerProps[1].f0c = PropValI(2);
-    gWeightSpeedDangerProps[1].f10 = PropValI(0);
+    gWeightSpeedDangerProps[1].f0c = SP::PropValF(2);
+    gWeightSpeedDangerProps[1].f10 = SP::PropValF(0);
     gWeightSpeedDangerProps[1].f14 = 0;
     gWeightSpeedDangerProps[1].f18 = PropValF(1.0f);
     gWeightSpeedDangerProps[1].f1c = 2;
@@ -2161,10 +2159,10 @@ void InitPropTable_16b1a0c(void)
     gWeightSpeedDangerProps[2].hash = SP_sHash("speedMin");
     gWeightSpeedDangerProps[2].f04 = 0xc;
     gWeightSpeedDangerProps[2].f08 = 0;
-    gWeightSpeedDangerProps[2].f0c = PropValI(1);
-    gWeightSpeedDangerProps[2].f10 = PropValI(0);
+    gWeightSpeedDangerProps[2].f0c = SP::PropValF(1);
+    gWeightSpeedDangerProps[2].f10 = SP::PropValF(0);
     gWeightSpeedDangerProps[2].f14 = 0;
-    gWeightSpeedDangerProps[2].f18 = PropValI(-1);
+    gWeightSpeedDangerProps[2].f18 = SP::PropValF(-1);
     gWeightSpeedDangerProps[2].f1c = 2;
     gWeightSpeedDangerProps[2].f20 = 0;
     gWeightSpeedDangerProps[2].f24 = (int)"speedMax";
@@ -2172,10 +2170,10 @@ void InitPropTable_16b1a0c(void)
     gWeightSpeedDangerProps[3].hash = SP_sHash("speedMax");
     gWeightSpeedDangerProps[3].f04 = 0x10;
     gWeightSpeedDangerProps[3].f08 = 0;
-    gWeightSpeedDangerProps[3].f0c = PropValI(1);
-    gWeightSpeedDangerProps[3].f10 = PropValI(0);
+    gWeightSpeedDangerProps[3].f0c = SP::PropValF(1);
+    gWeightSpeedDangerProps[3].f10 = SP::PropValF(0);
     gWeightSpeedDangerProps[3].f14 = 0;
-    gWeightSpeedDangerProps[3].f18 = PropValI(-1);
+    gWeightSpeedDangerProps[3].f18 = SP::PropValF(-1);
     gWeightSpeedDangerProps[3].f1c = 2;
     gWeightSpeedDangerProps[3].f20 = 0;
     gWeightSpeedDangerProps[3].f24 = (int)"dangerMin";
@@ -2183,10 +2181,10 @@ void InitPropTable_16b1a0c(void)
     gWeightSpeedDangerProps[4].hash = SP_sHash("dangerMin");
     gWeightSpeedDangerProps[4].f04 = 0x14;
     gWeightSpeedDangerProps[4].f08 = 0;
-    gWeightSpeedDangerProps[4].f0c = PropValI(1);
-    gWeightSpeedDangerProps[4].f10 = PropValI(0);
+    gWeightSpeedDangerProps[4].f0c = SP::PropValF(1);
+    gWeightSpeedDangerProps[4].f10 = SP::PropValF(0);
     gWeightSpeedDangerProps[4].f14 = 0;
-    gWeightSpeedDangerProps[4].f18 = PropValI(-1);
+    gWeightSpeedDangerProps[4].f18 = SP::PropValF(-1);
     gWeightSpeedDangerProps[4].f1c = 2;
     gWeightSpeedDangerProps[4].f20 = 0;
     gWeightSpeedDangerProps[4].f24 = (int)"dangerMax";
@@ -2194,10 +2192,10 @@ void InitPropTable_16b1a0c(void)
     gWeightSpeedDangerProps[5].hash = SP_sHash("dangerMax");
     gWeightSpeedDangerProps[5].f04 = 0x18;
     gWeightSpeedDangerProps[5].f08 = 0;
-    gWeightSpeedDangerProps[5].f0c = PropValI(1);
-    gWeightSpeedDangerProps[5].f10 = PropValI(0);
+    gWeightSpeedDangerProps[5].f0c = SP::PropValF(1);
+    gWeightSpeedDangerProps[5].f10 = SP::PropValF(0);
     gWeightSpeedDangerProps[5].f14 = 0;
-    gWeightSpeedDangerProps[5].f18 = PropValI(-1);
+    gWeightSpeedDangerProps[5].f18 = SP::PropValF(-1);
     gWeightSpeedDangerProps[5].f1c = 2;
     gWeightSpeedDangerProps[5].f20 = 0;
     gWeightSpeedDangerProps[5].f24 = 0;
@@ -2205,10 +2203,10 @@ void InitPropTable_16b1a0c(void)
     gWeightSpeedDangerProps[6].hash = SP_sHash(0);
     gWeightSpeedDangerProps[6].f04 = 0xffffffff;
     gWeightSpeedDangerProps[6].f08 = 0;
-    gWeightSpeedDangerProps[6].f0c = PropValI(0);
-    gWeightSpeedDangerProps[6].f10 = PropValI(0);
+    gWeightSpeedDangerProps[6].f0c = SP::PropValF(0);
+    gWeightSpeedDangerProps[6].f10 = SP::PropValF(0);
     gWeightSpeedDangerProps[6].f14 = 0;
-    gWeightSpeedDangerProps[6].f18 = PropValI(0);
+    gWeightSpeedDangerProps[6].f18 = SP::PropValF(0);
     gWeightSpeedDangerProps[6].f1c = 0;
     gWeightSpeedDangerProps[6].f20 = 0;
 }
@@ -2219,10 +2217,10 @@ void InitPropTable_15a78e4(void)
     gCreaturePollinatedProps[0].hash = SP_sHash("creature");
     gCreaturePollinatedProps[0].f04 = 4;
     gCreaturePollinatedProps[0].f08 = 0;
-    gCreaturePollinatedProps[0].f0c = PropValI((int)DT_RANDOM_CREATURE_ENTRY_LOCAL);
-    gCreaturePollinatedProps[0].f10 = PropValI(4);
+    gCreaturePollinatedProps[0].f0c = SP::PropValF((int)DT_RANDOM_CREATURE_ENTRY_LOCAL);
+    gCreaturePollinatedProps[0].f10 = SP::PropValF(4);
     gCreaturePollinatedProps[0].f14 = 0;
-    gCreaturePollinatedProps[0].f18 = PropValI(0);
+    gCreaturePollinatedProps[0].f18 = SP::PropValF(0);
     gCreaturePollinatedProps[0].f1c = 4;
     gCreaturePollinatedProps[0].f20 = 0;
     gCreaturePollinatedProps[0].f24 = (int)"pollinated";
@@ -2230,10 +2228,10 @@ void InitPropTable_15a78e4(void)
     gCreaturePollinatedProps[1].hash = SP_sHash("pollinated");
     gCreaturePollinatedProps[1].f04 = 4;
     gCreaturePollinatedProps[1].f08 = 0;
-    gCreaturePollinatedProps[1].f0c = PropValI((int)DT_RANDOM_CREATURE_ENTRY_POLLINATED);
-    gCreaturePollinatedProps[1].f10 = PropValI(4);
+    gCreaturePollinatedProps[1].f0c = SP::PropValF((int)DT_RANDOM_CREATURE_ENTRY_POLLINATED);
+    gCreaturePollinatedProps[1].f10 = SP::PropValF(4);
     gCreaturePollinatedProps[1].f14 = 0;
-    gCreaturePollinatedProps[1].f18 = PropValI(0);
+    gCreaturePollinatedProps[1].f18 = SP::PropValF(0);
     gCreaturePollinatedProps[1].f1c = 4;
     gCreaturePollinatedProps[1].f20 = 0;
     gCreaturePollinatedProps[1].f24 = 0;
@@ -2241,10 +2239,10 @@ void InitPropTable_15a78e4(void)
     gCreaturePollinatedProps[2].hash = SP_sHash(0);
     gCreaturePollinatedProps[2].f04 = 0xffffffff;
     gCreaturePollinatedProps[2].f08 = 0;
-    gCreaturePollinatedProps[2].f0c = PropValI(0);
-    gCreaturePollinatedProps[2].f10 = PropValI(0);
+    gCreaturePollinatedProps[2].f0c = SP::PropValF(0);
+    gCreaturePollinatedProps[2].f10 = SP::PropValF(0);
     gCreaturePollinatedProps[2].f14 = 0;
-    gCreaturePollinatedProps[2].f18 = PropValI(0);
+    gCreaturePollinatedProps[2].f18 = SP::PropValF(0);
     gCreaturePollinatedProps[2].f1c = 0;
     gCreaturePollinatedProps[2].f20 = 0;
 }
@@ -2255,10 +2253,10 @@ void InitPropTable_16b25ec(void)
     g_16b25ec[0].hash = SP_sHash(0);
     g_16b25ec[0].f04 = 0;
     g_16b25ec[0].f08 = 0;
-    g_16b25ec[0].f0c = PropValI(1);
-    g_16b25ec[0].f10 = PropValI(0);
+    g_16b25ec[0].f0c = SP::PropValF(1);
+    g_16b25ec[0].f10 = SP::PropValF(0);
     g_16b25ec[0].f14 = 0;
-    g_16b25ec[0].f18 = PropValI(1);
+    g_16b25ec[0].f18 = SP::PropValF(1);
     g_16b25ec[0].f1c = 8;
     g_16b25ec[0].f20 = 0;
     g_16b25ec[0].f24 = 0;
@@ -2266,10 +2264,10 @@ void InitPropTable_16b25ec(void)
     g_16b25ec[1].hash = SP_sHash(0);
     g_16b25ec[1].f04 = 4;
     g_16b25ec[1].f08 = 0;
-    g_16b25ec[1].f0c = PropValI(5);
-    g_16b25ec[1].f10 = PropValI(0);
+    g_16b25ec[1].f0c = SP::PropValF(5);
+    g_16b25ec[1].f10 = SP::PropValF(0);
     g_16b25ec[1].f14 = 0;
-    g_16b25ec[1].f18 = PropValI(0);
+    g_16b25ec[1].f18 = SP::PropValF(0);
     g_16b25ec[1].f1c = 0;
     g_16b25ec[1].f20 = (int)g_1482b60;
     g_16b25ec[1].f24 = 0;
@@ -2277,10 +2275,10 @@ void InitPropTable_16b25ec(void)
     g_16b25ec[2].hash = SP_sHash(0);
     g_16b25ec[2].f04 = 0xc;
     g_16b25ec[2].f08 = 0;
-    g_16b25ec[2].f0c = PropValI(3);
-    g_16b25ec[2].f10 = PropValI((int)DT_LOOK_TABLE);
+    g_16b25ec[2].f0c = SP::PropValF(3);
+    g_16b25ec[2].f10 = SP::PropValF((int)DT_LOOK_TABLE);
     g_16b25ec[2].f14 = 1;
-    g_16b25ec[2].f18 = PropValI(0);
+    g_16b25ec[2].f18 = SP::PropValF(0);
     g_16b25ec[2].f1c = 0;
     g_16b25ec[2].f20 = 0;
     g_16b25ec[2].f24 = 0;
@@ -2288,10 +2286,10 @@ void InitPropTable_16b25ec(void)
     g_16b25ec[3].hash = SP_sHash(0);
     g_16b25ec[3].f04 = 0xffffffff;
     g_16b25ec[3].f08 = 0;
-    g_16b25ec[3].f0c = PropValI(0);
-    g_16b25ec[3].f10 = PropValI(0);
+    g_16b25ec[3].f0c = SP::PropValF(0);
+    g_16b25ec[3].f10 = SP::PropValF(0);
     g_16b25ec[3].f14 = 0;
-    g_16b25ec[3].f18 = PropValI(0);
+    g_16b25ec[3].f18 = SP::PropValF(0);
     g_16b25ec[3].f1c = 0;
     g_16b25ec[3].f20 = 0;
 }
@@ -2302,10 +2300,10 @@ void InitPropTable_16b1e1c(void)
     g_16b1e1c[0].hash = SP_sHash(0);
     g_16b1e1c[0].f04 = 0;
     g_16b1e1c[0].f08 = 0;
-    g_16b1e1c[0].f0c = PropValI(1);
-    g_16b1e1c[0].f10 = PropValI(0);
+    g_16b1e1c[0].f0c = SP::PropValF(1);
+    g_16b1e1c[0].f10 = SP::PropValF(0);
     g_16b1e1c[0].f14 = 0;
-    g_16b1e1c[0].f18 = PropValI(0);
+    g_16b1e1c[0].f18 = SP::PropValF(0);
     g_16b1e1c[0].f1c = 8;
     g_16b1e1c[0].f20 = 0;
     g_16b1e1c[0].f24 = 0;
@@ -2313,10 +2311,10 @@ void InitPropTable_16b1e1c(void)
     g_16b1e1c[1].hash = SP_sHash(0);
     g_16b1e1c[1].f04 = 4;
     g_16b1e1c[1].f08 = 0;
-    g_16b1e1c[1].f0c = PropValI(5);
-    g_16b1e1c[1].f10 = PropValI(0);
+    g_16b1e1c[1].f0c = SP::PropValF(5);
+    g_16b1e1c[1].f10 = SP::PropValF(0);
     g_16b1e1c[1].f14 = 0;
-    g_16b1e1c[1].f18 = PropValI(0);
+    g_16b1e1c[1].f18 = SP::PropValF(0);
     g_16b1e1c[1].f1c = 0;
     g_16b1e1c[1].f20 = (int)g_1482b60;
     g_16b1e1c[1].f24 = 0;
@@ -2324,10 +2322,10 @@ void InitPropTable_16b1e1c(void)
     g_16b1e1c[2].hash = SP_sHash(0);
     g_16b1e1c[2].f04 = 8;
     g_16b1e1c[2].f08 = 0;
-    g_16b1e1c[2].f0c = PropValI(3);
-    g_16b1e1c[2].f10 = PropValI((int)DT_LOOK_TABLE);
+    g_16b1e1c[2].f0c = SP::PropValF(3);
+    g_16b1e1c[2].f10 = SP::PropValF((int)DT_LOOK_TABLE);
     g_16b1e1c[2].f14 = 1;
-    g_16b1e1c[2].f18 = PropValI(0);
+    g_16b1e1c[2].f18 = SP::PropValF(0);
     g_16b1e1c[2].f1c = 0;
     g_16b1e1c[2].f20 = 0;
     g_16b1e1c[2].f24 = 0;
@@ -2335,10 +2333,10 @@ void InitPropTable_16b1e1c(void)
     g_16b1e1c[3].hash = SP_sHash(0);
     g_16b1e1c[3].f04 = 0xffffffff;
     g_16b1e1c[3].f08 = 0;
-    g_16b1e1c[3].f0c = PropValI(0);
-    g_16b1e1c[3].f10 = PropValI(0);
+    g_16b1e1c[3].f0c = SP::PropValF(0);
+    g_16b1e1c[3].f10 = SP::PropValF(0);
     g_16b1e1c[3].f14 = 0;
-    g_16b1e1c[3].f18 = PropValI(0);
+    g_16b1e1c[3].f18 = SP::PropValF(0);
     g_16b1e1c[3].f1c = 0;
     g_16b1e1c[3].f20 = 0;
 }
@@ -2349,10 +2347,10 @@ void InitPropTable_16b2d6c(void)
     g_16b2d6c[0].hash = SP_sHash(0);
     g_16b2d6c[0].f04 = 0;
     g_16b2d6c[0].f08 = 0;
-    g_16b2d6c[0].f0c = PropValI(1);
-    g_16b2d6c[0].f10 = PropValI(0);
+    g_16b2d6c[0].f0c = SP::PropValF(1);
+    g_16b2d6c[0].f10 = SP::PropValF(0);
     g_16b2d6c[0].f14 = 0;
-    g_16b2d6c[0].f18 = PropValI(2);
+    g_16b2d6c[0].f18 = SP::PropValF(2);
     g_16b2d6c[0].f1c = 8;
     g_16b2d6c[0].f20 = 0;
     g_16b2d6c[0].f24 = 0;
@@ -2360,10 +2358,10 @@ void InitPropTable_16b2d6c(void)
     g_16b2d6c[1].hash = SP_sHash(0);
     g_16b2d6c[1].f04 = 4;
     g_16b2d6c[1].f08 = 0;
-    g_16b2d6c[1].f0c = PropValI(5);
-    g_16b2d6c[1].f10 = PropValI(0);
+    g_16b2d6c[1].f0c = SP::PropValF(5);
+    g_16b2d6c[1].f10 = SP::PropValF(0);
     g_16b2d6c[1].f14 = 0;
-    g_16b2d6c[1].f18 = PropValI(0);
+    g_16b2d6c[1].f18 = SP::PropValF(0);
     g_16b2d6c[1].f1c = 0;
     g_16b2d6c[1].f20 = (int)g_1482b60;
     g_16b2d6c[1].f24 = 0;
@@ -2371,10 +2369,10 @@ void InitPropTable_16b2d6c(void)
     g_16b2d6c[2].hash = SP_sHash(0);
     g_16b2d6c[2].f04 = 0x10;
     g_16b2d6c[2].f08 = 0;
-    g_16b2d6c[2].f0c = PropValI(3);
-    g_16b2d6c[2].f10 = PropValI((int)DT_LOOK_TABLE);
+    g_16b2d6c[2].f0c = SP::PropValF(3);
+    g_16b2d6c[2].f10 = SP::PropValF((int)DT_LOOK_TABLE);
     g_16b2d6c[2].f14 = 1;
-    g_16b2d6c[2].f18 = PropValI(0);
+    g_16b2d6c[2].f18 = SP::PropValF(0);
     g_16b2d6c[2].f1c = 0;
     g_16b2d6c[2].f20 = 0;
     g_16b2d6c[2].f24 = 0;
@@ -2382,10 +2380,10 @@ void InitPropTable_16b2d6c(void)
     g_16b2d6c[3].hash = SP_sHash(0);
     g_16b2d6c[3].f04 = 0xffffffff;
     g_16b2d6c[3].f08 = 0;
-    g_16b2d6c[3].f0c = PropValI(0);
-    g_16b2d6c[3].f10 = PropValI(0);
+    g_16b2d6c[3].f0c = SP::PropValF(0);
+    g_16b2d6c[3].f10 = SP::PropValF(0);
     g_16b2d6c[3].f14 = 0;
-    g_16b2d6c[3].f18 = PropValI(0);
+    g_16b2d6c[3].f18 = SP::PropValF(0);
     g_16b2d6c[3].f1c = 0;
     g_16b2d6c[3].f20 = 0;
 }
@@ -2396,10 +2394,10 @@ void InitPropTable_15a63dc(void)
     gLookAlgorithmProps[0].hash = SP_sHash("player");
     gLookAlgorithmProps[0].f04 = 0;
     gLookAlgorithmProps[0].f08 = 4;
-    gLookAlgorithmProps[0].f0c = PropValI((int)g_16b0cfc);
-    gLookAlgorithmProps[0].f10 = PropValI(4);
+    gLookAlgorithmProps[0].f0c = SP::PropValF((int)g_16b0cfc);
+    gLookAlgorithmProps[0].f10 = SP::PropValF(4);
     gLookAlgorithmProps[0].f14 = 0;
-    gLookAlgorithmProps[0].f18 = PropValI(0);
+    gLookAlgorithmProps[0].f18 = SP::PropValF(0);
     gLookAlgorithmProps[0].f1c = 4;
     gLookAlgorithmProps[0].f20 = 0;
     gLookAlgorithmProps[0].f24 = (int)"npc";
@@ -2407,10 +2405,10 @@ void InitPropTable_15a63dc(void)
     gLookAlgorithmProps[1].hash = SP_sHash("npc");
     gLookAlgorithmProps[1].f04 = 0;
     gLookAlgorithmProps[1].f08 = 4;
-    gLookAlgorithmProps[1].f0c = PropValI((int)DT_LOOK_ALGORITHM_ENTRY_NPC);
-    gLookAlgorithmProps[1].f10 = PropValI(4);
+    gLookAlgorithmProps[1].f0c = SP::PropValF((int)DT_LOOK_ALGORITHM_ENTRY_NPC);
+    gLookAlgorithmProps[1].f10 = SP::PropValF(4);
     gLookAlgorithmProps[1].f14 = 0;
-    gLookAlgorithmProps[1].f18 = PropValI(0);
+    gLookAlgorithmProps[1].f18 = SP::PropValF(0);
     gLookAlgorithmProps[1].f1c = 4;
     gLookAlgorithmProps[1].f20 = 0;
     gLookAlgorithmProps[1].f24 = (int)"epic";
@@ -2418,10 +2416,10 @@ void InitPropTable_15a63dc(void)
     gLookAlgorithmProps[2].hash = SP_sHash("epic");
     gLookAlgorithmProps[2].f04 = 0;
     gLookAlgorithmProps[2].f08 = 4;
-    gLookAlgorithmProps[2].f0c = PropValI((int)DT_LOOK_ALGORITHM_ENTRY_PLAYER);
-    gLookAlgorithmProps[2].f10 = PropValI(4);
+    gLookAlgorithmProps[2].f0c = SP::PropValF((int)DT_LOOK_ALGORITHM_ENTRY_PLAYER);
+    gLookAlgorithmProps[2].f10 = SP::PropValF(4);
     gLookAlgorithmProps[2].f14 = 0;
-    gLookAlgorithmProps[2].f18 = PropValI(0);
+    gLookAlgorithmProps[2].f18 = SP::PropValF(0);
     gLookAlgorithmProps[2].f1c = 4;
     gLookAlgorithmProps[2].f20 = 0;
     gLookAlgorithmProps[2].f24 = 0;
@@ -2429,10 +2427,10 @@ void InitPropTable_15a63dc(void)
     gLookAlgorithmProps[3].hash = SP_sHash(0);
     gLookAlgorithmProps[3].f04 = 0xffffffff;
     gLookAlgorithmProps[3].f08 = 0;
-    gLookAlgorithmProps[3].f0c = PropValI(0);
-    gLookAlgorithmProps[3].f10 = PropValI(0);
+    gLookAlgorithmProps[3].f0c = SP::PropValF(0);
+    gLookAlgorithmProps[3].f10 = SP::PropValF(0);
     gLookAlgorithmProps[3].f14 = 0;
-    gLookAlgorithmProps[3].f18 = PropValI(0);
+    gLookAlgorithmProps[3].f18 = SP::PropValF(0);
     gLookAlgorithmProps[3].f1c = 0;
     gLookAlgorithmProps[3].f20 = 0;
 }
@@ -2443,10 +2441,10 @@ void InitPropTable_16b17b4(void)
     g_16b17b4[0].name  = SP_sHash(0);
     g_16b17b4[0].type  = 0;
     g_16b17b4[0].unk08 = 0;
-    g_16b17b4[0].val0  = PropValI(8);
-    g_16b17b4[0].val1  = PropValI(0);
+    g_16b17b4[0].val0  = SP::PropValF(8);
+    g_16b17b4[0].val1  = SP::PropValF(0);
     g_16b17b4[0].index = 0;
-    g_16b17b4[0].defVal = PropValI((int)g_15a5dfc);
+    g_16b17b4[0].defVal = SP::PropValF((int)g_15a5dfc);
     g_16b17b4[0].unk1C = 0;
     g_16b17b4[0].unk20 = 0;
     g_16b17b4[0].unk24 = 0;
@@ -2454,8 +2452,8 @@ void InitPropTable_16b17b4(void)
     g_16b17b4[1].name  = SP_sHash(0);
     g_16b17b4[1].type  = 0xc;
     g_16b17b4[1].unk08 = 0;
-    g_16b17b4[1].val0  = PropValI(2);
-    g_16b17b4[1].val1  = PropValI(0);
+    g_16b17b4[1].val0  = SP::PropValF(2);
+    g_16b17b4[1].val1  = SP::PropValF(0);
     g_16b17b4[1].index = 1;
     g_16b17b4[1].defVal = PropValF(1.0f);
     g_16b17b4[1].unk1C = 0;
@@ -2465,10 +2463,10 @@ void InitPropTable_16b17b4(void)
     g_16b17b4[2].name  = SP_sHash(0);
     g_16b17b4[2].type  = 0xffffffff;
     g_16b17b4[2].unk08 = 0;
-    g_16b17b4[2].val0  = PropValI(0);
-    g_16b17b4[2].val1  = PropValI(0);
+    g_16b17b4[2].val0  = SP::PropValF(0);
+    g_16b17b4[2].val1  = SP::PropValF(0);
     g_16b17b4[2].index = 0;
-    g_16b17b4[2].defVal = PropValI(0);
+    g_16b17b4[2].defVal = SP::PropValF(0);
     g_16b17b4[2].unk1C = 0;
     g_16b17b4[2].unk20 = 0;
 }
@@ -2479,10 +2477,10 @@ void InitPropTable_15a674c(void)
     gColorProps[0].name  = SP_sHash("color");
     gColorProps[0].type  = 4;
     gColorProps[0].unk08 = 0;
-    gColorProps[0].val0  = PropValI((int)DT_BACKGROUNDMAP_ENTRY);
-    gColorProps[0].val1  = PropValI(4);
+    gColorProps[0].val0  = SP::PropValF((int)DT_BACKGROUNDMAP_ENTRY);
+    gColorProps[0].val1  = SP::PropValF(4);
     gColorProps[0].index = 0;
-    gColorProps[0].defVal = PropValI(0);
+    gColorProps[0].defVal = SP::PropValF(0);
     gColorProps[0].unk1C = 4;
     gColorProps[0].unk20 = 0;
     gColorProps[0].unk24 = 0;
@@ -2490,10 +2488,10 @@ void InitPropTable_15a674c(void)
     gColorProps[1].name  = SP_sHash(0);
     gColorProps[1].type  = 0xffffffff;
     gColorProps[1].unk08 = 0;
-    gColorProps[1].val0  = PropValI(0);
-    gColorProps[1].val1  = PropValI(0);
+    gColorProps[1].val0  = SP::PropValF(0);
+    gColorProps[1].val1  = SP::PropValF(0);
     gColorProps[1].index = 0;
-    gColorProps[1].defVal = PropValI(0);
+    gColorProps[1].defVal = SP::PropValF(0);
     gColorProps[1].unk1C = 0;
     gColorProps[1].unk20 = 0;
 }
@@ -2504,10 +2502,10 @@ void InitPropTable_16b1d04(void)
     g_16b1d04[0].name  = SP_sHash(0);
     g_16b1d04[0].type  = 4;
     g_16b1d04[0].unk08 = 0;
-    g_16b1d04[0].val0  = PropValI(1);
-    g_16b1d04[0].val1  = PropValI(0);
+    g_16b1d04[0].val0  = SP::PropValF(1);
+    g_16b1d04[0].val1  = SP::PropValF(0);
     g_16b1d04[0].index = 0;
-    g_16b1d04[0].defVal = PropValI(1);
+    g_16b1d04[0].defVal = SP::PropValF(1);
     g_16b1d04[0].unk1C = 8;
     g_16b1d04[0].unk20 = 0;
     g_16b1d04[0].unk24 = 0;
@@ -2515,10 +2513,10 @@ void InitPropTable_16b1d04(void)
     g_16b1d04[1].name  = SP_sHash(0);
     g_16b1d04[1].type  = 0;
     g_16b1d04[1].unk08 = 0;
-    g_16b1d04[1].val0  = PropValI(7);
-    g_16b1d04[1].val1  = PropValI(0);
+    g_16b1d04[1].val0  = SP::PropValF(7);
+    g_16b1d04[1].val1  = SP::PropValF(0);
     g_16b1d04[1].index = 0;
-    g_16b1d04[1].defVal = PropValI(0);
+    g_16b1d04[1].defVal = SP::PropValF(0);
     g_16b1d04[1].unk1C = 0;
     g_16b1d04[1].unk20 = 0;
     g_16b1d04[1].unk24 = 0;
@@ -2526,8 +2524,8 @@ void InitPropTable_16b1d04(void)
     g_16b1d04[2].name  = SP_sHash(0);
     g_16b1d04[2].type  = 8;
     g_16b1d04[2].unk08 = 0;
-    g_16b1d04[2].val0  = PropValI(2);
-    g_16b1d04[2].val1  = PropValI(0);
+    g_16b1d04[2].val0  = SP::PropValF(2);
+    g_16b1d04[2].val1  = SP::PropValF(0);
     g_16b1d04[2].index = 1;
     g_16b1d04[2].defVal = PropValF(-1.0f);
     g_16b1d04[2].unk1C = 0;
@@ -2537,8 +2535,8 @@ void InitPropTable_16b1d04(void)
     g_16b1d04[3].name  = SP_sHash(0);
     g_16b1d04[3].type  = 0xc;
     g_16b1d04[3].unk08 = 0;
-    g_16b1d04[3].val0  = PropValI(2);
-    g_16b1d04[3].val1  = PropValI(0);
+    g_16b1d04[3].val0  = SP::PropValF(2);
+    g_16b1d04[3].val1  = SP::PropValF(0);
     g_16b1d04[3].index = 2;
     g_16b1d04[3].defVal = PropValF(-1.0f);
     g_16b1d04[3].unk1C = 0;
@@ -2548,8 +2546,8 @@ void InitPropTable_16b1d04(void)
     g_16b1d04[4].name  = SP_sHash(0);
     g_16b1d04[4].type  = 0x10;
     g_16b1d04[4].unk08 = 0;
-    g_16b1d04[4].val0  = PropValI(2);
-    g_16b1d04[4].val1  = PropValI(0);
+    g_16b1d04[4].val0  = SP::PropValF(2);
+    g_16b1d04[4].val1  = SP::PropValF(0);
     g_16b1d04[4].index = 3;
     g_16b1d04[4].defVal = PropValF(-1.0f);
     g_16b1d04[4].unk1C = 0;
@@ -2559,8 +2557,8 @@ void InitPropTable_16b1d04(void)
     g_16b1d04[5].name  = SP_sHash(0);
     g_16b1d04[5].type  = 0x14;
     g_16b1d04[5].unk08 = 0;
-    g_16b1d04[5].val0  = PropValI(2);
-    g_16b1d04[5].val1  = PropValI(0);
+    g_16b1d04[5].val0  = SP::PropValF(2);
+    g_16b1d04[5].val1  = SP::PropValF(0);
     g_16b1d04[5].index = 4;
     g_16b1d04[5].defVal = PropValF(-1.0f);
     g_16b1d04[5].unk1C = 0;
@@ -2570,10 +2568,10 @@ void InitPropTable_16b1d04(void)
     g_16b1d04[6].name  = SP_sHash(0);
     g_16b1d04[6].type  = 0xffffffff;
     g_16b1d04[6].unk08 = 0;
-    g_16b1d04[6].val0  = PropValI(0);
-    g_16b1d04[6].val1  = PropValI(0);
+    g_16b1d04[6].val0  = SP::PropValF(0);
+    g_16b1d04[6].val1  = SP::PropValF(0);
     g_16b1d04[6].index = 0;
-    g_16b1d04[6].defVal = PropValI(0);
+    g_16b1d04[6].defVal = SP::PropValF(0);
     g_16b1d04[6].unk1C = 0;
     g_16b1d04[6].unk20 = 0;
 }
@@ -2584,10 +2582,10 @@ void InitPropTable_16b3014(void)
     g_16b3014[0].name  = SP_sHash(0);
     g_16b3014[0].type  = 4;
     g_16b3014[0].unk08 = 0;
-    g_16b3014[0].val0  = PropValI(1);
-    g_16b3014[0].val1  = PropValI(0);
+    g_16b3014[0].val0  = SP::PropValF(1);
+    g_16b3014[0].val1  = SP::PropValF(0);
     g_16b3014[0].index = 0;
-    g_16b3014[0].defVal = PropValI(0);
+    g_16b3014[0].defVal = SP::PropValF(0);
     g_16b3014[0].unk1C = 8;
     g_16b3014[0].unk20 = 0;
     g_16b3014[0].unk24 = 0;
@@ -2595,10 +2593,10 @@ void InitPropTable_16b3014(void)
     g_16b3014[1].name  = SP_sHash(0);
     g_16b3014[1].type  = 0;
     g_16b3014[1].unk08 = 0;
-    g_16b3014[1].val0  = PropValI(7);
-    g_16b3014[1].val1  = PropValI(0);
+    g_16b3014[1].val0  = SP::PropValF(7);
+    g_16b3014[1].val1  = SP::PropValF(0);
     g_16b3014[1].index = 0;
-    g_16b3014[1].defVal = PropValI(0);
+    g_16b3014[1].defVal = SP::PropValF(0);
     g_16b3014[1].unk1C = 0;
     g_16b3014[1].unk20 = 0;
     g_16b3014[1].unk24 = 0;
@@ -2606,8 +2604,8 @@ void InitPropTable_16b3014(void)
     g_16b3014[2].name  = SP_sHash(0);
     g_16b3014[2].type  = 8;
     g_16b3014[2].unk08 = 0;
-    g_16b3014[2].val0  = PropValI(2);
-    g_16b3014[2].val1  = PropValI(0);
+    g_16b3014[2].val0  = SP::PropValF(2);
+    g_16b3014[2].val1  = SP::PropValF(0);
     g_16b3014[2].index = 1;
     g_16b3014[2].defVal = PropValF(-1.0f);
     g_16b3014[2].unk1C = 0;
@@ -2617,8 +2615,8 @@ void InitPropTable_16b3014(void)
     g_16b3014[3].name  = SP_sHash(0);
     g_16b3014[3].type  = 0xc;
     g_16b3014[3].unk08 = 0;
-    g_16b3014[3].val0  = PropValI(2);
-    g_16b3014[3].val1  = PropValI(0);
+    g_16b3014[3].val0  = SP::PropValF(2);
+    g_16b3014[3].val1  = SP::PropValF(0);
     g_16b3014[3].index = 2;
     g_16b3014[3].defVal = PropValF(-1.0f);
     g_16b3014[3].unk1C = 0;
@@ -2628,8 +2626,8 @@ void InitPropTable_16b3014(void)
     g_16b3014[4].name  = SP_sHash(0);
     g_16b3014[4].type  = 0x10;
     g_16b3014[4].unk08 = 0;
-    g_16b3014[4].val0  = PropValI(2);
-    g_16b3014[4].val1  = PropValI(0);
+    g_16b3014[4].val0  = SP::PropValF(2);
+    g_16b3014[4].val1  = SP::PropValF(0);
     g_16b3014[4].index = 3;
     g_16b3014[4].defVal = PropValF(-1.0f);
     g_16b3014[4].unk1C = 0;
@@ -2639,8 +2637,8 @@ void InitPropTable_16b3014(void)
     g_16b3014[5].name  = SP_sHash(0);
     g_16b3014[5].type  = 0x14;
     g_16b3014[5].unk08 = 0;
-    g_16b3014[5].val0  = PropValI(2);
-    g_16b3014[5].val1  = PropValI(0);
+    g_16b3014[5].val0  = SP::PropValF(2);
+    g_16b3014[5].val1  = SP::PropValF(0);
     g_16b3014[5].index = 4;
     g_16b3014[5].defVal = PropValF(-1.0f);
     g_16b3014[5].unk1C = 0;
@@ -2650,10 +2648,10 @@ void InitPropTable_16b3014(void)
     g_16b3014[6].name  = SP_sHash(0);
     g_16b3014[6].type  = 0xffffffff;
     g_16b3014[6].unk08 = 0;
-    g_16b3014[6].val0  = PropValI(0);
-    g_16b3014[6].val1  = PropValI(0);
+    g_16b3014[6].val0  = SP::PropValF(0);
+    g_16b3014[6].val1  = SP::PropValF(0);
     g_16b3014[6].index = 0;
-    g_16b3014[6].defVal = PropValI(0);
+    g_16b3014[6].defVal = SP::PropValF(0);
     g_16b3014[6].unk1C = 0;
     g_16b3014[6].unk20 = 0;
 }
@@ -2664,10 +2662,10 @@ void InitPropTable_16b2b3c(void)
     g_16b2b3c[0].name  = SP_sHash(0);
     g_16b2b3c[0].type  = 4;
     g_16b2b3c[0].unk08 = 0;
-    g_16b2b3c[0].val0  = PropValI(1);
-    g_16b2b3c[0].val1  = PropValI(0);
+    g_16b2b3c[0].val0  = SP::PropValF(1);
+    g_16b2b3c[0].val1  = SP::PropValF(0);
     g_16b2b3c[0].index = 0;
-    g_16b2b3c[0].defVal = PropValI(2);
+    g_16b2b3c[0].defVal = SP::PropValF(2);
     g_16b2b3c[0].unk1C = 8;
     g_16b2b3c[0].unk20 = 0;
     g_16b2b3c[0].unk24 = 0;
@@ -2675,10 +2673,10 @@ void InitPropTable_16b2b3c(void)
     g_16b2b3c[1].name  = SP_sHash(0);
     g_16b2b3c[1].type  = 0;
     g_16b2b3c[1].unk08 = 0;
-    g_16b2b3c[1].val0  = PropValI(7);
-    g_16b2b3c[1].val1  = PropValI(0);
+    g_16b2b3c[1].val0  = SP::PropValF(7);
+    g_16b2b3c[1].val1  = SP::PropValF(0);
     g_16b2b3c[1].index = 0;
-    g_16b2b3c[1].defVal = PropValI(0);
+    g_16b2b3c[1].defVal = SP::PropValF(0);
     g_16b2b3c[1].unk1C = 0;
     g_16b2b3c[1].unk20 = 0;
     g_16b2b3c[1].unk24 = 0;
@@ -2686,8 +2684,8 @@ void InitPropTable_16b2b3c(void)
     g_16b2b3c[2].name  = SP_sHash(0);
     g_16b2b3c[2].type  = 8;
     g_16b2b3c[2].unk08 = 0;
-    g_16b2b3c[2].val0  = PropValI(2);
-    g_16b2b3c[2].val1  = PropValI(0);
+    g_16b2b3c[2].val0  = SP::PropValF(2);
+    g_16b2b3c[2].val1  = SP::PropValF(0);
     g_16b2b3c[2].index = 1;
     g_16b2b3c[2].defVal = PropValF(-1.0f);
     g_16b2b3c[2].unk1C = 0;
@@ -2697,8 +2695,8 @@ void InitPropTable_16b2b3c(void)
     g_16b2b3c[3].name  = SP_sHash(0);
     g_16b2b3c[3].type  = 0xc;
     g_16b2b3c[3].unk08 = 0;
-    g_16b2b3c[3].val0  = PropValI(2);
-    g_16b2b3c[3].val1  = PropValI(0);
+    g_16b2b3c[3].val0  = SP::PropValF(2);
+    g_16b2b3c[3].val1  = SP::PropValF(0);
     g_16b2b3c[3].index = 2;
     g_16b2b3c[3].defVal = PropValF(-1.0f);
     g_16b2b3c[3].unk1C = 0;
@@ -2708,8 +2706,8 @@ void InitPropTable_16b2b3c(void)
     g_16b2b3c[4].name  = SP_sHash(0);
     g_16b2b3c[4].type  = 0x10;
     g_16b2b3c[4].unk08 = 0;
-    g_16b2b3c[4].val0  = PropValI(2);
-    g_16b2b3c[4].val1  = PropValI(0);
+    g_16b2b3c[4].val0  = SP::PropValF(2);
+    g_16b2b3c[4].val1  = SP::PropValF(0);
     g_16b2b3c[4].index = 3;
     g_16b2b3c[4].defVal = PropValF(-1.0f);
     g_16b2b3c[4].unk1C = 0;
@@ -2719,8 +2717,8 @@ void InitPropTable_16b2b3c(void)
     g_16b2b3c[5].name  = SP_sHash(0);
     g_16b2b3c[5].type  = 0x14;
     g_16b2b3c[5].unk08 = 0;
-    g_16b2b3c[5].val0  = PropValI(2);
-    g_16b2b3c[5].val1  = PropValI(0);
+    g_16b2b3c[5].val0  = SP::PropValF(2);
+    g_16b2b3c[5].val1  = SP::PropValF(0);
     g_16b2b3c[5].index = 4;
     g_16b2b3c[5].defVal = PropValF(-1.0f);
     g_16b2b3c[5].unk1C = 0;
@@ -2730,10 +2728,10 @@ void InitPropTable_16b2b3c(void)
     g_16b2b3c[6].name  = SP_sHash(0);
     g_16b2b3c[6].type  = 0xffffffff;
     g_16b2b3c[6].unk08 = 0;
-    g_16b2b3c[6].val0  = PropValI(0);
-    g_16b2b3c[6].val1  = PropValI(0);
+    g_16b2b3c[6].val0  = SP::PropValF(0);
+    g_16b2b3c[6].val1  = SP::PropValF(0);
     g_16b2b3c[6].index = 0;
-    g_16b2b3c[6].defVal = PropValI(0);
+    g_16b2b3c[6].defVal = SP::PropValF(0);
     g_16b2b3c[6].unk1C = 0;
     g_16b2b3c[6].unk20 = 0;
 }
@@ -2744,10 +2742,10 @@ void InitPropTable_16b2a24(void)
     g_16b2a24[0].name  = SP_sHash(0);
     g_16b2a24[0].type  = 4;
     g_16b2a24[0].unk08 = 0;
-    g_16b2a24[0].val0  = PropValI(1);
-    g_16b2a24[0].val1  = PropValI(0);
+    g_16b2a24[0].val0  = SP::PropValF(1);
+    g_16b2a24[0].val1  = SP::PropValF(0);
     g_16b2a24[0].index = 0;
-    g_16b2a24[0].defVal = PropValI(3);
+    g_16b2a24[0].defVal = SP::PropValF(3);
     g_16b2a24[0].unk1C = 8;
     g_16b2a24[0].unk20 = 0;
     g_16b2a24[0].unk24 = 0;
@@ -2755,10 +2753,10 @@ void InitPropTable_16b2a24(void)
     g_16b2a24[1].name  = SP_sHash(0);
     g_16b2a24[1].type  = 0;
     g_16b2a24[1].unk08 = 0;
-    g_16b2a24[1].val0  = PropValI(7);
-    g_16b2a24[1].val1  = PropValI(0);
+    g_16b2a24[1].val0  = SP::PropValF(7);
+    g_16b2a24[1].val1  = SP::PropValF(0);
     g_16b2a24[1].index = 0;
-    g_16b2a24[1].defVal = PropValI(0);
+    g_16b2a24[1].defVal = SP::PropValF(0);
     g_16b2a24[1].unk1C = 0;
     g_16b2a24[1].unk20 = 0;
     g_16b2a24[1].unk24 = 0;
@@ -2766,8 +2764,8 @@ void InitPropTable_16b2a24(void)
     g_16b2a24[2].name  = SP_sHash(0);
     g_16b2a24[2].type  = 8;
     g_16b2a24[2].unk08 = 0;
-    g_16b2a24[2].val0  = PropValI(2);
-    g_16b2a24[2].val1  = PropValI(0);
+    g_16b2a24[2].val0  = SP::PropValF(2);
+    g_16b2a24[2].val1  = SP::PropValF(0);
     g_16b2a24[2].index = 1;
     g_16b2a24[2].defVal = PropValF(-1.0f);
     g_16b2a24[2].unk1C = 0;
@@ -2777,8 +2775,8 @@ void InitPropTable_16b2a24(void)
     g_16b2a24[3].name  = SP_sHash(0);
     g_16b2a24[3].type  = 0xc;
     g_16b2a24[3].unk08 = 0;
-    g_16b2a24[3].val0  = PropValI(2);
-    g_16b2a24[3].val1  = PropValI(0);
+    g_16b2a24[3].val0  = SP::PropValF(2);
+    g_16b2a24[3].val1  = SP::PropValF(0);
     g_16b2a24[3].index = 2;
     g_16b2a24[3].defVal = PropValF(-1.0f);
     g_16b2a24[3].unk1C = 0;
@@ -2788,8 +2786,8 @@ void InitPropTable_16b2a24(void)
     g_16b2a24[4].name  = SP_sHash(0);
     g_16b2a24[4].type  = 0x10;
     g_16b2a24[4].unk08 = 0;
-    g_16b2a24[4].val0  = PropValI(2);
-    g_16b2a24[4].val1  = PropValI(0);
+    g_16b2a24[4].val0  = SP::PropValF(2);
+    g_16b2a24[4].val1  = SP::PropValF(0);
     g_16b2a24[4].index = 3;
     g_16b2a24[4].defVal = PropValF(-1.0f);
     g_16b2a24[4].unk1C = 0;
@@ -2799,8 +2797,8 @@ void InitPropTable_16b2a24(void)
     g_16b2a24[5].name  = SP_sHash(0);
     g_16b2a24[5].type  = 0x14;
     g_16b2a24[5].unk08 = 0;
-    g_16b2a24[5].val0  = PropValI(2);
-    g_16b2a24[5].val1  = PropValI(0);
+    g_16b2a24[5].val0  = SP::PropValF(2);
+    g_16b2a24[5].val1  = SP::PropValF(0);
     g_16b2a24[5].index = 4;
     g_16b2a24[5].defVal = PropValF(-1.0f);
     g_16b2a24[5].unk1C = 0;
@@ -2810,10 +2808,10 @@ void InitPropTable_16b2a24(void)
     g_16b2a24[6].name  = SP_sHash(0);
     g_16b2a24[6].type  = 0xffffffff;
     g_16b2a24[6].unk08 = 0;
-    g_16b2a24[6].val0  = PropValI(0);
-    g_16b2a24[6].val1  = PropValI(0);
+    g_16b2a24[6].val0  = SP::PropValF(0);
+    g_16b2a24[6].val1  = SP::PropValF(0);
     g_16b2a24[6].index = 0;
-    g_16b2a24[6].defVal = PropValI(0);
+    g_16b2a24[6].defVal = SP::PropValF(0);
     g_16b2a24[6].unk1C = 0;
     g_16b2a24[6].unk20 = 0;
 }
@@ -2824,10 +2822,10 @@ void InitPropTable_16b24d4(void)
     g_16b24d4[0].name  = SP_sHash(0);
     g_16b24d4[0].type  = 4;
     g_16b24d4[0].unk08 = 0;
-    g_16b24d4[0].val0  = PropValI(1);
-    g_16b24d4[0].val1  = PropValI(0);
+    g_16b24d4[0].val0  = SP::PropValF(1);
+    g_16b24d4[0].val1  = SP::PropValF(0);
     g_16b24d4[0].index = 0;
-    g_16b24d4[0].defVal = PropValI(4);
+    g_16b24d4[0].defVal = SP::PropValF(4);
     g_16b24d4[0].unk1C = 8;
     g_16b24d4[0].unk20 = 0;
     g_16b24d4[0].unk24 = 0;
@@ -2835,10 +2833,10 @@ void InitPropTable_16b24d4(void)
     g_16b24d4[1].name  = SP_sHash(0);
     g_16b24d4[1].type  = 0;
     g_16b24d4[1].unk08 = 0;
-    g_16b24d4[1].val0  = PropValI(7);
-    g_16b24d4[1].val1  = PropValI(0);
+    g_16b24d4[1].val0  = SP::PropValF(7);
+    g_16b24d4[1].val1  = SP::PropValF(0);
     g_16b24d4[1].index = 0;
-    g_16b24d4[1].defVal = PropValI(0);
+    g_16b24d4[1].defVal = SP::PropValF(0);
     g_16b24d4[1].unk1C = 0;
     g_16b24d4[1].unk20 = 0;
     g_16b24d4[1].unk24 = 0;
@@ -2846,8 +2844,8 @@ void InitPropTable_16b24d4(void)
     g_16b24d4[2].name  = SP_sHash(0);
     g_16b24d4[2].type  = 8;
     g_16b24d4[2].unk08 = 0;
-    g_16b24d4[2].val0  = PropValI(2);
-    g_16b24d4[2].val1  = PropValI(0);
+    g_16b24d4[2].val0  = SP::PropValF(2);
+    g_16b24d4[2].val1  = SP::PropValF(0);
     g_16b24d4[2].index = 1;
     g_16b24d4[2].defVal = PropValF(-1.0f);
     g_16b24d4[2].unk1C = 0;
@@ -2857,8 +2855,8 @@ void InitPropTable_16b24d4(void)
     g_16b24d4[3].name  = SP_sHash(0);
     g_16b24d4[3].type  = 0xc;
     g_16b24d4[3].unk08 = 0;
-    g_16b24d4[3].val0  = PropValI(2);
-    g_16b24d4[3].val1  = PropValI(0);
+    g_16b24d4[3].val0  = SP::PropValF(2);
+    g_16b24d4[3].val1  = SP::PropValF(0);
     g_16b24d4[3].index = 2;
     g_16b24d4[3].defVal = PropValF(-1.0f);
     g_16b24d4[3].unk1C = 0;
@@ -2868,8 +2866,8 @@ void InitPropTable_16b24d4(void)
     g_16b24d4[4].name  = SP_sHash(0);
     g_16b24d4[4].type  = 0x10;
     g_16b24d4[4].unk08 = 0;
-    g_16b24d4[4].val0  = PropValI(2);
-    g_16b24d4[4].val1  = PropValI(0);
+    g_16b24d4[4].val0  = SP::PropValF(2);
+    g_16b24d4[4].val1  = SP::PropValF(0);
     g_16b24d4[4].index = 3;
     g_16b24d4[4].defVal = PropValF(-1.0f);
     g_16b24d4[4].unk1C = 0;
@@ -2879,8 +2877,8 @@ void InitPropTable_16b24d4(void)
     g_16b24d4[5].name  = SP_sHash(0);
     g_16b24d4[5].type  = 0x14;
     g_16b24d4[5].unk08 = 0;
-    g_16b24d4[5].val0  = PropValI(2);
-    g_16b24d4[5].val1  = PropValI(0);
+    g_16b24d4[5].val0  = SP::PropValF(2);
+    g_16b24d4[5].val1  = SP::PropValF(0);
     g_16b24d4[5].index = 4;
     g_16b24d4[5].defVal = PropValF(-1.0f);
     g_16b24d4[5].unk1C = 0;
@@ -2890,10 +2888,10 @@ void InitPropTable_16b24d4(void)
     g_16b24d4[6].name  = SP_sHash(0);
     g_16b24d4[6].type  = 0xffffffff;
     g_16b24d4[6].unk08 = 0;
-    g_16b24d4[6].val0  = PropValI(0);
-    g_16b24d4[6].val1  = PropValI(0);
+    g_16b24d4[6].val0  = SP::PropValF(0);
+    g_16b24d4[6].val1  = SP::PropValF(0);
     g_16b24d4[6].index = 0;
-    g_16b24d4[6].defVal = PropValI(0);
+    g_16b24d4[6].defVal = SP::PropValF(0);
     g_16b24d4[6].unk1C = 0;
     g_16b24d4[6].unk20 = 0;
 }

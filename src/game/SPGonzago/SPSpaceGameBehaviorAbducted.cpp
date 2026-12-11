@@ -17,6 +17,9 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct cSPPlayerInventory;
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
@@ -231,13 +234,11 @@ virtual void a1();
 };
 struct Profile { char pad[0x608]; uint mA; uint mB; };       // +0x608 / +0x60c
 struct SettingsMgr { Profile* GetProfile(Species* s); };     // 0x004df550 ret 4
-SettingsMgr* Settings();                                     // 0x00401090
 struct TerraMgr {
     int  GetScore(int planet);                               // 0x00bbc670 ret 4
     bool CheckA(Species* s, bool a, bool b, int c, bool* out);   // 0x00bbee30 ret 0x14
     bool CheckB(void* a, void* b, int c, bool* out);             // 0x00bbecc0 ret 0x10
 };
-TerraMgr* TerraformingManager();                             // 0x00b3d430
 struct Spec {
 virtual void s0();
 virtual void s1();
@@ -249,7 +250,6 @@ virtual void s4();
     void* GetClass();                                        // 0x00b8f860
 };
 struct SpeciesMgr { Spec* GetSpeciesFromID(void* id); };     // 0x00b90410 ret 4
-SpeciesMgr* FUN_00b3d420();
 struct Mgr60 {
 virtual void m0();
 virtual void m1();
@@ -432,7 +432,6 @@ struct RelationshipMgr {
     float RecordEvent(unsigned empire, unsigned eventID, float amount);   // 0x00d06240
 };
 RelationshipMgr* __stdcall RelationshipManager(unsigned empire);          // 0x00b3d2c0
-unsigned GetPlayerEmpireID();                               // 0x01021090
 extern "C" void SP_DoCommunityReaction(City* city, float amount, const Vec3* center);   // 0x00ff5270
 // ---- items of slice s01030b10 end
 
@@ -637,10 +636,10 @@ void Abducted::AdjustRelationship()
     City* city = citizen->GetCity();
     if (!city)
         return;
-    if (city->GetEmpireID() == GetPlayerEmpireID())
+    if (city->GetEmpireID() == SP::GetPlayerEmpireID())
         return;
     float amount = RelationshipManager(city->GetEmpireID())->RecordEvent(
-        GetPlayerEmpireID(), 0x526e5d4, 1.0f);
+        SP::GetPlayerEmpireID(), 0x526e5d4, 1.0f);
     SP_DoCommunityReaction(city, amount, city->mCenter.GetCenter());
     EventLog()->PostFeedbackEvent(0x9ad9306e, 0x131a9f54, 0, 0, 1, 0);
 }
@@ -666,7 +665,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     PlanetModel()->GetPos(&pos, body->GetModelKey());
     body->GetPosition(&pos);
 
-    int  score = TerraformingManager()->GetScore(0);
+    int  score = ((TerraMgr*)SP::TerraformingManager())->GetScore(0);
     bool noScore = (score == 0);
     bool out13 = noScore;
     bool scored = !noScore;
@@ -701,17 +700,17 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (!noScore) {
         if (ctl) {
             Species* sp = ctl->GetSpecies();
-            Profile* prof = Settings()->GetProfile(sp);
+            Profile* prof = ((SettingsMgr*)SP::GetSpeciesManagerInstance())->GetProfile(sp);
             if (prof) {
-                if (hasHeight && TerraformingManager()->CheckA(sp, prof->mB > 0, prof->mA > 0, 0, &out13))
+                if (hasHeight && ((TerraMgr*)SP::TerraformingManager())->CheckA(sp, prof->mB > 0, prof->mA > 0, 0, &out13))
                     scored = true;
                 else
                     scored = false;
             }
         } else if (sense) {
             Vec3 tmp;
-            Spec* sp = FUN_00b3d420()->GetSpeciesFromID(sense->GetObject(&tmp));
-            scored = TerraformingManager()->CheckB(sp->GetKey(), sp->GetClass(), 0, &out13);
+            Spec* sp = ((SpeciesMgr*)SP::PlantSpeciesManager())->GetSpeciesFromID(sense->GetObject(&tmp));
+            scored = ((TerraMgr*)SP::TerraformingManager())->CheckB(sp->GetKey(), sp->GetClass(), 0, &out13);
         }
     }
     hitTarget = false;

@@ -30,6 +30,8 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
@@ -317,7 +319,6 @@ namespace SP {
 class cSPSwatchManager;
 }
 namespace SP {
-cSPSwatchManager* SwatchManager();  // 0x00401020
 }
 namespace SP {
 class cISPPaletteItemUI_s005f_07e0 {
@@ -1118,7 +1119,7 @@ void cSPSwatchPlanner::OnRollover()
   if (!mReadyForMessages)
     return;
   UpdateButtonStatus();
-  if (cSPPaletteItemRollover_s005f_07e0* rollover = SwatchManager()->GetSwatchRollover()) {
+  if (cSPPaletteItemRollover_s005f_07e0* rollover = SP::SwatchManager()->GetSwatchRollover()) {
     bool showCost = true;
     uint32_t textID = 0x4ecf38a;
     if (mIsLocked)
@@ -1165,7 +1166,7 @@ void cSPSwatchPlanner::OffRollover()
   if (!mReadyForMessages)
     return;
   UpdateButtonStatus();
-  if (cSPPaletteItemRollover_s005f_07e0* rollover = SwatchManager()->GetSwatchRollover())
+  if (cSPPaletteItemRollover_s005f_07e0* rollover = SP::SwatchManager()->GetSwatchRollover())
     ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->ResetRollover();
   cSPPaletteItemUI_s005f_07e0::OffRollover();
 }

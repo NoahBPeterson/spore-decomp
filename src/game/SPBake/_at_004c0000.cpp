@@ -18,6 +18,7 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
     int Release();  // 0x00402420
 };
@@ -616,7 +617,6 @@ struct Ed {
 // ---- items of slice s004c5200 end
 
 // ---- items of slice s004c6190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void H_42dee0();   // 0x0042DEE0 EASTL allocate(alloc,size,align,flags)
 extern "C" void H_429360();   // 0x00429360 sub-object init (thiscall, 1 stack arg)
 extern "C" void H_11e073e();  // 0x011E073E uninitialized_fill_n(first,value,count)
 extern "C" void H_11e0744();  // 0x011E0744 vector<bool>::DoInsertValue(dst,first,n)
@@ -1804,7 +1804,7 @@ Elem* __fastcall FUN_004c6190(Vec8* self, int edx, Elem* pos, Elem* value)
         int nElem = (int)((char*)self->mpEnd - (char*)self->mpBegin) >> 3;
         int newCap = nElem > 0 ? nElem * 2 : 1;
         Elem* newData = newCap != 0
-            ? (Elem*)((void*(__cdecl*)(void*, int, int, int))H_42dee0)
+            ? (Elem*)((void*(__cdecl*)(void*, int, int, int))(void (__cdecl*)())&EASTL_Allocate)
                          ((void*)((char*)self + 0xc), newCap * 8, 4, 0)
             : 0;
         Elem* p = FUN_004c6520(self->mpBegin, pos, newData);
@@ -1883,7 +1883,7 @@ void __fastcall FUN_004c6560(char* self, int edx, char* pos, unsigned count, cha
         unsigned need = (unsigned)curSize + count;
         unsigned cap = newCap > need ? newCap : need;
         char* newData = cap != 0
-            ? (char*)((void*(__cdecl*)(void*, unsigned, int, int))H_42dee0)
+            ? (char*)((void*(__cdecl*)(void*, unsigned, int, int))(void (__cdecl*)())&EASTL_Allocate)
                          ((void*)(self + 0xc), cap, 1, 0)
             : 0;
         char* oldBegin = *(char**)self;

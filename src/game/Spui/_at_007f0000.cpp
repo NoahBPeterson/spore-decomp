@@ -10,6 +10,8 @@ extern "C" char g_1416460[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+void RefCountAdd(void*);  // 0x007fd140
+void RefCountRelease(void*);  // 0x007fcff0
 struct Pair8;
 struct Pair8Vector {  // defined in Spui/SPUIBehavior.cpp
     Pair8* Insert(Pair8*, Pair8*);  // 0x007fcca0
@@ -41,8 +43,6 @@ void* f_5701b0(void* a, void* b, void* c, unsigned d); // hash find
 void  f_50e200(void* p);                              // hash free node
 void  f_56f3e0(void* a, void* b);                     // hash lookup
 void* f_8ac360(int n, void* p);                       // allocate raw
-void  f_7fcff0(void* p);                              // refcount release
-void  f_7fd140(void* p);                              // refcount add
 struct FlagObj {
     char pad0[0x10];
     unsigned mFlags;        // +0x10
@@ -343,9 +343,9 @@ void FlagObj::SetFlag(unsigned mask, bool on)
         p = VCallR(mpOwner, 0x1c);
     if (p != 0 && ((old ^ nv) & 1) != 0 && VCallB(mpOwner, 0x54)) {
         if ((mFlags & 1) == 0)
-            f_7fcff0(p);
+            RefCountRelease(p);
         else
-            f_7fd140(p);
+            RefCountAdd(p);
     }
 }
 

@@ -15,6 +15,12 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+void f_47410(void*, void*);  // 0x00f47410
+void NoOp();  // 0x00c2e4e0
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_c660 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void Teardown();  // 0x004dcaa0
@@ -360,7 +366,6 @@ namespace SP {
 struct cEditorPartsDB { virtual ~cEditorPartsDB(); };   // 0x004DCAA0
 }
 namespace SP {
-cEditorPartsDB* EditorPartsDB();         // 0x00401090
 }
 namespace SP {
 void SetEditorPartsDB(void*);            // 0x00401140
@@ -851,10 +856,8 @@ public:
     bool mbEnabled;   // +0x28
 };
 extern "C" void* LoadResource_005d60f0(int size, int align);   // 0x005D60F0
-void HavokFree(void* p);                  // 0x00F47410
 extern void* (*hkSystemMalloc)(int, int); // 0x015B9A34
 extern void (*hkSystemFree)(void*);       // 0x015B9A38
-void HavokErrorReport(const char* s, void* obj);   // 0x00C2E4E0
 class hkPoolMemory { public:
     hkPoolMemory();   // 0x0107F910
 virtual void v00();
@@ -995,7 +998,6 @@ struct UTFResource_s0083_6bd0 {
     PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
     virtual bool Lookup(ResourceKey_s0083_6bd0* key, const wchar_t* name, int a, int b);
 };
-UTFResource_s0083_6bd0* __cdecl GetUTFResource();                                    // 0x008de1a0
 bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);               // 0x008de0c0
 extern "C" void __cdecl EraseEntry(int record);                                                // 0x006861d0
 extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
@@ -1099,7 +1101,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
         pRigblocks->Shutdown();
         delete pRigblocks;
     }
-    if (SP::cEditorPartsDB* pParts = SP::EditorPartsDB()) {
+    if (SP::cEditorPartsDB* pParts = (cEditorPartsDB*)SP::GetSpeciesManagerInstance()) {
         SP::SetEditorPartsDB(0);
         ((SP::cSPEditorSpeciesManager_s004d_c660*)pParts)->Teardown();
         delete pParts;
@@ -1305,14 +1307,14 @@ void InitHavokBaseSystem()
 {
     gHavokStackArea = gHavokMemoryPool->Alloc(1500000, 16, 0, 0, 0, 0, 0, 0);
     hkSystemMalloc = LoadResource_005d60f0;
-    hkSystemFree = HavokFree;
+    hkSystemFree = (void (__cdecl*)(void*))&f_47410;
     hkPoolMemory* memoryManager = new ("SP_Havok", 0, 0, 0, 0) hkPoolMemory();
     hkThreadMemoryImpl* threadMemory = new ("SP_Havok", 0, 0, 0, 0) hkThreadMemoryImpl(memoryManager, 16);
-    hkBaseSystem::init(memoryManager, threadMemory, HavokErrorReport, 0);
+    hkBaseSystem::init(memoryManager, threadMemory, (void (__cdecl*)(const char*, void*))&NoOp, 0);
     threadMemory->setStackArea(gHavokStackArea, 1500000);
     ((hkThreadMemory*)threadMemory)->removeReference();
     memoryManager->removeReference();
-    cSPHavokError* pError = new cSPHavokError(HavokErrorReport);
+    cSPHavokError* pError = new cSPHavokError((void (__cdecl*)(const char*, void*))&NoOp);
     pError->mbEnabled = false;
     hkError::replaceInstance(pError);
     hkError::getInstance().setEnabled(0x6E8D163B, false);
@@ -1402,7 +1404,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     (void)unused;
     if (!mpProvider)
         return false;
-    if (!GetUTFResource())
+    if (!(UTFResource_s0083_6bd0*)EA::ResourceMan::GetManager())
         return false;
 
     HandleTable_s0083_6bd0* table = &mTable;
@@ -1417,7 +1419,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     unsigned found = name.FindStr(g_utfresPrefix, 0);
     const wchar_t* handleKey = name.mBegin + g_utfresPrefixLen;
 
-    UTFResource_s0083_6bd0* res = GetUTFResource();
+    UTFResource_s0083_6bd0* res = (UTFResource_s0083_6bd0*)EA::ResourceMan::GetManager();
     bool ok = res->Lookup(&key, handleKey, 0, 0);
     if (!ok)
         ok = ReadKey(handleKey, &key);

@@ -128,7 +128,6 @@ class IMessageServer {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void AddHandler(void* pHandler, uint32_t nMessageId);   // +0x24
 };
-IMessageServer* MessageManager();   // 0x0067dcc0
 namespace SP {
 
 // The space-relationship tuning object, seen from its message-handling slice:
@@ -445,7 +444,7 @@ void cSpaceRelationshipTuning_s0104_09b0::Init()
         mpServer->AddHandler(mpHandler, 0xf62def);
     }
   };
-  ((LocalAutoHandler*)&mpServer)->AddHandler(MessageManager(), this, gSpaceRelationshipMessageIds);
+  ((LocalAutoHandler*)&mpServer)->AddHandler((IMessageServer*)SP::MessageServer(), this, gSpaceRelationshipMessageIds);
   ReloadTuning();}
 
 // @ 0x010410e0

@@ -158,7 +158,6 @@ extern char cBuildingScenario_vtable5[];         // 0x01467aac
 extern "C" void __fastcall ctor_cGonzagoTimer(void* p);      // 0x00b63890
 extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
-void  FreeObj(void* p);                                      // 0x00f47380 operator delete
 void  __fastcall Fn_00bd0000(void* pThis, void* pEdx);                 // 0x00bd0000
 void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3f2d0
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
@@ -521,7 +520,6 @@ extern char  gVarTable_B[];        // 0x0156df10
 typedef unsigned int   uint;
 typedef unsigned short ushort;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
-void  __cdecl operator_delete__(void* p);                    // 0x00f47380
 struct cVarListSerializer_s00bd_5ea0 {
   uint32_t mData[645];                                   // size 0xa14
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
@@ -565,7 +563,6 @@ struct GameDataVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct cGameNounManager_s00bd_5ea0 {
   GameDataVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint tag);  // 0x00b21340
 };
-cGameNounManager_s00bd_5ea0* __cdecl NounManager_s00bd_5ea0();                     // 0x00b3d300
 namespace SP {
 struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cCelestialBody
   bool  mNullOrbit;          // +0x00
@@ -764,7 +761,7 @@ void* cBuildingIndustry::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingIndustry_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        FreeObj(this);
+        operator delete[](this);
     return this;
 }
 
@@ -801,7 +798,7 @@ void* cBuildingEntertainment::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingEntertainment_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        FreeObj(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1088,7 +1085,7 @@ void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 
     cPair* pBegin = vec.mpBegin;
     if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-        FreeObj(pBegin);
+        operator delete[](pBegin);
 }
 
 // @ 0x00bd2600
@@ -1130,7 +1127,7 @@ void SP::cCelestialBody_s00bd_5ea0::RemoveOwner()
   }
   IRef* noun = mHitSphere;
   if (noun) {
-    ((SP::cGameNounManager*)NounManager_s00bd_5ea0())->RemoveNoun((SP::cGameData*)noun);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)noun);
     noun = mHitSphere;
     if (noun) {
       mHitSphere = 0;
@@ -1174,7 +1171,7 @@ void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
   char* nameBegin = (char*)self->mNameBegin;
   int diff = (int)((char*)self->mNameCap - nameBegin);
   if (((diff & ~1) > 2) && nameBegin)
-    operator_delete__(nameBegin);
+    operator delete[](nameBegin);
   ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
@@ -1197,7 +1194,7 @@ void __fastcall FUN_00bd6890(IDirty* self)
 // @ 0x00bd68a0
 void FUN_00bd68a0()
 {
-  ((cGameNounManager*)NounManager_s00bd_5ea0())->RemoveNounsOfType(0x2a37e35);
+  ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType(0x2a37e35);
 }
 
 // @ 0x00bd6a60
