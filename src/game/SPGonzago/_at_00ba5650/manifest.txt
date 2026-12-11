@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00ba5650.cpp  ?FUN_00ba6440@@YGII@Z  00ba6440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba5650.cpp  ?AllocID@PlanetObj@@QAEID@Z  00ba6630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba5650.cpp  ?FUN_00ba6650@@YAII@Z  00ba6650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

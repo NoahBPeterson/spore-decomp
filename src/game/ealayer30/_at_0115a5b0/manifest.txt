@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/ealayer30/_at_0115a5b0.cpp  ?GetFrameLength@EALayer3Header@core@audio@rw@@QAEHXZ  0115b440  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

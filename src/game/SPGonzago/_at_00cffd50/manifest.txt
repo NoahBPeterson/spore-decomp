@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00cffd50.cpp  ?Classify@cRelationshipManager@@QAEHM@Z  00d00780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

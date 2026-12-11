@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00d990a0.cpp  ?BuildingTarget@@YAPAVcSPCreatureBase@@PAV1@@Z  00d99500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

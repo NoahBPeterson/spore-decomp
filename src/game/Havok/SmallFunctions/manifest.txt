@@ -1,0 +1,6 @@
+# source  symbol  va  flags
+../src/game/Havok/SmallFunctions.cpp  ?FUN_01088360@C_01088360@@QAEXABUV4_@@@Z  01088360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/SmallFunctions.cpp  ?FUN_01088390@C_01088390@@QAEXABUV4_@@@Z  01088390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/SmallFunctions.cpp  ?GetShipList@cEmpire_s0108_db30@@QAEPAXXZ  0108db30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/SmallFunctions.cpp  ?FUN_01097300@@YGHHH@Z  01097300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/SmallFunctions.cpp  ?setFlag@hkCollisionDispatcherOps_s010c_cbc0@@QAEX_N@Z  010ccbc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
