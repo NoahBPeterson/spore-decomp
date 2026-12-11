@@ -141,9 +141,6 @@ struct OrderManagerExec {
 struct LocomotiveObject {
   float* GetVelocity();                                        // 0x00d20610
 };
-struct RandomLCG {
-  uint32_t RandomUint32Uniform(uint32_t n);                    // 0x00a68fb0
-};
 struct Entity388 { uint8_t mPad0[0x388]; uint8_t m388; };
 struct CreatureB20    { uint8_t mPad0[0x544]; int m544; };
 struct GameModeResult { uint8_t mPad0[0x490]; float m490; };
@@ -1422,16 +1419,7 @@ typedef unsigned long long uint64;
 uchar gModifierTypesInitialized;
 struct AllocRec { char pad[0x40]; };
 extern AllocRec g_168d998;
-namespace EA {
-namespace Random {
-class RandomLinearCongruential_s00c0_acd0 {
- public:
-  unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0 (EA::Random::RandomLinearCongruential::RandomUint32Uniform)
-  float RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
-};
-}
-}
-#define GRAND ((EA::Random::RandomLinearCongruential_s00c0_acd0*)g_1601760)
+#define GRAND ((EA::Random::RandomLinearCongruential*)g_1601760)
 bool __cdecl SP_GetPropertyAsUint32Array(unsigned int prop, unsigned int arg,
                                          int* count, int** data);
 struct AgentOrderManager {
@@ -3623,15 +3611,7 @@ public:
 extern uint32_t g_kBodyParts;  // 0x015716e8
 extern uint8_t g_168D904; // 0x0168d904
 #define PVN(n) virtual void pv##n();
-namespace EA {
-namespace Random {
-class RandomLinearCongruential_s00c2_2010 {
-public:
-    uint32_t RandomUint32Uniform(uint32_t nLimit);   // 0x00a68fb0
-};
-}
-}
-extern EA::Random::RandomLinearCongruential_s00c2_2010 sMathRandom;  // 0x01601760
+extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
 int     FUN_009b2340_s00c2_2010(void* pOut, int nMax, void* pObj, void* pFlags, int, int);   // 0x009b2340
 class cSpeciesProfile_s00c2_2010;
 class cSPCreatureBase_s00c2_2010;
@@ -7924,7 +7904,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   }
   if (pickRandom) {
     if (ac->IsOrientStopAnim((uint32_t)*p3)) { *p4 = *p3; return; }
-    uint32_t rr = ((RandomLCG*)0x1601760)->RandomUint32Uniform(3);
+    uint32_t rr = ((RandomLinearCongruential*)0x1601760)->RandomUint32Uniform(3);
     if (rr == 1) *p4 = 0x4866dcb;
     else if (rr == 2) *p4 = 0x4866dd4;
     else *p4 = 0x4866dc3;
