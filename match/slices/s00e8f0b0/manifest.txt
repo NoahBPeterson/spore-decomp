@@ -10,3 +10,4 @@ slices/s00e8f0b0/s00e8f0b0.cpp  ?UpdateLoyaltyBar@cMineralView_e8f0@@QAEPAUcSPUI
 slices/s00e8f0b0/s00e8f0b0.cpp  ?MakeView@cAnimalTrapView@@QAEPAV1@PAX@Z  00e8f3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e8f0b0/s00e8f0b0.cpp  ?MakeView@cOrnamentView@@QAEPAV1@PAX@Z  00e8fa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e8f0b0/s00e8f0b0.cpp  ?MakeView@cTribeFoodMatView@@QAEPAV1@PAX@Z  00e8f5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e8f0b0/s00e8f0b0_lift.cpp  _FUN_00e8f0b0@4  00e8f0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

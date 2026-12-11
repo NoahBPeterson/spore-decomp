@@ -1,5 +1,3 @@
-0091e810  136  ExceptionHandler ctor: fixed-vector inline storage / DoInsertValue clear schedule differ
 0091e8d0  107  ExceptionHandler dtor: platform-handler teardown / list walk schedule differ
 0091ef30  644  WriteSystemInfo: many string/report-slot schedules differ
-0091f300  214  WriteApplicationInfo: version-info query schedule differs
 0091f400  211  WriteDisassembly: DisassemblerX86/EH frame + format schedule differs

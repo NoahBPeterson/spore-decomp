@@ -12,3 +12,4 @@ slices/s00e06220/s00e06220.cpp  ?SetLink@cSPUIMeter@@QAEXPAUILink@@@Z  00e06c50 
 slices/s00e06220/s00e06220.cpp  ?SetLinkB@cSPUIMeter@@QAEXPAUILink@@@Z  00e06ca0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e06220/s00e06220.cpp  ?SetSource@cSPUIMeter@@QAEXPAUILink@@@Z  00e06cf0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e06220/s00e06220.cpp  ?PullToFront@cSPUILoyaltyMeter@@QAEXXZ  00e06d50  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00e06220/s00e06220_lift.cpp  @FUN_00e06220@12  00e06220  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

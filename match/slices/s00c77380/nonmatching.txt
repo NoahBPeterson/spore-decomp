@@ -4,4 +4,3 @@
 00c777e0  101  Read_00c777e0 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (0 valid inputs); reads past unset serializer state
 00c77d30  570  cPlayerCommand::ProcessCommand (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (unresolved global g_nCheatFlagKey); large command switch
 00c78020  166  Read_00c78020 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (0 valid inputs); bool-store/reload codegen not reproducible
-00c78280  86  cVector<cEntry8>::Insert (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (9/40 valid, pool-limit); element shift memmove schedule

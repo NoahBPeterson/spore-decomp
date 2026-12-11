@@ -7,10 +7,8 @@
                differently (ours derives (end-begin)>>2 begin-first, original end-first).
                Equiv WEAK, 26.1% coverage, no behavioural mismatch.
                stream object: 398/400 inputs fault on read).  No behavioural mismatch seen.
-00ae9700 109  E12::Read: complete.  Equiv UNSUPPORTED (394/400 inputs fault on read).
                source range is not a mapped E12 array).
 00ae98d0  86  move_backward: complete.  Equiv UNSUPPORTED (all inputs fault, as above).
-00ae9930 440  FUN_00ae9930 (mission/event lookup): complete.  Equiv UNSUPPORTED (all inputs
                fault on read before reaching the body).
                differ.  Equiv WEAK 26.8% coverage.
 00ae9f50 386  SpaceTool::OnShutdown0: complete (kept noinline).  Equiv WEAK 7.1% coverage

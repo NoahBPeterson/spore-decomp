@@ -1,3 +1,1 @@
 0080e850 113  complete ctor; viewer/winproc/Matrix3 full; equiv WEAK 190 valid; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2
-0080efe0 284  complete Insert1; copy/destroy + grow/reinsert full; equiv UNSUPPORTED 0 valid; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2
-0080f140 363  complete Insert12; 12-byte copy/destroy + grow/reinsert full; equiv WEAK 82 valid; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2

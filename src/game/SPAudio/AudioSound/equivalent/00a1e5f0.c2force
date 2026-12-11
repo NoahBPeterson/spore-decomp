@@ -1,3 +1,0 @@
-# 0x00a1e5f0: c2's choices that make cl 15.00 build retail's bytes from AudioSound.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?AddCellImpl@RetailAudioSound@@QAEXPAU1@@Z cell esi
