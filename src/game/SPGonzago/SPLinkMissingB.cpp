@@ -32,11 +32,11 @@ extern "C" bool FUN_00b1e500(VObj* o, int id)
 
 // ---------------------------------------------------------------------------------------------------------
 // Game-data vector getters (type id -> list), retail adds 4 to skip the list header.
-extern "C" void FUN_00d3d420();
+extern "C" void Fn_00d3d420() throw(...);
 int __stdcall FUN_00b21340(void*, void*, void*, void*, void*);
 
 // @ 0x00b25ca0
-extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*)FUN_00d3d420, (void*)&FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816au) + 4; }
+extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*)Fn_00d3d420, (void*)&FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816au) + 4; }
 
 // ---------------------------------------------------------------------------------------------------------
 // Lazily created singletons.
@@ -80,7 +80,7 @@ struct cNounManager { char pad[0x5c]; int field; void* GetItemID(); };
 void* cNounManager::GetItemID() { return &field; }
 
 // @ 0x00b5ca60
-char __fastcall FUN_00b5ca60(int* p)
+extern "C" char __fastcall FUN_00b5ca60(int* p) throw(...)
 {
     return *(int*)((char*)p + 0x30) > 0;
 }
@@ -293,7 +293,7 @@ void V_00d01790::f(unsigned n) {
 }
 
 // @ 0x00d018d0
-int* __fastcall Fd018d0(void* self, int, int* first, int* last)
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...)
 {
     struct E8 { int a, b; };
     E8* end = *(E8**)((char*)self + 4);

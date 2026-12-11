@@ -108,7 +108,7 @@ u32   GetEditorSurfaceType(float h);                                            
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
-void* SP_TimeOfDayInstance();                                                         // 0x00bc30b0
+extern "C" void* FUN_00bc30b0() throw(...);                                                         // 0x00bc30b0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 struct PackedFileRef {
@@ -240,6 +240,7 @@ struct Prim {
 
     bool Init();                                        // 0x00a16f60
     void BaseUpdate(float dt, u32 id);                  // 0x00a16ed0
+    bool BaseShutdown();                                // 0x00a16e70
     void SetValue(float v);                             // 0x00ea53d0
 
     void* ScalarDeletingDtor(unsigned char flags);      // 0x00ea5350
@@ -731,7 +732,7 @@ bool Prim::MsgShutdown()
         ((void (__thiscall*)(void*, void*, u32, u32))vtbl[0x2c / 4])(
             srv, self, (u32)0x1959007, (u32)0xffffd8f1);
     }
-    return ((PrimBase*)this)->Shutdown();
+    return this->BaseShutdown();
 }
 
 // @ 0x00ea56a0
@@ -826,7 +827,7 @@ void Prim::Update2(float dt, u32 id)
         return;
     float pos[3];
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, 0, 0, 0);
-    TimeOfDay* tod = (TimeOfDay*)SP_TimeOfDayInstance();
+    TimeOfDay* tod = (TimeOfDay*)FUN_00bc30b0();
     if (tod == 0)
         return;
     float dayLen = tod->m24;

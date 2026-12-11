@@ -366,8 +366,8 @@ typedef unsigned int       u32;
 #define VC1(R, o, off, T1, a1)  ((R (__thiscall*)(void*, T1))VS(o, off))((void*)(o), (a1))
 typedef void (__thiscall *Fn00e8ef10)(void* self, int flag);                      // 0x00e8ef10
 typedef void* (__thiscall *Fn00c90460)(void* self);                               // 0x00c90460
-void* FUN_00ac8730(void* handle);                                                 // 0x00ac8730
-void* FUN_00d08d70();                                                             // 0x00d08d70
+extern "C" void* FUN_00ac8730(void* handle) throw(...);                                                 // 0x00ac8730
+extern "C" void* FUN_00d08d70() throw(...);                                                             // 0x00d08d70
 const u32 kKeyAnimalTrapView   = 0x061494bd;
 const u32 kKeyTribeFoodMatView = 0x0629baec;
 const u32 kKeyOrnamentView     = 0x0175cdc9;

@@ -326,7 +326,7 @@ inline bool IsNormalOrZero(float f)
     return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
 }
 struct C7C;
-SP::cRelationshipManager* __cdecl FUN_010212f0();   // 0x010212f0
+extern "C" SP::cRelationshipManager* __cdecl FUN_010212f0() throw(...);   // 0x010212f0
 // The object behind SP::cCollidable::pObject, as the methods below read it.
 struct SP::cCollidable::Object {
     char pad0[0x44];

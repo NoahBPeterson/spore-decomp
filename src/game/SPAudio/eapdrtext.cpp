@@ -204,7 +204,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int       glist_getfont(t_glist* x);                                    // 0xa4ab90
+extern "C" int       canvas_gettext(t_glist* x) throw(...);                                    // 0xa4ab90
 }
 }
 }
@@ -453,9 +453,9 @@ static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, in
     if (ob->g_pd == gpCanvasClass &&
         (((t_glist*)ob)->gl_flags & GL_ISGRAPH) &&
         (((t_glist*)ob)->gl_flags & 0x80))
-        font = glist_getfont((t_glist*)ob);
+        font = canvas_gettext((t_glist*)ob);
     else
-        font = glist_getfont(x->rt_glist);
+        font = canvas_gettext(x->rt_glist);
     fontwidth = sys_fontwidth(font);
     fontheight = sys_fontheight(font);
 

@@ -173,12 +173,12 @@ struct WindowManager {
 };
 struct D4Obj {
 };
-struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
+struct FeedD4 { char pad0[9]; bool f9; bool fa; void FUN_008294c0(void* p, int v); }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
 struct PredObj { };
 extern "C" void* __cdecl GetSystemAT() throw(...);                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
-void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
+extern "C" void* __cdecl FUN_005c2570(void* p) throw(...);                          // 0x005c2570 interface_cast
 void  __stdcall FUN_00662b00(void* p);                        // 0x00662b00
 // bases per SP/cSPUIFeedListCategory.h: EA::Messaging::IHandlerRC (+0), EA::UTFWin::IWinProc (+4)
 struct IHandlerRC_s0066_3e50 { virtual void v00(); };
@@ -569,7 +569,7 @@ void cSPUIFeedListCategory::FUN_00664390(float a, float b, float c, float d)
 {
     FeedD4* d4 = (FeedD4*)md4;
     if (d4 && (d4->f9 || d4->fa)) {
-        ((cPropLayout*)d4)->SetRect2((Rect const*)(this + 0x48), 1);
+        d4->FUN_008294c0((char*)this + 0x48, 1);
     } else if (m74) {
         float r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         m74->SetArea(r);

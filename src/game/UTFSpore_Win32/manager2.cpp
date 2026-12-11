@@ -32,6 +32,7 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
+<<<<<<< HEAD
 struct IWin;
 struct V2;
 struct WindowLayout;
@@ -41,6 +42,8 @@ struct WM {  // defined in SPGonzago/SPGonzagoAccessor.cpp
     bool SendMsgFull(IWin*, IWin*, Msg*, bool, bool);  // 0x00959640
     IWin* UpdateCursorWindow(V2*, bool);  // 0x00959050
 };
+=======
+>>>>>>> link/n-round5
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void SetIdentity();  // 0x0095e7a0
     void SetScaleTranslate(float const*, float const*);  // 0x0095e810
@@ -53,7 +56,6 @@ struct CM {  // defined in UTFSpore_Win32/_at_00950000.cpp
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void RemoveAllProcs();  // 0x00961ae0
-    WindowLayout* GetFocusableAncestor(bool);  // 0x0095fc00
 };
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
 struct XmlReaderState {  // defined in UTFSpore_Win32/XmlDeserializer.cpp
@@ -290,6 +292,7 @@ public:
     uint32_t mUserData[8];                          // +0x1ec
 
     char __thiscall AllAncestorsFocusable(int flag);     // 0x0095fbb0
+    RetailWindow* __thiscall GetFocusableAncestor(int);  // 0x0095fc00
 
     static inline RetailWindow* FromChild(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<ChildListNode*>(n));
@@ -638,6 +641,12 @@ public:
 
     // External methods on WindowMgr (outside this file).
     EA::UTFWin::IShader* __thiscall GetDefaultShader();                         // 0x00951d50
+<<<<<<< HEAD
+=======
+    IWindowIface* __thiscall UpdateCursorWindow(Point2F* out, bool flag);       // 0x00959050
+    bool __thiscall SendMsgFull(IWindowIface* src, IWindowIface* win,
+                                WindowMsg* m, bool a4, bool a5);                // 0x00959640
+>>>>>>> link/n-round5
     bool __thiscall DispatchMsgToWindowExt(RetailWindow* w, WindowMsg* m, int f); // 0x009589f0
     char __thiscall CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
                                           SendEventNode* event, char outbound, uint32_t mask); // 0x00958920
@@ -1610,11 +1619,11 @@ bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
                 if (ev->mType == 1) {
                     WindowMsg preMsg = *ev;
                     preMsg.mType = 3;
-                    ret = ((WM*)this)->SendMsgFull(0, (IWin*)ctx->mpFocus, (Msg*)&preMsg, true, true);
+                    ret = SendMsgFull(0, ctx->mpFocus, &preMsg, true, true);
                 } else if (ev->mType == 2) {
                     WindowMsg preMsg = *ev;
                     preMsg.mType = 4;
-                    ret = ((WM*)this)->SendMsgFull(0, (IWin*)ctx->mpFocus, (Msg*)&preMsg, true, true);
+                    ret = SendMsgFull(0, ctx->mpFocus, &preMsg, true, true);
                 }
                 if (!ret) {
                     ret = SendMsgSlot(0, ctx->mpFocus, ev, true);
@@ -1673,10 +1682,10 @@ bool RetailWindowMgr::SetFocus(int idx, IWindowIface* winIface)
         ctx->mpHiddenFocus = win;
         if (prevFocus != 0) {
             ev.mType = 10;
-            ((WM*)this)->SendMsgFull(0, (IWin*)prevFocus, (Msg*)&ev, false, false);
+            SendMsgFull(0, prevFocus, &ev, false, false);
             ev.mType = 0x1c;
             ev.mArgs[3].p = prevFocus;
-            ((WM*)this)->SendMsgFull((IWin*)prevFocus, (IWin*)prevFocus, (Msg*)&ev, true, false);
+            SendMsgFull(prevFocus, prevFocus, &ev, true, false);
             if (ctx->mpFocus != win)
                 return true;
         }
@@ -1687,9 +1696,9 @@ bool RetailWindowMgr::SetFocus(int idx, IWindowIface* winIface)
             IWindowIface* newFocus = win;
             ev.mType = 10;
             ev.mArgs[3].p = newFocus;
-            ((WM*)this)->SendMsgFull(0, (IWin*)newFocus, (Msg*)&ev, false, false);
+            SendMsgFull(0, newFocus, &ev, false, false);
             ev.mType = 0x1b;
-            ((WM*)this)->SendMsgFull((IWin*)newFocus, (IWin*)newFocus, (Msg*)&ev, true, false);
+            SendMsgFull(newFocus, newFocus, &ev, true, false);
         }
     }
     return true;
@@ -1713,7 +1722,7 @@ void RetailWindowMgr::SetCaptureTarget(int idx, IWindowIface* winIface)
         RetailWindow* prevCapture = ctx->mpCaptureTarget;
         ctx->mpCaptureTarget = 0;
         if (prevCapture != 0) {
-            ((WM*)this)->SendMsgFull(0, (IWin*)prevCapture, (Msg*)&ev, false, false);
+            SendMsgFull(0, prevCapture, &ev, false, false);
         }
         if (ctx->mpCaptureTarget == 0) {
             if (win == 0) {
@@ -1722,7 +1731,7 @@ void RetailWindowMgr::SetCaptureTarget(int idx, IWindowIface* winIface)
                 SetFocusSlot(idx, win);
                 if (ctx->mpCaptureTarget == 0 && ctx->mpFocus == win) {
                     ctx->mpCaptureTarget = win;
-                    ((WM*)this)->SendMsgFull(0, (IWin*)win, (Msg*)&ev, false, false);
+                    SendMsgFull(0, win, &ev, false, false);
                     return;
                 }
             }
@@ -1735,7 +1744,7 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
 {
     WindowMsg ev;
     ev.mType = 0x12;
-    ((WM*)this)->SendMsgFull((IWin*)win, (IWin*)win, (Msg*)&ev, false, false);
+    SendMsgFull(win, win, &ev, false, false);
 
     ListNode* childHead = &win->mChildList;
     for (ListNode* it = childHead->mpNext; it != childHead; it = it->mpNext) {
@@ -1749,7 +1758,7 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
         }
         if (mContexts[i].mpHiddenFocus == win) {
             if (!SetFocusSlot(i, win->mpWinParent)) {
-                RetailWindow* focusable = ((RetailWindow*)((WindowLayout*)win->mpWinParent)->GetFocusableAncestor(0));
+                RetailWindow* focusable = win->mpWinParent->GetFocusableAncestor(0);
                 SetFocusSlot(i, focusable);
             }
         }
@@ -1855,7 +1864,7 @@ void RetailWindowMgr::InvalidateWindowLayout(RetailWindow* win)
         ev.mArgs[3].p = area;
         area->mRight = phys->mRight;
         area->mBottom = phys->mBottom;
-        ((WM*)this)->SendMsgFull((IWin*)win, (IWin*)win, (Msg*)&ev, false, false);
+        SendMsgFull(win, win, &ev, false, false);
     }
     EA::RectT<float> tmp;
     tmp.mLeft = static_cast<float>(floor(static_cast<double>(area->mLeft)));
@@ -1891,7 +1900,7 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
         WindowMsg ev;
         ev.mType = 0x15;
         ev.mArgs[3].p = &win->mLocalXform;
-        ((WM*)this)->SendMsgFull(0, (IWin*)win, (Msg*)&ev, false, false);
+        SendMsgFull(0, win, &ev, false, false);
         win->mInvLocalXform = win->mLocalXform;
         win->mInvLocalXform.Invert();
         xformDirty = 1;
@@ -1971,7 +1980,7 @@ void RetailWindowMgr::RenderWindow(RetailWindow* win, EA::UTFWin::RenderContextI
     IWindowIface& iw = *win;
     ev.mType = EA::UTFWin::Message::kTypeRebuild;
     ev.mArgs[3].p = ctx;
-    ((WM*)this)->SendMsgFull(0, (IWin*)&iw, (Msg*)&ev, false, false);
+    SendMsgFull(0, &iw, &ev, false, false);
     ctx->End2D();
 }
 
@@ -2136,7 +2145,7 @@ void RetailWindowMgr::SetViewportSize(float vw, float vh)
 // @ 0x0095a980
 bool RetailWindowMgr::SendMsg(IWindowIface* src, IWindowIface* win, WindowMsg* m, bool a4)
 {
-    return ((WM*)this)->SendMsgFull((IWin*)src, (IWin*)win, (Msg*)m, a4, false);
+    return SendMsgFull(src, win, m, a4, false);
 }
 
 // @ 0x0095a9a0
@@ -2236,7 +2245,7 @@ void RetailWindowMgr::ProcessMessages()
             IWindowIface* iw = RetailWindow::FromTick(mTickIter);
             WindowMsg m;
             m.mType = 0xc;
-            ((WM*)this)->SendMsgFull(0, (IWin*)iw, (Msg*)&m, false, false);
+            SendMsgFull(0, iw, &m, false, false);
             if (mTickWindowRemoved) mTickWindowRemoved = 0;
             else mTickIter = mTickIter->mpNext;
         }
@@ -2295,10 +2304,10 @@ void RetailWindowMgr::AttachWindow(RetailWindow* w)
     IWindowIface* iw = w;
     WindowMsg m;
     m.mType = 0x11;
-    ((WM*)this)->SendMsgFull((IWin*)iw, (IWin*)iw, (Msg*)&m, false, false);
+    SendMsgFull(iw, iw, &m, false, false);
     m.mType = 0xe;
     m.mArgs[0].u = 0xffffffff;
-    ((WM*)this)->SendMsgFull((IWin*)iw, (IWin*)iw, (Msg*)&m, false, false);
+    SendMsgFull(iw, iw, &m, false, false);
 }
 
 // @ 0x0095af00

@@ -5,7 +5,7 @@ struct SortedIntMap { void* FUN_00c797b0(void* pos, const void* value); };   // 
 
 bool  __fastcall FUN_00f40ed0(int, int, int, int, int, int);  // thiscall(this, a0..a3)
 void  __fastcall FUN_00f41890(int, int, int*);
-unsigned* __cdecl eastl_lower_bound(unsigned* first, unsigned* last, const unsigned* key, unsigned char flag);   // 0x00d01260
+extern "C" unsigned* __cdecl LowerBoundId(unsigned* first, unsigned* last, const unsigned* key, unsigned char flag) throw(...);   // 0x00d01260
 
 static inline void  vc0(void* o, int off) { ((void(__cdecl*)(void*))((void**)*(void***)o)[off/4])(o); }
 static inline void* vcp0(void* o, int off) { return ((void*(__cdecl*)(void*))((void**)*(void***)o)[off/4])(o); }
@@ -24,16 +24,16 @@ int* __fastcall FUN_00f41aa0(int* p, int dummy, int* key) {
     (void)dummy;
     unsigned* e = (unsigned*)p[1];
     unsigned* b = (unsigned*)*p;
-    unsigned* it = eastl_lower_bound(b, e, (const unsigned*)key, *(unsigned char*)((char*)p + 0x14));
+    unsigned* it = LowerBoundId(b, e, (const unsigned*)key, *(unsigned char*)((char*)p + 0x14));
     if (it == e || (unsigned)*key < *it) {
         unsigned k = (unsigned)*key;
         unsigned tmp[2];
         tmp[0] = k;
         tmp[1] = 0;
         if (it != e && k < *it)
-            it = eastl_lower_bound(b, it, tmp, *(unsigned char*)((char*)p + 0x14));
+            it = LowerBoundId(b, it, tmp, *(unsigned char*)((char*)p + 0x14));
         else
-            it = eastl_lower_bound(it, e, tmp, *(unsigned char*)((char*)p + 0x14));
+            it = LowerBoundId(it, e, tmp, *(unsigned char*)((char*)p + 0x14));
         if (it == e || k < *it)
             it = (unsigned*)((SortedIntMap*)p)->FUN_00c797b0(it, tmp);
     }

@@ -19,7 +19,7 @@ extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall i
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
+extern "C" void  __cdecl PickUpdate(void*) throw(...);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -145,7 +145,7 @@ extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall i
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
+extern "C" void  __cdecl PickUpdate(void*) throw(...);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -352,7 +352,7 @@ virtual void p11a();
 virtual void p11b();
   virtual void* QueryInterface(unsigned id);            // +0xb8
 };
-Thing* __cdecl GetThing(unsigned h);                    // 0x00b18e00
+extern "C" Thing* __cdecl FUN_00b18e00_00b18e00(unsigned h) throw(...);                    // 0x00b18e00
 Ent* __cdecl GetEnt(unsigned h);                        // 0x00eebf80
 struct Query {
   int mode;
@@ -967,8 +967,13 @@ char UI::ApplyPlacement(void* p)
     FUN_00efe260();
     FwdC6E0(r);
     ((ThV1)vslot(this, 0x18))(this, 1);
+<<<<<<< HEAD
     FUN_00efd970(r);
     void* gd = ((void*)((SP::cGameData_s00b1_81d0*)r)->GetDefinition());
+=======
+    PickUpdate(r);
+    void* gd = ((GD*)r)->F_B18530();
+>>>>>>> link/n-round5
     if (gd != 0 && ((Obj*)gd)->fn253e0())
         ((UI*)r)->F_efcde0();
     g_016c7b34obj.F_eeff40();
@@ -1244,7 +1249,7 @@ char UI::AddObject(void* unused)
     ((UI_s00ef_ee60*)this)->f_eff230(r);
     pGame->F36450((int)r, (int)this->p10, 0);
     ((ThV1)vslot(this, 0x18))(this, 1);
-    FUN_00efd970(r);
+    PickUpdate(r);
     g_016c7b34obj.F_eeff40();
     void* gim = SP::GameInputManager();
     ((ThV2)vslot(gim, 0x64))(gim, 0xc9d8638f, 1);
@@ -1346,7 +1351,7 @@ void BuildScene()
 void DragObjectToSurface()
 {
   unsigned h = g_UI->handle;
-  Thing* thing = GetThing(h);
+  Thing* thing = FUN_00b18e00_00b18e00(h);
   Ent* e = GetEnt(h);
   V3 plane;
   ObjPlaneVec((Obj*)h, (V3_s00ef_d020*)&plane);
@@ -1458,7 +1463,7 @@ extern "C" void FUN_00f01e60(uint32_t handle) throw(...)
   if (pQuery == 0)
     return;
   Ent* pEnt = GetEnt(handle);
-  Thing* pThing = GetThing(handle);
+  Thing* pThing = FUN_00b18e00_00b18e00(handle);
   if (pEnt != 0) {
     if (g_pActiveTutorial == (void*)&g_ScenarioTutorials)
       ((::Scene*)&g_ScenarioTutorials)->SetSelectedWindow((void*)(handle));

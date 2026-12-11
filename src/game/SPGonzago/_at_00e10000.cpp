@@ -460,7 +460,7 @@ struct cRefCountedList_e1dc80 {
 };
 extern "C" void  __fastcall FUN_004df400(void*);                    // 0x004df400 (thiscall)
 extern "C" int   __cdecl FUN_00401030();                            // 0x00401030 GetSetting3
-extern "C" void  __cdecl FUN_00646370();                            // 0x00646370 CloneModelAsset (thiscall, pops 0x18)
+extern "C" void  __cdecl CloneModelAsset() throw(...);                            // 0x00646370 CloneModelAsset (thiscall, pops 0x18)
 extern "C" void  __cdecl FUN_00c30fa0();                            // 0x00c30fa0 (thiscall, pops 4)
 extern "C" void  __cdecl FUN_00ba5650(void* pKey, int nFlags);      // 0x00ba5650
 extern "C" char  g_15a51d8[];                                       // 0x015a51d8 the editor property-list key
@@ -548,7 +548,7 @@ struct PaletteCat {
     uint32_t mPad[0x1b];                                  // +0x0c..+0x73
     uint32_t mE0;                                         // +0x74
 };
-void __cdecl StringCtor(void* out, uint32_t id);          // 0x004010a0
+extern "C" void __cdecl NameGenerator(void* out, uint32_t id) throw(...);          // 0x004010a0
 void __cdecl StringCtor2(void* out, uint32_t id);         // 0x005ecf80
 struct Str16 {
     wchar_t* mpBegin;
@@ -1541,7 +1541,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 Key3_e1dc80 key = { 0, 0, 0 };
                 const Key3_e1dc80* pDefault =
                     ((const Key3_e1dc80* (__thiscall*)(void*))FUN_004df400)(SP::GetSpeciesManagerInstance());
-                ((void (__thiscall*)(int, Key3_e1dc80, Key3_e1dc80*, int, int))FUN_00646370)(
+                ((void (__thiscall*)(int, Key3_e1dc80, Key3_e1dc80*, int, int))CloneModelAsset)(
                     FUN_00401030(), *pDefault, &key, 0x4178b8e8, 1);
 
                 void* pList = nullptr;
@@ -1611,7 +1611,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
         range.mpBegin = 0;
         range.mpEnd = 0;
         range.mpCapacity = 0;
-        StringCtor(&range, 0x51aa76bb);
+        NameGenerator(&range, 0x51aa76bb);
         StringCtor2(&range, 0x51aa76bb);
         IWindow_s00e1_df10* listW = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
         if (listW) {

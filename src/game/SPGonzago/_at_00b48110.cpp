@@ -92,8 +92,8 @@ struct cSurfaceObj {
     Vec3* FUN_00b3da90(Vec3* pOut, int nIndex, cSurfaceObj* pOther);  // 0x00b3da90
 };
 
-extern void* __cdecl FUN_00c83c90(cGameObject** pFirst, cGameObject** pLast,
-                                  cGameObject** pDst);
+extern "C" void* __cdecl FUN_00c83c90(cGameObject** pFirst, cGameObject** pLast,
+                                  cGameObject** pDst) throw(...);
 
 static const int& Min(const int& a, const int& b) { return a < b ? a : b; }
 

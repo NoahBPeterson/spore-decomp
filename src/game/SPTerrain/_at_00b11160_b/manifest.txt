@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/_at_00b11160_b.cpp  ?FUN_00b11580@@YAXPAUVec4f@@I0@Z  00b11580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00b11160_b.cpp  _FUN_00b11580  00b11580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

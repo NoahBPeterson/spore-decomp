@@ -202,12 +202,12 @@ void pool_00a42fe0::FUN_00a42fe0(node_00a42fe0** p, size_t n) {
 }
 
 // @ 0x00a4a470
-void FUN_00a49490();
-void FUN_00a4a470() { FUN_00a49490(); }
+extern "C" void pd_pushsym_00a49490() throw(...);
+extern "C" void FUN_00a4a470() throw(...) { pd_pushsym_00a49490(); }
 
 // @ 0x00a4a480
-void FUN_00a49500();
-void FUN_00a4a480() { FUN_00a49500(); }
+extern "C" void pd_popsym_00a49500() throw(...);
+extern "C" void FUN_00a4a480() throw(...) { pd_popsym_00a49500(); }
 
 // @ 0x00a63490
 #pragma pack(push, 1)
@@ -236,11 +236,11 @@ bool InstanceObj_s00a6_4a00::GetFlag() { return field; }
 
 // @ 0x00a67cb0
 extern char* g_016758d4;
-char* FUN_00a67cb0() { return g_016758d4 + 0x4; }
+extern "C" char* FUN_00a67cb0() throw(...) { return g_016758d4 + 0x4; }
 
 // @ 0x00a67ce0
 extern char* g_016758d4;
-char* FUN_00a67ce0() { return g_016758d4 + 0x240; }
+extern "C" char* FUN_00a67ce0() throw(...) { return g_016758d4 + 0x240; }
 
 // @ 0x00ea8ec0
 struct cMixModeDispatch_s00ea_8ec0 { char pad[0x71]; bool field; bool IsRunning(); };

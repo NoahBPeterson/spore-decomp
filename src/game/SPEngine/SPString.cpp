@@ -65,7 +65,7 @@ public:
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool g_ColorLocalized = false;
-void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
+extern "C" void* __cdecl FUN_0067de50() throw(...);   // returns cStringManager* (global 0x15fd8fc)
 extern "C" void* __cdecl StatusDisplay() throw(...);   // returns resource manager (global 0x15fd8f8)
 namespace SP {
 class cStringDetokenizer;

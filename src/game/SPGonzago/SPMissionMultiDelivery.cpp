@@ -400,7 +400,7 @@ namespace SP {
 cPropertyManager_s00c5_62b0* __cdecl PropertyManager();           // 0x0067de30
 }
 namespace SP {
-void __cdecl GetPropertyAsText(cProperty_s00c5_62b0* pProperty, uint32_t key, WString* out);   // 0x006a1360
+extern "C" void __cdecl GetPropertyAsText(cProperty_s00c5_62b0* pProperty, uint32_t key, WString* out) throw(...);   // 0x006a1360
 }
 namespace SP {
 struct IRefCounted {
@@ -1614,7 +1614,7 @@ tItemInfo_s00c5_7570* __thiscall tItemInfo_s00c5_7570::FUN_00c57720(const tItemI
 
 // @ 0x00c57780
 namespace SP {
-tBuyerInfo* __cdecl copy_forward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest)
+extern "C" tBuyerInfo* __cdecl copy_forward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest) throw(...)
 {
     for (; pFirst != pLast; ++pFirst, ++pDest) {
         if (pDest) {
@@ -1673,7 +1673,7 @@ tBuyerInfo* __cdecl copy_impl_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuye
 
 // @ 0x00c57930
 namespace SP {
-tBuyerInfo* __cdecl copy_backward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest)
+extern "C" tBuyerInfo* __cdecl copy_backward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest) throw(...)
 {
     while (pLast != pFirst) {
         --pLast;
@@ -1819,8 +1819,8 @@ struct cDeliveryHandler_s00c5_7ad0 {                     // the handler sub-obje
 };
 void* __cdecl FUN_01021260_s00c5_7ad0();                 // 0x01021260
 cCommManager_s00c5_7ad0* __cdecl CommManager_s00c5_7ad0();   // 0x00b3d4a0
-cSpaceGame_s00c5_7ad0* __cdecl SpaceGameGet_s00c5_7ad0();    // 0x01002bd0
-bool __cdecl FUN_004eb930_s00c5_7ad0(const DeclareParam_s00c5_7ad0& rA, const DeclareParam_s00c5_7ad0& rB);   // 0x004eb930
+extern "C" cSpaceGame_s00c5_7ad0* __cdecl SpaceGameGet() throw(...);    // 0x01002bd0
+extern "C" bool __cdecl FUN_004eb930(const DeclareParam_s00c5_7ad0& rA, const DeclareParam_s00c5_7ad0& rB) throw(...);   // 0x004eb930
 }  // namespace SP
 extern "C" struct Vec3_s00c5_7ad0 { float x, y, z; } g_16919b8;   // 0x016919b8
 namespace SP {
@@ -1831,7 +1831,11 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
     if (nMessage == 0x248975f) {
         tPickupInfo* pInfo = pMission->GetItemInfoForPlanet(((MsgPlanet_s00c5_7ad0*)pData)->mpPlanet);
         if (pInfo != 0 && !pInfo->mbPickedUp) {
+<<<<<<< HEAD
             cSpawner_s00c5_7ad0* pSpawner = ((cSpawner_s00c5_7ad0*)((SP::cGameNounManager*)SpaceGameGet_s00c5_7ad0())->GetAvatar());
+=======
+            cSpawner_s00c5_7ad0* pSpawner = SpaceGameGet()->GetAvatar();
+>>>>>>> link/n-round5
             if (pSpawner != 0) {
                 ArtifactParams_s00c5_7ad0 params;
                 params.mKey = pHandler->mItemDefinition.mA;
@@ -1866,7 +1870,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
             cPlanetFinder_s00c5_7ad0* pFinder = (cPlanetFinder_s00c5_7ad0*)((MsgEnter_s00c5_7ad0*)pData)->mpSource->Query(0x2dd8c33);
             if (pFinder != 0) {
                 DeclareParam_s00c5_7ad0 declare = pFinder->mDeclare;
-                if (FUN_004eb930_s00c5_7ad0(declare, pHandler->mItemDefinition)) {
+                if (FUN_004eb930(declare, pHandler->mItemDefinition)) {
                     pInfo->mbPickedUp = true;
                     pInfo->mPosition[0] = g_16919b8.x;
                     pInfo->mPosition[1] = g_16919b8.y;
@@ -2198,7 +2202,7 @@ void* __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c58530(int32_t flags)
 // @ 0x00c58600
 tBuyerInfo_s00c5_8920* __cdecl CopyBuyersForward_s00c5_8920(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest);   // 0x00c57780
 tBuyerInfo_s00c5_8920* __cdecl CopyBuyersBackward_s00c5_8920(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest);  // 0x00c57930
-void __cdecl DestroyBuyers_s00c5_8920(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest);                        // 0x00c577d0
+extern "C" void __cdecl FUN_00c577d0(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest) throw(...);                        // 0x00c577d0
 void* __cdecl EAAllocate_s00c5_8920(unsigned int nSize, const char* pName, int nA, int nB, const char* pFile, int nLine);                              // 0x00f473a0
 void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s00c5_8920* pValue)
 {
@@ -2226,7 +2230,7 @@ void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s
         pNew = (tBuyerInfo_s00c5_8920*)EAAllocate_s00c5_8920(nNew * sizeof(tBuyerInfo_s00c5_8920), (const char*)g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     tBuyerInfo_s00c5_8920* pBegin = mpBegin;
     tBuyerInfo_s00c5_8920* pDest = CopyBuyersForward_s00c5_8920(pBegin, pPos, pNew);
-    DestroyBuyers_s00c5_8920(pBegin, pPos, pNew);
+    FUN_00c577d0(pBegin, pPos, pNew);
     if (pDest != 0) {
         pDest->mpObject = pValue->mpObject;
         if (pDest->mpObject)
@@ -2236,7 +2240,7 @@ void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s
     }
     tBuyerInfo_s00c5_8920* pOldEnd = mpEnd;
     tBuyerInfo_s00c5_8920* pNewEnd = CopyBuyersForward_s00c5_8920(pPos, pOldEnd, pDest + 1);
-    DestroyBuyers_s00c5_8920(pPos, pOldEnd, pDest + 1);
+    FUN_00c577d0(pPos, pOldEnd, pDest + 1);
     if (mpBegin != 0 && ((SpAllocHeader*)mpBegin)[-1].mCount != 0)
         WFree(mpBegin);
     mpEnd = pNewEnd;

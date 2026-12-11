@@ -39,12 +39,12 @@ struct SpeciesMgr_00c2e7b0 {
 };
 SpeciesMgr_00c2e7b0* FUN_00401090(); // 0x00401090 (takes no argument, pops nothing)
 extern "C" void* FUN_0067dd60();
-extern "C" int   FUN_004e1c30(void*, int, int);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
+extern "C" int   GetTutorialToolPrice(void*, int, int) throw(...);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
 extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ecx=obj
 extern "C" void* SP_NounManager();
 extern "C" void* SP_RelationshipManager();
 extern "C" void* SP_cTribeModeStrategy_Instance();          // 0x00cd40b0
-extern "C" char  SP_GetPropertyAsText(int, int, void*);   // 0x006a1360
+extern "C" char  GetPropertyAsText(int, int, void*) throw(...);   // 0x006a1360
 extern "C" float* __fastcall SP_GetPropertyAsFloat(void*); // 0x0041ea70
 extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include <intrin.h>
@@ -263,7 +263,7 @@ struct NounMgrStub {                                    // FUN_00b3d300()
 };
 struct PollStub { };  // 0x0060d860
 struct PosseStub { int FUN_00d52e10(); };                // 0x00d52e10
-struct TribeStub {                                      // FUN_00cd40b0()
+struct TribeStub {                                      // TribeModeStrategy()
 };
 struct ActionTargetStub {
     char mData[0x30];
@@ -271,22 +271,27 @@ struct ActionTargetStub {
 struct TriggerMgrStub {                                 // FUN_00b3d4d0()
     void FUN_00ae09b0(unsigned int id, ActionTargetStub* target, int t);  // 0x00ae09b0 PostAction
 };
+<<<<<<< HEAD
 struct RelClassifyStub { };  // 0x00d00a70 ClampClassify
 extern "C" TribeStub* FUN_00cd40b0();                   // 0x00cd40b0 cTribeModeStrategy::Instance
+=======
+struct RelClassifyStub { int FUN_00d00a70(void* a, void* b, int c); };  // 0x00d00a70 ClampClassify
+extern "C" TribeStub* TribeModeStrategy() throw(...);                   // 0x00cd40b0 cTribeModeStrategy::Instance
+>>>>>>> link/n-round5
 extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
 PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void  FUN_00c46500(void*);
 extern "C" void  FUN_00c449c0();
 extern "C" void __cdecl SP_cCreatureModeStrategy_NotifyEvent(float); // 0x00d2e8a0
 extern "C" void  SP_cSPTimer_Restart(void*);
-extern "C" int   SP_GetPropertyAsKey(int, int, int);
+extern "C" int   GetPropertyAsKey_006a1250(int, int, int) throw(...);
 extern "C" void* FUN_00b3d300(int);     // 0x00b3d300 SP::NounManager accessor
 extern "C" void* FUN_00b3d2c0(int);     // 0x00b3d2c0 SP::RelationshipManager accessor
 extern "C" void FUN_00b18600();         // 0x00b18600 SP::cGameData::Read     (this in ECX, stack stream)
 extern "C" void FUN_00692f90();         // 0x00692f90 SP::cVarListSerializer ctor
 extern "C" void FUN_00693e10();         // 0x00693e10 SP::cVarListSerializer Read
-extern "C" void* FUN_00d37cb0();                  // 0x00d37cb0
-extern "C" MissionMgr* FUN_00cd3440();            // 0x00cd3440
+extern "C" void* GetCreatureMissionManager() throw(...);                  // 0x00d37cb0
+extern "C" MissionMgr* TribeMissionManager() throw(...);            // 0x00cd3440
 extern "C" void* FUN_00d004b0();                  // 0x00d004b0
 extern "C" void  FUN_00d2e8a0(float);             // 0x00d2e8a0 cCreatureModeStrategy::NotifyEvent
 extern "C" void  FUN_00e39710(unsigned, int, void*, int*, int*); // 0x00e39710
@@ -294,9 +299,9 @@ extern "C" void  FUN_00ba58e0(int, int);          // 0x00ba58e0
 extern "C" void* FUN_00b3d240();                  // 0x00b3d240
 extern "C" int   FUN_00bfc5f0();                  // 0x00bfc5f0
 extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
-extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int); // 0x00806230
-extern "C" void* __cdecl FUN_00a206f0();                                          // 0x00a206f0 audio system
-extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
+extern "C" char  __cdecl FUN_00806230(void*, void**, char, int, int) throw(...); // 0x00806230
+extern "C" void* __cdecl GetSystemAT() throw(...);                                          // 0x00a206f0 audio system
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
 int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
 extern "C" int* g_pSList = 0;                  // 0x0169b41c
@@ -465,7 +470,7 @@ char MissionStub::FUN_00c2e4f0(int param)
     char* self = (char*)this;
     int r = ((int (__thiscall*)(void*))((*(void***)self)[0xc0 / 4]))(self);
     if (r != 0)
-        return (char)SP_GetPropertyAsKey(r, (int)0xff60c676, param);
+        return (char)GetPropertyAsKey_006a1250(r, (int)0xff60c676, param);
     return 0;
 }
 
@@ -489,8 +494,8 @@ void MissionStub::FUN_00c2e520()
             ((SP::cSPTimer*)timer)->Stop();
             MissionListener* obj;
             switch (SP::GetCurrentGameMode()) {
-            case SP::kCreatureMode: obj = (MissionListener*)FUN_00d37cb0(); break;
-            case SP::kTribeMode: obj = (MissionListener*)FUN_00cd3440(); break;
+            case SP::kCreatureMode: obj = (MissionListener*)GetCreatureMissionManager(); break;
+            case SP::kTribeMode: obj = (MissionListener*)TribeMissionManager(); break;
             case SP::kCivMode: obj = (MissionListener*)FUN_00d004b0(); break;
             default: return;
             }
@@ -512,8 +517,8 @@ void MissionStub::FUN_00c2e5a0()
     void* obj;
     switch (SP::GetCurrentGameMode())
     {
-    case SP::kCreatureMode: obj = FUN_00d37cb0(); break;
-    case SP::kTribeMode: obj = FUN_00cd3440(); break;
+    case SP::kCreatureMode: obj = GetCreatureMissionManager(); break;
+    case SP::kTribeMode: obj = TribeMissionManager(); break;
     case SP::kCivMode: obj = FUN_00d004b0(); break;
     default: return;
     }
@@ -521,7 +526,7 @@ void MissionStub::FUN_00c2e5a0()
     if (((char(__thiscall*)(void*, void*))(*(void***)obj)[0x2c / 4])(obj, self))
     {
         SetGlobalProperty(0xc1fa4704, 1.0f);
-        void* audio = FUN_00a206f0();
+        void* audio = GetSystemAT();
         unsigned int v;
         if (audio != 0)
             v = ((unsigned int(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);
@@ -565,7 +570,7 @@ void SP::cSPCreatureSpeciesMission::LoadSpeciesImage(void** ppImage)
     {
         ImageKey key = *(ImageKey*)(profile + 0x504);
         key.mB = 0x2f7d0004;
-        CreateImageFromResource2(&key, ppImage, 0, -1, -1);
+        FUN_00806230(&key, ppImage, 0, -1, -1);
     }
 }
 
@@ -750,8 +755,13 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             noun = ((NounMgrStub*(*)())FUN_00b3d300)();
             ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 1);
 
+<<<<<<< HEAD
             PollStub* poll = ((PollStub*(*)())FUN_0067cb30)();
             ((SP::cPollinator*)poll)->UpdateProperty(0xcdb3f5d8, (*(EA::ResourceMan::Key const*)(p80)));
+=======
+            PollStub* poll = ((PollStub*(*)())Pollinator_0067cb30)();
+            poll->FUN_0060d860(0xcdb3f5d8, p80);
+>>>>>>> link/n-round5
         }
 
         if (old90 != *(int*)(self + 0x90) && *(int*)(self + 0xa8) != 0 &&
@@ -1126,10 +1136,10 @@ char MissionStub::FUN_00c2f690()
         code = 1;
     }
 
-    MissionMgr* s1 = FUN_00cd3440();
+    MissionMgr* s1 = TribeMissionManager();
     s1->HintClear(0xdcdf2f2f);
 
-    TribeStub* s2 = FUN_00cd40b0();
+    TribeStub* s2 = TribeModeStrategy();
     ((cTribeModeStrategy_s00cd_ab10*)s2)->FUN_00cdb3a0(code, *(int*)(self + 0x80));
 
     if (code == 1)
@@ -1149,7 +1159,7 @@ char MissionStub::FUN_00c2f690()
         FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target2)), t);
         ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
-        TribeStub* s3 = FUN_00cd40b0();
+        TribeStub* s3 = TribeModeStrategy();
         ((cTribeModeStrategy_s00cd_ab10*)s3)->FUN_00cdab10();
     }
 
@@ -1424,7 +1434,7 @@ void Mission::FUN_00c2fde0()
     }
     g_169e3e8[0x20 / 4] = self[0x21];
     if (g_pSList != 0) {
-        int r = FUN_004e1c30(gPropertyList, 0xb79e0065, 0x28);
+        int r = GetTutorialToolPrice(gPropertyList, 0xb79e0065, 0x28);
         g_pSList[0xc / 4] = r;
     }
     if (obj != 0)
@@ -1616,7 +1626,7 @@ void Mission::FUN_00c302b0(char* out)
     if (obj == 0)
         return;
     cString cs;
-    char ok = SP_GetPropertyAsText((int)obj, 0x15e95780, &cs);
+    char ok = GetPropertyAsText((int)obj, 0x15e95780, &cs);
     if (!ok) {
         ((void(__thiscall*)(void*, char*))(*(void***)self)[0x8c / 4])(self, out);
         return;
@@ -1635,7 +1645,7 @@ void Mission::FUN_00c30350(char* out)
     if (obj == 0)
         return;
     cString cs;
-    char ok = SP_GetPropertyAsText((int)obj, 0xcbbe0580, &cs);
+    char ok = GetPropertyAsText((int)obj, 0xcbbe0580, &cs);
     if (!ok) {
         ((void(__thiscall*)(void*, char*))(*(void***)self)[0x98 / 4])(self, out);
         return;
@@ -1654,7 +1664,7 @@ void Mission::GetTitleText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xa7696d50, &cs);
+    GetPropertyAsText((int)obj, 0xa7696d50, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1669,7 +1679,7 @@ void Mission::GetBodyText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xb6496990, &cs);
+    GetPropertyAsText((int)obj, 0xb6496990, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1684,7 +1694,7 @@ void Mission::GetSummaryText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xfc89a37e, &cs);
+    GetPropertyAsText((int)obj, 0xfc89a37e, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1699,7 +1709,7 @@ void Mission::GetRewardText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xadf78285, &cs);
+    GetPropertyAsText((int)obj, 0xadf78285, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1717,13 +1727,13 @@ void Mission::GetStatusText(char* out)
     switch (kind) {
     case 3: {
         cString cs;
-        SP_GetPropertyAsText((int)obj, 0x34255d1e, &cs);
+        GetPropertyAsText((int)obj, 0x34255d1e, &cs);
         ((WStr*)out)->append(cs.c_str());
         break;
     }
     case 5: {
         cString cs;
-        SP_GetPropertyAsText((int)obj, 0xd2f7cd25, &cs);
+        GetPropertyAsText((int)obj, 0xd2f7cd25, &cs);
         ((WStr*)out)->append(cs.c_str());
         break;
     }

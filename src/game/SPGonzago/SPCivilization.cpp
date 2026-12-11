@@ -640,14 +640,14 @@ extern "C" int    FUN_00b6e050() throw(...);                         // 0x00b6e0
 void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
 void*  FUN_01021260_s00bf_78d0();                         // 0x01021260  GetActivePlanet
 void*  FUN_01021370();                         // 0x01021370  GetPlayerHomePlanet
-void*  FUN_00b26930_s00bf_78d0();                         // 0x00b26930
+extern "C" void*  FUN_00b26930() throw(...);                         // 0x00b26930
 void*  __stdcall FUN_00b3d2a0(int id);         // 0x00b3d2a0  StarManager (callee pops)
 extern "C" void   UninitCopyRefs_00829110(void* dst, void* first, void* last, void* a, void* b) throw(...);  // 0x00829110
 extern "C" void   CreateGameDataVector() throw(...);                         // table entries handed to GetGameDataVector
 extern "C" void   Fn_00d3d420() throw(...);
-void   FUN_00b1e500();
+extern "C" void   FUN_00b1e500() throw(...);
 void   FUN_00ae5ea0();
-void   FUN_00bf6d80();
+extern "C" void   FUN_00bf6d80() throw(...);
 class cCity_s00bf_78d0;
 class cCivilization_s00bf_78d0;
 class cGameData_s00bf_78d0;
@@ -1654,7 +1654,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
                 m6C.FUN_00bf3460(&DAT_0168cb0c);
             } else {
                 int index;
-                if (flag && ((SomeAE*)FUN_00b26930_s00bf_78d0())->FUN_00ae3600()) {
+                if (flag && ((SomeAE*)FUN_00b26930())->FUN_00ae3600()) {
                     index = 1;
                     gNextRecordIndex = 1;
                 } else {
@@ -1851,8 +1851,8 @@ int sVehicleTechLevelDefault = 0;   // 0x0168cb48
 int sCommRelPanelSlotDefault = 0;   // 0x0168cb4c
 
 // SetDefault functions
-void SetDefault_00befb20(Attribute* pAttr);  // 0x00befb20
-void SetDefault_00befb40(Attribute* pAttr);  // 0x00befb40
+extern "C" void FUN_00befb20(Attribute* pAttr) throw(...);  // 0x00befb20
+extern "C" void FUN_00befb40(Attribute* pAttr) throw(...);  // 0x00befb40
 // Read functions
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
 extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac87c0
@@ -1864,7 +1864,7 @@ bool Read_00ae9e30(ISerializerReadStream* pStream, void* pData);  // 0x00ae9e30
 bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);  // 0x00b6e3a0
 bool Read_00be0810(ISerializerReadStream* pStream, void* pData);  // 0x00be0810
 bool Read_00bf1c70(ISerializerReadStream* pStream, void* pData);  // 0x00bf1c70
-bool Read_00bf26e0(ISerializerReadStream* pStream, void* pData);  // 0x00bf26e0
+extern "C" bool FUN_00bf26e0(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00bf26e0
 bool Read_00bf3ea0(ISerializerReadStream* pStream, void* pData);  // 0x00bf3ea0
 bool Read_00bf50f0(ISerializerReadStream* pStream, void* pData);  // 0x00bf50f0
 bool Read_00bf77d0(ISerializerReadStream* pStream, void* pData);  // 0x00bf77d0
@@ -1883,7 +1883,7 @@ extern "C" bool WriteSTLSequenceT_00c43790(ISerializerWriteStream* pStream, void
 // WriteText functions
 extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);  // 0x00694c10
 // Validate functions
-bool Validate_00ae3310();  // 0x00ae3310
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);  // 0x00ae3310
 extern "C" bool FUN_00b6f550() throw(...);  // 0x00b6f550
 extern "C" bool FUN_00b6f860() throw(...);  // 0x00b6f860
 bool Validate_00befb00();  // 0x00befb00
@@ -1971,11 +1971,11 @@ Attribute cCivilization_sAttributes[] = {
     Attribute("mVehicleTechLevel", 0x050a121d, 0x298,
               Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_0060&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
               SP::AlwaysTrue, Simulator::ToXmlInt32,
-                InitDefault(sVehicleTechLevelDefault, 1, SetDefault_00befb20)),
+                InitDefault(sVehicleTechLevelDefault, 1, FUN_00befb20)),
     Attribute("mCommRelPanelSlot", 0x04d2fd10, 0x29c,
               Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_0060&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
               SP::AlwaysTrue, Simulator::ToXmlInt32,
-                InitDefault(sCommRelPanelSlotDefault, -1, SetDefault_00befb40)),
+                InitDefault(sCommRelPanelSlotDefault, -1, FUN_00befb40)),
     Attribute("mCurrentCommEventId", 0x0472a939, 0x2a0,
               Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_0060&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
               SP::AlwaysTrue, Simulator::ToXmlInt32),
@@ -1987,40 +1987,40 @@ Attribute cCivilization_sAttributes[] = {
               FUN_00b6f550, Simulator::ToXmlObjectPtr),
     Attribute("mHumanAttackTimer", 0x0589ec5f, 0x0e8,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mHumanProposeTimer", 0x042ca8cb, 0x108,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mProposeRouteTimer", 0x042ca8cc, 0x128,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mBuildMilitaryUnitsTimer", 0x050e1dc9, 0x148,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mBuildReligionUnitsTimer", 0x050e1dca, 0x168,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mBuildEconUnitsTimer", 0x042ca8cd, 0x188,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mExpansionMineralTimer", 0x051df47b, 0x1a8,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mClaimMineralTimer", 0x0552a010, 0x1c8,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mDemandTimer", 0x042ca8cf, 0x1e8,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mEmbargoTimer", 0x05ad8b2f, 0x208,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mAllianceTimer", 0x0508a5c4, 0x228,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mNemesisTimer", 0x0577663a, 0x248,
               Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-              Validate_00ae3310, Simulator::ToXmlObjectPtr),
+              FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr),
     Attribute("mMilitaryExpansionCity", 0x050f3c3a, 0x458,
               Read_00ae9e00, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
               FUN_00b6f550, Simulator::ToXmlObjectPtr),
@@ -2031,10 +2031,10 @@ Attribute cCivilization_sAttributes[] = {
               Read_00ae9e00, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
               FUN_00b6f550, Simulator::ToXmlObjectPtr),
     Attribute("mExpansionMineral", 0x050f3c3c, 0x464,
-              Read_00bf26e0, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+              FUN_00bf26e0, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
               FUN_00b6f550, Simulator::ToXmlObjectPtr),
     Attribute("mClaimMineral", 0x050f3c3d, 0x468,
-              Read_00bf26e0, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+              FUN_00bf26e0, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
               FUN_00b6f550, Simulator::ToXmlObjectPtr),
     Attribute("mNemesisCiv", 0x057764e2, 0x46c,
               Read_00ae9e30, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,

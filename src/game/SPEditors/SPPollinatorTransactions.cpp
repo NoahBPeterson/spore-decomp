@@ -428,7 +428,7 @@ struct cImportExport { }; // 0x005fb430
 cImportExport* __cdecl GetImportExport();                          // 0x005f7930
 void* __cdecl Fn6ac0a0(int a, void* b);                            // 0x006ac0a0
 void* __cdecl Fn6ad010(void* a);                                   // 0x006ad010
-u64 StrtoU64(const wchar_t* s, wchar_t** end, int base);           // 0x0092d710
+extern "C" u64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base) throw(...);           // 0x0092d710
 struct cTransactionBase {
     virtual ~cTransactionBase() {}
     virtual int AddRef();
@@ -3175,12 +3175,12 @@ void UninitializedCopyBackward(FeedDescription_s0061_c350** out, FeedDescription
 }
 namespace SP {
 namespace Pollen {
-FeedDescription_s0061_c350* Copy(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* dest);              // 0x60ee50
+extern "C" FeedDescription_s0061_c350* FUN_0060ee50(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* dest) throw(...);              // 0x60ee50
 }
 }
 namespace SP {
 namespace Pollen {
-void UninitializedCopy(FeedDescription_s0061_c350** out, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b, FeedDescription_s0061_c350* c, FeedDescription_s0061_c350* d);        // 0x619610
+extern "C" void FUN_00619610(FeedDescription_s0061_c350** out, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b, FeedDescription_s0061_c350* c, FeedDescription_s0061_c350* d) throw(...);        // 0x619610
 }
 }
 namespace SP {
@@ -3256,7 +3256,7 @@ extern "C" bool IsBakeableType(void* list, int a) throw(...);                   
 }
 namespace SP {
 namespace Pollen {
-unsigned FUN_004bbc70(void* list, int a, int b, int c, int d);
+extern "C" unsigned FUN_004bbc70(void* list, int a, int b, int c, int d) throw(...);
 }
 }
 namespace SP {
@@ -3308,7 +3308,7 @@ struct TxC { TxC* Init(int a, unsigned b, unsigned c, void* d); };      // 0x618
 }
 namespace SP {
 namespace Pollen {
-void* AllocTxF0(unsigned size);                                        // 0x6158b0
+extern "C" void* FUN_006158b0(unsigned size) throw(...);                                        // 0x6158b0
 }
 }
 namespace SP {
@@ -3496,7 +3496,7 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
             int code = o->mnReturnCode;
             const wchar_t* idText = ((SP::Pollen::cServerResponse_s0061_4050*)o)->GetField(L"next-id");
             if (idText)
-                mnNextAssetID = StrtoU64(idText, 0, 10);
+                mnNextAssetID = FUN_0092d710(idText, 0, 10);
             result = true;
             if (code != 0) {
                 if (mnRetries < 3) {
@@ -3965,7 +3965,7 @@ bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQue
             mpAssetDir->AddMapping(lo, hi, &mKey);
             const wchar_t* idText = ((SP::Pollen::cServerResponse_s0061_4050*)o)->GetField(L"next-id");
             if (idText)
-                mnNextAssetID = StrtoU64(idText, 0, 10);
+                mnNextAssetID = FUN_0092d710(idText, 0, 10);
             result = true;
         }
     }
@@ -5376,15 +5376,15 @@ void FDVec::Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350
   }
   unsigned sz = (unsigned)(mpEnd - mpBegin);
   if (n <= sz) {
-    FeedDescription_s0061_c350* ne = Copy(first, last, mpBegin);
+    FeedDescription_s0061_c350* ne = FUN_0060ee50(first, last, mpBegin);
     DestructRange(ne, mpEnd);
     mpEnd = ne;
     return;
   }
   FeedDescription_s0061_c350* mid = first + sz;
-  Copy(first, mid, mpBegin);
+  FUN_0060ee50(first, mid, mpBegin);
   FeedDescription_s0061_c350* res;
-  UninitializedCopy(&res, mid, last, mpEnd, last);
+  FUN_00619610(&res, mid, last, mpEnd, last);
   mpEnd = res;
 }
 }}  // namespace SP::Pollen
@@ -5547,7 +5547,7 @@ bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int code, void* result, D
     ((DateTimeLike*)&desc)->Set(1);
     Pollinator_0067cb30()->mpDirectory->FUN_0054e970(desc.tail, desc.lo, desc.hi);
     if (mFeedType == 0 && got < mnCount && PI((void*)mpFeed, 0x60) != PI((void*)mpFeed, 0x64)) {
-      TxC* t = (TxC*)AllocTxF0(0xf0);
+      TxC* t = (TxC*)FUN_006158b0(0xf0);
       void* r = t ? t->Init(0, mnIntParam, mnCount - got, (void*)(mUnk18 + 1)) : 0;
       queue->Push(r, 0);
     }

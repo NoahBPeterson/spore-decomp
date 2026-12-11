@@ -34,8 +34,8 @@ using EA::Audio::Eapd::t_symbol;
 void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
                 int size, int flags, int type, ...);
 int class_addmethod(void* c, void* fn, ...);
-int class_doaddfloat(void* c, void* fn);
-int class_addbang(void* c, void* fn);
+extern "C" int FUN_00a47f30(void* c, void* fn) throw(...);
+extern "C" int FUN_00a47f10(void* c, void* fn) throw(...);
 void* outlet_new(void* x, const char* type, void* sel);
 extern "C" void* inlet_new(void* x, void* owner, const char* type, void* sel,
                 const char* type2, void* sel2) throw(...);
@@ -144,7 +144,7 @@ byte serial_setup()
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "serial");
     g_serialClass_16756a0 = class_new(s->s_name, s->s_thing, (void*)serial_new, 0, 0x30, 0, 5, 0);
     byte ok = (g_serialClass_16756a0 != 0) & 1;
-    ok = ok & class_doaddfloat(g_serialClass_16756a0, (void*)serial_float);
+    ok = ok & FUN_00a47f30(g_serialClass_16756a0, (void*)serial_float);
     return ok;
 }
 
@@ -224,7 +224,7 @@ byte cputime_setup()
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "cputime");
     g_cputimeClass_167569c = class_new(s->s_name, s->s_thing, (void*)cputime_new, 0, 0x40, 0, 0);
     byte ok = (g_cputimeClass_167569c != 0) & 1;
-    ok = ok & class_addbang(g_cputimeClass_167569c, (void*)cputime_bang);
+    ok = ok & FUN_00a47f10(g_cputimeClass_167569c, (void*)cputime_bang);
     t_symbol* s2 = EA::Audio::Eapd::gensym(&local, "bang2");
     ok = ok & class_addmethod(g_cputimeClass_167569c, (void*)cputime_bang2,
                               (void*)s2->s_name, s2->s_thing, 0);

@@ -20,7 +20,7 @@ bool x_acoustics_setup();
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool thunk_FUN_00a5ebe0();
+extern "C" bool FUN_00a5ec80() throw(...);
 }
 }
 }
@@ -125,7 +125,7 @@ void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-unsigned char __cdecl class_doaddfloat(void* cls, void* fn);       // 0xa47f30
+extern "C" unsigned char __cdecl FUN_00a47f30(void* cls, void* fn) throw(...);       // 0xa47f30
 }
 }
 }
@@ -171,7 +171,7 @@ bool control_objects_init()
 {
     bool ok = true;
     ok &= x_acoustics_setup();
-    ok &= thunk_FUN_00a5ebe0();
+    ok &= FUN_00a5ec80();
     ok &= FUN_00a5c7c0();
     ok &= EA::Audio::Eapd::x_time_setup();
     ok &= x_arithmetic_setup();
@@ -203,37 +203,37 @@ bool x_acoustics_setup()
   c = class_new(*gensym(&tmp, "mtof"), (void*)FUN_00a52080, 0, 0x28, 0, 0);
   spMtofClass = c;
   r &= (unsigned char)(c != 0);
-  r &= class_doaddfloat(c, (void*)FUN_00a520b0);
+  r &= FUN_00a47f30(c, (void*)FUN_00a520b0);
   class_sethelpsymbol(spMtofClass, help);
 
   c = class_new(*gensym(&tmp, "ftom"), (void*)FUN_00a52170, 0, 0x28, 0, 0);
   spFtomClass = c;
   r &= (unsigned char)(c != 0);
-  r &= class_doaddfloat(c, (void*)FUN_00a521a0);
+  r &= FUN_00a47f30(c, (void*)FUN_00a521a0);
   class_sethelpsymbol(spFtomClass, help);
 
   c = class_new(*gensym(&tmp, "powtodb"), (void*)FUN_00a522f0, 0, 0x28, 0, 0);
   spPowtodbClass = c;
   r &= (unsigned char)(c != 0);
-  r &= class_doaddfloat(c, (void*)FUN_00a52320);
+  r &= FUN_00a47f30(c, (void*)FUN_00a52320);
   class_sethelpsymbol(spPowtodbClass, help);
 
   c = class_new(*gensym(&tmp, "rmstodb"), (void*)FUN_00a52230, 0, 0x28, 0, 0);
   spRmstodbClass = c;
   r &= (unsigned char)(c != 0);
-  r &= class_doaddfloat(c, (void*)FUN_00a52260);
+  r &= FUN_00a47f30(c, (void*)FUN_00a52260);
   class_sethelpsymbol(spRmstodbClass, help);
 
   c = class_new(*gensym(&tmp, "dbtopow"), (void*)FUN_00a523b0, 0, 0x28, 0, 0);
   spDbtopowClass = c;
   r &= (unsigned char)(c != 0);
-  r &= class_doaddfloat(c, (void*)FUN_00a523e0);
+  r &= FUN_00a47f30(c, (void*)FUN_00a523e0);
   class_sethelpsymbol(spDbtopowClass, help);
 
   c = class_new(*gensym(&tmp, "dbtorms"), (void*)FUN_00a52490, 0, 0x28, 0, 0);
   spDbtormsClass = c;
   r &= (unsigned char)(c != 0);
-  r &= class_doaddfloat(c, (void*)FUN_00a524c0);
+  r &= FUN_00a47f30(c, (void*)FUN_00a524c0);
   class_sethelpsymbol(spDbtormsClass, help);
 
   return r;

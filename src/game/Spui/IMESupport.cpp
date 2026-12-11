@@ -15,7 +15,7 @@ struct IMEServerWin32Ctor_s0084_a350 {  // defined in UTFSpore_Win32/SmallFuncti
     void SetSomething(int);  // 0x0084a350
 };
 struct VObj;
-void* FUN_005febd0(VObj*);  // 0x005febd0
+extern "C" void* FUN_005febd0(VObj*) throw(...);  // 0x005febd0
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct TextStyle; } }
 namespace EA { namespace Text {

@@ -28,7 +28,7 @@ struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
     void f_00bb9b90(V3_ const&);  // 0x00bb9b90
 };
 namespace SP { class INameGenerator; }
-namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
+namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 struct cKey3;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
@@ -896,17 +896,42 @@ void SP_GenerateNewStarName(cStar* star)
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Row0_00572810();
+void Row0_00572840();
 void Row0_00692ff0();
+void Row0_00694ee0();
+void Row0_00b1fbf0();
+void Row0_0057cde0();
+void Row1_00572810();
+void Row1_00572840();
 void Row1_00692ff0();
+void Row1_00694ee0();
+void Row1_00b1fbf0();
+void Row1_0057cde0();
 extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
 void Row2_00693090();
+void Row2_00694fa0();
+void Row2_00b1fbf0();
+void Row2_0057ce00();
+void Row3_00572810();
+void Row3_00572840();
 void Row3_00693090();
+void Row3_00694f00();
+void Row3_00b1fbf0();
+void Row3_00675ca0();
 void Row4_00c8bfa0();
+void Row4_01006600();
+void Row4_00c2e4e0();
+void Row4_00692fb0();
 extern "C" void f9e80() throw(...);
+void Row4_00ac8050();
 extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
 void Row5_00693090();
+void Row5_00694fa0();
+void Row5_00b1fbf0();
+void Row5_0057ce00();
 
 // @ 0x013547b0
 void InitAttributeTable()
@@ -918,12 +943,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = (void (__cdecl*)())&Simulator::ReadInt32;
-        d.mpWrite = (void (__cdecl*)())&WriteUint32Value;
+        d.mpRead = &Row0_00572810;
+        d.mpWrite = &Row0_00572840;
         d.mpParse = &Row0_00692ff0;
-        d.mpTextWrite = (void (__cdecl*)())&FormatUInt32;
-        d.mpValid = (void (__cdecl*)())&SP::AlwaysTrue;
-        d.mpToXml = (void (__cdecl*)())&Simulator::ToXmlInt32;
+        d.mpTextWrite = &Row0_00694ee0;
+        d.mpValid = &Row0_00b1fbf0;
+        d.mpToXml = &Row0_0057cde0;
         d.mOffset = 0x34;
         gAttributeTable[0] = d;
     }
@@ -935,12 +960,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = (void (__cdecl*)())&Simulator::ReadInt32;
-        d.mpWrite = (void (__cdecl*)())&WriteUint32Value;
+        d.mpRead = &Row1_00572810;
+        d.mpWrite = &Row1_00572840;
         d.mpParse = &Row1_00692ff0;
-        d.mpTextWrite = (void (__cdecl*)())&FormatUInt32;
-        d.mpValid = (void (__cdecl*)())&SP::AlwaysTrue;
-        d.mpToXml = (void (__cdecl*)())&Simulator::ToXmlInt32;
+        d.mpTextWrite = &Row1_00694ee0;
+        d.mpValid = &Row1_00b1fbf0;
+        d.mpToXml = &Row1_0057cde0;
         d.mOffset = 0x38;
         gAttributeTable[1] = d;
     }
@@ -955,9 +980,9 @@ void InitAttributeTable()
         d.mpRead = &FUN_00ac8750;
         d.mpWrite = &FUN_00ac8780;
         d.mpParse = &Row2_00693090;
-        d.mpTextWrite = (void (__cdecl*)())&FormatBool8;
-        d.mpValid = (void (__cdecl*)())&SP::AlwaysTrue;
-        d.mpToXml = (void (__cdecl*)())&Simulator::ToXmlBool;
+        d.mpTextWrite = &Row2_00694fa0;
+        d.mpValid = &Row2_00b1fbf0;
+        d.mpToXml = &Row2_0057ce00;
         d.mOffset = 0x3c;
         gAttributeTable[2] = d;
     }
@@ -969,12 +994,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = (void (__cdecl*)())&Simulator::ReadInt32;
-        d.mpWrite = (void (__cdecl*)())&WriteUint32Value;
+        d.mpRead = &Row3_00572810;
+        d.mpWrite = &Row3_00572840;
         d.mpParse = &Row3_00693090;
-        d.mpTextWrite = (void (__cdecl*)())&FormatInt32;
-        d.mpValid = (void (__cdecl*)())&SP::AlwaysTrue;
-        d.mpToXml = (void (__cdecl*)())&Simulator::ToXmlUint32;
+        d.mpTextWrite = &Row3_00694f00;
+        d.mpValid = &Row3_00b1fbf0;
+        d.mpToXml = &Row3_00675ca0;
         d.mOffset = 0x4c;
         gAttributeTable[3] = d;
     }
@@ -987,11 +1012,11 @@ void InitAttributeTable()
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
         d.mpRead = &Row4_00c8bfa0;
-        d.mpWrite = (void (__cdecl*)())&FUN_01006600;
-        d.mpParse = &NoOp;
-        d.mpTextWrite = (void (__cdecl*)())&ClearBuffer;
+        d.mpWrite = &Row4_01006600;
+        d.mpParse = &Row4_00c2e4e0;
+        d.mpTextWrite = &Row4_00692fb0;
         d.mpValid = &f9e80;
-        d.mpToXml = (void (__cdecl*)())&Simulator::ToXmlObjectPtr;
+        d.mpToXml = &Row4_00ac8050;
         d.mOffset = 0x40;
         gAttributeTable[4] = d;
     }
@@ -1006,9 +1031,9 @@ void InitAttributeTable()
         d.mpRead = &FUN_00ac8750;
         d.mpWrite = &FUN_00ac8780;
         d.mpParse = &Row5_00693090;
-        d.mpTextWrite = (void (__cdecl*)())&FormatBool8;
-        d.mpValid = (void (__cdecl*)())&SP::AlwaysTrue;
-        d.mpToXml = (void (__cdecl*)())&Simulator::ToXmlBool;
+        d.mpTextWrite = &Row5_00694fa0;
+        d.mpValid = &Row5_00b1fbf0;
+        d.mpToXml = &Row5_0057ce00;
         d.mOffset = 0x44;
         gAttributeTable[5] = d;
     }

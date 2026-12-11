@@ -495,8 +495,8 @@ public:
 };
 
 // External helpers called by Page methods.
-Resource::IResourceProvider* GetResourceProvider();                                      // 0x008fe480
-void ImageRequestCallbackThunk();                                                        // 0x008ec010
+extern "C" Resource::IResourceProvider* FUN_008fe480() throw(...);                                      // 0x008fe480
+extern "C" void ImageRequestCallbackThunk() throw(...);                                                        // 0x008ec010
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 
@@ -1190,7 +1190,7 @@ EA::XHTML::Layout::Page::Page()
     mpRootItem = 0;
     PageResourceTable(this)->InitInPlace();
     mpImagesLoading = 0;
-    mpResourceProvider = GetResourceProvider();
+    mpResourceProvider = FUN_008fe480();
     mpActiveLink = 0;
     mpHoverNode = 0;
     mCursorPos = 0;

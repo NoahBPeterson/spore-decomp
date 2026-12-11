@@ -1,5 +1,5 @@
 // Functions near 0x010c22c0 whose own source file is not known yet.
-void FUN_0110fdd0(unsigned char* p, void* arg);            // 0x0110fdd0
+extern "C" void FUN_0110fdd0(unsigned char* p, void* arg) throw(...);            // 0x0110fdd0
 
 // @ 0x010ff880
 unsigned char* FUN_010ff880(unsigned char* out, unsigned char* src, void* arg)

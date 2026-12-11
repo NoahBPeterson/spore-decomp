@@ -162,11 +162,11 @@ struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp
     void Reset(int, int);  // 0x009e3f70
 };
 struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 struct Float3;
-void FillFloat3N(Float3*, unsigned int, Float3 const*);  // 0x006e5760
+extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*) throw(...);  // 0x006e5760
 struct Rec;
 Rec* FUN_00a09680(Rec*, Rec*, Rec*);  // 0x00a09680
 namespace EA { namespace IO { bool WriteCString(EA::IO::IStream*, char const*, int, int); } }  // 0x0093adb0
@@ -385,7 +385,7 @@ struct DebugTarget
 	void* m_field4;
 };
 const float* FUN_00a03da0(void* target, const float* matrix3x3, const float* pos, float scale);
-bool LockVertices_006ddcc0(int kind, int count, void** outPtr, void* aux);
+extern "C" bool FUN_006ddcc0(int kind, int count, void** outPtr, void* aux) throw(...);
 void UnlockVertices_006ddd40(int kind, DebugTarget* target, int arg);
 void BuildBoxVertices_00a02da0(void* out, const float* matrix, const float* pos, const float* negOffset,
                                const float* extents, uint32_t color);
@@ -509,7 +509,7 @@ struct cAnimatingCreature_s00a0_3da0
 	void FUN_00a04ca0(unsigned char value);  // 0x00a04ca0 (cAnimatingCreature::FUN_00a04ca0)
 	void FUN_00a04cc0(unsigned char value);  // 0x00a04cc0 (cAnimatingCreature::FUN_00a04cc0)
 };
-float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out);              // 0x00a04590
+extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out) throw(...);              // 0x00a04590
 void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, unsigned char param3);  // 0x00a04630
 #define g_softStateDirty      (*(uint32_t*)0x16f9528)
 #define g_transformType       (*(uint32_t*)0x16f96a0)
@@ -649,7 +649,7 @@ public:
 extern "C" void  FUN_00898b80(void* a, void* b, void* c, void* d, void* e);
 extern "C" void  FUN_00abced0(void* a, void* b, void* c);
 extern "C" void  FUN_00a177f0(void* first, void* last, void* val);
-extern "C" void  FUN_009216a0(void* node, void* where, void* header, int flag);
+extern "C" void  RBTreeInsert_009216a0(void* node, void* where, void* header, int flag) throw(...);
 extern "C" void  FUN_00921880(void* node, void* header);
 extern "C" void  FUN_0068f950();
 struct WStrInit { };   // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize (ret 4)
@@ -965,11 +965,11 @@ struct SimpleVector {                   // SP::SimpleVector<anim_creature*>
     void DoInsertValue(anim_creature** pos, anim_creature* const* value);   // 0x00a80dd0 (ret 8)
 };
 bool   __cdecl ResolveResource(const ResourceKey* key, void** pResult);                       // 0x004bafc0
-bool   __cdecl InitStaticDataFromResource(creature_static_data* csd, IResource* res);         // 0x009cbee0
-bool   __cdecl InitStaticDataFromBlocksFile(creature_static_data* csd, const char* name);     // 0x009cd110
+extern "C" bool   __cdecl InitCreatureStaticDataFromResource(creature_static_data* csd, IResource* res) throw(...);         // 0x009cbee0
+extern "C" bool   __cdecl ReadCreatureStaticDataFromFile(creature_static_data* csd, const char* name) throw(...);     // 0x009cd110
 void   __cdecl InitInstance(creature_static_data* csd, creature_instance_data* cid, vector_3 pos,
                             vector_4 rot, void* p);                                           // 0x009c52a0
-bool   __cdecl ResolveEffectResource(void* p4c, uint32_t key0, int a, int b, void** pResult); // 0x009fc050
+extern "C" bool   __cdecl EffectsSpawnThunk_009fc050(void* p4c, uint32_t key0, int a, int b, void** pResult) throw(...); // 0x009fc050
 void   __cdecl RegisterCreature(anim_creature* ac);                                           // 0x00a05c20
 static inline uint32_t ExtractBits(uint32_t v, uint32_t mask)
 {
@@ -1487,7 +1487,7 @@ struct cSPCreatureAnimManager {
     uint32_t mHiddenGroup;                                              // +0x84
 };
 struct ICoreAllocator;
-ICoreAllocator* GetDefaultAllocator();                                  // 00921240
+extern "C" ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                                  // 00921240
 struct CreatureSizeCompare {
     float mThreshold;
     CreatureSizeCompare(float t) : mThreshold(t) {}
@@ -1497,7 +1497,7 @@ void StableSortCreatures(cAnimatingCreature_s00a0_c690** first, cAnimatingCreatu
 template <class Compare>
 inline void stable_sort(cAnimatingCreature_s00a0_c690** first, cAnimatingCreature_s00a0_c690** last, Compare compare)
 {
-    StableSortCreatures(first, last, *GetDefaultAllocator(), compare);
+    StableSortCreatures(first, last, *GetDefaultAllocator_009512c0(), compare);
 }
 struct CreatureVector {     // eastl::vector<cAnimatingCreature*, sp_vector_allocator>
     typedef cAnimatingCreature_s00a0_c690* value_type;
@@ -1754,7 +1754,7 @@ struct KeyVec {
     }
 };
 extern ArgScriptParser* __cdecl CreateParser();           // 0x008408d0
-extern void* __cdecl AllocCommand(uint size);             // 0x006abeb0
+extern "C" void* __cdecl FUN_006abeb0(uint size) throw(...);             // 0x006abeb0
 extern void __cdecl ThreadSleep(const int* ms);           // 0x00921df0
 extern uint8_t gVtblPriorityCommand[];                    // 0x01448bcc
 extern uint8_t gVtblAnimCommand[];                        // 0x01448be4
@@ -3059,7 +3059,7 @@ void* __cdecl FUN_009de6e0(void* a, const void* b);                  // 0x009de6
 void* __cdecl FUN_00a08a20(const void* key);                         // 0x00a08a20
 void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e0744
 void* __cdecl RBTreeDecrement(void* node);                           // 0x009215c0
-void  __cdecl RBTreeInsert(void* node, void* hint, void* anchor, int side);   // 0x009216a0
+extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int side) throw(...);   // 0x009216a0
 struct ArgCommand { const void* mpVTable; void Ctor(); };                          // Ctor = cCommandBase::cCommandBase, 0x0083c800
 struct ChoiceBase { const void* mpVTable; void Ctor(); };                           // 0x0083cdd0
 template <class T> static __forceinline T* NewArgCommand(uint size, const char* name, const void* vtable)
@@ -3316,7 +3316,7 @@ struct SubItemVec {                     // eastl::vector<Sub, sp_vector_allocato
     Sub_s00a0_bcf0* mpCapacity;                    // +0x08
     int  mAllocator;                    // +0x0c
 };
-SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init); // 0x00a0c090
+extern "C" SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init) throw(...); // 0x00a0c090
 Sub_s00a0_bcf0* __cdecl ReverseCopySubs(Sub_s00a0_bcf0* first, Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* dst);                                          // 0x00a0c230
 struct AnimRefVecSmall {                // fixed-buffer eastl::vector<AnimReference, 16>
     AnimReference* mpBegin;
@@ -3636,7 +3636,7 @@ AnimGoal* __cdecl FindGoalByHandle(QueuedBlender* blender, uint32_t handle)
 }
 
 // @ 0x009ff750
-AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b)
+extern "C" AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b) throw(...)
 {
     uint32_t a = b->mCurrent;
     if (a < 0x10) {
@@ -3654,14 +3654,14 @@ AnimGoal* __cdecl GetCurrentGoal(QueuedBlender* b)
 }
 
 // @ 0x009ff7a0
-int __cdecl FindGoalValue(QueuedBlender* blender, uint32_t handle)
+extern "C" int __cdecl FindGoalValue(QueuedBlender* blender, uint32_t handle) throw(...)
 {
     AnimGoal* g = FindGoalByHandle(blender, handle);
     return g ? g->field_00 : 0;
 }
 
 // @ 0x009ff7c0
-bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle)
+extern "C" bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandle) throw(...)
 {
     int i;
     for (i = 0; i < 16; ++i) {
@@ -3849,7 +3849,7 @@ int __cdecl ScaleGoalFieldD0(QueuedBlender_s009f_fa00* b, uint32_t handle, float
 }
 
 // @ 0x00a00450
-bool __cdecl SetGoalFieldE8(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo, int hi)
+extern "C" bool __cdecl SetGoalFieldE8(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo, int hi) throw(...)
 {
     GoalPair p;
     ResolveGoalPair(&p, b, handle);
@@ -4985,7 +4985,7 @@ void FUN_00a03e80(DebugTarget* target, const float* m, const float* pos, float s
 
 	void* verts;
 	char aux[4];
-	if (!LockVertices_006ddcc0(4, 0x18, &verts, aux))
+	if (!FUN_006ddcc0(4, 0x18, &verts, aux))
 		return;
 
 	float basis[9];
@@ -4999,7 +4999,7 @@ void FUN_00a03e80(DebugTarget* target, const float* m, const float* pos, float s
 }
 
 // @ 0x00a03f50
-void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5)
+extern "C" void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5) throw(...)
 {
 	float m[9];
 	QuatToMatrix(m, body->m_qw, body->m_qx, body->m_qy, body->m_qz);
@@ -5010,12 +5010,12 @@ void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color
 	void* verts;
 	char aux[4];
 
-	if (!LockVertices_006ddcc0(4, count * 0x18, &verts, aux))
+	if (!FUN_006ddcc0(4, count * 0x18, &verts, aux))
 	{
 		for (unsigned i = 0; i < count; i++)
 		{
 			DebugEntry* e = body->m_begin + i;
-			if (LockVertices_006ddcc0(4, 0x18, &verts, aux))
+			if (FUN_006ddcc0(4, 0x18, &verts, aux))
 			{
 				const uint32_t* color = &color4;
 				if (i != 0)
@@ -5078,7 +5078,7 @@ void cAnimatingCreature_s00a0_3da0::FUN_00a04550(int index, const float* value)
 }
 
 // @ 0x00a04590
-float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out)
+extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out) throw(...)
 {
 	int mode = self->m_mode54;
 	if (mode == 4)
@@ -5702,7 +5702,7 @@ Vec28* Vec28::Construct(int count, int unused)
 }
 
 // @ 0x00a05890
-void* RotationAtoBWrap(void* out, float* a, float* b, uint32_t p4, uint32_t p5)
+extern "C" void* RotationAtoBWrap(void* out, float* a, float* b, uint32_t p4, uint32_t p5) throw(...)
 {
     float nb[3];
     nb[0] = a[0]; nb[1] = a[1]; nb[2] = a[2];
@@ -6870,7 +6870,7 @@ bool __stdcall FUN_00a08540(IStream* s)
 }
 
 // @ 0x00a088e0
-void* __cdecl FUN_00a088e0(void* param)
+extern "C" void* __cdecl FUN_00a088e0(void* param) throw(...)
 {
     void* result = 0;
     IStream* handle = 0;
@@ -6992,7 +6992,7 @@ void* Tree::insertAt(void** out, void* hint, uint* key, int flag)
         if (o != 0)
             ((S_009b3450*)o)->f();
     }
-    RBTreeInsert(n, hint, (char*)this + 4, side);
+    RBTreeInsert_009216a0(n, hint, (char*)this + 4, side);
     ++*(uint32_t*)((char*)this + 0x14);
     *out = n;
     // Retail leaves the `out` slot pointer in eax at the ret (dead for callers, but the
@@ -7444,7 +7444,7 @@ void** SL71::v09cf0(void** out, void* where, unsigned* key, char flag)
         if (v != 0)
             ((void (__fastcall *)(void*))FUN_0068f950)((void*)v);
     }
-    FUN_009216a0(node, where, self + 4, b);
+    RBTreeInsert_009216a0(node, where, self + 4, b);
     *(int*)(self + 0x14) += 1;
     *pOut = node;
     return pOut;
@@ -7738,7 +7738,7 @@ void* SL71::v0a520(void* a2)
 }
 
 // @ 0x00a0a580
-int f0a580(unsigned* a1, unsigned* a2, int a3)
+extern "C" int f0a580(unsigned* a1, unsigned* a2, int a3) throw(...)
 {
     if (a1 != a2) {
         do
@@ -8085,7 +8085,7 @@ void __cdecl saFillClips(saClip* pDest, uint32_t count, const saClip* pValue)
 }
 
 // @ 0x00a0af70
-saClip* __cdecl saCopyClipRange(saClip* pFirst, saClip* pLast, saClip* pDest)
+extern "C" saClip* __cdecl saCopyClipRange(saClip* pFirst, saClip* pLast, saClip* pDest) throw(...)
 {
     for (; pFirst != pLast; ++pFirst, ++pDest)
         saCopyClip(pDest, pFirst);
@@ -8176,15 +8176,15 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
                 old->Release();
             }
             if (ResolveResource(key, (void**)&res.mpObject)) {
-                ok = InitStaticDataFromResource(csd, res.mpObject);
+                ok = InitCreatureStaticDataFromResource(csd, res.mpObject);
                 resolved = true;
             }
         }
         if (!resolved) {
             if (pObj)
-                ok = InitStaticDataFromResource(csd, (IResource*)*pObj);
+                ok = InitCreatureStaticDataFromResource(csd, (IResource*)*pObj);
             else if (name)
-                ok = InitStaticDataFromBlocksFile(csd, name);
+                ok = ReadCreatureStaticDataFromFile(csd, name);
             else
                 ok = false;
         }
@@ -8238,7 +8238,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
             for (uint32_t i = 0; i < count; ++i) {
                 effect_record* rec = &csd->effects_begin[i];
                 IResource* tmp = 0;
-                if (ResolveEffectResource(p4c, rec->key0, 0, 0, (void**)&tmp)) {
+                if (EffectsSpawnThunk_009fc050(p4c, rec->key0, 0, 0, (void**)&tmp)) {
                     effect* e = cid->AddEffect(0x782efd3, 1, 0);
                     ((nSPCreatureAnim::CreatureEffect*)e)->Init((EA::Swarm::cIVisualEffect*)tmp, rec->a, i);
                     e->f0c = rec->f0c; e->f10 = rec->f10; e->f14 = rec->f14; e->f18 = rec->f18;
@@ -8523,7 +8523,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
 }
 
 // @ 0x00a0c090
-SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init)
+extern "C" SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init) throw(...)
 {
     out->mpBegin = init;
     for (; first != last; first = first + 1) {
@@ -9536,17 +9536,17 @@ bool AnimMgr::ReadAnimList(char force)
         parser->p4(&ctx);
         parser->p10(5, 10);
 
-        cCommandBase* cmd1 = (cCommandBase*)AllocCommand(0x10);
+        cCommandBase* cmd1 = (cCommandBase*)FUN_006abeb0(0x10);
         if (cmd1) { cmd1->Construct(); *(const void**)cmd1 = gVtblPriorityCommand; }
         else cmd1 = 0;
         parser->p5(gNamePriority, cmd1);
 
-        AppPropsFields* cmd2 = (AppPropsFields*)AllocCommand(0x34);
+        AppPropsFields* cmd2 = (AppPropsFields*)FUN_006abeb0(0x34);
         if (cmd2) { cmd2->Construct(); *(const void**)cmd2 = gVtblAnimCommand; }
         else cmd2 = 0;
         parser->p5(gNameAnim, cmd2);
 
-        AppPropsFields* cmd3 = (AppPropsFields*)AllocCommand(0x34);
+        AppPropsFields* cmd3 = (AppPropsFields*)FUN_006abeb0(0x34);
         if (cmd3) { cmd3->Construct(); *(const void**)cmd3 = gVtblAnim2Command; }
         else cmd3 = 0;
         parser->p5(gNameAnim2, cmd3);

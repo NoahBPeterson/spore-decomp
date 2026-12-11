@@ -1085,6 +1085,8 @@ namespace EA {
 namespace Thread {
 struct Mutex_s0068_e670 {
     uint32_t _[12];
+    void Lock(unsigned int nameId);   // ?Lock@Mutex@Thread@EA@@QAEXI@Z   0x09221b0
+    void Unlock();                    // ?Unlock@Mutex@Thread@EA@@QAEXXZ 0x0922270
 };
 }
 }
@@ -3527,7 +3529,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         __forceinline ~JobPtr() { if (mpObject) mpObject->Release(); }
     };
     SP::cJob* newJob = (SP::cJob*)job;
-    ((EA::Thread::Mutex*)&mMutex)->Lock((unsigned)g_14036f0);
+    mMutex.Lock((unsigned)g_14036f0);
     JobPtr old((SP::cJob*)mJob);            // keeps the previous job alive until the end
     if (newJob != mJob) {                   // intrusive_ptr::operator=(newJob) on mJob
         SP::cJob* const prev = (SP::cJob*)mJob;
@@ -3535,7 +3537,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         mJob = newJob;
         if (prev) prev->Release();
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    mMutex.Unlock();
     ((SP::cJob*)target)->AddWeakDependency(old.mpObject);
     return true;
 }

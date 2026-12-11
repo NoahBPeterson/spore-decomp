@@ -513,13 +513,13 @@ Mesh_s00fa_e800* gTerrainAtmosphereMesh = 0;      // 0x016d6648
 namespace SP {
 }
 namespace SP {
-VertexBuffer_s00fa_e800* CreateVertexBuffer(void* device, unsigned int numVertices,
-                                 unsigned int a, unsigned int b);  // 0x00762b70
+extern "C" VertexBuffer_s00fa_e800* FUN_00762b70(void* device, unsigned int numVertices,
+                                 unsigned int a, unsigned int b) throw(...);  // 0x00762b70
 }
 namespace SP {
-IndexBuffer_s00fa_e800* CreateIndexBuffer(void* desc, unsigned int numIndices,
+extern "C" IndexBuffer_s00fa_e800* FUN_00762c60(void* desc, unsigned int numIndices,
                                unsigned int maxIndex, unsigned int a,
-                               unsigned int b, unsigned int c);    // 0x00762c60
+                               unsigned int b, unsigned int c) throw(...);    // 0x00762c60
 }
 namespace SP {
 }
@@ -962,23 +962,23 @@ void SP::cTerrainMeshListHolder::Create(void* device, int res)
     SP::gTerrainMeshSlots[0].mpPrev = 0;
     SP::gTerrainMeshSlots[0].mpNext = &SP::gTerrainMeshSlots[1];
     SP::gTerrainMeshSlots[0].mpVertexBuffer =
-        CreateVertexBuffer(device, numVertices, 0, 0);
+        FUN_00762b70(device, numVertices, 0, 0);
     SP::gTerrainMeshSlots[0].mpIndexBuffer =
-        CreateIndexBuffer(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+        FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
 
     mpHeadB = &SP::gTerrainMeshSlots[0xBFF];
     SP::gTerrainMeshSlots[0xBFF].mpPrev = &SP::gTerrainMeshSlots[0xBFE];
     SP::gTerrainMeshSlots[0xBFF].mpNext = 0;
     SP::gTerrainMeshSlots[0xBFF].mpVertexBuffer =
-        CreateVertexBuffer(device, numVertices, 0, 0);
+        FUN_00762b70(device, numVertices, 0, 0);
     SP::gTerrainMeshSlots[0xBFF].mpIndexBuffer =
-        CreateIndexBuffer(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+        FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
 
     TerrainMeshSlot* slot = &SP::gTerrainMeshSlots[1];
     do {
-        slot->mpVertexBuffer = CreateVertexBuffer(device, numVertices, 0, 0);
+        slot->mpVertexBuffer = FUN_00762b70(device, numVertices, 0, 0);
         slot->mpIndexBuffer =
-            CreateIndexBuffer(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+            FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
         slot->mpPrev = slot - 1;
         slot->mpNext = slot + 1;
         ++slot;
@@ -1031,8 +1031,8 @@ void SP::InitTerrainAtmosphereMesh()
     SP::gTerrainAtmosphereMesh = (Mesh_s00fa_e800*)CreateMesh(2);
 
     VertexBuffer_s00fa_e800* secondVB = (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceB;
-    SP::gTerrainAtmosphereVB = CreateVertexBuffer(SP::gTerrainDeviceA, 3, 0, 0);
-    SP::gTerrainAtmosphereIB = CreateIndexBuffer(&SP::gIndexBufferDesc, 1, 3, 8, 4, 0);
+    SP::gTerrainAtmosphereVB = FUN_00762b70(SP::gTerrainDeviceA, 3, 0, 0);
+    SP::gTerrainAtmosphereIB = FUN_00762c60(&SP::gIndexBufferDesc, 1, 3, 8, 4, 0);
 
     IndexBuffer_s00fa_e800::Locked locked;
     SP::gTerrainAtmosphereIB->Lock(2, locked);

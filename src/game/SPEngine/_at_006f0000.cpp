@@ -123,7 +123,7 @@ extern "C" unsigned g_16fa38c;    // 0x16fa38c  render-state dirty flags
 void* __cdecl FUN_0067dd40();          // graphics manager (raster helpers)
 void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void  __cdecl FUN_007c40f0(void* a, void* b);      // 0x007c40f0
-char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d);
+extern "C" char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
 void  __cdecl FUN_006ddd10(int a, void* b);
 void  __cdecl FUN_00921440(void* out, unsigned a, unsigned b, int c);
 void* __cdecl FUN_011f1120();
@@ -185,7 +185,7 @@ void  __cdecl operator_delete_(void* p);
 void  __cdecl FUN_00b84c80(int a, int b, int c);
 void  __cdecl FUN_00951740(void** a, int b, int c, int d, int e);
 void  __cdecl FUN_00ac4440(int a, int b, int c);
-void  __cdecl FUN_00714bc0(void** a, int b, int c, int d, int e);
+extern "C" void  __cdecl CopyPairs_00714bc0(void** a, int b, int c, int d, int e) throw(...);
 struct cColorCtx {
     char pad0[0x10];
     unsigned char* mRGB;   // +0x10
@@ -591,7 +591,7 @@ struct FilterDesc {                                     // the 0x78-byte descrip
   void AssignDescA(const FilterDesc* src);             // 0x006f9520
   void AssignDescB(const FilterDesc* src);             // 0x006f95e0
 };
-void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x0076ffd0
+extern "C" void* __cdecl copy8(void** outEnd, const void* first, const void* last, void* dst, void* endValue) throw(...); // 0x0076ffd0
 void* __cdecl CopyElems8f(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x00714bc0
 struct CFilterChain {
   char pad0[0x120];
@@ -725,15 +725,15 @@ struct StreamCtx {
 // ---- items of slice s006fd520 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-int __cdecl FUN_006fd7d0();  // 0x006fd7d0 (stays in the slice: not this object's)
+extern "C" int __cdecl CommitGraphicsState() throw(...);  // 0x006fd7d0 (stays in the slice: not this object's)
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1667bac[];
 extern "C" char g_1667bad[];
 extern char*      g_vs_begin;      // 0x1628c20
 char* g_vs_end = 0;        // 0x1628c24
-void __cdecl FUN_00777720(void* p, unsigned n, void* out);
-unsigned __cdecl FUN_00777740(void* p);
+extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out) throw(...);
+extern "C" unsigned __cdecl FUN_00777740(void* p) throw(...);
 struct FragElem {                   // 0x1c
     char*    mpBegin;               // +0x00
     char*    mpEnd;                 // +0x04
@@ -1402,7 +1402,7 @@ Vec8& Vec8::Assign(const Vec8* x)
         if ((unsigned)n > (unsigned)have) {
             FUN_00ac4440((int)x->mpBegin, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)mpBegin);
             Elem8* tail = x->mpEnd;
-            FUN_00714bc0((void**)&tail, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)tail,
+            CopyPairs_00714bc0((void**)&tail, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)tail,
                          (int)mpEnd, (int)x);
             mpEnd = mpBegin + n;
             return *this;
@@ -1781,7 +1781,7 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
     int n = (int)((char*)src->v14.end - (char*)src->v14.begin) >> 3;
     v14.Init(n, src->v14.alloc);
     void* endSlot = 0;
-    CopyElems8(&endSlot, src->v14.begin, src->v14.end, v14.begin, endSlot);
+    copy8(&endSlot, src->v14.begin, src->v14.end, v14.begin, endSlot);
     v14.end = endSlot;
   }
   {                                                     // +0x28 vector<4-byte>
@@ -2088,7 +2088,7 @@ void __cdecl FUN_006fd730(int stage, int type, int value)
 // @ 0x006fd990
 void __cdecl FUN_006fd990(void* self)
 {
-    *(void**)((char*)self + 0x14) = (void*)&FUN_006fd7d0;
+    *(void**)((char*)self + 0x14) = (void*)&CommitGraphicsState;
 }
 
 // @ 0x006ff170

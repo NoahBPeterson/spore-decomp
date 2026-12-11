@@ -383,7 +383,7 @@ extern EA::Audio::Eapd::t_symbol gAnythingSymbol;                           // 0
 extern EA::Audio::Eapd::t_symbol gHashXSymbol;                              // 0x016758bc
 extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0x016758a4
 char     CheckCreatureCondition(const void* staticData, uint32_t condA, uint32_t condB); // 0x0099c710
-AnimEventTrackSpan* GetAnimEventTrack(AnimTrackHeader* header, int idx, int fallback);   // 0x0099d2b0
+extern "C" AnimEventTrackSpan* FUN_0099d2b0(AnimTrackHeader* header, int idx, int fallback) throw(...);   // 0x0099d2b0
 void     pd_list(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);      // 0x00a495b0
 }
 
@@ -435,7 +435,7 @@ static inline checkerlib::vector_3 operator*(float s, const checkerlib::vector_3
     return checkerlib::vector_3(s * v.x, s * v.y, s * v.z);
 }
 
-SymbolManager* GetSymbolManager();                                                  // 0x00a67cc0
+extern "C" SymbolManager* FUN_00a67cc0() throw(...);                                                  // 0x00a67cc0
 
 // Retail layout view for nSPCreatureAnim::creature_instance_data fields shifted
 // relative to the dev-PDB header (EventCondition4CC at +0x2a8, Effects at +0x17a0).
@@ -1022,7 +1022,7 @@ extern "C" void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_inst
             int boneFilter = ch->mBoneIdx == 0xff ? -1 : ch->mBoneIdx;
             if (triggerChannel == ch->mChannelId) {
                 AnimTrackSlot* slot = &evalState->mpTrackSlots[triggerChannel];
-                AnimEventTrackSpan* span = GetAnimEventTrack(slot->mpHeader, 0, -1);
+                AnimEventTrackSpan* span = FUN_0099d2b0(slot->mpHeader, 0, -1);
                 uint8_t* framePtr = slot->mpHeader->mpEventTrackBase + span->mDataOffset +
                                     span->mFrameStride * frameIdx;
                 AnimTrackFrameHeader* frame = reinterpret_cast<AnimTrackFrameHeader*>(framePtr);
@@ -1426,19 +1426,19 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
 // @ 0x00a671b0
 extern "C" void sys_vgui_00a671b0(uint32_t a, uint32_t b, uint32_t c) throw(...)
 {
-    GetSymbolManager()->VguiBind(a, b, c);
+    FUN_00a67cc0()->VguiBind(a, b, c);
 }
 
 // @ 0x00a671d0
 extern "C" void EapdBindRemove(EA::Audio::Eapd::t_symbol s) throw(...)
 {
-    GetSymbolManager()->BindX(s);
+    FUN_00a67cc0()->BindX(s);
 }
 
 // @ 0x00a671f0
 EA::Audio::Eapd::t_pd* EA::Audio::Eapd::pd_findbyclass(t_symbol s, t_class* cls)
 {
-    return GetSymbolManager()->FindByClass(s.mHash, s.mpName, cls);
+    return FUN_00a67cc0()->FindByClass(s.mHash, s.mpName, cls);
 }
 
 // @ 0x00a67210
@@ -1447,31 +1447,31 @@ extern "C" void pd_send_bang(uint32_t a, uint32_t b) throw(...)
     EA::Audio::Eapd::t_symbol s;
     s.mpName = reinterpret_cast<const char*>(b);
     s.mHash = a;
-    GetSymbolManager()->SendBang(s);
+    FUN_00a67cc0()->SendBang(s);
 }
 
 // @ 0x00a67230
 void pd_send_float(EA::Audio::Eapd::t_symbol s, float f)
 {
-    GetSymbolManager()->SendFloat(s, f);
+    FUN_00a67cc0()->SendFloat(s, f);
 }
 
 // @ 0x00a67250
 extern "C" void pd_send_symbol(uint32_t a, uint32_t b, uint32_t c, uint32_t d) throw(...)
 {
-    GetSymbolManager()->SendSymbol(a, b, c, d);
+    FUN_00a67cc0()->SendSymbol(a, b, c, d);
 }
 
 // @ 0x00a67280
 extern "C" void pd_list_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f) throw(...)
 {
-    GetSymbolManager()->BindingsListDispatch(a, b, c, d, e, f);
+    FUN_00a67cc0()->BindingsListDispatch(a, b, c, d, e, f);
 }
 
 // @ 0x00a672b0
 extern "C" void pd_typedmess_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f) throw(...)
 {
-    GetSymbolManager()->BindingsTypedmessDispatch(a, b, c, d, e, f);
+    FUN_00a67cc0()->BindingsTypedmessDispatch(a, b, c, d, e, f);
 }
 
 // @ 0x00a672e0
@@ -1604,7 +1604,7 @@ bool SymbolManager::GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbo
 // @ 0x00a675f0
 EA::Audio::Eapd::t_symbol* EA::Audio::Eapd::gensym(t_symbol* out, const char* name)
 {
-    if (!GetSymbolManager()->GetSymbolFromName(name, out))
+    if (!FUN_00a67cc0()->GetSymbolFromName(name, out))
         *out = gEmptySymbol;
     return out;
 }
@@ -1615,7 +1615,7 @@ extern "C" bool pd_bind(void* x, EA::Audio::Eapd::t_symbol s) throw(...)
     KeyValue kv;
     *reinterpret_cast<void* volatile*>(&kv.mValue) = const_cast<char*>(s.mpName);
     uint32_t h = s.mHash;
-    SymbolManager* mgr = GetSymbolManager();
+    SymbolManager* mgr = FUN_00a67cc0();
     kv.mValue = x;
     _ReadWriteBarrier();
     *reinterpret_cast<uint8_t*>(&x) = 0;

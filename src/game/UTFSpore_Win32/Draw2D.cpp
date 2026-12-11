@@ -542,10 +542,10 @@ uint32_t g_fontCount = 0;        // 0x0166ab20
 #pragma intrinsic(_InterlockedExchange)
 extern "C" void* copy_Rec20(const void* first, const void* last, void* dest) throw(...);       // 0x00951bf0  (0x14)
 extern "C" void* uninitialized_copy_Rec20(const void* first, const void* last, void* dest) throw(...);    // 0x00951bb0  (0x14)
-void* copy_rec40(const void* first, const void* last, void* dest);       // 0x00952790  (0x28)
-void* copy_vec40b(void** out, const void* first, const void* last, void* dest, const void* p5); // 0x009527c0
+extern "C" void* FUN_00952790(const void* first, const void* last, void* dest) throw(...);       // 0x00952790  (0x28)
+extern "C" void* FUN_009527c0(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...); // 0x009527c0
 void* fill_rec40(void* dst, uint32_t n, const void* value);              // 0x009529a0  (0x28)
-void  memmove_0fb3210(void* dst, const void* src, uint32_t n);           // 0x00fb3210
+extern "C" void  FUN_00fb3210(void* dst, const void* src, uint32_t n) throw(...);           // 0x00fb3210
 extern "C" void* CopyTableColumns(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...);   // 0x008f05f0
 struct BindElem;
 struct BindPool {
@@ -1705,9 +1705,9 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
     Vertex2D* pEnd = mpEnd;
     Vertex2D* pShifted = pEnd - n;
     void* out = 0;
-    copy_vec40b(&out, pShifted, pEnd, pEnd, position);
+    FUN_009527c0(&out, pShifted, pEnd, pEnd, position);
     mpEnd += n;
-    memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
+    FUN_00fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
     FUN_00c50ad0((Rec20*)pEnd, (Rec20*)pEnd, (Rec20*)pShifted);
     CopyTableColumns((void**)&out, first, last, position, position);
     return;
@@ -1715,7 +1715,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
 
   Vertex2D* pEnd = mpEnd;
   void* out = 0;
-  copy_vec40b(&out, pEnd, pEnd, pEnd, position);
+  FUN_009527c0(&out, pEnd, pEnd, pEnd, position);
   mpEnd += (uint32_t)(pEnd - position);
   CopyTableColumns((void**)&out, first, last, pEnd, position);
   mpEnd += n;
@@ -1750,23 +1750,23 @@ void Vec40Vector::DoInsertValues(Rec40_s0095_2390* position, uint32_t n, const R
   if (n == 0) return;
 
   Rec40_s0095_2390 local;
-  memmove_0fb3210(&local, &value, 0x28);
+  FUN_00fb3210(&local, &value, 0x28);
   uint32_t elemsAfter = (uint32_t)(mpEnd - position);
   if (n < elemsAfter) {
     Rec40_s0095_2390* pEnd = mpEnd;
     Rec40_s0095_2390* pShifted = pEnd - n;
     void* out = 0;
-    copy_vec40b(&out, pShifted, pEnd, pEnd, position);
+    FUN_009527c0(&out, pShifted, pEnd, pEnd, position);
     mpEnd += n;
-    memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x28);
-    copy_rec40(position, position, &local);
+    FUN_00fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x28);
+    FUN_00952790(position, position, &local);
     return;
   }
   Rec40_s0095_2390* pEnd = mpEnd;
   fill_rec40(pEnd, n - elemsAfter, &local);
   mpEnd += n - elemsAfter;
   void* out = 0;
-  copy_vec40b(&out, position, pEnd, mpEnd, position);
+  FUN_009527c0(&out, position, pEnd, mpEnd, position);
   mpEnd += elemsAfter;
   fill_rec40(position, elemsAfter, &local);
 }

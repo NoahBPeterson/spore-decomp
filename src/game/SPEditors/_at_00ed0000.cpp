@@ -169,7 +169,7 @@ void* __cdecl FUN_00ece870(void*, void*);                          // 0x00ece870
 void* __cdecl FUN_00572620(void*, void*);                          // 0x00572620
 void* __cdecl FUN_005cae30(void*, int);                            // 0x005cae30 GetSubCategory
 void* __cdecl FUN_005c2e50(void*, int);                            // 0x005c2e50 GetPageUI
-char  FUN_00ecdb80(void*);                                        // 0x00ecdb80 (thiscall)
+extern "C" char  FUN_00ecdb80(void*) throw(...);                                        // 0x00ecdb80 (thiscall)
 struct Container;
 struct SwatchUIRaw {
     void* CtorEditItem();                                          // 0x00ecf150 (thiscall)
@@ -681,10 +681,10 @@ public:
     void SelectCategory(Category* cat, int one);   // 0x00ed3120 (ret 8)
     bool Setup();                     // 0x00ed3c00
 };
-Any*  __cdecl FUN_00ed1d20(Any* mainWin);                        // 0x00ed1d20 (mainWin -> palette UI)
-void* __cdecl FUN_00ed21f0(void* p);                             // 0x00ed21f0
-void* __cdecl FUN_00ed21d0(void* p);                             // 0x00ed21d0
-void  __cdecl FUN_00ece300(void* item);                          // 0x00ece300
+extern "C" Any*  __cdecl FUN_00ed1d20(Any* mainWin) throw(...);                        // 0x00ed1d20 (mainWin -> palette UI)
+extern "C" void* __cdecl FUN_00ed21f0(void* p) throw(...);                             // 0x00ed21f0
+extern "C" void* __cdecl FUN_00ed21d0(void* p) throw(...);                             // 0x00ed21d0
+extern "C" void  __cdecl FUN_00ece300(void* item) throw(...);                          // 0x00ece300
 void* __cdecl FUN_01137690(Any* p);                              // 0x01137690
 void  __cdecl FUN_00eef810(void* out, void* a, int b, int c);    // 0x00eef810
 void* __cdecl FUN_00ecdbb0(void* p);                             // 0x00ecdbb0
@@ -1007,13 +1007,13 @@ extern void* g_16c7aa4_s00ed_9150;
 void  __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f);
 void  __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step);
 void  __cdecl FUN_00ed9560(int* out, void* pos, int key);
-void* __cdecl FUN_00efc510(void);
+extern "C" void* __cdecl FUN_00efc510(void) throw(...);
 void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
 void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
-char  __fastcall FUN_00b5ca60(void*, int);     // 0xb5ca60 (edx = dummy)
-void* __cdecl FUN_00b18e00(void*);             // 0xb18e00
+extern "C" char  __fastcall FUN_00b5ca60(void*, int) throw(...);     // 0xb5ca60 (edx = dummy)
+extern "C" void* __cdecl FUN_00b18e00_00b18e00(void*) throw(...);             // 0xb18e00
 char  __cdecl FUN_00dd18b0(void*);             // 0xdd18b0
 extern "C" char  __cdecl FUN_00e09ad0(void*) throw(...);             // 0xe09ad0
 void* __fastcall FUN_00f3e8a0(void*, int, int);     // 0xf3e8a0 (edx = dummy)
@@ -1150,7 +1150,7 @@ extern int   EA_Messaging_MessageServer(); // 0x0067dcc0
 extern void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 extern "C" int   FUN_00efc520() throw(...);// 0x00efc520
 extern int   FUN_00f3be60(int);            // 0x00f3be60
-extern void  FUN_00edfda0(int, int*);      // 0x00edfda0
+extern "C" void  f00edfda0(int, int*) throw(...);      // 0x00edfda0
 extern int   FUN_006c0200();               // 0x006c0200
 extern int   FUN_00ee31d0();               // 0x00ee31d0
 extern void  FUN_00f3bfc0();               // 0x00f3bfc0
@@ -3001,7 +3001,7 @@ bool __stdcall FUN_00ed9cd0(int unused)
     if (obj != 0)
         edi = (void*)((FV_ip)(*(void***)obj)[0xc / 4])(obj, 0x17f243b);
 
-    void* ebp = FUN_00b18e00(edi);
+    void* ebp = FUN_00b18e00_00b18e00(edi);
     void* gm = SP::GameInputManager();
     int ebx = (int)((FV_p_s00ed_9150)(*(void***)gm)[0x34 / 4])(gm);
     if (FUN_00efcd90() != 0)
@@ -4007,7 +4007,7 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
             int idx = FUN_00efc520();
             int r = ((::cSim*)*(void**)(g_pMagic + 0x74))->FUN_00f3be60(idx);
             if (r) {
-                FUN_00edfda0(r + 0x78, &a);
+                f00edfda0(r + 0x78, &a);
                 char* snd = (char*)GetSystemAT();
                 void* ar = 0;
                 if (snd)

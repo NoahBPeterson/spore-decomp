@@ -20,7 +20,7 @@ uint32_t gGroundCoverConfigStamp = 0; // 0x01636c20
 uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
-extern "C" float* SampleUnitSphere();                                            // 0x00a816d0
+extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
 extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
 extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
 
@@ -169,7 +169,7 @@ extern "C" void InitEffectsModule6();           // 0x007edc10
 extern "C" void InitEffectsModule7();           // 0x007ee450
 extern "C" void InitEffectsModule8();           // 0x00a99150
 extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
-extern "C" void RegisterEffectPhysics(int, void (*)()); // 0x00aa7fa0
+extern "C" void FUN_00aa7fa0(int, void (*)()) throw(...); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
 // @ 0x007cdb90
@@ -300,7 +300,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             if ((sys->mFlags >> 4 & 1) == 0)
                 v = SampleEffectBox(&cx, emitter->mSpawnParams);
             else
-                v = SampleUnitSphere();
+                v = FUN_00a816d0();
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
             ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
         } else {
@@ -374,8 +374,8 @@ void InitAppEffects()
     InitEffectsModule7();
     InitEffectsModule8();
     AbilityRegister();
-    RegisterEffectPhysics(3, UpdateFloatAnimCallback);
-    RegisterEffectPhysics(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
+    FUN_00aa7fa0(3, UpdateFloatAnimCallback);
+    FUN_00aa7fa0(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
     IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     sGroundCoverConfig = 0;
     if (pm->GetProperty(0xc6db66f9, 0xea5118b1, &sGroundCoverConfig))

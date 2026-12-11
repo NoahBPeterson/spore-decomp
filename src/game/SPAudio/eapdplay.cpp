@@ -5,7 +5,7 @@
 #include "game/types.h"
 #include <math.h>
 struct S_00a47f90;
-bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
     void* Handle();  // 0x00a649a0
 };
@@ -726,7 +726,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* System_GetAllocator();                                 // 0xa67cb0
+extern "C" void* FUN_00a67cb0() throw(...);                                 // 0xa67cb0
 }
 }
 }
@@ -740,7 +740,7 @@ unsigned eapd_rand(unsigned n);                              // 0xa5ec90
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* Play_GetUpdateManager();                               // 0xa67ce0
+extern "C" void* FUN_00a67ce0() throw(...);                               // 0xa67ce0
 }
 }
 }
@@ -931,7 +931,7 @@ t_play* play_new(uint32_t nameHash, const char* name, void* unused3, int argc, P
     if (!bHaveFirst && !bDynamic)
         return 0;
 
-    void* allocator = System_GetAllocator();
+    void* allocator = FUN_00a67cb0();
     void* voiceMgr = GetVoiceManager();
     void* instance = EA::Audio::Eapd::canvas_getcurrentinstance();
     t_play* x = (t_play*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpPlayClass);
@@ -959,7 +959,7 @@ void play_start(t_play* x, float time)
 {
     x->play.Start(time);
     if (!x->pUpdateCallback) {
-        PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
+        PlayUpdateManager* mgr = (PlayUpdateManager*)FUN_00a67ce0();
         x->pUpdateCallback = mgr->AddCallback(x, (void*)play_update);
     }
 }
@@ -971,7 +971,7 @@ void play_startselect(t_play* x, float group, float time)
 {
     x->play.StartSelect((unsigned)group, time);
     if (!x->pUpdateCallback) {
-        PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
+        PlayUpdateManager* mgr = (PlayUpdateManager*)FUN_00a67ce0();
         x->pUpdateCallback = mgr->AddCallback(x, (void*)play_update);
     }
 }

@@ -542,7 +542,7 @@ void FUN_0085a9f0();                    // 0x0085a9f0
 
 // ---- items of slice s0085cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00865450(void *) throw(...);
-extern "C" void f_00866700(void *);
+extern "C" void FUN_00866700(void *) throw(...);
 extern "C" void f_008594d0(void);
 extern "C" void f_0085ee50(void *);
 extern "C" void f_00859980(void *);
@@ -2373,7 +2373,7 @@ static __declspec(noinline) void FUN_0085cf30(void *param_1)
             s->f14 = (i32)c->f5cc;
         }
         if (c->f6c != 0 || c->f68 != 0) {
-            f_00866700(param_1);
+            FUN_00866700(param_1);
             s->f18 = (i32)c->f5cc;
         }
     }

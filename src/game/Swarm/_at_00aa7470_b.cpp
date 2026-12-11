@@ -7,7 +7,7 @@ extern int         DAT_015655dc[];    // dword table
 #define VTP(obj, off)   (*(void**)((char*)(*(void**)(obj)) + (off)))
 
 // @ 0x00aa7fa0
-void __cdecl FUN_00aa7fa0(int index, int value)
+extern "C" void __cdecl FUN_00aa7fa0(int index, int value) throw(...)
 {
     DAT_015655dc[index] = value;
 }

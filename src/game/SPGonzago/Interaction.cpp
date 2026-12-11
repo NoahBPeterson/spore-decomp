@@ -205,7 +205,7 @@ struct cInteraction {
   SlotIter* RemoveTarget(SlotIter* out, SlotVector* vec, u32 index);
 };
 struct cInteractionTarget;
-SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector* b, u32 bi, void* value);
+extern "C" SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector* b, u32 bi, void* value) throw(...);
 // ---- items of slice s00abe110 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

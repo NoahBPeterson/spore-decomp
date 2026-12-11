@@ -256,7 +256,7 @@ struct cRefCounted {
   PV(2)
   virtual void Close(int a);  // +0xc
 };
-void DestroyWindowTree(void* p);           // FUN_008076f0
+extern "C" void FUN_008076f0(void* p) throw(...);           // FUN_008076f0
 namespace SP {
 EA::Messaging::IMessageServer* MessageServer();
 }
@@ -2304,7 +2304,7 @@ void SP::cGraphicsTab_s005f_f230::Shutdown()
 {
   if (mpWindow) mpWindow->RemoveWinProc(mWinProc);
   if (mpA) {
-    DestroyWindowTree(mpA);
+    FUN_008076f0(mpA);
     mpA = 0;
     mpWindow = 0;
     mpC = 0;

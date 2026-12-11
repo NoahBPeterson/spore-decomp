@@ -414,7 +414,7 @@ namespace core {
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl FUN_0116ff30(float* a, float* b);   // 0x0116ff30
+extern "C" void __cdecl FUN_0116ff30(float* a, float* b) throw(...);   // 0x0116ff30
 }
 }
 }

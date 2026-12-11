@@ -203,15 +203,15 @@ struct cAnimationCurve {                                   // size 0x28
     }
 };
 cAnimationCurve* __cdecl uninit_copy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);  // 0x00aa1d70
-cAnimationCurve* __cdecl destroy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);      // 0x00aa1bf0
+extern "C" cAnimationCurve* __cdecl FUN_00aa1bf0(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest) throw(...);      // 0x00aa1bf0
 void __cdecl uninit_fill_n_curves(cAnimationCurve* first, uint32_t n, const cAnimationCurve* value);               // 0x00aa1ec0
 cAnimationCurve* __cdecl copy_backward_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* destEnd); // 0x00aa1e60
 void __cdecl fill_curves(cAnimationCurve* first, cAnimationCurve* last, const cAnimationCurve* value);             // 0x00aa1e10
-cAnimationCurve** __cdecl uninit_copy_it_curves(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra); // 0x00aa1d30
+extern "C" cAnimationCurve** __cdecl FUN_00aa1d30(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra) throw(...); // 0x00aa1d30
 inline cAnimationCurve* uninitialized_move_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest)
 {
     cAnimationCurve* d = uninit_copy_curves(first, last, dest);
-    destroy_curves(first, last, dest);
+    FUN_00aa1bf0(first, last, dest);
     return d;
 }
 struct IOStream {
@@ -738,7 +738,7 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
             cAnimationCurve* const pEnd = mpEnd;
             if (n < nExtra) {
                 cAnimationCurve* newEnd;
-                uninit_copy_it_curves(&newEnd, mpEnd - n, mpEnd, mpEnd, position);
+                FUN_00aa1d30(&newEnd, mpEnd - n, mpEnd, mpEnd, position);
                 mpEnd += n;
                 copy_backward_curves(position, pEnd - n, pEnd);
                 fill_curves(position, position + n, &temp);

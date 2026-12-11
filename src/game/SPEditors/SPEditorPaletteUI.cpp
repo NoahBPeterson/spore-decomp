@@ -661,7 +661,7 @@ class cSPPaletteUI_s005c_b060 : public IWinProc_s005c_b060, public EA::RefCountV
 // ---- items of slice s005cb060 end
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* CopyImpl(void* first, void* last, void* dest);
+extern "C" void* FUN_005c9850(void* first, void* last, void* dest) throw(...);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
@@ -1109,7 +1109,7 @@ void* VecAutoRef::erase(void* first, void* last)
     };
     struct Ops {
         static AutoRef* copy(AutoRef* first, AutoRef* last, AutoRef* result) {
-            return (AutoRef*)CopyImpl(first, last, result);
+            return (AutoRef*)FUN_005c9850(first, last, result);
         }
         static void destruct(AutoRef* first, AutoRef* last) {
             for (; first < last; ++first)

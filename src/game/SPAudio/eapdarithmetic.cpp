@@ -5,9 +5,9 @@
 #include "game/types.h"
 #include <math.h>
 struct S_00a47f30;
-bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f10;
-bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_class* class_new(EA::Audio::Eapd::t_symbol, void*, void*, int, int, int, int, int); } } }  // 0x00a48f00

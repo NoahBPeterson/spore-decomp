@@ -133,7 +133,7 @@ void* CreateObject(size_t nSize, const char* pName);
 extern void* gVtableGamePlant;
 extern void* g_vtable_0148657c;
 struct PlantComponent { };
-void* GetEffectManager_00b33f40();
+extern "C" void* FUN_00b33f40() throw(...);
 // ---- items of slice s00e8d0e0 end
 
 // @ 0x00e8d0e0
@@ -169,7 +169,7 @@ cGamePlantView::~cGamePlantView()
     }
     if (mpAnimated != nullptr) {
         ((cAnimatingCreature_s00a0_3da0*)mpAnimated)->FUN_00a04af0(nullptr);
-        void* manager = GetEffectManager_00b33f40();
+        void* manager = FUN_00b33f40();
         ((void (__thiscall*)(void*, cAnimatingCreature*))(*(void***)manager)[0x3c / 4])(manager, mpAnimated);
         cAnimatingCreature* old = mpAnimated;
         if (old != nullptr) {

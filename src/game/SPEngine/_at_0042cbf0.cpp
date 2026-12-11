@@ -120,7 +120,7 @@ WString& WString::append(size_t n, char16 c) {
 }
 
 // @ 0x0042d3f0
-const char16* RFindChar(const char16* first, const char16* last, char16 c) {
+extern "C" const char16* RFindChar(const char16* first, const char16* last, char16 c) throw(...) {
     const char16* p = last;
     while (--p >= first) {
         if (*p == c) return p;

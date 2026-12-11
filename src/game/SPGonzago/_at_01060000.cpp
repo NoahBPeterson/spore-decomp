@@ -72,7 +72,7 @@ struct FeedItemS {
 struct UIntVecS {
 };
 void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
-void* __cdecl FUN_00f14120(void* self, void* fmt, ...); // 0x00f14120
+extern "C" void* __cdecl FUN_00f14120(void* self, void* fmt, ...) throw(...); // 0x00f14120
 void* __cdecl FUN_010634b0(void* self, void* a, float b);  // 0x010634b0
 void  __cdecl FUN_00807cb0(void* a, void* b, int c);   // 0x00807cb0
 // ---- items of slice s01063a10 end

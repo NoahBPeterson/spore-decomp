@@ -106,8 +106,8 @@ extern char vtbl_SimContentValidationSummarizer;
 extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
 extern "C" void __cdecl RBTreeInsert_009216a0(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int) throw(...); // 0x009216a0
 extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
-extern void __cdecl ResetChildWindowCache();                           // 0x00962be0
-extern void __cdecl CopyBackwardPtrs(void *, void *, void *);          // 0x005c1dc0
+extern "C" void __cdecl FUN_00962be0() throw(...);                           // 0x00962be0
+extern "C" void __cdecl FUN_005c1dc0(void *, void *, void *) throw(...);          // 0x005c1dc0
 extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
 extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
@@ -345,7 +345,7 @@ struct LayoutManagerOps : public cSPUILayoutManager {
 };
 
 extern bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p); // 0x00810d30
-extern bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b);      // 0x00812210
+extern "C" bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b) throw(...);      // 0x00812210
 
 static inline const int &MaxIntRef(const int &a, const int &b) { return (a < b) ? b : a; }
 
@@ -600,7 +600,7 @@ void __thiscall SerCollectionTail::OnUnloadCollection()
             reinterpret_cast<SerAutoUpdateVtbl *>(coll->mAutoUpdate)->Unregister(&k1, listener);
         }
     }
-    ResetChildWindowCache();
+    FUN_00962be0();
     if (mpReloadCallback) {
         typedef void (__cdecl *ReloadFn)(void *, cSPUILayout *, int);
         reinterpret_cast<ReloadFn>(mpReloadCallback)(mpReloadCallbackContext, mpReloadLayoutContext, 0);
@@ -1037,7 +1037,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
             if (last)
                 last->AddRef();
         }
-        CopyBackwardPtrs(pos, mEnd - 1, mEnd);
+        FUN_005c1dc0(pos, mEnd - 1, mEnd);
         RefCountedObj *v = *src;
         RefCountedObj *old = *pos;
         if (v != old) {
@@ -1294,7 +1294,7 @@ void __thiscall PtrVec::swap(PtrVec &rhs)
 // @ 0x00811ad0
 __declspec(noinline) void cSPUILayout::Shutdown(bool immediate)
 {
-    ResetChildWindowCache();
+    FUN_00962be0();
     cSPUILayoutObjectCollection *c = mpObjectCollection.mpObject;
     if (!c)
         return;
@@ -1332,7 +1332,7 @@ void cSPUILayoutObjectCollection::OnLoad()
         typedef void (__cdecl *ReloadFn)(void *, cSPUILayout *, int);
         reinterpret_cast<ReloadFn>(mpReloadCallback)(mpReloadCallbackContext, mpReloadLayoutContext, 1);
     }
-    ResetChildWindowCache();
+    FUN_00962be0();
     if ((mSerFlags & 1) != 0) {
         SerAutoUpdateVtbl *au = static_cast<SerAutoUpdateVtbl *>(
         mService->FindPluginImplementing(static_cast<InterfaceId>(0x2fbf2058)));
@@ -1460,7 +1460,7 @@ void *__thiscall LayoutHelper::ScalarDestroyLayout(u8 flag)
 // @ 0x008120d0
 bool cSPUILayout::Init(const Key &key, bool b, unsigned int c)
 {
-    ResetChildWindowCache();
+    FUN_00962be0();
     cSPUILayoutObjectCollection *coll = g_spLayoutManager->OpenLayout(key);
     cSPUILayoutObjectCollection *old = mpObjectCollection.mpObject;
     if (coll != old) {
@@ -1517,7 +1517,7 @@ static __forceinline int CompareStringSlicesInt(const StringSlice *a, const Stri
 }
 
 // @ 0x00812210
-bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b)
+extern "C" bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b) throw(...)
 {
     return CompareStringSlicesInt(a, b) < 0;
 }

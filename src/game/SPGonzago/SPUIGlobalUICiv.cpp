@@ -90,7 +90,7 @@ extern "C" void  __cdecl SetModelTypeKey(u32 key, void* value) throw(...);      
 int*  __cdecl Property_GetInt(void* prop);                          // 0x0041e990
 void  __cdecl FUN_00c35310(void* self);                             // 0x00c35310
 u8    __cdecl FUN_00ba9d60(void* a, void* b);                       // 0x00ba9d60
-void* __cdecl FUN_006abf00();                                       // 0x006abf00
+extern "C" void* __cdecl FUN_006abf00() throw(...);                                       // 0x006abf00
 void  __cdecl FUN_00dd6740(void* a, void* b, u32 c);                // 0x00dd6740
 void  __cdecl FUN_00579bd0(void* a, void* b, u32 c);                // 0x00579bd0
 void  __cdecl EA_ConvertToString16(void* out, void* in, u32 n);     // 0x0093c5a0

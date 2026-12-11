@@ -42,10 +42,10 @@ t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
                     int size, int a5, int a6, int a7);                // 0x00a48ea0
 }
 namespace Eapd {
-byte      class_doaddfloat(t_class* c, void* fn);                     // 0x00a47f30
+extern "C" byte      FUN_00a47f30(t_class* c, void* fn) throw(...);                     // 0x00a47f30
 }
 namespace Eapd {
-byte      class_addlist(t_class* c, void* fn);                        // 0x00a47f70
+extern "C" byte      FUN_00a47f70(t_class* c, void* fn) throw(...);                        // 0x00a47f70
 }
 namespace Eapd {
 bool      class_addmethod_m(t_class* c, void* fn, t_symbol name, int a4, int a5); // 0x00a48a80 (trailing free method)
@@ -82,8 +82,8 @@ extern "C" byte x_menu_setup(void) throw(...)
     gpMenuClass = class_new(*p, (void*)menu_new, (void*)menu_free, 0x3c, 0, 9, 0);
     byte ok = gpMenuClass != 0;
     ok &= 1;
-    ok &= class_doaddfloat(gpMenuClass, (void*)menu_float);
-    ok &= class_addlist(gpMenuClass, (void*)menu_list);
+    ok &= FUN_00a47f30(gpMenuClass, (void*)menu_float);
+    ok &= FUN_00a47f70(gpMenuClass, (void*)menu_list);
     p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "append");
     ok &= class_addmethod_m(gpMenuClass, (void*)menu_append, *p, 9, 0);
     p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "clear");

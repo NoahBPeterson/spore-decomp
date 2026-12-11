@@ -857,7 +857,7 @@ void basic_string_s0047_4bd0::RangeInitialize(uint n)
 }  // namespace eastl
 
 // @ 0x00475ef0
-E12* UninitCopy12(E12* first, E12* last, E12* dest)
+extern "C" E12* UninitCopy12_00475ef0(E12* first, E12* last, E12* dest) throw(...)
 {
     E12* result = dest;
     for (E12* p = first; p != last; ++p, ++result) {
@@ -1001,7 +1001,7 @@ void Vec12::Elem12Insert(E12_s0047_8930* position, uint n, const E12_s0047_8930&
         } else {
             Construct12Range(mpEnd, n - tail, &v);
             mpEnd += n - tail;
-            UninitCopy12((E12*)position, (E12*)oldEnd, (E12*)mpEnd);
+            UninitCopy12_00475ef0((E12*)position, (E12*)oldEnd, (E12*)mpEnd);
             mpEnd += tail;
             for (E12_s0047_8930* w = position; w != oldEnd; ++w) *w = v;
         }

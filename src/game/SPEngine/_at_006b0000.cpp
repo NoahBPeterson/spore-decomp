@@ -259,12 +259,12 @@ int __cdecl ConvertEncoding6(const char*, int, int, void*, int*, int);   // 0x93
 bool __cdecl FUN_0087da90(void*, const void*);
 int __cdecl FUN_WriteUint16(void*, void*, int, int);   // 0x93a9d0
 int __cdecl FUN_WriteUint32(void*, void*, int, int);   // 0x93aa70
-int __cdecl FUN_IO_Field1(void*, void*);               // 0x6980c0
-int __cdecl FUN_IO_Field2(void*, void*);               // 0x6980e0
+extern "C" int __cdecl FUN_006980c0(void*, void*) throw(...);               // 0x6980c0
+extern "C" int __cdecl FUN_006980e0(void*, void*) throw(...);               // 0x6980e0
 int __cdecl FUN_ReadUint16_93a700(void*, void*, int, int);  // 0x93a700
 int __cdecl FUN_ReadInt32(void*, void*, int, int);          // 0x93a780
-int __cdecl FUN_IO_ReadField1(void*, void*);                // 0x698120
-int __cdecl FUN_IO_ReadField2(void*, void*);                // 0x698140
+extern "C" int __cdecl FUN_00698120(void*, void*) throw(...);                // 0x698120
+extern "C" int __cdecl FUN_00698140(void*, void*) throw(...);                // 0x698140
 struct WString {                                                  // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -390,7 +390,7 @@ extern const float        DAT_016062b8_s006b_a2f0;                             /
 extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
 extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
-void* __cdecl FUN_00453b20(Matrix3*, int, float);                   // builds a Matrix3
+extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float) throw(...);                   // builds a Matrix3
 void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
 struct PropList {
@@ -732,8 +732,8 @@ uint32_t BasisM::Save(void* io)
         float v = m10;
         FUN_WriteUint32(io, &v, 1, 0);
     }
-    if (f & 2) FUN_IO_Field1(io, &rot);
-    if (f & 4) FUN_IO_Field2(io, &f4);
+    if (f & 2) FUN_006980c0(io, &rot);
+    if (f & 4) FUN_006980e0(io, &f4);
     return (uint32_t)io;
 }
 
@@ -749,8 +749,8 @@ uint32_t BasisM::Load(void* io)
     count = 0;
     FUN_ReadUint16_93a700(io, this, 1, 0);
     if (flags & 1) FUN_ReadInt32(io, &m10, 1, 0);
-    if (flags & 2) FUN_IO_ReadField1(io, &rot);
-    if (flags & 4) FUN_IO_ReadField2(io, &f4);
+    if (flags & 2) FUN_00698120(io, &rot);
+    if (flags & 4) FUN_00698140(io, &f4);
     return (uint32_t)io;
 }
 
@@ -910,7 +910,7 @@ Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other)
 void MatOwner::SetA(int a, float b)
 {
     Matrix3 tmp;
-    void* r = FUN_00453b20(&tmp, a, b);
+    void* r = Matrix33FromAxisAngle(&tmp, a, b);
     Matrix3 m;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(r)));
     ((::cTransform*)this)->PreRotate((*(Matrix3_s005b_5110 const*)(&m)));
@@ -999,7 +999,7 @@ void XForm2::PreRotateY(float angle)
 void XForm2::SetA(int a, float b)
 {
     Matrix3 tmp;
-    void* r = FUN_00453b20(&tmp, a, b);
+    void* r = Matrix33FromAxisAngle(&tmp, a, b);
     Matrix3 m;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(r)));
 

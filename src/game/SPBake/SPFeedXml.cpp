@@ -45,7 +45,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 
 namespace EA {
 namespace StdC {
-unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);            // 0x0092d710
+extern "C" unsigned __int64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base) throw(...);            // 0x0092d710
 }
 }
 
@@ -391,7 +391,7 @@ namespace SP { namespace Feed {
 void HandshakeParserRetail::EndAuthorID()
 {
     if (mpCurFeed)
-        mpCurFeed->mnAuthorID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
+        mpCurFeed->mnAuthorID = EA::StdC::FUN_0092d710(mCharacterData.c_str(), 0, 10);
 }
 }}  // namespace SP::Feed
 
@@ -490,7 +490,7 @@ namespace SP { namespace Feed {
 void HandshakeParserRetail::EndNextID()
 {
     if (mpHandshakeData)
-        mpHandshakeData->mnNextID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
+        mpHandshakeData->mnNextID = EA::StdC::FUN_0092d710(mCharacterData.c_str(), 0, 10);
 }
 }}  // namespace SP::Feed
 
@@ -499,7 +499,7 @@ namespace SP { namespace Feed {
 void HandshakeParserRetail::EndUserID()
 {
     if (mpHandshakeData)
-        mpHandshakeData->mnUserID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
+        mpHandshakeData->mnUserID = EA::StdC::FUN_0092d710(mCharacterData.c_str(), 0, 10);
 }
 }}  // namespace SP::Feed
 

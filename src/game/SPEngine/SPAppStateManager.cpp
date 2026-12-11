@@ -54,10 +54,10 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
-extern "C" void* __cdecl FUN_0052df30(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
+extern "C" void* __cdecl ErrorStringCtor(void* self, const char* msg, ...) throw(...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
-static __forceinline void ThrowCError(const char* msg) { char e[0x10]; FUN_0052df30(e, msg); FUN_011e0912(e, g_14f9174); }
+static __forceinline void ThrowCError(const char* msg) { char e[0x10]; ErrorStringCtor(e, msg); FUN_011e0912(e, g_14f9174); }
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new[](size_t size);
 void  operator delete(void* p);
@@ -175,7 +175,7 @@ cMessageServer* MessageServer();                                               /
 void* EffectsManager();                                                        // 0x0067ddd0
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
-void __cdecl FUN_008df050(void* first, void* last, void* result);              // 0x008df050
+extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result) throw(...);              // 0x008df050
 void* __cdecl FUN_007e1830(void* first, void* last, void* dst);                // 0x007e1830
 void  __cdecl FUN_007e18d0(void* first, void* last, void* dst);                // 0x007e18d0
 void StateNameMap_find(void* map, void* out, const eastl::string8* key);       // 0x007e2ea0
@@ -184,7 +184,7 @@ void UintVec_DoInsertValue(void* vec, uint32_t* pos, const uint32_t* value);   /
 
 namespace EA {
 namespace ArgScript {
-void MakeCaseInsensitive(eastl::string8* s); // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8* s) throw(...); // 0x008409b0
 }
 }
 
@@ -616,7 +616,7 @@ struct RefEntryIt {
 };
 
 // @ 0x007e17a0
-RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest)
+extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest) throw(...)
 {
     RefEntryIt result(dest);
     for (; first != last; ++first, ++result)
@@ -1000,7 +1000,7 @@ struct StateNameNode {
 int cAppStateManagerOps::StateIDFromNameView(const char* name)
 {
     mLCName.assign(name, name + strlen(name));
-    EA::ArgScript::MakeCaseInsensitive(&mLCName);
+    EA::ArgScript::MakeCaseInsensitive_008409b0(&mLCName);
     StateNameNode* it[2];
     cStateNameMap* map = (cStateNameMap*)&mStateNameMap;
     map->find(it, &mLCName);
@@ -1067,7 +1067,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
             AddRefObj(last);
             e->flag = e[-1].flag;
         }
-        FUN_008df050(pos, e - 1, e);
+        AutoRefMoveBackward(pos, e - 1, e);
         RefObj* nv = value->p;
         RefObj* ov = pos->p;
         if (nv != ov) {
@@ -1716,7 +1716,7 @@ void cStateCommand::OnEndBlock(char arg)
     if (arg == 0) {
         int count = (int)mMgr->mActionsList.size();
         ((cActionsVecPush*)&mMgr->mActionsList)->push_back(*(cActionsLocal*)&mMgr->mCurrentActions);
-        EA::ArgScript::MakeCaseInsensitive(&mMgr->mCurrentName);
+        EA::ArgScript::MakeCaseInsensitive_008409b0(&mMgr->mCurrentName);
         *((cNameMapView*)&mMgr->mStateNameMap)->operator_idx(&mMgr->mCurrentName) = mMgr->mCurrentStateID;
         *((cIdMapView*)&mMgr->mStateActionsMap)->operator_idx(&mMgr->mCurrentStateID) = count;
         cStateCommand* __restrict self = this;

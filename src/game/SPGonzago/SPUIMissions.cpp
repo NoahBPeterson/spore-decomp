@@ -487,6 +487,9 @@ struct cUIMissionCard {
     void UpdateDetails(char flag); // 0x00e17c10
     void Update();          // 0x00e17d70
     void Setup(void *mission, char a, char b); // 0x00e17f40
+    void UpdateFromMission(void *m); // 0x00e16090
+    void SetMissionSub(void *m);     // 0x00e17570
+    void InitForCreature(int a, int state); // 0x00e133b0
     void ResizeToContent(int a, int state); // 0x00e13b50
 };
 struct cPanelHead0c {               // +0x00
@@ -1169,6 +1172,7 @@ struct AnimTmp { uint32_t d[0x1f]; ~AnimTmp(); };     // dtor body 0x59a1e0
 struct Vec2 { float x, y; Vec2(float a, float b) : x(a), y(b) {} };
 class cSPUILayout_s00e1_2f80 { public:
   void Shutdown(int);          // 0x811ad0
+  void SetVisibility(int);     // 0x810590
 };
 struct cUICard_s00e1_2f80 {
   void*    vtbl;    // +0x00
@@ -1198,8 +1202,8 @@ struct cUICard_s00e1_2f80 {
   bool HandleMessage(int unused, void* msg);  // 0xe130b0
 };
 extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b) throw(...);   // 0x806e40
-IWinExt*   __cdecl QueryWinExt(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
-IWinButton* __cdecl CastWinButton(IWindow_s00e1_2f80* w);                              // 0x5ca960
+extern "C" IWinExt*   __cdecl FUN_005e1fd0(IWindow_s00e1_2f80** ref) throw(...);                              // 0x5e1fd0
+extern "C" IWinButton* __cdecl FUN_005ca960(IWindow_s00e1_2f80* w) throw(...);                              // 0x5ca960
 AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, const Vec2& size,
                                                     float duration, float from, int type);   // 0x7f8230
 struct cUIMissionCard_s00e1_2f80 : cUICard_s00e1_2f80 {
@@ -2300,7 +2304,7 @@ template<class T> struct RefPtr {
 typedef RefPtr<cSPUIRelationshipStrip_s00e1_5c00> StripPtr;
 typedef RefPtr<cSPUILayout_s00e1_5c00> LayoutPtr;
 void SetImageFromLayout(IWindow_s00e1_5c00* w, void* cache, int layoutId, int flags);   // 0x00806a60 (cdecl)
-IWinText* CastToText(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
+extern "C" IWinText* FUN_005994b0(IWindow_s00e1_5c00* w) throw(...);                                            // 0x005994b0 (cdecl)
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
 class cImageCacheOwner {
 public:
@@ -3063,7 +3067,7 @@ void cUICard_s00e1_2f80::Teardown()
 void cUICard_s00e1_2f80::SetVisible(int v)
 {
   if (p1c) {
-    ((cSPUILayout*)p1c)->SetVisibility(v);
+    ((cSPUILayout_s00e1_2f80*)p1c)->SetVisibility(v);
     void* q = p24;
     if (q) ((void(__thiscall*)(void*, int, int))Vt(q)[0x7c / 4])(q, 1, v);
   }
@@ -3117,14 +3121,14 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   if (p2c && p2c->GetCaption()) {
     IWindow_s00e1_2f80* dw = p2c;
     dw->SetLayoutLocation(dw->GetArea().left, y);
-    QueryWinExt(&p2c)->SetOption(true);
+    FUN_005e1fd0(&p2c)->SetOption(true);
     const Rect& d = p2c->GetArea();
     y = (d.bottom - d.top) + y;
   }
   IWindow_s00e1_2f80* cw = p34;
   cw->SetLayoutLocation(cw->GetArea().left, y);
   bool notMode = SP::GetCurrentGameMode() != 0x1654c10;
-  IWinExt* ext = QueryWinExt(&p34);
+  IWinExt* ext = FUN_005e1fd0(&p34);
   if (notMode) ext->SetOption(true);
   const Rect& c = p34->GetArea();
   float y2 = (c.bottom - c.top) + c.top;
@@ -3181,7 +3185,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   }
   IWindow_s00e1_2f80* bw = DoVcallF0(0x5397388);
   if (bw) {
-    IWinButton* btn = CastWinButton(bw);
+    IWinButton* btn = FUN_005ca960(bw);
     if (btn) btn->Command(4, 1);
   }
 }
@@ -4083,7 +4087,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
             rc.x1 = rc.x2;
             wCount->SetLayoutArea(rc);
         } else {
-            IWinText* t = CastToText(wCount);
+            IWinText* t = FUN_005994b0(wCount);
             if (t)
                 t->SetEnabled(0);
         }
@@ -4482,7 +4486,7 @@ void cUIMissionCard::UpdateDetails(char flag)
         } else {
             sub = 0;
         }
-        ((cMissionPanel*)this)->FUN_00e17570(sub);
+        SetMissionSub(sub);
         break;
     }
     case 0x1654c00:
@@ -4496,26 +4500,26 @@ void cUIMissionCard::UpdateDetails(char flag)
         } else {
             sub = 0;
         }
-        ((cMissionTracker*)this)->FUN_00e16090((IMission*)sub);
+        UpdateFromMission(sub);
         break;
     }
     }
     if (flag == 0) {
         if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x64 / 4])(m_mission)) {
             if (m_collapsed != 0) {
-                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 1);
+                InitForCreature(1, 1);
             } else {
                 ResizeToContent(1, 1);
             }
         } else if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x68 / 4])(m_mission)) {
             if (m_collapsed != 0) {
-                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 2);
+                InitForCreature(1, 2);
             } else {
                 ResizeToContent(1, 2);
             }
         } else {
             if (m_collapsed != 0) {
-                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 0);
+                InitForCreature(1, 0);
             } else {
                 ResizeToContent(1, 0);
             }

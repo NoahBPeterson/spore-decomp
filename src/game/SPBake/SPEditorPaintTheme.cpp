@@ -62,7 +62,7 @@ class cIModelWorld;
 }  // namespace SP
 
 // ---- External helpers and retail globals ----
-extern "C" char GetPropertyAsBoolArray(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr); // 0x006a0760
+extern "C" char FUN_006a0760(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr) throw(...); // 0x006a0760
 extern "C" void GetPropertyAsKeyArray(SP::cPropertyList* list, uint32_t id, void* outData, int* outCount); // 0x006a0ae0
 extern "C" void GetPropertyAsIntArray(SP::cPropertyList* list, uint32_t id, int* outCount, int** outData); // 0x006a0900
 extern "C" void GetFloatProperty(SP::cPropertyList* list, uint32_t id, float* out);                 // 0x0040cf10
@@ -1254,7 +1254,7 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cMWModel* model, SP::cIModelWorld*
     int maskCount = 0;
     uint8_t* maskFlags = 0;
     if (propList != 0)
-        GetPropertyAsBoolArray(propList, 0xf21a7bdc, &maskCount, &maskFlags);
+        FUN_006a0760(propList, 0xf21a7bdc, &maskCount, &maskFlags);
     if (model == 0 || world == 0)
         return;
     eastl::vector<int, eastl::sp_vector_allocator> regions;
@@ -1610,7 +1610,7 @@ void SP::cSPEditorPaintThemeRetail::SetRegionColor(cSPColorRGB color, uint32_t r
         uint8_t* regionMask;
         regionMask = 0;
         count = 0;
-        GetPropertyAsBoolArray(list.mpObject, 0xf21a7bdc, &count, &regionMask);
+        FUN_006a0760(list.mpObject, 0xf21a7bdc, &count, &regionMask);
         for (int i = 0; i < count; i++) {
             if (regionMask[i] == 1) {
                 PaintMapEntry* node = reinterpret_cast<PaintRegionMapOps_004b3c70*>(&mPropTheme)->find(i);
@@ -1920,7 +1920,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractRegionPaintData(SP::cSPEditorModel* m
         PropertyListRef p21(n30[j]);
         uint8_t* p6 = 0;
         int n6 = 0;
-        GetPropertyAsBoolArray(p21.mpObject, 0xf21a7bdc, &n6, &p6);
+        FUN_006a0760(p21.mpObject, 0xf21a7bdc, &n6, &p6);
         for (int k = 0; k < n6; ++k) {
             if (p6[k] == 1) {
                 SP::tSPEditorPaint entry;

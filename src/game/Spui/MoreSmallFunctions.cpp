@@ -15,7 +15,7 @@ void AnimInfoVector_s007f_6d50::Destroy() {
 
 // @ 0x007f93e0
 extern unsigned int g_0164b1f8;
-unsigned int FUN_007f93e0() { return g_0164b1f8; }
+extern "C" unsigned int FUN_007f93e0() throw(...) { return g_0164b1f8; }
 
 // @ 0x00802a20
 struct M_00802a20_0096acd0 { };
@@ -23,20 +23,20 @@ struct RawInitObj_s0080_2a20 { char pad[40]; M_00802a20_0096acd0* p; void SetCon
 void RawInitObj_s0080_2a20::SetConsoleCap(int a0) { if (p) ((::ConsoleWindow*)p)->SetRegion(a0); }
 
 // @ 0x008052f0
-void FUN_007fd140();
-void FUN_008052f0() { FUN_007fd140(); }
+extern "C" void RefCountAdd() throw(...);
+extern "C" void FUN_008052f0() throw(...) { RefCountAdd(); }
 
 // @ 0x00805300
-void FUN_007fcff0();
-void FUN_00805300() { FUN_007fcff0(); }
+extern "C" void RefCountRelease() throw(...);
+extern "C" void FUN_00805300() throw(...) { RefCountRelease(); }
 
 // @ 0x0080a310
 void FUN_0080a1a0();
-void FUN_0080a310() { FUN_0080a1a0(); }
+extern "C" void FUN_0080a310() throw(...) { FUN_0080a1a0(); }
 
 // @ 0x0080ff20
 extern unsigned char g_0164cf58;
-unsigned char FUN_0080ff20() { return g_0164cf58; }
+extern "C" unsigned char FUN_0080ff20() throw(...) { return g_0164cf58; }
 
 // @ 0x00810df0
 struct Obj00810df0 { virtual void v0(){}
@@ -51,7 +51,7 @@ void Tree00810df0::Erase(Node00810df0* n) {
 
 // @ 0x0081d470
 void FUN_00b1fbf0();
-void FUN_0081d470() { FUN_00b1fbf0(); }
+extern "C" void FUN_0081d470() throw(...) { FUN_00b1fbf0(); }
 
 // @ 0x00828010
 #pragma pack(push, 1)
@@ -61,16 +61,16 @@ void cSPUIPropertyLayout_s0082_8010::SetAutoUpdateInterval(float a0) { field = a
 
 // @ 0x0082e4a0
 extern unsigned int g_0164e8f8;
-unsigned int FUN_0082e4a0() { return g_0164e8f8; }
+extern "C" unsigned int FUN_0082e4a0() throw(...) { return g_0164e8f8; }
 
 // @ 0x0082e4b0
 extern unsigned int g_0164e8f8;
-void FUN_0082e4b0(unsigned int p0) { g_0164e8f8 = p0; }
+extern "C" void FUN_0082e4b0(unsigned int p0) throw(...) { g_0164e8f8 = p0; }
 
 // @ 0x008304a0
 extern char g_0141a710[];
-void FUN_008304a0(void** p, int x) { p[0] = g_0141a710; p[1] = (void*)x; p[2] = (void*)1; }
+extern "C" void FUN_008304a0(void** p, int x) throw(...) { p[0] = g_0141a710; p[1] = (void*)x; p[2] = (void*)1; }
 
 // @ 0x00835f80
 extern char g_0141b014[];
-void FUN_00835f80(void** p, int x) { p[0] = g_0141b014; p[1] = (void*)x; p[2] = (void*)1; }
+extern "C" void FUN_00835f80(void** p, int x) throw(...) { p[0] = g_0141b014; p[1] = (void*)x; p[2] = (void*)1; }

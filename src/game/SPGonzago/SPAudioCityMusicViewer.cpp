@@ -204,7 +204,7 @@ struct cPlayerCityMusic {
     u32   mInstrumentCount;     // +0x1c8
 };
 typedef void* ImageHandle;
-void  CreateImageFromResource2(const ImageEntry* entry, void** out, int a, int b, int c); // 0x00806230
+extern "C" void  FUN_00806230(const ImageEntry* entry, void** out, int a, int b, int c) throw(...); // 0x00806230
 struct PulseVec {
     void* mpBegin;   // +0x00
     void* mpEnd;     // +0x04
@@ -398,7 +398,7 @@ void cCityMusicEditor::UpdatePulseWindows()
         if (mpRhythmImages) {
             ImageEntry entry = mpRhythmImages[rhythmCount - 1];
             ImageHandle image = 0;
-            CreateImageFromResource2(&entry, &image, 0, -1, -1);
+            FUN_00806230(&entry, &image, 0, -1, -1);
             IObject* obj = (IObject*)wRhythm->vf0(0x5bfe9d0, 0)->va8();
             if (obj)
                 obj = (IObject*)obj->o0c(0x103c1908);
@@ -421,7 +421,7 @@ void cCityMusicEditor::UpdatePulseWindows()
         if (mpInstrumentImages) {
             ImageEntry entry = mpInstrumentImages[instrCount - 1];
             ImageHandle image = 0;
-            CreateImageFromResource2(&entry, &image, 0, -1, -1);
+            FUN_00806230(&entry, &image, 0, -1, -1);
             IObject* obj = (IObject*)wInstruments->vf0(0x5bfe9d0, 0)->va8();
             if (obj)
                 obj = (IObject*)obj->o0c(0x103c1908);
@@ -450,7 +450,7 @@ void cCityMusicEditor::UpdatePulseWindows()
             if (mpGroupImages) {
                 ImageEntry entry = mpGroupImages[value - 1];
                 ImageHandle image = 0;
-                CreateImageFromResource2(&entry, &image, 0, -1, -1);
+                FUN_00806230(&entry, &image, 0, -1, -1);
                 IObject* obj = (IObject*)wGroup->vf0(0x5bfe9d0, 0)->va8();
                 if (obj)
                     obj = (IObject*)obj->o0c(0x103c1908);

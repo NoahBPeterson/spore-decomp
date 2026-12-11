@@ -2217,7 +2217,7 @@ namespace SP {
 void* FUN_0080db70();                          // 0x0080db70
 }
 namespace SP {
-void FUN_005f0380();                           // 0x005f0380
+extern "C" void FUN_005f0380() throw(...);                           // 0x005f0380
 }
 namespace SP {
 int  FUN_0080d7c0(int visible);                // 0x0080d7c0
@@ -3401,7 +3401,7 @@ namespace SP {
 void FUN_0080df80(void* a);          // 0x0080df80 (free-form declaration used by the destructor)
 }
 namespace SP {
-void FUN_005f0320();                 // 0x005f0320
+extern "C" void FUN_005f0320() throw(...);                 // 0x005f0320
 }
 namespace SP {
 cBoundingBoxList* cSPBoundingBox_AddBoundingBox2();          // 0x0067cad0 (no-arg getter)
@@ -3439,7 +3439,7 @@ namespace SP {
 void* Matrix33FromEulerXYZ(void* out, const void* euler);   // 0x00453920
 }
 namespace SP {
-void  GetPropertyAsTransformArray(void* list, uint32_t id, void* a, void* b);  // 0x006a0c30
+extern "C" void  FUN_006a0c30(void* list, uint32_t id, void* a, void* b) throw(...);  // 0x006a0c30
 }
 namespace SP {
 void  FUN_006a0ae0(void* a, uint32_t b, void* c, void* d);  // 0x006a0ae0
@@ -3473,7 +3473,7 @@ namespace SP {
 extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c) throw(...);              // 0x005f4e10
 }
 namespace SP {
-void* FUN_00572790(void* a);                                // 0x00572790
+extern "C" void* FUN_00572790(void* a) throw(...);                                // 0x00572790
 }
 namespace SP {
 extern "C" void* Canvas_0067cad0() throw(...);                                   // 0x0067cad0 (no arguments)
@@ -3587,7 +3587,7 @@ float GetSkinLevelValue(int level);  // 0x004d12a0
 void  __cdecl FUN_00881ae0(int, int, void*, int);       // 0x00881ae0
 void  __cdecl FUN_00edf830(void*, float, int, int, void*, void*);   // 0x00edf830
 void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
-void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
+extern "C" void  __fastcall FUN_00ece300(char*) throw(...);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
 void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
@@ -3663,7 +3663,7 @@ extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);         
 void* __cdecl FUN_00ed1120(void*, void*, void*, int, int, int, int); // 0x00ed1120
 void* __cdecl FUN_00ed0c30(void*);                                 // 0x00ed0c30
 struct Container;
-struct SwatchExt_005f3060 { };   // 0x005f3060 (thiscall, out of line)
+struct SwatchExt_005f3060 { bool HasCapture_005f3060(); };   // 0x005f3060 (thiscall, out of line)
 struct SwatchExt_005f4750 { void OnLeftMouseDown_005f4750(); };  // 0x005f4750
 struct Ed1880Ext {   // thiscall externs used by FUN_00ed1880; each is the constructor/method at its address
   Ed1880Ext* Ctor_005c66a0();                                     // 0x005c66a0 cSPPaletteItem::cSPPaletteItem
@@ -5246,7 +5246,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
   void* list2 = mModel.mpObject->mpProperties;
   uint32_t cnt = 0;
   void* tr;
-  GetPropertyAsTransformArray(list2, 0x2a907b6, &cnt, &tr);
+  FUN_006a0c30(list2, 0x2a907b6, &cnt, &tr);
   uint32_t cnt2 = 0;
   void* tr2;
   FUN_006a0ae0(list2, 0x4ff954a, &cnt2, &tr2);
@@ -5605,7 +5605,7 @@ SP::cSPSwatch::cSPSwatch()
 // @ 0x00ecdc70
 bool Obj_ecdc70::FUN_00ecdc70()
 {
-    if (((SP::cSPSwatch_s005f_2780*)this)->HasCapture()) {
+    if (((SwatchExt_005f3060*)this)->HasCapture_005f3060()) {
         Vec4_ecdc70 v;
         FUN_00805fe0(&v, mSwatchWindowId);
         if (mPosX > v.z) {

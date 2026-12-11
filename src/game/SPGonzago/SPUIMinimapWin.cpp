@@ -24,7 +24,7 @@ struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
 };
 struct VObj;
-void* FUN_00b1fc00(VObj*);  // 0x00b1fc00
+extern "C" void* FUN_00b1fc00(VObj*) throw(...);  // 0x00b1fc00
 namespace SP { class cTerrainSphere; }
 namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }  // 0x00f48aa0
 struct Batch2D;
@@ -1133,7 +1133,7 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
 extern "C" Vec3* ExpandCoord(Vec3* pOut, void* pMapSet, const Vec2* pUV, const Vec3* pAxisA, const Vec3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
-extern "C" void* EventAction(IMinimapTargetC* pTarget, const void* pEventId);   // 0x00ac80d0
+extern "C" void* FUN_00ac80d0_00ac80d0(IMinimapTargetC* pTarget, const void* pEventId) throw(...);   // 0x00ac80d0
 struct Stopwatch { __int64 GetElapsed(); };                              // 0x0093a3a0
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
 extern uint32_t g_swLo, g_swHi;                                          // 0x016a2028 / 0x016a202c
@@ -1612,7 +1612,7 @@ typedef void (*GameDataFn)();
 extern "C" void CreateGameDataVector() throw(...);
 extern "C" void Fn_00d3d420() throw(...);
 void GameDataFn_e10060();
-void GameDataFn_b1e500();
+extern "C" void FUN_00b1e500() throw(...);
 namespace SP {
 cPlanetModel_s00e1_0e30* PlanetModel_s00e1_0e30();            // 0x00b3d350
 }
@@ -1825,7 +1825,7 @@ void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
 void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
 void  __cdecl FUN_00b25f40(void* p);                            // 0x00b25f40
 void  __cdecl FUN_00e0f160(void* node);                         // 0x00e0f160
-void* __cdecl FUN_00e0f010(void* a, void* b, void* c);          // 0x00e0f010
+extern "C" void* __cdecl FUN_00e0f010(void* a, void* b, void* c) throw(...);          // 0x00e0f010
 void* __cdecl FUN_00e0e9a0(void* a, void* b);                   // 0x00e0e9a0
 void* __cdecl eastl_rbtree_find(void* out, void* tree, const void* key);   // 0x00e5c780
 struct CBaseWindow {
@@ -2721,15 +2721,15 @@ uint32_t cMinimapOverlay::OnTick()
     void* pHandle;
     int tag;
     if ((uint32_t)pEventMode == 0x18c43e8) {
-        pHandle = EventAction(pTargetC, (const void*)0x18c43e8);
+        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x18c43e8);
         tag = 0;
     } else if ((uint32_t)pEventMode == 0x18c6d19) {
-        pHandle = EventAction(pTargetC, (const void*)0x18c6d19);
+        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x18c6d19);
         tag = 0x05b598f6;
     } else if ((uint32_t)pEventMode == 0x52aa6122) {
         if (mode != 0x1654c01)
             return 1;
-        pHandle = EventAction(pTargetC, (const void*)0x52aa6122);
+        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x52aa6122);
         tag = 0;
     } else {
         return 1;
@@ -3630,7 +3630,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
         };
         cRouteObjectVector& routes = SP::NounManager()->GetGameDataVector(
             (GameDataFn)CreateGameDataVector, (GameDataFn)Fn_00d3d420,
-            (GameDataFn)GameDataFn_e10060, (GameDataFn)GameDataFn_b1e500, 0x2b8a4e7)->mData;
+            (GameDataFn)GameDataFn_e10060, (GameDataFn)FUN_00b1e500, 0x2b8a4e7)->mData;
         for (uint32_t i = 0; i < routes.size(); ++i) {
             cRouteObject* route = routes[i];
             cDotStyle* style = &styles[0];

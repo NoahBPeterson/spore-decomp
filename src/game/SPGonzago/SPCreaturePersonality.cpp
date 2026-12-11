@@ -62,7 +62,7 @@ struct ThisStub {                                        // every member is a th
     char FUN_00c0e0c0(int);   // 0x00c0e0c0
     void FUN_00c14940(int anim, void* target, int, int);   // 0x00c14940
 };
-void*  FUN_00d99500(void*);                           // 0x00d99500 cdecl
+extern "C" void*  BuildingTarget(void*) throw(...);                           // 0x00d99500 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
 void*  FUN_00c0ee60(void*);                           // 0x00c0ee60 thiscall
@@ -438,7 +438,7 @@ float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stim
     (void)a1; (void)a2; (void)a3;
     void* mgr = SP::NounManager();
     void* av  = ((SP::cGameNounManager*)(mgr))->GetAvatar();
-    Creature* other = (Creature*)FUN_00d99500(av);
+    Creature* other = (Creature*)BuildingTarget(av);
     if (other != 0) {
         void* iVar7 = self ? (void*)&self->mSub5a8 : 0;
         void* iVar5 = TC0(void*, FUN_00c0ee60)((void*)other);

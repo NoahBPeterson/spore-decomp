@@ -50,7 +50,7 @@ __forceinline void ElemInitCopy(Elem14* d, const Elem14& s)
 inline Elem14::Elem14(const Elem14& o) { ElemInitCopy(this, o); }
 
 // @ 0x009fca70
-Elem14* copy_backward_elem(Elem14* first, Elem14* last, Elem14* result)
+extern "C" Elem14* copy_backward_elem(Elem14* first, Elem14* last, Elem14* result) throw(...)
 {
     while (last != first) {
         --last;

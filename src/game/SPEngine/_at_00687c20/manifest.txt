@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_00687c20.cpp  ?GetDirString@@YA_NIPAUWStr@@@Z  00688830  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00687c20.cpp  _GetDirString  00688830  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include

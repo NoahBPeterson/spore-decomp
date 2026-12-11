@@ -174,7 +174,7 @@ typedef bool (__thiscall* VFnB)(void*);
 #define VTABLE(o) (*(void***)(o))
 
 // Variant I/O helpers
-extern "C" bool ReadUint8IO(EA::IO::IStream* io, void* v);                            // 0x00593840
+extern "C" bool FUN_00694bd0(EA::IO::IStream* io, void* v) throw(...);                            // 0x00593840
 extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
 extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
 extern "C" bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692760
@@ -1063,9 +1063,9 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
   if ((v->mFlags & 0x30) == 0) {
     switch (v->mTypeId) {
     case 1: bResult = ok && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)v); break;
-    case 2: case 6: bResult = ok && ReadUint8IO(io, v); break;
+    case 2: case 6: bResult = ok && FUN_00694bd0(io, v); break;
     case 3: case 8: bResult = ok && ReadUint16Val(io, v, endian); break;
-    case 5: bResult = ok && ReadUint8IO(io, v); break;
+    case 5: bResult = ok && FUN_00694bd0(io, v); break;
     case 7: bResult = ok && ReadUint16Val(io, v, endian); break;
     case 9: bResult = ok && ReadUint32Val(io, v, endian); break;
     case 10: bResult = ok && ReadUint32Val(io, v, endian); break;
@@ -1109,9 +1109,9 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
       do {
         switch (v->mTypeId) {
         case 1: bResult = bResult && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)p); break;
-        case 2: case 6: bResult = bResult && ReadUint8IO(io, p); break;
+        case 2: case 6: bResult = bResult && FUN_00694bd0(io, p); break;
         case 3: bResult = bResult && ReadUint16Val(io, p, endian); break;
-        case 5: bResult = bResult && ReadUint8IO(io, p); break;
+        case 5: bResult = bResult && FUN_00694bd0(io, p); break;
         case 7: bResult = bResult && ReadUint16Val(io, p, endian); break;
         case 8: bResult = bResult && ReadUint16Val(io, p, endian); break;
         case 9: bResult = bResult && ReadUint32Val(io, p, endian); break;

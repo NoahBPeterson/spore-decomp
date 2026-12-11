@@ -542,6 +542,7 @@ extern "C" void* __cdecl FUN_00c04590();                                    // 0
 void          PosseSim_QueueEffect(void*, int, int, float, int);            // thiscall body
 extern "C" void* __stdcall GetController_00675250(void* key, int n) throw(...);                       // stdcall
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
+void          PosseSim_RemoveMember(PosseSim*, PosseNoun*, int, int);       // thiscall body
 // ---- items for PosseSim::OnTick end
 
 // @ 0x00d53790
@@ -562,7 +563,7 @@ void PosseSim::OnTick(int arg1, int arg2)
                     ((void(__thiscall*)(void*))PosseSim_SetGroupFlag)(
                         ((void* (__stdcall*)(void*, int))GetController_00675250)((void*)0xfbf10c5eu, 1));
                 }
-                ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))(void (__cdecl*)(PosseSim*, PosseNoun*, int, int))&RemovePosseMember)(self, noun, 1, 0);
+                ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))PosseSim_RemoveMember)(self, noun, 1, 0);
                 end = list->mpEnd;
             } else {
                 if (noun->mpFieldB4c->mpField00 != (void*)&gPosseTickKey) {

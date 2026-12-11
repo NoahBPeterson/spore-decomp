@@ -7,7 +7,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 // @ 0x00f9ae40
 struct I_00f9ae40 { virtual void v0(); virtual void v1(); };
 struct E_00f9ae40 { I_00f9ae40* p; char pad[4]; };
-E_00f9ae40* FUN_00f9ae40(E_00f9ae40* a, E_00f9ae40* b, E_00f9ae40* d) {
+extern "C" E_00f9ae40* FUN_00f9ae40(E_00f9ae40* a, E_00f9ae40* b, E_00f9ae40* d) throw(...) {
   for (; a != b; ++a, ++d) if (a->p) a->p->v1();
   return d;
 }
@@ -39,7 +39,7 @@ void FUN_00fa9830(int a, C_00fa9830_00fa9790* p) { ((::cTerrainBackgroundMapJob*
 
 // @ 0x00fb3210
 struct S_00fb3210 { unsigned d[10]; };
-S_00fb3210* FUN_00fb3210(S_00fb3210* first, S_00fb3210* last, S_00fb3210* dest) {
+extern "C" S_00fb3210* FUN_00fb3210(S_00fb3210* first, S_00fb3210* last, S_00fb3210* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }

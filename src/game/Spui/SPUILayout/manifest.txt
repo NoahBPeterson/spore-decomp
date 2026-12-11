@@ -37,7 +37,7 @@
 ../src/game/Spui/SPUILayout.cpp  ?subscribe_to_resource_changed_notifications@cSPUILayoutObjectCollection@@QAEX_N@Z  0080fe10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?CreateObjects@LayoutManagerOps@@QAEPAXABVKey@ResourceMan@EA@@@Z  00810fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?swap@PtrVec@@QAEXAAU1@@Z  00811a20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUILayout.cpp  ?CompareStringSlices@@YA_NPBUStringSlice@@0@Z  00812210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  _CompareStringSlices  00812210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?InitMessaging@LayoutManagerOps@@QAE_NXZ  008115a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?set_world_visibility@cSPUILayoutManager@@QAEXPAUcWorld@1@_N@Z  008103a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?Get@C_008100c0@@QAEPADXZ  008100c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

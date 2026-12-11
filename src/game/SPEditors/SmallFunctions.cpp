@@ -421,7 +421,7 @@ void* EAL(size_t size, const char* name, int flags, unsigned dbg, const char* fi
 void* FUN_00554140(IObj* p) { return p ? p->Cast(0x30bdee3) : 0; }
 
 // @ 0x00563de0
-void FUN_00563de0() {}
+extern "C" void FUN_00563de0() throw(...) {}
 
 // @ 0x00564ed0
 void* FUN_00564ed0(IObjV** pp) {
@@ -468,7 +468,7 @@ struct cItemTracker_s0059_3a10 { unsigned pad0[6999]; V_00593a10 m; int GetNumSl
 int cItemTracker_s0059_3a10::GetNumSlots(int i) { if (i >= 0 && i < m.size()) return m[i].v; return 0; }
 
 // @ 0x005994b0
-void* FUN_005994b0(VObj* p) {
+extern "C" void* FUN_005994b0(VObj* p) throw(...) {
     if (p) return p->v3(0x0f15f4bdu);
     return 0;
 }
@@ -492,7 +492,7 @@ struct CreatureData_s0059_aca0 { char pad[0x70]; bool field; void SetPlayState(b
 void CreatureData_s0059_aca0::SetPlayState(bool a0) { field = a0; }
 
 // @ 0x0059ed00
-void* FUN_0059ed00(VObj* p) {
+extern "C" void* FUN_0059ed00(VObj* p) throw(...) {
     if (p) return p->v3(0x053eb526u);
     return 0;
 }
@@ -514,7 +514,7 @@ struct cAchievementsController_s005c_0dd0 { char pad[0x24]; bool field; bool IsD
 bool cAchievementsController_s005c_0dd0::IsDisabled() { return field; }
 
 // @ 0x005c2570
-void* FUN_005c2570(VObj* const& p) {
+extern "C" void* FUN_005c2570(VObj* const& p) throw(...) {
     if (p) return p->v3(0x8ed27e7au);
     return 0;
 }
@@ -565,7 +565,7 @@ struct IP_005c8480 {
   IP_005c8480(const IP_005c8480& o) throw() : p(o.p) { if (p) p->v1(); }
   IP_005c8480& operator=(const IP_005c8480& o) throw() { RefObj* q = o.p; RefObj* old = p; if (q != old) { if (q) q->v1(); p = q; if (old) old->v2(); } return *this; }
 };
-IP_005c8480* __cdecl h1_005c8480(IP_005c8480*, IP_005c8480*, IP_005c8480*) throw();
+extern "C" IP_005c8480* __cdecl FUN_005c1dc0(IP_005c8480*, IP_005c8480*, IP_005c8480*) throw();
 struct V_005c8480 {
   IP_005c8480 *b, *e, *c;
   void f(IP_005c8480* pos, const IP_005c8480& v);
@@ -577,7 +577,7 @@ void V_005c8480::f(IP_005c8480* pos, const IP_005c8480& v) {
     const IP_005c8480* pv = &v;
     if (pv >= pos && pv < e) ++pv;
     if (e) ::new((void*)e) IP_005c8480(*(e - 1));
-    h1_005c8480(pos, e - 1, e);
+    FUN_005c1dc0(pos, e - 1, e);
     *pos = *pv;
     ++e;
   } else {
@@ -620,7 +620,7 @@ void Obj14_s005c_a900::SetFlag(bool a0) { field = a0; }
 void __fastcall FUN_005ca910(char* p) { p[104] = 1; }
 
 // @ 0x005ca960
-void* FUN_005ca960(VObj* p) {
+extern "C" void* FUN_005ca960(VObj* p) throw(...) {
     if (p) return p->v3(0x8ed27e7au);
     return 0;
 }
@@ -668,7 +668,7 @@ struct cPaletteUI_s005d_c450 { char pad[0xa1]; bool field; bool IsActive(); };
 bool cPaletteUI_s005d_c450::IsActive() { return field; }
 
 // @ 0x005dc6a0
-void* FUN_005dc6a0(VObj* p) {
+extern "C" void* FUN_005dc6a0(VObj* p) throw(...) {
     if (p) return p->v3(0xaf1ee902u);
     return 0;
 }
@@ -690,7 +690,7 @@ struct cSPEditorVerbIcon_s005e_1fc0 { char pad[0x64]; int field; int GetState();
 int cSPEditorVerbIcon_s005e_1fc0::GetState() { return field; }
 
 // @ 0x005e1fd0
-void* FUN_005e1fd0(VObj* const& p) {
+extern "C" void* FUN_005e1fd0(VObj* const& p) throw(...) {
     if (p) return p->v3(0x0f15f4bdu);
     return 0;
 }
@@ -774,7 +774,7 @@ void *Property_s0060_d280::GetValueInt32Alt() {
 }
 
 // @ 0x00623090
-void* FUN_00623090(VObj* const& p) {
+extern "C" void* FUN_00623090(VObj* const& p) throw(...) {
     if (p) return p->v3(0x04c058d5u);
     return 0;
 }
@@ -857,19 +857,19 @@ struct AvatarNameObj_s00ec_dba0 { char pad[0x18]; int field; unsigned int* GetNa
 unsigned int* AvatarNameObj_s00ec_dba0::GetName() { return (unsigned int*)&field; }
 
 // @ 0x00ed1d20
-void* FUN_00ed1d20(VObj* p) {
+extern "C" void* FUN_00ed1d20(VObj* p) throw(...) {
     if (p) return p->v3(0x52deed23u);
     return 0;
 }
 
 // @ 0x00ed21d0
-void* FUN_00ed21d0(VObj* const& p) {
+extern "C" void* FUN_00ed21d0(VObj* const& p) throw(...) {
     if (p) return p->v3(0x0722de63u);
     return 0;
 }
 
 // @ 0x00ed21f0
-void* FUN_00ed21f0(VObj* const& p) {
+extern "C" void* FUN_00ed21f0(VObj* const& p) throw(...) {
     if (p) return p->v3(0x0722de52u);
     return 0;
 }
@@ -885,13 +885,13 @@ struct S_00ed4b50 { unsigned pad[14]; unsigned a[1]; unsigned get(int i) const; 
 unsigned S_00ed4b50::get(int i) const { return a[i]; }
 
 // @ 0x00ed4f50
-void* FUN_00ed4f50(VObj* const& p) {
+extern "C" void* FUN_00ed4f50(VObj* const& p) throw(...) {
     if (p) return p->v3(0x0774c96fu);
     return 0;
 }
 
 // @ 0x00eec0b0
-void* FUN_00eec0b0(VObj* p) {
+extern "C" void* FUN_00eec0b0(VObj* p) throw(...) {
     if (p) return p->v3(0x074e0069u);
     return 0;
 }
@@ -912,7 +912,7 @@ void* FUN_00efc830(VObj* p) {
 
 // @ 0x00efe5b0
 extern char* g_016c7b88;
-unsigned FUN_00efe5b0() { return *(unsigned*)(g_016c7b88 + 8); }
+extern "C" unsigned FUN_00efe5b0() throw(...) { return *(unsigned*)(g_016c7b88 + 8); }
 
 // @ 0x00efe5c0
 extern char* g_016c7b88;

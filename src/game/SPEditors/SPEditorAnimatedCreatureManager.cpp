@@ -821,6 +821,7 @@ public:
     void SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate);          // 0x0059AC60
     void SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw); // 0x0059B0F0
     void SetTargetAngle(float angle, bool immediate);                        // 0x0059B2F0
+    void SetLookAtEnabled(int enabled);                                      // 0x0059B420
     void SetLastAnimationPlayed(uint32_t animID);                            // 0x007CD950 (folded)
 
     EA::AutoRefCount_s0059_c4c0<cAnimatingCreature_s0059_c4c0> mAnimatingCreature;   // +0x8
@@ -1033,7 +1034,7 @@ namespace SP {
 extern void  RBTreeIncrement(void* node);                             // 0x00921580
 }
 namespace SP {
-extern void  CopyRange(void* first, void* last, void* dst);           // 0x0062ffd0
+extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst) throw(...);           // 0x0062ffd0
 }
 namespace SP {
 extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190
@@ -1535,7 +1536,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureLookAtEnabled(u
 {
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* data = GetCreatureStructure(id);
     if (data)
-        ((Simulator::cAnimatedData*)data)->SetLastAnimationPlayed(enabled);
+        data->SetLookAtEnabled(enabled);
 }
 
 // @ 0x0059d0b0
@@ -1691,7 +1692,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
         if (t <= 0.0f) {
             c->mTimer = 0.0f;
             HandleAnimatedEvent(c);
-            if (it + 1 < end) SP::CopyRange(it + 1, end, it);
+            if (it + 1 < end) SP::FUN_0062ffd0(it + 1, end, it);
             end = (SP::CreatureData**)((char*)end - 4);
             *(SP::CreatureData***)((char*)this + 0x28) = end;
             SP::CreatureData* last = *end;

@@ -272,7 +272,7 @@ struct cCreatureBase {
     void  SetStealthed(int a, int b);                        // 0x00c1aed0
     int   FUN_00c0e0c0(int a);                               // 0x00c0e0c0
 };
-void* FUN_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
+extern "C" void* FUN_00ac80d0_00ac80d0(void* obj, void* type) throw(...);                   // 0x00ac80d0
 extern "C" void* CreatureFlags() throw(...);                                        // 0x00d2e340
 extern "C" float FUN_00d38a30(int a, void* b) throw(...);                          // 0x00d38a30
 void* FUN_0067cac0();                                        // 0x0067cac0
@@ -360,7 +360,7 @@ typedef int          (__thiscall *GetFieldVfn)(void*);                          
 extern AbilityInfo* g_abilityTable[];        // 0x0169de64
 ModeState*   FUN_00d51660_s00d1_f650();                 // 0x00d51660
 ScriptState* FUN_00d2e340_s00d1_f650();                 // 0x00d2e340
-extern "C" void*  Fd9f530(void* a) throw(...);                // 0x00d9f530 cdecl
+void*  Fd9f530(void* a);                // 0x00d9f530 cdecl
 float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
@@ -567,7 +567,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         && entry->mB115 != 0) {
         void* x = DramaManagerInstance();
         if (((*(unsigned int*)((char*)x + 0x6c) >> 4) & 1) != 0) {
-            ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+            ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
                 ->FUN_00c03190(0, 0x10, g_147a2d8, index, 0, 0, 0);
             return;
         }
@@ -622,7 +622,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 
     // ---- 0x10 : play visual effect --------------------------------------
     case 0x10: {
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
         cTerrainEditor* sphere =
             (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
@@ -677,7 +677,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             tail = TailAttack;
             break;
         }
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))->FUN_00c03c20(index);
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))->FUN_00c03c20(index);
         return;
     }
 
@@ -687,7 +687,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x54: case 0x55: case 0x56: {
         if (((self->mB58 >> 9) & 1) == 0)
             break;
-        cCreatureBase* obj = (cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e);
+        cCreatureBase* obj = (cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e);
         void* cb = self->mPtrB4c;
         if (*(int*)((char*)cb + 0x1d8) != 0x941bd4bf) {
             obj->FUN_00c03190(0x10000, 0, g_147a2d8, 0, 0,
@@ -724,7 +724,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             && !(((entry2->mF0f4 + entry2->mF0a8) * rangeFactor) < result)) {
             if (!(result < ((TuningObj*)entry2)->GetBound((int)((self->mB58 >> 9) & 1)))) {
                 if (((self->mB58 >> 9) & 1) != 0) {
-                    ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+                    ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
                         ->FUN_00c03c20(index);
                     return;
                 }
@@ -746,21 +746,21 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         }
         if (entry2->mMode == 1)
             self->mB5c = 1;
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x20, 0, g_147a2d8, index, 0, 0, 0);
         return;
     }
 
     // ---- 0x31..0x33 ------------------------------------------------------
     case 0x31: case 0x32: case 0x33: {
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x8000, 0, g_147a2d8, index, 0, 0, 0);
         return;
     }
 
     // ---- 0x34..0x39 : give order to citizen ------------------------------
     case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39: {
-        cCitizen* citizen = (cCitizen*)FUN_00ac80d0(self, (void*)0x18eb4b7);
+        cCitizen* citizen = (cCitizen*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb4b7);
         if (citizen == 0)
             break;
         Variant v;

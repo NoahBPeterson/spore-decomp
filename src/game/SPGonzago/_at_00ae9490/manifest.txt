@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00ae9490.cpp  ?visit_vec@@YA_NPAXPAUVec12@@@Z  00ae9ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae9490.cpp  _visit_vec  00ae9ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -10,7 +10,7 @@ typedef unsigned short ushort;
 typedef unsigned int   uint;
 typedef byte* (__cdecl *AllocFn)(int, int);
 extern "C" void* __cdecl tsi_AllocMem(int heap, int size);                     // 0x008d1260
-void  __cdecl FF_GetColorTable(void);                               // 0x008c20c0
+extern "C" void  __cdecl FUN_008c20c0(void) throw(...);                               // 0x008c20c0
 // ---- items of slice s008c3120 end
 
 // ---- items of slice s008cb7f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -133,7 +133,7 @@ void FUN_008c3580(int self)
 			tmp = (byte*)tsi_AllocMem(*(int*)(self + 4), tripleLen);
 
 		byte* src = (byte*)*(int*)(self + 0x118);
-		FF_GetColorTable();
+		FUN_008c20c0();
 
 		if (colorTbl > 0)
 		{
@@ -229,7 +229,7 @@ void FUN_008c39a0(int self, ushort mode)
 			tmp = (byte*)tsi_AllocMem(*(int*)(self + 4), tripleLen);
 
 		byte* src = (byte*)*(int*)(self + 0x118);
-		FF_GetColorTable();
+		FUN_008c20c0();
 
 		if (widthOut > 0)
 		{

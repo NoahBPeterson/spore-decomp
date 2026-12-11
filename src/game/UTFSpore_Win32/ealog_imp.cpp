@@ -103,8 +103,8 @@ inline IServer::~IServer() {}
 inline ITracer::ITracer() {}
 inline ITracer::~ITracer() {}
 
-void* GetTracer();               // 0x009250f0
-void* GetTraceHelperTable();     // 0x009250e0
+extern "C" void* FUN_009250f0() throw(...);               // 0x009250f0
+extern "C" void* FUN_009250e0() throw(...);     // 0x009250e0
 void* GetServer();
 void  UpdateLogFilters();
 void  ServerRefreshAsserts(void* self);  // 0x697bb0
@@ -516,7 +516,7 @@ int EA::Trace::LogReporter::Release()
 // @ 0x009234c0
 void* EA::Trace::GetServer()
 {
-    EA::Trace::ITracer* p = (EA::Trace::ITracer*)EA::Trace::GetTracer();
+    EA::Trace::ITracer* p = (EA::Trace::ITracer*)EA::Trace::FUN_009250f0();
     if (p != 0)
         return p->AsInterface((EA::COM::InterfaceId)0x23ab34a1);
     return 0;
@@ -525,7 +525,7 @@ void* EA::Trace::GetServer()
 // @ 0x009234e0
 void EA::Trace::UpdateLogFilters()
 {
-    EA::Trace::ITraceHelperTable* p = (EA::Trace::ITraceHelperTable*)EA::Trace::GetTraceHelperTable();
+    EA::Trace::ITraceHelperTable* p = (EA::Trace::ITraceHelperTable*)EA::Trace::FUN_009250e0();
     p->UpdateLogFilters();
 }
 

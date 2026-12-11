@@ -72,7 +72,7 @@ struct IWinChildList_00ee1080 {
 };
 
 // @ 0x00ee1080   popup-menu handler (menu-title selection)
-void __cdecl f_ee1080(void* owner, void* value)
+extern "C" void __cdecl f_ee1080(void* owner, void* value) throw(...)
 {
     if (owner == 0)
         return;

@@ -9,7 +9,7 @@ struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetWebpageID() const;  // 0x00cf74f0
 }; }
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
-unsigned char FUN_00b7c780();  // 0x00b7c780
+extern "C" unsigned char FUN_00b7c780() throw(...);  // 0x00b7c780
 #pragma warning(disable: 4100)
 
 // This module rebuilds the SPGonzago city input/display strategy entry points

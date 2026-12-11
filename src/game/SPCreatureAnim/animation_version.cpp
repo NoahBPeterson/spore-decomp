@@ -13,7 +13,7 @@ struct EventPropEntry {
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void     operator_new__(void* p, int a, int b);          // 0x011e073e (lib_crt placement init)
-extern "C" uint32_t BitDeposit(uint32_t mask, uint32_t bits);       // 0x009a4660
+extern "C" uint32_t FUN_009a4660(uint32_t mask, uint32_t bits) throw(...);       // 0x009a4660
 extern "C" EventPropEntry g_eventPropTable[20];                         // 0x015507a8 (0x1c stride, 20 entries)
 
 namespace nSPCreatureAnim {
@@ -107,7 +107,7 @@ void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* d
         }
     } else {
         dst[0xb] = src[5];
-        uint32_t extracted = BitDeposit(0x6000, *src);
+        uint32_t extracted = FUN_009a4660(0x6000, *src);
         *dst = DepositBits(0x300, extracted) | dstFlags;
     }
     if ((*src & 0xc0) == 0) {

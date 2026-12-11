@@ -156,7 +156,7 @@ extern "C" void  AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int pos,
 extern "C" void  AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, const SortKeyLess* cmp);          // 0x6de9f0
 extern "C" void  MakeHeapKeyGT(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp);                                     // 0x6df050
 extern "C" void  MakeHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df0e0
-extern "C" void  SortHeapKeyGT(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp);                                     // 0x6df090
+extern "C" void  FUN_006df090(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp) throw(...);                                     // 0x6df090
 extern "C" void  SortHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df120
 extern "C" void  Elem16Fill(Elem16* first, Elem16* last, const Elem16* value);                                                        // 0x6de8f0
 extern "C" void  Elem16MoveBack(Elem16* first, Elem16* last, void* dest, void* destEnd, Elem16* p);                                   // 0x6de850
@@ -286,7 +286,7 @@ struct ImagePacker
 };
 
 // callees this slice defines outside this object
-void SiftUpClusterRect(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value); // 0x006de580
+extern "C" void FUN_006de580(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value) throw(...); // 0x006de580
 
 // @ 0x006de3a0
 void InsertionSortKeyGT(int* first, int* last)
@@ -548,7 +548,7 @@ extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, i
         first[hole] = first[child - 1];
         hole = child - 1;
     }
-    SiftUpClusterRect(first, top, hole, value);
+    FUN_006de580(first, top, hole, value);
 }
 
 // @ 0x006dec60
@@ -686,7 +686,7 @@ void PartialSortKeyGT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last
             AdjustHeapKeyGT(first, 0, (int)(middle - first), 0, temp, &compare);
         }
     }
-    SortHeapKeyGT(first, middle, &compare);
+    FUN_006df090(first, middle, &compare);
 }
 
 // @ 0x006df4e0
@@ -708,7 +708,7 @@ SortKeyObj** GetPartitionKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyObj
 
 void MakeHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df0e0
 void AdjustHeapKeyLT_006df530(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, SortKeyLess cmp);          // 0x6de9f0
-void SortHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df120
+extern "C" void FUN_006df120(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp) throw(...);                                        // 0x6df120
 void PartialSortKeyLT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyLess& compare);
 
 // @ 0x006df530
@@ -722,7 +722,7 @@ void PartialSortKeyLT_006df530(SortKeyObj** first, SortKeyObj** middle, SortKeyO
             AdjustHeapKeyLT_006df530(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    SortHeapKeyLT_006df530(first, middle, compare);
+    FUN_006df120(first, middle, compare);
 }
 
 // @ 0x006df5a0

@@ -28,12 +28,12 @@ extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b699
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
-extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
-extern bool  F_b187d0(void* obj);                                    // 0x00b187d0, cdecl
-extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
-extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
-extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
+extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
+extern "C" bool  FUN_00b18810(void* obj) throw(...);                                    // 0x00b18810, cdecl
+extern "C" bool  FUN_00b187d0(void* obj) throw(...);                                    // 0x00b187d0, cdecl
+extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
+extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
+extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 #include <math.h>
@@ -41,7 +41,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 struct VObjQ;
-bool FUN_00b187b0(VObjQ*);  // 0x00b187b0
+extern "C" bool FUN_00b187b0(VObjQ*) throw(...);  // 0x00b187b0
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
     void* F_bddd10();  // 0x00bddd10
 };
@@ -93,12 +93,12 @@ struct Opaque {                                // __thiscall callees (bodies els
     int   F_f3f950(void* arg);                 // 0x00f3f950, ret 4
 };
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
-extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
-extern bool  F_b187d0(void* obj);                                    // 0x00b187d0, cdecl
-extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
-extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
-extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
+extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
+extern "C" bool  FUN_00b18810(void* obj) throw(...);                                    // 0x00b18810, cdecl
+extern "C" bool  FUN_00b187d0(void* obj) throw(...);                                    // 0x00b187d0, cdecl
+extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
+extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
+extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 struct Timer {
@@ -541,19 +541,19 @@ static bool TrikeCheck(VtObj* self, int arg)
         return false;
     }
     case 0x1654c02:
-        if (F_b18850(self))
+        if (FUN_00b18850(self))
             return true;
         if (FUN_00b187b0((VObjQ*)self))
             return true;
         return false;
     case 0x1654c04:
-        if (F_b18810(self))
+        if (FUN_00b18810(self))
             return true;
-        if (F_b187d0(self))
+        if (FUN_00b187d0(self))
             return true;
-        if (F_b18830(self))
+        if (FUN_00b18830(self))
             return true;
-        if (F_b18760(self))
+        if (FUN_00b18760(self))
             return true;
         return false;
     case 0x1654c05: {
@@ -562,7 +562,7 @@ static bool TrikeCheck(VtObj* self, int arg)
         AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
         if (o == 0)
             return false;
-        if (!F_b187d0(self) && !F_b18870(self) && !F_b18760(self))
+        if (!FUN_00b187d0(self) && !FUN_00b18870(self) && !FUN_00b18760(self))
             return false;
         int empire = SP::GetPlayerEmpireID();
         if (arg != empire) {

@@ -20,7 +20,7 @@
 // ---- items of slice s009215c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Thread {
-unsigned GetThreadTime();              // 0x0094d340 (jmp GetTickCount)
+extern "C" unsigned FUN_0094d340() throw(...);              // 0x0094d340 (jmp GetTickCount)
 }
 }
 namespace EA {
@@ -114,6 +114,8 @@ public:
     EASemaphoreData mSemaphoreData;                     // +0x00, size 0x10
     Semaphore_s0092_15c0(const SemaphoreParameters* p, bool bDefault);  // 0x00922820
     bool Init(const SemaphoreParameters* p);            // 0x00922620
+    int  Wait(unsigned const& timeout);                 // 0x00922690
+    int  Post(int n);                                   // 0x00922740
 };
 }
 }
@@ -125,6 +127,8 @@ public:
     __declspec(noinline) Mutex_s0092_15c0(const MutexParameters* p = 0, bool bDefault = true) throw();   // 0x009222a0
     __declspec(noinline) ~Mutex_s0092_15c0();                              // 0x00922130
     bool Init(const MutexParameters* p);                        // 0x00922150
+    int  Lock(unsigned const& timeout);                         // 0x009221b0
+    int  Unlock();                                              // 0x00922270
 };
 }
 }
@@ -306,7 +310,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
             EnterCriticalSection((CRITICAL_SECTION*)this);
         } else if (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
             for (;;) {
-                unsigned now = GetThreadTime();
+                unsigned now = FUN_0094d340();
                 if (now >= timeout) return -2;
                 unsigned one = 1;
                 ThreadSleep(&one);
@@ -316,7 +320,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
     } else {
         unsigned t = timeout;
         if (t != 0xffffffffu && t != 0) {
-            unsigned now = GetThreadTime();
+            unsigned now = FUN_0094d340();
             t = (now < timeout) ? (timeout - now) : 0;
         }
         DWORD r = WaitForSingleObject(*(HANDLE*)mMutexData.mData, t);
@@ -368,14 +372,14 @@ namespace EA { namespace Thread {
 int RWMutex::Lock(LockType lockType, unsigned const& timeout)
 {
     int nResult = 0;
-    ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Lock(g_rwTimeout);
+    mRWMutexData.mMutex.Lock(g_rwTimeout);
     if (lockType == kLockTypeRead) {
         while (mRWMutexData.mThreadIdWriter != 0) {
             mRWMutexData.mnReadWaiters++;
             nResult = mRWMutexData.mReadCondition.Wait(&mRWMutexData.mMutex, timeout);
             mRWMutexData.mnReadWaiters--;
             if (nResult == -2) {
-                ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
+                mRWMutexData.mMutex.Unlock();
                 return -2;
             }
         }
@@ -386,14 +390,14 @@ int RWMutex::Lock(LockType lockType, unsigned const& timeout)
             nResult = mRWMutexData.mWriteCondition.Wait(&mRWMutexData.mMutex, timeout);
             mRWMutexData.mnWriteWaiters--;
             if (nResult == -2) {
-                ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
+                mRWMutexData.mMutex.Unlock();
                 return -2;
             }
         }
         nResult = 1;
         mRWMutexData.mThreadIdWriter = GetThreadId();
     }
-    ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
+    mRWMutexData.mMutex.Unlock();
     return nResult;
 }
 }}  // namespace EA::Thread

@@ -397,7 +397,7 @@ struct PaintEntryVector {
 };
 
 void* CopyRange(const void* first, const void* last, void* dst);            // 0x0047b3d0
-void MoveBack(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dstEnd); // 0x00537240
+extern "C" void FUN_00537240(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dstEnd) throw(...); // 0x00537240
 PaintEvalEntry** UninitCopyEntries(PaintEvalEntry** out, PaintEvalEntry* first, PaintEvalEntry* last,
                                    PaintEvalEntry* dst, uint8_t isPod);     // 0x0053d1a0
 void* UninitFillEntries(PaintEvalEntry* dst, int n, const PaintEvalEntry* value, uint8_t isPod); // 0x0053d230
@@ -1129,7 +1129,7 @@ void PaintEntryVector::insert(PaintEvalEntry* position, uint32_t n, const PaintE
             } else {
                 UninitFillEntries(mpEnd, static_cast<int>(n - tail), &saved, 0);
                 mpEnd = mpEnd + (n - tail);
-                MoveBack(position, oldEnd, mpEnd);
+                FUN_00537240(position, oldEnd, mpEnd);
                 mpEnd = mpEnd + tail;
                 for (PaintEvalEntry* p = position; p != oldEnd; ++p)
                     *p = saved;

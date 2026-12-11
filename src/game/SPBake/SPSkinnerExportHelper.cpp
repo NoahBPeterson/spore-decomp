@@ -102,7 +102,7 @@ extern "C" rwMatrix33 __cdecl Matrix3_Transposed(const cSPMatrix3_s0050_02d0* m)
 extern "C" rwVector3 __cdecl Unchecked_idl0(const cSPVector3_s0050_02d0* v, const cSPMatrix3_s0050_02d0* m) throw(...);     // 0x0041daf0
 rwVector3 __cdecl Vector3_Negate(const cSPVector3_s0050_02d0* v);                          // 0x00422020
 cSPQuaternion_s0050_02d0 __cdecl QuatFromAbsMatrix(const cSPMatrix3_s0050_02d0* m);                    // 0x0046d660
-void __cdecl TransformPoint(cSPVector3_s0050_02d0* v, node* n);                             // 0x004fc5a0
+extern "C" void __cdecl SubInPlace(cSPVector3_s0050_02d0* v, node* n) throw(...);                             // 0x004fc5a0
 class cExportHelper {
 public:
     void ExportSkeleton();                               // 0x005002d0
@@ -212,7 +212,7 @@ void cExportHelper::ExportSubmesh(cMeshData* mesh, cSkinWeights* weights)
             cSPVector3_s0050_02d0 p20(*(cSPVector3_s0050_02d0*)(t6 * 0xc + (char*)mesh->mpPositions));
             cSPVector3_s0050_02d0 q18(*(cSPVector3_s0050_02d0*)(t6 * 0xc + (char*)mesh->mpNormals));
             if (mMoveRootToOrigin)
-                TransformPoint(&p20, mNodes.mpBegin + root_nidx);
+                SubInPlace(&p20, mNodes.mpBegin + root_nidx);
             fprintf(owner, "\t\t\t<POS>%owner %owner %owner</POS>\n", p20[0], p20[1], p20[2]);
             fprintf(owner, "\t\t\t<NORM>%owner %owner %owner</NORM>\n", q18[0], q18[1], q18[2]);
             fprintf(owner, "\t\t\t<TEXCOORD>%owner %owner</TEXCOORD>\n", p26[0], 1.0 - p26[1]);
@@ -261,7 +261,7 @@ void cExportHelper::ExportMeshAdd(int nidx, int bidx, float* pos, float* normals
         cVec2* q7 = (cVec2*)(i * uvStride + (char*)uvs);
         fprintf(p31, "\t\t<VERTEX ID=\"%d\" NUMINFLUENCES=\"%d\">\n", i, 1);
         if (mMoveRootToOrigin)
-            TransformPoint(&t33, &mNodes[root_nidx]);
+            SubInPlace(&t33, &mNodes[root_nidx]);
         fprintf(p31, "\t\t\t<POS>%f %f %f</POS>\n", t33[0], t33[1], t33[2]);
         fprintf(p31, "\t\t\t<NORM>%f %f %f</NORM>\n", (*t4)[0], (*t4)[1], (*t4)[2]);
         fprintf(p31, "\t\t\t<TEXCOORD>%f %f</TEXCOORD>\n", (*q7)[0], 1.0 - (*q7)[1]);

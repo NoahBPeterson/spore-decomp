@@ -305,7 +305,7 @@ namespace Simulator {
 extern "C" bool FUN_00fe4be0(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
-void SetDefault_00b269b0(Attribute* pAttr);
+extern "C" void FUN_00b269b0(Attribute* pAttr) throw(...);
 }
 namespace Simulator {
 void SetDefault_00b269d0(Attribute* pAttr);
@@ -403,7 +403,7 @@ void InitGameSnapshotAttributes()
         a.name = "mGameMode";
         a.id = 0x4162d8c;
         a.pCurrentObject = 0;
-        a.setDefaultFunction = SetDefault_00b269b0;
+        a.setDefaultFunction = FUN_00b269b0;
         a.offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         a.readFunction = Read4i<4>;
         a.writeFunction = Write4i<4>;

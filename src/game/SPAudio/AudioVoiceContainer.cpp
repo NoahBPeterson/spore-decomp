@@ -338,7 +338,7 @@ struct BindingVector {
 }
 namespace EA {
 namespace Audio {
-tBinding_s00a3_3ee0* __cdecl do_move_start(tBinding_s00a3_3ee0* first, tBinding_s00a3_3ee0* last, tBinding_s00a3_3ee0* result);   // 0x00a33d90
+extern "C" tBinding_s00a3_3ee0* __cdecl FUN_00a33d90(tBinding_s00a3_3ee0* first, tBinding_s00a3_3ee0* last, tBinding_s00a3_3ee0* result) throw(...);   // 0x00a33d90
 }
 }
 // ---- items of slice s00a33ee0 end
@@ -826,10 +826,10 @@ void BindingVector::DoInsertValue(tBinding_s00a3_3ee0* position, const tBinding_
         int nNew = nPrev ? nPrev * 2 : 1;
         tBinding_s00a3_3ee0* const pNewData = 0;                 // fixed allocator: no overflow
         tBinding_s00a3_3ee0* pNewEnd = pNewData;
-        pNewEnd = do_move_start(mpBegin, position, pNewEnd);
+        pNewEnd = FUN_00a33d90(mpBegin, position, pNewEnd);
         if (pNewEnd)
             *pNewEnd = value;
-        pNewEnd = do_move_start(position, mpEnd, pNewEnd + 1);
+        pNewEnd = FUN_00a33d90(position, mpEnd, pNewEnd + 1);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNew;

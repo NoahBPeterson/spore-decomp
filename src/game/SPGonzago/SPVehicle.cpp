@@ -1,4 +1,5 @@
 // addresses retail relocates here, named so the build relocates them too
+extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
 
 #include <string.h>
@@ -1208,7 +1209,7 @@ public:
     uint8_t mSpatialFlag;                        // +0xab  (read by 0x00ca31f0)
     uint8_t pad0ac[0xd0 - 0xac];
     // +0xd0: the property-owning sub-object; its +0x90 pointer is handed to
-    // SP::GetPropertyAsTransformArray.
+    // SP::FUN_006a0c30.
     uint8_t pad0d0[0x90];
     uint32_t mPropertyList;                      // +0x160
     uint8_t pad164[0x218 - 0x164];
@@ -1355,7 +1356,7 @@ Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4
 float __cdecl SignedAngle(const Vector3_s00ca_46c0* a, const Vector3_s00ca_46c0* b, const Vector3_s00ca_46c0* axis);   // 0x0069b760
 float __cdecl ApproachAngle(float current, float target, float step);                 // 0x0069b840
 Vector3_s00ca_46c0* __cdecl RotateByQuat(Vector3_s00ca_46c0* out, const Vector3_s00ca_46c0* v, const Quaternion* q);   // 0x0059aed0
-Quaternion* __cdecl QuatMul(Quaternion* out, const Quaternion* a, const Quaternion* b); // 0x007dcb00
+extern "C" Quaternion* __cdecl FUN_007dcb00(Quaternion* out, const Quaternion* a, const Quaternion* b) throw(...); // 0x007dcb00
 struct ICameraState {
 virtual void s0();
 virtual void s1();
@@ -1418,7 +1419,7 @@ __forceinline void RotateAbout(Quaternion& cur, const Vector3_s00ca_46c0& axis, 
     q.z = s * axis.z;
     q.w = c;
     Quaternion out;
-    cur = *QuatMul(&out, &cur, &q);
+    cur = *FUN_007dcb00(&out, &cur, &q);
 }
 // ---- items of slice s00ca46c0 end
 
@@ -1711,7 +1712,7 @@ struct cCity {
     Vec3_s00ca_6630* __thiscall GetVehicleSpawnPoint(Vec3_s00ca_6630* out, int kind);      // 0xbdca30
 };
 NounManager_s00ca_6630* __cdecl SP_NounManager();                               // 0xb3d300
-void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag);  // 0xac9310
+extern "C" void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag) throw(...);  // 0xac9310
 struct Timer {
     unsigned __int64 __thiscall GetElapsedTime();        // 0x00bc3190
     void __thiscall Restart();                           // 0x00bc3130
@@ -2451,6 +2452,7 @@ struct NounMgr {
 };
 extern "C" void __cdecl CreateGameDataVector() throw(...);     // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420() throw(...);     // 0x00d3d420
+void __cdecl fnC();     // 0x00ae72d0
 void __cdecl fnD();     // 0x00b1e500
 void __cdecl fnE();     // 0x00acdff0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -2842,7 +2844,7 @@ struct cCreatureFlyer_s00cb_02f0 {
 };
 Vector3_s00cb_02f0 ProjectToFlightSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);         // 0x00CAE0E0
 Vector3_s00cb_02f0 AvoidSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);                   // 0x00CADB90
-Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt); // 0x00CADF50
+extern "C" Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt) throw(...); // 0x00CADF50
 bool SweepTest(cLocomotiveObject_s00cb_02f0* pObject, const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, Vector3_s00cb_02f0* pHit, int flags); // 0x00B53BC0
 struct LocoSteerParams {
     Vector3_s00cb_02f0 mVelocity;              // +0x00 (out)
@@ -3034,6 +3036,8 @@ struct Sim34d0 {
 // ---- items of slice s00cb2f70 end
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern void U_01352460_0_34();   // 0x00b1fbf0
+extern void U_01352460_0_38();   // 0x00b1fbf0
 struct PropDesc {
     const char* mName;   // +0x00
     u32 mHash;   // +0x04
@@ -6533,7 +6537,7 @@ void Agent34::Update()
         range = mSenseRange;
 
     // 1. all other tribes
-    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00ae72d0, fnD, &kTypeTribes)->vec;
+    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, fnC, fnD, &kTypeTribes)->vec;
     void** it = gv->mBegin;
     void** end = gv->mEnd;
     if (it != end) {
@@ -7192,12 +7196,12 @@ void FUN_01352460(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void (__cdecl*)())&FUN_00c7e9f0;
+    d.mFn24 = FUN_00c7e9f0;
     d.mFn28 = FUN_00cd44e0;
     d.mFn2C = NoOp;
     d.mFn30 = (void (*)())ClearBuffer;
-    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
-    d.mFn38 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn34 = U_01352460_0_34;
+    d.mFn38 = U_01352460_0_38;
     d.mType = 0x0;
     g_1579c58 = d;
 }

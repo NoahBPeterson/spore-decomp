@@ -12,7 +12,7 @@ struct CellGameStub {
 };
 
 // @ 0x00e52910  level kind -> table of block types (fallback: the level's +0xe0 slot)
-int* FUN_00e52910(void* slot)
+extern "C" int* FUN_00e52910_00e52910(void* slot) throw(...)
 {
     int* table;
     switch (((CellGameStub*)gCellGame_16b3c04)->m5190->m7c) {

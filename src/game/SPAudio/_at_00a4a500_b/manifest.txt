@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPAudio/_at_00a4a500_b.cpp  ?glist_getname@Eapd@Audio@EA@@YAPAUt_symbol@123@PIAU4123@PAUt_glist@123@@Z  00a4a600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a4a500_b.cpp  _glist_getname  00a4a600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a4a500_b.cpp  ?glist_getindex@Eapd@Audio@EA@@YAHPAUt_glist@123@PAX@Z  00a4a620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a4a500_b.cpp  ?glist_isgraph@Eapd@Audio@EA@@YAHPAUt_glist@123@@Z  00a4a800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a4a500_b.cpp  ?canvas_isopen@Eapd@Audio@EA@@YAHPAUt_glist@123@@Z  00a4ad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a4a500_b.cpp  _canvas_isopen  00a4ad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

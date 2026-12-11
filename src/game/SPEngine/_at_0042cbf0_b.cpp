@@ -114,7 +114,7 @@ inline IntrusivePtr* copy_ptrs_impl(const IntrusivePtr* first, const IntrusivePt
     return result;
 }
 // @ 0x0042d4a0
-IntrusivePtr* CopyIntrusivePtrs(const IntrusivePtr* first, const IntrusivePtr* last, IntrusivePtr* result) {
+extern "C" IntrusivePtr* CopyIntrusivePtrs(const IntrusivePtr* first, const IntrusivePtr* last, IntrusivePtr* result) throw(...) {
     bool b = false;
     return copy_ptrs_impl(first, last, result);
 }

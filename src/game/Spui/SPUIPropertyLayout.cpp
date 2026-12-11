@@ -250,7 +250,7 @@ struct EString {
   ~EString();                      // 0x006b5240
   const char* c_str();             // 0x006b55c0
 };
-extern const EStringView* GetEmptyStringView();                  // 0x006bb660
+extern "C" const EStringView* FUN_006bb660() throw(...);                  // 0x006bb660
 extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x0068a2e0
 struct IRefThing { virtual int AddRef(); virtual int Release(); };
 struct Elem {
@@ -335,7 +335,7 @@ void ElemVec::clear() {
 // ---- items of slice s00827bf0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const EStringView* GetEmptyStringView();                  // 0x006bb660
+extern "C" const EStringView* FUN_006bb660() throw(...);                  // 0x006bb660
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 Elem* ElemDestroyRange(Elem* first, Elem* last, Elem* dst);  // 0x00828350 (stays in the slice: not this object's)
@@ -670,7 +670,7 @@ void CPL::func20h()
       EString s;
       const void* pv = (src->mTypeId == 0x22 || src->mTypeId == 0x10)
                            ? VarData(src)
-                           : (const void*)GetEmptyStringView();
+                           : (const void*)FUN_006bb660();
       FUN_006b56d0((SP::ResourceKey*)((const EStringView*)pv), (SP::cString*)&s);
       w->Set80((unsigned)(size_t)s.c_str());
       s.~EString();

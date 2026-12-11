@@ -175,7 +175,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Validate_00ae3310();
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);
@@ -288,7 +288,7 @@ void InitCommodityNodeAttributes()
     ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR(r3), FUN_00bfe310)
     cCommodityNode_sDefault_0168d181 = 0;
     ADD(4,  "mMineState", 0x0521d43f, 0x1ec, INT_ATTR(r4), SetDefault_00bfe330)
-    ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0, PTR_ATTR(Simulator::ReadTimer, Simulator::WriteTimer, Validate_00ae3310))
+    ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0, PTR_ATTR(Simulator::ReadTimer, Simulator::WriteTimer, FUN_00ae3310_00ae3310))
     ADD(6,  "mMineStateTimeout", 0x0521d441, 0x210, UINT_ATTR(r6, r6, r6, s, s), SetDefault_00bfe350)
     ADD(7,  "mConstructingPoliticalID", 0x0521d442, 0x214, UINT_ATTR(r7, r7, r7, s, s), SetDefault_00bfe370)
     ADD(8,  "mCapturePoliticalID", 0x0521d443, 0x218, UINT_ATTR(r8, r8, r8, s, s), SetDefault_00bfe390)

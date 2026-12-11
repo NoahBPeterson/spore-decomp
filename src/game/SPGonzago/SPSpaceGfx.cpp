@@ -786,8 +786,8 @@ struct AppT {
 struct PhysWorld {
 };
 PropertyManagerT* PropertyManager();      // 0x0067de30
-World* NewWorld();                        // 0x006eea10
-void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
+extern "C" World* FUN_006eea10() throw(...);                        // 0x006eea10
+extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out) throw(...);   // 0x006a1110
 extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
 extern "C" { PhysWorld g_15b79b8; }            // 0x015b79b8
 extern "C" { PhysWorld g_15b7b2c; }            // 0x015b7b2c
@@ -952,7 +952,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   mPtolemaicEffectsWorld->SetState(2);
   mPtolemaicEffectsRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x26f8fcb, 0);
 
-  mSolarBackgroundEffectsWorld = NewWorld();
+  mSolarBackgroundEffectsWorld = FUN_006eea10();
   mSolarBackgroundEffectsWorld->SetMode(7);
   mSolarBackgroundEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mPtolemaicEffectsRenderer->Attach(mSolarBackgroundEffectsWorld);
@@ -967,13 +967,13 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
 
   mMoneyEffectPlanet = ((EffectsManagerT*)SP::EffectsManager())->Create(0x67247e6, 0);
   mMoneyEffectPlanet->SetState(2);
-  mMoneyEffectUFO = NewWorld();
+  mMoneyEffectUFO = FUN_006eea10();
   mMoneyEffectUFO->SetMode(0);
   mMoneyEffectUFO->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mMoneyEffectPlanet->Attach(mMoneyEffectUFO);
 
   mSolarBackgroundRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x284e479, 0);
-  mGalaxyEffectsWorld = NewWorld();
+  mGalaxyEffectsWorld = FUN_006eea10();
   mGalaxyEffectsWorld->SetMode(4);
   mGalaxyEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mSolarBackgroundRenderer->Attach(mGalaxyEffectsWorld);
@@ -1253,7 +1253,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
 }
 
 // @ 0x01036e20
-int FUN_01036e20()
+extern "C" int FUN_01036e20() throw(...)
 {
     cSearchSource* pSource = (cSearchSource*)SP::GameViewManager();
     Vec3 probe;
@@ -1591,7 +1591,7 @@ void cSPSpaceGfx::AllianceGraphCreate()
 }
 
 // @ 0x01037760
-void AllianceGraphUpdate(uint32_t param)
+extern "C" void AllianceGraphUpdate(uint32_t param) throw(...)
 {
     float t = FUN_01036610();
     if (t <= 0.0f) {

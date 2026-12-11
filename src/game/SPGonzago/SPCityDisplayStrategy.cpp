@@ -282,7 +282,7 @@ typedef unsigned char u8;
 typedef unsigned int u32;
 void  __cdecl FUN_00ce8d00(void*, void*, void*);                   // 0x00ce8d00
 extern "C" void* __cdecl CivModeStrategy() throw(...);                                      // 0x00cf74c0 cCivModeStrategy::Get
-void  __fastcall FUN_00cf74d0(void* self, void* edx);                                      // 0x00cf74d0
+extern "C" void  __fastcall FUN_00cf74d0(void* self, void* edx) throw(...);                                      // 0x00cf74d0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                      // 0x00a206f0 EA::Audio::GetSystemAT
 u8    __fastcall FUN_00e01380(void* self, void* edx);                                 // 0x00e01380
 void* __fastcall FUN_00b10260(void* self, void* edx);                                 // 0x00b10260 cTerrainCameraController::GetTarget
@@ -1102,7 +1102,7 @@ public:
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0
 };
-extern "C" cEffMgr* __cdecl GetEffMgr();                               // 0x00b26930
+extern "C" cEffMgr* __cdecl FUN_00b26930() throw(...);                               // 0x00b26930
 extern "C" cPlaceholder* __cdecl FindPlaceholder(int nID);             // 0x00b993c0
 // ---- items of slice s00b8bb70 end
 
@@ -1226,7 +1226,7 @@ void cPlanetModel_s00b8_bb70::AddResourceNodes()
     if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
 
-    int nSlots = GetEffMgr()->mnSlotCount;
+    int nSlots = FUN_00b26930()->mnSlotCount;
     for (int i = 0; i < nSlots; ++i) {
         Simulator::SimSingleton* pSim = Simulator::SimSingleton::sInstance;
         if (pSim == 0)
@@ -2533,7 +2533,7 @@ struct Elem_00ceaf70 {
     Elem_00ceaf70(const Elem_00ceaf70& other);
     Elem_00ceaf70& operator=(const Elem_00ceaf70& other);
 };
-Elem_00ceaf70* __cdecl copy_backward_00ceaf70(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result);
+extern "C" Elem_00ceaf70* __cdecl FUN_00f33a80(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result) throw(...);
 Elem_00ceaf70* __cdecl uninitialized_copy_00ceaf70(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result);
 struct FixedAlloc_00ceaf70 {
     int mPad;
@@ -2574,7 +2574,7 @@ void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf
         if ((pValue >= position) && (pValue < e))
             ++pValue;
         new ((void*)e) Elem_00ceaf70(*(e - 1));
-        copy_backward_00ceaf70(position, mpEnd - 1, mpEnd);
+        FUN_00f33a80(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
         return;

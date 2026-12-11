@@ -40,8 +40,8 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 extern "C" void FUN_00bca960() throw(...);
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
-extern "C" void fn_00b6fc90();
-extern "C" void fn_00cd36f0();
+extern "C" void FUN_00b6fc90() throw(...);
+extern "C" void FUN_00cd36f0() throw(...);
 extern "C" void fn_00cd3920();
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -66,8 +66,8 @@ T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
 extern "C" void FUN_00bca960() throw(...);
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
-extern "C" void fn_00b6fc90();
-extern "C" void fn_00cd36f0();
+extern "C" void FUN_00b6fc90() throw(...);
+extern "C" void FUN_00cd36f0() throw(...);
 extern "C" void fn_00cd3920();
 // ---- items of slice s0135d100 end
 
@@ -499,5 +499,5 @@ TM::~TM()
 void FUN_0135d720()
 {
     gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&FUN_00cd36c0, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00b6f550, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
-    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, fn_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00cd36f0, fn_00cd3920);
+    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, FUN_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00cd36f0, fn_00cd3920);
 }

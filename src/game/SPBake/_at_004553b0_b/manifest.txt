@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_004553b0_b.cpp  ?FindFirst@@YAPAFPAF000@Z  00455f50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004553b0_b.cpp  _FindFirst_00455f50  00455f50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

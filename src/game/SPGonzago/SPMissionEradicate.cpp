@@ -340,7 +340,7 @@ extern "C" void* __cdecl FUN_00c0bbd0d(void* p);                // 0x00c0bbd0 cS
 extern "C" int   __cdecl FUN_00bd8160d(void* p);                // 0x00bd8160
 extern "C" void  __cdecl FUN_00bd8140(void* p, int a) throw(...);         // 0x00bd8140
 extern "C" void* __cdecl FUN_00b3d480d(void* p);                // 0x00b3d480
-extern "C" void* __cdecl FUN_00ae33b0d(void* p);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
+extern "C" void* __cdecl FUN_00ae33b0(void* p) throw(...);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
 extern "C" void* __cdecl FUN_00c04590d(void* p);                // 0x00c04590 Get()
 extern "C" void* __cdecl FUN_00c4bdc0v(void* out, void* vec, int v);   // 0x00c4bdc0
 extern void* gEmptyA;              // 0x01667bac
@@ -1335,7 +1335,7 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
                         self->OnCombatantKilled(p);
                     } else if (o == 0x389683f8) {
                         if (q && (*(void* (__thiscall**)(void*, u32))((char*)vtbl(q) + 0x5c))(q, 0xd0036e08u)) {
-                            void* ani = FUN_00ae33b0d(p);
+                            void* ani = FUN_00ae33b0(p);
                             if (ani && ldb(ani, 0xb62) != 0) {
                                 if (FUN_00c03180(ani) == ld32(ecx_this, 0x1e0)) {
                                     void* herd = FUN_00c04590d(ani);

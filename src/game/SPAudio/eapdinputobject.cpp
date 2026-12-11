@@ -175,7 +175,7 @@ struct EapdInstance {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*     InputCreate();                                             // 0x00a67cf0
+extern "C" void*     FUN_00a67cf0() throw(...);                                             // 0x00a67cf0
 }
 }
 }
@@ -353,7 +353,7 @@ void* input_new_bang_local(void* a, void* b)
 namespace EA { namespace Audio { namespace Eapd {
 void* input_new_globalfloat(void* a, void* b)
 {
-    return x_input_new_reg(InputCreate(), 0, gFloatSymbol, a, b);
+    return x_input_new_reg(FUN_00a67cf0(), 0, gFloatSymbol, a, b);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -361,7 +361,7 @@ void* input_new_globalfloat(void* a, void* b)
 namespace EA { namespace Audio { namespace Eapd {
 void* input_new_globalsymbol(void* a, void* b)
 {
-    return x_input_new_reg(InputCreate(), 1, gSymbolSymbol, a, b);
+    return x_input_new_reg(FUN_00a67cf0(), 1, gSymbolSymbol, a, b);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -369,7 +369,7 @@ void* input_new_globalsymbol(void* a, void* b)
 namespace EA { namespace Audio { namespace Eapd {
 void* input_new_globalevent(void* a, void* b)
 {
-    return x_input_new_reg(InputCreate(), 2, gBangSymbol, a, b);
+    return x_input_new_reg(FUN_00a67cf0(), 2, gBangSymbol, a, b);
 }
 }}}  // namespace EA::Audio::Eapd
 

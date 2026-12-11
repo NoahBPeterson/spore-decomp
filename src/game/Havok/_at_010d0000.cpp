@@ -1144,6 +1144,8 @@ struct hkConvexListHullBody : hkCdBody_s010d_cd40 {
 
 // ---- items of slice s010df100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls;                                                // 0x016e4174
+extern void __cdecl hkAgentDefaultFunc();            // 0x00c2e4e0 (shared no-op used for the unused function slots)
+extern void __cdecl hkAgentDefaultLinearCastFunc_s010d_f100();   // 0x00c2e4e0 too: the linear-cast default, which the linker folded with hkAgentDefaultFunc
 class hkVector4_s010d_f100 { public: float x, y, z, w; };
 class hkQuaternion_s010d_f100 { public:
     hkVector4_s010d_f100 m_vec;
@@ -5288,8 +5290,8 @@ void __cdecl hkPhantomAgent::registerAgent(hkCollisionDispatcher_s010d_f100* dis
     f.m_isFlipped = 0;
     f.m_createFunc = &hkPhantomAgent::createPhantomAgent;
     f.m_getPenetrationsFunc = &hkPhantomAgent::staticGetPenetrations;
-    f.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_f100)&NoOp;
-    f.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_f100)&NoOp;
+    f.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc_s010d_f100)&hkAgentDefaultFunc;
+    f.m_linearCastFunc = (hkAgentLinearCastFunc_s010d_f100)&hkAgentDefaultLinearCastFunc_s010d_f100;
     f.m_isPredictive = 1;
     dispatcher->registerCollisionAgent(f, HK_SHAPE_PHANTOM_CALLBACK, -1);
     dispatcher->registerCollisionAgent(f, -1, HK_SHAPE_PHANTOM_CALLBACK);

@@ -117,7 +117,7 @@ struct CColonyEntry {
 };
 
 // Helper callees defined elsewhere in the same object file.
-void __cdecl FUN_00ff5330(int param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6);  // 0x00ff5330
+extern "C" void __cdecl FUN_00ff5330(int param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6) throw(...);  // 0x00ff5330
 void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6);  // 0x00ff5410
 
 // Growth category id the population path keys on (guess: an unscoped retail message constant).

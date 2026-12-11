@@ -1,5 +1,5 @@
 // Functions near 0x00473500 whose own source file is not known yet.
-extern "C" void __cdecl FUN_00475ef0(...);
+extern "C" void __cdecl UninitCopy12_00475ef0(...) throw(...);
 struct C_00475fa0 { int FUN_00475fa0(unsigned int, unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_00f47380(...);
 struct S3 { int m0; int m1; int m2; };
@@ -64,7 +64,7 @@ int D_00473500::FUN_00473500(int a4)
                 for (; v_l76_r != v_l88; v_l80 = v_l80 + 12, v_l76_r = v_l76_r + 12) {
                     *(S3*)v_l80 = *(S3*)v_l76_r;
                 }
-                FUN_00475ef0((unsigned int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12) * 12) + (int)*(int*)(char*)a4), (unsigned int)(int)*(int*)((char*)a4 + 4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                UninitCopy12_00475ef0((unsigned int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12) * 12) + (int)*(int*)(char*)a4), (unsigned int)(int)*(int*)((char*)a4 + 4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
             } else {
                 v_l164_60 = (int)(int)*(int*)(char*)(int)this;
                 v_l160_c = (int)(int)*(int*)((char*)a4 + 4);

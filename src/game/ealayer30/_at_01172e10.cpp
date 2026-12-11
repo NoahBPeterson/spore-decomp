@@ -5,7 +5,7 @@ static const float PI = 3.1415927410125732f;
 static const float PI_4 = 0.7853981852531433f;
 
 // @ 0x01173100
-void Clear8(float* p)
+extern "C" void Clear8(float* p) throw(...)
 {
     p[0] = 0.0f;
     p[1] = 0.0f;

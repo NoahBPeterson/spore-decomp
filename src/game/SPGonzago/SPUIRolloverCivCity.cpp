@@ -697,13 +697,13 @@ struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
 namespace civroll {
 }
 namespace civroll {
-cString_s00e2_b9d0* F_e2a6f0(cString_s00e2_b9d0* a, cString_s00e2_b9d0* b, cString_s00e2_b9d0* c);                                  // 0x00e2a6f0
+extern "C" cString_s00e2_b9d0* FUN_00e2a6f0(cString_s00e2_b9d0* a, cString_s00e2_b9d0* b, cString_s00e2_b9d0* c) throw(...);                                  // 0x00e2a6f0
 }
 namespace civroll {
-void     F_e2aad0(cString_s00e2_b9d0** out, cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* init, cString_s00e2_b9d0* extra);  // 0x00e2aad0
+extern "C" void     FUN_00e2aad0(cString_s00e2_b9d0** out, cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* init, cString_s00e2_b9d0* extra) throw(...);  // 0x00e2aad0
 }
 namespace civroll {
-void     F_e2aaa0(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* src);                         // 0x00e2aaa0
+extern "C" void     FUN_00e2aaa0(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* src) throw(...);                         // 0x00e2aaa0
 }
 namespace civroll {
 void     F_e2ad70(cString_s00e2_b9d0* dst, uint32_t n, const cString_s00e2_b9d0* src);                        // 0x00e2ad70
@@ -712,10 +712,10 @@ namespace civroll {
 cString_s00e2_b9d0* F_aed430(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed430
 }
 namespace civroll {
-cString_s00e2_b9d0* F_aed510(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed510
+extern "C" cString_s00e2_b9d0* FUN_00aed510(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed510
 }
 namespace civroll {
-cString_s00e2_b9d0* F_aed470(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed470
+extern "C" cString_s00e2_b9d0* FUN_00aed470(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed470
 }
 namespace civroll {
 struct cStringVec
@@ -1126,7 +1126,7 @@ namespace civroll {
 cString_s00e2_b9d0* cStringVec::Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last)
 {
     cString_s00e2_b9d0* oldEnd = mpEnd;
-    cString_s00e2_b9d0* newEnd = F_e2a6f0(last, oldEnd, first);
+    cString_s00e2_b9d0* newEnd = FUN_00e2a6f0(last, oldEnd, first);
     cString_s00e2_b9d0* end = mpEnd;
     cString_s00e2_b9d0* p = newEnd;
     while (p < end)
@@ -1156,12 +1156,12 @@ void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2
         cString_s00e2_b9d0* buf = total ? (cString_s00e2_b9d0*)operator new[](total * 20, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         cString_s00e2_b9d0* p = F_aed430(mpBegin, pos, buf);
-        F_aed510(mpBegin, pos, buf);
+        FUN_00aed510(mpBegin, pos, buf);
         F_e2ad70(p, n, value);
         cString_s00e2_b9d0* after = (cString_s00e2_b9d0*)((char*)p + n * 20);
         cString_s00e2_b9d0* end = mpEnd;
         cString_s00e2_b9d0* q = F_aed430(pos, end, after);
-        F_aed510(pos, end, after);
+        FUN_00aed510(pos, end, after);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
             operator delete[](mpBegin);
         mpEnd = q;
@@ -1177,20 +1177,20 @@ void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2
         {
             cString_s00e2_b9d0* m = (cString_s00e2_b9d0*)((char*)end - n * 20);
             cString_s00e2_b9d0* out = 0;
-            F_e2aad0(&out, m, end, end, 0);
+            FUN_00e2aad0(&out, m, end, end, 0);
             cString_s00e2_b9d0* p = pos;
             mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + n * 20);
-            F_aed470(p, m, end);
-            F_e2aaa0(p, (cString_s00e2_b9d0*)((char*)p + n * 20), &tmp);
+            FUN_00aed470(p, m, end);
+            FUN_00e2aaa0(p, (cString_s00e2_b9d0*)((char*)p + n * 20), &tmp);
         }
         else
         {
             F_e2ad70(end, n - room2, &tmp);
             cString_s00e2_b9d0* p = pos;
             mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + (n - room2) * 20);
-            F_e2aad0(&p, pos, end, mpEnd, 0);
+            FUN_00e2aad0(&p, pos, end, mpEnd, 0);
             mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + room2 * 20);
-            F_e2aaa0(pos, end, &tmp);
+            FUN_00e2aaa0(pos, end, &tmp);
         }
         tmp.~cString_s00e2_b9d0();
     }

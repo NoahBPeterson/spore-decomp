@@ -245,11 +245,11 @@ struct W6840 {
 };
 struct Vec3f { float x, y, z; };
 struct Mat3f { float m[9]; };
-void SH_Accumulate(const float* dir, int n, const __m128* in, __m128* out);      // 0x00794e60 -> 0x00784560
-void SH_RotateZHAdd(const float* dir, int n, const __m128* in, __m128* out);     // 0x00794e70 -> 0x00785500
-void SH_Rotate(const Mat3f* m, int n, const __m128* in, __m128* out);            // 0x00795eb0 -> 0x007864c0
+extern "C" void FUN_00794e60(const float* dir, int n, const __m128* in, __m128* out) throw(...);      // 0x00794e60 -> 0x00784560
+extern "C" void FUN_00794e70(const float* dir, int n, const __m128* in, __m128* out) throw(...);     // 0x00794e70 -> 0x00785500
+extern "C" void FUN_00795eb0(const Mat3f* m, int n, const __m128* in, __m128* out) throw(...);            // 0x00795eb0 -> 0x007864c0
 void SH_AddGroundBounce(int n, __m128* buf, const __m128* a, const __m128* b);   // 0x00784420
-void SH_ApplyNormalizationConstants(int n, __m128* buf);                         // 0x00783590
+extern "C" void ApplyNormalizationConstants(int n, __m128* buf) throw(...);                         // 0x00783590
 void MatrixFromDirection(const Vec3f* dir, Mat3f* out);                          // 0x006983a0
 struct SHGroundQuery {
 virtual void q0();
@@ -548,11 +548,11 @@ struct Vec8 {
     char* mpInline;
     void DoInsertValues(char* position, uint32_t n, const void* value);
 };
-void MoveElems8(char* dst, char* src, uint32_t n);          // 0x76ffd0
+extern "C" void copy8(char* dst, char* src, uint32_t n) throw(...);          // 0x76ffd0
 void CopyElems8(char* first, char* last, char* dst);        // 0x73fe50
 extern "C" void fill_pair8(char* dst, uint32_t n, const void* value) throw(...); // 0xa52da0
 void* UninitCopy8(char* first, char* last, char* dst);      // 0x006ac440
-void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value); // 0x7961d0
+extern "C" void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value) throw(...); // 0x7961d0
 struct __declspec(align(16)) V32_s0070_70d0 { float f[8]; };
 V32_s0070_70d0* UninitCopy32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* result);      // 0x7051e0
 V32_s0070_70d0* CopyBack32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* resultEnd);     // 0x705220
@@ -728,8 +728,8 @@ struct Vec3 {
     Vec3(float a, float b, float c) { x = a; y = b; z = c; }
     Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
-uint32_t __cdecl PackDirLight(Vec3 a, Vec3 b);                  // 0x007623f0
-uint32_t __cdecl PackSunLight(Vec3 pos, Vec3 axis, float w);    // 0x007624c0
+extern "C" uint32_t __cdecl FUN_007623f0(Vec3 a, Vec3 b) throw(...);                  // 0x007623f0
+extern "C" uint32_t __cdecl FUN_007624c0(Vec3 pos, Vec3 axis, float w) throw(...);    // 0x007624c0
 __declspec(align(16)) struct Vector4_s0070_8f40 {
     union {
         __m128 m;
@@ -1101,7 +1101,7 @@ inline int VariantCount(EA::Variant* v)
     return v->mTypeId != 0;
 }
 extern "C" const cSPVector3& DefaultVector3() throw(...);          // 0x006BB5E0
-const cSPColorRGB& DefaultColorRGB();        // 0x006BB600
+extern "C" const cSPColorRGB& FUN_006bb600() throw(...);        // 0x006BB600
 extern "C" const EA::ResourceMan::Key& DefaultKey() throw(...);    // 0x006BB640
 extern const cSPColorRGB kColorWhite;        // 0x01629884
 
@@ -1121,7 +1121,7 @@ inline const cSPColorRGB& AsColorRGB(EA::Variant* p)
 {
     if (p->mTypeId == 0x32 || p->mTypeId == 0x10)
         return *static_cast<const cSPColorRGB*>(VariantStorage(p));
-    return DefaultColorRGB();
+    return FUN_006bb600();
 }
 inline const EA::ResourceMan::Key& AsKey(EA::Variant* p)
 {
@@ -1135,16 +1135,16 @@ extern "C" bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, c
 extern "C" bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out) throw(...);               // 0x006A10C0
 bool GetPropertyAsVector4(const cPropertyList* list, uint32_t key, cSPVector4* out);               // 0x006A1160
 extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out) throw(...);// 0x006A0990
-bool GetPropertyArrayColorRGB(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);// 0x006A0A70
-bool GetPropertyArrayVector4(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out);// 0x006A0A00
+extern "C" bool FUN_006a0a70(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out) throw(...);// 0x006A0A70
+extern "C" bool FUN_006a0a00(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out) throw(...);// 0x006A0A00
 extern "C" void RemoveNormalizationConstants(int numBands, SseVec4* coeffs) throw(...);                                  // 0x00783830
 void ApplyNormalizationConstants(int numBands, SseVec4* coeffs);                                   // 0x00783590
-void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, SseVec4* coeffs);  // 0x00783FB0
+extern "C" void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, SseVec4* coeffs) throw(...);  // 0x00783FB0
 extern "C" void FindSHCoeffsFromHDRCubeMap(EA::ResourceMan::IResource* res, int numBands, SseVec4* coeffs) throw(...);   // 0x00795EC0
 void RotateZHToSH(const cSPVector3& dir, int numBands, const float* zh, SseVec4* coeffs);          // 0x00794E60
 void RotateZHToSHAdd(const cSPVector3& dir, int numBands, const SseVec4& color, const float* zh,
                      SseVec4* coeffs);                                                             // 0x00794E80
-void AddGroundBounce(int numBands, SseVec4* coeffs, const SseVec4& diffuse, const SseVec4& specular); // 0x00784420
+extern "C" void SP_AddGroundBounce(int numBands, SseVec4* coeffs, const SseVec4& diffuse, const SseVec4& specular) throw(...); // 0x00784420
 }  // namespace SP
 
 template <class T> class RefPtr : public EA::AutoRefCount<T> {
@@ -2294,16 +2294,16 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
             d2.x = m.m[0] * dir->x + m.m[1] * dir->y + m.m[2] * dir->z;
             d2.y = m.m[3] * dir->x + m.m[4] * dir->y + m.m[5] * dir->z;
             d2.z = m.m[6] * dir->x + m.m[7] * dir->y + m.m[8] * dir->z;
-            SH_Accumulate(&d2.x, nBands, tmp, buf490);
+            FUN_00794e60(&d2.x, nBands, tmp, buf490);
             float q[4];
             float* g = ground->Query(q, &out->pos);
             __m128 P = _mm_set_ps(g[3], g[2], g[1], g[0]);
             __m128 va = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleA), P);
             __m128 vb = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleB), P);
             SH_AddGroundBounce(nBands, buf490, &vb, &va);
-            SH_Rotate(&m, nBands, buf490, buf180);
+            FUN_00795eb0(&m, nBands, buf490, buf180);
         } else {
-            SH_Accumulate(&dir->x, nBands, tmp, buf180);
+            FUN_00794e60(&dir->x, nBands, tmp, buf180);
         }
     }
 
@@ -2318,12 +2318,12 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
             rz[i] = _mm_set_ps(r3, r2, r1, r0);
         }
         if (blend >= 1.0f)
-            SH_Accumulate(&m.m[6], nBands, rz, buf180);
+            FUN_00794e60(&m.m[6], nBands, rz, buf180);
         else
-            SH_RotateZHAdd(&m.m[6], nBands, rz, buf180);
+            FUN_00794e70(&m.m[6], nBands, rz, buf180);
     }
 
-    SH_ApplyNormalizationConstants(nBands, buf180);
+    ApplyNormalizationConstants(nBands, buf180);
     out->bandsByte = (unsigned char)nOut;
     for (int i = 0; i < nOut; i++)
         out->coeffs[i] = buf180[i];
@@ -3001,7 +3001,7 @@ void Vec8::DoInsertValues(char* position, uint32_t n, const void* value)
             const char* v = (const char*)value;
             const uint32_t nExtra = (uint32_t)((pEnd - position) >> 3);
             if (n < nExtra) {
-                MoveElems8(pEnd, pEnd - n * 8, n * 8);
+                copy8(pEnd, pEnd - n * 8, n * 8);
                 CopyElems8(position, pEnd - n * 8, pEnd);
                 fill_pair8(position, n, v);
             } else {
@@ -3383,8 +3383,8 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
         mAmbient[0] = g_defAmbient[0] * 0.1f;
         mAmbient[1] = g_defAmbient[1] * 0.1f;
         mAmbient[2] = g_defAmbient[2] * 0.1f;
-        mDirLights.push_back(PackDirLight(Vec3(1.0f, 1.0f, 1.0f), Vec3(1.0f, 0.7f, 1.0f)));
-        mDirLights.push_back(PackDirLight(Vec3(-1.0f, -1.0f, -1.0f), Vec3(0.7f, 1.0f, 1.0f)));
+        mDirLights.push_back(FUN_007623f0(Vec3(1.0f, 1.0f, 1.0f), Vec3(1.0f, 0.7f, 1.0f)));
+        mDirLights.push_back(FUN_007623f0(Vec3(-1.0f, -1.0f, -1.0f), Vec3(0.7f, 1.0f, 1.0f)));
     } else {
         ((uint32_t*)mAmbient)[0] = g_cfgAmbient[0];
         ((uint32_t*)mAmbient)[1] = g_cfgAmbient[1];
@@ -3410,7 +3410,7 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
                 vz = nz;
             }
             float s = mScale;
-            mSunLight = PackSunLight(Vec3(s * vx + mPos[0], mPos[1] + vy * s, mPos[2] + s * vz), Vec3(r, p, q), last);
+            mSunLight = FUN_007624c0(Vec3(s * vx + mPos[0], mPos[1] + vy * s, mPos[2] + s * vz), Vec3(r, p, q), last);
         }
         {
             unsigned i = 0;
@@ -3434,7 +3434,7 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
                         oy = (m[1] * n1 + m[4] * n2) + m[7] * n3;
                         oz = (m[2] * n1 + m[5] * n2) + m[8] * n3;
                     }
-                    mDirLights.push_back(PackDirLight(Vec3(ox, oy, oz), Vec3(u, t, v)));
+                    mDirLights.push_back(FUN_007623f0(Vec3(ox, oy, oz), Vec3(u, t, v)));
                 }
             }
         }
@@ -3936,7 +3936,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     // explicit SH coefficients
     int count;
     cSPColorRGB* shColors;
-    if (SP::GetPropertyArrayColorRGB(props, 0x100eac5, &count, &shColors)) {
+    if (SP::FUN_006a0a70(props, 0x100eac5, &count, &shColors)) {
         memset(coeffs, 0, sizeof(coeffs));
         int n = eastl::min(count, mNumSHCoeffs);
         for (int j = 0; j < n; ++j)
@@ -4017,7 +4017,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
 
     // cone lights: pairs of (colour.rgb + intensity, direction + cos angle)
     cSPVector4* cones;
-    if (SP::GetPropertyArrayVector4(props, 0x566cae9, &count, &cones)) {
+    if (SP::FUN_006a0a00(props, 0x566cae9, &count, &cones)) {
         count &= ~1;
         memset(coeffs, 0, sizeof(coeffs));
         SseVec4 zero(0.0f, 0.0f, 0.0f, 0.0f);
@@ -4040,7 +4040,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
         if (SP::GetPropertyAsColorRGB(props, 0x100eace, &diffuse)) {
             cSPColorRGB specular = kColorWhite;
             SP::GetPropertyAsColorRGB(props, 0x100eacf, &specular);
-            SP::AddGroundBounce(mNumSHBands, config->mSHCoeffs.mpBegin,
+            SP::SP_AddGroundBounce(mNumSHBands, config->mSHCoeffs.mpBegin,
                             SseVec4(diffuse.x, diffuse.y, diffuse.z, 1.0f),
                             SseVec4(specular.x, specular.y, specular.z, 1.0f));
         }

@@ -1141,10 +1141,10 @@ namespace SP {
 cUFOSimulator* GetUFOSimulator_s00c3_cd60();                           // 0xffbe50
 }
 namespace SP {
-cSPGameDataUFO_s00c3_cd60* CombatantToUFO(cCombatant_s00c3_cd60* c);              // 0xae3370
+extern "C" cSPGameDataUFO_s00c3_cd60* FUN_00ae3370(cCombatant_s00c3_cd60* c) throw(...);              // 0xae3370
 }
 namespace SP {
-void* CombatantToBuilding(cCombatant_s00c3_cd60* c);                   // 0xbcd430
+extern "C" void* FUN_00bcd430(cCombatant_s00c3_cd60* c) throw(...);                   // 0xbcd430
 }
 namespace SP {
 cSpaceCombatTuning* GetSpaceCombatTuning();                 // 0x1029940
@@ -1178,7 +1178,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-cMission* GetMissionByID(int id);                           // 0xb67700
+extern "C" cMission* FUN_00b67700(int id) throw(...);                           // 0xb67700
 }
 namespace SP {
 }
@@ -1278,7 +1278,7 @@ void* __cdecl FUN_00c463d0(void*);                             // 0x00c463d0
 void  __cdecl FUN_00b3d390(void*, void*);                      // 0x00b3d390 eastl vector erase
 struct Fn455d60 { void __thiscall append(const char*, const char*); };  // 0x00455d60 eastl string::append
 void* __cdecl FUN_005f9450(void*, const char*, ...);           // 0x005f9450 append_sprintf
-void  __cdecl FUN_00563de0(void*, void*);                      // 0x00563de0
+extern "C" void  __cdecl FUN_00563de0(void*, void*) throw(...);                      // 0x00563de0
 void* __cdecl FUN_00ffbe50();                                  // 0x00ffbe50 GetUFOSimulator
 struct FnFFd8e0 { float __thiscall f(); };                     // 0x00ffd8e0 CalculateMaxHealth
 struct FnFFda80 { float __thiscall f(); };                     // 0x00ffda80 CalculateMaxEnergy
@@ -3302,7 +3302,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     if (pAttacker && pAttacker->ToGameData()->IsDestroyed())
         pAttacker = 0;
 
-    cSPGameDataUFO_s00c3_cd60* pAttackerUFO = CombatantToUFO(pAttacker);
+    cSPGameDataUFO_s00c3_cd60* pAttackerUFO = FUN_00ae3370(pAttacker);
     if (pAttackerUFO) {
         if (pAttackerUFO->mUFOType == 3)
             attackerPoliticalID = SP::GetPlayerEmpireID();
@@ -3316,7 +3316,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         }
     }
 
-    void* pAttackerBuilding = CombatantToBuilding(pAttacker);
+    void* pAttackerBuilding = FUN_00bcd430(pAttacker);
     if (pAttackerBuilding) {
         if (GetPoliticalID() == attackerPoliticalID)
             return;
@@ -3381,7 +3381,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == SP::GetPlayerEmpireID()) {
-        cMission* mission = GetMissionByID(mOwnerMission);
+        cMission* mission = FUN_00b67700(mOwnerMission);
         if (!mission || !mission->mbIgnoreAwareness)
         {
             cSimulatorUniverse* universe = cSimulatorUniverse::sInstance;
@@ -3438,7 +3438,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             }
             else if (mUFOType != 0) {
                 if (GetPoliticalID() != -1 && attackerPoliticalID != -1) {
-                    cMission* mission = GetMissionByID(mOwnerMission);
+                    cMission* mission = FUN_00b67700(mOwnerMission);
                     if (!mission || !mission->mbIgnoreAwareness)
                         RelationshipManager()->RecordEvent(GetPoliticalID(), attackerPoliticalID, 0x591f833, 1.0f);
                     cEmpire_s00c3_cd60* empire = ((cEmpire_s00c3_cd60*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(GetPoliticalID()));

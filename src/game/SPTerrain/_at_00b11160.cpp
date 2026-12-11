@@ -4,7 +4,7 @@ struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainC
     void ReloadZoomProgram();  // 0x00b108b0
 };
 
-extern "C" unsigned char __cdecl LoadArithmeticaFileImpl(void* a, void* b, void* c); // 0x007f2240
+extern "C" unsigned char __cdecl LoadArithmeticaFile_007f2240(void* a, void* b, void* c) throw(...); // 0x007f2240
 
 struct cTerrainCameraCtlZoom {
 };
@@ -34,7 +34,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 Iter_00b11530 FUN_00b11530(Iter_00b11530 from, Iter_00b11530 to, Iter_00b11530 dest);
 
 // @ 0x00b115c0
-Vec4f* FUN_00b115c0(Vec4f* f, Vec4f* to, Vec4f* d)
+extern "C" Vec4f* FUN_00b115c0(Vec4f* f, Vec4f* to, Vec4f* d) throw(...)
 {
     if (f != to) {
         do {
@@ -57,8 +57,13 @@ void cTerrainCameraController::LoadZoomProgram(void* handle)
     char* s = (char*)this;
     *(void**)(s + 0x308) = handle;
     if (handle != 0) {
+<<<<<<< HEAD
         LoadArithmeticaFileImpl(handle, (void*)((const char*)0x024a4f5a), (void*)&DAT_0167bc78);
         ((::cTerrainCameraController_s00b1_0200*)s)->ReloadZoomProgram();
+=======
+        LoadArithmeticaFile_007f2240(handle, (void*)((const char*)0x024a4f5a), (void*)&DAT_0167bc78);
+        ((cTerrainCameraCtlZoom*)s)->ReloadZoomProgram();
+>>>>>>> link/n-round5
     }
 }
 

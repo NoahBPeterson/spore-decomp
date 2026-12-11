@@ -221,7 +221,7 @@ struct Tc {
 
 void  FUN_0079a800(int a, int b, int c, int d, int e);
 void  FUN_0079a8f0(int a, int b, int c);
-void  FUN_0079aaa0(int a, int b, int c);
+extern "C" void  FUN_0079aaa0(int a, int b, int c) throw(...);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
 void  FUN_0079b190(int a, int b, int c);

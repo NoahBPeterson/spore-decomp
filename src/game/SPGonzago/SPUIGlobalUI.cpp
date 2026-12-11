@@ -21,12 +21,17 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+<<<<<<< HEAD
 namespace SP {
 struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetWebpageID() const;  // 0x00cf74f0
 }; }
 unsigned char FUN_00e09540();  // 0x00e09540
 unsigned char FUN_00dd1230();  // 0x00dd1230
+=======
+extern "C" unsigned char FUN_00e09540();  // 0x00e09540
+extern "C" unsigned char FUN_00dd1230();  // 0x00dd1230
+>>>>>>> link/n-round5
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     void f();  // 0x005725a0
 };
@@ -566,7 +571,7 @@ public:
 // ---- items of slice s00e02580 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void FUN_00e02c40();  // 0x00e02c40 (stays in the slice: not this object's)
+extern "C" void FUN_00e02c40() throw(...);  // 0x00e02c40 (stays in the slice: not this object's)
 
 // ---- items of slice s00e033d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f01bc[];
@@ -815,6 +820,7 @@ struct NetObj {
 };
 struct SPUILayout {
     void* FindWindowByID(void* id, int a);
+    void  SetVisibility(void* v);
     char  IsVisible();
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
@@ -1230,13 +1236,13 @@ void GlobalUI::SetVisibility(void* v)
 {
     SPUILayout* p = (SPUILayout*)f08;
     if (p != 0) {
-        ((cSPUILayout*)p)->SetVisibility(v);
+        p->SetVisibility(v);
     }
     void* p2 = f04;
     if (p2 != 0) {
         SPUILayout* p3 = *(SPUILayout**)((char*)p2 + 0x10);
         if (p3 != 0) {
-            ((cSPUILayout*)p3)->SetVisibility(v);
+            p3->SetVisibility(v);
         }
     }
 }
@@ -2016,7 +2022,7 @@ char UIThing::FUN_00e02af0()
 }
 
 // @ 0x00e02c40
-void FUN_00e02c40()
+extern "C" void FUN_00e02c40() throw(...)
 {
     char buf[0x48];
     void* r = FUN_00644b10(buf);

@@ -102,7 +102,7 @@ extern const char kJobResultMessageType[];  // 0x0164d214
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
-void* FUN_006158b0(size_t n);
+extern "C" void* FUN_006158b0(size_t n) throw(...);
 void* FUN_00615a90(size_t n);
 void* FUN_00615af0(size_t n);
 void* FUN_00615b20(size_t n);
@@ -909,7 +909,7 @@ struct TxQueue {
 struct cTxKind2 : public ITx {
     cTxKind2* Construct(int kind, uint32_t a, uint32_t b);  // 0x00618da0 (ret 0xc)
 };
-void* __cdecl PoolAllocKind2(uint32_t size);                 // 0x006158b0
+extern "C" void* __cdecl FUN_006158b0(uint32_t size) throw(...);                 // 0x006158b0
 struct U64FixedVec20;
 struct cTxFeedGet : public ITx {
     cTxFeedGet* Construct(U64FixedVec20* pIds);              // 0x0061c5e0 (ret 4)
@@ -3140,7 +3140,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     JobRecord* const pEndB = (JobRecord*)mpRecordsBEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsB; r != pEndB; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
-            void* const pMem = PoolAllocKind2(0xf0);
+            void* const pMem = FUN_006158b0(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             mQueue.Push(pTx, r->mState == 0xb);
         }
@@ -3148,7 +3148,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     JobRecord* const pEndA = (JobRecord*)mpRecordsAEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsA; r != pEndA; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
-            void* const pMem = PoolAllocKind2(0xf0);
+            void* const pMem = FUN_006158b0(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
         }
@@ -3156,7 +3156,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     JobRecord* const pEndC = (JobRecord*)mpRecordsCEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsC; r != pEndC; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
-            void* const pMem = PoolAllocKind2(0xf0);
+            void* const pMem = FUN_006158b0(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
         }

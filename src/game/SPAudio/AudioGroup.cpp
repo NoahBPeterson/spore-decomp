@@ -152,7 +152,7 @@ struct Group_s00a1_3fc0 : MixableBase, RefCountBase {
 // ---- items of slice s00ea8f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100)
 extern "C" void* __cdecl  GetSystemAT() throw(...);                          // 0x00a206f0  EA::Audio::GetSystemAT
-bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
+extern "C" bool  __cdecl  PauseSound(u32, int) throw(...);                   // 0x00a37290
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
 typedef void  (__thiscall *Fn1u)(void*, u32);

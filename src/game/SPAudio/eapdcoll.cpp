@@ -5,11 +5,11 @@
 #include "game/types.h"
 #include <string.h>
 struct S_00a47f30;
-bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
-bool FUN_00a47f70(S_00a47f70*, void*);  // 0x00a47f70
+extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
 namespace EA { namespace Audio { namespace Eapd { struct CollObject; } } }
-namespace EA { namespace Audio { namespace Eapd { void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int); } } }  // 0x00a57730
+namespace EA { namespace Audio { namespace Eapd { extern "C" void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int) throw(...); } } }  // 0x00a57730
 namespace EA { namespace Audio { namespace Eapd { struct Atom; } } }
 namespace EA { namespace Audio { namespace Eapd { void FUN_00a58e70(void*, unsigned int, char const*, int, EA::Audio::Eapd::Atom*); } } }  // 0x00a58e70
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
@@ -247,7 +247,7 @@ t_symbol* gensym(t_symbol* out, const char* s);                                 
 void*     class_new(uint32_t h, const char* n, void* fn, int a, int b, int c, int d, int e); // 0xa48ea0
 bool      class_addmethod(void* c, void* fn, uint32_t h, const char* n, int a1, int a2);     // 0xa48a80
 bool      class_addmethod3(void* c, void* fn, uint32_t s1, const char* s2, int a1);          // 0xa48a30
-bool      class_addsymbol(void* c, void* fn);                                   // 0xa47f50
+extern "C" bool      FUN_00a47f50(void* c, void* fn) throw(...);                                   // 0xa47f50
 void*     outlet_new(void* x, uint32_t s1, const char* s2);                     // 0xa49d30
 void*     pd_findbyclass(uint32_t a, const char* b, void* c);                   // 0xa671f0
 extern "C" bool      pd_bind(void* x, uint32_t a, const char* b) throw(...);                          // 0xa67620
@@ -401,7 +401,7 @@ NOINLINE bool CollReadClassNew()
                                0, 0x30, 0, 6, 0);
     bool ok = (gCollReadClass != 0) & 1;
     ok &= FUN_00a47f30((S_00a47f30*)gCollReadClass, reinterpret_cast<void*>(CollReadFloat));
-    ok &= class_addsymbol(gCollReadClass, reinterpret_cast<void*>(CollReadSymbol));
+    ok &= FUN_00a47f50(gCollReadClass, reinterpret_cast<void*>(CollReadSymbol));
     p = gensym(&s, "length");
     ok &= class_addmethod(gCollReadClass, reinterpret_cast<void*>(CollReadLength),
                           p->mHash, p->mpName, 9, 0);
@@ -966,7 +966,7 @@ NOINLINE bool x_coll_setup()
     bool ok = (gCollClass != 0) & 1;
     ok &= FUN_00a47f70((S_00a47f70*)gCollClass, reinterpret_cast<void*>(FUN_00a58e00));
     ok &= FUN_00a47f30((S_00a47f30*)gCollClass, reinterpret_cast<void*>(Float_));
-    ok &= class_addsymbol(gCollClass, reinterpret_cast<void*>(Symbol_));
+    ok &= FUN_00a47f50(gCollClass, reinterpret_cast<void*>(Symbol_));
     p = gensym(&s, "delete");
     ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(FUN_00a58890), p->mHash, p->mpName, 9, 0);
     p = gensym(&s, "length");

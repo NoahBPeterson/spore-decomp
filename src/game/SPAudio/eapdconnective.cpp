@@ -8,7 +8,7 @@
 #include <malloc.h>
 #include <intrin.h>
 namespace EA { namespace Audio { namespace Eapd { struct CollObject; } } }
-namespace EA { namespace Audio { namespace Eapd { void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int); } } }  // 0x00a57730
+namespace EA { namespace Audio { namespace Eapd { extern "C" void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int) throw(...); } } }  // 0x00a57730
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -251,11 +251,11 @@ t_class*  __cdecl class_new(t_symbol name, t_newmethod newfn, t_method freefn,
                             int size, int flags, int a1, int a2, int a3);                   // 0x00a48f00
 byte      __cdecl class_addcreator(t_newmethod fn, t_symbol name, int a1);                  // 0x00a48db0
 byte      __cdecl class_addcreator(t_newmethod fn, t_symbol name, int a1, int a2);          // 0x00a48e00
-byte      __cdecl class_addbang(t_class* c, t_method fn);                                   // 0x00a47f10
-byte      __cdecl class_doaddfloat(t_class* c, t_method fn);                                // 0x00a47f30
-byte      __cdecl class_addsymbol(t_class* c, t_method fn);                                 // 0x00a47f50
-byte      __cdecl class_addlist(t_class* c, t_method fn);                                   // 0x00a47f70
-byte      __cdecl class_addanything(t_class* c, t_method fn);                               // 0x00a47f90
+extern "C" byte      __cdecl FUN_00a47f10(t_class* c, t_method fn) throw(...);                                   // 0x00a47f10
+extern "C" byte      __cdecl FUN_00a47f30(t_class* c, t_method fn) throw(...);                                // 0x00a47f30
+extern "C" byte      __cdecl FUN_00a47f50(t_class* c, t_method fn) throw(...);                                 // 0x00a47f50
+extern "C" byte      __cdecl FUN_00a47f70(t_class* c, t_method fn) throw(...);                                   // 0x00a47f70
+extern "C" byte      __cdecl FUN_00a47f90(t_class* c, t_method fn) throw(...);                               // 0x00a47f90
 byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1);          // 0x00a48a30
 byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1, int a2);  // 0x00a48a80
 
@@ -349,8 +349,8 @@ byte pdint_setup()
     sp = gensym(&sym, "int");
     ok &= class_addcreator((t_newmethod)pdint_new, *sp, 5, 0);
 
-    ok &= class_addbang(spPdintClass, (t_method)pdint_bang);
-    ok &= class_doaddfloat(spPdintClass, (t_method)pdint_float);
+    ok &= FUN_00a47f10(spPdintClass, (t_method)pdint_bang);
+    ok &= FUN_00a47f30(spPdintClass, (t_method)pdint_float);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -412,8 +412,8 @@ byte pdfloat_setup()
     sp = gensym(&sym, "float");
     ok &= class_addcreator((t_newmethod)pdfloat_new2, *sp, 5, 0);
 
-    ok &= class_addbang(spPdfloatClass, (t_method)pdfloat_bang);
-    ok &= class_doaddfloat(spPdfloatClass, (t_method)pdfloat_float);
+    ok &= FUN_00a47f10(spPdfloatClass, (t_method)pdfloat_bang);
+    ok &= FUN_00a47f30(spPdfloatClass, (t_method)pdfloat_float);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -466,9 +466,9 @@ byte pdsymbol_setup()
     spPdsymbolClass = class_new(*sp, (t_newmethod)pdsymbol_new, 0, 0x30, 0, 2, 0);
     byte ok = (spPdsymbolClass != 0) & 1;
 
-    ok &= class_addbang(spPdsymbolClass, (t_method)pdsymbol_symbol);
-    ok &= class_addsymbol(spPdsymbolClass, (t_method)pdsymbol_anything);
-    ok &= class_addanything(spPdsymbolClass, (t_method)pdsymbol_anything);
+    ok &= FUN_00a47f10(spPdsymbolClass, (t_method)pdsymbol_symbol);
+    ok &= FUN_00a47f50(spPdsymbolClass, (t_method)pdsymbol_anything);
+    ok &= FUN_00a47f90(spPdsymbolClass, (t_method)pdsymbol_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -508,11 +508,11 @@ byte bang_setup()
     sp = gensym(&sym, "bang");
     ok &= class_addcreator((t_newmethod)bang_new2, *sp, 0);
 
-    ok &= class_addbang(spBangClass, (t_method)bang_bang);
-    ok &= class_doaddfloat(spBangClass, (t_method)bang_bang);
-    ok &= class_addsymbol(spBangClass, (t_method)bang_bang);
-    ok &= class_addlist(spBangClass, (t_method)bang_bang);
-    ok &= class_addanything(spBangClass, (t_method)bang_bang);
+    ok &= FUN_00a47f10(spBangClass, (t_method)bang_bang);
+    ok &= FUN_00a47f30(spBangClass, (t_method)bang_bang);
+    ok &= FUN_00a47f50(spBangClass, (t_method)bang_bang);
+    ok &= FUN_00a47f70(spBangClass, (t_method)bang_bang);
+    ok &= FUN_00a47f90(spBangClass, (t_method)bang_bang);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -569,11 +569,11 @@ byte send_setup()
     sp = gensym(&sym, "send");
     ok &= class_addcreator((t_newmethod)send_new, *sp, 6, 0);
 
-    ok &= class_addbang(spSendClass, (t_method)send_bang);
-    ok &= class_doaddfloat(spSendClass, (t_method)send_float);
-    ok &= class_addsymbol(spSendClass, (t_method)send_symbol);
-    ok &= class_addlist(spSendClass, (t_method)send_list);
-    ok &= class_addanything(spSendClass, (t_method)send_anything);
+    ok &= FUN_00a47f10(spSendClass, (t_method)send_bang);
+    ok &= FUN_00a47f30(spSendClass, (t_method)send_float);
+    ok &= FUN_00a47f50(spSendClass, (t_method)send_symbol);
+    ok &= FUN_00a47f70(spSendClass, (t_method)send_list);
+    ok &= FUN_00a47f90(spSendClass, (t_method)send_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -622,11 +622,11 @@ byte forward_setup()
     spForwardClass = class_new(*sp, (t_newmethod)forward_new, 0, 0x30, 0, 6, 0);
     byte ok = (spForwardClass != 0) & 1;
 
-    ok &= class_addbang(spForwardClass, (t_method)send_bang);
-    ok &= class_doaddfloat(spForwardClass, (t_method)send_float);
-    ok &= class_addsymbol(spForwardClass, (t_method)send_symbol);
-    ok &= class_addlist(spForwardClass, (t_method)send_list);
-    ok &= class_addanything(spForwardClass, (t_method)send_anything);
+    ok &= FUN_00a47f10(spForwardClass, (t_method)send_bang);
+    ok &= FUN_00a47f30(spForwardClass, (t_method)send_float);
+    ok &= FUN_00a47f50(spForwardClass, (t_method)send_symbol);
+    ok &= FUN_00a47f70(spForwardClass, (t_method)send_list);
+    ok &= FUN_00a47f90(spForwardClass, (t_method)send_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -668,11 +668,11 @@ byte receive_setup()
     sp = gensym(&sym, "receive");
     ok &= class_addcreator((t_newmethod)receive_new, *sp, 6, 0);
 
-    ok &= class_addbang(spReceiveClass, (t_method)bang_bang);
-    ok &= class_doaddfloat(spReceiveClass, (t_method)inlet_float_all);
-    ok &= class_addsymbol(spReceiveClass, (t_method)receive_symbol);
-    ok &= class_addlist(spReceiveClass, (t_method)vinlet_list);
-    ok &= class_addanything(spReceiveClass, (t_method)vinlet_anything);
+    ok &= FUN_00a47f10(spReceiveClass, (t_method)bang_bang);
+    ok &= FUN_00a47f30(spReceiveClass, (t_method)inlet_float_all);
+    ok &= FUN_00a47f50(spReceiveClass, (t_method)receive_symbol);
+    ok &= FUN_00a47f70(spReceiveClass, (t_method)vinlet_list);
+    ok &= FUN_00a47f90(spReceiveClass, (t_method)vinlet_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -814,13 +814,13 @@ byte select_setup()
     t_symbol sym;
     gSelectClass = class_new(*gensym(&sym, "select"), 0, 0, 0x3c, 0, 0);
     byte ok = (gSelectClass != 0) & 1;
-    ok &= class_doaddfloat(gSelectClass, (t_method)sel1_float);
-    ok &= class_addsymbol(gSelectClass, (t_method)sel1_symbol);
+    ok &= FUN_00a47f30(gSelectClass, (t_method)sel1_float);
+    ok &= FUN_00a47f50(gSelectClass, (t_method)sel1_symbol);
     gSelect2Class = class_new(*gensym(&sym, "select"), 0, (t_method)route_free, 0x38, 0, 0);
     byte ok2 = (gSelect2Class != 0) & 1;
     ok &= ok2;
-    ok &= class_doaddfloat(gSelect2Class, (t_method)sel2_float);
-    ok &= class_addsymbol(gSelect2Class, (t_method)sel2_symbol);
+    ok &= FUN_00a47f30(gSelect2Class, (t_method)sel2_float);
+    ok &= FUN_00a47f50(gSelect2Class, (t_method)sel2_symbol);
     ok &= class_addcreator((t_newmethod)select_new, *gensym(&sym, "select"), 9, 0);
     ok &= class_addcreator((t_newmethod)select_new, *gensym(&sym, "sel"), 9, 0);
     return ok;
@@ -955,8 +955,8 @@ byte route_setup()
     t_symbol sym;
     spRouteClass = class_new(*gensym(&sym, "route"), (t_newmethod)route_new, (t_method)route_free, 0x38, 0, 9, 0);
     byte ok = (spRouteClass != 0) & 1;
-    ok &= class_addlist(spRouteClass, (t_method)route_list);
-    ok &= class_addanything(spRouteClass, (t_method)route_anything);
+    ok &= FUN_00a47f70(spRouteClass, (t_method)route_list);
+    ok &= FUN_00a47f90(spRouteClass, (t_method)route_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1091,11 +1091,11 @@ byte pack_setup()
     t_symbol sym;
     gPackClass = class_new(*gensym(&sym, "pack"), (t_newmethod)pack_new, (t_method)pack_free, 0x34, 0, 9, 0);
     byte ok = (gPackClass != 0) & 1;
-    ok &= class_addbang(gPackClass, (t_method)pack_bang);
-    ok &= class_doaddfloat(gPackClass, (t_method)pack_float);
-    ok &= class_addsymbol(gPackClass, (t_method)pack_symbol);
-    ok &= class_addlist(gPackClass, (t_method)pack_list);
-    ok &= class_addanything(gPackClass, (t_method)pack_anything);
+    ok &= FUN_00a47f10(gPackClass, (t_method)pack_bang);
+    ok &= FUN_00a47f30(gPackClass, (t_method)pack_float);
+    ok &= FUN_00a47f50(gPackClass, (t_method)pack_symbol);
+    ok &= FUN_00a47f70(gPackClass, (t_method)pack_list);
+    ok &= FUN_00a47f90(gPackClass, (t_method)pack_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1163,8 +1163,8 @@ byte unpack_setup()
     spUnpackClass = class_new(*gensym(&sym, "unpack"), (t_newmethod)unpack_new, (t_method)unpack_free,
                               0x30, 0, 9, 0);
     byte ok = (spUnpackClass != 0) & 1;
-    ok &= class_addlist(spUnpackClass, (t_method)unpack_list);
-    ok &= class_addanything(spUnpackClass, (t_method)unpack_anything);
+    ok &= FUN_00a47f70(spUnpackClass, (t_method)unpack_list);
+    ok &= FUN_00a47f90(spUnpackClass, (t_method)unpack_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1325,11 +1325,11 @@ byte trigger_setup()
     sym = gensym(&s, "t");
     ok &= class_addcreator((t_newmethod)trigger_new, *sym, 9, 0);
 
-    ok &= class_addlist(spTriggerClass, (t_method)trigger_list);
-    ok &= class_addbang(spTriggerClass, (t_method)trigger_bang);
-    ok &= class_doaddfloat(spTriggerClass, (t_method)trigger_float);
-    ok &= class_addsymbol(spTriggerClass, (t_method)trigger_symbol);
-    ok &= class_addanything(spTriggerClass, (t_method)trigger_anything);
+    ok &= FUN_00a47f70(spTriggerClass, (t_method)trigger_list);
+    ok &= FUN_00a47f10(spTriggerClass, (t_method)trigger_bang);
+    ok &= FUN_00a47f30(spTriggerClass, (t_method)trigger_float);
+    ok &= FUN_00a47f50(spTriggerClass, (t_method)trigger_symbol);
+    ok &= FUN_00a47f90(spTriggerClass, (t_method)trigger_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1403,11 +1403,11 @@ byte spigot_setup()
     spSpigotClass = class_new(*sym, (t_newmethod)spigot_new, 0, 0x30, 0, 5, 0);
     byte ok = (spSpigotClass != 0) & 1;
 
-    ok &= class_addbang(spSpigotClass, (t_method)spigot_bang);
-    ok &= class_doaddfloat(spSpigotClass, (t_method)spigot_float);
-    ok &= class_addsymbol(spSpigotClass, (t_method)spigot_symbol);
-    ok &= class_addlist(spSpigotClass, (t_method)spigot_list);
-    ok &= class_addanything(spSpigotClass, (t_method)spigot_anything);
+    ok &= FUN_00a47f10(spSpigotClass, (t_method)spigot_bang);
+    ok &= FUN_00a47f30(spSpigotClass, (t_method)spigot_float);
+    ok &= FUN_00a47f50(spSpigotClass, (t_method)spigot_symbol);
+    ok &= FUN_00a47f70(spSpigotClass, (t_method)spigot_list);
+    ok &= FUN_00a47f90(spSpigotClass, (t_method)spigot_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1537,11 +1537,11 @@ byte gate_setup()
     spGateClass = class_new(*sym, (t_newmethod)gate_new, (t_method)gate_free, 0x34, 0, 5, 5, 0);
     byte ok = (spGateClass != 0) & 1;
 
-    ok &= class_addbang(spGateClass, (t_method)gate_bang);
-    ok &= class_doaddfloat(spGateClass, (t_method)gate_float);
-    ok &= class_addsymbol(spGateClass, (t_method)gate_symbol);
-    ok &= class_addlist(spGateClass, (t_method)gate_list);
-    ok &= class_addanything(spGateClass, (t_method)gate_anything);
+    ok &= FUN_00a47f10(spGateClass, (t_method)gate_bang);
+    ok &= FUN_00a47f30(spGateClass, (t_method)gate_float);
+    ok &= FUN_00a47f50(spGateClass, (t_method)gate_symbol);
+    ok &= FUN_00a47f70(spGateClass, (t_method)gate_list);
+    ok &= FUN_00a47f90(spGateClass, (t_method)gate_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1625,7 +1625,7 @@ byte switch_setup()
     spSwitchClass = class_new(*sym, (t_newmethod)switch_new, (t_method)switch_free, 0x34, 8, 5, 5, 0);
     byte ok = (spSwitchClass != 0) & 1;
 
-    ok &= class_doaddfloat(spSwitchClass, (t_method)switch_float);
+    ok &= FUN_00a47f30(spSwitchClass, (t_method)switch_float);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1665,7 +1665,7 @@ byte moses_setup()
     spMosesClass = class_new(*sym, (t_newmethod)moses_new, 0, 0x30, 0, 5, 0);
     byte ok = (spMosesClass != 0) & 1;
 
-    ok &= class_doaddfloat(spMosesClass, (t_method)moses_float);
+    ok &= FUN_00a47f30(spMosesClass, (t_method)moses_float);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1717,8 +1717,8 @@ byte until_setup()
     spUntilClass = class_new(*sym, (t_newmethod)until_new, 0, 0x30, 0, 0);
     byte ok = (spUntilClass != 0) & 1;
 
-    ok &= class_addbang(spUntilClass, (t_method)until_bang);
-    ok &= class_doaddfloat(spUntilClass, (t_method)until_float);
+    ok &= FUN_00a47f10(spUntilClass, (t_method)until_bang);
+    ok &= FUN_00a47f30(spUntilClass, (t_method)until_float);
 
     sym = gensym(&s, "bang2");
     ok &= class_addmethod(spUntilClass, (t_method)until_bang2, *sym, 0);
@@ -1777,8 +1777,8 @@ byte makefilename_setup()
     spMakefilenameClass = class_new(*sym, (t_newmethod)makefilename_new, 0, 0x30, 0, 6, 0);
     byte ok = (spMakefilenameClass != 0) & 1;
 
-    ok &= class_doaddfloat(spMakefilenameClass, (t_method)makefilename_float);
-    ok &= class_addsymbol(spMakefilenameClass, (t_method)makefilename_symbol);
+    ok &= FUN_00a47f30(spMakefilenameClass, (t_method)makefilename_float);
+    ok &= FUN_00a47f50(spMakefilenameClass, (t_method)makefilename_symbol);
 
     sym = gensym(&s, "set");
     ok &= class_addmethod(spMakefilenameClass, (t_method)(void (__cdecl*)())&EA::Audio::Eapd::CollSetKey, *sym, 2, 0);
@@ -1832,8 +1832,8 @@ byte swap_setup()
     sym = gensym(&s, "fswap");
     ok &= class_addcreator((t_newmethod)swap_new, *sym, 5, 0);
 
-    ok &= class_addbang(spSwapClass, (t_method)swap_bang);
-    ok &= class_doaddfloat(spSwapClass, (t_method)swap_float);
+    ok &= FUN_00a47f10(spSwapClass, (t_method)swap_bang);
+    ok &= FUN_00a47f30(spSwapClass, (t_method)swap_float);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1970,8 +1970,8 @@ byte value_setup()
     byte ok = (spValueClass != 0) & 1;
     s = gensym(&tmp, "float");
     ok = ok & class_addcreator((t_newmethod)value_new, *s, 6, 0);
-    ok = ok & class_addbang(spValueClass, (t_method)value_bang);
-    ok = ok & class_doaddfloat(spValueClass, (t_method)value_float);
+    ok = ok & FUN_00a47f10(spValueClass, (t_method)value_bang);
+    ok = ok & FUN_00a47f30(spValueClass, (t_method)value_float);
     s = gensym(&tmp, "value");
     spVcommonClass = class_new(*s, 0, 0, 0xc, 1, 0);
     ok = ok & (spVcommonClass != 0);

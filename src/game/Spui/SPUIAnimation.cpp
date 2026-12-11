@@ -112,8 +112,8 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 
 // External SPUI / EASTL helpers.
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0
-void __cdecl WindowAnimRefAdd(IWindowMethods* win);                               // 0x007fd140
-void __cdecl WindowAnimRefRelease(IWindowMethods* win);                           // 0x007fcff0
+extern "C" void __cdecl FUN_008052f0(IWindowMethods* win) throw(...);                               // 0x007fd140
+extern "C" void __cdecl FUN_00805300(IWindowMethods* win) throw(...);                           // 0x007fcff0
 extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);                  // 0x00805290
 extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
 extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
@@ -347,12 +347,12 @@ struct SPUIAnimationSequenceImpl {
 // Helper declarations for EASTL vector algorithms on AnimInfoStorage.
 extern "C" AnimInfoStorage* __cdecl UninitializedMoveStartAnimInfo(
     AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);                     // 0x007f6ea0
-extern "C" void __cdecl UninitializedMoveCommitAnimInfo(
-    AnimInfoStorage* first, AnimInfoStorage* last, void* alloc);                              // 0x007f5fa0
+extern "C" void __cdecl FUN_007f5fa0(
+    AnimInfoStorage* first, AnimInfoStorage* last, void* alloc) throw(...);                              // 0x007f5fa0
 extern "C" AnimInfoStorage* __cdecl UninitializedFillNAnimInfo(
     AnimInfoStorage* dst, uint32_t n, const AnimInfoStorage* value);                          // 0x007f7a30
-extern "C" void __cdecl CopyBackwardAnimInfo(
-    AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);                     // 0x007f7db0
+extern "C" void __cdecl FUN_007f7db0(
+    AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst) throw(...);                     // 0x007f7db0
 extern "C" void __cdecl UninitializedCopyAnimInfoIter(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
     AnimInfoStorage* dst, AnimInfoStorage* src);                                              // 0x007f6e60
@@ -583,7 +583,7 @@ bool WindowTargetPositionUpdate(AnimationInstance<WindowPositionAnimData>* anim,
     if (win == 0)
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
-        WindowAnimRefAdd(win);
+        FUN_008052f0(win);
         Vector4f area;
         ComputeWindowArea((WindowAreaVec4*)&area, (UIWindowInterface*)anim->mData.mpWin);
         float* fromPos = &anim->mData.mFromPos.x;
@@ -602,7 +602,7 @@ bool WindowTargetPositionUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
-        WindowAnimRefRelease(win);
+        FUN_00805300(win);
         IWindowMethods* old = anim->mData.mpWin;
         if (old) {
             anim->mData.mpWin = 0;
@@ -621,7 +621,7 @@ bool WindowTargetOffsetUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
         IWindowMethods* o = anim->mData.mpWin;
-        WindowAnimRefAdd(o);
+        FUN_008052f0(o);
         o = anim->mData.mpWin;
         anim->mData.mFromPos.x = AttrF0c(o);
         o = anim->mData.mpWin;
@@ -638,7 +638,7 @@ bool WindowTargetOffsetUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
-        WindowAnimRefRelease(win);
+        FUN_00805300(win);
         IWindowMethods* old = anim->mData.mpWin;
         if (old) {
             anim->mData.mpWin = 0;
@@ -657,7 +657,7 @@ bool WindowTargetScaleUpdate(AnimationInstance<WindowScaleAnimData>* anim,
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
         IWindowMethods* o = anim->mData.mpWin;
-        WindowAnimRefAdd(o);
+        FUN_008052f0(o);
         o = anim->mData.mpWin;
         anim->mData.mFromScaleX = AttrF14(o);
         o = anim->mData.mpWin;
@@ -674,7 +674,7 @@ bool WindowTargetScaleUpdate(AnimationInstance<WindowScaleAnimData>* anim,
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
-        WindowAnimRefRelease(win);
+        FUN_00805300(win);
         IWindowMethods* old = anim->mData.mpWin;
         if (old) {
             anim->mData.mpWin = 0;
@@ -692,7 +692,7 @@ bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
     if (win == 0)
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
-        WindowAnimRefAdd(win);
+        FUN_008052f0(win);
         const EA::RectT<float>& rect = anim->mData.mpWin->GetPhysicalArea();
         float left = rect.mLeft;
         float top = rect.mTop;
@@ -714,7 +714,7 @@ bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
-        WindowAnimRefRelease(win);
+        FUN_00805300(win);
         IWindowMethods* old = anim->mData.mpWin;
         if (old) {
             anim->mData.mpWin = 0;
@@ -732,7 +732,7 @@ bool WindowTargetAreaUpdate(AnimationInstance<WindowAreaAnimData>* anim,
     if (win == 0)
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
-        WindowAnimRefAdd(win);
+        FUN_008052f0(win);
         const EA::RectT<float>& rect = anim->mData.mpWin->GetPhysicalArea();
         anim->mData.mFromArea.mLeft = rect.mLeft;
         anim->mData.mFromArea.mTop = rect.mTop;
@@ -758,7 +758,7 @@ bool WindowTargetAreaUpdate(AnimationInstance<WindowAreaAnimData>* anim,
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
-        WindowAnimRefRelease(win);
+        FUN_00805300(win);
         IWindowMethods* old = anim->mData.mpWin;
         if (old) {
             anim->mData.mpWin = 0;
@@ -776,7 +776,7 @@ bool WindowTargetShadeAlphaUpdate(AnimationInstance<WindowShadeAnimData>* anim,
     if (win == 0)
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
-        WindowAnimRefAdd(win);
+        FUN_008052f0(win);
         anim->mData.mFromColor = anim->mData.mpWin->GetShadeColor() >> 0x18;
         return anim->mData.mpWin != 0;
     }
@@ -790,7 +790,7 @@ bool WindowTargetShadeAlphaUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
-        WindowAnimRefRelease(win);
+        FUN_00805300(win);
         IWindowMethods* old = anim->mData.mpWin;
         if (old) {
             anim->mData.mpWin = 0;
@@ -808,7 +808,7 @@ bool WindowTargetShadeUpdate(AnimationInstance<WindowShadeAnimData>* anim,
     if (win == 0)
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
-        WindowAnimRefAdd(win);
+        FUN_008052f0(win);
         anim->mData.mFromColor = anim->mData.mpWin->GetShadeColor();
         return anim->mData.mpWin != 0;
     }
@@ -822,7 +822,7 @@ bool WindowTargetShadeUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
-        WindowAnimRefRelease(win);
+        FUN_00805300(win);
         IWindowMethods* old = anim->mData.mpWin;
         if (old) {
             anim->mData.mpWin = 0;
@@ -1542,9 +1542,9 @@ extern "C" void __cdecl UninitializedMoveCommitAnimInfoDst(
     AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst); // 0x007f5fa0
 extern "C" void __cdecl UninitializedFillNAnimInfoVoid(
     AnimInfoStorage* dst, uint32_t n, const AnimInfoStorage* value); // 0x007f7a30
-extern "C" void __cdecl UninitializedCopyAnimInfoTag(
+extern "C" void __cdecl FUN_007f6e60(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
-    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
+    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag) throw(...); // 0x007f6e60
 
 // @ 0x007f85b0
 void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const AnimInfoStorage* value)
@@ -1560,16 +1560,16 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
                 AnimInfoStorage* mid = oldEnd - count;
                 AnimInfoCopyTag_007f8350 tag1;
                 AnimInfoStorage* unusedOut1;
-                UninitializedCopyAnimInfoTag(&unusedOut1, mid, oldEnd, oldEnd, tag1);
+                FUN_007f6e60(&unusedOut1, mid, oldEnd, oldEnd, tag1);
                 mpEnd += count;
-                CopyBackwardAnimInfo(pos, mid, oldEnd);
+                FUN_007f7db0(pos, mid, oldEnd);
                 FillCopyAnimInfoRange(pos, pos + count, &tmp);
             } else {
                 UninitializedFillNAnimInfoVoid(oldEnd, count - tail, &tmp);
                 mpEnd += count - tail;
                 AnimInfoCopyTag_007f8350 tag2;
                 AnimInfoStorage* unusedOut2;
-                UninitializedCopyAnimInfoTag(&unusedOut2, pos, oldEnd, mpEnd, tag2);
+                FUN_007f6e60(&unusedOut2, pos, oldEnd, mpEnd, tag2);
                 mpEnd += tail;
                 FillCopyAnimInfoRange(pos, oldEnd, &tmp);
             }
@@ -1615,7 +1615,7 @@ void AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* va
             ++src;
         if (mpEnd != 0)
             mpEnd->CopyConstruct(mpEnd - 1);
-        CopyBackwardAnimInfo(pos, mpEnd - 1, mpEnd);
+        FUN_007f7db0(pos, mpEnd - 1, mpEnd);
         *pos = src;
         ++mpEnd;
         return;
@@ -1751,7 +1751,7 @@ void AnimInfoVector::SetCapacity(uint32_t count)
         AnimInfoStorage* oldEnd = mpEnd;
         AnimInfoStorage* oldBegin = mpBegin;
         UninitializedMoveStartAnimInfo(oldBegin, oldEnd, mem);
-        UninitializedMoveCommitAnimInfo(oldBegin, oldEnd, mem);
+        FUN_007f5fa0(oldBegin, oldEnd, mem);
         if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
             operator delete[](mpBegin);
         int have = static_cast<int>(mpEnd - mpBegin);

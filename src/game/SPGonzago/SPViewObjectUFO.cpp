@@ -1444,7 +1444,7 @@ __forceinline void EnsureEffect(IEffect_s00e9_a7c0*& slot, uint32_t id)
 }
 AssetInfo* FUN_0065ce10(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x0065ce10
 AssetInfo* FUN_00e990f0(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x00e990f0
-void FUN_0065c750(AssetInfo* first, AssetInfo* last, AssetInfo* dest);        // 0x0065c750
+extern "C" void FUN_0065c750(AssetInfo* first, AssetInfo* last, AssetInfo* dest) throw(...);        // 0x0065c750
 class AssetInfoVector {
 public:
     void Insert(AssetInfo* pos, const AssetInfo* value);                  // 0x00e9b030 (ret 8)
@@ -2199,7 +2199,7 @@ extern "C" bool Fn_00d3d420(cPropertyObject_s00e9_bb40* pObject) throw(...);
 namespace SP {
 }
 namespace SP {
-bool NounFilter_00b1e500(cPropertyObject_s00e9_bb40* pObject);
+extern "C" bool FUN_00b1e500(cPropertyObject_s00e9_bb40* pObject) throw(...);
 }
 namespace SP {
 class cGameNounManager_s00e9_bb40 {
@@ -3535,7 +3535,7 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
     cGameNounManager_s00e9_bb40* manager = NounManager();
     NounVector* nouns = manager->GetGameDataVector(
         CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(cPropertyObject_s00e9_bb40*))&FUN_00ad4930,
-        NounFilter_00b1e500, 0x2dd8c42);
+        FUN_00b1e500, 0x2dd8c42);
     int count = (int)(nouns->mpEnd - nouns->mpBegin);
     Vector3List positions;
     for (int i = 0; i < count; ++i) {

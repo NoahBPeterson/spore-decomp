@@ -34,7 +34,7 @@ u8    __fastcall FUN_00bf19c0(void* self, void* edx, void* a);     // 0x00bf19c0
 u8    __fastcall FUN_00bdb200(void* self, void* edx, s32 a);       // 0x00bdb200
 u8    __fastcall FUN_00bd7fc0(void* self, void* edx, s32 a);       // 0x00bd7fc0
 s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
-u8    __fastcall FUN_00bd7e20(void* self, void* edx);              // 0x00bd7e20
+extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self, void* edx) throw(...);              // 0x00bd7e20
 s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
 u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
 void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr
@@ -260,7 +260,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
       FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95ba, (u32)FUN_00458a40(rgb));
     } else {
-      u8 c = FUN_00bd7e20(city, 0);
+      u8 c = FUN_00bd7f30_00bd7e20(city, 0);
       if (c == 0) {
         SP::cString cs(0xbeb528cb, 0x6776ca9, (const wchar_t*)0x01477c90);
         FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);

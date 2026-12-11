@@ -9,7 +9,7 @@ static __inline const float& ElemAt(const float* p, int i)
     return p[i];
 }
 
-int MaxIndex(const float* p)
+extern "C" int MaxIndex(const float* p) throw(...)
 {
     if (ElemAt(p, 0) > ElemAt(p, 1)) {
         if (ElemAt(p, 0) > ElemAt(p, 2)) {

@@ -236,8 +236,16 @@ cYTMgr* GetYTMgr();                                                     // 0x006
 class cSPPlayModeUI {
 public:
     void SetUIGroupVisible(uint32_t id, bool visible);                  // 0x00635760
+    void SetEnabled(uint32_t id, bool enabled);                         // 0x00634EF0
     bool SendVideoURLInfoToServer();                                    // 0x00637C90
+<<<<<<< HEAD
+=======
+    void FUN_00634af0();                                                // 0x00634AF0
+    void FUN_00635350(bool v, int a);                                   // 0x00635350
+>>>>>>> link/n-round5
     void FUN_00636320(bool v);                                          // 0x00636320
+    void FUN_006353e0(bool v);                                          // 0x006353E0
+    void FUN_00635380();                                                // 0x00635380
     public: void EnablePhotoViewerButton(bool);  // 0x00636320
     public: void HideMovieSavedDialogCustom();  // 0x006364a0
 };
@@ -2719,11 +2727,11 @@ void FUN_0063b9a0()
 // @ 0x0063b9f0
 void cSPPlayModeSubModeMovie::FUN_0063b9f0(bool v)
 {
-    ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(v, 0);
+    mUI->FUN_00635350(v, 0);
     mUI->FUN_00636320(v);
-    ((cSPPlayModeUI_s0063_4490*)mUI)->SetTagField(v);
-    ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, v);
-    if (v) ((cSPPlayModeUI_s0063_4490*)mUI)->ShowEditor();
+    mUI->FUN_006353e0(v);
+    mUI->SetEnabled(0x3a8ede4, v);
+    if (v) mUI->FUN_00635380();
 }
 
 // @ 0x0063ba50

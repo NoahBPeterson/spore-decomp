@@ -196,7 +196,7 @@ const uint32_t kCultureTargetCastType = 0x0137e8e0;
 const wchar_t  kCultureTargetInfoName[] = L"tCultureTargetInfo";   // 0x014684a4
 
 // @ 0x00bda6a0
-bool ContainsInt(const cPtrVec* pVec, const int32_t* pValue)
+extern "C" bool ContainsInt(const cPtrVec* pVec, const int32_t* pValue) throw(...)
 {
     const int32_t* pEnd = (const int32_t*)pVec->mpEnd;
     const int32_t* pIter = (const int32_t*)pVec->mpBegin;

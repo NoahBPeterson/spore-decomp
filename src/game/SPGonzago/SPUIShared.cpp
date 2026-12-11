@@ -152,7 +152,7 @@ struct tVisitMsg {
     void*    mp04;                  // +0x04 value pushed into the window
     bool     mb08;                  // +0x08 result the visitor returns
 };
-char   __cdecl FUN_00806230(tIWindow* pWindow, void** ppImage, char cA, int nB, int nC); // 0x00806230
+extern "C" char   __cdecl FUN_00806230(tIWindow* pWindow, void** ppImage, char cA, int nB, int nC) throw(...); // 0x00806230
 extern "C" bool   __cdecl VisitWindowTreeDepthFirst(tIWindow* pWindow, bool (*pFn)(tIWindow*, tVisitMsg*), void* pContext) throw(...); // 0x00807d30
 struct tWindowSpec {
     uint32_t  mn00;                 // +0x00 window id

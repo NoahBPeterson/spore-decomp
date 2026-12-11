@@ -49,16 +49,36 @@ typedef unsigned int u32;
 typedef void (*AttrFn)();
 // every callback of the table, by the address retail uses; each use is its own name (one per record), as the
 // original keeps one constant live only for the default-offset accessor
+extern "C" void FUN_00692ca0() throw(...);   // 0x00692ca0  default offset accessor
+extern "C" void FUN_00572810_0() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_0() throw(...);   // 0x00572840
 extern "C" void FUN_00692ff0_0();   // 0x00692ff0
 extern "C" void FUN_00694ee0_0();   // 0x00694ee0
+extern "C" void FUN_00b1fbf0_0() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_0057cde0_0() throw(...);   // 0x0057cde0
+extern "C" void FUN_00572810_1() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_1() throw(...);   // 0x00572840
 extern "C" void FUN_00693090_1();   // 0x00693090
 extern "C" void FUN_00694f00_1();   // 0x00694f00
+extern "C" void FUN_00b1fbf0_1() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00675ca0_1() throw(...);   // 0x00675ca0
+extern "C" void FUN_00572810_2() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_2() throw(...);   // 0x00572840
 extern "C" void FUN_00693090_2();   // 0x00693090
 extern "C" void FUN_00694f00_2();   // 0x00694f00
+extern "C" void FUN_00b1fbf0_2() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00675ca0_2() throw(...);   // 0x00675ca0
+extern "C" void FUN_00572810_3() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_3() throw(...);   // 0x00572840
 extern "C" void FUN_00693090_3();   // 0x00693090
 extern "C" void FUN_00694f00_3();   // 0x00694f00
+extern "C" void FUN_00b1fbf0_3() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00675ca0_3() throw(...);   // 0x00675ca0
+extern "C" void FUN_00b04e00_4() throw(...);   // 0x00b04e00
 extern "C" void WriteU32Vector() throw(...);   // 0x00c761c0
+extern "C" void FUN_00c2e4e0_4() throw(...);   // 0x00c2e4e0
 extern "C" void FUN_00692fb0_4();   // 0x00692fb0
+extern "C" void FUN_00b1fbf0_4() throw(...);   // 0x00b1fbf0
 extern "C" void PlayerMusic_FromString() throw(...);   // 0x00eafe40
 struct Attribute {
     Attribute(const char* name, u32 key, u32 offset, AttrFn read, AttrFn write, AttrFn readText, AttrFn writeText,
@@ -122,27 +142,27 @@ void FUN_0133ed00()
 {
     {
         Attribute a("mChangeArchetypeState", 0x3385389d, 0x1f0,
-                    (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, FUN_00692ff0_0, FUN_00694ee0_0, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt32);
+                    FUN_00572810_0, FUN_00572840_0, FUN_00692ff0_0, FUN_00694ee0_0, FUN_00b1fbf0_0, FUN_0057cde0_0);
         g_01575468[0] = a;
     }
     {
         Attribute a("mProgressSoFar", 0x3385389e, 0x1fc,
-                    (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, FUN_00693090_1, FUN_00694f00_1, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
+                    FUN_00572810_1, FUN_00572840_1, FUN_00693090_1, FUN_00694f00_1, FUN_00b1fbf0_1, FUN_00675ca0_1);
         g_01575468[1] = a;
     }
     {
         Attribute a("mChangeArchetypeTo", 0x3385389f, 0x1f4,
-                    (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, FUN_00693090_2, FUN_00694f00_2, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
+                    FUN_00572810_2, FUN_00572840_2, FUN_00693090_2, FUN_00694f00_2, FUN_00b1fbf0_2, FUN_00675ca0_2);
         g_01575468[2] = a;
     }
     {
         Attribute a("mNumTotalActions", 0x338538a0, 0x1f8,
-                    (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, FUN_00693090_3, FUN_00694f00_3, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
+                    FUN_00572810_3, FUN_00572840_3, FUN_00693090_3, FUN_00694f00_3, FUN_00b1fbf0_3, FUN_00675ca0_3);
         g_01575468[3] = a;
     }
     {
         Attribute a("mKeyHistory", 0x338538a1, 0x200,
-                    (void (__cdecl*)())&FUN_00b04e00, WriteU32Vector, (void (__cdecl*)())&NoOp, FUN_00692fb0_4, (void (__cdecl*)())&SP::AlwaysTrue, PlayerMusic_FromString);
+                    FUN_00b04e00_4, WriteU32Vector, FUN_00c2e4e0_4, FUN_00692fb0_4, FUN_00b1fbf0_4, PlayerMusic_FromString);
         g_01575468[4] = a;
     }
 }

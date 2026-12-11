@@ -192,7 +192,7 @@ struct Vec8 {
     void InsertN(Elem8* pos, uint32_t n, const Elem8* val);
 };
 struct CopyTag {};   // by-value tag argument: an unused, uninitialised dword
-void CopyFwd(Elem8** out, Elem8* first, Elem8* last, Elem8* dst, CopyTag);   // 0x0076ffd0 (eastl::copy)
+extern "C" void copy8(Elem8** out, Elem8* first, Elem8* last, Elem8* dst, CopyTag) throw(...);   // 0x0076ffd0 (eastl::copy)
 void UninitFill(Elem8* dst, uint32_t n, const Elem8* v);                 // 0x006ac440
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s006ac630 end
@@ -531,7 +531,7 @@ void Vec8::InsertN(Elem8* pos, uint32_t n, const Elem8* val)
             if (n < after) {
                 Elem8* o;
                 CopyTag t;
-                CopyFwd(&o, end - n, end, end, t);
+                copy8(&o, end - n, end, end, t);
                 mpEnd += n;
                 copy_backward8((cIntPair*)pos, (cIntPair*)(end - n), (cIntPair*)end);
                 fill_pair8((Pair8*)pos, (Pair8*)(pos + n), (Pair8 const*)&tmp);
@@ -540,7 +540,7 @@ void Vec8::InsertN(Elem8* pos, uint32_t n, const Elem8* val)
                 mpEnd += n - after;
                 Elem8* o;
                 CopyTag t;
-                CopyFwd(&o, pos, end, mpEnd, t);
+                copy8(&o, pos, end, mpEnd, t);
                 mpEnd += after;
                 fill_pair8((Pair8*)pos, (Pair8*)end, (Pair8 const*)&tmp);
             }

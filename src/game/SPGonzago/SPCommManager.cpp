@@ -870,7 +870,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Validate_00ae9ed0();
+extern "C" bool visit_vec() throw(...);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);
@@ -906,7 +906,7 @@ namespace Simulator {
 #define PTR_ATTR(T, R, W, V)  /* T: pointee, for reading only */ R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXml_00ac8050
 }
 namespace Simulator {
-#define LIST_ATTR  Read_00aeba50, Write_00ae9e60, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae9ed0, ToXml_00aeacc0
+#define LIST_ATTR  Read_00aeba50, Write_00ae9e60, ReadText_00c2e4e0, WriteText_00692fb0, visit_vec, ToXml_00aeacc0
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cCommEvent_sAttributes[IDX] = a; }
@@ -930,7 +930,7 @@ namespace Simulator {
 
 // ---- items of slice s01313370 begin (verbatim: InitCommAttributes' callbacks and table)
 namespace Simulator {
-bool Read_00ae9dd0(ISerializerReadStream* pStream, void* pData);   // 0x00ae9dd0
+extern "C" bool FUN_00ae9dd0(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ae9dd0
 }
 namespace Simulator {
 bool Read_00aeabe0(ISerializerReadStream* pStream, void* pData);   // 0x00aeabe0
@@ -956,7 +956,7 @@ namespace Simulator {
 namespace Simulator {
 void InitCommAttributes()
 {
-    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, Read_00ae9dd0, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
+    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, FUN_00ae9dd0, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
     ADD_COMM(1, "mListCommEvents",   0x0361c379, 0x24, Read_00aeabe0, FUN_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f860, FUN_00c6c390)
 }
 }  // namespace Simulator

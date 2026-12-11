@@ -716,7 +716,7 @@ extern "C" PropChangeNotifier gHoverPropNotifier;  // 0x015215a4
 }
 namespace SP {
 namespace Pollen {
-void GetCursorPosition(float* pX, float* pY);  // 0x00804ed0
+extern "C" void HelpWFun(float* pX, float* pY) throw(...);  // 0x00804ed0
 }
 }
 namespace SP {
@@ -996,7 +996,7 @@ template <class T> struct AutoRef {   // EA::AutoRefCount<T> (AsPPTypeParam is n
     void Assign(T* p);   // operator=(T*): AddRef new, Release old (0xb5f950)
 };
 bool __cdecl CreateXHTMLButton(IWinObj** pOut);    // SP::Pollen::CreateXHTMLButton (0x6230b0)
-cSPUIPopupMenuWin_s0062_3f90* __cdecl InterfaceCastPopup(AutoRef<IWinObj>* p);   // 0x623090
+extern "C" cSPUIPopupMenuWin_s0062_3f90* __cdecl FUN_00623090(AutoRef<IWinObj>* p) throw(...);   // 0x623090
 struct WinXHTMLBase {
     bool ShouldCreate(FormControl* pCtl);          // 0x623000
     void CreateFormControlBase(FormControl* pCtl); // 0x994c80  EA::UTFWinExtras::WinXHTML::CreateFormControl
@@ -1396,7 +1396,7 @@ void cSPHoverTitle::Layout()
     }
   }
   SPPoint pos;
-  GetCursorPosition(&pos.x, &pos.y);
+  HelpWFun(&pos.x, &pos.y);
   mpParent.mpObject->ToLocalCoordinates2(pos, &pos);
   const float* prc = mpParent.mpObject->GetRealArea();
   const float* rc = mpTitleWin.mpObject->GetArea();
@@ -1688,7 +1688,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             if (layout.Init(layoutKey, 0, 0x5b598fa)) {
                 win.Assign(((IWinObj*)((cSPUILayout*)&layout)->FindWindowByID(0, 1)));
                 if (win.mp)
-                    popup.Assign(InterfaceCastPopup(&win));
+                    popup.Assign(FUN_00623090(&win));
             }
             ((cSPUILayout*)&layout)->Shutdown(true);
             if (popup.mp) {

@@ -11,7 +11,7 @@ struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj3;
 struct VSink;
-bool FUN_00ba8250(VSink*, VObj3**);  // 0x00ba8250
+extern "C" bool FUN_00ba8250(VSink*, VObj3**) throw(...);  // 0x00ba8250
 void NoOp();  // 0x00c2e4e0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
@@ -56,7 +56,7 @@ void operator delete[](void*);  // 0x00f47380
 struct E8;
 extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*) throw(...);  // 0x004763a0
 struct E12;
-E12* UninitCopy12(E12*, E12*, E12*);  // 0x00475ef0
+extern "C" E12* UninitCopy12_00475ef0(E12*, E12*, E12*) throw(...);  // 0x00475ef0
 void* RelocateCommit(void*, void*, void*);  // 0x00510080
 struct P8;
 P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
@@ -110,7 +110,7 @@ void UninitCopy100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_
 void CopyBackward100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* resultEnd); // 0x00511d00
 void UninitFillN100(Elem100_s0050_f8b0* first, uint32_t n, const Elem100_s0050_f8b0& value);  // 0x00511c80
 void Fill100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, const Elem100_s0050_f8b0& value);      // 0x005117d0
-void Copy100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest);             // 0x00511790
+extern "C" void FUN_00511790(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest) throw(...);             // 0x00511790
 struct Vec100 {
     Elem100_s0050_f8b0* mpBegin;
     Elem100_s0050_f8b0* mpEnd;
@@ -830,7 +830,7 @@ template<typename T> void ReadTextMap(const string8_s0132_49a0& text, void* pDat
 namespace Simulator {
 }
 namespace Simulator {
-void WriteText_00694bd0(char* pBuffer, void* pData);
+extern "C" void FUN_00694bd0(char* pBuffer, void* pData) throw(...);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f860() throw(...);
@@ -1070,7 +1070,7 @@ void Vec100::DoInsertValues(Elem100_s0050_f8b0* position, uint32_t n, const Elem
             UninitFillN100(mpEnd, n - nExtra, valueSaved);
             Elem100_s0050_f8b0* const pEnd = mpEnd;
             mpEnd += n - nExtra;
-            Copy100(position, pEnd, mpEnd);
+            FUN_00511790(position, pEnd, mpEnd);
             mpEnd += nExtra;
             Fill100(position, pEnd, valueSaved);
         }
@@ -1177,7 +1177,7 @@ void Vec12I::insert(T12* position, T12* first, T12* last)
             const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
             T12* const pNewData = nNewSize ? (T12*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(T12), 4, 0) : 0;
             T12* pNewEnd = (T12*)UninitCopy12a(mpBegin, position, pNewData);
-            pNewEnd = (T12*)UninitCopy12((E12*)first, (E12*)last, (E12*)pNewEnd);
+            pNewEnd = (T12*)UninitCopy12_00475ef0((E12*)first, (E12*)last, (E12*)pNewEnd);
             pNewEnd = (T12*)UninitCopy12c(position, mpEnd, pNewEnd);
             for (T12* p = position; p != mpEnd; ++p) {}
             if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
@@ -1737,7 +1737,7 @@ void InitStarManagerAttributes()
     ADD(11, "mTradeRouteManager", 0x05528d40, 0x1e0, Read_00ba66d0, Write_00ba66f0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba6690, Simulator::ToXmlObjectPtr)
     ADD(12, "sGameTimeManagerContainer", 0x0579f61c, &cStarManager_sGameTimeManagerContainer, Read_00b5cb60, Write_00b5cb80, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>)
     ADD(13, "sRelationshipManagerContainer", 0x056e616c, &cStarManager_sRelationshipManagerContainer, Read_00ba6710, Write_00ba6730, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>)
-    ADD(14, "sNameCountMap", 0x05d55277, &cStarManager_sNameCountMap, Read_00bb1660, Write_00ba8280, ReadTextMap<int>, WriteText_00694bd0, AlwaysValid<void*>)
+    ADD(14, "sNameCountMap", 0x05d55277, &cStarManager_sNameCountMap, Read_00bb1660, Write_00ba8280, ReadTextMap<int>, FUN_00694bd0, AlwaysValid<void*>)
     ADD(15, "mTransactionLog", 0x05d55278, 0x208, Read_00bb1830, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7490, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00bab380)
     ADD(16, "mAvailableStarterWorlds", 0x0563c451, 0xa0, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, WriteU32Vector, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, PlayerMusic_FromString)
     ADD(17, "mEmpireNamesInUse", 0x06b94eb9, 0x16c, Read_00bb19d0, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7510, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00bab4d0)

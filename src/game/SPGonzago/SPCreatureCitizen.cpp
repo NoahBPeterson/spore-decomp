@@ -1499,6 +1499,7 @@ struct Creature {
     void* FUN_00c26120();
     u8    FUN_00c25480(void* a, u32 b);
     void  SetCurrentToolEffect(u32 a, i32_s00da_7780 b);
+    void  RebuildCitizenOrderListDefault();
     void  d0c0(u32 a, i32_s00da_7780 b);
     void  ForceOrdersUpdate();
     u8    FUN_00c04710();
@@ -4406,7 +4407,7 @@ void FUN_00da8120(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
 {
     if (s->mField10 != -1) {
         p->SetCurrentToolEffect(0, s->mField10);
-        ((SP::cSPCreatureCitizen*)p)->RebuildCitizenOrderListDefault();
+        p->RebuildCitizenOrderListDefault();
     }
 }
 

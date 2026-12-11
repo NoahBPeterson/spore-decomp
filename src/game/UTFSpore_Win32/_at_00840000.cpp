@@ -242,7 +242,7 @@ extern "C" BOOL __stdcall ImmSetConversionStatus(HIMC, DWORD, DWORD);
 extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
-void* FUN_008d3110();                                          // 0x008d3110
+extern "C" void* FUN_008d3110() throw(...);                                          // 0x008d3110
 struct WString {
     wchar_t* mpBegin;      // +0
     wchar_t* mpEnd;        // +4

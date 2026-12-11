@@ -141,6 +141,8 @@ struct CacheNode {
 };
 struct MutexLike {
     EAMutexData mData;
+    void Lock(unsigned id);                         // 0x9221b0
+    void Unlock();                                  // 0x922270
     MutexLike(const void* name, bool recursive);    // 0x9222a0
     ~MutexLike();                                   // 0x922130
 };
@@ -257,7 +259,7 @@ void InvokeVariantOpChecked(int a, void* b, void* c, void* d, void* e, void* f)
 }
 
 // @ 0x00941bb0
-__int64 GetTime64()
+extern "C" __int64 GetTime64() throw(...)
 {
     return _time64(0);
 }
@@ -330,17 +332,17 @@ unsigned int LayoutCache::Resolve(const char* name)
 {
     if (Sockets_IPIsValid(name))
         return Sockets_ParseAddress((char*)name);
-    ((EA::Thread::Mutex*)&mMutex)->Lock((unsigned)g_mutexTimeout_143f9c4);
+    mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
     unsigned int* cached = FindCached(name);
     if (cached != 0) {
         unsigned int addr = *cached;
-        ((EA::Thread::Mutex*)&mMutex)->Unlock();
+        mMutex.Unlock();
         return addr;
     }
     unsigned int addr = Sockets_LookupName(name, mDefaultTimeout);
     if (addr != (unsigned int)-1)
         AddToCache(name, addr, 0);
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    mMutex.Unlock();
     return addr;
 }
 

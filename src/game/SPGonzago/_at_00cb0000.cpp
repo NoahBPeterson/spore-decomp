@@ -184,10 +184,10 @@ Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
 extern "C" float __cdecl f_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r) throw(...);
 bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
-void* __cdecl FUN_00ae6760(void* o);
+extern "C" void* __cdecl FUN_00ae6760(void* o) throw(...);
 void* __cdecl FUN_00cb1210(void* o);
-void* __cdecl FUN_00ac80d0(void* o, unsigned id);
-void* __cdecl FUN_00f19200(void* o);
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* o, unsigned id) throw(...);
+extern "C" void* __cdecl FUN_00f19200(void* o) throw(...);
 extern "C" bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2) throw(...);
@@ -550,7 +550,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             }
 
             case 0x18c88e4: {
-                void* o = FUN_00ac80d0(other, 0x18c88e4);
+                void* o = FUN_00ac80d0_00ac80d0(other, 0x18c88e4);
                 unsigned k = AT(unsigned, o, 0x228);
                 if (k != 0x2ae5ba7 && k != 0x5d97f762) continue;
                 flag13 = true;
@@ -595,7 +595,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                 flag13 = true;
                 break;
             case 0x629bafe: {
-                void* o = FUN_00ac80d0(other, 0x629bafe);
+                void* o = FUN_00ac80d0_00ac80d0(other, 0x629bafe);
                 if (((cFoodMatState_s00c9_0460*)AT(void*, o, 0x10c))->IsEmpty() == 0) {
                     void* sub = (char*)o + 0x34;
                     float r = ((FnF0)VT(sub)[29])(sub);

@@ -114,7 +114,7 @@ struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
     void SetStyleModel(int, void*, int);  // 0x00c6f770
 };
 namespace SP { class INameGenerator; }
-namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
+namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 struct tGameDataVectorT;
 tGameDataVectorT* FUN_00b21080();  // 0x00b21080
 struct Owner;
@@ -181,7 +181,7 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
 class cGameData_s00b2_5c30;
-char IsHostileToAll(void*);  // 0x0102c600
+extern "C" char IsHostileToAll(void*) throw(...);  // 0x0102c600
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
@@ -445,7 +445,7 @@ void*                  __cdecl FUN_01021370();   // 0x01021370 player home plane
 struct cActivePlanet;
 cActivePlanet*         __cdecl FUN_01021260();   // 0x01021260 active planet
 void                   __cdecl FUN_01043c60(void*, const void*);    // 0x01043c60
-Vec3*                  __cdecl Swarm_Normalize(Vec3*, void*);       // 0x006e6df0
+extern "C" Vec3*                  __cdecl Normalize3(Vec3*, void*) throw(...);       // 0x006e6df0
 extern const f32 g_f13eb1bc;   // 0x13eb1bc
 extern "C" const f32 g_13ec480;   // 0x13ec480  0.2f
 extern "C" const f32 g_f1486110;   // 0x1486110  5.0f
@@ -1328,7 +1328,7 @@ namespace SP {
 void  FUN_00829110(void**, void*, void*, void*, void*); // 0x00829110
 }
 namespace SP {
-void* FUN_00b26930(int, int, void*, int, int, int, int, int);   // 0x00b26930
+extern "C" void* FUN_00b26930(int, int, void*, int, int, int, int, int) throw(...);   // 0x00b26930
 }
 namespace SP {
 }
@@ -1409,8 +1409,8 @@ extern uint32_t g_ufoMessageKey;       // 0x019d6324
 extern float g_kRealZero;           // 0x01485378
 extern "C" void __cdecl CreateGameDataVector() throw(...);           // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420() throw(...);           // 0x00d3d420
-void __cdecl FUN_00ad48b0();           // 0x00ad48b0
-void __cdecl FUN_00b1e500();           // 0x00b1e500
+extern "C" void __cdecl FUN_00ad48b0() throw(...);           // 0x00ad48b0
+extern "C" void __cdecl FUN_00b1e500() throw(...);           // 0x00b1e500
 void __cdecl FUN_00b236c0();           // 0x00b236c0
 void __cdecl FUN_00ae7060();           // 0x00ae7060 VecT_clear_cb
 void __cdecl FUN_00ae7080();           // 0x00ae7080 CollectSubsystemA
@@ -2217,7 +2217,7 @@ IBehaviorManager* BehaviorManager();                         // 0x00b3d260
 cPlanet* GetActivePlanet_s00ff_6a50();                                  // 0x01021260
 const EA::ResourceMan::Key* GetColorKey(int colorID);                 // 0x00b6f0c0
 cCity_s00ff_6a50* CreateCity(const Vector3* pos, const char16* name);   // 0x00bd9d70
-void GetCityLimits(int maxSize, int* a, int* b, int* c, int* d, int* e);  // 0x00ff5330
+extern "C" void FUN_00ff5330(int maxSize, int* a, int* b, int* c, int* d, int* e) throw(...);  // 0x00ff5330
 class cBehaviorMessage {
 public:
     virtual void _v00();
@@ -2455,7 +2455,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartCVG2SPG(u32 param2, u8 flag)
         void* r = sub->vac();
         f32 f = sub->v34() * *(f32*)((char*)r + 0x84);
         Vec3 tmp;
-        Vec3* n = Swarm_Normalize(&tmp, sub->v2c());
+        Vec3* n = Normalize3(&tmp, sub->v2c());
         Vec3* c = (Vec3*)sub->v2c();
         Vec3 off;
         off.x = c->x + n->x * f;
@@ -2709,7 +2709,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartUFOCelebration(cCity* param)
         void* r = sub->vac();
         f32 f = sub->v34() * *(f32*)((char*)r + 0x84);
         Vec3 tmp;
-        Vec3* n = Swarm_Normalize(&tmp, sub->v2c());
+        Vec3* n = Normalize3(&tmp, sub->v2c());
         f32 sx = n->x * f;
         f32 sy = n->y * f;
         f32 sz = n->z * f;
@@ -2864,7 +2864,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
                 int cityMax = city->GetMaxSize();
                 int dataMax = data->GetMaxSize();
                 ((RWSystem_s0098_79d0*)data)->AddPlugin(min_ref(cityMax, dataMax));
-                GetCityLimits(data->GetMaxSize(), &a, &b, &c, &d, &e);
+                FUN_00ff5330(data->GetMaxSize(), &a, &b, &c, &d, &e);
                 int turrets = FUN_00ff53f0(data->GetMaxSize());
                 city->Layout(&pos, civilization->mWealth, turrets, d + c + b, politicalID == playerID, e,
                              data->mLayout, 0, 0, 1);

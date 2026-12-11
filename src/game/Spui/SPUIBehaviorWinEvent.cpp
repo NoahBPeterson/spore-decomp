@@ -153,8 +153,8 @@ struct BehaviorMsgRef {
 
 extern void* EA_Messaging_GetServer();                            // 0x00883860
 extern void MultiHeapDelete(void* p);                             // 0x00951330
-extern void* GetBehaviorWindowRef(void* p);                       // 0x007fe950
-extern void* FUN_005c2570(void* p);                               // 0x005c2570
+extern "C" void* FUN_007fe950(void* p) throw(...);                       // 0x007fe950
+extern "C" void* FUN_005c2570(void* p) throw(...);                               // 0x005c2570
 extern void CreateBehaviorMsg(void* out, void* arg);              // 0x007fcc40
 
 struct WinEvent {
@@ -224,7 +224,7 @@ static int CreateStateFlagMsg(WinEvent* ev, void** out, unsigned kind, BehaviorE
   void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
   CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
   unsigned flags = win->GetFlags();
-  ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(GetBehaviorWindowRef(&ev->mpWindow)));
+  ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe950(&ev->mpWindow)));
   reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = flags & mask;
   reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
   *out = local;
@@ -421,7 +421,7 @@ bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArg
       CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
       IBehaviorWindow* win = mpWindow;
       void* target = (args == 0) ? win->GetManager()->GetActiveFocus(expectedSubType) : args->mpNested;
-      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(GetBehaviorWindowRef(&mpWindow)));
+      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe950(&mpWindow)));
       reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = (target == win);
       reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
       *out = local;

@@ -180,8 +180,8 @@ struct Attribute
 };
 struct TType{}; struct TPosition{}; struct TRotationRate{}; struct TName{}; struct THitSphereSize{};
 template<typename T> bool Valid();                                    // 0x00b1fbf0
-bool Read_00b8db30(void*, void*);                                     // 0x00b8db30
-bool Write_00b8db50(void*, void*);                                    // 0x00b8db50
+extern "C" bool FUN_00b8db30(void*, void*) throw(...);                                     // 0x00b8db30
+extern "C" bool FUN_00b8db50(void*, void*) throw(...);                                    // 0x00b8db50
 bool Valid_00b8db10();                                                // 0x00b8db10
 bool Read_00b6e3a0(void*, void*);                                     // 0x00b6e3a0
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);                                    // 0x00ac88f0
@@ -489,7 +489,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
 void FUN_0132b6b0()
 {
     ADD_ATTR(sCelestialBodyAttributes, 0, "mType", 0x038cfe0e, 0x34, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, Valid<TType>, Simulator::ToXmlInt32)
-    ADD_ATTR(sCelestialBodyAttributes, 1, "mOrbit", 0x038cfe26, 0x38, Read_00b8db30, Write_00b8db50, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b8db10, Simulator::ToXmlObjectPtr)
+    ADD_ATTR(sCelestialBodyAttributes, 1, "mOrbit", 0x038cfe26, 0x38, FUN_00b8db30, FUN_00b8db50, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b8db10, Simulator::ToXmlObjectPtr)
     ADD_ATTR(sCelestialBodyAttributes, 2, "mPosition", 0x038cfe48, 0xa0, Read_00b6e3a0, (bool (__cdecl*)(void*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, Valid<TPosition>, Simulator::ToXmlInt32x3)
     ADD_ATTR(sCelestialBodyAttributes, 3, "mRotationRate", 0x038cfe5c, 0xac, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, Valid<TRotationRate>, Simulator::ToXmlFloat)
     ADD_ATTR(sCelestialBodyAttributes, 4, "mName", 0x038cfe6d, 0xb0, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&FUN_00694c80, AssignVariantString8, Valid<TName>, Simulator::ToXmlInt32x4)

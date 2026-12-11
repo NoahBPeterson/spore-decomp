@@ -219,7 +219,7 @@ namespace Simulator {
 #define SPECIES_ATTR Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TSpecies>, ToXmlT<TSpecies>
 }
 namespace Simulator {
-void FUN_00b8f8b0(Attribute* pAttr);                                   // 0x00b8f8b0  setDefault of mAlphaModel
+extern "C" void FUN_00b8f8b0(Attribute* pAttr) throw(...);                                   // 0x00b8f8b0  setDefault of mAlphaModel
 }
 namespace Simulator {
 void FUN_00b8f8d0(Attribute* pAttr);                                   // 0x00b8f8d0  setDefault of mBaseRadius

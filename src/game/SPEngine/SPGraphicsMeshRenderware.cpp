@@ -36,12 +36,6 @@
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
 #include "eastl/fixed_vector.h"
-#include "SP/Accessor.h"
-struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
-    void Remove(void*);  // 0x00714050
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void CollectMaterials(unsigned int*, int, void**);  // 0x00714260
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 namespace SP { struct cMeshData; }
@@ -61,10 +55,13 @@ extern int gActivePrimType;                                                     
 extern unsigned gSoftStateUpdated;                                              // @ 0x016f9110
 extern void* g_bspNodeFreeList;                                                 // @ 0x0162b1f0
 
+extern "C" void* __cdecl EA_New(unsigned size, const char* name, int f, int df, const char* file, int line) throw(...); // @ 0x00f473a0
+void __cdecl EA_Free(void* p);                                                  // @ 0x00f47380
+void __cdecl EA_FreeNoThrow(void* p) throw();                                   // @ 0x00f47380
 void operator delete[](void* p);                                                // @ 0x00f47380
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
-    return operator new[]((unsigned)size, pName, flags, (int)dbg, file, line);
+    return EA_New((unsigned)size, pName, flags, (int)dbg, file, line);
 }
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
@@ -78,6 +75,7 @@ extern "C" void* __cdecl LockIndexSpan(int n);                                  
 extern "C" void __cdecl UnlockIndexSpan();                                      // @ 0x011fd820
 extern "C" void __cdecl IndexSpanEnd();                                         // @ 0x011fd7d0
 extern "C" void __cdecl D3D9Sync();                                             // @ 0x011f21a0
+extern "C" void __cdecl CollectMaterials(uint32_t* ids, int count, void* out) throw(...);  // @ 0x00714260
 
 const char kEastlAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -301,6 +299,7 @@ struct IMaterialManager {
     virtual void f20(); virtual void f24();
     virtual Material* GetMaterial(uint32_t id);                 // +0x28
 };
+IMaterialManager* __cdecl MaterialManager();                    // @ 0x0067dd70
 
 struct ShaderMapEntry { int key; ShaderDataItem* value; };
 struct ShaderMap { ShaderMapEntry* mpBegin; ShaderMapEntry* mpEnd; };
@@ -464,7 +463,7 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
 }
 void __cdecl CopyElement(VertexStream* dst, const DataAccessor* src, int count); // @ 0x007296e0
 void __cdecl CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count); // @ 0x00729760
-IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
+extern "C" IndexBuffer* __cdecl FUN_00762c60(const char* fmt, int a, int count, int b, int prim, int c) throw(...); // @ 0x00762c60
 extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                                          // @ 0x00761840
 extern "C" void* __cdecl FUN_007617a0(BuildState* bs) throw(...);                              // @ 0x007617a0
 void __cdecl DestroyBuildState(BuildState* bs);                                 // @ 0x00761150
@@ -967,6 +966,7 @@ struct GmeMatList : IRefObject {
     uint32_t mPad04[2];
     uint32_t* mpBegin;                                          // +0x0c
     uint32_t* mpEnd;                                            // +0x10
+    void Remove(IRefObject* old);                               // @ 0x00714050
 };
 struct GmeVertexHdr {
     uint8_t mPad0[0xc];
@@ -1484,7 +1484,7 @@ void __fastcall ReleaseSmallVector(int* self)
 SpanAlloc* SpanAlloc::Init(int n, int* other)
 {
     stride = other[1];
-    int* p = n ? (int*)operator new[](n * 4, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    int* p = n ? (int*)EA_New(n * 4, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
     mpBegin = p;
     mpEnd = p;
     mpCap = p + n;
@@ -1603,7 +1603,7 @@ EAArray* EAArray::Init(int n, int reserved)
 {
     (void)reserved;
     Scratch48 scratch;
-    void* buf = n ? operator new[](n * 0x30, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    void* buf = n ? EA_New(n * 0x30, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
     mpCap = (char*)buf + n * 0x30;
     mpBegin = buf;
     mpEnd = buf;
@@ -1635,7 +1635,7 @@ void Vec4::DoInsertValue(int* pos, const int* value)
 
     int count = (int)(mpEnd - mpBegin);
     int newCap = count ? count * 2 : 1;
-    int* buf = newCap ? (int*)operator new[]((unsigned)(newCap * 4), "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    int* buf = newCap ? (int*)EA_New((unsigned)(newCap * 4), "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
 
     int* out = buf;
     for (int* p = mpBegin; p != pos; ++p) {
@@ -1683,7 +1683,7 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
     if (state) {
         defaultState = state;
     } else if (materialId) {
-        defaultState = ((IMaterialManager*)SP::MaterialManager())->GetMaterial(materialId)->mpState;
+        defaultState = MaterialManager()->GetMaterial(materialId)->mpState;
     } else {
         bool lookup = true;
         int idx = FindElement(mesh, 0x15, 0, 6, 0xe);
@@ -1693,7 +1693,7 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
                 lookup = false;
         }
         if (lookup)
-            defaultState = ((IMaterialManager*)SP::MaterialManager())->GetMaterial((uint32_t)0x9f84a565)->mpState;
+            defaultState = MaterialManager()->GetMaterial((uint32_t)0x9f84a565)->mpState;
     }
 
     int numSubMeshes = mesh->mSubMeshes.size();
@@ -1738,7 +1738,7 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
                 continue;
             EmbeddedState* mat = defaultState;
             if (materials.mpData)
-                mat = ((IMaterialManager*)SP::MaterialManager())->GetMaterial(*(uint32_t*)(materials.mpData + materials.mStride * prim->mMaterial))->mpState;
+                mat = MaterialManager()->GetMaterial(*(uint32_t*)(materials.mpData + materials.mStride * prim->mMaterial))->mpState;
             int primType = kRwPrimTypes[prim->mPrimType];
             int scratch;
             CompiledStateBegin(compiled, &scratch);
@@ -1992,7 +1992,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             const PrimitiveGroup& prim = cmesh->mPrims[p];
             bool b32 = sm.mVertexCount > 0x10000;
             int primType = kRwPrimTypes[prim.mPrimType];
-            IndexBuffer* ib = CreateIndexBuffer(b32 ? kIndexFormat32 : kIndexFormat16, 1,
+            IndexBuffer* ib = FUN_00762c60(b32 ? kIndexFormat32 : kIndexFormat16, 1,
                                                 prim.mEnd - prim.mStart, 8,
                                                 primType, 0);
             IndexLock il;
@@ -2038,8 +2038,8 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
 
             if (outMaterials) {
                 outMaterials->push_back_b630(materialIds.mpData
-                                                 ? ((IMaterialManager*)SP::MaterialManager())->GetMaterial(*materialIds.At<uint32_t>(prim.mMaterial))
-                                                 : ((IMaterialManager*)SP::MaterialManager())->GetMaterial(0x9f84a565));
+                                                 ? MaterialManager()->GetMaterial(*materialIds.At<uint32_t>(prim.mMaterial))
+                                                 : MaterialManager()->GetMaterial(0x9f84a565));
             }
 
             if (outTextures) {
@@ -2210,7 +2210,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
     if (pRegionMap)
         pRegionMap->mRegions.mpEnd = pRegionMap->mRegions.mpBegin;
 
-    IMaterialManager* pMatMgr = (IMaterialManager*)SP::MaterialManager();
+    IMaterialManager* pMatMgr = MaterialManager();
     uint32_t triIndex = 0;
     for (int m = 0; m < numMeshes; m++) {
         cMeshData* pMesh = meshes.mpBegin[m];
@@ -2405,7 +2405,7 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
             RefPtr<GmeMatList> mat;
             CollectMaterials((unsigned int*)res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), (void**)&mat);
             if (mat.mpObject) {
-                ((AdapterList*)mat.mpObject)->Remove(last->mView.mVB.mpObject);
+                mat.mpObject->Remove(last->mView.mVB.mpObject);
                 last->mView.mVB = mat.mpObject;
             }
             out->push_back(pModel);

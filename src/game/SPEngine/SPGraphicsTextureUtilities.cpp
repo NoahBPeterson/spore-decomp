@@ -76,6 +76,7 @@ extern const uint32_t g_alphaIndexTable[8];                                     
 static const __m64 kMaskRGB = { 0x0000000000ffffffULL };                          // @ 0x0140fbd0
 static const __m64 kThird = { 0x5555555555555555ULL };                            // @ 0x0140fbc8
 
+void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
 // Retail passes c0 in ecx and c1 in eax (an LTCG register convention no MSVC keyword spells); the body in
 // slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
 extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
@@ -152,7 +153,7 @@ public:
     }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
     void reserve(uint32_t n);
 };
 
@@ -450,7 +451,7 @@ struct RefIt {
 
 struct VecReserve { void Reserve(int n); };
 struct VecGrow { void* Grow(int n, void* first, void* last); };
-struct VecCore { };
+struct VecCore { void DestroyRange(void* first, void* last); };
 void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
@@ -494,6 +495,7 @@ void** __cdecl CopyRefRange4(void*** out, void** first, void** last, void** dst,
 struct C4 {
     void** begin; void** end; void** cap;
     void** DoRealloc(unsigned n, void** first, void** last);
+    void DestroyRange(void** first, void** last);
     void assign(void** first, void** last, void* tag);          // @ 0x007b0da0
 };
 
@@ -1806,7 +1808,7 @@ ImageVector* ImageVector::ScalarDelete(unsigned int flags)
 {
     this->ImageVector::~ImageVector();
     if (flags & 1)
-        operator delete[](this);
+        EASTLFree(this);
     return this;
 }
 
@@ -1897,9 +1899,9 @@ void** VecDst::Assign(MipVec* other)
     unsigned int n = (unsigned int)(otherEnd - otherBegin);
     if ((unsigned int)(mpCapacity - mpBegin) < n) {
         void** p = (void**)((VecGrow*)this)->Grow(n, otherBegin, otherEnd);
-        ((VecBase*)this)->DestroyRange(mpBegin, mpEnd);
+        ((VecCore*)this)->DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete[](mpBegin);
+            EASTLFree(mpBegin);
         mpCapacity = p + n;
         mpEnd = p + n;
         mpBegin = p;
@@ -1912,7 +1914,7 @@ void** VecDst::Assign(MipVec* other)
             mpEnd = mpBegin + n;
         } else {
             void** copyEnd = (void**)CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
-            ((VecBase*)this)->DestroyRange(copyEnd, mpEnd);
+            ((VecCore*)this)->DestroyRange(copyEnd, mpEnd);
             mpEnd = mpBegin + n;
         }
     }
@@ -1945,7 +1947,7 @@ void C20::grow(T20* pos, const T20& v)
         *q = v;
     T20* ne = (T20*)MoveNodes(pos, e, (char*)q + 0x20);
     if (begin && *((int*)begin - 1))
-        operator delete[](begin);
+        EASTLFree(begin);
     end = ne;
     cap = (T20*)((char*)p + n * 0x20);
     begin = p;
@@ -1987,7 +1989,7 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
         FillN(q, n0, v, pos);
         T20* ne = (T20*)MoveNodes(pos, end, q + n0);
         if (begin && ((int*)begin)[-1])
-            operator delete[](begin);
+            EASTLFree(begin);
         begin = p;
         end = ne;
         cap = p + n;
@@ -2001,15 +2003,15 @@ void C4::assign(void** first, void** last, void* tag)
     int n = (int)(last - first);
     if ((unsigned)n > (unsigned)(cap - begin)) {
         void** p = DoRealloc(n, first, last);
-        ((VecBase*)this)->DestroyRange(begin, end);
+        DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1])
-            operator delete[](begin);
+            EASTLFree(begin);
         begin = p;
         end = begin + n;
         cap = end;
     } else if ((unsigned)n <= (unsigned)(end - begin)) {
         void** ne = DoCopy4(first, last, begin);
-        ((VecBase*)this)->DestroyRange(ne, end);
+        DestroyRange(ne, end);
         end = ne;
     } else {
         int cur = (int)(end - begin);

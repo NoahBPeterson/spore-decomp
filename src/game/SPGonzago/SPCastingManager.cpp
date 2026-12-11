@@ -549,8 +549,10 @@ namespace Simulator {
 bool Write_00572840(ISerializerWriteStream* pStream, void* pData); // 0x00572840
 }
 namespace Simulator {
+void ReadText_00693090(const string8_s0131_3370__g7& text, void* pData);   // 0x00693090
 }
 namespace Simulator {
+void ReadText_00694c80(const string8_s0131_3370__g7& text, void* pData);   // 0x00694c80
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_3370__g7& text, void* pData);   // 0x00692ff0
@@ -559,6 +561,7 @@ namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0131_3370__g7& text, void* pData);   // 0x00c2e4e0
 }
 namespace Simulator {
+void WriteText_00694fa0(char* pBuffer, void* pData);        // 0x00694fa0
 }
 namespace Simulator {
 extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);        // 0x00694c10
@@ -570,8 +573,10 @@ namespace Simulator {
 void WriteText_00694ee0(char* pBuffer, void* pData);        // 0x00694ee0
 }
 namespace Simulator {
+bool Validate_00b1fbf0();   // 0x00b1fbf0
 }
 namespace Simulator {
+bool Validate2_00b1fbf0();  // 0x00b1fbf0 (a second template instance folded by the linker)
 }
 namespace Simulator {
 bool Validate_00ac9000();   // 0x00ac9000
@@ -583,7 +588,7 @@ namespace Simulator {
 extern "C" bool FUN_00ac9110() throw(...);   // 0x00ac9110
 }
 namespace Simulator {
-bool Validate_00cd6630();   // 0x00cd6630
+extern "C" bool FUN_00cd6630() throw(...);   // 0x00cd6630
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);   // 0x00b6f550
@@ -592,8 +597,10 @@ namespace Simulator {
 extern "C" bool FUN_00b6f860() throw(...);   // 0x00b6f860
 }
 namespace Simulator {
+bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
 }
 namespace Simulator {
+bool ToXml_00acbbc0(void* pData, const char* pName, int depth);   // 0x00acbbc0
 }
 namespace Simulator {
 extern "C" bool FUN_00ca85c0(void* pData, const char* pName, int depth) throw(...);   // 0x00ca85c0
@@ -999,9 +1006,9 @@ unsigned int SP::cPropertyList::GetModificationCount() const
 namespace Simulator {
 void InitMainAttributes()
 {
-    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0131_3370__g7&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
-    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0131_3370__g7&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
-    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0131_3370__g7&, void*))&FUN_00694c80, AssignVariantString8, SP::AlwaysTrue, Simulator::ToXmlInt32x4)
+    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
+    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
+    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, ToXml_00acbbc0)
     ADD_MAIN(3, "mVisualizedTribes",       0x03acc836, 0x0a8,
              FUN_00ad0710, Write_00ac8820, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9000, FUN_00ca85c0)
     ADD_MAIN(4, "mAnimalStageMap",         0x05008fd9, 0x0c0,
@@ -1009,7 +1016,7 @@ void InitMainAttributes()
     ADD_MAIN(5, "mCastMap",                0x04206671, 0x088,
              FUN_00ad0d90, FUN_00ac9040, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ac9110, FUN_00acb340)
     ADD_MAIN(6, "mInUseAnimals",           0x0656812e, 0x0e0,
-             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00cd6630, FUN_00acbc10)
+             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00cd6630, FUN_00acbc10)
 }
 }  // namespace Simulator
 

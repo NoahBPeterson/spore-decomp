@@ -429,7 +429,7 @@ class cNPCCityMusicManager;
 }
 namespace SP {
 namespace Audio {
-cNPCCityMusicManager* GetMusicManager();               // 0x00b3d500
+extern "C" cNPCCityMusicManager* FUN_00b3d500() throw(...);               // 0x00b3d500
 }
 }
 
@@ -445,7 +445,7 @@ void __cdecl ReleaseAudioObject(void* object, int flags);                       
 }
 namespace SP {
 namespace Audio {
-void __cdecl SetAudioObjectEnabled(void* object, uint8_t enabled);               // 0x00a37290
+extern "C" void __cdecl PauseSound(void* object, uint8_t enabled) throw(...);               // 0x00a37290
 }
 }
 namespace SP {
@@ -609,7 +609,7 @@ bool cNPCCityMusic::Read(SP::cIObjectDatabaseIStream& stream)
         SP::cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
     if (ok)
-        GetMusicManager()->AddChannelRef(mId, mHandle);
+        FUN_00b3d500()->AddChannelRef(mId, mHandle);
     return ok;
 }
 }}  // namespace SP::Audio
@@ -641,7 +641,7 @@ namespace SP { namespace Audio {
 void cNPCCityMusic::SetEnabled(uint8_t enabled)
 {
     if (mpAudioObject && mEnabled != enabled) {
-        SetAudioObjectEnabled(mpAudioObject, enabled);
+        PauseSound(mpAudioObject, enabled);
         mEnabled = enabled;
     }
 }
@@ -668,7 +668,7 @@ cNPCCityMusic::cNPCCityMusic(uint32_t id)
     mHandle = 0;
     mpAudioObject = 0;
     mEnabled = 0;
-    mHandle = GetMusicManager()->AcquireChannel(id);
+    mHandle = FUN_00b3d500()->AcquireChannel(id);
 }
 }}  // namespace SP::Audio
 
@@ -697,8 +697,8 @@ cNPCCityMusic* cNPCCityMusic::Destroy(int flags)
 {
     mpVtable0 = (void*)g_1488224;
     mpVtable1 = (void*)g_1488214;
-    if (GetMusicManager())
-        GetMusicManager()->ReleaseChannel(mId, mHandle);
+    if (FUN_00b3d500())
+        FUN_00b3d500()->ReleaseChannel(mId, mHandle);
     mpVtable1 = (void*)g_13ec458;
     mpVtable0 = (void*)g_13eb938;
     if (flags & 1)

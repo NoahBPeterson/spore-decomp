@@ -29,7 +29,7 @@ struct cString {
 struct Sink    { char pad[4]; int F00830d10(int); };
 
 // @ 0x00eddee0
-int __cdecl f00eddee0(void* p, int param_2)
+extern "C" int __cdecl f00eddee0(void* p, int param_2) throw(...)
 {
     if (p != 0) {
         void* q = VCP2(p, 0xf0, 0x742cbe0 + param_2, 1);

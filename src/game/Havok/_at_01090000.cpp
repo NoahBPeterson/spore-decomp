@@ -466,7 +466,7 @@ struct CritSec {                                       // hkCriticalSection, __t
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
 };
 void* FUN_010f0b00(void* a, void* b);                  // 0x010f0b00
-void* FUN_010fbb30(void* a, void* b);                  // 0x010fbb30
+extern "C" void* hkPairTableFindPeer(void* a, void* b) throw(...);                  // 0x010fbb30
 void* FUN_010a39f0(void* a);                           // 0x010a39f0
 void* FUN_010a3920(void* a, void* b, void* c);         // 0x010a3920
 void* FUN_0107f530(void* arr, int sz);                 // 0x0107f530 hkArrayUtil::_reserveMore
@@ -1195,6 +1195,6 @@ void MtEntityEntityBroadPhaseListener::removeCollisionPair(int* pair)
         *(int*)((char*)listener + 0x8c) = *(int*)((char*)listener + 0x8c) + 1;
         return;
     }
-    int e = (int)FUN_010fbb30(e1, e2);
+    int e = (int)hkPairTableFindPeer(e1, e2);
     if (e) FUN_010a39f0((void*)e);
 }

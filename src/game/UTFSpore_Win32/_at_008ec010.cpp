@@ -14,7 +14,7 @@ struct Page_s008e_b250 {
 }}}
 
 // @ 0x008ec010
-void ImageRequestCallbackThunk(int* pMsg, EA::XHTML::Layout::Page_s008e_b250* pPage)
+extern "C" void ImageRequestCallbackThunk(int* pMsg, EA::XHTML::Layout::Page_s008e_b250* pPage) throw(...)
 {
     ((EA::XHTML::Layout::Page*)pPage)->ImageRequestCallback((EA::XHTML::Resource::JobInfo const*)pMsg);
 }

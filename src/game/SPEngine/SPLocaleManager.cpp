@@ -170,7 +170,7 @@ extern LocalePair g_localeTable[24];                               // 0x0152d6c8
 
 int LocaleCommonPrefix(const wchar_t* a, const wchar_t* b);        // 0x00695c70
 void* GetManager();                                                // 0x0067dcd0
-bool GetDirString(unsigned hash, void* out, int dflt);             // 0x00688830
+extern "C" bool GetDirString(unsigned hash, void* out, int dflt) throw(...);             // 0x00688830
 
 namespace LocaleLoad {
 struct KeyListNode { KeyListNode* next; KeyListNode* prev; void* value; };

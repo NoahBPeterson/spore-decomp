@@ -2157,10 +2157,12 @@ struct CSPUILayout {
     void* FindWindowByID(int, int);
 };
 struct CPlayerInventory {
+    int  FindCategoryIndex();
     void f5cb180(int);
     void f5ca910();
     CPlayerInventory* f5cae30(int);   // 0x005cae30 GetSubCategory
     CPlayerInventory* f5c2e50(int);   // 0x005c2e50 GetPageUI
+    CPlayerInventory* GetPlayerInventory(); // 0x00a1ad60
     // byte-exact callers (0xef7740, 0xef77d0) were matched with these shapes; their pushes happen before the call
     CPlayerInventory* f5cae30(); // 0x005cae30
     CPlayerInventory* f5c2e50(); // 0x005c2e50
@@ -2205,6 +2207,7 @@ struct CAssetView {
     void sub_ef7600(int category, int a, int b);
     void sub_ef7640(int category, char flag);
     void sub_ef76a0(int category, char flag);
+    void sub_efa0b0(int, int);
     void sub_ef4bd0();
     void clear();
 };
@@ -3087,7 +3090,7 @@ struct CUI {
     void  f_ef8ed0(int);
     void  f_ef8860();
 };
-void  __cdecl FUN_00804ed0(float*, float*);
+extern "C" void  __cdecl HelpWFun(float*, float*) throw(...);
 void  __cdecl FUN_00efcae0();
 extern "C" void* __cdecl GetSystemAT() throw(...);
 void* __cdecl SP_ConfigManager_s00ef_b4e0();
@@ -3260,7 +3263,7 @@ virtual void t10();
   virtual V3_s00ef_d020* GetPos();          // +0x2c
   virtual V4_s00ef_d020* GetRot();          // +0x30
 };
-ThingA* GetThingA(Obj* o);                       // 0x00b18e00
+extern "C" ThingA* FUN_00b18e00_00b18e00(Obj* o) throw(...);                       // 0x00b18e00
 float* GetRefCounted18(Obj* o);                  // 0x00eebf80
 V3_s00ef_d020* __cdecl FUN_0059aed0(V3_s00ef_d020* sret, const V3_s00ef_d020* a, const V3_s00ef_d020* b);   // 0x0059aed0 (hidden sret first)
 struct Picker {
@@ -6650,10 +6653,10 @@ void CAssetView::sub_ef75b0(int category, int a, int b)
     cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
-        CPlayerInventory* pinv = ((CPlayerInventory*)((SP::cSPSimulatorSpaceGame*)inv)->GetPlayerInventory());
-        if (((cSPPaletteUI*)pinv)->FindCategoryIndex() == category) {
-            ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(a, 0);
-            ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(b, 0);
+        CPlayerInventory* pinv = inv->GetPlayerInventory();
+        if (pinv->FindCategoryIndex() == category) {
+            sub_efa0b0(a, 0);
+            sub_efa0b0(b, 0);
         }
     }
 }
@@ -6664,8 +6667,8 @@ void CAssetView::sub_ef7600(int category, int a, int b)
     cScenarioNode* sg = g_16c7aa4->mpField14;
     char* o = (char*)((::cSPPaletteItem_s0064_1770*)sg)->GetPriority();
     if (o != 0 && *(int*)(o + 0x28) == category) {
-        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(a, 0);
-        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(b, 0);
+        sub_efa0b0(a, 0);
+        sub_efa0b0(b, 0);
     }
 }
 
@@ -8063,7 +8066,7 @@ void CUI::f_efbce0()
         if (mField3b != 0) {
             FUN_00efcae0();
             float a, c2;
-            FUN_00804ed0(&a, &c2);
+            HelpWFun(&a, &c2);
             char* sim = (char*)g_16c7aa4;
             ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 1000, a, c2, 8);
             ((void (__thiscall*)(void*, int, float, float, int))(*(void***)sim)[0xc])(sim, 0x3ea, a, c2, 0x20);
@@ -8858,7 +8861,7 @@ __declspec(noinline) void ProjectHit(const V3_s00ef_d020* s, V3_s00ef_d020* hit,
 // @ 0x00efd8e0
 __declspec(noinline) V3_s00ef_d020* ObjPlaneVec(Obj* obj, V3_s00ef_d020* result)
 {
-  ThingA* t = GetThingA(obj);
+  ThingA* t = FUN_00b18e00_00b18e00(obj);
   float* rc = GetRefCounted18(obj);
   V4_s00ef_d020* src = rc ? (V4_s00ef_d020*)((char*)rc + 0x10) : t->GetRot();
   V4_s00ef_d020 q = *src;
@@ -8875,7 +8878,7 @@ extern "C" char PickUpdate(Obj* obj) throw(...)
 {
   V3_s00ef_d020 origin, dir;
   ((SP::cViewer*)AppGet()->GetViewer())->GetWorldLineFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
-  ThingA* t = GetThingA(obj);
+  ThingA* t = FUN_00b18e00_00b18e00(obj);
   V3_s00ef_d020 q1 = *t->GetPos();
   V4_s00ef_d020 q2 = *t->GetRot();
   V3_s00ef_d020 hit;
@@ -8920,7 +8923,7 @@ void ToolSnapUpdate()
   UICtx* g = g_UI;
   Obj* obj = (Obj*)g->fc;
   float* rc = GetRefCounted18(obj);
-  ThingA* t = GetThingA(obj);
+  ThingA* t = FUN_00b18e00_00b18e00(obj);
   const V3_s00ef_d020* s = &g_UI->v7c;
   V3_s00ef_d020 r;
   float f;

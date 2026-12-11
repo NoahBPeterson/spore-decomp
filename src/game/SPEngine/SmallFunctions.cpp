@@ -93,19 +93,19 @@ void FUN_0067cc10(unsigned int p0) { g_015fcc68 = p0; }
 
 // @ 0x0067cc60
 extern unsigned int g_015fcc80;
-void FUN_0067cc60(unsigned int p0) { g_015fcc80 = p0; }
+extern "C" void FUN_0067cc60(unsigned int p0) throw(...) { g_015fcc80 = p0; }
 
 // @ 0x0067dce0
 extern unsigned int g_015fd898;
-unsigned int FUN_0067dce0() { return g_015fd898; }
+extern "C" unsigned int FUN_0067dce0() throw(...) { return g_015fd898; }
 
 // @ 0x0067de10
 extern unsigned int g_015fd8e0;
-unsigned int FUN_0067de10() { return g_015fd8e0; }
+extern "C" unsigned int FUN_0067de10() throw(...) { return g_015fd8e0; }
 
 // @ 0x0067de70
 extern unsigned int g_015fd908;
-unsigned int FUN_0067de70() { return g_015fd908; }
+extern "C" unsigned int FUN_0067de70() throw(...) { return g_015fd908; }
 
 // @ 0x0067df00
 extern unsigned int g_015fd8b0;
@@ -117,7 +117,7 @@ void FUN_0067df30(unsigned int p0) { g_015fd8b4 = p0; }
 
 // @ 0x0067e090
 extern unsigned int g_015fd908;
-void FUN_0067e090(unsigned int p0) { g_015fd908 = p0; }
+extern "C" void FUN_0067e090(unsigned int p0) throw(...) { g_015fd908 = p0; }
 
 // @ 0x0068fb70
 struct node_0068fb70 { unsigned int pad[1]; node_0068fb70* mpNext; };
@@ -151,7 +151,7 @@ struct CInputState_s0069_7b20 { char pad0[0x2c]; float fa; float fb; void OnMous
 void CInputState_s0069_7b20::OnMouseWheel(float a0, float a1, float a2) { fa = a0; fb = a1; }
 
 // @ 0x006a0760
-bool FUN_006a0760(S* p, void* a, int* o1, S** o2) {
+extern "C" bool FUN_006a0760(S* p, void* a, int* o1, S** o2) throw(...) {
   if (p && p->v9(a, &p) && p->type == 1 && (p->flags & 0x10)) {
     *o1 = (p->flags & 0x30) ? p->f8 : 1;
     *o2 = (p->flags & 0x30) ? *(S**)p : (p->type ? p : 0);
@@ -161,7 +161,7 @@ bool FUN_006a0760(S* p, void* a, int* o1, S** o2) {
 }
 
 // @ 0x006a0a00
-bool FUN_006a0a00(S* p, void* a, int* o1, S** o2) {
+extern "C" bool FUN_006a0a00(S* p, void* a, int* o1, S** o2) throw(...) {
   if (p && p->v9(a, &p) && p->type == 51 && (p->flags & 0x10)) {
     *o1 = (p->flags & 0x30) ? p->f8 : 1;
     *o2 = (p->flags & 0x30) ? *(S**)p : (p->type ? p : 0);
@@ -171,7 +171,7 @@ bool FUN_006a0a00(S* p, void* a, int* o1, S** o2) {
 }
 
 // @ 0x006a0a70
-bool FUN_006a0a70(S* p, void* a, int* o1, S** o2) {
+extern "C" bool FUN_006a0a70(S* p, void* a, int* o1, S** o2) throw(...) {
   if (p && p->v9(a, &p) && p->type == 50 && (p->flags & 0x10)) {
     *o1 = (p->flags & 0x30) ? p->f8 : 1;
     *o2 = (p->flags & 0x30) ? *(S**)p : (p->type ? p : 0);
@@ -181,7 +181,7 @@ bool FUN_006a0a70(S* p, void* a, int* o1, S** o2) {
 }
 
 // @ 0x006a0b50
-bool FUN_006a0b50(S* p, void* a, int* o1, S** o2) {
+extern "C" bool FUN_006a0b50(S* p, void* a, int* o1, S** o2) throw(...) {
   if (p && p->v9(a, &p) && p->type == 18 && (p->flags & 0x10)) {
     *o1 = (p->flags & 0x30) ? p->f8 : 1;
     *o2 = (p->flags & 0x30) ? *(S**)p : (p->type ? p : 0);
@@ -191,7 +191,7 @@ bool FUN_006a0b50(S* p, void* a, int* o1, S** o2) {
 }
 
 // @ 0x006a0c30
-bool FUN_006a0c30(S* p, void* a, int* o1, S** o2) {
+extern "C" bool FUN_006a0c30(S* p, void* a, int* o1, S** o2) throw(...) {
   if (p && p->v9(a, &p) && p->type == 56 && (p->flags & 0x10)) {
     *o1 = (p->flags & 0x30) ? p->f8 : 1;
     *o2 = (p->flags & 0x30) ? *(S**)p : (p->type ? p : 0);
@@ -211,7 +211,7 @@ void* cResourceBase_s006a_be20::AsInterface(unsigned int type) const {
 
 // @ 0x006abf00
 extern unsigned int g_01603118;
-unsigned int FUN_006abf00() { return g_01603118; }
+extern "C" unsigned int FUN_006abf00() throw(...) { return g_01603118; }
 
 // @ 0x006b42c0
 struct C_006b42c0 { char pad[12]; V3_ m; void FUN_006b42c0(const V3_& v); };
@@ -228,7 +228,7 @@ void* C_006b4310::Cast(unsigned int type) const {
 
 // @ 0x006bb600
 extern char g_01606bd8;
-void* FUN_006bb600() { return &g_01606bd8; }
+extern "C" void* FUN_006bb600() throw(...) { return &g_01606bd8; }
 
 // @ 0x006c10e0
 #pragma pack(push, 1)
@@ -271,7 +271,7 @@ cSpatialObject* cOwnerObject_s006e_87e0::FUN_006e87e0() { return field; }
 // @ 0x006eea10
 extern const char s_013eb8a4[];
 struct T_006eea10 { T_006eea10(); char d[904]; };
-void* __fastcall FUN_006eea10(void*) { return new(s_013eb8a4, 0, 0u, (const char*)0, 0) T_006eea10; }
+extern "C" void* __fastcall FUN_006eea10(void*) throw(...) { return new(s_013eb8a4, 0, 0u, (const char*)0, 0) T_006eea10; }
 
 // @ 0x006f2f20
 bool __stdcall FUN_006f2f20(int, int, int, int) { return false; }
@@ -333,8 +333,8 @@ struct IMainWin_s0077_f010 { char pad[0x21c]; int field; void SetMode(int a0); }
 void IMainWin_s0077_f010::SetMode(int a0) { field = a0; }
 
 // @ 0x00794e60
-void FUN_00784560();
-void FUN_00794e60() { FUN_00784560(); }
+extern "C" void SHEvalBands() throw(...);
+extern "C" void FUN_00794e60() throw(...) { SHEvalBands(); }
 
 // @ 0x007a4c80
 #pragma pack(push, 1)

@@ -48,7 +48,7 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace Simulator { struct tGameDataVectorT; }
-Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
+extern "C" Simulator::tGameDataVectorT* CreateGameDataVector() throw(...);  // 0x00cd7d10
 struct Owner;
 struct Src;
 void FUN_00accbb0(Owner*, Src*);  // 0x00accbb0
@@ -679,13 +679,13 @@ cGameNounManager* NounManager();                          // 0x00b3d300
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void fn_00ae3470();
-extern "C" void fn_00ae3310();
+extern "C" void FUN_00ae3310_00ae3310() throw(...);
 extern "C" void fn_00cc5d40();
 extern "C" void fn_00cc54f0();
-extern "C" void fn_00d022e0();
+extern "C" void FUN_00d022e0() throw(...);
 extern "C" void fn_00c95780();
-extern "C" void fn_00c6adc0();
-extern "C" void fn_00c6c4e0();
+extern "C" void FUN_00c6adc0() throw(...);
+extern "C" void FUN_00c6c4e0() throw(...);
 typedef void (__cdecl *fp)();
 struct T {
     const char* name;
@@ -849,9 +849,9 @@ struct PtrVector
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct GameDataVector { uint32_t pad0; PtrVector mVector; };
-void FUN_00d3d420();
-void FUN_00b1e500();
-void FUN_00ace070();
+extern "C" void Fn_00d3d420() throw(...);
+extern "C" void FUN_00b1e500() throw(...);
+extern "C" void FUN_00ace070() throw(...);
 void FUN_00accc30();
 typedef void (*GameDataFn)();
 struct cTerrainSphere;
@@ -917,7 +917,7 @@ virtual void v20();
 virtual void v21();
     virtual void Release(void* res, int flag);          // +0x58
 };
-cObjectTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
+extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);                  // 0x0067cb40
 uint32_t* FUN_00c8ea70(uint32_t n);
 struct cG1581208 { uint32_t GetDefault(); };
 extern "C" cG1581208 g_1581208;  // 0x01581208
@@ -955,7 +955,7 @@ virtual void v25();
     virtual void v26();
     virtual struct cTribeUI* GetUI();                   // +0x6c
 };
-cTribeModeStrategy_s00cc_5fe0* TribeModeStrategyInstance();        // 0x00cd40b0
+extern "C" cTribeModeStrategy_s00cc_5fe0* TribeModeStrategy() throw(...);        // 0x00cd40b0
 struct cTribeUI { };           // 0x00cc93b0 (ret 4)
 struct cEventLog
 {
@@ -1166,9 +1166,9 @@ virtual void v11();
     virtual int  GetFlag(uint32_t id);          // +0x30
 };
 bool  TerrainHasKey(uint32_t id);                       // 0x00cd4460 (ret 4), this=strategy
-void* FUN_00cd3440();                                   // 0x00cd3440
+extern "C" void* TribeMissionManager() throw(...);                                   // 0x00cd3440
 void  FUN_00b706a0(uint32_t id);                        // 0x00b706a0 (ret 4)
-int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def);   // 0x004e1c30
+extern "C" int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def) throw(...);   // 0x004e1c30
 int   GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
 class cCreature
 {
@@ -1752,7 +1752,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     g_fTribeScale = 1.0f;
     cGameNounManager_s00cc_5fe0* nm0 = NounManager_s00cc_5fe0();
     GameDataVector* tribes = nm0->GetGameDataVector(
-        (void (__cdecl*)())&CreateGameDataVector, FUN_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
+        (void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
     PtrVector& tv = tribes->mVector;
     int nTribes = tv.size();
     int count = 0;
@@ -1785,7 +1785,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
                 db->Request(res, &key);
                 return;
             }
-            ObjectTemplateDB()->Release(res, 1);
+            ObjectTemplateDB_0067cb40()->Release(res, 1);
             selected = 0;
         }
     }
@@ -1806,7 +1806,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     float bestDist = 3.4028234e38f;
     cGameNounManager_s00cc_5fe0* nm1 = NounManager_s00cc_5fe0();
     GameDataVector* herds = nm1->GetGameDataVector(
-        (void (__cdecl*)())&CreateGameDataVector, FUN_00d3d420, FUN_00ace070, FUN_00b1e500, 0x36be27e);
+        (void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, FUN_00ace070, FUN_00b1e500, 0x36be27e);
     PtrVector& hv = herds->mVector;
     void** it = hv.mpBegin;
     void** end = hv.mpEnd;
@@ -1834,10 +1834,10 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     cTribe* tribe = CreateTribe(best->mSpatial.GetPosition(), sel2, v0, v1, 0, selected);
     ValidateHerdLocationsForTribe(tribe);
     tribe->mGrowthParam = (float)(int)table[nTribes * 2 - 1];
-    TribeModeStrategyInstance()->SetTribe(tribe);
-    if (TribeModeStrategyInstance())
+    TribeModeStrategy()->SetTribe(tribe);
+    if (TribeModeStrategy())
     {
-        if (TribeModeStrategyInstance()->GetUI())
+        if (TribeModeStrategy()->GetUI())
         {
             EventLog()->PostFeedbackEvent(0xd82d8a26, 0x182cd6ce, tribe->mSpatial.GetPosition(), 0, 1, 0);
             if (nTribes == 1)
@@ -1848,7 +1848,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
                 FUN_00b3d4d0()->PostAction(0xed4cefb6, ActionTargetArg(tool ? (char*)tool + 0x34 : 0), 0);
                 FUN_00b3d4d0()->PostAction(0xd749c1, ActionTargetArg(model ? (char*)model + 0x34 : 0), 0);
                 FUN_00b3d4d0()->PostAction(0xe44aea33, ActionTargetArg(&tribe->mSpatial), 0);
-                ((TribeStrategy_s00cc_8ed0*)TribeModeStrategyInstance()->GetUI())->FUN_00cc93b0(false);
+                ((TribeStrategy_s00cc_8ed0*)TribeModeStrategy()->GetUI())->FUN_00cc93b0(false);
                 FUN_00b3d4d0()->PostTrigger("TRG_PRE_FirstTribeAppears", 1, 0, 0, 0, 0);
             }
         }
@@ -1871,7 +1871,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)best);
     float radius2 = radius * radius;
     GameDataVector* nears = nm->GetGameDataVector(
-        (void (__cdecl*)())&CreateGameDataVector, FUN_00d3d420, FUN_00accc30, FUN_00b1e500, 0x1be418e);
+        (void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, FUN_00accc30, FUN_00b1e500, 0x1be418e);
     PtrVector& nv = nears->mVector;
     void** nit = nv.mpBegin;
     void** nend = nv.mpEnd;
@@ -1922,7 +1922,7 @@ goTail:
     if (scale < 0.0f)
     {
         GameDataVector* tribes = NounManager_s00cc_5fe0()->GetGameDataVector(
-            (void (__cdecl*)())&CreateGameDataVector, FUN_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
+            (void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
         int n = (int)(tribes->mVector.mpEnd - tribes->mVector.mpBegin);
         int idx = n - 1;
         if ((unsigned)idx <= 4u)
@@ -1954,7 +1954,7 @@ goTail:
                 if (b1 || b2)
                 {
                     SetActiveMode(0);
-                    void* p = FUN_00cd3440();
+                    void* p = TribeMissionManager();
                     if (p)
                         FUN_00b706a0(0xdcdf2f2f);
                 }
@@ -1962,7 +1962,7 @@ goTail:
             }
             case 1:
             {
-                cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategyInstance();
+                cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategy();
                 if (st->mField40 == st->mField44)
                 {
                     int price = GetTutorialToolPrice(gPropertyList, 0x4c87e711, 100);
@@ -1979,7 +1979,7 @@ goTail:
                 break;
             case 4:
             {
-                cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategyInstance();
+                cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategy();
                 if ((unsigned)((st->mField44 - st->mField40) >> 4) < 3u)
                     break;
                 SetActiveMode(0);
@@ -1993,7 +1993,7 @@ goTail:
 
     {
         GameDataVector* tribes = NounManager_s00cc_5fe0()->GetGameDataVector(
-            (void (__cdecl*)())&CreateGameDataVector, FUN_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
+            (void (__cdecl*)())&CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
         char** it = (char**)tribes->mVector.mpBegin;
         char** end = (char**)tribes->mVector.mpEnd;
         if (it != end)
@@ -2102,9 +2102,9 @@ goTail:
 // @ 0x0135d100
 void FUN_0135d100()
 {
-    gPostTutorialDelayTimerMatingProperty = T("mPostTutorialDelayTimer_Mating", 0x5ee5e11u, 0x10, (void (__cdecl*)())&Info_AddOffset, fn_00ae3470, (void (__cdecl*)())&Simulator::WriteTimer, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
-    gPostTutorialDelayTimerFoodProperty = T("mPostTutorialDelayTimer_Food", 0x66a2038u, 0x30, (void (__cdecl*)())&Info_AddOffset, fn_00ae3470, (void (__cdecl*)())&Simulator::WriteTimer, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    gPostTutorialDelayTimerMatingProperty = T("mPostTutorialDelayTimer_Mating", 0x5ee5e11u, 0x10, (void (__cdecl*)())&Info_AddOffset, fn_00ae3470, (void (__cdecl*)())&Simulator::WriteTimer, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00ae3310_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    gPostTutorialDelayTimerFoodProperty = T("mPostTutorialDelayTimer_Food", 0x66a2038u, 0x30, (void (__cdecl*)())&Info_AddOffset, fn_00ae3470, (void (__cdecl*)())&Simulator::WriteTimer, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00ae3310_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     gTribeAppearanceProperty = T("mTribeAppearanceProperty", 0x629a22du, 0xfc, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
-    gBabyGrowthTimersProperty = T("mBabyGrowthTimers", 0x57a481eu, 0x60, (void (__cdecl*)())&Info_AddOffset, fn_00cc5d40, fn_00cc54f0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&ForEach, fn_00d022e0);
-    gNPCTribeSpeciesKeysProperty = T("mNPCTribeSpeciesKeys", 0x600dd49u, 0x7c, (void (__cdecl*)())&Info_AddOffset, fn_00c95780, fn_00c6adc0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, fn_00c6c4e0);
+    gBabyGrowthTimersProperty = T("mBabyGrowthTimers", 0x57a481eu, 0x60, (void (__cdecl*)())&Info_AddOffset, fn_00cc5d40, fn_00cc54f0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&ForEach, FUN_00d022e0);
+    gNPCTribeSpeciesKeysProperty = T("mNPCTribeSpeciesKeys", 0x600dd49u, 0x7c, (void (__cdecl*)())&Info_AddOffset, fn_00c95780, FUN_00c6adc0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, FUN_00c6c4e0);
 }

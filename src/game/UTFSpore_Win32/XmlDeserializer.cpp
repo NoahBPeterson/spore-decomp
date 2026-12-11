@@ -327,7 +327,7 @@ extern "C" __int64       __cdecl StrtoI6416(const wchar_t*, wchar_t**, int);
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-extern "C" unsigned __int64 __cdecl StrtoU6416(const wchar_t*, wchar_t**, int);
+extern "C" unsigned __int64 __cdecl FUN_0092d710(const wchar_t*, wchar_t**, int) throw(...);
 }
 }
 }
@@ -856,7 +856,7 @@ bool XmlReaderState::ParsePropertyValue(double* param_2, unsigned param_3, wchar
         *(uint32_t*)param_2 = (uint32_t)wcstoul(param_4, 0, 0);
         return 1;
     case 10:
-        *(unsigned long long*)param_2 = (unsigned long long)StrtoU6416(param_4, 0, 0);
+        *(unsigned long long*)param_2 = (unsigned long long)FUN_0092d710(param_4, 0, 0);
         return 1;
     case 11:
         *(float*)param_2 = (float)wcstod(param_4, 0);

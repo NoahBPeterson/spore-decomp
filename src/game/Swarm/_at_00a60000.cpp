@@ -28,7 +28,7 @@ rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig c
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct StringSlice;
-bool CompareStringSlices(StringSlice const*, StringSlice const*);  // 0x00812210
+extern "C" bool CompareStringSlices(StringSlice const*, StringSlice const*) throw(...);  // 0x00812210
 struct Float3;
 extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*) throw(...);  // 0x006e5760
 namespace eastl { struct string8_s0084_0250; }
