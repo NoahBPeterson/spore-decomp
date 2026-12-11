@@ -407,6 +407,7 @@ public:
     int GetCount();
     uint8_t GetByte(int index);
     uint8_t GetKind(int index);
+    float GetProgressF();
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 bool IsJournalOpen();
@@ -460,6 +461,9 @@ struct cUIMissionCard {
     void UpdateDetails(char flag); // 0x00e17c10
     void Update();          // 0x00e17d70
     void Setup(void *mission, char a, char b); // 0x00e17f40
+    void UpdateFromMission(void *m); // 0x00e16090
+    void SetMissionSub(void *m);     // 0x00e17570
+    void InitForCreature(int a, int state); // 0x00e133b0
     void ResizeToContent(int a, int state); // 0x00e13b50
 };
 struct cPanelHead0c {               // +0x00
@@ -678,6 +682,7 @@ public:
     }
 
     void push_back(wchar_t wc);                                     // 0x004f6510
+    WString& assign(const wchar_t* pFirst, const wchar_t* pLast);    // 0x00423650
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
 struct FeedItem;
@@ -690,6 +695,7 @@ public:
 };
 class FeedListCategory {
 public:
+    void ShutdownChildren();                        // 0x006657a0
 };
 cUIHints* __cdecl GetUIHints();                     // 0x0067cac0
 namespace SP {
@@ -705,6 +711,8 @@ private:
 class cSPMission_s00e1_d020 {
 public:
     bool IsVisibleInUI();           // 0x00c45340
+    bool IsActive();                // 0x00c44c80
+    void* GetOwnerEmpire();  // 0x00c451e0 (cSPMission::GetOwnerEmpire)
 
     void* mpVtbl;                   // +0x000
     uint8_t mPad04[0x178];          // +0x004
@@ -941,6 +949,7 @@ public:
     virtual void* v04();                        // +0x04
     virtual void* v08();                        // +0x08
 
+    tIWindow* FindWindowByID(uint32_t nID, int32_t nFlag);                  // 0x008105b0
     bool      Init(const wchar_t* pName, uint32_t nColor, int32_t nA, int32_t nB); // 0x00812160
     bool      SetParentWin(tIWindow* pParent, int32_t nA, int32_t nB);      // 0x008121b0
     void      Shutdown(uint32_t nFlag);                                     // 0x00811ad0
@@ -989,6 +998,7 @@ public:
     virtual void* v20();                        // +0x20
     virtual void* v24();                        // +0x24
 
+    void GetCameraLocationInfo(int32_t nA, int32_t nB, tArea* pCamera, tArea* pDirection); // 0x007c3d30
     void CenterOverObject(tArea* pOut, tArea* pIn);                                       // 0x007c4180
 };
 class cTerraformingManager {
@@ -1141,6 +1151,8 @@ class cSPUIAnimator_s00e1_2f80 { public:
 struct AnimTmp { uint32_t d[0x1f]; ~AnimTmp(); };     // dtor body 0x59a1e0
 struct Vec2 { float x, y; Vec2(float a, float b) : x(a), y(b) {} };
 class cSPUILayout_s00e1_2f80 { public:
+  void Shutdown(int);          // 0x811ad0
+  void SetVisibility(int);     // 0x810590
 };
 struct cUICard_s00e1_2f80 {
   void*    vtbl;    // +0x00
@@ -1287,6 +1299,7 @@ struct cUICard_s00e1_3b50 {
     Rect_s00e1_3b50       mAreaC;          // +0x88 initial area of mpWinC
 
     IWindow_s00e1_3b50* FindWindowByID(uint32_t id);               // 0x00e13390
+    void UpdateLayout();                                // 0x00e132c0
     void ResizeToContent(bool animate, int style);      // @ 0x00e13b50
 };
 struct Vec3 { float x, y, z; };
@@ -1411,6 +1424,7 @@ virtual void m83();
 virtual void m84();
 virtual void m85();
     virtual bool IsHighlighted();                       // +0x158
+    void SetFlag(bool v);                               // 0x00c44ed0 (declared only)
 };
 struct IMissionMultiStep : IMissionBase {
     IMissionBase* GetCurrSubMission();                  // 0x00c59d90 (declared only)
@@ -1971,6 +1985,7 @@ virtual void s25();
 struct Stopwatch {                                      // EA::LimitStopwatch, 0x20 bytes
     uint32_t mData[8];
     void Init(int type, bool b);                        // 0x0093a560
+    void SetTimeLimit(uint32_t limit, bool b);          // 0x0093a480
 };
 struct CardEvent {
     uint32_t m00;                                       // +0x00
@@ -2221,6 +2236,7 @@ virtual void mac();
 virtual void mb0();
     virtual void GetTextB4(string16* out);                          // 0xb4
 
+    int  FUN_00c2ec30();   // 0x00c2ec30 progress-bar layout id
     bool GetProgressIconLayout(ResourceKey* out);   // 0x00c2e4f0
 };
 class IMissionValue {
@@ -2235,7 +2251,9 @@ public:
     uint32_t d[5];
     cSPUILayout_s00e1_5c00();                                                  // 0x00810000
     IWindow_s00e1_5c00* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0
+    void Shutdown(int arg);                                         // 0x00811ad0
     void Init(const ResourceKey* key, int arg, uint32_t id);        // 0x008120d0
+    bool SetParentWin(IWindow_s00e1_5c00* win, int arg, uint32_t id);          // 0x008121b0
 };
 class cSPUIRelationshipStrip_s00e1_5c00 {
 public:
@@ -2245,6 +2263,8 @@ public:
     uint32_t d[2];
     cSPUIRelationshipStrip_s00e1_5c00();                                       // 0x00e2ec40
     void Init(IWindow_s00e1_5c00* win);                                        // 0x00e2ec60
+    void FUN_00e2ed70(int v);                                       // 0x00e2ed70
+    void FUN_00e2ef80(float v);                                     // 0x00e2ef80
 };
 class cTextureInstanceWrapper {
 public:
@@ -2272,6 +2292,7 @@ IWinText* CastToText(IWindow_s00e1_5c00* w);                                    
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
 class cImageCacheOwner {
 public:
+    void* FUN_00e14c70();   // 0x00e14c70
 };
 class cMissionTracker {
 public:
@@ -2286,6 +2307,8 @@ public:
     uint32_t  pad30[(0x98 - 0x30) / 4];
     float     mfProgress;          // +0x98
 
+    void FUN_00e145b0(IMission* m);    // 0x00e145b0
+    void FUN_00e14690(IMission* m);    // 0x00e14690
     void FUN_00e16090(IMission* m);
 };
 // ---- items of slice s00e15c00 end
@@ -2412,9 +2435,13 @@ public:
     int64_t  mStart;           // +0x00  (QPC start, low/high pair)
     uint32_t mPad08[4];        // +0x08
     int64_t  mDeadline;        // +0x18
+    void SetTimeLimit(uint32_t limit, int units);   // 0x0093a480
+    void SetBoolProperty();                         // 0x0093a2e0
 };
 class cSPUIAnimator_s00e1_6a70 {
 public:
+    bool Empty();      // 0x007f6340
+    void Update();     // 0x007f63b0
 };
 class cUIPanelVtbl {
 public:
@@ -2461,6 +2488,9 @@ public:
     void FUN_00e17470(int id);     // 0x00e17470
 
     // thiscall helpers that clean their stack arguments.
+    void FUN_00e14900();                             // 0x00e14900
+    void HideButtons();                              // 0x00e149e0
+    void FUN_00e133b0(int a, int b);                 // 0x00e133b0 (ret 8)
     void FUN_00e17570(void* mission);                // 0x00e17570
     void FUN_00e145b0(void* mission);                // 0x00e145b0
     void FUN_00e14690(void* mission);                // 0x00e14690
@@ -2498,6 +2528,7 @@ public:
 class cSPUILayout_s00e1_8d40 { public:
     void* FindWindowByID(int id, int flag);             // 0x008105b0  (ret 8)
     void  SetVisibility(int v);                         // 0x00810590  (ret 4)
+    bool  IsVisible();                                  // 0x00810070
     void  Shutdown(int v);                              // 0x00811ad0  (ret 4)
 };
 struct cVerbWin { };          // 0x00663350
@@ -2584,6 +2615,7 @@ public:
 namespace SP {
 class IObj60 : public IObj5c {
 public:
+    void Stop();                                    // 0x00e2ed40
 };
 }
 namespace SP {
@@ -2641,11 +2673,15 @@ public:
     virtual void Release();                                          // +0x04
     void* Ctor();                                                    // 0x00663040
     void AddWindow(void* pWindow, uint32_t id, void* a, void* b);    // 0x00663860
+    void* FindEntry(uint32_t id);                                    // 0x00662a40
+    void Shutdown();                                                 // 0x006628d0
+    void SetEnabled(bool b);                                         // 0x00662920
 };
 }
 namespace SP {
 class cSPUIFeedCategory : public IRefObjB {
 public:
+    void ShutdownChildren();                                         // 0x006657a0
 };
 }
 namespace SP {
@@ -3021,7 +3057,7 @@ void cUICard_s00e1_2f80::Teardown()
 void cUICard_s00e1_2f80::SetVisible(int v)
 {
   if (p1c) {
-    ((cSPUILayout*)p1c)->SetVisibility(v);
+    ((cSPUILayout_s00e1_2f80*)p1c)->SetVisibility(v);
     void* q = p24;
     if (q) ((void(__thiscall*)(void*, int, int))Vt(q)[0x7c / 4])(q, 1, v);
   }
@@ -4440,7 +4476,7 @@ void cUIMissionCard::UpdateDetails(char flag)
         } else {
             sub = 0;
         }
-        ((cMissionPanel*)this)->FUN_00e17570(sub);
+        SetMissionSub(sub);
         break;
     }
     case 0x1654c00:
@@ -4454,26 +4490,26 @@ void cUIMissionCard::UpdateDetails(char flag)
         } else {
             sub = 0;
         }
-        ((cMissionTracker*)this)->FUN_00e16090((IMission*)sub);
+        UpdateFromMission(sub);
         break;
     }
     }
     if (flag == 0) {
         if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x64 / 4])(m_mission)) {
             if (m_collapsed != 0) {
-                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 1);
+                InitForCreature(1, 1);
             } else {
                 ResizeToContent(1, 1);
             }
         } else if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x68 / 4])(m_mission)) {
             if (m_collapsed != 0) {
-                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 2);
+                InitForCreature(1, 2);
             } else {
                 ResizeToContent(1, 2);
             }
         } else {
             if (m_collapsed != 0) {
-                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 0);
+                InitForCreature(1, 0);
             } else {
                 ResizeToContent(1, 0);
             }
@@ -4665,6 +4701,7 @@ struct MissionCardHandler {
     virtual void v1();
     virtual int AddRef();
     virtual int Release();
+    void Shutdown(); // 0x00e492d0
 };
 struct MissionCardRange {
     void** begin;

@@ -25,48 +25,17 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
-namespace SP { struct cMDBoneTransform; }
-namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace eastl { struct rbtree_node_base; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
-struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
-    void m4a0(int*, int*);  // 0x006ec4a0
-};
-namespace EA {
-namespace Allocator {
-struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
-    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
-}; } }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
-namespace SP {
-struct cFrustumCull_s006f_fe00 {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
-    unsigned int FrustumTestSphere(int*, int*, unsigned int);  // 0x00700120
-}; }
 struct CtrlObj;
 struct cBBoxPOD;
 struct cTransformData;
 namespace SP {
 struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     int GetAnimationMoveToTimes(int, int*, char);  // 0x0073abb0
-    bool SetActive(int, int, bool, float, bool);  // 0x0073ac20
-    void MoveToTime(int, int, float);  // 0x0073b190
-    int GetNumBones();  // 0x0073b7e0
-    int GetBoneTransforms(SP::cMDBoneTransform*);  // 0x00740550
-    int GetBoneIDs(unsigned int*);  // 0x00740740
-    void SetBoneTable(int, SP::cMDBoneTransform const*);  // 0x0073b800
 }; }
 namespace SP {
 struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     bool PickLine(float const*, float, cTransformData const*, bool);  // 0x0073f540
     bool IntersectsSphere(cBBoxPOD const*, cTransformData const*, bool);  // 0x0073f910
-    void SetDynamicDraw(void*, bool);  // 0x0073b8e0
-    bool UpdatePickMesh(float*);  // 0x007434b0
-    bool GetMeshes(void*);  // 0x0073eb90
 }; }
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void Apply(float const*);  // 0x006ba870
@@ -149,9 +118,14 @@ struct Model {
 struct cModelInstance {
     int  GetAnimationIDs();                              // 0x0073aba0
     int  GetAnimIDs(uint32_t* dst, int g, int h);        // 0x0073abb0
+    int  GetNumBones();                                  // 0x0073b7e0
     int  GetPoseTransforms(void* dst, int original);     // 0x0073d6b0
+    int  GetBoneTransforms(void* dst);                   // 0x00740550
+    int  GetBoneIDs(void* dst);                          // 0x00740740
     int  GetBoneParents(void* dst);                      // 0x00743030
     bool GetAnimationRange(int a, float& d, int b, float& c);  // 0x0073b6d0
+    bool SetActive(int a, int b, bool c, float d, bool e);  // 0x0073ac20
+    void MoveToTime(int a, int b, float c);
     void SetWeight(int a, int b, float c);
 };
 bool __cdecl LineClip(const void*, const void*, int, int);  // 0x006989d0
@@ -278,6 +252,7 @@ struct EffectInner {
 struct Prop {
     char pad[0x12];
     uint16_t mType;                 // +0x12
+    float* GetFloat();
 };
 struct PropHolder {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
@@ -307,12 +282,15 @@ struct Model_s0074_4ad0 {
     char     pad44[0x94 - 0x44];      // +0x44
 };
 struct cModelInstance_s0074_4ad0 {
+    void SetBoneTable(int a, int b);  // 0x0073b800 (cModelInstance::SetBoneTable)
     void SetBoneCallback(int a, int b, int c, int d);  // 0x0073b840 (cModelInstance::SetBoneCallback)
     void SetAnimationGroupTransform(int a, int b);  // 0x0073f4b0 (cModelInstance::SetAnimationGroupTransform)
     int  GetRegionMaterialInfo(int region);  // 0x00741150 (cModelInstance::GetRegionMaterialInfo)
+    void SetDynamicDraw(void* a, bool b);  // 0x0073b8e0 (cModelInstance::SetDynamicDraw)
     int  GetDeformationHandles(void* a, void* b);  // 0x0073d1e0 (cModelInstance::GetDeformationHandles)
     int  GetArenaResource();  // 0x0073d160 (cModelInstance::GetArenaResource)
     bool SelectMesh(int a, int b);
+    bool UpdatePickMesh(float* box);  // 0x007434b0 (cModelInstance::UpdatePickMesh)
     bool PickLineWithHit(const float* a, const float* b, void* xf, float* out);  // 0x0073e080 (cModelInstance::PickLineWithHit)
     cModelInstance_s0074_4ad0* Init();
     void SetFlags(int a, int b);
@@ -450,9 +428,9 @@ struct Matrix33 {
 };
 struct VertexCtx {
     int TestClip2(float const*, float);   // 0x006ffbd0
-    void SubClip(float);  // 0x006ffa80
 };
 struct FrustumCull {
+    int TestSphere(const void* box, const void* p, unsigned flags); // 0x00700120
 };
 struct Vec6 {
     float a, b, c, d, e, f;
@@ -1035,6 +1013,7 @@ struct Property {
     uint16_t mnFlags;       // +0x10
     uint16_t mnType;        // +0x12
 
+    float* GetFloat();      // 0x0041ea70
     BBoxf* GetBBox();       // 0x005f2320
     __forceinline void* Items()
     {
@@ -1153,7 +1132,7 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
         }
         if (pl->Get(0x31d2792, &prop)) {
             hasBBox = false;
-            m->mRadius = *((EA::Variant*)prop)->GetFloat();
+            m->mRadius = *prop->GetFloat();
             if (t->mScale != 1.0f || (t->mFlags & 6)) {
                 float r = m->mRadius.v * t->mScale;
                 m->mRadius.v = r;
@@ -1339,12 +1318,17 @@ struct cModelWorld_s0074_c260 {
     char pad0[0x314];
     LoadQueue queue;            // +0x314
     uint32_t active[8][0x14];   // +0x318, stride 0x50 (first dword compared)
+    bool ModelIsResidentInMemory(RefCounted* model);  // 0x0074c670 (cModelWorld::ModelIsResidentInMemory)
+    void UpdateFromPropList(RefCounted* model, ModelEntry* entry, int idx, int z);   // 0x74b760 (cModelWorld::UpdateFromPropList, thiscall)
     void ScheduleForLoad(ModelEntry* entry, RefCounted* model, uint32_t a4, uint32_t a5);  // 0x0074c910 (cModelWorld::ScheduleForLoad)
+    void Load74a920(RefCounted* model, ModelEntry* entry, int idx);   // 0x74a920
 };
 
 struct JobW { char pad[0x20]; RefCounted* res; };
 struct cJobW {
     void Wait();        // 0x6926b0
+    void GetStatus();   // 0x690120
+    void Run6913c0(struct JobW* j);              // 0x6913c0
     bool Continuation(void* fn, void* arg);      // 0x68f9f0
 };
 struct ResListW { void Fill(TmpVec* out, void* fn); };   // 0x73bd60 (thiscall on the resource)
@@ -1408,6 +1392,7 @@ struct cModelWorldMsg {
 void __stdcall ShutdownModel(cModelWorld_s0074_c260* w, ModelNode* n);                       // 0x746b90 (thiscall)
 struct cModelWorldX {
     void ShutdownModel(ModelNode* n);                                              // 0x746b90
+    void ScheduleForLoad(ModelNode* n, ResChain* chain, uint32_t a, uint32_t b);   // 0x74c910
 };
 // ---- items of slice s0074c260 end
 
@@ -1449,6 +1434,7 @@ struct cCookie {
   float mScale;          // +0xc0
   char padc4[0xcc - 0xc4];
   uint8_t mFlagCC;       // +0xcc
+  bool UpdatePickMesh(float* box);   // 0x007434b0
   bool QueryAllocator(void** a, void** b, void** c, void** d, void** e, void** f, void** g);   // 0x0073b980
 };
 struct CookieRef {
@@ -1506,6 +1492,7 @@ struct cModelNode {
 struct cFixedAlloc {          // EA::Allocator fixed pool at 0x0162ed08
   char pad[0x10];
   void** mpFree;              // +0x10 (0x0162ed18) head of the free list
+  bool AddCore(int a, int b); // 0x00926650
   void* Alloc();              // 0x004fde40
 };
 extern cFixedAlloc gModelNodeAlloc;
@@ -1572,6 +1559,8 @@ struct cModelWorld_s0074_d4b0 {
   void* CreateModel(uint32_t a, uint32_t b, uint32_t flags);       // 0x0074d4b0
   bool CollectModels(PtrVec* out, const cModelFilter* f);          // 0x0074d870
   bool CollectSweep(const float* p0, const float* p1, PtrVec* out, const cModelFilter* f, float radius);  // 0x0074d990
+  void UpdateFromPropList(IRefObj* props, cModelNode* node, uint32_t flags, int z);   // 0x0074b760
+  void ScheduleForLoad(cModelNode* node, IRefObj* props, uint32_t a, uint32_t b);     // 0x0074c910
   cModelNode* ListAEnd() { return (cModelNode*)&mListA_next; }
   cModelNode* ListBEnd() { return (cModelNode*)&mListB_next; }
 };
@@ -1590,6 +1579,7 @@ struct IntVec {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     int size() const { return (int)(mpEnd - mpBegin); }
     int& operator[](int i) { return mpBegin[i]; }
+    void DoInsertValue(int* pos, const int& v);   // 0x006ec4a0 (eastl::vector<int>::DoInsertValue, grow path)
     void push_back(const int& x)
     {
         if (mpEnd < mpCapacity) {
@@ -1597,7 +1587,7 @@ struct IntVec {
             if (e)
                 *e = x;
         } else
-            ((S8*)this)->m4a0((int*)mpEnd, (int*)((int*)x));
+            DoInsertValue(mpEnd, x);
     }
 };
 struct VecIntAdd {
@@ -1794,7 +1784,8 @@ struct TableMap {             // second map at resource +0x28 (node nuke at 0x00
     int mCompare;
     RBNodeBase mAnchor;
     unsigned mnSize;
-    ~TableMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent); }
+    void DoNukeSubtree(RBNodeBase* pNode);   // 0x009a9600
+    ~TableMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
 };
 struct IntVecSp {             // eastl::vector<int, sp_vector_allocator>
     int* mpBegin; int* mpEnd; int* mpCapacity;
@@ -2064,6 +2055,7 @@ struct cModelWorld_s0074_f200 {
     int mnDrawnOpaque;       // +0x8a4
     int mnDrawnAlpha;        // +0x8a8
     int mnDrawnTotal;        // +0x8ac
+    void SetViewport(uint8_t* pVariant);       // 0x00745140 (thiscall on the world)
     void DrawLayer(bool bAlpha, DrawList* pList, uint32_t flags, void* pArg, Camera* pCamera);
 };
 static inline bool Differs(const Float4& a, const Float4& b)
@@ -2139,6 +2131,8 @@ struct cJob {
     void* mpCallbackData;                              // +0x04
     char pad08[0x10];
     uint32_t mFlags;                                   // +0x18
+    void SetDependency(cJob* pOther);                  // 0x00691380 (this = dependent)
+    void Start();                                      // 0x006909b0
     void Release();                                    // 0x00690120
     void SetCallback(void (*f)(void*), void* data) { mpCallback = f; mpCallbackData = data; }
 };
@@ -2320,6 +2314,7 @@ struct ModelPtrVector {                                 // eastl::vector<cMWMode
     cMWModelInternal_s0075_07e0** mpEnd;
     cMWModelInternal_s0075_07e0** mpCapacity;
     void resize(int n);                                                         // 0x00758ee0
+    void DoInsertValue(cMWModelInternal_s0075_07e0** position, cMWModelInternal_s0075_07e0* const& v);  // 0x006ec4a0
     cMWModelInternal_s0075_07e0** erase(cMWModelInternal_s0075_07e0** first, cMWModelInternal_s0075_07e0** last)
     {
         FUN_011e0744(first, last, (unsigned)((char*)mpEnd - (char*)last));
@@ -2333,7 +2328,7 @@ struct ModelPtrVector {                                 // eastl::vector<cMWMode
             cMWModelInternal_s0075_07e0** p = mpEnd++;
             if (p) *p = v;
         } else
-            ((S8*)this)->m4a0((int*)mpEnd, (int*)v);
+            DoInsertValue(mpEnd, v);
     }
 };
 }
@@ -2395,6 +2390,7 @@ int __cdecl FUN_00745660(cOccluderSlot* first, cOccluderSlot* last, uint32_t fra
 }
 namespace SP {
 struct cFrustumCull_s0075_07e0 {
+    void FUN_006ffa80(float f);                         // 0x006ffa80
     uint8_t TestSphere(const Vec3_s0075_07e0* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
 };
 }
@@ -2720,6 +2716,7 @@ struct Matrix3_s0074_a290 {
 };
 struct cModelInstance_s0074_a290_s0074_a290 {
     bool BuildBaked(cSPTransform_s0074_a290_s0074_a290* t, void* arg);   // FUN_00743270
+    bool GetMeshesX(void* arg);       // FUN_0073eb90
 };
 namespace SP {
 class cModelWorld_s0074_a290_s0074_a290 { public:
@@ -2802,6 +2799,7 @@ class cModelWorld_s0074_b170_s0074_b170 { public:
     char pad1[0x19c - 0x1d];
     ListLink  mListA;                // +0x19c
     ListLink  mListB;                // +0x1a4
+    void AddAttachments(ListNode_s0074_b170_s0074_b170* n);      // @ 0x74ac80
     void ShutdownModel(ListNode_s0074_b170_s0074_b170* n);       // @ 0x746b90
     void SetInWorld(ListNodeTail* n, bool b);
     void UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused);
@@ -2820,7 +2818,7 @@ __forceinline const float* ValFloat_s0074_b170(Property* p)
 }
 struct Quad { uint32_t v[4]; };
 extern "C" void ChunkFind(uint32_t* out, Quad a, Quad b, int key);            // 0x00745560
-struct Stub747190 { };                                         // 0x00747190
+struct Stub747190 { void* F(int*); };                                         // 0x00747190
 struct SlotList {
     char pad0[0x28c];
     Quad mQ1;                                     // +0x28c
@@ -2852,6 +2850,7 @@ extern "C" int   Cmp_mw(void* a, void* b);                            // 0x00743
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
 struct FeedbackJobsLq {
+    bool Start(void** range);   // 0x0074fea0
 };
 void __fastcall helper_50180_00750180(void* self, int, void* p, uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3);  // 0x00750180 (ret 0x14)
 extern "C" void __stdcall eh_vec_ctor_cw(void* p, unsigned sz, int n,
@@ -2873,7 +2872,7 @@ struct cSPTransform_s0075_3270 {
     uint32_t m[12];
     cSPTransform_s0075_3270& operator=(const cSPTransform_s0075_3270& o);
 };
-struct FixedAllocatorBase_00926650 { };   // 0x00926650
+struct FixedAllocatorBase_00926650 { bool AddCore(void* core, unsigned n); };   // 0x00926650
 FixedAllocatorBase_00926650 g_fixedAlloc_162ed28;                        // 0x0162ed28
 void* __cdecl operator_new_753d10(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
 struct CompactMap_74f200 { void** Subscript(const uint32_t& key); };            // 0x0074f200
@@ -2896,8 +2895,10 @@ struct MwModel_mw {
   void      AddRefOrDestroy();
 };
 struct cJob_mw {
+  void AddRef();     // 0x0068f950
   void Wait();       // 0x006926b0
   void GetStatus();  // 0x00690120 (Release is used here in practice)
+  void Release();    // 0x00690120
 };
 struct LoadEntry_mw {
   MwModel_mw* mpModel;   // +0x00
@@ -3052,7 +3053,7 @@ struct MwOwner_753bb0 {
   void* m1b0;   // +0x1b0 (list head.next)
   void* Register(void* a, void* b);
 };
-struct List_753c50 { };            // 0x0074be40
+struct List_753c50 { void erase(void* key); };            // 0x0074be40
 struct MwNode_753c50 { MwNode_753c50* mpPrev; MwNode_753c50* mpNext; };
 struct NodeFc_753c50 { void F746fc0(); };                 // 0x00746fc0
 struct cModelWorld_753c50 {
@@ -3573,7 +3574,7 @@ void cModelWorld::AnimAction(Model* model, int arga, int argb, float argc, int a
             cModelInstance* inst = *p;
             if (!inst)
                 break;
-            ((SP::cModelAnimData*)inst)->SetActive(arga, argd, act, argc, b);
+            inst->SetActive(arga, argd, act, argc, b);
             ++i;
             ++p;
         } while (i < 6);
@@ -3590,7 +3591,7 @@ void cModelWorld::MoveToTime(Model* model, int a, float b, int c)
         cModelInstance* inst = *p;
         if (!inst)
             return;
-        ((SP::cModelAnimData*)inst)->MoveToTime(a, c, b);
+        inst->MoveToTime(a, c, b);
         ++i;
         ++p;
     } while (i < 6);
@@ -3627,7 +3628,7 @@ int cModelWorld::GetNumBones(Model* model)
 {
     cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
     cModelInstance* inst = m->mAnim[0];
-    return inst ? ((SP::cModelAnimData*)inst)->GetNumBones() : 0;
+    return inst ? inst->GetNumBones() : 0;
 }
 
 // @ 0x00744a10
@@ -3643,7 +3644,7 @@ int cModelWorld::GetBoneTransforms(Model* model, void* dst)
 {
     cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
     cModelInstance* inst = m->mAnim[0];
-    return inst ? ((SP::cModelAnimData*)inst)->GetBoneTransforms((SP::cMDBoneTransform*)dst) : 0;
+    return inst ? inst->GetBoneTransforms(dst) : 0;
 }
 
 // @ 0x00744a70
@@ -3651,7 +3652,7 @@ int cModelWorld::GetBoneIDs(Model* model, void* dst)
 {
     cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
     cModelInstance* inst = m->mAnim[0];
-    return inst ? ((SP::cModelAnimData*)inst)->GetBoneIDs((unsigned int*)dst) : 0;
+    return inst ? inst->GetBoneIDs(dst) : 0;
 }
 
 // @ 0x00744aa0
@@ -3672,7 +3673,7 @@ void cModelWorld_s0074_4ad0::SetBoneTable(Model_s0074_4ad0* model, int a, int b)
         cModelInstance_s0074_4ad0* inst = *p;
         if (!inst)
             return;
-        ((SP::cModelAnimData*)inst)->SetBoneTable(a, (SP::cMDBoneTransform const*)b);
+        inst->SetBoneTable(a, b);
         ++i;
         ++p;
     } while (i < 4);
@@ -3728,7 +3729,7 @@ void cModelWorld_s0074_4ad0::SetDynamicDraw(Model_s0074_4ad0* model, void* a, bo
     int n = 4;
     do {
         if (*p)
-            ((SP::cModelInstanceRetail*)(*p))->SetDynamicDraw(a, b);
+            (*p)->SetDynamicDraw(a, b);
         ++p;
     } while (--n);
 }
@@ -3781,7 +3782,7 @@ void cModelWorld_s0074_4ad0::SetSomeFloat(Model_s0074_4ad0* model, float v)
         if (h) {
             void* tmp;
             if (h->Find(0x2a907b8, &tmp) && ((Prop*)tmp)->mType == 0xd) {
-                float f = *((EA::Variant*)tmp)->GetFloat();
+                float f = *((Prop*)tmp)->GetFloat();
                 m->mField124 = f;
             }
         }
@@ -3905,7 +3906,7 @@ bool cModelWorld_s0074_4ad0::CheckFlag(Model_s0074_4ad0* model, int a)
     cMWModelInternal_s0074_4ad0* m = model ? static_cast<cMWModelInternal_s0074_4ad0*>(model) : 0;
     cModelInstance_s0074_4ad0* p = *(cModelInstance_s0074_4ad0**)((char*)m + 0xac);
     if (p) {
-        if (((SP::cModelInstanceRetail*)p)->UpdatePickMesh((float*)a))
+        if (p->UpdatePickMesh((float*)a))
             return true;
     }
     return false;
@@ -4467,7 +4468,7 @@ bool FilterModelFrustum(CullModel* model, void* culler, FrustumFilterArg* arg)
         cSPBoundingBox_s0074_5ac0 box;
         box.CopyFrom(&model->mBox);
         box.Transform(local);
-        if (((SP::cFrustumCull_s006f_fe00*)culler)->FrustumTestSphere((int*)&box, (int*)&box.mMax, 0x200) & 0x40)
+        if (((FrustumCull*)culler)->TestSphere(&box, &box.mMax, 0x200) & 0x40)
             return 1;
     }
     return 0;
@@ -4493,6 +4494,7 @@ struct MaterialCommitOwner {
     virtual void Release();
 };
 struct MaterialCommitInstance {
+    void Reset(int flags); // 0x007434b0
     void Commit(void**, void**, unsigned*, void**, void**, void**, MaterialCommitOwner**); // 0x0073b980
 };
 struct MaterialCommitModel {
@@ -4523,7 +4525,7 @@ void __fastcall FUN_007462b0(void* self, int unused, void* handle, MaterialCommi
     if (!instance)
         instance = model->instance;
     if (instance) {
-        ((SP::cModelInstanceRetail*)instance)->UpdatePickMesh(0);
+        instance->Reset(0);
         MaterialCommitOwner*& owner = info->owner;
         MaterialCommitOwner* old = owner;
         if (old) {
@@ -4585,7 +4587,7 @@ void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* ou
     if (inst == 0)
         inst = p->mCookie;
     if (inst) {
-        ((SP::cModelInstanceRetail*)inst)->UpdatePickMesh(0);
+        inst->UpdatePickMesh(0);
         if (out->mInst) {
             void* q = out->mInst;
             out->mInst = 0;
@@ -4635,7 +4637,7 @@ int __fastcall FUN_007466e0(void* self, int, void* handle, float* box)
     cModelInstance_s0074_4ad0* inst = *(cModelInstance_s0074_4ad0**)((char*)p + 0x9c);
     if (inst == 0)
         return 0;
-    if (!((SP::cModelInstanceRetail*)inst)->UpdatePickMesh(box))
+    if (!inst->UpdatePickMesh(box))
         return 0;
     if (!((*(uint32_t*)((char*)p + 0xc) >> 9) & 1)) {
         HullModel* h = (HullModel*)*(void**)((char*)p + 0xac);
@@ -6095,7 +6097,7 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetMeshes(void* model, void* arg2, c
     if (*(int*)(base + 0x9c) != 0) {
         *out = translateTransform_s0074_a290(base + 0xe4, base + 0x10);
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
-        return ((SP::cModelInstanceRetail*)inst)->GetMeshes(arg2);
+        return inst->GetMeshesX(arg2);
     }
     return false;
 }
@@ -6467,7 +6469,7 @@ void SP::cModelWorld_s0074_b170_s0074_b170::SetInWorld(ListNodeTail* n, bool b)
         pLink->mPrev = &mListA;
         mListA.mNext = pLink;
         pLink->mNext->mPrev = pLink;
-        ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)node);
+        AddAttachments(node);
         n->mFlags |= 0x8000;
     } else {
         pLink->mNext = mListB.mNext;
@@ -6532,7 +6534,7 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         }
         if (pl->Get(0x31d2792, &prop)) {
             hasBBox = false;
-            m->mRadius = *((EA::Variant*)prop)->GetFloat();
+            m->mRadius = *prop->GetFloat();
             if (t->mScale != 1.0f || (t->mFlags & 6)) {
                 float r = m->mRadius.v * t->mScale;
                 m->mRadius.v = r;
@@ -6587,7 +6589,7 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         m->mQuat[0] = a; m->mQuat[1] = b2; m->mQuat[2] = c; m->mQuat[3] = d;
         m->mFlags |= 2;
     }
-    ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)((ListNode_s0074_b170_s0074_b170*)m));
+    AddAttachments((ListNode_s0074_b170_s0074_b170*)m);
     m->mUpdateCount++;
 }
 
@@ -6599,7 +6601,7 @@ void SlotList::Find(void* key_)
     int out[4];
     ChunkFind((uint32_t*)out, mQ1, mQ2, key[0]);
     if (out[0] != *(int*)(self + 0x29c)) {
-        ((Stub00747190*)out[0])->F(key);
+        ((Stub747190*)out[0])->F(key);
         return;
     }
     ((Vec1c*)(self + 0x284))->DoInsert((const T1c*)key);
@@ -6749,7 +6751,7 @@ void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* entry, RefCounted* mode
 {
     entry->flags0 &= 0xffffbfff;
     if (entry->idx >= 0)
-        ((SP::cModelWorld_s0074_b170_s0074_b170*)this)->UpdateFromPropList((IPropList*)((IPropList*)model), entry, entry->idx, 0);
+        UpdateFromPropList(model, entry, entry->idx, 0);
     uint32_t* key = &entry->key;
     bool found;
     {
@@ -6763,11 +6765,11 @@ void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* entry, RefCounted* mode
         }
     }
     bool propOn = g_appProps_s0074_c260->GetDescription(0x3dd1848d);
-    bool resident = ((SP::cModelWorld*)this)->ModelIsResidentInMemory((SP::cPropertyList*)model);
+    bool resident = ModelIsResidentInMemory(model);
     if (!propOn || (!found && resident)) {
         uint32_t* kk = key;
         queue.Remove(kk ? (uint32_t*)&kk : 0);
-        ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->SubA920(model, entry, entry->idx);
+        Load74a920(model, entry, entry->idx);
     } else {
         LoadReq r;
         r.key = (uint32_t)key;
@@ -6847,7 +6849,7 @@ bool LoadJob::Step(cJobW* cj)
     if (*pj != 0) {
         cJobW* oj = (cJobW*)*pj;
         *pj = 0;
-        ((SP::cJob*)oj)->Release();
+        oj->GetStatus();
     }
     if (state == 6)
         return true;
@@ -6884,7 +6886,7 @@ bool LoadJob::Step(cJobW* cj)
             ++count;
         }
     }
-    ((SP::cJob*)cj)->AddWeakDependency((SP::cJob*)(*pj));
+    cj->Run6913c0(*pj);
     return cj->Continuation(g_fn74d080, this);
 }
 
@@ -6952,7 +6954,7 @@ bool cModelWorldMsg::HandleMessage(uint32_t msgId, MsgHeader* msg)
                 for (ResChain* r = m->chain; r; r = r->next) {
                     if (r == want) {
                         world->ShutdownModel(m);
-                        ((cModelWorld_s0074_c260*)world)->ScheduleForLoad((ModelEntry*)((ModelEntry*)m), (RefCounted*)((RefCounted*)m->chain), k.group, k.type);
+                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
                         want = (ResChain*)res.p;
                         break;
                     }
@@ -6962,7 +6964,7 @@ bool cModelWorldMsg::HandleMessage(uint32_t msgId, MsgHeader* msg)
                 ModelNode* m = (ModelNode*)n;
                 for (ResChain* r = m->chain; r; r = r->next) {
                     if (r == want) {
-                        ((cModelWorld_s0074_c260*)world)->ScheduleForLoad((ModelEntry*)((ModelEntry*)m), (RefCounted*)((RefCounted*)m->chain), k.group, k.type);
+                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
                         want = (ResChain*)res.p;
                         break;
                     }
@@ -6997,7 +6999,7 @@ void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags
         gModelNodeAlloc.mpFree = (void**)*gModelNodeAlloc.mpFree;
         break;
       }
-      if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&gModelNodeAlloc)->AddCore(0, 0)) {
+      if (!gModelNodeAlloc.AddCore(0, 0)) {
         mem = 0;
         break;
       }
@@ -7023,10 +7025,10 @@ void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags
     mCount894 += 1;
     if (flags & 0x10) {
       n->mFlags |= 0x4000;
-      ((SP::cModelWorld_s0074_b170_s0074_b170*)this)->UpdateFromPropList((IPropList*)props.p, n, flags, 0);
+      UpdateFromPropList(props.p, n, flags, 0);
     } else {
       if (!secondary) mCount898 += 1;
-      ((cModelWorld_s0074_c260*)this)->ScheduleForLoad((ModelEntry*)n, (RefCounted*)props.p, a, b);
+      ScheduleForLoad(n, props.p, a, b);
     }
     n->mFlags12c = n->mFlags;
     return n->Obj();
@@ -7483,7 +7485,7 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
             const uint8_t variant = VariantByte(pInfo);
             const bool bChanged = lastVariant != variant;
             lastVariant = variant;
-            ((cModelWorld_s0074_4ad0*)this)->FillColor((int*)((uint8_t*)&lastVariant));
+            SetViewport((uint8_t*)&lastVariant);
             FUN_00777ae0(0x202, &lastVariant, bChanged);
         }
 
@@ -7598,10 +7600,10 @@ bool cFeedbackJobs::Start(void** pSource)
     }
     Helper::get(mJobA)->mFlags = 0x80000000;
     Helper::get(mJobA)->SetCallback(JobCallback, this);
-    ((SP::cJob*)Helper::get(mJobB))->AddDependency((SP::cJob*)(Helper::get(mJobA)));
-    ((SP::cJob*)Helper::get(mJobB))->Resume();
+    Helper::get(mJobB)->SetDependency(Helper::get(mJobA));
+    Helper::get(mJobB)->Start();
     mbStarted = 1;
-    ((SP::cJob*)Helper::get(mJobA))->Resume();
+    Helper::get(mJobA)->Start();
     return true;
 }
 
@@ -7745,7 +7747,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
     ((SP::FrustumBuilder*)cull)->Build(camera->mFrustum);
     Property_s0075_07e0* prop;
     if (props->GetProperty(0x13d7382, prop) && prop->mType == 0xd)
-        ((VertexCtx*)cull)->SubClip(prop->GetValueFloat());
+        cull->FUN_006ffa80(prop->GetValueFloat());
 
     mNumDrawModels = 0;
     int count;
@@ -7976,7 +7978,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
 
   cJob_mw* job = entry->mpJob;
   if (job != 0)
-    ((SP::cJob*)job)->AddRef();
+    job->AddRef();
   entry->mpJob->Wait();
 
   if (entry->m1c != 0 && entry->mpJob == job) {
@@ -8007,7 +8009,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
           if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
             operator_delete__(scratch[0]);
           if (job != 0)
-            ((SP::cJob*)job)->Release();
+            job->Release();
           CModelWorld_ReleaseModel753270(model);
           return;
         }
@@ -8020,13 +8022,13 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
     if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
       operator_delete__(scratch[0]);
     if (job != 0)
-      ((SP::cJob*)job)->Release();
+      job->Release();
     CModelWorld_ReleaseModel753270(model);
     return;
   }
 
   if (job != 0)
-    ((SP::cJob*)job)->Release();
+    job->Release();
   if (model != 0) {
     if (model->m40 < 2)
       (*(void(__thiscall**)(MwModel_mw*, unsigned))(*(void***)model)[0x170 / 4])(model, model->m4 >> 0x1f);
@@ -8078,7 +8080,7 @@ void __fastcall FUN_00753630(void* self, int, void* param)
                           *(uint32_t*)(base + 0x294), *(uint32_t*)(base + 0x298) };
           ChunkFind(range, qBegin, qEnd, (int)job);
           if (range[0] != *(uint32_t*)(base + 0x29c)) {
-            ((cFeedbackJobs*)found)->Start((void**)range[0]);
+            ((FeedbackJobsLq*)found)->Start((void**)range[0]);
             helper_50180_00750180(base + 0x284, 0, range, range[0], range[1], range[2], range[3]);
             FUN_00753270(*(void**)base, 0, (LoadEntry_mw*)found);
           }
@@ -8247,7 +8249,7 @@ void* MwOwner_753bb0::Register(void* a, void* b)
       g_mwFreeList_162ed38 = *(void**)node;
       break;
     }
-    if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_fixedAlloc_162ed28)->AddCore(0, 0))
+    if (!g_fixedAlloc_162ed28.AddCore(0, 0))
       break;
   }
   CspVec_753810* obj;
@@ -8292,7 +8294,7 @@ void cModelWorld_753c50::FinalRelease(void** p2, char p3)
     node->mpPrev = 0;
     node->mpNext = 0;
     void* tmp = (char*)node + 8;
-    ((SlotList*)&mList)->Erase((int*)&tmp);
+    mList.erase(&tmp);
     ShutdownModel753c50(node);
     m894 += 0xffffffffu;
     if ((*(uint32_t*)((char*)node + 0x138) & 0x80000010u) == 0)

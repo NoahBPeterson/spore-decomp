@@ -78,6 +78,8 @@ void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
                                   const EA::Variant* src);                    // 0x00542b80
 
 struct VariantSetter {
+  EA::Variant& SetBool(const bool& v);                                        // 0x00422e20
+  EA::Variant& SetInt(const int& v);                                          // 0x00422eb0
   EA::Variant& SetFloat(const float& v);                                      // 0x00428060
 };
 
@@ -103,6 +105,7 @@ struct VariantTemp {
   unsigned int mData[4];
   unsigned short mFlags;
   unsigned short mTypeId;
+  void Destruct(bool);  // 0x0093db80
 };
 
 extern const bool kDefaultBoolValue;  // 0x015d115d
@@ -348,6 +351,7 @@ struct UIntVector {
   unsigned int* mpEnd;
   unsigned int* mpCapacity;
   void resize(unsigned int n);                                                // 0x004cd3c0
+  void DoInsertValue(unsigned int* position, const unsigned int& value);      // 0x004558a0
   void DoInsertValues(unsigned int* position, unsigned int n, const unsigned int& value); // 0x004cea40
 };
 
@@ -398,6 +402,7 @@ struct cStreamWriter {
   bool mbOk;
   cStreamWriter(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
   void Accumulate(bool bResult);                                              // 0x006b4f90
+  void WriteVariant(const EA::Variant* v);                                    // 0x006b4fa0
   ~cStreamWriter();                                                           // 0x006b5000
   void WriteU32(uint32_t v) {
     if (mbOk) Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
@@ -414,6 +419,7 @@ struct cStreamReader {
   uint8_t mReserved[7];
   cStreamReader(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
   void Accumulate(bool bResult);                                              // 0x006b4f90
+  void ReadVariant(EA::Variant* v);                                           // 0x006b4fd0
   ~cStreamReader();                                                           // 0x006b5000
 };
 
@@ -669,6 +675,7 @@ struct cAssetCache {
   AssetMap mMap;
 
   void AddAsset(u64 id, const void* data);                                    // 0x00614280
+  bool LoadAssetData(uint32_t size, cPollenAsset* obj);                       // 0x00613e50
   bool ReadRecord(void* rec, cPollenAsset* obj, uint32_t unused, uint32_t type); // 0x00614560
 };
 
@@ -1414,10 +1421,10 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
     if (!(mTempDirectVariant.mFlags & 0x10)) {
       if (mTempDirectVariant.mTypeId == 1) {
         bool b = mDirectProps[key] != 0;
-        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetChar((char const*)b);
+        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetBool(b);
       } else if (mTempDirectVariant.mTypeId == 9) {
         int v = mDirectProps[key];
-        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetU32((unsigned int const*)v);
+        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetInt(v);
       } else if (mTempDirectVariant.mTypeId == 0xd) {
         float f = ((float*)mDirectProps)[key];
         ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);

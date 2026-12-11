@@ -509,6 +509,7 @@ struct Map1 {
     uint32_t mAlloc;                            // +0x18
     Iter1 InsertHint(Iter1 hint, const PairC30& value, TrueTag1);
     Iter1 insert(Iter1 position, const PairC30& value) { return InsertHint(position, value, TrueTag1()); } // 0x06825d0 (below)
+    void InsertUnique(PairOut2* out, const int* key, AllocArg alloc); // 0x06815f0 (out-of-slice)
     ObjC30_s0068_1f10* operator[](const int& key);                // 0x0682af0 (below)
     Iter1 LowerBound(const int& key) {
         Node1* cur = mpRoot;
@@ -550,6 +551,7 @@ struct MapC2_s0068_1f10 {
     void* mpAnchor;                             // +0x04
     void* mpBegin;                              // +0x08
     void* mpRoot;                               // +0x0c
+    void FreeNodes(void* p);                    // 0x0681480 (out-of-slice)
     ~MapC2_s0068_1f10() { ((MapC2*)this)->FreeNodes((Node1480*)((Node1480*)((Node1480*)mpRoot))); }
 };
 struct Cls60 {
@@ -638,6 +640,7 @@ struct MapA {
 struct Map2_s0068_3f80 {
     void* pad0; void* mpAnchor; void* mpBegin; void* mpRoot; uint32_t mColor; uint32_t mnSize;
     Map2_s0068_3f80() { pad0 = 0; mpAnchor = &mpAnchor; mpBegin = &mpAnchor; mpRoot = 0; mColor = 0; mnSize = 0; }
+    void FreeNodes(void* p);                        // 0x0681480 (out-of-slice)
     ~Map2_s0068_3f80() { ((MapC2*)this)->FreeNodes((Node1480*)mpRoot); }
 };
 struct ObjY {
@@ -663,6 +666,8 @@ struct NodeB { NodeB* mpRight; NodeB* mpLeft; NodeB* mpParent; uint32_t mColor; 
 struct MapB {
     void* pad0; NodeB* mpAnchor; NodeB* mpBegin; NodeB* mpRoot; uint32_t mColor; uint32_t mnSize; uint32_t mAlloc;
     NodeB* CreateNode(const void* pair);                        // 0x0683480
+    void InsertPair(NodeB** out, NodeB* pos, const void* pair, char flag);   // 0x0683500
+    void InsertUnique(void* pairOut, const void* pair, char flag);           // 0x0683560
     void InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag);  // 0x0684330
     Obj2A10_s0068_3f80* Idx(const int& key);                               // 0x0684610
     void FreeNodes(NodeB* p);                                   // 0x0682800 (out-of-slice)
@@ -670,6 +675,7 @@ struct MapB {
 };
 struct MapC0_s0068_3f80 {
     void* pad0; void* mpAnchor; void* mpBegin; void* mpRoot; uint32_t mColor; uint32_t mnSize; uint32_t mAlloc;
+    void FreeChain2(void* p);                       // 0x0681500 (out-of-slice)
     ~MapC0_s0068_3f80() { ((MapC0*)this)->FreeChain2((Node15*)mpRoot); }
 };
 struct BufM {
@@ -704,6 +710,8 @@ struct Factory : GmeEditorResBase {
     // out-of-slice helpers
     void ReadVecU32(V20_s0068_3f80* v, IRd* r);                // 0x0681250
     void LoadEntries(M5a0_s0068_3f80* v, IRd* r);              // 0x06812c0
+    void LoadObj1800(VV12_s0068_3f80* v, IRd* r);              // 0x0683700
+    void WriteMap1700(Map2_s0068_3f80* map, IWrt* w);          // 0x0681f10
 };
 struct CPropList { void* ctor(); };                 // 0x0683e90
 struct FactQuery {
@@ -717,8 +725,15 @@ struct FactStream {
 };
 struct FactSer {
     bool __thiscall ser_6842c0(int* a, int* b, int c, int d);
+    void FUN_006841a0(void* map, void* writer);   // 0x006841a0 Factory::WriteMapC
+    void FUN_00682ca0(void* map, void* writer);   // 0x00682ca0 SerCtx::WriteMap2A10
     void FUN_00680fc0(void* map, void* writer);   // 0x00680fc0
+    void FUN_006823f0(void* vec, void* writer);   // 0x006823f0 SerCtx::WriteVecA
     bool __thiscall ser_684b40(int* a, int* b, int c, int d);
+    void FUN_00684a90(void* map, void* reader);   // 0x00684a90 Factory::ReadMapC
+    void FUN_00684740(void* map, void* reader);   // 0x00684740 Factory::ReadMapB
+    void FUN_00682e90(void* map, void* reader);   // 0x00682e90 SerCtx::LoadMap1
+    void FUN_00683ab0(void* vec, void* reader);   // 0x00683ab0 ObjLoaderT::loadA
 };
 struct Map844 {
     char pad0[4];
@@ -742,6 +757,7 @@ struct VecWStr { void* b; void* e; void* c;
 };
 struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
     uint32_t* p_x();
+    void DoIns(uint32_t* pos, const uint32_t& val); // 0x04558a0
     void Add(const uint32_t* v) {
         uint32_t* p = e;
         if (p < c) {
@@ -800,6 +816,7 @@ struct WStr {
       operator delete[](mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
+  void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
   void push_back(wchar_t c);                       // 0x4f6510
   void AllocateSelf(int n);                        // 0x429760
   void RangeInitialize(const wchar_t* p);          // 0x579a90
@@ -829,6 +846,7 @@ extern EntryVec g_entryVec;                      // 0x15fea00
 namespace EA {
 namespace ArgScript {
 class cArguments_s0068_7c20 { public:
+  int NumArguments();                            // 0x837f30
   char* operator[](int i);                       // 0x837f20
 };
 }
@@ -887,8 +905,10 @@ struct FreeQueue {
     void Drain();
     void Shutdown();
     void Flush();
+    void DrainList();
 };
 struct FreeQueueOps {                                   // FreeList::Push(uint32, uint32) thiscall
+    void Push(uint32 lo, uint32 hi);                    // 0x0068C280
 };
 inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 {
@@ -947,6 +967,7 @@ struct CoderTree {
     u32   mAnchor[3];      // +0x00
     void* mpRoot;          // +0x0c
     u32   mRest[3];        // +0x10
+    void  DoNukeSubtree(void* node);   // 0x009a9600
     ~CoderTree() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mpRoot); }
 };
 struct CoderObj {
@@ -1057,6 +1078,8 @@ namespace EA {
 namespace Thread {
 struct Mutex_s0068_e670 {
     uint32_t _[12];
+    void Lock(unsigned int nameId);   // ?Lock@Mutex@Thread@EA@@QAEXI@Z   0x09221b0
+    void Unlock();                    // ?Unlock@Mutex@Thread@EA@@QAEXXZ 0x0922270
 };
 }
 }
@@ -1130,7 +1153,10 @@ struct Coder_s0068_e670 {
     u32 f68;                                                                 // +0x68
     u32 f6c;                                                                 // +0x6c
 
+    void InitMask();                                                         // 0x068ddc0
     char EncodeBit(u8 b);                                                    // 0x068de20
+    void Flush();                                                            // 0x068df00
+    int  Read(void* dst, u32 n);                                             // 0x068e3b0
 
     char ReadHeader(int* out);  // 0x0068e670 (Coder::ReadHeader)
     int  InitBitmap(int width, int height, int bits, u8 flag);  // 0x0068e8f0 (Coder::InitBitmap)
@@ -1151,6 +1177,7 @@ struct GmeRefCount {
     virtual ~GmeRefCount() {}
 };
 struct CJob {
+    int Release();                                                           // 0x0690120
 };
 struct RefObj : GmeRefCount {
     ThreadMutex mMutex;                                                      // +0x08
@@ -1204,6 +1231,7 @@ struct S8_s0068_2f40 {
 };
 struct MapC2_s0068_2f40 {
     uint32_t pad0; void* mpAnchor; void* mpBegin; void* mpRoot;
+    void FreeNodes(void* p);            // 0x0681480 (out-of-slice)
     ~MapC2_s0068_2f40() { ((MapC2*)this)->FreeNodes((Node1480*)((Node1480*)mpRoot)); }
 };
 struct NodeF {
@@ -3497,7 +3525,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         __forceinline ~JobPtr() { if (mpObject) mpObject->Release(); }
     };
     SP::cJob* newJob = (SP::cJob*)job;
-    ((EA::Thread::Mutex*)&mMutex)->Lock((unsigned)g_14036f0);
+    mMutex.Lock((unsigned)g_14036f0);
     JobPtr old((SP::cJob*)mJob);            // keeps the previous job alive until the end
     if (newJob != mJob) {                   // intrusive_ptr::operator=(newJob) on mJob
         SP::cJob* const prev = (SP::cJob*)mJob;
@@ -3505,7 +3533,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         mJob = newJob;
         if (prev) prev->Release();
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    mMutex.Unlock();
     ((SP::cJob*)target)->AddWeakDependency(old.mpObject);
     return true;
 }

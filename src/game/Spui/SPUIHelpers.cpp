@@ -198,6 +198,7 @@ struct ShaderCallbackCtx {
 struct Helper {
     void   H70(void*, void*);
     void   Hf0(float, float);
+    void   Hc0(int);
     void   ScreenToWindow(float, float, float*, float*);            // 0x00813040
     void   Hb0();
     float  H70b();
@@ -358,6 +359,8 @@ struct ITextureRef {
     virtual void Release();                                         // +0x04
     virtual void s2();
     virtual void* Cast(uint32_t iid);                               // +0x0c
+    int GetWidth();                                                 // 0x008332a0
+    int GetHeight();                                                // 0x008332d0
 };
 
 struct TextureInfo {
@@ -395,14 +398,21 @@ struct CtxHelper {
     uint32_t mExtra[4];
 
     void InitCtx();                                                 // 0x00833790
+    void DestroyCtx();                                              // 0x00833a80
     char LoadImageResource(void*, int, Key*, int, int);             // 0x00833ba0
 };
 
 struct StdDraw {
+    void  SetImageIcon(int, void*);                                 // 0x00831760
+    void  SetImageIconColor(int, void*);                            // 0x00831380
+    void  GetIconColor(void*, int);                                 // 0x00830d60
     int   GetIconStyle(int);                                        // 0x00830d10
+    void  SetIconStyle(int, int);                                   // 0x008311f0
+    void* GetImageIcon(int);                                        // 0x00830cf0
 };
 
 struct Tooltip {
+    void SetText(void*, UIWindowInterface*, void*);                              // 0x00835ed0
 };
 
 struct IUILayoutHolder {
@@ -768,7 +778,7 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);
 // @ 0x00804f50
 void UpdateMouseFocus(int v)
 {
-    ((SPUIMainWin*)WMObj())->OnMouse(v);
+    WMObj()->Hc0(v);
 }
 
 // @ 0x00804f80

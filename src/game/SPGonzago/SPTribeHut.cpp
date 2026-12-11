@@ -221,6 +221,7 @@ struct cSpatialObject {
     bool  Write(void* io);                              // 0x00c88a90
     void  func80h();                                    // 0x00c88510
     void  func54h(void* a);                             // 0x00c88670
+    void  func58h(void* a);                             // 0x00c886d0
     void  OnExtentsChanged(void* a, float b);           // 0x00c9be50
 
     char      mPad004[0x50];                            // +0x004
@@ -473,8 +474,10 @@ void* PlanetModel_s00c9_c1b0();                                 // 00b3d350
 void* PropertyManager();                             // 0067de30
 struct cGameNounManager {
     void* CreateNoun(const void* key);               // 00b20c60
+    void  RemoveNoun(void* pNoun);                   // 00b225d0
 };
 struct cCommunity {
+    void func54h(int arg);                           // 00c88670
 };
 class cTribeTool {
 public:
@@ -840,6 +843,7 @@ struct HutMessage {
     uint32_t mnField40;                              // +0x40
 
     void SetIRefCount(int nIndex, void* pValue);     // 005726e0
+    void Destruct();                                 // 00421cf0
 };
 struct HutXformMsg {
     uint16_t mFlags00;                               // +0x00
@@ -946,7 +950,7 @@ cTribeHut::cTribeHut()
       mFlag218(false), mp218(0), mFlag220(false), mFlag221(false),
       mp228(0), mp22c(0), mRef238(0)
 {
-    ((VecThing*)this)->Set4((float*)&g_TribeCullExtents);
+    ((cSpatialObject*)this)->func58h(&g_TribeCullExtents);
 }
 
 // @ 0x00c9c120

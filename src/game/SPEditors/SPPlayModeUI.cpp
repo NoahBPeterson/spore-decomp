@@ -153,6 +153,8 @@ virtual void v7();
 class cSPUILayout_s0063_54c0 {
 public:
     ~cSPUILayout_s0063_54c0();                                                                        // 0x00811FE0
+    bool Init(const wchar_t* name, uint32_t a, bool b, uint32_t c);                        // 0x00812160
+    void SetParentWin(IWindow* pWin, bool b, uint32_t c);                                  // 0x008121B0
     IWindow* FindWindowByID(uint32_t id, bool recursive);                                  // 0x008105B0
     uint32_t pad[6];                                                                       // 0x18 bytes
 };
@@ -176,6 +178,7 @@ namespace EA {
 struct Stopwatch_s0063_54c0 {
     uint32_t mStart[4];
     void Reset() { mStart[0] = 0; mStart[1] = 0; mStart[2] = 0; mStart[3] = 0; }
+    void Restart();                                                                        // 0x00571E80
     uint32_t pad[2];
 };
 }
@@ -249,6 +252,7 @@ public:
     void SetExpansionAnimButtonsEnabled(bool b);  // 0x00635ff0 (SP::cSPPlayModeUI::SetExpansionAnimButtonsEnabled)
     void ShowYouTubeLoginDialog();  // 0x006360e0 (SP::cSPPlayModeUI::ShowYouTubeLoginDialog)
     void HideYouTubeLoginDialog();  // 0x00636260 (SP::cSPPlayModeUI::HideYouTubeLoginDialog)
+    void FUN_00634b10();
 
     cAppModeEditorBase_s0063_54c0* mApp;                                                              // +0xc
     cSPPlayMode_s0063_54c0* mPlayMode;                                                                // +0x10
@@ -331,6 +335,7 @@ struct cAppModeEditorBase {
 };
 struct cSPEditorUI {
     char pad[0x14];
+    void EnableUIButton(uint32_t id, bool b);     // 0x005DC610
     IWindow_s0063_6320* FindWindowByID(uint32_t id);         // 0x005DC310
 };
 struct cSPUILayout_s0063_6320 {
@@ -502,9 +507,12 @@ struct cSPPlayMode_s0063_6560 {
     void ToggleBaby(int which);                               // 0x0062C990
     void RunSkinPaintOnEditorModel(int a, int b);             // 0x0062C7E0
     void FUN_0062ba10(int a);                                 // 0x0062BA10
+    void FUN_006288f0();                                      // 0x006288F0
+    void FUN_006288d0(int a);                                 // 0x006288D0
 };
 struct cSPUILayout_s0063_6560 {
     uint32_t pad[0x18 / 4];
+    bool IsVisible();                                         // 0x00810070
 };
 struct UIMessage {
     uint32_t pad00[2];
@@ -521,6 +529,15 @@ struct cSPPlayModeUI_s0063_6560 {
     bool mbField60;                     // +0x60
 
     IWindow_s0063_6560* FindPlayModeUIWindow(uint32_t id);               // 0x00634DC0
+    void SetSelected(uint32_t id, bool b);                    // 0x00634EC0
+    void ToggleNameAndDescribe(bool b);                       // 0x00635390
+    void SetUIGroupVisible(uint32_t id, bool on);             // 0x00635760
+    void SetEditorUIGroupVisible(uint32_t id, bool on);       // 0x00635790
+    bool IsUIGroupEnabled(uint32_t id);                       // 0x00635890
+    void SetTabIndentOff(uint32_t id);                        // 0x00635DC0
+    void SetTabIndentOn();                                    // 0x00635E80
+    void SetAnimButtonsEnabled(bool b);                       // 0x00635F00
+    void SetExpansionAnimButtonsEnabled(bool b);              // 0x00635FF0
     bool DoMessageInternal(uint32_t a, UIMessage* msg);       // 0x00636560
 };
 // ---- items of slice s00636560 end
@@ -589,6 +606,7 @@ struct cSPUILayout_s0063_73e0 {
     char pad[0x18];
     bool IsVisible();                                         // 0x00810070
     IWindow_s0063_73e0* FindWindowByID(uint32_t id, bool recurse);       // 0x008105B0
+    void Shutdown(bool b);                                    // 0x00811AD0
 };
 struct IOther_s0063_73e0 {
     virtual void o00(); virtual void o01(); virtual void o02(); virtual void o03(); virtual void o04();
@@ -640,6 +658,7 @@ struct cSPPlayModeUI_s0063_73e0 {
     IWindow_s0063_73e0* FindPlayModeUIWindow(uint32_t id);               // 0x00634DC0
     void SetUIGroupVisible(uint32_t id, bool on);             // 0x00635760
     void EnablePhotoViewerButton(bool b);                     // 0x00636320
+    void HideMovieSavedDialogCustom();                        // 0x006364A0
     bool DoMessageInternal(uint32_t a, void* msg);            // 0x00636560
     bool Shutdown();                                          // 0x006373E0
     void SetYTUsername(const eastl::string_s0063_73e0& s);               // 0x006374B0
@@ -650,6 +669,8 @@ struct cSPPlayModeUI_s0063_73e0 {
     void ShowSendEmailDialog(int unused);                     // 0x00637860
     void SetSendEmailDialogVisibility(bool v);                // 0x00635400
     char SendVideoURLInfoToServer();                          // 0x00637C90
+    void ResetSendEmailWindow();                              // 0x00635520
+    void HideYouTubeLoginDialog();                            // 0x00636260
 };
 // ---- items of slice s006373e0 end
 
@@ -866,10 +887,14 @@ struct cSPUILayout_s0063_4490 {
     UIObjVec* GetObjects();                          // 0x008100c0
 };
 struct cSPEditorNaming_s0063_4490 {
+    void SetTagField(uint32_t v);                    // 0x005bfc90
 };
 struct cSPEditorUI_s0063_4490 {
     UIWin* FindWindowByID(uint32_t id);              // 0x005dc310
     void DoCommand(uint32_t cmd);                    // 0x005dfd00
+    void EnableUIButton(uint32_t id, uint32_t v);    // 0x005dc610
+    void Show();                                     // 0x005dd070
+    void FUN_005de690(uint32_t a, uint32_t b);       // 0x005de690
 };
 struct FxController;
 struct cAppMode {
@@ -931,6 +956,8 @@ struct cSPPlayModeUI_s0063_4490 : IWinProcU, RefCountBaseU {
     void UpdateButtonEffects(int unused);
 };
 struct FxController {
+    void SetScaleA(float v);    // 0x00625270
+    void SetScaleB(float v);    // 0x006252a0
 };
 struct UIHelperObj { void FUN_0067c420(); };
 UIHelperObj* __stdcall FUN_0067cac0(int a, int b);
@@ -1345,8 +1372,8 @@ void cSPPlayModeUI_s0063_4490::SetPrompt(uint32_t v)
 // @ 0x00635350
 void cSPPlayModeUI_s0063_4490::FUN_00635350(uint32_t a, uint32_t b)
 {
-    ((EditorUI*)mApp->mEditorUI)->EnableBasicEditorButtons(a, b);
-    ((SP::cSPEditorUI*)mApp->mEditorUI)->EnableUIButton(0x58b74e8, a);
+    mApp->mEditorUI->FUN_005de690(a, b);
+    mApp->mEditorUI->EnableUIButton(0x58b74e8, a);
 }
 
 // @ 0x00635380
@@ -1372,7 +1399,7 @@ void cSPPlayModeUI_s0063_4490::SetTagField(uint32_t v)
 {
     cSPEditorNaming_s0063_4490* n = mApp->mNaming;
     if (n)
-        ((SP::cSPEditorNaming_s005b_fb90*)n)->SetTagField(v);
+        n->SetTagField(v);
 }
 
 // @ 0x00635400
@@ -2128,6 +2155,7 @@ struct WStr_s0063_7860 {
     int mAllocator;
     WStr_s0063_7860(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
     ~WStr_s0063_7860() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    void RangeInitialize(const wchar_t* p);   // 0x00579A90
     const wchar_t* c_str() const { return mpBegin; }
 };
 // @ 0x00637860
@@ -2229,6 +2257,7 @@ struct cFourStrings_s0063_7c90 {
     void Destroy();                      // 0x00637570
 };
 struct cErrorHost_s0063_7c90 {
+    void ShowErrorDialog(uint32_t id, const wchar_t* msg);   // 0x0063EB30
 };
 struct IVideoSource_s0063_7c90 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
