@@ -8,6 +8,7 @@ extern "C" char g_145c71c[];
 extern "C" char g_145c738[];
 extern "C" char g_145c748[];
 
+#include "eastl/sort.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cFruit.h"
@@ -429,6 +430,35 @@ struct cNode {
     float mX;                    // 0x10
     float mY;                    // 0x14
     float mZ;                    // 0x18
+};
+// orders points, and nodes by their position, nearest to a reference point first
+struct cSortPoint {
+    float x, y, z;
+    cSortPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cSortPoint(const cSortPoint& other) : x(other.x), y(other.y), z(other.z) {}
+    cSortPoint& operator-=(const cSortPoint& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
+    cSortPoint operator-(const cSortPoint& other) const { return cSortPoint(x - other.x, y - other.y, z - other.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct cNearestPointFirst {
+    cSortPoint mReference;
+    cNearestPointFirst(float x, float y, float z) : mReference(x, y, z) {}
+    bool operator()(const cSortPoint* pFirst, const cSortPoint* pSecond) const
+    {
+        cSortPoint toFirst = mReference;
+        toFirst -= *pFirst;
+        cSortPoint toSecond = mReference;
+        toSecond -= *pSecond;
+        return toFirst.LengthSquared() < toSecond.LengthSquared();
+    }
+};
+struct cNearestNodeFirst {
+    cSortPoint mReference;
+    cNearestNodeFirst(float x, float y, float z) : mReference(x, y, z) {}
+    bool operator()(const cNode* pFirst, const cNode* pSecond) const
+    {
+        return (mReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (mReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
+    }
 };
 struct cTreeClumpData {
     uint8_t mPad00[0x08];        // 0x00
@@ -969,13 +999,6 @@ void  heap_adjust(void* a, int n, int i, int j, void* v, float x, float y, float
 void* make_heap_a(void* a, void* b, void* c, void* d);                     // 0x00b00cd0
 void* sort_partition_a(void* a, void* b, void* c, int d);                  // 0x00b038e0
 void  sort_by_distance(void* a, void* b, void* c, int d);                  // 0x00b04590
-void* make_heap_b(void* a, void* b, void* c, float x, float y, float z,
-                  float x2, float y2, float z2);                           // 0x00b00f50
-void* sort_partition_b(void* a, void* b, void* c);                         // 0x00b03a20
-void  sort_and_visit(void* a, void* b, void* c, float x, float y, float z); // 0x00b04670
-void* make_heap_c(void* a, void* b, void* c, float x, float y, float z,
-                  float x2, float y2, float z2);                           // 0x00b011f0
-void* sort_partition_c(void* a, void* b, void* c);                         // 0x00b03b50
 void  vect_copy(void* dst, void* first, void* last);                       // 0x005f4d00
 void  memcpy_(void* dst, void* src, uint n);                               // 0x011e0744
 void* RBTreeIncrement(void* n);                                            // 0x00921580
@@ -1141,9 +1164,6 @@ static uint popcount32(uint v)
 }
 // ---- items of slice s00b047b0 end
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-void* FUN_00b047b0(void** first, void** middle, void** last, float px, float py, float pz);  // 0x00b047b0 (stays in the slice: not this object's)
-
 // ---- items of slice s00b09570 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct TreeData;
 struct BigVecOps {
@@ -1154,7 +1174,6 @@ struct BigVecOps {
 extern "C" void *FUN_00b091d0(void *pThis);
 extern "C" void *FUN_00b06cd0(void *pThis);
 extern "C" float FUN_00b00000f();
-extern "C" void  FUN_00b06340(void *a, void *b, float x, float y, float z);
 extern "C" void *SP__App();
 extern "C" void *SP__PlanetModel(void *pOut, const float *pIn);
 extern "C" void *SP__cPlanetModel__DirectionToSurfacePosition(void *pThis, void *a, void *b);
@@ -3201,7 +3220,6 @@ struct cBigList
     BigElem_s00b0_8670* mpEnd;                                        // +0x1e5f4
     void FUN_00b09340(Vector3* p, float radius, SPVec* out, bool full, Vector3* filter);
 };
-void __cdecl FUN_00b06420(uint32_t* begin, uint32_t* end, Vector3 v);   // 0x00b06420
 struct FixedPool
 {
     void* mpHead;                                          // +0x00
@@ -4520,63 +4538,6 @@ void InsertionSortByDistance_Node_FromRange(cNode** pFirst, cNode** pLast, float
         for (;;) {
             --pSlot;
             cNode* pPrev = *pSlot;
-            float dx2 = refX - pPrev->mX;
-            float dy2 = refY - pPrev->mY;
-            float dz2 = refZ - pPrev->mZ;
-            if (dx2 * dx2 + dy2 * dy2 + dz2 * dz2 <= dx1 * dx1 + dy1 * dy1 + dz1 * dz1)
-                break;
-            *pWrite = pPrev;
-            --pWrite;
-        }
-        *pWrite = pValue;
-    }
-}
-
-// @ 0x00b00b40
-void InsertionSortVec3Pointers(Vec3** pFirst, Vec3** pLast, float refX, float refY, float refZ)
-{    if (pFirst == pLast)
-        return;
-
-    for (Vec3** pCur = pFirst + 1; pCur != pLast; ++pCur) {
-        Vec3* pValue = *pCur;
-        Vec3** pSlot = pCur;
-        if (pCur != pFirst) {
-            float dx1 = refX - pValue->mX;
-            float dy1 = refY - pValue->mY;
-            float dz1 = refZ - pValue->mZ;
-            float dist1 = dx1 * dx1;
-            dist1 += dz1 * dz1;
-            dist1 += dy1 * dy1;
-            do {
-                Vec3* pPrev = pSlot[-1];
-                float dx2 = refX - pPrev->mX;
-                float dy2 = refY - pPrev->mY;
-                float dz2 = refZ - pPrev->mZ;
-                if (dx2 * dx2 + dy2 * dy2 + dz2 * dz2 > dist1) {
-                    *pSlot = pPrev;
-                    --pSlot;
-                } else {
-                    break;
-                }
-            } while (pSlot != pFirst);
-        }
-        *pSlot = pValue;
-    }
-}
-
-// @ 0x00b00c10
-void InsertionSortVec3Pointers_FromRange(Vec3** pFirst, Vec3** pLast, float refX, float refY, float refZ)
-{
-    for (; pFirst != pLast; ++pFirst) {
-        Vec3* pValue = *pFirst;
-        float dx1 = refX - pValue->mX;
-        float dy1 = refY - pValue->mY;
-        float dz1 = refZ - pValue->mZ;
-        Vec3** pSlot = pFirst;
-        Vec3** pWrite = pFirst;
-        for (;;) {
-            --pSlot;
-            Vec3* pPrev = *pSlot;
             float dx2 = refX - pPrev->mX;
             float dy2 = refY - pPrev->mY;
             float dz2 = refZ - pPrev->mZ;
@@ -5992,53 +5953,6 @@ void __cdecl sort_partition_a(void** lo, void** hi, void* pivot, const float* po
     }
 }
 
-// @ 0x00b03a20
-void __cdecl sort_partition_b(void** lo, void** hi, void* pivot, float px, float py, float pz)
-{
-    void** left = lo;
-    void*  pivotNode = pivot;
-    for (;;) {
-        void* n;
-        do {
-            n = *left;
-            float dz = pz - *(float*)((char*)pivotNode + 0x18);
-            float dy = py - *(float*)((char*)pivotNode + 0x14);
-            float dx = px - *(float*)((char*)pivotNode + 0x10);
-            float dp = dz * dz + dy * dy + dx * dx;
-            float ex = px - *(float*)((char*)n + 0x10);
-            float ey = py - *(float*)((char*)n + 0x14);
-            float ez = pz - *(float*)((char*)n + 0x18);
-            float dn = ez * ez + ey * ey + ex * ex;
-            if (dn <= dp)
-                break;
-            ++left;
-        } while (true);
-
-        void** right = hi;
-        for (;;) {
-            float ex = px - *(float*)((char*)pivotNode + 0x10);
-            float ey = py - *(float*)((char*)pivotNode + 0x14);
-            float ez = pz - *(float*)((char*)pivotNode + 0x18);
-            float dp = ez * ez + ey * ey + ex * ex;
-            (void)dp;
-            --right;
-            void* m = *right;
-            float gx = px - *(float*)((char*)m + 0x10);
-            float gy = py - *(float*)((char*)m + 0x14);
-            float gz = pz - *(float*)((char*)m + 0x18);
-            float dm = gz * gz + gy * gy + gx * gx;
-            if (dm > dp)
-                break;
-        }
-        if (left >= right)
-            return;
-        void* t = *left;
-        *left = *right;
-        *right = t;
-        ++left;
-    }
-}
-
 // @ 0x00b03b50
 void __cdecl sort_partition_c(void** lo, void** hi, const float* pivot, float px, float py, float pz)
 {
@@ -6377,52 +6291,6 @@ void __cdecl sort_by_distance(void** first, void** last, const float* pos)
         }
     }
     FUN_00b03d20(first, last, pos);
-}
-
-// @ 0x00b04670 ?sort_and_visit@@YAXPAPAX00MMM@Z
-void __cdecl sort_and_visit(void** first, void** middle, void** last, float px, float py, float pz)
-{
-    make_heap_range(first, middle, HeapPos(px, py, pz));
-    for (void** it = middle; it < last; ++it) {
-        float* cur = (float*)*it;
-        float* top = (float*)*first;
-        float dcur = (pz - cur[6]) * (pz - cur[6])
-                   + (px - cur[4]) * (px - cur[4])
-                   + (py - cur[5]) * (py - cur[5]);
-        float dtop = (pz - top[6]) * (pz - top[6])
-                   + (py - top[5]) * (py - top[5])
-                   + (px - top[4]) * (px - top[4]);
-        if (dtop > dcur) {
-            *it = top;
-            FUN_00b02930(first, (void*)0, (int)((char*)middle - (char*)first) >> 2, 0, (void*)cur, px, py, pz);
-        }
-    }
-    sort_heap_range(first, middle, px, py, pz);
-}
-
-// @ 0x00b047b0
-void* FUN_00b047b0(void** first, void** middle, void** last, float px, float py, float pz)
-{
-    make_heap_range2(first, middle, HeapPos(px, py, pz));
-    void** it = middle;
-    while (it < last) {
-        float* cur = (float*)*it;
-        float* top = (float*)*first;
-        float dcur = (pz - cur[2]) * (pz - cur[2])
-                   + (px - cur[0]) * (px - cur[0])
-                   + (py - cur[1]) * (py - cur[1]);
-        float dtop = (pz - top[2]) * (pz - top[2])
-                   + (py - top[1]) * (py - top[1])
-                   + (px - top[0]) * (px - top[0]);
-        if (dtop > dcur) {
-            *it = top;
-            heap_adjust(first, 0, (int)((char*)middle - (char*)first) >> 2,
-                        0, cur, px, py, pz);
-        }
-        ++it;
-    }
-    sort_heap_range2(first, middle, px, py, pz);
-    return first;
 }
 
 // @ 0x00b048f0
@@ -6849,46 +6717,6 @@ void FUN_00b05410(int first, int last, int depthLimit, int compareArg)
     }
     if (depthLimit == 0)
         sort_by_distance((void*)first, (void*)last, (void*)last, compareArg);
-}
-
-// @ 0x00b054a0
-void FUN_00b054a0(int first, int last, int depthLimit, int compareArg, float px, float py, float pz)
-{
-    int pa = compareArg;
-    uint span = (uint)(last - first);
-    while ((int)(span & 0xfffffffc) > 0x70 && depthLimit > 0) {
-        int* mid = (int*)make_heap_b((void*)first,
-                                     (void*)(first + (((last - first) >> 2)
-                                                        - ((last - first) >> 31) >> 1) * 4),
-                                     (void*)(last - 4), px, py, pz, px, py, pz);
-        int i = (int)sort_partition_b((void*)first, (void*)last, (void*)*mid);
-        --depthLimit;
-        FUN_00b054a0(i, last, depthLimit, pa, px, py, pz);
-        span = (uint)(i - first);
-        last = i;
-    }
-    if (depthLimit == 0)
-        sort_and_visit((void*)first, (void*)last, (void*)last, px, py, pz);
-}
-
-// @ 0x00b055c0
-void FUN_00b055c0(int first, int last, int depthLimit, int compareArg, float px, float py, float pz)
-{
-    int pa = compareArg;
-    uint span = (uint)(last - first);
-    while ((int)(span & 0xfffffffc) > 0x70 && depthLimit > 0) {
-        int* mid = (int*)make_heap_c((void*)first,
-                                     (void*)(first + (((last - first) >> 2)
-                                                        - ((last - first) >> 31) >> 1) * 4),
-                                     (void*)(last - 4), px, py, pz, px, py, pz);
-        int i = (int)sort_partition_c((void*)first, (void*)last, (void*)*mid);
-        --depthLimit;
-        FUN_00b055c0(i, last, depthLimit, pa, px, py, pz);
-        span = (uint)(i - first);
-        last = i;
-    }
-    if (depthLimit == 0)
-        FUN_00b047b0((void**)first, (void**)last, (void**)last, px, py, pz);
 }
 
 struct S_00b056e0 { char d[0x24]; };
@@ -8069,7 +7897,7 @@ void cBigList::FUN_00b09340(Vector3* p, float radius, SPVec* out, bool full, Vec
     }
 
     if (full)
-        FUN_00b06420(out->mpBegin, out->mpEnd, *p);
+        eastl::sort((cSortPoint**)out->mpBegin, (cSortPoint**)out->mpEnd, cNearestPointFirst(p->x, p->y, p->z));
 }
 
 // @ 0x00b09510
@@ -8561,7 +8389,7 @@ void Mgr::QueryTrees(float *pPos, void **ppVec, u32 mask, float radius, int sort
         }
         if (sort != 0 && ((char *)pVec->mpEnd - (char *)pVec->mpBegin) >> 2 > 1) {
             float *p = (pSortPos != 0) ? pSortPos : org;
-            FUN_00b06340(pVec->mpBegin, pVec->mpEnd, p[0], p[1], p[2]);
+            eastl::sort((cNode**)pVec->mpBegin, (cNode**)pVec->mpEnd, cNearestNodeFirst(p[0], p[1], p[2]));
         }
         if (pList != 0 && pList[-1] != 0)
             operator delete[](pList);
@@ -10274,3 +10102,32 @@ void InitTreeSpawnerAttributes()
 }
 #undef ADD3
 }  // namespace Simulator
+
+// the copies of eastl::sort and its helpers that retail compiled for these two orders
+
+// @ 0x00b00b40
+template void eastl::insertion_sort<cSortPoint*, cNearestPointFirst>(cSortPoint**, cSortPoint**, cNearestPointFirst);
+
+// @ 0x00b00c10
+template void eastl::insertion_sort_simple<cSortPoint*, cNearestPointFirst>(cSortPoint**, cSortPoint**, cNearestPointFirst);
+
+// @ 0x00b047b0
+template void eastl::partial_sort<cSortPoint*, cNearestPointFirst>(cSortPoint**, cSortPoint**, cSortPoint**, cNearestPointFirst);
+
+// @ 0x00b055c0
+template void eastl::quick_sort_impl<cSortPoint*, cNearestPointFirst>(cSortPoint**, cSortPoint**, int, cNearestPointFirst);
+
+// @ 0x00b06420
+template void eastl::sort<cSortPoint*, cNearestPointFirst>(cSortPoint**, cSortPoint**, cNearestPointFirst);
+
+// @ 0x00b03a20
+template cNode** eastl::get_partition<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNode*, cNearestNodeFirst);
+
+// @ 0x00b04670
+template void eastl::partial_sort<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNode**, cNearestNodeFirst);
+
+// @ 0x00b054a0
+template void eastl::quick_sort_impl<cNode*, cNearestNodeFirst>(cNode**, cNode**, int, cNearestNodeFirst);
+
+// @ 0x00b06340
+template void eastl::sort<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNearestNodeFirst);
