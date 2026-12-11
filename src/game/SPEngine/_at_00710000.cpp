@@ -144,6 +144,7 @@ struct AdapterTeardown {
 struct RecordCmp {
     const uint32_t** mpBase;                // +0x00  pointer to the record-array base pointer
     bool less(uint32_t a, uint32_t b) const;
+    bool operator()(uint32_t a, uint32_t b) const { return less(a, b); }
 };
 struct PairTable {
     char pad0[0xf8];
@@ -197,7 +198,8 @@ void* __cdecl ea_alloc(const char* tag, unsigned size, int a, int b, const char*
 void* __cdecl move_ret(void* dst, const void* src, unsigned n);
 void* __cdecl mem_copy(void* dst, const void* src, unsigned n);
 void* __cdecl mem_move(void* dst, const void* src, unsigned n);
-struct Cmp4 { bool operator()(int a, int b) const; };
+typedef RecordCmp Cmp4;
+#include "eastl/sort.h"   // the same comparator, as the quick sort helpers spell it
 void __cdecl adjust_heap(int* first, int hole, int length, int top, int value, Cmp4 cmp);
 int* __cdecl median3(int* a, int* b, int* c, Cmp4 cmp);
 static inline void ea_del(void* p)
@@ -1181,16 +1183,16 @@ AdapterTeardown::~AdapterTeardown()
 }
 
 // @ 0x00714780
-void __cdecl InsertionSortA(uint32_t* first, uint32_t* last, RecordCmp compare)
+template <> void eastl::insertion_sort<int, RecordCmp>(int* first, int* last, RecordCmp compare)
 {
     if (first == last)
         return;
-    uint32_t* cur = first + 1;
+    int* cur = first + 1;
     if (cur == last)
         return;
     do {
-        const uint32_t value = *cur;
-        uint32_t* pos = cur;
+        const int value = *cur;
+        int* pos = cur;
         while (pos != first && compare.less(value, *(pos - 1))) {
             *pos = *(pos - 1);
             --pos;
@@ -1201,11 +1203,11 @@ void __cdecl InsertionSortA(uint32_t* first, uint32_t* last, RecordCmp compare)
 }
 
 // @ 0x007147e0
-void __cdecl InsertionSortB(uint32_t* first, uint32_t* last, RecordCmp compare)
-{    for (uint32_t* cur = first; cur != last; ++cur) {
-        uint32_t value = *cur;
-        uint32_t* hole = cur;
-        uint32_t* prev = cur - 1;
+template <> void eastl::insertion_sort_simple<int, RecordCmp>(int* first, int* last, RecordCmp compare)
+{    for (int* cur = first; cur != last; ++cur) {
+        int value = *cur;
+        int* hole = cur;
+        int* prev = cur - 1;
         while (compare.less(value, *prev)) {
             *hole = *prev;
             --hole;
@@ -1751,14 +1753,14 @@ void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* l
 }
 
 // @ 0x00716080
-void __cdecl f716080(int* first, int* last, int depth, Cmp4 cmp)
+template <> void eastl::quick_sort_impl<int, RecordCmp>(int* first, int* last, int depth, RecordCmp cmp)
 {
     while (((char*)last - (char*)first) > 0x70 && depth > 0) {
         int* mid = first + ((last - first) / 2);
         int pivot = *median3(first, mid, last - 1, cmp);
         int* p = f714fa0(first, last, pivot, cmp);
         --depth;
-        f716080(p, last, depth, cmp);
+        eastl::quick_sort_impl(p, last, depth, cmp);
         last = p;
     }
     if (depth == 0)
@@ -3110,3 +3112,6 @@ template AppEditor* eastl::copy<AppEditor>(AppEditor*, AppEditor*, AppEditor*);
 
 // @ 0x00717b30
 template AppEditor* eastl::copy_backward<AppEditor>(AppEditor*, AppEditor*, AppEditor*);
+
+// @ 0x00717960
+template void eastl::sort<int, RecordCmp>(int*, int*, RecordCmp);
