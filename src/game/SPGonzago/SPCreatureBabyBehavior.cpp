@@ -867,7 +867,7 @@ bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behaviour
 // when the ability-learned flag of the creature is set.
 
 // @ 0x00d62f60
-bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, BehaviourState_s00d626d0* st)
+bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, int, BehaviourState_s00d626d0* st)
 {
     cSPCreatureBase_s00d626d0* focus = s00d626d0_sp::FUN_00d51660()->GetFocusCreature();
     if (focus == 0)
