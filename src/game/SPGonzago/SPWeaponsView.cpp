@@ -980,6 +980,7 @@ void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
 // @ 0x00cc3490
 void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
 {
+    extern float g_013f999c;
     struct Obj44 {
         virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
         virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
@@ -1000,7 +1001,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
     Obj44* __restrict h = (Obj44*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0);
     if (!h)
         return;
-    float fr = 1.0f - (float)((cSpatialObject*)r)->FUN_00cb4340() * 0.0005f;
+    float fr = 1.0f - (float)((cSpatialObject*)r)->FUN_00cb4340() * g_013f999c;
     h->v44(4, &fr, 1);
 }
 

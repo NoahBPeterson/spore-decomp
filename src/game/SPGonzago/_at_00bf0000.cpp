@@ -17,6 +17,8 @@ extern "C" char g_1465d54[];
 #include "SP/cCity.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern float g_1485720;                                // 0x1485720 1.0f
+extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
 extern int   g_1570840[256];                           // 0x1570840 tuning weights
@@ -253,8 +255,8 @@ struct CStub {
 
     int cityCount() { return mpCitiesEnd - mpCities; }
 };
-// 0x1485720 1.0f
-// 0x146935c 1200.0f
+extern float g_1485720;                                // 0x1485720 1.0f
+extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
 extern int   g_1570840[256];                           // 0x1570840 tuning weights
@@ -1570,7 +1572,9 @@ extern float g_168cb70;                                          // 0x168cb70
 extern float g_168cb74;                                          // 0x168cb74
 extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
 extern unsigned char g_168d181;                                  // 0x168d181
+extern float g_13ec4d0;                                          // 0x13ec4d0
 float gPhaseAdvanceRate;
+extern float g_14007f4;                                          // 0x14007f4
 extern unsigned char g_13ebb38;                                  // 0x13ebb38 allocator
 extern char g_13f09b4;                                           // 0x13f09b4 "Simulator"
 extern char g_169c253;                                           // 0x169c253
@@ -1913,7 +1917,7 @@ void CStub::FUN_00bf04c0(u8 enable)
         FUN_00be9850((int)target, id);
         if (m89 != 0) {
             float pos[4];
-            pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = 1.0f;
+            pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = g_1485720;
             void* p = (**(void*(__thiscall**)(int, float*, int, int))(*(int*)((char*)m440 + 0x120) + 0x2c))((int)m440 + 0x120, pos, 0, 0);
             void* strat = FUN_00cf74c0((int)m440, 0x664d26ce, 0xaa9a8ed7, p);
             ((CommEventMgrStub*)strat)->FUN_00cf9040((int)m440, 0x664d26ce, 0xaa9a8ed7, p);
@@ -1923,7 +1927,7 @@ void CStub::FUN_00bf04c0(u8 enable)
         *(float*)((char*)target + 0x758) = 0.0f;
         if (m89 != 0) {
             float pos[4];
-            pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = 1.0f;
+            pos[0] = mc4; pos[1] = mc8; pos[2] = mcc; pos[3] = g_1485720;
             void* p = (**(void*(__thiscall**)(int, float*, int, int))(*(int*)((char*)m440 + 0x120) + 0x2c))((int)m440 + 0x120, pos, 0, 0);
             void* strat = FUN_00cf74c0((int)m440, 0x1e920e12, 0xaa9a8ed7, p);
             ((CommEventMgrStub*)strat)->FUN_00cf9040((int)m440, 0x1e920e12, 0xaa9a8ed7, p);
@@ -1946,7 +1950,7 @@ float CStub::FUN_00bf0640(CivObject* object)
     int theirs = (**(int(__thiscall**)(CivObject*, int))(*(void***)object + 0x4c / 4))(object, mine);
     void* rel = SP_RelationshipManager();
     float v = ((RelMgrStub*)rel)->FUN_00d00a10(theirs, mine, 1);
-    float w = v * 100.0f + 1200.0f;
+    float w = v * 100.0f + g_146935c;
     float base;
     if (w > 0.0f) {
         base = w;
@@ -1954,7 +1958,7 @@ float CStub::FUN_00bf0640(CivObject* object)
         base = 0.0f;
     }
     float t = ((PhaseRatioStub*)(size_t)object)->FUN_00bfdea0();
-    return (t + 1.0f) * g_1471064 * base;
+    return (t + g_1485720) * g_1471064 * base;
 }
 
 // @ 0x00bf06d0
@@ -1963,7 +1967,7 @@ float CStub::FUN_00bf06d0(int arg)
     int n = cityCount();
     float weight = (float)(n * 600 + 0x578);
     float t = ((PhaseRatioStub*)(size_t)arg)->FUN_00bfdea0();
-    return (t + 1.0f) * g_1471064 * weight;
+    return (t + g_1485720) * g_1471064 * weight;
 }
 
 // @ 0x00bf0710
@@ -5648,8 +5652,8 @@ float cCommunity_s00bf_d9f0::GetProgress()
   double frac = (double)t / (float)(unsigned)this->m210;
   _ReadWriteBarrier();
   float lo = 0.0f;
-  float hi = 100.0f;
-  float f = (float)(frac * 100.0f);
+  float hi = g_13ec4d0;
+  float f = (float)(frac * g_13ec4d0);
   return SseClamp(f, lo, hi);
 }
 
@@ -5687,7 +5691,7 @@ unsigned char cCommunity_s00bf_d9f0::Write(SP::cIObjectDatabaseOStream* stream)
 void CStub230::FUN_00bfe230(char* a, char* b)
 {
   ((CStub899a0*)this)->FUN_00c899a0(a, b);
-  *(float*)(b + 4) = *(float*)(b + 4) - 15.0f;
+  *(float*)(b + 4) = *(float*)(b + 4) - g_14007f4;
 }
 
 // @ 0x00bfe260

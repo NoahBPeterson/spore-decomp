@@ -534,9 +534,9 @@ struct HighlightVec {
 // retail-layout types are defined below.
 
 float kEpsilonSmall = 1e-06f;         // 0x014479b0 (1e-06f)
-static const float kOneFloat = 1.0f;             // 0x01485720 (1.0f)
+extern float kOneFloat;             // 0x01485720 (1.0f)
 extern float kZeroFloat;            // 0x01485378 (0.0f)
-static const float kNegOneFloat = -1.0f;          // 0x013eb1bc (-1.0f)
+extern float kNegOneFloat;          // 0x013eb1bc (-1.0f)
 float kHalfFloat = 0.5f;            // 0x01471064 (0.5f)
 float kTwoFloat = 2.0f;             // 0x01470f1c (2.0f)
 int kEnableFootRoll = 1;       // 0x015509e0 (1)

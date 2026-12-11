@@ -21,7 +21,7 @@ extern "C" void* v007e2ea0(void* out, void* ht);                            // 0
 extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
 extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
 extern const char  kEaAllocFile[];  // 0x13ebb38 EASTL allocator.h
-static const float kOne = 1.0f;            // 0x1485720 1.0f
+extern const float kOne;            // 0x1485720 1.0f
 extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
@@ -43,7 +43,7 @@ extern "C" void* v007e2ea0(void* out, void* ht);                            // 0
 extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
 extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
 extern const char  kEaAllocFile[];  // 0x13ebb38 EASTL allocator.h
-// 0x1485720 1.0f
+extern const float kOne;            // 0x1485720 1.0f
 extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14

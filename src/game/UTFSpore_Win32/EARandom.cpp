@@ -28,13 +28,14 @@ unsigned int EA::Random::RandomLinearCongruential::RandomUint32Uniform()
 // @ 0x009360d0
 double EA::Random::RandomLinearCongruential::RandomDoubleUniform()
 {    extern const float g_143e8d4;
+    extern const float g_1471064;
     if (mnSeed == 0)
         mnSeed = (uint32_t)__rdtsc();
     uint32_t v = mnSeed * 0x278dde6d;
     mnSeed = v;
     double d = (int)v;
     d *= g_143e8d4;
-    d += 0.5f;
+    d += g_1471064;
     if (d >= 1.0)
         return 0.0;
     return d;

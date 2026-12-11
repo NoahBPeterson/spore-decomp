@@ -850,6 +850,11 @@ extern "C"
 	extern float DAT_01687944;                        // 0x01687944
 	extern float DAT_01687948;                        // 0x01687948
 	extern const float DAT_01485720;                  // 0x01485720  1.0
+	extern const float DAT_013f6b64;                  // 0x013f6b64
+	extern const float DAT_01464988;                  // 0x01464988
+	extern const float DAT_013ec488;                  // 0x013ec488  -0.5
+	extern const float DAT_01471064;                  // 0x01471064  0.5
+	extern const float DAT_013eb1bc;                  // 0x013eb1bc  -1.0
 	extern char DAT_01654c02;                         // 0x01654c02
 	extern char DAT_01654c05;                         // 0x01654c05
 	extern char DAT_01654c10;                         // 0x01654c10
@@ -858,14 +863,14 @@ extern "C"
 // ---- items of slice s00b677e0 end
 
 // ---- items of slice s00b68720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kColourScale = 255.0f;              // 0x013f2100  255.0f
+extern float kColourScale;              // 0x013f2100  255.0f
 extern char gVtbl13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
 struct cCreatureInvuln {
     bool IsInvulnerable();                                      // 0x00bfc480 (thiscall)
 };
 extern void  __cdecl AnchorWindowToWindow(void* a, void* b, int c, int d);                        // 0x00807340
 extern const wchar_t kRolloverInvulnName[];   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
-static const float kProbeLimit = -1.0f;                // 0x013eb1bc
+extern float kProbeLimit;                // 0x013eb1bc
 extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate)
 extern float __cdecl FUN_00b685e0(int* value);         // 0x00b685e0
 extern void* __cdecl operator_new(unsigned n, const char* file, int a, int b, int c, int d);  // FUN_00f473a0
@@ -945,8 +950,10 @@ static __inline float Clamp01Inline(float v)
 
 // ---- items of slice s00b6a420 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" extern char DAT_01654c01[], DAT_01654c02_s00b6_a420[], DAT_01654c05_s00b6_a420[], DAT_01654c10_s00b6_a420[];
+extern float DAT_01464980;                              // FLT_MAX sentinel
 extern float DAT_01485378;                              // 0.0f sentinel
 extern float DAT_01473c70;                              // subtract constant in FUN_00b6a720
+extern float DAT_013f2100;                              // 255.0f
 // default label-manager settings (0, 0.5f, 4.0f, 4.0f, 2.0f as raw words), copied into the manager at start-up
 int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 };
 extern int   DAT_0158133c;
@@ -1098,8 +1105,8 @@ static int ModeFromValue(int v)
 // ---- items of slice s00b6b1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t       gEmptyString16;    // 0x01667bac eastl::gEmptyString16 (L"")
 extern const wchar_t gStr013ec468;      // 0x013ec468 default text key/name
-static const float kFloat100 = 100.0f;         // 0x013ec4d0 100.0f
-static const float kFloat50 = 50.0f;          // 0x013f1cac  50.0f
+extern float         kFloat100;         // 0x013ec4d0 100.0f
+extern float         kFloat50;          // 0x013f1cac  50.0f
 #pragma warning(disable : 4100)
 struct cToolGate;
 extern cToolGate* gToolGate;            // 0x0169d3c8
@@ -2080,16 +2087,16 @@ extern int   g_idsB[4];                     // 0x0156aea4
 extern int   g_widgetIds[4];                // 0x0156aeb4
 extern int   g_layout[16];                  // 0x0156aec8
 extern float g_1687940, g_1687944, g_1687948;
-static const float g_20000 = 20000.0f;                       // 0x01464c14 = 20000.0f
-static const float g_half = 0.5f;                        // 0x01471064 = 0.5f
+extern float g_20000;                       // 0x01464c14 = 20000.0f
+extern float g_half;                        // 0x01471064 = 0.5f
 extern float g_0f;                          // 0x01485378 = 0.0f
 extern float g_1f;                          // 0x01485720 = 1.0f
-static const float g_neg05 = -0.5f;                       // 0x013ec488 = -0.5f
-static const float g_11f = 11.0f;                         // 0x0140c7a4 = 11.0f
-static const float g_neg1 = -1.0f;                        // 0x013eb1bc = -1.0f
+extern float g_neg05;                       // 0x013ec488 = -0.5f
+extern float g_11f;                         // 0x0140c7a4 = 11.0f
+extern float g_neg1;                        // 0x013eb1bc = -1.0f
 extern float g_eps;                         // 0x01464984 = 1.5258789e-05f
-static const float g_fltmax = 3.402823466e+38f;                      // 0x01464980
-static const float g_09f = 0.9f;                         // 0x013ec4b4 = 0.9f
+extern float g_fltmax;                      // 0x01464980
+extern float g_09f;                         // 0x013ec4b4 = 0.9f
 struct IV_s00b6_94a0 {
     VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
     VS(8)  VS(9)  VS(10) VS(11) VS(12) VS(13) VS(14) VS(15)
@@ -3334,8 +3341,8 @@ Vec3 FUN_00b677e0(Obj* o)
 			{
 				DAT_01687958 |= 1;
 				DAT_0168794c = DAT_01485720;
-				DAT_01687950 = 0.94f;
-				DAT_01687954 = 0.27f;
+				DAT_01687950 = DAT_013f6b64;
+				DAT_01687954 = DAT_01464988;
 			}
 			out.x = DAT_0168794c; out.y = DAT_01687950; out.z = DAT_01687954;
 			return out;
@@ -3493,15 +3500,15 @@ bool FUN_00b67dc0(const Vec3* in, Vec2* out)
 	cam->Transform(&p, in);
 	*out = p;
 
-	return p.x <= DAT_01485720 && p.x >= (-1.0f) &&
-	       p.y <= DAT_01485720 && p.y >= (-1.0f);
+	return p.x <= DAT_01485720 && p.x >= DAT_013eb1bc &&
+	       p.y <= DAT_01485720 && p.y >= DAT_013eb1bc;
 }
 
 // @ 0x00b67ef0
 bool FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2)
 {
-	float def[6] = { (-0.5f), (-0.5f), 0.0f,
-	                 0.5f, 0.5f, DAT_01485720 };
+	float def[6] = { DAT_013ec488, DAT_013ec488, 0.0f,
+	                 DAT_01471064, DAT_01471064, DAT_01485720 };
 	float* pos;
 
 	if ((*(unsigned int*)((char*)o + 0x50) & 0x10) == 0 ||
@@ -3525,8 +3532,8 @@ bool FUN_00b67ef0(Obj* o, Vec2* out, Vec2* out2)
 
 	SPUIHelpers_GetMainWindowArea((Vec4*)def);
 
-	float fx = ((s.x + DAT_01485720) * def[2]) * 0.5f;
-	float fy = ((DAT_01485720 - s.y) * def[3]) * 0.5f;
+	float fx = ((s.x + DAT_01485720) * def[2]) * DAT_01471064;
+	float fy = ((DAT_01485720 - s.y) * def[3]) * DAT_01471064;
 
 	out->x = fx;
 	out->y = fy;
@@ -4644,7 +4651,7 @@ void FUN_00b6a530(void)
 // @ 0x00b6a610
 void FUN_00b6a610(Label* p)
 {
-    float lim = 3.402823466e+38f;
+    float lim = DAT_01464980;
     if (p->f48 == lim || p->f4c == lim) {
         p->mFlag = FUN_00b6a420(p->mpObj, &p->mX, &p->mX2);
         return;
@@ -4678,7 +4685,7 @@ void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, 
     if (l->f38 == DAT_01485378) {
         ((void(__thiscall*)(IV*, int, int))VT(w54, 0x7c))(w54, 1, 0);
     } else {
-        int a = (int)(l->f38 * 255.0f);
+        int a = (int)(l->f38 * DAT_013f2100);
         ((void(__thiscall*)(IV*, uint32_t))VT(w54, 0x5c))(w54, ((uint32_t)a << 24) | 0xffffff);
         ((void(__thiscall*)(IV*, int, int))VT(w54, 0x7c))(w54, 1, 1);
     }
@@ -4686,7 +4693,7 @@ void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, 
     if (l->f44 == DAT_01485378) {
         ((void(__thiscall*)(IV*, int, int))VT(w58, 0x7c))(w58, 1, 0);
     } else {
-        int a = (int)(l->f44 * 255.0f);
+        int a = (int)(l->f44 * DAT_013f2100);
         ((void(__thiscall*)(IV*, uint32_t))VT(w58, 0x5c))(w58, ((uint32_t)a << 24) | 0xffffff);
         ((void(__thiscall*)(IV*, int, int))VT(w58, 0x7c))(w58, 1, 1);
     }
@@ -5439,7 +5446,7 @@ void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5)
 }
 
 // @ 0x00b6d160
-static const float _HK_REAL_ONE = 1.0f;   // 0x01485720
+extern const float _HK_REAL_ONE;   // 0x01485720
 void FUN_00b6d160(int key, int index)
 {
     UICtx* pCtx = ShowHealthBar(key);

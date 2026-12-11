@@ -109,8 +109,8 @@ extern "C" void* memcpy(void* d, const void* s, unsigned n);
 extern char gUnk148d7c8;                                            // 0x0148d7c8
 extern char gUnk148d7e0;                                            // 0x0148d7e0
 extern char gUnk15b0834;                                            // 0x015b0834
-static const float gF1000 = 1000.0f;                                                // 0x013ec5b4
-static const float gF0001 = 0.001f;                                                // 0x013f9428
+extern float gF1000;                                                // 0x013ec5b4
+extern float gF0001;                                                // 0x013f9428
 #pragma intrinsic(memcpy)
 struct WString_s00f4_7ed0;
 struct CommandLine {

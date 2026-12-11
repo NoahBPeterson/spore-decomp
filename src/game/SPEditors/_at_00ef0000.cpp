@@ -661,8 +661,8 @@ extern "C" char  G_15accf8[];      // 0x15accf8
 extern "C" void* G_16c7b30;        // 0x16c7b30  record factory RefPtr
 extern "C" void* G_13effa8[];      // 0x13effa8  base record vtbl
 extern "C" void* G_148b0b4[];      // 0x148b0b4  derived record vtbl
-static const float G_14853e0 = 4.0f;        // 0x14853e0
-static const float G_1470f1c = 2.0f;        // 0x1470f1c
+extern "C" float G_14853e0;        // 0x14853e0
+extern "C" float G_1470f1c;        // 0x1470f1c
 extern "C" void* G_148b018[];      // 0x148b018  listener id table (8 entries)
 #define VFN(o, off, T) ((T)(*(void***)(o))[((off) >> 2)])
 typedef void  (__thiscall *TC_v)(void*);
@@ -2962,7 +2962,7 @@ extern uint8_t g_15ad344;              // 0x015ad344
 extern uint8_t g_16c7d18;              // 0x016c7d18
 extern float  g_16c7b98, g_16c7b9c, g_16c7ba0;  // Vector3 globals
 extern float  g_15ad338, g_15ad33c, g_15ad340, g_15ad29c;
-extern float g_1471064;
+extern float  g_1485720, g_1471064, g_13ec4d0, g_1477fc0, g_1441a88;
 extern float  g_1488874;                                  // 0x01488874
 extern void*  g_15fd918_s00ef_c270;               // 0x015fd918
 int   __cdecl SP_App();
@@ -3262,7 +3262,7 @@ extern UICtx2* g_UI2;        // 0x016c7b88
 // ---- items of slice s00efdee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_16c7b98, g_16c7b9c, g_16c7ba0, g_15ad29c;
 extern uint8_t g_16c7b8c, g_16c7b8d, g_15ad344;
-extern float g_15ad2ac, g_1471064;
+extern float g_148b6e8, g_15ad2ac, g_13ec4b4, g_1471064;
 extern void* g_15ad348;
 extern char  g_15ad2b0;
 extern char  g_16c7c28[];
@@ -8073,7 +8073,7 @@ float __fastcall FUN_00efc4c0(char* self, int pad)
         t = (*(float*)(self + 0x17c) - *(float*)(self + 0x174)) /
             (*(float*)(self + 0x178) - *(float*)(self + 0x174));
     else
-        t = 1.0f;
+        t = g_1485720;
     return t;
 }
 
@@ -8139,7 +8139,7 @@ int __cdecl FUN_00efc5f0(void* a, float f)
     if (v != 0)
         xmm0 = ((PF_t)((*(void***)v)[0x1c]))(v);
     else
-        xmm0 = 1.0f;
+        xmm0 = g_1485720;
     float xmm1 = g_15ad29c / f * xmm0;
     return g_15ad338 > xmm1;
 }
@@ -8378,19 +8378,19 @@ void __cdecl FUN_00efcae0()
 // @ 0x00efcb40
 float __cdecl FUN_00efcb40(void* self)
 {
-    float base = 48.0f;
+    float base = g_1441a88;
     void* eax = FUN_00f3e8a0(g_16c7aa4->mpField74, 0, *(int*)self);
     if (eax != 0) {
         int k = *(int*)((char*)eax + 4);
-        if (k == 0x2399be55)      base = 300.0f;
-        else if (k == 0x24682294) base = 100.0f;
+        if (k == 0x2399be55)      base = g_1477fc0;
+        else if (k == 0x24682294) base = g_13ec4d0;
     }
     float soft;
     void* v = FUN_00eeca30(self);
     if (v != 0)
         soft = ((PF_t)((*(void***)v)[0x1c]))(v);
     else
-        soft = 1.0f;
+        soft = g_1485720;
     return (g_15ad340 * soft > base) ? (g_15ad340 * soft) : base;
 }
 
@@ -8844,7 +8844,7 @@ void __cdecl FUN_00efdee0()
         target = (void*)((FN1_ir)((*(void***)b)[3]))(b, 0x11966ed);
         if (target != 0 && *(int*)((char*)target + 0x308) != (int)g_15ad348) {
             ((PluginObj*)target)->FUN_00b11870(g_15ad348);
-            ((PluginObj*)target)->FUN_00b10760(0.0f, g_15ad2ac * 0.9f, 1400.0f);
+            ((PluginObj*)target)->FUN_00b10760(0.0f, g_15ad2ac * g_13ec4b4, g_148b6e8);
         }
     }
 
@@ -9671,7 +9671,7 @@ void UI_s00ef_ee60::f_eff3b0()
     }
 }
 
-static const float kMinimumObjectScale = 3.0f; // 0x0148cfe8, 3.0f
+extern const float kMinimumObjectScale; // 0x0148cfe8, 3.0f
 void SetGlobalProperty(int id, float value); // 0x005ca880
 
 // @ 0x00eff4c0

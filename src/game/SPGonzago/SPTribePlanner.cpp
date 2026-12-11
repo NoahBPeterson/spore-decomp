@@ -302,10 +302,10 @@ static bool VariantBool(const Variant* pValue)
 extern unsigned g_defaultUInt;      // 0x015d1164
 extern bool     g_bool_01581374;    // 0x01581374
 extern float    g_zero;             // 0x01485378
-static const float g_two = 2.0f;              // 0x01470f1c
+extern float    g_two;              // 0x01470f1c
 float g_f_01473c70 = 10.0f;       // 0x01473c70
-static const float g_f_01485720 = 1.0f;       // 0x01485720 (1.0f)
-static const float g_fltMax = 3.402823466e+38f;           // 0x01477928
+extern float    g_f_01485720;       // 0x01485720 (1.0f)
+extern float    g_fltMax;           // 0x01477928
 #pragma pack(push, 1)
 #pragma pack(pop)
 #define VSLOT(n) virtual void _v##n();

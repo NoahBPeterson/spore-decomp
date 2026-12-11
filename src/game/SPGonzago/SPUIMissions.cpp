@@ -782,10 +782,10 @@ extern char   g_szStatusProbe[];        // 0x015a56ec
 extern char   g_szStatusOther[];        // 0x015a56f8
 extern char   g_szStatusLocked[];       // 0x015a5704
 extern char   g_szStatusBusy[];         // 0x015a5710
-static const float g_kOne = 1.0f;                   // 0x01485720 1.0f
+extern float  g_kOne;                   // 0x01485720 1.0f
 float g_kHalf = 0.5f;                  // 0x01471064 0.5f
 float g_kTenPercent = 0.1f;            // 0x01488874 0.1f
-static const float g_kTwenty = 20.0f;                // 0x013eecd8 20.0f
+extern float  g_kTwenty;                // 0x013eecd8 20.0f
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
 class tIWindowEx;
@@ -2268,7 +2268,7 @@ uint32_t g_Limit15a4ccc = 500;   // 0x015a4ccc
 uint32_t g_Limit15a4cd0 = 1000;   // 0x015a4cd0
 uint32_t g_Limit15a4cd4 = 1000;   // 0x015a4cd4
 float g_f10 = 10.0f;            // 0x01473c70
-static const float g_f5 = 5.0f;             // 0x01486110
+extern float    g_f5;             // 0x01486110
 struct Rect_s00e1_6a70 {
     float x1, y1, x2, y2;
     __forceinline Rect_s00e1_6a70(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}

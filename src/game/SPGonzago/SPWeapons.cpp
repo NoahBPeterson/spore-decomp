@@ -209,8 +209,8 @@ struct CResourceProjectileW2 {
 // ---- items of slice s00cb2f70 end
 
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_1em5 = 1.5258789e-05f;                          // 0x01475160
-static const float g_1em3 = 0.001f;                          // 0x013f9428
+extern float g_1em5;                          // 0x01475160
+extern float g_1em3;                          // 0x013f9428
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
 struct RefCounted {
@@ -708,6 +708,8 @@ extern "C" float __fastcall FUN_00ce6940(void* self);                           
 extern "C" unsigned int __fastcall RandomUint32Uniform(void* self, unsigned int n);  // 0x00a68fb0
 extern "C" void __fastcall FUN_00ad92d0(void* vec);                               // 0x00ad92d0 eastl::vector dtor
 extern void* gMathRandom;                                                        // 0x01601760
+extern float DAT_01485720;      // _HK_REAL_ONE
+extern float DAT_013ec4d0;
 extern float DAT_0169aa18;
 extern float DAT_0169aa1c;
 extern float DAT_0169aa20;
@@ -1393,6 +1395,7 @@ extern const float g0169a414;   // AoE source offset x
 extern const float g0169a418;   // AoE source offset y
 extern const float g0169a41c;   // AoE source offset z
 extern const float g0169a410;   // effect argument
+extern const float g0147515c;   // effect argument
 extern "C" void* __cdecl operator_new(unsigned int size, const char* name,
                                       int a, int b, int c, int d);                        // 0x00f473a0
 extern "C" int   __cdecl cSPLivingUniverse_GetUniverseContext();                           // 0x01021080
@@ -1744,6 +1747,11 @@ public:
 // ---- items of slice s00cb7e50 end
 
 // ---- items of slice s00cba050 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float DAT_01470f1c;                     // 0x01470f1c  2.0f   guide arrival radius
+extern float DAT_01486110;                     // 0x01486110  5.0f   ICBM ground clearance
+extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
+extern float DAT_01471064;                     // 0x01471064  0.5f   radius half
+extern float DAT_013eeda0;                     // 0x013eeda0  8.0f   radius scale
 struct Matrix3Rows { float m[3][3]; };
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_pf)(void*, float);
@@ -1939,7 +1947,7 @@ extern "C" int vtbl_0145dca8[];   // 0x0145dca8
 extern "C" int vtbl_01476350[];   // 0x01476350
 extern "C" int vtbl_01476240[];   // 0x01476240
 extern "C" int vtbl_01476214[];   // 0x01476214
-// 0x01485720  (1.0f)
+extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
 extern "C" int PTR_FUN_013f94d4[];                                   // 0x013f94d4
 void __fastcall SP_cGameData_ctor(void* self);            // 0x00b18660
 void __fastcall FUN_00c43860(void* self);                 // 0x00c43860
@@ -4990,7 +4998,7 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
         float turnRate = ((VfnF0)mLoco.mpVtbl->mSlots[kVt34])(&mLoco) * g0157d350;
         int effect = ((VfnIF)mLoco.mpVtbl->mSlots[kVt2C])(&mLoco, turnRate);
         sphere->SetEffectId(effect);
-        mpHitSphere->FUN_00c3f1b0(g0169a410, 3.402823466e+38f);
+        mpHitSphere->FUN_00c3f1b0(g0169a410, g0147515c);
         mpHitSphere->FUN_00c3f2d0(this);
     }
 }
@@ -5190,7 +5198,7 @@ void cResourceProjectile::Explode()
     if (pm != 0) {
         if (mbNotifyOwner != 0) {
             tag = 0xba78f977;
-        } else if (t == 0 || *(float*)(t + 0x224) < 100.0f) {
+        } else if (t == 0 || *(float*)(t + 0x224) < DAT_013ec4d0) {
             tag = 0x95938523;
         } else {
             tag = 0x971fa14;
@@ -5198,7 +5206,7 @@ void cResourceProjectile::Explode()
     } else {
         if (mbNotifyOwner != 0) {
             tag = 0xba78f977;
-        } else if (t == 0 || *(float*)(t + 0x224) < 100.0f) {
+        } else if (t == 0 || *(float*)(t + 0x224) < DAT_013ec4d0) {
             tag = 0x96a1703;
         } else {
             tag = 0x63fbd7f4;
@@ -5608,7 +5616,7 @@ void TObj::FUN_00cb9bd0()
         rec.flags0 = 0;
         rec.z = DAT_0169aa20;
         rec.cnt0 = 0;
-        rec.one = 1.0f;
+        rec.one = DAT_01485720;
         ((TObj*)&rec.m[0])->F_0041cb40(&DAT_0169a9f4);
         float* pl = ((float*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
         rec.x = pl[0];
@@ -5779,7 +5787,7 @@ void SP::cCulturalProjectile_s00cb_a050::Explode()
     if (mpTarget)
         pToolKey = ((Fn_p_p)VTSLOT(mpTarget, 0x0c))(mpTarget);
     cCulturalLocomotion* pLoco = (cCulturalLocomotion*)mpVehicle;
-    float radius = (pLoco->mRadius + 0.5f) * 8.0f;
+    float radius = (pLoco->mRadius + DAT_01471064) * DAT_013eeda0;
 
     float damage = ((cSPSpaceToolData_s00cb_a050*)mpTool)->GetDamageRadius(radius, radius, 3, aimIndex,
                                                                (int)pToolKey, 0);
@@ -5876,7 +5884,7 @@ bool SP::cResourceProjectile_s00cb_a050::Update()
         float dx = mEndPoint.x - p->x;
         float dy = mEndPoint.y - p->y;
         float dz = mEndPoint.z - p->z;
-        if (sqrtf(dy * dy + (dx * dx + dz * dz)) < 2.0f) {
+        if (sqrtf(dy * dy + (dx * dx + dz * dz)) < DAT_01470f1c) {
             pTimer->Start();
             ((cProjectileBase*)((char*)this - 0x504))->ExplodeResource();
         }
@@ -5896,7 +5904,7 @@ bool SP::cICBM::Update()
     float dy = pb->y - pa->y;
     float dz = pb->z - pa->z;
     float dist = sqrtf(dy * dy + (dx * dx + dz * dz));
-    if (dist < 5.0f) {
+    if (dist < DAT_01486110) {
         ((cProjectileBase*)((char*)this - 0x504))->ExplodeICBM();
         return false;
     }
@@ -5955,7 +5963,7 @@ Simulator::cPathFollowingLocomotion_s00cb_a050::cPathFollowingLocomotion_s00cb_a
     m30 = 0;
     m40 = motionID;
     mLowestAltitude = 0.0f;
-    mLastSpeed = 3.402823466e+38f;
+    mLastSpeed = DAT_0147515c;
     m4c = 0;
 
     if (mPath.mpBegin != mPath.mpEnd) {
@@ -6261,7 +6269,7 @@ int __fastcall FUN_00cbc930(int s)
 	FUN_00c43860((void*)(s + 0x34));
 
 	float zero = 0.0f;
-	float one = 1.0f;
+	float one = DAT_01485720;
 
 	*(volatile int*)(s+0x504) = (int)vtbl_0145dca8;
 	*(float*)(s+0x508) = zero;

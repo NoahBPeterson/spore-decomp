@@ -23,14 +23,14 @@ extern "C" char g_147f604[];
 #include "cRefObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_FloatOne = 1.0f;                               // 0x01485720  1.0f
+extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0 EA::Messaging::RemoveHandler
 char  __cdecl FUN_00807690(void* window, int32_t refresh);    // 0x00807690
-// 0x01485720  1.0f
+extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
 struct cGrid;
 struct cGameObject {                                          // the caller's object (slot +0x0c query)

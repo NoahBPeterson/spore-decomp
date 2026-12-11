@@ -15,7 +15,7 @@ extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
-static const float _HK_REAL_ONE = 1.0f;                    // 0x01485720 = 1.0f
+extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include <new>
 #include <math.h>
 #include "SP/cCombatant.h"
@@ -48,7 +48,7 @@ extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
 float gRotationAxis[3];   // 0x0169f3a4, the axis FUN_00da5d60 builds its turn quaternion around
-// 0x01485720 = 1.0f
+extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 struct cTribe;
 struct cSPCreatureCitizen;
 struct HRes {
@@ -733,7 +733,7 @@ TriggerMgr* FUN_00b3d4d0();
 // ---- items of slice s00da7780 end
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_half = 0.5f;         // 0x01471064  0.5
+extern float  g_half;         // 0x01471064  0.5
 typedef long double    float10;
 struct Vec3_s00da_8630 { float x, y, z; };
 void* __fastcall GetTribe(void* c);                   // 0x00c22f50 (thiscall, ecx = creature)
