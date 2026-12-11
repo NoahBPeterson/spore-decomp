@@ -67,7 +67,7 @@ public:
     void   ClearPauseGates();
     void   RegisterPauseGate(unsigned id, unsigned bits, const char* name);
     int    IncPauseGate(unsigned id);
-    int    DecPauseGate(unsigned id);
+    int    DecPauseGate(unsigned id);                                     // 0x00b32250
     bool   TogglePauseGate(unsigned id);
     void   SetTimeFlowRate(float rate);
     void   RegisterDefaultPauseGates();
