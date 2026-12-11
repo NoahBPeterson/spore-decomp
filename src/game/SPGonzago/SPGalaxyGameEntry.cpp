@@ -16289,7 +16289,7 @@ bool WinA::FUN_00df68c0(uint32_t msg, void* pMsgArg)
         }
         if (((MsgArg*)pMsgArg)->m08 == 4) {
             ((PanelMgr*)g_p16a1344)->FUN_00de9ec0();
-            ((cGalaxyGameEntryImpl*)g_p16a1344)->FUN_00de5330(0);
+            ((PanelMgr*)g_p16a1344)->FUN_00de5330(0);
         }
         return true;
     }
