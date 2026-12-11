@@ -477,7 +477,7 @@ extern "C" unsigned int g_cityColor_15a87b4[21] = { 0, 0, 0x3f800000u, 0x4061620
 extern "C" unsigned int g_PointOffsets[77] = { 0x42198babu, 0xc24735bbu, 0x40cd4994u, 0x427b1da5u, 0xc1693203u, 0x40cd4994u, 0x41cf138au, 0x425d7991u, 0x40cd4994u, 0xc1aa8fd0u, 0x426b95bbu, 0x40cd4994u, 0xc2660238u, 0x41b33d41u, 0x40cd4994u, 0xc24a8d57u, 0xc20f088du, 0x40cd4994u, 0xc24a8d57u, 0xc20f088du, 0x40cd4994u, 0xc24a8d57u, 0xc20f088du, 0x40cd4994u, 0x6c61576du, 0x66664f6cu, 0x746573u, 0x7070416du, 0x6465696cu, 0x6d617453u, 0x70u, 0x76654c6du, 0x6c65u, 0x7974536du, 0x656cu, 0x6c61576du, 0x7a69536cu, 0x65u, 0x6f44706du, 0x6b63u, 0x6e65436du, 0x41726574u, 0x736978u, 0x7275546du, 0x746572u, 0x726f576du, 0x7053646cu, 0x50656361u, 0x7469736fu, 0x6e6f69u, 0x66664f6du, 0x746573u, 0x20100u, 0x201u, 0x10002u, 0x20100u, 0x10002u, 0x201u, 0x3f000000u, 0x99e92f05u, 0x4e3f7777u, 0xbdd15f3du, 0x47c10953u, 0x72c49181u, 0x7d433fadu, 0x8f963dcbu, 0x441cd3e6u, 0x9ad7d4aau, 0x1f2a25b6u, 0x449c040fu, 0xf670aa43u, 0x2a5147a9u, 0x1a4e0708u, 0xbc1041e6u, 0xc15695dau, 0x2090a11bu, 0xc0b74287u };  // 0x01469150
 extern "C" unsigned int kTransitionWarningMilitaryHostile[3] = { 0x321679edu, 0xb1b104u, 0xf5f6fde8u };  // 0x0156e284
 extern "C" unsigned int kTransitionWarningMilitary[3] = { 0x6ccb6954u, 0xb1b104u, 0xf5f6fde8u };  // 0x0156e290
-extern "C" const f32 kTickThreshold = 0.0f;  // 0x0169cb60
+extern "C" const float kTickThreshold = 0.0f;  // 0x0169cb60
 extern "C" unsigned int kTransitionWarningTrader[3] = { 0xfc00d952u, 0xb1b104u, 0xf5f6fde8u };  // 0x0156e26c
 extern "C" unsigned int kTransitionWarningEcoHostile[3] = { 0x78c98fd8u, 0xb1b104u, 0xf5f6fde8u };  // 0x0156e254
 extern "C" unsigned int kTransitionWarningEco[3] = { 0x7ca3324bu, 0xb1b104u, 0xf5f6fde8u };  // 0x0156e260
@@ -580,7 +580,7 @@ extern "C" unsigned int gUFOKinestheticsMessageIds[4] = { 0xf62defu, 0x800000u, 
 extern "C" { unsigned int kUpAxis_168db54[7]; }  // 0x0168db54
 extern "C" unsigned int g_ScenarioOverridesKey[6] = { 0, 0, 0x3d4ccccdu, 0x3f400000u, 0x41200000u, 0x3dcccccdu };  // 0x01572038
 extern "C" { unsigned int g_1571798[128]; }  // 0x01571798
-extern "C" const f32 _BigFloat = 3.402823466e+38f;  // 0x0146a32c
+extern "C" const float _BigFloat = 3.402823466e+38f;  // 0x0146a32c
 extern "C" { unsigned int kZeroVector_16c4584[3]; }  // 0x016c4584
 extern "C" { unsigned int kIdentity3_16c4590[9]; }  // 0x016c4590
 extern "C" unsigned int g_quat157a1c8[12] = { 0, 0, 0, 0x3f800000u, 0x40616200u, 0x40626200u, 0x40636200u, 0x40646200u, 0x40656200u, 0x40666200u, 0x40620162u, 0 };  // 0x0157a1c8

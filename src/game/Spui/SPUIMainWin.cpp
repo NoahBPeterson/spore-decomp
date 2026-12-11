@@ -41,11 +41,11 @@ using EA::Text::FontServer;
 using SP::cDirectPropertyList;
 
 // Globals and vtables relocated from retail
-extern "C" char g_allocName_13f6b3c[];                                              // 0x013f6b3c
+extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
 extern "C" float sMouseXScale = 1.0f;                                              // 0x015451e8
 extern "C" float sMouseYScale = 1.0f;                                              // 0x015451ec
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
-extern "C" uint32_t sMessageIdPause;                                            // 0x01545188
+extern uint32_t sMessageIdPause;                                            // 0x01545188
 uint32_t sShowPauseScreenFlag = 1;                                       // 0x01545198
 extern uint32_t sCaptureUICheatId;                                          // 0x0154519c
 uint8_t sIsZhCnLocale = 0;                                               // 0x0164d211
@@ -1394,13 +1394,13 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
 // @ 0x00815ce0
 bool cSPUIMainWin_InitFonts()
 {
-    FontServer* fs = new (g_allocName_13f6b3c, 0, 0, 0, 0) FontServer(ChooseUIAllocator(1));
+    FontServer* fs = new (sUiAllocTag, 0, 0, 0, 0) FontServer(ChooseUIAllocator(1));
     fs->Init();
     fs->SetOption(FontServer::kOptionSmartFallback, 1);
     EA::Text::SetFontServer(fs);
     fs->AddSubstitution(L"web-default", L"Palatino Sans Infl Com");
     fs->AddSubstitution(L"monospace", L"Lucida Console");
-    TextStyleManager* sm = new (g_allocName_13f6b3c, 0, 0, 0, 0) TextStyleManager(ChooseUIAllocator(1));
+    TextStyleManager* sm = new (sUiAllocTag, 0, 0, 0, 0) TextStyleManager(ChooseUIAllocator(1));
     sTextSystem->mpStyleManager = sm;
     EA::Text::SetStyleManager(sm);
     LoadTextStyles(0x94da47e5, 0);
@@ -1712,4 +1712,3 @@ bool SPUIMainWin::Init()
     }
     return true;
 }
-extern "C" uint32_t sMessageIdPause = 0x2703c9bu;  // 0x01545188
