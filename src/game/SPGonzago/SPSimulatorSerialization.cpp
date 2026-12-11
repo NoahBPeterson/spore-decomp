@@ -1,0 +1,492 @@
+// src/game/SPGonzago/SPSimulatorSerialization.cpp
+// Small Simulator::Attribute callbacks (read, write, text-to-XML) that the serializer attribute tables point at.
+// Each one forwards to a typed stream helper; the declarations are in Simulator/Serialization.h.
+#include "Simulator/Serialization.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cGonzagoTimer.h"
+#include "eastl/string.h"
+#include "EA/EAString.h"
+
+// Type-name strings the retail XML writers receive (relocated addresses).
+extern "C" wchar_t g_13f5890[];
+extern "C" wchar_t g_13f58a0[];
+extern "C" wchar_t g_13f6230[];
+extern "C" wchar_t g_13f6240[];
+extern "C" wchar_t g_13f3ab0[];
+extern "C" wchar_t g_145a188[];
+extern "C" wchar_t g_145a1a0[];
+extern "C" wchar_t g_145ba2c[];
+extern "C" wchar_t g_145ba48[];
+extern "C" wchar_t g_1401158[];   // L"uint32_t"
+
+// Typed XML value writers and raw key helpers (no recovered names).
+extern "C" bool FUN_0057c770(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_0057c940(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_00595320(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_005954f0(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_00acabe0(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_00acadb0(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_00acaf80(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_00ae5360(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_00ae5530(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" bool FUN_00675990(void* data, const char* name, int flags, const wchar_t* type);
+extern "C" void FUN_00ae2ed0(Simulator::ISerializerReadStream* stream, void* data);
+extern "C" void FUN_00ae2e40(Simulator::ISerializerWriteStream* stream, void* data);
+extern "C" void FUN_00b31780(Simulator::ISerializerReadStream* stream, void* data);
+extern "C" void FUN_00b318d0(Simulator::ISerializerWriteStream* stream, void* data);
+
+namespace EA { namespace ResourceMan { class Record; } }
+
+// XML element writer interface used by ToXmlObjectPtr.
+
+namespace Simulator {
+
+// A UTF-16 string that frees its heap buffer when it goes out of scope.
+struct ScopedString16 : eastl::string16 {
+    ~ScopedString16()
+    {
+        if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin)
+            operator delete(mpBegin);
+    }
+};
+
+// Read stream: slot 10 reads a property by id into an out slot; slot 8 gives the record that owns the byte stream.
+class ISerializerReadStream {
+public:
+    virtual void Reserved0() = 0;
+    virtual void Reserved1() = 0;
+    virtual void Reserved2() = 0;
+    virtual void Reserved3() = 0;
+    virtual void Reserved4() = 0;
+    virtual void Reserved5() = 0;
+    virtual void Reserved6() = 0;
+    virtual void Reserved7() = 0;
+    virtual EA::ResourceMan::Record* GetRecord() = 0;                   // +0x20
+    virtual void Reserved9() = 0;
+    virtual void ReadProperty(uint32_t id, void* out, int flags) = 0;   // +0x28
+};
+
+// Write stream: slot 8 is the same record accessor, slot 11 writes a 32-bit id.
+class ISerializerWriteStream {
+public:
+    virtual void Reserved0() = 0;
+    virtual void Reserved1() = 0;
+    virtual void Reserved2() = 0;
+    virtual void Reserved3() = 0;
+    virtual void Reserved4() = 0;
+    virtual void Reserved5() = 0;
+    virtual void Reserved6() = 0;
+    virtual void Reserved7() = 0;
+    virtual EA::ResourceMan::Record* GetRecord() = 0;                   // +0x20
+    virtual void Reserved9() = 0;
+    virtual void Reserved10() = 0;
+    virtual void WriteId(uint32_t id) = 0;                              // +0x2c
+};
+
+// Objects owned by pointer attributes; each class releases through a different vtable slot.
+class IRefObjectSlot1 {
+public:
+    virtual void Reserved0() = 0;
+    virtual void Release() = 0;
+};
+
+class IRefObjectSlot2 {
+public:
+    virtual void Reserved0() = 0;
+    virtual void Reserved1() = 0;
+    virtual void Release() = 0;
+};
+
+class IRefObjectSlot25 {
+public:
+    virtual void Reserved0() = 0;  virtual void Reserved1() = 0;  virtual void Reserved2() = 0;
+    virtual void Reserved3() = 0;  virtual void Reserved4() = 0;  virtual void Reserved5() = 0;
+    virtual void Reserved6() = 0;  virtual void Reserved7() = 0;  virtual void Reserved8() = 0;
+    virtual void Reserved9() = 0;  virtual void Reserved10() = 0; virtual void Reserved11() = 0;
+    virtual void Reserved12() = 0; virtual void Reserved13() = 0; virtual void Reserved14() = 0;
+    virtual void Reserved15() = 0; virtual void Reserved16() = 0; virtual void Reserved17() = 0;
+    virtual void Reserved18() = 0; virtual void Reserved19() = 0; virtual void Reserved20() = 0;
+    virtual void Reserved21() = 0; virtual void Reserved22() = 0; virtual void Reserved23() = 0;
+    virtual void Reserved24() = 0;
+    virtual void Release() = 0;
+};
+
+// Id lookup interface reached at +0xc of the object behind a write attribute (slot 3).
+class IIdLookupSlot3 {
+public:
+    virtual void Reserved0();
+    virtual void Reserved1();
+    virtual void Reserved2();
+    virtual uint32_t GetId(uint32_t kind);
+};
+
+// Same lookup directly on the object (slot 23).
+class IIdLookupSlot23 {
+public:
+    virtual void Reserved0();  virtual void Reserved1();  virtual void Reserved2();
+    virtual void Reserved3();  virtual void Reserved4();  virtual void Reserved5();
+    virtual void Reserved6();  virtual void Reserved7();  virtual void Reserved8();
+    virtual void Reserved9();  virtual void Reserved10(); virtual void Reserved11();
+    virtual void Reserved12(); virtual void Reserved13(); virtual void Reserved14();
+    virtual void Reserved15(); virtual void Reserved16(); virtual void Reserved17();
+    virtual void Reserved18(); virtual void Reserved19(); virtual void Reserved20();
+    virtual void Reserved21(); virtual void Reserved22();
+    virtual uint32_t GetId(uint32_t kind);
+};
+
+// Object with an id-lookup sub-interface at +0xc.
+struct IdOwnerWithSubobject {
+    int unknown0;
+    int unknown4;
+    int unknown8;
+    IIdLookupSlot3 lookup;
+};
+
+// XML element writer used by the pointer ToXml callback.
+class IXmlElementWriter {
+public:
+    virtual bool BeginElement(const wchar_t* name) = 0;           // +0x00
+    virtual bool EndElement(const wchar_t* name) = 0;             // +0x04
+    virtual void Reserved2() = 0;
+    virtual bool WriteType(const wchar_t* type) = 0;              // +0x0c
+};
+
+// ---- reads ----
+
+// @ 0x00572810
+bool ReadInt32(ISerializerReadStream* stream, void* data)
+{
+    EA::IO::IStream* io = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(io, static_cast<int32_t*>(data), 1, 0);
+    return true;
+}
+
+// @ 0x00b6e3a0
+bool ReadInt32x3(ISerializerReadStream* stream, void* data)
+{
+    EA::IO::IStream* io = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(io, static_cast<int32_t*>(data), 3, 0);
+    return true;
+}
+
+// @ 0x00ae33d0
+bool ReadInt32x4(ISerializerReadStream* stream, void* data)
+{
+    EA::IO::IStream* io = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(io, static_cast<int32_t*>(data), 4, 0);
+    return true;
+}
+
+// @ 0x00aff840
+bool ReadUint64(ISerializerReadStream* stream, void* data)
+{
+    EA::IO::IStream* io = stream->GetRecord()->GetStream();
+    EA::IO::ReadUint64(io, static_cast<uint64_t*>(data), 1, 0);
+    return true;
+}
+
+// @ 0x00bb9cd0
+bool ReadUint8(ISerializerReadStream* stream, void* data)
+{
+    EA::IO::IStream* io = stream->GetRecord()->GetStream();
+    EA::IO::ReadBytes(io, data, 1);
+    return true;
+}
+
+// @ 0x00ae3430
+bool ReadKey(ISerializerReadStream* stream, void* data)
+{
+    FUN_00ae2ed0(stream, data);
+    return true;
+}
+
+// @ 0x00b26970
+bool ReadGameTime(ISerializerReadStream* stream, void* data)
+{
+    FUN_00b31780(stream, data);
+    return true;
+}
+
+// @ 0x00ae3470
+bool ReadTimer(ISerializerReadStream* stream, void* data)
+{
+    static_cast<SP::cGonzagoTimer*>(data)->Read(reinterpret_cast<SP::cIObjectDatabaseIStream&>(*stream));
+    return true;
+}
+
+// Pointer attributes: drop the old object, then read the new one by property id.
+
+// @ 0x00ae9e00
+bool ReadObjectPtr_ee9b2232(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0xee9b2232u, slot, 0);
+    return true;
+}
+
+// @ 0x00ae9e30
+bool ReadObjectPtr_901f1362(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0x901f1362u, slot, 0);
+    return true;
+}
+
+// @ 0x00aca060
+bool ReadObjectPtr_017f243b(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0x017f243bu, slot, 0);
+    return true;
+}
+
+// @ 0x00aca090
+bool ReadObjectPtr_4f396a66(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0x4f396a66u, slot, 0);
+    return true;
+}
+
+// @ 0x00b02540
+bool ReadObjectPtr_ce9f6639(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0xce9f6639u, slot, 0);
+    return true;
+}
+
+// @ 0x00b20540
+bool ReadObjectPtr_52aa6117(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0x52aa6117u, slot, 0);
+    return true;
+}
+
+// @ 0x00b20510
+bool ReadObjectPtr_d0036e08(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0xd0036e08u, slot, 0);
+    return true;
+}
+
+// @ 0x00bd0cb0
+bool ReadObjectPtr_02e71a5a(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
+    IRefObjectSlot1* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0x02e71a5au, slot, 0);
+    return true;
+}
+
+// @ 0x00bceb00
+bool ReadObjectPtr_707459f0(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot2** slot = static_cast<IRefObjectSlot2**>(data);
+    IRefObjectSlot2* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0x707459f0u, slot, 0);
+    return true;
+}
+
+// @ 0x00bd0d50
+bool ReadObjectPtr_013f94d4(ISerializerReadStream* stream, void* data)
+{
+    IRefObjectSlot25** slot = static_cast<IRefObjectSlot25**>(data);
+    IRefObjectSlot25* old = *slot;
+    if (old) {
+        *slot = 0;
+        old->Release();
+    }
+    stream->ReadProperty(0x013f94d4u, slot, 0);
+    return true;
+}
+
+// ---- writes ----
+
+// @ 0x00ac88c0
+bool WriteInt32x3(ISerializerWriteStream* stream, void* data)
+{
+    EA::IO::IStream* io = stream->GetRecord()->GetStream();
+    EA::IO::WriteUint32(io, static_cast<uint32_t*>(data), 3, 0);
+    return true;
+}
+
+// @ 0x00ae3400
+bool WriteInt32x4(ISerializerWriteStream* stream, void* data)
+{
+    EA::IO::IStream* io = stream->GetRecord()->GetStream();
+    EA::IO::WriteUint32(io, static_cast<uint32_t*>(data), 4, 0);
+    return true;
+}
+
+// @ 0x00bb9d00
+bool WriteUint8(ISerializerWriteStream* stream, void* data)
+{
+    EA::ResourceMan::Record* record = stream->GetRecord();
+    uint8_t value = *static_cast<uint8_t*>(data);
+    EA::IO::IStream* io = record->GetStream();
+    EA::IO::StreamWrite(io, &value, 1);
+    return true;
+}
+
+// @ 0x00ae3450
+bool WriteKey(ISerializerWriteStream* stream, void* data)
+{
+    FUN_00ae2e40(stream, data);
+    return true;
+}
+
+// @ 0x00b26990
+bool WriteGameTime(ISerializerWriteStream* stream, void* data)
+{
+    FUN_00b318d0(stream, data);
+    return true;
+}
+
+// @ 0x00ae3490
+bool WriteTimer(ISerializerWriteStream* stream, void* data)
+{
+    static_cast<SP::cGonzagoTimer*>(data)->Write(reinterpret_cast<SP::cIObjectDatabaseOStream&>(*stream));
+    return true;
+}
+
+// @ 0x00bd1780
+bool WriteObjectId_lookup(ISerializerWriteStream* stream, void* data)
+{
+    IdOwnerWithSubobject** slot = static_cast<IdOwnerWithSubobject**>(data);
+    uint32_t id = 0;
+    if (*slot)
+        id = (*slot)->lookup.GetId(0x179c807);
+    stream->WriteId(id);
+    return true;
+}
+
+// @ 0x00bd17b0
+bool WriteObjectId_direct(ISerializerWriteStream* stream, void* data)
+{
+    IIdLookupSlot23** slot = static_cast<IIdLookupSlot23**>(data);
+    uint32_t id = 0;
+    if (*slot)
+        id = (*slot)->GetId(0x179c807);
+    stream->WriteId(id);
+    return true;
+}
+
+// ---- XML writers ----
+
+// @ 0x00ac8050
+bool ToXmlObjectPtr(void* out, const char* name, int)
+{
+    IXmlElementWriter* writer = static_cast<IXmlElementWriter*>(out);
+    ScopedString16 name16;
+    EA::ConvertToString16(&name16, name, (size_t)-1);
+    return writer->BeginElement(name16.mpBegin) && writer->WriteType(L"**unsupported type**") && writer->EndElement(name16.mpBegin);
+}
+
+// @ 0x00675ca0
+bool ToXmlUint32(void* out, const char* name, int flags)
+{
+    return FUN_00675990(out, name, flags, g_1401158);
+}
+
+// @ 0x0057cde0
+bool ToXmlInt32(void* out, const char* name, int flags)
+{
+    return FUN_0057c770(out, name, flags, g_13f5890);
+}
+
+// @ 0x0057ce00
+bool ToXmlBool(void* out, const char* name, int flags)
+{
+    return FUN_0057c940(out, name, flags, g_13f58a0);
+}
+
+// @ 0x00595a50
+bool ToXmlBoolFlag(void* out, const char* name, int flags)
+{
+    return FUN_00595320(out, name, flags, g_13f6230);
+}
+
+// @ 0x00595a70
+bool ToXmlInt64(void* out, const char* name, int flags)
+{
+    return FUN_005954f0(out, name, flags, g_13f6240);
+}
+
+// @ 0x00acbb80
+bool ToXmlFloat(void* out, const char* name, int flags)
+{
+    return FUN_00acabe0(out, name, flags, g_13f3ab0);
+}
+
+// @ 0x00acbba0
+bool ToXmlInt32x3(void* out, const char* name, int flags)
+{
+    return FUN_00acadb0(out, name, flags, g_145a188);
+}
+
+// @ 0x00acbbc0
+bool ToXmlInt32x4(void* out, const char* name, int flags)
+{
+    return FUN_00acaf80(out, name, flags, g_145a1a0);
+}
+
+// @ 0x00ae5700
+bool ToXmlKeyList(void* out, const char* name, int flags)
+{
+    return FUN_00ae5360(out, name, flags, g_145ba2c);
+}
+
+// @ 0x00ae5720
+bool ToXmlResourceKey(void* out, const char* name, int flags)
+{
+    return FUN_00ae5530(out, name, flags, g_145ba48);
+}
+
+}  // namespace Simulator

@@ -3,6 +3,7 @@
 // callers include SP/EditorAccessors.h.
 
 #include "SP/EditorAccessors.h"
+#include "SP/cSPEditorSpeciesManager.h"
 
 // The singletons the accessors return (the development build keeps them in an unnamed namespace;
 // sAssetBrowser, sSporeGuide and sEditorTuning are named after their accessors).
@@ -11,8 +12,16 @@ SP::cSPUIAssetBrowser* sSporeGuide;
 SP::cSPEditorEffects* sEditorEffects;
 SP::cISPEditorTactilityManager* sEditorTactilityManager;
 SP::cSPEditorTuning* sEditorTuning;
+SP::cSPSwatchManager* sSwatchManager;
+SP::cSPEditorSpeciesManager* sSpeciesManager;
 
 namespace SP {
+
+// @ 0x00401020
+cSPSwatchManager* SwatchManager()
+{
+    return sSwatchManager;
+}
 
 // @ 0x00401030
 cSPUIAssetBrowser* AssetBrowser()
@@ -42,6 +51,12 @@ cISPEditorTactilityManager* EditorTactilityManager()
 cSPEditorTuning* EditorTuning()
 {
     return sEditorTuning;
+}
+
+// @ 0x00401090
+cSPEditorSpeciesManager* GetSpeciesManagerInstance()
+{
+    return sSpeciesManager;
 }
 
 } // namespace SP

@@ -362,3 +362,18 @@ void cInterfaceState::PushMatrix(const cSPVector3* pVec)
     gCameraCtl.init(&xform.mTranslation, pVec);
     gInterfaceNotifier = (cDispatchObject*)&gCameraCtl;
 }
+
+// @ 0x00b32250
+int SP::cGameTimeManager::DecPauseGate(unsigned id)
+{
+    tPauseGate* g = &mPauseGates[mPauseGateIndexMap[id]];
+    g->count--;
+    UpdatePauseState();
+    return g->count;
+}
+
+// @ 0x00b316c0
+unsigned __int64 SP::cGameTimeManager::GetTimeAtStartOfFrame()
+{
+    return mTimeAtStartOfFrame;
+}
