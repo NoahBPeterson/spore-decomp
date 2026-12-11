@@ -73,6 +73,8 @@ static inline float InlineSqrt(float x) { return (float)sqrt((double)x); }
 #include "SP/cIApp.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cModelManager.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/IHandler.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPEditorAnimatedCreatureManager.h"
 #include "SP/cSPEditorBudget.h"
@@ -212,12 +214,6 @@ struct IWindow_s0057_18f0 {
 };
 }
 namespace SP {
-struct IMessageServer_s0057_18f0 {
-    PV4 PV
-    virtual void PostMSG(uint32_t id, void* data, int flags);   // +0x14
-};
-}
-namespace SP {
 struct IFX {
     PV4 PV2 PV
     virtual void Fade(uint32_t id, float a, float b, int c);   // +0x1c
@@ -231,9 +227,6 @@ cSPUIAssetBrowser_s0057_18f0* AssetBrowser_s0057_18f0();
 }
 namespace SP {
 IWindowManager_s0057_18f0* WindowManager_s0057_18f0();
-}
-namespace SP {
-IMessageServer_s0057_18f0* MessageServer_s0057_18f0();
 }
 namespace SP {
 IFX* FXManager_s0057_18f0();                               // 0x401060
@@ -628,30 +621,16 @@ namespace SP {
 IApp* App();
 }
 namespace SP {
-struct IMessageServer;
-}
-namespace SP {
-struct IMessageListener { virtual bool HandleMessage(uint32_t id, void* msg); };
-}
-namespace SP {
-struct IMessageServer {
-    PV4 PV
-    virtual void PostMSG(uint32_t id, void* data, int flags);   // +0x14
-    PV2 PV
-    virtual void AddHandler(IMessageListener* h, uint32_t id);   // +0x24
-};
-}
-namespace SP {
-IMessageServer* MessageServer();
+EA::Messaging::Server* MessageServer();   // 0x0067dcc0
 }
 namespace SP {
 struct HandlerRegistration_s0057_3520 {
-    IMessageServer* mpServer;
-    IMessageListener* mpHandler;
+    EA::Messaging::Server* mpServer;
+    EA::Messaging::IHandler* mpHandler;
     const uint32_t* mpIds;
     uint32_t mnCount;
     int mnPriority;
-    inline void Register(IMessageServer* server, IMessageListener* handler, const uint32_t* ids, uint32_t count) {
+    inline void Register(EA::Messaging::Server* server, EA::Messaging::IHandler* handler, const uint32_t* ids, uint32_t count) {
         mpServer = server;
         mpHandler = handler;
         mpIds = ids;
@@ -795,7 +774,7 @@ struct cAppModeBase0 {
 };
 }
 namespace SP {
-class cAppModeEditorBase_s0057_3520 : public cAppModeBase0, public IMessageListener {
+class cAppModeEditorBase_s0057_3520 : public cAppModeBase0, public EA::Messaging::IHandler {
 public:
     char pad14[0x28 - 0x14];
     float mMouseX;                   // +0x28
@@ -876,8 +855,8 @@ public:
     char pad5c0[0x5e8 - 0x5c0];
     HandlerRegistration_s0057_3520 mRegistration;   // +0x5e8
 
-    inline void PostDone(void* data) { MessageServer()->PostMSG(0x73e46f6, data, 0); }
-    inline void PostModelChanged(cModel* model) { MessageServer()->PostMSG(0x73e46f6, model->mKey, 0); }
+    inline void PostDone(void* data) { MessageServer()->MessageSend(0x73e46f6, data, 0); }
+    inline void PostModelChanged(cModel* model) { MessageServer()->MessageSend(0x73e46f6, model->mKey, 0); }
     void ShowBlockAbilities(cEditorBlock* block);
     void SetModelLocked(bool locked);
     bool OnMouseMove(float x, float y, uint32_t state);  // 0x005737d0 (SP::cAppModeEditorBase::OnMouseMove)
@@ -2751,19 +2730,6 @@ public:
 };
 }
 }
-namespace EA {
-namespace Messaging {
-class IMessageServer_s0057_bfb0 {
-public:
-virtual void _v0();
-virtual void _v1();
-virtual void _v2();
-virtual void _v3();
-virtual void _v4();
-    virtual bool MessageSend(uint32_t id, void* pMessage, int flags);
-};
-}
-}
 namespace UI {
 class BehaviorMessage : public EA::Messaging::MessageBasicRC_s0057_bfb0<5> {
 public:
@@ -2777,9 +2743,6 @@ public:
     }
     ~BehaviorMessage();
 };
-}
-namespace SP {
-EA::Messaging::IMessageServer_s0057_bfb0* MessageServer_s0057_bfb0();
 }
 namespace SP {
 struct Property_s0057_bfb0 {
@@ -3572,10 +3535,6 @@ struct EditorUI {
     void* F5dc2b0();                                               // 0x005DC2B0
     void* F5dc2c0();                                               // 0x005DC2C0
 };
-struct MsgServer_s0057_e480 { virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
-                   virtual void PostMessage(uint32_t id, void* data, int flags);   // +0x14
-                   virtual void PostMessage4(uint32_t id, int a, int b, int c); };  // +0x18
-MsgServer_s0057_e480* __cdecl GetMessageServer();                             // 0x0067DCC0
 struct SetNameMsg { void* src; uint32_t pad4; const wchar_t* name; uint32_t pad2; uint32_t zero; uint32_t pad3;
                   SetNameMsg(void* s, const wchar_t* n) { zero = 0; src = s; name = n; } };
 struct Block : RC1 {                             // cSPEditorBlock
@@ -3955,11 +3914,6 @@ public:
     uint32_t pad3c;
 };
 void SetMessageString(UI::BehaviorMessage_s0057_f6c0* pMsg, int index, const wchar_t* text);   // 0x0057cd40
-class IMessageManager {
-public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void PostMSG(uint32_t messageID, void* pMessage, void* pSource);   // +0x14
-};
 struct cEditorRequest {
     uint32_t mID;
     uint16_t mA;
@@ -3979,9 +3933,6 @@ Resource::Database* GetSaveArea(uint32_t id);   // 0x006b1f90
 }
 namespace SP {
 bool IsSaveArea(Resource::Database* pDatabase);   // 0x006b1f60
-}
-namespace SP {
-IMessageManager* MessageServer_s0057_f6c0();               // 0x0067dcc0
 }
 namespace SP {
 namespace EditorUtils {
@@ -4901,11 +4852,6 @@ struct AnimEventInfo {   // cSPEditorAnimatedEventInfo, 0x30
     AnimEventInfo* Init();    // 0x0059D960
     void MessageSend(uint msg, int a, void* model, int b, int c, float d, int e, int f, float g);   // 0x0059D8B0
 };
-struct MessageServer_s0058_6b00 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void Post(uint msg, int a, int b);   // +0x14
-};
-MessageServer_s0058_6b00* __cdecl GetMessageServer_s0058_6b00();   // 0x0067DCC0
 struct Obj401050 {
     bool FUN_0045b210(int id);    // 0x0045B210
     void FUN_0045b150(int id);    // 0x0045B150
@@ -6977,17 +6923,6 @@ namespace SP {
 extern cFlagTable* gFlagTable;                              // 0x015fd918
 }
 namespace SP {
-class IMessageServer_s0059_1fa0 {
-public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void PostMSG(uint32_t messageID, void* data, int flags);          // +0x14
-    virtual void MessageSend(uint32_t messageID, void* data, int a, int b);   // +0x18
-};
-}
-namespace SP {
-IMessageServer_s0059_1fa0* MessageServer_s0059_1fa0();                            // 0x0067dcc0
-}
-namespace SP {
 class cViewer_s0059_1fa0 {
 public:
     void GetCameraLocationInfo(Vector3* pos, Vector3* dir, int a, int b);   // 0x007c3d30
@@ -8131,7 +8066,7 @@ int cEditor::GetEditorConfig()
 namespace SP {
 void cAppModeEditorBase_s0057_18f0::PostDone(void* data)
 {
-    MessageServer_s0057_18f0()->PostMSG(0x73e46f6, data, 0);
+    MessageServer()->MessageSend(0x73e46f6, data, 0);
 }
 }  // namespace SP
 
@@ -10691,7 +10626,7 @@ void cAppModeEditorBase_s0057_bfb0::SetLocalState(cSPEditorLocalState* state)
         msg.mData[2].mUint32 = state->mPaintLikeThisKey.typeID;
         msg.mData[3].mUint32 = state->mPaintLikeThisGroupId;
         msg.mData[4].mUint32 = state->mPaintLikeThisItemId;
-        MessageServer_s0057_bfb0()->MessageSend(0x057A4BC9, &msg, 0);
+        SP::MessageServer()->MessageSend(0x057A4BC9, &msg, 0);
     }
     SendEditorStateChanged();
 }
@@ -10702,7 +10637,7 @@ namespace SP {
 __forceinline void SendEditorStateChanged()
 {
     UI::BehaviorMessage msg(0x05090434);
-    MessageServer_s0057_bfb0()->MessageSend(msg.mId, &msg, 0);
+    SP::MessageServer()->MessageSend(msg.mId, &msg, 0);
 }
 }  // namespace SP
 
@@ -11334,7 +11269,7 @@ void cEditorBase::BakerInit()
     switch (At<int>(this, 0x388)) {
     case 3:
         At<int>(this, 0x1a8) = 2;
-        GetMessageServer()->PostMessage4(0x153c326, 0, 0, 0);
+        SP::MessageServer()->MessagePost(0x153c326, 0, 0, 0);
         return;
     case 2:
         if (At<void*>(this, 0x1cc)) {
@@ -11371,7 +11306,7 @@ void SP::cAppModeEditorBase::SetName(wchar_t const * name)
     At<char>(static_cast<SP::cISPEditorNameProvider *>(this), 0x4a8) = 1;
     At<SP::cSPEditorUI*>(static_cast<SP::cISPEditorNameProvider *>(this), 0x6c)->UpdateUIBasedOnModelSaveability();
     SetNameMsg m(((char*)static_cast<SP::cISPEditorNameProvider *>(this) - 0xc) ? (void*)static_cast<SP::cISPEditorNameProvider *>(this) : 0, At<WStr16>(static_cast<SP::cISPEditorNameProvider *>(this), 0xa4).mpBegin);
-    GetMessageServer()->PostMessage(0x73127e6, &m, 0);
+    SP::MessageServer()->MessageSend(0x73127e6, &m, 0);
 }
 
 // @ 0x0057ed80
@@ -11710,7 +11645,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
             pMsg->mID = 0x5b053b5;
             SetMessageString(pMsg, 0, pDir);
             SetMessageString(pMsg, 1, name);
-            SP::MessageServer_s0057_f6c0()->PostMSG(pMsg->mID, pMsg, 0);
+            SP::MessageServer()->MessageSend(pMsg->mID, pMsg, 0);
             pMsg->Release();
         } else {
             cEditorRequestHandler* pHandler = GetEditorRequestHandler();
@@ -13363,7 +13298,7 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
         AnimEventInfo* ev = rawEv ? ((AnimEventInfo*)rawEv)->Init() : 0;
         if (ev) ev->AddRef();
         ev->MessageSend(0x565d8223, 0, M(void*, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);
-        GetMessageServer_s0058_6b00()->Post(0x578dedb, 0, 0);
+        SP::MessageServer()->MessageSend(0x578dedb, 0, 0);
         if (ev) ev->Release();
     } else if (mode == 2) {
         M(char*, 0x4d8)[6] = 1;
@@ -14798,7 +14733,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             WStr_Format(&text, L"Model saved to %ls", path);
             mUI->ShowGeneralMessage(text.c_str());
         }
-        MessageServer_s0059_1fa0()->PostMSG(0x29d57f4, 0, 0);
+        SP::MessageServer()->MessageSend(0x29d57f4, 0, 0);
         return true;
     }
 
@@ -14987,7 +14922,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             mPendingSaveAction = 3;
             return false;
         }
-        MessageServer_s0059_1fa0()->MessageSend(0x153c326, 0, 0, 0);
+        SP::MessageServer()->MessagePost(0x153c326, 0, 0, 0);
         return false;
 
     case 0x068cd252: {
@@ -15035,7 +14970,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         out.mFlags = 0;
         out.mpSender = this;
         out.mValue = msg->mValue;
-        MessageServer_s0059_1fa0()->PostMSG(0x14418c3f, &out, 0);
+        SP::MessageServer()->MessageSend(0x14418c3f, &out, 0);
         return true;
     }
 
@@ -15051,7 +14986,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         out.mFlags = 0;
         out.mpSender = this;
         out.mValue = value;
-        MessageServer_s0059_1fa0()->PostMSG(0x7aa519dc, &out, 0);
+        SP::MessageServer()->MessageSend(0x7aa519dc, &out, 0);
         return true;
     }
 
