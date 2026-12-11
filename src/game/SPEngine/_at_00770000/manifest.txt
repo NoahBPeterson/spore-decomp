@@ -41,7 +41,7 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779670@@YAXIIH@Z  00779670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779710@@YAXIIH@Z  00779710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779b60@@YAXIIH@Z  00779b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077cb10@GfxConst@@QAEHII@Z  0077cb10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?InsertResource@GfxConst@@QAEHII@Z  0077cb10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d130@@YIPAMPAM@Z  0077d130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d1d0@@YIPAUCtorObj@@PAU1@@Z  0077d1d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d6c0@@YGPAXIPBX0@Z  0077d6c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

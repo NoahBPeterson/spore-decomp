@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <stddef.h>
+namespace SP { namespace Audio {
+struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void FUN_00eacf70(unsigned char);  // 0x00eacf70
+}; } }
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -41,7 +45,6 @@ struct cPlayerCityMusic {
 
     void AddRef() { ((void (__thiscall*)(cPlayerCityMusic*))mpVtbl_00[0])(this); }
     void Release() { ((void (__thiscall*)(cPlayerCityMusic*))mpVtbl_00[1])(this); }
-    void FUN_00eacf70(bool on);
 };
 struct RefElem {
     struct cUILayout* mpObject;
@@ -118,7 +121,7 @@ void cCityMusicNoteEditor::SetSoundProperty(bool up)
 {
     mField_60 += up ? 1 : -1;
     if (mpMusic_10)
-        mpMusic_10->FUN_00eacf70(mField_60 > 0);
+        ((SP::Audio::cPlayerCityMusic*)mpMusic_10)->FUN_00eacf70(mField_60 > 0);
 
     cUILayout* w = mpLayout_14->FindWindowByID(0x4efc540, 1);
     if (w) {

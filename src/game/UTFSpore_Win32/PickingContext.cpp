@@ -6,6 +6,10 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
+struct Rec12;
+struct Rec12Vector {  // defined in SPAudio/AudioSystem.cpp
+    void DoInsertValue(Rec12*, Rec12 const*);  // 0x00a27910
+};
 double iat_floor(double);  // 0x011e0906
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -91,7 +95,6 @@ namespace EA {
 namespace XHTML {
 namespace Layout {
 struct VectorOps {
-    void __thiscall Grow(void* oldEnd, void* tmp);             // 0x00a27910
 };
 }
 }
@@ -438,7 +441,7 @@ void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
     } else {
         EA::XHTML::Layout::TranslationEntry tmp =
             EA::XHTML::Layout::TranslationEntry();
-        ((EA::XHTML::Layout::VectorOps*)vec)->Grow(vec->mpEnd, &tmp);
+        ((Rec12Vector*)vec)->DoInsertValue((Rec12*)vec->mpEnd, (Rec12 const*)&tmp);
     }
     void* pItem = item;
     mVecEnd568[-1].mValue = mVal540;

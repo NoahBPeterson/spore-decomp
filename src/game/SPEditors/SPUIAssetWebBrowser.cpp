@@ -13,6 +13,12 @@
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { namespace Pollen {
+struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    bool GetLocalKey(unsigned __int64, EA::ResourceMan::Key*) const;  // 0x0054e460
+    bool IsPending(unsigned __int64) const;  // 0x0054e740
+}; } }
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 
@@ -835,8 +841,6 @@ struct FeedEditStr8 {                                               // eastl::st
   void erase(unsigned int pos);                                     // 0x0061e200
 };
 struct FeedEditDir {                                                // cAssetDirectory
-  bool GetLocalKey(unsigned long long key, void* out);              // 0x0054e460
-  bool IsPending(unsigned long long key);                           // 0x0054e740
   bool FUN_0054ed50(int lo, int hi, char one);                      // 0x0054ed50
 };
 struct FeedEditDirNotify { void FUN_006108a0(int lo, int hi); };    // 0x006108a0
@@ -934,12 +938,12 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           unsigned long long v = FUN_0092d710(q, 0, 10);
           int key[3] = {0, 0, 0};
           FeedEditDir* dir = *(FeedEditDir**)((char*)FUN_0067cb30() + 0x58);
-          if (!dir->GetLocalKey(v, key)) {
+          if (!((SP::Pollen::PollinatorAssetDirectory*)dir)->GetLocalKey(v, (EA::ResourceMan::Key*)key)) {
             FeedEditNotifyDir(v);
             return false;
           }
           FeedEditDir* dir2 = *(FeedEditDir**)((char*)FUN_0067cb30() + 0x58);
-          if (!dir2->IsPending(v)) {
+          if (!((SP::Pollen::PollinatorAssetDirectory*)dir2)->IsPending(v)) {
             void* mgr = SP::ResourceManager();
             if (!((FeedEditVcallMgr)FeedEditVslot(mgr, 0xc))(mgr, key, 0, 0, 0, 0, 0)) {
               FeedEditDir* d3 = *(FeedEditDir**)((char*)FUN_0067cb30() + 0x58);

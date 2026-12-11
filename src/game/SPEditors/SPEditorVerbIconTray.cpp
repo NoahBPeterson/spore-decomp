@@ -21,6 +21,11 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "cSPUILayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
+namespace SP {
+struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
+    float GetLevel(bool);  // 0x005e2860
+    void SetEnabled(bool);  // 0x005e2cc0
+}; }
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 
@@ -677,12 +682,10 @@ class cSPEditorVerbIcon_s005e_7830 {
   void FUN_005e3920();                                 // 0x5e3920
   float FUN_005e1f80();                                // 0x5e1f80
   void FUN_005e1f90(bool value);                       // 0x5e1f90
-  void SetEnabled(bool value);                         // 0x5e2cc0
   void FUN_005e2890(Math::Rectangle_s005e_7830* out);             // 0x5e2890
   void SetArea(Math::Rectangle_s005e_7830 area);                  // 0x5e2960
   void SetState2();                                    // 0x5e3d40
   struct IconData* GetData();                          // 0x5e2d00
-  float GetLevel(bool scaled);                         // 0x5e2860
   int GetState();                                      // 0x5e1fc0
   IWindow_s005e_7830* GetWindow();                     // 0x7f54d0
 };
@@ -1251,9 +1254,9 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
     IconProp_s005e_71d0* prop = data ? data->GetProperty(0x4ac90b5) : 0;
     IconPropHolder_s005e_71d0* holder = prop ? prop->mpHolder : 0;
     if (holder)
-      v = mVerbIcons.mpBegin[i].mpObject->GetLevel(true) * holder->mScale;
+      v = ((SP::cSPEditorVerbIcon_s005e_2470*)mVerbIcons.mpBegin[i].mpObject)->GetLevel(true) * holder->mScale;
     else
-      v = mVerbIcons.mpBegin[i].mpObject->GetLevel(true);
+      v = ((SP::cSPEditorVerbIcon_s005e_2470*)mVerbIcons.mpBegin[i].mpObject)->GetLevel(true);
     level = level + v;
     changed = changed || animated;
     if (mVerbIcons.mpBegin[i].mpObject->GetState() == 1) {
@@ -1642,7 +1645,7 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
                         mAnimateIcons, mLayoutJustification, mIconsForceEnabled,
                         mIconsHaveChargeDials);
     icon->mField17c = mField11c;
-    icon->SetEnabled(mIsEnabled);
+    ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->SetEnabled(mIsEnabled);
     icon->FUN_005e1f90(mIgnoreKeyPress);
     if (mVerbIconAspectRatio == -1.0f) {
       mVerbIconAspectRatio = icon->FUN_005e1f80();

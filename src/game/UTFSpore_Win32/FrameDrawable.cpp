@@ -13,6 +13,11 @@ extern "C" char g_1485720[];
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/WinGrid.h"
 #include <intrin.h>
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -30,7 +35,6 @@ struct Ctx96 {
 namespace EA {
 namespace UTFWin {
 struct RenderContext_s0096_f3f0 {
-    RenderContext_s0096_f3f0* Begin2D(int mode);   // 0x0095bc10
     void End2D();                       // 0x0095bb20
 };  // namespace UTFWin
 }
@@ -129,7 +133,7 @@ namespace EA { namespace UTFWinControls {
 int FrameDrawable::CreateRenderables(UTFWin::RenderContext_s0096_f3f0* ctx, void* pRect)
 {
     UTFWin::RenderContext_s0096_f3f0* pRC = ctx;
-    void* p = pRC->Begin2D(0);
+    void* p = ((RenderCtx*)pRC)->Begin2D(0);
     (*(void(__fastcall**)(void*, int))((char*)*(void**)p + 4))(p, -1);
     FUN_0096f280(this, *(int*)pRect);
     return 0;

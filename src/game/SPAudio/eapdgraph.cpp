@@ -343,7 +343,7 @@ t_outlet* outlet_new(t_glist* owner, t_symbol* s, t_symbol* c);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_inlet*  FUN_00a617b0(t_gobj* y);
+t_inlet*  ENGINE_get_destroy_function(t_gobj* y);
 }
 }
 }
@@ -831,7 +831,7 @@ void canvas_resortinlets(t_glist* x)
                 break;
             y = *maxp;
             *maxp = 0;
-            EA::Audio::Eapd::FUN_00a4a1e0((EA::Audio::Eapd::t_object*)x, FUN_00a617b0(y));
+            EA::Audio::Eapd::FUN_00a4a1e0((EA::Audio::Eapd::t_object*)x, ENGINE_get_destroy_function(y));
         }
         EA::Audio::Eapd::freebytes(vec, ninlets * sizeof(*vec));
         if (x->gl_owner && glist_isvisible(x->gl_owner))
@@ -889,7 +889,7 @@ void canvas_resortoutlets(t_glist* x)
                 break;
             y = *maxp;
             *maxp = 0;
-            FUN_00a4a220(x, (t_outlet*)FUN_00a617b0(y));
+            FUN_00a4a220(x, (t_outlet*)ENGINE_get_destroy_function(y));
         }
         EA::Audio::Eapd::freebytes(vec, noutlets * sizeof(*vec));
         if (x->gl_owner && glist_isvisible(x->gl_owner))

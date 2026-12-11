@@ -11,6 +11,12 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
+    void deallocateChunk(void*, int, int);  // 0x0107db10
+};
+struct hkSolverInfo_s0108_2350 {  // defined in Havok/hkSolverInfo.cpp
+    void setTauAndDamping(float, float);  // 0x01082890
+};
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
@@ -114,7 +120,6 @@ struct hkThreadMemoryRaw {
     char* m_stackPrev;        // +0x24
     char* m_stackBase;        // +0x28
     char* m_stackEnd;         // +0x2c
-    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
 };
 static inline hkThreadMemoryRaw* hkThreadMemoryGet() { return (hkThreadMemoryRaw*)TlsGetValue(g_hkThreadMemoryTls_s010f_3460); }
 static inline char* hkAllocateStackChars(int n)
@@ -138,7 +143,7 @@ static inline void hkDeallocateStackChars(char* p)
 static inline void hkArrayDeallocate(void* data, int capacityAndFlags, int elemSize)
 {
     if (capacityAndFlags >= 0)
-        hkThreadMemoryGet()->deallocateChunk(data, (capacityAndFlags & 0x3fffffff) * elemSize, 0x14);
+        ((hkThreadMemory*)hkThreadMemoryGet())->deallocateChunk(data, (capacityAndFlags & 0x3fffffff) * elemSize, 0x14);
 }
 void hkString_memSet(void* dst, int value, int n);                       // 0x0107F470 (cdecl)
 __declspec(align(16)) struct hkVector4 { float x, y, z, w; };
@@ -168,7 +173,6 @@ struct hkSolverInfo_s010f_3460 {                    // 0x140 bytes
     float m_invNumSteps;                 // +0x130
     char pad134[0x140 - 0x134];
     hkSolverInfo_s010f_3460& operator=(const hkSolverInfo_s010f_3460& other);                  // 0x010F0260 (out of line)
-    void setTauAndDamping(float tau, float damping);                     // 0x01082890
 };
 struct hkConstraintSolverResources_s010f_3460 { char m_data[0x30]; };               // layout owned by hkConstraintSolverSetup
 void hkConstraintSolverResources_destruct(hkConstraintSolverResources_s010f_3460*); // 0x00C2E4E0 (empty body, `ret`)
@@ -566,7 +570,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
     solverInfo.m_globalAccelerationPerSubStep.z = 0.0f; solverInfo.m_globalAccelerationPerSubStep.w = 0.0f;
     solverInfo.m_globalAccelerationPerStep.x = 0.0f; solverInfo.m_globalAccelerationPerStep.y = 0.0f;
     solverInfo.m_globalAccelerationPerStep.z = 0.0f; solverInfo.m_globalAccelerationPerStep.w = 0.0f;
-    solverInfo.setTauAndDamping(0.5f, 1.4f);
+    ((hkSolverInfo_s0108_2350*)&solverInfo)->setTauAndDamping(0.5f, 1.4f);
 
     queryIn.m_substepDeltaTime = solverInfo.m_deltaTime;
     queryIn.m_substepInvDeltaTime = solverInfo.m_invDeltaTime;

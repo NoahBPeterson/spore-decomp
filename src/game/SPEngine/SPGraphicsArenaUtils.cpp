@@ -19,6 +19,9 @@ extern void  FUN_00c2e4e0();                                                    
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
 void operator delete[](void*);  // 0x00f47380
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using rw::core::arena::Arena;
 
@@ -28,7 +31,6 @@ typedef unsigned char  u8;
 extern u32   sub_928a30(u32, u32, int,int,int,int,int,int);   // create render object
 extern void* g_lightManager;                                  // 0x16c8b44
 struct LightMgr {
-    void Destroy(u32 p);
     u32 Create(u32 a, u32 b, int c, int d, int e, int f, int g, int h);
 };
 extern void  sub_11fb220(u32);                                // free
@@ -142,7 +144,7 @@ void DestroyRenderObjects(u32* arr)
     for (u32 i = 0; i < 4; ++i) {
         u32 p = arr[i];
         if (p != 0) {
-            ((LightMgr*)g_lightManager)->Destroy(p);
+            ((MemPool*)g_lightManager)->Release(p);
             arr[i] = 0;
         }
     }
@@ -155,7 +157,7 @@ void DestroySomeRenderObjects(u32* arr)
         if (i == 1 || i == 3) {
             u32 p = arr[i];
             if (p != 0) {
-                ((LightMgr*)g_lightManager)->Destroy(p);
+                ((MemPool*)g_lightManager)->Release(p);
                 arr[i] = 0;
             }
         }

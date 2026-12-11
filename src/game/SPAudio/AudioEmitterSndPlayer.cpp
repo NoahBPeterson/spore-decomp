@@ -24,6 +24,10 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "rw/audio/core/Voice.h"
 #include <math.h>
 #include <stddef.h>
+struct Key4_s00a2_8120;
+struct Sys_s00a2_8120 {  // defined in SPAudio/AudioSystem.cpp
+    void AddTextureRef(Key4_s00a2_8120*);  // 0x00a28a20
+};
 
 struct PlacementTagLocal {};
 inline void* __cdecl operator new(unsigned int, void* p, PlacementTagLocal) { return p; }
@@ -260,7 +264,6 @@ struct AudioSystemAT {
                                        void* resOut);                                              // +0x194
     virtual void ReleaseResourceCache(EA::ResourceMan::Resource* res);                             // +0x198
 
-    void AudioAssetKeyAddRef(const EA::ResourceMan::Key* key);                                     // 0x00a28a20
 };
 
 AudioSystemAT* __cdecl GetAudioSystemAT();                                                         // 0x00a206f0 (EA::Audio::GetSystemAT)
@@ -1240,7 +1243,7 @@ bool EmitterSndPlayer::Load()
     if (!streamed) return true;
 
     {
-        GetAudioSystemAT()->AudioAssetKeyAddRef(&key);
+        ((Sys_s00a2_8120*)GetAudioSystemAT())->AddTextureRef((Key4_s00a2_8120*)&key);
         key.mType = 0x42c9cbb;
 
         AudioSystemAT* sys4 = GetAudioSystemAT();

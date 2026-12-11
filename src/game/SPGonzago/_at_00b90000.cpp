@@ -35,6 +35,49 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct UintArray;
+class cCity_s00bf_4170;
+class cTool;
+struct CivObject;
+struct PlanetRecord;
+struct SVector3;
+struct wstr;
+namespace SP { struct cInt3; }
+namespace eastl { struct rbtree_node_base; }
+struct cCommunityEditor {  // defined in SPGonzago/_at_00bf0000.cpp
+    void ReduceCitiesOnPlanet(cCity_s00bf_4170*);  // 0x00bf4370
+    void RebuildCityFromTerrainSphere();  // 0x00bf4eb0
+    void CreateVehicleFromTerrainSphere();  // 0x00bf4fc0
+};
+struct VarMap {  // defined in SPEngine/SPArithmetica.cpp
+    float GetVar(char const*);  // 0x007f2590
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct cColorSet {  // defined in SPGonzago/_at_00b60000.cpp
+    void LoadNames(wstr*);  // 0x00b6f380
+};
+struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPPlanetModel.cpp
+    bool FindClosestWater(SVector3 const*, float, SVector3*);  // 0x00b8bb70
+};
+struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
+    int FUN_00bbe5f0(PlanetRecord*);  // 0x00bbe5f0
+};
+struct CStub {  // defined in SPGonzago/_at_00be0000.cpp
+    void FUN_00befc40(CivObject*);  // 0x00befc40
+};
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
+};
+namespace Simulator {
+struct cCityDisplayStrategy {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+    void RefreshCityObject(void*);  // 0x00ce8de0
+}; }
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
+    void SetKey(SP::cInt3 const*);  // 0x00ff0430
+}; }
 namespace SP { void* CreateCityObject(rw::math::fpu::Vector3Template<float, 0> const*, void*); }  // 0x00bd9d70
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct Quad16;
@@ -98,7 +141,7 @@ struct S {
   void  FUN_00b8f9b0(int* out);                                             // 0x00b8f9b0
   char  FUN_00b8fa40(void* stream);                                         // 0x00b8fa40
   char  FUN_00b8fad0(void* stream);                                         // 0x00b8fad0
-  char  FUN_00b8fb70();                                                     // 0x00b8fb70
+  char  IsAvailableInCurrentPlanet();                                                     // 0x00b8fb70
   int   FUN_00b8fbb0(void* src);                                            // 0x00b8fbb0
   void* FUN_00b8fdd0(void** out, TreeNode* pos, int* key);                  // 0x00b8fdd0
   void  FUN_00b8ff60();                                                     // 0x00b8ff60
@@ -225,7 +268,7 @@ struct NounManagerStub {
 };
 struct StarManagerStub { int FUN_00ba6d80(u32 id); };                    // 0x00ba6d80
 struct BannerStub      { char FUN_00bb9af0(int flag); };                 // 0x00bb9af0
-struct TerraformStub   { int FUN_00bbe5f0(int); };                       // 0x00bbe5f0
+struct TerraformStub   { };                       // 0x00bbe5f0
 struct Sub13C          { int FUN_00b8d8f0(); };                          // 0x00b8d8f0
 struct PlayerObj       { int FUN_00ff35d0(); };                          // 0x00ff35d0
 struct ArrayStub       { void FUN_00ff2d50(int index, int array); };      // 0x00ff2d50
@@ -345,7 +388,6 @@ struct cPlanetModel {
 };
 struct cTribeBase {
   char raw[0x200];
-  void* GetToolOfType(int t);                            // 0xc8f6e0
   void  ReserveToolsSlots(int n);                        // 0xc998c0
 };
 struct ListProvider {
@@ -353,7 +395,7 @@ struct ListProvider {
   void* GetPtrList();                                    // 0xc71010
 };
 struct Range { int* begin; int* end; };                  // {begin,end} pair
-struct UintArray { void* Self(); };                      // 0x572590
+struct UintArray { UintArray* Self(); };                      // 0x572590
 struct Elem {
   float* Pos();                                          // 0x6e64f0 (returns elem+4)
 };
@@ -599,7 +641,7 @@ struct S96600 { void fn(undefined4* param_2, undefined4* param_3); };
 struct S96710 { void fn(undefined4* param_2, undefined4* param_3); };
 struct S96820 { void fn(undefined4* param_2, int param_3, uint* param_4, char param_5); };
 struct S96560 { void ctorFrom(const void* src); };
-struct SRBTree { void DoNuke(void* child); };
+struct SRBTree { };
 struct S96f40 { void Notify(int n); };
 struct S970c0 { int fn(undefined4 param_2); };
 struct S97140 { int fn(undefined4* param_2, undefined4* param_3); };
@@ -939,7 +981,6 @@ struct cArithmeticaProgram {
     int mStorage[0x25];                        // 0x94 bytes
     void  Construct();                         // 0x007f1e60
     void  Reset();                             // 0x007f2500
-    float GetVar(const char* name);            // 0x007f2590
     void  Destroy();                           // 0x007f1d90
 };
 extern "C" bool __cdecl LoadArithmeticaFile_s00b9_bed0(void* a, void* b,
@@ -1612,7 +1653,6 @@ inline void ReleaseObj(Obj* o)
 }
 struct City;
 struct ModeObj {
-    void FUN_00ce8de0(City* c);                  // 0x00ce8de0
 };
 struct CivMode {
     char pad0[0x29];
@@ -1714,7 +1754,6 @@ struct FbMap {
 };
 struct Obj3c {
     uint32_t d[2];
-    void FUN_00b6f380(WStr* s);                   // 0x00b6f380
 };
 struct Civ {
 virtual void c0();
@@ -1743,11 +1782,7 @@ virtual void c17();
     FbMap f44;
     char pad2[0x8a - 0x48];
     char b8a;
-    void FUN_00befc40(Tribe* t);                  // 0x00befc40
     void FUN_00bebdd0(void* k);                   // 0x00bebdd0
-    void FUN_00bf4370(City* c);                   // 0x00bf4370
-    void FUN_00bf4eb0();                          // 0x00bf4eb0
-    void FUN_00bf4fc0();                          // 0x00bf4fc0
 };
 struct CityExtra {
     char pad0[0x108];
@@ -1790,7 +1825,7 @@ virtual void c17();
     char pad2[0x324 - 0x124];
     CityExtra* f324;
     CityHall* GetCityHall();                      // 0x00bd9b40
-    void FUN_00be73d0(int a, int b);              // 0x00be73d0
+    void F73d0(unsigned int, unsigned char);              // 0x00be73d0
     void FUN_00be8680(Vector3_s00b9_9ed0* p, float f, int pick, int a, int b, int c, int d, int mode, Quat* q, int e);   // 0x00be8680
 };
 struct Req {
@@ -1875,7 +1910,6 @@ struct FixedSlotVector
 };
 struct PlanetMgr {
     int  GetContinent(Vector3_s00b9_9ed0* pos);                              // 0x00b88590
-    bool FindClosestWater(Vector3_s00b9_9ed0* pos, float radius, Vector3_s00b9_9ed0* out); // 0x00b8bb70
 };
 PlanetMgr* PlanetModel_s00b9_9ed0();                                          // 0x00b3d350
 struct StarMgr {
@@ -1894,7 +1928,6 @@ struct SList {
     void SetElementAlignment(uint32_t alignment);  // 0x00fcc200
 };
 struct CityData {
-    void SetKey(Vector3_s00b9_9ed0* pos);                     // 0x00ff0430
     void SetWidth(void* value);                    // 0x009879d0
 };
 struct Entity {
@@ -2594,7 +2627,7 @@ int FUN_00b93550(void* arg0, char* self)
 
     int base = 2;
     if (have == 0)
-        base = ((TerraformStub*)SP_TerraformingManager())->FUN_00bbe5f0(0);
+        base = ((SimSelf*)SP_TerraformingManager())->FUN_00bbe5f0(0);
 
     float prod = (float)base * ratio;
     return RoundEven(prod);
@@ -3093,7 +3126,7 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
     int tt = g_1465a0c[off >> 2];
     if (toolEnable[tt] == 0)
       continue;
-    if (tribe->GetToolOfType(tt) != 0)
+    if (((cTribe*)tribe)->GetToolOfType(tt) != 0)
       continue;
     void* tool = (*VtPI(tribe, 0xb4))(tribe, tt);
     if (tool == 0)
@@ -3898,7 +3931,7 @@ int FUN_00b96940(int param_1, int param_2, int param_3)
         undefined4* puVar2 = *(undefined4**)(param_1 + 0x24);
         SRBTree* tree = (SRBTree*)(param_1 + 0x18);
         while (puVar2 != 0) {
-            tree->DoNuke((void*)puVar2[0]);
+            ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)puVar2[0]);
             undefined4* puVar1 = (undefined4*)puVar2[1];
             operator delete[](puVar2);
             puVar2 = puVar1;
@@ -4144,7 +4177,7 @@ void __stdcall FUN_00b970f0(uint param_1, uint param_2)
         undefined4* puVar2 = *(undefined4**)(param_1 + 0x24);
         SRBTree* tree = (SRBTree*)(param_1 + 0x18);
         while (puVar2 != 0) {
-            tree->DoNuke((void*)puVar2[0]);
+            ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)puVar2[0]);
             undefined4* puVar1 = (undefined4*)puVar2[1];
             operator delete[](puVar2);
             puVar2 = puVar1;
@@ -4559,24 +4592,24 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
             city = (City*)SP::CreateCityObject((rw::math::fpu::Vector3Template<float, 0> const*)&p, 0);
             city->SetType(type);
             civ = nm->GetPlayerCivilization();
-            civ->FUN_00befc40(tribe);
+            ((CStub*)civ)->FUN_00befc40((CivObject*)tribe);
             WStr name;
             SpeciesProfile* sp = tribe->GetSlot0(0);
             sp->GetUiName(&name);
-            civ->f3c.FUN_00b6f380(&name);
+            ((cColorSet*)&civ->f3c)->LoadNames((wstr*)&name);
             uint32_t key = 0xd;
             civ->f34.v0(civ->f44.find(key).node->value);
             civ->FUN_00bebdd0(&sp->animKey);
             civ->f34.v2(tribe->f34.v3());
-            city->FUN_00be73d0(FUN_00bef920(req->f28), 0);
-            civ->FUN_00bf4370(city);
+            city->F73d0(FUN_00bef920(req->f28), 0);
+            ((cCommunityEditor*)civ)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
             nm->FUN_00b21410(tribe);
             nm->FUN_00b21410(civ);
             civ->ApplyRequest(req);
             if (nm->FUN_00b20790(req) <= 4)
                 nm->FUN_00b23560(civ);
             city->FUN_00be8680(&p, f, pick, 0, 1, 0, 0, mode, rot, 1);
-            FUN_00b3d300()->GetPlayerCivilization()->FUN_00bf4eb0();
+            ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->RebuildCityFromTerrainSphere();
             CityHall* hall = city->GetCityHall();
             Iface* hf = &hall->f34;
             hf->v37(&FUN_00b3d300()->GetCurrentTerrainSphere()->at1150);
@@ -4598,17 +4631,17 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         WStr name;
         SpeciesProfile* sp = FUN_00401090_s00b9_9ed0()->GetAvatarProfile();
         sp->GetUiName(&name);
-        civ->f3c.FUN_00b6f380(&name);
+        ((cColorSet*)&civ->f3c)->LoadNames((wstr*)&name);
         uint32_t key = 0xd;
         civ->f34.v0(civ->f44.find(key).node->value);
         civ->FUN_00bebdd0(&sp->animKey);
-        city->FUN_00be73d0(FUN_00bef920(req->f28), 0);
-        civ->FUN_00bf4370(city);
+        city->F73d0(FUN_00bef920(req->f28), 0);
+        ((cCommunityEditor*)civ)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
         city->FUN_00be8680(pos, f, pick, 0, 1, 0, 0, mode, rot, 1);
         FUN_00b3d300()->RemoveNoun(FUN_00b993c0(req->id));
         req->id = -1;
     }
-    FUN_00b3d300()->GetPlayerCivilization()->FUN_00bf4fc0();
+    ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->CreateVehicleFromTerrainSphere();
     city->f324->b108 = 1;
     req->out = city->f324->f110[city->f324->f254];
     req->pos = Vector3_s00b9_9ed0(*pos);
@@ -4620,7 +4653,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     g_SimSingleton->FUN_00ae3230(1);
     uint32_t key2 = 0xb;
     city->f34.v0(civ->f44.find(key2).node->value);
-    FUN_00cf74c0()->FUN_00cf7500()->FUN_00ce8de0(city);
+    ((Simulator::cCityDisplayStrategy*)FUN_00cf74c0()->FUN_00cf7500())->RefreshCityObject(city);
     return city;
 }
 
@@ -4641,7 +4674,7 @@ void FUN_00b9a4d0(SelArg* arg)
             uint32_t alignment = FUN_00b6e050();
             arg->FUN_00c71030(index)->SetElementAlignment(alignment);
             CityData* data = *arg->FUN_00c71030(index)->m_city;
-            data->SetKey(entity->f34.v11());
+            ((SP::cCityData_s00fe_ff80*)data)->SetKey((SP::cInt3 const*)(entity->f34.v11()));
             void* value = FUN_00b93550(data, arg);
             if (value != 0) {
                 data->SetWidth(value);
@@ -4796,8 +4829,8 @@ void FUN_00b9a8d0(City* city, bool npc)
     info->mField0 = city->mField24;
 
     Vector3_s00b9_9ed0 water;
-    unsigned char found = (unsigned char)PlanetModel_s00b9_9ed0()->FindClosestWater(
-        city->f34.v11(), 70.0f, &water);
+    unsigned char found = (unsigned char)((cPlanetModel_s00b8_bb70*)PlanetModel_s00b9_9ed0())->FindClosestWater(
+        (SVector3 const*)(city->f34.v11()), 70.0f, (SVector3*)&water);
     info->mFlag31 = found;
     info->mField34 = (int)sMathRandom.RandomUint32Uniform(3);
     info->mField3c = StarManager()->FUN_00ba6630(0);
@@ -4819,10 +4852,10 @@ void __cdecl FUN_00b9bed0(void* arg)
     prog.Construct();                                                 // 0x7f1e60
     LoadArithmeticaFile_s00b9_bed0((void*)0xa1ed6e3c, (void*)0x24a4f5a, &prog);   // 0x7f2240
     prog.Reset();                                                     // 0x7f2500
-    float numTribes = prog.GetVar(kNumTribesNearWater);               // 0x7f2590
-    float minDist   = prog.GetVar(kMinDistToNeighborTribe);
-    float maxDist   = prog.GetVar(kMaxDistToNeighborTribe);
-    float maxSlope  = prog.GetVar(kMaxTribeLocationSlope);
+    float numTribes = ((VarMap*)&prog)->GetVar(kNumTribesNearWater);               // 0x7f2590
+    float minDist   = ((VarMap*)&prog)->GetVar(kMinDistToNeighborTribe);
+    float maxDist   = ((VarMap*)&prog)->GetVar(kMaxDistToNeighborTribe);
+    float maxSlope  = ((VarMap*)&prog)->GetVar(kMaxTribeLocationSlope);
 
     cSpawner* spawner = (cSpawner*)arg;
     Range_s00b9_bed0* list = spawner->GetSpawnList();                            // 0xc71010

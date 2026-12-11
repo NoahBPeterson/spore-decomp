@@ -27,6 +27,10 @@
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 void operator delete[](void*);  // 0x00f47380
+namespace nSPCreatureAnim {
+struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
+    bool Add(unsigned int, unsigned int, float, float);  // 0x0099c4a0
+}; }
 unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
 void AudioSetListener3v(int, float*);  // 0x009fbe50
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -315,7 +319,6 @@ struct DeformSlot {
 struct DeformEntries {
   uint32_t mCount;          // +0x00
   DeformSlot mSlots[8];     // +0x04 .. +0xa3
-  bool AddDeformEntry(unsigned long id, unsigned long value, float a, float b);  // 0x0099c4a0
 };
 
 struct PartCaps {
@@ -1158,7 +1161,7 @@ void BlockFieldCommand::ExecuteCap(cArguments* a)
 void BlockFieldCommand::ExecuteDeform(cArguments* a)
 {
     char const* const* v = a->MainArguments(2);
-    mpState->currentBlock->block_default_deforms.AddDeformEntry(
+    ((nSPCreatureAnim::ChannelAccum*)&mpState->currentBlock->block_default_deforms)->Add(
         mpParser->ParseInt(v[0]), 0, mpParser->ParseFloat(v[1]), 1.0f);
 }
 

@@ -12,6 +12,13 @@
 #include <math.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace EA { namespace Swarm {
+struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
+    int MapFindA(char const*);  // 0x00a6eaf0
+}; } }
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -53,7 +60,6 @@ struct cAppPropsFields  { void ctor(); };                                       
 struct cBlockCommandBaseHelper { void BaseOnRegister(void* parser, void* state); }; // 0x0083c780
 struct cTextFontUserData { void SetUserData(void* data); };                     // 0x00fd9450
 struct cEffectsParser {
-    int MapFindA(int id);                                                       // 0x00a6eaf0
     void* GetInheritedDescription(const char* const* args, int count, int typeId); // 0x00a6fae0
 };
 struct cDescInstaller {
@@ -236,7 +242,6 @@ struct cEffectString {                                // eastl::string16 at +0x1
     const wchar_t* mpBegin;                           // +0x00
     const wchar_t* mpEnd;                             // +0x04
     const wchar_t* mpCapacity;                        // +0x08
-    void assign(const char* first, const char* last); // 0x00454cb0
 };
 
 struct cTerrainDistributeCommand {                    // 0x124
@@ -589,7 +594,7 @@ void cTerrainSubCommand::ExecuteEffect(cArguments* args)
     const char* const* mainArgs = args->MainArguments(1);
     cTerrainDistributeUserData* data = mpData;
 
-    int id = data->mpEffectsParser->MapFindA(*(const int*)mainArgs);
+    int id = ((EA::Swarm::cEffectsParser*)data->mpEffectsParser)->MapFindA((char const*)(*(const int*)mainArgs));
 
     float lo = 0.0f;
     float hi = kFXMaxFloat;
@@ -721,7 +726,7 @@ void cTerrainDistributeCommand::Execute(cArguments* args)
     const char* const* argv = args->MainArguments(&count, 1, 3);
 
     const char* p = argv[0];
-    mString.assign(p, p + strlen(p));
+    ((BasicString*)&mString)->assign(p, p + strlen(p));
 
     mUserData.mDesc = SP::cTerrainDistributeDescription();
     if (count > 1) {

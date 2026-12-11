@@ -8,6 +8,9 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
 #include <xmmintrin.h>
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void AddPerspectiveCol(float);  // 0x0095ee40
+};
 
 // Filler vtable slots: each VP expands to one `virtual void _pN();` declaration,
 // VP4 to four of them.
@@ -60,7 +63,6 @@ struct IOwner {
 
 // A one-argument sink for a float value: Apply() pushes m10 through it.
 struct FloatSink {
-    void Set(float v);                                 // 0x0095ee40
 };
 
 struct FloatHolder {
@@ -224,7 +226,7 @@ bool IOwner::Process2(IObj* arg1, Arg2* arg2)
 namespace EA { namespace UTFWinControls {
 void FloatHolder::Apply(FloatSink* sink)
 {
-    sink->Set(m10);
+    ((Mat4*)sink)->AddPerspectiveCol(m10);
 }
 }}  // namespace EA::UTFWinControls
 

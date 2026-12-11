@@ -23,6 +23,19 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    void Resume();  // 0x006909b0
+}; }
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+struct GraphicsHandleMap {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
+    int erase(unsigned int*);  // 0x00762890
+};
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetViewOffsetArgs(float, float);  // 0x007c4ad0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct E28;
 E28* CopyRange28(E28*, E28*, E28*);  // 0x0076b9a0
@@ -160,7 +173,6 @@ extern "C" void __fastcall F_11f3130(void* vtable);   // 0x011f3130 add-ref vtab
 extern "C" void __fastcall F_11f3580(void* item);     // 0x011f3580 release
 extern "C" void __fastcall F_11f4e90(void* obj);      // 0x011f4e90 release
 struct Map262890 {
-    int erase(void* const* key);                        // 0x00762890
 };
 extern Map262890 g_1538ff0;                         // 0x01538ff0
 extern Map262890 g_1539010;                         // 0x01539010
@@ -502,7 +514,6 @@ struct cSPTransform_s0076_acd0 {
     Vec3 mTranslation;                  // +0x04
     float mScale;                       // +0x10
     float mRotation[9];                 // +0x14
-    void Build(float* out);             // 0x006b9440
 };
 struct CaptureCam76 {
     void CopyTransformOut(cSPTransform_s0076_acd0* xf);   // 0x007c40f0
@@ -969,7 +980,6 @@ struct CapViewer {
     void SetRaster(const void* key, int n);                // 0x007c4be0 (ret 8)
     void FUN_007c3c50(int n);                              // 0x007c3c50 (ret 4)
     void GetSize(float* w, float* h);                      // 0x007c40c0 (ret 8)
-    void SetOffset(float x, float y);                      // 0x007c4ad0 (ret 8)
 };
 struct CapTarget { PV2 PV virtual void Process(int a, int b, void* s, uint32_t c); };   // +0x0c
 struct EffectsMgr { PV8 PV8 virtual void SetXY(float a, float b); };                     // +0x40
@@ -1007,7 +1017,6 @@ struct JobObj {
     char pad8[0x10];
     int mF18;                // +0x18
     void FUN_0068f9b0(void* daf);                                                       // 0x0068f9b0 (ret 4)
-    void FUN_006909b0();                                                                // 0x006909b0
 };
 struct JobSvc { PV4 virtual void Create(JobObj** out); };                               // +0x10
 JobSvc* __cdecl GetJobSvc();                                                            // 0x0068f4d0
@@ -1327,7 +1336,7 @@ void __cdecl TeardownLightArrays(int count, void** arrays)
                 continue;
             F_11f3130(*(void**)item);                     // add-ref
             g_alloc_s0076_1dc0->Free(*(void**)item);
-            g_1538ff0.erase(&item);
+            ((GraphicsHandleMap*)&g_1538ff0)->erase((unsigned int*)&item);
             F_11f3580(item);                              // release
             g_alloc_s0076_1dc0->Free(item);
             if (seen.mpEnd == seen.mpCap) {
@@ -1338,7 +1347,7 @@ void __cdecl TeardownLightArrays(int count, void** arrays)
             }
         }
         void* obj8 = *(void**)((char*)arr + 8);
-        g_1539010.erase(&obj8);
+        ((GraphicsHandleMap*)&g_1539010)->erase((unsigned int*)&obj8);
         F_11f4e90(obj8);
         g_alloc_s0076_1dc0->Free(obj8);
         g_alloc_s0076_1dc0->Free(arr);
@@ -1822,7 +1831,7 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
         cam->CopyTransformOut(&xf);
         from = xf.mTranslation;
         float basis[16];                        // 4x4 basis the quaternion is read from
-        xf.Build(basis);
+        ((BasisM*)&xf)->Build(basis);
         float* quat = (float*)QuatFromBasis(&basis[8], basis, 0.0f);
         w = quat[3];
     }
@@ -2224,7 +2233,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 mViewer->GetSize(&fw, &fh);
                 fw = fw * g_two;
                 fh = fh * g_two;
-                mViewer->SetOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
+                ((cViewerOps*)mViewer)->SetViewOffsetArgs(-((fw * (float)j) / (float)(mTiles * wid1)),
                                    (fh * (float)i) / (float)(mTiles * hei1));
                 mViewer->FUN_007c3c50(7);
                 RENDER_PASS()
@@ -2290,7 +2299,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
             mJob->mF4 = 0;
             mJob->mF18 = 4;
             mJob->FUN_0068f9b0(rawDaf);
-            mJob->FUN_006909b0();
+            ((SP::cJob*)mJob)->Resume();
         } else {
             operator delete(big);
         }

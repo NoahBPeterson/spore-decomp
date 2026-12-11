@@ -15,6 +15,14 @@
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t kIntFormat[];                      // 0x013f01bc
 #include <math.h>
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
+    int GetNumTurrets() const;  // 0x00ff0760
+    int GetNumBuildings() const;  // 0x00ff0870
+}; }
+struct S {  // defined in SPGonzago/_at_00b80000.cpp
+    int FUN_00b8f860();  // 0x00b8f860
+};
 using SP::cPlanet;
 
 // ---- items of slice s00c602b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -78,7 +86,6 @@ struct cToolID {
 struct cTool {
     uint32_t pad00[0x7c / 4];
     int GetStackCount();            // 0x00a02d30
-    uint32_t FUN_00b8f860();        // 0x00b8f860 (the tool's key/id)
     bool FUN_00ac0c30();            // 0x00ac0c30
     bool FUN_00ac0c50();            // 0x00ac0c50
 };
@@ -241,8 +248,6 @@ struct Mission {
     void* FUN_00bfc5f0();
     char  FUN_00fe4180(int id);
     int   FUN_00ff0420();
-    int   FUN_00ff0870();
-    void  FUN_00ff0760();
     char  FUN_00c308e0(int arg);
     int   FUN_00c70fb0();
     void* FUN_005c65e0();
@@ -334,7 +339,7 @@ bool cSPMissionTerraform::IsStageOneComplete()
         cTool* pTool = (cTool*)pEntry->mInterface.Find(0x70a2863c);
         if (pTool == 0)
             continue;
-        uint32_t toolKey = pTool->FUN_00b8f860();
+        uint32_t toolKey = ((S*)pTool)->FUN_00b8f860();
         switch (toolKey) {
         case 0x29c388a:
             bToolB = true;
@@ -643,14 +648,14 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
                     int nc = (cities[1] - cities[0]) >> 2;
                     for (int j = 0; j < nc; j++) {
                         Mission* city = *(Mission**)(cities[0] + j * 4);
-                        int nb = city->FUN_00ff0870();
+                        int nb = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
                         char* link = *(char**)((char*)city + 0x7c) + 0x34;
                         for (int k = 0; k < nb; k++) {
                             if (*(int*)link == 0x018ea2cc)
                                 found = 1;
                             link += 0x38;
                         }
-                        city->FUN_00ff0760();
+                        ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
                     }
                 }
             }

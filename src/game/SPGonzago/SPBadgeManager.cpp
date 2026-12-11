@@ -13,6 +13,33 @@
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+class cSPSpaceToolData_s0104_e060;
+struct Key;
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
+struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
+    void Increment(bool);  // 0x00c755c0
+};
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
+};
+namespace SP {
+struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+    void CalcMaxTravelDistance();  // 0x00ffc6d0
+}; }
+namespace SP {
+struct cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+    void MarkNPCStores(bool);  // 0x01039b00
+}; }
+namespace SP {
+struct cSPSpaceTrading_s0103_c3a0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+    void ConsiderRareGroupRequest(unsigned int);  // 0x0103d360
+}; }
+struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp
+    bool CreateToolFromToolID(Key const*, cSPSpaceToolData_s0104_e060**);  // 0x0104e340
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -443,7 +470,7 @@ struct StageMap {           // map<uint32, uint32> at +0x48
 };
 struct IRef { virtual void v0(); virtual void Release(); };
 struct Tool { virtual void v0(); virtual void v1(); virtual void Release(); };   // release at +8
-struct ToolManager { bool CreateToolFromToolID(ResourceKey* id, Tool** out); };    // 0x104e340 ret 8
+struct ToolManager { };    // 0x104e340 ret 8
 struct Inventory {
 virtual void v00();
 virtual void v04();
@@ -487,7 +514,6 @@ virtual void v90();
 struct SubSystemData { char pad[0x1c]; uint32 badge; };
 struct SubSystem {
     char pad[0xc]; SubSystemData* data;
-    void Activate(int v);                                          // 0x7eb820 ret 4
 };
 struct SpaceGame {
     char pad[0x40];
@@ -496,20 +522,16 @@ struct SpaceGame {
     SubSystem* GetSubSystem(int v);                                   // 0x1005180 ret 4
 };
 struct TerrainSphere {
-    void Unlock(int v);                                         // 0xc755c0 ret 4
 };
 struct TerrainEditor { TerrainSphere* GetCurrentTerrainSphere(); };   // 0xf67d90
 struct MissionCardPanel { void RemoveBadgeCard(uint32 id); };   // 0xe15d30 ret 4
 struct EventLogT {
     uint32 PostFeedbackEvent(uint32 a, uint32 b, int c, int d, int e, int f);   // 0xdd8640 ret 0x18
-    void ModifyEventText(uint32 id, const wchar_t* text);                        // 0xdd6df0 ret 8
 };
 struct GMgr {
-    void OnBadgeUnlocked(uint32 badge);    // 0x103d360 ret 4
-    void SetMasterBadgeFlag(int v);        // 0x1039b00 ret 4
 };
 struct GNamed { uint32 Lookup(const char* name, int a, int b, int c, int d, int e); };   // 0xae0930 ret 0x18
-struct UFOSim { void CalcMaxTravelDistance(); };                  // 0xffc6d0
+struct UFOSim { };                  // 0xffc6d0
 struct Empire { char pad[0x58]; int archetype; };
 struct Achievements {
     void AutoTest(uint32 id, int v);                              // 0x676e90 ret 8
@@ -1175,7 +1197,7 @@ int __thiscall cSPBadgeManager::TestRequirement(uint32_t nRequirement)
 // @ 0x00fe5a20
 void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
 {
-    GetGMgr()->OnBadgeUnlocked(badge);
+    ((SP::cSPSpaceTrading_s0103_c3a0*)GetGMgr())->ConsiderRareGroupRequest(badge);
     TerrainSphere* sphere = ((TerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     mStatus[badge] = 1;
     if (!IsMasterBadgePart(badge))
@@ -1183,7 +1205,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     IPropList* list = mBadges[badge];
     SpaceGame* game = SpaceGameGet();
     SubSystem* sub = game->GetSubSystem(8);
-    sub->Activate(8);
+    ((SP::cTelemetryItem*)sub)->SetDataSize(8);
     sub->data->badge = badge;
     if (list) {
         uint32 prereq = 0;
@@ -1231,7 +1253,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
                     if (key.instanceID != kNullKey.instanceID || kNullKey.typeID != 0 || kNullKey.groupID != 0) {
                         if (!inv->HasTool(&key)) {
                             Tool* tool = 0;
-                            if (toolMgr->CreateToolFromToolID(&key, &tool))
+                            if (((cSPToolManager*)toolMgr)->CreateToolFromToolID((Key const*)&key, (cSPSpaceToolData_s0104_e060**)&tool))
                                 inv->AddTool(tool, 0, 1);
                             if (tool) tool->Release();
                         }
@@ -1243,7 +1265,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         if (list->GetProperty(0x5d25642, &p) && p->type == 1) {
             char* b = (char*)((p->flags & 0x30) ? *(char**)p : (char*)p);
             if (*b) {
-                sphere->Unlock(0);
+                ((cDepthCounter*)sphere)->Increment(0);
                 EventLog()->PostFeedbackEvent(0x544d10b3, 0x131a9f54, 0, 0, 1, 0);
             }
         }
@@ -1254,9 +1276,9 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         cString_s00fe_5a20 text;
         SP::GetPropertyAsText((SP::cPropertyList const*)list, 0x2cb2284, (SP::cString*)&text);
         uint32 evt = EventLog()->PostFeedbackEvent(0x6da7f9a3, 0x131a9f54, 0, 0, 1, 0);
-        EventLog()->ModifyEventText(evt, text.GetText());
+        ((cSPUIEventLog_s00dd_6a70*)EventLog())->ModifyEventText(evt, text.GetText());
     }
-    GetUFOSimulator()->CalcMaxTravelDistance();
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)GetUFOSimulator())->CalcMaxTravelDistance();
 
     StackMsg msg(badge);
     GetMessagingServer()->MessageSend(0x38cf2fc, &msg, 0);
@@ -1275,12 +1297,12 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     case 0xa9e986a3: index = 10; break;
     }
     if (index != 0) {
-        GetGMgr()->SetMasterBadgeFlag(1);
+        ((SP::cSPSpaceTrading*)GetGMgr())->MarkNPCStores(1);
         Z12 a = {0, 0, 0}, b = {0, 0, 0}, c = {0, 0, 0}, d = {0, 0, 0};
         FUN_00e39ab0(0x687b36a1, 0, &c, &b, 0, badge, &a, &d);
         FUN_00fe3d30(index, GetGNamed()->Lookup("SPG_MasterBadge", 1, 0, 0, 0, 0));
     } else {
-        GetGMgr()->SetMasterBadgeFlag(0);
+        ((SP::cSPSpaceTrading*)GetGMgr())->MarkNPCStores(0);
     }
     AchievementsController()->AutoTest(0xb379fbce, 1);
 

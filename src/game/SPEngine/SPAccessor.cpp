@@ -92,7 +92,7 @@ void ResourceManager(uint32_t param)
 }
 
 // @ 0x0080d710
-void __stdcall FUN_0080d710(void* a, int b, u8 c)
+void __stdcall SetHighlight(void* a, int b, u8 c)
 {
     u8 local[8];
     local[0] = c;

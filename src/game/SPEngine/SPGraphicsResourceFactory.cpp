@@ -51,7 +51,7 @@
 #include "SP/Accessor.h"
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
 void* FUN_00761650(int);  // 0x00761650
-void* FUN_00761840(int);  // 0x00761840
+void* CreateMesh(int);  // 0x00761840
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 bool SetCachingType(int, void*);  // 0x006ac040
 int tableLookup(unsigned short);  // 0x00778050
@@ -3394,7 +3394,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
             return false;
         uint32_t vb = *(uint32_t*)(*(uint32_t*)model->mVertexBuffers + vi * 4);
         uint32_t ib = *(uint32_t*)(*(uint32_t*)model->mIndexBuffers + mi * 4);
-        void* mesh = FUN_00761840(1);
+        void* mesh = CreateMesh(1);
         FUN_011f9670(mesh, 0, 0, (void*)vb);
         FUN_011f96e0(mesh, 0, (void*)ib);
         FUN_011f96b0(mesh, 0, *(uint32_t*)(ib + 8));

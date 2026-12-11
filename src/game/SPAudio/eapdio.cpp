@@ -155,7 +155,7 @@ void voutlet_free(TX* x)
 }  // namespace Eapd
 
 // @ 0x00a617b0
-int FUN_00a617b0(Obj_s00a6_17b0* p)
+int ENGINE_get_destroy_function(Obj_s00a6_17b0* p)
 {
     return p->mField2c;
 }

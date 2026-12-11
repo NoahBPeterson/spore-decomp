@@ -32,6 +32,32 @@ extern "C" char g_1667bae[];
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct IWindow;
+struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void clear();  // 0x007b1950
+};
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    void* GetCivilizationData();  // 0x00bd99e0
+};
+struct cSPUIRolloverRelationship {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+    void HideRelationshipRollover();  // 0x00e2a6c0
+};
+struct cSPUIRolloverCivRelationship_s00e2_d6a0 {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+    void ShowRelationshipRollover(IWindow*, int, int);  // 0x00e2d6a0
+};
+struct cSPSimulatorPlayerUFO_s00ff_d220 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+    void FUN_00ffd280();  // 0x00ffd280
+};
+struct cSPUISpace_s0106_78e0 {  // defined in SPGonzago/SPUISpace.cpp
+    void FUN_01068300();  // 0x01068300
+};
+struct cSPUISpaceTrading {  // defined in SPGonzago/SPUISpaceTrading.cpp
+    void Deactivate();  // 0x01075ef0
+};
+namespace SP {
+struct cSPUISpaceTrading_s0107_7470 {  // defined in SPGonzago/SPUISpaceTrading.cpp
+    void FUN_01077630();  // 0x01077630
+}; }
 void* FUN_010666a0();  // 0x010666a0
 struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
@@ -596,7 +622,6 @@ public:
 
     void SetCardsVisibility(bool flag);                          // 0x00e14c10
     void FUN_00e2f270();                                         // 0x00e2f270
-    void clear();                                                // 0x007b1950
 };
 class cSPUILayout_s00dd_30d0 {
 public:
@@ -660,7 +685,6 @@ class cCity {
 public:
     int  FUN_00bf0f40();                                     // 0x00bf0f40
     int  FUN_00bf1e20();                                     // 0x00bf1e20
-    const cRGB* FUN_00bd99e0();                              // 0x00bd99e0
     cCity* GetCivilization();                                // 0x00bd9bf0
 
     unsigned char mPad00[0x44];
@@ -669,7 +693,6 @@ public:
 };
 class cGlobalUI {
 public:
-    void FUN_01068300();                                     // 0x01068300
     unsigned char mPad00[0x224];
     cUIWindowFinder* mpFinder224;                            // +0x224
 };
@@ -1169,9 +1192,7 @@ struct cCommManager {
 };
 cCommManager* __cdecl CommManager_s00dd_4b20();                               // 0x00b3d4a0
 struct cSPUISpace {
-    void FUN_01077630();                                           // 0x01077630
     bool FUN_01075500();                                           // 0x01075500
-    void FUN_01075ef0();                                           // 0x01075ef0
 };
 struct cSPSimulatorSpaceGame {
     uint32_t pad00[6];                                             // +0x00
@@ -1180,7 +1201,6 @@ struct cSPSimulatorSpaceGame {
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet();                     // 0x01002bd0
 struct cUFOSimulator {
     void FUN_010019a0();                                           // 0x010019a0
-    void FUN_00ffd280();                                           // 0x00ffd280
 };
 cUFOSimulator* __cdecl GetUFOSimulator_s00dd_4b20();                          // 0x00ffbe50
 struct cAssetView {
@@ -1196,8 +1216,6 @@ struct cCivModeStrategy_s00dd_4b20 {
     cCivState* GetState();                                         // 0x00cf74f0
 };
 struct cSPUIRolloverCivRelationship {
-    void ShowRelationshipRollover(IWindow_s00dd_4b20* anchor, int empireId, int mode);  // 0x00e2d6a0
-    void HideRelationshipRollover();                               // 0x00e2a6c0
 };
 struct cTutorialMgrRel {
     uint8_t pad00[0x5a4];                                          // +0x00
@@ -2007,7 +2025,7 @@ void cSPUICommScreen_s00dd_30d0::Hide()
         FUN_0067cac0_s00dd_30d0()->SetFlag(1, 1);
 
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            FUN_010666a0_s00dd_30d0()->FUN_01068300();
+            ((cSPUISpace_s0106_78e0*)FUN_010666a0_s00dd_30d0())->FUN_01068300();
         }
 
         if (FUN_00b3d400_s00dd_30d0() != 0) {
@@ -2192,7 +2210,7 @@ void cSPUICommScreen_s00dd_30d0::SetCityInfoForWindow(cCity* city)
 
         cUIWindow* colorWin = mpLayout->FindWindowByID(0x6243260, 1);
         if (colorWin != 0) {
-            colorWin->FUN_00ac(ColorRGBToU32(city->FUN_00bd99e0()));
+            colorWin->FUN_00ac(ColorRGBToU32(((cCity_s00bd_91e0*)city)->GetCivilizationData()));
         }
 
         mpLayout->FindWindowByID(0x5dff098, 1)->SetState(1, 0);
@@ -2208,7 +2226,7 @@ void cSPUICommScreen_s00dd_30d0::SetCityInfoForWindow(cCity* city)
         cRBNode** res = mpCity->mTree44.find(&scratch.mpNode, scratch.mKey);
         panel->SetText((const void*)(*res)->mValue);
 
-        unsigned int color = ColorRGBToU32(city->FUN_00bd99e0());
+        unsigned int color = ColorRGBToU32(((cCity_s00bd_91e0*)city)->GetCivilizationData());
         main->vF0(0x2cf324c, 1)->FUN_005c(color);
 
         cUIWindow* last = mpLayout->FindWindowByID(0x4a4504f, 1);
@@ -2316,7 +2334,7 @@ void cSPUICommScreen_s00dd_30d0::Shutdown()
     }
 
     if (mp30 != 0) {
-        mp30->clear();
+        ((C20*)mp30)->clear();
         cUIWindow* p = mp30;
         if (p != 0) { mp30 = 0; p->Release(); }
     }
@@ -2894,8 +2912,8 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
                 if (commEvent) {
                     int empireId = commEvent->GetID();
                     if (empireId != -1 && empireId != GetPlayerEmpireID()) {
-                        TutorialManagerRel()->mpRollover->ShowRelationshipRollover(
-                            (IWindow_s00dd_4b20*)target, empireId, 1);
+                        ((cSPUIRolloverCivRelationship_s00e2_d6a0*)TutorialManagerRel()->mpRollover)->ShowRelationshipRollover(
+                            (IWindow*)((IWindow_s00dd_4b20*)target), empireId, 1);
                     }
                 }
             }
@@ -2911,7 +2929,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
             } else if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 cCommEvent* commEvent = CommManager_s00dd_4b20()->GetEvent();
                 if (commEvent && commEvent->GetID() != -1)
-                    TutorialManagerRel()->mpRollover->HideRelationshipRollover();
+                    ((cSPUIRolloverRelationship*)TutorialManagerRel()->mpRollover)->HideRelationshipRollover();
             }
         }
         break;
@@ -2936,7 +2954,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
             ok = FUN_00dd4950(GetActivePlanet(), &text);
         } else {
             RecordEvent2(0xe53b6408, GetRecorderState());
-            GetUFOSimulator_s00dd_4b20()->FUN_00ffd280();
+            ((cSPSimulatorPlayerUFO_s00ff_d220*)GetUFOSimulator_s00dd_4b20())->FUN_00ffd280();
             amount = SpaceEconomyTuning(economyKey, 0)->GetAmountB();
             moneyWindow = mpLayout->FindWindowByID(0x66fc590, true);
             ok = FUN_00dd2650(GetActivePlanet(), &text);
@@ -2977,7 +2995,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
     case 0x5dff098: {
         // Open the comm event for the current contact.
         if (SpaceGameGet()->mpSpace->FUN_01075500())
-            SpaceGameGet()->mpSpace->FUN_01075ef0();
+            ((cSPUISpaceTrading*)SpaceGameGet()->mpSpace)->Deactivate();
         ClearAttackRequest();
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         cPlanet* planet = GetActivePlanet();
@@ -2999,7 +3017,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
     case 0x5e4f778: {
         // Leave the comm event.
         if (SpaceGameGet()->mpSpace->FUN_01075500())
-            SpaceGameGet()->mpSpace->FUN_01075ef0();
+            ((cSPUISpaceTrading*)SpaceGameGet()->mpSpace)->Deactivate();
         ClearAttackRequest();
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         CommManager_s00dd_4b20()->CloseCommEvent();
@@ -3031,7 +3049,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         // Speaker / portrait panel refresh.
         IAudioSystem* audio = GetSystemAT();
         RecordEvent2(0x94271b42, audio ? audio->GetPatch() : 0);
-        SpaceGameGet()->mpSpace->FUN_01077630();
+        ((SP::cSPUISpaceTrading_s0107_7470*)SpaceGameGet()->mpSpace)->FUN_01077630();
         SetSpeakerText(gCommSpeakerText);
         mpLayout->FindWindowByID(0x5dff098, true)->SetFlag(1, true);
         mpLayout->FindWindowByID(0x5e4f778, true)->SetFlag(1, true);

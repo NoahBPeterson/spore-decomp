@@ -17,6 +17,9 @@
 #include "SP/cString.h"
 #include "EA/COM/AutoRefCount.h"
 void operator delete[](void*);  // 0x00f47380
+struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    bool FindHeaderByField(int, void*, int);  // 0x009420e0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -185,7 +188,6 @@ namespace Internet {
 class HTTPHeaders_s0060_a720 { public:
   void RemoveHeaderEntry(int fieldID, int index);                        // 0x00944ac0
   bool SetHeaderEntry(int fieldID, const char* pValue);                  // 0x00944db0
-  bool GetHeaderEntry(int fieldID, const char** ppValue, int index);     // 0x009420e0
 };  // namespace Internet
 }
 }
@@ -635,8 +637,8 @@ bool CookieHandler_s0060_a720::Filter(HTTPResponse* pResponse)
 {
   EA::Thread::AutoFutex lock(&mFutex);
   const char* pHeader;
-  for (int i = 0; pResponse->mHeaders.GetHeaderEntry(0x34, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
-  for (int i = 0; pResponse->mHeaders.GetHeaderEntry(0x35, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
+  for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x34, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
+  for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x35, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
   return true;
 }
 }}  // namespace SP::Pollen

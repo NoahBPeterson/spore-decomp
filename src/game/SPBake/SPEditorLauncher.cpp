@@ -7,6 +7,9 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/Editor/EditorLauncher.h"
 #include <math.h>
+struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
+    bool SetLocalCursor(unsigned int);  // 0x00801bb0
+};
 
 // ---- items of slice s00432f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Settings { uint32_t pad[15]; int* flags; bool Has(int i) { return flags[i] != 0; } };
@@ -487,7 +490,7 @@ public:
     uint32_t m38;          // +0x38
     uint32_t pad_3c;
 };
-struct cGameModeManager { void SetMode(uint32_t modeID); };                      // 0x00801BB0
+struct cGameModeManager { };                      // 0x00801BB0
 cGameModeManager* GameModeManager();                                             // 0x0067CAB0
 struct cTutorialFlags { void SetFlags(uint32_t propID, uint32_t mask, bool value); };   // 0x00676ED0
 cTutorialFlags* TutorialFlags();                                                 // 0x00675250
@@ -597,7 +600,7 @@ bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
     msg->mID   = 0xe11332;
     msg->mType = 0xdbdba1;
     server->PostMessage(msg->mID, msg, 0, 0);
-    GameModeManager()->SetMode(0x1003);
+    ((cSPUICursorManager*)GameModeManager())->SetLocalCursor(0x1003);
 
     int editorIndex = 0;
     switch ((int)pData->mConfig) {

@@ -18,6 +18,9 @@ extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
+struct Vec28 {  // defined in SPEngine/SPDataHelpers.cpp
+    void Reserve(unsigned int);  // 0x00687ab0
+};
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
@@ -110,7 +113,6 @@ struct EntryVec {                                // 0x15fea00
   Entry40* mpBegin;
   Entry40* mpEnd;
   void* mpCap;
-  void Grow(int n);                              // 0x687ab0
 };
 extern EntryVec g_entryVec;                      // 0x15fea00
 // ---- items of slice s00687c20 end
@@ -242,7 +244,7 @@ void ProfEnableAffinityMasks()
               int capped = (int)id;
               int bad = -1;
               if ((int)g_maxAddonID < (int)id) {
-                g_entryVec.Grow((int)id + 1);
+                ((Vec28*)&g_entryVec)->Reserve((int)id + 1);
                 g_maxAddonID = capped;
               }
               Entry40* eb = g_entryVec.mpBegin;

@@ -15,6 +15,24 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct cTerraformTuning {  // defined in SPGonzago/SPTerraformTuning.cpp
+    int GetMaxBuildingsForT1Colony();  // 0x01049e70
+    int GetMaxBuildingsForT2Colony();  // 0x01049eb0
+    int GetMaxBuildingsForT3Colony();  // 0x01049ef0
+};
+struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
+    void SetState(int);  // 0x00bfdfb0
+    void* FillPair(char*);  // 0x00bfe260
+};
+struct S {  // defined in SPGonzago/_at_00b80000.cpp
+    int FUN_00b8f860();  // 0x00b8f860
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    void* GetByFieldID();  // 0x00ba93b0
+};
+struct CubeMapBuffer {  // defined in SPTerrain/SPTerrainMap.cpp
+    void SetSize(int, int);  // 0x00f921d0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned int TerraDistClass(float, float);  // 0x00fc2080
 using SP::cPropertyList;
@@ -48,7 +66,6 @@ public:
     void* F_c745d0(int, void*);         // 0xc745d0
     void* F_8414c0();                   // 0x8414c0
     void  F_c80680(int, void*);         // 0xc80680
-    void  F_f921d0(int, int);           // 0xf921d0
     void  F_b2a750(unsigned);           // 0xb2a750 (SgHandler750::FUN_00b2a750, thiscall, ret 4)
     void  F_bbc870(void* out, int a, void* b, int c);   // 0xbbc870
     void  F_bbc540(void* out, void* p);                 // 0xbbc540  UpdateCargoSlots
@@ -77,7 +94,7 @@ public:
     void  FUN_00bbcf00(void* planet, float f2, float f3, int param_4);  // 0xbbcf00
     int*  FUN_00bbd0e0(int* node, int param_3, int** param_4);  // 0xbbd0e0
 };
-bool __cdecl FUN_00bbcd40(int param_1, int param_2);       // 0xbbcd40
+bool __cdecl CompareStarA(int param_1, int param_2);       // 0xbbcd40
 typedef bool (__cdecl *CmpFn)(int, int);
 void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp);   // 0xbbd180
 void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, CmpFn cmp);             // 0xbbd1f0
@@ -139,7 +156,6 @@ struct CombatTuning {
 };
 struct StarMgr {
     int  fn_885c90();              // 0x885c90
-    void* fn_00ba93b0();           // 0xba93b0
     float field_1bc;
 };
 extern "C" CombatTuning* FUN_01029940();  // SP::GetSpaceCombatTuning
@@ -199,9 +215,6 @@ struct PlanetRecord {
 extern "C" int  FUN_00bbd180_s00bb_e5f0(void* a, int b, int c, int d, void* e, void* f);
 extern "C" void FUN_00bbca30(void* out, int a, PlanetRecord* r);
 struct ViewTuning {
-    int getT1();   // 0x01049e70
-    int getT2();   // 0x01049eb0
-    int getT3();   // 0x01049ef0
 };
 struct ViewVector  { void dtor(); };                       // 0x00ae6970
 struct ViewRBTree  { void nuke(void* p); };                // 0x009a9600
@@ -228,7 +241,6 @@ struct RefObj2 { virtual void addRef(); virtual void release(); };
 struct ViewSpecies {
     void* FUN_00b3d420();     // 0x00b3d420
     void* FUN_00b90410();     // 0x00b90410
-    int   FUN_00b8f860();     // 0x00b8f860
 };
 extern "C" int FUN_00bbcda0(int a, PlanetRecord* r);
 struct SimSelf {
@@ -347,10 +359,8 @@ virtual void  v44();
     uint8_t   pad94[0x1ec - 0x94];
     int32_t   m1ec;                          // +0x1ec
 
-    void* FillPair(void* p);                 // 0x00bfe260
     void  FUN_00bfe220(void* p);             // 0x00bfe220
     void  FUN_00bff6e0(void* p);             // 0x00bff6e0
-    void  SetState(int s);                   // 0x00bfdfb0
     void  FUN_00bfeaf0(void* p);             // 0x00bfeaf0
 };
 struct OtherRec {
@@ -514,7 +524,7 @@ void TObj::FUN_00bbcb10(void* key, void* planet)
 }
 
 // @ 0x00bbcd40
-bool __cdecl FUN_00bbcd40(int param_1, int param_2)
+bool __cdecl CompareStarA(int param_1, int param_2)
 {
     return CountFaces(param_1) < CountFaces(param_2);
 }
@@ -613,7 +623,7 @@ void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, Cmp
 void __stdcall FUN_00bbd6c0(int* param_1)
 {
     TObj* hud = (TObj*)*(void**)((char*)SP::GamePlantManager() + 0x38);
-    hud->F_f921d0(0x80, 0);
+    ((CubeMapBuffer*)hud)->SetSize(0x80, 0);
     unsigned n = (unsigned)((param_1[1] - param_1[0]) >> 4);
     for (unsigned i = 0; i < n; i++) {
         char* e = (char*)param_1[0] + i * 0x10;
@@ -1013,7 +1023,7 @@ int TerraformingManager::unlocked_count(int param)
 
     if (av == other) {
         StarMgr* star2 = (StarMgr*)SP::StarManager();
-        if (sortval == ((AvatarObj*)star2->fn_00ba93b0())->fn_c30c60())
+        if (sortval == ((AvatarObj*)((cStarManager_s00ba_8830*)star2)->GetByFieldID())->fn_c30c60())
             return 3;
 
         float* cities = ((CityHolder*)((CityHolder*)param)->fn_b8de30())->GetCities();
@@ -1070,19 +1080,19 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
             cVar10 += 1;
         switch (cVar10) {
         case 0: return 1;
-        case 1: return ((ViewTuning*)FUN_01049a10())->getT1();
-        case 2: return ((ViewTuning*)FUN_01049a10())->getT2();
-        case 3: return ((ViewTuning*)FUN_01049a10())->getT3();
+        case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
+        case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
+        case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
         }
     }
 
     if ((record->flags2c & 0x800) != 0)
         return 1;
     int tier = ((ViewRecord*)record)->FUN_00bbce40();
-    if (tier == 1) return ((ViewTuning*)FUN_01049a10())->getT1();
-    if (tier == 2) return ((ViewTuning*)FUN_01049a10())->getT2();
+    if (tier == 1) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
+    if (tier == 2) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
     if (tier != 3) return 1;
-    return ((ViewTuning*)FUN_01049a10())->getT3();
+    return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
 }
 
 // @ 0x00bbe740
@@ -1325,7 +1335,7 @@ int SimSelf::FUN_00bbecc0(int* buildingId, PlanetRecord* record, int param_2, ui
         void* s1 = ((ViewSpecies*)e)->FUN_00b3d420();
         (void)s1;
         ((ViewSpecies*)e)->FUN_00b90410();
-        if (((ViewSpecies*)e)->FUN_00b8f860() == param_2)
+        if (((S*)e)->FUN_00b8f860() == param_2)
             ++matches;
     }
     ++matches;
@@ -1798,7 +1808,7 @@ void FUN_00bbfeb0(void* planet)
         Entry* node;
         if (raw != 0) {
             void** arr = *p;
-            node = (Entry*)raw->FillPair(arr[i]);
+            node = (Entry*)((cCommunity_s00bf_d9f0*)raw)->FillPair((char*)arr[i]);
         } else {
             node = 0;
         }
@@ -1828,7 +1838,7 @@ void FUN_00bbff40(void* planet)
             if (c->m1ec <= 3)
                 c->FUN_00bff6e0(c->v4c());
         } else {
-            c->SetState(o->mState);
+            ((cCommunity_s00bf_d9f0*)c)->SetState(o->mState);
         }
     }
 }

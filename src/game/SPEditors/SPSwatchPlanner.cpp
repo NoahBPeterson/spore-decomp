@@ -30,6 +30,15 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+    void AddBox(int);  // 0x005ed320
+    void ResetRollover();  // 0x005ed6c0
+}; }
+namespace SP {
+struct cSPPaletteSwatch_s005f_4310 {  // defined in SPEditors/SPSwatchStrategies.cpp
+    void SetShowCost(bool);  // 0x005f49a0
+}; }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 struct UIWindowInterface;
@@ -303,8 +312,6 @@ namespace SP {
 class cSPPaletteItemRollover_s005f_07e0 {
  public:
   void Setup(cSPPaletteItem_s005f_07e0* item, cSPPaletteInfo_s005f_07e0* info, cSPRolloverData* data, bool showCost);  // 0x005ee480
-  void SetMode(int mode);  // 0x005ed320
-  void Hide();             // 0x005ed6c0
   void SetPositionAndOffset(float x, float y, float offsetX, float offsetY);  // 0x008283a0
 };
 }
@@ -967,7 +974,6 @@ class cSPPaletteSwatch {  // 0x1c8 bytes, ctor 0x005f7380
   virtual void SetShowCostV(bool b);       // +0x38
   cSPPaletteSwatch();  // 0x005f7380
   void Init(const Key* key, IWindow* w, int a, uint32_t id, cSwatchItemInfo* info, cSPPaletteInfo* pi, bool flag);  // 0x005f4310
-  void SetShowCost(bool b);  // 0x005f49a0
   void FUN_005f2290(int a);  // 0x005f2290
   char padE[0x100 - 4];
   uint32_t m100;
@@ -1147,7 +1153,7 @@ void cSPSwatchPlanner::OnRollover()
         break;
     }
     rollover->Setup(mPaletteItem, mInfo, data, showCost);
-    rollover->SetMode(2);
+    ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->AddBox(2);
     const EA::RectT_s005f_07e0 area = mWinRoot->GetParent()->GetRealArea();
     rollover->SetPositionAndOffset(area.left, area.top, (area.right - area.left) + 25.0f, 0.0f);
   }
@@ -1163,7 +1169,7 @@ void cSPSwatchPlanner::OffRollover()
     return;
   UpdateButtonStatus();
   if (cSPPaletteItemRollover_s005f_07e0* rollover = SwatchManager()->GetSwatchRollover())
-    rollover->Hide();
+    ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->ResetRollover();
   cSPPaletteItemUI_s005f_07e0::OffRollover();
 }
 }  // namespace SP
@@ -1447,7 +1453,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
     cSPPaletteSwatch* const swatch = new ("Editor", 0, 0, 0, 0) cSPPaletteSwatch();
     mSwatch = swatch;
     swatch->Init(&info->mModelKey, swatchWin, a, 0xb2e18705, info, palInfo, true);
-    swatch->SetShowCost(mShowCost);
+    ((SP::cSPPaletteSwatch_s005f_4310*)swatch)->SetShowCost(mShowCost);
     swatch->SetShowCostV(mShowCost);
     swatch->FUN_005f2290(0);
     uint32_t kind = 0x71fa7d3f;

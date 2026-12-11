@@ -49,6 +49,10 @@ extern "C" char g_146c56c[];
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
@@ -690,7 +694,6 @@ struct SpatialPrefix {
     uint32_t pad60[5];                   // +0x60
     uint8_t  mbFlag_74;                  // +0x74
     uint8_t  pad75[0xa0 - 0x75];         // +0x75..+0x9f
-    void     Teardown() const;           // 0x00c8b2e0 (thiscall, ret 0)
 };
 struct Spatial {
     void**   vt;                         // +0x00
@@ -1303,7 +1306,7 @@ void __fastcall TP_RemoveOwner(TotemPole* pSelf)
             ((ReleaseFn)pVtbl[1])(pOwner);
         }
     }
-    pSelf->mSpatial.Teardown();
+    ((Simulator::cSpatialObject*)&pSelf->mSpatial)->sub_b2e0();
 }
 
 // @ 0x00c8df10

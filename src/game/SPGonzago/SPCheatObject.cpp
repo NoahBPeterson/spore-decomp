@@ -45,6 +45,11 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+struct IStreamB;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void Write(IStreamB*);  // 0x00b18590
+}; }
 namespace SP { class cGameInputManager; }
 namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 namespace EA { namespace Messaging { class Server; } }
@@ -144,7 +149,6 @@ class cGameData_s00bd_5ea0 : public IRef {
   uint GetPoliticalID() const;                            // 0x00804830
   uint GetNounID() const;                                 // vtable slot 0x20
   uint GetNounKey() const;                                // vtable slot 0x4c
-  void WriteData(void* s) const;                          // 0x00b18590
   void ReadData(void* s);                                 // 0x00b18600
   void WriteTagged(void* s);                              // 0x00bd6230
   void DtorBody();                                        // 0x00b184c0
@@ -346,7 +350,7 @@ void SP::cCheatObject::WriteBody(void* stream) const
 {
   cVarListSerializer_s00bd_5ea0 s;
   ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->WriteSpatial(stream);
-  ((cGameData_s00bd_5ea0*)this)->WriteData(stream);
+  ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)stream);
   s.ctor((void*)this, gVarTable_A, 0x1a80d26);
   s.Write(stream);
 }

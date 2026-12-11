@@ -149,7 +149,7 @@ void* __cdecl FUN_007617a0(int a)
 }
 
 // @ 0x00761840
-void* __cdecl FUN_00761840(int a)
+void* __cdecl CreateMesh(int a)
 {
     D2 d = FUN_007612c0(a);
     int local[4];

@@ -12,6 +12,12 @@
 #include "SP/cViewer.h"
 #include <math.h>
 #include <new>
+struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
+    int GetA();  // 0x004511f0
+};
+struct Y9c0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void Set(char);  // 0x0049c0f0
+};
 void KillSeti(int);  // 0x004a88d0
 
 // ---- items of slice s005b1e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -459,14 +465,12 @@ class cSPEditorBlock_s005b_2d90 {
   void SetSnapType(int type);                                      // 0x0044e7c0
   void GetPhysicsAABB(hkAabb_s005b_2d90& box, bool b);                        // 0x0044aaa0
   void SetParentTriangle(int triangleIndex, bool hitHull);         // 0x00451240
-  void SetIsOnGround(bool onGround);                               // 0x0049c0f0
   void SetUserOrientation(cSPMatrix3_s005b_2d90 orientation);                 // 0x0043ffa0
   int GetSymmetrySign();                                           // 0x0044f220
   int CalculateSymmetrySign();                                     // 0x0044f240
   void RemoveChild(cSPEditorBlock_s005b_2d90* child);                         // 0x00438a40
   void AddChild(cSPEditorBlock_s005b_2d90* child);                            // 0x00438700
   cSPVector3_s005b_2d90 GetTrianglePickDirection(bool b);                     // 0x00438120
-  int GetParentTriangle();                                         // 0x004511f0
   void RecordPosition(int triangle, cSPVector3_s005b_2d90 position, cSPVector3_s005b_2d90 direction, bool b);  // 0x004370a0
   void UpdateAfterMove();                                          // 0x0044ede0 (name guessed)
   void SetModelBasedOnSymmetrySign(int sign, bool a, bool b, bool c, bool d);  // 0x00439110
@@ -1130,7 +1134,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
           if (mBlock->mpSymmetricBlock)
             mBlock->mpSymmetricBlock->mIsOnGround = false;
         } else {
-          mBlock->SetIsOnGround(setOnGround);
+          ((Y9c0*)mBlock)->Set(setOnGround);
         }
         if (!mAlignFeedbackOn) {
           KillSeti(kPinningAlignOnFeedback);
@@ -1206,7 +1210,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
     recordPosition = needToRePin;
   }
   if (recordPosition)
-    mBlock->RecordPosition(mBlock->GetParentTriangle(), mBlock->mPosition,
+    mBlock->RecordPosition(((Block2*)mBlock)->GetA(), mBlock->mPosition,
                            mBlock->GetTrianglePickDirection(true), true);
 
   mBlock->UpdateAfterMove();

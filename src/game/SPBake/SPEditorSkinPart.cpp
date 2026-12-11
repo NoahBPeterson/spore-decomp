@@ -17,6 +17,14 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
+struct ParticleSelectEntry;
+struct SkinnerMesh {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DiscoverCharts();  // 0x0050a0a0
+    void PackAndRescaleCharts(float);  // 0x0050aac0
+};
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 
@@ -635,7 +643,7 @@ static inline void RenderThreadYield() {
 }
 struct VectorU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    bool empty();                                    // 0x00526430
+    bool empty() const;                                    // 0x00526430
 };
 struct BoneEntry { uint32_t f0; uint32_t f4; };      // 8-byte mBones element
 struct MeshElement {                                 // 0x8c-byte skin-mesh element
@@ -689,7 +697,6 @@ struct VectorIF {
     void* mpEnd;                                     // +0x04
     void* mpCapacity;                                // +0x08
     uint32_t mAllocator[2];                          // +0x0c
-    PairIF* FUN_00530c80(PairIF* first, PairIF* last);// 0x00530c80 erase(first, last)
 };
 }
 namespace SP {
@@ -725,8 +732,6 @@ struct MeshPaintTarget {                             // cSkinObject +0x34 (paint
     void FUN_00509450();                             // 0x00509450
     void FUN_005098a0();                             // 0x005098a0
     void FUN_00509b20();                             // 0x00509b20
-    void FUN_0050a0a0();                             // 0x0050a0a0
-    void FUN_0050aac0(float f);                      // 0x0050aac0
     void FUN_00508fd0();                             // 0x00508fd0
     void FUN_005087b0();                             // 0x005087b0 TangentBuilder::BuildTangents
 };
@@ -1138,17 +1143,17 @@ int SP::cSkinObject_s004c_b340::BuildBones()
         ++partCount;
     }
 
-    mesh->mVec30.FUN_00530c80((PairIF*)mesh->mVec30.mpBegin, (PairIF*)mesh->mVec30.mpEnd);
-    mesh->mVec124.FUN_00530c80((PairIF*)mesh->mVec124.mpBegin, (PairIF*)mesh->mVec124.mpEnd);
+    ((ParticleSelectVector*)&mesh->mVec30)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpEnd));
+    ((ParticleSelectVector*)&mesh->mVec124)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpEnd));
 
     if (!mesh->mVec58.empty()) {
         mesh->mState = 2;
-        mesh->FUN_0050a0a0();
+        ((SkinnerMesh*)mesh)->DiscoverCharts();
         mesh->mState = 0;
     }
     RenderThreadYield();
 
-    mesh->FUN_0050aac0(kSkinUVChartPadding);
+    ((SkinnerMesh*)mesh)->PackAndRescaleCharts(kSkinUVChartPadding);
     RenderThreadYield();
     mesh->FUN_005087b0();                             // TangentBuilder::BuildTangents
     RenderThreadYield();

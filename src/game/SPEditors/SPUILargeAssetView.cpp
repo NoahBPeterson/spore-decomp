@@ -9,6 +9,23 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+struct IItem;
+struct Params;
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    float GetFloatProperty(unsigned int) const;  // 0x006a2710
+}; }
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+struct Panel {  // defined in SPEditors/SPUIAssetVerbs.cpp
+    void Update(bool, Params const*, IItem*);  // 0x006571e0
+};
+struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
+    EA::UTFWin::IWindow* GetRootWindow();  // 0x00828100
+};
 struct UIWindowInterface;
 bool WalkAll(UIWindowInterface*);  // 0x008050b0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
@@ -42,7 +59,7 @@ struct cSPUILayout_s0066_afd0 {
     IWindow* FindWindowByID(unsigned id, int flag);   // 0x008105b0
 };
 void* __cdecl SP_AssetBrowser();                   // 0x00401030
-struct Prop { float* GetFloat(); };                // 0x0041ea70
+struct Prop { };                // 0x0041ea70
 extern float gF13eb960;   // 0x013eb960
 extern float gF13ef580;   // 0x013ef580
 extern int   gVt140075c;  // 0x0140075c
@@ -141,7 +158,6 @@ struct SpaceInv
 	void SetItem(void* item);                             // 0x00599BE0 (TraitSuperPowerRollover wrapper)
 	void SetActive();                                     // 0x00599530
 	void SetInactive();                                   // 0x00599560
-	void* GetRootWindow();                                // 0x00828100
 };
 void __cdecl SetWindowParent(void* w, void* root, int flag);   // 0x00808B20
 struct TextZoomName
@@ -159,7 +175,6 @@ struct FlagsObj   // flags at +4
 };
 struct DoorObj   // object at this+0x70
 {
-	void Poke(int a, int b, int c);   // 0x006571E0 (thiscall, ret 0xc)
 };
 struct KeyPanel;   // the 0x66d430 owner
 struct ObjHolder3c   // objects at this+0x3c / +0x40 (vtable +0x10 is used with 0 or 3 stack args)
@@ -407,7 +422,6 @@ struct cDirectPropertyList_s0066_daf0 {
     uint32_t pad[0x3c / 4];
     cDirectValues* mpValues;                                // +0x3C
     bool GetDescription(uint32_t propertyID);               // 006A25A0 0x006a25a0
-    float GetFloatProperty(uint32_t propertyID);            // 006A2710 0x006a2710
 };
 }
 namespace SP {
@@ -797,12 +811,12 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
             void* prop;
             char c = ((FnChrIP)VT(pi)[9])(pi, 0xc97f8ee9, &prop);
             if (c && *(int16_t*)((char*)prop + 0x12) == 0xd) {
-                float* f = ((Prop*)prop)->GetFloat();
+                float* f = ((EA::Variant*)prop)->GetFloat();
                 *(float*)((char*)this + 0x18) = *f;
             }
             c = ((FnChrIP)VT(pi)[9])(pi, 0x2034014d, &prop);
             if (c && *(int16_t*)((char*)prop + 0x12) == 0xd) {
-                float* f = ((Prop*)prop)->GetFloat();
+                float* f = ((EA::Variant*)prop)->GetFloat();
                 *(float*)((char*)this + 0x1c) = *f;
             }
         }
@@ -1301,7 +1315,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 				mp84->SetItem(item);
 				mp84->v8();
 				mp84->SetActive();
-				SetWindowParent(w, mp84->GetRootWindow(), 1);
+				SetWindowParent(w, ((cSPUIPropertyLayout*)mp84)->GetRootWindow(), 1);
 			}
 		}
 		return false;
@@ -1331,7 +1345,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			return true;
 		}
 		case 0x54acb9f1:
-			mp70->Poke(0, 0, 0);
+			((Panel*)mp70)->Update(0, 0, 0);
 			return false;
 		case 0x74d01473:
 		{
@@ -1652,7 +1666,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             mSwatch->SetActive(true);
             mSwatch->SetUpdating(0);
             mSwatch->SetEditorCameraController(1);
-            mSwatchZoom = gAppProperties->GetFloatProperty(0x678aff6);
+            mSwatchZoom = ((SP::cDirectPropertyList*)gAppProperties)->GetFloatProperty(0x678aff6);
             SetShaderParam(0x236, &mSwatchZoom, 1);
             if (!mSwatch->mIsAnimated) {
                 mWinBakingForeground->SetFlag(1, true);

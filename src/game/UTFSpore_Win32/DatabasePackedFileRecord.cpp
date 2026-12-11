@@ -12,6 +12,9 @@
 #include "EA/ResourceMan/PFIndexModifiable.h"
 #include "EA/ResourceMan/PFRecordInfo.h"
 #include "EA/ResourceMan/PFRecordWrite.h"
+struct PFRecordRead {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
+    char ReadSpan(void*, unsigned int, unsigned int);  // 0x008dc3f0
+};
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 
 // unnamed retail callees and globals (address in the comment)
@@ -57,7 +60,6 @@ struct PFRecordReadImpl {
     long     mnStreamRefCount;                     // +0x6c
 
     void  EnsureLoaded();                          // 0x008dc510
-    char  ReadSpan(void* dst, unsigned pos, unsigned len); // 0x008dc3f0
     void* GetBuffer();                             // 0x008dc5e0
     void  IStreamDestroy();                        // 0x008dca00
     bool  IStreamAddRef();                         // 0x008dca50
@@ -228,7 +230,7 @@ int PFRecordReadIstream::Read(void* buf, int len)
         else
             n = len;
         if (n != 0) {
-            if (!outer->ReadSpan(buf, pos, static_cast<unsigned>(n)))
+            if (!((PFRecordRead*)outer)->ReadSpan(buf, pos, static_cast<unsigned>(n)))
                 n = 0;
         }
         outer->mnPosition += n;

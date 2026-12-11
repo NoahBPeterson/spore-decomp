@@ -21,6 +21,9 @@ extern int gVertexFormats[12];         // 0x01634770
 #include <math.h>
 #include <stdlib.h>
 void operator delete[](void*);  // 0x00f47380
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
 void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
 int FUN_007c3af0(char const*);  // 0x007c3af0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
@@ -67,7 +70,6 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 // ---- items of slice s007a41c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EXT_6de350(...);
 struct PtrVecRaw {
-    void PushBackSlow(void* pos, const void* val);   // 0x006ec4a0
 };
 extern "C" void* EXT_720200(...);
 extern "C" void  EXT_762a00(...);
@@ -367,7 +369,7 @@ void cStaticBuffer::Flush()
       *(u32*)mVertexBuffers.mpEnd = mVecA.mUnk0c;
       mVertexBuffers.mpEnd = (MeshElement*)((char*)mVertexBuffers.mpEnd + 4);
     } else {
-      ((PtrVecRaw*)&mVertexBuffers)->PushBackSlow(mVertexBuffers.mpEnd, &mVecA.mUnk0c);
+      ((S8*)&mVertexBuffers)->m4a0((int*)mVertexBuffers.mpEnd, (int*)&mVecA.mUnk0c);
     }
     mVecA.mUnk0c = 0;
     mVecA.mUnk14 = 0;
@@ -380,7 +382,7 @@ void cStaticBuffer::Flush()
       *(u32*)mDrawVector.mpBegin = mUnk28;
       mDrawVector.mpBegin = (MeshElement*)((char*)mDrawVector.mpBegin + 4);
     } else {
-      ((PtrVecRaw*)&mDrawVector)->PushBackSlow(mDrawVector.mpBegin, &mUnk28);
+      ((S8*)&mDrawVector)->m4a0((int*)mDrawVector.mpBegin, (int*)&mUnk28);
     }
     mUnk28 = 0;
     mDrawVector.mpEnd = 0;

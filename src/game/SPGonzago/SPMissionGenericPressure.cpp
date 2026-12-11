@@ -17,6 +17,9 @@
 #include "SP/cSPMissionHappinessEvent.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
+};
 using SP::cHerd;
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -239,7 +242,6 @@ class cStarRecordRef {
 public:
     uint8_t       pad000[0x15c];
     tCivDataList  mCivDataList;                        // +0x15c
-    bool    FUN_00b8e040(uint32_t key);                // 0x00b8e040 loyalty booster present
     int32_t FUN_00b8de30();                            // 0x00b8de30 star record handle
     bool    FUN_00b8d970();                            // 0x00b8d970
     int32_t FUN_00b8dab0();                            // 0x00b8dab0
@@ -488,7 +490,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
     int32_t result = cSPMission_s00c5_62b0::Update(delta);
     if (result == 3) {
         int32_t required = mPressureTarget;
-        if (mpActivePlanet->mpStarRecord->FUN_00b8e040(g_placeloyaltyBooster)) {
+        if (((cPlanetModel_s00b8_d190*)mpActivePlanet->mpStarRecord)->FUN_00b8e040(g_placeloyaltyBooster)) {
             double scale = FUN_0107bcb0()->FUN_00fd9410();
             required = (int32_t)(int64_t)((double)(uint32_t)required * scale);
         }

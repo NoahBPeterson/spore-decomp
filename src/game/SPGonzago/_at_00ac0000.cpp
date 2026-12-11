@@ -32,6 +32,16 @@ extern "C" char g_15661a8[];
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 void operator delete[](void*);  // 0x00f47380
+struct City_s00d6_0ce0;
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct Deque {  // defined in SPGonzago/SPTribe.cpp
+    void FUN_00c92bd0(int**);  // 0x00c92bd0
+};
+struct Viz_s00d6_0ce0 {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void SetCity(City_s00d6_0ce0*);  // 0x00d60f00
+};
 float* FUN_00f9b050(float*, float*, float*);  // 0x00f9b050
 struct CCitizen;
 void SeedCitizenTool(CCitizen*);  // 0x00d576d0
@@ -455,7 +465,6 @@ struct ThiscallStub {
 };
 struct SlotMap {
     int* FUN_00ac0010(int** out);                   // 0xac0010
-    void FUN_00c92bd0(int** out);                   // 0xc92bd0
 };
 // ---- items of slice s00ac0180 end
 
@@ -554,7 +563,7 @@ struct Pair {                        // 0xc-byte element (vtable, byte, refcount
 struct PairIter {                    // by-value iterator: cl keeps it in its stack home (as NRefIter, 0x00ac95f0)
     Pair* mp;
 };
-struct CGVis { void SetCity(int c); };
+struct CGVis { };
 struct CT {
     char  pad0[0x20];
     float* mpSphereBegin;     // +0x20
@@ -734,7 +743,6 @@ struct String16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    void RangeInitialize(const wchar_t* p);                 // 0x00579a90
 };
 String16 __cdecl FUN_0093c5a0(const char* s, int len);   // EA::ConvertToString16
 static void destroy16(String16& s) {
@@ -1049,7 +1057,7 @@ bool InterObj::FUN_00ac0180(EntityArg* arg, int unused)
             return true;
         }
     } else {
-        ((SlotMap*)dq)->FUN_00c92bd0(&slot2);
+        ((Deque*)dq)->FUN_00c92bd0(&slot2);
     }
     ((void(__fastcall*)(void*))(*(void***)entity)[1])(entity);
     return true;
@@ -1470,8 +1478,8 @@ bool CT::FUN_00ac8df0(float* p)
 void CT::FUN_00ac8e90()
 {
     int saved = *(int*)((char*)mpA4 + 0xaf0);
-    ((CGVis*)mpA4)->SetCity(0);
-    ((CGVis*)mpA4)->SetCity(saved);
+    ((Viz_s00d6_0ce0*)mpA4)->SetCity(0);
+    ((Viz_s00d6_0ce0*)mpA4)->SetCity((City_s00d6_0ce0*)saved);
 }
 
 struct Vec2_8f00 {
@@ -2585,7 +2593,7 @@ char FUN_00acb1b0(int* obj, int p2, int p3)
         s.mpBegin = 0;
         s.mpEnd = 0;
         s.mpCapacity = 0;
-        s.RangeInitialize(0);
+        ((cWString*)&s)->RangeInitialize(0);
     }
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
@@ -2630,7 +2638,7 @@ char FUN_00acb340(int* obj, int p2, int* p3)
         s.mpBegin = 0;
         s.mpEnd = 0;
         s.mpCapacity = 0;
-        s.RangeInitialize(0);
+        ((cWString*)&s)->RangeInitialize(0);
     }
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
@@ -2841,7 +2849,7 @@ char FUN_00acbc10(int* obj, int p2, int p3)
         s.mpBegin = 0;
         s.mpEnd = 0;
         s.mpCapacity = 0;
-        s.RangeInitialize(0);
+        ((cWString*)&s)->RangeInitialize(0);
     }
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);

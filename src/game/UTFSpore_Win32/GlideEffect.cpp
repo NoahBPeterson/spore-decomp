@@ -1,3 +1,6 @@
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void Translate(float const*);  // 0x0095e890
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void* __fastcall FadeEffect_Ctor(void*);  // 0x00963db0
@@ -18,7 +21,6 @@ namespace UTFWinControls {
 int   __cdecl FUN_009512c0();                                                  // 0x009512c0
 
 struct FloatSink {
-    void Push(float* v);  // 0x0095e890
 };
 
 // Layout is partial: only the offsets this file touches are named (size 0x70).
@@ -66,7 +68,7 @@ void GlideEffect::Scale(void*, FloatSink* sink, float scale)
     local[0] = mScaleX * scale;
     local[1] = mScaleY * scale;
     local[2] = 0.0f;
-    sink->Push(local);
+    ((Mat4*)sink)->Translate(local);
 }
 
 // @ 0x00970060

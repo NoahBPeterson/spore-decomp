@@ -25,6 +25,14 @@ extern "C" char g_1473354[];
 #include <new>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct WKey;
+struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
+    void* FindOrAdd2(WKey const*);  // 0x00ba4520
+};
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    void* f5180(int);  // 0x01005180
+}; }
 bool FUN_00c7d090(void*, int*);  // 0x00c7d090
 namespace SP { class cPropertyList; }
 bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350
@@ -55,7 +63,6 @@ struct EaMap {
     char          mPad15[3];      // +0x15
     void* find(void* key);              // 0x00ba4e60  thiscall, ret 4
     void  find(void* out, void* key);   // 0x00c729b0  thiscall, ret 8
-    void* insert(void* key);            // 0x00ba4520  thiscall, ret 4
 };
 struct EaVec { void* begin; void* end; };  // two-pointer eastl vector
 inline bool KeyLess(const void* a, const void* b)
@@ -426,7 +433,7 @@ void     __fastcall cSPTimer_Start_00bc30f0(void*);
 void     __fastcall cSPTimer_Restart_00bc3130(void*);
 bool     __fastcall FUN_00c70a70_00(void*);
 float    __fastcall FUN_00c71d30_00(void*);
-struct SimGame     { void* f5180(int); };
+struct SimGame     { };
 struct CubeMapObj  { void FUN_00c70aa0(float); };
 struct CubeCell {                       // 0x54 bytes
     uint32_t pad00[8];                  // 0x00
@@ -512,7 +519,7 @@ void PlanetCls::FUN_00c73ff0()
                     r = m->end;
                 if (r == m->end)
                     ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
-                *(char*)m->insert(key) = 1;
+                *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
             }
         }
     }
@@ -528,7 +535,7 @@ void PlanetCls::FUN_00c74210(void* key)
     EaMap* m = &node->mMaps[2];
     if (!FUN_00c741a0(key))
         ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
-    *(char*)m->insert(key) = 1;
+    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
 }
 
 // @ 0x00c74280
@@ -552,7 +559,7 @@ void PlanetCls::FUN_00c74280()
             r = m->end;
         if (r == m->end)
             ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
-        *(char*)m->insert(obj->GetKey(0)) = 1;
+        *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)(obj->GetKey(0))) = 1;
     }
 }
 
@@ -566,7 +573,7 @@ void PlanetCls::FUN_00c74470(void* key)
     EaMap* m = &node->mMaps[3];
     if (!FUN_00c74400(key))
         ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
-    *(char*)m->insert(key) = 1;
+    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
 }
 
 // @ 0x00c744e0
@@ -1132,7 +1139,7 @@ void CS::FUN_00c7e2f0(char b)
         if (!FUN_00c70a70_00(h.mp4C))
             ((CubeMapObj*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
     }
-    ((SimGame*)SpaceGameGet_01002bd0())->f5180((int)(b == 0));
+    ((SP::cSPSimulatorSpaceGame*)SpaceGameGet_01002bd0())->f5180((int)(b == 0));
 }
 
 // @ 0x00c7e490

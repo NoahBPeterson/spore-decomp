@@ -20,6 +20,17 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+    void AddResourceNodes();  // 0x00b8bba0
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cPlanetModel; }
@@ -48,7 +59,6 @@ struct SpVec3 {
     Vector3* mBegin;                                          // +0x00
     Vector3* mEnd;                                            // +0x04
     Vector3* mCap;                                            // +0x08
-    Vector3* Erase(Vector3* first, Vector3* last);            // 0x0050f740
     void Reserve(i32 count);                                  // 0x00473890
     void DoInsertValue(Vector3* pos, const Vector3* v);       // 0x004b5ad0
 };
@@ -57,7 +67,6 @@ struct cSpatialObject {
     u8    pad_04[0x50 - 0x04];
     void  Ctor_00c89630();                                    // 0x00c89630
     void  Dtor_00c8a420();                                    // 0x00c8a420
-    void  Dtor_00c8b2e0();                                    // 0x00c8b2e0
     bool  Write(void* stream);                                // 0x00c88a90
     bool  Read(void* stream);                                 // 0x00c88b00
     void* Cast_00c884f0(i32 typeID);                          // 0x00c884f0
@@ -183,7 +192,6 @@ struct cInterCityRoad : cGameData {
     void  RemoveOwner_00c412f0();                             // 0x00c412f0
 };
 struct cCityDisplayStrategy {
-    void AddResourceNodes();                                  // 0x00b8bba0
 };
 struct StreamSub {
     void* GetIO() { return (**(void* (__thiscall**)(void*))(*(void***)this + 6))(this); }
@@ -370,7 +378,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
 bool __stdcall FUN_00c40d20(void* unused)
 {
     if (SP::PlanetModel() != 0)
-        ((cCityDisplayStrategy*)SP::PlanetModel())->AddResourceNodes();
+        ((cPlanetModel_s00b8_bb70*)SP::PlanetModel())->AddResourceNodes();
     return true;
 }
 
@@ -491,13 +499,13 @@ void cInterCityRoad::RemoveOwner_00c412f0()
         mpRef_120 = 0;
         r2->Release();
     }
-    mVec_128.Erase(mVec_128.mBegin, mVec_128.mEnd);
+    ((Vec12*)&mVec_128)->erase((T12*)mVec_128.mBegin, (T12*)mVec_128.mEnd);
     RelObj* r3 = mpOwner_2c;
     if (r3 != 0) {
         mpOwner_2c = 0;
         r3->Release();
     }
-    mSpatial.Dtor_00c8b2e0();
+    ((Simulator::cSpatialObject*)&mSpatial)->sub_b2e0();
 }
 
 // @ 0x00c41360

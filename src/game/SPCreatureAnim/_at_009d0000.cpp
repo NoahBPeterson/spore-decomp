@@ -21,6 +21,26 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
+struct PhaseGroup;
+namespace nSPCreatureAnim { struct RetailDynamicsFoot; }
+struct PhaseGroupVec {  // defined in SPCreatureAnim/creature.cpp
+    void DestroyValues(PhaseGroup*, PhaseGroup*);  // 0x009c3240
+};
+namespace nSPCreatureAnim {
+struct FootPair {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void BlendFeet(float*, float*, nSPCreatureAnim::RetailDynamicsFoot*, nSPCreatureAnim::RetailDynamicsFoot*, float, float, float*);  // 0x009cfb00
+}; }
+namespace nSPCreatureAnim {
+struct Host40 {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void ApplyVelocity(float*, void*, float);  // 0x009cfd40
+}; }
+namespace nSPCreatureAnim {
+struct HostBC {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void ComputeFootBounds(float*, float*, float*, float*, float*, float*);  // 0x009cfdc0
+}; }
+struct GaitChannel {  // defined in SPCreatureAnim/gait_record.cpp
+    bool ValidBlocks();  // 0x009de630
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double iat_floor(double);  // 0x011e0906
 typedef char gait_record_size_check[(sizeof(nSPCreatureAnim::gait_record) == 0x12c0) ? 1 : -1];
@@ -282,7 +302,6 @@ struct Src                                          // layout description handed
     void*       pac;                                // +0xac
     void*       pb0;                                // +0xb0
 
-    bool        WantsOffsets();                     // 0x009de630
 };
 struct Vec3
 {
@@ -757,8 +776,6 @@ struct Anim {
     void  m6700(float dt);                        // 0x009d6700
 };
 struct Host40_s009d_63e0 {                      // 0x30-byte element of Anim::p38
-    void BlendFeet(float* outPos, float* outQuat, void* footA, void* footB, float w, float w2, float* inQuat);   // 0x009cfb00 (ret 0x1c)
-    void ApplyVelocity(float* pos, float* quat, float dt);                                                      // 0x009cfd40 (ret 0xc)
 };
 void  __cdecl FUN_009c0860(void* a);
 // ---- items of slice s009d63e0 end
@@ -861,7 +878,6 @@ static inline float Sq2(float dx, float dz) { return dz * dz + dx * dx; }
 static inline void SortA(u32* b, u32* e, EmptyPred pr) { SortRangeA(b, e, MakePred(pr)); }
 static inline void SortB(u32* b, u32* e, EmptyPred pr) { SortRangeB(b, e, MakePred(pr)); }
 struct ItemOps {
-    void Query(float* a, float* b, float* c, float* d, float* e, float* f);   // 0x9cfdc0
     void Update();                                                            // 0x9d0b10
 };
 // ---- items of slice s009d75b0 end
@@ -1131,7 +1147,6 @@ struct PhaseVec {
     Elem* mpBegin;
     Elem* mpEnd;
     Elem* mpCap;
-    void DoDestroyValues(Elem* first, Elem* last);   // 0x009c3240
     void Grow(Elem* pos, const Elem* value);         // 0x009dada0
 };
 struct U32Vec {
@@ -1744,7 +1759,7 @@ void Layout::Apply(Src* s)
                 if ((int)limit <= (int)idx)
                     break;
                 uint8_t* e = g->items[i];
-                if (gAtlasOffsetsEnabled == 0 || s->WantsOffsets() == false)
+                if (gAtlasOffsetsEnabled == 0 || ((GaitChannel*)s)->ValidBlocks() == false)
                 {
                     *(float*)(e + 0x60) = 0.0f;
                     *(void**)(e + 0x64) = 0;
@@ -2772,13 +2787,13 @@ void Anim::m63e0(float dt)
         float quat[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
         if (b4 < (char*)i0c && (char*)i0c < e8) {
             Host40_s009d_63e0* h = (Host40_s009d_63e0*)(p38 + (unsigned)i0c * 0x30);
-            h->BlendFeet(pos, quat, a0, a1, dist, f0, dir);
-            h->ApplyVelocity(pos, quat, dt);
+            ((nSPCreatureAnim::FootPair*)h)->BlendFeet(pos, quat, (nSPCreatureAnim::RetailDynamicsFoot*)a0, (nSPCreatureAnim::RetailDynamicsFoot*)a1, dist, f0, dir);
+            ((nSPCreatureAnim::Host40*)h)->ApplyVelocity(pos, quat, dt);
         }
         if (mid != (unsigned)i0c) {
             Host40_s009d_63e0* h = (Host40_s009d_63e0*)(p38 + mid * 0x30);
-            h->BlendFeet(pos, quat, a0, a1, dist, f0, dir);
-            h->ApplyVelocity(pos, quat, dt);
+            ((nSPCreatureAnim::FootPair*)h)->BlendFeet(pos, quat, (nSPCreatureAnim::RetailDynamicsFoot*)a0, (nSPCreatureAnim::RetailDynamicsFoot*)a1, dist, f0, dir);
+            ((nSPCreatureAnim::Host40*)h)->ApplyVelocity(pos, quat, dt);
         }
     }
     if (g_15509f0 != 0 && obj[0x168c] != 0) {
@@ -3276,7 +3291,7 @@ void __fastcall GaitSorter_SortAll(GaitSorter* self)
             Item* it = (Item*)((char*)items->b + off);
             int n = it->v.e - it->v.b;
             float fa, fb, f0, f1, f2, f3;
-            ((ItemOps*)it)->Query(&fa, &fb, &f0, &f1, &f2, &f3);
+            ((nSPCreatureAnim::HostBC*)it)->ComputeFootBounds(&fa, &fb, &f0, &f1, &f2, &f3);
             ((ItemOps*)it)->Update();
             switch (n) {
             case 0:
@@ -4070,7 +4085,7 @@ void Anim_s009d_a640::A270()
     Elem* begin = v->mpBegin;
     Elem* end = v->mpEnd;
     void* r = FUN_009d9ce0(end, end, begin);
-    v->DoDestroyValues((Elem*)r, v->mpEnd);
+    ((PhaseGroupVec*)v)->DestroyValues((PhaseGroup*)((Elem*)r), (PhaseGroup*)v->mpEnd);
     long x = (long)((char*)end - (char*)begin);
     v->mpEnd = (Elem*)((char*)v->mpEnd - x / 0x104 * 0x104);
 }

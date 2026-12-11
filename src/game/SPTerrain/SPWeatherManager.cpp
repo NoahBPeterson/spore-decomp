@@ -23,6 +23,9 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
+struct PropWatcher {  // defined in SPEngine/SPAppSystem.cpp
+    bool Check();  // 0x007e66a0
+};
 
 using EA::Swarm::cBoundingBox;
 using EA::Swarm::cIMap;
@@ -141,7 +144,6 @@ struct cWeatherPropInt {
     int32_t mPropertyID;     // +0x0c
 
     void Bind(void* pList);  // 0x007e6720
-    bool Check();            // 0x007e66a0
 };
 
 struct cWeatherPropBool {
@@ -772,7 +774,7 @@ void cWeatherManager::Update(unsigned int arg)
 {
     cWeatherPropInt* propLevel = reinterpret_cast<cWeatherPropInt*>(mWeatherLevel);
     bool flag;
-    if (propLevel->Check() || !mEffectsStarted)
+    if (((PropWatcher*)propLevel)->Check() || !mEffectsStarted)
         flag = true;
     else
         flag = false;

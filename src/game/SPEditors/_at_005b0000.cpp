@@ -28,6 +28,25 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+    bool F_43bbc0(int);  // 0x0043bbc0
+}; }
+namespace SP {
+struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
+    float F_43f250();  // 0x0043f250
+}; }
+struct Y9c0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void Set(char);  // 0x0049c0f0
+};
+namespace SP {
+struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void NumberBlocks();  // 0x004ad4e0
+}; }
+namespace SP {
+struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
+    void SetFlag(bool, int);  // 0x005d1600
+}; }
 struct BlockVector_s004a_6690;
 struct cSPEditorBlock_s004a_6690;
 void AssignCollisionGroups(cSPEditorBlock_s004a_6690*, BlockVector_s004a_6690*, int, int, bool);  // 0x004a6690
@@ -83,7 +102,6 @@ struct cSPEditorBlock {
   float* mField3F0;                   // +0x3f0
   char pad_3f4[0xdc8 - 0x3f4];
   uint32_t mFlagsDC8;                 // +0xdc8
-  float F_43f250();                   // 0x43f250
   float F4d0();                       // 0x43f4d0
   BBox  GetBBox(int a, bool b, int c); // 0x44ae00
 };
@@ -280,7 +298,6 @@ class cSPEditorSpine_s005b_7460 {
   void MoveBlock(cSPEditorBlock_s005b_7460* block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);   // FUN_005d3010
   void StartDrag(cSPEditorBlock_s005b_7460** block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);  // FUN_005d43d0
   void Drag(cSPEditorBlock_s005b_7460** block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);       // FUN_005d4630
-  void Rebuild(bool a, bool b);                                              // FUN_005d1600
   cSPEditorSpinePart* GetPart(cSPEditorBlock_s005b_7460* block);                        // FUN_005ce270
   cSPEditorBlock_s005b_7460* GetFrontNext();                                            // FUN_005ce250
   cSPEditorBlock_s005b_7460* GetBackNext();                                             // FUN_005ce260
@@ -526,8 +543,6 @@ class cSPEditorBlock_s005b_c0f0 {
   unsigned int mFlagsB;                         // +0xdcc
 
   void SetPosition(const cSPVector3_s005b_c0f0& pos, bool notify);   // 0x00448e90
-  void SetIsOnGround(bool onGround);                      // 0x0049c0f0
-  bool Unk43bbc0(int a);                                  // 0x0043bbc0
   bool NeedPostUpdate();                                  // 0x00435c80
 };
 }
@@ -947,7 +962,6 @@ class cSPEditorPhysicsWorld_s005b_a320 { public:
 namespace SP {
 class cSPEditorModel_s005b_a320 { public:
     cSPEditorPhysicsWorld_s005b_a320* GetPhysicsWorld();   // 0x004ad450
-    void NumberBlocks();                        // 0x004ad4e0
     float GetGridSize();                        // 0x004adaa0 (returns +0x38)
 };
 }
@@ -1197,7 +1211,7 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
       float L[3];
       if (found) {
         block->mField3EC->v24(L);
-        float f = block->F_43f250();
+        float f = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
         FUN_005b1130(L[0], L[1], L[2], f);
       } else {
         block->mField3EC->v24(L);
@@ -1205,7 +1219,7 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
         E[0] = block->mField3F0[3];
         E[1] = block->mField3F0[4];
         E[2] = block->mField3F0[5];
-        float f6 = block->F_43f250();
+        float f6 = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
         float f7 = block->F4d0();
         FUN_005b1310(L[0], L[1], L[2], f6, E[0], E[1], E[2], f7);
       }
@@ -1326,7 +1340,7 @@ bool cSPEditorManipulationSpine::DoOnMouseDown(int button, float x, float y, int
     origin = mMouseOffset + origin;
     mSpine->StartDrag(&mBlock, origin, dir);
     model->SetDirty(true);
-    mSpine->Rebuild(true, true);
+    ((SP::cSpine75*)mSpine)->SetFlag(true, true);
   }
   return false;
 }
@@ -1445,7 +1459,7 @@ hkRigidBody_s005b_a320* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
             start.z = pModel->GetGridSize() * 0.05f + start.z;
             cSPVector3_s005b_a320 down = -kSPUpAxis;
             cSPEditorModel_s005b_a320* model = block->mEditorModel;
-            model->NumberBlocks();
+            ((SP::cSPEditorModel_s004a_c610*)model)->NumberBlocks();
             hkRigidBody_s005b_a320* rb = block->mpRigidBody;
             if (rb == 0)
                 return 0;
@@ -1507,7 +1521,7 @@ hkRigidBody_s005b_a320* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
                         }
                     }
                 }
-                model->NumberBlocks();
+                ((SP::cSPEditorModel_s004a_c610*)model)->NumberBlocks();
                 rb->setPosition(savedPosition);
                 if (found && foundBody && foundBody != rb) {
                     *outPosition = foundPosition;
@@ -1571,7 +1585,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
     int socket = MoveBlockStacking(block, &mPileList, origin, dir);
     if (model) {
       if (socket == 0 || model->GetPhysicsWorld()->mpFloorBody != (void*)socket) {
-        block->SetIsOnGround(false);
+        ((Y9c0*)block)->Set(false);
       } else {
         block->mbOnFloor = 1;
         if (block->mpSymmetric)
@@ -1587,7 +1601,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
     mPosition = block->mPosition;
 
     if (!positioned) {
-      bool flagC = block->Unk43bbc0(0);
+      bool flagC = ((SP::cSPEditorBlock_s0043_bbc0*)block)->F_43bbc0(0);
       cSPMatrix3 outRot;
       float score = GetAlignmentPosition(block, &mPileList, startPos, block->mBaseOrientation,
                                         &mPosition, &outRot, &flagC, 1, block->mBaseOrientation);
@@ -1605,7 +1619,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
         block->SetPosition(startPos, true);
       } else {
         block->SetPosition(mPosition, true);
-        block->SetIsOnGround(flagC);
+        ((Y9c0*)block)->Set(flagC);
       }
     }
 

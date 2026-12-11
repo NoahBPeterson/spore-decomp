@@ -12,6 +12,9 @@
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
 void operator delete[](void*);  // 0x00f47380
+struct WString {  // defined in SPGonzago/_at_00420000.cpp
+    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
 namespace EA { namespace ResourceMan { class Key; } }
@@ -90,7 +93,6 @@ struct WStr {
   void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
   void AppendSz(const wchar_t* s);                     // 0x005c3d90
   unsigned Find(const wchar_t* s, unsigned pos) const; // 0x00608340
-  void Erase(unsigned pos, unsigned n);                // 0x004228e0
   int Insert(int a, int b);                            // 0x0067bbf0
   int Forward(int a, int b);                           // 0x0067b030
 };
@@ -819,8 +821,8 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
     if (pos != static_cast<unsigned>(-1)) {
       s2.Assign(s1.mpBegin, s1.mpEnd);
       bSplit = (s2.mpBegin[0] == 0xffff);
-      s1.Erase(pos, static_cast<unsigned>(s1.mpEnd - s1.mpBegin));
-      s2.Erase(0, pos + 10);
+      ((WString*)&s1)->Erase(pos, static_cast<unsigned>(s1.mpEnd - s1.mpBegin));
+      ((WString*)&s2)->Erase(0, pos + 10);
       if (bSplit) s2.Insert(reinterpret_cast<int>(s2.mpBegin), 0xffff);
       bSplit = true;
     }

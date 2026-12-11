@@ -17,6 +17,17 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+namespace eastl { struct rbtree_node_base; }
+struct MatX {  // defined in SPEngine/_at_006b0000.cpp
+    void Rotate(float);  // 0x006b9050
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace EA { namespace Swarm {
+struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
+    int MapFindB(char const*, int);  // 0x00a6eb60
+}; } }
 struct S68;
 S68* CopyRange1320(S68*, S68*, S68*);  // 0x007d1320
 struct S2C;
@@ -159,7 +170,6 @@ namespace EA { namespace Swarm {
 class cEffectsParser {
 public:
     long long MapFindC(const char* s, int idx);   // 0x00a6ebd0
-    int LookupMeta(const char* s, int idx);       // 0x00a6eb60
     ::cGameModelDescription* GetInheritedA(const char* const* av, int count, int which);   // 0x00a6f090
 };
 } }
@@ -563,7 +573,6 @@ struct cXform {
     float    mScale;
     float    mRot[9];
     void RotateZ(float a);
-    void RotateY(float a);
     void PreRotateX(float a);
     cXform* Assign(const cXform* o);   // 0x00537dc0
     void PreScaleBy(float s) {
@@ -598,7 +607,6 @@ struct cRBT {
     uint32_t mnSize;
     uint32_t mAllocator;
     void Insert(MapEntry* out, const int* key, RbTag4 tag);   // 0x007d0850
-    void Nuke(void* sub);                                       // 0x009a9600
     cRBT& operator=(const cRBT& o) { return FUN_007d0b80(this, 0, &o); }   // thiscall, ret 4
 };
 struct cSplitTxf {
@@ -646,7 +654,7 @@ struct cSplitTxf {
     __forceinline ~cSplitTxf() {
         void** node = (void**)map.mAnchor.mpNodeParent;
         while (node) {
-            map.Nuke(*node);
+            ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)(*node));
             void** next = (void**)node[1];
             operator delete[](node);
             node = next;
@@ -1602,7 +1610,7 @@ void cGameModelSplitCommand::Execute(cArguments& args)
     case 1:
         if (count < 3)
             throw EA::ArgScript::cError("Either meta particle or at least one split index unspecified");
-        txf.mCount = mState->mKernelParser->LookupMeta(av[1], 2);
+        txf.mCount = ((EA::Swarm::cEffectsParser*)mState->mKernelParser)->MapFindB(av[1], 2);
         if (txf.mCount < 0)
             throw EA::ArgScript::cError("Unknown meta particle: %s", av[1]);
         for (i = 2; i < count; ++i) {
@@ -1626,18 +1634,18 @@ void cGameModelSplitCommand::Execute(cArguments& args)
     parg = args.OptionArguments("rotateZ", 1);
     if (parg) txf.xf.RotateZ(SPLIT_ANGLE(parg[0]));
     parg = args.OptionArguments("rotateY", 1);
-    if (parg) txf.xf.RotateY(SPLIT_ANGLE(parg[0]));
+    if (parg) ((MatX*)&txf.xf)->Rotate(SPLIT_ANGLE(parg[0]));
     parg = args.OptionArguments("rotateX", 1);
     if (parg) txf.xf.PreRotateX(SPLIT_ANGLE(parg[0]));
     parg = args.OptionArguments("rotateXYZ", 3);
     if (parg) {
         txf.xf.RotateZ(SPLIT_ANGLE(parg[2]));
-        txf.xf.RotateY(SPLIT_ANGLE(parg[1]));
+        ((MatX*)&txf.xf)->Rotate(SPLIT_ANGLE(parg[1]));
         txf.xf.PreRotateX(SPLIT_ANGLE(parg[0]));
     }
     parg = args.OptionArguments("rotateZXY", 3);
     if (parg) {
-        txf.xf.RotateY(SPLIT_ANGLE(parg[2]));
+        ((MatX*)&txf.xf)->Rotate(SPLIT_ANGLE(parg[2]));
         txf.xf.PreRotateX(SPLIT_ANGLE(parg[1]));
         txf.xf.RotateZ(SPLIT_ANGLE(parg[0]));
     }

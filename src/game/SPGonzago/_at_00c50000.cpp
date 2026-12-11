@@ -30,6 +30,26 @@ extern "C" char g_16925c8[];
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+namespace SP { struct Vec3; }
+struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
+    HashTableCtl* Reset();  // 0x00ba7bd0
+};
+struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
+    void Free();  // 0x00ba8220
+};
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void OnAccept();  // 0x00c47a10
+};
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
+struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
+    void FUN_00c74690(void*, char, char);  // 0x00c74690
+};
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
+};
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cSPUIEventLog; }
@@ -76,7 +96,6 @@ class Mob
     void  UnkFC00(void* a);               // 0x00c4fc00
     void  Unk471c0();                     // 0x00c471c0
     void  Unk472e0();                     // 0x00c472e0
-    void  Unk47a10();                     // 0x00c47a10
     void  Unk48e50(int id);               // 0x00c48e50
     void  SetState(int v);                // 0x00c4eec0
     int   UnkC2b0();                      // 0x00c4c2b0
@@ -98,7 +117,6 @@ struct NounManager {
     void* GetDataVector(void* a, void* b, void* c, void* d, uint32_t e); // 0x00b21340
 };
 struct NearNoun {
-    Vec3* GetPosition();                     // 0x00c6acc0
 };
 struct UFOPlayer {
     void* GetPlayerInventory();              // 0x00a1ad60
@@ -231,7 +249,6 @@ public:
     void     RemoveEvent(uint32_t eventID, int32_t mode);                             // 0x00dd6d10
     uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, int32_t c, int32_t d, int32_t e,
                                int32_t f);                                            // 0x00dd8640
-    void     ModifyEventText(uint32_t eventID, const wchar_t* text);                  // 0x00dd6df0
     void     EventDoNotAddToHistory(uint32_t eventID, int32_t mode);                  // 0x00dd67d0
 };
 }
@@ -648,11 +665,8 @@ typedef void  (__thiscall* FnVoid)(void*);
 struct PlanetFilter {
   int  mField0;           // +0x00
   int  mPad04[0x11];      // +0x04 .. +0x47
-  void FUN_00ba7bd0();    // 0x00ba7bd0 (constructor)
-  void FUN_00ba8220();    // 0x00ba8220 (destructor)
 };
 struct TargetObj {
-  void FUN_00c74690(void* key, char a, char b);    // 0x00c74690 (ret 12)
 };
 struct Mission {
   Vtbl*   mpVtable;       // +0x000
@@ -718,7 +732,7 @@ void __fastcall FUN_00c50940(void* ecx_this, void* edx)
 {
     (void)edx;
     Mob* self = (Mob*)ecx_this;
-    self->Unk47a10();
+    ((cSPMission_s00c4_7a10*)self)->OnAccept();
     void* tp = self->GetTargetPlanet();
     void* ap = FUN_01021260();
     if (ap == tp) {
@@ -741,7 +755,7 @@ bool FindNearestNoun(void* out, Key* pKey)
         Key* k = (Key*)(*(int*)((char*)noun + 0xa4) + 0x504);
         if (k->a != pKey->a || k->b != pKey->b || k->c != pKey->c)
             continue;
-        float* p = (float*)noun->GetPosition();
+        float* p = (float*)((SP::cNearNoun*)noun)->GetPosition();
         float dy = p[1] - invPos[1];
         float dx = p[0] - invPos[0];
         float dz = p[2] - invPos[2];
@@ -749,7 +763,7 @@ bool FindNearestNoun(void* out, Key* pKey)
         if (best > d2) {
             best = d2;
             NearNoun* noun2 = *(NearNoun**)(*(int*)((char*)v + 4) + i * 4);
-            float* p2 = (float*)noun2->GetPosition();
+            float* p2 = (float*)((SP::cNearNoun*)noun2)->GetPosition();
             *(Vec3*)out = *(Vec3*)p2;
         }
     }
@@ -776,7 +790,7 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
     WString text;
     GetText(0x25594ea8, &text);
     uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    SP::EventLog()->ModifyEventText(eventID, text.mpBegin);
+    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
 
     cPlanet_s00c5_62b0* pPlanet = GetTargetPlanet();
     pPlanet->mPendingEventCount--;
@@ -1098,20 +1112,20 @@ char Mission::FUN_00c5ea60()
   if ((bit & 1) != 0 && (uint32_t)mField078 == 0x89238409u) {
     void* p = (void*)((char*)this + 0x170);
     GetAnimalSpeciesFromType(ReadTargetAnimalSpeciesType(), p);
-    ((TargetObj*)GetTargetPlanet())->FUN_00c74690(p, 0, 0);
+    ((PlanetCls*)GetTargetPlanet())->FUN_00c74690(p, 0, 0);
   }
 
   if (GetTargetPlanet() == 0) {
     PlanetFilter filter;
-    filter.FUN_00ba7bd0();
+    ((HashTableCtl*)&filter)->Reset();
     filter.mField0 = 0x38;
     void* picked = PickPlanet(&filter);
     if (picked == 0) {
-      filter.FUN_00ba8220();
+      ((TwoArrayOwner*)&filter)->Free();
       return 0;
     }
     FUN_00c47180(picked);
-    filter.FUN_00ba8220();
+    ((TwoArrayOwner*)&filter)->Free();
   }
 
   if (((FnC0)mpVtable->p[0x128 / 4])(this) == '\0')

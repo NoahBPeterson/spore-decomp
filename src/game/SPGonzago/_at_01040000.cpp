@@ -20,6 +20,10 @@
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace civroll {
+struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+    void Index(unsigned int);  // 0x00e2ca70
+}; }
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
@@ -411,7 +415,6 @@ struct cStringVector
 			operator delete(mpBegin);
 	}
 	int Size() const { return (int)(mpEnd - mpBegin); }
-	void Index(uint32_t count);                                 // 0x00e2ca70
 };
 extern const uint32_t kTechLevelStringIds[7] = { 0x3eac039, 0x3eac03a, 0x3eac03b, 0x3eac03c, 0x3eac03c, 0x3eac03e, 0 };                    // 0x015b86d4, 7 entries
 extern const uint32_t kTerraformingLevelStringIds[4] = { 0x3eac681, 0x3eac682, 0x3eac683, 0x3eac684 };            // 0x015b86f0, 4 entries
@@ -796,19 +799,19 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 	  mpSpeciesProfile(0), mpBuilding(0), mpVehicle(0), mpUFO(0), mpGenericName(0),
 	  mField3C(0), mField40(0.0f), mField48(0)
 {
-	mTechLevelString.Index(7);
+	((civroll::cStringVec*)&mTechLevelString)->Index(7);
 	for (int i = 0; i < 7; ++i)
 		mTechLevelString.mpBegin[i].Load(0x2db6dad3, kTechLevelStringIds[i], 0);
 
-	mTerraformingLevelString.Index(4);
+	((civroll::cStringVec*)&mTerraformingLevelString)->Index(4);
 	for (int i = 0; i < mTerraformingLevelString.Size(); ++i)
 		mTerraformingLevelString.mpBegin[i].Load(0x2db6dad3, kTerraformingLevelStringIds[i], 0);
 
-	mAnimalTypeString.Index(4);
+	((civroll::cStringVec*)&mAnimalTypeString)->Index(4);
 	for (uint32_t i = 0; i < 4; ++i)
 		mAnimalTypeString.mpBegin[i].Load(0x2db6dad3, kAnimalTypeStringIds[i], 0);
 
-	mPlantTypeString.Index(3);
+	((civroll::cStringVec*)&mPlantTypeString)->Index(3);
 	for (uint32_t i = 0; i < 3; ++i)
 		mPlantTypeString.mpBegin[i].Load(0x2db6dad3, kPlantTypeStringIds[i], 0);
 

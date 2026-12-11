@@ -30,6 +30,22 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cSPUILayout_s0066_afd0;
+struct AnimationStorage;
+namespace EA { namespace COM { class IRefCount; } }
+struct Transform {  // defined in SPBake/SPEditorBaker.cpp
+    void RotateY(float);  // 0x004099b0
+};
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+    void RotateZ(float);  // 0x007d1ac0
+}; }
+struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
+struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
+    RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00*);  // 0x00ac9480
+};
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -94,7 +110,6 @@ public:
 };
 class cSPUIAnimator_s00e2_f6e0 {
 public:
-    void AddAnimation(void* pAnimation, void* pTarget, int nKind);  // 0x007f8d10 (cSPUIAnimator::AddAnimation)
     void RemoveAnimation(void* pTarget, int nIndex);  // 0x007f6210 (cSPUIAnimator::RemoveAnimation)
     void Update();  // 0x007f63b0 (cSPUIAnimator::Update)
 };
@@ -116,7 +131,7 @@ public:
     cSPAssetData* mpAssetData;          // 0x14
     cSPUIAssetView* mpAssetView;        // 0x18
 };
-struct RefPtrAssignCalls { void* FUN_00ac9480(void** pOther); };   // 0x00ac9480 RefPtr::assign (thiscall, ret 4)
+struct RefPtrAssignCalls { };   // 0x00ac9480 RefPtr::assign (thiscall, ret 4)
 class cSPUIAssetDiscoveryManager : public cMessageTarget {
 public:
     void Init();
@@ -567,7 +582,7 @@ class AutoRefCount_s00e3_3270 {
 class ColourCfg : public RefCountVTemplate_s00e3_3270 {
  public:
     ColourCfg();                                         // 0x0066bd40
-    void ApplyLayout(cSPUILayout_s00e3_3270* pLayout);              // 0x0066bd80
+    void FUN_0066bd80(cSPUILayout_s0066_afd0*);              // 0x0066bd80
     void ResetColour();                                  // 0x0066bf20
 };
 namespace SP {
@@ -795,11 +810,9 @@ struct PaintBase {
     virtual void     v24();
 };
 struct cXform {
-    void RotateZ(float angle);                              // 0x007d1ac0
     void Assign(const float* pMatrix);                      // 0x0041cb40
 };
 struct cSwarmTransform {
-    void PreRotateY(float angle);                           // 0x004099b0 (thiscall, ret 4)
 };
 struct cSPSwatchModel {
     char mPad00[0x08];
@@ -1215,7 +1228,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                 float fDuration = GetElapsedSeconds(mnSlideInStart, 1, pTarget, 0);
                 void* pAnimation = nullptr;
                 pAnimation = CreateScaleAnimation(nullptr, pTarget, mnScaleLow, fDuration);
-                mpAnimator->AddAnimation(pAnimation, pTarget, 0);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
                 UpdateWindowState(pTarget);
                 ((IRefCounted*)pTarget)->AddRef();
                 ReleaseCurrentCard();
@@ -1232,7 +1245,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                 mpAnimator->RemoveAnimation(pTarget, -1);
                 float fDuration = GetElapsedSeconds(mnSlideOutStart, 1, pTarget, 0);
                 void* pAnimation = CreateScaleAnimation(nullptr, pTarget, 0x3f800000, fDuration);
-                mpAnimator->AddAnimation(pAnimation, pTarget, 0);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
                 UpdateWindowState(pTarget);
                 mnElapsed = 0;
                 mnAnimationState = 2;
@@ -1248,7 +1261,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                 float fDuration = GetElapsedSeconds(mnRotateStart, 1, pTarget, 2);
                 void* pAnimation = CreateRotationAnimation(nullptr, pTarget, 0, 0x3f800000, 0,
                                                            gRotationAngle, fDuration);
-                mpAnimator->AddAnimation(pAnimation, pTarget, 2);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 2);
                 UpdateWindowState(pTarget);
                 mnElapsed = 0;
                 mnAnimationState = 3;
@@ -1275,7 +1288,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                 float fDuration = GetElapsedSeconds(mnZoomStart, 1, pTarget, 0);
                 void* pTimer = CreateTimerInterpolation(nullptr, fDuration);
                 void* pAnimation = CreateScaleAnimationFloat(nullptr, pTarget, 0x3d4ccccd, pTimer);
-                mpAnimator->AddAnimation(pAnimation, pTarget, 0);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
                 UpdateWindowState(pTarget);
                 ResetAnimationState();
                 mnElapsed = 0;
@@ -1630,7 +1643,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mDelay = 0x1388;
             fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
-            ((RefPtrAssignCalls*)&fv->mProp)->FUN_00ac9480((void**)&prop);
+            ((RefPtr_s00ac_8d00*)&fv->mProp)->assign((RefPtr_s00ac_8d00*)((void**)&prop));
             applyFrame(fv);
             el->f18 = (uint32_t)fv;
         }
@@ -1874,7 +1887,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
     if (pCfg)
         pCfg = new (pCfg) ColourCfg();
     mpColourCfg = pCfg;
-    mpColourCfg->ApplyLayout(mpLayout.Get());
+    mpColourCfg->FUN_0066bd80((cSPUILayout_s0066_afd0*)(mpLayout.Get()));
     mbInitialized = true;
 }
 
@@ -1927,12 +1940,12 @@ void cSPSwatchView::Update(int32_t delta)
     cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
     if (pModel) {
         FUN_00e20f10(pModel, DAT_016ac5ec);
-        pModel->mTransform.PreRotateY(angle);
+        ((Transform*)&pModel->mTransform)->RotateY(angle);
     }
     cSPSwatchModel* pSwatch = (cSPSwatchModel*)mpSwatchRef;
     if (pSwatch) {
         FUN_00e20f10(pSwatch, DAT_016ac5ec);
-        pSwatch->mTransform.PreRotateY(angle);
+        ((Transform*)&pSwatch->mTransform)->RotateY(angle);
     }
     if (mpTarget) {
         uint32_t color[4];
@@ -1943,7 +1956,7 @@ void cSPSwatchView::Update(int32_t delta)
         cXform xform;
         xform.Assign((const float*)&color[0]);
         mpTarget->v20();
-        xform.RotateZ(angle);
+        ((SP::cTransform*)&xform)->RotateZ(angle);
         mpTarget->v18();
     }
 }
@@ -1984,7 +1997,7 @@ void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, u
     if (mpCreature) {
         cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
         FUN_00e20f10(pModel, DAT_016ac5ec);
-        pModel->mTransform.PreRotateY(0.0f);
+        ((Transform*)&pModel->mTransform)->RotateY(0.0f);
     }
 }
 

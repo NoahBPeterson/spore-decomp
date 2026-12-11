@@ -16,6 +16,10 @@
 #include <new>
 #include <float.h>
 void operator delete[](void*);  // 0x00f47380
+namespace SP {
+struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
+    void Refresh();  // 0x005d2790
+}; }
 using SP::cSPEditorBlock;
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -93,7 +97,6 @@ struct cSPEditorSpine_s005b_ccc0 {
     virtual int Release();          // +8
     char pad[0xe8 - 4];
     int mnVertebrae;                // +0xe8
-    void Prepare();                 // @ 0x005d2790
     void Update(int a, cSPEditorModel_s005b_ccc0* m);   // @ 0x005d07f0
 };
 struct cSPEditorBlock_s005b_ccc0 {
@@ -533,7 +536,7 @@ bool cSPEditorManipulationTranslateCreature::OnMouseUp(int, int, int, int)
     if (mModel.mpObject)
         mModel.mpObject->SetColliding(mModelUsingSymmetry);
     if (mSpine.mpObject) {
-        mSpine.mpObject->Prepare();
+        ((SP::cSpine76*)mSpine.mpObject)->Refresh();
         mSpine.mpObject->Update(0, mModel.mpObject);
     }
     bool colliding = mModel.mpObject->IsColliding();

@@ -16,6 +16,16 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
+struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
+    RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0
+};
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    void GatherUnprocessed(void*);  // 0x00838350
+};
 int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
@@ -132,7 +142,6 @@ struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 
     wchar_t* mpInline;
     wchar_t  mBuf[32];
     void Construct(const wchar_t* s);                 // 0x006743f0
-    void AssignCStr(const wchar_t* s);                // 0x008369e0
 };
 struct TFStrLocal : TFStr32 {
     ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) DeleteObj(mpBegin); }
@@ -169,7 +178,6 @@ class TArgs {                        // EA::ArgScript::cArguments, 0x38 bytes
 public:
     char mData[0x40];
     TArgs(const char* text);                                                  // 0x008386d0
-    void GatherUnprocessed(void* outList);                                    // 0x00838350
     const char** OptionArguments(const char* name, int* pCount, int a, int b);   // 0x00838130
     ~TArgs();                                                                 // 0x00837fa0
 };
@@ -180,7 +188,7 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     int          mAlloc;
     ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) DeleteObj(mpBegin); }
 };
-struct TPropList { bool GetDescription(unsigned id); };   // 0x006a25a0
+struct TPropList { };   // 0x006a25a0
 extern TPropList* g_pAppProperties;                       // [0x015fd918]
 struct TString {                     // SP::cString, 0x1c bytes
     unsigned mData[7];
@@ -693,7 +701,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         return true;
     }
     if (wcscmp(token, L"save_path") == 0) {
-        if (g_pAppProperties->GetDescription(0x61b67b6)) {
+        if (((SP::cDirectPropertyList*)g_pAppProperties)->BoolProp(0x61b67b6)) {
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x5ca8d97, L"My Spore Creations");
@@ -710,7 +718,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         return true;
     }
     if (wcscmp(token, L"mac_save_append") == 0) {
-        if (g_pAppProperties->GetDescription(0x61b67b6)) {
+        if (((SP::cDirectPropertyList*)g_pAppProperties)->BoolProp(0x61b67b6)) {
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x61b68c1, L"***");
@@ -732,7 +740,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         TArgs args(narrow.mpBegin);
         TArgList list;
         list.mpBegin = 0; list.mpEnd = 0; list.mpCap = 0;
-        args.GatherUnprocessed(&list);
+        ((cArguments*)&args)->GatherUnprocessed(&list);
         for (unsigned idx = 0; idx < (unsigned)(list.mpEnd - list.mpBegin); ++idx) {
             TVar tmp;
             TVar* t = tmp.Init();
@@ -753,7 +761,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
                 if (j == 0) {
                     TWStrLocal w;
                     const char* s = vals[0];
-                    v->value.AssignCStr(ConvertToString16T(&w, s, (int)strlen(s))->mpBegin);
+                    ((RawFixed*)&v->value)->AssignCStr(ConvertToString16T(&w, s, (int)strlen(s))->mpBegin);
                 } else {
                     TWStrLocal w;
                     const char* s = vals[j];

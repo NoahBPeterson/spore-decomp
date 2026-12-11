@@ -26,6 +26,9 @@
 #include <stddef.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
+struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
+    void resize(unsigned int);  // 0x00478930
+};
 namespace eastl { struct string8_s0084_0250; }
 void SprintfAppend(eastl::string8_s0084_0250*, char const*, ...);  // 0x00840c70
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -116,7 +119,6 @@ struct String8Buffer {
     char* mpCapacity;
 
     String8Buffer* Resize(int n, char c);                                                                // 0x0047bf30
-    void ResizeLen(int n);                                                                               // 0x00478930
     void Append(const char* s, int n);                                                                   // 0x00455d60
     void AppendRange(const char* first, const char* last);                                               // 0x00455d60
     int rfind(char ch, int pos);                                                                         // 0x00609f40
@@ -812,9 +814,9 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         int dot = s8.rfind('.', -1);
                         if (dot > 0) {
                             if (n != 0x7fffffff && n != 0x7ffffffe && n != 0x7ffffffd && n != 0x7ffffffc && n != 0x7ffffffb && i != 0x7fffffff)
-                                s8.ResizeLen(dot);
+                                ((Str8*)&s8)->resize(dot);
                             else
-                                s8.ResizeLen(dot);
+                                ((Str8*)&s8)->resize(dot);
                         }
                         SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", s8.mpBegin);
                     }

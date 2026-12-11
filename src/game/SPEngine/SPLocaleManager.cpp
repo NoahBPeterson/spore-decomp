@@ -13,6 +13,9 @@
 #include <string.h>
 #include <new>
 void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
 struct Deque;
 unsigned int __stdcall DirectoryIteratorRead(wchar_t const*, Deque*, wchar_t const*, unsigned char, unsigned int, bool);  // 0x0092ef40
 struct DPFile;
@@ -89,7 +92,6 @@ struct WStr {
     wchar_t* mpCapacity;   // +0x08
 
     WStr& assign(const wchar_t* pBegin, const wchar_t* pEnd);      // 0x00423650
-    WStr& Append(const wchar_t* pBegin, const wchar_t* pEnd);      // 0x00429580
     ~WStr() {
         ptrdiff_t byteSpan = (static_cast<const char*>(static_cast<const void*>(mpCapacity)) -
                               static_cast<const char*>(static_cast<const void*>(mpBegin))) & ~1;
@@ -752,8 +754,8 @@ bool cLocaleManager::GetDefaultLanguage(const FixedString16& locale)
     if (EA::Locale::GetLocaleInfoString(2, 0, buf, 0x80, &locale) <= 0) return false;
 
     lang.assign(buf, buf + eastl::CharStrlenW(buf));
-    path.Append(lang.mpBegin, lang.mpEnd);
-    path.Append(gPathSep, gPathSep + eastl::CharStrlenW(gPathSep));
+    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)lang.mpBegin, (unsigned short const*)lang.mpEnd);
+    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)gPathSep, (unsigned short const*)(gPathSep + eastl::CharStrlenW(gPathSep)));
     return EA::IO::Directory::Exists(path.mpBegin);
 }
 

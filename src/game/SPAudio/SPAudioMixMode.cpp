@@ -13,6 +13,18 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct ObstaclePoint;
+struct cSPVector3;
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
+struct cObstacleManager {  // defined in SPGonzago/_at_00b70000.cpp
+    int Count(ObstaclePoint*, float, char);  // 0x00b79e50
+};
+struct cIntVec {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void FUN_00eade60(unsigned int);  // 0x00eade60
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
@@ -93,7 +105,6 @@ struct RelMgr2 {
 };
 
 struct RelMgr {
-    int CountNearbyObjects(void* obj, float f, int one);                              // 0x00b79e50
 };
 
 struct AutoRef {
@@ -110,7 +121,6 @@ struct TerrainMapSet {
 };
 
 struct Viewer {
-    void GetCameraLocationInfo(float*, float*, float*, int);                          // 0x007c3d30
 };
 
 struct LivingUniverse {
@@ -295,7 +305,6 @@ struct SoundVector {
     u32* mCap;     // +0x08
     u32  mAlloc[2];// +0x0c
     void VectorInsert(u32* pos, const u32* value);      // 0x00ea9440
-    void Reserve(u32 n);                                // 0x00eade60
 };
 
 class cMixModeManager {
@@ -772,7 +781,7 @@ void Prim::Update2(float dt, u32 id)
     if (viewer == 0)
         return;
     float pos[3];
-    ((Viewer*)viewer)->GetCameraLocationInfo(pos, 0, 0, 0);
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, 0, 0, 0);
     TimeOfDay* tod = (TimeOfDay*)SP_TimeOfDayInstance();
     if (tod == 0)
         return;
@@ -825,7 +834,7 @@ void Prim::Update3(float dt, u32 id)
         float f = vt::call0<float>(s2, 0x20);
         int n = 0;
         if (SP::ObstacleManager() != 0)
-            n = ((RelMgr*)SP::ObstacleManager())->CountNearbyObjects(p, f, 1);
+            n = ((cObstacleManager*)SP::ObstacleManager())->Count((ObstaclePoint*)p, f, 1);
         SetValueDispatch(this, (float)n);
     }
 }
@@ -841,7 +850,7 @@ void Prim::Update4(float dt, u32 id)
         if (planet->GetIsPlanetLoaded()) {
             float pos[3];
             float cam1[3], cam2[3], out[3];
-            ((Viewer*)viewer)->GetCameraLocationInfo(pos, cam1, cam2, 0);
+            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
             float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
                       + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
             float dir[3];
@@ -916,7 +925,7 @@ void Prim::Update9(float dt, u32 id)
         if (planet->GetIsPlanetLoaded()) {
             float pos[3];
             float cam1[3], cam2[3], out[3];
-            ((Viewer*)viewer)->GetCameraLocationInfo(pos, cam1, cam2, 0);
+            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
             float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
                       + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
             float dir[3];
@@ -1152,7 +1161,7 @@ static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
         return;
     if (!((Fnb1u)VT(cfg, 0x4c))(cfg, id, &cnt, &arr) || cnt == 0)
         return;
-    v->Reserve(cnt);
+    ((cIntVec*)v)->FUN_00eade60(cnt);
     for (u32 i = 0; i < cnt; ++i) {
         u32 val = *(u32*)(arr + i * 0xc);
         if (v->mEnd < v->mCap)

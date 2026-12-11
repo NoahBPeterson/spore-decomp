@@ -8,6 +8,12 @@
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include <math.h>
+struct RetailAudioSound {  // defined in SPAudio/AudioSound.cpp
+    unsigned char Is3DFlag();  // 0x00a1af50
+};
+struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
+    bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
+};
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define CAT2(a, b) a##b
@@ -23,7 +29,6 @@ struct Sound_s00a4_0cd0 {
     void TickInternal(int a, float b, int c);                    // 0x00a1c710
     void SetPropertyInternal(int key, float v, int arg);         // 0x00a1d9c0
     void Stop(int a, char flags);                                // 0x00a1bba0
-    char BeginTick();                                            // 0x00a1af50
     char Init_1b730();                                           // 0x00a1b730
     char Start_1b8a0(double v);                                  // 0x00a1b8a0
     char Check_ef6410();                                         // 0x00ef6410
@@ -34,7 +39,6 @@ struct Sound_s00a4_0cd0 {
 namespace EA {
 namespace Audio {
 struct ResponseCurve_s00a4_0cd0 {
-    void InitFromConfiguration(void* ps, unsigned key);   // 0x00a1a9d0
 };
 }
 }
@@ -240,7 +244,7 @@ void SP::Audio::cSound::SetPropertyInternal(int key, float value, int arg)
 void SP::Audio::cSound::TickInternal(int a, float b, int c)
 {
     ((EA::Audio::Sound_s00a4_0cd0*)this)->TickInternal(a, b, c);
-    if (((EA::Audio::Sound_s00a4_0cd0*)this)->BeginTick()) {
+    if (((RetailAudioSound*)this)->Is3DFlag()) {
         int* s = SP::Audio::SPGetSystem();
         int id = ((int(__thiscall*)(int*))(*((int**)s))[0x210 / 4])(s);
         if (id == *(int*)((char*)this + 0x2ba0) || *(char*)((char*)this + 0x2ba4) != 0) {
@@ -271,18 +275,18 @@ unsigned char SP::Audio::cSound::ConfigureSound()
     ((SP::Audio::cPropertySet*)ps)->Set(0x771119f4, (char*)this + 0x2ba4);
     ((SP::Audio::cPropertySet*)ps)->Set(0x6dbb22a, (char*)this + 0x2ba5);
     if (((SP::Audio::cPropertySet*)ps)->Has(0x64b25f16)) {
-        ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x1e10))->InitFromConfiguration(ps, 0x64b25f16);
+        ((ResponseCurve_s00a1_a590*)((char*)this + 0x1e10))->InitFromConfiguration(ps, 0x64b25f16);
         *(int*)((char*)this + 0xce4) |= 0x80000;
     }
     if (((SP::Audio::cPropertySet*)ps)->Has(0xbc2614d9)) {
-        ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x24d8))->InitFromConfiguration(ps, 0xbc2614d9);
+        ((ResponseCurve_s00a1_a590*)((char*)this + 0x24d8))->InitFromConfiguration(ps, 0xbc2614d9);
         *(int*)((char*)this + 0xce4) |= 0x100000;
     }
     if (((SP::Audio::cPropertySet*)ps)->Has(0xf70e571c)) {
-        ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x283c))->InitFromConfiguration(ps, 0xf70e571c);
+        ((ResponseCurve_s00a1_a590*)((char*)this + 0x283c))->InitFromConfiguration(ps, 0xf70e571c);
         *(int*)((char*)this + 0xce4) |= 0x200000;
     }
-    ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x2174))->InitFromConfiguration(ps, 0x1e4db1eb);
+    ((ResponseCurve_s00a1_a590*)((char*)this + 0x2174))->InitFromConfiguration(ps, 0x1e4db1eb);
     return 1;
 }
 

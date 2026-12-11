@@ -37,7 +37,7 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-extern "C" void FUN_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString(double v, void* buf, int n, int a, int b);   // 0x008822e0
 extern "C" void SetNumberString(int lo, int hi, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
 extern void* g_15b9448;                                        // 0x015b9448
@@ -219,7 +219,7 @@ extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x0
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-extern "C" void FUN_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString(double v, void* buf, int n, int a, int b);   // 0x008822e0
 extern "C" void SetNumberString(int lo, int hi, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
 extern Global16E0D08* g_16e0d08;                               // 0x016e0d08
@@ -1201,7 +1201,7 @@ void cSPUISpaceTrading::UpdateMidPanel()
             wchar_t num[0x18];
             int v = item->Fn6C0200() * item->mCount;
             money[0] = 0;
-            FUN_008822e0((double)v, money, 0x10, (int)g_15b9448, (int)0x149c570);
+            SetMoneyString((double)v, money, 0x10, (int)g_15b9448, (int)0x149c570);
 
             IWindow* w1 = mLayout->FindWindowByID(0x4c1b588, 1);
             w1->SetFlag(1, 1);
@@ -1401,7 +1401,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
 
     if (item) {
         itemName->SetFlag(1, 1);
-        FUN_008822e0((double)item->Get18(), nameBuf, 0x10, *(int*)0x015b9448,
+        SetMoneyString((double)item->Get18(), nameBuf, 0x10, *(int*)0x015b9448,
                      (int)0x0149c570);
     } else {
         itemName->SetFlag(1, 0);

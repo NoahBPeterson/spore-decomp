@@ -14,10 +14,39 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct MissionWideStringAlloc;
+struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
+    void RegisterIds_c44b80();  // 0x00c44b80
+    void UnregisterIds_c44bd0();  // 0x00c44bd0
+};
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c471c0();  // 0x00c471c0
+    void FUN_00c472e0();  // 0x00c472e0
+}; }
+struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
+    void FUN_00aca360(void*);  // 0x00aca360
+};
+struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
+    HashTableCtl* Reset();  // 0x00ba7bd0
+};
+struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
+    void Free();  // 0x00ba8220
+};
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    unsigned int CalculateDuration();  // 0x00c45a10
+};
+struct SPObject {  // defined in SPGonzago/SPMission.cpp
+    int GetTagString(unsigned int, MissionWideStringAlloc*);  // 0x00c491c0
+};
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
+}; }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
+void AddInfectedAnimalsToHerd(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 #pragma warning(disable : 4100)
@@ -80,7 +109,6 @@ class ThisStubs
     float ReadMinRange();    // 0x00c45b80
     float ReadMaxRange();    // 0x00c45bd0
     int   ReadNumJumps();    // 0x00c45c20
-    int   CalcDuration();    // 0x00c45a10
     void  BaseInitA();       // 0x00c44b80
     void  BaseInitB();       // 0x00c44bd0
     void  SetSerializer();   // 0x00c2e4e0
@@ -156,8 +184,6 @@ struct PickReq {
   int    mA8;               // +0x08
   char   pad0c[2];          // +0x0c..0x0d
   uchar  m0e;               // +0x0e
-  void   FUN_00ba7bd0();    // 0x00ba7bd0
-  void   FUN_00ba8220();    // 0x00ba8220
 };
 struct cSpeciesManager {
   void*  GetProfile(const Key& k);        // 0x004df550
@@ -285,7 +311,6 @@ void  __stdcall FUN_00d01790(int);                      // 0x00d01790
 int   __fastcall FUN_00b8dab0(void* self);              // 0x00b8dab0
 char  __fastcall FUN_00c46790(void* self);              // 0x00c46790
 struct cTribeLike {
-  void FUN_00fe5430(int a, int b);                      // 0x00fe5430
 };
 struct cPollinator {
   void FUN_0060d860(uint a, const void* b);             // 0x0060d860
@@ -298,7 +323,7 @@ extern "C" int   __cdecl FUN_00c03180(void* p);
 extern "C" void  __cdecl FUN_00c17350d(void* a, int b);         // 0x00c1735d raw 2-arg helper
 extern "C" void  __cdecl FUN_00b93c60(int n, void* p);
 extern "C" void* __cdecl FUN_00b21340(void* self, void* a, void* b, void* c, void* d, void* e);
-extern "C" void  __cdecl FUN_00fefbb0(void* ctx, void* animal, int n, void* herd, int eff);
+extern "C" void  __cdecl AddInfectedAnimalsToHerd(void* ctx, void* animal, int n, void* herd, int eff);
 extern "C" void  __cdecl FUN_00933960(void* ws);                              // 0x00933960
 extern "C" void  __cdecl FUN_004b5ad0(void* pos, void* val);    // 0x004b5ad0 SpVector<Vector3>::DoInsertValue
 extern "C" void  __cdecl FUN_00829110(void* out, void* a, void* b, void* c, void* d);  // 0x00829110
@@ -323,7 +348,6 @@ class Mob
     void  OnPlanetDeactivate();           // 0x00c505a0
     void  OnPlanetActivate();             // 0x00c50600
     void  HandleMessage(u32 msg, void* arg);  // 0x00c4a6b0 cSPMission::HandleMessage
-    int   GetTagStringBase(int tag, void* o); // 0x00c491c0 cSPMission::GetTagString
     int   GetDiseaseEffectID(int a);      // 0x00c4bd60
     void  GetText(int key, void* out);    // 0x00c487d0 SP::cSPMission::GetText
     void  TriggerUIUpdate();              // 0x00c47d80
@@ -333,8 +357,6 @@ class Mob
     void  UnkF160();                      // 0x00c4f160
     void  UnkF320();                      // 0x00c4f320
     void  UnkFC00(void* a);               // 0x00c4fc00
-    void  Unk471c0();                     // 0x00c471c0
-    void  Unk472e0();                     // 0x00c472e0
     void  Unk47a10();                     // 0x00c47a10
     void  Unk48e50(int id);               // 0x00c48e50
     void  SetState(int v);                // 0x00c4eec0
@@ -473,14 +495,12 @@ int __fastcall FUN_00c4ed50(void* ecx_this, void* edx)
 }
 
 struct MissionBase_c44b80 {
-    void FUN_00c44b80();   // 0x00c44b80 (thiscall)
-    void FUN_00c44bd0();   // 0x00c44bd0 (thiscall)
 };
 
 // @ 0x00c4edd0
 void __fastcall FUN_00c4edd0(void* ecx_this, void* edx)
 {
-    ((MissionBase_c44b80*)ecx_this)->FUN_00c44b80();
+    ((MissionGameObject*)ecx_this)->RegisterIds_c44b80();
     void** vt = *(void***)ecx_this;
     (*(void(__thiscall**)(void*, u32))(*(char**)ecx_this + 0x14c))(ecx_this, 0x1622184);
     (*(void(__thiscall**)(void*, u32))(*(char**)ecx_this + 0x14c))(ecx_this, 0x5e37a53);
@@ -493,7 +513,7 @@ void __fastcall FUN_00c4edd0(void* ecx_this, void* edx)
 // @ 0x00c4ee30
 void __fastcall FUN_00c4ee30(void* ecx_this, void* edx)
 {
-    ((MissionBase_c44b80*)ecx_this)->FUN_00c44bd0();
+    ((MissionGameObject*)ecx_this)->UnregisterIds_c44bd0();
     (*(void(__thiscall**)(void*, u32))(*(char**)ecx_this + 0x150))(ecx_this, 0x1622184);
     (*(void(__thiscall**)(void*, u32))(*(char**)ecx_this + 0x150))(ecx_this, 0x5e37a53);
     (*(void(__thiscall**)(void*, u32))(*(char**)ecx_this + 0x150))(ecx_this, 0x2489760);
@@ -526,7 +546,7 @@ void __fastcall FUN_00c4eec0(void* ecx_this, void* edx, int v)
 void __fastcall FUN_00c4eee0(void* ecx_this, void* edx)
 {
     *(int*)((char*)ecx_this + 0x80) =
-        ((SP::ThisStubs*)ecx_this)->CalcDuration() * *(int*)((char*)ecx_this + 0x204);
+        ((cSPMission_s00c4_5860*)ecx_this)->CalculateDuration() * *(int*)((char*)ecx_this + 0x204);
 }
 
 // @ 0x00c4ef00
@@ -608,7 +628,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f160()
   FUN_00c471c0();
   void* t = GetPlayerTribe(SP_SpaceGameGet());
   if (t)
-    ((cTribeLike*)t)->FUN_00fe5430(8, 1);
+    ((SP::cSPBadgeManager*)t)->FUN_00fe5430(8, 1);
   if (mMissionType == 0x389683f8) {
     ((cPollinator*)FUN_0067cb30())->FUN_0060d860(0xbe96cd0, (char*)mp16c + 0x504);
     return;
@@ -647,7 +667,7 @@ void cSPMissionEradicate_s00c4_ef00::ValidateHerds()
   uint political = mPoliticalID;
   void* elem = mVec220.mpBegin[g_1601760.RandomUint32Uniform(mVec220.size())];
   uint disease = GetDiseaseEffectID();
-  FUN_00fefbb0(mp16c, elem, total, political, disease);
+  AddInfectedAnimalsToHerd(mp16c, elem, total, political, disease);
 }
 
 // @ 0x00c4f320
@@ -709,7 +729,7 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
   }
   if (GetTargetPlanet() == 0) {
     PickReq req;
-    req.FUN_00ba7bd0();
+    ((HashTableCtl*)&req)->Reset();
     req.mType = 0x38;
     if (mMissionType != 0x1e8763) {
       if (mMissionType == 0x389683f8) {
@@ -721,11 +741,11 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
     }
     void* pl = PickPlanet(&req);
     if (pl == 0) {
-      req.FUN_00ba8220();
+      ((TwoArrayOwner*)&req)->Free();
       return 0;
     }
     FUN_00c47180(pl);
-    req.FUN_00ba8220();
+    ((TwoArrayOwner*)&req)->Free();
   }
   if (mKey170.mA == gKeyG1 && mKey170.mB == gKeyG2 && mKey170.mC == gKeyG3) {
     if (!((bool(__thiscall*)(void*))VT(this, 0x18c))(this))
@@ -1003,7 +1023,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             } else {
                 (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
                 self->SetState(2);
-                self->Unk472e0();
+                ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
             }
         }
         self->UnkFfa();
@@ -1038,7 +1058,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             if (c >= ld32(ecx_this, 0x20c)) {
                 (*(void (__thiscall**)(void*))((char*)vtbl(ecx_this) + 0x70))(ecx_this);
                 self->SetState(2);
-                self->Unk472e0();
+                ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
                 self->UnkFfa();
                 return;
             }
@@ -1071,7 +1091,7 @@ void __fastcall FUN_00c50190(void* ecx_this, void* edx, void* arg)
         st32(ecx_this, 0x1f4, 2);
         self->TriggerUIUpdate();
     }
-    self->Unk472e0();
+    ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
     self->UnkFfa();
 }
 
@@ -1107,7 +1127,7 @@ char __fastcall FUN_00c501e0(void* ecx_this, void* edx, int tag, eastl::string16
     if (tag == (int)0x85df68ab) {
         out->sprintf(g_13f01bc, ld32(ecx_this, 0x204));
     }
-    return (char)self->GetTagStringBase(tag, out);
+    return (char)((SPObject*)self)->GetTagString(tag, (MissionWideStringAlloc*)out);
 }
 
 // @ 0x00c50300
@@ -1175,9 +1195,9 @@ void __fastcall FUN_00c50460(void* ecx_this, void* edx)
         return;
     st32(ecx_this, 0x1f4, 3);
     self->TriggerUIUpdate();
-    self->Unk472e0();
+    ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
     self->UnkFfa();
-    self->Unk471c0();
+    ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
 extern "C" void* __cdecl FUN_00b3d480v();                // 0x00b3d480 SP::CastingManager
@@ -1186,7 +1206,6 @@ struct CreatureBase {
     void DestroyEffect_00c17350(int effect, int b);      // 0x00c17350
 };
 struct CastingMgr {
-    void ReleaseCreature_00aca360(void* a);              // 0x00aca360
 };
 
 struct Herd {
@@ -1219,7 +1238,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
                 uint32_t political = mPoliticalID;
                 if (FUN_00c03180b(a) == political) {
                     ((CreatureBase*)a)->DestroyEffect_00c17350(eff, 1);
-                    ((CastingMgr*)FUN_00b3d480v())->ReleaseCreature_00aca360(a);
+                    ((GameCreature*)FUN_00b3d480v())->FUN_00aca360(a);
                 }
             }
         }
@@ -1248,7 +1267,7 @@ void __fastcall FUN_00c505a0(void* ecx_this, void* edx)
 }
 
 // @ 0x00c50600
-void __fastcall FUN_00c50600(void* ecx_this, void* edx)
+void __fastcall OnPlanetActivate(void* ecx_this, void* edx)
 {
     (void)edx;
     Mob* self = (Mob*)ecx_this;
@@ -1327,7 +1346,7 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
                                     void* herd = FUN_00c04590d(ani);
                                     if (herd) {
                                         int eff = self->GetDiseaseEffectID(0);
-                                        FUN_00fefbb0((void*)ld32(ecx_this, 0x138), herd, 1,
+                                        AddInfectedAnimalsToHerd((void*)ld32(ecx_this, 0x138), herd, 1,
                                                      (void*)ld32(ecx_this, 0x1e0), eff);
                                     }
                                 }

@@ -42,6 +42,26 @@ extern "C" char g_16ac2c8[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct Variant;
+struct AnimationStorage;
+struct Batch2D;
+struct IRenderMode;
+namespace EA { namespace COM { class IRefCount; } }
+namespace SP { class cPropertyList; }
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+namespace SP { namespace Pollen {
+struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
+    bool Notify(SP::cPropertyList*);  // 0x006237d0
+}; } }
+struct VariantLocal {  // defined in SPEngine/SPPropertyManager.cpp
+    VariantLocal& SetVec31(void const*);  // 0x006a3570
+};
+struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 class cSPUILayout;
@@ -670,14 +690,14 @@ struct SPUILayoutC {
   u8 InitStr(void* name, int a, int b, u32 c);
 };  // modeled thiscall targets (0x008105b0 / 0x008120d0 / 0x00812160)
 struct SPUIPosseC { void SelectAll(u32 a); };                // modeled thiscall target (FUN_00e22b50)
-struct CopyImplC { void Copy(void* src); };                 // modeled thiscall target (FUN_006237d0, ecx=0x15a5524)
+struct CopyImplC { };                 // modeled thiscall target (FUN_006237d0, ecx=0x15a5524)
 struct Vec2bC { void Free(); };                             // modeled thiscall target (FUN_008e2b20)
 struct LayoutDtorC { void Dtor(); };                        // modeled thiscall target (FUN_00811fe0)
 struct PosseItemC { void SetBlinkerMotive(u32 a, u8 b); };  // modeled thiscall target (FUN_00e21cf0)
 void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
 void*  __cdecl FUN_00a206f0(void);                 // 0x00a206f0 EA::Audio::GetSystemAT
-void   __cdecl FUN_00e21700(void);                 // 0x00e21700
+void   __cdecl SPUIFrameCallbackA(void);                 // 0x00e21700
 void   __cdecl FUN_00e21720(void);                 // 0x00e21720
 typedef void* Ref;
 // ---- items of slice s00e23710 end
@@ -773,7 +793,7 @@ struct cSPUIPosse_s00e2_4700 {
   void      toggle_select_all();                            // 0x00e23d50
   ItemNode* find_item(int id);                              // 0x00e24ba0
 
-  void* FUN_00e24c90(int id);
+  void* FindItem(int id);
   char  FUN_00e24cc0(void* p2, void* p3, void* p4, void* p5, void* p6);
   char  FUN_00e24eb0(int p2, float p3, float p4, int p5, int p6);
   char  FUN_00e250a0(int p2, float p3, float p4, int p5, int p6);
@@ -1003,7 +1023,6 @@ public:
 struct cSPUIAnimator_s00e2_7310
 {
     cSPUIAnimator_s00e2_7310* Construct();   // 0x007f83e0 (MissionCardAnimator::MissionCardAnimator)
-    void AddAnimation(void* target, void* win, u32 id);   // 0x007f8d10
 };
 class cSPUIPosseItemTribeBaby : public cSPUIPosseItem_s00e2_7310
 {
@@ -1063,7 +1082,7 @@ struct cBuilding {
 // ---- items of slice s00e25710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00e25240(void*, int, int, int);
 extern "C" void  __cdecl FUN_00e253c0(void*, void*, void*);
-extern "C" void  __cdecl FUN_00e25df0(void*, void*, void*, void*);
+extern "C" void  __cdecl partition(void*, void*, void*, void*);
 extern "C" void  __cdecl FUN_00e25f40(void*, void*, void*);
 extern "C" void  __cdecl FUN_00e26410(void*, void*, int, void*);
 extern "C" void  __cdecl FUN_00bbf1a0(void*, void*, void*);
@@ -1214,8 +1233,7 @@ struct Variant {
     uint16_t mType;                                            // +0x12
 
     void     SetPointer(const void* p);                        // 0x00e21b30
-    Variant& SetU32(const uint32_t* pValue);                   // 0x00422eb0
-    Variant& SetVec3(const float* pValue);                     // 0x006a3570
+    Variant* SetU32(unsigned int const*);                   // 0x00422eb0
     void     Destruct(int bReset);                             // 0x0093db80
 };
 cPropListFactory* PropListFactory();                           // 0x006895b0
@@ -1275,8 +1293,6 @@ public:
 };
 void* __cdecl sGetWindowImage(void* win);
 struct RenderContext_s00e2_4f10 {
-  void* Begin2D(int flags);   // 0x0095bc10
-  void  End2D();              // 0x0095bb20
 };
 void __cdecl FUN_00e23340(void* batch, float halfWidth, float halfHeight, float width,
                           float height, int32_t a, int32_t b, float angleFrom,
@@ -1450,7 +1466,7 @@ bool __fastcall cSPUIPosseItem_blink_for_a_motive(cSPUIPosseItem2* self, s32, vo
 }
 
 // @ 0x00e21700
-bool __cdecl FUN_00e21700(void* p)
+bool __cdecl SPUIFrameCallbackA(void* p)
 {
   VObj1* w = (VObj1*)p;
   ((void(__thiscall*)(VObj1*, int))w->vtbl[0xb8 / 4])(w, 1);
@@ -2447,7 +2463,7 @@ s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
   }
   u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &gPosseUIPropertyList);
   if (ok) {
-    ((CopyImplC*)sPosseUIProperties)->Copy(gPosseUIPropertyList);
+    ((SP::Pollen::PropChangeNotifier*)sPosseUIProperties)->Notify((SP::cPropertyList*)gPosseUIPropertyList);
   }
   u8 r = ((SPUILayoutC*)((char*)self + 0x1bc))->Init(id, 1, 0x8d0f4fb);
   if (r) {
@@ -2468,7 +2484,7 @@ s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
   }
   u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &gPosseUIPropertyList);
   if (ok) {
-    ((CopyImplC*)sPosseUIProperties)->Copy(gPosseUIPropertyList);
+    ((SP::Pollen::PropChangeNotifier*)sPosseUIProperties)->Notify((SP::cPropertyList*)gPosseUIPropertyList);
   }
   u8 r = ((SPUILayoutC*)((char*)self + 0x1bc))->InitStr(name, id, 1, 0x8d0f4fb);
   if (r) {
@@ -2526,12 +2542,12 @@ public:
 IPosseAudio_hn* __cdecl GetSystemAT_hn();   // 0x00a206f0
 
 // @ 0x00e23d50
-void __fastcall FUN_00e23d50(void* self, void* dummy)
+void __fastcall toggle_select_all(void* self, void* dummy)
 {
   (void)dummy;
   cSPUIPosse_s00e2_7310* posse = (cSPUIPosse_s00e2_7310*)self;
   void (*cb)(void) = FUN_00e21720;
-  if (posse->FUN_00e23250() != 0) cb = FUN_00e21700;
+  if (posse->FUN_00e23250() != 0) cb = SPUIFrameCallbackA;
   void** vt = *(void***)self;
   ((TFvpp)vt[0xa0 / 4])(self, (void*)cb, 0);
   IPosseAudio_hn* at = GetSystemAT_hn();
@@ -3012,7 +3028,7 @@ char cSPUIPosse_s00e2_4700::FUN_00e24b10()
 }
 
 // @ 0x00e24c90
-void* cSPUIPosse_s00e2_4700::FUN_00e24c90(int id)
+void* cSPUIPosse_s00e2_4700::FindItem(int id)
 {
   ItemNode* n = find_item(id);
   if (n != mFieldA8)
@@ -3070,7 +3086,7 @@ void FUN_00e24d10(uint32_t nID, void* pValue)
         vecZero[2] = 0.0f;
         value.mFlags = 0;
         value.mType = 0;
-        value.SetVec3(vecZero);
+        ((VariantLocal*)&value)->SetVec31(vecZero);
         pTarget->SetValue(3, value);
         if (value.mFlags & 4) value.Destruct(0);
     }
@@ -3101,7 +3117,7 @@ char cSPUIPosseItemTribeBaby_s00e2_4f10::DoMessage(void* win, MsgIn_s00e2_4f10* 
     if (image) {
       ((FnVoid0_s00e2_4f10)VT_s00e2_4f10(image)->slot[0])(image);
 
-      void* batch = ((RenderContext_s00e2_4f10*)ctx)->Begin2D(0);
+      void* batch = ((RenderCtx*)ctx)->Begin2D(0);
 
       RectF_s00e2_4f10* rc =
           ((RectF_s00e2_4f10* (__thiscall*)(void*))VT_s00e2_4f10(win)->slot[0x38 / 4])(win);
@@ -3113,7 +3129,7 @@ char cSPUIPosseItemTribeBaby_s00e2_4f10::DoMessage(void* win, MsgIn_s00e2_4f10* 
       FUN_00e23340(batch, w * 0.5f, h * 0.5f, w, h, -1, -1, kHalfPi,
                    (1.0f - mControlValue01) * gControlSweepScale + kHalfPi, image, 0.05f);
 
-      ((RenderContext_s00e2_4f10*)ctx)->End2D();
+      ((RenderCtx*)ctx)->End2D();
       ((FnVoid0_s00e2_4f10)VT_s00e2_4f10(image)->slot[1])(image);
       return 1;
     }
@@ -3500,7 +3516,7 @@ int cVec15b::f(void* pos, unsigned n, void* src)
 }
 
 // @ 0x00e25df0
-void __cdecl FUN_00e25df0(void* first, void* last, void* end, void* pred)
+void __cdecl partition(void* first, void* last, void* end, void* pred)
 {
   unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
   char* f = (char*)first; char* l = (char*)last;
@@ -3614,7 +3630,7 @@ void __cdecl FUN_00e26410(char* first, char* last, int depth, void* ctx)
     FUN_00e26410(mid, last, depth - 1, ctx);
     last = mid;
   }
-  if (depth == 0) FUN_00e25df0(first, last, last, ctx);
+  if (depth == 0) partition(first, last, last, ctx);
 }
 
 // 0x00e264b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e264b0/s00e264b0.cpp
@@ -3997,7 +4013,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
 
     AnimOut out;
     FUN_007f81d0(&out, mpStateRootWindow, scale, SPUIHelpers::GetElapsedSeconds(), *(float*)0x1480574, 0);
-    ((cSPUIAnimator_s00e2_7310*)mpPosse->mpAnimator)->AddAnimation(&out, mpStateRootWindow, 0x4f7b5dd);
+    ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation((AnimationStorage const*)&out, (EA::COM::IRefCount*)mpStateRootWindow, 0x4f7b5dd);
 
     if (((u8 (__thiscall*)(void*))VT(this)[0xb0 / 4])(this) != 0)
     {
@@ -4016,7 +4032,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
 
                 AnimOut out2;
                 FUN_007f81d0(&out2, w, scale2, SPUIHelpers::GetElapsedSeconds() + 0.075f, *(float*)0x1480574, 0);
-                ((cSPUIAnimator_s00e2_7310*)mpPosse->mpAnimator)->AddAnimation(&out2, w, 0x4f7c3d1);
+                ((SPUIAnimatorImpl*)mpPosse->mpAnimator)->AddAnimation((AnimationStorage const*)&out2, (EA::COM::IRefCount*)w, 0x4f7c3d1);
                 if (out2.mpRef != 0)
                     ReleaseI(out2.mpRef);
             }

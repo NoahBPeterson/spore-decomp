@@ -39,6 +39,42 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct cNoun;
+namespace eastl { struct rbtree_node_base; }
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    int CountEmptyTurrets();  // 0x00bd9b70
+    int CountEmptyBuildings();  // 0x00bd9bb0
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    void FUN_00b8d920(bool);  // 0x00b8d920
+    void FUN_00b8df80(int);  // 0x00b8df80
+};
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
+    void DestroyAgent(cNoun*);  // 0x00be33e0
+};
+struct cEmpire {  // defined in SPGonzago/_at_00c30000.cpp
+    bool Remove(void*);  // 0x00c35810
+};
+struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
+    bool Contains(unsigned int);  // 0x00c772c0
+};
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
+struct cCitySummary {  // defined in SPGonzago/SPPlanetSim.cpp
+    void ResetForward();  // 0x00ff2d80
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 int FUN_00ff5930(void*);  // 0x00ff5930
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
@@ -553,7 +589,6 @@ struct FloatMap {                // eastl::map<u32, float>
   MapIter_00c8c550 DoInsertValue_00c8c550(MapIter_00c8c550 pos, const KeyFloat_00c8c550& value, FalseTag_00c8c550 tag);  // 0x00baa660
   float*    Insert(const u32& key);        // 0x00c8c550
   float*    Find(const u32& key);
-  void      DoNukeSubtree(MapNodeF* node);   // 0x009a9600, thiscall ret 4
 };
 struct cBuilding {
   s32    GetEmpireID();          // 0x00a1ad10
@@ -564,7 +599,6 @@ struct cDistrict {
   cBuilding** mpBegin_3c;        // 0x3c  eastl::vector<cBuilding*>
   cBuilding** mpEnd_40;          // 0x40
   cBuilding** mpCap_44;          // 0x44
-  void FUN_00ff2d80();           // 0x00ff2d80
   void FUN_00ff2e30();           // 0x00ff2e30
 };
 struct cFieldObject {            // elements of the +0x170 vector
@@ -585,7 +619,6 @@ struct cNoun {
   u32           mFlag_194;       // 0x194
   bool          FUN_00b8d970();            // 0x00b8d970
   s32           GetMode();                 // 0x00b8dab0
-  void          FUN_00b8d920(u32 mode);    // 0x00b8d920
   cDistrict*    GetDistrict(u32 index);    // 0x00b8dec0
   void          FUN_00b8de60();            // 0x00b8de60
   void          FUN_00b8df20();            // 0x00b8df20
@@ -631,7 +664,6 @@ struct cSim {
 };
 struct RandomLCG {
   double NextDouble();                           // 0x009360d0
-  u32    NextUint32(u32 range);                  // 0x00a68fb0
 };
 extern RandomLCG gMathRandom;                    // 0x01601760
 struct cMember {
@@ -653,11 +685,8 @@ struct MemberVec {               // temporary refcounted pointer vector
   void Init(s32 count, void* alloc);             // 0x00b93c60
 };
 struct cTribe {
-  s32      GetSizeY();           // 0x00bd9b70
-  s32      GetSizeX();           // 0x00bd9bb0
   void*    GetCityHall();        // 0x00bd9b40
   void     FUN_00be2070(s32 a, s32 b);           // 0x00be2070
-  void     DestroyAgent(cMember* member);        // 0x00be33e0, thiscall ret 4
   MemberPool* GetMembers();      // 0x00c8e810
 };
 struct CityHall {
@@ -774,10 +803,8 @@ public:
     tPtrVector* GetRelatedPlanets();        // 0x00bba790
     void*       GetAvatar();                // 0x00b1fdb0
     cCivData*   GetCiv(int32_t nIndex);     // 0x00b8dec0
-    void        RemoveCiv(int32_t nIndex);  // 0x00b8df80
     int32_t     GetNounType();              // 0x00b8dab0 (mn194)
     bool        FUN_00b8d970();             // 0x00b8d970 (flag bit 8 of mnFlags)
-    int32_t     GetOwnerID();               // 0x00b8de30
 };
 class cGameNounManager {
 public:
@@ -819,7 +846,6 @@ void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pD
 void    __cdecl FUN_00c8c0f0(void* pEntry, float fRatio, int32_t nMin); // 0x00c8c0f0
 void    __cdecl FUN_00c35240(cPlanet* pPlanet, int32_t nEmpire);    // 0x00c35240
 struct EmpireRemoveT {
-    bool Remove(void* planet);   // 0x00c35810, thiscall ret 4
 };
 void    __cdecl FUN_00c8c9d0(cPlanet* pPlanet);
 void    __cdecl FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin);
@@ -866,8 +892,6 @@ public:
 };
 class cTerrainSphere {
 public:
-    bool FUN_00c772c0(uint32_t nKey);               // 0x00c772c0
-    void FUN_00c77bf0(uint32_t nKey);               // 0x00c77bf0
 };
 class cSimPlanetHighLOD {
 public:
@@ -1092,7 +1116,7 @@ void Simulator::cSpatialObject::sub_b210(void* p)
 // @ 0x00c8c0f0
 void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 {
-  s32 total = tribe->GetSizeX() + tribe->GetSizeY() - 1;
+  s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - 1;
   if (total <= 0)
     return;
 
@@ -1102,10 +1126,10 @@ void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
   if (total - keep < minKeep)
     keep = total - minKeep;
 
-  float keepY = (float)(tribe->GetSizeY() * keep) / totalf;
-  s32 roomY = tribe->GetSizeY() - (s32)keepY;
-  float keepX = (float)((tribe->GetSizeX() - 1) * keep) / totalf;
-  s32 roomX = tribe->GetSizeX() - (s32)keepX - 1;
+  float keepY = (float)(((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() * keep) / totalf;
+  s32 roomY = ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - (s32)keepY;
+  float keepX = (float)((((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1) * keep) / totalf;
+  s32 roomX = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - (s32)keepX - 1;
 
   void* hall = 0;
   CityHall* cityHall = (CityHall*)tribe->GetCityHall();
@@ -1128,7 +1152,7 @@ void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
   while (--index >= 0 && roomX > 0) {
     cMember* member = kept.mpBegin_00[index];
     if (member != hall && member->mCombat_120.GetDamageState() == 0) {
-      tribe->DestroyAgent(member);
+      ((cAgentAction*)tribe)->DestroyAgent((cNoun*)member);
       --roomX;
     }
   }
@@ -1152,14 +1176,14 @@ void FUN_00c8c2a0(cSim* sim)
   s32 nounCount = nouns->mpEnd - nouns->mpBegin;
   for (s32 i = 0; i < nounCount; ++i) {
     cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    noun->FUN_00b8d920(0);
+    ((cPlanetModel_s00b8_d190*)noun)->FUN_00b8d920(0);
     if (noun->GetMode() > 1) {
       noun->mFlag_194 = 1;
 
       s32 districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
       for (s32 d = 0; d < districtCount; ++d) {
         cDistrict* district = noun->mpDistricts_15c[d];
-        district->FUN_00ff2d80();
+        ((cCitySummary*)district)->ResetForward();
         if (district) {
           district->FUN_00ff2e30();
           operator delete[](district);
@@ -1202,7 +1226,7 @@ cNoun* FUN_00c8c420(cSim* sim)
   }
 
   if (picked.mpBegin_00 != picked.mpEnd_04) {
-    u32 index = gMathRandom.NextUint32((u32)(picked.mpEnd_04 - picked.mpBegin_00));
+    u32 index = ((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomUint32Uniform((u32)(picked.mpEnd_04 - picked.mpBegin_00));
     cNoun* noun = picked.mpBegin_00[index];
     for (cNoun** p = picked.mpBegin_00; p < picked.mpEnd_04; ++p) {
       if (*p)
@@ -1281,7 +1305,7 @@ float FUN_00c8c5d0(cSim* sim, s32* outKey)
 
   MapNodeF* node = map.mAnchor_04.mpParent_08;
   while (node) {
-    map.DoNukeSubtree(node->mpRight_00);
+    ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)node->mpRight_00);
     MapNodeF* next = node->mpLeft_04;
     operator delete[](node);
     node = next;
@@ -1324,7 +1348,7 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
 
   MapNodeF* node = map.mAnchor_04.mpParent_08;
   while (node) {
-    map.DoNukeSubtree(node->mpRight_00);
+    ((WorldMapStorage*)&map)->DoNukeSubtree((eastl::rbtree_node_base*)node->mpRight_00);
     MapNodeF* next = node->mpLeft_04;
     operator delete[](node);
     node = next;
@@ -1469,7 +1493,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         {
             cCivData* pCiv = pPlanet->mpCivBegin[c];
             if (pCiv->mpCityEnd == pCiv->mpCityBegin)
-                pPlanet->RemoveCiv(c);
+                ((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8df80(c);
             else
                 ++c;
         }
@@ -1525,7 +1549,7 @@ void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         else
         {
             FUN_00c8cb20(pCur, 0.0f, 0, 0.0f, 0);
-            pEmpire->Remove(pCur);
+            ((cEmpire*)pEmpire)->Remove(pCur);
             --nRemaining;
         }
     }
@@ -1598,7 +1622,7 @@ void FUN_00c8d060(cPlanet* pPlanet)
     {
     FUN_00c8d000(pPlanet, nEmpire);
     cPlanet* pActive = GetActivePlanetRecord();
-    if (GetUniverseContext() == 0 && (pActive->GetNounType() == 5) && pActive->GetOwnerID() == (int32_t)pPlanet)
+    if (GetUniverseContext() == 0 && (pActive->GetNounType() == 5) && ((cBioElemSort*)pActive)->SortBanners() == (int32_t)pPlanet)
     {
         int32_t nResult = (int32_t)(intptr_t)FUN_00ff5930(GetActivePlanetRecord());
         if (nResult > 0)
@@ -1628,9 +1652,9 @@ void FUN_00c8d060(cPlanet* pPlanet)
         _ReadWriteBarrier();
     }
     cTerrainSphere* pSphere = (cTerrainSphere*)NounManager()->GetCurrentTerrainSphere();
-    if (pSphere != 0 && !pSphere->FUN_00c772c0(0x06627823))
+    if (pSphere != 0 && !((cHashTableD*)pSphere)->Contains(0x06627823))
     {
-        pSphere->FUN_00c77bf0(0x06627823);
+        ((SP::cPlayer_s00c7_7380*)pSphere)->HasFlagOrInsert(0x06627823);
         void* r = ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xee98e353);
         (void)r;
     }

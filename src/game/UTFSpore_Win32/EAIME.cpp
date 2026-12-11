@@ -7,6 +7,9 @@
 #include <new>
 #include "EA/Messaging/IHandler.h"
 void operator delete[](void*);  // 0x00f47380
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 using EA::Messaging::IHandler;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -260,7 +263,6 @@ struct WString_s0084_af40 {
         }
     }
     WString_s0084_af40& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
-    void push_back(wchar_t c);                                              // 0x004f6510
     WString_s0084_af40& operator=(const WString_s0084_af40& o)
     {
         if (this != &o)
@@ -654,7 +656,7 @@ void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
     for (unsigned i = 0; i < mnStringDataArrayLength; ++i) {
         WString_s0084_af40* pStr = &mCandidates.mpBegin[i];
         if (pStr->mpEnd == pStr->mpBegin || pStr->mpBegin[pStr->mpEnd - pStr->mpBegin] != 0)
-            pStr->push_back(0);
+            ((wstring*)pStr)->push_back(0);
         mPtrs.mpBegin[i] = pStr->mpBegin;
     }
     mpStringDataArray = mPtrs.mpBegin;

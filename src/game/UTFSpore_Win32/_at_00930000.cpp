@@ -29,6 +29,9 @@
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
 void operator delete[](void*);  // 0x00f47380
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 char* UInt64ToStrAuto(__int64, char*, int);  // 0x0092cff0
 char* UInt64ToStrNoSign(unsigned __int64, char*, int);  // 0x0092d040
@@ -63,7 +66,6 @@ struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    void push_back(wchar_t c);   // 0x004f6510
 };
 // ---- items of slice s00931460 end
 
@@ -1119,7 +1121,7 @@ bool EnsureTrailingBackslash(WString* s)
         if (c == '\\' || c == '/' || c == ':')
             return false;
     }
-    s->push_back('\\');
+    ((wstring*)s)->push_back('\\');
     return true;
 }
 

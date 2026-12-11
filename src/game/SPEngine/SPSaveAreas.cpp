@@ -15,6 +15,12 @@
 #include "SP/cJob.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace ResourceMan { class Key; } }
@@ -434,9 +440,7 @@ extern PropListFn6* g_appProps6;   // 0x15fd918
 struct WStr6 {
   wchar_t* b; wchar_t* e; wchar_t* cap; void* alloc;
   WStr6() : b(0), e(0), cap(0) {}
-  void Init(const wchar_t* s);   // 0x00579a90
   int rfind(wchar_t c, int pos);   // 0x0041dfc0
-  void push_back(wchar_t c);   // 0x004f6510
   void append(const wchar_t* s);   // 0x00599bb0
   ~WStr6() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator delete[](b); }   // byte capacity, signed compare
 };
@@ -737,7 +741,7 @@ void FUN_006b2400(uint32_t key)
 }
 
 // @ 0x006b2620
-bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
+bool CreateDirectorySave(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
 {
   const wchar_t* dir = SP::GetDirFromID(dirId);
   WString path(dir);
@@ -1202,7 +1206,7 @@ bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
   k.type = key->type;
   k.group = key->group;
   WStr6 str;
-  str.Init(name);
+  ((cWString*)&str)->RangeInitialize(name);
   ResMgr6* mgr = (ResMgr6*)SP::ResourceManager();
   int dot = str.rfind(L'.', -1);
   Res6* r2 = 0;
@@ -1216,7 +1220,7 @@ bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
       ext = mgr->GetExt(k.type);
       if (ext) r2->SetName(ext, k.type);
     }
-    str.push_back(L'.');
+    ((wstring*)&str)->push_back(L'.');
     if (ext) str.append(ext);
     else FormatHex6(&str, L"0x%08x", k.type);
   }

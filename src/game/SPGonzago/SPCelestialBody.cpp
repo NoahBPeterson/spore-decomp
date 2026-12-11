@@ -45,6 +45,10 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+    void RotateZ(float);  // 0x007d1ac0
+}; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 extern float gVec3Zero[3];         // 0x0168b66c .. 0x0168b674
 extern float gRealOne;             // 0x01485720 (_HK_REAL_ONE)
@@ -195,7 +199,7 @@ typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 void* __cdecl FUN_00fe8780(void* out, void* a, void* b, void* c, float f); // 0x00fe8780
 void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
-struct cXform { void RotateZ(float a); };                    // 0x007d1ac0 (__thiscall)
+struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
   double __thiscall RandomDoubleUniform();                   // 0x009360d0
 };
@@ -466,7 +470,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
     frame.mFlags |= 4;
     frame.mSerial++;
     frame.mOrigin = *(cSPVector3_s00bd_5ea0*)gPos_168bc90;
-    ((cXform*)&frame)->RotateZ(mRotationRate * dt);
+    ((SP::cTransform*)&frame)->RotateZ(mRotationRate * dt);
   }
 
   frame.mOrigin = mPosition;

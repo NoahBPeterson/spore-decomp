@@ -10,6 +10,20 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void FUN_00c38b10();  // 0x00c38b10
+    void FUN_00c38b90();  // 0x00c38b90
+};
+struct behavior_stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    behavior_stimuli& GetAny();  // 0x00d997e0
+};
+struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatUtilities.cpp
+    float LootChanceB(int);  // 0x0102a8f0
+};
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
@@ -74,7 +88,6 @@ struct UfoBehaviour {
     uint32_t FUN_00c37260();                  // 0x00c37260
     void FUN_00c37270();                      // 0x00c37270
     void* FUN_00c38b80();                     // 0x00c38b80
-    void  FUN_00c38b90();                     // 0x00c38b90
 };
 struct UfoInventory {
     char pad000[0x508];
@@ -269,7 +282,6 @@ struct Behaviour : EntityRoot {
 
     // helpers implemented outside the slice (thiscall, hence members)
     Component* GetTargetComponent();                  // 0x00c38b00
-    void       ReleaseTargetComponent();              // 0x00c38b10
     Component* GetService();                          // 0x00c38b80
     void       SetOrigin(const float* p);             // 0x00c3be70
     void       SetTarget(void* t);                    // 0x00c3b700
@@ -286,10 +298,10 @@ struct BehaviourState {
 struct BehaviourCalls { bool f_00c37890(void* t, int a); void f_00c3a930(void* t, int a); };   // 0x00c37890, 0x00c3a930 (thiscall, ret 8)
 void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
 void*  __cdecl f_00cc26a0(float x, float y, float z); // 0x00cc26a0
-struct StimuliCalls { void* f_00d997e0(); };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
+struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
 void*  __cdecl f_0102bc90(Behaviour* o, int a, int b);   // 0x0102bc90 SP::GetBestUFOTarget
-struct SpaceCombatTuningCalls { float f_0102a8f0(int kind); };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
+struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 SpaceCombatTuningCalls* __cdecl f_01029940();         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
 bool   __cdecl f_01029a10(void* planet, void* record);   // 0x01029a10 IsValidSpaceCommTarget
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
@@ -306,7 +318,7 @@ namespace SP {
 void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
 void*  __cdecl f_00cc15b0(char* entity, void* calc);  // 0x00cc15b0
 void*  __cdecl f_00ffbe50();                          // 0x00ffbe50 SP::GetUFOSimulator
-struct Rng { double Uniform(); };
+struct Rng { };
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
 BehaviourTuning gBehaviourTuning = { 0.2f, 0.85f };
 extern Rng g_1601760;                                 // 0x01601760
@@ -443,7 +455,7 @@ char __cdecl FUN_00dbef10(UfoBehaviour* self)
 // @ 0x00dbef30
 void __cdecl FUN_00dbef30(UfoBehaviour* self)
 {
-    if (self->FUN_00c38b80()) self->FUN_00c38b90();
+    if (self->FUN_00c38b80()) ((UFOThing*)self)->FUN_00c38b90();
     self->mSelf.u50(0);
 }
 
@@ -506,7 +518,7 @@ void f_00dbf0c0(Behaviour* self)
     Component* c = self->GetTargetComponent();
     if (c != 0) {
         if (!c->IsReady())
-            self->ReleaseTargetComponent();
+            ((UFOThing*)self)->FUN_00c38b10();
     }
     self->f6b4 = 1.0f;
     self->f6b8 = 1.0f;
@@ -515,7 +527,7 @@ void f_00dbf0c0(Behaviour* self)
 // @ 0x00dbf100
 bool f_00dbf100(Behaviour* self)
 {
-    self->ReleaseTargetComponent();
+    ((UFOThing*)self)->FUN_00c38b10();
     return false;
 }
 
@@ -599,7 +611,7 @@ float f_00dbf340(Behaviour* self)
         Component* t = (Component*)c->Cast(0xb033b403);
         if (t != 0) {
             if (t->IsReady()) {
-                self->ReleaseTargetComponent();
+                ((UFOThing*)self)->FUN_00c38b10();
                 return 0.0f;
             }
             if (t->IsReady())
@@ -633,7 +645,7 @@ float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     float dz = theirs[2] - mine[2];
     if (MathSqrt(dx * dx + dy * dy + dz * dz) < 1000.0f) {
         if (stimuli != 0)
-            ((StimuliCalls*)stimuli)->f_00d997e0();
+            ((behavior_stimuli*)stimuli)->GetAny();
         *(void**)((char*)stimuli + 4) = (char*)target + 0x508;
         *out = 1;
         return 1.0f;
@@ -660,7 +672,7 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
         float dz = tpos[2] - mpos[2];
         if (MathSqrt(dx * dx + dy * dy + dz * dz) < range) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             *(void**)((char*)stimuli + 4) = target;
             *out = 1;
             return 1.0f;
@@ -670,7 +682,7 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     if (self->mpCommTarget != 0) {
         if (FUN_0102aa50((Planet*)self->mpCommTarget, (Planet*)self, bit)) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             void* t = self->mpCommTarget;
             *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
             *out = 1;
@@ -699,7 +711,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
         float dz = tpos[2] - mpos[2];
         if (MathSqrt(dx * dx + dy * dy + dz * dz) < 230.0f) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             *(void**)((char*)stimuli + 4) = target;
             *out = 1;
             return 1.0f;
@@ -710,7 +722,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     if (comm != 0) {
         if (FUN_0102aa50((Planet*)comm, (Planet*)self, bit)) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             void* t = ((Behaviour*)self->mpTarget)->mpCommTarget;
             *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
             *out = 1;
@@ -751,7 +763,7 @@ float f_00dbf760(Behaviour* self)
 // @ 0x00dbf7b0
 float f_00dbf7b0(Behaviour* self)
 {
-    return (self->kind != 4 && self->mSelf.Metric() <= gBehaviourTuning.mMaxMetric && g_1601760.Uniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
+    return (self->kind != 4 && self->mSelf.Metric() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
 }
 
 // @ 0x00dbf810
@@ -880,7 +892,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 
         if (s->state == 3) {
             s->timer = s->timer + dTimer;
-            float chance = f_01029940()->f_0102a8f0(self->kind);
+            float chance = ((cSPSpaceCombatTuning_s0102_97e0*)f_01029940())->LootChanceB(self->kind);
             if (s->timer >= chance) {
                 ((BehaviourCalls*)self)->f_00c3a930(best, 3);
                 s->timer = 0.0f;

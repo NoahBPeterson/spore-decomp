@@ -7,6 +7,9 @@
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
 void operator delete[](void*);  // 0x00f47380
+struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
+    WStr_s00b7_cc60* copy(WStr_s00b7_cc60 const*);  // 0x00b7cfa0
+};
 void __fastcall FUN_00b7cc60(int*, int, int*, int);  // 0x00b7cc60
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
@@ -34,7 +37,7 @@ u8    __fastcall FUN_00bd7e20(void* self, void* edx);              // 0x00bd7e20
 s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
 u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
 void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr
-u8    __fastcall FUN_00c9fe40(void* self, void* edx, void* a);     // 0x00c9fe40
+u8    __fastcall CanTargetCity(void* self, void* edx, void* a);     // 0x00c9fe40
 u8    __fastcall FUN_00c74550(void* self, void* edx, void* a);     // 0x00c74550
 u8    __fastcall FUN_00c73f10(void* self, void* edx, void* a);     // 0x00c73f10 cPlanet::IsSpeciesScanned
 void* __cdecl FUN_01021260();                        // 0x01021260 GetActivePlanet
@@ -51,7 +54,7 @@ void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMa
 void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
 extern "C" wchar_t g_13ec5a0[] = L"%-F%-p";   // 0x013ec5a0 L"%-F%-p"
-extern "C" void FUN_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString(double v, void* buf, int n, int a, int b);   // 0x008822e0
 void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
 void  __cdecl FUN_00435ed0(void* a, void* b, u32 c); // 0x00435ed0 KillSetiEffects
 void  __fastcall FUN_00ce8160(void* self, void* edx);
@@ -70,7 +73,6 @@ struct WStr {
     int   f14;       // +0x14
     void  AllocateSelf(int n);                                  // 0x00429760
     void  assign(const void* begin, const void* end);           // 0x00423650
-    WStr* copy(const WStr* src);                                // 0x00b7cfa0
 };
 extern short gEmptyString16[];                                  // 0x01667bac
 struct WStrVec {
@@ -100,7 +102,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     if (endp < vec->mpCap) {
         vec->mpEnd = endp + 1;
         if (endp)
-            endp->copy(&local);
+            ((WStr_s00b7_cc60*)endp)->copy((WStr_s00b7_cc60 const*)&local);
     } else {
         vec->FUN_00b7d180(endp, &local);
     }
@@ -326,7 +328,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
     if (sp != 0) {
       noun = (char*)((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0x137e8e0);
     }
-    u8 c = FUN_00c9fe40(noun, 0, *(void**)(p + 0x11c));
+    u8 c = CanTargetCity(noun, 0, *(void**)(p + 0x11c));
     if (c != 0) {
       counts[*(s32*)(noun + 0xb20)]++;
     }
@@ -352,7 +354,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       wchar_t out[0x40];
       out[0] = 0;
       u32 fmtArg = 0;
-      FUN_008822e0((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
+      SetMoneyString((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
       u32 fmtd[3];
       fmtd[0] = 0x01667bac;
       fmtd[1] = 0x01667bac;

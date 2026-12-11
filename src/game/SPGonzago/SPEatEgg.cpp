@@ -4,6 +4,16 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetHealthPointPercent() const;  // 0x00bfc490
+}; }
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 class cSPCreatureBase;
 struct cStimulusContext;
@@ -30,7 +40,6 @@ public:
 };
 class cSim5a8 {
 public:
-    float NodeRatio();                     // 0x00bfc490
 };
 class cTribe;
 class cLocomotiveObject {
@@ -82,9 +91,7 @@ public:
     virtual void ve8(int a); virtual void vec(); virtual void vf0();
 
     void* GetTargetAsCreature();                         // 0x00c0ee70
-    void  UpdateLocomotion(int a);                       // 0x00c14750
     bool  AnimationFinished(int anim);                   // 0x00c12400
-    int   PlayAnimation(int id, int a, int b);           // 0x00c12190
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
     void  Attack(cSPCreatureBase* target, int a);        // 0x00c1e460
     void  MoveToPointAndFacingAtSpeed(int speed, Vector3* pos, Vector3* facing, float a, float b);
@@ -133,8 +140,8 @@ public:
 cPlanetModel* PlanetModel();                                   // 0x00b3d350
 class Stimuli {
 public:
-    void ClearAll(int mask, int flags);    // 0x00bc98f0
-    void* Play(int flags, int a);          // 0x00bc96a0
+    void ClearAll(unsigned int, unsigned int);    // 0x00bc98f0
+    void* Find(unsigned int, unsigned int);          // 0x00bc96a0
     void* Make(int a, int b, float c, int d);  // 0x00bc97f0
     void ClearStimulus(int a);             // 0x00bc9770
 };
@@ -193,7 +200,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     if (((self->mFlagsB58 >> 9) & 1) == 0)
     {
         Stimuli* s = (Stimuli*)((char*)self->mpStimuliMgr + 8);
-        void* stim = s->Play(0x400, 0);
+        void* stim = s->Find(0x400, 0);
         if (stim && ((cStimulus*)stim)->mpPayload)
         {
             cSPCreatureBase* animal = GetAnimalFromStimulus((cStimulusContext*)stim);
@@ -233,7 +240,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     case 0:
         if (food->mField1e8 == 4 || food->mField1e8 == 5 || food->mField1e8 == 3)
             return false;
-        self->UpdateLocomotion(0);
+        ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
         {
             Vector3* selfPos = (Vector3*)loco->v2c();
             cLocomotiveObject* foodLoco = (cLocomotiveObject*)food->mpField34;
@@ -272,7 +279,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             {
                 int r = RandomUint32Uniform(3000);
                 ctx->mTimer = (float)r * 0.001f + 4.0f;
-                self->PlayAnimation(0xf14faa42, 1, -1);
+                ((CreatureBase*)self)->PlayAnimation(0xf14faa42, 1, -1);
             }
             else
             {
@@ -284,12 +291,12 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         FUN_00d85540(self);
         if (food->mField1e8 == 4)
         {
-            ctx->mAnimId = self->PlayAnimation(0x282d205, 1, -1);
+            ctx->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x282d205, 1, -1);
             ctx->mState = 2;
             ctx->mTimer = 0.0f;
 
             float base = self->mField5e0;
-            float maxv = self->mObj5a8.NodeRatio();
+            float maxv = ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent();
             float v = maxv * g_f01582e68 + base;
             if (v <= 0.0f)
                 v = 0.0f;
@@ -315,7 +322,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     case 2:
         if (self->AnimationFinished(ctx->mAnimId))
         {
-            self->UpdateLocomotion(0);
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
             return false;
         }
         break;

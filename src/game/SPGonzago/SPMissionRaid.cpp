@@ -21,6 +21,36 @@ extern "C" char g_146f688[];
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 void operator delete[](void*);  // 0x00f47380
+struct Stimulus;
+struct StimulusTarget;
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
+    int GetNumTurrets() const;  // 0x00ff0760
+    void RemoveTurret();  // 0x00ff07e0
+    int GetNumBuildings() const;  // 0x00ff0870
+}; }
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void OnAccept();  // 0x00c47a10
+};
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
+};
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3dae0(float*);  // 0x00c3dae0
+};
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    void OnFail();  // 0x00c469f0
+};
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
+}; }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
 class cGalaxyPlanet;
@@ -344,7 +374,6 @@ struct cCivObject {                // cEmpire / cCivData shared surface
   void*  FUN_00b8de30();           // 0x00b8de30
 };
 struct cGameData2 {
-  void FUN_00fe5430(u32 a, s32 b); // 0x00fe5430 (ret 8)
 };
 struct cSpaceGame {
   cGameData2* SetGameDataOwner2(); // 0x00fe53b0
@@ -470,9 +499,7 @@ struct cSPMission_s00c5_b9c0 {
   u32   GetMissionID();            // 0x01030e10
   void  GetText(u32 tag, void* out);            // 0x00c487d0
   u8    GetTagString(u32 tag, void* out);       // 0x00c491c0
-  void  OnAcceptBase();                         // 0x00c47a10
   void  HandlerComplete();                      // 0x00c46b80
-  void  HandlerFail();                          // 0x00c469f0
 };
 struct cRaidEvent : cSPMission_s00c5_b9c0 {
   SP::cStarRecord* GetTargetStarRecord();           // 0x00c5b340
@@ -622,11 +649,8 @@ class cCity_s00c5_c860 { public:
     uint32_t mTurretKeyA;           // +0xbc
     uint32_t mTurretKeyB;           // +0xc0
     int      GetCount();                                  // 0xff35d0
-    int      GetNumTurrets();                             // 0xff0760
-    int      GetNumBuildings();                           // 0xff0870
     float    GetHealth();                                 // 0xb7e0a0
     int      GetOwnerID();                                // 0xa1ad10
-    void     RemoveTurret();                              // 0xff07e0
     void     SetCount(int n);                             // 0x9879d0
 };
 }
@@ -667,7 +691,6 @@ class cPlanetRecord_s00c5_c860 { public:
     cCityGroup** mpGroupsEnd;       // +0x160
     cOwnerNoun* GetOwner();                               // 0xb8de30
     cCityGroup* GetGroup(int i);                          // 0xb8dec0
-    bool        HasBuildingRec(uint32_t id);              // 0xb8e040
     void        RemoveBuildingRec(uint32_t id);           // 0xb8e7d0
     int RecCount() const { return (int)(mpRecEnd - mpRecBegin); }
     int GroupCount() const { return (int)(mpGroupsEnd - mpGroupsBegin); }
@@ -733,7 +756,6 @@ struct WStr_s00c5_d640 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     WStr_s00c5_d640() { mpBegin = gEmptyWString; mpEnd = gEmptyWString; mpCapacity = gEmptyWString + 1; }
-    void DeallocateSelf();        // 0x00933960
     ~WStr_s00c5_d640()
     {
         if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
@@ -1023,7 +1045,6 @@ struct cScaleTarget {
     void FUN_00f924e0(float fValue);                // 0x00f924e0 (thiscall, ret 4)
 };
 struct cStimuliList {
-    void FUN_00bc97f0(int a, int b, float f, int c);   // 0x00bc97f0 (thiscall, ret 16)
 };
 class cUFO {
 public:
@@ -1045,7 +1066,6 @@ public:
     void Release() { (*(void(**)(void*))(*(void***)this + 1))(this); }   // vtable +0x04
     void ClearAttackBehaviorTarget(void* pTarget);   // 0x00c3b630
     void FUN_00c376d0(void* pArg);                   // 0x00c376d0
-    void FUN_00c3dae0(const Vec3_s00c5_c860__g7* pPos);             // 0x00c3dae0
     void FUN_00c3aa40(const Vec3_s00c5_c860__g7* pVel, const Quat* pOrient);   // 0x00c3aa40
     void FUN_00c37130(int a);                        // 0x00c37130
 };
@@ -1728,7 +1748,7 @@ void __fastcall FUN_00c5b9c0(cRaidEvent* self, void* dummy)
             relationOk = false;
         }
         if (relationOk)
-          SpaceGameGet()->SetGameDataOwner2()->FUN_00fe5430(0x12, 1);
+          ((SP::cSPBadgeManager*)SpaceGameGet()->SetGameDataOwner2())->FUN_00fe5430(0x12, 1);
       }
     }
   }
@@ -1761,7 +1781,7 @@ void __fastcall FUN_00c5bab0(cRaidEvent* self, void* dummy)
       }
     }
   }
-  self->HandlerFail();
+  ((cSPMission_s00c4_5860*)self)->OnFail();
 }
 
 // @ 0x00c5bbc0
@@ -2018,7 +2038,7 @@ u8 __fastcall FUN_00c5c410(cRaidEvent* self, void* dummy, u32 tag, void* out)
 void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
 {
   (void)dummy;
-  self->OnAcceptBase();
+  ((cSPMission_s00c4_7a10*)self)->OnAccept();
 
   if (self->b21e != 0 && self->GetMissionID() != 0xbbae6b99) {
     cPlanet* planet = (cPlanet*)self->GetTargetPlanet();
@@ -2266,8 +2286,8 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                     cCity_s00c5_c860* city = group->mpCitiesBegin[iCity];
                     bool destroyed = false;
                     int cityCount = city->GetCount();
-                    int nTurrets = city->GetNumTurrets();
-                    int nBuildings = city->GetNumBuildings();
+                    int nTurrets = ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
+                    int nBuildings = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
                     float health = city->GetHealth();
                     int owner = city->GetOwnerID();
                     if (bPlayerSide && owner == attackerID && !(health < 100.0f)) {
@@ -2278,7 +2298,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                         float rem = damage;
                         while (rem > 0.0f) {
                             if (nTurrets > 0 && rem >= turretHealth) {
-                                city->RemoveTurret();
+                                ((SP::cCityData_s00fe_ff80*)city)->RemoveTurret();
                                 rem = rem - turretHealth;
                             }
                             else if (nBuildings > 1 && rem >= buildingHealth) {
@@ -2332,7 +2352,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
         *pTurretLeft = (float)n * damage + *pTurretLeft;
 
     int hasUber = 0;
-    if (pBattle->mpPlanet && pBattle->mpPlanet->HasBuildingRec(kPlaceUberTurretID))
+    if (pBattle->mpPlanet && ((cPlanetModel_s00b8_d190*)pBattle->mpPlanet)->FUN_00b8e040(kPlaceUberTurretID))
         hasUber = 1;
     float total = (float)hasUber * uberDPS * dtSec + acc + *pForceLeft;
     *pForceLeft = 0.0f;
@@ -2458,7 +2478,7 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
                     ++nSpawnCount;
 
                     cUFO* pTarget = (cUFO*)spawnVec.begin[e->mTargetIndex].mpObject;
-                    ufo->FUN_00c3dae0(&pTarget->mLocalExtentsMin);
+                    ((UFO*)ufo)->func3dae0((float*)&pTarget->mLocalExtentsMin);
                     ufo->mSurfaceOrientation =
                         *BuildOrientation(&ufo->mSurfaceOrientation, &pTarget->mLocalExtentsMin);
                 }
@@ -2501,21 +2521,21 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
                 }
             }
             else {
-                ufo->FUN_00c3dae0(&e->mPos);
+                ((UFO*)ufo)->func3dae0((float*)&e->mPos);
                 ufo->mSurfaceOrientation = *BuildOrientation(&ufo->mSurfaceOrientation, &e->mPos);
             }
         }
         else {
-            ufo->FUN_00c3dae0(&pos);
+            ((UFO*)ufo)->func3dae0((float*)&pos);
             ufo->mSurfaceOrientation = *BuildOrientation(&ufo->mSurfaceOrientation, &pos);
         }
 
         if (bPostEvents) {
-            ufo->GetStimuli()->FUN_00bc97f0(8, 0, gFloatMax, 0);
-            ufo->GetStimuli()->FUN_00bc97f0(0x10, 0, gFloatMax, 0);
+            ((Stimuli*)ufo->GetStimuli())->Add(8, 0, gFloatMax, 0);
+            ((Stimuli*)ufo->GetStimuli())->Add(0x10, 0, gFloatMax, 0);
             ufo->FUN_00c37130(0);
             if (!bPostedDrift) {
-                ufo->GetStimuli()->FUN_00bc97f0(0x20, 0, gFloatMax, 0);
+                ((Stimuli*)ufo->GetStimuli())->Add(0x20, 0, gFloatMax, 0);
                 bPostedDrift = 1;
             }
         }
@@ -2849,7 +2869,7 @@ bool RaidHandler::HandleMessage_020(uint32_t msg, void* m)
                     void* ev = GetEventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
                     GetEventLog()->ModifyEventText(ev, text.mpBegin);
                     GetEventLog()->EventDoNotAddToHistory(ev, 1);
-                    text.DeallocateSelf();
+                    ((WideStr*)&text)->DeallocateSelf();
                 }
             }
         }

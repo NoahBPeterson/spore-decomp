@@ -9,6 +9,11 @@
 #include <new>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Text { struct TextStyle; } }
+namespace EA { namespace Text {
+struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+    unsigned int LayoutLine(wchar_t const*, unsigned int, float, float, EA::Text::TextStyle const*);  // 0x0089db20
+}; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -89,7 +94,6 @@ struct SubObj {
 };
 
 struct TS {
-    void LayoutLine(int text, int style, float a, float b, int len);
     void* GetLineLayout();
 };
 
@@ -423,7 +427,7 @@ TextSize2 CalculateTextSize(int text, int style, int len, void* typesetter)
 {
     if (text != 0 && len != 0) {
         TS* ts = (TS*)typesetter;
-        ts->LayoutLine(text, style, 0.0f, 0.0f, len);
+        ((EA::Text::Typesetter*)ts)->LayoutLine((wchar_t const*)text, style, 0.0f, 0.0f, (EA::Text::TextStyle const*)len);
         LineLayout* ll = (LineLayout*)ts->GetLineLayout();
         return TextSize2(ll->mLineMetrics.mfSpace, ll->mLineMetrics.mfBaseline - ll->mLineMetrics.mfDescent);
     }
