@@ -2582,12 +2582,16 @@ struct Obj {
     bool OnClear(int arg);      // 0x40e9c0 (message 0x029D252F)
     bool OnReset(int arg);      // 0x40eab0 (message 0x02458018)
     bool OnA(int arg);          // 0x40e5b0
+    bool Fn40eb70();
+    bool Fn40f110();
     bool Fn40f3f0(int);
     bool Fn40f4a0(int);
     bool Fn40f820(int);
     bool Fn40fc00(int);
     bool Fn40fe00(int);
     bool Fn4103c0(int);
+    bool Fn410dd0(int);
+    bool Fn410f90(int);
 };
 struct Dispatcher {   // this = Obj + 4 (second base)
     char pad[0x255];
@@ -8827,24 +8831,21 @@ bool Obj::OnA(int)
 bool Dispatcher::Handle(uint32_t id, int arg)
 {
 #define OBJ ((Obj*)((char*)this - 4))
-#define PARTLIST ((EditorPartList*)((char*)this - 4))
-#define HOST1 ((EditorHost*)((char*)this - 4))
-#define HOST2 ((EditorHost2*)((char*)this - 4))
     switch (id) {
     case 0x29D252F: return OBJ->OnClear(arg);
     case 0x2458018: return OBJ->OnReset(arg);
-    case 0x67B65F1: return PARTLIST->ProcessBatch();
-    case 0x67B65F2: return PARTLIST->Rescan();
+    case 0x67B65F1: return OBJ->Fn40eb70();
+    case 0x67B65F2: return OBJ->Fn40f110();
     case 0x245801E: return OBJ->Fn40f3f0(arg);
     case 0x522264D: return OBJ->Fn40f4a0(arg);
     case 0x52DEB99: return OBJ->Fn40f820(arg);
     case 0x5302B02: return OBJ->Fn40fc00(arg);
     case 0x530781E: return OBJ->Fn40fe00(arg);
     case 0x52DEB9E: return OBJ->Fn4103c0(arg);
-    case 0x29D3C4C: return HOST1->OnUpdate(arg);
+    case 0x29D3C4C: return OBJ->Fn410dd0(arg);
     case 0x29D57F4:
         if (enabled)
-            return HOST2->OnFrame(arg);
+            return OBJ->Fn410f90(arg);
         else
             return false;
         break;
