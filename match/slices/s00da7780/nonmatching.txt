@@ -1,1 +1,0 @@
-00da84f0  134  pending-order animation query: complete behaviour; both float returns are constant-folded (`fld [g_1485720]`, `fldz`) where the original converts a float held in xmm0 through memory (`movss xmm0,[_HK_REAL_ONE]; movss [esp+8],xmm0; fld [esp+8]`, `xorps xmm0,xmm0; ...`); tried f32/long double return types, a return variable, and /fp:fast on and off
