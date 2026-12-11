@@ -3626,7 +3626,7 @@ class IObjCArg {
 };
 }
 namespace SP {
-class ICheatMgr {
+class cICheatManager {
  public:
 virtual void V000();
 virtual void V004();
@@ -10611,7 +10611,7 @@ void cSPUISpace_s0107_0ba0::Shutdown()
     m56c = 0;
   }
 
-  ((ICheatMgr*)SP::CheatManager())->V01c(g15b7330);
+  SP::CheatManager()->V01c(g15b7330);
 
   {
     IWindow_s0107_0ba0* p = mp5c4;
