@@ -1057,7 +1057,7 @@ template <class B> struct VPad<0, B> : B {};
 struct IHTTPRequest {
     virtual void FUN_00(int);                            // +0x00 (slot 0)
 };
-void* __cdecl MakeRequisiteParser();
+void* __cdecl FUN_00fef670();
 void  __cdecl FUN_00fef6b0();
 IHTTPRequest* sHttpRequest;                               // HTTPRequest singleton
 void*         gMissionManagerInstance;                   // SP::cSPMissionManager::sInstance
@@ -3414,7 +3414,7 @@ void cSPMissionManager_s00fe_f140::ShutdownForGame()
 {
     cSimTicker_s00fe_f140* t = (cSimTicker_s00fe_f140*)FUN_00b3d330();
     t->FUN_54(this);
-    ((cSerializerUser*)MakeRequisiteParser())->SetSerializer();
+    ((cSerializerUser*)FUN_00fef670())->SetSerializer();
     FUN_00fef6b0();
     mReq_20.FUN_00fef570(mReq_20.mpBegin, mReq_20.mpEnd);
     mReq_34.FUN_00fef570(mReq_34.mpBegin, mReq_34.mpEnd);
@@ -3433,7 +3433,7 @@ void cSPMissionManager_s00fe_f140::ShutdownForGame()
 }
 
 // @ 0x00fef670
-void* MakeRequisiteParser()
+void* FUN_00fef670()
 {
     if (sHttpRequest == 0) {
         void* p = operator new[](4, "Simulator", 0, 0, 0, 0);

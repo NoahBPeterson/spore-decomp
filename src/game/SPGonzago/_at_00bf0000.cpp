@@ -137,7 +137,7 @@ struct CityObj {
     char pad124[0x519 - 0x124];
     u8   mCounterConvBusy;                             // +0x519
 
-    int FUN_00bd8210();                                // 0x00bd8210 GetContinent ret 0
+    int GetContinent();                                // 0x00bd8210 GetContinent ret 0
     int FUN_00bd81d0();                                // 0x00bd81d0 GetVehicleSpecialty ret 0
     int FUN_00bd9bf0();                                // 0x00bd9bf0 GetCivilization ret 0
     void* FUN_00bd92d0();                              // 0x00bd92d0 ret 0
@@ -298,11 +298,11 @@ public:
     bool  FUN_00bdb200(void* ctx);           // 0x00bdb200 (ret 4)
     int   FUN_00bd7fc0(int pid);             // 0x00bd7fc0 (ret 4)
     void  FUN_00be9850(int pid, float v);    // 0x00be9850 (ret 8)
-    int   FUN_00c9fee0();                    // 0x00c9fee0 (ret)
+    int   GetChaseTarget();                    // 0x00c9fee0 (ret)
 };
 int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
 int GetCurrentGameMode();                                 // 0x00b5b800
-int FUN_00c9fee0(void* e);                                // 0x00c9fee0
+int GetChaseTarget(void* e);                                // 0x00c9fee0
 int   FUN_00c75420(void* sphere);                                 // 0x00c75420
 int   FUN_00ca71d0(void* self);                                   // 0x00ca71d0
 void* FUN_00befee0(cCivilization* civ, const Vec3* pos, int b);   // 0x00befee0 (ret 8)
@@ -1248,7 +1248,7 @@ struct Entity_s00bf_b020 {
     float FUN_00bfdea0();                      // 0x00bfdea0 (ret 0)
     int GetVehicleSpecialty();                 // 0x00bd81d0
     bool FUN_00bd9260(Entity_s00bf_b020* other);          // 0x00bd9260 (ret 4)
-    int FUN_00bd8210();                        // 0x00bd8210 (ret 0)
+    int GetContinent();                        // 0x00bd8210 (ret 0)
     Vec3* FUN_00fa0e00();                      // 0x00fa0e00 (ret 0; position)
     bool FUN_00bdb930(int a, int b);           // 0x00bdb930 (ret 8)
     void GetPoint(Vec3* out, unsigned id);     // 0x00bdca30 (ret 8)
@@ -1771,7 +1771,7 @@ u8 CStub::FUN_00bf00a0(int continent, int specialty)
     int n = cityCount();
     for (int i = 0; i < n; ++i) {
         CityObj* city = mpCities[i];
-        if (city->FUN_00bd8210() == continent) {
+        if (city->GetContinent() == continent) {
             if (specialty == -1) return 1;
             if (city->FUN_00bd81d0() == specialty) return 1;
         }
@@ -1782,7 +1782,7 @@ u8 CStub::FUN_00bf00a0(int continent, int specialty)
 // @ 0x00bf0110
 u8 CStub::FUN_00bf0110(CityObj* a, int city)
 {
-    return FUN_00bf00a0(a->FUN_00bd8210(), city);
+    return FUN_00bf00a0(a->GetContinent(), city);
 }
 
 // @ 0x00bf0130
@@ -1792,10 +1792,10 @@ u8 CStub::FUN_00bf0130(CStub* other)
     int i = 0;
     if (nA > 0) {
         do {
-            int contA = mpCities[i]->FUN_00bd8210();
+            int contA = mpCities[i]->GetContinent();
             int nB = other->cityCount();
             for (int j = 0; j < nB; ++j) {
-                if (other->mpCities[j]->FUN_00bd8210() == contA)
+                if (other->mpCities[j]->GetContinent() == contA)
                     return 1;
             }
             ++i;
@@ -3063,7 +3063,7 @@ void __fastcall FUN_00bf36f0(CStub* self)
 }
 
 // @ 0x00bf3b50
-void __fastcall FUN_00bf3b50(int self, int dummy, int noun)
+void __fastcall RefreshCityStatistics(int self, int dummy, int noun)
 {
 	int* p = (int*)*(int*)(self + 0xb0);
 	int* e = (int*)*(int*)(self + 0xb4);
@@ -4952,7 +4952,7 @@ checkTimer:
                     for (; c != ce; ++c) {
                         Entity_s00bf_b020* c2 = *c;
                         if (c2->FUN_00bd9260(best) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
-                            if (c2->FUN_00bd8210() == best->FUN_00bd8210())
+                            if (c2->GetContinent() == best->GetContinent())
                                 ++same;
                             Vec3* p1 = c2->FUN_00fa0e00();
                             if (p1->x != g_ZeroVec.x || p1->y != g_ZeroVec.y || p1->z != g_ZeroVec.z) {
