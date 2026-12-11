@@ -1357,7 +1357,7 @@ struct CategoryUI {
     void    Update(unsigned);            // 0x005c28b0
 };
 void __stdcall FUN_00ed2970(int* a, int* b);                              // 0x00ed2970
-extern "C" void* FUN_00ed2390(void* first, void* last, void* dst);                    // 0x00ed2390
+extern "C" void* FUN_00ed2390(void* first, void* last, void* dst) throw(...);                    // 0x00ed2390
 struct TaskNode20 { void* mpTask; void* mpRef; int mPad08[3]; };            // 20-byte element of the 0x5c/0x70 vectors
 struct TaskNodeVec {                                                       // vector<TaskNode20>
     TaskNode20* mpBegin;

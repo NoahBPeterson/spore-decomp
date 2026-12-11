@@ -93,7 +93,7 @@ u32   GetEditorSurfaceType(float h);                                            
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
-extern "C" void* FUN_00bc30b0();                                                         // 0x00bc30b0
+extern "C" void* FUN_00bc30b0() throw(...);                                                         // 0x00bc30b0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 struct PackedFileRef {

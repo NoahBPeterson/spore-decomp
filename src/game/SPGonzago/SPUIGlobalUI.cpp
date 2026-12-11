@@ -563,7 +563,7 @@ public:
 // ---- items of slice s00e02580 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" void FUN_00e02c40();  // 0x00e02c40 (stays in the slice: not this object's)
+extern "C" void FUN_00e02c40() throw(...);  // 0x00e02c40 (stays in the slice: not this object's)
 
 // ---- items of slice s00e033d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f01bc[];
@@ -2014,7 +2014,7 @@ char UIThing::FUN_00e02af0()
 }
 
 // @ 0x00e02c40
-extern "C" void FUN_00e02c40()
+extern "C" void FUN_00e02c40() throw(...)
 {
     char buf[0x48];
     void* r = FUN_00644b10(buf);

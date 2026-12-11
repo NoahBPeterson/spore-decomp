@@ -55,18 +55,6 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
-struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
-    void DeallocateSelf();  // 0x00933960
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
 void operator delete[](void*);  // 0x00f47380
 struct HashStrNode;
 namespace eastl { struct cString8; }
@@ -114,11 +102,11 @@ extern "C" unsigned int FNVHash(const char* s, unsigned int seed, int dummy); //
 extern void* g_sAppProperties;      // 0x015fd918
 extern "C" float atan2f_(float, float);
 extern "C" void Fill16a(void* begin, int n, void* tmp, const void* value);   // 0x0047cae0
-extern "C" void FUN_00b11580(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
+extern "C" void Fill16b(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
 extern "C" void Fill18(void* dst, int n, const void* value, int m);          // 0x00511990
 extern "C" int  DoInsertValue(void* dst, const void* src, int n);            // 0x011e0744
 extern "C" void UninitFillN56(void* dst, int n, const void* value, const void* m);  // 0x0042e680
-extern "C" void FUN_00555b40(void* dst, int n, const void* value, const void* m);  // 0x00555b40
+extern "C" void UninitFillN16(void* dst, int n, const void* value, const void* m);  // 0x00555b40
 extern "C" void FUN_006ad050(int* p) throw(...);                                      // 0x006ad050
 extern "C" void FUN_006ad010(int* p) throw(...);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
@@ -287,6 +275,7 @@ struct Vec10s {
 struct Vec38b {
     void* begin; void* end; void* cap;
     Vec38b* Init(unsigned n, const void* value);
+    void Alloc(unsigned n, const void* value);   // 0x006a4130
 };
 struct VecU32 {
     uint32_t* mpBegin;
@@ -371,7 +360,8 @@ struct String16Local {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     String16Local() { mpBegin = eastl::gEmptyString.mEmpty16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     String16Local(const wchar_t* pBegin);              // 0x00579a90
-    ~String16Local() { ((WideStr*)this)->DeallocateSelf(); }
+    ~String16Local() { DeallocateSelf(); }
+    void DeallocateSelf() throw();                     // 0x00933960
     String16Local& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
     void append(const wchar_t* pBegin, const wchar_t* pEnd);          // 0x00429580
     String16Local& operator=(const String16Local& x) {
@@ -391,7 +381,7 @@ struct String16Local6340 {
     }
     String16Local6340& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
     String16Local6340& operator=(const String16Local6340& x) {
-        if (&x != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
+        if (&x != this) assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     const wchar_t* c_str() const { return mpBegin; }
@@ -438,7 +428,8 @@ struct VariantLocal {
         mTypeId = 0;
         Set(type, flags, p, size, n);
     }
-    ~VariantLocal() { if (mFlags & kFlagCleanup) ((EA::Variant*)this)->Destruct(0); }
+    ~VariantLocal() { if (mFlags & kFlagCleanup) Destruct(0); }
+    void Destruct(int);                                                            // 0x0093db80
     bool Set(uint32_t type, int flags, const void* p, uint32_t size, uint32_t n);  // 0x0093dd80
     VariantLocal& operator=(const VariantLocal& x);                                // 0x00542b80
     VariantLocal& operator=(const bool& v);                     // 0x00422e20
@@ -466,7 +457,7 @@ struct VariantLocal {
     VariantLocal& operator=(const cSPBoundingBox& v)
     {
         if (mFlags & kFlagCleanup)
-            ((EA::Variant*)this)->Destruct(1);
+            Destruct(1);
         Set(0x39, 0, &v, sizeof(cSPBoundingBox), 1);
         return *this;
     }
@@ -698,10 +689,11 @@ struct MsgBase {
     long mRefCount;
     MsgData d[5];
     MsgBase() { _InterlockedExchange(&mRefCount, 0); }
+    void Destruct();                                                // 0x00421cf0
 };
 struct PropMsg : MsgBase {
     virtual void m0();
-    ~PropMsg() { ((SlotMessage*)this)->Destruct(); }
+    ~PropMsg() { Destruct(); }
 };
 struct IMessageServer {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -1052,7 +1044,7 @@ extern "C" float* EulerFromMatrix(float* out, const float* m) throw(...)
 // @ 0x006a34a0
 VariantLocal& VariantLocal::SetVec21(const void* p)
 {
-    if (mFlags & 4) ((EA::Variant*)this)->Destruct(1);
+    if (mFlags & 4) Destruct(1);
     if ((mFlags & 2) != 0 && mTypeId != 0x21) {
         Set(0x21, 0, p, 0xc, 1);
         return *this;
@@ -1068,7 +1060,7 @@ VariantLocal& VariantLocal::SetVec21(const void* p)
 // @ 0x006a3510
 VariantLocal& VariantLocal::SetVec30(const void* p)
 {
-    if (mFlags & 4) ((EA::Variant*)this)->Destruct(1);
+    if (mFlags & 4) Destruct(1);
     if ((mFlags & 2) != 0 && mTypeId != 0x30) {
         Set(0x30, 0, p, 8, 1);
         return *this;
@@ -1083,7 +1075,7 @@ VariantLocal& VariantLocal::SetVec30(const void* p)
 // @ 0x006a3570
 VariantLocal& VariantLocal::SetVec31(const void* p)
 {
-    if (mFlags & 4) ((EA::Variant*)this)->Destruct(1);
+    if (mFlags & 4) Destruct(1);
     if ((mFlags & 2) != 0 && mTypeId != 0x31) {
         Set(0x31, 0, p, 0xc, 1);
         return *this;
@@ -1099,7 +1091,7 @@ VariantLocal& VariantLocal::SetVec31(const void* p)
 // @ 0x006a3610
 VariantLocal& VariantLocal::SetVec32(const void* p)
 {
-    if (mFlags & 4) ((EA::Variant*)this)->Destruct(1);
+    if (mFlags & 4) Destruct(1);
     if ((mFlags & 2) != 0 && mTypeId != 0x32) {
         Set(0x32, 0, p, 0xc, 1);
         return *this;
@@ -1576,7 +1568,7 @@ Vec10b* Vec10b::Init(int n, const void* value)
 {
     Alloc(n, value);
     uint32_t tmp[4];
-    FUN_00b11580(begin, n, tmp, *(const void* volatile*)&value);
+    Fill16b(begin, n, tmp, *(const void* volatile*)&value);
     end = (char*)begin + n * 0x10;
     return this;
 }
@@ -1831,7 +1823,7 @@ Vec10s* Vec10s::Init(unsigned n, const void* value)
     tmp[1] = 0x01667bac;
     tmp[2] = 0x01667bad;
     tmp[3] = 0;
-    FUN_00555b40(begin, n, tmp, value);
+    UninitFillN16(begin, n, tmp, value);
     end = (char*)begin + n * 0x10;
     return this;
 }
@@ -1850,7 +1842,7 @@ struct Fill38 {
 };
 Vec38b* Vec38b::Init(unsigned n, const void* volatile value)
 {
-    ((Vec38*)this)->Init(n, value);
+    Alloc(n, value);
     Fill38 tmp;
     tmp.mZero0 = 0;
     tmp.mZero2 = 0;
@@ -2261,7 +2253,7 @@ struct PreloadQuery {
     virtual void q3(); virtual void q4(); virtual void q5();
     virtual bool Contains(Key* key, int flags);                        // +0x18
 };
-extern "C" PreloadQuery* __cdecl FUN_006abf00();                               // 0x006abf00
+PreloadQuery* __cdecl GetPreloadQuery();                               // 0x006abf00
 extern "C" const Key* __cdecl DefaultKey() throw(...);                                    // 0x006bb640
 struct PreloadRes {
     virtual void r0();
@@ -2358,7 +2350,7 @@ static __forceinline const Key* PreloadKeyOf(const Variant* v)
 void SP::cPropertyManager::PreloadPropertyLists()
 {
     PreloadResMgr* mgr = (PreloadResMgr*)GetResourceManager_Res();
-    PreloadQuery* query = FUN_006abf00();
+    PreloadQuery* query = GetPreloadQuery();
     PreloadKey key;
     key.mType = 0x00b1b104;
 
@@ -2894,7 +2886,7 @@ struct InitStr8 {
 };
 struct InitStr16 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    InitStr16(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
+    InitStr16(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { Construct(p); }
     ~InitStr16() { if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
     void Construct(const wchar_t* p);                                  // 0x00579a90
     void append(const wchar_t* pBegin, const wchar_t* pEnd);           // 0x00429580
@@ -2956,7 +2948,7 @@ bool cPropertyManager::Init()
         const wchar_t* nameEnd = name;
         while (*nameEnd)
             ++nameEnd;
-        ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)name, (unsigned short const*)(name + (nameEnd - name)));
+        path.append(name, name + (nameEnd - name));
         IFileParser* pf = fp;
         pf->ParseFile_w(EA::ConvertToString8(path).mpBegin, 5);
         fp->f8();
@@ -3536,7 +3528,8 @@ struct W8Inl {
 };
 struct W16Inl {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    W16Inl(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(p); }
+    W16Inl(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(p); }
+    void Init(const wchar_t* p);                                // 0x00579a90 (thiscall)
     void Append(const wchar_t* first, const wchar_t* last);     // 0x00429580 (thiscall)
     __forceinline void Append(const wchar_t* p)
     {

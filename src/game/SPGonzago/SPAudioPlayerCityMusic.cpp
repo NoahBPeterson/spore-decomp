@@ -69,7 +69,7 @@ virtual void f1c();
 };
 extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 void   SetGlobalProperty(int, float);            // 0x005ca880 (cdecl)
-extern "C" void   PauseSound(void*, int);                   // 0x00a37290 (cdecl)
+extern "C" void   PauseSound(void*, int) throw(...);                   // 0x00a37290 (cdecl)
 extern int32_t g_1488414[];                      // 0x01488414  global property id table
 // FloorToInt: the vetted SseFloorToInt in sse_helpers.h
 
@@ -385,7 +385,7 @@ extern "C" u32   RandomUint32WeightedChoice(void *pRng, u32 a, u32 b);       // 
 extern "C" void  EA__ConvertToString16(void *pOut, const u16 *pStr, int a);  // 0x0093c5a0
 struct WStringStub { void AssignFrom(const void *pSrc); };  // 0x0056e2d0
 #define eastl_wstring_ctor(pDst, pSrc) ((WStringStub *)(pDst))->AssignFrom(pSrc)
-extern "C" char  FUN_00675990(void *pThis, void *pOut, int a, const u16 *pName); // 0x00675990
+extern "C" char  FUN_00675990(void *pThis, void *pOut, int a, const u16 *pName) throw(...); // 0x00675990
 static inline void CopyVecRaw(Vec4f *pDst, const Vec4f *pSrc)
 {
     pDst->mpBegin = pSrc->mpBegin;
@@ -912,7 +912,7 @@ u32   __cdecl    FUN_005e8ec0(void* rng, u32 count, u32 hi);                    
 void  __fastcall FUN_00eadee0(void* self, int, void* first, void* last, void* owner);        // 0xeadee0 cList assign
 void* __fastcall FUN_00973d10(void* head, int, void* a, void* b);                            // 0x973d10 ListErase
 void  __fastcall FUN_00eadab0(void* self, int, u32 count, void* tmp);                        // 0xeadab0
-extern "C" void  __cdecl    FUN_00eaf310(void* a, void* b, void* c, void* d, void* e);                  // 0xeaf310
+extern "C" void  __cdecl    FUN_00eaf310(void* a, void* b, void* c, void* d, void* e) throw(...);                  // 0xeaf310
 void  __cdecl    FUN_00eaf350(void* first, void* last, void* value);                         // 0xeaf350 fill
 void* __cdecl    FUN_00eaf3d0(void* first, void* last, void* dest);                          // 0xeaf3d0
 void  __cdecl    FUN_00eacfb0(void* first, void* last, void* dest);                          // 0xeacfb0

@@ -571,27 +571,27 @@ struct AVIPCMWaveFormat             // 0x10 bytes
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc80f0(int* cursor, int* remaining, uint32_t* outId);
+extern "C" char FUN_00fc80f0(int* cursor, int* remaining, uint32_t* outId) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc8120(int* cursor, int* remaining, uint32_t* outChunk);
+extern "C" char FUN_00fc8120(int* cursor, int* remaining, uint32_t* outChunk) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc8150(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc8150(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc8180(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc8180(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc81b0(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc81b0(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
@@ -746,7 +746,7 @@ class MoviePlayer_s00fc_b210
 }
 namespace rw {
 namespace movie {
-extern "C" void FUN_00fc9650();                   // video-render callback
+extern "C" void FUN_00fc9650() throw(...);                   // video-render callback
 void DecodeVideoFrame();               // 0x00fc9670 (rw::movie::DecodeVideoFrame(VideoRenderable*, MovieDecoder*))
 }
 }

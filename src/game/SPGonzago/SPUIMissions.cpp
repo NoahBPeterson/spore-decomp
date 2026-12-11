@@ -1193,8 +1193,8 @@ struct cUICard_s00e1_2f80 {
   bool HandleMessage(int unused, void* msg);  // 0xe130b0
 };
 extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b) throw(...);   // 0x806e40
-extern "C" IWinExt*   __cdecl FUN_005e1fd0(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
-extern "C" IWinButton* __cdecl FUN_005ca960(IWindow_s00e1_2f80* w);                              // 0x5ca960
+extern "C" IWinExt*   __cdecl FUN_005e1fd0(IWindow_s00e1_2f80** ref) throw(...);                              // 0x5e1fd0
+extern "C" IWinButton* __cdecl FUN_005ca960(IWindow_s00e1_2f80* w) throw(...);                              // 0x5ca960
 AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, const Vec2& size,
                                                     float duration, float from, int type);   // 0x7f8230
 struct cUIMissionCard_s00e1_2f80 : cUICard_s00e1_2f80 {
@@ -2296,7 +2296,7 @@ template<class T> struct RefPtr {
 typedef RefPtr<cSPUIRelationshipStrip_s00e1_5c00> StripPtr;
 typedef RefPtr<cSPUILayout_s00e1_5c00> LayoutPtr;
 void SetImageFromLayout(IWindow_s00e1_5c00* w, void* cache, int layoutId, int flags);   // 0x00806a60 (cdecl)
-extern "C" IWinText* FUN_005994b0(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
+extern "C" IWinText* FUN_005994b0(IWindow_s00e1_5c00* w) throw(...);                                            // 0x005994b0 (cdecl)
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
 class cImageCacheOwner {
 public:

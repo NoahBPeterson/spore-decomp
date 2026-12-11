@@ -1336,7 +1336,7 @@ Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4
 float __cdecl SignedAngle(const Vector3_s00ca_46c0* a, const Vector3_s00ca_46c0* b, const Vector3_s00ca_46c0* axis);   // 0x0069b760
 float __cdecl ApproachAngle(float current, float target, float step);                 // 0x0069b840
 Vector3_s00ca_46c0* __cdecl RotateByQuat(Vector3_s00ca_46c0* out, const Vector3_s00ca_46c0* v, const Quaternion* q);   // 0x0059aed0
-extern "C" Quaternion* __cdecl FUN_007dcb00(Quaternion* out, const Quaternion* a, const Quaternion* b); // 0x007dcb00
+extern "C" Quaternion* __cdecl FUN_007dcb00(Quaternion* out, const Quaternion* a, const Quaternion* b) throw(...); // 0x007dcb00
 struct ICameraState {
 virtual void s0();
 virtual void s1();
@@ -1693,7 +1693,7 @@ struct cCity {
     Vec3_s00ca_6630* __thiscall GetVehicleSpawnPoint(Vec3_s00ca_6630* out, int kind);      // 0xbdca30
 };
 NounManager_s00ca_6630* __cdecl SP_NounManager();                               // 0xb3d300
-extern "C" void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag);  // 0xac9310
+extern "C" void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag) throw(...);  // 0xac9310
 struct Timer {
     unsigned __int64 __thiscall GetElapsedTime();        // 0x00bc3190
     void __thiscall Restart();                           // 0x00bc3130
@@ -2827,7 +2827,7 @@ struct cCreatureFlyer_s00cb_02f0 {
 };
 Vector3_s00cb_02f0 ProjectToFlightSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);         // 0x00CAE0E0
 Vector3_s00cb_02f0 AvoidSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);                   // 0x00CADB90
-extern "C" Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt); // 0x00CADF50
+extern "C" Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt) throw(...); // 0x00CADF50
 bool SweepTest(cLocomotiveObject_s00cb_02f0* pObject, const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, Vector3_s00cb_02f0* pHit, int flags); // 0x00B53BC0
 struct LocoSteerParams {
     Vector3_s00cb_02f0 mVelocity;              // +0x00 (out)

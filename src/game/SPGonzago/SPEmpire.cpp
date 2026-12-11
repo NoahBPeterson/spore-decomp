@@ -388,7 +388,7 @@ void* __cdecl FUN_01021080(void);                              // 0x01021080  Ge
 void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
 bool  __cdecl FUN_00c70150(void* a, void* b, void* c);         // 0x00c70150
 void  __cdecl FUN_00c737a0(void* planet, uint32_t id);         // 0x00c737a0  cPlanet_LoadModuleData
-extern "C" void* __cdecl FUN_00c8c2a0(void* a);                           // 0x00c8c2a0
+extern "C" void* __cdecl FUN_00c8c2a0(void* a) throw(...);                           // 0x00c8c2a0
 void* __cdecl FUN_006782c0(void* first, void* last, void* dst); // 0x006782c0  eastl::copy_impl::do_copy
 void* __cdecl FUN_011e0744(void* dst, void* src, unsigned n);  // import thunk -> memcpy
 struct MC {

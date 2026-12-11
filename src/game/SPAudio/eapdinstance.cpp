@@ -100,7 +100,7 @@ extern PgSymbol gEmptySymbol;         // 0x0167589c
 extern "C" PgSymbol gGroupOverrideSymbol; // 0x01675874
 
 extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist) throw(...);    // 0x00a4a5d0
-extern "C" void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
+extern "C" void      glist_getname(PgSymbol* out, void* glist) throw(...);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
 PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
 extern "C" void      pd_free(void* p) throw(...);                                     // 0x00a493d0
@@ -270,7 +270,7 @@ struct CallbackManager {
     __declspec(noinline) void ClearLists(void* owner);                                // 0x00a646a0
 };
 
-extern "C" CallbackManager* FUN_00a67ce0(); // 0x00a67ce0 (EA::Audio::Eapd::System::GetCallbackManager)
+extern "C" CallbackManager* FUN_00a67ce0() throw(...); // 0x00a67ce0 (EA::Audio::Eapd::System::GetCallbackManager)
 
 // ---- Small 0x28-byte hashtables (Instance::mGroups and GroupMap::mGroups) ----
 class AnyGroup {

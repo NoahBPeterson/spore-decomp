@@ -672,7 +672,7 @@ struct cSPUISpaceTrading_s0107_6540 {
     void AddNPCItems();                                       // 0x01076a00
     void AddUserItems();                                      // 0x01076a60
 };
-extern "C" char FUN_00807690(void* p, int v);                                  // 0x00807690
+extern "C" char FUN_00807690(void* p, int v) throw(...);                                  // 0x00807690
 struct LayoutVec_s0107_6540 {                                      // eastl::vector<cSPUILayout*> (begin, end, cap)
     cSPUILayout_s0107_6540** mpBegin;
     cSPUILayout_s0107_6540** mpEnd;

@@ -634,7 +634,7 @@ struct InvVec {
     }
 };
 extern "C" cSpaceInventoryItem_s00c8_7be0** FUN_0062ffd0(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last,
-                                cSpaceInventoryItem_s00c8_7be0** result);   // 0x0062ffd0
+                                cSpaceInventoryItem_s00c8_7be0** result) throw(...);   // 0x0062ffd0
 struct ItemPtrRef {
     cSpaceInventoryItem_s00c8_7be0* mpObject;
     ItemPtrRef(cSpaceInventoryItem_s00c8_7be0* p) throw() { mpObject = p; p->AddRef(); }

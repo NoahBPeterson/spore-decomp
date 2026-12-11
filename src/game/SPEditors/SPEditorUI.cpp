@@ -139,7 +139,7 @@ struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -149,9 +149,9 @@ namespace SP { class cSPUIAssetBrowser; }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 void KillSeti(int);  // 0x004a88d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
-extern "C" void FUN_00e02c40();  // 0x00e02c40
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
-extern "C" int FUN_004f3c40(int);  // 0x004f3c40
+extern "C" void FUN_00e02c40() throw(...);  // 0x00e02c40
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
+extern "C" int FUN_004f3c40(int) throw(...);  // 0x004f3c40
 using EA::Messaging::IHandlerRC;
 
 // unnamed retail callees and globals (address in the comment)
@@ -415,7 +415,7 @@ public:
 };
 }
 namespace SP {
-extern "C" cEditorTypeRegistry* StatusDisplay();        // 0x0067DE40
+extern "C" cEditorTypeRegistry* StatusDisplay() throw(...);        // 0x0067DE40
 }
 namespace SP {
 struct cEditorPaletteEntry {
@@ -435,7 +435,7 @@ namespace SP {
 struct cRect16 { float x1, y1, x2, y2; };
 }
 namespace SP {
-extern "C" int FUN_004f3b40(cRect16 a, cRect16 b);          // 0x004F3B40
+extern "C" int FUN_004f3b40(cRect16 a, cRect16 b) throw(...);          // 0x004F3B40
 }
 namespace SP {
 }
@@ -717,7 +717,7 @@ void* GetLayoutManager();
 }
 namespace SP {
 namespace SPUIHelpers {
-extern "C" void Pollinator_00806d10(IWindow_s005d_cd80* w, const Math::Rectangle& r);
+extern "C" void Pollinator_00806d10(IWindow_s005d_cd80* w, const Math::Rectangle& r) throw(...);
 }
 }
 namespace SP {
@@ -831,7 +831,7 @@ class IGameCamera {
 };
 }
 namespace SP {
-extern "C" IGameCamera* Renderer_0067dd50();  // FUN_0067dd50
+extern "C" IGameCamera* Renderer_0067dd50() throw(...);  // FUN_0067dd50
 }
 namespace SP {
 class cRenderer_s005d_cd80 {
@@ -1085,15 +1085,15 @@ struct TooltipProc {
     void Ctor();                       // 0x00835cc0
 };
 void* AllocTooltip(int size, const char* name, int a, void* pool);   // 0x009512d0 (cdecl)
-extern "C" void* GetDefaultAllocator_009512c0();                                // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                // 0x009512c0
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
 WMgr* WindowManager_s005d_dd60();                                 // 0x0067caa0
 struct LayoutMgr { };    // 0x00810620
 LayoutMgr* GetLayoutManager();    // 0x00805070
 struct CursorMgr { };           // 0x00801bb0
 CursorMgr* GetCursorManager();         // 0x0067cab0
-extern "C" Widget* FUN_005dc6a0(Widget* w);                      // 0x005dc6a0 (cdecl)
-extern "C" void* FUN_004bb510(void* item, int a, int b, int c);   // 0x004bb510 (cdecl)
+extern "C" Widget* FUN_005dc6a0(Widget* w) throw(...);                      // 0x005dc6a0 (cdecl)
+extern "C" void* FUN_004bb510(void* item, int a, int b, int c) throw(...);   // 0x004bb510 (cdecl)
 unsigned ColorRGBAToU32(const float* c);               // 0x004580c0 (cdecl)
 struct TerrainTool { };   // 0x005a2200 / 0x005a2240
 struct AppMode {
@@ -1331,11 +1331,11 @@ struct AppBase {
 ResMgr* __cdecl GetManager();   // 0x67dcd0
 MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
 ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
-extern "C" AudioSys* __cdecl GetSystemAT();   // 0xa206f0
+extern "C" AudioSys* __cdecl GetSystemAT() throw(...);   // 0xa206f0
 struct Obj67 { };
 Obj67* FUN_0067cac0();
 struct Obj45 { };
-extern "C" bool __cdecl FUN_004f3d60(Key16 a, Key16 b);
+extern "C" bool __cdecl FUN_004f3d60(Key16 a, Key16 b) throw(...);
 extern Key12 g1519958, g1519964, g1519970, g151997c, g1519988, g15199a0, g15199b8, g15199c4,
     g15199dc, g15199e8, g15199f4, g1519a0c, g1519a3c, g15199d0, g15199ec, g1519994, g1519a00;
 struct EditorResOps : EditorRes { void FUN_004bac30(Key16* out, Key16 k, int f); };
@@ -1436,7 +1436,7 @@ cTextDisplayHost* TextDisplayHost();                                     // 0x00
 struct cAchievementsController {
     void AwardAchievement(uint32_t id);                                   // 0x00676710
 };
-extern "C" cAchievementsController* GetController_00675250();                       // 0x00675250
+extern "C" cAchievementsController* GetController_00675250() throw(...);                       // 0x00675250
 struct cStarManager {
     void SaveState();                                                    // 0x00bb6650
     void LoadStarDatabase();                                             // 0x00bb8b20
@@ -1454,7 +1454,7 @@ struct cPollenManager {
     uint32_t pad00[2];
     sp_vector<cPollenEntry> mEntries;                                    // +08
 };
-extern "C" cPollenManager* PollenManager();                                         // 0x00df5f40
+extern "C" cPollenManager* PollenManager() throw(...);                                         // 0x00df5f40
 struct cEditorGlobal { void SetPaused(bool b); };                        // 0x00df53d0
 cEditorGlobal* gpEditorGlobal = 0;                                    // 0x016a15f4
 struct cCalloutTarget { uint32_t pad; };
@@ -1465,9 +1465,9 @@ extern "C" const ResourceKey kCalloutSaveConfirm;                            // 
 extern "C" const ResourceKey kCalloutExit;                                   // 0x015a3884
 extern "C" const ResourceKey kCalloutError;                                  // 0x015a3890
 extern "C" const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
-extern "C" void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
+extern "C" void ShowContextSensitiveSporeGuide() throw(...);                                   // 0x00e02200
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
-extern "C" cDialogOwner* FUN_00de46c0(void* key);                                     // 0x00de46c0
+extern "C" cDialogOwner* FUN_00de46c0(void* key) throw(...);                                     // 0x00de46c0
 struct cEditorDialog {
     uint32_t pad[0x3c / 4];
     int mResult;                                                         // +3c

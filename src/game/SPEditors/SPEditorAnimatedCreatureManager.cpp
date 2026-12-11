@@ -1034,7 +1034,7 @@ namespace SP {
 extern void  RBTreeIncrement(void* node);                             // 0x00921580
 }
 namespace SP {
-extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst);           // 0x0062ffd0
+extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst) throw(...);           // 0x0062ffd0
 }
 namespace SP {
 extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190

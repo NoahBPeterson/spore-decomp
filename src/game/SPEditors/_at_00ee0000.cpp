@@ -129,7 +129,7 @@ extern GlobalObj* g_16c7aa4;
 bool  __cdecl   FUN_00edfda0(int* dst, int* src);
 void  __cdecl   FUN_00edfce0(void* dst, void* src);
 void  __cdecl   FUN_00eef170(void* p, int i);
-extern "C" int   __cdecl   FUN_00efc520();
+extern "C" int   __cdecl   FUN_00efc520() throw(...);
 static const int kTbl4a8[5] = { 1, 2, 3, 4, 5 };
 static const int kTbl4b0[3] = { 1, 2, 3 };
 static const int kTbl4b4[3] = { 1, 2, 3 };
@@ -1909,7 +1909,7 @@ struct EAThunk {
     void  FnC2f80();                                        // 0xc82f80
     void  Fn2bbe0();                                        // 0xb2bbe0
 };
-extern "C" void* FUN_00efe5b0();                                       // 0xefe5b0
+extern "C" void* FUN_00efe5b0() throw(...);                                       // 0xefe5b0
 void* FUN_00b18e00(void* p);                                // 0xb18e00
 void  eastl_move(void* dst, const void* src, uint32_t n);   // 0x11e0744
 void* Matrix3FromQuaternion(void* out, void* q);            // 0x59c190
@@ -1985,7 +1985,7 @@ uint32_t FUN_00ee7810(Msg* msg);             // 0xee7810
 uint8_t FUN_00c70c00(void* pThis);            // 0xc70c00
 void*  GetRecorderState_s00ee_9840();                   // 0x435e90
 void   KillSetiEffects(uint32_t id, void* sys); // 0x435ed0
-extern "C" IAudioSystem* GetSystemAT();                 // 0xa206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);                 // 0xa206f0
 void*  MessageServer_s00ee_9840();                      // 0x67dcc0
 struct RefMsg {
     void SetIRefCount(int a, void* p);       // 0x5726e0
@@ -2102,7 +2102,7 @@ struct MsgHandler {
 struct View;
 struct Vec3 { float x, y, z; };
 float*   ColorToVector3(float* out, uint32_t c);        // 0x576ab0
-extern "C" void     FUN_00bbe970(void* b, void* e);                            // 0xbbe970
+extern "C" void     FUN_00bbe970(void* b, void* e) throw(...);                            // 0xbbe970
 void     FUN_00b90a40(void* b, void* e);                            // 0xb90a40
 void     FUN_00e26410(void* b, void* e, int depth, int cmp);        // 0xe26410
 void     FUN_00e25bd0(void* b, void* e);                            // 0xe25bd0 (vector erase)
@@ -2285,9 +2285,9 @@ struct LayoutObj_s00ee_b770 {
 };
 AudioObj* __cdecl GetSystemAT_s00ee_b770();                             // 0x00a206f0
 MsgObj*   __cdecl GetMsgServer();                            // 0x0067dcc0
-extern "C" ListEntry** __cdecl FUN_00b6f4f0(ListEntry** first, ListEntry** last, ListEntry** out, ListEntry** value);
+extern "C" ListEntry** __cdecl FUN_00b6f4f0(ListEntry** first, ListEntry** last, ListEntry** out, ListEntry** value) throw(...);
 ListEntry** __cdecl FUN_006782c0(ListEntry** first, ListEntry** last, ListEntry** out);   // do_copy
-extern "C" void __cdecl FUN_00e26de0(void** first, void** last, void* cmp);                          // SortRecordsA
+extern "C" void __cdecl FUN_00e26de0(void** first, void** last, void* cmp) throw(...);                          // SortRecordsA
 struct CCList {
     char pad0[0x14];
     VtObj32* f14;            // +0x14
@@ -2328,7 +2328,7 @@ struct __declspec(align(16)) RayHitResult {
     int   r1c;          // 0x1c
     int   rz[4];        // 0x20
 };
-extern "C" void __cdecl FUN_00b65b10(float* a, void* ctx, int c, int d, int e, RayHitResult* out);
+extern "C" void __cdecl FUN_00b65b10(float* a, void* ctx, int c, int d, int e, RayHitResult* out) throw(...);
 struct PhysObj {
 virtual void v00();
 virtual void v04();
@@ -2653,7 +2653,7 @@ void* __cdecl FUN_00eecba0(EA::ResourceMan::Key* k);
 int __cdecl FUN_00c9ed00(void* p);
 int __cdecl FUN_00c9ed80(void* p);
 void __cdecl FUN_00d996b0(int a9, int a7, const Vector3* pos, void* where);
-extern "C" void* __cdecl FUN_00c099e0(const Vector3* p, SpeciesProfile* prof, int n, Herd* herd, int a, int b);
+extern "C" void* __cdecl FUN_00c099e0(const Vector3* p, SpeciesProfile* prof, int n, Herd* herd, int a, int b) throw(...);
 Noun* __cdecl FUN_00f213f0(IPropList_s00ee_de20* list, int a7, int a6);
 void __cdecl FUN_00eeccb0(void* herdish);
 char __cdecl FUN_005b1c80(const Quaternion* q, const void* ref);

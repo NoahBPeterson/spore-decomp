@@ -3064,7 +3064,7 @@ struct CUI {
     void  f_ef8ed0(int);
     void  f_ef8860();
 };
-extern "C" void  __cdecl HelpWFun(float*, float*);
+extern "C" void  __cdecl HelpWFun(float*, float*) throw(...);
 void  __cdecl FUN_00efcae0();
 extern "C" void* __cdecl GetSystemAT() throw(...);
 void* __cdecl SP_ConfigManager_s00ef_b4e0();
@@ -3238,7 +3238,7 @@ virtual void t10();
   virtual V3_s00ef_d020* GetPos();          // +0x2c
   virtual V4_s00ef_d020* GetRot();          // +0x30
 };
-extern "C" ThingA* FUN_00b18e00_00b18e00(Obj* o);                       // 0x00b18e00
+extern "C" ThingA* FUN_00b18e00_00b18e00(Obj* o) throw(...);                       // 0x00b18e00
 float* GetRefCounted18(Obj* o);                  // 0x00eebf80
 V3_s00ef_d020* __cdecl FUN_0059aed0(V3_s00ef_d020* sret, const V3_s00ef_d020* a, const V3_s00ef_d020* b);   // 0x0059aed0 (hidden sret first)
 struct Picker {

@@ -96,13 +96,13 @@ struct SFV;
 extern "C" WMgr* SP_WindowManager();                                // 0x0067caa0
 extern "C" cRetailTextureManager* GetTextureManager();              // 0x0067dd60
 extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de30
-extern "C" void* FUN_009512b0(cUIAllocatorObject*);              // 0x009512b0
+extern "C" void* FUN_009512b0(cUIAllocatorObject*) throw(...);              // 0x009512b0
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                  // 0x009512c0
 extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
 extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllocationBin::AddCore
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
-extern "C" void* FUN_008055a0(void*);                   // 0x008055a0
+extern "C" void* FUN_008055a0(void*) throw(...);                   // 0x008055a0
 extern "C" char  FeqRaw(const F4*, const F4*);                      // 0x008055c0
 extern "C" char  CreateScrollFrameFromName(void*, void*, int);      // 0x0082aa20
 extern "C" void  DestroyScrollFrameVertical();                      // 0x0082a450
@@ -121,7 +121,7 @@ extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
 extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 extern "C" void  AnchorWindowToWindow_00807340(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other) throw(...); // 0x00807340
-extern "C" char  FUN_00806230(const void* key, void** out, char flag, int a, int b); // 0x00806230
+extern "C" char  FUN_00806230(const void* key, void** out, char flag, int a, int b) throw(...); // 0x00806230
 extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx);  // 0x00806aa0
 extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
 
@@ -790,7 +790,7 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);
 // ---- functions --------------------------------------------------------------
 
 // @ 0x00804ed0
-extern "C" void HelpWFun(void* p1, void* p2)
+extern "C" void HelpWFun(void* p1, void* p2) throw(...)
 {
     WMObj()->H70(p1, p2);
 }
@@ -833,7 +833,7 @@ float GetAlpha(UIWindowInterface* p)
 }
 
 // @ 0x00805070
-extern "C" void SPUILayoutManager();
+extern "C" void SPUILayoutManager() throw(...);
 void FUN_00805070() { SPUILayoutManager(); }
 
 // @ 0x00805080

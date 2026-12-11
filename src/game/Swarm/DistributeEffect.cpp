@@ -551,11 +551,11 @@ void* UninitCopySamplesToOut(cDistributeSample** out, const cDistributeSample* f
                              const cDistributeSample* last, cDistributeSample* dst, const void* alloc); // 0x00a89e40
 void* VectorDoAllocate(void* self, unsigned n, const void* alloc);                                      // 0x00a89840
 cSurfaceRec* UninitCopySurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dst);      // 0x00a88250
-extern "C" cIComponent** FUN_00a882a0(cIComponent** first, cIComponent** last, cIComponent** dst);         // 0x00a882a0
-extern "C" cIComponent** FUN_00a882f0(cIComponent** first, cIComponent** last, cIComponent** dstEnd);  // 0x00a882f0
+extern "C" cIComponent** FUN_00a882a0(cIComponent** first, cIComponent** last, cIComponent** dst) throw(...);         // 0x00a882a0
+extern "C" cIComponent** FUN_00a882f0(cIComponent** first, cIComponent** last, cIComponent** dstEnd) throw(...);  // 0x00a882f0
 void CopyBackSurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dstEnd);             // 0x00cc8b50
-extern "C" void FUN_00a898a0(cIComponent*** out, cIComponent** first, cIComponent** last, cIComponent** dst); // 0x00a898a0
-extern "C" void FUN_00a898f0(cIComponent** first, cIComponent** last, cIComponent* const* value);    // 0x00a898f0
+extern "C" void FUN_00a898a0(cIComponent*** out, cIComponent** first, cIComponent** last, cIComponent** dst) throw(...); // 0x00a898a0
+extern "C" void FUN_00a898f0(cIComponent** first, cIComponent** last, cIComponent* const* value) throw(...);    // 0x00a898f0
 void CopySamplesWithAddRef(cIComponent** dst, unsigned count, cIComponent* const* src);           // 0x00a89940
 cIComponent* MakeVisualEffect(uint8_t type, int effectIndex, int collectionIndex, cEffectParams* params); // 0x00a714f0
 void ReserveSubdivBounds(int count);                                                              // 0x00a8cc40

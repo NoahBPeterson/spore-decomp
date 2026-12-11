@@ -177,7 +177,7 @@ struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 this
 struct PredObj { };
 extern "C" void* __cdecl GetSystemAT() throw(...);                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
-extern "C" void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
+extern "C" void* __cdecl FUN_005c2570(void* p) throw(...);                          // 0x005c2570 interface_cast
 void  __stdcall FUN_00662b00(void* p);                        // 0x00662b00
 // bases per SP/cSPUIFeedListCategory.h: EA::Messaging::IHandlerRC (+0), EA::UTFWin::IWinProc (+4)
 struct IHandlerRC_s0066_3e50 { virtual void v00(); };

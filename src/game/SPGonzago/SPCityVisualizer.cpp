@@ -150,7 +150,7 @@ struct T3c {
     uint d[15];
     void CopyFrom(const T3c& src);   // 0x00ac1ff0
 };
-extern "C" T3c* __cdecl FUN_00ac2130(T3c* first, T3c* last, T3c* dst); // 0x00ac2130
+extern "C" T3c* __cdecl FUN_00ac2130(T3c* first, T3c* last, T3c* dst) throw(...); // 0x00ac2130
 struct Vec3f { float x, y, z; };
 struct Vec12 {
     Vec3f* mpBegin; Vec3f* mpEnd; Vec3f* mpCapacity; int mAlloc; Vec3f* mpPool;
@@ -709,7 +709,7 @@ char        FUN_00c0b7a0(void);                                            // 0x
 void        FUN_00c42140(void (*fn)());                                    // 0x00c42140
 void        FUN_00b4c7c0(void);                                            // 0x00b4c7c0
 void*       FUN_00bc97f0(void);                                            // 0x00bc97f0
-extern "C" void        UninitCopyRefs_00829110(void* out, void* a, void* b, void* c, void* d);   // 0x00829110
+extern "C" void        UninitCopyRefs_00829110(void* out, void* a, void* b, void* c, void* d) throw(...);   // 0x00829110
 void        FUN_00951740(void* out, void* a, void* b, void* c, void* d);   // 0x00951740
 int         FUN_00ac0730_s00d5_8a80(void* a, void* b);                                // 0x00ac0730
 void        FUN_00d587e0(void);                                            // 0x00d587e0
@@ -1167,7 +1167,7 @@ struct ActionCircleVec {
     SP::cActionCircle* mCap;                                // +0x08
     SP::cActionCircle* erase(SP::cActionCircle* first, SP::cActionCircle* last);
 };
-extern "C" SP::cActionCircle* FUN_00d5d530(SP::cActionCircle* first, SP::cActionCircle* last, SP::cActionCircle* result); // 0xd5d530
+extern "C" SP::cActionCircle* FUN_00d5d530(SP::cActionCircle* first, SP::cActionCircle* last, SP::cActionCircle* result) throw(...); // 0xd5d530
 // ---- items of slice s00d5e730 end
 
 // ---- items of slice s00d5fb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1612,8 +1612,8 @@ struct cTribeEntry {                                  // 0x18 bytes
 };
 template <> SpVector<AutoRefCount<IRefCounted> >&
     SpVector<AutoRefCount<IRefCounted> >::operator=(const SpVector<AutoRefCount<IRefCounted> >& x);   // 0x1011cc0
-extern "C" cTribeEntry* __cdecl FUN_00acaab0(cTribeEntry* first, cTribeEntry* last, cTribeEntry* dst);   // 0xacaab0
-extern "C" void         __cdecl FUN_00acab70(cTribeEntry* first, cTribeEntry* last, cTribeEntry* dst);   // 0xacab70
+extern "C" cTribeEntry* __cdecl FUN_00acaab0(cTribeEntry* first, cTribeEntry* last, cTribeEntry* dst) throw(...);   // 0xacaab0
+extern "C" void         __cdecl FUN_00acab70(cTribeEntry* first, cTribeEntry* last, cTribeEntry* dst) throw(...);   // 0xacab70
 int*         __cdecl FUN_00acc330(int* dstEnd, int* srcEnd, int* srcBegin);                   // 0xacc330
 struct EntryOps { cTribeEntry* FUN_00aca970(cTribeEntry* src); };   // 0xaca970
 void* __cdecl operator_new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
@@ -4514,7 +4514,7 @@ struct CultureSlot {                             // 0x198-byte staged scene slot
 };
 RefObj_s00d5_b0c0** CopyObjectRange(RefObj_s00d5_b0c0** dst, RefObj_s00d5_b0c0** first, RefObj_s00d5_b0c0** last);   // 0x006782c0
 struct TimeOfDay { int FUN_00bc2b80(); };        // 0x00bc2b80
-extern "C" TimeOfDay* FUN_00bc30b0(int unused);             // 0x00bc30b0
+extern "C" TimeOfDay* FUN_00bc30b0(int unused) throw(...);             // 0x00bc30b0
 struct FixedIntVec16 {                           // eastl::fixed_vector<int,16>
     int  mBuffer[16];                            // +0x00
     int* mpEnd;                                  // +0x40

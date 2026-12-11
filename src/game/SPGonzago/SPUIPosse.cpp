@@ -41,7 +41,7 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
-extern "C" void HelpWFun(void*, void*);  // 0x00804ed0
+extern "C" void HelpWFun(void*, void*) throw(...);  // 0x00804ed0
 struct cTribeDisplayStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     char FUN_00cca090();  // 0x00cca090
     void FUN_00cca0a0();  // 0x00cca0a0
@@ -905,7 +905,7 @@ void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
 extern "C" void* __cdecl TribeModeStrategy() throw(...);                              // 0x00cd40b0
 void  __cdecl FUN_00435ed0(u32 a, void* b);                // 0x00435ed0
-extern "C" void  __cdecl FUN_00e26de0(void* a, void* b, void* fn);    // 0x00e26de0
+extern "C" void  __cdecl FUN_00e26de0(void* a, void* b, void* fn) throw(...);    // 0x00e26de0
 u8    __stdcall FUN_00950ef0(u32 a, void* b);              // 0x00950ef0
 struct COps
 {
@@ -1095,8 +1095,8 @@ extern "C" void  __cdecl FUN_00e25f40(void*, void*, void*);
 extern "C" void  __cdecl FUN_00e26410(void*, void*, int, void*);
 extern "C" void  __cdecl FUN_00bbf1a0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00bbea40(void*, int, int, int);
-extern "C" void* __cdecl RecordMedian3(void*, void*, void*, void*, void*);
-extern "C" void* __cdecl Partition4(void*, void*);
+extern "C" void* __cdecl RecordMedian3(void*, void*, void*, void*, void*) throw(...);
+extern "C" void* __cdecl Partition4(void*, void*) throw(...);
 extern "C" void* __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*) throw(...);
 extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::AutoRefCount<EA::Trace::ILogReporter>* first,
     EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy

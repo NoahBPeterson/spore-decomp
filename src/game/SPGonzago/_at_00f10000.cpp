@@ -47,7 +47,7 @@ namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
 void FUN_00ef73c0();  // 0x00ef73c0
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
@@ -1339,7 +1339,7 @@ virtual void v00();
 virtual void v04();
     virtual void Reset(uint32_t tag);       // +0x08
 };
-extern "C" cPaletteManager* __cdecl FUN_0067ca90();    // 0x0067ca90
+extern "C" cPaletteManager* __cdecl FUN_0067ca90() throw(...);    // 0x0067ca90
 namespace EA {
 namespace Messaging {
 void __cdecl RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);   // 0x00571db0
@@ -1548,7 +1548,7 @@ void  FUN_00e12f80(void* win, int value);                    // 0x00e12f80 (SetV
 void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
 bool  FUN_00806a60(void* win, void* layout, int a, int b);   // 0x00806a60
 void* FUN_00eec570_s00f1_70c0();                                        // 0x00eec570
-extern "C" void  FUN_00f14120(void* out, const wchar_t* fmt, int a, void* b);  // 0x00f14120
+extern "C" void  FUN_00f14120(void* out, const wchar_t* fmt, int a, void* b) throw(...);  // 0x00f14120
 struct cString_s00f1_70c0 {
 	uint32_t mPad00;                                         // +0x00
 	uint32_t mPad04;                                         // +0x04
@@ -2450,7 +2450,7 @@ void* EachChild2(void*);                            // 0x00f196f0
 void* EachChild(void*, uint*, uint);                // 0x00f19660
 void  FUN_00f1dcc0(void* vec, void* first, void* last);    // string16 vector assign
 void  StringVec__resize(void* vec, unsigned n);     // 0x00553be0
-extern "C" void  FUN_006a0b50(void* obj, int key, int* count, void** data);   // 0x006a0b50
+extern "C" void  FUN_006a0b50(void* obj, int key, int* count, void** data) throw(...);   // 0x006a0b50
 uint*  SP_GetPropertyAsUInt(void* p);               // 0x0041ea00
 void*  Alloc(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 int   FUN_00ca6db0(void*);                          // 0x00ca6db0
@@ -2996,7 +2996,7 @@ virtual void v4c();
     virtual void v54();
     virtual void SetE();                               // 0x58
 };
-extern "C" IAudio* __cdecl GetSystemAT();                         // 0x00a206f0
+extern "C" IAudio* __cdecl GetSystemAT() throw(...);                         // 0x00a206f0
 struct ICreatureComp84
 {
     PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV                         // 0x00..0x80
@@ -3023,7 +3023,7 @@ void* __cdecl ObjectTemplateDB();                      // 0x0067cb40
 void __cdecl FUN_00f24190(void* a, void* b);           // 0x00f24190
 void* __cdecl FUN_00f238e0(void* key);                 // 0x00f238e0
 void __cdecl FUN_00f1a910();                           // 0x00f1a910
-extern "C" int  __cdecl FUN_00ebfdc0(void* obj);                  // 0x00ebfdc0
+extern "C" int  __cdecl FUN_00ebfdc0(void* obj) throw(...);                  // 0x00ebfdc0
 struct IScenarioHolder
 {
     bool FUN_00f27730();                               // 0x00f27730

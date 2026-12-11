@@ -42,7 +42,7 @@ using EA::Messaging::IHandlerRC;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace SP { extern "C" void* TribeModeStrategy(); }  // 0x00cd40b0
+namespace SP { extern "C" void* TribeModeStrategy() throw(...); }  // 0x00cd40b0
 struct VObj;
 void* FUN_00b4d960(VObj*);  // 0x00b4d960
 struct Owner;
@@ -416,7 +416,7 @@ struct cBehaviorTreeData;
 struct cTool;
 void* __cdecl FUN_00d999d0(void* block);                        // 0x00d999d0 WatchMemoryBlock
 void* __cdecl FUN_00d998d0(void* block, u32 key);               // 0x00d998d0
-extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* block, u32 key);               // 0x00ac80d0
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* block, u32 key) throw(...);               // 0x00ac80d0
 void* __stdcall FUN_00b3d2c0(int a, int b, int c);                // 0x00b3d2c0 RelationshipManager
 void* __stdcall FUN_00af13b0(void* c, int n, float* out);        // 0x00af13b0
 struct Obj50g {                                                  // FUN_00b3d480 result
@@ -1339,7 +1339,7 @@ struct ToolNode {
 struct TaskMgr {
     ToolNode* Find(uint32_t kind, void* fn, void* key);   // 0x00bca620, ret 0xc
 };
-extern "C" TaskMgr* GetOrderManager();                                   // 0x00bc9b00
+extern "C" TaskMgr* GetOrderManager() throw(...);                                   // 0x00bc9b00
 struct IteratorB9 {
     bool     FUN_00bc9b50();                       // 0x00bc9b50
     Citizen* FUN_00bc9b10();                       // 0x00bc9b10
@@ -2064,7 +2064,7 @@ extern const float kTwo;          // 0x01470f1c  2.0f
 extern const float kFive;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
 class cTribeModeStrategy;
-extern "C" cTribeModeStrategy* __stdcall TribeMissionManager(uint32_t guid); // 0x00cd3440
+extern "C" cTribeModeStrategy* __stdcall TribeMissionManager(uint32_t guid) throw(...); // 0x00cd3440
 extern "C" cTribeModeStrategy* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
 #define PV_s00da_f820(n) virtual void pv##n();
 class IWin;
@@ -3024,7 +3024,7 @@ extern "C" bool Fn_00d3d420(cNoun* pNoun) throw(...);                           
 namespace SP {
 }
 namespace SP {
-extern "C" bool FUN_00b1e500(cNoun* pNoun);                         // 0xb1e500
+extern "C" bool FUN_00b1e500(cNoun* pNoun) throw(...);                         // 0xb1e500
 }
 namespace SP {
 struct behavior_stimuli_s00db_9380 {
@@ -3091,7 +3091,7 @@ extern "C" int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, i
 namespace SP {
 }
 namespace SP {
-extern "C" void* GetController_00675250();                               // 0x675250
+extern "C" void* GetController_00675250() throw(...);                               // 0x675250
 }
 namespace SP {
 bool  HasAchievement(void* pController, unsigned nAchievement); // 0x675e80
@@ -3268,7 +3268,7 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();
 }
 class ICoreAllocator;
-extern "C" ICoreAllocator* GetDefaultAllocator_009512c0();                                  // 0x009512c0
+extern "C" ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                                  // 0x009512c0
 void* operator new(size_t size, size_t align, const char* pName, ICoreAllocator* pAlloc);  // 0x009512d0
 class WinPrimary {
 public:
@@ -3434,8 +3434,8 @@ struct cPlacedObject {                 // result of the 0x00ac86d0 lookup
     uint32 pad[0x120 / 4];
     IVisibility mVisibility;           // +0x120
 };
-extern "C" void* FUN_00ac8730(uint32 key);                            // 0x00ac8730 (cdecl)
-extern "C" cPlacedObject* FUN_00ac86d0(uint32 key);                   // 0x00ac86d0 (cdecl)
+extern "C" void* FUN_00ac8730(uint32 key) throw(...);                            // 0x00ac8730 (cdecl)
+extern "C" cPlacedObject* FUN_00ac86d0(uint32 key) throw(...);                   // 0x00ac86d0 (cdecl)
 struct KeyVector { uint32* mpBegin; uint32* mpEnd; };
 struct cKeyListOwner {
     KeyVector& GetKeys();                                          // 0x00bef6c0
@@ -4238,7 +4238,7 @@ namespace SP {
 cPlanetQuery* __stdcall FUN_00b3d310_s00da_dce0(void* p);                      // 0x00b3d310
 }
 namespace SP {
-extern "C" void FUN_00da80f0();                                                // 0x00da80f0  worship order fn
+extern "C" void FUN_00da80f0() throw(...);                                                // 0x00da80f0  worship order fn
 }
 namespace SP {
 struct AwarenessAttackBlock {                                       // attack tick / deactivate
@@ -4773,10 +4773,10 @@ void* __cdecl FUN_00b3d4e0(u32);                         // 0x00b3d4e0
 void* __cdecl FUN_00bc9b00_s00db_5e80();                           // 0x00bc9b00  agent-order manager singleton
 u8    __cdecl FUN_00da7140(void*, void*);                // 0x00da7140  order-node predicate
 float __cdecl FUN_004e1c70(u32, u32, float);             // 0x004e1c70  SP::GetPropertyT<float>
-extern "C" void* __cdecl FUN_00bc30b0(void*);                       // 0x00bc30b0
+extern "C" void* __cdecl FUN_00bc30b0(void*) throw(...);                       // 0x00bc30b0
 void* __cdecl FUN_00b3d2c0(void*, void*, int);           // 0x00b3d2c0  RelationshipManager
 void* __cdecl FUN_00675250(u32);                         // 0x00675250  Achievements::Controller
-extern "C" void* __cdecl Pollinator_0067cb30(u32, void*);                  // 0x0067cb30
+extern "C" void* __cdecl Pollinator_0067cb30(u32, void*) throw(...);                  // 0x0067cb30
 void* __cdecl FUN_00e398e0(u32, void*, void*);           // 0x00e398e0
 void* __cdecl FUN_00b3d3e0(u32, u32, void*);             // 0x00b3d3e0  EventLog
 struct FVecV

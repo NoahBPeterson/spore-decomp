@@ -3822,7 +3822,7 @@ extern const wchar_t g_wQuad[] = L"4.0";    // 0x01452c68
 extern const wchar_t g_wSurround[] = L"5.1";// 0x01452c60
 extern const float   g_01470f1c;   // 0x01470f1c
 extern const float   g_13eb95c; // 0x013eb95c
-extern "C" void* FUN_008d5d00();                                  // 0x008d5d00
+extern "C" void* FUN_008d5d00() throw(...);                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 struct Key12 { unsigned a, b, c; };
 struct Key16 { unsigned a, b, c, d; };

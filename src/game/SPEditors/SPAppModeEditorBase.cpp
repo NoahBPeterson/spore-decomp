@@ -142,7 +142,7 @@ using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
-extern "C" void FUN_00563de0();  // 0x00563de0
+extern "C" void FUN_00563de0() throw(...);  // 0x00563de0
 struct VObj;
 void* FUN_00572730(VObj*);  // 0x00572730
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
@@ -448,7 +448,7 @@ extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 }
 }
 int __cdecl ClassifyRects(eastl::bitset<128> a, eastl::bitset<128> b);    // 0x4f3b40
-extern "C" uint32_t __cdecl FUN_004f3c40(int r);           // 0x4f3c40
+extern "C" uint32_t __cdecl FUN_004f3c40(int r) throw(...);           // 0x4f3c40
 struct cUIManager {
     void Show(uint32_t id);                       // 0x67c830
     void SetMode(int a, int b);                   // 0x67c420
@@ -2530,7 +2530,7 @@ struct CritList { int FUN_004accf0(); };         // 0x004accf0, 0x004accb0
 struct CritItem { int FUN_00435b60(unsigned key); };                         // 0x00435b60
 struct Key3 { unsigned a, b, c; };
 bool GetPropertyAsKey(void* props, unsigned id, Key3* out);                  // 0x006a1250 (cdecl)
-extern "C" bool CheckRequiredParts(void* p3, unsigned k, void* m48);                          // 0x004efb20 (cdecl)
+extern "C" bool CheckRequiredParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004efb20 (cdecl)
 extern "C" bool CheckBlockParts(void* p3, unsigned k, void* m48) throw(...);                          // 0x004ef880 (cdecl)
 void FUN_004edf40(void* p4, Bits128* mask);                                  // 0x004edf40 (cdecl)
 extern void* g_015e4ef0;                         // 0x015e4ef0
@@ -7536,7 +7536,7 @@ namespace SP {
 extern "C" void SetMoneyString_008822e0(double amount, wchar_t* buf, int bufSize, const wchar_t* fmt, const wchar_t* currency) throw(...); // 0x008822e0
 }
 namespace SP {
-extern "C" bool FUN_004eb930(const ResourceKey* a, const ResourceKey* b);  // 0x004eb930
+extern "C" bool FUN_004eb930(const ResourceKey* a, const ResourceKey* b) throw(...);  // 0x004eb930
 }
 namespace SP {
 void UpdateModelValidity(uint32_t value, Flags128* validity);   // 0x004edf40
@@ -10986,7 +10986,7 @@ template <> void sp_byte_vector<char>::reserve(size_t n)
 
 // @ 0x0057cd40
 namespace SP {
-extern "C" void SetResourceName(cResourceTable* table, int index, const wchar_t* name)
+extern "C" void SetResourceName(cResourceTable* table, int index, const wchar_t* name) throw(...)
 {
     cEditorNamedResource* res = new ("App", 0, 0, 0, 0) cEditorNamedResource(name);
     if ((table->mValidMask & (1u << index)) && table->mSlots[index].mpResource)

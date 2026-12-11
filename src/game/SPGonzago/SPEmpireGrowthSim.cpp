@@ -108,7 +108,7 @@ Rule* CopyRange(Rule* first, Rule* last, Rule* dst);                            
 void FillConstruct(Rule* dst, uint32_t n, const Rule* value);                                    // 0x00fe8df0
 void UninitCopy(void* out, Rule* first, Rule* last, Rule* dst, Rule* tag);                        // 0x00fe8db0
 void CopyBackward(Rule* first, Rule* last, Rule* dst);                                            // 0x00fe8f20
-extern "C" void FUN_00fe8d80(Rule* first, Rule* last, const Rule* value);                                    // 0x00fe8d80
+extern "C" void FUN_00fe8d80(Rule* first, Rule* last, const Rule* value) throw(...);                                    // 0x00fe8d80
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct Property {

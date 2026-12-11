@@ -164,8 +164,8 @@ extern "C" char B_01667bae;   // gEmptyString16 + 2 bytes
 char gTextObjVarList[8];   // variable list read by TextObj::fn28c50
 extern "C" char g_015aefd0;
 int   FUN_00ef1990(void* a, void* b);
-extern "C" int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type);
-extern "C" int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type);
+extern "C" int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type) throw(...);
+extern "C" int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type) throw(...);
 struct String16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 struct WStr {
   wchar_t* b; wchar_t* e; wchar_t* c;

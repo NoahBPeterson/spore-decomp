@@ -2198,7 +2198,7 @@ namespace SP {
 void* FUN_0080db70();                          // 0x0080db70
 }
 namespace SP {
-extern "C" void FUN_005f0380();                           // 0x005f0380
+extern "C" void FUN_005f0380() throw(...);                           // 0x005f0380
 }
 namespace SP {
 int  FUN_0080d7c0(int visible);                // 0x0080d7c0
@@ -3383,7 +3383,7 @@ namespace SP {
 void FUN_0080df80(void* a);          // 0x0080df80 (free-form declaration used by the destructor)
 }
 namespace SP {
-extern "C" void FUN_005f0320();                 // 0x005f0320
+extern "C" void FUN_005f0320() throw(...);                 // 0x005f0320
 }
 namespace SP {
 cBoundingBoxList* cSPBoundingBox_AddBoundingBox2();          // 0x0067cad0 (no-arg getter)
@@ -3421,7 +3421,7 @@ namespace SP {
 void* Matrix33FromEulerXYZ(void* out, const void* euler);   // 0x00453920
 }
 namespace SP {
-extern "C" void  FUN_006a0c30(void* list, uint32_t id, void* a, void* b);  // 0x006a0c30
+extern "C" void  FUN_006a0c30(void* list, uint32_t id, void* a, void* b) throw(...);  // 0x006a0c30
 }
 namespace SP {
 void  FUN_006a0ae0(void* a, uint32_t b, void* c, void* d);  // 0x006a0ae0
@@ -3455,7 +3455,7 @@ namespace SP {
 extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c) throw(...);              // 0x005f4e10
 }
 namespace SP {
-extern "C" void* FUN_00572790(void* a);                                // 0x00572790
+extern "C" void* FUN_00572790(void* a) throw(...);                                // 0x00572790
 }
 namespace SP {
 extern "C" void* Canvas_0067cad0() throw(...);                                   // 0x0067cad0 (no arguments)
@@ -3570,7 +3570,7 @@ float GetSkinLevelValue(int level);  // 0x004d12a0
 void  __cdecl FUN_00881ae0(int, int, void*, int);       // 0x00881ae0
 void  __cdecl FUN_00edf830(void*, float, int, int, void*, void*);   // 0x00edf830
 void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
-extern "C" void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
+extern "C" void  __fastcall FUN_00ece300(char*) throw(...);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
 void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
