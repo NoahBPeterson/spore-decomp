@@ -315,6 +315,15 @@ jobs:
           fi
           exit $rc
 
+      # the link fails on a second definition (tools/ci/dup_check.py); runs even when a check above failed, so one run
+      # reports everything
+      - name: No function or global is defined twice
+        if: ${{ !cancelled() && steps.affected.outputs.tools == '1' }}
+        run: |
+          set -o pipefail
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/definitions.txt" -o "$RUNNER_TEMP/definitions.txt" || true
+          python3 tools/ci/dup_check.py --defs "$RUNNER_TEMP/definitions.txt" --from-file "$RUNNER_TEMP/changed.txt" --jobs 4 | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Nothing to compile
         if: steps.affected.outputs.count == '0'
         run: echo "No manifest is affected by this change." | tee -a "$GITHUB_STEP_SUMMARY"
