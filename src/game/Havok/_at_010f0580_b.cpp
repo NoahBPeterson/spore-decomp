@@ -10,7 +10,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 
 inline void* operator new(unsigned int, void* p) throw() { return p; }
 
-unsigned long g_hkThreadMemoryTls;                 // 0x016e4174
+extern unsigned long g_hkThreadMemoryTls;                 // 0x016e4174
 void* g_hkMemoryInstance;                          // 0x016e4178
 
 enum { HK_MEMORY_CLASS_ARRAY = 0x14 };

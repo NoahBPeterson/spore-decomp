@@ -6,36 +6,36 @@
 __declspec(noinline) void* EAAllocate(size_t size, const char* name, int, int, int, int);
 __declspec(noinline) void  EADeallocate(void* p);
 
-struct IntrusiveList {
-    IntrusiveList* mpNext;
-    IntrusiveList* mpPrev;
-    IntrusiveList();
+struct JobIntrusiveList {
+    JobIntrusiveList* mpNext;
+    JobIntrusiveList* mpPrev;
+    JobIntrusiveList();
     bool empty() const { return mpPrev == this; }
     // unlink and clear (debug-style zeroing of the node)
     void remove() {
-        IntrusiveList* p = mpPrev;
-        IntrusiveList* n = mpNext;
+        JobIntrusiveList* p = mpPrev;
+        JobIntrusiveList* n = mpNext;
         p->mpNext = n;
         n->mpPrev = p;
         mpPrev = 0;
         mpNext = 0;
     }
     // link this node before the anchor (push_back)
-    void push_back_to(IntrusiveList* anchor) {
+    void push_back_to(JobIntrusiveList* anchor) {
         mpPrev = anchor->mpPrev;
         mpNext = anchor;
         anchor->mpPrev = this;
         mpPrev->mpNext = this;
     }
     // link this node after the anchor (push_front)
-    void push_front_to(IntrusiveList* anchor) {
+    void push_front_to(JobIntrusiveList* anchor) {
         mpNext = anchor->mpNext;
         mpPrev = anchor;
         anchor->mpNext = this;
         mpNext->mpPrev = this;
     }
 };
-IntrusiveList::IntrusiveList() { mpPrev = this; mpNext = this; }
+JobIntrusiveList::JobIntrusiveList() { mpPrev = this; mpNext = this; }
 
 namespace EA { namespace Thread {
 class Mutex {
@@ -75,8 +75,8 @@ struct cJobData;
 class cJobManager;
 struct cJobThread;
 struct cJobLink;
-struct JobDependencyNode : IntrusiveList {};
-struct JobDependentNode : IntrusiveList {};
+struct JobDependencyNode : JobIntrusiveList {};
+struct JobDependentNode : JobIntrusiveList {};
 
 struct cJob {
     void* mpCallback;               // +0x00
@@ -92,22 +92,22 @@ struct cJob {
     bool Cancel(bool b);
 };
 
-struct cJobData : IntrusiveList, cJob {
+struct cJobData : JobIntrusiveList, cJob {
     cJobManager* mpManager;         // +0x30
     bool mbSynchronousWait;         // +0x34
     char mPad35[3];
-    IntrusiveList mDependencies;    // +0x38  (JobDependencyNode list)
-    IntrusiveList mDependents;      // +0x40  (JobDependentNode list)
+    JobIntrusiveList mDependencies;    // +0x38  (JobDependencyNode list)
+    JobIntrusiveList mDependents;      // +0x40  (JobDependentNode list)
     int mRealPriority;              // +0x48
     int mRefCount;                  // +0x4c
     cJobManager* GetManager() { return mpManager; }
 };
 
-struct JobWaitNode : IntrusiveList {
+struct JobWaitNode : JobIntrusiveList {
     EA::Thread::Semaphore mSemaphore;   // +0x08
 };
 
-struct cJobThread : IntrusiveList, JobWaitNode {
+struct cJobThread : JobIntrusiveList, JobWaitNode {
     EA::Thread::Thread mThread;     // +0x20
     void* mThreadId;                // +0x24
     cJobManager* mpJobManager;      // +0x28
@@ -130,7 +130,7 @@ struct TimeBudget {
 };
 
 struct JobCondition {
-    IntrusiveList mWaitList;
+    JobIntrusiveList mWaitList;
     void NotifyAll();               // 0x0068f5d0
 };
 
@@ -152,18 +152,18 @@ public:
     int mLockCount;                 // +0x38 (recursive lock depth, saved across waits)
     JobCondition mJobReadyCondition;        // +0x3c
     JobCondition mJobReadyOrSyncCondition;  // +0x44
-    IntrusiveList mJobs[9];         // +0x4c
-    IntrusiveList mReadyList[32];   // +0x94
+    JobIntrusiveList mJobs[9];         // +0x4c
+    JobIntrusiveList mReadyList[32];   // +0x94
     unsigned int mValidAffinities;  // +0x194
-    IntrusiveList mThreads;         // +0x198
+    JobIntrusiveList mThreads;         // +0x198
     int mActiveJobCount;            // +0x1a0
     EAVector mWaitingThreads;       // +0x1a4
     char mPad1b0[8];
     EAVector mWaitingPriorities;    // +0x1b8
     char mPad1c4[8];
     cJobThread* mpSyncThread;       // +0x1cc
-    IntrusiveList mFreeLinks;       // +0x1d0
-    IntrusiveList mFreeWaitNodes;   // +0x1d8
+    JobIntrusiveList mFreeLinks;       // +0x1d0
+    JobIntrusiveList mFreeWaitNodes;   // +0x1d8
     void* mInitThreadFunc;          // +0x1e0
 
     __declspec(noinline) void InsertWaitingThread(int priority);

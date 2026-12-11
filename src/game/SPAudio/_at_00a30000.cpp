@@ -463,7 +463,7 @@ struct cMapDescription {
 // ---- items of slice s00a3bc70 end
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kMapGain = 1.0f;                      // 0x01485720 (default gain written by the MapDescription ctor)
+static const float kMapGain = 1.0f;                      // 0x01485720 (default gain written by the AudioMapDescription ctor)
 extern int DAT_01676458, DAT_0167645c, DAT_01676468, DAT_0167646c;
 extern char  PTR_FUN_01453998[];            // cCreatureAbility-derived vtable
 extern char  PTR_FUN_014599e8[];            // override vtable
@@ -624,19 +624,19 @@ namespace Swarm {
 class cEffectsParser;
 }
 }
-struct MapDescription {
+struct AudioMapDescription {
     virtual void Dtor();     // slot 0 (scalar-deleting at vtable[0])
     int mRefCount;           // +0x04
     unsigned mHash;          // +0x08
     float mGain;             // +0x0c
     float mField;            // +0x10
-    MapDescription();
+    AudioMapDescription();
 };
-MapDescription::MapDescription() : mRefCount(0), mHash(0), mGain(kMapGain), mField(0.0f) {}
+AudioMapDescription::AudioMapDescription() : mRefCount(0), mHash(0), mGain(kMapGain), mField(0.0f) {}
 namespace EA {
 namespace Swarm {
 class cEffectsParser { public:
-    void AddAnonDescription(ArgScript::cArguments_s00a3_cbb0* args, int id, MapDescription* d, int flags);   // 0x00a6fd40
+    void AddAnonDescription(ArgScript::cArguments_s00a3_cbb0* args, int id, AudioMapDescription* d, int flags);   // 0x00a6fd40
 };
 }
 }
@@ -1108,8 +1108,8 @@ void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
     int count;
     int* a = args->MainArguments(&count, 1, 3);
     if (!a) return;
-    MapDescription* d = (MapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
-    if (d) new (d) MapDescription();
+    AudioMapDescription* d = (AudioMapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
+    if (d) new (d) AudioMapDescription();
     if (d) d->mRefCount++;
     d->mHash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
     if (count > 1)

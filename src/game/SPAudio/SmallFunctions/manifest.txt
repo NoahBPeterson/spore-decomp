@@ -17,7 +17,6 @@
 ../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a1ad90@SoundObj_s00a1_ad90@@QAEHXZ  00a1ad90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a1ada0@SoundObj_s00a1_ada0@@QAEHXZ  00a1ada0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?Check@Obj_s00a1_b3f0@@QAEHXZ  00a1b3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a1b6c0@pool_00a1b6c0@@QAEXPAPAUnode_00a1b6c0@@I@Z  00a1b6c0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?D@NodeDtor_s00a2_1bf0@@QAEXXZ  00a21bf0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ??0T_00a26fa0@@QAE@ABU0@@Z  00a26fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?GetData@IVerbTray_s00a4_2730@@QAEPAUTrayData@@XZ  00a42730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -364,7 +364,7 @@ class cSPUICredits {
   const wchar_t* GetCreditName(uint16_t index);
 };
 
-extern const wchar_t gCreditSpace[] = L" ";   // 0x13fa1d4
+extern const wchar_t gCreditSpace[];   // 0x13fa1d4
 
 }  // namespace SP
 

@@ -50,5 +50,4 @@
 ../src/game/SPEngine/SmallFunctions.cpp  ?SetColor1@Viewer_s007c_3d00@@QAEXABUV4_@@@Z  007c3d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007c79e0@@YAXXZ  007c79e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?assign@P_007d4590@@QAEAAU1@PAUO_007d4590@@@Z  007d4590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SmallFunctions.cpp  ?find@HT_007e2ea0@@QAE?AUiterator@1@ABQBD@Z  007e2ea0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?Configure@cTelemetry_s007e_af20@@QAEX_N@Z  007eaf20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

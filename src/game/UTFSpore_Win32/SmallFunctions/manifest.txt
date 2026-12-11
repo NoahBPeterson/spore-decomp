@@ -1,5 +1,4 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?f@S_0083c750@@QAEXXZ  0083c750  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?OnRegister@cIMetaCommand_s0083_c7f0@@QAEXHH@Z  0083c7f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0083f660@@YIXPAD@Z  0083f660  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?find@HT_00842790@@QAE?AUiterator@1@ABQBD@Z  00842790  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include

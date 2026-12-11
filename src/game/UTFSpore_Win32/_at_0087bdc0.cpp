@@ -76,13 +76,13 @@ static unsigned bi_reverse(unsigned code, int len) {
 
 void lib_zlib_gen_codes(ct_data* tree, int max_code, u16* bl_count);
 
-void* g_0165039c;   // 0x165039c  list of importer formats
-void* g_01650398;   // 0x1650398  list of importer formats (B)
+extern void* g_0165039c;   // 0x165039c  list of importer formats
+extern void* g_01650398;   // 0x1650398  list of importer formats (B)
 
 struct FmtDesc;
 
-void* g_01424e20[16];   // 0x1424e20  A vtable
-void* g_01424e40[16];   // 0x1424e40  B vtable
+extern void* g_01424e20[16];   // 0x1424e20  A vtable
+extern void* g_01424e40[16];   // 0x1424e40  B vtable
 
 bool FUN_0087cc80(void* file, char* out, int n);
 

@@ -405,7 +405,7 @@ void cSafeDynamicKernelStorage::SetOrigin(const cSPVector3& value, const cSPVect
     throw cError("Either type not specified or type does not support this parameter");
 }
 
-void cSafeDynamicKernelStorage::SetRadius(float value, float variation)
+inline void cSafeDynamicKernelStorage::SetRadius(float value, float variation)
 {
     if (mKernelType == 1) {
         mKernelData.sphere->radius = value;

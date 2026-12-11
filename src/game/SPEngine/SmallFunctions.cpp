@@ -392,29 +392,6 @@ P_007d4590& P_007d4590::assign(O_007d4590* q) {
   return *this;
 }
 
-// @ 0x007e2ea0
-struct HT_007e2ea0 {
-    struct node { const char* key; unsigned int pad[4]; node* mpNext; };
-    struct iterator { node* mpNode; node** mpBucket; iterator(node* n, node** b) : mpNode(n), mpBucket(b) {} iterator(node** b) : mpNode(*b), mpBucket(b) {} iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {} };
-    unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
-    static bool __cdecl eq(const char* const&, node*);
-    iterator find(const char* const& k);
-};
-HT_007e2ea0::iterator HT_007e2ea0::find(const char* const& k) {
-    const unsigned char* c = (const unsigned char*)k;
-    unsigned int h = 0x811c9dc5u;
-    unsigned int ch;
-    while ((ch = *c++) != 0) h = (h * 16777619u) ^ ch;
-    const unsigned int cnt = mnBucketCount;
-    const unsigned int n = h % cnt;
-    node** const arr = mpBucketArray;
-    node** const pBucket = arr + n;
-    node* pNode = *pBucket;
-    for (; pNode; pNode = pNode->mpNext)
-        if (eq(k, pNode)) break;
-    return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
-}
-
 // @ 0x007eaf20
 #pragma pack(push, 1)
 struct cTelemetry_s007e_af20 { char pad[0x38]; bool field; void Configure(bool a0); };

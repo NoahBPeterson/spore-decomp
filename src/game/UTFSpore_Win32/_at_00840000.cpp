@@ -356,7 +356,7 @@ virtual void c35();
     virtual void c36();
     virtual void* c37();
 };
-IHandler::~IHandler() {}
+inline IHandler::~IHandler() {}
 class IMEServer {
 public:
 virtual void v00();
@@ -419,7 +419,7 @@ public:
     bool AssignComposition(const wchar_t* s, int len);   // @ 0084aab0
     bool SetCompositionData(const wchar_t* s, int len);  // @ 0084ab80
 };
-IMEServerWin32::IMEServerWin32() {
+inline IMEServerWin32::IMEServerWin32() {
 }
 // ---- items of slice s00849f70 end
 

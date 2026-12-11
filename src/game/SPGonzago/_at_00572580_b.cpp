@@ -21,12 +21,11 @@ struct UintArray {
     uint32_t mData[1];
     // @ 0x00572580
     uint32_t* At(int i);
-    // @ 0x00572590
+    // 0x00572590
     UintArray* Self();
 };
 
 uint32_t* UintArray::At(int i) { return &mData[i]; }
-UintArray* UintArray::Self() { return this; }
 
 struct AtomicRefCounted {
     void* mpVtbl;

@@ -42,7 +42,7 @@ int   FUN_00ed34a0(int a, int b, int c);                                  // 0x0
 inline void* SpNew(size_t n) { return operator_new((unsigned)n, "Simulator", 0, 0, (const char*)&g_13ebb38, 0xd1); }
 void  FUN_00ed3570(BigElem* first, BigElem* last, BigElem* dst);           // 0x00ed3570
 
-void Pal::f_ed3120(int, int) {}
+inline void Pal::f_ed3120(int, int) {}
 
 void __stdcall FUN_00ed2970(int* a, int* b)
 {

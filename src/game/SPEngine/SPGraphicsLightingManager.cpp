@@ -1722,7 +1722,7 @@ struct CriSec {
     uint8_t pad[0x18];
     int     ref;      // +0x18
 };
-struct MemPool {
+struct LightMemPool {
     uint8_t   mInitialized;             // +0x000
     uint32_t  mFlags;                   // +0x004
     uint32_t  mHeaderWords[10];         // +0x008..+0x02c
@@ -1764,10 +1764,10 @@ struct MemPool {
     bool  LazyInit(int, int, int, int, int, int);   // 0x009274d0
     void  Sub(int);                                 // 0x00926fd0
     void  Release(int param);                       // 0x009276c0
-    static MemPool* Create(int, int, int, int, int, int);
+    static LightMemPool* Create(int, int, int, int, int, int);
 };
 // cuts `n` bytes off the front of `chunk` (`size` bytes) and gives the rest back: as the new top, or to the unsorted bin
-static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned size, unsigned n, bool isTop)
+static inline void* PoolFinishChunk(LightMemPool* self, uint32_t* chunk, unsigned size, unsigned n, bool isTop)
 {
     if (n < size) {
         chunk[1] = n | 1;
@@ -1792,9 +1792,9 @@ static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned siz
     }
     return chunk;
 }
-MemPool* MemPool::Create(int a, int b, int c, int d, int e, int f)
+LightMemPool* LightMemPool::Create(int a, int b, int c, int d, int e, int f)
 {
-    MemPool* p = (MemPool*)operator new[](sizeof(MemPool), "EASTL", 0, 0, "allocator.h", 0xd1);
+    LightMemPool* p = (LightMemPool*)operator new[](sizeof(LightMemPool), "EASTL", 0, 0, "allocator.h", 0xd1);
     p->Init(a, b, c, d, e, f);
     return p;
 }
@@ -4739,7 +4739,7 @@ void RotateSHAroundZ(float angle, int n, float* v)
 }
 
 // @ 0x009272c0
-void* MemPool::Alloc(unsigned n)
+void* LightMemPool::Alloc(unsigned n)
 {
     uint32_t* seg = mSegHead;
     uint32_t* sentinel = mSegSentinel;
@@ -4816,7 +4816,7 @@ void* MemPool::Alloc(unsigned n)
 }
 
 // @ 0x009274d0
-bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
+bool LightMemPool::LazyInit(int a, int b, int c, int d, int e, int f)
 {
     if (mInitialized == 0) {
         mInitialized = 1;
@@ -4877,7 +4877,7 @@ bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
 }
 
 // @ 0x009276c0
-void MemPool::Release(int param)
+void LightMemPool::Release(int param)
 {
     if (param != 0) {
         CriSec* cs = mCS;

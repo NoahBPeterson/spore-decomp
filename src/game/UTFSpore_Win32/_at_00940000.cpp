@@ -101,16 +101,16 @@ public:
     unsigned int GetPort();
 };
 
-URL_s0094_9cc0::URL_s0094_9cc0()
+inline URL_s0094_9cc0::URL_s0094_9cc0()
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
 }
 
-URL_s0094_9cc0::URL_s0094_9cc0(const char* p)
+inline URL_s0094_9cc0::URL_s0094_9cc0(const char* p)
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
     if (p) msURL.assign(p, p + strlen(p));
 }
 
-URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
+inline URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
     if (&o != this) {
         mbStrictConformance = o.mbStrictConformance;
         mnMaxComponentLength = o.mnMaxComponentLength;
