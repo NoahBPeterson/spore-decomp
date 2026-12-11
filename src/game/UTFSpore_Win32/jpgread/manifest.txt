@@ -1,6 +1,8 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_about@@YAPAUGABOUT@@XZ  00863e60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_is@@YGHPAX@Z  00863f90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jpgread.cpp  _JPG_close@4  00864910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jpgread.cpp  _JPG_open@16  00864000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_read@@YGHPAUGINSTANCE@@PBUGINFO@@PAEH@Z  00864330  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_about@@YAPAUGABOUT@@XZ  00863e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_is@@YGHPAX@Z  00863f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  _JPG_close@4  00864910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  _JPG_open@16  00864000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_read@@YGHPAUGINSTANCE@@PBUGINFO@@PAEH@Z  00864330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  _JpgWriteErrorExit  00864680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jpgread.cpp  ?JPG_write@@YGHPAUGINSTANCE@@PBUGINFO@@PAEH@Z  008646a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

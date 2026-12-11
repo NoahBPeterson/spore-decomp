@@ -275,11 +275,11 @@ u8* FUN_008644f0(u8* param_1, u8* param_2, int param_3, int param_4, int param_5
     return param_1;
 }
 
-// ================================================================ 0x00864680
+// ================================================================ 0x008646a0
 // JPG_write: encode src (GIMEX layout) into a JPEG stream on handle->io.
-// The original places its nested error_exit thunk immediately before the body; this is
-// the body (encoder driver).
-// @ 0x00864680
+// The original places its nested error_exit thunk (0x00864680) immediately before the body; this is
+// the body (encoder driver). Matched in src/game/UTFSpore_Win32/jpgread.cpp.
+// @ 0x008646a0
 int __stdcall FUN_00864680(int handle, int* desc, u8* src, int stride)
 {
     u8    cinfo[0x170];
