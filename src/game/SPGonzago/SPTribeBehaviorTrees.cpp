@@ -41,6 +41,7 @@ using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 void UpdateCreatureToolInteractions(void*);  // 0x00c238b0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -1055,9 +1056,6 @@ struct SimB {
     int32_t  FUN_00bc3db0(uint32_t id);                 // 0x00bc3db0
     int32_t* FUN_00bc7610(uint32_t a, uint32_t b);      // 0x00bc7610
 };
-struct RandomLCG {
-    double RandomDoubleUniform();                       // 0x009360d0
-};
 extern SimB*  __cdecl FUN_00b3d4e0(void);                      // 0x00b3d4e0
 // ---- items of slice s00daa530 end
 
@@ -1672,11 +1670,6 @@ namespace SP {
 void            FUN_00d9a4a0(Vec3_s00da_cd40* out, cSPCreatureCitizen_s00da_cd40* c, ToolObj* tool);                // 0xd9a4a0
 }
 namespace SP {
-unsigned        RandomUint32Uniform(unsigned n);             // 0xa68fb0 (thiscall on gMathRandom)
-}
-namespace SP {
-}
-namespace SP {
 void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
 }
 namespace SP {
@@ -1831,9 +1824,6 @@ struct NounMgrX {
     int   GetPlayerEmpireOrMinus1();
     void* SetGameDataOwner2();
 };
-struct RandObj {
-    uint32_t Next(uint32_t);                 // 0x00a68fb0
-};
 struct Container {
     void* getContainer();
     void  FUN_00ac7de0(void*, void*);
@@ -1850,14 +1840,12 @@ struct StateFlee { int32_t mMode; float mTimer; uint8_t mFlag8; };
 RelMgr_s00da_e980*   RelationshipManager();                           // 0x00b3d2c0 (cdecl)
 NounMgrX* NounManager();                                   // 0x00b3d300 (cdecl)
 void*     NounByTag(int, float);                           // 0x00b3d300 with args
-void*     FUN_00b3d2b0_s00da_e980();                                  // 0x00b3d2b0 (cdecl)
 void      FUN_00da63e0(void*, void*);                      // 0x00da63e0 (cdecl)
 float     GetPropertyT(int, int, float);                   // 0x004e1c70 (cdecl)
 Vec3*     normalized_safe(Vec3*, Vec3*);                   // 0x00449c20 (cdecl)
 Vec3*     FUN_0059aed0(Vec3*, Vec3*, Vec3*);               // 0x0059aed0 (cdecl)
 Vec3*     MakeRandomWorldPosition(Vec3*, void*, float, float);   // 0x00b81780
 Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
-#define RAND_1601760 ((RandObj*)0x1601760)
 // ---- items of slice s00dae980 end
 
 // ---- items of slice s00daf820 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1866,7 +1854,6 @@ extern const float kDot001;       // 0x013f9428  0.001f
 extern const float kTwo;          // 0x01470f1c  2.0f
 extern const float kFive;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
-extern "C" void* FUN_00b3d260();                       // 0x00b3d260 BehaviourManager
 class cTribeModeStrategy;
 extern "C" cTribeModeStrategy* __stdcall FUN_00cd3440(uint32_t guid); // 0x00cd3440
 extern "C" cTribeModeStrategy* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
@@ -2782,14 +2769,6 @@ struct cHealOtherEntry {
 };
 }
 namespace SP {
-struct cMathRandom {                                          // 0x01601760
-    unsigned RandomUint32Uniform(unsigned nRange);            // 0xa68fb0
-};
-}
-namespace SP {
-extern cMathRandom gMathRandom;
-}
-namespace SP {
 extern void*  gpTribeProperties;                              // 0x01581288
 }
 namespace SP {
@@ -3198,25 +3177,21 @@ public:
     void SetInterpolator(cSPUIBehaviorWinInterpolatorScale* pInterp);       // 0x007fdb90
     uint32 pad[(0x60 - 4) / 4];
 };
+namespace SP {
 class cGameModeManager {
 public:
     uint32 GetActiveModeID();                                      // 0x00a42730
 };
 cGameModeManager* GameModeManager();                               // 0x00b3d320
+}
 namespace SP {
 }
 namespace SP {
-class cCivilization_s00e1_1ab0;
-}
-namespace SP {
-class cGameNounManager_s00e1_1ab0 {
-public:
-    cCivilization_s00e1_1ab0* GetPlayerCivilization();                        // 0x00b25fb0
-    uint32 GetPlayerEmpireOrMinus1();                              // 0x00b1f9d0
-};
-}
-namespace SP {
-cGameNounManager_s00e1_1ab0* NounManager_s00e1_1ab0();                                   // 0x00b3d300
+class cGameBehaviorManager;
+class cBundleManager;
+cGameBehaviorManager* BehaviorManager();                           // 0x00b3d260
+cBundleManager* BundleManager();                                   // 0x00b3d2b0
+cGameNounManager* NounManager();                                   // 0x00b3d300
 }
 static const uint32 kModeEditor = 0x1654c05;
 static const uint32 kModeCiv    = 0x1654c04;
@@ -3644,16 +3619,6 @@ struct AgentNode {
 // ---- items of slice s00da5900 end
 
 // ---- items of slice s00dadce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Random {
-class RandomLinearCongruential_s00da_dce0 {
-public:
-    uint32_t mnSeed;
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
-};
-}
-}
-extern EA::Random::RandomLinearCongruential_s00da_dce0 sMathRandomA;   // 0x1601760
 #define VFILL(n) virtual void vs##n() {}
 struct RegionOwner {
     VFILL(0) VFILL(1) VFILL(2) VFILL(3) VFILL(4) VFILL(5) VFILL(6) VFILL(7)
@@ -4544,7 +4509,6 @@ static void InitLoc74(Loc74* loc)
 #define G147C21C       (*(const float*)0x0147c21c)
 #define G147C218       (*(const float*)0x0147c218)   // FLT_MAX, initial nearest-spot distance
 #define VTABLE_147C2C4 ((void*)g_147c2c4)
-#define RNG1601760     ((void*)0x01601760)           // EA::Random::RandomLinearCongruential
 #define SLIST169B41C   ((void*)0x0169b41c)           // rw::SList singleton
 typedef void   (__thiscall* FnV0)(void*);
 typedef void   (__thiscall* FnV1)(void*, void*);
@@ -4580,8 +4544,6 @@ struct ObjV
     int   FUN_00bc2b80(void*);                   // 0x00bc2b80
     int   FUN_00bc3db0(int);                     // 0x00bc3db0
     void* FUN_00bc7610(int, int);                // 0x00bc7610
-    u32   FUN_00a68fb0(int);                     // 0x00a68fb0  RandomUint32Uniform
-    double FUN_009360d0();                       // 0x009360d0  cRandomGlobal::RandomDouble
     int   FUN_00bca620(u32, void*, void*);       // 0x00bca620  cAgentOrderManager::FindNode
     void* FUN_00d997e0();                        // 0x00d997e0  behavior_stimuli::GetAny
     int   FUN_00d00a70(u32, u32, int);           // 0x00d00a70
@@ -4608,7 +4570,6 @@ u8    __cdecl FUN_00da7140(void*, void*);                // 0x00da7140  order-no
 float __cdecl FUN_004e1c70(u32, u32, float);             // 0x004e1c70  SP::GetPropertyT<float>
 void* __cdecl FUN_00bc30b0(void*);                       // 0x00bc30b0
 void* __cdecl FUN_00b3d2c0(void*, void*, int);           // 0x00b3d2c0  RelationshipManager
-void* __cdecl FUN_00b3d300();                            // 0x00b3d300  NounManager
 void* __cdecl FUN_00675250(u32);                         // 0x00675250  Achievements::Controller
 void* __cdecl FUN_0067cb30(u32, void*);                  // 0x0067cb30
 void* __cdecl FUN_00e398e0(u32, void*, void*);           // 0x00e398e0
@@ -5670,7 +5631,6 @@ struct IdleBlock {
 // ---- items of slice s00db86a0_b end
 
 // ---- items of slice s00d9cd90 begin (local stubs; names suffixed because the module declares the same callees with other types)
-extern "C" void* __cdecl FUN_00b3d300_s00d9_cd90(void);                       // 0x00b3d300 NounManager
 extern "C" int   __cdecl FUN_00b1f9d0_s00d9_cd90(void);                       // 0x00b1f9d0 GetPlayerEmpireOrMinus1
 extern "C" void* __cdecl FUN_00b3d2c0_s00d9_cd90(int empire);                 // 0x00b3d2c0 RelationshipManager
 extern "C" char  __cdecl FUN_00cd5550_s00d9_cd90(void* self);                 // 0x00cd5550
@@ -6112,7 +6072,7 @@ struct PickContext {
 void S_s00d9_cd90::FUN_00d9cf70()
 {
   char* self = (char*)this;
-  void* nouns = FUN_00b3d300_s00d9_cd90();
+  void* nouns = SP::NounManager();
   int empire = FUN_00b1f9d0_s00d9_cd90();
   int a = ((int (__thiscall*)(void*, int))VFn_s00d9_cd90(self, 0x4c))(self, empire);
   int rel = (int)FUN_00b3d2c0_s00d9_cd90(a);
@@ -6121,7 +6081,7 @@ void S_s00d9_cd90::FUN_00d9cf70()
   void* strat = FUN_00cd40b0_s00d9_cd90();
   char c = FUN_00cd5550_s00d9_cd90(strat);
   if (c != 0) return;
-  void* nm = FUN_00b3d300_s00d9_cd90();
+  void* nm = SP::NounManager();
   int community = (int)FUN_00bfc5f0_s00d9_cd90(nm);
   if (community == 0) return;
   int leader = (int)FUN_00c00650_s00d9_cd90((void*)community);
@@ -7900,7 +7860,7 @@ bool __cdecl FUN_00daaec0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, 
 uint8_t __cdecl FUN_00daaf60(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, State60* out)
 {
     out->m04 = 0.0f;
-    double fRandom = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
+    double fRandom = sMathRandom.RandomDoubleUniform();
     double fClamped = 1.0;
     if (fRandom < 1.0 && (fClamped = fRandom, fRandom < 0.0)) {
         out->m00 = 0;
@@ -8690,7 +8650,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int
     }
     case 1:
         if (c->mLoco.IsNearGoal()) {
-            unsigned anim = 0x4c70750 + RandomUint32Uniform(3);
+            unsigned anim = 0x4c70750 + sMathRandom.RandomUint32Uniform(3);
             Vec3_s00da_cd40 out;
             FUN_00d9a4a0(&out, c, &tool->mTool);
             mem->mAnimId = c->PlayAnimationWithTarget(anim, &out, -1);
@@ -9043,7 +9003,7 @@ bool SpawnPlacementTest(SpawnHost* host, int32_t, int32_t, int32_t, int32_t, Spa
         if (region != 0) {
             host->Attach(region, true, false);
             out->zero0 = 0;
-            out->radius = (float)ClampRadius(sMathRandomA.RandomDoubleUniform() + 1.0);
+            out->radius = (float)ClampRadius(sMathRandom.RandomDoubleUniform() + 1.0);
             *(uint32_t*)&out->x = *(uint32_t*)&in->x;     // integer copies, as in the original
             *(uint32_t*)&out->y = *(uint32_t*)&in->y;
             *(uint32_t*)&out->z = *(uint32_t*)&in->z;
@@ -9585,7 +9545,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
         if (pStimulus != 0 && *(int*)(pStimulus + 0xc) == 0x5f0abb4) {
             id = 0x5f0abb4;
         } else if (a4 == 1) {
-            id = (int)RAND_1601760->Next(3) + 0x2481dc8;
+            id = (int)sMathRandom.RandomUint32Uniform(3) + 0x2481dc8;
         } else {
             id = 0x2c38d92;
         }
@@ -9634,9 +9594,9 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
 
         void* cont = self->m34.FUN_00cee330();
         if (cont != 0) {
-            Container* g = (Container*)FUN_00b3d2b0_s00da_e980();
+            Container* g = (Container*)SP::BundleManager();
             void* holder = g->getContainer();
-            Container* g2 = (Container*)FUN_00b3d2b0_s00da_e980();
+            Container* g2 = (Container*)SP::BundleManager();
             g2->FUN_00ac7de0(cont, holder);
         }
         a5->mMode = 1;
@@ -9803,7 +9763,7 @@ char SP_TRIBE_HEAL_SELF_Tick(cCreature* a1, void* a2, void* a3, void* a4, void* 
         return 1;
     case 3:
         {
-            uint32_t sv = ((cBehaviorMgr*)FUN_00b3d260())->pv4();
+            uint32_t sv = ((cBehaviorMgr*)SP::BehaviorManager())->pv4();
             a1->m5a8.PartialRepair((float)((double)sv * a6->m08));
             float  hp = a1->m5e0;
             double mx = a1->m5a8.pv22();
@@ -12152,7 +12112,7 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
                     {
                         int   relv = -1;
                         u32   u20  = ((FnU0)(*(void***)tribe_)[0x4c / 4])(tribe_);
-                        void* pt   = ((ObjV*)FUN_00b3d300())->FUN_00bfc5f0();
+                        void* pt   = ((ObjV*)SP::NounManager())->FUN_00bfc5f0();
 
                         if (pt != 0 && pt != tribe_)
                         {
@@ -12215,7 +12175,7 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
 
                                     if (vec.mBegin != vec.mCur)
                                     {
-                                        u32 u      = ((ObjV*)RNG1601760)->FUN_00a68fb0((int)(vec.mCur - vec.mBegin));
+                                        u32 u      = sMathRandom.RandomUint32Uniform(vec.mCur - vec.mBegin);
                                         u32 chosen = vec.mBegin[u];
                                         if (stimuli_ != 0)
                                             ((ObjV*)stimuli_)->FUN_00d997e0();
@@ -12285,7 +12245,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
     {
         float prob = FUN_004e1c70(*(const u32*)0x01581288, 0x633e78a1, 0.5f);
 
-        if (((ObjV*)RNG1601760)->FUN_009360d0() > (double)prob)
+        if (sMathRandom.RandomDoubleUniform() > (double)prob)
             return 0.0f;
     }
 
@@ -12394,7 +12354,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
 
                 {   // relationship class towards the player tribe
                     u32   tid = ((FnU0)(*(void***)tribe)[0x4c / 4])(tribe);
-                    void* pt  = ((ObjV*)FUN_00b3d300())->FUN_00bfc5f0();
+                    void* pt  = ((ObjV*)SP::NounManager())->FUN_00bfc5f0();
 
                     if (pt != 0 && pt != (void*)tribe)
                     {
@@ -12447,7 +12407,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
 
                     if (vec.mBegin != vec.mCur)
                     {
-                        u32 u      = ((ObjV*)RNG1601760)->FUN_00a68fb0((int)(vec.mCur - vec.mBegin));
+                        u32 u      = sMathRandom.RandomUint32Uniform(vec.mCur - vec.mBegin);
                         u32 chosen = vec.mBegin[u];
 
                         if (stimuli_ != 0)
@@ -13390,7 +13350,7 @@ bool FUN_00dba000(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
 
         cIdVector* pAnimIds = &st->mpTuning->mAnimIds;
         unsigned nAnimCount = pAnimIds->mpEnd - pAnimIds->mpBegin;
-        unsigned nIndex = nAnimCount > 0 ? gMathRandom.RandomUint32Uniform(nAnimCount) : 0;
+        unsigned nIndex = nAnimCount > 0 ? sMathRandom.RandomUint32Uniform(nAnimCount) : 0;
         st->mAnimId = c->InterruptAnimation(st->mpTuning->GetAt(nIndex), -1, 0);
 
         if (st->mpTuning->mId == 0x35) {
@@ -13474,7 +13434,7 @@ float FUN_00dba2f0(Creature_s00da_a530* owner, void* unused2, void* unused3, voi
     if (!loco->v48())
         return 0.0f;
 
-    cNounDirectory* nouns = (cNounDirectory*)FUN_00b3d300();
+    cNounDirectory* nouns = (cNounDirectory*)SP::NounManager();
     GameObjectRef* data = nouns->FUN_00b21340(g_00cd7d10, g_00d3d420, g_00ae72d0, g_00b1e500, (void*)0x18c6de8);
     PointerList* objects = &data->mObjects;
     if (objects->mpBegin == objects->mpEnd)
@@ -13959,11 +13919,11 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         break;
 
     case 0x354b9e8: {
-        if (GameModeManager()->GetActiveModeID() == kModeEditor) break;
+        if (SP::GameModeManager()->GetActiveModeID() == kModeEditor) break;
         uint32 key = msg->mKey;
         uint32 color = msg->mValue;
         cMapObject* pObject = (cMapObject*)key;
-        if (GameModeManager()->GetActiveModeID() != kModeEditor && pObject &&
+        if (SP::GameModeManager()->GetActiveModeID() != kModeEditor && pObject &&
             !pObject->mVisibility.IsVisible())
             break;
         IconMapIterator it = mIconInfos.find(key);
@@ -13985,10 +13945,10 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         uint32 color = msg->mValue;
         uint32 key = pA ? (uint32)pA : (uint32)pB;
         uint32 empireID = msg->mEmpireID;
-        SP::cCivilization_s00e1_1ab0* pCiv = pA ? 0 : SP::NounManager_s00e1_1ab0()->GetPlayerCivilization();
-        if (GameModeManager()->GetActiveModeID() != kModeEditor && pB && pCiv &&
+        SP::cCivilization* pCiv = pA ? 0 : SP::NounManager()->GetPlayerCivilization();
+        if (SP::GameModeManager()->GetActiveModeID() != kModeEditor && pB && pCiv &&
             !pB->mVisibility.IsVisible()) {
-            if (SP::NounManager_s00e1_1ab0()->GetPlayerEmpireOrMinus1() != empireID) break;
+            if (SP::NounManager()->GetPlayerPoliticalID() != empireID) break;
         }
         if (msg->mType == 1) {
             IconMapIterator it = mIconInfos.find(key);
@@ -14084,7 +14044,7 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         break;
 
     case 0x53039b6: {
-        if (GameModeManager()->GetActiveModeID() == kModeEditor) break;
+        if (SP::GameModeManager()->GetActiveModeID() == kModeEditor) break;
         uint32 color = msg->mValue;
         uint32 key = msg->mKey;
         IconMapIterator it = mIconInfos.find(key);
@@ -14104,7 +14064,7 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         if (!key) break;
         uint32 color = msg->mValue;
         cMapObject* pObject = (cMapObject*)key;
-        if (GameModeManager()->GetActiveModeID() != kModeEditor && pObject &&
+        if (SP::GameModeManager()->GetActiveModeID() != kModeEditor && pObject &&
             !pObject->mVisibility.IsVisible())
             break;
         IconMapIterator it = mIconInfos.find(key);
