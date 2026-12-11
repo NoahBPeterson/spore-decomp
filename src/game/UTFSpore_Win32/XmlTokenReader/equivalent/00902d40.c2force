@@ -1,3 +1,3 @@
 # 0x00902d40: c2's choices that make cl 15.00 build retail's bytes from XmlTokenReader.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-reg _ReadTokenList pStream edi
+reg ?ReadTokenList@XML@EA@@YA_NPAVIStream@IO@2@PAPAUTokenNode@12@IPAVTokenIOContext@12@@Z pStream edi
