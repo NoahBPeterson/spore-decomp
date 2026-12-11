@@ -60,7 +60,7 @@ extern "C" float g_1470f1c;                              // 2.0f
 extern "C" float g_1485720;                              // 1.0f
 
 // @ 0x00d95510
-bool __cdecl FUN_00d95510(Creature* pCreature, int, int, int, RefState* pState)
+bool __cdecl FUN_00d95510(Creature* pCreature, int, int, int, int, RefState* pState)
 {
     new (pState) TargetRef();
     pState->mUnused = 0;
