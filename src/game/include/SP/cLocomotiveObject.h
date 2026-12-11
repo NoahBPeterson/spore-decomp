@@ -127,6 +127,7 @@ class cLocomotiveObject : public SP::cSpatialObject /* +0x0 */, public SP::cASta
   // UNDECLARABLE (names spstl::sp_fixed_vector, which no header defines): spstl::sp_fixed_vector<EA::AutoRefCount<SP::cSpatialObject>, 128> const & GetNeighbors() const; // dev only
   void RemoveSteeringFunction(void (__cdecl *)(SP::tSteeringData &));    // dev only
   void TakeAndUseLocomotionObject(SP::cILocomotion *);                   // dev only
+  void SetLocomotion(SP::cILocomotion *);                                // 0x00c421b0
   SP::tNavigationWaypoint const & GetFinalWaypoint() const;              // dev only
   bool IsWithinStoppingDistance(float, float) const;                     // dev only
   bool HasSteeringFunction(void (__cdecl *)(SP::tSteeringData &));       // dev only
