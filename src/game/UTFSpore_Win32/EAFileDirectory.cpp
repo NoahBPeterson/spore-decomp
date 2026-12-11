@@ -9,13 +9,18 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" int64_t __stdcall _alldiv(int, int, int, int);
 extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of eastl::basic_string<wchar_t>
-extern wchar_t gEmptyStrEnd;     // 0x01667bae: one past it
-extern const wchar_t kDot[];     // 0x01436614  L"."
+extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
+extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 #include <time.h>
 #include <string.h>
 #include <new>
 #include <windows.h>
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+extern "C" int ConcatenatePathComponents(unsigned short*, unsigned short const*, unsigned short const*) throw(...);  // 0x0092fe60
+namespace EA { namespace Text { bool WildcardMatch(wchar_t const*, wchar_t const*, bool); } }  // 0x0093d470
 
 // ---- items of slice s0092e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int64_t __stdcall _alldiv(int, int, int, int);
@@ -33,31 +38,30 @@ struct EntryFindData {
     int64_t  mWriteTime;        // +0x670
     EntryFindData() { memset(this, 0, sizeof(*this)); }
 };
-void* operator new(unsigned, const char*, int, int, int, int);
+void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void*);   // 0x00f47380
 extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of eastl::basic_string<wchar_t>
-extern wchar_t gEmptyStrEnd;     // 0x01667bae: one past it
-extern const wchar_t kDot[];     // 0x01436614  L"."
+extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
+extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 struct WString {
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
     int      mAlloc;       // +0x0c
-    void AllocateSelf(unsigned n);                              // 0x00429760
     void assign(const wchar_t* b, const wchar_t* e);            // 0x00423650
     void append(const wchar_t* s);                              // 0x005c3d90
     void insert(wchar_t* p, unsigned n, wchar_t c);
     void insert(wchar_t* p, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
     WString& Erase(unsigned pos, unsigned n);                   // 0x004228e0
-    WString() : mpBegin(&gEmptyStr), mpEnd(&gEmptyStr), mpCapacity(&gEmptyStrEnd) {}
+    WString() : mpBegin(&gEmptyStr), mpEnd(&gEmptyStr), mpCapacity(&g_1667bae) {}
     WString(const WString& o) {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
         const wchar_t* src = o.mpBegin;
         int n = (int)(o.mpEnd - src);
-        AllocateSelf(n + 1);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
         wchar_t* dst = mpBegin;
         memcpy(dst, src, n * 2);
         mpEnd = dst + n;
@@ -70,8 +74,8 @@ struct WString {
     }
 };
 wchar_t* CharStringUninitializedFillN(wchar_t* p, unsigned n, wchar_t c);   // 0x00571e20
-void     fill_n(wchar_t* p, unsigned n, wchar_t c);                         // 0x00674170
-void* operator new(unsigned size, const char* name, int flags, int dbgFlags, const char* file, int line);
+extern "C" void     FillN_00674170(wchar_t* p, unsigned n, wchar_t c) throw(...);                         // 0x00674170
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator {
     virtual void  v0();
     virtual void  v1();
@@ -155,8 +159,6 @@ EntryFindData* EntryFindFirst(const wchar_t* dir, const wchar_t* pattern, EntryF
 EntryFindData* EntryFindNext(EntryFindData* data, bool wantTimes);  // 0x0092e8e0 (stays in the slice: not this object's)
 
 // ---- items of slice s0092f220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" bool EA_Text_WildcardMatch(const wchar_t*, const wchar_t*, bool);  // 0x0093d470
-int  ConcatenatePathComponents(wchar_t* dst, const wchar_t* c1, const wchar_t* c2); // 0x0092fe60
 namespace EA {
 namespace IO {
 class DirectoryIterator { public:
@@ -198,7 +200,7 @@ static int64_t FileTimeToUnix(const FILETIME* ft)
 }
 
 // @ 0x0092e9b0
-void EntryFindFinish(EntryFindData* data)
+extern "C" void EntryFindFinish(EntryFindData* data) throw(...)
 {
     if (data) {
         HANDLE h = data->mHandle;
@@ -250,13 +252,13 @@ __declspec(noinline) void WString::insert(wchar_t* p, unsigned n, wchar_t c)
                 CharStringUninitializedCopy(pOldEnd - n + 1, pOldEnd + 1, pOldEnd + 1);
                 mpEnd += n;
                 CharTypeMoveBackward(p, pOldEnd - n + 1, pOldEnd + 1);
-                fill_n(p, n, c);
+                FillN_00674170(p, n, c);
             } else {
                 CharStringUninitializedFillN(mpEnd + 1, n - nElementsAfter - 1, c);
                 mpEnd += n - nElementsAfter;
                 CharStringUninitializedCopy(p, pOldEnd + 1, mpEnd);
                 mpEnd += nElementsAfter;
-                fill_n(p, nElementsAfter + 1, c);
+                FillN_00674170(p, nElementsAfter + 1, c);
             }
         } else {
             const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
@@ -456,9 +458,9 @@ uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDirU, void* pLi
         wchar_t buf[0x100];
         while (it.mpCurrent != dirs.mItEnd.mpCurrent) {
             if (mnListSize >= maxDepth) break;
-            ConcatenatePathComponents(buf, pDir, it.mpCurrent->mName.mpBegin);
+            ConcatenatePathComponents((unsigned short*)buf, (unsigned short const*)pDir, (unsigned short const*)it.mpCurrent->mName.mpBegin);
             if ((flags & 1) != 0 &&
-                (pFilter == 0 || EA_Text_WildcardMatch(it.mpCurrent->mName.mpBegin, pFilter, true))) {
+                (pFilter == 0 || EA::Text::WildcardMatch(it.mpCurrent->mName.mpBegin, pFilter, true))) {
                 mnListSize++;
                 list->push_back();
                 Entry* out = &list->back();

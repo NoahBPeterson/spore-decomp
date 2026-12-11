@@ -90,10 +90,10 @@ extern void* sVtblSubdivOwnerSecondary[];              // 0x014188c0
 
 // Retail constants & globals
 extern EA::Random::RandomLinearCongruential sRandom_Swarm;   // 0x016778dc
-extern Vec4f gDefaultSampleColor;                            // 0x01678318
-extern float gSinCosTable[32];                               // 0x01677840 {sin, cos} per step
-extern float gSinCosInvStep;                                 // 0x01678278
-extern float gSinCosStep;                                    // 0x01678300
+Vec4f gDefaultSampleColor;                            // 0x01678318
+float gSinCosTable[32];                               // 0x01677840 {sin, cos} per step
+float gSinCosInvStep = 0.0f;                                 // 0x01678278
+float gSinCosStep = 0.0f;                                    // 0x01678300
 extern const Vec2f kVector2Zero;                             // 0x0167824c
 extern const Vec2f kVector2One;                              // 0x01678260
 extern const Vec3f kVector3One;                              // 0x01678230
@@ -101,8 +101,8 @@ extern const Vec3f kVector3Zero;                             // 0x0167827c
 extern const Mat33f kMatrix3Identity;                        // 0x01678328
 extern const float kDegToRad;                                // 0x01678314
 static const float kQuarter = 0.25f;                                 // 0x013eb8a0
-extern const float kRingAngleOffset4;                        // 0x014853e0
-extern const float kRingAngleOffset6;                        // 0x0147b9f0
+static const float kRingAngleOffset4 = 4.0f;                        // 0x014853e0
+static const float kRingAngleOffset6 = 6.0f;                        // 0x0147b9f0
 extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
@@ -378,7 +378,7 @@ namespace EA {
 namespace Swarm {
 
 extern const float kPi;                                      // 0x0156502c
-Vec2f SquareToCircle(Vec2f p);                                                                       // 0x00a7c630
+extern "C" Vec2f SquareToCircle(Vec2f p) throw(...);                                                                       // 0x00a7c630
 void CubeToSphereSurface(float* out, const float* p);                                                // 0x00a88400
 void SquareToRing(float* out, float u, float v, float innerRadius);                                  // 0x00a88490
 struct Vec2Sret : public Vec2f {
@@ -2703,7 +2703,7 @@ void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
 #pragma warning(pop)
 
 namespace EA { namespace Swarm {
-cTransform* MulTransform(cTransform* out, const cTransform* a, const cTransform* b);                 // 0x007d5590
+extern "C" cTransform* CopyElem38(cTransform* out, const cTransform* a, const cTransform* b) throw(...);                 // 0x007d5590
 }}  // namespace EA::Swarm
 
 struct cSPMatrix3NoAlias : public cSPMatrix3 {
@@ -4590,7 +4590,7 @@ BumpFlat110_s(step); BumpInline32(step); BumpInline32(step); BumpInline32(step);
             !(descTransform.mFlags & (cTransform::kHasRotation | cTransform::kHasTranslation)))
             applyDesc = false;
         if (applyDesc) {
-            PushSampleCall(mSamples, *sdb.Init(*EA::Swarm::MulTransform(&raw.Ref(), &descTransform, &sampleTransform), 0));
+            PushSampleCall(mSamples, *sdb.Init(*EA::Swarm::CopyElem38(&raw.Ref(), &descTransform, &sampleTransform), 0));
         } else {
             PushSampleCall(mSamples, *sda.Init(sampleTransform, 0));
         }

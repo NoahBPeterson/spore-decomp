@@ -6,7 +6,7 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?BlockCmdBaseDerivedDtor@@YIXPAVcBlockCommandBase@ArgScript@EA@@@Z  0052fb00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?Execute@cSPSkinPaintDistributeSpacingCommand@?A0xba300f66@@UAEXPAVcArguments@ArgScript@EA@@@Z  0052f330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?Execute@cSPSkinPaintDistributeLimitCommand@?A0xba300f66@@UAEXPAVcArguments@ArgScript@EA@@@Z  0052f3a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?ReadString@@YAPAVIStream@IO@EA@@PAV123@PAUEffectString@@@Z  005302b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  _ReadString_005302b0  005302b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?resize@ParticleSelectVector@@QAEXI@Z  00530b70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?erase@ParticleSelectVector@@QAEPAUParticleSelectEntry@@PAU2@0@Z  00530c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??0cSPSkinPaintDistributeEffectCommand@?A0xba300f66@@QAE@XZ  0052f7c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

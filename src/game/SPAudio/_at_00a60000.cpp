@@ -11,11 +11,23 @@ extern "C" char g_13f5b98[];
 #include <string.h>
 #include "game/types.h"
 #include <new>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
+struct Atom;
+float atom_getfloat(Atom*);  // 0x00a46760
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
-namespace EA { namespace Audio { namespace Eapd { void* getbytes(int, char const*); } } }  // 0x00a49610
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* getbytes(int, char const*) throw(...); } } }  // 0x00a49610
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 
 // ---- items of slice s00a60ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -88,7 +100,6 @@ namespace Eapd {
 const float kfOne    = 1.0f;      // 0x01485720
 }
 namespace Eapd {
-void*     pd_new(t_class* c);                                         // 0x00a49390
 }
 namespace Eapd {
 void*     outlet_new(void* owner, t_symbol s);                        // 0x00a49d30
@@ -96,7 +107,7 @@ void*     outlet_new(void* owner, t_symbol s);                        // 0x00a49
 namespace Eapd {
 }
 namespace Eapd {
-t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s);          // 0x00a4e030
+extern "C" t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s) throw(...);          // 0x00a4e030
 }
 namespace Eapd {
 void      outlet_float(t_outlet* o, float f);                         // 0x00a49570
@@ -105,26 +116,26 @@ namespace Eapd {
 void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
 }
 namespace Eapd {
-void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46830
+extern "C" void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv) throw(...);   // 0x00a46830
 }
 namespace Eapd {
-int       atom_getint_at(int idx, int argc, t_atom* argv);            // 0x00a46920
+extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);            // 0x00a46920
 }
 namespace Eapd {
-void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720
+extern "C" void      inlet_setempty(t_inlet* i, t_symbol s) throw(...);                     // 0x00a49720
 }
 namespace Eapd {
-void      outlet_setempty(t_outlet* o, t_symbol s);                   // 0x00a49d10
+extern "C" void      outlet_setempty(t_outlet* o, t_symbol s) throw(...);                   // 0x00a49d10
 }
 namespace Eapd {
 }
 namespace Eapd {
 }
 namespace Eapd {
-bool      pd_bind(void* x, t_symbol name);                            // 0x00a67620
+extern "C" bool      pd_bind(void* x, t_symbol name) throw(...);                            // 0x00a67620
 }
 namespace Eapd {
-void*     EapdBindRemove(t_symbol s);                                 // 0x00a671d0
+extern "C" void*     EapdBindRemove(t_symbol s) throw(...);                                 // 0x00a671d0
 }
 namespace Eapd {
 }
@@ -143,7 +154,7 @@ namespace Eapd {
 uint      GetRandomSeed();                                            // 0x00a5eca0
 }
 namespace Eapd {
-void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv);          // 0x00a613c0
+extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...);          // 0x00a613c0
 }
 namespace Eapd {
 void* menu_new(void* a1, void* a2, int argc, t_atom* argv);            // 0x00a618c0
@@ -366,7 +377,6 @@ extern uint32_t gFieldKind;          // 0x015544ac
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol* gensym(PgSymbol* out, const char* s);                       // 0x00a675f0
 }
 }
 }
@@ -406,9 +416,7 @@ extern "C" void* memcpy_f(void* d, const void* s, unsigned n);
 }
 }
 }
-extern "C" void  RBTreeInsert(void* node, void* parent, void* head, int side); // 0x009216a0
-extern "C" void* RBTreeIncrement(void* node);                        // 0x00921580
-extern "C" void* RBTreeDecrement(const void* node);                  // 0x009215c0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...); // 0x009216a0
 extern "C" void  RBTreeErase(void* node, void* head);                // 0x00921880
 namespace EA {
 namespace Audio {
@@ -653,35 +661,33 @@ void*   SystemGetAssetManager();                                  // 0x00a67ce0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-float   atom_getfloat(void* atom);                                // 0x00a46760
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   atom_getsymbol(void* out, void* atom);                    // 0x00a46790
+extern "C" void*   atom_getsymbol(void* out, void* atom) throw(...);                    // 0x00a46790
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    outlet_float_(void* obj, float f);                        // 0x00a49570
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   outlet_symbol_(void* n);                                  // 0x00a49da0
+extern "C" void*   outlet_bang(void* n) throw(...);                                  // 0x00a49da0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   outlet_list_(void* s, void* a, void* b);                  // 0x00a49df0
+extern "C" void*   outlet_symbol(void* s, void* a, void* b) throw(...);                  // 0x00a49df0
 }
 }
 }
@@ -695,7 +701,7 @@ void    canvas_pause_(void* canvas, float f);                     // 0x00a4a6e0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   canvas_realizedollar2(void* out, void* glist);            // 0x00a4a5d0
+extern "C" void*   canvas_findtext(void* out, void* glist) throw(...);            // 0x00a4a5d0
 }
 }
 }
@@ -737,7 +743,7 @@ uint32_t gFieldKind_s00a6_3dd0 = 0x302e3120;        // 0x015544ac
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gEmptySymbol_s00a6_3dd0;      // 0x01675874
+PgSymbol gEmptySymbol_s00a6_3dd0;      // 0x01675874
 }
 }
 }
@@ -852,7 +858,7 @@ struct CursorTable {
     void        Insert(InsertResult* out, const CursorValue* v, bool bInsert);  // 0xa65ed0
     CursorValue* InsertIfAbsent(const CursorValue* value);           // 0xa66170
 };
-uint32_t EapdHashString(const char* s);                           // 0xa66970
+extern "C" uint32_t EapdHashString(const char* s) throw(...);                           // 0xa66970
 // ---- items of slice s00a65f90 end
 
 // ---- items of slice s00a61f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -860,8 +866,7 @@ extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 100
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
-void  __cdecl FUN_00a49e40(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40
-void  __cdecl FUN_00a49570(void* it, float v);                                // 0x00a49570
+extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
 void  __cdecl FUN_011e0744(void* dst, const void* src, uint32 n);            // 0x011e0744
 float __cdecl FUN_00a68fe0(void* self, float total);
 float __cdecl FUN_00a68fe0(double x);                         // 0x00a68fe0
@@ -925,10 +930,10 @@ void function_outrange(char* x, float a, float b)
 
 // @ 0x00a613c0
 namespace Eapd {
-void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv)
+extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...)
 {
     (void)a1; (void)a2;
-    TX* x = (TX*)pd_new(gpInletClass);
+    TX* x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpInletClass);
     if (x != 0) {
         void* cur = EA::Audio::Eapd::canvas_getcurrent();
         *(void**)((char*)x + 0x28) = cur;
@@ -947,7 +952,7 @@ void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv)
 
 // @ 0x00a61460
 namespace Eapd {
-void inlet_float_all(TX* x, float f)
+extern "C" void inlet_float_all(TX* x, float f) throw(...)
 {
     void* out = *(void**)((char*)x + 0xc);
     int n = ++gOutletCount;
@@ -983,7 +988,7 @@ void* menu_new(void* a1, void* a2, int argc, t_atom* argv)
         void* buf = EA::Audio::Eapd::getbytes(count * 0xc, "EAPd/t_menu_atoms");
         if (buf == 0)
             break;
-        x = (TX*)pd_new(gpMenuClass);
+        x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpMenuClass);
         if (x == 0)
             break;
         *(void**)((char*)x + 0x28) = outlet_new(x, gAnythingSymbol);
@@ -1152,7 +1157,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
         p += 0xc;
     }
     t_class* cls = randW ? gpRandWeightedClass : gpTableClass;
-    TX* x = (TX*)pd_new(cls);
+    TX* x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)cls);
     if (x == 0) {
         EA::Audio::Eapd::freebytes(buf, val2 * 4);
         return x;
@@ -1172,7 +1177,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
         pd_bind(x, *(t_symbol*)((char*)x + 0x28));
     void* r = EapdBindRemove(sHashA);
     if (r != 0)
-        sys_vgui((uint)r, sHashA.mHash, (uint)sHashA.mpName);
+        sys_vgui_00a671b0((uint)r, sHashA.mHash, (uint)sHashA.mpName);
     pd_bind(x, sHashA);
     return x;
 }
@@ -1183,10 +1188,10 @@ namespace Eapd {
 void table_free(TX* x)
 {
     if (*(uint*)((char*)x + 0x28) != gEmptySymbol.mHash)
-        sys_vgui((uint)x, *(uint*)((char*)x + 0x28), *(uint*)((char*)x + 0x2c));
+        sys_vgui_00a671b0((uint)x, *(uint*)((char*)x + 0x28), *(uint*)((char*)x + 0x2c));
     void* r = EapdBindRemove(sHashA);
     if (r == x)
-        sys_vgui((uint)x, sHashA.mHash, (uint)sHashA.mpName);
+        sys_vgui_00a671b0((uint)x, sHashA.mHash, (uint)sHashA.mpName);
     int n = *(int*)((char*)x + 0x34);
     void* buf = *(void**)((char*)x + 0x38);
     EA::Audio::Eapd::freebytes(buf, n * 4);
@@ -1258,7 +1263,7 @@ void __cdecl fx_array_resize_and_set(FXTableBase* self, uint32 a, uint32 b, int 
 // @ 0x00a620b0
 void __cdecl fx_array_dump(FXTableBase* self)
 {
-    FUN_00a49e40(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
+    outlet_list(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
                   self->count, self->elems);
 }
 
@@ -1326,7 +1331,7 @@ float __cdecl fx_array_sum_pos(FXTableBase* self)
             ++g_refDepth_167545c;
             if (g_refDepth_167545c < 1000) {
                 for (void* it = *(void**)((char*)self + 8); it != 0; it = *(void**)it)
-                    FUN_00a49570(it, total);
+                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)it, total);
             }
             --g_refDepth_167545c;
         }
@@ -1356,10 +1361,10 @@ bool XThisInstance::StoreFlag(uint8_t flag)
 {
     PgSymbol s;
     mbInstanceFlag = flag;
-    gEventSymbol = *gensym(&s, "--current--");
-    gGrpSymbol   = *gensym(&s, "grp");
-    gGrandSymbol = *gensym(&s, "snr");
-    gFieldSymbol = *gensym(&s, "sns");
+    gEventSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "--current--");
+    gGrpSymbol   = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "grp");
+    gGrandSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "snr");
+    gFieldSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "sns");
     gEmptySymbol_s00a6_2ec0 = gSymbolSymbol;
     return true;
 }
@@ -1405,9 +1410,9 @@ bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* o
     }
     if (text == 0)
         return false;
-    *out1 = *gensym(&sym, text);
+    *out1 = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&sym, text);
     if (kind == 3) {
-        out2->mSymbol = *gensym(&sym, *cursor);
+        out2->mSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&sym, *cursor);
         *cursor += 4;
     } else {
         out2->mSymbol = gEmptySymbol;
@@ -1473,7 +1478,7 @@ void* EapdMapBase::Insert28(void** out, void* hint, uint32_t* key, char isEnd)
         d[0] = key[0]; d[1] = key[1]; d[2] = key[2];
         d[3] = key[3]; d[4] = key[4]; d[5] = key[5];
     }
-    RBTreeInsert(node, hint, (char*)this + 4, side);
+    RBTreeInsert_009216a0(node, hint, (char*)this + 4, side);
     void** o = out;
     ++*(int*)((char*)this + 0x14);
     *o = node;
@@ -1494,7 +1499,7 @@ void** EapdTree::Insert1c(void** output, EapdTreeNode* hint,
         side = 0;
     EapdNode1c* node = static_cast<EapdNode1c*>(mAllocator.Alloc(sizeof(EapdNode1c)));
     ::new (&node->mValue) EapdValue1c(*value);
-    RBTreeInsert(node, hint, &mAnchor, side);
+    RBTreeInsert_009216a0(node, hint, &mAnchor, side);
     void** result = static_cast<void** volatile&>(output);
     static_cast<volatile uint32_t&>(mnSize) += 1;
     *result = node;
@@ -1514,7 +1519,7 @@ void** EapdTree::Insert18(void** output, EapdTreeNode* hint,
         side = 0;
     EapdNode18* node = static_cast<EapdNode18*>(mAllocator.Alloc(sizeof(EapdNode18)));
     ::new (&node->mValue) EapdValue18(*value);
-    RBTreeInsert(node, hint, &mAnchor, side);
+    RBTreeInsert_009216a0(node, hint, &mAnchor, side);
     void** result = static_cast<void** volatile&>(output);
     static_cast<volatile uint32_t&>(mnSize) += 1;
     *result = node;
@@ -1543,7 +1548,7 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
         char* sentinel = (char*)this + 0x14;
         if (sentinel != f2) {
             --*(uint32_t*)((char*)this + 0x24);
-            (void)RBTreeIncrement(f2);
+            (void)RBTreeIncrement((RBNode*)f2);
             RBTreeErase(f2, sentinel);
             char* alloc = sentinel + 0x14;
             ((void (__thiscall*)(char*, void*))(*(void***)alloc)[3])(alloc, f2);
@@ -1581,7 +1586,7 @@ bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, ui
                 ret = true;
                 break;
             }
-            it = (uint32_t*)RBTreeIncrement(it);
+            it = (uint32_t*)RBTreeIncrement((RBNode*)it);
         }
     }
     return ret;
@@ -1611,7 +1616,7 @@ void* EapdMapBase::FindOrInsert18(void** out, uint32_t* key, void* unusedArg)
                 reinterpret_cast<const EapdValue18*>(key), 0);
             return out;
         }
-        hint = (char*)RBTreeDecrement(parent);
+        hint = (char*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)parent);
     }
     if (*(uint32_t*)(hint + 0x10) < *key) {
         int side = !(parent == head || *key < *(uint32_t*)(parent + 0x10));
@@ -1621,7 +1626,7 @@ void* EapdMapBase::FindOrInsert18(void** out, uint32_t* key, void* unusedArg)
             uint32_t* d = (uint32_t*)((char*)node + 0x10);
             d[0] = key[0]; d[1] = key[1];
         }
-        RBTreeInsert(node, parent, head, side);
+        RBTreeInsert_009216a0(node, parent, head, side);
         ++*(int*)((char*)this + 0x14);
         *(void**)out = node;
         ((uint8_t*)out)[4] = 1;
@@ -1846,13 +1851,13 @@ bool EapdAssetManager_s00a6_3dd0::ReleaseNodeAt34(uint32_t key)
             while (cur != (char*)this + 0x38) {
                 if (*(void**)(cur + 0x14) == (void*)saved) {
                     --*(int*)(root + 0x14);
-                    char* nx = (char*)RBTreeIncrement(cur);
+                    char* nx = (char*)RBTreeIncrement((RBNode*)cur);
                     RBTreeErase(cur, root + 4);
                     void** alloc = *(void***)(root + 0x18);
                     ((void (__thiscall*)(void*, void*))alloc[3])(root + 0x18, cur);
                     cur = nx;
                 } else {
-                    cur = (char*)RBTreeIncrement(cur);
+                    cur = (char*)RBTreeIncrement((RBNode*)cur);
                 }
             }
             ((EapdAssetManager_s00a6_3dd0*)((char*)this + 4))->ReleaseEntryNode(entry);
@@ -2049,7 +2054,7 @@ int SendFloatToAll(void* atom)
 {
     char* a = (char*)atom;
     char* base = *(char**)(a + 0xc);
-    float f = atom_getfloat(a + 0x10);
+    float f = atom_getfloat((Atom*)(a + 0x10));
     void* n = *(void**)(base + 4);
     while (n) {
         void* c = *(void**)((char*)n + 0x28);
@@ -2057,7 +2062,7 @@ int SendFloatToAll(void* atom)
         if (gDepth167545c < 1000) {
             void* e = *(void**)((char*)c + 8);
             while (e) {
-                outlet_float_(*(void**)((char*)e + 4), f);
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)e + 4)), f);
                 e = *(void**)e;
             }
         }
@@ -2079,7 +2084,7 @@ int SendSymbolToAll(void* atom)
     void* n = *(void**)(base + 4);
     while (n) {
         void* c = *(void**)((char*)n + 0x28);
-        outlet_list_(c, (void*)sym.mHash, (void*)sym.mpName);
+        outlet_symbol(c, (void*)sym.mHash, (void*)sym.mpName);
         n = *(void**)((char*)n + 0x40);
     }
     return 0;
@@ -2092,7 +2097,7 @@ int SendSymbolList(void* atom)
 {
     void* n = *(void**)((char*)(*(void**)((char*)atom + 0xc)) + 4);
     while (n) {
-        outlet_symbol_(*(void**)((char*)n + 0x28));
+        outlet_bang(*(void**)((char*)n + 0x28));
         n = *(void**)((char*)n + 0x40);
     }
     return 0;
@@ -2114,7 +2119,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void* EapdAssetManager_s00a6_3dd0::RealizeDollar(void* out)
 {
     void* g = *(void**)((char*)this + 0x70);
-    canvas_realizedollar2(out, g);
+    canvas_findtext(out, g);
     return out;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -2281,7 +2286,7 @@ void EapdSystemOverflow::Free(void* p)
 }
 
 // @ 0x00a66970
-uint32_t EapdHashString(const char* s)
+extern "C" uint32_t EapdHashString(const char* s) throw(...)
 {
     uint32_t h = 0x811c9dc5;
     uint32_t c = (uint8_t)*s;

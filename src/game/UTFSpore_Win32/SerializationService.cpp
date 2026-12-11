@@ -12,18 +12,18 @@
 #include "EA/Allocator/StackAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
-extern void** FUN_00b6f4f0(void*, void*, void*, void*);
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
 #include <intrin.h>
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
+struct ARCObj;
+struct IRefLite;
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
-extern void** FUN_00b6f4f0(void*, void*, void*, void*);
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
@@ -56,7 +56,7 @@ struct SSBinderVec {        // vector of binders; buffer freed only when its hea
   char   mAlloc[8];
   SSBinderVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
   ~SSBinderVec() {
-    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete(mpBegin);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
   }
 };
 struct SerializationService {
@@ -171,7 +171,7 @@ void SerializationService::RemovePlugin(IUnknown32* obj)
   for (; it != end; ++it) {
     if (*it == obj) {
       if (it != end)
-        it = FUN_00b6f4f0(it + 1, end, it, &obj);
+        it = (void**)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, (IRefLite**)&obj);
       break;
     }
   }

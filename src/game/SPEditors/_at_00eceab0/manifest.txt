@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00eceab0.cpp  ?M_00ecf910@SwatchRecvUI@@QAEXHH@Z  00ecf910  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

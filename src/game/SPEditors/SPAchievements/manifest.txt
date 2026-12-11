@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006751a0@@YGXPAX0@Z  006751a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006751c0@@YG_NPAI@Z  006751c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPAchievements.cpp  ?FUN_00675370@@YIHPAD@Z  00675370  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  @FUN_00675370@4  00675370  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ??1FourHashMaps@@QAE@XZ  00675cc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676490@@YIPAXPAUSubjectB@@HH@Z  00676490  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006764f0@@YIPAXPAUSubjectA@@HH@Z  006764f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -11,3 +11,4 @@
 ../src/game/SPEditors/SPAchievements.cpp  ?cb_67a850@@YAXPAX@Z  0067a850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?Serialize@CVarList@@QAEXPAH@Z  00675260  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006792f0@@YIXPAD@Z  006792f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  _GetController_00675250  00675250  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

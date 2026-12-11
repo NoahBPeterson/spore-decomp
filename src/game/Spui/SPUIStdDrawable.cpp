@@ -29,7 +29,7 @@ struct StdDrawableImageInfo;
 struct SPUIStdDrawable;
 
 // External retail globals and callees (addresses in comments).
-extern cDropShadowDescriptor g_shadowDefaults;                         // 0x1547690
+extern "C" cDropShadowDescriptor g_shadowDefaults;                         // 0x1547690
 extern SerCustomPropInfo g_imageInfoPropInfo;                          // 0x141a690
 extern SerPropertyInfo g_spuiStdDrawableProps[8];                      // 0x15476d0
 extern char g_vtblImgInfo;                                             // 0x141a760 (primary)
@@ -40,7 +40,7 @@ extern char g_vtblDrawableThr;                                         // 0x141a
 extern char g_vtblEditorResource;                                      // 0x13eb938
 extern char g_vtblContentValidation;                                   // 0x13ec458
 
-extern "C" void __cdecl InitImageInfoSerItem(SerInfo *, void *);       // 0x8304a0
+extern "C" void __cdecl FUN_008304a0(SerInfo *, void *) throw(...);       // 0x8304a0
 
 namespace EA { namespace UTFWin {
 struct Point2D_tmp {
@@ -50,8 +50,8 @@ struct Point2D_tmp {
     Point2D_tmp(const Point2D_tmp &o) : mX(o.mX), mY(o.mY) {}
 };
 namespace Drawing {
-void BltTiled(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, Point2D_tmp, Point2D_tmp);          // 0x0095c5f0
-void BltEdgeTiled(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp);   // 0x0095ca40
+extern "C" void FUN_0095c5f0(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, Point2D_tmp, Point2D_tmp) throw(...);          // 0x0095c5f0
+extern "C" void FUN_0095ca40(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp) throw(...);   // 0x0095ca40
 void BltEdgeStretch(Draw2D &, const RectT<float> &, const RectT<float> &, Image *, const RectT<float> &, Point2D_tmp); // 0x0095d000
 }  // namespace Drawing
 }}  // namespace EA::UTFWin
@@ -299,7 +299,7 @@ StdDrawableImageInfo *StdDrawableImageInfo::Construct()
 #pragma optimize("", off)
 void StdDrawableImageInfo::GetSerializationInfo(SerInfo &info)
 {
-    InitImageInfoSerItem(&info, this);
+    FUN_008304a0(&info, this);
     info.mClassId = GetClassId();
 }
 #pragma optimize("", on)
@@ -511,11 +511,11 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
             EA::UTFWin::Drawing::BltEdgeStretch(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
             return;
         case 3:
-            EA::UTFWin::Drawing::BltTiled(draw, rect, uvRect, image, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y),
+            EA::UTFWin::Drawing::FUN_0095c5f0(draw, rect, uvRect, image, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y),
                                           EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
             return;
         case 4:
-            EA::UTFWin::Drawing::BltEdgeTiled(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
+            EA::UTFWin::Drawing::FUN_0095ca40(draw, rect, uvRect, image, edge, EA::UTFWin::Point2D_tmp(mScale.x, mScale.y));
             return;
         }
         return;

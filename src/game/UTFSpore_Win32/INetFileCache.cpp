@@ -15,7 +15,28 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <stdlib.h>
 #include <intrin.h>
 #include "EA/Internet/URL.h"
-__int64 GetTime64();  // 0x00941bb0
+struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetData();  // 0x0093ba70
+};
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+void operator delete[](void*);  // 0x00f47380
+struct WString;
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct WString;
+bool EnsureTrailingBackslash(WString*);  // 0x00931770
+extern "C" __int64 GetTime64() throw(...);  // 0x00941bb0
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
@@ -25,10 +46,9 @@ int GetTempDirectoryPath(wchar_t*);  // 0x00932190
 void* __cdecl memcpy(void*, const void*, unsigned int);
 inline void* operator new(unsigned int, void* p) { return p; }
 #define kEastlFile "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void __cdecl operator_delete__(void*) throw();   // 0x00f47380
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);   // EASTL form
-int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x009399c0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EASTL form
+extern "C" int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...) throw(...);   // 0x009399c0
 struct str8 {
     char* mpBegin;
     char* mpEnd;
@@ -39,7 +59,7 @@ struct str8 {
     str8(const char* s);
     ~str8() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void AllocateSelf(unsigned n);       // 0x00475ab0
     void RangeInitialize(const char* pBegin, const char* pEnd);
@@ -53,11 +73,9 @@ struct wstr16 {
     wstr16(const wstr16& o);
     ~wstr16() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
-    void AllocateSelf(unsigned n);       // 0x00429760
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
-    void Assign(const wchar_t* b, const wchar_t* e);   // 0x00423650 (WString_Assign)
     void clear() {
         if (mpBegin != mpEnd) {
             *mpBegin = 0;
@@ -79,7 +97,7 @@ __forceinline void str8::RangeInitialize(const char* pBegin, const char* pEnd) {
     *mpEnd = 0;
 }
 __forceinline void wstr16::RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
-    AllocateSelf((unsigned)(pEnd - pBegin) + 1);
+    ((WStr_s0042_92a0*)this)->AllocateSelf((unsigned)(pEnd - pBegin) + 1);
     wchar_t* dst = mpBegin;
     memcpy(dst, pBegin, (unsigned)(pEnd - pBegin) * 2);
     mpEnd = dst + (pEnd - pBegin);
@@ -120,7 +138,7 @@ bool __cdecl StrEqual(const str8* a, const str8* b);   // eastl::operator==<char
 bool __cdecl StrEqualC(const str8* a, const char* b);  // 0x555020 eastl::operator==<char>(const basic_string&, const char*)
 namespace EA {
 namespace IO {
-bool __cdecl ConcatenatePathComponents(wchar_t* out, const wchar_t* dir, const wchar_t* name);  // 0x92fe60
+extern "C" bool __cdecl ConcatenatePathComponents(wchar_t* out, const wchar_t* dir, const wchar_t* name) throw(...);  // 0x92fe60
 }
 }
 namespace EA {
@@ -194,8 +212,6 @@ struct MemoryStream {
     virtual bool Open(int, int);     // 10 (+0x28)
     uint32_t pad[8];
     MemoryStream(const char* name);  // 0x93bd50
-    void SetOption(int opt, float v);     // 0x93bb40
-    void* GetData();                      // 0x93ba70
 };
 namespace EA {
 namespace Internet {
@@ -316,8 +332,6 @@ public:
 
     bool CreateMemoryStream(MemoryStream** out);  // 0x00947d50 (EA::Internet::INetFileCache::CreateMemoryStream)
     bool RemoveCachedFile(const wstr16* name);  // 0x00947de0 (EA::Internet::INetFileCache::RemoveCachedFile)
-    bool WriteDataToFile(const wchar_t* name, const void* data, unsigned size);  // 0x00947e30 (EA::Internet::INetFileCache::WriteDataToFile)
-    bool ReadDataFromFile(const wchar_t* name, void* buf, unsigned size);  // 0x00947ec0 (EA::Internet::INetFileCache::ReadDataFromFile)
     bool UpdateCacheIniFile();  // 0x00948080 (EA::Internet::INetFileCache::UpdateCacheIniFile)
     Iter* FindOldest(Iter* out, unsigned mask);
     bool SetCacheDirectory(const wchar_t* dir);
@@ -343,12 +357,11 @@ bool __cdecl MIMEStringToMIMETypes(const char* b, int* a, int* c, unsigned len);
 }
 namespace EA {
 namespace Internet {
-bool __cdecl MIMETypesToFileExtension(int a, int b, wchar_t* out, unsigned cap);   // 0x94a1b0
+extern "C" bool __cdecl MIMETypesToFileExtension(int a, int b, wchar_t* out, unsigned cap) throw(...);   // 0x94a1b0
 }
 }
 namespace EA {
 namespace Internet {
-void __cdecl NormalizeDirectory(wstr16* s);        // 0x931770
 }
 }
 namespace EA {
@@ -361,8 +374,6 @@ bool __cdecl CreateDirectoryPath(const wchar_t* p);  // 0x932960
 // ---- items of slice s00948de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gEmptyString[];   // 0x1667bac (shared empty-string sentinel)
 typedef unsigned int uint;
-void* __cdecl operator_new(unsigned int, const char*, int, int, const char*, int);   // 0xf473a0 (EASTL allocator)
-void* __cdecl operator_new(unsigned int, const char*, int, int, int, int);           // same, 5th arg int
 void* __cdecl memcpy_thunk(void* dst, const void* src, unsigned int n);              // 0x11e0744
 namespace EA {
 namespace IO {
@@ -391,21 +402,18 @@ struct String  { char*    mpBegin; char*    mpEnd; char*    mpCapacity; int mAll
     struct NoInit {};
     String(NoInit) {}
     String(const String& o); // (string copy ctor, not defined here)
-    void assign(const char* b, const char* e);   // 0x454cb0
     String() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
-    ~String() { if (mpCapacity - mpBegin > 1 && mpBegin) operator_delete__(mpBegin); }
+    ~String() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAlloc;
-    WString(const wchar_t* pSrc) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(pSrc); }
+    WString(const wchar_t* pSrc) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(pSrc); }
     WString() { mpBegin = (wchar_t*)gEmptyString; mpEnd = (wchar_t*)gEmptyString; mpCapacity = (wchar_t*)gEmptyString + 1; }
-    ~WString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator_delete__(mpBegin); }
-    void RangeInitialize(const wchar_t* pBegin);       // 0x579a90 (thiscall, null-terminated source)
-    void Assign(const wchar_t* b, const wchar_t* e);   // 0x423650
-    void Erase(uint pos, uint n);                      // 0x4228e0
+    ~WString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    WString& Erase(unsigned int, unsigned int);                      // 0x4228e0
 };
 void String_sprintf(String* s, const char* fmt, ...);                              // 0x472fe0
-inline void FreeStr(String& s)   { if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator_delete__(s.mpBegin); }
-inline void FreeWStr(WString& s) { if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator_delete__(s.mpBegin); }
+inline void FreeStr(String& s)   { if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator delete[](s.mpBegin); }
+inline void FreeWStr(WString& s) { if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator delete[](s.mpBegin); }
 struct IStream {
     virtual void v0();
     virtual int  AddRef();                      // +4
@@ -499,7 +507,7 @@ struct HT {
     Iter_s0094_8de0 begin() { Iter_s0094_8de0 i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
     Iter_s0094_8de0 end()   { return Iter_s0094_8de0(mpBucketArray + mnBucketCount); }
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
-    ~HT() { clear(); if (mnBucketCount > 1) operator_delete__(mpBucketArray); }
+    ~HT() { clear(); if (mnBucketCount > 1) operator delete[](mpBucketArray); }
 };
 struct MemBuf {                    // object held in Info::mpMemoryStream when cached in RAM
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -518,7 +526,7 @@ struct ListAnchor {
         while (pNode != (ListNode*)this) {
             ListNode* pCurrent = pNode;
             pNode = pNode->mpNext;
-            operator_delete__(pCurrent);
+            operator delete[](pCurrent);
         }
     }
 };
@@ -558,11 +566,9 @@ public:
     bool ReadCacheIniFile();  // 0x00949b00 (EA::Internet::INetFileCache::ReadCacheIniFile)
 
     // other-slice members
-    void UpdateCacheIniFile();                                  // 0x948080
     void RemoveCachedFile(WString* pFileName);                  // 0x947de0
     void ForceAllDataToLocation(uint nLocation);                // 0x948aa0
     void GetNewCacheFileName(uint a, uint b, WString* pOut);    // 0x9485f0
-    void FindOldest(Iter_s0094_8de0* pOut, uint nLocation);                // 0x9481b0
     bool ForceCachedDataToLocation(Info* pInfo, uint nLocations);   // 0x948940
 };
 }
@@ -593,8 +599,8 @@ bool INetFileCache_s0094_7d50::CreateMemoryStream(MemoryStream** out)
     MemoryStream* p = new("UTFInternet/INetFileCache/MemoryStream", 0, 0, 0, 0) MemoryStream("UTFInternet/INetFileCache/MemoryStream");
     if (p) {
         p->AddRef();
-        p->SetOption(1, 1.0f);
-        p->SetOption(2, kMemStreamOpt2);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)p)->SetProperty(1, 1.0f);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)p)->SetProperty(2, kMemStreamOpt2);
         p->Open(0, 0);
         *out = p;
         p->AddRef();
@@ -797,8 +803,8 @@ bool INetFileCache_s0094_7d50::SetCacheDirectory(const wchar_t* dir)
         const wchar_t* e = dir;
         while (*++e) {
         }
-        msCacheDirectory.Assign(dir, dir + (e - dir));
-        NormalizeDirectory(&msCacheDirectory);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&msCacheDirectory)->assign(dir, dir + (e - dir));
+        EnsureTrailingBackslash((WString*)&msCacheDirectory);
         if (EA::IO::Directory::Exists(msCacheDirectory.mpBegin))
             r = true;
         else
@@ -819,7 +825,7 @@ bool INetFileCache_s0094_7d50::SetIniFileName(const wchar_t* name)
     const wchar_t* e = name;
     while (*e)
         ++e;
-    msIniFileName.Assign(name, name + (e - name));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&msIniFileName)->assign(name, name + (e - name));
     return true;
 }
 }}  // namespace EA::Internet
@@ -877,7 +883,7 @@ bool INetFileCache_s0094_7d50::GetNewCacheFileName(int a, int b, wstr16* out)
         if (*p)
             while (*e)
                 ++e;
-        out->Assign(p, p + (e - p));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(p, p + (e - p));
     }
     return ok;
 }
@@ -885,7 +891,7 @@ bool INetFileCache_s0094_7d50::GetNewCacheFileName(int a, int b, wstr16* out)
 
 // @ 0x00948780
 namespace EA { namespace Internet {
-Pair __cdecl PairConstructByValue(str8 key, Info_s0094_7d50 info)
+extern "C" Pair __cdecl PairConstructByValue(str8 key, Info_s0094_7d50 info) throw(...)
 {
     return Pair(key, info);
 }
@@ -929,8 +935,8 @@ bool INetFileCache_s0094_7d50::MoveEntryToLocation(Info_s0094_7d50* info, unsign
             if (ok) {
                 unsigned size = info->mnDataSize;
                 const wchar_t* nm = info->msCachedFileName.mpBegin;
-                void* buf = info->mpMemoryStream->GetData();
-                if (ReadDataFromFile(nm, buf, size))
+                void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
+                if (((EA::Internet::INetFileCache*)this)->ReadDataFromFile(nm, (unsigned char*)buf, size))
                     ok = true;
                 else
                     ok = false;
@@ -950,8 +956,8 @@ bool INetFileCache_s0094_7d50::MoveEntryToLocation(Info_s0094_7d50* info, unsign
             if (cn->mpBegin == cn->mpEnd)
                 GetNewCacheFileName(0, 0, cn);
             unsigned size = info->mnDataSize;
-            void* buf = info->mpMemoryStream->GetData();
-            ok = WriteDataToFile(cn->mpBegin, buf, size);
+            void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
+            ok = ((EA::Internet::INetFileCache*)this)->WriteDataToFile(cn->mpBegin, (unsigned char*)buf, size);
         }
         if (ok) {
             unsigned rem = ~want & info->mnLocation & 3;
@@ -1055,7 +1061,7 @@ void HT::DoFreeNodes(Node_s0094_8de0** pNodeArray, uint nBucketCount)
             FreeWStr(pTempNode->mValue.second.msCachedFileName);
             FreeStr(pTempNode->mValue.second.msMIMEContentType);
             FreeStr(pTempNode->mValue.first);
-            operator_delete__(pTempNode);
+            operator delete[](pTempNode);
         }
         pNodeArray[i] = 0;
     }
@@ -1080,7 +1086,7 @@ Iter_s0094_8de0 HT::erase(ConstIter i)
         pCurrent->mpNext = pNext2->mpNext;
     }
     pNode->mValue.~Pair_s0094_8de0();
-    operator_delete__(pNode);
+    operator delete[](pNode);
     --mnElementCount;
     return iNext;
 }
@@ -1114,16 +1120,16 @@ bool __cdecl IniFileCallbackFunction(const wchar_t* pKey, const wchar_t* pValue,
                 break;
             if (sLine.mpBegin[i] == L',') {
                 uint n = (uint)(sLine.mpEnd - sLine.mpBegin) - i;
-                f[nField].Assign(&sLine.mpBegin[i + 1], &sLine.mpBegin[i + 1] + n - 1);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&f[nField])->assign(&sLine.mpBegin[i + 1], &sLine.mpBegin[i + 1] + n - 1);
                 sLine.Erase(i, n);
                 --nField;
             }
         }
         if (nField == 0) {
             Info info;
-            f[0].Assign(sLine.mpBegin, sLine.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&f[0])->assign(sLine.mpBegin, sLine.mpEnd);
             String_sprintf(&info.msMIMEContentType, "%ls", f[2].mpBegin);
-            info.msCachedFileName.Assign(f[1].mpBegin, f[1].mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&info.msCachedFileName)->assign(f[1].mpBegin, f[1].mpEnd);
             info.mpMemoryStream = 0;
             info.mnDataSize = wcstoul(f[3].mpBegin, 0, 10);
             info.mnLocation = 2;
@@ -1194,7 +1200,7 @@ void EA::Internet::INetFileCache_s0094_8de0::DoPeriodicCacheMaintenance()
     if ((mnEnabledLocations & 1) && nRAMUsed > mnMaxRAMCacheSize) {
         do {
             Iter_s0094_8de0 it;
-            FindOldest(&it, 1);
+            ((EA::Internet::INetFileCache_s0094_7d50*)this)->FindOldest((EA::Internet::Iter*)&it, 1);
             if (it.mpNode == mDataMap.end().mpNode)
                 break;
             Info& info = it.mpNode->mValue.second;
@@ -1210,7 +1216,7 @@ void EA::Internet::INetFileCache_s0094_8de0::DoPeriodicCacheMaintenance()
     if ((mnEnabledLocations & 2) && nFileUsed > mnMaxFileCacheSize) {
         do {
             Iter_s0094_8de0 it;
-            FindOldest(&it, 2);
+            ((EA::Internet::INetFileCache_s0094_7d50*)this)->FindOldest((EA::Internet::Iter*)&it, 2);
             if (it.mpNode == mDataMap.end().mpNode)
                 break;
             Node_s0094_8de0* pNode = it.mpNode;
@@ -1225,7 +1231,7 @@ void EA::Internet::INetFileCache_s0094_8de0::DoPeriodicCacheMaintenance()
         } while (nFileUsed > mnMaxFileCacheSize);
     }
     if (bChanged)
-        UpdateCacheIniFile();
+        ((EA::Internet::INetFileCache_s0094_7d50*)this)->UpdateCacheIniFile();
 }
 
 // @ 0x00949530
@@ -1268,7 +1274,7 @@ bool EA::Internet::INetFileCache_s0094_8de0::CommitNewCachedDataStream(IStream* 
         ListNode* pNode = pFirst->mpPrev->mpNext->mpPrev;
         pNode->mpPrev->mpNext = pNode->mpNext;
         pNode->mpNext->mpPrev = pNode->mpPrev;
-        operator_delete__(pNode);
+        operator delete[](pNode);
     }
     RemoveCachedData(pURL);
     if (nLocations) {
@@ -1284,7 +1290,7 @@ bool EA::Internet::INetFileCache_s0094_8de0::CommitNewCachedDataStream(IStream* 
         pInfo->mnTimeTimeout = pInfo->mnTimeoutSeconds + now;
         pInfo->mnTimeCreated = now;
         pInfo->mnTimeLastUsed = now;
-        pInfo->msMIMEContentType.assign(pMIMEType, pMIMEType + strlen(pMIMEType));
+        ((BasicString*)&pInfo->msMIMEContentType)->assign(pMIMEType, pMIMEType + strlen(pMIMEType));
         pInfo->mnDataSize = pStream->GetSize();
         pInfo->mnLocation = (pStream->GetType() == 0x34722300) ? 2 : 1;
         pInfo->mpMemoryStream = 0;
@@ -1342,7 +1348,7 @@ bool EA::Internet::INetFileCache_s0094_8de0::GetCachedDataStream(const char* pUR
         char* p;
         char* pCapEnd;
         if (nCap > 1) {
-            p = (char*)operator_new(nCap, "EASTL", 0, 0,
+            p = (char*)operator new[](nCap, "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
             pCapEnd = p + nCap;
         } else {
@@ -1356,12 +1362,12 @@ bool EA::Internet::INetFileCache_s0094_8de0::GetCachedDataStream(const char* pUR
         *sKey.mpEnd = 0;
         pNode = mDataMap.find(*(const String*)&sKey).mpNode;
         if (sKey.mpCapacity - sKey.mpBegin > 1 && sKey.mpBegin)
-            operator_delete__(sKey.mpBegin);
+            operator delete[](sKey.mpBegin);
     }
     if (pNode != mDataMap.end().mpNode) {
         pNode->mValue.second.mnTimeLastUsed = GetTime64();
         if ((pNode->mValue.second.mnLocation & 1) && pNode->mValue.second.mpMemoryStream) {
-            void* pMem = operator_new(0x24, "UTFInternet/INetFileCache/MemoryStream", 0, 0, 0, 0);
+            void* pMem = operator new[](0x24, "UTFInternet/INetFileCache/MemoryStream", 0, 0, 0, 0);
             if (pMem) {
                 MemBuf* pSrc = (MemBuf*)pNode->mValue.second.mpMemoryStream;
                 void* pData = pSrc->mpData;
@@ -1379,7 +1385,7 @@ bool EA::Internet::INetFileCache_s0094_8de0::GetCachedDataStream(const char* pUR
             if (pNode->mValue.second.msCachedFileName.mpBegin != pNode->mValue.second.msCachedFileName.mpEnd) {
                 wchar_t path[260];
                 EA::IO::ConcatenatePathComponents(path, msCacheDirectory.mpBegin, pNode->mValue.second.msCachedFileName.mpBegin);
-                void* pMem = operator_new(0x22c, "UTFInternet/INetFileCache/FileStream", 0, 0, 0, 0);
+                void* pMem = operator new[](0x22c, "UTFInternet/INetFileCache/FileStream", 0, 0, 0, 0);
                 if (pMem) {
                     IStream* pFile = ((RawMem*)pMem)->FileStream_Ctor(path);
                     if (pFile) {
@@ -1434,7 +1440,7 @@ EA::Internet::INetFileCache_s0094_8de0::~INetFileCache_s0094_8de0()
     if (mbInitialized) {
         if (mnEnabledLocations & 2) {
             ForceAllDataToLocation(2);
-            UpdateCacheIniFile();
+            ((EA::Internet::INetFileCache_s0094_7d50*)this)->UpdateCacheIniFile();
         }
         ClearCacheMap();
         mbInitialized = false;

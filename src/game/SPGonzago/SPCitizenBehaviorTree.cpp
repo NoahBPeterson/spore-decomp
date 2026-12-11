@@ -35,6 +35,11 @@ extern "C" char g_1601760[];
 #include <string.h>
 #include <intrin.h>
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+float* FUN_00d917f0(float*, void*);  // 0x00d917f0
 using SP::cAnimatingCreature;
 using SP::cCity;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -220,7 +225,6 @@ cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d91540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_PlanetModel();                 // 0x00b3d350
 extern "C" void  __cdecl FUN_00d90ac0(void*, void*);       // 0x00d90ac0
 extern "C" double __cdecl pow(double, double);
 typedef unsigned int   u32;
@@ -534,7 +538,7 @@ extern f32 g13ec4b8;   // 1e-8f
 extern f32 g140c6e8;   // 32.0f
 extern f32 g1485378;   // 0.0f
 extern f32 g169ec74, g169ec78, g169ec7c;
-extern f32 g169f20c, g169f210, g169f214;
+extern "C" f32 g169f20c; extern "C" f32 g169f210; extern "C" f32 g169f214;  // 0x0169f20c
 // ---- items of slice s00d93230 end
 
 // ---- items of slice s00d93fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -542,8 +546,6 @@ struct PlanetModel_s00d9_3fd0 {                      // cPlanetModel singleton
     Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float minDist, float maxDist); // 0x00b81780
 };
 PlanetModel_s00d9_3fd0* GetPlanetModel_s00d9_3fd0();            // 0x00b3d350
-Vec3*  GetNearestLaneNode(Vec3* out, void* citizen);      // 0x00d917f0
-Vec3*  normalized_safe(Vec3* out, const Vec3* in);         // 0x00449c20
 struct Viewer;
 class AppObject {                         // returned by App() (0x0067dd10)
  public:
@@ -630,10 +632,10 @@ namespace SP {
 extern const float kFlSix;          // 0x0147b9f0 = 6.0f
 }
 namespace SP {
-extern float       gForcedDeathDistSq;  // 0x0169f204
+float gForcedDeathDistSq = 0.0f;  // 0x0169f204
 }
 namespace SP {
-extern uint32_t    gForcedDeathInit;    // 0x0169f208
+uint32_t gForcedDeathInit = 0;    // 0x0169f208
 }
 namespace SP {
 extern const float kFlForcedDeathDistSq;// 0x0147c11c = 22500.0f
@@ -777,13 +779,13 @@ struct ArtifactState {                     // ArtifactMover_Tick trailing record
 // ---- items of slice s00d93fd0 end
 
 // ---- items of slice s00d95c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g169f20c;   // 0x0169f20c
-extern float g169f210;   // 0x0169f210
-extern float g169f214;   // 0x0169f214
+extern "C" float g169f20c;   // 0x0169f20c
+extern "C" float g169f210;   // 0x0169f210
+extern "C" float g169f214;   // 0x0169f214
 extern float g1470f1c;   // 0x01470f1c  2.0f
-extern float g13ec4b4;   // 0x013ec4b4  0.9f
-extern float g147c0f4;   // 0x0147c0f4  FLT_MAX
-extern float g1485720;   // 0x01485720  1.0f
+float g13ec4b4 = 0.9f;   // 0x013ec4b4  0.9f
+float g147c0f4 = 3.402823466e+38f;   // 0x0147c0f4  FLT_MAX
+extern "C" float DAT_01485720;   // 0x01485720  1.0f
 #define nullptr 0
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -995,8 +997,8 @@ struct Transform {                       // 0x38 bytes: flags, count, offset, sc
     Transform(InlineInit);
     void SetOffset(const Vec3& v) { mOffset = v; mnFlags |= 4; ++mnCount; }
 };
-extern Vec3 sZeroVector;                 // 0x0169f28c
-extern Matrix3 sIdentityMatrix;          // 0x0169f268
+Vec3 sZeroVector;                 // 0x0169f28c
+Matrix3 sIdentityMatrix;          // 0x0169f268
 __forceinline Transform::Transform(InlineInit) : mnFlags(0), mnCount(0), mOffset(sZeroVector), mfScale(1.0f), mRotation(sIdentityMatrix) {}
 struct Quat { float x, y, z, w; };
 struct PlanetModel_s00d9_64a0 {
@@ -1048,14 +1050,13 @@ struct Waypoint {                        // 0x3c bytes
     Waypoint(float x, float y, float z) { pos.x = x; pos.y = y; pos.z = z; speed = 1.0f; i10 = 0; flag = 0; }
     Waypoint(const Waypoint& o);          // 0x00ac1ff0
 };
-void EaFree(void*);                       // 0x00f47380 operator delete[]
 inline void* operator new(unsigned int, void* p) { return p; }
 struct WaypointVector {                   // sp_vector<Waypoint>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
     Waypoint* mpCapacity;
     WaypointVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
+    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     void DoInsertValue(Waypoint* pos, const Waypoint& v);     // 0x00ac45e0
     void push_back(const Waypoint& v)
     {
@@ -1069,7 +1070,7 @@ struct PathRequest {                      // 0x74 bytes; first word is the waypo
     Waypoint* mpBegin;
     uint32_t  rest[28];
     PathRequest(const WaypointVector& v);   // 0x00c1bad0
-    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
+    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct Locomotion_s00d9_64a0 {                      // sub-object at creature + 0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -1215,7 +1216,7 @@ public:
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
-bool  FUN_00acca00(int* vec, int* val);
+bool  remove_1st(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
 struct AutoRefObj_acca00 { virtual void f0(); virtual void Release(); };
@@ -1228,7 +1229,7 @@ struct CopyImpl {
                                        AutoRef_s0067_75f0* dest);   // 0x006782c0
 };
 // @ 0x00acca00
-bool FUN_00acca00(int* vec, int* val)
+bool remove_1st(int* vec, int* val)
 {
     AutoRef_s0067_75f0* p = (AutoRef_s0067_75f0*)vec[0];
     AutoRef_s0067_75f0* end = (AutoRef_s0067_75f0*)vec[1];
@@ -1916,13 +1917,13 @@ bool FUN_00d921c0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u32* out)
     Vec3f* cur = (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0);
     Vec3f tmp;
     if (pos.x == cur->x && pos.y == cur->y && pos.z == cur->z) {
-        Vec3f* r = ((PlanetModel*)SP_PlanetModel())->MakeRandomWorldPosition(
+        Vec3f* r = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
             &tmp, (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0),
             *(f32*)g_1470f1c, *(f32*)g_14853e0);
         pos = *r;
     }
 
-    Vec3f* r2 = ((PlanetModel*)SP_PlanetModel())->MakeRandomWorldPosition(
+    Vec3f* r2 = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
         &tmp, &pos, 0.0f, *(f32*)g_14007f4);
     pos = *r2;
 
@@ -1952,7 +1953,7 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
     delta.z = c->mpOwner->mV138.z - pos->z;
 
     Vec3 dir;
-    normalized_safe(&dir, &delta);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir, (rw::math::fpu::Vector3Template<float, 0> const*)&delta);
 
     const Vec3* fwd = c->mLoco.GetForward(&delta);
     if (fwd->y * dir.y + fwd->z * dir.z + fwd->x * dir.x < 0.7f) {
@@ -2547,14 +2548,14 @@ bool HostileAlien_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     City_s00d9_3fd0* city = c->GetCity();
     Vec3 start = *c->mLoco.GetPosition();
     if (city->GetWalls()->PointInsideInnerWall(&start))
-        GetNearestLaneNode(&start, c);
+        FUN_00d917f0((float*)&start, c);
     const Vec3* cp = city->mCityLoco_120.GetPosition();
     Vec3 d;
     d.x = cp->x - start.x;
     d.y = cp->y - start.y;
     d.z = cp->z - start.z;
     Vec3 facing;
-    normalized_safe(&facing, &d);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&facing, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
     c->MoveToPointAndFacingAtSpeed(2, &start, &facing, kFlOne, kFlTwo);
     *out = 1;
     return true;
@@ -2695,7 +2696,7 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
         float turn = (*(float(**)(void*))(*(uint32_t*)((char*)art + 0x34) + 0x74))((char*)art + 0x34);
         float scale = turn + kFlOne;
         Vec3 n;
-        normalized_safe(&n, &d);
+        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
         Vec3 target;
         target.x = n.x * scale + base.x;
         target.y = n.y * scale + base.y;
@@ -2732,7 +2733,7 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     if (out)
         *out = 0;
     Vec3 lane;
-    GetNearestLaneNode(&lane, c);
+    FUN_00d917f0((float*)&lane, c);
     const Vec3* mp = c->mLoco.GetPosition();
     if (lane.x == mp->x && lane.y == mp->y && lane.z == mp->z)
         GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&lane, c->mLoco.GetPosition(), kFlTwo, kFlFour);
@@ -2747,7 +2748,7 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     facing.y = cp->y - lane.y;
     facing.z = cp->z - lane.z;
     Vec3 d;
-    normalized_safe(&d, &facing);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&d, (rw::math::fpu::Vector3Template<float, 0> const*)&facing);
     c->MoveToPointAndFacingAtSpeed(2, &lane, &d, kFlOne, kFlSix);
     return true;
 }
@@ -2890,7 +2891,7 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
         request.m_f060 = g1470f1c;
         request.m_f018 = g169f210;
         request.m_f01C = g169f214;
-        request.m_f020 = g1485720;
+        request.m_f020 = DAT_01485720;
         request.m_f064 = g13ec4b4;
         request.m_buffer.m_pData = nullptr;
         request.m_n004 = 0;
@@ -3212,3 +3213,13 @@ void __cdecl CultureAttack_Deactivate(cSPCreatureCitizen_s00d9_7420* pCitizen, i
     pRecord->mCircles[stage].RemoveAgent(pCitizen);
     spstl::remove_1st(&pRecord->mStageGroups[stage], &pAgent);
 }
+
+// globals this file uses, with the values the game starts with
+f32 g140c6e8 = 32.0f;  // 0x0140c6e8
+extern "C" char g_147c0fc[12] = { -30, 29, 72, 2, -29, 29, 72, 2, -32, 29, 72, 2 };  // 0x0147c0fc
+extern "C" char g_147c108[20] = { -56, -7, -43, 2, -55, -7, -43, 2, -54, -7, -43, 2, -68, 54, 89, 4, -68, 54, 89, 4 };  // 0x0147c108
+f32 g1485378 = 0.0f;  // 0x01485378
+f32 g14853e0 = 4.0f;  // 0x014853e0
+f32 g169ec74 = 0.0f;  // 0x0169ec74
+f32 g169ec78 = 0.0f;  // 0x0169ec78
+f32 g169ec7c = 0.0f;  // 0x0169ec7c

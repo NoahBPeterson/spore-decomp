@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_00660000.cpp  ?FindIndex0066a5c0@@YAHH@Z  0066a5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  _FindIndex0066a5c0  0066a5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ?Neg@Neger@@QAEHHH@Z  0066a610  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ?Get@Switcher@@QAEIXZ  0066a630  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/_at_00660000.cpp  ?GetElem0066a800@@YAHH@Z  0066a800  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  _GetElem0066a800  0066a800  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ??RCmp950@@QAEIHH@Z  0066a950  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ??RCmp28@@QAEIHH@Z  0066aa40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ??RCmp94@@QAEIHH@Z  0066aad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

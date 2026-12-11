@@ -61,6 +61,7 @@ using SP::cPropertyList;
 #include "rw/math/vpu/Vector4.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { class cGameBehaviorManager; class cGameNounManager; class cIModelManager; class cSPUIEventLog; }
 namespace SP {

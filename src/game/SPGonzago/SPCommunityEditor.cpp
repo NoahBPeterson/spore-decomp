@@ -43,6 +43,7 @@ using SP::cSPEditorBudget;
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
 int WeaponClassFromHash(unsigned int);  // 0x00c9ed00
@@ -62,7 +63,7 @@ struct Unknown { virtual void v0(); virtual void v1(); virtual void v2(); virtua
 // ---- items of slice s004215f0 end
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_fFLTMax;        // 0x145c45c = FLT_MAX
+static const float g_fFLTMax = 3.402823466e+38f;        // 0x145c45c = FLT_MAX
 namespace EA {
 class IRefCounted {
  public:
@@ -999,8 +1000,7 @@ struct EffectTransform {
 };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 uint32_t __cdecl SPIDFromName(const char* name);                        // 0x00571cf0
-void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                   const char* pFile, int line);                         // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                         // 0x00f473a0
 struct IMessageServer_s00d0_b090 {
 virtual void v0();
 virtual void v1();
@@ -1387,8 +1387,7 @@ struct CE {
 // ---- items of slice s00d0e170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kCommunityEditorMessageIDs[26];     // 0x01479158
 extern bool g_bCommunityEditorFirstActivate;              // 0x0158236c
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);           // 0x00f473a0 (EA allocator new)
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);           // 0x00f473a0 (EA allocator new)
 struct ResourceKey_s00d0_e170 {                                      // EA::ResourceMan::Key
     uint32_t instanceID, typeID, groupID;
     ResourceKey_s00d0_e170() : instanceID(0), typeID(0), groupID(0) {}
@@ -2633,8 +2632,7 @@ struct Vector3_s00d1_30d0 {
     Vector3_s00d1_30d0(const Vector3_s00d1_30d0& v) : x(v.x), y(v.y), z(v.z) {}
 };
 #define VS16(n) VS4(n##a) VS4(n##b) VS4(n##c) VS4(n##d)
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file,
-                   int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace EA {
 template <typename T> class AutoRefCount_s00d1_30d0 {
 public:

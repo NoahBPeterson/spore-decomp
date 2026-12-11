@@ -1,0 +1,2 @@
+016c8eb0 gTerrainEditor
+016c8ebc gActiveTerrainSphere

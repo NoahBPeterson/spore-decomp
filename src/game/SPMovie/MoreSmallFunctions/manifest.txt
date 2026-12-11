@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/SPMovie/MoreSmallFunctions.cpp  ?Sync@MovieTimer_s00fc_c180@@QAEXXZ  00fcc180  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPMovie/MoreSmallFunctions.cpp  _FUN_00fd8140  00fd8140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/MoreSmallFunctions.cpp  ?FUN_00fd9440@cBiosphereValueSource_s00fd_9440@@QAEMXZ  00fd9440  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/MoreSmallFunctions.cpp  ?init@Obj00fd95e0@@QAEPAU1@XZ  00fd95e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

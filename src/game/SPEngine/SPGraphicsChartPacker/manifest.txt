@@ -9,10 +9,10 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplKeyGT@@YAXPAPAUSortKeyObj@@0HABUSortKeyGreater@@@Z  006df770  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplKeyLT@@YAXPAPAUSortKeyObj@@0HABUSortKeyLess@@@Z  006df830  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyElem16@@YAPAUElem16@@PAU1@00@Z  006df2d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyRefPtr@@YAPAURefPtr@@PAU1@00@Z  006df700  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  _CopyRefPtr  006df700  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyBackwardElem16@@YAPAUElem16@@PAU1@00@Z  006df340  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?ChartUninitCopy@@YA?AUChartIt@@U1@00@Z  006de850  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?ChartFillN@@YAXUChartIt@@IABUChartElem@@@Z  006de8f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  _ChartUninitCopy  006de850  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  _ChartFillN  006de8f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?Elem16VecEraseRange@Elem16Vector@@QAEHHH@Z  006dfca0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleKeyGT@@YAXPAH0@Z  006de3f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortSimpleKeyLT@@YAXPAH0@Z  006de490  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

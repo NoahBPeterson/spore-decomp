@@ -12,7 +12,7 @@
 extern float DAT_016c8ff0;
 extern float DAT_016c8ff4;
 extern float DAT_016c8ff8;
-extern const float k9999;                            // 0x0148e61c (9999.0f)
+static const float k9999 = 9999.0f;                            // 0x0148e61c (9999.0f)
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
@@ -238,7 +238,7 @@ extern float DAT_016c8ff0;
 extern float DAT_016c8ff4;
 extern float DAT_016c8ff8;
 extern Matrix3 DAT_016c9020;
-extern const float k9999;                            // 0x0148e61c (9999.0f)
+// 0x0148e61c (9999.0f)
 struct VtblObj { void* slot[16]; };
 extern VtblObj kGmeRefCountVtbl;                     // 0x013ef094
 extern VtblObj kGmeIComponentVtbl;                   // 0x013f21d4
@@ -806,4 +806,23 @@ void BrushVertexVector_s00f4_baa0::push_back()
         return;
     }
     DoInsertValue(this->mpEnd, SP::cBrushVertex_s00f4_baa0());
+}
+
+void* gTerrainEditor;  // 0x016c8eb0
+namespace SP { void* TerrainEditor(); }
+
+// @ 0x00f48a70
+void* SP::TerrainEditor()
+{
+    return gTerrainEditor;
+}
+
+namespace SP { class cTerrainSphere; }
+SP::cTerrainSphere* gActiveTerrainSphere;  // 0x016c8ebc
+namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }
+
+// @ 0x00f48aa0
+SP::cTerrainSphere* SP::ActiveTerrainSphere()
+{
+    return gActiveTerrainSphere;
 }

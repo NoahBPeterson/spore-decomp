@@ -4,6 +4,13 @@
 
 #include "game/types.h"
 #include <math.h>
+struct S_00a47f30;
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
+struct S_00a47f10;
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_class* class_new(EA::Audio::Eapd::t_symbol, void*, void*, int, int, int, int, int); } } }  // 0x00a48f00
 
 // ---- items of slice s00a569c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -66,14 +73,12 @@ t_class*  class_new(t_symbol name, void* newmethod, void* freemethod, int size,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool      class_addbang(t_class* c, void* fn);                                           // 0xa47f10
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool      class_doaddfloat(t_class* c, void* fn);                                        // 0xa47f30
 }
 }
 }
@@ -902,8 +907,8 @@ namespace Eapd {
 #define BINOP(cls, name, pfx, help)                                                          \
     cls = class_new(gensym(name), (void*)pfx##_new, 0, 0x30, 0, A_DEFFLOAT, A_NULL); \
     ok &= (cls != 0);                                                                        \
-    ok &= class_addbang(cls, (void*)pfx##_bang);                                             \
-    ok &= class_doaddfloat(cls, (void*)pfx##_float);                                         \
+    ok &= FUN_00a47f10((S_00a47f10*)cls, (void*)pfx##_bang);                                             \
+    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)pfx##_float);                                         \
     class_sethelpsymbol(cls, help);
 }
 }
@@ -914,7 +919,7 @@ namespace Eapd {
 #define MATHOP(cls, name, pfx, size)                                                         \
     cls = class_new(gensym(name), (void*)pfx##_new, 0, size, 0, A_NULL);              \
     ok &= (cls != 0);                                                                        \
-    ok &= class_doaddfloat(cls, (void*)pfx##_float);                                         \
+    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)pfx##_float);                                         \
     class_sethelpsymbol(cls, math_sym);
 }
 }
@@ -939,8 +944,6 @@ t_symbol* gensym(t_symbol* out, const char* s);                        // 0xa675
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_class*  class_new8(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1, int a2, int a3);     // 0xa48f00
 }
 }
 }
@@ -956,8 +959,8 @@ bool clip_setup()
 {
     t_symbol  s;
     t_symbol* sym = gensym(&s, "clip");
-    bool ok = (spClipClass = class_new8(*sym, (void*)clip_new, 0, 0x30, 0, 5, 5, 0)) != 0;
-    ok &= class_doaddfloat(spClipClass, (void*)clip_float);
+    bool ok = (spClipClass = EA::Audio::Eapd::class_new(*sym, (void*)clip_new, 0, 0x30, 0, 5, 5, 0)) != 0;
+    ok &= FUN_00a47f30((S_00a47f30*)spClipClass, (void*)clip_float);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd

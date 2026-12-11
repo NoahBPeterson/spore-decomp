@@ -13,6 +13,33 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
+class cTool;
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
+};
+struct cTribeTool {  // defined in SPGonzago/SPTribeTool.cpp
+    void FUN_00c9dd50();  // 0x00c9dd50
+};
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
+namespace Simulator {
+struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
+}; }
+namespace Simulator { struct SpatialEffect; }
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
+    bool HasEffect(int);  // 0x00c88910
+    void DestroyEffect(int, int);  // 0x00c8ad30
+}; }
+struct cTribeTool_s00c9_c1b0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void ReleaseToolIcon();  // 0x00c9d030
+};
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cGameTimeManager; }
@@ -141,8 +168,6 @@ public:
     unsigned char pad_38[0x120 - 0x38];
     cToolDef      mDef;                  // 0x120 the tool's definition
 
-    void RefreshModel(void);             // 0x00c9d030  thiscall
-    void UpdateTransform(void);          // 0x00c9dd50  thiscall
 };
 }
 namespace SP {
@@ -163,8 +188,6 @@ public:
 namespace SP {
 class cTribe_s00c9_1a40 {
 public:
-    cTool *GetToolOfType(int toolType);  // 0x00c8f6e0
-    i32    GetModeVariant(void);         // 0x00a1ad10
     void   GetClosestWater(void);        // 0x00c8fe20
 };
 }
@@ -264,9 +287,6 @@ struct cSpatialObject {
     EffectInfo* mEffectsEnd;                 // +0xc4
 
     // effect-list helpers (retail methods on cSpatialObject).
-    void* FindEffectRaw(uint32_t id);        // 0x00c888e0
-    bool  GetEffect(uint32_t id);            // 0x00c88910
-    void  KillEffect(uint32_t id, int flag); // 0x00c8ad30
     void  CreateEffect2(uint32_t id, int a, int b); // 0x00c8b130
     void* CreateEffect3(uint32_t a, uint32_t b, uint32_t c); // 0x00c8b060
     void  sub_b1a0(int id);                  // 0x00c8b1a0
@@ -286,7 +306,6 @@ struct cGonzagoTimer {
     void*    mGetTime;                       // +0x1c
     cGonzagoTimer();
     ~cGonzagoTimer() throw();
-    void Restart();
     uint64_t GetElapsedTime();
     void Cancel();
 };
@@ -343,7 +362,6 @@ virtual void v24();
     char    pad_33[1];
 
     void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e92ca0
-    void OnDamageStateChanged(int state, Key* key);               // 0x00e93160
     void v926d0(void* model);                                     // 0x00e926d0
 };
 class cTribeToolView_s00e9_2ca0 : public cSpatialObjectView {
@@ -367,7 +385,6 @@ public:
     void HandleSimulationUpdate(int a, int b);           // 0x00e939c0
 };
 void*    GonzagoModelWorld(void* key);                // 0x00b3d520
-void*    GetGameTerrainCursor();                      // 0x00b30d70
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
 float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
 float    bfc490(void* p);                             // 0x00bfc490
@@ -381,8 +398,7 @@ class SimSingleton {
 public:
     SimSingleton();                                   // 0x00ae5c30
 };
-void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
-                   const char* file, int line);         // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 void     Matrix3Assign(void* dst, const void* src);   // 0x0041cb40
 float*   b6f0c0(void* p);                             // 0x00b6f0c0
 uint8_t* GetPropertyBool(void* p);                    // 0x0041e920
@@ -399,7 +415,7 @@ cSpatialObjectView::~cSpatialObjectView()
 // @ 0x00c91a40
 void SP::cTribeToolView::UpdateModel(void)
 {
-    cTool *pTool = GetToolOfType(10);
+    cTool *pTool = ((cTool *)((::cTribe*)this)->GetToolOfType(10));
 
     SP_ToolDesc desc;
     desc.id     = 0x1ae006ab;
@@ -407,13 +423,13 @@ void SP::cTribeToolView::UpdateModel(void)
     desc.param1 = 0xf37c24e6;
 
     if (SP::GetCurrentGameMode() != SP::kTribeMode) {
-        switch (GetModeVariant()) {
+        switch (((SP::cCityData*)this)->GetSize()) {
         case 0: desc.id = 0x9ce9ce8c; break;
         case 1: desc.id = 0x9ce9ce8f; break;
         case 2: desc.id = 0x9ce9ce8e; break;
         }
     } else {
-        switch (GetModeVariant()) {
+        switch (((SP::cCityData*)this)->GetSize()) {
         case 0: desc.id = 0x1ae006ab; break;
         case 1: desc.id = 0x1ae006a8; break;
         case 2: desc.id = 0x1ae006a9; break;
@@ -429,8 +445,8 @@ void SP::cTribeToolView::UpdateModel(void)
         pOwner->mTool = pTool;
     }
 
-    pTool->RefreshModel();
-    pTool->UpdateTransform();
+    ((cTribeTool_s00c9_c1b0*)pTool)->ReleaseToolIcon();
+    ((::cTribeTool*)pTool)->FUN_00c9dd50();
 }
 
 // @ 0x00d0c170
@@ -499,9 +515,9 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
         obj = (void*)VC1(void*, mpObject, 0xb8, uint32_t, 0x116d858);
 
     if (sub_c9cfc0(obj)) {
-        if (!mpObject->GetEffect(0x4a6b8058)) {
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4a6b8058)) {
             mpObject->sub_b1a0(0x4a6b8058);
-            cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEffectRaw(0x4a6b8058);
+            cIVisualEffect* e = (cIVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4a6b8058);
             XformMsg msg;
             msg.mFlags = 0;
             msg.mModCount = 0;
@@ -537,8 +553,8 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             VC1(void, e, 0x18, void*, &msg);
         }
     } else if (!sub_c9cfc0(obj)) {
-        if (mpObject->GetEffect(0x4a6b8058))
-            mpObject->KillEffect(0x4a6b8058, 1);
+        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4a6b8058))
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4a6b8058, 1);
     }
 
     if ((gDamageThresholdInitFlags & 1) == 0) {
@@ -569,12 +585,12 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             changed = true;
         } else if (state == 1) {
             mbTransition = 1;
-            mTransitionTimer.Restart();
+            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
             mTransitionEnd = 500;
             mTransitionTime = 0;
         } else if (state == 5) {
             mbTransition = 1;
-            mTransitionTimer.Restart();
+            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
             mTransitionEnd = 300;
             mTransitionTime = 0;
             mpObject->sub_b210(0xc3fef02b);
@@ -671,7 +687,7 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
 
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
         uint8_t s = 0;
-        void* cur = GetGameTerrainCursor();
+        void* cur = SP_GetGameTerrainCursor();
         if (cur)
             s = VC0(uint8_t, cur, 0xa8);
         bool cond = (vis != 0 && s == 0);
@@ -698,10 +714,10 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
     }
 
     if (FF32(t, 0x8c) > 0.0f) {
-        OnDamageStateChanged(0, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
         return;
     }
-    OnDamageStateChanged(1, 0);
+    ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
     float dt;
     if ((FU8(SP::GameTimeManager(), 0x48) & 1) == 0)
         dt = GameTimeManager_GetDelta(SP::GameTimeManager());

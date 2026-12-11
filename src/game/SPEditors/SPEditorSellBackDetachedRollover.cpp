@@ -20,6 +20,9 @@
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
 #include <string.h>
+struct CPL {  // defined in Spui/_at_00820000.cpp
+    void SetKey(wchar_t const*, int);  // 0x00827fc0
+};
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 using EA::UTFWin::IWindow;
@@ -65,7 +68,6 @@ class cSPUIPropertyLayout_s005c_b060 : public cSPUIPropertyLayoutBase, public IL
   cSPUIPropertyLayout_s005c_b060();  // 0x008286d0
   virtual ~cSPUIPropertyLayout_s005c_b060();
   virtual void OnLayout();
-  void SetLayoutName(const wchar_t* name, uint32_t groupID);  // 0x00827fc0
   uint32_t pad08[0x78 / 4 - 2];
 };
 class cSPUISellBackRollover : public cSPUIPropertyLayout_s005c_b060 {
@@ -84,7 +86,7 @@ class cSPUISellBackRollover : public cSPUIPropertyLayout_s005c_b060 {
 cSPUISellBackRollover::cSPUISellBackRollover()
 : mField78(0), mField7c(0), mField80(0), mField84(0), mField88(0), mField8c(0), mField90(0), mShort94(0),
       mbVisible(true), mField98(0) {
-  SetLayoutName(L"RolloverEditorSellBack", 0x40464100);
+  ((CPL*)this)->SetKey(L"RolloverEditorSellBack", 0x40464100);
 }
 
 // @ 0x005cbfd0
@@ -142,8 +144,8 @@ class cSellBackTextControl {
   virtual void v04(); virtual void v05(); virtual void v06();
   virtual void SetShown(bool shown);     // +0x1c
 };
-cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window);   // 0x005994b0 (cdecl)
-void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
+extern "C" cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window) throw(...);   // 0x005994b0 (cdecl)
+extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym) throw(...);   // 0x008822e0 (cdecl)
 
 static const float kFive = 5.0f;     // 0x01486110  5.0f
 extern const float kSeven = 7.0f;    // 0x013f8698  7.0f
@@ -167,7 +169,7 @@ void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price
   sym[0] = mCurrencyChar;
   sym[1] = 0;
   wchar_t buf[40];
-  SetMoneyString((double)mCurrentPrice, buf, 0x28, L"%-F%-p", sym);
+  SetMoneyString_008822e0((double)mCurrentPrice, buf, 0x28, L"%-F%-p", sym);
   mWinPrice->SetText(buf);
   mWinPriceShadow->SetText(buf);
   FUN_005994b0(mWinPrice)->SetShown(true);

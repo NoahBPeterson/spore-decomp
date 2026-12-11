@@ -26,6 +26,12 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -163,7 +169,6 @@ extern rw::audio::core::System_s0113_88f0* g_pSystem;         // 0x016e61a8
 namespace rw { namespace audio { namespace core { int __cdecl FUN_01139500(void* rec); }}}  // 0x01139500 (stays in the slice: not this object's)
 
 // ---- items of slice s011399e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void operator_delete__(void*);            // 0x00f47380
 namespace rw {
 namespace audio {
 namespace core {
@@ -213,7 +218,7 @@ struct RevObj {
 // ---- items of slice s0113a8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_015bc9e4 = 45.0f;                 // 0x15bc9e4  Pan3D default angle X (degrees)
 float g_negmask = -0.0f;                  // 0x13eb8b0  sign-bit mask (0x80000000 x4); first lane = -0.0f
-extern float g_real_one;                 // 0x1485720  _HK_REAL_ONE (1.0f)
+extern "C" float DAT_01485720;                 // 0x1485720  _HK_REAL_ONE (1.0f)
 float g_015bc9e8 = 135.0f;                 // 0x15bc9e8  Pan3D default angle Y (degrees)
 float g_015bc9ec = 2.0f;                 // 0x15bc9ec  Pan3D default spread mode
 float g_015bcd9c = 45.0f;                 // 0x15bcd9c  rotator default angle X
@@ -221,7 +226,7 @@ float g_015bcda0 = 135.0f;                 // 0x15bcda0  rotator default angle Y
 extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b6b84[];        // 0x14b6b84  RawPuller2 vtable
 extern uint8_t g_vtbl_014b7ee0[];        // 0x14b7ee0  Pause vtable
-extern void* volatile g_015bc450;        // 0x15bc450
+extern "C" void* volatile g_015bc450;        // 0x15bc450
 extern uint8_t g_015bc468[];             // 0x15bc468
 #pragma function(memset)
 #pragma function(memcpy)
@@ -239,10 +244,8 @@ struct Ctx {
     float    FastFirApply(int, int, int, int);     // 0x114e390  FastFirEngine::Apply
     void     ReverbConfigure(int);                 // 0x113a7a0  ReverbIR1 filter setup
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
-    void     SysFree(void*, int);                  // 0x112c850  System::Free
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0 TimerManager::AddTimer
     void     RemoveTimer(void*);                   // 0x112dad0  System::RemoveTimer
-    void     InitSndPlayer1();                     // 0x112dbb0  PlugIn::Initialize<SndPlayer1>
     void     Init16();                             // 0x114f4f0  PlugIn::Initialize<Pan3D> (zero 16 bytes)
     float    VoiceDecayRate();                     // 0x112e440  Voice decay / sample rate
 
@@ -641,7 +644,7 @@ RevObj* RevObj::F_840(u8 flags)
     void* p = this;
     ((FastFirEngine*)((char*)p + 0x50))->FUN_0114e340();
     *(void**)p = (void*)0x14bc0fc;
-    if (flags & 1) operator_delete__(p);
+    if (flags & 1) operator delete[](p);
     return this;
 }
 }}}  // namespace rw::audio::core
@@ -785,7 +788,7 @@ void FUN_0113ae50(uint8_t* p)
     // when it stores the float (fstp dword).  /arch:SSE is needed only for the cvttss2si
     // conversion, so the arithmetic stays x87; the addend is the image's own 1.0f constant
     // (0x1485720) so the relocation lands on the same address the original uses.
-    float fv = ((Ctx*)P(p, 8))->VoiceDecayRate() * F((uint8_t*)P(p, 4), 0xc0) + g_real_one;
+    float fv = ((Ctx*)P(p, 8))->VoiceDecayRate() * F((uint8_t*)P(p, 4), 0xc0) + DAT_01485720;
     // The original's `cvtss2si eax, [esp+8]` rounds to nearest-even (MXCSR), while our xmm-free
     // conversion is `cvttss2si` (truncate); on half-integer inputs the two differ (e.g. -1.5 -> -2
     // vs -1).  Use the rounding SSE convert, which reproduces the original instruction exactly.
@@ -798,7 +801,7 @@ bool FUN_0113aeb0(uint8_t* p)
 {
     if (p != 0) {
         P(p, 0) = g_vtbl_014b7ee0;
-        ((Ctx*)(p + 0x34))->InitSndPlayer1();
+        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x34))->Initialize_SndPlayer1();
     }
     F(p, 0x28) = 0.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
@@ -826,7 +829,7 @@ uint32_t FUN_0113af70(uint8_t* rec)
 void Ctx::FUN_0113af90()
 {
     if (W(this, 0x90) != 0) {
-        ((Ctx*)P(this, 4))->SysFree((void*)W(this, 0x8c), 0);
+        ((rw::audio::core::System*)P(this, 4))->Free((void*)W(this, 0x8c), 0);
         W(this, 0x90) = 0;
     }
 }
@@ -1053,7 +1056,7 @@ void Ctx::FUN_0113b9d0()
         ((Ctx*)P(this, 4))->RemoveTimer((char*)this + 0x30);
     uint32_t a = W(this, 0x48);
     if (a != 0)
-        ((Ctx*)P(this, 4))->SysFree((void*)a, 0);
+        ((rw::audio::core::System*)P(this, 4))->Free((void*)a, 0);
 }
 
 // @ 0x0113ba30
@@ -1079,3 +1082,8 @@ uint32_t FUN_0113baf0(uint32_t* rec)
     W((uint8_t*)v, 0xc) = 0;
     return 0xc;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_p15bbb20 = 0;  // 0x015bbb20
+void* g_pTimerList = 0;  // 0x016e6288
+void* g_pTimerList2 = 0;  // 0x016e628c

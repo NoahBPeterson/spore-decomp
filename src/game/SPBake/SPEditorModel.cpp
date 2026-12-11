@@ -16,6 +16,8 @@
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
 #include "cSPVector3.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }   // stands in for unused inline temps
@@ -180,10 +182,9 @@ struct cMessageServer {
 };
 }
 namespace SP {
-cMessageServer* MessageServer();                             // 0x67dcc0
 }
 namespace SP {
-inline cMessageServer* GetMessageServer() { return MessageServer(); }
+inline cMessageServer* GetMessageServer() { return (cMessageServer*)SP::MessageServer(); }
 }
 namespace SP {
 struct cSPEditorModel_s004a_d550;

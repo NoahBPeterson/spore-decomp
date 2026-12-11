@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_008cef90_b.cpp  ?GetFontWideOutlineMetrics@@YAXPAUsfntClass@@PAUMetrics@@1@Z  008cf460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

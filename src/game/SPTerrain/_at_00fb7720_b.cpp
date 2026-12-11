@@ -1,0 +1,52 @@
+// Functions near 0x00fb7720 whose own source file is not known yet.
+typedef unsigned char  uint8_t;
+
+#include <math.h>
+static inline float fabsf_impl(float x) { return fabs(x); }
+
+extern void* FUN_00fb65b0(void*, void*, void*);            // 0x00fb65b0
+
+struct TC1 { void QuadReset(int arg); void QuadSetSplit(float p);
+             void QuadSetPair(int* p); void QuadSetHeight(float p);
+             void QuadAddRibbonPolys(int* p); };
+
+// @ 0x00fb7920  
+
+// @ 0x00fb7960  free each 0x2c-stride element in [first,last)
+
+// @ 0x00fb79b0  
+// @ 0x00fb7a60  release the quad element vector then free its storage
+
+// @ 0x00fb7a90  initialise the quad's scalar parameters and sub-buffers
+
+// @ 0x00fb7b30  
+
+// @ 0x00fb7b90  return 1 - quad[0x2c]
+float __fastcall QuadOneMinusSplit(int self)
+{
+    return 1.0f - *(float*)((uint8_t*)self + 0x2c);
+}
+
+// @ 0x00fb7bd0  store a 2-float pair at +0x610 (thiscall, ret 4)
+void TC1::QuadSetPair(int* p)
+{
+    int* self = (int*)this;
+    *(int*)((uint8_t*)self + 0x610) = p[0];
+    *(int*)((uint8_t*)self + 0x614) = p[1];
+}
+
+// @ 0x00fb7bf0  
+
+// @ 0x00fb7c70  bilinear sample into a 256x256 RGBA tile (variant A)
+void SampleTileA(uint8_t* dst, uint8_t* src, int row);
+
+// @ 0x00fb7dc0  sample a tile with a different edge offset (variant B)
+
+// @ 0x00fb7f00  bilinear sample into a 256x256 tile (variant C)
+
+// @ 0x00fb8060  replicate rows into the 3x3 neighbourhood of a tile
+
+// @ 0x00fb8100  build the full quad tile set (large)
+
+// @ 0x00fb8410  copy a source sub-buffer, keeping rows aligned
+

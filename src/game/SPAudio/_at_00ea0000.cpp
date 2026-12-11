@@ -10,9 +10,9 @@
 
 // ---- items of slice s00ea8f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-void* __cdecl  GetSystemAT();                          // 0x00a206f0  EA::Audio::GetSystemAT
+extern "C" void* __cdecl  GetSystemAT() throw(...);                          // 0x00a206f0  EA::Audio::GetSystemAT
 void* __cdecl  KillSetiEffects(void*, void*);          // 0x00435ed0  (2-arg call site)
-bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
+extern "C" bool  __cdecl  PauseSound(u32, int) throw(...);                   // 0x00a37290
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
 typedef void  (__thiscall *Fn0)(void*);
 typedef void  (__thiscall *Fn1u)(void*, u32);
@@ -180,7 +180,7 @@ class cMixModeManager_s00ea_8f90 {
 namespace SP { namespace Audio { void ConfigureVector(SoundVector* v, void* cfg, u32 id); }}  // 0x00ea9550 (defined below; used by a stub's inline body)
 namespace SP {
 namespace Audio {
-void cMixMode_s00ea_8f90::ConfigurePrimitive()
+inline void cMixMode_s00ea_8f90::ConfigurePrimitive()
 {
     bool restart = (((Fnf0) VT(this, 0x1c))(this) != 0.0f);
     if (restart)

@@ -50,7 +50,7 @@ public:
 };
 }
 namespace SP {
-extern cSPVector3 gHandAxis;             // 0x015e7d34
+cSPVector3 gHandAxis;             // 0x015e7d34
 }
 namespace SP {
 extern float gAxisZero;                  // 0x01485378

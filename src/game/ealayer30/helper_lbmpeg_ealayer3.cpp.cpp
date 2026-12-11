@@ -6,6 +6,13 @@
 #include "game/types.h"
 #include <string.h>
 #include "rw/audio/core/System.h"
+struct HELPER_CMpegLayer3Base_s0116dd70 {  // defined in ealayer30/helper_mpegl3base.cpp.cpp
+    void Reorder(int, int, float*, float*);  // 0x0116dd70
+    void Antialias(int, int, float*);  // 0x0116e250
+};
+void operator delete[](void*);  // 0x00f47380
+struct Row;
+void NegateRows(Row*);  // 0x011675c0
 
 // ---- items of slice s01159630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -145,7 +152,6 @@ namespace rw {
 namespace audio {
 namespace core {
 struct SystemHeap {
-    void Free(void* p, int flag);   // 0x0112c850
 };
 }
 }
@@ -205,7 +211,7 @@ extern const short* const kHuffTables[];// 0x014dc190 (null = table with no code
 namespace rw {
 namespace audio {
 namespace core {
-extern const uint8_t kLinbits[];        // 0x014dc210
+extern "C" const uint8_t kLinbits[];        // 0x014dc210
 }
 }
 }
@@ -341,15 +347,12 @@ public:
     void UnpackTableSet(int channel, int granule);              // 0x0115a5b0 (ret 8)
     void Huffman_UnpackTableSet(int channel, int granule, uint8_t* out); // 0x0115a380 (ret 0xc)
     void GetSideInfo(int granule);                              // 0x01159950 (ret 4)
-    void GetScaleFactors(int channel, int granule);             // 0x01159cc0 (ret 8)
     uint32_t ProcessHeader(uint32_t header);                    // 0x0115aeb0 (ret 4)
     int Open(const void* data, unsigned size);                  // 0x0115af60 (ret 8)
     int DecodeMono(float* out);                                 // 0x0115aff0 (ret 4)
     int DecodeStereo(float* out);                               // 0x0115b180 (ret 4)
     void Decode();                                              // 0x0115b3b0 (ret 0)
     void* Destroy(unsigned flags);                              // 0x0115b400 (ret 4)
-    void FUN_0116dd70(int ch, int gr, float* in, float* out);   // 0x0116dd70 (ret 0x10)
-    void FUN_0116e250(int ch, int gr, float* p);                // 0x0116e250 (ret 0xc)
     void FUN_0116fc20(int ch, int gr, float* p);                // 0x0116fc20 (ret 0xc)
     void FUN_01172e10(int ch, float* out, float* p);            // 0x01172e10 (ret 0xc)
     void FUN_01170fc0(int ch, float* out, float* p);            // 0x01170fc0 (ret 0xc)
@@ -363,8 +366,6 @@ namespace audio {
 namespace core {
 class System_s0115_a5b0 {
 public:
-    void* Alloc(unsigned size, const char* name, unsigned align, unsigned flags); // 0x0112c820
-    void  Free(void* p, unsigned flags);                                          // 0x0112c850
 };
 }
 }
@@ -393,7 +394,7 @@ extern void* g_vtblEALayer3[];          // 0x014ce8a0
 namespace rw {
 namespace audio {
 namespace core {
-extern const uint16_t kSampleRates[];   // 0x014dab04
+extern "C" const uint16_t kSampleRates[];   // 0x014dab04
 }
 }
 }
@@ -407,14 +408,13 @@ void __cdecl FUN_01165fa0(float* a, float* b);   // 0x01165fa0
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl NegateRows(float* p);               // 0x011675c0
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl FUN_0116ff30(float* a, float* b);   // 0x0116ff30
+extern "C" void __cdecl FUN_0116ff30(float* a, float* b) throw(...);   // 0x0116ff30
 }
 }
 }
@@ -428,7 +428,6 @@ void __cdecl FUN_0116fdc0(float* a, float* b);   // 0x0116fdc0
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl GameDelete(void* p);                // 0x00f47380
 }
 }
 }
@@ -495,7 +494,7 @@ HELPER_CEALayer3::~HELPER_CEALayer3()
     float* pf = mpDecodedFrame;
     vftable = &g_vtbl_EALayer3;
     if (pf != 0)
-        g_pHeap->Free(pf, 0);
+        ((rw::audio::core::System*)g_pHeap)->Free(pf, 0);
     // epilogue: the compiler tail-jumps into ~HELPER_CMpegBase (0x0116c390)
 }
 }}}  // namespace rw::audio::core
@@ -1069,7 +1068,7 @@ int HELPER_CEALayer3_s0115_a5b0::Open(const void* data, unsigned size)
     if (mpDecodedFrame == 0) {
         mFrameSamples = 0x240;
         unsigned bytes = (unsigned)mChannels * 0x900;
-        mpDecodedFrame = (float*)g_pSystem->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
+        mpDecodedFrame = (float*)((rw::audio::core::System*)g_pSystem)->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
         if (mpDecodedFrame == 0)
             return -1;
     }
@@ -1093,7 +1092,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeMono(float* out)
     GetSideInfo(granule);
     int endBit = (int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits;
     if (mVersion == 1)
-        GetScaleFactors(0, granule);
+        ((rw::audio::core::HELPER_CEALayer3*)this)->GetScaleFactors(0, granule);
     else
         UnpackTableSet(0, granule);
     DecodeHuffman(0, granule, bufA, endBit);
@@ -1102,14 +1101,14 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeMono(float* out)
     float* q = bufB;
     if (mGranuleInfo[0][granule].windowSwitchingFlag &&
         mGranuleInfo[0][granule].blockType == 2) {
-        FUN_0116dd70(0, granule, bufA, bufB);
+        ((HELPER_CMpegLayer3Base_s0116dd70*)this)->Reorder(0, granule, bufA, bufB);
         p = bufB;
         q = bufA;
     }
-    FUN_0116e250(0, granule, p);
+    ((HELPER_CMpegLayer3Base_s0116dd70*)this)->Antialias(0, granule, p);
     FUN_01165fa0(p, q);
     FUN_0116fc20(0, granule, q);
-    NegateRows(q);
+    NegateRows((Row*)q);
     if (g_floatPath == 0) {
         FUN_0116ff30(q, p);
         for (int i = 0; i < 0x12; i++) {
@@ -1146,7 +1145,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
     for (unsigned ch = 0; ch < mChannels; ch++) {
         int endBit = (int)(mBufPtr - mBufPtrBase) * 8 - mShiftRegBits;
         if (mVersion == 1)
-            GetScaleFactors(ch, granule);
+            ((rw::audio::core::HELPER_CEALayer3*)this)->GetScaleFactors(ch, granule);
         else
             UnpackTableSet(ch, granule);
         DecodeHuffman(ch, granule, bufs[ch], endBit);
@@ -1160,12 +1159,12 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
             bufs[ch] = bufs[2];
             bufs[2] = t;
         } else {
-            FUN_0116dd70(ch, granule, bufs[ch], bufs[2]);
+            ((HELPER_CMpegLayer3Base_s0116dd70*)this)->Reorder(ch, granule, bufs[ch], bufs[2]);
         }
-        FUN_0116e250(ch, granule, bufs[2]);
+        ((HELPER_CMpegLayer3Base_s0116dd70*)this)->Antialias(ch, granule, bufs[2]);
         FUN_01165fa0(bufs[2], bufs[ch]);
         FUN_0116fc20(ch, granule, bufs[ch]);
-        NegateRows(bufs[ch]);
+        NegateRows((Row*)bufs[ch]);
         if (g_floatPath == 0) {
             FUN_0116ff30(bufs[ch], bufs[2]);
             float* t = bufs[2];
@@ -1215,10 +1214,10 @@ void* HELPER_CEALayer3_s0115_a5b0::Destroy(unsigned flags)
     float* p = mpDecodedFrame;
     vftable = g_vtblEALayer3;
     if (p != 0)
-        g_pSystem->Free(p, 0);
+        ((rw::audio::core::System*)g_pSystem)->Free(p, 0);
     this->HELPER_CMpegLayer3Base::~HELPER_CMpegLayer3Base();
     if (flags & 1)
-        GameDelete(this);
+        operator delete[](this);
     return this;
 }
 }}}  // namespace rw::audio::core

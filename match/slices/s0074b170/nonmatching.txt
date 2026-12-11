@@ -2,4 +2,3 @@
 0074b760  1321  complete UpdateFromPropList; frame/regalloc differs (original keeps 0x20000 flag const in edi, pl reloaded from stack; flags merged to 0x30000 here)
 0074bda0   72  complete slot-list find; ChunkFind 16B quad copy register/scheduling order differs
 0074be40  193  complete slot-list erase-by-key; EH frame + local scratch elided, regalloc differs
-0074bf10  208  complete eastl::vector<T8>::insert(pos,val); prologue shrink-wrap/regalloc differs (original saves ebp only on growth path)

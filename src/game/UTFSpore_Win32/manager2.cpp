@@ -32,6 +32,31 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void SetIdentity();  // 0x0095e7a0
+    void SetScaleTranslate(float const*, float const*);  // 0x0095e810
+    void Translate(float const*);  // 0x0095e890
+};
+struct CM {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void TransformPoint3(float*, float const*);  // 0x0095eeb0
+    float* TransformPoint4(float*, float const*);  // 0x0095f1c0
+    void Multiply(float const*);  // 0x0095f860
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void RemoveAllProcs();  // 0x00961ae0
+};
+namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
+struct XmlReaderState {  // defined in UTFSpore_Win32/XmlDeserializer.cpp
+    void Splice(void*);  // 0x0099a9d0
+}; } } }
+struct RLChunk;
+void FreeRenderableListChunks(RLChunk*, RLChunk*);  // 0x00956e30
+void FreeDisplayListEntry(int*);  // 0x00956e90
+struct DLNode;
+void FreeDisplayListEntries(DLNode*);  // 0x00956fa0
+extern "C" void ListUnlink(int*, int*) throw(...);  // 0x0075d8d0
+struct DisplayList;
+DisplayList* AllocDisplayListEntry();  // 0x00956ff0
 
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
 
@@ -42,16 +67,10 @@ typedef eastl::intrusive_list_node ListNode;
 // External constants and free helpers (retail address in comment).
 extern "C" const unsigned int g_mutexTimeout;         // 0x01440688 (EA::Thread::kTimeoutNone / Infinite)
 static const float g_zeroFloat = -1.0f;                       // 0x013eb1bc (0.0f)
-extern const float g_twoFloat;                        // 0x01470f1c (2.0f)
-extern uint32_t g_messageMaskTable[29];               // 0x01440748
+extern const float g_01470f1c;                        // 0x01470f1c (2.0f)
+uint32_t g_messageMaskTable[29] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 64, 64, 2, 4, 8, 8, 264, 1024, 1024, 16, 32, 512, 32, 1, 1, 1, 1, 64, 64 };               // 0x01440748
 
-extern EA::Allocator::ICoreAllocator* __cdecl GetUTFWinAllocator();                                             // 0x009512c0
-extern void __cdecl FreeRenderableListChunks(EA::UTFWin::RenderableListChunk* first,
-                                             EA::UTFWin::RenderableListChunk* last);                            // 0x00956e30
-extern void __cdecl FreeDisplayListEntry(EA::UTFWin::DisplayListEntry* entry);                                  // 0x00956e90
-extern void __cdecl FreeDisplayListEntries(ListNode* head);                                                     // 0x00956fa0
-extern EA::UTFWin::DisplayListEntry* __cdecl AllocDisplayListEntry();                                           // 0x00956ff0
-extern void __cdecl EastlListSwap(void* a, void* b);                                                            // 0x0075d8d0
+extern "C" EA::Allocator::ICoreAllocator* __cdecl GetDefaultAllocator_009512c0() throw(...);                                             // 0x009512c0
 extern void __cdecl ProcessPendingTextures();                                                                   // 0x00957d30
 extern uint32_t __cdecl ModulateARGB32(uint32_t a, uint32_t b);                                                 // 0x0095f8c0
 
@@ -140,7 +159,7 @@ public:
     virtual ~IWindowIface();                                   // slot 2  (0x08)
     virtual void* AsInterface(uint32_t iid);                   // slot 3  (0x0c)
     virtual IWindowIface* GetParent();                         // slot 4  (0x10)
-    virtual void* GetManager();                                // slot 5  (0x14)
+    virtual void* GetManager_00957f30();                                // slot 5  (0x14)
     virtual uint32_t GetInstanceId();                          // slot 6  (0x18)
     virtual uint32_t GetId();                                  // slot 7  (0x1c)
     virtual uint32_t GetCommandId();                           // slot 8  (0x20)
@@ -212,12 +231,6 @@ struct WinProcNode : public ListNode {
 };
 
 struct TransformHelper : public EA::UTFWin::Transform {
-    void __thiscall TransformPoint3(float* out, const float* in);            // 0x0095eeb0
-    void __thiscall TransformPoint4(float* out, const float* in);            // 0x0095f1c0
-    void __thiscall SetIdentityFn();                                         // 0x0095e7a0
-    void __thiscall SetTranslationAndScaleFn(const float* t, const float* s);// 0x0095e810
-    void __thiscall PreTranslateFn(const float* t);                          // 0x0095e890
-    void __thiscall PostMultiplyFn(const EA::UTFWin::Transform* other);      // 0x0095f860
 };
 
 // Retail EA::UTFWin::Window layout (0x20c bytes; differs from dev PDB EA/UTFWin/Window.h at 0x1f8).
@@ -268,7 +281,6 @@ public:
 
     char __thiscall AllAncestorsFocusable(int flag);     // 0x0095fbb0
     RetailWindow* __thiscall GetFocusableAncestor(int);  // 0x0095fc00
-    void __thiscall FlushRemovedProcs();                 // 0x00961ae0
 
     static inline RetailWindow* FromChild(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<ChildListNode*>(n));
@@ -332,7 +344,6 @@ struct RawMsgList {
     EA::Allocator::ICoreAllocator* mAlloc;
     uint32_t mAllocFlags;
 
-    void __thiscall InsertRange(ListNode* where, ListIter first, ListIter last, int tag);       // 0x009595e0
 };
 
 struct ModalWindowPair {
@@ -381,7 +392,6 @@ struct IntrusiveListHead {
     ListNode mAnchor;
     IntrusiveListHead() { mAnchor.mpPrev = &mAnchor; mAnchor.mpNext = &mAnchor; }
     ~IntrusiveListHead();                                                                       // 0x00620230
-    void __thiscall SpliceFrom(IntrusiveListHead* other);                                       // 0x0099a9d0
 };
 
 struct SendEventNode {
@@ -525,34 +535,34 @@ public:
 class RetailWindowMgr : public IWindowMgrBase {
 public:
     __forceinline uint32_t InitMsgQueues() {
-        EA::Allocator::ICoreAllocator* a0 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a0 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q0 = &mMessageQueue;
         q0->mAlloc = a0; q0->mAllocFlags = 0; q0->mAnchor.mpNext = &q0->mAnchor; q0->mAnchor.mpPrev = &q0->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a1 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a1 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q1 = &mMessageQueueActive;
         q1->mAlloc = a1; q1->mAllocFlags = 0; q1->mAnchor.mpNext = &q1->mAnchor; q1->mAnchor.mpPrev = &q1->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a2 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a2 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q2 = &mMessageQueueProcessing;
         q2->mAlloc = a2; q2->mAllocFlags = 0; q2->mAnchor.mpNext = &q2->mAnchor; q2->mAnchor.mpPrev = &q2->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a3 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a3 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q3 = &mMessageQueueFinished;
         q3->mAlloc = a3; q3->mAllocFlags = 0; q3->mAnchor.mpNext = &q3->mAnchor; q3->mAnchor.mpPrev = &q3->mAnchor;
         _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a4 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a4 = GetDefaultAllocator_009512c0();
         _ReadWriteBarrier();
         MsgList* q4 = &mMessageQueueFree;
         q4->mAlloc = a4; q4->mAllocFlags = 0; q4->mAnchor.mpNext = &q4->mAnchor; q4->mAnchor.mpPrev = &q4->mAnchor;
         return 0;
     }
     __forceinline uint8_t InitModalQueue() {
-        EA::Allocator::ICoreAllocator* a5 = GetUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* a5 = GetDefaultAllocator_009512c0();
         mModalWindowQueue.mAlloc = a5;
         mModalWindowQueue.mAllocFlags = 0;
         ListNode* anc = &mModalWindowQueue.mAnchor;
@@ -876,19 +886,19 @@ void RetailWindowMgr::ComputeClip(EA::RectT<float>* out, RetailWindow* win)
                 TransformHelper* xform = &win->mRenderXform;
                 if (xform->mType < EA::UTFWin::Transform::kTypeRigid4x3) {
                     float pt0[4] = { 0, 0, 0, 0 }, out0[4];
-                    xform->TransformPoint3(out0, pt0);
+                    ((CM*)xform)->TransformPoint3(out0, pt0);
                     float pt1[4] = { w, h, 0, 0 }, out1[4];
-                    xform->TransformPoint3(out1, pt1);
+                    ((CM*)xform)->TransformPoint3(out1, pt1);
                     pxmin = out0[0] < out1[0] ? out0[0] : out1[0];
                     pymin = out0[1] < out1[1] ? out0[1] : out1[1];
                     pxmax = out0[0] > out1[0] ? out0[0] : out1[0];
                     pymax = out0[1] > out1[1] ? out0[1] : out1[1];
                 } else {
                     float pt[4] = { 0, 0, 0, 0 }, c0[4], c1[4], c2[4], c3[4];
-                    xform->TransformPoint4(c0, pt);
-                    pt[0] = w; pt[1] = h; pt[2] = 0; pt[3] = 0; xform->TransformPoint4(c1, pt);
-                    pt[0] = w; pt[1] = 0; xform->TransformPoint4(c2, pt);
-                    pt[0] = 0; pt[1] = h; xform->TransformPoint4(c3, pt);
+                    ((CM*)xform)->TransformPoint4(c0, pt);
+                    pt[0] = w; pt[1] = h; pt[2] = 0; pt[3] = 0; ((CM*)xform)->TransformPoint4(c1, pt);
+                    pt[0] = w; pt[1] = 0; ((CM*)xform)->TransformPoint4(c2, pt);
+                    pt[0] = 0; pt[1] = h; ((CM*)xform)->TransformPoint4(c3, pt);
                     pxmin = c0[0]; if (c1[0] < pxmin) pxmin = c1[0]; if (c2[0] < pxmin) pxmin = c2[0]; if (c3[0] < pxmin) pxmin = c3[0];
                     pymin = c0[1]; if (c1[1] < pymin) pymin = c1[1]; if (c2[1] < pymin) pymin = c2[1]; if (c3[1] < pymin) pymin = c3[1];
                     pxmax = c0[0]; if (c1[0] > pxmax) pxmax = c1[0]; if (c2[0] > pxmax) pxmax = c2[0]; if (c3[0] > pxmax) pxmax = c3[0];
@@ -1007,7 +1017,7 @@ void RetailWindowMgr::UpdateDisplayList()
         PatchDisplayList(&mDisplayList.mAnchor, &mPendingDisplayList.mAnchor, &mCondemnedDisplayList.mAnchor);
         return;
     }
-    mDisplayList.SpliceFrom(&mPendingDisplayList);
+    ((EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState*)&mDisplayList)->Splice(&mPendingDisplayList);
     for (ListNode* it = mDisplayList.mAnchor.mpNext; it != &mDisplayList.mAnchor; it = it->mpNext) {
         EA::UTFWin::DisplayListEntry* entry = static_cast<EA::UTFWin::DisplayListEntry*>(it);
         if (entry->mpPrevEntry != 0 && !entry->mbReplace) {
@@ -1151,7 +1161,7 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
     for (;;) {
         if (it == &win->mWinProcListHead) {
             win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) win->FlushRemovedProcs();
+            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
             if (outbound == 0 && handled == 0) {
                 handled = win->DoMessage(msg);
             }
@@ -1167,7 +1177,7 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
             handled = 1;
             if (proc) proc->Release();
             win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) win->FlushRemovedProcs();
+            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
             if (outbound == 0 && handled == 0) {
                 handled = win->DoMessage(msg);
             }
@@ -1252,7 +1262,7 @@ void RetailWindowMgr::DestroyDisplayList(ListNode* head)
             chunk = chunk->mNext;
         }
         if (entry->mRenderableList.mNext)
-            FreeRenderableListChunks(entry->mRenderableList.mNext, last);
+            FreeRenderableListChunks((RLChunk*)entry->mRenderableList.mNext, (RLChunk*)last);
         if (entry->mpRenderer) {
             if (entry->mData[0].mCustomState)
                 reinterpret_cast<RendererIface*>(entry->mpRenderer)->FreeData(entry->mData[0].mCustomState);
@@ -1261,7 +1271,7 @@ void RetailWindowMgr::DestroyDisplayList(ListNode* head)
             reinterpret_cast<RendererIface*>(entry->mpRenderer)->Release();
         }
     }
-    FreeDisplayListEntries(head);
+    FreeDisplayListEntries((DLNode*)head);
 }
 
 // @ 0x00958c60
@@ -1871,7 +1881,7 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
     char shadeDirty = 0;
     if ((win->mStateBits0 & 0x20) != 0) {
         win->mStateBits0 &= 0xdf;
-        win->mLocalXform.SetIdentityFn();
+        ((Mat4*)&win->mLocalXform)->SetIdentity();
         WindowMsg ev;
         ev.mType = 0x15;
         ev.mArgs[3].p = &win->mLocalXform;
@@ -1889,27 +1899,27 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
         float cy = (win->mArea.mBottom + win->mArea.mTop) * 0.5f;
         win->mRenderXform = win->mLocalXform;
         float center[3] = { cx, cy, 0.0f };
-        win->mRenderXform.PreTranslateFn(center);
+        ((Mat4*)&win->mRenderXform)->Translate(center);
         RetailWindow* parent = win->mpWinParent;
         if (parent != 0 && parent->mpRenderer == 0) {
-            win->mRenderXform.PostMultiplyFn(&parent->mRenderXform);
+            ((CM*)&win->mRenderXform)->Multiply((float const*)&parent->mRenderXform);
         }
         if (win->mpWinParent == 0) {
             float one[3] = { 1.0f, 1.0f, 1.0f };
             float neg[3] = { -cx, -cy, -0.0f };
-            win->mInvGlobalXform.SetTranslationAndScaleFn(neg, one);
+            ((Mat4*)&win->mInvGlobalXform)->SetScaleTranslate(neg, one);
         } else {
             win->mInvGlobalXform = win->mpWinParent->mInvGlobalXform;
             float neg[3] = { -cx, -cy, -0.0f };
-            win->mInvGlobalXform.PreTranslateFn(neg);
+            ((Mat4*)&win->mInvGlobalXform)->Translate(neg);
         }
         if (win->mInvLocalXform.mType != EA::UTFWin::Transform::kTypeNonInvertible) {
-            win->mInvGlobalXform.PostMultiplyFn(&win->mInvLocalXform);
+            ((CM*)&win->mInvGlobalXform)->Multiply((float const*)&win->mInvLocalXform);
         }
         float halfW = (win->mArea.mRight - win->mArea.mLeft) * 0.5f;
         float halfH = (win->mArea.mBottom - win->mArea.mTop) * 0.5f;
         float halfExtent[3] = { halfW, halfH, 0.0f };
-        win->mInvGlobalXform.PreTranslateFn(halfExtent);
+        ((Mat4*)&win->mInvGlobalXform)->Translate(halfExtent);
         if (win->mRenderXform.mType == EA::UTFWin::Transform::kTypeIdentity)
             win->mRenderXform.mType = EA::UTFWin::Transform::kTypeTranslationAndScale;
         rw::math::fpu::Matrix44Template<float, 0>& m = win->mRenderXform.mTransform;
@@ -1980,13 +1990,13 @@ void RetailWindowMgr::BuildDisplayList(ListNode* out, RetailWindow* w, RebuildIn
     if (info->mLowestDepth > info->mDepth) info->mLowestDepth = info->mDepth;
     if (go) {
         if (w->mStateBits0 & 0x10) {
-            EA::UTFWin::DisplayListEntry* e = AllocDisplayListEntry();
+            EA::UTFWin::DisplayListEntry* e = (EA::UTFWin::DisplayListEntry*)AllocDisplayListEntry();
             {
                 LocalRenderCtxGuard ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
                 ctx.Ptr()->mpRenderableList = &e->mRenderableList;
                 RenderWindow(w, ctx.Ptr());
                 if (e->mRenderableList.mEntryCount == 0 && w->mpRenderer == 0) {
-                    FreeDisplayListEntry(e);
+                    FreeDisplayListEntry((int*)e);
                     w->mpDLEnt = 0;
                 } else {
                     e->mpPrevEntry = w->mpDLEnt;
@@ -2012,7 +2022,7 @@ void RetailWindowMgr::BuildDisplayList(ListNode* out, RetailWindow* w, RebuildIn
             EA::UTFWin::DisplayListEntry* e = w->mpDLEnt;
             if (e != 0) {
                 if (!e->mbReplace || e->mRenderableList.mEntryCount != 0 || e->mpRenderer != 0) {
-                    e = AllocDisplayListEntry();
+                    e = (EA::UTFWin::DisplayListEntry*)AllocDisplayListEntry();
                     e->mpPrevEntry = w->mpDLEnt;
                     e->mbReplace = false;
                     e->mbActive = false;
@@ -2153,8 +2163,8 @@ void RetailWindowMgr::PostMsg(IWindowIface* src, IWindowIface* dst, const Window
 // @ 0x0095aa80
 void RetailWindowMgr::ProcessMessages()
 {
-    AllocWrapper allocA(GetUTFWinAllocator());
-    AllocWrapper allocB(GetUTFWinAllocator());
+    AllocWrapper allocA(GetDefaultAllocator_009512c0());
+    AllocWrapper allocB(GetDefaultAllocator_009512c0());
     MsgList active(allocA);
     MsgList recycled(allocB);
 
@@ -2318,7 +2328,7 @@ bool RetailWindowMgr::SetFocusWindow(IWindowIface* w, ModalCallbackIface* cb)
 void MsgList::Swap(MsgList& other)
 {
     if (mAlloc == other.mAlloc && mAllocFlags == other.mAllocFlags) {
-        EastlListSwap(this, &other);
+        ListUnlink((int*)this, (int*)&other);
         return;
     }
     RawMsgList tmp;
@@ -2326,7 +2336,7 @@ void MsgList::Swap(MsgList& other)
     tmp.mAnchor.mpPrev = &tmp.mAnchor;
     tmp.mAlloc = mAlloc;
     tmp.mAllocFlags = mAllocFlags;
-    tmp.InsertRange(&tmp.mAnchor, MakeIter(mAnchor.mpNext), MakeIter(&mAnchor), 0);
+    ((MsgList*)&tmp)->InsertRange(&tmp.mAnchor, MakeIter(mAnchor.mpNext), MakeIter(&mAnchor), 0);
     AssignFrom(&other);
     other.AssignFrom(reinterpret_cast<MsgList*>(&tmp));
     ListNode* p = tmp.mAnchor.mpNext;
@@ -2379,8 +2389,8 @@ bool RetailWindowMgr::SetMainWindow(IWindowIface* w, char release)
         EA::RectT<float> area;
         area.mLeft = 0.0f;
         area.mTop = 0.0f;
-        area.mRight = mHalfViewportW * g_twoFloat;
-        area.mBottom = mHalfViewportH * g_twoFloat;
+        area.mRight = mHalfViewportW * g_01470f1c;
+        area.mBottom = mHalfViewportH * g_01470f1c;
         iw->SetArea(area);
         for (int i = 0; i < 10; i++)
             SetFocusSlot(i, iw);
@@ -2459,14 +2469,14 @@ static inline void PushBack_b310(ListNode* a, ListNode* n, bool dead)
     n->mpNext = a;
     a->mpPrev = n;
     ListNode* volatile keepP = n;
-    if (dead) FreeDisplayListEntries(reinterpret_cast<ListNode*>(const_cast<ListNode**>(&keepP)));
+    if (dead) FreeDisplayListEntries((DLNode*)(reinterpret_cast<ListNode*>(const_cast<ListNode**>(&keepP))));
     n->mpPrev->mpNext = n;
 }
 
 static inline void SpliceAll_b310(ListNode* dst, ListNode* first, ListNode* last, bool dead)
 {
     ListNode* volatile keepPos = dst;
-    if (dead) FreeDisplayListEntries(reinterpret_cast<ListNode*>(const_cast<ListNode**>(&keepPos)));
+    if (dead) FreeDisplayListEntries((DLNode*)(reinterpret_cast<ListNode*>(const_cast<ListNode**>(&keepPos))));
     if (first != last) {
         ListNode* tail = dst->mpPrev;
         ListNode* lastPrev = last->mpPrev;
@@ -2511,7 +2521,7 @@ void RetailWindowMgr::UpdateVisuals()
                 PopFront_b310(&mInvalidatedWindows.mAnchor);
                 w->mStateBits0 &= 0xef;
                 w->InvalidationListNode::mpPrev = 0;
-                EA::UTFWin::DisplayListEntry* e = AllocDisplayListEntry();
+                EA::UTFWin::DisplayListEntry* e = (EA::UTFWin::DisplayListEntry*)AllocDisplayListEntry();
                 {
                     LocalRenderCtxGuard_b310 ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
                     ctx.Ptr()->mpRenderableList = &e->mRenderableList;
@@ -2673,4 +2683,14 @@ void EA::UTFWin::RenderableListChunk::Swap(EA::UTFWin::RenderableListChunk& othe
         mEntries[n].mpRenderable = ao;
         mEntries[n].mpShader = bo;
     }
+}
+
+namespace EA { namespace UTFWin { class IWindowMgr; }}
+EA::UTFWin::IWindowMgr* gUTFWinManager;  // 0x0166b18c
+namespace EA { namespace UTFWin { extern "C" EA::UTFWin::IWindowMgr* GetManager_00957f30() throw(...); }}
+
+// @ 0x00957f30
+EA::UTFWin::IWindowMgr* EA::UTFWin::GetManager_00957f30()
+{
+    return gUTFWinManager;
 }

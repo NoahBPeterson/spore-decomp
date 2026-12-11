@@ -13,6 +13,13 @@ extern "C" char g_14869bc[];
 #include <float.h>
 #include <new>
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+class cCity;
+struct cSPVector3_s00b2_5c30;
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cCity* GetPlayerCityAtPosition(cSPVector3_s00b2_5c30 const&);  // 0x00b262c0
+};
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -23,9 +30,7 @@ typedef unsigned int       u32;
 struct Vec3 { float x, y, z; };
 struct cGameNounManager_s00e8_ffa0 {
     char* GetObject(int id);                          // 0x00b25f40 (thiscall, ret 4)
-    void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
-cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 namespace SP {
 class cSpatialObjectView {
 public:
@@ -71,7 +76,6 @@ struct cPlaceholderModel {
     char mPad00[0xc];
     int  mKey;                         // +0x0c: noun key looked up by the manager
 };
-extern "C" void* __cdecl SPNewObject(u32 size, const char* name, int a, int b, int c, int d);
 static inline void* VCall0(void* obj, unsigned off)
 {
     return ((void* (__thiscall*)(void*))((void**)(*(void***)obj))[off / 4])(obj);
@@ -79,7 +83,6 @@ static inline void* VCall0(void* obj, unsigned off)
 // ---- items of slice s00e8ffa0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* __cdecl SPNewObject(u32 size, const char* name, int a, int b, int c, int d);
 
 // ---- items of slice s00e972b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cIVisualEffect;
@@ -191,7 +194,7 @@ __declspec(noinline) void* SP::cPlaceholderColonyEditorCursorAttachment::Constru
 SP::cPlaceholderColonyEditorCursorAttachment* SP::cPlaceholderColonyEditorCursorAttachment::MakeView(void* gameData)
 {
     cPlaceholderColonyEditorCursorAttachment* obj =
-        (cPlaceholderColonyEditorCursorAttachment*)SPNewObject(
+        (cPlaceholderColonyEditorCursorAttachment*)operator new[](
             0x34, "Simulator/cPlaceholderColonyEditorCursorAttachmentView", 0, 0, 0, 0);
     if (obj)
         obj = (cPlaceholderColonyEditorCursorAttachment*)obj->Construct();
@@ -217,9 +220,9 @@ void SP::cPlaceholderColonyEditorCursorAttachment::HandleSimulationUpdate_c40(in
         return;
 
     (void)VCall0(this, 0x2c);
-    cGameNounManager_s00e8_ffa0* mgr = NounManager();
+    cGameNounManager_s00e8_ffa0* mgr = (cGameNounManager_s00e8_ffa0*)SP::NounManager();
     cPlaceholderModel* model = (cPlaceholderModel*)VCall0(this, 0x2c);
-    void* noun = mgr->GetObjectByKey(&model->mKey);
+    void* noun = ((::cGameNounManager_s00b2_5c30*)mgr)->GetPlayerCityAtPosition((*(cSPVector3_s00b2_5c30 const*)(&model->mKey)));
     Vec3 c;
     if (noun) {
         c.x = 0.0f;

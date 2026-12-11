@@ -21,6 +21,20 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+struct IP_005c8480;
+struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
+    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+};
+struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
+    void DtorSharedLibVec();  // 0x005c7f10
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_FloatOne;                               // 0x01485720  1.0f
@@ -29,7 +43,7 @@ extern wchar_t gEmptyString16[];                             // 0x01667bac  east
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0 EA::Messaging::RemoveHandler
-char  __cdecl FUN_00807690(void* window, int32_t refresh);    // 0x00807690
+extern "C" char  __cdecl FUN_00807690(void* window, int32_t refresh) throw(...);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
 struct cGrid;
@@ -38,7 +52,6 @@ struct cGameObject {                                          // the caller's ob
     virtual void* v3(uint32_t kind);                          // +0x0c
 };
 struct cSPCreatureBase {
-    void* GetSpeciesProfile();                                // 0x00c0bbd0
 };
 struct cNameProvider {                                        // queried with 0xe9cb8ba
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -48,7 +61,6 @@ struct cNameProvider {                                        // queried with 0x
 };
 struct WString;                                               // eastl::basic_string<wchar_t>
 struct cSpeciesName {
-    void GetUiName(WString* out);                             // 0x004da330
 };
 struct WString {                                              // eastl::basic_string<wchar_t>
     wchar_t* mBegin;                                          // +0x00
@@ -70,7 +82,6 @@ struct cVector18 {                                            // eastl vector li
     void* mBegin;                                             // +0x00
     void* mEnd;                                               // +0x04
     void* mCapacity;                                          // +0x08
-    void Destroy();                                           // 0x005c7f10
 };
 struct cGrid {
     void*    mField00;                                        // +0x00
@@ -205,9 +216,7 @@ struct cRefVector {
     u32*  mBegin;
     u32*  mEnd;
     u32*  mCap;
-    void  Reserve(u32 n);                                  // 0x00d01790
     void* erase(u32* first, u32* last);                    // 0x005c2170
-    void  DoInsert(u32* pos, void** val);                  // 0x005c8480
 };
 struct cU32Vector {
     u32* mBegin;
@@ -218,14 +227,13 @@ struct cU32Vector {
         memcpy(first, last, (u32)((char*)e - (char*)last));
         mEnd -= (last - first);
     }
-    void DoInsertValueI(u32* pos, const u32& val);          // 0x004558a0
     void DoAssign(const int* first, const int* last, u32 n);// 0x004d04f0
     bool empty_00e0a800() const { return mBegin == mEnd; }
     void push_back_00e0a800(u32 v, const u32& ref) {
         if (mEnd < mCap) {
             ::new ((void*)mEnd++) u32(v);
         } else {
-            DoInsertValueI(mEnd, ref);
+            ((SpUIntVector*)this)->DoInsertValue(mEnd, ref);
         }
     }
 };
@@ -271,7 +279,7 @@ struct cPaletteGrid {
     bool AddPages(u32 count); // 0x00e0a680
 };
 void*  __cdecl FUN_00807600(const wchar_t* name, EA::UTFWin::IWindow** out, int flag);
-void   __cdecl FUN_008076f0(void* p);
+extern "C" void   __cdecl FUN_008076f0(void* p) throw(...);
 // ---- items of slice s00e0a4c0 end
 
 // @ 0x00e09b10
@@ -280,10 +288,10 @@ const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
     if (obj != 0) {
         void* creature = obj->v3(0xce9f6639);
         if (creature != 0) {
-            void* profile = ((cSPCreatureBase*)creature)->GetSpeciesProfile();
+            void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
             if (profile != 0) {
                 static WString s_Name;
-                ((cSpeciesName*)profile)->GetUiName(&s_Name);
+                ((SP::cSpeciesProfile*)profile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&s_Name)));
                 return s_Name.mBegin;
             }
         }
@@ -412,7 +420,7 @@ void cGrid::Destroy()
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);
     }
-    ((cVector18*)((char*)this + 0x18))->Destroy();
+    ((VecStub_s005c_7f10*)((char*)this + 0x18))->DtorSharedLibVec();
     if (mField08 != 0) {
         ((cRefObject*)mField08)->Release();
     }
@@ -469,7 +477,7 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
 }
 
 // @ 0x00e0a5c0
-void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx)
+extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx) throw(...)
 {
     if (ecx_this->mHandler != 0) {
         EA::Messaging::Server* h = ecx_this->mHandler;
@@ -495,7 +503,7 @@ void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx)
 }
 
 // @ 0x00e0a640
-void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx)
+extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx) throw(...)
 {
     ecx_this->mPages.erase(ecx_this->mPages.mBegin, ecx_this->mPages.mEnd);
     ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);
@@ -505,7 +513,7 @@ void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx)
 bool cPaletteGrid::AddPages(u32 count)
 {
     cRefVector& pages = mPages;
-    pages.Reserve((u32)(pages.mEnd - pages.mBegin) + count);
+    ((V_00d01790*)&pages)->f((u32)(pages.mEnd - pages.mBegin) + count);
     for (u32 i = 0; i < count; i++) {
         u8* mem = (u8*)operator new[](0x18, "UI/TiledLayout", 0, 0, 0, 0);
         cSPUILayout* layout = 0;
@@ -522,7 +530,7 @@ bool cPaletteGrid::AddPages(u32 count)
                         ((ISlot*)layout)->v04();
                 }
             } else {
-                pages.DoInsert(pages.mEnd, (void**)&local);
+                ((::V_005c8480*)&pages)->f((IP_005c8480*)(pages.mEnd), (*(IP_005c8480 const*)((void**)&local)));
             }
         }
         if (!layout->Init(mKey0C, false, 0x5b598fa))

@@ -37,6 +37,7 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void* FUN_00761c00();  // 0x00761c00
@@ -133,7 +134,7 @@ extern "C" void  TextureMapFindEntry(int* out, void* key);                      
 extern "C" void  TextureMapInsertOrGet(int* out, int* key, int* extra);                     // 0x008338c0
 extern "C" bool  UpdateTextureCounter(void* a1, int a2, void* a3, float a4, float a5);      // 0x00833ba0
 
-void* __cdecl operator new(unsigned int sz, const char* name, int, int, int, int);          // 0x00f473a0
+void* __cdecl operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 template <class T> void* operator new(unsigned int, T* p) { return p; }
 
 typedef int  (__thiscall* cJobReleaseFn)(void*);

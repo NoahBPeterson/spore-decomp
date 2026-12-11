@@ -8,7 +8,7 @@
 typedef int ptrdiff_t;
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 inline void* operator new(size_t, void* p) { return p; }
-void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, name, flags, debugFlags, file, line); }
 void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, size_t offset); // 0x42dee0
@@ -242,7 +242,7 @@ inline cIter FillWrap(void* first, void* last, void* value)
 { void* f = first; return FillImpl(f, last, value); }
 
 // @ 0x00533ce0
-cSwarmObject* CreateSwarmObject(uint32_t param)
+extern "C" cSwarmObject* CreateSwarmObject(uint32_t param) throw(...)
 {
     cSwarmObject* p = new("Swarm", 0, 0, 0, 0) cSwarmObject(param);
     return p;

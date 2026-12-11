@@ -18,6 +18,17 @@
 
 #include <intrin.h>
 #include <string.h>
+struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void FUN_0089cb60(unsigned int);  // 0x0089cb60
+};
+void DynLockDestroy(EA::Thread::Mutex*);  // 0x0094f850
+namespace EA { namespace Thread { class Mutex; } }
+EA::Thread::Mutex* DynLockCreate();  // 0x0094f120
+class RbtNode;
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
+void operator delete[](void*);  // 0x00f47380
 
 #pragma intrinsic(strlen, strcmp)
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd, _InterlockedExchange)
@@ -33,13 +44,10 @@ extern "C" void FUN_0094ee60(); // 0x0094ee60
 extern "C" void FUN_0094eb40(); // 0x0094eb40
 extern "C" void FUN_0094eb50(); // 0x0094eb50
 extern "C" void FUN_0094f0f0(); // 0x0094f0f0
-extern "C" void FUN_0094f120(); // 0x0094f120
-extern "C" void FUN_0094f850(); // 0x0094f850
 extern "C" void FUN_01192e50(); // 0x01192e50 d2i_DHparams
 
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
-void  __cdecl operator_delete__(void*) throw();
 void* __cdecl memcpy_impl(void* dst, const void* src, unsigned n); // 0x011e0744
 
 struct bio_method_st;
@@ -70,8 +78,7 @@ struct RTreeU {
     void* mpRoot;
     void find(void** out, const unsigned* key); // 0x00e5c780
     void erase(void* a, void* b);               // 0x00898b20
-    void DoNukeSubtree(void* node);             // 0x00d3b370
-    void NukeRoot() { DoNukeSubtree(mpRoot); }
+    void NukeRoot() { ((RbtreeMap*)this)->DoNukeSubtree((RbtNode*)mpRoot); }
 };
 
 struct FixedMapOps {
@@ -79,7 +86,6 @@ struct FixedMapOps {
 };
 
 struct FixedVecOps {
-    void resize(unsigned n); // 0x0089cb60
 };
 
 struct StreamSSLSocketCtor {
@@ -156,26 +162,26 @@ extern "C" {
     void*   __cdecl BIO_f_buffer();                                                        // 0x01196970
 
     extern void* g_bioMethodTable;  // 0x0154ec00
-    extern void* g_dh512;           // 0x0166aab0
-    extern void* g_dh1024;          // 0x0166aaac
-    extern unsigned int g_lockArg;  // 0x0143fe18
+    void* g_dh512 = 0;           // 0x0166aab0
+    void* g_dh1024 = 0;          // 0x0166aaac
+    unsigned int g_lockArg = 0xffffffff;  // 0x0143fe18
     extern char  g_szR[];           // 0x0141c53c "r"
     extern char  g_szA[];           // 0x01414a98 "a"
     extern char  g_szAPlus[];       // 0x0143ff20 "a+"
     extern char  g_szRPlus[];       // 0x0143ff1c "r+"
     extern char  g_szW[];           // 0x013ef03c "w"
     extern char  g_szWPlus[];       // 0x0143ff18 "w+"
-    extern char  g_szComma[];       // 0x0143ff10 "','"
+    char g_szComma[] = "','";       // 0x0143ff10 "','"
     extern char  g_szClose[];       // 0x0143ff14 "')"
-    extern char  g_szOpenFmt[];     // 0x0143fef8 "pFileSystem->OpenFile('"
-    extern char  g_szFileName[];    // 0x0143fe48 "..\\..\\UTFNetwork\\UTFSSL\\source\\SSLManager.cpp"
+    char g_szOpenFmt[] = "pFileSystem->OpenFile('";     // 0x0143fef8 "pFileSystem->OpenFile('"
+    char g_szFileName[] = "..\\..\\UTFNetwork\\UTFSSL\\source\\SSLManager.cpp";    // 0x0143fe48 "..\\..\\UTFNetwork\\UTFSSL\\source\\SSLManager.cpp"
     extern char  g_szDNS[];         // 0x0143fe34 "DNS"
-    extern char  g_szSAN[];         // 0x0143fe38 "subjectAltName"
-    extern char  g_szUTFSSL[];      // 0x0143fec8 "UTFSSL/StreamSSLSocket"
-    extern char  g_szUTFUp[];       // 0x0143fee0 "UTF/SSL"
-    extern char  g_szUTFOSSL[];     // 0x0143fee8 "UTF_SSL/OpenSSL"
+    char g_szSAN[] = "subjectAltName";         // 0x0143fe38 "subjectAltName"
+    char g_szUTFSSL[] = "UTFSSL/StreamSSLSocket";      // 0x0143fec8 "UTFSSL/StreamSSLSocket"
+    char g_szUTFUp[] = "UTF/SSL";       // 0x0143fee0 "UTF/SSL"
+    char g_szUTFOSSL[] = "UTF_SSL/OpenSSL";     // 0x0143fee8 "UTF_SSL/OpenSSL"
     extern char  g_szEmpty[];       // 0x013ec47c
-    extern char  g_szCiphers[];     // 0x0143ff2c "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH"
+    char g_szCiphers[] = "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH";     // 0x0143ff2c "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH"
 }
 
 EA::SSL::SSLManager* g_spSSLManager = 0; // 0x0166aaa8
@@ -580,7 +586,7 @@ void __cdecl DynLockDestroy(EA::Thread::Mutex* m)
 {
     if (m != 0) {
         m->~Mutex();
-        operator_delete__(m);
+        operator delete[](m);
     }
 }
 
@@ -739,7 +745,7 @@ int __cdecl THREAD_setup()
 {
     EA::Allocator::ICoreAllocator* alloc = g_spSSLManager->mpCoreAllocator;
     unsigned n = CRYPTO_num_locks();
-    ((FixedVecOps*)&g_spSSLManager->mMutexPtrArray)->resize(n);
+    ((V_0089cb60*)&g_spSSLManager->mMutexPtrArray)->FUN_0089cb60(n);
     for (unsigned i = 0; i < n; ++i) {
         EA::Thread::Mutex* m = (EA::Thread::Mutex*)alloc->Alloc(sizeof(EA::Thread::Mutex), g_szUTFUp, 0, 8, 0);
         EA::Thread::Mutex* r;
@@ -751,9 +757,9 @@ int __cdecl THREAD_setup()
     }
     CRYPTO_set_id_callback((void*)FUN_0094eb40);
     CRYPTO_set_locking_callback((void*)FUN_0094f0f0);
-    CRYPTO_set_dynlock_create_callback((void*)FUN_0094f120);
+    CRYPTO_set_dynlock_create_callback((void*)&DynLockCreate);
     CRYPTO_set_dynlock_lock_callback((void*)FUN_0094eb50);
-    CRYPTO_set_dynlock_destroy_callback((void*)FUN_0094f850);
+    CRYPTO_set_dynlock_destroy_callback((void*)&DynLockDestroy);
     return 1;
 }
 
@@ -764,11 +770,11 @@ void* __fastcall SSLManager_DeletingDtor(EA::SSL::SSLManager* self, int, char fl
     SSLManager_Shutdown(self);
     EA::Thread::Mutex** p = self->mMutexPtrArray.mpBegin;
     if (p != 0 && p != self->mMutexPtrArray.mpPoolBegin)
-        operator_delete__(p);
+        operator delete[](p);
     ((RTreeU*)self->mNameToSessionMap)->NukeRoot();
     self->mMutex.~Mutex();
     if (flags & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 
@@ -982,3 +988,13 @@ ssl_st* SSL_new(ssl_ctx_st* ctx)
     ERR_put_error(0x14, 0xba, 0x41, 0, 0);
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_szEmpty[4]; }  // 0x013ec47c
+extern "C" char g_szW[40] = { 119, 0, 0, 0, 37, 108, 115, 46, 98, 108, 111, 99, 107, 115, 0, 0, 115, 112, 111, 114, 101, 108, 105, 99, 105, 111, 117, 115, 46, 114, 97, 119, 0, 0, 0, 0, 119, 98, 0, 0 };  // 0x013ef03c
+extern "C" char g_szA[120] = { 97, 0, 0, 0, 0, 0, 0, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 127, 67, 0, 0, 0, 0, 0, 0, -16, 127, -1, -1, 127, 127, 0, 0, 0, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 127, 67, 0, 0, 0, 0, 0, 0, -16, 127, -1, -1, -1, -1, -1, -1, -1, 127 };  // 0x01414a98
+extern "C" char g_szDNS[] = "DNS";  // 0x0143fe34
+extern "C" char g_szClose[4] = { 39, 41, 0, 0 };  // 0x0143ff14
+extern "C" char g_szWPlus[4] = { 119, 43, 0, 0 };  // 0x0143ff18
+extern "C" char g_szRPlus[4] = { 114, 43, 0, 0 };  // 0x0143ff1c
+extern "C" char g_szAPlus[4] = { 97, 43, 0, 0 };  // 0x0143ff20

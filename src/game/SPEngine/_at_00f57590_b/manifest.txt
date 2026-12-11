@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00f57590_b.cpp  ?SetCloudGlobal@@YAXHH@Z  00f58230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

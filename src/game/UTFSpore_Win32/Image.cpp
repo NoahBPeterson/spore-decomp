@@ -7,6 +7,10 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include <intrin.h>
 #include <xmmintrin.h>
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
 
 // ---- items of slice s009579f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -15,7 +19,6 @@ typedef unsigned char  uchar;
 int  __cdecl EA_atexit(void*);                       // 0x011E07EF atexit
 struct Ext {
     void* ctor(int, int);                                    // 0x009222A0 Mutex::Mutex
-    int   Lock(const void*);                                 // 0x009221B0 Mutex::Lock
     void  tp3(float* out, const float* in);                  // 0x0095EEB0 TransformPoint3
     void  tp4(float* out, const float* in);                  // 0x0095F1C0 TransformPoint4
     void  bb80(void*);                                       // 0x0095BB80
@@ -67,14 +70,13 @@ struct SimpleVec {
     unsigned* begin;
     unsigned* end;
     unsigned* cap;
-    void DoInsertValue(unsigned* pos, const unsigned& v);  // 0x004558A0
     void push_back(const unsigned& v) {
         if (end < cap) {
             unsigned* p = end;
             end = p + 1;
             if (p) *p = v;
         } else {
-            DoInsertValue(end, v);
+            ((SpUIntVector*)this)->DoInsertValue(end, v);
         }
     }
 };
@@ -118,20 +120,19 @@ void* __cdecl GetGlobalImageTable()
 // @ 0x00957bb0
 void ImageTable::Add(void* obj, uchar k)
 {
-    ((Ext*)this)->Lock(g_14405d0);
+    ((EA::Thread::Mutex*)this)->Lock((*(unsigned int const*)(g_14405d0)));
     ((SimpleVec*)&begin)->push_back((unsigned)obj + (unsigned)k);
     ((VTab*)obj)->v00();
     Mutex_Unlock(this);
 }
 
 // @ 0x00957c20
-void __cdecl Fn00957c20(int a, int b)
+extern "C" void __cdecl Fn00957c20(int a, int b) throw(...)
 {
     ((ImageTable*)GetGlobalImageTable())->Add((void*)a, (uchar)b);
 }
 
 extern "C" void* __cdecl FPMemCopy(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);                  // 0x00f47380
 
 // A texture entry is a tagged pointer: bit 0 picks which of the two virtuals runs before Release.
 struct PendingEntry {
@@ -166,7 +167,7 @@ char __fastcall Fn00957c40(void* self)
     snap.mVec.mpEnd = snap.mBuffer;
     snap.mVec.mpCapacity = snap.mBuffer + 64;
     snap.mVec.mpFixedBuffer = snap.mBuffer;
-    ((Ext*)self)->Lock(g_14405d0);
+    ((EA::Thread::Mutex*)self)->Lock((*(unsigned int const*)(g_14405d0)));
     ImageTable* table = (ImageTable*)self;
     if (table->begin != table->end) {
         snap.mVec.AssignRange(table->begin, table->end, snap.mAllocator);
@@ -189,7 +190,7 @@ char __fastcall Fn00957c40(void* self)
     }
     char result = (it != itEnd);
     if (snap.mVec.mpBegin && snap.mVec.mpBegin != snap.mVec.mpFixedBuffer)
-        EASTL_allocator_deallocate(snap.mVec.mpBegin);
+        operator delete[](snap.mVec.mpBegin);
     return result;
 }
 
@@ -198,3 +199,6 @@ void __cdecl ProcessPendingTextures()
 {
     Fn00957c40(GetGlobalImageTable());
 }
+
+// globals this file uses, with the values the game starts with
+ImageTable g_imageTable_166b140;  // 0x0166b140

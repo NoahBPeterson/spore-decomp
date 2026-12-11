@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPGonzago/_at_00c20000.cpp  ?f_00c29880@@YAMPBUVec3_s00c289b0@@000M@Z  00c29880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c20000.cpp  _f_00c29880  00c29880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

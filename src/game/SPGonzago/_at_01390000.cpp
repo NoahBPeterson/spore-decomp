@@ -17,6 +17,9 @@ extern "C" char g_16ca400[];
 #include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int atexit(void (__cdecl*)());
@@ -32,7 +35,7 @@ float g_pfo_054 = 0.0f;           // 0x16dc054
 float g_pfo_058 = 0.0f;           // 0x16dc058
 float g_pfo_05c = 0.0f;           // 0x16dc05c
 extern float g_pfo_out[15];       // 0x16dc060
-extern float g_ring_0;            // 0x16dba24
+extern "C" float g_ring_0;            // 0x16dba24
 float g_ring_1 = 0.0f;            // 0x16dba28
 float g_ring_2 = 0.0f;            // 0x16dba30
 float g_ring_3 = 0.0f;            // 0x16dba34
@@ -42,7 +45,7 @@ float g_ring_6 = 0.0f;            // 0x16dba48
 float g_ring_7 = 0.0f;            // 0x16dba4c
 float g_ring_8 = 0.0f;            // 0x16dba54
 float g_ring_9 = 0.0f;            // 0x16dba58
-extern float g_ang_0;             // 0x16dc0d4
+extern "C" float g_ang_0;             // 0x16dc0d4
 float g_ang_1 = 0.0f;             // 0x16dc0d8
 float g_ang_2 = 0.0f;             // 0x16dc0dc
 float g_ang_3 = 0.0f;             // 0x16dc0e0
@@ -68,8 +71,6 @@ struct PropDesc {
 extern PropDesc g_props_e870[2];    // 0x15b6a80  (stride 0x3c)
 
 // per-descriptor handlers stored by PropTableInit_e870 (f20..f38)
-void FUN_00572810();
-void FUN_00675ca0();
 
 // a bound member-function slot: the code pointer and a this-adjust of 0
 struct Single_s01390c90 { void FUN_00803000(); };            // 0x803000
@@ -80,7 +81,7 @@ struct Bound_s01390c90 {
     Bound_s01390c90() {}
     Bound_s01390c90(SingleFn_s01390c90 f) { adj = 0; fn = f; }
 };
-extern Bound_s01390c90 g_16c9b8c;                           // 0x16c9b8c
+Bound_s01390c90 g_16c9b8c;                           // 0x16c9b8c
 
 // @ 0x01390c90
 void init_16c9b8c()
@@ -317,19 +318,37 @@ void PropTableInit_e870()
     PropDesc d;
     d.name = "mKillerPoliticalID"; d.hash = 0xb3f2c2a7u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseULong;
     d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00675ca0;
+    d.f38 = (void*)&Simulator::ToXmlUint32;
     d.offset = 0u;
     g_props_e870[0] = d;
 
     d.name = "mRemainingTime"; d.hash = 0xa3f2c2a8u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseULong;
     d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00675ca0;
+    d.f38 = (void*)&Simulator::ToXmlUint32;
     d.offset = 4u;
     g_props_e870[1] = d;
 }
+
+// globals this file uses, with the values the game starts with
+PropDesc g_props_e870[2];  // 0x015b6a80
+Pair_s01390cb0 g_16c9b94;  // 0x016c9b94
+extern "C" { char g_16ca3d4[4]; }  // 0x016ca3d4
+extern "C" { char g_16ca3d8[4]; }  // 0x016ca3d8
+extern "C" { char g_16ca3dc[4]; }  // 0x016ca3dc
+extern "C" { char g_16ca3e0[4]; }  // 0x016ca3e0
+extern "C" { char g_16ca3e4[4]; }  // 0x016ca3e4
+extern "C" { char g_16ca3e8[4]; }  // 0x016ca3e8
+extern "C" { char g_16ca3ec[4]; }  // 0x016ca3ec
+extern "C" { char g_16ca3f0[4]; }  // 0x016ca3f0
+extern "C" { char g_16ca3f4[4]; }  // 0x016ca3f4
+extern "C" { char g_16ca3f8[4]; }  // 0x016ca3f8
+extern "C" { char g_16ca3fc[4]; }  // 0x016ca3fc
+extern "C" { char g_16ca400[4]; }  // 0x016ca400
+TerrainLayerRef g16d6d30[16];  // 0x016d6d30
+TerrainLayerRef g16d6d70[16];  // 0x016d6d70

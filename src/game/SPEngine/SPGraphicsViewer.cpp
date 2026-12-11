@@ -20,6 +20,17 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+struct Mat4 {  // defined in SPEngine/_at_007c2ab0_b.cpp
+    void CopyMat4(Mat4 const*);  // 0x007c3b70
+};
+void operator delete[](void*);  // 0x00f47380
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+struct Mat44 {  // defined in SPEngine/_at_00770000.cpp
+    void assignTo(Mat44*) const;  // 0x007779e0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 
@@ -41,9 +52,8 @@ extern void* g_defaultZBufferRaster;         // 0x015d083c
 static const float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
 float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
-extern uint8_t g_forceAspect;                // 0x0153c988
+extern "C" uint8_t g_forceAspect;                // 0x0153c988
 
-extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 extern "C" float tanf(float);
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
@@ -53,9 +63,7 @@ extern "C" void  _ReadWriteBarrier(void);
 // ---- Local helpers and retail-vtable views
 
 struct CameraOps : public Camera {
-    void  AssignTo(void* out);                   // 0x007779e0
     int   Check();                               // 0x011f3f20
-    void  SetTexture(void* t);                   // 0x007c3b70
     void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
 };
 
@@ -80,8 +88,8 @@ struct Renderer {
     virtual void v1c();
     virtual void v20(int pageID, int allocID, EA::RectT<int>* out);
 };
-extern Renderer* GetRenderer();          // 0x0067dda0
-struct Basis3 { void Build(void* owner); };  // 0x006b9440
+extern "C" Renderer* GraphicsSystem_0067dda0() throw(...);          // 0x0067dda0
+struct Basis3 { };  // 0x006b9440
 
 // ---- Havok / Physics local types (no clean header or /Od codegen sensitive)
 #pragma pack(push, 4)
@@ -503,7 +511,7 @@ void SP::cViewer::GetTransform(cSPTransform*) const
 {}
 
 // @ 0x007c4180
-void FUN_007c4180(void* a, void* b, void* c)
+extern "C" void FUN_007c4180(void* a, void* b, void* c) throw(...)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007c42a0
@@ -608,11 +616,11 @@ void SP::cViewer::SetFarClip(float a)
 // @ 0x007c4be0
 __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID const & id, bool setViewport)
 {
-    Renderer* r = GetRenderer();
+    Renderer* r = GraphicsSystem_0067dda0();
     mCamera->m_raster[0] = r->v18(id.mPageID, id.mAllocID);
     if (setViewport) {
         EA::RectT<int> rect;
-        Renderer* r2 = GetRenderer();
+        Renderer* r2 = GraphicsSystem_0067dda0();
         r2->v20(id.mPageID, id.mAllocID, &rect);
         SetViewport(rect);
     }
@@ -635,7 +643,7 @@ __declspec(noinline) void SP::cViewer::SetTransform(cSPMatrix4 const & transform
 // @ 0x007c4d00
 __declspec(noinline) void cViewerOps::SetBasisPtr(void* basis)
 {
-    ((Basis3*)basis)->Build(this);
+    ((BasisM*)basis)->Build((float*)this);
     SetTransform(mCameraToWorldTransform);
 }
 
@@ -657,7 +665,7 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
     mCamera = (Camera*)DefaultCameraInit_00761380();
     if (mCamera == 0) return false;
     if (mShaderDataRT == 0) {
-        mShaderDataRT = (cShaderDataRenderType*)EANew(8, "Graphics", 0, 0, 0, 0);
+        mShaderDataRT = (cShaderDataRenderType*)operator new[](8, "Graphics", 0, 0, 0, 0);
         mShaderDataRT->mRenderType = (unsigned int)-1;
         mShaderDataRT->mVariantType = 0xff;
     }
@@ -753,8 +761,8 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
     mCamera->m_viewOffset.y = sc->m_viewOffset.y;
 
     char local[0x40];
-    ((CameraOps*)sc)->AssignTo(local);
-    ((CameraOps*)mCamera)->SetTexture(local);
+    ((Mat44*)sc)->assignTo((Mat44*)local);
+    ((::Mat4*)mCamera)->CopyMat4((Mat4 const*)local);
 
     float* dstC2W = &mCameraToWorldTransform.xAxis.x;
     const float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
@@ -803,3 +811,80 @@ __declspec(noinline) void cViewerOps::CopyFromViewer(cViewerOps* src)
     d->m_recipViewWindow.y = 1.0f / vy;
     UpdateTransformsInternal();
 }
+
+// Render-state globals the viewer teardown resets (names by address; roles from the code below).
+extern cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
+extern int g_16f8a38;                     // 0x016f8a38 soft-state dirty flags
+extern int g_16f9110;                     // 0x016f9110 soft-state dirty flags
+void __cdecl FUN_00f47410(void*);         // 0x00f47410 (frees a Camera)
+
+// @ 0x007c3ba0
+bool SP::cViewer::Shutdown()
+{
+    if (mShaderDataRT != 0) {
+        if (g_16f6dac == mShaderDataRT) {
+            g_16f8a38 = g_16f8a38 | 2;
+            g_16f9110 = g_16f9110 | 8;
+            g_16f6dac = 0;
+        }
+        operator delete[](mShaderDataRT);
+        mShaderDataRT = 0;
+    }
+    if (mCamera != 0) {
+        FUN_00f47410(mCamera);
+        mCamera = 0;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x007c3c10
+void SP::cViewer::EndUpdate() const
+{
+    mCamera->EndUpdate();
+}
+
+// @ 0x007c3c20
+void SP::cViewer::SetClearColor(cSPColorRGBA const& color)
+{
+    mClearColor = color;
+}
+
+// @ 0x007c3c50
+void SP::cViewer::Clear(unsigned int clearFlags) const
+{
+    int flags = 0;
+    if ((clearFlags & kClearColor) != 0)
+        flags = kClearColor;
+    if ((clearFlags & kClearZ) != 0)
+        flags = flags | kClearZ;
+    if ((clearFlags & kClearStencil) != 0)
+        flags = flags | kClearStencil;
+    mCamera->Clear((RwRGBARealTag const*)&mClearColor, flags);
+}
+
+// @ 0x007c3cb0
+void SP::cViewer::SetRaster(rw::graphics::Raster* raster)
+{
+    mCamera->m_raster[0] = raster;
+}
+
+// @ 0x007c3cc0
+void SP::cViewer::SetDepthRaster(rw::graphics::Raster* raster)
+{
+    mCamera->m_zbuffer = raster;
+}
+
+// @ 0x007c3ce0
+void SP::cViewer::SetRenderType(int renderType, int variation)
+{
+    mRenderType = renderType;
+    mRenderTypeVariation = variation;
+}
+
+// globals this file uses, with the values the game starts with
+float g_clearColorR = 0.0f;  // 0x01635db8
+float g_clearColorG = 0.0f;  // 0x01635dbc
+float g_clearColorB = 0.0f;  // 0x01635dc0
+float g_clearColorA = 0.0f;  // 0x01635dc4
+extern "C" uint8_t g_forceAspect = 1;  // 0x0153c988

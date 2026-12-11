@@ -7,6 +7,14 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Internet {
+struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
+    unsigned int GetPort();  // 0x0094a4a0
+}; } }
+struct URL_s0094_bb50 {  // defined in UTFSpore_Win32/URL.cpp
+    bool FUN_0094bb50(char*, char*);  // 0x0094bb50
+};
 __int64 GetTime64();  // 0x00941bb0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 bool Sockets_IPIsValid(char const*);  // 0x0094c190
@@ -16,10 +24,10 @@ unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
 
 // Retail globals and external helpers (address in comment)
 extern "C" char gEmptyString16[];                                   // 0x01667bac (?gEmptyString16@eastl@@3PA_WA)
-extern "C" char gEmptyString16End[];                                // 0x01667bad
+extern "C" char g_1667bad[];                                // 0x01667bad
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
-extern "C" char gAllocatorTag[];                                    // 0x013ebb38 ("Simulator")
+extern "C" char kEastlAllocFile[];                                    // 0x013ebb38 ("Simulator")
 extern "C" char gAllocatorFile[] = "EASTL";                                   // 0x013f2150
 
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
@@ -43,8 +51,7 @@ extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d
 const char* __cdecl HeaderFieldToFieldString(int field);
 __int64 __cdecl ParseInt64(const char* s, int, int);
 
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0
-void  __cdecl operator_delete__(void*) throw();                                     // 0x00f47380
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 unsigned kTimeoutForever = 0xffffffff;                                    // 0x0143f214 (-1)
 extern const int kSleepTime;                                        // 0x0143f218
@@ -78,7 +85,7 @@ struct String8 {
     void appendFixed(const char* first, const char* last);          // 0x0060a150
 
     char* Allocate(unsigned capacity) {
-        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, gAllocatorTag, 0xd1));
+        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, kEastlAllocFile, 0xd1));
     }
     void Deallocate() {
         if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPool)
@@ -124,11 +131,11 @@ struct TempServerString {
         unsigned n = static_cast<unsigned>(last - first);
         unsigned n1 = n + 1;
         if (n1 > 1) {
-            mpBegin = static_cast<char*>(operator new(n1, gAllocatorTag, 0, 0, gAllocatorFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new(n1, kEastlAllocFile, 0, 0, gAllocatorFile, 0xd1));
             mpCapacity = n1 + mpBegin;
         } else {
             mpBegin = gEmptyString16;
-            mpCapacity = gEmptyString16End;
+            mpCapacity = g_1667bad;
         }
         char* ptr = mpBegin;
         MemMoveImpl(ptr, first, n);
@@ -137,7 +144,7 @@ struct TempServerString {
     }
     __forceinline ~TempServerString() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -180,7 +187,7 @@ struct FixedString {
     void Destroy() {
         char* b = mpBegin;
         if (static_cast<int>(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
-            operator_delete__(b);
+            operator delete[](b);
     }
     void assign(const char* first, const char* last);               // 0x0060a2c0
     void append(const char* first, const char* last);               // 0x0060a150
@@ -204,11 +211,11 @@ struct EmptyString8 : RawString8 {
     EmptyString8() {
         mpBegin = gEmptyString16;
         mpEnd = gEmptyString16;
-        mpCapacity = gEmptyString16End;
+        mpCapacity = g_1667bad;
     }
     void Destroy() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -344,7 +351,7 @@ static __forceinline void EraseJobBefore(JobNode* pos) {
         n->mData.mpResponse.mpObject->ReleaseAndDestroy();
     if (n->mData.mpRequest.mpObject)
         n->mData.mpRequest.mpObject->ReleaseAndDestroy();
-    operator_delete__(n);
+    operator delete[](n);
 }
 
 struct Job {
@@ -378,7 +385,7 @@ struct HeaderVector {
         destroy(this, mpBegin, mpEnd);
         Job* b = mpBegin;
         if (b != 0 && b != mpSelf)
-            operator_delete__(b);
+            operator delete[](b);
     }
     bool FindHeader(const char* name, void* out, int index);        // 0x00942050
     bool FindHeaderByField(int field, void* out, int index);        // 0x009420e0
@@ -417,9 +424,7 @@ struct RetailURL {
     void SetURL(const char* url, int force);                        // 0x0094a6a0
     eastl::RawString8* GetPart(int which);                          // 0x0094baf0
     int GetScheme();                                                // 0x0094baa0
-    int GetPort();                                                  // 0x0094a4a0
     void* GetAccessor();                                            // 0x0097e850
-    void ResolveRedirectURL(const char* location, char* out) throw();     // 0x0094bb50
 };
 
 struct RetailHTTPRequestHeaderChecker {
@@ -1292,12 +1297,12 @@ bool HTTPClientImpl::ConnectToServer(RetailWorkerThreadInfo* wti)
 
     eastl::RawString8* part = job->Request()->mSource.GetPart(3);
     eastl::TempServerString host(part->mpBegin, part->mpEnd);
-    unsigned short port = static_cast<unsigned short>(job->Request()->mSource.GetPort());
+    unsigned short port = static_cast<unsigned short>(((EA::Internet::URL_s0094_9cc0*)&job->Request()->mSource)->GetPort());
     RetailURL* u2 = &job->Request()->mSource;
     int proto;
     if (u2->GetScheme() == 3)
         proto = 2;
-    else if (u2->GetScheme() == 2 || u2->GetPort() != 0x1bb)
+    else if (u2->GetScheme() == 2 || ((EA::Internet::URL_s0094_9cc0*)u2)->GetPort() != 0x1bb)
         proto = 1;
     else
         proto = 2;
@@ -1413,10 +1418,10 @@ void __stdcall HeaderDestroyRange(Job* first, Job* last)
     for (; first < last; ++first) {
         char* b = first->second.mpBegin;
         if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
-            operator_delete__(b);
+            operator delete[](b);
         char* a = first->first.mpBegin;
         if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
-            operator_delete__(a);
+            operator delete[](a);
     }
 }
 
@@ -1428,7 +1433,7 @@ void __fastcall ListDestroy(JobNode* head)
         JobNode* next = n->mpNext;
         ReleaseRefCountedObj(n->mData.mpResponse.mpObject);
         ReleaseRefCountedObj(n->mData.mpRequest.mpObject);
-        operator_delete__(n);
+        operator delete[](n);
         n = next;
     }
 }
@@ -1440,10 +1445,10 @@ Job* HeaderDestroyRangeDst(Job* first, Job* last, Job* dst)
         do {
             char* b = first->second.mpBegin;
             if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
-                operator_delete__(b);
+                operator delete[](b);
             char* a = first->first.mpBegin;
             if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
-                operator_delete__(a);
+                operator delete[](a);
             ++first;
             ++dst;
         } while (first != last);
@@ -1753,9 +1758,9 @@ bool HTTPClientImpl::Shutdown()
             Pump(WorkerInfo()->mpSocket);
             WorkerInfo()->mpSocket->Release();
         }
-        operator_delete__(mpReadBuffer);
+        operator delete[](mpReadBuffer);
         if (mpWriteBuffer)
-            operator_delete__(mpWriteBuffer);
+            operator delete[](mpWriteBuffer);
         mbInitialized = false;
         mutex->Unlock();
     }
@@ -1800,9 +1805,9 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
         s.append("http://", "http://" + 7);
         eastl::RawString8* part = req->mSource.GetPart(3);
         s.append(part->mpBegin, StrEnd(part->mpBegin));
-        if (req->mSource.GetPort() != 0) {
+        if (((EA::Internet::URL_s0094_9cc0*)&req->mSource)->GetPort() != 0) {
             char buf[20];
-            _ultoa(req->mSource.GetPort(), buf, 10);
+            _ultoa(((EA::Internet::URL_s0094_9cc0*)&req->mSource)->GetPort(), buf, 10);
             s.append(':');
             s.append(buf, StrEnd(buf));
         }
@@ -1897,16 +1902,16 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
         }
         int n = ReadResponseLine(wti, mpReadBuffer + consumed, static_cast<int>(mnReadBufferSize) - consumed - 2, 0);
         if (n < 0) {
-            if (name.mpBegin) operator_delete__(name.mpBegin);
-            if (value.mpBegin) operator_delete__(value.mpBegin);
+            if (name.mpBegin) operator delete[](name.mpBegin);
+            if (value.mpBegin) operator delete[](value.mpBegin);
             return false;
         }
         n += consumed;
         if (n == static_cast<int>(mnReadBufferSize) - 2 && mpReadBuffer[n - 1] != '\n') {
             consumed = ReadResponseLine(wti, mpReadBuffer + n, 2, 0);
             if (consumed < 0) {
-                if (name.mpBegin) operator_delete__(name.mpBegin);
-                if (value.mpBegin) operator_delete__(value.mpBegin);
+                if (name.mpBegin) operator delete[](name.mpBegin);
+                if (value.mpBegin) operator delete[](value.mpBegin);
                 return false;
             }
             n += consumed;
@@ -1953,8 +1958,8 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
         }
         firstField = false;
         if (lineLen == 0 || wti->mbCancelCurrent || wti->mbShouldQuit) {
-            if (name.mpBegin) operator_delete__(name.mpBegin);
-            if (value.mpBegin) operator_delete__(value.mpBegin);
+            if (name.mpBegin) operator delete[](name.mpBegin);
+            if (value.mpBegin) operator delete[](value.mpBegin);
             return true;
         }
     }
@@ -1981,9 +1986,9 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
             if (IsRelativeURL(loc)) {
                 RedirURLString s(*static_cast<const RedirURLString*>(job->Request()->mSource.GetAccessor()));
                 char* b = s.mpBegin;
-                job->Request()->mSource.ResolveRedirectURL(loc, b);
+                ((URL_s0094_bb50*)&job->Request()->mSource)->FUN_0094bb50((char*)loc, b);
                 if ((s.mpCapacity - b) > 1 && b)
-                    operator_delete__(b);
+                    operator delete[](b);
             } else {
                 job->Request()->mSource.SetURL(loc, 1);
             }
@@ -2084,7 +2089,7 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
     eastl::RawString8 s;
     s.mpBegin = gEmptyString16;
     s.mpEnd = gEmptyString16;
-    s.mpCapacity = gEmptyString16End;
+    s.mpCapacity = g_1667bad;
 
     if (bodyStream->GetContentType(&s)) {
         req->mRequestHeaders.AddHeaderPtr(0x2a, &s);
@@ -2200,7 +2205,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
                 node->mData.mpResponse.mpObject->ReleaseAndDestroy();
             if (node->mData.mpRequest.mpObject)
                 node->mData.mpRequest.mpObject->ReleaseAndDestroy();
-            operator_delete__(node);
+            operator delete[](node);
         }
         info->mpCurrentJob = &job;
 
@@ -2431,7 +2436,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     info->msCurrentServer.Destroy();
     if (info->mpOwner)
         info->mpOwner->Release();
-    operator_delete__(info);
+    operator delete[](info);
     pMutex->Unlock();
     return 0;
 }
@@ -2520,3 +2525,7 @@ unsigned HTTPClientImpl::AddNewJob(RetailHTTPRequest* req, void* customData, boo
     CreateWorkerThreadIfNeeded();
     return id;
 }
+
+// globals this file uses, with the values the game starts with
+char kIID_SockQI[145];  // 0x0164c507
+char gLogBuffer[176];  // 0x0166a9d8

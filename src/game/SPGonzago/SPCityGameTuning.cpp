@@ -6,15 +6,19 @@
 #include <math.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "SP/Accessor.h"
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
 
 // ---- items of slice s00cef050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace App {
 struct Property {
     char     pad_0[0x12];
     uint16_t mnType;                 // +0x12
-    float*   GetValueFloat();        // 0x0041EA70
-    int*     GetValueInt32();        // 0x0041E990
-    uint32_t* GetValueUInt32();      // 0x0041EA00
 };
 }
 namespace App {
@@ -51,7 +55,7 @@ virtual void v11();
 };
 }
 namespace SP {
-bool GetPropertyAsVector3(App::PropertyList* pList, uint32_t id, void* pValue);       // 0x006A1110
+extern "C" bool GetPropertyAsVector3(App::PropertyList* pList, uint32_t id, void* pValue) throw(...);       // 0x006A1110
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(App::PropertyList* pList, uint32_t id, uint32_t* pValue); // 0x006A12A0
@@ -61,7 +65,7 @@ inline bool GetPropertyAsFloat(App::PropertyList* pList, uint32_t id, float& val
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(id, pProp) && pProp->mnType == 0xd) {
-        value = *pProp->GetValueFloat();
+        value = *((EA::Variant*)pProp)->GetFloat();
         return true;
     }
     return false;
@@ -72,7 +76,7 @@ inline bool GetPropertyAsInt(App::PropertyList* pList, uint32_t id, int& value)
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(id, pProp) && pProp->mnType == 9) {
-        value = *pProp->GetValueInt32();
+        value = *((EA::Variant*)pProp)->GetInt();
         return true;
     }
     return false;
@@ -83,7 +87,7 @@ inline bool GetPropertyAsUInt(App::PropertyList* pList, uint32_t id, uint32_t& v
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(id, pProp) && pProp->mnType == 0xa) {
-        value = *pProp->GetValueUInt32();
+        value = *((EA::Variant*)pProp)->GetUint32();
         return true;
     }
     return false;
@@ -240,7 +244,6 @@ namespace SP {
 class cCityGameTuning;   // fwd
 }
 namespace SP {
-App::PropertyManager* PropertyManager();   // 0x0067DE30
 }
 // ---- items of slice s00cef050 end
 
@@ -273,7 +276,7 @@ namespace SP {
 void cCityGameTuning::Init()
 {
     AutoRefCount<App::PropertyList> pList;
-    if (!PropertyManager()->GetPropertyList(0xb6a5c63d, pList.AsPointerRef()))
+    if (!((App::PropertyManager*)SP::PropertyManager())->GetPropertyList(0xb6a5c63d, pList.AsPointerRef()))
         return;
     float v;   // single stale stack slot the original reuses for both scaled reads below
     {
@@ -441,7 +444,7 @@ void cCityGameTuning::Init()
 void cCityGameTuning_s00cf_0cf0::FUN_00cf0cf0()
 {
     App::PropertyList* pList = 0;
-    App::PropertyManager* mgr = SP::PropertyManager();
+    App::PropertyManager* mgr = (App::PropertyManager*)SP::PropertyManager();
     if (pList) {
         App::PropertyList* pTemp = pList;
         pList = 0;

@@ -16,6 +16,7 @@
 #include "SP/cString.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -106,7 +107,6 @@ struct Property {
   uint32_t pad00[4];
   uint16_t pad10;
   int16_t mnType;  // +0x12
-  uint32_t* GetValueUInt32();  // 0x0041ea00
 };
 }
 namespace SP {
@@ -127,13 +127,12 @@ class cPropertyManager_s005f_e1d0 {
 };
 }
 namespace SP {
-cPropertyManager_s005f_e1d0* PropertyManager();  // 0x0067de30
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut) throw(...);                  // 0x006a1250
 }
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut);             // 0x006a1360
+extern "C" bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut) throw(...);             // 0x006a1360
 }
 namespace SP {
 bool GetPropertyArrayText(cPropertyList_s005f_e1d0* list, uint32_t id, int* pCount, cLocalizedEntry** pArray);  // 0x006a0ae0
@@ -142,7 +141,7 @@ namespace SP {
 inline bool GetPropertyUInt32(cPropertyList_s005f_e1d0* list, uint32_t id, uint32_t& value) {
   Property* prop;
   if (list && list->GetProperty(id, prop) && prop->mnType == 10) {
-    value = *prop->GetValueUInt32();
+    value = *((EA::Variant*)prop)->GetUint32();
     return true;
   }
   return false;
@@ -179,14 +178,14 @@ void cSPUICredits_s005f_e1d0::LoadNamesFromProp()
 {
   mCreditNamesProperties.Reset();
   mCreditNames = 0;
-  cPropertyManager_s005f_e1d0* pm = PropertyManager();
+  cPropertyManager_s005f_e1d0* pm = (cPropertyManager_s005f_e1d0*)SP::PropertyManager();
   mCreditNamesProperties.Reset();
   pm->GetPropertyList(mPropertyID, 0x9a76ea1a, mCreditNamesProperties);
   GetPropertyUInt32(mCreditNamesProperties, 0x77384c4, mScrollSpeed);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe364, mLineSpacing);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe376, mFadeTime);
-  GetPropertyAsKey(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
-  GetPropertyAsKey(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
+  GetPropertyAsKey_006a1250(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
+  GetPropertyAsKey_006a1250(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
   GetPropertyAsText(mCreditNamesProperties, 0x7a55691, &mTitle);
   GetPropertyArrayText(mCreditNamesProperties, 0x463d294, &mNumCreditNames, &mCreditNames);
 }

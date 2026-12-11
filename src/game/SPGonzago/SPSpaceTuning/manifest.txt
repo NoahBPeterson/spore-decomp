@@ -9,3 +9,4 @@
 ../src/game/SPGonzago/SPSpaceTuning.cpp  ?ScalarDeletingDestructor@cTuningEntrySet@SP@@QAEPAXE@Z  01041110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTuning.cpp  ?OnMessage@ShaderMsgHandler@@QAE_NHPAX@Z  01041b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTuning.cpp  ?Init@cSpaceRelationshipTuning_s0104_09b0@SP@@QAEXXZ  01041090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTuning.cpp  _GetSpaceRelationshipTuning  010407c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

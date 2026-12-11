@@ -39,6 +39,7 @@ extern float g_f1569648;   // 0x01569648
 #include <intrin.h>
 #include <stddef.h>
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
 int FUN_00921340(unsigned int);  // 0x00921340
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0

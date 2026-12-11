@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_010fadd0_b.cpp  _hkAgentNnMachine_InvalidateTimInAgent  010fba10  /O2 /MD /Gy /TP /vc71 /Isrc/game/include

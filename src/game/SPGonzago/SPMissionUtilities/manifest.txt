@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPMissionUtilities.cpp  ?FUN_00fefbb0@@YAXPAX0HII@Z  00fefbb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPMissionUtilities.cpp  ?AddInfectedAnimalsToHerd@@YAXPAX0HII@Z  00fefbb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

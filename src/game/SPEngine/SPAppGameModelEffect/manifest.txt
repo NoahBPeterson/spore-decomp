@@ -4,7 +4,7 @@
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?Allocate@VecOut@@QAEPAU1@IPAX@Z  007d48e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??1cRetailEffectParams@@QAE@XZ  007d4ae0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0Elem40@@QAE@ABU0@@Z  007d5300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyElem38@@YAPAXPAX0PBX@Z  007d5590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  _CopyElem38  007d5590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cRetailEffectParams@@QAE@XZ  007d55e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?AddSplitInstance@cSplitManager@@QAEPAUcSplitInstanceRef@@PAU2@HHH@Z  007d7640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?Unload@cGameModelEffect@@QAEXXZ  007d5dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_009205e0_b.cpp  ?init@FixedPool@@QAEXPAEIIII@Z  00921260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

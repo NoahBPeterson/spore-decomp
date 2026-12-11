@@ -19,10 +19,10 @@ extern "C" char vtbl_StdDrawable_IStdDrawable[];     // 0x01445240
 extern "C" char vtbl_StdDrawable_ISerializable[];    // 0x01445280
 extern "C" char vtbl_StdDrawable_IDrawable[];        // 0x01445298
 
-extern const float g_1471064;   // 0x01471064 0.5f
-extern const float g_1485720;   // 0x01485720 1.0f
+extern const float DAT_01471064;   // 0x01471064 0.5f
+extern "C" const float DAT_01485720;   // 0x01485720 1.0f
 extern const float g_13eb95c;   // 0x013eb95c 3.0f
-extern const float g_13f2100;   // 0x013f2100 255.0f
+extern "C" const float g_iconChanScale;   // 0x013f2100 255.0f
 extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask (0x80000000), xorps operand for negation
 static inline float NegateWithMask(float x)
 {
@@ -43,8 +43,8 @@ struct Point2D_tmp {
     Point2D_tmp(const Point2D_tmp& o) : mX(o.mX), mY(o.mY) {}
 };
 namespace Drawing {
-void BltTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, Point2D_tmp, Point2D_tmp);              // 0x0095c5f0
-void BltEdgeTiled(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);      // 0x0095ca40
+extern "C" void FUN_0095c5f0(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, Point2D_tmp, Point2D_tmp) throw(...);              // 0x0095c5f0
+extern "C" void FUN_0095ca40(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp) throw(...);      // 0x0095ca40
 void BltEdgeStretch(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);    // 0x0095d000
 void DrawStdButton(Draw2D&, const RectT<float>&, int, int, float);                                             // 0x0095d780
 void DrawBevel(Draw2D&, const RectT<float>&, int, float);                                                      // 0x0095da40
@@ -234,10 +234,10 @@ void StdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<fl
         EA::UTFWin::Drawing::BltEdgeStretch(draw2D, rect, uvRect, img, edge, mScale);
         return;
     case 3:
-        EA::UTFWin::Drawing::BltTiled(draw2D, rect, uvRect, img, mScale, EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
+        EA::UTFWin::Drawing::FUN_0095c5f0(draw2D, rect, uvRect, img, mScale, EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
         return;
     case 4:
-        EA::UTFWin::Drawing::BltEdgeTiled(draw2D, rect, uvRect, img, edge, mScale);
+        EA::UTFWin::Drawing::FUN_0095ca40(draw2D, rect, uvRect, img, edge, mScale);
         return;
     }
 }
@@ -254,19 +254,19 @@ void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::Re
         EA::UTFWin::cDropShadowDescriptor::CopyWithQualityAdjustment(&sd, &mShadow, EA::UTFWin::cDropShadowDescriptor::kText);
         float amp = sd.mSaturation;
         float bias = sd.mSmoothness;
-        float rad1 = sqrt(sd.mSizeX * sd.mSizeX + sd.mSizeY * sd.mSizeY) + g_1485720;
-        float centerU = (NegateWithMask(sd.mSizeX) + sd.mSizeX) * g_1471064;
-        float centerV = (NegateWithMask(sd.mSizeY) + sd.mSizeY) * g_1471064;
+        float rad1 = sqrt(sd.mSizeX * sd.mSizeX + sd.mSizeY * sd.mSizeY) + DAT_01485720;
+        float centerU = (NegateWithMask(sd.mSizeX) + sd.mSizeX) * DAT_01471064;
+        float centerV = (NegateWithMask(sd.mSizeY) + sd.mSizeY) * DAT_01471064;
         float spanU = sd.mSizeY - centerV;
         float spanV = sd.mSizeX - centerU;
-        float rad2 = spanV * spanV + spanU * spanU + g_1485720;
+        float rad2 = spanV * spanV + spanU * spanU + DAT_01485720;
         unsigned baseColor = sd.mColor & 0xffffffu;
-        for (float u = NegateWithMask(sd.mSizeX); u <= sd.mSizeX; u += g_1485720) {
+        for (float u = NegateWithMask(sd.mSizeX); u <= sd.mSizeX; u += DAT_01485720) {
             float v = NegateWithMask(sd.mSizeY);
             if (!(v <= sd.mSizeY))
                 continue;
             float dx = floor(u + sd.mOffsetX); // hoisted floor: only once the inner loop runs
-            for (; v <= sd.mSizeY; v += g_1485720) {
+            for (; v <= sd.mSizeY; v += DAT_01485720) {
                 float dy = floor(v + sd.mOffsetY);
                 if (dx != 0.0f || dy != 0.0f) {
                     EA::RectT<float> shifted;
@@ -276,10 +276,10 @@ void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::Re
                     shifted.mBottom = rect.mBottom + dy;
                     float eu = u - centerU;
                     float ev = v - centerV;
-                    float t = (amp / rad1) * (g_1485720 - (eu * eu + ev * ev) / rad2) + bias;
+                    float t = (amp / rad1) * (DAT_01485720 - (eu * eu + ev * ev) / rad2) + bias;
                     if (t < 0.0f) t = 0.0f;
-                    else if (t > g_1485720) t = g_1485720;
-                    unsigned alpha = static_cast<unsigned>(X87RoundToInt64(t * g_13f2100));
+                    else if (t > DAT_01485720) t = DAT_01485720;
+                    unsigned alpha = static_cast<unsigned>(X87RoundToInt64(t * g_iconChanScale));
                     draw2D.SetColor((alpha << 24) + baseColor);
                     draw_with_image(draw2D, shifted, image);
                 }

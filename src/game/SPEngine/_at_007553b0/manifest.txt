@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_007553b0.cpp  ?FUN_007553b0@@YAHHPAUTarget755240@@@Z  007553b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

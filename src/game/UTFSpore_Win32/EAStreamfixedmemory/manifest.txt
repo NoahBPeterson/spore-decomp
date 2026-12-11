@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/EAStreamfixedmemory.cpp  ?WriteBuffer@memorystream@@QAE_NPBXI@Z  0093b9e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamfixedmemory.cpp  ?Init@memorystream@@QAEPAV1@PADI@Z  0093ba40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamfixedmemory.cpp  ?FUN_0093ba90@@YIHPAD@Z  0093ba90  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamfixedmemory.cpp  ?Get@C_0093ba70@@QAEHXZ  0093ba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

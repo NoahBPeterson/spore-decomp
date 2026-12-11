@@ -25,50 +25,80 @@ extern "C" void _ReadWriteBarrier();
 
 // unnamed retail callees and globals (address in the comment)
 extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
-extern float FUN_00b685e0(void* obj);                                // 0x00b685e0, cdecl
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
-extern bool  F_b187b0(void* obj);                                    // 0x00b187b0, cdecl
-extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
-extern bool  F_b187d0(void* obj);                                    // 0x00b187d0, cdecl
-extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
-extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
-extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern void* F_d999d0(void* obj);                                    // 0x00d999d0, cdecl
-extern int   GetPlayerEmpireID();                                    // 0x01021090
+extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
+extern "C" bool  FUN_00b18810(void* obj) throw(...);                                    // 0x00b18810, cdecl
+extern "C" bool  FUN_00b187d0(void* obj) throw(...);                                    // 0x00b187d0, cdecl
+extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
+extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
+extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 #include <math.h>
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct VObjQ;
+extern "C" bool FUN_00b187b0(VObjQ*) throw(...);  // 0x00b187b0
+struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* F_bddd10();  // 0x00bddd10
+};
+struct SpaceTool_s0104_bdc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    float Get0b();  // 0x0104bdc0
+};
+struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
+    void* GetShipList();  // 0x0108db30
+};
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+void operator delete[](void*);  // 0x00f47380
+struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
+    SlotMessage* Construct(unsigned int);  // 0x00421c80
+    void Destruct();  // 0x00421cf0
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    unsigned int GetDefinition();  // 0x00b18530
+}; }
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+};
+struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
+    bool fn25330();  // 0x00f25330
+    bool fn25370();  // 0x00f25370
+};
+namespace SP {
+struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+    int FUN_0104bde0();  // 0x0104bde0
+}; }
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
+struct Obj;
+float FUN_00b685e0(Obj*);  // 0x00b685e0
 bool FUN_00b673c0(void*);  // 0x00b673c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
 extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
-extern float FUN_00b685e0(void* obj);                                // 0x00b685e0, cdecl
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
-    int   F_b18530();                          // 0x00b18530
-    bool  F_f25330();                          // 0x00f25330
     int   F_f3f950(void* arg);                 // 0x00f3f950, ret 4
-    void* F_bddd10();                          // 0x00bddd10
 };
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
-extern bool  F_b187b0(void* obj);                                    // 0x00b187b0, cdecl
-extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
-extern bool  F_b187d0(void* obj);                                    // 0x00b187d0, cdecl
-extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
-extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
-extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern void* F_d999d0(void* obj);                                    // 0x00d999d0, cdecl
-extern int   GetPlayerEmpireID();                                    // 0x01021090
+extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
+extern "C" bool  FUN_00b18810(void* obj) throw(...);                                    // 0x00b18810, cdecl
+extern "C" bool  FUN_00b187d0(void* obj) throw(...);                                    // 0x00b187d0, cdecl
+extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
+extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
+extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 struct Timer {
@@ -130,9 +160,8 @@ struct AnimObj {                                       // 0x00bfc900 target obje
 #pragma pack(pop)
 struct RcMap    {                                                // 0x009A9600-style thiscall
     void* mRoot;
-    void NukeSubtree(void* key);
     // ~rbtree body: DoNukeSubtree(mAnchor.mpNodeParent), the anchor parent at tree +0x0c.
-    void NukeAll() { NukeSubtree(((void**)this)[3]); }
+    void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)(((void**)this)[3])); }
 };
 struct Combatant {
     void**   vftable;                                           // +0x00
@@ -232,26 +261,15 @@ struct HostileEntry {
 };
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
-void*  SpaceGameGet();                                          // 0x01002BD0
+extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
-    void*  FUN_00bc96a0(unsigned a, int b);                         // 0x00BC96A0 Stimuli::Find (ret 8)
     void*  GetPlayerInventory();                                    // 0x00A1AD60
-    void*  FUN_00ff3d40(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
-    int    FUN_0104bde0();                                          // 0x0104BDE0
-    float  FUN_0104bdc0();                                          // 0x0104BDC0
-    bool   FUN_00feba90();                                          // 0x00FEBA90 IsRunning
-    unsigned long long FUN_00bc3190() const;                        // 0x00BC3190 GetElapsedTime
-    void*  FUN_0108db30();                                          // 0x0108DB30
-    void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
-    bool   FUN_00f25370();                                          // 0x00F25370
-    void*  FUN_00421c80(unsigned z);                                // 0x00421C80 SlotMessage::Construct (ret 4)
-    void   FUN_00421cf0();                                          // 0x00421CF0 SlotMessage::Destruct
-    void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
+    void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
 };
-void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
+extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
 void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
-void   FUN_00f24b30(void* o);                                   // 0x00F24B30
+extern "C" void   fn24b30(void* o) throw(...);                                   // 0x00F24B30
 void*  PlanetModelGet(void* out, void* model);                  // 0x00B3D350
 void   OrthogonalVector(Vector3* out, const Vector3* in);       // 0x006985B0
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* facing, const Vector3* up); // 0x0069B440
@@ -363,7 +381,7 @@ float SP::cCombatant::GetWeaponRange()
 // @ 0x00bfc430
 void SP::cCombatant::NodeApply(int value)
 {
-    FUN_00b69930(AsGameData(), FUN_00b685e0(AsGameData()), value);
+    FUN_00b69930(AsGameData(), FUN_00b685e0((Obj*)(AsGameData())), value);
 }
 
 // @ 0x00bfc490
@@ -372,7 +390,7 @@ float SP::cCombatant::GetHealthPointPercent() const
     return mHealthPoints / GetMaxHealthPoints();
 }
 
-extern SP::cDataSerializerGeneric gCombatantSerializerList[]; // 0x01570858
+extern "C" SP::cDataSerializerGeneric gCombatantSerializerList[]; // 0x01570858
 // @ 0x00bfc4a0
 bool SP::cCombatant::Write(SP::cIObjectDatabaseOStream& stream) const
 {
@@ -510,10 +528,10 @@ static bool TrikeCheck(VtObj* self, int arg)
             return true;
         if (o->flags & 0x100)
             return true;
-        void* anim = ((ThisCall*)((char*)o->p_b4c + 8))->FUN_00bc96a0(0x400, 0);
+        void* anim = ((Stimuli*)((char*)o->p_b4c + 8))->Find(0x400, 0);
         if (anim == 0)
             return false;
-        AnimObj* w = (AnimObj*)F_d999d0(anim);
+        AnimObj* w = (AnimObj*)WatchMemoryBlock((cStimulusContext*)anim);
         if (w == 0)
             return false;
         if (w->flags & 0x100)
@@ -523,19 +541,19 @@ static bool TrikeCheck(VtObj* self, int arg)
         return false;
     }
     case 0x1654c02:
-        if (F_b18850(self))
+        if (FUN_00b18850(self))
             return true;
-        if (F_b187b0(self))
+        if (FUN_00b187b0((VObjQ*)self))
             return true;
         return false;
     case 0x1654c04:
-        if (F_b18810(self))
+        if (FUN_00b18810(self))
             return true;
-        if (F_b187d0(self))
+        if (FUN_00b187d0(self))
             return true;
-        if (F_b18830(self))
+        if (FUN_00b18830(self))
             return true;
-        if (F_b18760(self))
+        if (FUN_00b18760(self))
             return true;
         return false;
     case 0x1654c05: {
@@ -544,11 +562,11 @@ static bool TrikeCheck(VtObj* self, int arg)
         AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
         if (o == 0)
             return false;
-        if (!F_b187d0(self) && !F_b18870(self) && !F_b18760(self))
+        if (!FUN_00b187d0(self) && !FUN_00b18870(self) && !FUN_00b18760(self))
             return false;
-        int empire = GetPlayerEmpireID();
+        int empire = SP::GetPlayerEmpireID();
         if (arg != empire) {
-            if (o != (AnimObj*)((Opaque*)GetUFOSimulator())->F_bddd10())
+            if (o != ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
                 return false;
         }
         return true;
@@ -558,10 +576,10 @@ static bool TrikeCheck(VtObj* self, int arg)
 }
 
 // @ 0x00bfca80
-void TrikeNotify(void* obj, void* owner, int extra)
+extern "C" void TrikeNotify(void* obj, void* owner, int extra) throw(...)
 {
     if (TrikeCheck((VtObj*)obj, (int)owner) && FUN_00b673c0(obj))
-        FUN_00b69930(obj, FUN_00b685e0(obj), extra);
+        FUN_00b69930(obj, FUN_00b685e0((Obj*)obj), extra);
 }
 
 // @ 0x00bfcac0
@@ -597,8 +615,8 @@ double Sim::SimValue()
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (g_16c7aa4->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
-            int g = ((Opaque*)o)->F_b18530();
-            if (g && ((Opaque*)g)->F_f25330() && g_16c7aa4->p74->F_f3f950(o))
+            int g = ((SP::cGameData_s00b1_81d0*)o)->GetDefinition();
+            if (g && ((Obj*)g)->fn25330() && g_16c7aa4->p74->F_f3f950(o))
                 return F_eec5c0(o);
         } else if (g_16c7aa4->mMode == 1) {
             return this->m_038;
@@ -670,7 +688,7 @@ void* __fastcall FUN_00bfcc80(Combatant* self, int, unsigned param_2)
 }
 
 // @ 0x00bfcd00
-void __fastcall Combatant_dtor(Combatant* self)
+extern "C" void __fastcall Combatant_dtor(Combatant* self) throw(...)
 {
     self->vftable = (void**)g_14698f0;
     // The three effect handles at +0xbc..+0xc8, released back-to-front.
@@ -725,22 +743,22 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->FUN_00ff3d40((void*)0x168d064);
-                    int id = tool->FUN_0104bde0();
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
+                    int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
-                    if (id != -1 && timer->FUN_00feba90()) {
-                        int elapsed = (int)timer->FUN_00bc3190();
+                    if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
+                        int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (id != elapsed && id - elapsed > 0) {
-                            void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
+                            void* sim = ((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
                             bool unchanged = false;
-                            if (emp != GetPlayerEmpireID()) {
+                            if (emp != SP::GetPlayerEmpireID()) {
                                 void* key = ((GetAccessor)(*(void***)source)[4])(source);
                                 void* hit = FUN_00d61ce0(&key, (unsigned)(uintptr_t)sim, sim, &key);
                                 unchanged = (*(void**)hit == sim);
                             }
                             if (!unchanged)
-                                amount = tool->FUN_0104bdc0() * amount;
+                                amount = ((SpaceTool_s0104_bdc0*)tool)->Get0b() * amount;
                         }
                     }
                 }
@@ -754,8 +772,8 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         void* gd = ((GetAccessor2)(*(void***)self)[0x17])(self, (void*)0x17f243b);   // +0x5c
         if (gd != 0) {
-            void* d = ((ThisCall*)gd)->FUN_00b18530();
-            if (d != 0 && !((ThisCall*)d)->FUN_00f25370())
+            void* d = ((void*)((SP::cGameData_s00b1_81d0*)gd)->GetDefinition());
+            if (d != 0 && !((Obj*)d)->fn25370())
                 return;
         }
     }
@@ -804,12 +822,12 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         self->mHealth38 = 0.0f;
         self->mField34 = 2;
         Msg5 msg;
-        ((ThisCall*)&msg)->FUN_00421c80(0);
+        ((SlotMessage*)&msg)->Construct(0);
         msg.mData08 = self;
         msg.mField10 = (uint32_t)(uintptr_t)source;
         ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
-        FUN_00f24b30(((GetAccessor2)(*(void***)self)[3])(self, (void*)(uintptr_t)type));
-        ((ThisCall*)&msg)->FUN_00421cf0();
+        fn24b30(((GetAccessor2)(*(void***)self)[3])(self, (void*)(uintptr_t)type));
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 
@@ -823,7 +841,7 @@ void SP::cCombatant::PartialRepair(float amount)
         void* b = ((GetAccessor)(*(void***)a)[0x13])(a);            // +0x4c
         void* c = AsGameData();
         if (FUN_00bfc900(b) && FUN_00b673c0(c)) {
-            float f = FUN_00b685e0(c);
+            float f = FUN_00b685e0((Obj*)c);
             FUN_00b69930(c, f);
         }
     }
@@ -841,7 +859,7 @@ void SP::cCombatant::PartialRepair(float amount)
         msg.vftable = (void**)0x13eb844;
         msg.mField0c = 0;
         ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
-        ((ThisCall*)&msg)->FUN_00421cf0();
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 
@@ -857,7 +875,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     p.pos.y = *(float*)0x168d178;
     p.pos.z = *(float*)0x168d17c;
     p.scale = 1.0f;
-    ((ThisCall*)&p.basis)->FUN_0041cb40((const void*)0x168d150);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&p.basis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x168d150)));
 
     void* a = ((GetAccessor)(*(void***)self)[2])(self);
     p.pos = *((Vector3*)((GetVector)(*(void***)a)[0xb])(a));
@@ -885,7 +903,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
 }
 
 // @ 0x00bfd3e0
-HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const HostileEntry* src)
+extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const HostileEntry* src) throw(...)
 {
     self->vftable = (void*)g_1465d54;
     self->mRefCount4 = 0;
@@ -901,7 +919,7 @@ HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const HostileEntr
 }
 
 // @ 0x00bfd430
-HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEntry* last, HostileEntry* out)
+extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEntry* last, HostileEntry* out) throw(...)
 {
     while (first != last) {
         if (out != 0) {
@@ -923,7 +941,7 @@ HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEntry* last, 
 }
 
 // @ 0x00bfd490
-HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, HostileEntry* out)
+extern "C" HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, HostileEntry* out) throw(...)
 {
     while (last != first)
         *--out = *--last;
@@ -931,7 +949,7 @@ HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, HostileEntry
 }
 
 // @ 0x00bfd4e0
-Combatant* __fastcall Combatant_ctor(Combatant* self)
+extern "C" Combatant* __fastcall Combatant_ctor(Combatant* self) throw(...)
 {
     self->vftable = (void**)0x14698f0;
     self->mIgnoreCombatLineTest = 0;
@@ -976,3 +994,6 @@ Combatant* __fastcall Combatant_ctor(Combatant* self)
     self->mSlotsBc[2] = 0;
     return self;
 }
+
+// globals this file uses, with the values the game starts with
+float g_defPoint[3];  // 0x0168cb6c

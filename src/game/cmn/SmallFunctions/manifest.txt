@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/cmn/SmallFunctions.cpp  ?SetCallback@RWSystem_s0112_c870@@QAEXH@Z  0112c870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/SmallFunctions.cpp  ?RemoveTimer@System_s0112_dad0@@QAEXXZ  0112dad0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/cmn/SmallFunctions.cpp  ?FUN_01133450@@YAXXZ  01133450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/SmallFunctions.cpp  ?FUN_01133460@@YAXXZ  01133460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/SmallFunctions.cpp  _FUN_011402c0  011402c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/SmallFunctions.cpp  ?g@C01154f90@@QAEXXZ  01154f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

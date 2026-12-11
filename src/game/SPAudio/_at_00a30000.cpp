@@ -21,6 +21,18 @@ extern "C" char g_1453948[];
 #include "EA/Audio/System.h"
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+    bool GetMaxInput(float*);  // 0x00a1a1a0
+    bool GetMinInput(float*);  // 0x00a1a1c0
+};
+struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
+    void FinishCommand();  // 0x00a0f940
+};
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+struct Mat3Target;
+struct Matrix3;
+Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 bool NotEqual(void const*, void const*);  // 0x0041dd90
@@ -273,18 +285,18 @@ struct cListener_s00a3_af80 {
 // ---- items of slice s00a3af80 end
 
 // ---- items of slice s00a3bc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kTinyX;                         // 0x013eb960 (0.01f)
-extern const float kOne;                           // 0x01485720 (1.0f)
+static const float kTinyX = 0.01f;                         // 0x013eb960 (0.01f)
+static const float kOne = 1.0f;                           // 0x01485720 (1.0f)
 extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
 struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V3(float a, float b, float c) : x(a), y(b), z(c) {}
     V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
     friend V3 operator*(float s, const V3& v) { return V3(s * v.x, s * v.y, s * v.z); }
     V3& operator+=(const V3& o) { x += o.x; y += o.y; z += o.z; return *this; } };
 struct M33 { float m[9]; };
-extern const V3 kZeroVec;                          // 0x0166eae0..e8
-extern const V3 kAVec;                             // 0x0166ebf0..f8
-extern const V3 kBVec;                             // 0x0166eba8..b0
-extern const V3 kCVec;                             // 0x0166ebb8..c0
+extern "C" const V3 kZeroVec_166eae0;                          // 0x0166eae0..e8
+extern "C" const V3 kAVec;                             // 0x0166ebf0..f8
+extern "C" const V3 kBVec;                             // 0x0166eba8..b0
+extern "C" const V3 kCVec;                             // 0x0166ebb8..c0
 union FloatBits { float f; uint32_t i; };
 static inline bool IsDenormal(float f)
 {
@@ -298,16 +310,11 @@ static inline bool IsFiniteInline(float f)
     return (u.i & 0x7fffffff) == 0 || ((u.i - 0x800000) & 0x7f800000) < 0x7f000000;
 }
 bool Vector3_NotEqual(const V3* a, const V3* b);   // 0x0041dd30 (cdecl)
-V3* normalized_safe(V3* out, const V3* v);         // 0x00449c20 (cdecl)
-void Matrix33_Convert(M33* out, const M33* in);    // 0x0041ded0 (cdecl)
 class IConfiguration_s00a3_bc70;
 struct ResponseCurve_s00a3_bc70 {
     ResponseCurve_s00a3_bc70();                               // 0x00a1aa50 thiscall
     ~ResponseCurve_s00a3_bc70() { if (mpBegin != 0 && mpBegin != mpCapacity) FUN_00f47380(mpBegin); }
     bool InitFromConfiguration(IConfiguration_s00a3_bc70* pConfig, uint32_t tag);   // 0x00a1a9d0 thiscall ret 8
-    float GetOutputValue(float x);                 // 0x00a1a110
-    bool GetMinInput(float* out);                  // 0x00a1a1c0
-    bool GetMaxInput(float* out);                  // 0x00a1a1a0
     void*    mpBegin;                              // +0x00
     void*    mpEnd;                                // +0x04
     uint32_t m08;                                  // +0x08
@@ -367,7 +374,6 @@ App* GetApp();                                     // 0x0067dd10
 MessageServer_s00a3_bc70* GetMessageServer();                 // 0x0067dcc0
 AudioSystem* GetAudioSystem();                     // 0x0067cb00
 struct cViewer {
-    void GetCameraLocationInfo(V3* pos, V3* a, V3* b, V3* c);   // 0x007c3d30
 };
 class cRefCountBase {
 public:
@@ -457,14 +463,14 @@ struct cMapDescription {
 // ---- items of slice s00a3bc70 end
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kMapGain;                      // 0x01485720 (default gain written by the MapDescription ctor)
+static const float kMapGain = 1.0f;                      // 0x01485720 (default gain written by the AudioMapDescription ctor)
 extern int DAT_01676458, DAT_0167645c, DAT_01676468, DAT_0167646c;
 extern char  PTR_FUN_01453998[];            // cCreatureAbility-derived vtable
 extern char  PTR_FUN_014599e8[];            // override vtable
 extern char  vtbl_GmeRefCount[];            // 0x013ef094  ??_7GmeRefCount@@6B@
 extern int s_mixer, spMixerClass;
-void* operator new(unsigned int, const char*, int, int, int, int);
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 void operator delete[](void*);
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -618,19 +624,19 @@ namespace Swarm {
 class cEffectsParser;
 }
 }
-struct MapDescription {
+struct AudioMapDescription {
     virtual void Dtor();     // slot 0 (scalar-deleting at vtable[0])
     int mRefCount;           // +0x04
     unsigned mHash;          // +0x08
     float mGain;             // +0x0c
     float mField;            // +0x10
-    MapDescription();
+    AudioMapDescription();
 };
-MapDescription::MapDescription() : mRefCount(0), mHash(0), mGain(kMapGain), mField(0.0f) {}
+AudioMapDescription::AudioMapDescription() : mRefCount(0), mHash(0), mGain(kMapGain), mField(0.0f) {}
 namespace EA {
 namespace Swarm {
 class cEffectsParser { public:
-    void AddAnonDescription(ArgScript::cArguments_s00a3_cbb0* args, int id, MapDescription* d, int flags);   // 0x00a6fd40
+    void AddAnonDescription(ArgScript::cArguments_s00a3_cbb0* args, int id, AudioMapDescription* d, int flags);   // 0x00a6fd40
 };
 }
 }
@@ -824,7 +830,6 @@ struct DbgCtx {
     void M_102e0(void* a);           // 0x00a102e0
     void M_10390(void* a, float f);  // 0x00a10390
     void M_103b0(void* a, int v);    // 0x00a103b0
-    void M_0f940();                  // 0x00a0f940
 };
 // ---- items of slice s00a3ec00 end
 
@@ -849,7 +854,7 @@ bool cEapdMessage::Init(EA::Audio::Command_s00a3_3ee0* cmd)
     uint32_t type;
     void* unused;
     bool ok = false;
-    uint32_t* p = cmd->EnumParameter(&mOffset, &type, &unused, 0);
+    uint32_t* p = ((uint32_t*)((EA::Audio::Command*)cmd)->EnumParameter((*(unsigned int*)(&mOffset)), &type, (unsigned int*)(&unused), 0));
     if (p && type == 0x40fdfd9) {
         mpCommand = cmd;
         mValue = *p;
@@ -955,8 +960,8 @@ void cListener::Update(cViewer* viewer)
     App* app = GetApp();
     if (!app)
         return;
-    V3 camPos(kZeroVec);
-    V3 p(kZeroVec);
+    V3 camPos(kZeroVec_166eae0);
+    V3 p(kZeroVec_166eae0);
     V3 vA(kAVec);
     V3 vB(kBVec);
     V3 vC(kCVec);
@@ -964,7 +969,7 @@ void cListener::Update(cViewer* viewer)
         p = mListenerOffset;
         camPos = p;
     } else {
-        viewer->GetCameraLocationInfo(&camPos, &vA, &vB, &vC);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&vA, (cSPVector3*)&vB, (cSPVector3*)&vC);
         p = camPos;
         if (!IsFiniteInline(camPos.x) && !IsDenormal(camPos.x)) return;
         if (!IsFiniteInline(camPos.y) && !IsDenormal(camPos.y)) return;
@@ -993,22 +998,22 @@ void cListener::Update(cViewer* viewer)
             }
             if (Vector3_NotEqual(&camPos, &mAnchorPos)) {
                 V3 nrm;
-                V3 dir(boom ? *normalized_safe(&nrm, &mAnchorPos) : vB);
+                V3 dir(boom ? *(V3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nrm, (rw::math::fpu::Vector3Template<float, 0> const*)&mAnchorPos) : vB);
                 float dx = camPos.x - mAnchorPos.x;
                 float dy = camPos.y - mAnchorPos.y;
                 float dz = camPos.z - mAnchorPos.z;
                 float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-                float t = CurveBoom()->GetOutputValue(dist);
+                float t = ((EA::Audio::ResponseCurve*)CurveBoom())->GetOutputValue(dist);
                 p += dir * t;
                 float lo, hi;
-                CurveBoom()->GetMinInput(&lo);
-                CurveBoom()->GetMaxInput(&hi);
+                ((ResponseCurve*)CurveBoom())->GetMinInput(&lo);
+                ((ResponseCurve*)CurveBoom())->GetMaxInput(&hi);
                 if (lo != hi) {
                     float u;
                     if (lo > dist) u = 0.0f;
                     else if (dist > hi) u = kOne;
                     else u = (dist - lo) / (hi - lo);
-                    float w = CurveOffset()->GetOutputValue(u);
+                    float w = ((EA::Audio::ResponseCurve*)CurveOffset())->GetOutputValue(u);
                     float o = mListenerOffset.x;
                     if (o != 0.0f) p += o * vC * w;
                     o = mListenerOffset.y;
@@ -1039,7 +1044,7 @@ void cListener::Update(cViewer* viewer)
             || NotEqual(&m, &mListenerMatrix)) {
             mListenerMatrix = m;
             mListenerPosition = p;
-            Matrix33_Convert(&conv, &m);
+            Matrix3_Transposed((Mat3Target*)&conv, (Matrix3 const*)&m);
             changed = true;
         }
     }
@@ -1103,8 +1108,8 @@ void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
     int count;
     int* a = args->MainArguments(&count, 1, 3);
     if (!a) return;
-    MapDescription* d = (MapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
-    if (d) new (d) MapDescription();
+    AudioMapDescription* d = (AudioMapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
+    if (d) new (d) AudioMapDescription();
     if (d) d->mRefCount++;
     d->mHash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
     if (count > 1)
@@ -1368,7 +1373,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
             it += 3;
         } while (--n != 0);
     }
-    d->M_0f940();
+    ((CmdQueue*)d)->FinishCommand();
 }
 
 // @ 0x00a3f050
@@ -1462,3 +1467,11 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         gOutletRecursionDepth = gOutletRecursionDepth - 1;
     }
 }
+
+// globals this file uses, with the values the game starts with
+int DAT_0166ef2c = 0;  // 0x0166ef2c
+int DAT_0166ef30 = 0;  // 0x0166ef30
+int DAT_01676458 = 0;  // 0x01676458
+int DAT_0167645c = 0;  // 0x0167645c
+int DAT_01676468 = 0;  // 0x01676468
+int DAT_0167646c = 0;  // 0x0167646c

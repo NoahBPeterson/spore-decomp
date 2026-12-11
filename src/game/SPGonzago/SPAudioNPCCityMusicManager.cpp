@@ -6,6 +6,10 @@
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00eaa9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -21,7 +25,7 @@ class cMixMode_s00ea_a9a0 { public:
     virtual void Release();                             // +4
     uint32_t pad[0x1c];
     cMixMode_s00ea_a9a0(ResourceKey key, void* mgr);               // 0x00ea9320 (ret 0x10: key by value + manager)
-    static void* operator new(size_t sz, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+    static void* operator new(size_t sz, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
 };
 }
 }
@@ -79,7 +83,6 @@ namespace SP {
 namespace Audio {
 struct RandomState {
     uint32_t mState;                // +0x00
-    uint32_t Range(uint32_t count); // 0x00a68fb0
 };
 }
 }
@@ -205,7 +208,7 @@ public:
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::FindNode(uint32_t key) {
+inline ChannelNode* ChannelMap::FindNode(uint32_t key) {
     if (!mnBucketCount)
         return 0;
     ChannelNode* node = mpBucketArray[key % mnBucketCount];
@@ -217,7 +220,7 @@ ChannelNode* ChannelMap::FindNode(uint32_t key) {
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::InsertNode(uint32_t key) {
+inline ChannelNode* ChannelMap::InsertNode(uint32_t key) {
     if (!mnBucketCount) {
         mnBucketCount = 8;
         mpBucketArray = new ChannelNode*[8]();
@@ -263,7 +266,7 @@ uint32_t cNPCCityMusicManager::AcquireChannel(uint32_t id)
             ties = 1;
         }
     }
-    uint32_t pick = mRandom.Range((uint32_t)ties);
+    uint32_t pick = ((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform((uint32_t)ties);
     uint32_t found = 0;
     for (ChannelIterator it = map.begin(), e = map.end(); it != e; ++it) {
         if (it.mpNode->mRefCount == best) {

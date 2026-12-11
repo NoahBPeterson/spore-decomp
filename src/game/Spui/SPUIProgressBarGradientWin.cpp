@@ -12,6 +12,8 @@ extern "C" char g_1419920[];
 extern "C" char g_1419a40[];
 extern "C" char g_1419b34[];
 #include <wchar.h>
+struct Batch2D;
+struct IRenderMode;
 
 // ---- items of slice s0081c9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13ec458[];
@@ -26,8 +28,8 @@ struct CopyDst  { char pad00[4]; char*  mpBase; };               // +0x04
 struct CopySpec { char pad00[0x10]; int mOffset; int mCount; };  // +0x10 / +0x14
 struct S962a10 { S962a10* f(); };
 struct RenderCtx {
-  void* f95bc10(int mode);   // 0x0095bc10 Begin2D
-  void  f95bb20();           // 0x0095bb20 End2D
+  Batch2D* Begin2D(IRenderMode*);   // 0x0095bc10 Begin2D
+  void End2D();           // 0x0095bb20 End2D
 };
 unsigned __cdecl ColorLerp(unsigned from, unsigned to, float t);   // 0x007f5eb0 Color::Lerp
 namespace UTFWin {
@@ -109,7 +111,7 @@ bool UTFWin::cSPUIProgressBarGradientWin::Draw(RenderCtx* ctx)
   float h = mY2 - mY1;
   float t = mValue218 * 0.01f;
   RenderCtx* volatile rc = ctx;
-  void* batch = rc->f95bc10(0);
+  void* batch = rc->Begin2D(0);
   if (mpGradientImage228 != 0) {
     float ct = t;
     if (ct < 0.01f) ct = 0.01f;
@@ -157,7 +159,7 @@ bool UTFWin::cSPUIProgressBarGradientWin::Draw(RenderCtx* ctx)
           batch, half - 0.5f, 0.0f, half + 0.5f, h);
     }
   }
-  rc->f95bb20();
+  rc->End2D();
   return true;
 }
 

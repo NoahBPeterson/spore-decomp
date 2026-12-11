@@ -48,6 +48,17 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "EA/UTFWin/Transform.h"
+struct hkEntityListener;
+struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
+    void removeEntityListener(hkEntityListener*);  // 0x01088a20
+    void addEntityListener(hkEntityListener*);  // 0x01088c20
+};
+struct C103;
+void FUN_00b66ed0(float const*, void*, unsigned int, C103*);  // 0x00b66ed0
+class cPlanetModel;
+struct RadialRay;
+struct RayHitResult;
+void FUN_00b665c0(RadialRay const*, cPlanetModel*, RayHitResult*);  // 0x00b665c0
 using EA::UTFWin::Transform;
 using SP::cSpatialObject;
 using SP::cGameNounManager;
@@ -57,10 +68,10 @@ using SP::cGameNounManager;
 
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
-extern const float kDefaultPointX;     // 0x016e42d0
-extern const float kDefaultPointY;     // 0x016e42d4
-extern const float kDefaultPointZ;     // 0x016e42d8
-extern const float kDefaultPointW;     // 0x016e42dc
+extern "C" const float hkVector4_zero;     // 0x016e42d0
+extern "C" const float kDefaultPointY;     // 0x016e42d4
+extern "C" const float kDefaultPointZ;     // 0x016e42d8
+extern "C" const float kDefaultPointW;     // 0x016e42dc
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
@@ -175,13 +186,9 @@ public:
     cEntityHolder* mpHolder58;   // +0x58
 
     int* Find(int* out, int value);              // 0x00496140
-    void AddEntityListener(void* listener);           // 0x01088c20
-    void RemoveEntityListener(void* listener);        // 0x01088a20
 };
-void SurfaceHitQuery(const Vector4* pos, void* surface, cContactRecord* out);             // 0x00b665c0
-void SurfaceRayQuery(const Vector4* from, void* surface, int kind, cContactRecord* out);  // 0x00b66ed0
-void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
-                       cContactRecord* out, int zero);                                    // 0x00b669b0
+extern "C" void FUN_00b669b0(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
+                       cContactRecord* out, int zero) throw(...);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
 class cContactProxy {
 public:
@@ -236,9 +243,9 @@ void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0
 
 // ---- items of slice s00af9aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fOne;          // 0x1485720 = 1.0f
-extern float g_f200;          // 0x1477fbc = 200.0f
-extern float g_fPiOver3;      // 0x1567344 = 1.0471976f
-extern int   g_n16;           // 0x1567338 = 16
+static const float g_f200 = 200.0f;          // 0x1477fbc = 200.0f
+float g_fPiOver3 = 1.0471976f;      // 0x1567344 = 1.0471976f
+int g_n16 = 16;           // 0x1567338 = 16
 extern float g_fFLTMax;       // 0x145c45c = FLT_MAX
 extern float g_fEps;          // 0x13ec4b8 = 1e-8f
 extern float g_quatIdent[4];  // 0x156737c = {0,0,0,1}
@@ -402,7 +409,6 @@ class cEntityListener {
   float mac;                  // +0xac
   int mb0, mb4;               // +0xb0
 
-  void Attach(int, int, int);          // 0xaf8840
   void AddId(unsigned int id);         // 0xaf9ac0
   void RemoveId(unsigned int id);      // 0xaf9b00
   cEntityListener();                   // 0xaf9b50
@@ -453,7 +459,7 @@ void cContactProxy::UpdateClosestPoint()
     res.mpOwner = 0;
     res.mpEntity = 0;
 
-    SurfaceHitQuery(vec, mpB4, &res);
+    FUN_00b665c0((RadialRay const*)vec, (cPlanetModel*)mpB4, (RayHitResult*)&res);
     if (res.mType != 0)
     {
         float resLenSq = res.mPoint.z * res.mPoint.z + res.mPoint.y * res.mPoint.y +
@@ -530,7 +536,7 @@ void ProjectRayToSurface(const Vector4* from, const Vector4* to, void* surface, 
         res.pad24 = 0;
         res.mpOwner = 0;
         res.mpEntity = 0;
-        SurfaceRayQuery(&fromCopy, surface, 6, &res);
+        FUN_00b66ed0((float const*)&fromCopy, surface, 6, (C103*)&res);
         if (res.mType != 0)
         {
             out->x = res.mPoint.x;
@@ -565,13 +571,13 @@ void cContactProxy::SetEntity(void* owner, D961* entity, const Vector4* pos)
                     : 0;
                 ((void (__thiscall*)(void*, void*))(*(void***)obj)[2])(obj, this);
             }
-            mpEntity->RemoveEntityListener(&m_listenerVtbl);
+            ((hkEntity_s0108_8960*)mpEntity)->removeEntityListener((hkEntityListener*)&m_listenerVtbl);
         }
         mpEntity = entity;
         if (entity != 0)
         {
             m_type4c = 3;
-            entity->AddEntityListener(&m_listenerVtbl);
+            ((hkEntity_s0108_8960*)entity)->addEntityListener((hkEntityListener*)&m_listenerVtbl);
             ((void (__thiscall*)(void*, void*))(*(void***)owner)[1])(owner, this);
         }
     }
@@ -660,12 +666,12 @@ void cContactProxy::Update(bool useLocal, float extra)
     }
     else
     {
-        SurfaceHitQuery(&m_vec10, mpB4, &out);
+        FUN_00b665c0((RadialRay const*)&m_vec10, (cPlanetModel*)mpB4, (RayHitResult*)&out);
         dir.x = out.mPoint.x;
         dir.y = out.mPoint.y;
         dir.z = out.mPoint.z;
         dir.w = out.mPoint.w;
-        out.mPoint.x = kDefaultPointX;
+        out.mPoint.x = hkVector4_zero;
         out.mPoint.y = kDefaultPointY;
         out.mPoint.z = kDefaultPointZ;
         out.mType = 0;
@@ -683,14 +689,14 @@ void cContactProxy::Update(bool useLocal, float extra)
     in.m_f14 = m_fAC;
     out.mpPoint = &buf;
 
-    SurfaceSweepQuery(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
+    FUN_00b669b0(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
     SetFromSource(&out);
 }
 
 // @ 0x00af9aa0
 void SP::cListenerHolder::Detach(int unused)
 {
-  m_pListener->Attach(0, 0, 0);
+  ((cContactProxy*)m_pListener)->SetEntity(0, 0, 0);
 }
 
 // @ 0x00af9ac0
@@ -750,7 +756,7 @@ SP::cEntityListener::cEntityListener()
 // @ 0x00af9ca0
 void SP::cEntityListener::Destroy()
 {
-  Attach(0, 0, 0);
+  ((cContactProxy*)this)->SetEntity(0, 0, 0);
   if ((m9c.m_capacityAndFlags & 0x80000000) == 0) {
     int count = m9c.m_capacityAndFlags & 0x3fffffff;
     hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);

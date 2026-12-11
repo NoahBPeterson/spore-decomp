@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Spui/_at_0082f9a0_b.cpp  ?SetMode2@ShadowDesc@@QAEXH@Z  00830150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -19,7 +19,7 @@ extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::
 extern "C" int64_t  __stdcall _alldiv(int, int, int, int);          // lib_crt::alldiv
 extern "C" int64_t  __stdcall _allrem(int, int, int, int);          // lib_crt::allrem
 extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::allmul
-extern "C" const int g_143e494[];   // 0x0143E494: [2][13] cumulative month days, and from +8 (0x0143E49C) the month-end days
+extern "C" const int g_143e494[43] = { 0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365, 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366, 793138261, 1766211909, 1766090092, 1952671090, 796488303, 1920233029, 1852393081, 1952531556, 97, -1, 1684104530, 1701996868, 1919906915, 1634222969, 1936025454, 87 };   // 0x0143E494: [2][13] cumulative month days, and from +8 (0x0143E49C) the month-end days
 #define kCumMonthDays (g_143e494)       // [2][13]
 static const int* const kCumMonthDaysPlain = (const int*)0x0143E494;   // [2][13], as the other functions here spell it
 #define kMonthDays    (g_143e494 + 2)   // 0x0143E49C [2][13]
@@ -104,7 +104,6 @@ __declspec(noinline) int DateTime::GetParameter(int which)
 struct DateTime_s0092_e3d0 {
     int64_t mnSeconds;
     int  GetParameter(int which);   // 0x0092df80
-    void SetDate(int year, int month, int day, int hour, int minute, int second);   // 0x0092e200
     void Set(int utc);  // 0x0092e3d0 (DateTime::Set)
     void Add(int unit, int amount);  // 0x0092e470 (DateTime::Add)
 };
@@ -181,7 +180,7 @@ void EA::DateTime::DateTime::Set(EA::DateTime::TimeFrame utc)
 // @ 0x0092e440
 void SetDateFromTm(const tm* p, DateTime_s0092_e3d0* d)
 {
-    d->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
+    ((DateTime*)d)->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
 }
 
 // @ 0x0092e470
@@ -190,7 +189,7 @@ void DateTime_s0092_e3d0::Add(int unit, int amount)
     switch (unit) {
     case 1: {
         int y = GetParameter(1) + amount;
-        SetDate(y, -1, -1, -1, -1, -1);
+        ((DateTime*)this)->SetDate(y, -1, -1, -1, -1, -1);
         break;
     }
     case 2: {
@@ -204,7 +203,7 @@ void DateTime_s0092_e3d0::Add(int unit, int amount)
             y++;
             amount -= 12;
         }
-        SetDate(y, amount, -1, -1, -1, -1);
+        ((DateTime*)this)->SetDate(y, amount, -1, -1, -1, -1);
         break;
     }
     case 5:
@@ -234,12 +233,12 @@ int64_t GetLocalTimeBias()
     time_t t = _time64(0);
     tm* p = _localtime64(&t);
     if (p)
-        ((DateTime_s0092_e3d0*)(p->tm_mon + 1))->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
+        ((DateTime*)(p->tm_mon + 1))->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
     int64_t localHours = _alldiv((int)t, (int)(t >> 32), 3600, 0);
     t = _time64(0);
     p = _gmtime64(&t);
     if (p)
-        ((DateTime_s0092_e3d0*)(p->tm_mon + 1))->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
+        ((DateTime*)(p->tm_mon + 1))->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
     int64_t gmHours = _alldiv((int)t, (int)(t >> 32), 3600, 0);
     return _allmul((int)(localHours - gmHours), (int)((localHours - gmHours) >> 32), 3600, 0);
 }

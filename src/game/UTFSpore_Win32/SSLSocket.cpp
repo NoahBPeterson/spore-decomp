@@ -11,9 +11,7 @@
 #include "EA/SSL/SSLManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl BIO_new(void* method);                            // 0x01177470
 extern "C" void  __cdecl BIO_clear_flags(void* bio, int flags);            // 0x01176F90
-extern "C" void* __cdecl Fn0117c560(void* a);                              // 0x0117C560
 extern "C" int   __cdecl Fn0117c940(void* ssl, int cmd, long larg, void* parg);  // 0x0117C940
 extern "C" int   __cdecl SSL_accept(void* ssl);                            // 0x0117CDF0
 extern "C" int   __cdecl SSL_connect(void* ssl);                           // 0x0117CE30
@@ -26,6 +24,21 @@ extern "C" int   __cdecl Fn0117ccd0(void* ssl, int n);                     // 0x
 extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
 extern "C" void* __fastcall Fn00ff0420(void* p);                           // 0x00FF0420
 #include <intrin.h>
+struct SocketISocketView {  // defined in UTFSpore_Win32/Socket_imp.cpp
+    bool ShutdownRaw(int);  // 0x0094d470
+    void* AsInterfaceStream(unsigned int);  // 0x0094e340
+};
+struct SocketSecondaryView {  // defined in UTFSpore_Win32/Socket_imp.cpp
+    int StreamWrite(void const*, int, int);  // 0x0094e3f0
+    int StreamRead(void*, int, int);  // 0x0094e3a0
+};
+void operator delete[](void*);  // 0x00f47380
+struct ssl_ctx_st;
+struct ssl_st;
+ssl_st* SSL_new(ssl_ctx_st*);  // 0x0117c560
+struct bio_method_st;
+struct bio_st;
+bio_st* BIO_new(bio_method_st*);  // 0x01177470
 struct SSL;
 int SSL_accept(SSL*);  // 0x0117c8f0
 using EA::Allocator::ICoreAllocator;
@@ -40,19 +53,14 @@ extern "C" void  __cdecl Fn01181810(void* ssl, void* session);             // 0x
 #define U16(p,o)     (*(unsigned short*)((char*)(p)+(o)))
 #define I32(p,o)     (*(int*)((char*)(p)+(o)))
 #define PTR(p,o)     (*(void**)((char*)(p)+(o)))
-void  __cdecl operator_delete__(void*) throw();                                     // 0x00F47380
 struct Ext_s0094_fb80 {
     void* ctor(int a, int b);               // 0x009222A0 Mutex::Mutex
     int   Lock(const void* nm);             // 0x009221B0 Mutex::Lock
     void  fixedvec_resize(unsigned n);      // 0x0089CB60 fixed_vector::resize
     void* faf0(void* out, void* value, void* b);   // 0x0094FAF0 map::insert(pair<iterator,bool>* out, const value_type* v, bool)
     int*  resize(unsigned n);               // 0x00837310 RawFixed::Resize
-    void  d470(int a);                      // 0x0094D470
-    int   e3a0(int a, int b, int c);        // 0x0094E3A0
-    int   e3f0(int a, int b, int c);        // 0x0094E3F0
     int   e650(int a, int b, int c);        // 0x0094E650
     int   e4b0(int a, int b);               // 0x0094E4B0
-    void* e340(unsigned iface);             // 0x0094E340 StreamSocket::AsInterface
     void  nuke(void* node);                 // 0x00D3B370 DoNukeSubtree
 };
 struct Ext {
@@ -63,7 +71,6 @@ struct Ext {
     int*  resize(unsigned n);               // 0x00837310 RawFixed::Resize
     void  d470(int a);                      // 0x0094D470
     int   e3a0(int a, int b, int c);        // 0x0094E3A0
-    int   e3f0(int a, int b, int c);        // 0x0094E3F0
     int   e650(int a, int b, int c);        // 0x0094E650
     int   e4b0(int a, int b);               // 0x0094E4B0
     void* e340(unsigned iface);             // 0x0094E340 StreamSocket::AsInterface
@@ -76,7 +83,7 @@ void* __fastcall Fn0094e9a0(void* self);                // 0x0094E9A0
 int   __cdecl NetSSLVerifyConnection(void* ssl, const char* name); // 0x0094EC00
 int   __fastcall RefCount_Release_M8(int* p);                  // 0x0094EA90
 int   __cdecl Vsnprintf8(char* buf, unsigned size, const char* fmt, void* ap); // 0x00938400
-int   __cdecl FStr_sprintf(char* dst, const char* fmt, const char* a, unsigned b); // 0x00950850
+extern "C" int   __cdecl FUN_00950850(char* dst, const char* fmt, const char* a, unsigned b) throw(...); // 0x00950850
 struct ISub {
 virtual void a00();
 virtual void a04();
@@ -110,7 +117,6 @@ struct SSLManager {
     char RestoreClientSession(void* ssl, unsigned char* name); // 0x0094FD20
     void* DeletingDtor(char flags);                           // 0x0094FE70
     unsigned GetSession(const char* name);                    // 0x0094F910
-    void* FindAndRelease(const char* name, char remove);      // 0x0094F870
 };
 struct FixedStr {
     char* begin;   // +0
@@ -200,7 +206,7 @@ void* Sock::QueryInterface(unsigned iface)
             return B(self) + 0x80;
         return 0;
     }
-    return ((Ext_s0094_fb80*)self)->e340(iface);
+    return ((SocketISocketView*)self)->AsInterfaceStream(iface);
 }
 
 // @ 0x00950280
@@ -216,14 +222,14 @@ char __fastcall Fn00950280(void* self)
             if (ctx != 0) {
                 void* ssl = PTR(self, 0x88);
                 if (ssl == 0) {
-                    ssl = Fn0117c560(ctx);
+                    ssl = SSL_new((ssl_ctx_st*)ctx);
                     PTR(self, 0x88) = ssl;
                 }
                 if (ssl != 0) {
                     void* bio = PTR(self, 0x8c);
                     if (bio == 0) {
                         extern char sSSLSocketBioMethod_0154ec2c[];
-                        bio = BIO_new(sSSLSocketBioMethod_0154ec2c);
+                        bio = BIO_new((bio_method_st*)sSSLSocketBioMethod_0154ec2c);
                         PTR(self, 0x8c) = bio;
                     }
                     if (bio != 0) {
@@ -294,7 +300,7 @@ char Sock::Accept(int a, int b, int c)
         SSL_accept(PTR(self, 0x10));
         char* b2 = B(self) - 0x78;
         I32(b2, 0x7c) = 4;
-        ((Ext_s0094_fb80*)b2)->d470(2);
+        ((SocketISocketView*)b2)->ShutdownRaw(2);
         I32(b2, 0x7c) = 0;
         Fn0094d4b0(b2);
         }
@@ -348,7 +354,7 @@ int __cdecl Fn00950540(void* bio, int b, int c)
     int r = 0;
     if (b != 0) {
         void* t = (void*)(B(I32(bio, 0x20)) + 0x80);
-        r = ((Ext_s0094_fb80*)t)->e3a0(b, c, 0);
+        r = ((::SocketSecondaryView*)t)->StreamRead((void*)(b), c, 0);
         BIO_clear_flags(bio, 0xf);
     }
     return r;
@@ -360,7 +366,7 @@ int __cdecl Fn00950580(void* bio, int b, int c)
     int r = 0;
     if (b != 0) {
         void* t = (void*)(B(I32(bio, 0x20)) + 0x80);
-        r = ((Ext_s0094_fb80*)t)->e3f0(b, c, 0);
+        r = ((SocketSecondaryView*)t)->StreamWrite((void const*)((void const*)b), c, 0);
         BIO_clear_flags(bio, 0xf);
     }
     return r;
@@ -373,7 +379,7 @@ int __cdecl Fn009505c0(void* bio, char* str)
     int r = 0;
     if (str != 0) {
         char* host = B(I32(bio, 0x20));
-        r = ((Ext*)(host + 0x80))->e3f0((int)str, len, 0);
+        r = ((SocketSecondaryView*)(host + 0x80))->StreamWrite((void const*)((int)str), len, 0);
         BIO_clear_flags(bio, 0xf);
     }
     return r;
@@ -433,7 +439,7 @@ void __fastcall Fn00950740(void* self)
     PTR(self, 0x88) = (void*)0x0143FF90;
     char* v = (char*)PTR(self, 0xa0);
     if ((int)(B(PTR(self, 0xa8)) - v) > 1 && v != 0 && v != (char*)PTR(self, 0xb0))
-        operator_delete__(v);
+        operator delete[](v);
     PTR(self, 0x80) = (void*)0x013EB938;
     Fn0094e770(self);
 }
@@ -472,7 +478,7 @@ char Sock::GetSessionName(void* out)
     if (name != 0 && *name != 0) {
         unsigned short port = U16(self, 0x2e);
         port = (unsigned short)((port >> 8) | (port << 8));
-        FStr_sprintf((char*)out, "%s:%u", name, (unsigned)port);
+        FUN_00950850((char*)out, "%s:%u", name, (unsigned)port);
     }
     return 0;
 }
@@ -494,7 +500,7 @@ char __fastcall StreamSSLSocket_Connect(void* self)
         ((SSLManager*)PTR(self, 0x9c))->RestoreClientSession(sess, (unsigned char*)str.mpBegin);
         SSL_SESSION_free(sess);
         if (str.mpCap - str.mpBegin > 1 && str.mpBegin != 0 && str.mpBegin != str.mpBuffer)
-            operator_delete__(str.mpBegin);
+            operator delete[](str.mpBegin);
     }
     }
     return 0;
@@ -510,14 +516,14 @@ char __fastcall StreamSSLSocket_SaveClientSession(void* self)
     char buf[0x20];
     buf[0] = 0;
     ((Sock*)self)->GetSessionName(buf);
-    void* sess = ((SSLManager*)PTR(self, 0x9c))->FindAndRelease(buf, 1);
+    void* sess = ((EA::SSL::SSLManager*)PTR(self, 0x9c))->GetSession(buf, 1);
     if (sess != 0) {
         Fn01181810(PTR(self, 0x90), sess);
         SSL_SESSION_free(sess);
     }
     int len = (int)(B(buf + 0x20) - buf);
     if (len > 1 && buf != 0 && buf != buf + 0x20)
-        operator_delete__(buf);
+        operator delete[](buf);
     return 0;
 }
 
@@ -556,7 +562,7 @@ char Sock::DoPostConnectionCheck(char* out, int a)
             SSL_accept(PTR(self, 0x10));
             char* b2 = B(self) - 0x78;
             I32(b2, 0x7c) = 4;
-            ((Ext_s0094_fb80*)b2)->d470(2);
+            ((SocketISocketView*)b2)->ShutdownRaw(2);
             I32(b2, 0x7c) = 0;
             Fn0094d4b0(b2);
             *out = 0;

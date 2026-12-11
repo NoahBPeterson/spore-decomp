@@ -43,6 +43,23 @@ using SP::cSPPlayModeAnimPanelInfo;
 #include "SP/cSPPlayModeAnimLoadInfo.h"
 using SP::cSPPlayModeAnimLoadInfo;
 #include "EA/COM/IRefCount.h"
+struct ResourceKey;
+struct cSPPlayModeAnimation_s0062_e7e0 {  // defined in SPEditors/SPPlayModeAnimation.cpp
+    void LoadPanelInfo(ResourceKey const&);  // 0x0062efb0
+};
+void operator delete[](void*);  // 0x00f47380
+struct UIWin;
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    void SetSeed(unsigned int);  // 0x00936090
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
+    UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
+};
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
 using EA::COM::IRefCount;
 using SP::cJob;
 using SP::cPlayModePhoto;
@@ -62,7 +79,6 @@ struct ControlDrawable {
   void AddRefIfAny() { if (mpDrawable) ((void(__thiscall*)(Drawable*))Vt(mpDrawable)[0])(mpDrawable); }
 };
 struct WinXHTML {
-  void SetFormControlDrawable(uint32_t id, Drawable* p);
   void SetScrollbarDrawable(int which, void* p);
 };
 struct cXHTMLControlAppearance {
@@ -122,18 +138,16 @@ namespace Random {
 class RandomLinearCongruential_s0062_3f90 {
 public:
     uint32_t mnSeed;
-    void SetSeed(uint32_t seed);  // 0x00936090 (EA::Random::RandomLinearCongruential::SetSeed)
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
 extern EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomA;   // 0x1601760
-extern EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomB;   // 0x15f6470
+EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomB;   // 0x15f6470
 __forceinline float RandomRangeClampedA(float a, float b)
 {
     const double lo = a;
     const double hi = b;
-    double d = lo + (hi - lo) * sMathRandomA.RandomDoubleUniform();
+    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform();
     if (d >= hi)
         return (float)hi;
     if (d < lo)
@@ -143,7 +157,7 @@ __forceinline float RandomRangeClampedA(float a, float b)
 __forceinline float RandomMaxA(float b)
 {
     const double hi = b;
-    double d = sMathRandomA.RandomDoubleUniform() * hi;
+    double d = ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform() * hi;
     if (d >= hi)
         d = hi;
     else if (d < 0)
@@ -154,7 +168,7 @@ __forceinline float RandomRangeClampedB(float a, float b)
 {
     const double lo = a;
     const double hi = b;
-    double d = lo + (hi - lo) * sMathRandomB.RandomDoubleUniform();
+    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&sMathRandomB)->RandomDoubleUniform();
     if (d >= hi)
         return (float)hi;
     if (d < lo)
@@ -164,7 +178,7 @@ __forceinline float RandomRangeClampedB(float a, float b)
 __forceinline float RandomMaxB(float b)
 {
     const double hi = b;
-    double d = sMathRandomB.RandomDoubleUniform() * hi;
+    double d = ((EA::Random::RandomLinearCongruential*)&sMathRandomB)->RandomDoubleUniform() * hi;
     if (d >= hi)
         d = hi;
     else if (d < 0)
@@ -182,9 +196,9 @@ Vector3* __cdecl FUN_00699600(Vector3* out, const Vector3* a, const Vector3* b, 
 void __cdecl FUN_0069b840(float a, float b, float c);
 void __cdecl FUN_0069b760(int a, int b, int c);
 void __cdecl FUN_00699730(float a, float b);
-Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing, const Vector3* up);
-Quaternion* __cdecl FUN_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f);
-struct T9f0 { void FUN_006b9440(void* p); };
+extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up) throw(...);
+extern "C" Quaternion* __cdecl Slerp_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f) throw(...);
+struct T9f0 { };
 // ---- items of slice s00623f90 end
 
 // ---- items of slice s0062ca80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -196,7 +210,7 @@ extern const float kNegHalf = -0.5f;   // 0x013ec488  (-0.5)
 static const float kAtTargetEps = 1.5258789e-05f;  // 0x013fe220  (distance under which a point counts as reached)
 typedef void (__thiscall *TF0)(void*);
 struct Vec12 { void* a; void* b; void* c; };
-struct BlockPath { void BlockCircle(float x, float y, float z, int one); };
+struct BlockPath { };
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
 struct RefCountObj {
@@ -430,7 +444,6 @@ class cSPPlayModeAnimation {
   void NextAnimWindowSet();
   void PreviousAnimWindowSet();
   void LoadAllAnimInfo();
-  void LoadPanelInfo(const ResourceKey& key);
   void LoadAnimInfo(cSPPlayModeAnimPanelInfo* panel, ResourceKey* key);
   void Init(void* editorBase, cSPPlayModeUI* ui);
 };
@@ -488,7 +501,6 @@ template <class T> struct SPVec {
 };
 struct cSPPlayModeUI_s0062_f6e0 {
     void* FindPlayModeUIWindow(uint32_t id);  // 0x00634dc0 (cSPPlayModeUI::FindPlayModeUIWindow)
-    void* FindEditorUIWindow(uint32_t id);  // 0x00634e40 (cSPPlayModeUI::FindEditorUIWindow)
     void SetUIGroupVisible(uint32_t id, bool v);  // 0x00635760 (cSPPlayModeUI::SetUIGroupVisible)
     void SetEditorUIGroupVisible(uint32_t id, bool v);  // 0x00635790 (cSPPlayModeUI::SetEditorUIGroupVisible)
     void SetEditorUIEnabled(uint32_t id, bool v);  // 0x00634f20 (cSPPlayModeUI::SetEditorUIEnabled)
@@ -588,7 +600,7 @@ void cXHTMLControlAppearance::Apply(WinXHTML* w)
   ControlDrawable* p = mpBegin;
   ControlDrawable* e = mpEnd;
   for (; p != e; ++p)
-    w->SetFormControlDrawable(p->mId, p->mpDrawable);
+    ((EA::UTFWinExtras::WinXHTML*)w)->SetFormControlDrawable(p->mId, (EA::UTFWin::IDrawable*)p->mpDrawable);
   w->SetScrollbarDrawable(0, mpScroll2 ? (char*)mpScroll2 + 0xc : 0);
   w->SetScrollbarDrawable(1, mpScroll1 ? (char*)mpScroll1 + 0xc : 0);}
 
@@ -630,20 +642,20 @@ bool __stdcall HandleLinkMessage(void* unused, const LinkMessage* msg)
 // @ 0x006249b0
 RandomOwner::RandomOwner()
 {
-    sMathRandomB.SetSeed(0);
+    ((EA::Random::RandomLinearCongruential*)&sMathRandomB)->SetSeed(0);
 }
 
 // @ 0x006249d0
 Quaternion* __stdcall w_6249d0(Quaternion* out, const Vector3* facing, const Vector3* up)
 {
-    QuaternionFromFacingAndUp(out, facing, up);
+    QuaternionFromFacingAndUp_0069b600(out, facing, up);
     return out;
 }
 
 // @ 0x006249f0
 void* __stdcall w_6249f0(void* out, T9f0* self)
 {
-    self->FUN_006b9440(out);
+    ((BasisM*)self)->Build((float*)out);
     return out;
 }
 
@@ -721,7 +733,7 @@ Quaternion* __stdcall w_624df0(Quaternion* out, const Vector3* axis, float angle
 Quaternion* __stdcall w_624e40(Quaternion* out, const Vector3* a, const Vector3* b, float f)
 {
     Quaternion tmp;
-    Quaternion* p = FUN_005b2500(&tmp, a, b, f);
+    Quaternion* p = Slerp_005b2500(&tmp, a, b, f);
     out->x = p->x;
     out->y = p->y;
     out->z = p->z;
@@ -745,12 +757,12 @@ void __fastcall FUN_0062ca80(void* self)
     Placed_s0062_ca80* e = *(Placed_s0062_ca80**)(*(char**)(c + 8) + 0x180);
     Vec3_s0062_ca80 pos = e->mPos;
     float r = *(float*)(c + 0x20) + *(float*)(s + 0x20);
-    ((BlockPath*)*(void**)(s + 0x18))->BlockCircle(pos.x, pos.y, r, 1);
+    ((cSPCasual_Path*)*(void**)(s + 0x18))->BlockCircle(pos.x, pos.y, r, 1);
   }
 }
 
 // @ 0x0062cb90
-void __fastcall FUN_0062cb90(void* self)
+void __fastcall ClearPathList(void* self)
 {
   char* s = (char*)self;
   int n = (*(int*)(s + 0x40) - *(int*)(s + 0x3c)) >> 2;
@@ -974,14 +986,14 @@ void cSPPlayModeAnimation::LoadAllAnimInfo()
   rm->GetKeys(&keys, &filter, 0);
   for (ResourceKey* k = keys.mpBegin; k != keys.mpEnd; k++) {
     ResourceKey key = *k;
-    LoadPanelInfo(key);
+    ((cSPPlayModeAnimation_s0062_e7e0*)this)->LoadPanelInfo(key);
   }
 }
 
 // @ 0x0062fd60
 uint8_t cSPPlayModePhotoBrowser::IsSendPhotoWinVisible()
 {
-    UIWindow* w = (UIWindow*)mUI->FindEditorUIWindow(0x3f67620);
+    UIWindow* w = (UIWindow*)((cSPPlayModeUI_s0063_4490*)mUI)->FindEditorUIWindow(0x3f67620);
     if (w) {
         uint8_t r = w->v0A();
         r &= 1;
@@ -999,3 +1011,6 @@ const char* RFindFirstOf(const char* last, const char* first, const char* s, con
                 return last;
     return first;
 }
+
+// globals this file uses, with the values the game starts with
+void* gAppearance1520f9c = 0;  // 0x015f5f9c

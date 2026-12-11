@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+#include "SP/Accessor.h"
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
@@ -14,8 +17,8 @@ extern uint32_t g_nResourceKeyC;                                // 0x015a93bc
 extern uint32_t g_nResourceKeyD;                                // 0x015a93c0
 extern uint32_t g_nResourceKeyE;                                // 0x015a93c4
 extern uint32_t g_nResourceKeyF;                                // 0x015a93c8
-extern const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
-extern const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
+extern "C" const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
+extern "C" const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00eb0ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -24,8 +27,6 @@ extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
 void  operator_delete__(void* pMemory);                         // 0x00f47380
 void GetPropertyAsUint32(void* pList, uint32_t nKey, uint32_t* pValue);        // 0x004af210
 void GetPropertyT(void* pList, uint32_t nKey, int32_t* pValue);              // 0x0040cf10
-void GetPropertyAsFloatArray(void* pList, uint32_t nKey, int32_t* pCount,
-                             float** ppValues);                             // 0x006a08b0
 void GetPropertyAsUint32Array(void* pList, uint32_t nKey, int32_t* pCount,
                               uint32_t** ppValues);                         // 0x006a0840
 void FUN_00eb1460(int32_t nCount, void** ppValues);              // 0x00eb1460
@@ -35,8 +36,8 @@ extern uint32_t g_nResourceKeyC;                                // 0x015a93bc
 extern uint32_t g_nResourceKeyD;                                // 0x015a93c0
 extern uint32_t g_nResourceKeyE;                                // 0x015a93c4
 extern uint32_t g_nResourceKeyF;                                // 0x015a93c8
-extern const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
-extern const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
+extern "C" const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
+extern "C" const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
 class cResourceManager {
 public:
 virtual void r00();
@@ -45,7 +46,6 @@ virtual void r08();
     virtual void* GetResource(uint32_t* pKey, void** ppOut, int32_t nA,
                               int32_t nB, int32_t nC, int32_t nD);  // 0x00c
 };
-cResourceManager* GetManager();                                 // 0x0067dcd0
 class cPropertyValue {
 public:
     uint32_t GetUint32()
@@ -154,7 +154,7 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
         GetPropertyAsUint32(pList, 0x6679061f, &mMaxAmbienceLayers);
         GetPropertyAsUint32(pList, 0xed9e0342, &mMinNotes);
         GetPropertyAsUint32(pList, 0x81279214, &mMaxNotes);
-        GetPropertyAsFloatArray(pList, 0x2aa962c3, &nCount, &mpNumNoteDistribution);
+        SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pList, 0x2aa962c3, &nCount, &mpNumNoteDistribution);
         GetPropertyT(pList, 0x5f8dca10, (int32_t*)&mfBeatIncrement);
         GetPropertyT(pList, 0xf01da328, (int32_t*)&mfMaxBeats);
         GetPropertyAsUint32(pList, 0x7f7bb0f6, &mMouseWheelIncrement);
@@ -167,7 +167,7 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
 
         for (int32_t i = 0; i < 7; ++i) {
             nCount = 0;
-            GetPropertyAsFloatArray(pList, g_nDegreeFloatKeys[i], &nCount, &mpDegreeNotes[i + 1]);
+            SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pList, g_nDegreeFloatKeys[i], &nCount, &mpDegreeNotes[i + 1]);
         }
 
         for (int32_t i = 0; i < 7; ++i) {
@@ -250,7 +250,7 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
         int32_t nIndex = 0;
         for (uint32_t* pKey = pKeys; pKey != pKeysEnd; ++pKey) {
             int32_t nCount = 0;
-            GetPropertyAsFloatArray(pList, *pKey, &nCount,
+            SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pList, *pKey, &nCount,
                                     (float**)((uint8_t*)mpBeatDistSizesBegin + nIndex * 4));
             nIndex += 4;
         }
@@ -308,7 +308,7 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     mBeatSource.mpObject = nullptr;
 
     void* pLoaded = nullptr;
-    cResourceManager* pManager = GetManager();
+    cResourceManager* pManager = (cResourceManager*)SP::ResourceManager();
     if (pLoaded != nullptr) {
         void* pPrev = pLoaded;
         pLoaded = nullptr;
@@ -318,7 +318,7 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     pManager->GetResource(&g_nResourceKeyA, &pLoaded, 0, 0, 0, 0);
     mTribeSource.Assign(pLoaded);
 
-    pManager = GetManager();
+    pManager = (cResourceManager*)SP::ResourceManager();
     if (pLoaded != nullptr) {
         void* pPrev = pLoaded;
         pLoaded = nullptr;
@@ -334,3 +334,11 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     if (pLoaded != nullptr)
         ((cPropertyList*)pLoaded)->p04();
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_nResourceKeyA = 0xc60360d0u;  // 0x015a93b4
+uint32_t g_nResourceKeyB = 0xb1b104u;  // 0x015a93b8
+uint32_t g_nResourceKeyC = 0x21407eeu;  // 0x015a93bc
+uint32_t g_nResourceKeyD = 0x70005117u;  // 0x015a93c0
+uint32_t g_nResourceKeyE = 0xb1b104u;  // 0x015a93c4
+uint32_t g_nResourceKeyF = 0x21407eeu;  // 0x015a93c8

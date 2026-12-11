@@ -30,3 +30,16 @@
 ../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?EventLog@SP@@YAPAVcSPUIEventLog@1@XZ  00b3d3e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?LivingUniverse@SP@@YAPAVcSPLivingUniverse@1@XZ  00b3d460  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?SpaceGfx@SP@@YAPAVcSPSpaceGfx@1@XZ  00b3d470  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?MissionUI@SP@@YAPAXXZ  00b3d3f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?Timeline@SP@@YAPAXXZ  00b3d400  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?Adjectives@SP@@YAPAXXZ  00b3d410  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?PlantSpeciesManager@SP@@YAPAXXZ  00b3d420  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?TerraformingManager@SP@@YAPAVcTerraformingManager@1@XZ  00b3d430  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?FruitManager@SP@@YAPAXXZ  00b3d440  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?AnimalSpeciesManager@SP@@YAPAXXZ  00b3d450  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?CastingManager@SP@@YAPAXXZ  00b3d480  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?GetCommManager@SP@@YAPAXXZ  00b3d4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?SpeciesRelationshipManager@SP@@YAPAXXZ  00b3d4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?TribeRelationshipManager@SP@@YAPAXXZ  00b3d4d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?CinematicManager@SP@@YAPAXXZ  00b3d4e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoAccessor.cpp  ?VignetteManager@SP@@YAPAXXZ  00b3d4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

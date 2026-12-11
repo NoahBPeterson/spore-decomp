@@ -5,6 +5,18 @@
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
+    void goStop();  // 0x00ad7dc0
+    void goExit();  // 0x00ad7df0
+};
+struct cPlanetModel {  // defined in SPGonzago/_at_00b80000.cpp
+    void Shutdown();  // 0x00b8c0f0
+};
+struct cPlanetModel_s00b8_c330 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void UpdateMinimap(int, int, int);  // 0x00b8c330
+};
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cILightingManager; }
 namespace SP { ::SP::cILightingManager* LightingManager(); }  // 0x0067dd90
 namespace SP { class cIAppStateManager; }
@@ -22,8 +34,8 @@ extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);       
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int  FUN_0067dd50();                          // 0x0067dd50
-int  FUN_0067de00();                          // 0x0067de00
+extern "C" int  Renderer_0067dd50() throw(...);                          // 0x0067dd50
+extern "C" int  EffectsRenderer() throw(...);                          // 0x0067de00
 int  FUN_0067dd80();                          // 0x0067dd80 ModelManager
 int  FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
 int  FUN_0067dcc0();                          // 0x0067dcc0 MessageServer
@@ -33,8 +45,7 @@ void FUN_00ad7df0();                          // 0x00ad7df0
 void FUN_00ad7dc0();                          // 0x00ad7dc0
 int  FUN_00b3d350(int a, int b, int c);       // 0x00b3d350 (PlanetModel; 3-arg form kept for HandleSimulationUpdate)
 void FUN_00b8c0f0();                          // 0x00b8c0f0
-void FUN_00eb7010();                          // 0x00eb7010
-float* normalized_safe(float* out, const float* v);  // 0x00449c20 normalized_safe
+extern "C" void FUN_00eb7010() throw(...);                          // 0x00eb7010
 extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
 extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
@@ -64,7 +75,7 @@ virtual void v4();
 virtual void v5();
     virtual void m(int a);
 };
-struct CPlanetModel { void UpdateMinimap(int x, int y, int z); };  // 0x00b8c330
+struct CPlanetModel { };  // 0x00b8c330
 struct CTriggerImpl {                                       // object embedded at TriggerMgr+4
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
     virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
@@ -72,10 +83,10 @@ struct CTriggerImpl {                                       // object embedded a
     virtual void v12(); virtual void v13();
     virtual void Update(int a, int b);                      // +0x38
 };
-struct B0    { void FUN_00ad7df0(); };
+struct B0    { };
 struct B1    { int FUN_00b26710(); };
-struct BStop { void FUN_00ad7dc0(); };
-struct B8    { void FUN_00b8c0f0(); };
+struct BStop { };
+struct B8    { };
 namespace SP {
 class cGameCinematicsAppMode { public:
     char pad[0x100];
@@ -118,7 +129,7 @@ bool cGameCinematicsAppMode::OnKeyDown(int k, int v)
             return true;
         }
     } else if (k == 0x1b && v == 0) {
-        ((B0*)FUN_00b3d4d0())->FUN_00ad7df0();
+        ((Sim*)FUN_00b3d4d0())->goExit();
         ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return true;
     }
@@ -134,7 +145,7 @@ void cGameCinematicsAppMode::HandleSimulationUpdate(float a, float b)
     int iVar2 = SseRoundToInt(a * 1000.0f);
     int trigger = FUN_00b3d4d0();
     ((CTriggerImpl*)(trigger + 4))->Update(iVar1, iVar2);
-    ((CPlanetModel*)PLANETMODEL())->UpdateMinimap(iVar1, 0, 0);
+    ((cPlanetModel_s00b8_c330*)PLANETMODEL())->UpdateMinimap(iVar1, 0, 0);
 }
 }  // namespace SP
 
@@ -246,10 +257,10 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         FUN_006a1910(g_015fd918, 0, 0x13d7382, *(float*)((char*)this + 0x38));
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
-        int u = FUN_0067dd50();
+        int u = Renderer_0067dd50();
         void* fp = *(void**)((char*)(*obj) + 0x90);
         ((FV1)fp)(obj, u);
-        ((BStop*)FUN_00b3d4d0())->FUN_00ad7dc0();
+        ((Sim*)FUN_00b3d4d0())->goStop();
         int ur = ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return (unsigned)ur & 0xffffff00u;
     }
@@ -272,7 +283,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int* obj = *(int**)((char*)pm + 0x24);
         float vec[3]; vec[0] = 1.0f; vec[1] = 1.0f; vec[2] = 0.0f;
         float out[3];
-        void* r = normalized_safe(out, vec);
+        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
         void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
         (void)cr;
         FUN_00fbacb0(r, 0);
@@ -297,7 +308,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int* obj = *(int**)((char*)pm + 0x24);
         float vec[3]; vec[0] = 0.0f; vec[1] = 0.5f; vec[2] = 1.0f;
         float out[3];
-        void* r = normalized_safe(out, vec);
+        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
         void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
         (void)cr;
         FUN_00fbacb0(r, 0);
@@ -310,7 +321,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int* obj = *(int**)((char*)pm + 0x24);
         float vec[3]; vec[0] = 0.0f; vec[1] = *(float*)0x13ec4b0; vec[2] = 1.0f;
         float out[3];
-        void* r = normalized_safe(out, vec);
+        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
         void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
         (void)cr;
         int u = FUN_00fbacb0(r, 0);
@@ -399,7 +410,7 @@ bool cGameCinematicsAppMode::Activate()
     pm = (int*)PLANETMODEL();
     int* ebx = *(int**)((char*)pm + 0x24);
     void* fp = *(void**)((char*)(*ebx) + 0x8c);
-    int u = FUN_0067dd50();
+    int u = Renderer_0067dd50();
     ((FV1)fp)(ebx, u);
 
     int mmgr = FUN_0067dd80();
@@ -409,14 +420,14 @@ bool cGameCinematicsAppMode::Activate()
     void* lw = *(void**)(s + 0x20);
     ((FV1)VT(lw)[0x30 / 4])(lw, 0x75ab8f0e);
 
-    int d = FUN_0067de00();
+    int d = EffectsRenderer();
     ((FV1)VT(d)[0x88 / 4])((void*)d, *(int*)(s + 0x20));
 
     void* mw = *(void**)(s + 0x1c);
     ((FV3)VT(mw)[0x140 / 4])(mw, *(int*)(s + 0x20), 0, 1);
 
     void* mw2 = *(void**)(s + 0x1c);
-    int p50 = FUN_0067dd50();
+    int p50 = Renderer_0067dd50();
     void* fp2 = *(void**)((char*)(*(int*)p50) + 0x4c);
     int r2 = (int)((FP2)VT(mw2)[0x13c / 4])(mw2, 0xd, 0);
     ((FV1)fp2)((void*)p50, r2);
@@ -476,16 +487,16 @@ void cGameCinematicsAppMode::Deactivate()
         ((FV3)VT(ms)[0x2c / 4])((void*)ms, (int)rc, (int)kMsg[i], 0xffffd8f1);
     }
 
-    int d = FUN_0067de00();
+    int d = EffectsRenderer();
     ((FV1)VT(d)[0x88 / 4])((void*)d, 0);
 
-    ((B8*)PLANETMODEL())->FUN_00b8c0f0();
+    ((cPlanetModel*)PLANETMODEL())->Shutdown();
 
     int em = FUN_0067ddd0();
     int e1 = (int)((FP0)VT(em)[0x5c / 4])((void*)em);
     ((FV0)VT(e1)[0x34 / 4])((void*)e1);
 
-    int p50 = FUN_0067dd50();
+    int p50 = Renderer_0067dd50();
     ((FV1)VT(p50)[0x50 / 4])((void*)p50, 0xd);
 
     int em2 = FUN_0067ddd0();

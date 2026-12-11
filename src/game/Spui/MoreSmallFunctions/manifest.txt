@@ -1,0 +1,15 @@
+# source  symbol  va  flags
+../src/game/Spui/MoreSmallFunctions.cpp  ?Destroy@AnimInfoVector_s007f_6d50@@QAEXXZ  007f6d50  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_007f93e0  007f93e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  ?SetConsoleCap@RawInitObj_s0080_2a20@@QAEXH@Z  00802a20  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_008052f0  008052f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_00805300  00805300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0080a310  0080a310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0080ff20  0080ff20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  ?Erase@Tree00810df0@@QAEXPAUNode00810df0@@@Z  00810df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0081d470  0081d470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  ?SetAutoUpdateInterval@cSPUIPropertyLayout_s0082_8010@@QAEXM@Z  00828010  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0082e4a0  0082e4a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0082e4b0  0082e4b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_008304a0  008304a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  _FUN_00835f80  00835f80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

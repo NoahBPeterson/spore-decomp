@@ -26,12 +26,20 @@
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+void operator delete[](void*);  // 0x00f47380
+namespace nSPCreatureAnim {
+struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
+    bool Add(unsigned int, unsigned int, float, float);  // 0x0099c4a0
+}; }
+unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
+void AudioSetListener3v(int, float*);  // 0x009fbe50
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void AudioSetFlag(void*, char);  // 0x009fbd10
 char AudioQueryA(int);  // 0x009fbdd0
 void AudioQueryB(int);  // 0x009fbe00
-void AudioSetEvent1(void*, int);  // 0x009fbd50
-void AudioSetEvent10(void*, int);  // 0x009fbcf0
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" void AudioSetEvent1(void*, int) throw(...);  // 0x009fbd50
+extern "C" void AudioSetEvent10(void*, int) throw(...);  // 0x009fbcf0
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 int FeedbackLookupName(char const*);  // 0x009fc0f0
 void AudioSetListener2(int, char);  // 0x009fbd70
 float AudioQueryC(int);  // 0x009fbe20
@@ -85,13 +93,11 @@ extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 extern "C" __declspec(dllimport) int __cdecl fprintf(void*, const char*, ...);
 extern "C" __declspec(dllimport) void* __cdecl __iob_func(void);
 
-void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 inline void* operator new(unsigned int size, const char* name, int a, int b, int c, int d) {
-  return EAAllocate(size, name, a, b, c, d);
+  return operator new[](size, name, a, b, (char const*)c, d);
 }
 inline void* operator new(unsigned int, void* p) { return p; }
 void __cdecl operator delete(void*);  // 0x00f47380
-void __cdecl operator_delete__(void* p);  // 0x00f47380
 
 
 #pragma intrinsic(fabs)
@@ -104,7 +110,7 @@ uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int c
 }
 
 Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
-Vec3f* QuaternionVectorTransformInverse(Vec3f* out, const Quat4f* q, const Vec3f* v);  // 0x0099c310
+extern "C" Vec3f* FUN_0099c310(Vec3f* out, const Quat4f* q, const Vec3f* v) throw(...);  // 0x0099c310
 Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v);                   // 0x0099c1a0
 Vec3f QuaternionVectorTransformPtr(const float* q, const float* v);                    // 0x0099c1a0
 Mat33f QuaternionToMatrix(const Quat4f& q);                                            // 0x009a46a0
@@ -121,15 +127,15 @@ __forceinline Vec3f QuaternionVectorTransformInverseInline(const Quat4f& q, cons
 }
 
 // Retail constants (SPCreatureAnim/creature_spore)
-extern const float kFloatOne;             // 0x01485720 (1.0f)
-extern const float kFloatHalf;            // 0x01471064 (0.5f)
-extern const float kFloatTwo;             // 0x01470f1c (2.0f)
+extern "C" const float DAT_01485720;             // 0x01485720 (1.0f)
+extern const float DAT_01471064;            // 0x01471064 (0.5f)
+extern const float g_01470f1c;             // 0x01470f1c (2.0f)
 extern const float kFloatSmall;           // 0x013eb960 (0.01f)
 extern const float kFloatMax;             // 0x01447408 (FLT_MAX)
 extern const float kFootClearanceRatio;   // 0x0155123c
 extern const char kFormatString[];        // 0x013f5b98 ("%s")
-extern const char kDefaultFootName[];     // 0x014478ac
-extern const char kFootJointFormat[];     // 0x0144789c
+extern const char kDefaultFootName[] = "0x40600000!0x6b2c0771.prop";     // 0x014478ac
+extern const char kFootJointFormat[] = "fake_foot_b%d";     // 0x0144789c
 
 extern const char* kCmdKeywordName;       // 0x01550fe4
 extern const char* kCmdKeywordIsPlant;    // 0x01550fec
@@ -149,11 +155,10 @@ struct PollenKey {
 };
 
 const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x00552580
-int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                // 0x009399c0
-int __cdecl appendW(wchar_t* dst, const wchar_t* src, int cap);              // 0x0092cb90
+extern "C" int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...) throw(...);                // 0x009399c0
 void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
-float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x009a4f10
+extern "C" float* __cdecl checkerlib_matrix_to_quaternion(float* outQuat, float* inMat3x3) throw(...);        // 0x009a4f10
 void __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
 int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
 void __fastcall FUN_009b3010(void* caps);                                   // 0x009b3010 (thiscall)
@@ -314,7 +319,6 @@ struct DeformSlot {
 struct DeformEntries {
   uint32_t mCount;          // +0x00
   DeformSlot mSlots[8];     // +0x04 .. +0xa3
-  bool AddDeformEntry(unsigned long id, unsigned long value, float a, float b);  // 0x0099c4a0
 };
 
 struct PartCaps {
@@ -325,7 +329,7 @@ struct PartCaps {
   void Set(unsigned long fourcc, int flag);  // 0x009b3090
 };
 
-void __cdecl BehaviorTableDedup(PartCaps* caps);  // 0x009fc220
+extern "C" void __cdecl BehaviorTableDedup(PartCaps* caps) throw(...);  // 0x009fc220
 Vec3f* __cdecl ScaledOffset(Vec3f* out, RetailBodyStaticData* b, float t);  // 0x009b53f0
 
 // Retail creature_body_static_data (0x468 bytes)
@@ -398,12 +402,12 @@ void BodyCopyConstruct(RetailBodyStaticData* dst, const RetailBodyStaticData* sr
 void BodyFillN(RetailBodyStaticData* dst, unsigned long n, const RetailBodyStaticData* value);   // 0x009c0a70
 RetailBodyStaticData* BodyCopyRange(const RetailBodyStaticData* first, const RetailBodyStaticData* last,
                                     RetailBodyStaticData* dst);                                  // 0x009c84d0
-void BodyMoveRange(void* a, void* b, void* c, void* d, void* e);                                 // 0x009be710
+extern "C" void FUN_009be710(void* a, void* b, void* c, void* d, void* e) throw(...);                                 // 0x009be710
 void BodyCopyBackward(RetailBodyStaticData* dst, RetailBodyStaticData* first,
                       RetailBodyStaticData* last);                                               // 0x009c8580
 void BodyFillRange(RetailBodyStaticData* first, RetailBodyStaticData* last,
                    const RetailBodyStaticData* value);                                           // 0x009ca480
-void __cdecl BodyMoveBackward(void* first, void* last, void* dst);                               // 0x009b4310
+extern "C" void __cdecl FUN_009b4310(void* first, void* last, void* dst) throw(...);                               // 0x009b4310
 
 void WiggleMoveRange(WiggleStaticData* dst, WiggleStaticData* first, WiggleStaticData* last);    // 0x009be750
 void __cdecl WiggleMoveBackward(void* first, void* last, void* dst);                             // 0x009bed40
@@ -416,7 +420,7 @@ struct BodyStaticVec {
 
   void insert(RetailBodyStaticData* position, unsigned long n, const RetailBodyStaticData& value);  // 0x009caee0
   void erase(RetailBodyStaticData* first, RetailBodyStaticData* last) {
-    BodyMoveBackward(last, last, first);
+    FUN_009b4310(last, last, first);
     mpEnd -= last - first;
   }
   void resize(unsigned long n);                                                                     // 0x009cb840
@@ -534,8 +538,7 @@ inline void EffectFreeList::push_back(CreatureEffect* const& value) {
     DoInsertValue(mpEnd, value);
 }
 
-void SetSoundPosition(uint32_t handle, const Vec3f* pos);       // 0x009fbe50
-void SetEffectColor(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
+extern "C" void AudioSetEvent9(IVisualEffectXform* effect, const Vec3f* color) throw(...);  // 0x009fbcd0
 
 bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
                                RetailCreatureInstanceData* owner, RetailCreatureInstanceData* creature,
@@ -878,20 +881,20 @@ static __forceinline Vec3f QuatVecTransInvFast(const Quat4f& q, const Vec3f& v, 
         float yx = qy * qx, zx = qz * qx;
         float nyy = -(qy * qy);
         float zy = qz * qy, nzz = -(qz * qz);
-        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * kFloatTwo + v.x;
-        r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * kFloatTwo + v.y;
-        r.z = (((zy + nxw) * v.y + (nyy + nxx) * v.z) + (zx - nyw) * v.x) * kFloatTwo + v.z;
+        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * g_01470f1c + v.x;
+        r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * g_01470f1c + v.y;
+        r.z = (((zy + nxw) * v.y + (nyy + nxx) * v.z) + (zx - nyw) * v.x) * g_01470f1c + v.z;
     } else {
         float nxw = -(qx * qw);
         float qz = q.z;
         float nzw = -(qz * qw), nxx = -(qx * qx);
         float yx = qy * qx, zy = qz * qy, nyw = -(qy * qw), zx = qz * qx;
         float nyy = -(qy * qy), nzz = -(qz * qz);
-        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * kFloatTwo + v.x;
+        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * g_01470f1c + v.x;
         float p_yy = (nzz + nxx) * v.y;
-        r.y = ((p_yy + (zy - nxw) * v.z) + (yx + nzw) * v.x) * kFloatTwo + v.y;
+        r.y = ((p_yy + (zy - nxw) * v.z) + (yx + nzw) * v.x) * g_01470f1c + v.y;
         scratch->y = r.y;
-        r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - nyw) * v.x) * kFloatTwo + v.z;
+        r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - nyw) * v.x) * g_01470f1c + v.z;
     }
     return r;
 }
@@ -931,7 +934,7 @@ void cBlockBlockCommandOnEnd::OnEndBlock(bool bCancel)
         d.x = s->position.x - (&b->rest_center.x)[(b2 + b3) - 2 * bx];
         d.y = s->position.y - c.y;
         d.z = s->position.z - c.z;
-        r = QuaternionVectorTransformInverse(&tmp, &b->rest_orientation, &d);
+        r = FUN_0099c310(&tmp, &b->rest_orientation, &d);
     }
     b->local_original_r.x = r->x;
     b->local_original_r.y = r->y;
@@ -1158,7 +1161,7 @@ void BlockFieldCommand::ExecuteCap(cArguments* a)
 void BlockFieldCommand::ExecuteDeform(cArguments* a)
 {
     char const* const* v = a->MainArguments(2);
-    mpState->currentBlock->block_default_deforms.AddDeformEntry(
+    ((nSPCreatureAnim::ChannelAccum*)&mpState->currentBlock->block_default_deforms)->Add(
         mpParser->ParseInt(v[0]), 0, mpParser->ParseFloat(v[1]), 1.0f);
 }
 
@@ -1285,14 +1288,14 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                 if (eff->event_flags & 0x1000)
                     AudioSetEvent1(fx, scalar);
                 if (eff->event_flags & 0x2000) {
-                    SetEffectColor(fx, &colorPos);
+                    AudioSetEvent9(fx, &colorPos);
                     AudioSetEvent10(fx, 1.0f);
                 }
             }
             if (eff->sound_id) {
                 if ((eff->event_flags & 0x800) &&
                     Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
-                    SetSoundPosition(eff->sound_id, &pos);
+                    AudioSetListener3v(eff->sound_id, (float*)&pos);
                     eff->last_sound_pos = pos;
                 }
                 uint32_t evFlags = eff->event_flags;
@@ -1339,7 +1342,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
         if (eff->sound_id && AudioQueryA(eff->sound_id)) {
             result = true;
             if (Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
-                SetSoundPosition(eff->sound_id, &pos);
+                AudioSetListener3v(eff->sound_id, (float*)&pos);
                 eff->last_sound_pos = pos;
             }
         }
@@ -1502,7 +1505,7 @@ EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const Effec
         node = mpFreeList;
         mpFreeList = *(EffectNode**)mpFreeList;
     } else {
-        node = (EffectNode*)EAAllocate(mnNodeSize, "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1);
+        node = (EffectNode*)operator new[](mnNodeSize, "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1);
     }
     if (node) {
         node->key = v->first;
@@ -1546,7 +1549,7 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
         RetailBodyStaticData* newBegin = newCap
-            ? (RetailBodyStaticData*)EAAllocate(newCap * sizeof(RetailBodyStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+            ? (RetailBodyStaticData*)operator new[](newCap * sizeof(RetailBodyStaticData), "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1) : 0;
         RetailBodyStaticData* mid = BodyCopyRange(mpBegin, position, newBegin);
         BodyFillN(mid, n, &value);
         RetailBodyStaticData* newEnd = BodyCopyRange(position, mpEnd, mid + n);
@@ -1565,7 +1568,7 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
     unsigned long roomAtEnd = mpEnd - position;
     if (n < roomAtEnd) {
         RetailBodyStaticData* split = oldEnd - n;
-        BodyMoveRange(&tmp, oldEnd, oldEnd, split, &tmp);
+        FUN_009be710(&tmp, oldEnd, oldEnd, split, &tmp);
         mpEnd += n;
         BodyCopyBackward(position, split, oldEnd);
         BodyFillRange(position, position + n, &tmp);
@@ -1573,7 +1576,7 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
     }
     BodyFillN(oldEnd, n - roomAtEnd, &tmp);
     mpEnd += (n - roomAtEnd);
-    BodyMoveRange(&tmp, position, oldEnd - n, oldEnd, &tmp);
+    FUN_009be710(&tmp, position, oldEnd - n, oldEnd, &tmp);
     mpEnd += roomAtEnd;
     BodyFillRange(position, oldEnd, &tmp);
 }
@@ -1590,7 +1593,7 @@ void WiggleStaticVec::insert(WiggleStaticData* position, unsigned long n, const 
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
         WiggleStaticData* newBegin = newCap
-            ? (WiggleStaticData*)EAAllocate(newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+            ? (WiggleStaticData*)operator new[](newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1) : 0;
         Elem28* mid = Elem28CopyFwd((Elem28*)mpBegin, (Elem28*)position, (Elem28*)newBegin);
         Elem28FillN(mid, n, (const Elem28*)&value);
         Elem28* newEnd = Elem28CopyFwd((Elem28*)position, (Elem28*)mpEnd, mid + n);
@@ -1638,7 +1641,7 @@ CreatureEffect* RetailCreatureInstanceData::AllocateEffect(unsigned long key, bo
     EffectFreeList* fl = g_EffectFreeList;
     CreatureEffect* p;
     if (fl->mpBegin == fl->mpEnd) {
-        p = (CreatureEffect*)EAAllocate(sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
+        p = (CreatureEffect*)operator new[](sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
         if (p)
             p = new (p) CreatureEffect();
         else
@@ -1891,12 +1894,12 @@ void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* 
         e->Clear();
         Snprintf8(e->name, 0x104, kFormatString, kDefaultFootName);
         Snprintf8(e->submesh_bone_name, 0x104, kFootJointFormat, count);
-        e->block_scale = kFloatOne;
+        e->block_scale = DAT_01485720;
         e->group_id = 0x40600000;
         e->instance_id = 0x6b2c0771;
         e->bidx = count;
         e->bone_idx = 0xffffffff;
-        e->block_scale_fraction = kFloatHalf;
+        e->block_scale_fraction = DAT_01471064;
         if (sym == 0xffffffff) {
             e->symmetric_bidx = -1;
             e->parent_bidx = *idx;
@@ -2026,7 +2029,7 @@ struct CreatureAssetResource {
 };
 
 // @ 0x009cbee0
-char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAssetResource* r)
+extern "C" char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAssetResource* r) throw(...)
 {
     uint32_t boneMap[255];
 
@@ -2045,7 +2048,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
         const wchar_t* suffix = (baseGroup != r->groupId) ? L" (baby)" : L"";
         Sprintf16(sd->name, L"%s%s", assetName, suffix);
     } else {
-        appendW(sd->name, L"No Pollen Metadata", 0x104);
+        AppendWide(sd->name, (unsigned short const*)(L"No Pollen Metadata"), 0x104);
     }
     WideToNarrow(sd->name, sd->filename, 0x100);
 
@@ -2100,7 +2103,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
             m[k + 6] = sb->rotRows[k][2];
         }
         float qbuf[4];
-        float* q = matrix_to_quaternion(qbuf, m);
+        float* q = checkerlib_matrix_to_quaternion(qbuf, m);
         b->rest_orientation = MakeQuat(q[0], q[1], q[2], q[3]);
 
         Vec3f halfMid = MakeVec3((e3 + e0) * 0.5f, (e4 + e1) * 0.5f, (e5 + e2) * 0.5f);
@@ -2205,7 +2208,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
                 m[k + 6] = w->rotRows[k][2];
             }
             float qbuf[4];
-            float* q = matrix_to_quaternion(qbuf, m);
+            float* q = checkerlib_matrix_to_quaternion(qbuf, m);
             e->rot.x = q[0];
             e->rot.y = q[1];
             e->rot.z = q[2];
@@ -2250,7 +2253,7 @@ void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
 }
 
 // @ 0x009cd110
-int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath)
+extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath) throw(...)
 {
     char parsedOk = 0;
     char headerLine[16];
@@ -2290,23 +2293,23 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
             parser->SetMinMaxVersion(4, 5);
 
             void** cmd;
-            cmd = (void**)EAAllocate(0x10, "Anim/crncmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/crncmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_crncmd; }
             parser->RegisterCommand(kCmdKeywordName, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/isplantcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/isplantcmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_isplant; }
             parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_calrtblki; }
             parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/numblkcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/numblkcmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_numblk; }
             parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
 
-            cmd = (void**)EAAllocate(0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
             if (cmd) { InitBlockCommandBase(cmd); *cmd = (void*)g_vtbl_blkblk; }
             parser->RegisterCommand(kCmdKeywordBlock, cmd);
 
@@ -2350,7 +2353,7 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
     while (mapRoot != 0) {
         FUN_009a9600(&parseState.blockIndexMap, 0, mapRoot->left);
         nSPCreatureAnim::BlockIndexMapNode* next = mapRoot->right;
-        operator_delete__(mapRoot);
+        operator delete[](mapRoot);
         mapRoot = next;
     }
     return parsedOk;

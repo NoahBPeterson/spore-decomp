@@ -26,6 +26,15 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    V_006a40a0* init(unsigned int, int);  // 0x006a40a0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -43,13 +52,13 @@ using EA::Messaging::MessageRC;
 
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
-extern "C" void* __cdecl FUN_0052df30(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
+extern "C" void* __cdecl ErrorStringCtor(void* self, const char* msg, ...) throw(...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
-static __forceinline void ThrowCError(const char* msg) { char e[0x10]; FUN_0052df30(e, msg); FUN_011e0912(e, g_14f9174); }
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+static __forceinline void ThrowCError(const char* msg) { char e[0x10]; ErrorStringCtor(e, msg); FUN_011e0912(e, g_14f9174); }
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new[](size_t size);
 void  operator delete(void* p);
 void  operator delete[](void* p);
@@ -65,7 +74,7 @@ extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e3
 extern "C" void  cActionsDtor_007e5a30(void* p);                      // 0x007e5a30
 extern "C" unsigned int __cdecl strlen(const char* s);
 
-extern "C" char g_13ebb38[];   // 0x013ebb38: EASTL allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38: EASTL allocator.h path
 static const char kEaStlAllocH[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
@@ -81,8 +90,8 @@ extern void* gVtbl_1413628;
 extern void* gVtbl_1413614;
 extern void* gVtbl_1413610;
 extern void* gVtbl_154df28;
-extern "C" char g_behaviorMessageBaseVtbl[]; // 0x013eb90c
-extern "C" char g_behaviorMessageVtbl[];     // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[]; // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];     // 0x013eb844
 
 // ---- Local helpers and retail-vtable views
 
@@ -166,7 +175,7 @@ cMessageServer* MessageServer();                                               /
 void* EffectsManager();                                                        // 0x0067ddd0
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
-void __cdecl FUN_008df050(void* first, void* last, void* result);              // 0x008df050
+extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result) throw(...);              // 0x008df050
 void* __cdecl FUN_007e1830(void* first, void* last, void* dst);                // 0x007e1830
 void  __cdecl FUN_007e18d0(void* first, void* last, void* dst);                // 0x007e18d0
 void StateNameMap_find(void* map, void* out, const eastl::string8* key);       // 0x007e2ea0
@@ -175,7 +184,7 @@ void UintVec_DoInsertValue(void* vec, uint32_t* pos, const uint32_t* value);   /
 
 namespace EA {
 namespace ArgScript {
-void MakeCaseInsensitive(eastl::string8* s); // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8* s) throw(...); // 0x008409b0
 }
 }
 
@@ -372,8 +381,7 @@ struct String8Assign {
     char* mpEnd;
     char* mpCapacity;
     void* mAllocator;
-    void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
-    String8Assign& operator=(const String8Assign& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
+    String8Assign& operator=(const String8Assign& o) { if (&o != this) ((BasicString*)this)->assign(o.mpBegin, o.mpEnd); return *this; }
 };
 struct cActionsLocal {
     ActionVecView  mEntryMessages;    // +0x00
@@ -457,7 +465,7 @@ struct __declspec(novtable) BehaviorMessageBase {
     {
         field30 = 0;
         _ReadWriteBarrier();
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageBaseVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_UI_BehaviorMessage;
         _ReadWriteBarrier();
         _InterlockedExchange((volatile long*)&mRefCount, 0);
     }
@@ -470,7 +478,7 @@ struct __declspec(novtable) BehaviorMessage : BehaviorMessageBase {
     {
         field38 = 0;
         _ReadWriteBarrier();
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage;
     }
 };
 struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
@@ -479,7 +487,7 @@ struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
     int  field3c;           // +0x3c
     BehaviorMessageV()
     {
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage;
         _ReadWriteBarrier();
         field38 = 0;
     }
@@ -608,7 +616,7 @@ struct RefEntryIt {
 };
 
 // @ 0x007e17a0
-RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest)
+extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest) throw(...)
 {
     RefEntryIt result(dest);
     for (; first != last; ++first, ++result)
@@ -831,7 +839,6 @@ struct VecCopy2 {
 };
 struct RawVec {
     char* mpBegin; char* mpEnd; char* mpCap; void* mpAlloc;
-    void DoAllocate(int n, const void* alloc); // 0x006a40a0
 };
 struct RawStr {
     char* mpBegin; char* mpEnd; char* mpCap;
@@ -843,7 +850,7 @@ cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
     ((VecCopy2*)((char*)this + 0x14))->copyCtorFrom(src + 0x14);
     RawVec* dstVec = (RawVec*)((char*)this + 0x28);
     int n = (*(int*)(src + 0x2c) - *(int*)(src + 0x28)) >> 3;
-    dstVec->DoAllocate(n, src + 0x34);
+    ((::V_006a40a0*)dstVec)->init(n, (int)(src + 0x34));
     void* pEnd = 0;
     eastl_copy(&pEnd, src + 0x28, src + 0x2c, dstVec->mpBegin, src);
     dstVec->mpEnd = (char*)pEnd;
@@ -925,6 +932,44 @@ void cAppStateManagerOps::PerformActionsView(int idx)
     }
 }
 
+// @ 0x007e2ea0
+struct HT_007e2ea0 {
+    struct node {
+        const char* key;
+        unsigned pad[4];
+        node* mpNext;
+    };
+    struct iterator {
+        node* mpNode;
+        node** mpBucket;
+        iterator(node* n, node** b) : mpNode(n), mpBucket(b) {}
+        iterator(node** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    };
+    unsigned pad0;
+    node** mpBucketArray;
+    unsigned mnBucketCount;
+    static bool __cdecl eq(const char* const&, node*);
+    iterator find(const char* const& k);
+};
+HT_007e2ea0::iterator HT_007e2ea0::find(const char* const& k)
+{
+    const unsigned char* c = (const unsigned char*)k;
+    unsigned h = 0x811c9dc5u;
+    unsigned ch;
+    while ((ch = *c++) != 0)
+        h = (h * 16777619u) ^ ch;
+    const unsigned cnt = mnBucketCount;
+    const unsigned n = h % cnt;
+    node** const arr = mpBucketArray;
+    node** const pBucket = arr + n;
+    node* pNode = *pBucket;
+    for (; pNode; pNode = pNode->mpNext)
+        if (eq(k, pNode))
+            break;
+    return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
+}
+
 // @ 0x007e2fb0
 void cTransitionListCommand::Execute(cArguments& args)
 {
@@ -955,7 +1000,7 @@ struct StateNameNode {
 int cAppStateManagerOps::StateIDFromNameView(const char* name)
 {
     mLCName.assign(name, name + strlen(name));
-    EA::ArgScript::MakeCaseInsensitive(&mLCName);
+    EA::ArgScript::MakeCaseInsensitive_008409b0(&mLCName);
     StateNameNode* it[2];
     cStateNameMap* map = (cStateNameMap*)&mStateNameMap;
     map->find(it, &mLCName);
@@ -1022,7 +1067,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
             AddRefObj(last);
             e->flag = e[-1].flag;
         }
-        FUN_008df050(pos, e - 1, e);
+        AutoRefMoveBackward(pos, e - 1, e);
         RefObj* nv = value->p;
         RefObj* ov = pos->p;
         if (nv != ov) {
@@ -1037,7 +1082,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
     int n = (int)(mpEnd - mpBegin);
     int newCap = n ? n * 2 : 1;
     cActionMessage* newBegin = newCap
-        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, g_13ebb38, 0xd1)
+        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, kEastlAllocFile, 0xd1)
         : 0;
     cActionMessage* slot = (cActionMessage*)FUN_007e1830(mpBegin, pos, newBegin);
     FUN_007e18d0(mpBegin, pos, newBegin);
@@ -1109,11 +1154,10 @@ struct UintVecView {
     uint32_t* mpCapacity;
     void* mpExtra0;
     void* mpExtra1;
-    void DoInsertValue(uint32_t* pos, const uint32_t* value); // 0x004558a0
     void push_back(uint32_t value) {
         uint32_t* e = mpEnd;
         if (e >= mpCapacity) {
-            DoInsertValue(e, &value);
+            ((::SpUIntVector*)this)->DoInsertValue(e, (*(unsigned int const*)(&value)));
             return;
         }
         mpEnd = e + 1;
@@ -1672,7 +1716,7 @@ void cStateCommand::OnEndBlock(char arg)
     if (arg == 0) {
         int count = (int)mMgr->mActionsList.size();
         ((cActionsVecPush*)&mMgr->mActionsList)->push_back(*(cActionsLocal*)&mMgr->mCurrentActions);
-        EA::ArgScript::MakeCaseInsensitive(&mMgr->mCurrentName);
+        EA::ArgScript::MakeCaseInsensitive_008409b0(&mMgr->mCurrentName);
         *((cNameMapView*)&mMgr->mStateNameMap)->operator_idx(&mMgr->mCurrentName) = mMgr->mCurrentStateID;
         *((cIdMapView*)&mMgr->mStateActionsMap)->operator_idx(&mMgr->mCurrentStateID) = count;
         cStateCommand* __restrict self = this;
@@ -1687,7 +1731,7 @@ void cStateCommand::OnEndBlock(char arg)
         m_end->mChainState = m_end->mCurrentStateID;
     }
     mMgr->mOnExit = false;
-    ((String8Assign*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
+    ((BasicString*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
     mMgr->mCurrentStateID = 0xffffffff;
 }
 
@@ -1702,7 +1746,7 @@ void cTransitionCommand::OnEndBlock(char arg)
         key[1] = mTo;
         *((cTransMapView*)&mMgr->mTransitionActionsMap)->lookup(key) = count;
     }
-    ((String8Assign*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
+    ((BasicString*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
 }
 
 // @ 0x007e5c40
@@ -1710,3 +1754,6 @@ void cAppStateManagerUpdate(void* self)
 {
     (void)self;
 }
+
+// globals this file uses, with the values the game starts with
+char gEmptyStringObj[4];  // 0x013ec47c

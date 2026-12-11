@@ -1,0 +1,21 @@
+# source  symbol  va  flags
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01134370  01134370  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011343a0  011343a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011346c0  011346c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011346d0  011346d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011346f0  011346f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01134710  01134710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01134720  01134720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01134730  01134730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01134ad0  01134ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01136af0  01136af0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01136c30  01136c30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01136c40  01136c40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01136c50  01136c50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01136e00  01136e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011370c0  011370c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_01137120  01137120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011373b0  011373b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011376c0  011376c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  _FUN_011406d0  011406d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/MoreSmallFunctions.cpp  ?FUN_0114e210@AllPassFilter_s0114_e210@@QAEXMM@Z  0114e210  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

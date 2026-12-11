@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPMovie/_at_00fc8450.cpp  ?Destroy@RenderableStore@movie@rw@@QAEXXZ  00fc9050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

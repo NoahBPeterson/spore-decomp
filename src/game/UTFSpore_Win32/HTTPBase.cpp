@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "EA/Internet/HTTPMethod.h"
 #include "EA/Internet/HTTPHeaderField.h"
+struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
+    void push_back(char);  // 0x005306c0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
@@ -14,7 +17,6 @@ extern "C" __declspec(dllimport) int __cdecl isalnum(int);
 struct EAString {
     char* begin;                                                  // +0x00
     char* end;                                                    // +0x04
-    void FUN_005306C0(char c);                                    // 0x005306C0 push_back
     void FUN_00455D60(const char* first, const char* last);       // 0x00455D60 append
 };
 
@@ -45,7 +47,7 @@ char const * HTTPMethodToString(HTTPMethod method)
 // @ 0x00941c40
 namespace EA {
 namespace Internet {
-char const * HeaderFieldToFieldString(HTTPHeaderField field)
+extern "C" char const * HeaderFieldToFieldString(HTTPHeaderField field) throw(...)
 {
     switch (field) {
     case 1: return "Cache-Control";
@@ -114,9 +116,9 @@ void EncodeFormURL(const char* s, void* out)
     EAString* str = (EAString*)out;
     for (const uint8_t* p = (const uint8_t*)s; *p != 0; p++) {
         if (isspace(*p)) {
-            str->FUN_005306C0('+');
+            ((string_s0053_00d0*)str)->push_back('+');
         } else if (isalnum(*p)) {
-            str->FUN_005306C0((char)*p);
+            ((string_s0053_00d0*)str)->push_back((char)*p);
         } else {
             char buf[8];
             sprintf(buf, "%%%2X", *p);

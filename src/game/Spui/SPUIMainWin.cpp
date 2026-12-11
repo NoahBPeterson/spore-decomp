@@ -25,6 +25,7 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
+void cSPUIImageAtlasMap_Init();  // 0x0080a700
 void RegisterLayoutCheat();  // 0x008129c0
 void FUN_00956d90();  // 0x00956d90
 void f_8005f0();  // 0x008005f0
@@ -589,7 +590,6 @@ extern "C" ILocaleManager* SP_LocaleManager();                              // 0
 extern "C" IInputManager* SP_InputManager();                                // 0x0067dce0
 extern "C" ILayoutManager* GetLayoutManager();                              // 0x0080fee0
 extern "C" bool IsImageAtlasEnabled();                                      // 0x0080ff20
-extern "C" void cSPUIImageAtlasMap_Init();                                  // 0x0080a700
 extern "C" void InitUISubsystemExtra();                                     // 0x007f4850
 extern "C" bool CompareLocaleString(const void* str, const wchar_t* lit);   // 0x006ab760
 extern "C" void RegisterTextCallback(void (*fn)());                         // 0x00989650

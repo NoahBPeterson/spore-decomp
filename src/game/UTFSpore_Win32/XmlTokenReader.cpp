@@ -10,6 +10,24 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
+    bool NextToken();  // 0x009013e0
+};
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
+void operator delete[](void*);  // 0x00f47380
+struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
+    WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
+};
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { class IStream; } }
@@ -22,8 +40,6 @@ namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, 
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" size_t wcslen(const wchar_t*);
-extern "C" unsigned int __cdecl FNV1_String16(const wchar_t* pStr, unsigned int a,
-                                              unsigned int b);                 // 0x932f30
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned int c, int type);
 extern "C" void* __cdecl MemSet(void* p, int nVal, unsigned int nSize);        // 0x11e073e
 
@@ -147,7 +163,6 @@ struct FixedWStr256 {
             operator delete[](mpBegin);
         }
     }
-    void Append(const wchar_t* first, const wchar_t* last); // 0x42f9d0
     void Reset(int n);                                      // 0x4c1c80
 };
 
@@ -173,12 +188,11 @@ public:
 
     void Init(unsigned defBlockSize, void* a, void* b, void* c, void* d); // 0x928b00
     void Reset();
-    bool AllocateNewBlock(unsigned n);                                    // 0x928ba0
 
     __forceinline void* Allocate(unsigned n) {
         n = (n + 7) & ~7u;
         if (mpCurrentBlockEnd - mpCurrentObjectBegin - (int)n < 0) {
-            if (!AllocateNewBlock(n)) return 0;
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(n)) return 0;
         }
         char* p = mpCurrentObjectBegin;
         mpCurrentObjectBegin = p + n;
@@ -233,8 +247,6 @@ public:
     XmlTextReader(EA::Allocator::ICoreAllocator* alloc); // 0x900b30
     ~XmlTextReader();                                    // 0x900b70
     bool       Begin(EA::IO::IStream* s, int flags);     // 0x901440
-    bool       Next();                                   // 0x9013e0
-    TokenNode* GetToken();                               // 0xa1ad60
 };
 
 class XmlReader {
@@ -318,7 +330,7 @@ void HashA::DoRehash(unsigned int nBucketCount)
     for (unsigned int i = 0; i < mnBucketCount; ++i) {
         HashNode* n = (HashNode*)mpBucket[i];
         while (n != 0) {
-            unsigned int h = (n->first != 0) ? FNV1_String16(n->first, 0x811c9dc5u, 0) : 0;
+            unsigned int h = (n->first != 0) ? EA::Hash::FNV1_String16(n->first, 0x811c9dc5u, 0) : 0;
             unsigned int idx2 = h % nBucketCount;
             mpBucket[i] = (void*)n->mpNext;
             n->mpNext = *(HashNode**)((char*)pDst + idx2 * 4);
@@ -347,7 +359,7 @@ HashNode* HashA::DoFindNode(HashNode* pHead, const wchar_t* const& key, unsigned
 // @ 0x009020b0
 HIter HashA::Find(const wchar_t* const& key)
 {
-    unsigned int h = (key != 0) ? FNV1_String16(key, 0x811c9dc5u, 0) : 0;
+    unsigned int h = (key != 0) ? EA::Hash::FNV1_String16(key, 0x811c9dc5u, 0) : 0;
     unsigned int cnt = mnBucketCount;
     void** pBucket = mpBucket + (h % cnt);
     HashNode* n = DoFindNode((HashNode*)*pBucket, key, h);
@@ -366,7 +378,7 @@ HIter HashA::Find(const wchar_t* const& key)
 InsertRet HashA::DoInsertValue(const StrIdPair& value, InsertTag t)
 {
     (void)t;
-    unsigned int h = (value.first != 0) ? FNV1_String16(value.first, 0x811c9dc5u, 0) : 0;
+    unsigned int h = (value.first != 0) ? EA::Hash::FNV1_String16(value.first, 0x811c9dc5u, 0) : 0;
     unsigned int cnt = mnBucketCount;
     unsigned int idx = h % cnt;
     void** pBucket = mpBucket + idx;
@@ -575,7 +587,7 @@ bool EA::XML::ReadString(EA::IO::IStream* pStream, FixedWStr256* out, TokenIOCon
         const wchar_t* e = str;
         while (*e != 0)
             ++e;
-        out->Append(str, e);
+        ((WideFixedBuf*)out)->append(str, e);
     } else if ((int)remaining > 0) {
         unsigned id = 0;
         io_ReadInt32(pStream, &id, 1, 0);
@@ -603,7 +615,7 @@ bool EA::XML::ReadString(EA::IO::IStream* pStream, FixedWStr256* out, TokenIOCon
                     } while (wb < d);
                 }
             }
-            out->Append(wb, wb + got);
+            ((WideFixedBuf*)out)->append(wb, wb + got);
         }
         ctx->AddString(out->mpBegin, id);
     }
@@ -760,8 +772,8 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
         unsigned int data[0x20];
         LocalMemoryStream ms(data, 0x80, true, false, 0, "XML/TokenReader");
         ms.SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
-        while (tr.Next()) {
-            TokenNode* t = cur = tr.GetToken();
+        while (((::XmlTextReader*)&tr)->NextToken()) {
+            TokenNode* t = cur = ((TokenNode*)((SP::cSPSimulatorSpaceGame*)&tr)->GetPlayerInventory());
             if ((flags & 8) && t->mToken == 4 && IsWhiteSpace(t->msName) && IsWhiteSpace(t->msValue))
                 continue;
             ms.SetPosition(0, EA::IO::kPositionTypeBegin);

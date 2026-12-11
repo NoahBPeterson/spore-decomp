@@ -7,9 +7,21 @@
 // unnamed retail callees and globals (address in the comment)
 #include <stdlib.h>
 #include <float.h>
+void NoOp();  // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace SP { class cIObjectDatabaseIStream; }
+void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // ---- items of slice s01335f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl FUN_00c22e30(void);                       // 0x00c22e30
+extern "C" void  __cdecl FUN_00c22e30(void) throw(...);                       // 0x00c22e30
 void  __cdecl FUN_013c35b0(void);                       // 0x013c35b0  atexit callback
 struct MCFill {
     void f_00bc9e30(float maxValue, int a, int b, void* fn, const char* name);  // 0x00bc9e30
@@ -37,37 +49,37 @@ typedef unsigned int u32;
 typedef void (*AttrFn)();
 // every callback of the table, by the address retail uses; each use is its own name (one per record), as the
 // original keeps one constant live only for the default-offset accessor
-extern "C" void FUN_00692ca0();   // 0x00692ca0  default offset accessor
-extern "C" void FUN_00572810_0();   // 0x00572810
-extern "C" void FUN_00572840_0();   // 0x00572840
+extern "C" void FUN_00692ca0() throw(...);   // 0x00692ca0  default offset accessor
+extern "C" void FUN_00572810_0() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_0() throw(...);   // 0x00572840
 extern "C" void FUN_00692ff0_0();   // 0x00692ff0
 extern "C" void FUN_00694ee0_0();   // 0x00694ee0
-extern "C" void FUN_00b1fbf0_0();   // 0x00b1fbf0
-extern "C" void FUN_0057cde0_0();   // 0x0057cde0
-extern "C" void FUN_00572810_1();   // 0x00572810
-extern "C" void FUN_00572840_1();   // 0x00572840
+extern "C" void FUN_00b1fbf0_0() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_0057cde0_0() throw(...);   // 0x0057cde0
+extern "C" void FUN_00572810_1() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_1() throw(...);   // 0x00572840
 extern "C" void FUN_00693090_1();   // 0x00693090
 extern "C" void FUN_00694f00_1();   // 0x00694f00
-extern "C" void FUN_00b1fbf0_1();   // 0x00b1fbf0
-extern "C" void FUN_00675ca0_1();   // 0x00675ca0
-extern "C" void FUN_00572810_2();   // 0x00572810
-extern "C" void FUN_00572840_2();   // 0x00572840
+extern "C" void FUN_00b1fbf0_1() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00675ca0_1() throw(...);   // 0x00675ca0
+extern "C" void FUN_00572810_2() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_2() throw(...);   // 0x00572840
 extern "C" void FUN_00693090_2();   // 0x00693090
 extern "C" void FUN_00694f00_2();   // 0x00694f00
-extern "C" void FUN_00b1fbf0_2();   // 0x00b1fbf0
-extern "C" void FUN_00675ca0_2();   // 0x00675ca0
-extern "C" void FUN_00572810_3();   // 0x00572810
-extern "C" void FUN_00572840_3();   // 0x00572840
+extern "C" void FUN_00b1fbf0_2() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00675ca0_2() throw(...);   // 0x00675ca0
+extern "C" void FUN_00572810_3() throw(...);   // 0x00572810
+extern "C" void FUN_00572840_3() throw(...);   // 0x00572840
 extern "C" void FUN_00693090_3();   // 0x00693090
 extern "C" void FUN_00694f00_3();   // 0x00694f00
-extern "C" void FUN_00b1fbf0_3();   // 0x00b1fbf0
-extern "C" void FUN_00675ca0_3();   // 0x00675ca0
-extern "C" void FUN_00b04e00_4();   // 0x00b04e00
-extern "C" void FUN_00c761c0_4();   // 0x00c761c0
-extern "C" void FUN_00c2e4e0_4();   // 0x00c2e4e0
+extern "C" void FUN_00b1fbf0_3() throw(...);   // 0x00b1fbf0
+extern "C" void FUN_00675ca0_3() throw(...);   // 0x00675ca0
+extern "C" void FUN_00b04e00_4() throw(...);   // 0x00b04e00
+extern "C" void WriteU32Vector() throw(...);   // 0x00c761c0
+extern "C" void FUN_00c2e4e0_4() throw(...);   // 0x00c2e4e0
 extern "C" void FUN_00692fb0_4();   // 0x00692fb0
-extern "C" void FUN_00b1fbf0_4();   // 0x00b1fbf0
-extern "C" void FUN_00eafe40_4();   // 0x00eafe40
+extern "C" void FUN_00b1fbf0_4() throw(...);   // 0x00b1fbf0
+extern "C" void PlayerMusic_FromString() throw(...);   // 0x00eafe40
 struct Attribute {
     Attribute(const char* name, u32 key, u32 offset, AttrFn read, AttrFn write, AttrFn readText, AttrFn writeText,
               AttrFn validate, AttrFn toXml)
@@ -76,7 +88,7 @@ struct Attribute {
         mKey = key;
         mpCurrentObject = 0;
         mpSetDefault = 0;
-        mpOffsetFn = FUN_00692ca0;
+        mpOffsetFn = (void (__cdecl*)())&Info_AddOffset;
         mpRead = read;
         mpWrite = write;
         mpReadText = readText;
@@ -150,7 +162,10 @@ void FUN_0133ed00()
     }
     {
         Attribute a("mKeyHistory", 0x338538a1, 0x200,
-                    FUN_00b04e00_4, FUN_00c761c0_4, FUN_00c2e4e0_4, FUN_00692fb0_4, FUN_00b1fbf0_4, FUN_00eafe40_4);
+                    FUN_00b04e00_4, WriteU32Vector, FUN_00c2e4e0_4, FUN_00692fb0_4, FUN_00b1fbf0_4, PlayerMusic_FromString);
         g_01575468[4] = a;
     }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { cString_s0133_9640 gStringTable[10]; }  // 0x0168ef48

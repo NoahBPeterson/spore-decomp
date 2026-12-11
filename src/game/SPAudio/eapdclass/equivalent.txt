@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPAudio/eapdclass.cpp  ?class_addfloat@Eapd@Audio@EA@@YAXPAXM@Z  00a48910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  _class_addfloat  00a48910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

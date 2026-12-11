@@ -13,6 +13,13 @@ using rw::ResourceDescriptor;
 #include "SP/cJob.h"
 using SP::cJob;
 #include "SP/MeshDataFunctions.h"
+struct JobRef;
+bool StartModelBakeTask(int, int, JobRef*);  // 0x007565a0
+namespace SP { struct cMeshData; }
+void FUN_00728020(SP::cMeshData*, float, int, void*);  // 0x00728020
+struct IResProv;
+struct Key3;
+extern "C" char FUN_006b4b60(void*, void*, IResProv*, Key3*) throw(...);  // 0x006b4b60
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
@@ -22,8 +29,7 @@ extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 // ---- items of slice s007553c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 char FUN_007559a0(int, int, char);
-char FUN_006b4b60(void*, void*, int, int);
-int FUN_006df700(int, int, int);
+extern "C" int CopyRefPtr(int, int, int) throw(...);
 void __stdcall FUN_0059c410(int, int);
 void FUN_00700670(void*, void*, void*);
 void FUN_00d018d0(void*, void*, void*);
@@ -59,7 +65,7 @@ static inline void RefReleaseCore(void* o) {
   }
 }
 static inline void ClearRefVec(void** pBegin, void** pEnd) {
-  void* r = (void*)FUN_006df700((int)*pEnd, (int)*pEnd, (int)*pBegin);
+  void* r = (void*)CopyRefPtr((int)*pEnd, (int)*pEnd, (int)*pBegin);
   FUN_0059c410((int)r, (int)*pEnd);
   *pEnd = *pBegin;
 }
@@ -114,19 +120,17 @@ extern const char CB24Base_vtbl;    // 0x013f1ab0
 extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
-void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, int);   // 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  FUN_007387f0(void* p);
 void  FUN_007389c0(void* p, int a);
 void  FUN_00738900(void* p);
-void  FUN_00728020(void* ctx, float f, int flag, void* p);
 char  FUN_00732360(void* p);
 void  FUN_00733f20(void* p);
-void  FUN_007345c0(void* p);
+extern "C" void  FUN_007345c0(void* p) throw(...);
 void  FUN_00755d20();
 void  FUN_00755d30();
 bool  FUN_00753fb0(cJob& job, void* data);
 struct Ext {
-  void   FUN_0041ee90(unsigned int);           // RefVector::resize
   void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
   void** FUN_00742f60(void const*);            // Map8::GetOrAdd
   void*  FUN_011edcf0(int);                    // D3D9GetShaderData
@@ -276,6 +280,7 @@ struct CModelRegion {
 struct RefVector {
   void* mBegin;   // +0
   void* mEnd;     // +4
+    void resize(unsigned int);  // 0x0041ee90
 };
 struct IMaterialMgr {
 virtual void v0();
@@ -349,7 +354,6 @@ CB24::CB24() {
 // ---- items of slice s00756280 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-bool FUN_007565a0(int param_1, int param_2, cJobRef* param_3);  // 0x007565a0 (stays in the slice: not this object's)
 
 // @ 0x00755d40
 void FUN_00755d40(int param_1, int param_2, char param_3)
@@ -435,7 +439,7 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
 }
 
 // @ 0x00756790
-bool FUN_00756790(cJobRef* out, void* b, int c, void* d)
+extern "C" bool FUN_00756790(cJobRef* out, void* b, int c, void* d) throw(...)
 {
   CB24* obj = new ("Graphics", 0, 0, 0, 0) CB24();
   CB24Ref ref(obj);
@@ -444,7 +448,7 @@ bool FUN_00756790(cJobRef* out, void* b, int c, void* d)
 }
 
 // @ 0x00756860
-bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src)
+extern "C" bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src) throw(...)
 {
   int idx = SP::FindEltArrayIndex(src, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
   if (idx < 0) return false;
@@ -493,7 +497,7 @@ bool CModelRegion::FUN_00756a20(cJob* job)
   IJobManager* mgr = FUN_0068f4d0();
   mgr->Lock();
   cJobRef newJob;
-  bool c = FUN_007565a0(iVar1, *(int*)((char*)this + 0x108), &newJob);
+  bool c = StartModelBakeTask(iVar1, *(int*)((char*)this + 0x108), (JobRef*)&newJob);
   if (!c) {
     mgr->Unlock();
     return false;
@@ -528,7 +532,7 @@ bool CModelRegion::FUN_00756b50(cJob* job)
   if (flags & 8) {
     FUN_00738900(cur);
   }
-  FUN_00728020(cur, *(float*)((char*)this + 0x24 + slot * 4), flags & 1,
+  FUN_00728020((SP::cMeshData*)cur, *(float*)((char*)this + 0x24 + slot * 4), flags & 1,
                (char*)this + 0x54);
   return true;
 }
@@ -536,7 +540,7 @@ bool CModelRegion::FUN_00756b50(cJob* job)
 // @ 0x00756fc0
 void FUN_00756fc0(RefVector* a, RefVector* b) {
   if (a != b) {
-    ((Ext*)b)->FUN_0041ee90((unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
+    ((RefVector*)b)->resize((unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
   }
   void** base = (void**)a->mBegin;
   unsigned int i = 0;

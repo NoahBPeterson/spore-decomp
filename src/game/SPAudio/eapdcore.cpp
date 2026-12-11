@@ -3,6 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_free(EA::Audio::Eapd::t_outlet*); } } }  // 0x00a49f20
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void inlet_free(EA::Audio::Eapd::t_inlet*); } } }  // 0x00a49990
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
+namespace EA { namespace Audio { namespace Eapd { void binbuf_free(EA::Audio::Eapd::t_binbuf*); } } }  // 0x00a46c50
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
@@ -113,49 +119,46 @@ extern t_symbol    gListSym2;       // 0x16758ac / b0   ("list", used by pd_list
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_sysstack* s_stack = 0;        // 0x1675444  (sys_register_loader / pd_pushsym list head)
+t_sysstack* s_stack = 0;        // 0x1675444  (sys_register_loader / pd_pushsym_00a49490 list head)
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  free_save_list(void* p);                                                 // 0xa49f20
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  free_gop_list(void* p);                                                  // 0xa49990
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  class_freemethod(void* o);                                               // 0xa46c50
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_gui_acquire(void* obj, void* sel_a, void* sel_b);                    // 0xa671b0
+extern "C" void  sys_vgui_00a671b0(void* obj, void* sel_a, void* sel_b) throw(...);                    // 0xa671b0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_gui_release(void* obj, void* sel_a, void* sel_b);                    // 0xa67620
+extern "C" void  pd_bind(void* obj, void* sel_a, void* sel_b) throw(...);                    // 0xa67620
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int n, const char* tag);                                        // 0xa49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);                                        // 0xa49610
 }
 }
 }
@@ -169,7 +172,7 @@ namespace Eapd {
 
 // @ 0x00a49390
 namespace EA { namespace Audio { namespace Eapd {
-void* pd_new(t_class* c)
+extern "C" void* pd_new(t_class* c) throw(...)
 {
     const char* tag = (const char*)c->c_helpname;
     t_gobj* o = (t_gobj*)getbytes(c->c_size, tag);
@@ -186,7 +189,7 @@ void* pd_new(t_class* c)
 
 // @ 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd {
-void pd_free(t_gobj* o)
+extern "C" void pd_free(t_gobj* o) throw(...)
 {
     t_class* c = o->g_pd;
     if (c->c_freemethod)
@@ -194,17 +197,17 @@ void pd_free(t_gobj* o)
     if (c->c_patchable) {
         void* p;
         while ((p = *(void**)((char*)o + 0x0c)) != 0) {
-            free_save_list(p);
+            EA::Audio::Eapd::outlet_free((EA::Audio::Eapd::t_outlet*)p);
             if (!*(void**)((char*)o + 0x0c))
                 break;
         }
         while ((p = *(void**)((char*)o + 0x10)) != 0) {
-            free_gop_list(p);
+            EA::Audio::Eapd::inlet_free((EA::Audio::Eapd::t_inlet*)p);
             if (!*(void**)((char*)o + 0x10))
                 break;
         }
         if (*(void**)((char*)o + 8))
-            class_freemethod(*(void**)((char*)o + 8));
+            EA::Audio::Eapd::binbuf_free((EA::Audio::Eapd::t_binbuf*)(*(void**)((char*)o + 8)));
     }
     if (c->c_size)
         EA::Audio::Eapd::freebytes(o, c->c_size);
@@ -230,11 +233,11 @@ int sys_register_loader(void* a, void* b)
 
 // @ 0x00a49490
 namespace EA { namespace Audio { namespace Eapd {
-void pd_pushsym(t_gobj* x)
+extern "C" void pd_pushsym_00a49490(t_gobj* x) throw(...)
 {
     if (s_stack)
-        sys_gui_acquire(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
-    sys_gui_release(x, gSysSym.s_name, gSysSym.s_thing);
+        sys_vgui_00a671b0(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
+    pd_bind(x, gSysSym.s_name, gSysSym.s_thing);
     t_sysstack* s = (t_sysstack*)getbytes(0x10, "sysstack");
     s->s_next = s_stack;
     s->s_what = x;
@@ -248,14 +251,14 @@ void pd_pushsym(t_gobj* x)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void pd_popsym(_class ** x)
+extern "C" void pd_popsym_00a49500(_class ** x) throw(...)
 {
     t_sysstack* s = s_stack;
     s_stack = s->s_next;
     EA::Audio::Eapd::freebytes(s, 0x10);
-    sys_gui_acquire(x, gSysSym.s_name, gSysSym.s_thing);
+    sys_vgui_00a671b0(x, gSysSym.s_name, gSysSym.s_thing);
     if (s_stack)
-        sys_gui_release(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
+        pd_bind(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
 }
 }
 }
@@ -291,7 +294,7 @@ void outlet_float(_outlet * x, float f)
 
 // @ 0x00a49590
 namespace EA { namespace Audio { namespace Eapd {
-void pd_symbol(t_gobj* x, t_symbol s)
+extern "C" void pd_symbol(t_gobj* x, t_symbol s) throw(...)
 {
     void* c = *(void**)x;
     typedef void (*Fn)(void*, t_symbol);
@@ -301,7 +304,7 @@ void pd_symbol(t_gobj* x, t_symbol s)
 
 // @ 0x00a495b0
 namespace EA { namespace Audio { namespace Eapd {
-void pd_list(t_gobj* x, t_symbol s, int n, void* argv)
+extern "C" void pd_list(t_gobj* x, t_symbol s, int n, void* argv) throw(...)
 {
     void* c = *(void**)x;
     typedef void (*Fn)(void*, t_symbol, int, void*);

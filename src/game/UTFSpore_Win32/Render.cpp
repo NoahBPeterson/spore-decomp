@@ -3,6 +3,14 @@
 #include "game/types.h"
 #include "hkMonitorStreamAnalyzer.h"
 #include "EA/UTFWin/IRenderable.h"
+namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
+namespace EA {
+namespace UTFWin {
+struct Draw2D_s0095_4a00 {  // defined in UTFSpore_Win32/Draw2D.cpp
+    EA::UTFWin::IRenderable_s0095_4a00* Flush();  // 0x009557c0
+}; } }
+struct RLChunk;
+RLChunk* AllocRenderableListChunk();  // 0x00956ed0
 using EA::UTFWin::IRenderable;
 typedef hkMonitorStreamAnalyzer::Node Node;
 
@@ -40,7 +48,6 @@ struct Builder {
 struct Batch2D : Base2D {
     Builder b;                                                       // +0x24
     Batch2D(void* a) : Base2D(a) {}
-    IRenderable* __thiscall Take();                                  // 0x9557c0
 };
 struct RenderCtx {
     Xform* xf;          // 0
@@ -64,18 +71,17 @@ struct RenderCtx {
     // @ 0x95bc10
     Batch2D* __thiscall Begin2D(IRenderMode* m);
 };
-extern Chunk* __cdecl AllocRenderableListChunk();                    // 0x956ed0
 
 // @ 0x0095bb20
 void __thiscall RenderCtx::End2D()
 {
-    IRenderable* r = batch.Take();
+    IRenderable* r = ((IRenderable*)((EA::UTFWin::Draw2D_s0095_4a00*)&batch)->Flush());
     if (r) {
         Chunk* c = chunks;
         while (c->next)
             c = c->next;
         if (c->count == kChunkCapacity) {
-            Chunk* n = AllocRenderableListChunk();
+            Chunk* n = (Chunk*)AllocRenderableListChunk();
             c->next = n;
             c = n;
         }
@@ -95,7 +101,7 @@ void __thiscall RenderCtx::AddRenderable(IRenderable* r)
     while (c->next)
         c = c->next;
     if (c->count == kChunkCapacity) {
-        Chunk* n = AllocRenderableListChunk();
+        Chunk* n = (Chunk*)AllocRenderableListChunk();
         c->next = n;
         c = n;
     }

@@ -18,7 +18,7 @@ struct tsiMemObject;
 struct InputStream;
 extern "C" int   Seek_InputStream(InputStream*, int);                          // 0x008cc580
 extern "C" int   PeekInt16(InputStream*, void*, int);                          // 0x008cc220
-extern "C" tsiMemObject* tsi_NewMemhandler(void*);                             // 0x008d11f0
+extern "C" tsiMemObject* FUN_008d11f0(void*) throw(...);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570
@@ -32,7 +32,7 @@ extern "C" int   setjmp3(void*, int);                                          /
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" int   Seek_InputStream(InputStream*, int);                          // 0x008cc580
 extern "C" int   PeekInt16(InputStream*, void*, int);                          // 0x008cc220
-extern "C" tsiMemObject* tsi_NewMemhandler(void*);                             // 0x008d11f0
+extern "C" tsiMemObject* FUN_008d11f0(void*) throw(...);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570
@@ -68,7 +68,7 @@ static int IsOTF(InputStream* s)
     if (buf[0] == 0 ? ((buf[1] == 1 || buf[1] == 2) && buf[2] == 0 && buf[3] == 0)
                     : (buf[0] == 'O' && buf[1] == 'T' && buf[2] == 'T' && buf[3] == 'O')) {
         Seek_InputStream(s, 0);
-        tsiMemObject* mem = tsi_NewMemhandler(&mh);
+        tsiMemObject* mem = FUN_008d11f0(&mh);
         void** table = (void**)tsi_AllocMem(mem, 0xf8);
         *table = New_sfnt_OffsetTable(mem, s);
         if (GetTableDirEntry_sfntClass(table, 0x44534947))    // 'DSIG'
@@ -103,7 +103,7 @@ static int IsTT(InputStream* s)
         checkTrue = true;
     if (sfnt) {
         Seek_InputStream(s, 0);
-        tsiMemObject* mem = tsi_NewMemhandler(&mh);
+        tsiMemObject* mem = FUN_008d11f0(&mh);
         void** table = (void**)tsi_AllocMem(mem, 0xf8);
         *table = New_sfnt_OffsetTable(mem, s);
         found = GetTableDirEntry_sfntClass(table, 0x6c6f6361) != 0; // 'acol'

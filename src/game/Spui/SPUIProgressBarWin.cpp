@@ -34,6 +34,8 @@ extern "C" char g_164d858[];
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
+struct Batch2D;
+struct IRenderMode;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void*   SP_MessageServer(); // 0x0067dcc0
@@ -46,8 +48,8 @@ extern "C" int64_t __fastcall FUN_0093a510(void* self);                         
 // ---- items of slice s0081c9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct S962a10 { S962a10* f(); };
 struct RenderCtx {
-  void* f95bc10(int mode);   // 0x0095bc10 Begin2D
-  void  f95bb20();           // 0x0095bb20 End2D
+  Batch2D* Begin2D(IRenderMode*);   // 0x0095bc10 Begin2D
+  void End2D();           // 0x0095bb20 End2D
 };
 namespace UTFWin {
 struct cSPUIProgressBarWin {
@@ -108,7 +110,7 @@ UTFWin::cSPUIProgressBarWin::cSPUIProgressBarWin()
 // @ 0x0081d5e0
 bool UTFWin::cSPUIProgressBarWin::Draw(RenderCtx* ctx)
 {
-  ProgressBatch_81d5e0* batch = (ProgressBatch_81d5e0*)ctx->f95bc10(0);
+  ProgressBatch_81d5e0* batch = (ProgressBatch_81d5e0*)ctx->Begin2D(0);
   ProgressImage_81d5e0* obj = ((ProgressWinIface_81d5e0*)&mVtbl4)->GetImage();
   if (obj != 0) {
     ImgRect rect = {0.0f, 0.0f, (mX2 - mX1) * mValue218 * 0.01f, mY2 - mY1};
@@ -117,6 +119,6 @@ bool UTFWin::cSPUIProgressBarWin::Draw(RenderCtx* ctx)
   } else {
     batch->FillRect(0.0f, 0.0f, mX2 - mX1, mY2 - mY1);
   }
-  ctx->f95bb20();
+  ctx->End2D();
   return true;
 }

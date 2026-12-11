@@ -46,9 +46,25 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
+struct HashTable {  // defined in SPGonzago/SPFormationUtilities.cpp
+    int erase(unsigned int const&);  // 0x00afb130
+};
+namespace SP {
+struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void SetRingSlots(float, float, int);  // 0x00afd6d0
+    void SetFanSlots(float, float, int);  // 0x00afdc00
+}; }
+class tSlot;
+struct cSearchHost {  // defined in SPGonzago/SPFormationUtilities.cpp
+    int* FindAndInsert(void const*);  // 0x00afc030
+};
+struct cSlotVec {  // defined in SPGonzago/SPFormationUtilities.cpp
+    tSlot* EraseRange(tSlot*, tSlot*);  // 0x00afc0d0
+};
 void FUN_00afa510(float*, float const*, float);  // 0x00afa510
 void ShuffleSlots(int*, int*, void*);  // 0x00afb8a0
-void SquareToCircle(float*, float, float);  // 0x00a7c630
+extern "C" void SquareToCircle(float*, float, float) throw(...);  // 0x00a7c630
 #pragma intrinsic(sqrt)
 
 
@@ -59,26 +75,22 @@ typedef unsigned char u8;
 extern const float DAT_013ec4b8;      // 1e-08f guard added to the normal-length sum
 float g_1567354 = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
 extern const float DAT_01471064 = 0.5f;      // 0.5f
-extern const float DAT_01470f1c;      // emitter 3 spacing scale
+extern const float g_01470f1c;      // emitter 3 spacing scale  // 0x01470f1c
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
 float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
 float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
-extern "C" void* g_PlanetModel();                                                     // 0x00b3d350
-extern "C" void Func_afc500();   // 0x00afc500  quicksort pass setup
-extern "C" void Func_afb230();   // 0x00afb230  partition
-extern "C" void Func_afb340();   // 0x00afb340  partition (upper half)
-extern "C" void Func_afc4b0(void* self, void* key);   // 0x00afc4b0
+extern "C" void FUN_00afc500() throw(...);   // 0x00afc500  quicksort pass setup
+extern "C" void SortSlotsByDistanceA() throw(...);   // 0x00afb230  partition
+extern "C" void SortSlotsByDistanceB() throw(...);   // 0x00afb340  partition (upper half)
+extern "C" void FUN_00afc4b0(void* self, void* key) throw(...);   // 0x00afc4b0
 struct DecalRec { u8 m_hdr; u8 m_pad0[3]; void* m_ptr; void* m_pad1; float m_x, m_y, m_z; };  // 0x18
-struct RandomLCG { u32 __thiscall RandomUint32Uniform(u32 range); };                  // 0x00a68fb0
+struct RandomLCG { };                  // 0x00a68fb0
 extern RandomLCG g_sMathRandom;                                                       // 0x01601760
 struct ArrayVT
 {
-	void  __thiscall clear(void* a, void* b);          // 0x00afc0d0
-	void* __thiscall pushBack(void* value);            // 0x00afc030
 	void  __thiscall reserve(int n);                   // 0x00afbe80
 	void  __thiscall constructAt(void* zero);          // 0x00afc150
 	void  __thiscall eraseOne(void* key);              // 0x00afc4b0
-	void  __thiscall removeByKey(void* key);           // 0x00afb130
 	void* __thiscall find(void* out, const void* key); // 0x00afb0d0
 	void  __thiscall assignMatrix(const void* src);    // 0x0041cb40
 	void  __thiscall eraseRange(void* first, void* last, int n, float x, float y, float z);  // 0x00afc500
@@ -110,7 +122,7 @@ typedef void (__cdecl *SortFn)(char*, char*, int, SortCtx);
 // ---- items of slice s00afdfe0 end
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gRadialDensity;            // 0x0167af14
+float gRadialDensity = 0.0f;            // 0x0167af14
 class cVector3 {
 public:
     float x;    // +0x00
@@ -128,8 +140,6 @@ public:
     uint8_t mnPad14[0x04];              // +0x14
     void Emit(uint32_t nKind, float nSize);                    // 0x00afef10
     void Generate(float nRadius);                              // 0x00afc640
-    void EmitRadial(float nSize, float nStep, int32_t nCount); // 0x00afd6d0
-    void EmitArc(float nSize, float nMin, int32_t nFlags);     // 0x00afdc00
     void EmitRing(float nSize);                                // 0x00afdfe0
     void EmitSweep(float nSize);                               // 0x00afe3a0
     void EmitGrid(float nSize);                                // 0x00afe670
@@ -143,7 +153,7 @@ public:
 class cSurfaceDecalManager;
 void SortDecalsImpl(cSurfaceDecal* pBegin, cSurfaceDecal* pEnd,
                     cVector3 vPosition, cSurfaceDecalManager* pManager); // 0x00afee20
-void InitStackVector(int32_t nCount);                                    // 0x00454b80
+extern "C" void Vec3_Cross_00454b80(int32_t nCount) throw(...);                                    // 0x00454b80
 class cSurfaceDecalManager {
 public:
     uint8_t mnPad00[0x50];              // +0x00
@@ -162,9 +172,9 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 	ArrayVT* decals = (ArrayVT*)(self + 0x50);
 
 	*(u32*)(self + 0x24) = 3;
-	decals->clear(*(void**)(self + 0x54), *(void**)(self + 0x50));
+	((cSlotVec*)decals)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
 
-	if (g_PlanetModel() == 0)
+	if (SP::PlanetModel() == 0)
 		return;
 
 	char alt = *(char*)(self + 0x28);
@@ -223,7 +233,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 	rng.m_i = 0;
 	rng.m_j = 0;
 
-	u32 seed = g_sMathRandom.RandomUint32Uniform(0x2ee0);
+	u32 seed = ((EA::Random::RandomLinearCongruential*)&g_sMathRandom)->RandomUint32Uniform(0x2ee0);
 	(void)seed;
 
 	float start0 = ox - a0 * d0;
@@ -290,7 +300,7 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 	ArrayVT* decals = (ArrayVT*)(self + 0x50);
 
 	*(u32*)(self + 0x24) = 4;
-	if (g_PlanetModel() == 0)
+	if (SP::PlanetModel() == 0)
 		return;
 
 	char alt = *(char*)(self + 0x28);
@@ -329,7 +339,7 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 	float p1 = oy - step1 * cnt;
 	float p2 = oz - step2 * cnt;
 
-	decals->clear(*(void**)(self + 0x54), *(void**)(self + 0x50));
+	((cSlotVec*)decals)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
 
 	if (count <= 0)
 		return;
@@ -399,7 +409,7 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 
 	// clear the decal vector and drop the surface point at the origin
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
-	vec->clear(*(void**)(self + 0x54), *(void**)(self + 0x50));
+	((cSlotVec*)vec)->EraseRange((tSlot*)(*(void**)(self + 0x54)), (tSlot*)(*(void**)(self + 0x50)));
 	decalAppend(self, ox, oy, oz);
 
 	// step = 2 * spacing
@@ -407,7 +417,7 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 	step *= 2.0f;
 	step = spacing * 2.0f;
 
-	float p0 = DAT_01470f1c * spacing;
+	float p0 = g_01470f1c * spacing;
 	float rowScale = p0 * p0;
 	rowScale += rowScale;              // 2 * (k*spacing)^2
 	rowScale = sqrtf(rowScale);
@@ -465,7 +475,7 @@ void __fastcall FUN_00afec00(void* selfv, void* /*edx*/, int** sel, float scale)
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
 
 	*(u32*)(self + 0x24) = 6;
-	vec->clear(*(void**)(self + 0x50), *(void**)(self + 0x54));
+	((cSlotVec*)vec)->EraseRange((tSlot*)(*(void**)(self + 0x50)), (tSlot*)(*(void**)(self + 0x54)));
 	*(float*)(self + 0x10) = scale;
 
 	int* first = sel[0];
@@ -495,7 +505,7 @@ void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
 		void** vt = *(void***)ref;
 		((void(__thiscall*)(void*))vt[0xbc / 4])(ref);   // addRef
 	}
-	vec->pushBack(&ref);
+	((cSearchHost*)vec)->FindAndInsert(&ref);
 	if (ref) {
 		void** vt = *(void***)ref;
 		((void(__thiscall*)(void*))vt[0xc0 / 4])(ref);   // release
@@ -507,7 +517,7 @@ void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
 	rec[1] = gSurfaceOrigin[0]; rec[2] = gSurfaceOrigin[1]; rec[3] = gSurfaceOrigin[2];
 	rec[4] = gSurfaceOrigin[0]; rec[5] = gSurfaceOrigin[1]; rec[6] = gSurfaceOrigin[2];
 
-	void* at = vec->pushBack(rec);
+	void* at = ((cSearchHost*)vec)->FindAndInsert(rec);
 	void* dst = at;
 	for (int i = 0; i < 7; ++i)
 		((u32*)dst)[i] = ((u32*)rec)[i];
@@ -516,12 +526,12 @@ void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
 }
 
 // @ 0x00afedf0
-void __fastcall FUN_00afedf0(void* selfv, void* /*edx*/, void* key)
+void __fastcall RemoveEntity(void* selfv, void* /*edx*/, void* key)
 {
 	char* self = (char*)selfv;
 
-	Func_afc4b0(self, &key);
-	((ArrayVT*)(self + 0x38))->removeByKey(&key);
+	FUN_00afc4b0(self, &key);
+	((::HashTable*)(self + 0x38))->erase((*(unsigned int const*)(&key)));
 	*(u32*)((char*)key + 0x1a4) = 0;
 }
 
@@ -536,13 +546,13 @@ void FUN_00afee20(char* first, char* last, SortCtx ctx)
 	for (int t = n; t != 0; t >>= 1)
 		++passes;
 
-	((SortFn)Func_afc500)(first, last, passes * 2 - 2, ctx);
+	((SortFn)FUN_00afc500)(first, last, passes * 2 - 2, ctx);
 
 	if (n > 0x1c) {
-		((SortFn)Func_afb230)(first, first + 0x70, 0, ctx);
-		((SortFn)Func_afb340)(first + 0x70, last, 0, ctx);
+		((SortFn)SortSlotsByDistanceA)(first, first + 0x70, 0, ctx);
+		((SortFn)SortSlotsByDistanceB)(first + 0x70, last, 0, ctx);
 	} else {
-		((SortFn)Func_afb230)(first, last, 0, ctx);
+		((SortFn)SortSlotsByDistanceA)(first, last, 0, ctx);
 	}
 }
 
@@ -555,11 +565,11 @@ void cSurfaceDecal::Emit(uint32_t nKind, float nSize)
         Generate(0.0f);
         break;
     case 1:
-        EmitRadial(nSize, 1.0f,
+        ((SP::cActionCircle_s00af_d1c0*)this)->SetRingSlots(nSize, 1.0f,
                    (int32_t)(((mRadius - nSize) / nSize) * gRadialDensity));
         break;
     case 2:
-        EmitArc(nSize, mRadius - nSize, 0);
+        ((SP::cActionCircle_s00af_d1c0*)this)->SetFanSlots(nSize, mRadius - nSize, 0);
         break;
     case 3:
         EmitRing(nSize);
@@ -592,7 +602,7 @@ cSurfaceDecal* cSurfaceDecalManager::FindFreeDecal()
     if (nCount == 0)
         return 0;
     int32_t nOrder[64];
-    InitStackVector(nCount);
+    Vec3_Cross_00454b80(nCount);
     for (int32_t i = 0; i < nCount && i < 64; ++i)
         nOrder[i] = i;
     ShuffleSlots(nOrder, nOrder + (nCount < 64 ? nCount : 64), 0);

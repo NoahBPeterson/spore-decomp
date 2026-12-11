@@ -13,3 +13,15 @@
 015fd8cc gpModelManager
 015fd8d0 gpLightingManager
 015fd8e8 gpEffectsManager
+015fcc58 gCanvas
+015fcc60 gCursorManager
+015fcc6c gShadowWorld
+015fcc70 gPollinator
+015fcc74 gObjectTemplateDB
+015fd8c0 gRenderer
+015fd8d4 gGraphicsSystem
+015fd8dc gTextureManager
+015fd8f4 gEffectsRenderer
+015fd8f8 gStatusDisplay
+015fd900 gIDGenerator
+015fd910 gOnlineSystem

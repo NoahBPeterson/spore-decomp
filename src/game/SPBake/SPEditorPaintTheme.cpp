@@ -26,9 +26,35 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
 #include "eastl/vector.h"
+#include "SP/Accessor.h"
+struct Triple_004e19a0;
+struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
+    int FUN_00455cf0(int);  // 0x00455cf0
+};
+struct D_004b5570 {  // defined in SPBake/_at_004b5570.cpp
+    int FUN_004b5570(int, int);  // 0x004b5570
+};
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
+struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
+    void FreeNodes(void*);  // 0x004e8a30
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct NodeCursor {  // defined in SPGonzago/_at_00420000.cpp
+    NodeCursor* Advance();  // 0x00422c50
+};
+void operator delete[](void*);  // 0x00f47380
+struct Unknown;
+void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 
 namespace SP {
 struct cMWModel;
@@ -36,7 +62,7 @@ class cIModelWorld;
 }  // namespace SP
 
 // ---- External helpers and retail globals ----
-extern "C" char GetPropertyAsBoolArray(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr); // 0x006a0760
+extern "C" char FUN_006a0760(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr) throw(...); // 0x006a0760
 extern "C" void GetPropertyAsKeyArray(SP::cPropertyList* list, uint32_t id, void* outData, int* outCount); // 0x006a0ae0
 extern "C" void GetPropertyAsIntArray(SP::cPropertyList* list, uint32_t id, int* outCount, int** outData); // 0x006a0900
 extern "C" void GetFloatProperty(SP::cPropertyList* list, uint32_t id, float* out);                 // 0x0040cf10
@@ -55,7 +81,7 @@ extern "C" void ClearClosestRegions(eastl::vector<int, eastl::sp_vector_allocato
 extern "C" void PushClosestRegion(int* value);                                                      // 0x004b5xxx
 extern "C" void AssignRbTreeIterator(void* treeNode);                                               // 0x00566c50
 extern "C" void* __cdecl MemoryMove(void* dst, const void* src, uint32_t n);                        // 0x011e0744 (CRT memmove)
-void* operator new(size_t, const char*, int, int, int, int);                                        // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                        // 0x00f473a0
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void* p) { operator delete[](p); }
 
@@ -65,7 +91,7 @@ extern void* g_vtbl_ContentValidator;
 extern void* g_vtbl_PaintTheme0;
 extern void* g_vtbl_PaintTheme1;
 extern cSPColorRGB gDefaultSkinColor;       // 0x015d6b98
-extern cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
+cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
 uint32_t gPropListType = 0;              // 0x015d6cc8
 static const char kEditorAllocName[] = "Editor";       // 0x013eb430
 uint32_t gRegionMaskGroupId = 0;         // 0x015d6f64
@@ -75,7 +101,7 @@ template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 // ---- FPU vector helpers (non-manifest 0x004b3e10) ----
 struct Vec3Result : cSPVector3 {};
 Vec3Result operator-(const cSPVector3& a, const cSPVector3& b);                                     // 0x0041db10
-float VectorLength(const cSPVector3& v);                                                            // 0x0040ae50
+extern "C" float VectorLength(const cSPVector3& v) throw(...);                                                            // 0x0040ae50
 
 // ---- Paint theme region map (retail 0x11c-byte fixed_vector_map<int, SP::tSPEditorPaint, 8>) ----
 // Note: SP/cSPEditorPaintTheme.h and SP/cSPEditorBlock.h have dev-PDB eastl::map (0x1c bytes)
@@ -106,10 +132,9 @@ struct PaintRegionMap {
     PaintRegionMap() { Construct(); }
     void Construct();                                 // 0x0041d050
     void CopyEntriesFrom(const PaintRegionMap* src);  // 0x004b62a0
-    PaintMapEntry* Erase(PaintMapEntry* first, PaintMapEntry* last); // 0x004b5570
     SP::tSPEditorPaint* Insert(const int* regionKey); // 0x00454420
     PaintMapEntry** Find(PaintMapEntry** out, const int* regionKey);  // 0x004553b0
-    void Clear() { Erase(mEntries.mpBegin, mEntries.mpEnd); }
+    void Clear() { ((::D_004b5570*)this)->FUN_004b5570((int)(mEntries.mpBegin), (int)(mEntries.mpEnd)); }
     SP::tSPEditorPaint& operator[](const int& key) { return *Insert(&key); }
 };
 typedef char sizeof_check_PaintRegionMap[(sizeof(PaintRegionMap) == 0x11c) ? 1 : -1];
@@ -166,7 +191,6 @@ struct PropertyListRef {
         }
         return &mpObject;
     }
-    SP::cPropertyList** AsPPVoidParam();                                    // 0x0041d870
 };
 
 struct PropertyListVec {
@@ -269,7 +293,6 @@ struct NodeVecScratch {
     uint32_t mAllocExtra;
     void* mpOverflow;
     NodeVecScratch* Construct();                                            // 0x004727a0
-    NodeVecScratch* ConstructFrom(const NodeVecScratch& src);               // 0x00455cf0
     void Destroy();                                                         // 0x0045daf0
 };
 
@@ -324,8 +347,7 @@ struct ColorAreaMap : public PaintRbTreeBase {
     eastl::allocator mAllocator;
 
     ColorAreaMap(const EmptyAlloc004b3e10& alloc = EmptyAlloc004b3e10());    // 0x004b5980
-    ~ColorAreaMap() { DoNuke(mAnchor.mpNodeParent); }
-    void DoNuke(eastl::rbtree_node_base* node);                             // 0x004e8a30
+    ~ColorAreaMap() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
     iterator begin() { return iterator(mAnchor.mpNodeLeft); }
     iterator end() { return iterator(&mAnchor); }
     iterator find(const ColorVec3& key);                                    // 0x004b5210
@@ -415,7 +437,7 @@ struct EditorValidityBits { uint32_t words[4]; };
 struct EditorResourceValidity {
     EditorValidityBits* GetValidity(EditorValidityBits* out, bool stopOnFirstFailure); // 0x004babe0
 };
-extern EditorValidityBits gDefaultValidityTests;                                       // 0x015da860
+extern "C" { EditorValidityBits sBits860; }                                       // 0x015da860
 EditorValidityBits* __cdecl CalculateEditorValidity(EditorValidityBits* out, EditorResourceValidity* resource,
     EditorValidityBits tests, bool stopOnFirstFailure);                                // 0x004f3de0
 
@@ -1044,7 +1066,7 @@ struct PropertyListAddRef_004b2bb0 {
     SP::cPropertyList* operator->() const { return mpObject; }
     SP::cPropertyList** AsPPVoidParam() {
         return reinterpret_cast<SP::cPropertyList**>(
-            reinterpret_cast<PropertyListRef*>(this)->AsPPVoidParam());
+            reinterpret_cast<PropertyListRef*>((SP::cPropertyList**)((OwnPtrV1*)(this))->Reset()));
     }
 };
 
@@ -1232,7 +1254,7 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cMWModel* model, SP::cIModelWorld*
     int maskCount = 0;
     uint8_t* maskFlags = 0;
     if (propList != 0)
-        GetPropertyAsBoolArray(propList, 0xf21a7bdc, &maskCount, &maskFlags);
+        FUN_006a0760(propList, 0xf21a7bdc, &maskCount, &maskFlags);
     if (model == 0 || world == 0)
         return;
     eastl::vector<int, eastl::sp_vector_allocator> regions;
@@ -1296,13 +1318,11 @@ struct PaintCountIter {
     eastl::rbtree_node_base* mpNode;
     PaintCountIter(eastl::rbtree_node_base* node);                          // 0x00566c50
     PaintCountPair* Get();                                                  // 0x00564f50
-    PaintCountIter& Next();                                                 // 0x00422c50
 };
 struct PaintCountTree : public PaintRbTreeBase {
     eastl::allocator mAllocator;
     PaintCountTree(const EmptyAlloc004b3e10& alloc = EmptyAlloc004b3e10());  // 0x004b5980
-    ~PaintCountTree() { DoNuke(mAnchor.mpNodeParent); }
-    void DoNuke(eastl::rbtree_node_base* node);                             // 0x004e8a30
+    ~PaintCountTree() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
     PaintCountIter begin() { return PaintCountIter(mAnchor.mpNodeLeft); }
     PaintCountIter end() { return PaintCountIter(&mAnchor); }
     PaintCountIter* find(PaintCountIter* out, const PaintScratch& key);     // 0x00564b50
@@ -1344,7 +1364,7 @@ int SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintFromMapList(SP::tSPEditor
             bestCount = it.Get()->mCount;
             best.Set(reinterpret_cast<const SP::tSPEditorPaint*>(it.Get()));
         }
-        it.Next();
+        ((NodeCursor*)&it)->Advance();
     }
     best.CopyTo(out);
     return bestCount;
@@ -1367,7 +1387,7 @@ bool SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintForRegion(SP::tSPEditorP
             best.Set(candidate.Paint());
             bestCount = n;
         }
-        it.Next();
+        ((NodeCursor*)&it)->Advance();
     }
     if (bestCount > 0) {
         best.CopyTo(out);
@@ -1590,7 +1610,7 @@ void SP::cSPEditorPaintThemeRetail::SetRegionColor(cSPColorRGB color, uint32_t r
         uint8_t* regionMask;
         regionMask = 0;
         count = 0;
-        GetPropertyAsBoolArray(list.mpObject, 0xf21a7bdc, &count, &regionMask);
+        FUN_006a0760(list.mpObject, 0xf21a7bdc, &count, &regionMask);
         for (int i = 0; i < count; i++) {
             if (regionMask[i] == 1) {
                 PaintMapEntry* node = reinterpret_cast<PaintRegionMapOps_004b3c70*>(&mPropTheme)->find(i);
@@ -1709,7 +1729,6 @@ struct SkinEffectKeyVec {
     uint32_t mAllocator[2];
     SkinEffectKeyVec();                                                     // 0x00540470
     ~SkinEffectKeyVec();                                                    // 0x00540520
-    void push_back(const EA::ResourceMan::Key& value);                      // 0x004e19a0
 };
 extern "C" void GetPropertyAsKeyArrayChecked(SP::cPropertyList* list, uint32_t id, int* outCount, EA::ResourceMan::Key** outData); // 0x006a0ae0
 
@@ -1742,11 +1761,11 @@ bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* mod
                 GetPropertyAsKeyArrayChecked(list.mpObject, 0xb0e066a7u, &count, &keys);
                 if (count == 3) {
                     if (keys[0].mInstance != 0 && keys[1].mInstance == 0 && keys[2].mInstance == 0)
-                        sets[0].push_back(keys[0]);
+                        ((::TripleVector_004e19a0*)&sets[0])->push_back((*(Triple_004e19a0 const*)&(keys[0])));
                     else if (keys[0].mInstance == 0 && keys[1].mInstance != 0 && keys[2].mInstance == 0)
-                        sets[1].push_back(keys[1]);
+                        ((::TripleVector_004e19a0*)&sets[1])->push_back((*(Triple_004e19a0 const*)&(keys[1])));
                     else if (keys[0].mInstance == 0 && keys[1].mInstance == 0 && keys[2].mInstance != 0)
-                        sets[2].push_back(keys[2]);
+                        ((::TripleVector_004e19a0*)&sets[2])->push_back((*(Triple_004e19a0 const*)&(keys[2])));
                 }
             }
         }
@@ -1775,7 +1794,7 @@ struct PropReqBits_004b4930 {
     uint32_t d : 6;
     uint32_t e : 2;
 };
-static __forceinline SP::cPropertyList** OutParam_004b4930(PropertyListRef& l) { return l.AsPPVoidParam(); }
+static __forceinline SP::cPropertyList** OutParam_004b4930(PropertyListRef& l) { return ((SP::cPropertyList**)((OwnPtrV1*)&l)->Reset()); }
 static __forceinline uint32_t MakePropGroup_004b4930(uint32_t cc, uint32_t bb) {
     PropReqBits_004b4930 bits;
     *(uint32_t*)&bits = 0;
@@ -1810,9 +1829,8 @@ struct UInt32Vector20 : public SpVecBase_004b4930<uint32_t> {
         if (mpEnd < mpCap)
             ::new(mpEnd++) uint32_t(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
     }
-    void DoInsertValue(uint32_t* position, const uint32_t& value);          // 0x004558a0
 };
 
 struct PropertyListVec20 : public SpVecBase_004b4930<PropertyListRef> {
@@ -1902,7 +1920,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractRegionPaintData(SP::cSPEditorModel* m
         PropertyListRef p21(n30[j]);
         uint8_t* p6 = 0;
         int n6 = 0;
-        GetPropertyAsBoolArray(p21.mpObject, 0xf21a7bdc, &n6, &p6);
+        FUN_006a0760(p21.mpObject, 0xf21a7bdc, &n6, &p6);
         for (int k = 0; k < n6; ++k) {
             if (p6[k] == 1) {
                 SP::tSPEditorPaint entry;
@@ -1964,7 +1982,7 @@ uint32_t* PaintRbTreeOps::FindOrInsert4(const uint32_t* key)
         value.mKey = *key;
         value.mVal = 0;
         NodeVecScratch scratchB;
-        scratchB.ConstructFrom(scratchA);
+        ((::D_00455cf0*)&scratchB)->FUN_00455cf0((int)(&(scratchA)));
         PaintRbIter out;
         InsertVal4(&out, found, &value);
         found = out;
@@ -2103,7 +2121,7 @@ void DeletablePtrRange::DestroyRange(DeletablePtr* first, DeletablePtr* last)
 // @ 0x004babe0
 EditorValidityBits* EditorResourceValidity::GetValidity(EditorValidityBits* out, bool stopOnFirstFailure)
 {
-    CalculateEditorValidity(out, this, gDefaultValidityTests, stopOnFirstFailure);
+    CalculateEditorValidity(out, this, sBits860, stopOnFirstFailure);
     return out;
 }
 
@@ -2118,13 +2136,10 @@ struct LoadResourceMgr {
     virtual void v08();
     virtual bool GetResource(const EA::ResourceMan::Key* key, LoadedResource** out, int a, int b, int c, int d);   // +0xc
 };
-LoadResourceMgr* GetLoadResourceMgr();                                    // 0x0067dcd0
-void* InterfaceCastResource(LoadedResource** ref);                        // 0x00421eb0
 struct ModelRefCount {
     void* vptr;
     int mnRefCount;
     int AddRef() { return ++mnRefCount; }
-    int Release();                                                        // 0x00453540
 };
 struct LoadedEditorModel {
     void* vptrNameProvider;                                               // +0x00
@@ -2137,9 +2152,9 @@ struct LoadedEditorModel {
 };
 
 // @ 0x004badd0
-bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity)
+extern "C" bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity) throw(...)
 {
-    LoadResourceMgr* mgr = GetLoadResourceMgr();
+    LoadResourceMgr* mgr = (LoadResourceMgr*)SP::ResourceManager();
     LoadedResource* stream = 0;
     bool result;
     if (mgr) {
@@ -2159,7 +2174,7 @@ bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** ou
                     model = 0;
                     *outModel = taken;
                     if (outValidity) {
-                        EditorResourceValidity* validity = (EditorResourceValidity*)InterfaceCastResource(&stream);
+                        EditorResourceValidity* validity = (EditorResourceValidity*)QueryA((Unknown**)&stream);
                         if (validity) {
                             EditorValidityBits bits;
                             *outValidity = *validity->GetValidity(&bits, false);
@@ -2167,14 +2182,14 @@ bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** ou
                     }
                     result = true;
                     if (model)
-                        model->mRefCount.Release();
+                        ((EA::RefCountTemplate<int>*)&model->mRefCount)->Release();
                     if (stream)
                         stream->Release();
                     return result;
                 }
             }
             if (model)
-                model->mRefCount.Release();
+                ((EA::RefCountTemplate<int>*)&model->mRefCount)->Release();
         }
     }
     result = false;
@@ -2208,3 +2223,6 @@ bool SP::cSPEditorPaintTheme::IsRegionPaintType(uint32_t type)
         return false;
     }
 }
+
+// globals this file uses, with the values the game starts with
+cSPColorRGB gDefaultSkinColor;  // 0x015d6b98

@@ -22,3 +22,12 @@ void __fastcall SetFp(const unsigned int* p)
     if ((v & 0x30000) != 0x10000)
         _controlfp(v, 0x30000);
 }
+
+void* gAudioSystemAT;  // 0x0166d9f4
+namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); }}
+
+// @ 0x00a206f0
+void* EA::Audio::GetSystemAT()
+{
+    return gAudioSystemAT;
+}

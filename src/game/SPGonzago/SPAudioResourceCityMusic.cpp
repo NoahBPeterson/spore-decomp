@@ -7,6 +7,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
@@ -115,7 +116,7 @@ class cGameCinematicsAppMode { public:
 };
 }
 extern "C" char g_13f09b4[];  // "Simulator" allocator name
-extern "C" char g_13ebb38[];  // EASTL allocator file path
+extern "C" char kEastlAllocFile[];  // EASTL allocator file path  // 0x013ebb38
 struct VectorI {
     float* begin;
     float* end;
@@ -226,7 +227,7 @@ void VectorI::insert(float* pos, unsigned n, const float* val)
         if (newCap <= size + n) newCap = size + n;
         float* buf = 0;
         if (newCap != 0)
-            buf = (float*)operator new[](newCap * 4, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+            buf = (float*)operator new[](newCap * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
         unsigned off = (unsigned)((char*)pos - (char*)begin);
         memcpy(buf, begin, off);
         float v = *val;

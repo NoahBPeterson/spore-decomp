@@ -1,5 +1,4 @@
 01045200 324 BuildVisual: aux call signatures/layout reconstructed from disasm; 392 vs 365 bytes
-010453f0 133 ReadSTLSequence: serializer vtable slots reconstructed; 144 vs 148 bytes
 010455e0 334 debug list dump: wstring/build path approximated; 184 vs 352 bytes
 01045740 384 CreateVisual: effect arg setup and map insert differ; 251 vs 423 bytes
 01045910 301 CreatePlanetRecordVisual: effect arg setup differs; 165 vs 324 bytes

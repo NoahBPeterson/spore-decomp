@@ -5,23 +5,27 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_AppModeCheatVtbl[]; // 0x014124e8 (cAppModeCheat vtable)
 extern "C" char g_13eb90c[];          // 0x013eb90c RefBaseA22 vtable
-extern "C" char g_13eb844[];          // 0x013eb844 slot message vtable
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 
 #include "game/types.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 
 using EA::Messaging::IHandlerRC;
 
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define ALLOC_NAME "App"
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 inline void* operator new(size_t, void* p) { return p; }
 inline void operator delete(void*, void*) {}
-void ea_free(void* p); // 0x00f47380
 inline void operator delete(void* p, const char*, int, unsigned, const char*, int)
 { operator delete[](p); }
 
@@ -121,9 +125,7 @@ struct CheatCmd : CmdBase {
     }
 };
 
-IMessageServer* GetMessageServer();     // 0x0067dcc0
 IMessageServer* GetModeMessageServer(); // 0x00883860
-ICheatManager* CheatManager();          // 0x0067de20
 IAppViewer* CreateCameraManager();      // 0x007c7700
 struct SlotMessage { void Destruct(); };   // 0x00421cf0 (this = the message in ecx)
 void ErrorNoSuchMode(const char* fmt);
@@ -135,7 +137,6 @@ struct Str16 {
     char* mpEnd;                        // +0x04
     char* mpCapacity;                   // +0x08
     int   mAlloc;                       // +0x0c
-    void assign(const char* begin, const char* end); // @ 0x00454cb0 (thiscall)
 };
 
 namespace SP {
@@ -168,14 +169,14 @@ struct InfoE {                          // size 0x18
         mName.mpCapacity = gEmptyString + 1;
     }
     __forceinline ~InfoE() {
-        if ((int)(mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0) ea_free(mName.mpBegin);
+        if ((int)(mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0) operator delete[](mName.mpBegin);
         if (mpMode) mpMode->Release();
     }
 };
 
 inline bool ModeInfoFreeName(SP::cAppModeInfo* e) {
     if ((int)(e->mName.mpCapacity - e->mName.mpBegin) > 1 && e->mName.mpBegin != 0) {
-        ea_free(e->mName.mpBegin);
+        operator delete[](e->mName.mpBegin);
         return true;
     }
     return false;
@@ -197,7 +198,7 @@ struct StrD {
     char* mpCapacity;
     int   mAlloc;
     StrD() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~StrD() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) ea_free(mpBegin); }
+    ~StrD() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
     void RangeInitialize(unsigned n);   // @ 0x00475ab0 (thiscall)
 };
 
@@ -274,15 +275,15 @@ bool SP::cApp::Init()
         }
         if (mViewer != 0)
             mViewer->SetName("camera");
-        if (CheatManager() != 0) {
+        if ((ICheatManager*)SP::CheatManager() != 0) {
             new (ALLOC_NAME, 0, 0, 0, 0) CheatCmd(this);
         }
         IHandlerRC* handler = reinterpret_cast<IHandlerRC*>(&mHandlerVtbl);
-        IMessageServer* server = GetMessageServer();
+        IMessageServer* server = (IMessageServer*)SP::MessageServer();
         server->AddHandler(handler, 0xd3c602);
-        server = GetMessageServer();
+        server = (IMessageServer*)SP::MessageServer();
         server->AddHandler(handler, 0xe11332);
-        server = GetMessageServer();
+        server = (IMessageServer*)SP::MessageServer();
         server->AddHandler(handler, 0xe11333);
         return true;
     }
@@ -467,7 +468,7 @@ bool SP::cApp::SwitchMode()
         msg.mField30 = 0;
         msg.mVtbl = g_13eb90c;
         msg.mRefCount = 0;
-        msg.mVtbl = g_13eb844;
+        msg.mVtbl = vtbl_SlotMessage;
         msg.mField38 = 0;
         msg.mField08 = 0;
         msg.mField18 = info->mID;
@@ -485,7 +486,7 @@ void __fastcall VectorOwnerDestroy(InfoE* self)
     char* begin = self->mName.mpBegin;
     char* cap = self->mName.mpCapacity;
     if (cap - begin > 1 && begin != 0)
-        ea_free(begin);
+        operator delete[](begin);
     if (self->mpMode != 0)
         self->mpMode->Release();
 }
@@ -508,7 +509,7 @@ void SP::cApp::ApplyAppMode(int index)
         msg.mField30 = 0;
         msg.mVtbl = g_13eb90c;
         msg.mRefCount = 0;
-        msg.mVtbl = g_13eb844;
+        msg.mVtbl = vtbl_SlotMessage;
         msg.mField38 = 0;
         msg.mField08 = mAppModesBegin[mModeIndex].mID;
         msg.mField1c = prevID;
@@ -521,7 +522,7 @@ void SP::cApp::ApplyAppMode(int index)
         msg.mField30 = 0;
         msg.mVtbl = g_13eb90c;
         msg.mRefCount = 0;
-        msg.mVtbl = g_13eb844;
+        msg.mVtbl = vtbl_SlotMessage;
         msg.mField38 = 0;
         msg.mField08 = mAppModesBegin[mModeIndex].mID;
         msg.mField1c = prevID;
@@ -673,7 +674,7 @@ cAppDtor::~cAppDtor()
 }
 
 // @ 0x007d8dc0
-SP::cApp* CreateApp()
+extern "C" SP::cApp* CreateApp() throw(...)
 {
     SP::cApp* p = (SP::cApp*)operator new[](0x34, ALLOC_NAME, 0, 0, 0, 0);
     if (p != 0) {
@@ -718,7 +719,7 @@ void AppModeVec::InsertAppMode(SP::cAppModeInfo* position, const SP::cAppModeInf
         cAppModeInfo* end = static_cast<cAppModeInfo*>(AppModeInfoUninitializedCopy(position, mpEnd, mid + 1));
         cAppModeInfoDestroyMove(position, mpEnd, mid + 1);
         if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            ea_free(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newBuf;
         mpEnd = end;
         mpCapacity = newBuf + newCap;
@@ -756,15 +757,15 @@ bool SP::cApp::Shutdown()
         return false;
     mInitialized = false;
     IHandlerRC* handler = reinterpret_cast<IHandlerRC*>(&mHandlerVtbl);
-    IMessageServer* server = GetMessageServer();
+    IMessageServer* server = (IMessageServer*)SP::MessageServer();
     server->RemoveHandler(handler, 0xd3c602, 0xffffd8f1);
-    server = GetMessageServer();
+    server = (IMessageServer*)SP::MessageServer();
     server->RemoveHandler(handler, 0xe11332, 0xffffd8f1);
-    server = GetMessageServer();
+    server = (IMessageServer*)SP::MessageServer();
     server->RemoveHandler(handler, 0xe11333, 0xffffd8f1);
     if (mModeIndex >= 0)
         reinterpret_cast<void(__thiscall*)(void*)>(mIAppVtbl[0x1c / 4])(this);
-    ICheatManager* cheat = CheatManager();
+    ICheatManager* cheat = (ICheatManager*)SP::CheatManager();
     if (cheat != 0)
         cheat->RemoveCheat(*reinterpret_cast<void**>(0x0153de4c));
     int n = AppModeCount();
@@ -796,6 +797,6 @@ void SP::cApp::AddAppMode(IAppMode* mode, unsigned id, const char* name)
     mode->AddRef();
     info.mpMode = mode;
     info.mID = id;
-    info.mName.assign(name, name + strlen(name));
+    ((BasicString*)&info.mName)->assign(name, name + strlen(name));
     reinterpret_cast<AppModeVec*>(&mAppModesBegin)->DoInsertValue(reinterpret_cast<SP::cAppModeInfo*>(&info));
 }

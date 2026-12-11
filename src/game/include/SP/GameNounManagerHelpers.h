@@ -9,6 +9,12 @@ namespace SP {
 // 0x01021300: the player's empire (the dev build's SP::cSPLivingUniverse::GetPlayerEmpire); takes nothing.
 cEmpire* GetPlayerEmpire();
 
+// 0x01021090: the player's empire id (the dev build's SP::cSPLivingUniverse::GetPlayerEmpireID).
+unsigned int GetPlayerEmpireID();
+
+// 0x01021230: id of the star the player is at.
+unsigned int GetActiveStarID();
+
 // 0x00b1fbf0: `mov al, 1; ret`. Property tables store it as a callback (d.f34) and the tribe planner calls it as a predicate.
 bool AlwaysTrue();
 

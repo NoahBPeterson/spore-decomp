@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b18760_b.cpp  _FUN_00b18760  00b18760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

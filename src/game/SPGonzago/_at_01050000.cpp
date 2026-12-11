@@ -14,6 +14,17 @@
 #include <stddef.h>
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+struct DirtyStateKey;
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
+    void* GetShipList();  // 0x0108db30
+};
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
@@ -53,7 +64,6 @@ struct XformMsg {
     float     mScale;                            // +0x10
     Matrix33  mMat;                              // +0x14
     XformMsg();
-    void SetPos(const Vector3& v);               // 0x00571d40
     void SetRot(const Matrix33& r)               // inline in the original
     {
         mMat = r;
@@ -72,12 +82,8 @@ class cEffectInstance;
 class cEffectFactory;
 class cAudioSystem;
 struct tShipListNode;
-cGameNounManager* NounManager();                                     // 0x00b3d300
-cEffectsManager* EffectsManagerPtr();                                 // 0x0067ddd0
 class cUFOViewer* GetUFOSimulator();                                  // 0x00ffbe50
-class cStarManager* StarManager();                                    // 0x00b3d2a0
-cGameObject* GetPlayerEmpire();                                       // 0x01021300
-cAudioSystem* GetAudioSystem();                                       // 0x00a206f0
+extern "C" cAudioSystem* GetSystemAT() throw(...);                                       // 0x00a206f0
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
 public:
 virtual void v00();
@@ -218,7 +224,6 @@ struct tShipListNode {                                             // intrusive 
 };
 class cUFOViewer {
 public:
-    tShipListNode* GetVehicleList();                                // 0x0108db30
 };
 class cAudioSystem {
 public:
@@ -458,7 +463,6 @@ virtual void _v4c();
 };
 }
 namespace SP {
-cApp* App();                                                                   // 0x0067dd10
 }
 namespace SP {
 struct cPropertyValue {
@@ -476,7 +480,7 @@ namespace SP {
 extern const Vector3_s0105_d790 kAxis;              // 0x015b8da8  (fallback position)
 }
 namespace SP {
-extern const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
+extern "C" const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
 }
 namespace SP {
 extern const float kSpinMin;             // 0x015b8dfc
@@ -514,8 +518,8 @@ extern const float kMinLength;           // 0x0149bfc0 = 1.5258789e-05
 extern float __cdecl GetVelocityLimit();
 extern const float kVectorEpsilon;         // 0x013ec4b8: 1e-8f
 extern const float kHalf;                  // 0x01471064: 0.5f
-extern const float kSpeedScale;            // 0x013ebc5c: 25.0f
-extern const float kOne;                   // 0x01485720: 1.0f
+extern const float kDefaultFeedbackTimerLimit;            // 0x013ebc5c: 25.0f
+extern "C" const float DAT_01485720;                   // 0x01485720: 1.0f
 extern const float kNormalSpeed;           // 0x015b8d8c
 extern const float kBoostSpeed;            // 0x015b8d90
 typedef unsigned char uchar;
@@ -537,7 +541,7 @@ extern Vector3_s0105_e6d0* __cdecl RotateTowards(Vector3_s0105_e6d0* out, const 
 extern Quaternion_s0105_e6d0* __cdecl QuaternionFromFacingAndUp(Quaternion_s0105_e6d0* out, const Vector3_s0105_e6d0* facing,
                                                     const Vector3_s0105_e6d0* up);
 extern const Vector3_s0105_e6d0 kOrigin;              // 0x016e2114: (0,0,0)
-extern const Vector3_s0105_e6d0 kLocalForward;        // 0x015b8da8: local forward axis
+extern "C" const Vector3_s0105_e6d0 kLocalForward;        // 0x015b8da8: local forward axis
 struct SpatialObject {
     virtual void vf00();
     virtual void vf01();
@@ -646,19 +650,19 @@ public:
     void AvoidSolarObstacles(cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3_s0105_e6d0* position);
 };  // namespace SP
 }
-int __thiscall Obstacle::GetKind()
+inline int __thiscall Obstacle::GetKind()
 {
     return mpKindData ? mpKindData->mKind : 2;
 }
-PlayerInventory* __thiscall cSPSimulatorSpaceGame::GetPlayerInventory()
+inline PlayerInventory* __thiscall cSPSimulatorSpaceGame::GetPlayerInventory()
 {
     return mpPlayerState;
 }
-bool __thiscall cSPSimulatorSpaceGame::IsGalaxyView()
+inline bool __thiscall cSPSimulatorSpaceGame::IsGalaxyView()
 {
     return false; // retail 0x00c8b7e0
 }
-int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
+inline int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
 {
     return 0; // retail 0x00c8b550
 }
@@ -675,8 +679,8 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
             owner->FUN_00c389c0(3, 1);
     }
 
-    tShipListNode* vehicles = GetUFOSimulator()->GetVehicleList();
-    cGameDataVector* ships = (cGameDataVector*)NounManager()->GetGameDataVector(
+    tShipListNode* vehicles = ((tShipListNode*)((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList());
+    cGameDataVector* ships = (cGameDataVector*)SP::NounManager()->GetGameDataVector(
         (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00ad48b0,
         (GameDataVectorFn4)0x00b1e500, 0x018ebadc);
     int shipCount = (int)(ships->mpEnd - ships->mpBegin);
@@ -688,7 +692,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!ListContains(vehicles, empireID))
             continue;
         ship->FUN_00c389c0(3, 1);
-        cEmpire* empire = StarManager()->GetEmpireByID(ship->GetPoliticalID());
+        cEmpire* empire = SP::StarManager()->GetEmpireByID(ship->GetPoliticalID());
         if (!empire)
             continue;
         uint32_t soundID = 0;
@@ -703,15 +707,15 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         case 7: soundID = 0x15032a5e; break;
         case 8: soundID = 0xd11144c7; break;
         default:
-            if (GetPlayerEmpire() == (cGameObject*)empire)  // empire object identity
+            if ((cGameObject*)SP::GetPlayerEmpire() == (cGameObject*)empire)  // empire object identity
                 soundID = 0x21e00685;
             break;
         }
-        cAudioSystem* audio = GetAudioSystem();
+        cAudioSystem* audio = GetSystemAT();
         RecordEvent2(soundID, (uint32_t)(audio ? audio->GetState() : 0));
     }
 
-    cGameDataVector* markers = (cGameDataVector*)NounManager()->GetGameDataVector(
+    cGameDataVector* markers = (cGameDataVector*)SP::NounManager()->GetGameDataVector(
         (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00b5fa10,
         (GameDataVectorFn4)0x00b1e500, 0x0436f342);
     int markerCount = (int)(markers->mpEnd - markers->mpBegin);
@@ -721,7 +725,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
             continue;
 
         cEffectInstance* effect = 0;
-        cEffectsManager* manager = EffectsManagerPtr();
+        cEffectsManager* manager = (cEffectsManager*)SP::EffectsManager();
         if (effect) {
             effect = 0;
             effect->Release();
@@ -736,7 +740,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         msg.mPos = g_effectPosition;
         msg.mScale = 1.0f;
         msg.mMat = g_effectRotation;
-        msg.SetPos(*marker->mLocation.GetPosition());
+        ((::DirtyState*)&msg)->SetKey((*(DirtyStateKey const*)&(*marker->mLocation.GetPosition())));
         effect->SetXform(&msg);
         effect->Enable(0);
         effect->Release();
@@ -754,7 +758,7 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
     char* pBody = pRef->mpBody;
     cSteered* p = pBody ? (cSteered*)(pBody - 0x34) : 0;
 
-    cAppFeature* pFeature = App()->GetFeature();
+    cAppFeature* pFeature = ((cApp*)SP::App())->GetFeature();
     cSubsystem* pSub = pFeature->GetSubsystem();
     if (!pSub)
         return;
@@ -852,8 +856,8 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     }
 
     float turnAmount = out->mTurnAmount * kHalf;
-    if (turnAmount > kOne)
-        turnAmount = kOne;
+    if (turnAmount > DAT_01485720)
+        turnAmount = DAT_01485720;
 
     Vector3_s0105_e6d0 rotated;
     RotateTowards(&rotated, &local, &mFacing, turnAmount);
@@ -868,7 +872,7 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     void* currentPlanet = starManager->GetCurrentPlanet();
     if (ufo->GetPlanet() == currentPlanet)
         speed = kBoostSpeed;
-    speed *= kSpeedScale;
+    speed *= kDefaultFeedbackTimerLimit;
 
     out->mVelocity.x = local.x * speed;
     out->mVelocity.y = local.y * speed;
@@ -881,3 +885,6 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     if (GetVelocityLimit() < distance)
         out->mVelocity = kOrigin;
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 g_effectPosition;  // 0x016e20fc

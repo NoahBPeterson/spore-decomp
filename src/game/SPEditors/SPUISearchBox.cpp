@@ -18,6 +18,15 @@ extern "C" char g_1400ea4[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct UIWindowInterface;
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct PropertyHolder;
+extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int) throw(...);  // 0x004e1c30
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cSPUIAssetBrowser; }
@@ -29,8 +38,8 @@ typedef void (__thiscall *FnV2ii)(void*, int, int);
 typedef void (__thiscall *FnV2ip)(void*, int, void*);
 typedef void* (__thiscall *FnV0)(void*);
 typedef void* (__thiscall *FnV1p)(void*, void*);
-void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
-void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
+inline void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
+inline void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
 
 // IUnknown/RefCount slots shared by every window and layout object (the non-matching bodies keep raw offsets).
 enum {
@@ -41,12 +50,8 @@ enum {
 struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
 
-void* WindowManager();
-struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
-int GetTutorialToolPrice(void* a, unsigned key, int def); // 0x004e1c30
-void* MessageServer(); // 0x0067dcc0
-void RemoveHandler(void* server, void* handler, void* ids, int count, int prio);
-struct WStrAssignStub { void Assign(unsigned short* a, unsigned short* b); };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
+struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); };
+struct WStrAssignStub { };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
   void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
@@ -107,7 +112,7 @@ void SP::cSPUISearchBox::Shutdown()
   if (mAutoMsgHandler.mpServer) {
     void* server = mAutoMsgHandler.mpServer;
     mAutoMsgHandler.mpServer = 0;
-    RemoveHandler(server, mAutoMsgHandler.mpHandler, mAutoMsgHandler.mpIdArray, mAutoMsgHandler.mnIdArrayCount, mAutoMsgHandler.mnPriority);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mAutoMsgHandler.mpHandler, (unsigned int const*)mAutoMsgHandler.mpIdArray, mAutoMsgHandler.mnIdArrayCount, mAutoMsgHandler.mnPriority);
   }
 }
 
@@ -115,8 +120,8 @@ void SP::cSPUISearchBox::Shutdown()
 // Tells the window manager the search box window changed (WindowManager is queried twice, as retail does).
 void cSPUISearchBox::OnSearchChanged()
 {
-  if (WindowManager()) {
-    void* windowManager = WindowManager();
+  if (SP::WindowManager()) {
+    void* windowManager = SP::WindowManager();
     ((FnV2ip)((VObj*)windowManager)->vt[kWinMgrInvalidate])(windowManager, 0, mWinSearchBox);   // windowMgr->Invalidate(0, window)
   }
 }
@@ -125,7 +130,6 @@ void cSPUISearchBox::OnSearchChanged()
 // void (*)(void* self, cSPUILayout* layout, bool reload) and invokes it that way (0x00671E6F:
 // push 1; push layout; push self).  The mangled prototype carries only two of the three slots, so the
 // callback body takes the block as the caller lays it out.
-void SetWindowAreaToParent(void* w);   // 0x00806bf0 (SPUIHelpers)
 void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload);   // 0x00671ca0
 
 // The body: (search box, layout, reload) as cSPUILayout passes them.
@@ -164,7 +168,7 @@ void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
   if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, 0);
   if (self->mWinRoot) {
     ((FnV1p)((VObj*)self->mWinRoot)->vt[0x104 / 4])(self->mWinRoot, self);   // IWindow::AddWinProc(self)
-    SetWindowAreaToParent(self->mWinRoot);
+    SetWindowAreaToParent_00806bf0((UIWindowInterface*)self->mWinRoot);
   }
 }
 
@@ -250,7 +254,7 @@ cSPUISearchBox::~cSPUISearchBox()
   }
   if (mpServer) {
     void* server = mpServer; mpServer = 0;
-    RemoveHandler(server, mpHandler, mpIdArray, mnIdCount, mnPriority);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdCount, mnPriority);
   }
   ReleaseObj(mWinSearchBox);
   ReleaseObj(mWinRoot);
@@ -268,7 +272,7 @@ void cSPUISearchBox::Update_(int unused)
   int threshold = 0x12c;
   if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18)) {
     void* holder = *(void**)((char*)SP::AssetBrowser() + 0x18);
-    threshold = GetTutorialToolPrice(holder, 0x6062a61a, 0x12c);
+    threshold = GetTutorialToolPrice((PropertyHolder*)holder, 0x6062a61a, 0x12c);
   }
   unsigned long long elapsed = ((Stopwatch*)((char*)this + 0x18))->GetElapsedTime();
   if (elapsed > (unsigned long long)threshold && !mSearchMessageSent) {
@@ -278,7 +282,7 @@ void cSPUISearchBox::Update_(int unused)
       es->Assign(s);
       FUN_006b8f40((char*)es);
     }
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     typedef void (__thiscall *FnV3iii)(void*, int, int, int);
     ((FnV3iii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937185, 0, 0);
     mSearchMessageSent = true;
@@ -290,7 +294,7 @@ void cSPUISearchBox::EmptySearch()
 {
   if (mWinSearchBox) {
     const unsigned short* kEmpty = (const unsigned short*)g_13ec468;   // 16-bit empty string literal
-    ((WStrAssignStub*)((char*)this + 0x58))->Assign((unsigned short*)kEmpty, (unsigned short*)kEmpty);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)((char*)this + 0x58))->assign((wchar_t const*)((unsigned short*)kEmpty), (wchar_t const*)((unsigned short*)kEmpty));
     ((FnV1p)((VObj*)mWinSearchBox)->vt[kWindowSetText])(mWinSearchBox, strBegin);   // search box->SetText(mSearchString)
   }
 }
@@ -303,14 +307,14 @@ bool cSPUISearchBox::DoMessage(int unused, int* msg)
   if (msg[2] == 0x287259f6) {
     if (msg[3] == (int)0xb4935a77) {
       this->EmptySearch();
-      void* ms = MessageServer();
+      void* ms = SP::MessageServer();
       ((FnV2ii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937186, 0);
     }
     return true;
   }
   if (msg[2] == 0x18) {
     if (msg[3] == (int)0xd4935a8f) {
-      ((Stopwatch*)((char*)this + 0x18))->Restart();
+      ((EA::Stopwatch*)((char*)this + 0x18))->Restart();
       mSearchMessageSent = false;
       unsigned short* s = (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
       char got = 0;

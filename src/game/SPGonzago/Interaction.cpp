@@ -8,6 +8,14 @@
 #include "SP/cInteractionAgent.h"
 #include "SP/cInteractionTarget.h"
 #include <math.h>
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
+void operator delete[](void*);  // 0x00f47380
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 typedef SP::cInteraction::cAgentData cAgentData;
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -61,7 +69,6 @@ struct SlotVector {
   int size();  // 0x00abefd0
 };
 struct BlockAllocator {
-  void release(SlotBlock* block);
 };
 struct cInteractionTarget {
   virtual void t00();
@@ -198,7 +205,7 @@ struct cInteraction {
   SlotIter* RemoveTarget(SlotIter* out, SlotVector* vec, u32 index);
 };
 struct cInteractionTarget;
-SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector* b, u32 bi, void* value);
+extern "C" SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector* b, u32 bi, void* value) throw(...);
 // ---- items of slice s00abe110 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -505,7 +512,6 @@ public:
         mAnchor.mColor = 0;
         mnSize = 0;
     }
-    void DoNukeSubtree(tRBNode* pNode);                 // 0x009a9600
     tPairNode* Lookup(const uint32_t* pKey);            // 0x00ac0010
     tRBNode* InsertValue(const void* pValue, tRBNode* pPosition, void* pArg, bool bFlag); // 0x00abff10
 };
@@ -692,7 +698,7 @@ void SlotVector::destroyTargets(int freeMem)
       if (data) ((cInteractionTarget*)data)->t14();
     }
     if (mEndSlot == 0) {
-      g_pAllocator_16c8b44->release(mpEnd[-1]);
+      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -714,7 +720,7 @@ void SlotVector::destroyAgents(int freeMem)
       if (data) ((cInteractionAgent*)data)->a5c();
     }
     if (mEndSlot == 0) {
-      g_pAllocator_16c8b44->release(mpEnd[-1]);
+      ((::MemPool*)g_pAllocator_16c8b44)->Release((int)(mpEnd[-1]));
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -878,7 +884,7 @@ AgentFilterRange_s00ab_f0b0* cInteraction_s00ab_f0b0::FindAgent(AgentFilterRange
 cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
 {
     tVarMap* pMap = &mVarMap;
-    pMap->DoNukeSubtree(pMap->mAnchor.mpNodeParent);
+    ((WorldMapStorage*)pMap)->DoNukeSubtree((eastl::rbtree_node_base*)pMap->mAnchor.mpNodeParent);
     struct EmptyTag {};
     typedef void (tSlotVector<cInteractionAgent_s00ab_f0b0>::*DestroyAgentTagFn)(EmptyTag);
     typedef void (tSlotVector<cInteractionTarget_s00ab_f0b0>::*DestroyTargetTagFn)(EmptyTag);

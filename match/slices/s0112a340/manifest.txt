@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s0112a340/s0112a340.cpp  ?FUN_0112a340@D_0112a340@@QAE?AUil2c_R@@HH@Z  0112a340  /vc71 /O2 /MD /Gy /TP

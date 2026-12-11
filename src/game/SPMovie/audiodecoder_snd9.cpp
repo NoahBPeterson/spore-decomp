@@ -3,7 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-namespace rw { namespace audio { namespace core { int SndStream_destroy(int); } } }  // 0x01132a10
+int FUN_01132fe0(unsigned char*);  // 0x01132fe0
+namespace rw { namespace audio { namespace core { extern "C" int SndStream_destroy(int) throw(...); } } }  // 0x01132a10
 
 // ---- items of slice s00fc7430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vtbl { void* p[64]; };
@@ -54,9 +55,8 @@ struct ReleaseIface {
   virtual void Release(void* p, int v);
 };
 int  FUN_01133020(int a, int b);                    // 0x01133020
-void FUN_01132fe0(void* p);                         // 0x01132fe0
-int  FUN_01132fb0(void* stream, void* params, int a, int b, void* buf, int c); // 0x01132fb0
-int  FUN_01132f90(int handle, int flag, int request); // 0x01132f90
+extern "C" int  FUN_01132fb0(void* stream, void* params, int a, int b, void* buf, int c) throw(...); // 0x01132fb0
+extern "C" int  FUN_01132f90(int handle, int flag, int request) throw(...); // 0x01132f90
 // ---- items of slice s00fc7430 end
 
 // @ 0x00fc7ce0
@@ -81,7 +81,7 @@ void StreamA::SetStreamTapHandle(void* stream, int requestId)
     mpField10 = ((Allocator*)mpField04)->Alloc(id, "tapOverhead", 1, 0x10, 0);
 
     StreamParams params;
-    FUN_01132fe0(&params);
+    FUN_01132fe0((unsigned char*)&params);
 
     mStreamHandle = FUN_01132fb0(mpCallback08, &params, 1, 0x1e, mpField10, id);
     if (mStreamHandle < 0) {

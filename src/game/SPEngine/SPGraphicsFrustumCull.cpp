@@ -13,7 +13,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 unsigned char gFrustumCullDisabled;    // 0x1628c38 clip-disable flag
-extern int  g_1534e4c[6];     // 0x1534e4c frustum plane evaluation order
+int g_1534e4c[6] = { 0, 1, 2, 4, 5, 3 };     // 0x1534e4c frustum plane evaluation order
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VertexCtx {
@@ -42,7 +42,6 @@ namespace SP {
 struct cFrustumCull_s006f_fe00 {
     ClipPlane mClipPlanes[6];
     unsigned int FrustumTestSphere(int* a, int* b, unsigned int flags);  // 0x00700120 (SP::cFrustumCull::FrustumTestSphere)
-    unsigned int AltTest(int* a, int* b);   // 0x006ffaf0
 };
 }
 // ---- items of slice s006ffe00 end
@@ -187,7 +186,7 @@ void SP::FrustumBuilder::Build(const void* view)
 unsigned int SP::cFrustumCull_s006f_fe00::FrustumTestSphere(int* a, int* b, unsigned int flags)
 {
     if (flags & 0x200)
-        return AltTest(a, b);
+        return ((VertexCtx*)this)->TestClip1((float const*)a, (float const*)b);
     if (gFrustumCullDisabled != 0)
         return 0x13f;
 

@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
+namespace rw { namespace audio { namespace core { void MpegList_Insert(void**, rw::audio::core::MpegListNode*); } } }  // 0x011596d0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_mixvoices;     // 0x016e8174
@@ -13,13 +15,11 @@ extern "C" char g_strUserFilter[];// 0x014ce834
 typedef unsigned short u16;
 typedef unsigned int   u32;
 struct System {
-    void* Alloc(int size, const char* name, int align, int flags);  // 0x112c820
     void  Free(void* p, int flags);                                 // 0x112c850
 };
 extern "C" System* g_system;      // 0x016e61a8
 extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strUserFilter[];// 0x014ce834
-void  FUN_011596d0(void* dst, void* src);                       // 0x11596d0
 // ---- items of slice s01156960 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -47,13 +47,13 @@ struct MpegListNode {
 extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 {
     char* v = (char*)g_mixvoices + voice * 0x5c;
-    char* st = (char*)g_system->Alloc(desc[1], g_strUserFilter, 0x10, 0);
+    char* st = (char*)((rw::audio::core::System*)g_system)->Alloc(desc[1], g_strUserFilter, 0x10, 0);
     ((void (__cdecl*)(void*, int, int))desc[3])(st, desc[0], unused);
     *(u16*)(st + 0x18) = *(u16*)((char*)desc + 8);
     *(u32*)st = desc[4];
     *(u32*)(st + 4) = desc[5];
     st[0x1a] = 0;
-    FUN_011596d0(v + 0x40, st);
+    rw::audio::core::MpegList_Insert((void**)(v + 0x40), (rw::audio::core::MpegListNode*)st);
 }
 
 // @ 0x011596d0
@@ -77,3 +77,6 @@ void MpegList_Insert(void** head, MpegListNode* node)
     }
 }
 }}}  // namespace rw::audio::core
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_strUserFilter[] = "User Provided Filter State";  // 0x014ce834

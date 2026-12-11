@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPUIFeedListCategory.cpp  ?Ctor@cSPUIFeedListCategory_s0066_4c90@@QAEPAXXZ  00664c90  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
