@@ -10,6 +10,26 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Text/Typesetter.h"
+#include "SP/cCulturalTarget.h"
+#include "cSPUILayeredObject.h"
+#include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
+#include "SP/cSPEditorVerbIcon.h"
+#include "SP/cCityData.h"
+#include "SP/cAppModeEditorBase.h"
+#include "SP/cLocomotiveObject.h"
+#include "SP/cSPUIFeedListItem.h"
+#include "SP/cSPEditorPaintTheme.h"
+#include "SP/cSPSpaceToolData.h"
+#include "SP/cStarRecord.h"
+#include "SP/cSPPaletteItem.h"
+#include "SP/cTribeTool.h"
+#include "SP/cBaseCOMFactory.h"
+#include "SP/cSPEditorBlock.h"
+#include "SP/cSPEditorColorPicker.h"
+#include "SP/cSPGameDataUFO.h"
+#include "SP/cEmpire.h"
+#include "SP/cSPUIAssetBrowser.h"
+#include "SP/cBuilding.h"
 
 // @ 0x00b1fdb0
 SP::cSPCreatureAnimal* SP::cGameNounManager::GetAvatar()
@@ -99,3 +119,147 @@ SP::cCity* SP::cSPCreatureCitizen::GetCity() const
 {
     return mpOwnerCity;
 }
+
+
+// @ 0x00fc7e50
+EA::UTFWin::IWindow * cSPUILayeredObject::GetWindow()
+{
+    return mpWindow;
+}
+
+// @ 0x008414c0
+SP::cSPPaletteItem * SP::cSPOLDPaletteItemUIDragAndBuy::GetPaletteItem()
+{
+    return mPaletteItem;
+}
+
+// @ 0x00bb9ae0
+SP::cSPEditorVerbIcon::eVerbIconState SP::cSPEditorVerbIcon::GetState()
+{
+    return mState;
+}
+
+// @ 0x00a1ad10
+int SP::cCityData::GetSize() const
+{
+    return mSize;
+}
+
+// @ 0x00c22dc0
+SP::eTribeToolType SP::cSPCreatureCitizen::GetSpecializedTool() const
+{
+    return mSpecializedTool;
+}
+
+// @ 0x00ff3f00
+SP::cSPEditorPhysicsWorld * SP::cAppModeEditorBase::GetPhysicsWorld()
+{
+    return mPhysicsWorld;
+}
+
+// @ 0x00c00650
+SP::cLocomotiveObject::ePlanetCorrection SP::cLocomotiveObject::GetPlanetCorrection() const
+{
+    return mPlanetCorrection;
+}
+
+// @ 0x00cf74f0
+unsigned int SP::cSPUIFeedListItem::GetWebpageID() const
+{
+    return mWebpageID;
+}
+
+// @ 0x0113ae10
+unsigned int SP::cSPEditorPaintTheme::GetPropThemeID()
+{
+    return mPropThemeID;
+}
+
+// @ 0x00c9d9e0
+int SP::cSPSpaceToolData::GetMilitaryRewardCount() const
+{
+    return mMilitaryRewardCount;
+}
+
+// @ 0x00989360
+unsigned int SP::cStarRecord::GetStarterWorldID() const
+{
+    return mStarterWorldID;
+}
+
+// @ 0x00ff35d0
+SP::cSPPaletteItem::eItemType SP::cSPPaletteItem::GetItemType() const
+{
+    return mItemType;
+}
+
+// @ 0x00c22a70
+SP::cSPCreatureCitizen::eToolEffect SP::cSPCreatureCitizen::GetCurrentToolEffect() const
+{
+    return mCurrentToolEffect;
+}
+
+
+// @ 0x00897680
+EA::Text::Typesetter::LineState EA::Text::Typesetter::GetLineState() const
+{
+    return mLineState;
+}
+
+// @ 0x00ab30c0
+bool SP::cBaseCOMFactory::IsRegistered()
+{
+    return mbRegistered;
+}
+
+// @ 0x00c22820
+unsigned int SP::cSPCreatureCitizen::GetFavoredGrasperlikeAppendage() const
+{
+    return mFavoredGrasperlikeAppendage;
+}
+
+// @ 0x00cf7500
+unsigned int SP::cSPUIFeedListItem::GetSporeGuideStringTable() const
+{
+    return mSporeGuideStringTable;
+}
+
+// @ 0x00c22850
+bool SP::cSPCreatureCitizen::GetBundleAttach() const
+{
+    return mBundleAttach;
+}
+
+// @ 0x00897690
+int SP::cSPEditorBlock::GetBlockComplexity() const
+{
+    return mBlockComplexity;
+}
+
+
+// @ 0x00ba70a0
+SP::cSPEditorVerbIconData * SP::cSPEditorVerbIcon::GetIconData()
+{
+    return mIconData;
+}
+
+
+// @ 0x00bddd00
+int SP::cEmpire::GetEmpireMoney() const
+{
+    return mEmpireMoney;
+}
+
+
+// @ 0x00bfc5d0
+bool SP::cCombatant::GetIsHighlighting() const
+{
+    return mIsHighlighting;
+}
+
+// @ 0x0104bf10
+unsigned int SP::cSPSpaceToolData::GetMuzzleEffectID() const
+{
+    return mMuzzleEffectID;
+}
+
