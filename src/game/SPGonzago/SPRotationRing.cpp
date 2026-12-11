@@ -28,7 +28,7 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 struct Spatial;
-extern "C" void __fastcall F8a420(Spatial*) throw(...);  // 0x00c8a420
+extern "C" void __fastcall FUN_00c8a420(Spatial*) throw(...);  // 0x00c8a420
 
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string
@@ -124,7 +124,7 @@ void cRotationRing::FiniRing()
     mName_110.FreeIfOwned();
     if (mpModel_108)
         (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
-    F8a420((Spatial*)sp);
+    FUN_00c8a420((Spatial*)sp);
     cGameData_dtor(this);
 }
 

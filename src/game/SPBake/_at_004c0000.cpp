@@ -1148,7 +1148,6 @@ struct VSet {
     int* mpEnd;                                      // +0x04
     uint32_t mPad[3];                                // +0x08
     VSet(const Alloc& a);                            // 0x00540470
-    void FUN_004c5e30();                             // 0x004c5e30
     void FUN_004b0560(int n, int flags);             // 0x004b0560
     void FUN_00425990();                             // 0x00425990
 };

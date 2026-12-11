@@ -2889,7 +2889,7 @@ struct Blk_s0044_9ed0 {
     void A4a0e0(M3 orient, bool updatePhysics);
     BBox A4aaa0(int mode);
     bool A4a9a0(Blk_s0044_9ed0* other);
-    int A4aa10(int i);
+    int FUN_0044aa10(int i);
     void SetBooleanAttribute(int a, int b);    // 0x00435a10
     void RebuildPhysics();                      // 0x00452040
     void Sub449d40(BBox* b);                    // 0x00449d40
@@ -4789,7 +4789,7 @@ struct cSPEditorBlock_s0044_8fa0 {
     void A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePhysics);
     void A49420(const Matrix3_s0044_8fa0& m, bool flag);
     cSPMatrix3_s0044_8fa0 A494b0(Vector3_s0044_8fa0 dir);
-    void A49ce0();
+    void FUN_00449ce0();
     void A49d40(cSPBoundingBox_s0044_8fa0* bbox);
 };
 // ---- items of slice s00448fa0 end
@@ -7744,7 +7744,7 @@ void cSPEditorBlock_s0044_8fa0::A49420(const Matrix3_s0044_8fa0& m, bool flag)
 }
 
 // @ 0x00449ce0
-void cSPEditorBlock_s0044_8fa0::A49ce0()
+void cSPEditorBlock_s0044_8fa0::FUN_00449ce0()
 {
     UpdateAfterClone();
     cSPEditorBlock_s0044_8fa0* sym = mSymmetricBlock;
@@ -7902,7 +7902,7 @@ bool Blk_s0044_9ed0::A4a9a0(Blk_s0044_9ed0* other)
 }
 
 // @ 0x0044aa10
-int Blk_s0044_9ed0::A4aa10(int i)
+int Blk_s0044_9ed0::FUN_0044aa10(int i)
 {
     if (i >= 0 && i < 3) {
         int x = mArr[i];

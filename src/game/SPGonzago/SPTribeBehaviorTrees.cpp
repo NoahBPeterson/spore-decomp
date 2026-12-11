@@ -13983,7 +13983,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
         ebp = mp->mB;
         if (mp->mC > 0) f1c = (float)mp->mC;
     }
-    AnimRecord* const rec = self->mpAnimMgr->FUN_00bca2c0();
+    AnimRecord* const rec = ((AnimRecord*)((cAgentOrderManager*)self->mpAnimMgr)->FirstPending());
     SpatialObj* const tgt = target ? (SpatialObj*)target->Cast(0x1186577) : 0;
     res->mState = 4;
     if (rec) {
@@ -14006,7 +14006,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
         }
         if (self->mLoco.IsActive()) {
             void* o2 = tgt->QueryComponent(0x17f243b);
-            if (o2) FUN_00b3d480_s00db_e140()->FUN_00acd2d0(o2);
+            if (o2) ((VO*)SP::CastingManager())->FUN_00acd2d0(o2);
         }
     } else if (rec && rec->mType == (uint32_t)res->mState && *(uint16_t*)((char*)rec + 0x4b) == 0x31) {
         Vec3_s00db_e140 tmp(*((Vec3Holder*)((char*)rec + 0x39))->FUN_00cce910());
@@ -14048,7 +14048,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
                 spd = self->mLoco.GetRadius() * kF13eedb8;
             gm->mF1b4 = spd + kF1485720;
             gm->mpFunc = (void*)0xdb4a60;
-            gm->FUN_00c70110(tgt);
+            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
             gm->mF1bc = (f14 + f10) + f18;
             gm->mDestX = dest.x;
             gm->mDestY = dest.y;
@@ -14075,12 +14075,12 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             MoveState* gm = gMovePool.GetObject(h);
             float spd;
             if (citizen)
-                spd = citizen->GetTribe()->mField268 * DAT_01471064;
+                spd = ((Tribe_s00db_e140*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->mField268 * DAT_01471064;
             else
                 spd = self->mLoco.GetRadius() * kF13eedb8;
             gm->mF1b4 = spd + kF1485720;
             gm->mpFunc = (void*)0xdb4a60;
-            gm->FUN_00c70110(tgt);
+            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
             gm->mF1bc = (f14 + f10) + f18;
             gm->mDestX = dest.x;
             gm->mDestY = dest.y;

@@ -346,7 +346,7 @@ extern "C" int __cdecl F52c90(int a, int b)
 }
 
 // @ 0x00d52cb0
-extern "C" void __cdecl F52cb0(int* arr, int start, int hole, int value, Cmp cmp) throw(...)
+extern "C" void __cdecl FUN_00d52cb0(int* arr, int start, int hole, int value, Cmp cmp) throw(...)
 {
     for (int parent = (hole - 1) >> 1; (hole > start) && cmp(arr[parent], value); parent = (hole - 1) >> 1) {
         arr[hole] = arr[parent];

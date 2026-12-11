@@ -345,7 +345,7 @@ struct SimpleVectorCell {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) CellData_s0095_4a00*(p);
     else
-      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)p);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&p);
   }
 };
 }
@@ -1097,7 +1097,7 @@ struct CellDataVector {
       mpEnd = p + 1;
       if (p) *p = value;
     } else {
-      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)p, (DecalCell**)value);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)p, (DecalCell**)&value);
     }
   }
 };
@@ -1332,7 +1332,7 @@ struct SimpleVectorCell_s0095_59a0 {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) CellData_s0095_59a0*(p);
     else
-      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)p);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&p);
   }
 };
 }

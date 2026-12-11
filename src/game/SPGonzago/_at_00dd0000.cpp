@@ -1092,7 +1092,7 @@ struct NameVec : PtrVecBase<const char**> {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) const char**(value);
         else
-            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)value);
+            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)&value);
     }
 };
 struct ValueVec : PtrVecBase<uint32_t> {

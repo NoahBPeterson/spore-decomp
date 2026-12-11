@@ -332,7 +332,7 @@ struct PtrVector {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) (void*)(value);
         else
-            ((S8*)this)->m4a0((int*)mpEnd, (int*)value);
+            ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
     }
     void clear()
     {

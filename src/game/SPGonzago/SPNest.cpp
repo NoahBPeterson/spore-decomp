@@ -470,7 +470,7 @@ struct AnimalNoun
     ISpatial* spatialC0() { return reinterpret_cast<ISpatial*>(reinterpret_cast<char*>(this) + 0xc0); }
 };
 }
-extern "C" bool  __cdecl FUN_00c8a550(void* so, void* modelWorld);     // cSpatialObject::LoadModel
+extern "C" bool  __cdecl FUN_00c8a550(void* so, void* modelWorld) throw(...);     // cSpatialObject::LoadModel
 // ---- items of slice s00c6a550 end
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)

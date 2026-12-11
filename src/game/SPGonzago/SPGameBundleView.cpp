@@ -13,6 +13,11 @@ extern float kEffectNearDist;      // 0x01581338
 static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
+struct cIVisualEffect_s00c3_5d10 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsInView();  // 0x00c35d10
+};
+struct Tribe;
+bool __fastcall FUN_00c8e870(Tribe*);  // 0x00c8e870
 struct SpatialA {  // defined in SPGonzago/_at_00c80000.cpp
     void SetValue(float);  // 0x00c88530
 };
@@ -50,7 +55,6 @@ u32   FUN_00b3d520(void* p);       // 0x00b3d520
 void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
 void* __fastcall FUN_00bfc5f0(void* p);       // 0x00bfc5f0
 extern "C" bool  __fastcall FUN_00c0b780(int p) throw(...);         // 0x00c0b780
-bool  __fastcall FUN_00c8e870(int p);         // 0x00c8e870
 void  FUN_00e92af0();              // 0x00e92af0
 void  FUN_00e92ca0(void* self, int a, int b);    // 0x00e92ca0
 extern u32   kEffectViewVtbl;      // 0x01486518
@@ -69,7 +73,6 @@ struct cIVisualEffect {
     struct cEffectState* mpState;     // +0x180
     void SetShown(int b);             // 0x00a047d0
     int  GetLevel();                  // 0x00a02bd0
-    bool  IsInView();                 // 0x00c35d10
     u32   FUN_00c35b60();             // 0x00c35b60
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
@@ -302,7 +305,7 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
             if (fx->mp128 == FUN_00ac79d0(SP::BundleManager()))
                 v2 = (int)FUN_00bfc5f0(SP::NounManager());
 
-            if (((v1 && !FUN_00c0b780(v1)) || (v2 && !FUN_00c8e870(v2))) && a == 3)
+            if (((v1 && !FUN_00c0b780(v1)) || (v2 && !FUN_00c8e870((Tribe*)v2))) && a == 3)
                 a = 0;
 
             u32 sel = 0;
@@ -358,7 +361,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
             fx->AddRef();
     }
 
-    bool inView = fx && fx->IsInView();
+    bool inView = fx && ((cIVisualEffect_s00c3_5d10*)fx)->IsInView();
     SetActive(!inView);
 
     if (!IsActive()) {

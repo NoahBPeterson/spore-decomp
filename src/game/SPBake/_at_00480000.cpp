@@ -21,7 +21,7 @@ struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
     void TransformBy(Transform const&);  // 0x00409dd0
 };
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
-    void A49ce0();  // 0x00449ce0
+    void FUN_00449ce0();  // 0x00449ce0
 };
 struct cSPEditorHandle {  // defined in SPBake/SPEditorHandle.cpp
     void Shutdown();  // 0x0047e2c0
@@ -1667,7 +1667,7 @@ namespace SP {
 void cSPEditorLimbStructure_s0048_a4e0::UpdateLimbModels(cSPEditorLimbJoint_s0048_a4e0* joint)
 {
     if (joint) {
-        if (joint->mJointBlock) ((cSPEditorBlock_s0044_8fa0*)joint->mJointBlock)->A49ce0();
+        if (joint->mJointBlock) ((cSPEditorBlock_s0044_8fa0*)joint->mJointBlock)->FUN_00449ce0();
         for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
             UpdateLimbModels(joint->mLowerJoints.mpBegin[i]);
     }

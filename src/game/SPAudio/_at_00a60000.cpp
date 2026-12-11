@@ -4,13 +4,25 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1403934[];
-extern "C" void FUN_00a64a10();
 extern "C" char g_13f5b98[];
 
 #include <intrin.h>
 #include <string.h>
 #include "game/types.h"
 #include <new>
+struct RBNode;
+struct ParamSink_s00a6_49f0 {  // defined in SPAudio/SmallFunctions.cpp
+    void SetParam(bool);  // 0x00a649f0
+};
+namespace EA {
+namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    void SetSeed(unsigned int);  // 0x00936090
+}; } }
+struct RBTree {  // defined in SPGonzago/SPDramaManager.cpp
+    void equal_range(RBNode**, unsigned int*);  // 0x00d4b450
+};
+namespace EA { namespace Audio { namespace Eapd { int PauseCanvas(void*); } } }  // 0x00a64a10
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
@@ -147,7 +159,6 @@ void      DoInsertValue(void* vec, void* val, int off);               // 0x011e0
 }
 namespace Eapd {
 struct RandomLC {
-    void SetSeed(uint seed);   // 0x00936090
 };
 }
 namespace Eapd {
@@ -383,7 +394,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct ParamSink { void SetParam(bool f); };                       // 0x00a649f0
+struct ParamSink { };                       // 0x00a649f0
 }
 }
 }
@@ -654,7 +665,7 @@ void      ThrowHelper(void* self);                                // 0x00a646d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   SystemGetAssetManager();                                  // 0x00a67ce0
+extern "C" void*   FUN_00a67ce0() throw(...);                                  // 0x00a67ce0
 }
 }
 }
@@ -1172,7 +1183,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
     *(int*)((char*)x + 0x34) = val2;
     *(void**)((char*)x + 0x38) = buf;
     if (randW)
-        ((RandomLC*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
+        ((EA::Random::RandomLinearCongruential*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
     if (sym7.mHash != gEmptySymbol.mHash)
         pd_bind(x, *(t_symbol*)((char*)x + 0x28));
     void* r = EapdBindRemove(sHashA);
@@ -1351,7 +1362,7 @@ void __cdecl fx_set_accum(FXTableBase* self, float v)
 namespace EA { namespace Audio { namespace Eapd {
 void busy_float(XThisInstance* x, float f)
 {
-    ((ParamSink*)x->mpInstance)->SetParam(f != 0.0f);
+    ((ParamSink_s00a6_49f0*)x->mpInstance)->SetParam(f != 0.0f);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1574,7 +1585,7 @@ bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, ui
     uint32_t* end = (uint32_t*)((char*)this + 0x14);
     if (end != hit) {
         uint32_t* node = (uint32_t*)*(uint32_t**)((char*)hit + 0x18);
-        ((RbMapView*)((char*)node + 0x10))->equal_range(range, &ev.mSym);
+        ((RBTree*)((char*)node + 0x10))->equal_range((RBNode**)range, (unsigned int*)&ev.mSym);
         uint32_t* it = (uint32_t*)range[0];
         uint32_t* last = (uint32_t*)range[1];
         _ReadWriteBarrier();
@@ -1761,8 +1772,7 @@ struct EamMap_a63d20 {                       // rb-tree map, 0x24 bytes
     void* mpRoot;                            // +0x0c
     char  pad10[8];
     EamAlloc_a63d20 mAllocator;              // +0x18
-    void DestroyAll(void* root);             // 0xa63640
-    ~EamMap_a63d20() { DestroyAll(mpRoot); }
+    ~EamMap_a63d20() { ((EA::Audio::Eapd::EapdMapBase*)this)->DestroyAll(mpRoot); }
 };
 struct EamView_a63d20 {
     virtual void v0();
@@ -2139,8 +2149,8 @@ int PauseCanvas(void* entry)
 namespace EA { namespace Audio { namespace Eapd {
 void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 {
-    void* sys = SystemGetAssetManager();
-    AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)FUN_00a64a10);
+    void* sys = FUN_00a67ce0();
+    AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)&EA::Audio::Eapd::PauseCanvas);
     e->mKind10 = 1;
     e->mFloat14 = (float)v;
 }

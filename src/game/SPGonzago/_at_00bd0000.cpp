@@ -47,6 +47,7 @@ extern "C" char g_14683d0[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct PairVec;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -158,7 +159,6 @@ extern char cBuildingScenario_vtable5[];         // 0x01467aac
 extern "C" void __fastcall ctor_cGonzagoTimer(void* p);      // 0x00b63890
 extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
-void  FreeObj(void* p);                                      // 0x00f47380 operator delete
 void  __fastcall Fn_00bd0000(void* pThis, void* pEdx);                 // 0x00bd0000
 void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3f2d0
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
@@ -325,11 +325,11 @@ struct cVec3f  { float x, y, z; };
 struct cQuat4f { float x, y, z, w; };
 struct cMat33f { float m[9]; };
 extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
-extern "C" void    Fn_00576b00(cMat33f* pOut, const cVec3f* pAxis, float fAngle); // 0x00576b00
+extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle) throw(...); // 0x00576b00
 extern "C" double  _CIacos(double fValue);
 extern "C" char    Fn_0059ab10(float fValue);                             // 0x0059ab10
-extern "C" void    Fn_005b26f0(cQuat4f* pOut, const cQuat4f* pA,
-                               const cQuat4f* pB, float fT);              // 0x005b26f0
+extern "C" void    SlerpWrap(cQuat4f* pOut, const cQuat4f* pA,
+                               const cQuat4f* pB, float fT) throw(...);              // 0x005b26f0
 extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
@@ -452,7 +452,6 @@ extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);    
 extern "C" int  __fastcall GetWeaponryLevel(void* pThis, void* pEdx);               // 0x00c317a0
 extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
 extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);           // 0x00c3f160
-extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 struct cTurretRotator {
     void*  mpVtbl0;    // +0x00
     void*  mpVtbl1;    // +0x04
@@ -503,16 +502,15 @@ struct cFlattenOuter {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
-extern "C" void    Fn_00576b00(cMat33f* pOut, const cVec3f* pAxis, float fAngle); // 0x00576b00
-extern "C" void    Fn_005b26f0(cQuat4f* pOut, const cQuat4f* pA,
-                               const cQuat4f* pB, float fT);              // 0x005b26f0
+extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle) throw(...); // 0x00576b00
+extern "C" void    SlerpWrap(cQuat4f* pOut, const cQuat4f* pA,
+                               const cQuat4f* pB, float fT) throw(...);              // 0x005b26f0
 extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
 extern u32   gBehaviorId;    // 0x0169ebbc
 extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);        // 0x00ba9370
 extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
-extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gVarTable_B[];        // 0x0156df10
@@ -520,7 +518,6 @@ extern char  gVarTable_B[];        // 0x0156df10
 typedef unsigned int   uint;
 typedef unsigned short ushort;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
-void  __cdecl operator_delete__(void* p);                    // 0x00f47380
 struct cVarListSerializer_s00bd_5ea0 {
   uint32_t mData[645];                                   // size 0xa14
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
@@ -529,7 +526,7 @@ struct cVarListSerializer_s00bd_5ea0 {
   int  GetFields(void* out);                             // 0x00695960
 };
 void  __fastcall FUN_00ac0520(void* p);                      // 0x00ac0520
-void  __fastcall FUN_00c8a420(void* p);                      // 0x00c8a420
+extern "C" void  __fastcall FUN_00c8a420(void* p) throw(...);                      // 0x00c8a420
 void  __fastcall FUN_00b184c0(void* p);                      // 0x00b184c0
 void  __cdecl FUN_00f924e0_hack(float v);                    // 0x00f924e0
 void  __cdecl FUN_00c0b9d0_hack(float v);                    // 0x00c0b9d0
@@ -564,7 +561,6 @@ struct GameDataVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct cGameNounManager_s00bd_5ea0 {
   GameDataVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint tag);  // 0x00b21340
 };
-cGameNounManager_s00bd_5ea0* __cdecl NounManager_s00bd_5ea0();                     // 0x00b3d300
 namespace SP {
 struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cCelestialBody
   bool  mNullOrbit;          // +0x00
@@ -763,7 +759,7 @@ void* cBuildingIndustry::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingIndustry_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        FreeObj(this);
+        operator delete[](this);
     return this;
 }
 
@@ -800,7 +796,7 @@ void* cBuildingEntertainment::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingEntertainment_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        FreeObj(this);
+        operator delete[](this);
     return this;
 }
 
@@ -887,7 +883,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
                 fRoll = ((mCounter & 3) == 0) ? gAimTurnStep : -gAimTurnStep;
 
             cMat33f matRot;
-            Fn_00576b00(&matRot, &vPositionDir, fRoll);
+            RotationMatrix(&matRot, &vPositionDir, fRoll);
 
             cVec3f vRotated;
             vRotated.x = matRot.m[3] * vTangentDir.y + matRot.m[6] * vTangentDir.z + matRot.m[0] * vTangentDir.x;
@@ -949,7 +945,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
                     fT = 1.0f;
             }
             cQuat4f qBlended;
-            Fn_005b26f0(&qBlended, &qOrient, &qFacing, fT);
+            SlerpWrap(&qBlended, &qOrient, &qFacing, fT);
             pObj->mSpatial.mpVtbl->SetOrientation(&pObj->mSpatial, 0, &qBlended);
         }
     }
@@ -1024,7 +1020,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
 
     {
         cTurretRotator* pRotator =
-            (cTurretRotator*)NewObj(0x24, "Simulator/cTurretRotatorLocomotion", 0, 0, 0, 0);
+            (cTurretRotator*)operator new[](0x24, "Simulator/cTurretRotatorLocomotion", 0, 0, 0, 0);
         if (pRotator != 0)
         {
             pRotator->mpVtbl2 = (void*)&cTurretVtableVtbl8;
@@ -1087,7 +1083,7 @@ void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 
     cPair* pBegin = vec.mpBegin;
     if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-        FreeObj(pBegin);
+        operator delete[](pBegin);
 }
 
 // @ 0x00bd2600
@@ -1129,7 +1125,7 @@ void SP::cCelestialBody_s00bd_5ea0::RemoveOwner()
   }
   IRef* noun = mHitSphere;
   if (noun) {
-    ((SP::cGameNounManager*)NounManager_s00bd_5ea0())->RemoveNoun((SP::cGameData*)noun);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)noun);
     noun = mHitSphere;
     if (noun) {
       mHitSphere = 0;
@@ -1173,7 +1169,7 @@ void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
   char* nameBegin = (char*)self->mNameBegin;
   int diff = (int)((char*)self->mNameCap - nameBegin);
   if (((diff & ~1) > 2) && nameBegin)
-    operator_delete__(nameBegin);
+    operator delete[](nameBegin);
   ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
@@ -1196,7 +1192,7 @@ void __fastcall FUN_00bd6890(IDirty* self)
 // @ 0x00bd68a0
 void FUN_00bd68a0()
 {
-  ((cGameNounManager*)NounManager_s00bd_5ea0())->RemoveNounsOfType(0x2a37e35);
+  ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType(0x2a37e35);
 }
 
 // @ 0x00bd6a60

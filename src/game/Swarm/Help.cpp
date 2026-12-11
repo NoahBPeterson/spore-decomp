@@ -35,7 +35,6 @@ extern char gEmptyString[];                     // 0x01667bac
 // ---- items of slice s00a73110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char* gActive;          // 0x01554938 -> 0x01456170 "active"
 extern const int gZeroValue;         // 0x013ec47c (first dword of a default table)
-void __cdecl operator_delete__(void* p);                                        // 0x00f47380
 struct string {
     char* mpBegin;
     char* mpEnd;
@@ -46,7 +45,7 @@ struct string {
     ~string()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     string& operator=(const string& x);                        // 0x00579c60
     unsigned int rfind(char c, unsigned int pos) const;        // 0x00609f40
@@ -66,11 +65,12 @@ struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, o
     ~IntVector()
     {
         if (mpBegin && mpBegin[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     int* data() { return mpBegin; }
     int& operator[](int i) { return mpBegin[i]; }
+    void resize(unsigned int);  // 0x00a730c0
 };
 struct StringVector {
     string* mpBegin;
@@ -161,7 +161,6 @@ struct EffectPtr {
     }
 };
 struct EffectVector : vector<EffectPtr> {
-    void resize(int n);                                        // 0x00a730c0
 };
 struct cIEffectWorld {
     virtual void v00();
@@ -676,7 +675,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
 
     if (mEffectName) {
         if (mID >= mTestEffects.size()) {
-            mTestEffects.resize(mID + 1);
+            ((IntVector*)&mTestEffects)->resize(mID + 1);
         } else if (mTestEffects[mID]) {
             mTestEffects[mID]->SetIsPaused(false);
             if (Flag(kHard))
