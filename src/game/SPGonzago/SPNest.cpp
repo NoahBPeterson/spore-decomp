@@ -101,7 +101,7 @@ extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   //
 static const float gHalf = 0.5f;              // 0x01471064  0.5f
 extern float gEpsilon;           // 0x014718ec  1.52587890625e-05f
 extern float gZeroF;             // 0x01485378  0.0f
-extern float gFiveF;             // 0x01486110  5.0f
+static const float gFiveF = 5.0f;             // 0x01486110  5.0f
 extern float gWaterSearchDist;   // 0x01582e8c  100.0f
 extern float gFiftyF;            // 0x01582f5c  50.0f
 float gViewerOrigin[3];   // 0x01693e50..0x01693e58

@@ -83,7 +83,7 @@ extern "C" void FUN_00a42130();                     // 0x00a42130 (ConstructcEmi
 extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
 extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
 extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
-extern const float kEpsilon;                        // 0x013ec4b8
+static const float kEpsilon = 1e-08f;                        // 0x013ec4b8
 extern char gEmptyString16[];                       // 0x01667bac
 void* gFn1675f58 = 0;                            // 0x01675f58
 extern char* gpCheatInvulnerable;                   // 0x01553fac

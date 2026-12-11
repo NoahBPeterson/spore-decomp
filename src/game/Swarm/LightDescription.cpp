@@ -14,7 +14,7 @@ extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
-extern float   g_realOne;             // (0x1485720)
+static const float g_realOne = 1.0f;             // (0x1485720)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
 extern char vtable_Light1[];          // (0x1458848)
@@ -29,7 +29,7 @@ extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
-extern float   g_realOne;             // (0x1485720)
+// (0x1485720)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern u16     gEmptyString16Cap[];   // (0x1667bad)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier

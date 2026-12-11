@@ -14,7 +14,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double sqrt(double);
-extern const float g_floatMax;                                // 0x0147c300 FLT_MAX
+static const float g_floatMax = 3.402823466e+38f;                                // 0x0147c300 FLT_MAX
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00dc2720 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -306,7 +306,7 @@ using SP::cCombatant_s00dc_2720;
 using SP::cGroup;
 using SP::cCommunity_s00dc_2720;
 extern const Vec3  g_originThread;                            // 0x0169f444 (x/y/z)
-extern const float g_floatMax;                                // 0x0147c300 FLT_MAX
+// 0x0147c300 FLT_MAX
 class cGameNounManager_s00dc_2720 {
 public:
     cSpatialObject_s00dc_2720* GetAvatar();                              // 0x00b1fdb0

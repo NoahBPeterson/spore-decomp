@@ -2578,7 +2578,6 @@ extern "C" void FUN_008db630(int* lo, int* mid, int* hi, int d)
 extern "C" char g_1436878[];        // 0x01436878 PFIndexModifiable vtable
 extern "C" char g_154df28[];        // 0x0154df28
 static const float g_1485720 = 1.0f;   // 0x01485720
-extern "C" const float g_1470f1c;   // 0x01470f1c
 struct FixedPool_8db730 {
     void* FUN_00925f30(void* alloc, unsigned n, unsigned size);   // 0x00925f30
 };
@@ -2590,7 +2589,7 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
     mpAllocator = alloc;
     ((FixedPool_8db730*)((char*)this + 8))->FUN_00925f30(alloc, 0x80, 0x20);
     *(float*)((char*)this + 0x38) = g_1485720;
-    *(float*)((char*)this + 0x3c) = g_1470f1c;
+    *(float*)((char*)this + 0x3c) = 2.0f;
     _ReadWriteBarrier();
     *(void**)((char*)this + 0x44) = (char*)this + 8;
     *(unsigned*)((char*)this + 0x48) = 0;
