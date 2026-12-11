@@ -29,6 +29,8 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct cFillEntry;
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80
@@ -149,10 +151,10 @@ struct MissionStory201 : Mission {
   MissionStory201();              // 0x00c5f1b0
 };
 namespace SP {
-  void* __stdcall SpaceGameGet(int a, int b); // 0x01002bd0
+  void* __stdcall SP::SpaceGameGet(int a, int b); // 0x01002bd0
 }
 namespace SP {
-  void* __stdcall SpaceGameGet();             // 0x01002bd0 (no-arg overload)
+  void* __stdcall SP::SpaceGameGet();             // 0x01002bd0 (no-arg overload)
 }
 void  FUN_00c47a10();               // 0x00c47a10
 void* FUN_01021370();               // 0x01021370
@@ -531,9 +533,7 @@ public:
     cMissionTerraform();            // 0x00c606e0
 };  // namespace Simulator
 }
-void* __cdecl SpaceGameGet();                           // 0x01002bd0
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
-void* __cdecl CommManager();                            // 0x00b3d4a0
 cAudioSystem* __cdecl EA_GetSystemAT();                 // 0x00a206f0
 void* __cdecl GetUFOSimulator();                        // 0x00ffbe50
 void __cdecl SP_KillSetiEffects(uint32_t id, void* pHandle);    // 0x00435ed0
@@ -942,7 +942,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
     case kMsgTerraformStep: {
         cPlanet_s00c6_02b0* pMessagePlanet = ((cMessage*)arg)->mpPlanet;
         if (mpScannedPlanet == pMessagePlanet) {
-            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
+            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SP::SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
                 int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
@@ -964,7 +964,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
             }
             ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf20(Mission());
         } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
-            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
+            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SP::SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
                 int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
@@ -1001,7 +1001,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         cStarRecordRef* pStarRecord = (cStarRecordRef*)pPlanet->mpStarRecord;
         void* pHandle = pMission->Vtbl()->FindMissionRecord(0xdd0f716a, pMission, 0);
         void* pContext = pStarRecord->GetCommContext();
-        ((cCommManager*)CommManager())->FUN_00aeb720(-1, pContext, pHandle,
+        ((cCommManager*)SP::GetCommManager())->FUN_00aeb720(-1, pContext, pHandle,
                                                      0xdd0f716a, pMission, 0);
         cAudioSystem* pAudio = EA_GetSystemAT();
         if (pAudio)

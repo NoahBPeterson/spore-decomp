@@ -1,5 +1,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
 }; }
@@ -93,7 +94,6 @@ struct CAc8cd0 { void* __thiscall FUN_00ac8cd0(); }; // 0x00ac8cd0
 struct CNounManagerB {
     int* __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
 };
-void* __cdecl FUN_01029940();      // 0x01029940  SP::GetSpaceCombatTuning
 struct CCombatTuning {
     int __thiscall GetSecondsBetweenColonySimulatorTicks();   // 0x01029b50
 };
@@ -231,7 +231,7 @@ void __thiscall cColonySimulator::OnTick(int a, int b, int c)
                                                g_00b1e500, g_18c43e8);
     int* vec = vecBase + 1;
 
-    CCombatTuning* tuning = (CCombatTuning*)FUN_01029940();
+    CCombatTuning* tuning = (CCombatTuning*)SP::GetSpaceCombatTuning();
     long long interval = tuning->GetSecondsBetweenColonySimulatorTicks() * 1000;
 
     long long elapsed = mTimer.GetElapsedTime();

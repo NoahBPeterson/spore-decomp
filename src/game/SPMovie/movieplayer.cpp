@@ -11,6 +11,7 @@ extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -746,7 +747,6 @@ namespace rw {
 namespace movie {
 namespace EA {
 namespace Thread {
-void ThreadSleep(void* tag);           // 0x00921df0
 }
 }
 }

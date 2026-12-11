@@ -32,6 +32,9 @@
 #include "SP/cTexturePreload.h"
 #include <float.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -58,7 +61,6 @@ struct IWinMgr {
 };
 struct AssetBrowserT { char pad[0x1c]; bool mbBusy; };
 IWinMgr* __cdecl WindowManager();
-AssetBrowserT* __cdecl AssetBrowser();
 // ---- items of slice s00623f90 end
 
 // ---- items of slice s00624fb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -143,7 +145,6 @@ struct IMessageServer {
 };
 }
 namespace SP {
-IMessageServer* __cdecl MessageServer();
 }
 namespace SP {
 class cICameraController_s0062_4fb0 { public: virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); };
@@ -283,7 +284,6 @@ virtual void v9();
   virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList*& result);  // +0x2c
 };
 }
-App::IPropertyManager* PropertyManager();     // 0x0067de30
 struct PropListPtr {
   App::PropertyList* mpObject;
   PropListPtr() : mpObject(0) {}
@@ -392,7 +392,6 @@ struct cTransform_s0062_6db0 {
   float  mScale;                // +0x30
   uint32_t mFlags;              // +0x34
 };                              // size 0x38
-void* __cdecl MessageServer();                       // 0x67dcc0
 void  __cdecl Matrix3_Assign(void* dst, const void* src);   // 0x41cb40 (__thiscall shape)
 void  __cdecl Modifier_Accumulate(void* t, const void* src); // 0x40ccb0 (__thiscall shape)
 typedef void (__thiscall *Thiscall1)(void*);
@@ -671,7 +670,7 @@ bool SP::cCreatureCameraBase::OnKeyDown(unsigned int a, unsigned int b)
 {
     if (mbEnabled) {
         void* r = WindowManager()->GetInputCapture();
-        AssetBrowserT* ab = AssetBrowser();
+        AssetBrowserT* ab = SP::AssetBrowser();
         if (!r && !ab->mbBusy)
             mDepends.OnKeyDown_SendMessage(a, b);
     }
@@ -740,7 +739,7 @@ bool SP::cCreatureCameraBase::OnMouseMove(float x, float y, unsigned int state)
         if (dy < 0.0f && mCameraData.bPenetrating && mCameraData.nonPenetratingPhi > 0.0f)
             pitch = 0.0f;
         mCameraData.desiredPlayerPitch = SseClamp(mCameraData.desiredPlayerPitch + pitch, mMinCameraPhi, mMaxCameraPhi);
-        MessageServer()->PostMessage(0x52f180, 0x1c, 0);
+        SP::MessageServer()->PostMessage(0x52f180, 0x1c, 0);
     }
     return false;
 }
@@ -756,7 +755,7 @@ bool SP::cCreatureCameraBase::OnMouseWheel(int delta, float x, float y, unsigned
         else
             mCameraState = (SP::cCreatureCameraBase::eCameraInputState)(((delta >= 0) - 1) & 5);
         mCameraData.desiredPlayerDistance = (1.0f - (float)delta * mMouseSensitivityZ) * mCameraData.desiredPlayerDistance;
-        MessageServer()->PostMessage(0x52f180, 0x1d, 0);
+        SP::MessageServer()->PostMessage(0x52f180, 0x1d, 0);
     }
     return false;
 }
@@ -1069,7 +1068,7 @@ void cCreatureCameraBase::FUN_00625f70()
 // @ 0x00626290
 void cCreatureCameraBase::ReloadTuning()
 {
-  App::IPropertyManager* pm = PropertyManager();
+  App::IPropertyManager* pm = (App::IPropertyManager*)SP::PropertyManager();
   PropListPtr list;
   ReadFloat(mpTuningProps, 0x01102b20, mNearClip);
   ReadFloat(mpTuningProps, 0x01102b2f, mFarClip);
@@ -1396,7 +1395,7 @@ void cCreatureCameraBase_s0062_6db0::Activate()
   if (mbActive) return;
   ReloadTuning();
   InitCameraData();
-  void* ms = MessageServer();
+  void* ms = SP::MessageServer();
   void* handler = (char*)this + 4;
   mpServer = ms;
   mpHandler = handler;

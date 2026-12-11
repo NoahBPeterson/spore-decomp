@@ -42,6 +42,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
     void Destruct();  // 0x00421cf0
@@ -248,7 +249,6 @@ struct HostileEntry {
 };
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
-void*  SpaceGameGet();                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
@@ -734,9 +734,9 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         char destroyed = ((GetChar)(*(void***)o)[0xb])(o);          // +0x2c
         if (destroyed == 0) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
+                void* inv = ((ThisCall*)SP::SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SP::SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
                     int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
                     if (id != -1 && timer->FUN_00feba90()) {

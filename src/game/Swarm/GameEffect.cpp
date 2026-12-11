@@ -11,6 +11,8 @@
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
 #include "cSPVector3.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 
 // ---- items of slice s004ad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -197,7 +199,6 @@ struct cSPEditorModel_s004a_d550 {
 // ---- items of slice s004ad550 end
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* EA_Messaging_GetServer();                                    // (0x883860)
 extern float   g_realZero;            // (0x1485378)
 extern float   g_realOne;             // (0x1485720)
 extern char    g_mat1678b78[];        // (0x1678b78) identity Matrix3
@@ -344,7 +345,7 @@ void EA::Swarm::cGameEffect::Start(int)
 	mActive = 1;
 	mAge = 0.0f;
 
-	void* server = EA_Messaging_GetServer();
+	void* server = EA::Messaging::GetServer();
 	if (server == 0)
 		return;
 
@@ -401,7 +402,7 @@ void EA::Swarm::cGameEffect::Stop(int)
 
 	mActive = 0;
 
-	void* server = EA_Messaging_GetServer();
+	void* server = EA::Messaging::GetServer();
 	if (server == 0)
 		return;
 

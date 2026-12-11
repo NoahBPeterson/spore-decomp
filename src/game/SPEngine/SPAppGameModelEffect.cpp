@@ -21,6 +21,8 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct EffectParamsRetail {  // defined in Swarm/VisualEffect.cpp
     bool GetIntParam(int, int**, unsigned int*);  // 0x00a826c0
 };
@@ -68,7 +70,6 @@ struct cMessageServer {
     virtual void m4();
     virtual void Send(uint32_t id, void* data, int z);  // +0x14
 };
-cMessageServer* __cdecl GetServer();  // 0x00883860
 double cConfigManagerUnnamedB90(float* p);  // 0x007cdb90
 
 struct Obj {
@@ -541,7 +542,7 @@ void cGameModelEffect::Stop(void* arg)
             ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)world)[0x16c / 4])(world, p, 0);
         }
         if ((mDesc->mFlags >> 2) & 1) {
-            cMessageServer* const pServer = GetServer();
+            cMessageServer* const pServer = (cMessageServer*)EA::Messaging::GetServer();
             if (pServer) {
                 cEffectMessage msg;
                 msg.mpSource = p;
@@ -885,7 +886,7 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
         if ((unsigned char)(MWModelFlags(t2) >> 14) & 1) {
             ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)t2->mWorld)[0x16c / 4])(t2->mWorld, t2, 1);
             if ((unsigned char)(mDesc->mFlags >> 2) & 1) {
-                cMessageServer* srv = GetServer();
+                cMessageServer* srv = (cMessageServer*)EA::Messaging::GetServer();
                 if (srv) {
                     cEffectMessageL p;
                     p.mpSource = mGameModel.mpObject;

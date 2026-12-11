@@ -28,6 +28,11 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
+struct cSPEditorBlock_s004a_29a0;
+void SnapBlockToSocket(cSPEditorBlock_s004a_29a0*, int, cSPEditorBlock_s004a_29a0*);  // 0x004a29a0
+namespace SP { namespace EditorUtils { float GetSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5c40
+struct X982;
+bool FUN_004982b0(X982*, char, float, char);  // 0x004982b0
 namespace SP { struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
     bool F_43bbc0(int);  // 0x0043bbc0
 }; }
@@ -111,7 +116,6 @@ bool __cdecl IntersectRaySphere(const float* origin, const float* dir, const flo
                                 float t, float* tOut);                     // 0x5a9c40
 int  __cdecl FUN_011e0810(void);                                          // 0x11e0810
 void* __cdecl SP_EditorUtils_FindRootSpine(cSPEditorModel* model);        // 0x4a5a70
-float __cdecl SP_EditorUtils_GetSkinRadius(void* block);                  // 0x4a5c40
 struct S80 {
   float m0, m1, m2, m3, m4, m5;   // +0x0..+0x14
   bool  m18;                      // +0x18
@@ -644,7 +648,6 @@ namespace SP {
 void FUN_004a1070(cSPEditorBlock_s005b_c0f0* block);                                       // 0x004a1070
 }
 namespace SP {
-bool FUN_004982b0(cSPEditorBlock_s005b_c0f0* block, char unk0, float scale, char unk1);    // 0x004982b0
 }
 namespace SP {
 void FUN_00496300(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 origin, cSPVector3_s005b_c0f0 dir,
@@ -655,7 +658,6 @@ void FUN_004a6d20(cSPEditorBlock_s005b_c0f0* block, void* pile, int flag, int a,
                   int d, int e);                                                // 0x004a6d20
 }
 namespace SP {
-void SnapBlockToSocket(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPEditorBlock_s005b_c0f0* socket); // 0x004a29a0
 }
 namespace SP {
 void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_c0f0* block, void* pile, int state);   // 0x004a7f30
@@ -1266,7 +1268,7 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
         } while (j < cc);
       }
       BBox bb = b->GetBBox(0, 0, 0);
-      float rad = SP_EditorUtils_GetSkinRadius(b);
+      float rad = SP::EditorUtils::GetSkinRadius(b);
       float cx = (bb.mxx + bb.mnx) * 0.5f;
       float cy = (bb.mxy + bb.mny) * 0.5f;
       float cz = (bb.mxz + bb.mnz) * 0.5f;
@@ -1592,7 +1594,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
     float scale = g_defaultBlockScale;
     if (block->mpModel)
       scale = block->mpModel->GetScale() * g_stackScaleFactor;
-    bool positioned = FUN_004982b0(block, 0, scale, 1);
+    bool positioned = FUN_004982b0((X982*)block, 0, scale, 1);
 
     mPosition = block->mPosition;
 

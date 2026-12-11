@@ -18,6 +18,7 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+void RegisterCreatureModels(int, unsigned int, int, int, int);  // 0x004615e0
 namespace SP { struct RetailSkinPart; }
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
@@ -592,7 +593,6 @@ struct AppProps {
 extern AppProps* sAppProperties;                // @ 0x15fd918
 inline AppProps* AppProp() { return sAppProperties; }
 bool __cdecl GetPropertyAsUint32Array(IPropList* l, uint32_t id, uint32_t* count, uint32_t** arr);   // @ 0x6a0840
-void __cdecl Sub4615e0(uint32_t a, uint32_t b, int c, int d, const Vec3& v);
 struct SkinDesc {                               // the descriptor passed to the update
     char pad[0x10]; uint32_t mId; char pad2[0x44]; uint32_t mModelType;
     char pad3[0x30]; uint32_t mAbilA[3]; uint32_t mAbilB[3]; Vec3 mPos[3];
@@ -1724,7 +1724,7 @@ bool Ed::Update5200(SkinDesc* desc)
             GetSkinMgrA()->RemoveSkin(Skin());
             mpSkin = 0;
         }
-        Sub4615e0(mKey.a, mKey.c, 0, 0, desc->GetPos(0));
+        RegisterCreatureModels(mKey.a, mKey.c, 0, 0, desc->GetPos(0));
         mpSkin = new("Editor", 0, 0, 0, 0) SkinObj();
         Skin()->mpThr = Thr();
         Skin()->mKey = mKey;

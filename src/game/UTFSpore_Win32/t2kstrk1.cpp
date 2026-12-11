@@ -3,12 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
+void tsi_Error(int, int);  // 0x008d10c0
 struct GlyphClass;
 void AllocGlyphPointMemory(GlyphClass*, int);  // 0x008b0230
 struct Glyph;
 struct TPath;
 void glyph_MergePathIntoGlyph(Glyph*, TPath*, int);  // 0x008ca980
-void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_FixMul(int, int);  // 0x008d1590
 
@@ -93,7 +94,6 @@ struct StrokeState {
     int capB;                       // +0x14
     short* ptsB;                    // +0x18
 };
-extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, int bytes);      // 0x008d1330
 static __declspec(noinline) void FUN_008c9b70(StrokeState* st, short x1, short y1, short on1,
                                               short x2, short y2, short on2);
 static __declspec(noinline) int FUN_008c9c40(int dy, int dx);
@@ -103,7 +103,6 @@ static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, sho
 // ---- items of slice s008c9000 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, int bytes);      // 0x008d1330
 
 // ---- items of slice s008c9e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void util_ComputeIntersection(short x1, short y1, short x2, short y2, short x3, short y3,
@@ -398,7 +397,6 @@ typedef struct StrokeState_s008c_aba0 {
     int lastIndex;       // +0x24
 } StrokeState_s008c_aba0;
 extern void* tsi_AllocMem(tsiMemObject_s008c_aba0* mem, int32 size);                     // 0x008d1260
-extern void tsi_Error(tsiMemObject_s008c_aba0* mem, int32 errCode);                      // 0x008d10c0
 extern void PrimeT2KInputStream(InputStream* in);                            // 0x008cc0b0
 extern InputStream* New_InputStream2(tsiMemObject_s008c_aba0* mem, InputStream* in, uint32 offset,
                                      uint32 length, int32 unused, int* errCode); // 0x008cc330

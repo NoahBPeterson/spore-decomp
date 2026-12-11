@@ -37,6 +37,14 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+struct cEffectInfo;
+cEffectInfo* FUN_00e990f0(cEffectInfo*, cEffectInfo*, cEffectInfo*);  // 0x00e990f0
+int GetCreatureDetailLevel(SimPlanetOrbitView*);  // 0x00e98a40
+void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct Variant;
 struct Vec3;
 struct cSPMission_s00fe_e3d0;
@@ -507,18 +515,13 @@ struct cTrailSample {
 };
 extern Vector3 gDefaultTrailOffset;              // 0x016c6350
 cPlanet* __cdecl SP_GetActivePlanet();           // 0x01021260
-cSPMissionManager_s00e9_8bd0* __cdecl SP_GetMissionManager(); // 0x00feb9f0
 cTerraformingInfo* __stdcall SP_TerraformingManager(Key* pOut);  // 0x00b3d430
 cTerraformingInfo* __cdecl SP_TerraformingManager();             // 0x00b3d430
 int32_t __cdecl SP_GetUniverseContext();         // 0x01021080
-cGonzagoWorld* __cdecl SP_GonzagoModelWorld();   // 0x00b3d520
-cAudioSystem* __cdecl EA_Audio_GetSystemAT();    // 0x00a206f0
 void __cdecl SP_GetPropertyAsKey(cIUnknown* pValue, uint32_t nKey, Key* pOut);
 void __cdecl SP_Start3dSoundByName(uint32_t nName, cIVisualEffect* pEffect,
                                    float fX, float fY, float fZ);   // 0x00571f80
-void __cdecl FUN_00572020(cIVisualEffect* pEffect, int32_t nMode);  // 0x00572020
 void __cdecl FUN_00b3d460();                     // 0x00b3d460
-int32_t __cdecl FUN_00e98a40(cSpatialObject* pModel);  // 0x00e98a40
 int32_t __cdecl FUN_00c37360();                  // 0x00c37360
 char __cdecl FUN_00c37500();                     // 0x00c37500
 float __cdecl FUN_00c37510();                    // 0x00c37510
@@ -526,7 +529,6 @@ float __cdecl FUN_00c37520();                    // 0x00c37520
 float __cdecl FUN_00c37530();                    // 0x00c37530
 float __cdecl FUN_00c37540();                    // 0x00c37540
 void __cdecl SP_PlanetModel(void* pOut, const Vector3* pDir);      // 0x00b3d350
-void __cdecl SP_Matrix3FromQuaternion(void* pOut, const void* pQuat);
 class cPlanetModel {
 public:
     void BuildSurfaceOrientation(void* pQuat, const Vector3* pDir);  // 0x00b7f190
@@ -655,7 +657,6 @@ void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
 void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
 char    SP_FUN_b7e3e0(void* in);                                   // @0xb7e3e0
 Matrix3 SP_Matrix3FromFacingAndUp(const void* facing, const void* up); // @0x69b440
-Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c190
 void*   SP_GetUFOSimulator();                                      // @0xffbe50
 float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
 float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
@@ -1405,7 +1406,6 @@ __forceinline void EnsureEffect(IEffect_s00e9_a7c0*& slot, uint32_t id)
     }
 }
 AssetInfo* FUN_0065ce10(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x0065ce10
-AssetInfo* FUN_00e990f0(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x00e990f0
 void FUN_0065c750(AssetInfo* first, AssetInfo* last, AssetInfo* dest);        // 0x0065c750
 class AssetInfoVector {
 public:
@@ -2153,7 +2153,6 @@ public:
 };
 }
 namespace SP {
-cSPMissionManager_s00e9_bb40* GetMissionManager();                  // 0x00feb9f0
 }
 namespace SP {
 typedef bool (*NounFilterFn)(cPropertyObject_s00e9_bb40*);
@@ -2220,7 +2219,7 @@ char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
     cMission* pEradicate = 0;
     cMission* pBiosphere = 0;
 
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cSPMissionManager_s00e9_8bd0*)SP::GetMissionManager())->GetMissionList();
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         cMission* pMission = pList->m_pBegin[i];
@@ -2252,7 +2251,7 @@ bool FUN_00e98bd0(void* pArg1, void* pArg2)
         return false;
 
     cSPMissionFetch* pFound = nullptr;
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cSPMissionManager_s00e9_8bd0*)SP::GetMissionManager())->GetMissionList();
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         if (pFound != nullptr)
@@ -2281,7 +2280,7 @@ bool FUN_00e98c80(void* pArg1, void* pArg2)
         return false;
 
     cSPMissionFetch* pFound = nullptr;
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cSPMissionManager_s00e9_8bd0*)SP::GetMissionManager())->GetMissionList();
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         if (pFound != nullptr)
@@ -2337,11 +2336,11 @@ void cSPUFOGfx::SetVisible(bool bVisible)
     else
         pRender->m_nFlags &= ~1u;
 
-    SP_GonzagoModelWorld()->SetRenderVc4(pRender, bVisible, bVisible, 0);
+    SP::GonzagoModelWorld()->SetRenderVc4(pRender, bVisible, bVisible, 0);
 
     if (!bVisible) {
         if (m_pRingEffect != nullptr) {
-            FUN_00572020(m_pRingEffect, 0);
+            PostSoundMessage(m_pRingEffect, 0);
             m_pRingEffect = nullptr;
         }
         if (m_pFilterRangeEffect != nullptr)
@@ -2359,7 +2358,7 @@ void cSPUFOGfx::SetVisible(bool bVisible)
         && (SP_GetUniverseContext() == 0 || nKind != 3)) {
         Vector3* pPos = ((cLocomotiveObject*)((uint8_t*)pObj + 0x34))
                             ->GetPositionV2c();
-        cAudioSystem* pAudio = EA_Audio_GetSystemAT();
+        cAudioSystem* pAudio = EA::Audio::GetSystemAT();
         cIVisualEffect* pEffect;
         if (pAudio == nullptr)
             pEffect = nullptr;
@@ -2524,7 +2523,7 @@ void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
     ((cPlanetModel*)quat)->BuildSurfaceOrientation(quat, &offset);
 
     float matrix[9];
-    SP_Matrix3FromQuaternion(matrix, quat);
+    Matrix3FromQuaternion(matrix, quat);
     pSample->m_nFlags |= 2;
     pSample->m_nCount++;
     for (int32_t i = 0; i < 9; i++)
@@ -2651,13 +2650,13 @@ void cSPUFOGfx::UpdateTrail()
     int32_t nEffectId = 0;
 
     if (!bInSpace || nContext == 2)
-        nEffectId = gkPlanetEffects[FUN_00e98a40(pObj)];
+        nEffectId = gkPlanetEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
     if (!bInSpace && nContext == 2) {
         switch (pObj->m_nMode76c) {
         case 0:
         case 1:
         case 4:
-            nEffectId = gkPlanetEffects[FUN_00e98a40(pObj)];
+            nEffectId = gkPlanetEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
             break;
         case 2:
             nEffectId = 0x5c95b24;
@@ -2670,7 +2669,7 @@ void cSPUFOGfx::UpdateTrail()
         }
     }
     if (bInSpace && nContext != 2)
-        nEffectId = gkSpaceEffects[FUN_00e98a40(pObj)];
+        nEffectId = gkSpaceEffects[GetCreatureDetailLevel((SimPlanetOrbitView*)pObj)];
 
     int32_t nCurrent = 0;
     if (m_pFilterRangeEffect != nullptr)
@@ -3077,7 +3076,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A470(cSpatialObj* obj)
             msg.flags |= 4; msg.count += 1;
 
             void* q = obj->m_transform.GetOrientation();
-            Matrix3 basis = SP_Matrix3FromQuaternion(q);
+            Matrix3 basis = Matrix3FromQuaternion(q);
             msg.mat = basis;
             msg.flags |= 2; msg.count += 1;
             m_bc.mpObject->SetTransform(&msg);
@@ -3525,7 +3524,7 @@ namespace SP {
 bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 {
     bool bResult = false;
-    cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)GetMissionManager())->GetMissionByID(0x7bdbb97d);
+    cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
     bool bActive = false;
     if (mission) {
         cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);

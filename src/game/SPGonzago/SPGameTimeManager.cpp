@@ -11,6 +11,7 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <new>
+#include "SP/Accessor.h"
 namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void Stop();  // 0x0093a2e0
 }; }
@@ -213,7 +214,6 @@ struct cGonzagoSubsystemBase {
 struct cRefCountBase { virtual ~cRefCountBase(); int mnRefCount; };
 struct MessageServer { virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
                        virtual void Post(unsigned msgId, int data, int flag); };
-MessageServer* __cdecl GetMessageServer();                    // 00883860
 struct AppSystemObj;
 AppSystemObj* __cdecl SP_AppSystem();                         // 0067dd00
 #include "SP/cGameTimeManager.h"
@@ -256,13 +256,13 @@ void SP::cGameTimeManager::UpdatePauseState()
             ((EA::Stopwatch*)&sBaseTimer)->Stop();
         else
             sBaseTimer.StartIfStopped();
-        MessageServer* srv = GetMessageServer();
+        MessageServer* srv = SP::MessageServer();
         if (srv)
             srv->Post(0x03867294, nb0 ? 1 : 0, 0);
     }
     bool nb2 = ((mCachedPauseState >> 2) & 1) != 0;
     if (nb2 != (((old >> 2) & 1) != 0)) {
-        MessageServer* srv = GetMessageServer();
+        MessageServer* srv = SP::MessageServer();
         if (srv)
             srv->Post(0x0546bbb8, nb2 ? 1 : 0, 0);
     }

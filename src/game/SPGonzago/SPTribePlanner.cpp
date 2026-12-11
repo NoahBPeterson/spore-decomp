@@ -21,6 +21,13 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
 #include "SP/GonzagoSystems.h"
+struct cTribePlannerContext_s00ce_2330;
+void DeactivatePlan(cTribePlannerContext_s00ce_2330*, unsigned int, unsigned int, char);  // 0x00ce3020
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+void FUN_00ce2a50(cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330 const*);  // 0x00ce2a50
+cTribePlanData_s00ce_2330* FUN_00ce2930(cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330*);  // 0x00ce2930
+int FUN_00ce0d90(char*, char*, char*);  // 0x00ce0d90
+void AudioSetListener3(int, float, float, float);  // 0x009fbc50
 struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
     Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
 };
@@ -66,7 +73,6 @@ extern void FUN_00bcaf40(void* pNoun);                                          
 extern void ForceOrdersUpdate(void* pCitizen);                        // cSPCreatureCitizen
 extern void FUN_00e25bd0(void* pVector, void* pBegin, void* pEnd);             // 0x00e25bd0 eastl::vector::erase (thiscall, ret 8)
 extern void RestartTimer(void* pTimer);                                          // SP::cSPTimer::Restart
-extern void* GetSystemAT(void);                                                  // EA::Audio::GetSystemAT
 extern void __cdecl operator_delete(void* pBlock);
 
 // ---- items of slice s00cdfea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -263,7 +269,6 @@ extern void AssignVariantUInt(Variant* pVariant, uint32_t uValue);              
 extern void GetOrderPosition(void* pOrder, Vec3* pPosition);                     // +0x120 vtable +0x2c
 extern bool GetPropertyAsUint32Array(cPropertyList* pList, uint32_t uPropertyId,
                                      uint32_t** ppArray, int* piCount);          // property helper
-extern void* EventLog(uint32_t uId, uint32_t uSubId, void* pPos, int iA, int iB, int iC);
 extern void PostFeedbackEvent(void* pLog, uint32_t uId, uint32_t uSubId, void* pPos,
                               int iA, int iB, int iC);
 extern void Start3dSoundByName(uint32_t uName, int iHandle, float x, float y, float z);
@@ -503,7 +508,6 @@ struct cRelationshipManager {
 struct cEventLog {
     int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
 };
-cEventLog* EventLog();                              // 0x00b3d3e0
 extern RandomLinearCongruential g_random;           // 0x01601760
 void* FUN_00ac80d0(void* p, uint32_t type);                  // 0x00ac80d0
 void* FUN_00d99500(void* p);                                 // 0x00d99500
@@ -739,7 +743,6 @@ extern "C" void SP_TribeIsReady();                          // 0x00c8f3a0 (thisc
 extern "C" void SP_GetChieftain();                          // 0x00c8fd30 (thiscall pointer)
 extern "C" void* __cdecl FindFirstEligiblePlanStep(void* plan, int a, int b); // 0x00ce2f00
 extern "C" void SP_GetAny();                                // 0x00d997e0 (thiscall)
-extern "C" void __cdecl DeactivatePlan(void* plan, void* a, void* b, int flag); // 0x00ce3020
 namespace SP {
 struct PlanArgs {
     void* mpPlan;                                            // +0x00
@@ -917,11 +920,8 @@ void* FUN_00ce29c0(void** ppResult, void* pFirst, void* pLast, void* pDest, void
 void* FUN_00ce2b30(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce0e00(void* pFirst, void* pLast);                 // vector<PlannerGroup>::DoDestroyValues
 void* FUN_00ce2cc0(void* pThis, uint32_t nCount, void* pFirst, void* pLast);
-void* FUN_00ce2930(void* pFirst, void* pLast, void* pDest);
-void  FUN_00ce0d90(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce2ab0(void* pDest, uint32_t nCount, void* pValue, void* pOwner);
 void  FUN_00ce2880(void* pValue);
-void  FUN_00ce2a50(void* pFirst, void* pLast, void* pValue);
 void  FUN_00ce2ba0(void* pFirst, void* pLast, void* pDest);
 struct PlannerGroup_s00ce_4e10;
 struct PlannerStepData;
@@ -1071,7 +1071,6 @@ public:
 void* FUN_00bca2c0_s00ce_4e10();                               // cAgentOrderManager::FirstPending
 bool  FUN_00cdfea0(void* pOrder);
 void  FUN_00cdff70(void* pOrder);
-void  FUN_009fbc50(void* pTarget, float fX, float fY, float fZ);
 void  FUN_00b3d2c0(void* pObj);
 float FUN_00d00a10(void* a, void* b, uint32_t c);
 int32_t FUN_00d00780(float fValue);
@@ -1634,14 +1633,14 @@ bool PLANNER_RAIDING_Activate(cTribePlanner* pPlanner, int iUnused1, int iUnused
     Vec3 position;
     GetOrderPosition(pPlanner->mpAuxObject, &position);
 
-    void* pLog = EventLog(0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
+    void* pLog = SP::EventLog(0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
     PostFeedbackEvent(pLog, 0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
 
-    void* pSystem = GetSystemAT();
+    void* pSystem = EA::Audio::GetSystemAT();
     int iHandle = pSystem ? (*(int (__thiscall**)(void*))(*(int*)pSystem + 0x20)) (pSystem) : 0;
     Start3dSoundByName(0x3fb22e3b, iHandle, position.x, position.y, position.z);
 
-    pSystem = GetSystemAT();
+    pSystem = EA::Audio::GetSystemAT();
     iHandle = pSystem ? (*(int (__thiscall**)(void*))(*(int*)pSystem + 0x20)) (pSystem) : 0;
     pOut[3] = (uint32_t)iHandle;
     Start3dSoundByName(0x0ad1a17u, iHandle, position.x, position.y, position.z);
@@ -1766,7 +1765,7 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                             (*it.mCur)->GiveOrder(8, target, 0);
                             it.Advance();
                         }
-                        EventLog()->PostFeedbackEvent(0xb87901de, 0x182cd6ce, 0, 0, 1, 0);
+                        SP::EventLog()->PostFeedbackEvent(0xb87901de, 0x182cd6ce, 0, 0, 1, 0);
                         return true;
                     }
                 }
@@ -2495,7 +2494,7 @@ void __cdecl DeactivatePlanThunk1(void* plan, int a, int b, int c, int d, SP::Pl
 void __cdecl RaidingDeactivate(void* plan, int a, int b, int c, int d, SP::PlanArgs* ctx)
 {
     void* audioValue = ctx->mpAudioValue;
-    SP::AudioSystem* audio = (SP::AudioSystem*)GetSystemAT();
+    SP::AudioSystem* audio = (SP::AudioSystem*)EA::Audio::GetSystemAT();
     if (audio) {
         ((void (__thiscall*)(void*, uint32_t))((void**)audio->mpVtable)[0x38 / 4])(audio, 0x0347536b);
         ((void (__thiscall*)(void*, uint32_t, void*))((void**)audio->mpVtable)[0x40 / 4])(audio, 0x03475385, audioValue);
@@ -3005,7 +3004,7 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
 
     cGameObject* pFirstMember = (cGameObject*)*ppCur;
     Vec3_s00ce_4e10* pPos = pFirstMember->GetPosition();
-    FUN_009fbc50(pTargetPos, pPos->mX, pPos->mY, pPos->mZ);
+    AudioSetListener3(pTargetPos, pPos->mX, pPos->mY, pPos->mZ);
 
     if (!pOwner || !pOwner->mpTarget)
         return 0;

@@ -12,6 +12,7 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     bool GetLocalKey(unsigned __int64, EA::ResourceMan::Key*) const;  // 0x0054e460
@@ -827,7 +828,6 @@ extern "C" char g_015268fc, g_01526908, g_01526914, g_01526920, g_0152692c, g_01
 char FUN_0065be20(const wchar_t* path, void* out);                  // 0x0065be20 ExtractFeedPath
 int FUN_00472fe0(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
 char FUN_00809db0(void* owner, const void* text);                   // 0x00809db0 callout message box
-void* FUN_0067de40();                                               // 0x0067de40
 unsigned long long FUN_0092d710(const wchar_t* p, int a, int b);    // 0x0092d710 StrtoU64
 struct FeedEditWStr {                                               // 12-byte eastl wstring
   void* a; void* b; void* c;
@@ -863,7 +863,7 @@ static inline void FeedEditClear(FeedEditStr8* str) {
 static inline void FeedEditPostFeedPath(FeedEditStr8* str, FeedEditWStr* path) {
   unsigned int pos = str->rfind(g_13ffec4, 0xffffffff, 0xffffffff);
   str->erase(pos);
-  void* q = FUN_0067de40();
+  void* q = SP::StatusDisplay();
   q = ((FeedEditVcallP)FeedEditVslot(q, 0x20))(q);
   ((FeedEditVcallSet)FeedEditVslot(q, 0x34))(q, path->a, 0);
 }

@@ -16,6 +16,13 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+bool EnsureTrailingPathSeparator(unsigned short*, int);  // 0x0092fe00
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Audio { struct Command_s00a3_1f20; } }
 namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
 namespace EA { namespace Audio { struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
@@ -91,7 +98,6 @@ char*   strchr(const char*, int);
 void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 // 0x0094e920
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
-Server* EA_Messaging_GetServer();                                               // 0x00883860
 int     Eapd_InitSystem(void* dest, struct EapdConfig cfg);                     // 0x00a68e90
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
 void    __fastcall SystemDtor_Destroy(void*);                                   // 0x00a32550
@@ -518,7 +524,6 @@ public:
     virtual cSPVector3* GetListener(int index);     // +0x7c
 };
 
-SystemAT* GetSystemAT(); // 0x00a206f0
 AudioAT*  GetAudioAT();  // 0x00a206f0
 void AudioSetListener3(void* pGroup, float x, float y, float z); // 0x009fbc50
 double GetCurrentVolume(); // 0x00a41fc0
@@ -551,7 +556,6 @@ public:
     wchar_t mPath[520];
     wchar_t* Set(const wchar_t* pPath); // 0x00930f60
 };
-bool EnsureTrailingPathSeparator(wchar_t* pPath, int maxLen); // 0x0092fe00
 } // namespace IO
 } // namespace EA
 
@@ -582,13 +586,11 @@ extern PropertyList* gpAppPreferences; // 0x015fd91c
 ModelManager*  GetModelManager();      // 0x0067dd80
 ConfigManager* GetConfigManager();     // 0x0067dd30
 CheatManager*  GetCheatManager();      // 0x0067de20
-DbgObject*     Eapd_Debug_ObjectError(); // 0x008de1a0
 ResourceMgrVtbl* GetResourceManager(); // 0x0067dcd0
 
 void FUN_00a3cdb0(); // 0x00a3cdb0
 void FUN_00a3cea0(); // 0x00a3cea0
 void FUN_00a37680(); // 0x00a37680
-void ReleaseGroupRef(void* pGroup, int unused);         // 0x00572020
 int* __fastcall GetSoundHandle(unsigned int name);                 // 0x005727b0
 void Start3dSoundByName(void* pSound, int nVoice, float x, float y, float z); // 0x00571f80
 
@@ -1474,7 +1476,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
 
     PublishAudioSystem(pAudioSystem);
 
-    Server* pServer = EA_Messaging_GetServer();
+    Server* pServer = EA::Messaging::GetServer();
     mpMsgServer = pServer;
     mpMsgHandler = (EA::Messaging::IHandler*)&pAudioSystem->mHandler;
     mpMsgIDs = kanAudioMessageIDs;
@@ -1554,7 +1556,7 @@ void EapdSystemData::PlayOrStop(const EapdGroupParam* pGroup, bool bStart)
             GroupMap::Node* pNode = it.mpNode;
             void* pGroupRef = pNode->mpGroup;
             if (pGroupRef) {
-                ReleaseGroupRef(pGroupRef, 0);
+                PostSoundMessage(pGroupRef, 0);
                 EA::Audio::AudioAT* pAudioAT = EA::Audio::GetAudioAT();
                 if (pAudioAT)
                     pAudioAT->SetGroupActive(pGroupRef);
@@ -1596,7 +1598,7 @@ void EapdSystemData::Remove(unsigned int name)
     GroupMap::iterator it = mGroups.find(&key);
     if (!mGroups.isEnd(it)) {
         if (it.mpNode->mpGroup) {
-            ReleaseGroupRef(it.mpNode->mpGroup, 0);
+            PostSoundMessage(it.mpNode->mpGroup, 0);
             void* pGroup = it.mpNode->mpGroup;
             EA::Audio::AudioAT* pAudioAT = EA::Audio::GetAudioAT();
             if (pAudioAT)
@@ -1839,7 +1841,7 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
         msg.mnValue10 = pData[4];
         msg.mnValue18 = pData[6];
         msg.mnHasFlags |= 7;
-        Server* srv = EA_Messaging_GetServer();
+        Server* srv = EA::Messaging::GetServer();
         srv->MessageSend(0x2b0c259, &msg, 0);
         if (pSys->mSystem.mpMixModeManager.mpObject)
             ((IHandler6*)pSys->mSystem.mpMixModeManager.mpObject)->OnLocaleChanged();
@@ -2049,7 +2051,7 @@ bool cAudioSystem::InitAT()
                     rel(oldRes);
                 }
             }
-            Eapd_Debug_ObjectError()->d44(1, mSystem.mpFactoryBinaryEAPD, 0);
+            EA::ResourceMan::GetManager()->d44(1, mSystem.mpFactoryBinaryEAPD, 0);
 
             DatagramSocketObj* sock = (DatagramSocketObj*)operator new[](0x84, "Audio", 0, 0, 0, 0);
             if (sock) sock = (DatagramSocketObj*)UTF_Sockets_DatagramSocket_ctor(sock);
@@ -2091,7 +2093,7 @@ void cAudioSystem::UpdateCurve(int a, int b)
         keybuf[0] = node->mValue08;
         keybuf[1] = 0xb1b104;
         keybuf[2] = 0x61ad433;
-        DbgObject* dbg = Eapd_Debug_ObjectError();
+        DbgObject* dbg = (DbgObject*)EA::ResourceMan::GetManager();
         NodeObject* old = node->mpObject;
         if (old) {
             node->mpObject = 0;
@@ -2162,7 +2164,7 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
     case 0x40fdf2f: {
         cEapdMessage msg;
         msg.mCommand = 0;
-        Server* srv = EA_Messaging_GetServer();
+        Server* srv = EA::Messaging::GetServer();
         if (srv) {
             if (msg.Init((Command*)cmd)) {
                 srv->MessageSend(0x41638ca, &msg, 0);

@@ -3,6 +3,7 @@
 
 #include "game/types.h"
 #include <string.h>
+void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
 struct GlyphClass;
 void glyph_CloseContour(GlyphClass*);  // 0x008afde0
 struct GlyphClass;
@@ -388,7 +389,6 @@ struct PFRRec {
 
 extern "C" void*  tsi_AllocMem(tsiMemObject* mem, uint32 size);                          // 0x008d1260
 extern "C" void   tsi_DeAllocMem(tsiMemObject* mem, void* p);                            // 0x008d1440
-extern "C" void*  tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);               // 0x008d1330
 extern "C" void   tsi_Error(tsiMemObject* mem, int32 code);                              // 0x008d10c0
 extern "C" void   PrimeT2KInputStream(InputStream* in);                                  // 0x008cc0b0
 extern "C" void   Seek_InputStream(InputStream* in, int pos);                            // 0x008cc580

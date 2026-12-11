@@ -18,6 +18,8 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include <intrin.h>
+struct UIWindowInterface;
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -271,7 +273,6 @@ class cSPUILayout_s005e_e480 {
   uint32_t mData[5];
 };
 namespace SPUIHelpers {
-void SetWindowAreaToParent(IWindow_s005e_e480* window);              // 0x00806bf0
 }
 namespace SPUIHelpers {
 void SetWindowScale(IWindow_s005e_e480* window, float scale);        // 0x00808210

@@ -16,6 +16,7 @@
 #include "EA/Thread/Thread.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 
 // ---- items of slice s009215c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -25,7 +26,6 @@ unsigned GetThreadTime();              // 0x0094d340 (jmp GetTickCount)
 }
 namespace EA {
 namespace Thread {
-void ThreadSleep(unsigned* pMilliseconds);
 }
 }
 namespace EA {
@@ -313,7 +313,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
                 unsigned now = GetThreadTime();
                 if (now >= timeout) return -2;
                 unsigned one = 1;
-                ThreadSleep(&one);
+                EA::Thread::ThreadSleep(&one);
                 if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
             }
         }

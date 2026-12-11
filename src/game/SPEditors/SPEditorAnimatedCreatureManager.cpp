@@ -39,6 +39,8 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include "SP/cSPEditorModel.h"
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Attach(int);  // 0x00a02ab0
     bool QueryA(int);  // 0x00a02b40
@@ -1026,7 +1028,6 @@ namespace SP {
 extern void  CopyRange(void* first, void* last, void* dst);           // 0x0062ffd0
 }
 namespace SP {
-extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190
 }
 namespace SP {
 extern float kFOne;       // 0x01485720
@@ -1727,7 +1728,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
         *(unsigned int*)(dst + 0x40) = *(unsigned int*)(x + 0x0c);
 
         float m[3];
-        SP::Matrix3FromQuaternion(m, x + 0x10);
+        Matrix3FromQuaternion(m, x + 0x10);
         float yaw = *(float*)(dst + 0x48);
         float ang = (float)atan2((double)m[0], (double)yaw);
         ang = (float)fmod((double)ang, (double)SP::kF2Pi);

@@ -66,6 +66,13 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+AR* ARUninitCopy(AR*, AR*, AR*);  // 0x00a225d0
+AR* ARCopyBackward(AR*, AR*, AR*);  // 0x00a226c0
+struct AR;
+AR* ARCopy(AR*, AR*, AR*);  // 0x00a22730
 namespace eastl { struct rbtree_node_base; }
 namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
 namespace rw { namespace audio { namespace core { struct PlugIn_s00a3_3ee0; } } }
@@ -1034,7 +1041,6 @@ virtual void m7();
     virtual void m8();
     virtual void Register(void* handler, unsigned id);        // +0x24
 };
-Server* GetMessagingServer();                                  // 0x00883860
 struct ISystem0 {
     virtual void i0();
 };
@@ -1078,7 +1084,6 @@ virtual void e15();
     virtual void e16();
     virtual void Set(int a, DbgObj* o, int b);                                   // +0x44
 };
-ErrIf* GetObjectError();                                        // 0x008de1a0
 struct CharMap {
     CharMap(int a, int b, int c, int d, int e);                  // 0x00926350
     char pad[0x50];
@@ -1220,7 +1225,6 @@ struct ZoneVec {
 };
 struct BucketNode { u32 pad[8]; BucketNode* next; void* sub; };
 struct RBTreeStub { void DoNukeSubtree(void*); };   // 0x009a9600
-void* ARCopy(void* a, void* b, void* c);   // 0x00a22730
 // ---- items of slice s00a2a020 end
 
 // ---- items of slice s00a2c6c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1458,7 +1462,6 @@ extern "C" AudioLock_d790* DAT_016e61a8;
 // ---- items of slice s00a2d790 end
 
 // ---- items of slice s00a2e650 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl ObjectError();  // 0x008de1a0
 struct MapUU {
     __declspec(noalias) int& operator[](const uint32_t& key);  // 0x00a2e060
 };
@@ -4202,9 +4205,6 @@ struct AR_s00a2_af30 {
     AR_s00a2_af30(const AR_s00a2_af30& o) : a(o.a), b(o.b), c(o.c), d(o.d), r(o.r) {}
     AR_s00a2_af30& operator=(const AR_s00a2_af30& o);
 };
-AR_s00a2_af30* __cdecl ARUninitCopy(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst);     // 0x00a225d0
-AR_s00a2_af30* __cdecl ARCopyBackward(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst);   // 0x00a226c0
-AR_s00a2_af30* __cdecl ARCopy(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst);           // 0x00a22730
 AR_s00a2_af30* __cdecl CopyElems20(AR_s00a2_af30** out, AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst, AR_s00a2_af30* end);  // 0x00a24750
 AR_s00a2_af30* __cdecl ARDestroyRange(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* out);   // 0x00a22680
 struct ARVector {
@@ -4313,7 +4313,7 @@ struct SoundList_s00a2_af30 {
     unsigned   mnNodeSize;                        // +0x18
 };
 struct System_s00a2_af30 {
-    static DbgObject* GetObjectError();          // 0x008de1a0
+    static DbgObject* (ErrIf*)EA::ResourceMan::GetManager();          // 0x008de1a0
     void StopAllSounds(int param);  // 0x00a2be10 (System::StopAllSounds)
     void InsertSound(void* item);
 };
@@ -4372,7 +4372,6 @@ struct AudioSys_f660 {
 };
 extern AudioSys_f660* gAudioSystem;         // 0x16e61a8  rw::audio::core::System*
 extern void* gEapdDebug;                    // 0x166d9f4
-extern void* FUN_008de1a0();                 // EA::Audio::Eapd::Debug::ObjectError
 extern void  FUN_00a248a0();                 // ProfileTimer::ProfileTimer(void*)
 extern void  FUN_00645ed0();                 // eastl::hashtable::find (ICF-merged)
 extern void  FUN_00a34760();                 // VoiceContainer constructor
@@ -6590,7 +6589,7 @@ bool System_s00a2_4e10::Init()
 
     mpCharMap = new ("Audio/Char8Map", 0, 0, 0, 0) CharMap(0x20000, 0x134, 0, 1, 0);
 
-    ErrIf* err = GetObjectError();
+    ErrIf* err = (ErrIf*)EA::ResourceMan::GetManager();
     if (err) {
         DbgObj* d = new ("Audio", 0, 0, 0, 0) DbgObj();
         err->Set(1, d, 0);
@@ -6606,7 +6605,7 @@ bool System_s00a2_4e10::Init()
     q304.Init(5000);
     q354.Init(5000);
 
-    Server* srv = GetMessagingServer();
+    Server* srv = (Server*)EA::Messaging::GetServer();
     mpServer = srv;
     mpHandler = h;
     mpIdArray = g_msgIds;
@@ -8976,7 +8975,7 @@ bool Submix_s00a2_af30::Init(void* param)
 
     TemplateRef_af30 q;
     q.p = 0;
-    void* err = ObjectError();
+    void* err = EA::ResourceMan::GetManager();
     bool ok = ((bool(__thiscall*)(void*, void**, u32*, int, int, int, int))VFN(err, 0xc))
                   (err, (void**)&q.p, arr, 0, 0, 0, 0);
     if (q.p) {
@@ -9168,7 +9167,7 @@ bool Sys_s00a2_bfa0::GetTextureInstance(const Key_s00a2_bfa0* key, void** out)
     }
 
     void* tmp = 0;
-    void* err = ObjectError();
+    void* err = EA::ResourceMan::GetManager();
     if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
     bool ok = ((bool(__thiscall*)(void*, const Key_s00a2_bfa0*, void**, int, int, int, int))VFN(err, 0xc))
                   (err, key, &tmp, 0, 0, 0, 0);
@@ -10230,7 +10229,7 @@ bool MgrBase::RemoveEntry(void* obj)
 void MgrBase::Rebuild()
 {
     Stopwatch_s00a2_e650 sw(4, 0);
-    void* dbg = ObjectError();
+    void* dbg = EA::ResourceMan::GetManager();
     if (dbg == 0) return;
     sw.RestartInline();
     MapUU* map = &AT(MapUU, this, 0x118a5c);
@@ -10312,7 +10311,7 @@ u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)
 {
 	Submix_s00a2_f660* volatile self = this;
 	ProfileTimer_s00a2_f660 timer((char*)this + 0x5c);
-	void* const pDebug = FUN_008de1a0();
+	void* const pDebug = EA::ResourceMan::GetManager();
 	if (pDebug == 0)
 		return 0;
 

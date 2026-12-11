@@ -17,13 +17,12 @@
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
 #include "sse_helpers.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::ArgScript::cError;
 using EA::ArgScript::cExpression;
 using EA::ArgScript::cExprFunction;
 
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" __declspec(dllimport) int           __cdecl isspace(int);
 extern "C" __declspec(dllimport) int           __cdecl isdigit(int);
 extern "C" __declspec(dllimport) int           __cdecl isalpha(int);
@@ -104,7 +103,7 @@ struct ExprName : public eastl::string8 {
     __declspec(noalias) ExprName(const char* p, unsigned n, const ExprAlloc& a); // 0x005e96a0
     ~ExprName() throw() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     } // 0x00530670
 };
 
@@ -123,7 +122,7 @@ struct ScopedString8 : public eastl::string8 {
             mpBegin    = g_1667bac;
             mpCapacity = g_1667bac + 1;
         } else {
-            mpBegin    = static_cast<char*>(EASTL_allocator_allocate(n, g_141b18c, 0, 0, g_13ebb38, 0xd1));
+            mpBegin    = static_cast<char*>(operator new[](n, g_141b18c, 0, 0, g_13ebb38, 0xd1));
             mpCapacity = mpBegin + n;
         }
         FUN_011e0744(mpBegin, first, static_cast<unsigned>(last - first));
@@ -133,7 +132,7 @@ struct ScopedString8 : public eastl::string8 {
     ~ScopedString8()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -169,10 +168,10 @@ struct ExprPairTmp : public eastl::string8 {
         if (mpRef) {
             int* obj = mpRef;
             if (--obj[1] == 0)
-                EASTL_allocator_deallocate(obj);
+                operator delete[](obj);
         }
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -281,7 +280,7 @@ void ExprFunctionRef::ReleaseRefCount()
     cExprFunction* obj = mpObject;
     if (obj) {
         if (--obj->mRefCount == 0)
-            EASTL_allocator_deallocate(obj);
+            operator delete[](obj);
     }
 }
 
@@ -330,11 +329,11 @@ void PairCtorStub::Dtor()
     int* obj = mpRef;
     if (obj) {
         if (--obj[1] == 0)
-            EASTL_allocator_deallocate(obj);
+            operator delete[](obj);
     }
     eastl::string8* str = &mKey;
     if ((str->mpCapacity - str->mpBegin) > 1 && str->mpBegin)
-        EASTL_allocator_deallocate(str->mpBegin);
+        operator delete[](str->mpBegin);
 }
 
 // @ 0x0083d140
@@ -549,11 +548,11 @@ void __stdcall DoFreeNodesExpr(void* bucketArray, int bucketCount)
             int* ref = pTempNode->mpObj;
             if (ref) {
                 if (--ref[1] == 0)
-                    EASTL_allocator_deallocate(ref);
+                    operator delete[](ref);
             }
             if ((pTempNode->mFirst.mpCapacity - pTempNode->mFirst.mpBegin) > 1 && pTempNode->mFirst.mpBegin)
-                EASTL_allocator_deallocate(pTempNode->mFirst.mpBegin);
-            EASTL_allocator_deallocate(pTempNode);
+                operator delete[](pTempNode->mFirst.mpBegin);
+            operator delete[](pTempNode);
         }
         buckets[i] = 0;
     }
@@ -619,11 +618,11 @@ int ExprHashtable::erase(const eastl::string8& key)
             *slot = nd->mpNext;
             int* r = nd->mpObj;
             if (r && --r[1] == 0)
-                EASTL_allocator_deallocate(r);
+                operator delete[](r);
             char* sb = nd->mFirst.mpBegin;
             if ((nd->mFirst.mpCapacity - sb) > 1 && sb)
-                EASTL_allocator_deallocate(sb);
-            EASTL_allocator_deallocate(nd);
+                operator delete[](sb);
+            operator delete[](nd);
             --mnElementCount;
         }
     }

@@ -8,6 +8,7 @@
 #include "EA/Audio/Sound.h"
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 
 // ---- items of slice s00a36d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cEmitterModelSound {
@@ -99,7 +100,6 @@ struct IAudioSystem {
     }
 };
 
-IAudioSystem* __cdecl GetSystemAT();  // 0xa206f0 EA::Audio::GetSystemAT
 
 struct __declspec(novtable) EmIface0 {
     virtual void e0();
@@ -150,7 +150,6 @@ struct LerpChannel {
     float rate;
 };
 
-void __cdecl opDelete(void* p) throw();  // 0xf47380 operator delete
 
 struct ResponseCurveInline {
     void*    mBegin;
@@ -164,7 +163,7 @@ struct ResponseCurveInline {
     ~ResponseCurveInline()
     {
         if (mBegin && mBegin != mPool)
-            opDelete(mBegin);
+            operator delete[](mBegin);
     }
     bool InitFromConfiguration(IAudioConfig* cfg, uint32_t key)
     {
@@ -339,7 +338,7 @@ bool EmBase4::Start(uint32_t a, uint32_t b)
         return r != 0;
     }
     self->mStateFlags |= 0x40;
-    IAudioSystem* at = GetSystemAT();
+    IAudioSystem* at = (IAudioSystem*)EA::Audio::GetSystemAT();
     if (at) {
         at->RegisterTickable(self);
         self->mStateFlags |= 2;
@@ -396,18 +395,18 @@ bool EmBase4::Stop()
         self->mEmitter2->SetConfiguration(0);
     }
     if (self->mModel1 != 0) {
-        IAudioSystem* at = GetSystemAT();
+        IAudioSystem* at = (IAudioSystem*)EA::Audio::GetSystemAT();
         at->SendMsg(0x3a129ee, self->mModel1, 0, 0, 0);
     }
     if (self->mModel2 != 0) {
-        IAudioSystem* at = GetSystemAT();
+        IAudioSystem* at = (IAudioSystem*)EA::Audio::GetSystemAT();
         at->SendMsg(0x3a129ee, self->mModel2, 0, 0, 0);
     }
     self->mStateFlags &= ~0x40u;
     EmitterModelSoundView* owner = Owner();
     if (static_cast<uint8_t>(self->mStateFlags) & 2) {
         owner->mStateFlags &= ~2u;
-        IAudioSystem* at = GetSystemAT();
+        IAudioSystem* at = (IAudioSystem*)EA::Audio::GetSystemAT();
         at->UnregisterTickable(owner);
     }
     owner->Release();
@@ -547,7 +546,7 @@ bool EmBase4::CreateEmitter(uint32_t key, void* p, IAudioEmitter** out)
 {
     EmitterModelSoundView* self = Owner();
     IAudioSystem* sys;
-    if (!out || !(sys = GetSystemAT())) return false;
+    if (!out || !(sys = (IAudioSystem*)EA::Audio::GetSystemAT())) return false;
 
     EmRef<IAudioEmitter> lref;
     if (!sys->CreateObject(0x1a527db, &lref.p))
@@ -580,7 +579,7 @@ bool EmBase4::Create()
         return false;
     if (count == 0) return false;
 
-    IAudioSystem* at = GetSystemAT();
+    IAudioSystem* at = (IAudioSystem*)EA::Audio::GetSystemAT();
     self->mModel1 = at->CreateModel();
     if (self->mEmitter1.p)
         self->mEmitter1.Reset();
@@ -588,7 +587,7 @@ bool EmBase4::Create()
         return false;
 
     if (count == 2) {
-        at = GetSystemAT();
+        at = (IAudioSystem*)EA::Audio::GetSystemAT();
         self->mModel2 = at->CreateModel();
         if (self->mEmitter2.p)
             self->mEmitter2.Reset();

@@ -31,6 +31,9 @@ using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
 struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
     void StopEffect(int, int);  // 0x00c889c0
 };
@@ -129,7 +132,6 @@ void UpdateBeamEffect(void* pView, void* pEffect, int a);
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-void  __cdecl FUN_00cf74c0();                                         // 0x00cf74c0
 void  __cdecl FUN_00cf74f0();                                         // 0x00cf74f0
 u8    __cdecl FUN_00cf1540();                                         // 0x00cf1540
 u8    __cdecl FUN_00c8e7c0();                                         // 0x00c8e7c0
@@ -143,7 +145,6 @@ void  __cdecl FUN_00cb5d80(void* a, void* b);                         // 0x00cb5
 void  __cdecl FUN_00cb5450(void* a, void* b);                         // 0x00cb5450
 float __cdecl FUN_0104bdb0();                                         // 0x0104bdb0
 void* __cdecl SP_Matrix3FromFacingAndUp(void* out, void* a, void* b); // 0x0041cb40
-float* __cdecl SP_Matrix3FromQuaternion(void* out, const void* q);    // 0x0059c190
 void* __cdecl FUN_00b894a0(float* v);                                 // 0x00b894a0
 static inline void* VT_B8_1(void* p, int a) {
     return ((void* (__thiscall*)(void*, int))*((void***)*(void**)p + 0xb8 / 4))(p, a);
@@ -916,7 +917,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
 
     u8 inGame = 0;
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        FUN_00cf74c0();
+        SP::CivModeStrategy();
         FUN_00cf74f0();
         if (FUN_00cf1540())
             inGame = 1;
@@ -1140,7 +1141,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
 
     u8 inGame = 0;
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        FUN_00cf74c0();
+        SP::CivModeStrategy();
         FUN_00cf74f0();
         if (FUN_00cf1540())
             inGame = 1;
@@ -1177,7 +1178,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
                 blk.mFlags |= 4;
                 blk.mCount = (u8)(blk.mCount + 1);
                 float* orient = (float*)PM_BuildSurfaceOrientation(tmp, out);
-                SP_Matrix3FromQuaternion(out, orient);
+                Matrix3FromQuaternion(out, orient);
                 blk.mFlags |= 2;
                 blk.mCount = (u8)(blk.mCount + 1);
                 blk.mScale = FUN_0104bdb0();
@@ -1278,7 +1279,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
         blk.mFlags |= 4;
         blk.mCount = (u8)(blk.mCount + 1);
         float* orient = (float*)PM_BuildSurfaceOrientation(dir, out);
-        SP_Matrix3FromQuaternion(out, orient);
+        Matrix3FromQuaternion(out, orient);
         blk.mFlags |= 2;
         blk.mCount = (u8)(blk.mCount + 1);
         VT_18_1(e3, &blk);
@@ -1308,7 +1309,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3f40(u32 fbits, u32 f2)
     blk.mPosition.y = scratch[1];
     blk.mPosition.z = scratch[2];
     blk.mOrientation.Ctor((void*)0x0169b024);
-    float* q = (float*)SP_Matrix3FromQuaternion(blk.mOrientation.m, scratch + 1);
+    float* q = (float*)Matrix3FromQuaternion(blk.mOrientation.m, scratch + 1);
     for (int i = 0; i < 9; ++i)
         blk.mOrientation.m[i] = q[i];
     // NOTE: the final scale component comes from the AoE area object (offset not

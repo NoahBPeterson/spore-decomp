@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" extern float g_13f1160;
@@ -191,7 +192,6 @@ virtual void v97();
 virtual void v98();
     virtual void LookupB(EvVoiceKey* key, EvResA** out);       // +0x18c (99)
 };
-extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
 extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
 extern "C" extern void* g_p16e61a8;   // DAT_016e61a8
@@ -256,7 +256,6 @@ void* operator new(unsigned, const char*, int, int, int, int);         // 0x00f4
 // ---- items of slice s00a459d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
 extern VMNode* gEmptyBucketArray[2];   // 0x154df28
 
 // @ 0x00a45fd0
@@ -272,14 +271,14 @@ double GetAudioTime()
 // @ 0x00a45ff0
 void __stdcall AudioFunc98(int a)
 {
-    AudioSystem* s = GetSystemAT();
+    AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
     s->Call98(a, 0);
 }
 
 // @ 0x00a46010
 void __stdcall AudioFunc9c(int a, int b)
 {
-    AudioSystem* s = GetSystemAT();
+    AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
     s->Call9c(a, b, 0, g_13eb1bc, 1);
 }
 
@@ -293,21 +292,21 @@ bool __stdcall AudioCopyPtr(int a, int b, void** out)
 // @ 0x00a46050
 bool __stdcall AudioFuncAC(int a, int b, int c, float d)
 {
-    AudioSystem* s = GetSystemAT();
+    AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
     return (bool)s->CallAC(a, b, d, 0);
 }
 
 // @ 0x00a46080
 bool __stdcall AudioFuncA8(int a, int b, int c, int d, int e)
 {
-    AudioSystem* s = GetSystemAT();
+    AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
     return (bool)s->CallA8(a, b, e, 0);
 }
 
 // @ 0x00a460b0
 bool SPAudioVoiceManagerEAPD::IsVoicePlaying(unsigned voiceId)
 {
-    return GetSystemAT()->IsVoicePlaying(voiceId);
+    return ((AudioSystem*)EA::Audio::GetSystemAT())->IsVoicePlaying(voiceId);
 }
 
 // @ 0x00a460d0
@@ -339,7 +338,7 @@ bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropL
     if (GetTime() - time > gMaxAge)
         return false;
     bool result = false;
-    AudioSystem* sys = GetSystemAT();
+    AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
     if (sys) {
         int handle = sys->GetHandle();
         EvIter iter;
@@ -351,7 +350,7 @@ bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropL
         vk.c = 0x21407ee;
         EvRef<EvResA> pA;
         {
-            AudioSystem* s2 = GetSystemAT();
+            AudioSystem* s2 = (AudioSystem*)EA::Audio::GetSystemAT();
             s2->LookupB(&vk, &pA.p);
         }
         EvRef<EvResB> pB;

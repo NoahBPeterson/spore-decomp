@@ -1126,7 +1126,6 @@ struct cPeaceTerrainSphere {
 struct cPeaceNounManager {
     cPeaceTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-cPeaceNounManager* NounManagerForPeace();
 }
 
 // @ 0x00d038e0
@@ -1153,7 +1152,7 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
         civilizationA->CacheRemoveEnemy(civilizationB);
         civilizationB->CacheRemoveEnemy(civilizationA);
         if (civilizationB == player) {
-            ((SP::cPlayer_s00c7_7380*)SP::NounManagerForPeace()->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
+            ((SP::cPlayer_s00c7_7380*)SP::NounManager()->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
         }
     }
     ((Noun*)civilizationA)->Finish();

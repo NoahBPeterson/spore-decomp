@@ -15,6 +15,10 @@
 #include "SP/cSPEditorHandleRotationRing.h"
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
+struct Vector3_s0040_a9c0;
+float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+namespace SP { class cSPEditorTuning; }
+namespace SP { SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 struct Model {  // defined in SPGonzago/SPFruitManager.cpp
     void SetFlag(bool);  // 0x00437f70
 };
@@ -99,9 +103,7 @@ Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
 Vector3F& operator+=(Vector3F& a, const Vector3F& b);      // 0x0041ddb0
 bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
 Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
-float VectorLength(const Vector3F& v);                     // 0x0040ae50
 bool IntersectRayBox(const Vector3F& end, const Vector3F& origin, const BoundingBoxF& box, float* t);  // 0x006989d0
-void* EditorTuning();                                      // 0x00401070
 
 inline float Length(const Vector3F& v) { return VectorLength(v); }
 inline const float& MaxFloat(const float& a, const float& b) { return (a > b) ? a : b; }
@@ -660,7 +662,7 @@ Vector3F* RetailRotationRing::GetPropListKey(Vector3F* out)
         uint8_t mPad[0xa8];
         Vector3F mKey;
     };
-    const TuningKey* tuning = static_cast<const TuningKey*>(EditorTuning());
+    const TuningKey* tuning = static_cast<const TuningKey*>(SP::EditorTuning());
     *out = tuning->mKey;
     return out;
 }

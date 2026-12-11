@@ -27,6 +27,7 @@
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { class cIPropertyManager; }
@@ -451,7 +452,6 @@ struct SpVectorAlloc : public eastl::sp_vector_allocator {
         }
     }
 };
-void* __cdecl allocate_memory(SpVectorAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset); // 0x0042dee0
 
 struct FixedVectorAlloc {
     uint32_t mOverflowAllocator;
@@ -463,12 +463,10 @@ struct FixedVectorAlloc {
         }
     }
 };
-void* __cdecl allocate_memory(FixedVectorAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 
 struct NodeAlloc : public eastl::allocator {
     void deallocate(void* p, uint32_t) { void* pBlock = p; operator delete[](pBlock); }
 };
-void* __cdecl allocate_memory(NodeAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset); // 0x0042dee0
 
 template <typename Iterator>
 class GenericIterator {
@@ -600,7 +598,7 @@ struct VectorStorage {
     ~VectorStorage();                                                       // 0x00455290
     T* DoAllocate(uint32_t n)
     {
-        return n ? static_cast<T*>(allocate_memory(mAllocator, n * sizeof(T), 4, 0)) : 0;
+        return n ? static_cast<T*>(EASTL_Allocate(mAllocator, n * sizeof(T), 4, 0)) : 0;
     }
     void DoFree(T* p, uint32_t n)
     {

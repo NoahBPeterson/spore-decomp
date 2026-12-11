@@ -37,6 +37,11 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
+struct IResProv;
+struct Key3;
+char FUN_006b4b60(void*, void*, IResProv*, Key3*);  // 0x006b4b60
+void* FUN_00761b40();  // 0x00761b40
+namespace SP { void* IDGenerator(); }  // 0x0067de60
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void* FUN_00761c00();  // 0x00761c00
@@ -100,12 +105,9 @@ extern "C" void  memmove(void*, const void*, unsigned int);
 extern "C" void* VectorDoInsertValue(void*, void*, unsigned int);
 extern "C" void  memset_crt(void*, int, uint32_t);                                          // 0x011e073e
 
-extern "C" void* CreateIDGenerator();                                                       // 0x0067de60
 extern "C" void* GetItemManager();                                                          // 0x0067dd60
 extern "C" void* GetJobManager();                                                           // 0x0068f4d0
 extern "C" void* GetAsyncRequestManager();                                                  // 0x0067dd50
-extern "C" void* CreatePlaceholderNormalTexture();                                          // 0x00761b40
-extern "C" char  WriteTextureAsyncFallback(int, int, int, struct TextureKey*);              // 0x006b4b60
 
 extern "C" int   ReleaseJobRef(void*);                                                      // 0x00690120
 extern "C" void  AddJobWeakDependency(void*, void*);                                        // 0x006913c0
@@ -733,7 +735,7 @@ void* TextureManagerImpl::GetResourceForTexture(void* tex)
 void TextureManagerImpl::CreateTexture(int a, int b, int c, unsigned int d, unsigned int e, int f)
 {
     int buf[3] = { 0, 0, 0 };
-    void* gen = CreateIDGenerator();
+    void* gen = SP::IDGenerator();
     ((void(__thiscall*)(void*, int*, unsigned int, int, int, int, int))VT(gen)[1])
         (gen, buf, 0x2f4e681c, 0, 0, 0x22, 0);
     ((void(__thiscall*)(void*, int, int, int, int, int, unsigned int, unsigned int, int))(*(void***)this)[0x3c / 4])
@@ -754,7 +756,7 @@ void TextureManagerImpl::CreateTextureEx(int a, int b, int c, int d, int e, unsi
 void TextureManagerImpl::RegisterGameTexture(int a, int b)
 {
     int buf[3] = { 0, 0, 0 };
-    void* gen = CreateIDGenerator();
+    void* gen = SP::IDGenerator();
     ((void(__thiscall*)(void*, int*, unsigned int, int, int, int, int))VT(gen)[1])
         (gen, buf, 0x2f4e681c, 0, 0, 0x22, 0);
     ((void(__thiscall*)(void*, int, int, int, int))(*(void***)this)[0x4c / 4])
@@ -825,7 +827,7 @@ char TextureManagerImpl::WriteTexture(int tex, int extra, char async)
     char ok;
     if (async != 0) {
         int job = *(int*)(base + 0x24);
-        ok = WriteTextureAsyncFallback(job, extra, 0, &key);
+        ok = FUN_006b4b60(job, extra, 0, &key);
     } else {
         void* rm = SP::ResourceManager();
         TextureKey* pKey = &key;
@@ -1016,7 +1018,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
     (void)dummy;
     if (!self->mIsInitialized) {
         self->mIsInitialized = true;
-        self->mInvalidRaster = CreatePlaceholderNormalTexture();
+        self->mInvalidRaster = FUN_00761b40();
         self->mLoadingRaster = FUN_00761c00();
         if (g_AppProperties) {
             int out;

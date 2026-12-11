@@ -13,6 +13,9 @@ using rw::ResourceDescriptor;
 #include "SP/cJob.h"
 using SP::cJob;
 #include "SP/MeshDataFunctions.h"
+void FUN_007345c0(int);  // 0x007345c0
+namespace SP { class cSPEditorAnimatedEventInfo_s0059_b4b0; }
+void __stdcall ReleaseAutoRefRange(EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedEventInfo_s0059_b4b0>*, EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedEventInfo_s0059_b4b0>*);  // 0x0059c410
 struct JobRef;
 bool StartModelBakeTask(int, int, JobRef*);  // 0x007565a0
 namespace SP { struct cMeshData; }
@@ -30,7 +33,6 @@ extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 char FUN_007559a0(int, int, char);
 int FUN_006df700(int, int, int);
-void __stdcall FUN_0059c410(int, int);
 void FUN_00700670(void*, void*, void*);
 void FUN_00d018d0(void*, void*, void*);
 void FUN_0041f270(void*);
@@ -66,7 +68,7 @@ static inline void RefReleaseCore(void* o) {
 }
 static inline void ClearRefVec(void** pBegin, void** pEnd) {
   void* r = (void*)FUN_006df700((int)*pEnd, (int)*pEnd, (int)*pBegin);
-  FUN_0059c410((int)r, (int)*pEnd);
+  ReleaseAutoRefRange((int)r, (int)*pEnd);
   *pEnd = *pBegin;
 }
 static inline void FreeBuffer(void* p) {
@@ -126,7 +128,6 @@ void  FUN_007389c0(void* p, int a);
 void  FUN_00738900(void* p);
 char  FUN_00732360(void* p);
 void  FUN_00733f20(void* p);
-void  FUN_007345c0(void* p);
 void  FUN_00755d20();
 void  FUN_00755d30();
 bool  FUN_00753fb0(cJob& job, void* data);
@@ -144,7 +145,7 @@ struct Ext {
   int    FUN_0067da30();                       // CB24::Release
   int    FUN_00763250();                       // Obj140::Release
   void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
-  void   FUN_0059c410(void*, void*);           // ReleaseAutoRefRange (ecx = &range)
+  void   ReleaseAutoRefRange(void*, void*);           // ReleaseAutoRefRange (ecx = &range)
 };
 struct IObject {
   virtual int AddRef();
@@ -388,7 +389,7 @@ void CS755da0::dtor755da0()
   FreeBuffer(mDC);
   ((TC0*)&mC8)->FUN_0041f270();
   vec_dtor_iter_((void*)mB4, 4u, 4, (void*)FUN_00472520);
-  FUN_0059c410((int)m9c, (int)ma0);
+  ReleaseAutoRefRange((int)m9c, (int)ma0);
   FreeBuffer(m9c);
   RefReleaseCore(m98);
   ((TC2*)&m84)->FUN_004243e0(m84, m88);

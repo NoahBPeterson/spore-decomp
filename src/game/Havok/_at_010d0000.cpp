@@ -30,6 +30,9 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
+struct hkAgent1nTrack;
+struct hkCollisionInput_s0110_2fc0;
+void hkAgent1nMachine_InvalidateTim(hkAgent1nTrack&, hkCollisionInput_s0110_2fc0 const&);  // 0x01103850
 #pragma intrinsic(__rdtsc)
 
 // ---- items of slice s010cfcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1117,7 +1120,6 @@ struct hkSymmetricAgent_hkConvexListAgent : hkConvexListAgent {
     HK_DECLARE_AGENT_ALLOCATOR
     virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
-extern void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input);                 // FUN_01103850
 extern void __cdecl hkAgent1nMachine_WarpTime(void* track, hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);   // FUN_01103930
 extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher_s010d_cd40* dispatcher, hkContactMgr* mgr);       // FUN_01104760
 extern void __cdecl hkGskManifold_cleanup(hkGskManifold* manifold, hkContactMgr* mgr);                    // _hkGskManifold_cleanup

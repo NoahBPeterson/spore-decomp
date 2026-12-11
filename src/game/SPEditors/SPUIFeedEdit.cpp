@@ -55,6 +55,18 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { namespace Pollen { int GetAssetState(EA::ResourceMan::Key const&); } }  // 0x00552300
+namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
@@ -152,7 +164,6 @@ struct cXHTMLFrameSet {
   void FUN_00997140();
 };
 void SetWindowImage(void* w, uint32_t* key, int flags);
-void* FUN_0067de40();                                  // 0x0067de40
 void MessageServer_Unsub(void* h, uint32_t id, int y); // 0x0067dcc0 (equiv t2)
 class cSPUIFeedEditAssetView {
  public:
@@ -1214,8 +1225,6 @@ extern cGlobals* g_16c7aa4;                          // 0x016c7aa4
 struct cSporeGuide { void FUN_00ed4930(); };         // thiscall on a global object (ignores ecx)
 extern cSporeGuide g_16c7680;                       // 0x016c7680
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
-cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
-cAudioSystem*   __cdecl GetSystemAT();               // 0x00a206f0
 int             __cdecl GetRecorderState();          // 0x00435e90
 void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200
 struct cVerbIconTray {
@@ -1715,9 +1724,7 @@ struct S_ed4c70 { void f(int); };
 struct S_5508a0 {
     unsigned long long f();   // 0x005508a0
 };
-cObstacleManager* __cdecl FUN_00b3d3c0(void);
 void  __cdecl FUN_00efc8c0(int);
-void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
 void* __cdecl FUN_009512c0(void);
 void UpdateMouseFocus(int v);  // 0x00804f50
 void* PosseSim_Instance();  // 0xd539d0
@@ -1725,7 +1732,6 @@ struct S_e277b0 {
     bool f(int w);  // 0x00e277b0  cSPUIPosseItem::init
 };
 void  __cdecl FUN_00571db0(int, int, int, int, int);            // EA::Messaging::RemoveHandler
-void* __cdecl FUN_008de1a0(void);                               // 0x008de1a0
 void* __cdecl FUN_00607a60(void);                               // 0x00607a60
 typedef void  (__thiscall *FV_v)(void*);
 typedef void* (__thiscall *FV_p)(void*);
@@ -1805,7 +1811,6 @@ char __cdecl FUN_00ed48a0(void* a, int* c);  // 0x00ed48a0 (stays in the slice: 
 
 // ---- items of slice s00ed57e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_0067cae0();                     // 0x0067cae0
-extern void* __cdecl FUN_0059c190(void*, void*);         // 0x0059c190  Matrix3FromQuaternion
 extern const char kUITagAlloc[];                 // 0x013f6b3c  "UI"
 extern const char kComplexityWorldName[] = "UI/cScenarioComplexityMeter/World";        // 0x01489f7c  "UI/cScenarioComplexityMeter/World"
 extern const char kComplexityTerraName[] = "UI/cScenarioComplexityMeter/Terra";        // 0x01489f58  "UI/cScenarioComplexityMeter/Terra"
@@ -2213,7 +2218,6 @@ struct cSPUILayout_s00ed_6720 {
     bool     IsVisible();                            // 0x00810070
     IWindow_s00ed_6720* FindWindowByID(uint32_t id, bool b);    // 0x008105b0
 };
-void* __cdecl GetUITextManager();                    // 0x00957f30
 void __cdecl HelpersRemoveWindowCallback(void* p);   // 0x00807590
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
 void __cdecl FUN_00e09600();                         // 0x00e09600
@@ -2223,7 +2227,6 @@ void* __cdecl SetupTimers(void* p, int a);           // 0x008085d0
 void __cdecl cUIBanningContent_Init();               // 0x00dd12f0
 void __cdecl cUIBanningContent_Shutdown();           // 0x00dd14b0
 struct cAchievements { void AutoTest(uint32_t id, int count); };   // 0x00676e90
-cAchievements* __cdecl AchievementsController();  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
 struct Panel_s00ed_6720;
 struct PanelBase {                                   // sub-object at Panel+0x10
     virtual void b0();                               // +0x00
@@ -2285,7 +2288,6 @@ struct Panel_s00ed_6720 {                                       // primary objec
 int  __cdecl Panel_Find(void* p);                    // 0x00ed4f50
 int  __cdecl Panel_Match(uint32_t a, uint32_t b, uint32_t c);   // 0x00ed5580
 int* __cdecl FUN_00ed29b0(void* begin, void* end, void* key, char c);   // 0x00ed29b0
-int  __cdecl FUN_00552300(void* p);                  // 0x00552300
 // ---- items of slice s00ed6720 end
 
 // @ 0x0065c490
@@ -2447,7 +2449,7 @@ void cSPUIFeedEdit::Shutdown()
   ((IMsgSrv_s0065_ca10*)SP::MessageServer())->RemoveListener(h, 0x49a3777, -9999);
   ((IMsgSrv_s0065_ca10*)SP::MessageServer())->RemoveListener(h, 0x1dd7bda9, -9999);
   ((IMsgSrv_s0065_ca10*)SP::MessageServer())->RemoveListener(h, 0x3b27023, -9999);
-  ((IObj20b_s0065_ca10*)((IObj20_s0065_ca10*)FUN_0067de40())->Get())->Remove(this);
+  ((IObj20b_s0065_ca10*)((IObj20_s0065_ca10*)SP::StatusDisplay())->Get())->Remove(this);
 }
 
 // @ 0x0065cae0
@@ -3613,7 +3615,7 @@ void SP::cSPUIFeedEdit::Init(EA::UTFWin::IWindow * parent)
         *(void**)(s + 0x7c) = parent;
         if (old) (*(FnP)Vslot(old, 4))(old);
     }
-    ComObj* m = (ComObj*)FUN_0067de40();
+    ComObj* m = (ComObj*)SP::StatusDisplay();
     ComObj* q = m->Slot20();
     q->Slot1c(s);
     ((cSPUIFeedEdit*)s)->InitLayout();
@@ -4042,10 +4044,10 @@ void Obj4b70::f()
         *(int*)(s + 0x58) = 0;
         return;
     case 4: {
-        ((Ctl_ed4b70*)FUN_00b3d3c0())->FUN_00b781d0();
+        ((Ctl_ed4b70*)SP::ObstacleManager())->FUN_00b781d0();
         ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b5a390();
         ((PlanetWatcher*)SP::GonzagoPhysics())->Update();
-        FUN_00b3d3c0()->Destroy();
+        SP::ObstacleManager()->Destroy();
         FUN_00efc8c0(0);
         (*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x78))->FUN_00f190a0();
         if ((*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x74))->FUN_00f46630(s + 0x48))
@@ -4061,7 +4063,7 @@ void Obj4b70::f()
 // @ 0x00ed4c70
 void Obj4c70::f(char flag)
 {
-    int* mgr = (int*)FUN_00957f30();
+    int* mgr = (int*)EA::UTFWin::GetManager();
     int* m = (int*)((FV_p)(*(void***)mgr)[4 / 4])(mgr);
     if (m == 0) return;
     int* win = (int*)((FV_iir)(*(void***)m)[0xf0 / 4])(m, 0x2ccda9c, 0);
@@ -4088,16 +4090,16 @@ void Obj4c70::f(char flag)
         ((FV_ip)(*(void***)m)[0xe8 / 4])(m, (int)win);
         created = 1;
     } else if (flag) {
-        int* mgr2 = (int*)FUN_00957f30();
+        int* mgr2 = (int*)EA::UTFWin::GetManager();
         int* w2 = (int*)((FV_ip)(*(void***)mgr2)[0x54 / 4])(mgr2, 1);
         if (w2 == win) {
-            int* mgr3 = (int*)FUN_00957f30();
+            int* mgr3 = (int*)EA::UTFWin::GetManager();
             ((FV_ii)(*(void***)mgr3)[0x5c / 4])(mgr3, 1, (int)win);
         }
-        int* mgr4 = (int*)FUN_00957f30();
+        int* mgr4 = (int*)EA::UTFWin::GetManager();
         int* w3 = (int*)((FV_ip)(*(void***)mgr4)[0x54 / 4])(mgr4, 0);
         if (w3 == win) {
-            int* mgr5 = (int*)FUN_00957f30();
+            int* mgr5 = (int*)EA::UTFWin::GetManager();
             ((FV_ii)(*(void***)mgr5)[0x5c / 4])(mgr5, 0, (int)win);
         }
         ((FV_ip)(*(void***)m)[0xe0 / 4])(m, (int)win);
@@ -4105,13 +4107,13 @@ void Obj4c70::f(char flag)
         return;
     }
     {
-        int* g1 = (int*)FUN_00957f30();
+        int* g1 = (int*)EA::UTFWin::GetManager();
         ((FV_ii)(*(void***)g1)[0x4c / 4])(g1, 1, (int)win);
-        int* g2 = (int*)FUN_00957f30();
+        int* g2 = (int*)EA::UTFWin::GetManager();
         ((FV_ii)(*(void***)g2)[0x4c / 4])(g2, 0, (int)win);
-        int* g3 = (int*)FUN_00957f30();
+        int* g3 = (int*)EA::UTFWin::GetManager();
         ((FV_ii)(*(void***)g3)[0x58 / 4])(g3, 1, (int)win);
-        int* g4 = (int*)FUN_00957f30();
+        int* g4 = (int*)EA::UTFWin::GetManager();
         ((FV_ii)(*(void***)g4)[0x58 / 4])(g4, 0, (int)win);
     }
     if (created)
@@ -4451,7 +4453,7 @@ bool __stdcall Panel_Match(int a1, int a2, int a3)
     PanelMatchDesc* desc = (PanelMatchDesc*)&a1;
     desc->m_typeId = 0x30bdee3;
     ResPtr_ed5580 res;
-    if (((IResMgr_ed5580*)FUN_008de1a0())->GetResource(desc, res.AsPointer(), 0, 0, 0, 0)) {
+    if (((IResMgr_ed5580*)EA::ResourceMan::GetManager())->GetResource(desc, res.AsPointer(), 0, 0, 0, 0)) {
         if (res.mp == 0)
             return false;
         if (S_5508a0* meta = res.mp->Cast(0x30bdee3)) {
@@ -4726,7 +4728,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
-        FUN_0059c190(&mat, qo);
+        Matrix3FromQuaternion(&mat, qo);
         local.mRot = mat;
 
         local.mFlags = (u16)(local.mFlags | 2);
@@ -4765,7 +4767,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
-        FUN_0059c190(&mat, qo);
+        Matrix3FromQuaternion(&mat, qo);
         local.mRot = mat;
 
         local.mFlags = (u16)(local.mFlags | 2);
@@ -5039,7 +5041,7 @@ void Panel_s00ed_6720::Rebuild(int which)
     int lastIconState = 0;
 
     if (which != -1) {
-        cAudioSystem* at = GetSystemAT();
+        cAudioSystem* at = (cAudioSystem*)EA::Audio::GetSystemAT();
         if (at != 0)
             at->GetState();
         RecordEvent2(0x8c35f293, 0);
@@ -5164,7 +5166,7 @@ void Panel_s00ed_6720::Activate2()
         }
     }
 
-    void* mgr = GetUITextManager();
+    void* mgr = EA::UTFWin::GetManager();
     void* h = (*(void*(__thiscall**)(void*, void*, int, int, int))(*(uint32_t**)mgr)[1])(
                   mgr, &FUN_00ed4970, 0x40, 0, 0);
     SetupTimers(h, 0);
@@ -5173,7 +5175,7 @@ void Panel_s00ed_6720::Activate2()
 // @ 0x00ed6b00
 void Panel_s00ed_6720::Deactivate2()
 {
-    void* mgr = GetUITextManager();
+    void* mgr = EA::UTFWin::GetManager();
     void* h = (*(void*(__thiscall**)(void*, int(*)(), int, int, int))(*(uint32_t**)mgr)[1])(
                   mgr, FUN_00ed4970, 0, 0, 0);
     HelpersRemoveWindowCallback(h);
@@ -5330,7 +5332,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         g_16c7aa4_s00ed_6720->sim->f45a80();
         p->Refresh();
         g_16c7aa4_s00ed_6720->sim->f427c0();
-        cAudioSystem* at = GetSystemAT();
+        cAudioSystem* at = (cAudioSystem*)EA::Audio::GetSystemAT();
         int state = at ? at->GetState() : 0;
         RecordEvent2(0xf89e056, state);
         return false;
@@ -5368,9 +5370,9 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
 void Panel_s00ed_6720::BadgeAutoTest()
 {
     cAchievements* c;
-    c = AchievementsController(); c->AutoTest(0x48cdfa34, 1);
-    c = AchievementsController(); c->AutoTest(0xabc8af1a, 1);
-    c = AchievementsController(); c->AutoTest(0xec310ad9, 1);
+    c = SP::Achievements::GetController(); c->AutoTest(0x48cdfa34, 1);
+    c = SP::Achievements::GetController(); c->AutoTest(0xabc8af1a, 1);
+    c = SP::Achievements::GetController(); c->AutoTest(0xec310ad9, 1);
 
     uint32_t* pRecordStore = *(uint32_t**)((char*)g_16c7aa4_s00ed_6720->sim + 0x10);
     if (pRecordStore != 0)
@@ -5436,7 +5438,7 @@ void Panel_s00ed_6720::BadgeAutoTest()
             int* pAssetKey = (int*)(assetAddr + 0xc);
             do {
                 if (IsBakeableType(*pAssetKey, 0)) {
-                    if (noneFlagged && FUN_00552300(pAssetKey - 1) != 0)
+                    if (noneFlagged && SP::Pollen::GetAssetState(pAssetKey - 1) != 0)
                         noneFlagged = false;
                     if (allMatch && Panel_Match(pAssetKey[-1], *pAssetKey, pAssetKey[1]) == 0)
                         allMatch = false;
@@ -5459,31 +5461,31 @@ void Panel_s00ed_6720::BadgeAutoTest()
     }
 
     if (numKindA == 0) {
-        c = AchievementsController(); c->AutoTest(0xe55af32f, 1);
+        c = SP::Achievements::GetController(); c->AutoTest(0xe55af32f, 1);
     }
-    if (0 < numSubKindA)  { c = AchievementsController();  c->AutoTest(0x62d8b529, numSubKindA); }
-    if (0 < numSubKindB) { c = AchievementsController(); c->AutoTest(0xeec38869, numSubKindB); }
-    if (0 < numSubKindC) { c = AchievementsController(); c->AutoTest(0xaeda120e, numSubKindC); }
-    if (0 < numSubKindD) { c = AchievementsController(); c->AutoTest(0x5191a2e3, numSubKindD); }
+    if (0 < numSubKindA)  { c = SP::Achievements::GetController();  c->AutoTest(0x62d8b529, numSubKindA); }
+    if (0 < numSubKindB) { c = SP::Achievements::GetController(); c->AutoTest(0xeec38869, numSubKindB); }
+    if (0 < numSubKindC) { c = SP::Achievements::GetController(); c->AutoTest(0xaeda120e, numSubKindC); }
+    if (0 < numSubKindD) { c = SP::Achievements::GetController(); c->AutoTest(0x5191a2e3, numSubKindD); }
     if (0 < numSubKindB && 0 < numSubKindC && 0 < numSubKindD) {
-        c = AchievementsController(); c->AutoTest(0xa9d241a5, 1);
+        c = SP::Achievements::GetController(); c->AutoTest(0xa9d241a5, 1);
     }
-    if (0 < numKindB) { c = AchievementsController(); c->AutoTest(0x60aec253, numKindB); }
-    if (0 < numKindC) { c = AchievementsController(); c->AutoTest(0x836a79ce, numKindC); }
+    if (0 < numKindB) { c = SP::Achievements::GetController(); c->AutoTest(0x60aec253, numKindB); }
+    if (0 < numKindC) { c = SP::Achievements::GetController(); c->AutoTest(0x836a79ce, numKindC); }
     if (noneFlagged && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = AchievementsController(); c->AutoTest(0x280d4a31, 1);
+        c = SP::Achievements::GetController(); c->AutoTest(0x280d4a31, 1);
     }
     if (allMatch && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = AchievementsController(); c->AutoTest(0x5c324dc2, 1);
+        c = SP::Achievements::GetController(); c->AutoTest(0x5c324dc2, 1);
     }
     if (99 < numKindC + numKindB + numKindA) {
-        c = AchievementsController(); c->AutoTest(0x88b15773, 1);
+        c = SP::Achievements::GetController(); c->AutoTest(0x88b15773, 1);
     }
     if (allSingleState && (0 < numKindB || 0 < numKindA)) {
-        c = AchievementsController(); c->AutoTest(0x3b23cfa9, 1);
+        c = SP::Achievements::GetController(); c->AutoTest(0x3b23cfa9, 1);
     }
     if (g_16c7aa4_s00ed_6720->sim->f327f0()) {
-        c = AchievementsController(); c->AutoTest(0xe5e6d992, 1);
+        c = SP::Achievements::GetController(); c->AutoTest(0xe5e6d992, 1);
     }
 
     if (pRecordStore != 0)
@@ -5555,7 +5557,7 @@ void PanelCallout::Dispatch(unsigned unused, unsigned selected)
         return;
     }
 
-    cAudioSystem* at = GetSystemAT();
+    cAudioSystem* at = (cAudioSystem*)EA::Audio::GetSystemAT();
     int state = at ? at->GetState() : 0;
     RecordEvent2(0xe76c9b4f, state);
 
@@ -5646,7 +5648,7 @@ void Panel::FUN_00ed76e0(int mode)
 
     if (key.a != 0) {
         cUIHint* h = UIHints()->FindByID(hint);
-        cNotifyTarget* t = NotifyHost()->GetTarget();
+        cNotifyTarget* t = ((cNotifyHost*)SP::StatusDisplay())->GetTarget();
         if (h == 0) t->SetText(g_13ec468, 0);
         else        t->SetText(h->mText.GetText(), 0);
         FUN_00809db0(&mCallout, &key);
@@ -5688,7 +5690,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
             cUIHint* h = UIHints()->FindByID(hint);
-            cNotifyTarget* t = NotifyHost()->GetTarget();
+            cNotifyTarget* t = ((cNotifyHost*)SP::StatusDisplay())->GetTarget();
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
@@ -5714,7 +5716,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
             cUIHint* h = UIHints()->FindByID(hint);
-            cNotifyTarget* t = NotifyHost()->GetTarget();
+            cNotifyTarget* t = ((cNotifyHost*)SP::StatusDisplay())->GetTarget();
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
@@ -5741,7 +5743,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
             cUIHint* h = UIHints()->FindByID(hint);
-            cNotifyTarget* t = NotifyHost()->GetTarget();
+            cNotifyTarget* t = ((cNotifyHost*)SP::StatusDisplay())->GetTarget();
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
@@ -5774,7 +5776,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         return false;
 
     case 0x6fcb638: {
-        cAudioSystem* at = GetSystemAT();
+        cAudioSystem* at = (cAudioSystem*)EA::Audio::GetSystemAT();
         int state = at ? at->GetState() : 0;
         RecordEvent2(0xcc089e57, state);
         ((cMessageServer*)SP::MessageServer())->Post(0x101, 0, 0);

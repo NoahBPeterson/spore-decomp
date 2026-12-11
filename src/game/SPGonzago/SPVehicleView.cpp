@@ -30,6 +30,11 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+class IEffect;
+class cTargetObject;
+void FUN_01043a50(cTargetObject*, AutoRefCount<IEffect>*, bool);  // 0x01043a50
 namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void StartEffect(int, int);  // 0x00c88980
     void F00(int, float);  // 0x00c88a00
@@ -461,7 +466,6 @@ uint32_t gVehicleSpeedSoundParam = 0x26341ede; // 0x015A8AB0
 namespace SP {
 }
 namespace SP {
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion& q);    // 0x0059C190
 }
 namespace SP {
 }
@@ -475,7 +479,6 @@ namespace SP {
 void AttachSelectionEffect(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);  // 0x01043860
 }
 namespace SP {
-void AttachRolloverEffect(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);   // 0x01043A50
 }
 namespace SP {
 class cSPTimer_s00e9_56f0 { public:
@@ -1431,7 +1434,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     if (isSpace) {
         AttachSelectionEffect(mpObject, mSelectionEffect, 0);
-        AttachRolloverEffect(mpObject, mRolloverEffect, 0);
+        FUN_01043a50(mpObject, mRolloverEffect, 0);
     }
 
     if (gShowDebugVehicleEffect && !mpObject->GetEffect(0x2b255e5)) {

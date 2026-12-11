@@ -30,6 +30,7 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
     int GetPlanetType() const;  // 0x00c70880
 };
@@ -331,7 +332,6 @@ public:
     cTerrainSphere* GetCurrentTerrainSphere();                  // 0x00f67d90
 };
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
-cTerrainEditor* SP_TerrainEditor();                             // 0x00f48a70
 // ---- items of slice s010377f0 end
 
 // @ 0x01030b70
@@ -518,7 +518,7 @@ void SP_CaptureImposterModel(void* pPlanet)
 {
     if (pPlanet == 0)
         pPlanet = cSPLivingUniverse_GetActivePlanet();
-    cTerrainSphere* pSphere = SP_TerrainEditor()->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = ((cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere();
     if (pPlanet != 0 && pSphere != 0) {
         ((void (__thiscall*)(cTerrainSphere*))((void**)pSphere->mpVtable)[0x0c / 4])(pSphere);
         pSphere->GenerateImpostor(0x29ffa8d);

@@ -4,11 +4,11 @@
 
 #include "game/types.h"
 #include <intrin.h>
+namespace EA { namespace Refpack { int DeflateBuf(void*, int, void const*, int, unsigned int); } }  // 0x0092c8e0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Util { void WriteToBigEndian(void*, unsigned int, int); } }  // 0x0092c2d0
 
 // ---- items of slice s0092c510 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int __cdecl Refpack_DeflateBuf(int, int, int, int, int);
 extern "C" unsigned short __cdecl _byteswap_ushort(unsigned short);
 extern "C" void __cdecl __stosd(unsigned long*, unsigned long, unsigned);
 extern "C" int   __cdecl ReadBigEndian(void*, int);       // 0x0092c270
@@ -227,10 +227,10 @@ int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned in
 int __stdcall Refpack_CompressData(int a1, int a2, int a3, int a4, unsigned a5)
 {
     if (a3 != 0)
-        return Refpack_DeflateBuf(a3, a4, a1, a2, ~(a5 >> 1) & 1);
+        return EA::Refpack::DeflateBuf(a3, a4, a1, a2, ~(a5 >> 1) & 1);
     if (a5 & 1)
         return ((unsigned)(a2 * 0x14) >> 4) + 0x20;
-    return Refpack_DeflateBuf(0, 0, a1, a2, ~(a5 >> 1) & 1);
+    return EA::Refpack::DeflateBuf(0, 0, a1, a2, ~(a5 >> 1) & 1);
 }
 
 // @ 0x0092ca60

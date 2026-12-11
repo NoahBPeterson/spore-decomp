@@ -8,6 +8,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 struct cSPVector3;
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
@@ -411,8 +414,6 @@ virtual void v9();
 
     cModelInstance* GetSecondaryModel();                                          // 0x00c71460 (name guessed)
 };
-void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
-void  __cdecl Vector3_Normalize(Vector3* out, const Vector3* in);     // 0x00436ce0
 int   __cdecl GetUniverseContext_s00e9_7bf0();                                   // 0x01021080
 int   __cdecl GetPlayerEmpireID();                                    // 0x01021090
 struct cAvatarHolder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();

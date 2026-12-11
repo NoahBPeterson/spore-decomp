@@ -13,6 +13,7 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 struct IFocusTarget;
 namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
@@ -807,7 +808,6 @@ struct IFrameLimiter {
 };
 IFrameLimiter* GetFrameLimiter();                                   // 0x0068f4d0
 struct ThreadTime { int mMS; };
-void __cdecl ThreadSleep(const ThreadTime& time);                   // 0x00921df0 EA::Thread::ThreadSleep
 IMessageServer* MessageServer_s00f4_7ed0();                         // 0x0067dcc0
 
 // @ 0x00f47930
@@ -843,7 +843,7 @@ void cSporeApp::Update()
         if (sleepMS > 0) {
             ThreadTime wait;
             wait.mMS = sleepMS;
-            ThreadSleep(wait);
+            EA::Thread::ThreadSleep(wait);
             elapsed = ElapsedMS();
         }
     }

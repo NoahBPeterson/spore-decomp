@@ -32,6 +32,9 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+V32* copy_7051e0(V32 const*, V32 const*, V32*);  // 0x007051e0
+struct E144;
+int FUN_00706d60(E144*, E144*, int);  // 0x00706d60
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 struct Pair8;
 void fill_pair8(Pair8*, Pair8*, Pair8 const*);  // 0x00a52da0
@@ -375,11 +378,10 @@ struct CfgPool {
 // ---- items of slice s00706170 end
 
 // ---- items of slice s007070d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-    void EastlFree(...); // 0x00f47380
+    void operator delete[](...); // 0x00f47380
 void* __cdecl EastlAlloc8(uint32_t n, uint32_t align, int a, const char* name, int b, int c,
                           const char* file, int line);
 void* __cdecl EastlAlloc6(uint32_t n, const char* name, int a, int b, const char* file, int line);
-void  __cdecl EastlFree(void* p); // 0x00f47380
 struct Vector4 { float f[4]; };
 struct cSPVector3_s0070_70d0 { float x, y, z; };
 Vector4* CopyVec4(Vector4* first, Vector4* last, Vector4* result);
@@ -552,7 +554,6 @@ void MoveElems8(char* dst, char* src, uint32_t n);          // 0x76ffd0
 void* UninitCopy8(char* first, char* last, char* dst);      // 0x006ac440
 void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value); // 0x7961d0
 struct __declspec(align(16)) V32_s0070_70d0 { float f[8]; };
-V32_s0070_70d0* UninitCopy32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* result);      // 0x7051e0
 struct Vec32 {
     V32_s0070_70d0* mpBegin;
     V32_s0070_70d0* mpEnd;
@@ -922,7 +923,7 @@ struct FixedVec4 {
     char pad14[4];
     Vec4u mStorage[8];
     FixedVec4(int n);                                           // 0x0070a0d0
-    ~FixedVec4() { if (mpBegin && mpBegin != mpPool) EastlFree(mpBegin); }
+    ~FixedVec4() { if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin); }
     Vec4u& operator[](int i) { return mpBegin[i]; }
 };
 static inline Vector4_s0070_a5b0 Desaturate(const Vector4_s0070_a5b0& v, float t)
@@ -1037,7 +1038,6 @@ struct RBTree {
 
 // ---- items of slice s0070aed0 begin
 extern float gDefaultFloat;               // 0x015D1168
-void EastlFree(void* p) throw();          // 0x00F47380
 
 inline cSPVector3 MakeVec3(float x, float y, float z)
 {
@@ -1182,7 +1182,7 @@ template <class T> struct SpVector {
     uint32_t mAllocator[2];
     __forceinline ~SpVector() {
         if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
     }
     int size() const { return static_cast<int>(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
@@ -1328,7 +1328,6 @@ virtual void m9();
 virtual void m10();
     virtual void Unsubscribe(void* handler, int msg, int a3);
 };
-void             __cdecl ConfigDestruct(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst);   // 0x00706d60
 cLightingConfig* __cdecl ConfigCopyBackward(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dstEnd); // 0x00708f00
 cLightingConfig* __cdecl ConfigUninitFillN(cLightingConfig* dst, unsigned n, const cLightingConfig* value, cLightingConfig* extra); // 0x00708480
 cLightingConfig* __cdecl ConfigUninitMoveN(cLightingConfig* out, cLightingConfig* first, cLightingConfig* last, const cLightingConfig* value); // 0x00708400
@@ -2826,9 +2825,9 @@ void Rbtree::DoNukeSubtree(NukeNode* first, NukeNode* last)
 {
     for (; first < last; first = (NukeNode*)((char*)first + 0x144)) {
         if (first->mpBC && ((int*)first->mpBC)[-1] != 0)
-            EastlFree(first->mpBC);
+            operator delete[](first->mpBC);
         if (first->mpA8 && ((int*)first->mpA8)[-1] != 0)
-            EastlFree(first->mpA8);
+            operator delete[](first->mpA8);
         if (first->mpObj)
             first->mpObj->slot1();
     }
@@ -2847,7 +2846,7 @@ void Buf28::Free()
 {
     void* p = mpBlock;
     if (p && p != mpDefault)
-        EastlFree(p);
+        operator delete[](p);
 }
 
 // @ 0x00707740
@@ -2890,7 +2889,7 @@ Vec4& Vec4::operator=(const Vec4& x)
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
             Vector4* pNewData = DoRealloc(n, first, last);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                EastlFree(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNewData;
             mpEnd = pNewData + n;
             mpCapacity = mpEnd;
@@ -2946,12 +2945,12 @@ void Vec32::DoInsertValue(V32_s0070_70d0* position, const V32_s0070_70d0* value)
         V32_s0070_70d0* pNewData = n ? (V32_s0070_70d0*)EastlAlloc8(n * 0x20, 0x10, 0, "Graphics", 0, 0,
                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5)
                           : 0;
-        V32_s0070_70d0* q = UninitCopy32(mpBegin, position, pNewData);
+        V32_s0070_70d0* q = copy_7051e0(mpBegin, position, pNewData);
         if (q)
             *q = *value;
-        V32_s0070_70d0* q2 = UninitCopy32(position, mpEnd, q + 1);
+        V32_s0070_70d0* q2 = copy_7051e0(position, mpEnd, q + 1);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
         mpCapacity = pNewData + n;
         mpBegin = pNewData;
         mpEnd = q2;
@@ -2989,7 +2988,7 @@ void Vec4::InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value)
         UninitFillVec4(pNewEnd, n, value);
         pNewEnd = UninitCopyVec4(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -3029,7 +3028,7 @@ void Vec8::DoInsertValues(char* position, uint32_t n, const void* value)
         fill_pair8((Pair8*)pNewEnd, (Pair8*)n, (Pair8 const*)value);
         pNewEnd = (char*)UninitCopy8(position, mpEnd, pNewEnd + n * 8);
         if (mpBegin && mpBegin != mpInline)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize * 8;
@@ -3042,7 +3041,7 @@ void SlotVecC4::DestroyEntry(uint32_t idx)
     uint32_t* slot = (uint32_t*)((idx & 0x7f) * 0xc4 + *(int*)((char*)mpBlocks + (idx >> 7) * 4));
     void* p = *(void**)((char*)slot + 0x2c);
     if (p && p != *(void**)((char*)slot + 0x3c))
-        EastlFree(p);
+        operator delete[](p);
     uint32_t bits = mField1c;
     _ReadWriteBarrier();
     uint32_t old = *slot;
@@ -3060,9 +3059,9 @@ void Deque38::PopDestroy()
     if ((ownershipBit & 1) == 0) {
         elem->mList.~IntrusiveList();
         if (elem->mp18 && ((int*)elem->mp18)[-1] != 0)
-            EastlFree(elem->mp18);
+            operator delete[](elem->mp18);
         if (elem->mp4 && ((int*)elem->mp4)[-1] != 0)
-            EastlFree(elem->mp4);
+            operator delete[](elem->mp4);
     }
     if (mIndex14 == 0) {
         g_pAlloc->Destroy((void*)*(int*)((char*)mpData - 4));
@@ -3081,7 +3080,7 @@ VecSHO& VecSHO::operator=(const VecSHO& x)
         if (n > (uint32_t)((mpCapacity - mpBegin) / 0x24)) {
             SHObject* pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                EastlFree(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNewData;
             mpEnd = pNewData + n;
             mpCapacity = mpEnd;
@@ -3140,7 +3139,7 @@ void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
         CellInfo_s0070_8100* pNew = DoRealloc(n, first, last);
         if (mpBegin && mpBegin != mpInline)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpCapacity = pNew + n;
         mpEnd = pNew + n;
@@ -3588,7 +3587,7 @@ void ClearDeque::ClearImpl(int)
         if ((ownershipBit & 1) == 0) {
             void* x = *(void**)(e + 0x2c);
             if (x && x != *(void**)(e + 0x3c))
-                EastlFree(x);
+                operator delete[](x);
         }
         if (mField14 == 0) {
             g_pAlloc_s0070_9cf0->Destroy(*(void**)((char*)mpEnd - 4));
@@ -3874,7 +3873,7 @@ void SP::cLightingManager::RemoveLightingWorld(unsigned int key)
         SP::cLightingWorld* w = *(SP::cLightingWorld**)(it + 0x14);
         if (w)
             ((void(__thiscall*)(SP::cLightingWorld*))(*(void***)w)[1])(w);
-        EastlFree(it);
+        operator delete[](it);
     }
 }
 
@@ -4218,10 +4217,10 @@ void ConfigVec::DoInsertValue(cLightingConfig* position, const cLightingConfig& 
             pNewData = (cLightingConfig*)operator new[](nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
 
         cLightingConfig* pNewEnd = (cLightingConfig*)CopyConstructRange(mpBegin, position, pNewData);
-        ConfigDestruct(mpBegin, position, pNewData);
+        FUN_00706d60(mpBegin, position, pNewData);
         new ((void*)pNewEnd) cLightingConfig(value);
         cLightingConfig* pEnd = (cLightingConfig*)CopyConstructRange(position, mpEnd, pNewEnd + 1);
-        ConfigDestruct(position, mpEnd, pNewEnd + 1);
+        FUN_00706d60(position, mpEnd, pNewEnd + 1);
 
         cLightingConfig* pOld = mpBegin;
         if ((pOld != 0) && (*(int*)((char*)pOld - 4) != 0))
@@ -4247,10 +4246,10 @@ void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLig
             ? 0 : (cLightingConfig*)operator new[](nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
 
         cLightingConfig* pNewEnd = (cLightingConfig*)CopyConstructRange(mpBegin, position, pNewData);
-        ConfigDestruct(mpBegin, position, pNewData);
+        FUN_00706d60(mpBegin, position, pNewData);
         ConfigUninitFillN(pNewEnd, n, &value, mpBegin);
         cLightingConfig* pEnd = (cLightingConfig*)CopyConstructRange(position, mpEnd, pNewEnd + n);
-        ConfigDestruct(position, mpEnd, pNewEnd + n);
+        FUN_00706d60(position, mpEnd, pNewEnd + n);
 
         cLightingConfig* pOld = mpBegin;
         if ((pOld != 0) && (*(int*)((char*)pOld - 4) != 0))

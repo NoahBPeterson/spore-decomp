@@ -25,6 +25,8 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+namespace EA { namespace SP { struct CellData_s0095_59a0; } }
+void FUN_00956870(EA::SP::CellData_s0095_59a0*);  // 0x00956870
 struct Rec40;
 Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
 struct Rec20;
@@ -396,7 +398,6 @@ extern char g_defaultTextStyle[];          // 0x166ae78
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
 void  __cdecl operator delete(void*) throw();                                      // 0xf47380
 void __cdecl InitFontSystem();                            // 0x951c60
-void __cdecl FUN_00956870(void*);
 void __cdecl FUN_00952f30();
 void __cdecl FUN_009558c0();
 void __fastcall ObjectAddRef(void*);                       // 0x95f990

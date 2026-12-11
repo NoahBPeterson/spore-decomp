@@ -16,6 +16,12 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPEditorBlock_s004a_29a0;
+void SnapBlockToSocket(cSPEditorBlock_s004a_29a0*, int, cSPEditorBlock_s004a_29a0*);  // 0x004a29a0
+struct X982;
+bool FUN_004982b0(X982*, char, float, char);  // 0x004982b0
+namespace SP { class cSPEditorEffects; }
+namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace SP { class cSPEditorLimbJoint_s0048_8600; }
 namespace SP { struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
@@ -247,7 +253,6 @@ class cEditorStateObject {
   void SetBlock(uint32_t id, EditorBlock* block);   // 0x0045b080
 };
 
-cEditorStateObject* GetEditorStateObject();  // 0x00401050
 
 class RefCountedBase {
  public:
@@ -411,11 +416,9 @@ EditorBlock* PickStackTarget(EditorBlock* block, EditorVec3 origin, EditorVec3 d
                              EditorVec3* hitPosition, EditorVec3* hitNormal, BlockRefVector* blocks); // 0x00499410
 EditorBlock* PickBlock(EditorBlock* block, BlockRefVector* blocks, EditorVec3 origin, EditorVec3 direction,
                        EditorVec3* hitPosition);                                           // 0x004a3dc0
-void RepinBlock(EditorBlock* block, BlockRefVector* blocks, EditorBlock* parent);          // 0x004a29a0
 void UnpinBlock(EditorBlock* block);                                                       // 0x004a1070
 bool PlaceBlockOnBody(EditorBlock* block, BlockRefVector* blocks, EditorVec3 origin, EditorVec3 direction,
                       SkinRef skin, EditorVec3* hitPosition, int a, int b, int c);         // 0x0049a2a0
-void PlaceBlock(EditorBlock* block, int a, float scale, int b);                            // 0x004982b0
 void GetMissPlane(EditorBlock* block, EditorVec3 direction, EditorVec3* position, EditorVec3* normal); // 0x0049b8b0
 void PlaceOnMissPlane(EditorBlock* block, EditorVec3 origin, EditorVec3 direction,
                       EditorVec3 planePosition, EditorVec3 planeNormal, int b);            // 0x0049bcc0
@@ -1231,7 +1234,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       if (useBlock && repin) {
         if (hitBlock != mBlock->mpParent) {
           SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
-          RepinBlock(mBlock, mLimbStructure->GetBlocks(), hitBlock);
+          SnapBlockToSocket(mBlock, mLimbStructure->GetBlocks(), hitBlock);
         }
       } else {
         if (mBlock->mFlags.test(12))
@@ -1343,7 +1346,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       if (useBlock && repin) {
         if (hitBlock != mBlock->mpParent) {
           SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
-          RepinBlock(mBlock, mLimbStructure->GetBlocks(), hitBlock);
+          SnapBlockToSocket(mBlock, mLimbStructure->GetBlocks(), hitBlock);
           mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
           MessageServer()->PostMessage(0x52f180, 0x12, 0);
         }
@@ -1367,10 +1370,10 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
           if (!childFlagged && block->mpParent->mFlags.test(7))
             mManipType = EditorUtils::GetFirstFootBlock(block) ? 4 : 5;
           if (mManipType != 5 && mManipType != 4)
-            PlaceBlock(mBlock, 0, 1.0f, 0);
-          GetEditorStateObject()->SetBool(0x3f1bf5d, false);
+            FUN_004982b0((X982*)mBlock, 0, 1.0f, 0);
+          SP::EditorEffects()->SetBool(0x3f1bf5d, false);
         } else {
-          GetEditorStateObject()->SetBool(0x3f1bf5d, true);
+          SP::EditorEffects()->SetBool(0x3f1bf5d, true);
         }
       }
 
@@ -1446,7 +1449,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       FinishUpdate();
       bool stacking = !placed;
       UpdateSkin(mBlock, mLimbStructure->GetBlocks(), stacking, mSkin, 0, 0, 1, 1);
-      GetEditorStateObject()->SetBlock(0x3f1bf5d, mBlock);
+      SP::EditorEffects()->SetBlock(0x3f1bf5d, mBlock);
       mIsStacking = stacking;
       return;
     }

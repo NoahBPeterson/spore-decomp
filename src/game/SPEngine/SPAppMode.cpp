@@ -12,6 +12,8 @@ extern "C" char g_13eb844[];          // 0x013eb844 slot message vtable
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -124,7 +126,6 @@ struct CheatCmd : CmdBase {
     }
 };
 
-IMessageServer* GetModeMessageServer(); // 0x00883860
 IAppViewer* CreateCameraManager();      // 0x007c7700
 struct SlotMessage { void Destruct(); };   // 0x00421cf0 (this = the message in ecx)
 void ErrorNoSuchMode(const char* fmt);
@@ -461,7 +462,7 @@ bool SP::cApp::SwitchMode()
         return false;
     SP::cAppModeInfo* info = mAppModesBegin + index;
     info->mpMode->OnExit();
-    IMessageServer* server = GetModeMessageServer();
+    IMessageServer* server = (IMessageServer*)EA::Messaging::GetServer();
     if (server != 0) {
         ModeChangeMsg msg;
         msg.mField30 = 0;
@@ -502,7 +503,7 @@ void SP::cApp::ApplyAppMode(int index)
         prevID = mAppModesBegin[old].mID;
     }
     mModeIndex = index;
-    IMessageServer* server = GetModeMessageServer();
+    IMessageServer* server = (IMessageServer*)EA::Messaging::GetServer();
     if (server != 0) {
         ModeChangeMsg msg;
         msg.mField30 = 0;

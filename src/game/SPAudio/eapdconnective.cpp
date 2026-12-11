@@ -7,6 +7,16 @@
 #include <stdio.h>
 #include <malloc.h>
 #include <intrin.h>
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* symbolinlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol*); } } }  // 0x00a49ab0
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49b40
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* inlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_class**, EA::Audio::Eapd::t_symbol, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49740
+namespace Eapd { struct TX; }
+namespace Eapd { void inlet_float_all(Eapd::TX*, float); }  // 0x00a61460
+struct Atom;
+float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -261,17 +271,13 @@ void*     __cdecl pd_new(t_class* cls);                                         
 void*     __cdecl getbytes(int n, const char* tag);                                         // 0x00a49610
 void*     __cdecl pd_findbyclass(t_symbol key, t_class* cls);                               // 0x00a671f0
 void*     __cdecl pd_findbyclass(uint32_t a, const char* b, t_class* cls);                  // 0x00a671f0
-void      __cdecl sys_vgui(void* obj, uint32_t a, const char* b);                           // 0x00a671b0
 
 t_outlet* __cdecl outlet_new(void* obj, t_symbol sym);                                      // 0x00a49d30
 void      __cdecl outlet_bang(t_outlet* out);                                               // 0x00a49da0
 void      __cdecl outlet_symbol(t_outlet* out, t_symbol s);                                 // 0x00a49df0
 void      __cdecl outlet_list(t_outlet* out, t_symbol s, int argc, Atom* argv);             // 0x00a49e40
 void      __cdecl outlet_anything(t_outlet* out, t_symbol s, int argc, Atom* argv);         // 0x00a49eb0
-void      __cdecl obj_list(void* obj, t_symbol s, int argc, Atom* argv);                    // 0x00a49b40
 
-void*     __cdecl inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2);             // 0x00a49740
-void*     __cdecl symbolinlet_new(void* obj, t_symbol* sp);                                 // 0x00a49ab0
 
 void      __cdecl pd_send_bang(t_symbol sym);                                               // 0x00a67210
 void      __cdecl pd_send_symbol(t_symbol sym, t_symbol val);                               // 0x00a67250
@@ -280,7 +286,6 @@ void      __cdecl pd_typedmess_bindings(t_symbol sym, t_symbol s, int argc, Atom
 
 float     __cdecl atom_getfloat(Atom* a);                                                   // 0x00a46760
 t_symbol* __cdecl atom_getsymbol(t_symbol* buf, Atom* a);                                   // 0x00a46790
-float     __cdecl atom_getfloat_at(int i, int argc, Atom* argv);                            // 0x00a468f0
 t_symbol* __cdecl atom_getsymbol_at(t_symbol* buf, int i, int argc, Atom* argv);            // 0x00a46950
 
 // ---- External connective / shared helpers ----
@@ -288,7 +293,6 @@ void* pdint_new(float f);                                            // 0x00a598
 void  pdint_bang(t_pdfloat* o);                                      // 0x00a59940
 void  pdint_float(t_pdfloat* o, float v);                            // 0x00a599a0
 void  stub_vgui(void* o);                                            // 0x00a4c2e0
-void  inlet_float_all(void* o, float f);                             // 0x00a61460
 void  vinlet_list();                                                 // 0x00a614b0
 void  vinlet_anything();                                             // 0x00a614e0
 void  route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv);// 0x00a5a690
@@ -430,7 +434,7 @@ t_pdsymbol* pdsymbol_new(uint32_t unused, t_symbol s)
         _ReadWriteBarrier();
         sp->mpName = s.mpName;
         outlet_new(o, gSymbolSymbol);
-        symbolinlet_new(o, sp);
+        EA::Audio::Eapd::symbolinlet_new(o, sp);
         gpNewestObject = o;
     }
     return o;
@@ -601,7 +605,7 @@ t_send* forward_new(t_symbol s)
     if (o != 0)
     {
         o->x_sym = s;
-        if (symbolinlet_new(o, &o->x_sym) == 0)
+        if (EA::Audio::Eapd::symbolinlet_new(o, &o->x_sym) == 0)
         {
             EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)o);
             o = 0;
@@ -773,7 +777,7 @@ void* select_new(t_symbol s, int argc, Atom* atoms)
             if (atoms[0].type == 1)
                 EA::Audio::Eapd::floatinlet_new(o, &o->x_float);
             else
-                symbolinlet_new(o, &o->x_sym);
+                EA::Audio::Eapd::symbolinlet_new(o, &o->x_sym);
             o->x_miss = atoms[0].type == 1
                 ? outlet_new(o, gFloatSymbol)
                 : outlet_new(o, gSymbolSymbol);
@@ -991,7 +995,7 @@ void* pack_new(t_symbol* s, int argc, Atom* argv)
                 a[i].type = 2;
                 a[i].sym = gSymbolSymbol;
                 if (i != 0)
-                    symbolinlet_new(obj, &a[i].sym);
+                    EA::Audio::Eapd::symbolinlet_new(obj, &a[i].sym);
             } else {
                 a[i].type = 1;
                 a[i].f = 0.0f;
@@ -1055,7 +1059,7 @@ void pack_symbol(PackObj* obj, t_symbol s)
 namespace EA { namespace Audio { namespace Eapd {
 void pack_list(PackObj* obj, t_symbol s, int argc, Atom* argv)
 {
-    obj_list(obj, s, argc, argv);
+    EA::Audio::Eapd::obj_list(obj, s, argc, argv);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1069,7 +1073,7 @@ void pack_anything(PackObj* obj, t_symbol s, int argc, Atom* argv)
         list[i + 1] = argv[i];
     list[0].type = 2;
     list[0].sym = s;
-    obj_list(obj, gListSymbol, argc + 1, list);
+    EA::Audio::Eapd::obj_list(obj, gListSymbol, argc + 1, list);
     EA::Audio::Eapd::freebytes(list, size);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1576,9 +1580,9 @@ t_switch* switch_new(float n, float onoff)
             sp->te_class = spSpigotClass;
             sp->x_outlet = o;
             sp->x_state = (i == x->x_selected - 1) ? 1.0f : 0.0f;
-            inlet_new(x, sp, gEmptySymbol, gEmptySymbol);
+            EA::Audio::Eapd::inlet_new(x, sp, gEmptySymbol, gEmptySymbol);
         }
-        inlet_new(x, x, gEmptySymbol, gEmptySymbol);
+        EA::Audio::Eapd::inlet_new(x, x, gEmptySymbol, gEmptySymbol);
     }
     return x;
 }

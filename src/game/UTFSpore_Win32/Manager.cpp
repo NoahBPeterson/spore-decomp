@@ -15,6 +15,8 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
     bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
@@ -29,7 +31,6 @@ namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 
 extern "C" void RBTreeInsert_impl(void*, void*, void*, int);             // 0x009216a0
-extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void FUN_008de1c0();                                          // 0x008de1c0
 extern "C" void FUN_0089ed40();                                          // 0x0089ed40
@@ -957,7 +958,7 @@ void EA::ResourceMan::Manager::DoDatabaseChanged(EA::ResourceMan::Database* a, e
                 node->mpFunction(a_v, item, node->mpContext);
             }
         }
-        node = static_cast<eastl_shim::RbNotificationNode*>(RBTreeIncrement_impl(node));
+        node = static_cast<eastl_shim::RbNotificationNode*>(RBTreeIncrement(node));
     } while (static_cast<eastl_shim::RbNode*>(node) != pAnchor);
 }
 

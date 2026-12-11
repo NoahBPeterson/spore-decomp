@@ -12,6 +12,7 @@ extern "C" char g_13f2150[];
 #include "eastl/map.h"
 
 #include <string.h>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -41,7 +42,6 @@ namespace EA {
 namespace IO {
 }
 namespace Thread {
-void ThreadSleep(uint32_t* ms);
 }
 }
 

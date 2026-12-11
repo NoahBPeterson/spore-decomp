@@ -369,12 +369,10 @@ cSPDramaManager* GetDramaManager();                           // 0x00d51660
 Vec3* RandomDirection3(Vec3* out);                            // 0x00b7e560
 bool  Vector3_NotEqual(const Vec3* a, const Vec3* b);         // 0x0041dd30
 cSpatialObject_s00dc_2720* CastCreature(void* noun);                     // 0x00ae66f0
-cSpatialQuery*  GetSpatialQuery();                            // 0x00b3d240
 class cPlanetModel_s00dc_2720 {
 public:
     void Project(Vec3* out, const Vec3* in);                  // 0x00b81630
 };
-cPlanetModel_s00dc_2720* GetPlanetModel();                               // 0x00b3d350
 namespace SP {
 struct UFO_FOLLOW_AVATAR_memory_block {
     float mMovementTimer;                                     // +0x00
@@ -516,7 +514,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> > hits(buffer, buffer, buffer + 32);
             float rangeSq = speed * speed;
             // 0x00d9a9c0: the per-noun filter callback handed to cSpatialQuery::FindObjects.
-            if (GetSpatialQuery()->FindObjects(pos, searchRange, &hits, 0, (void*)0x00d9a9c0, leader)) {
+            if (((cSpatialQuery*)SP::GameViewManager())->FindObjects(pos, searchRange, &hits, 0, (void*)0x00d9a9c0, leader)) {
                 int count = (int)(hits.mpEnd - hits.mpBegin);
                 for (int i = 0; i < count; ++i) {
                     cSpatialObject_s00dc_2720* candidate = CastCreature(hits.mpBegin[i].Get());
@@ -569,7 +567,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
 
     // ---- steer ----------------------------------------------------------
     Vec3 projected;
-    GetPlanetModel()->Project(&projected, &target);
+    SP::PlanetModel()->Project(&projected, &target);
     float distSq = projected.x * projected.x + projected.z * projected.z + projected.y * projected.y;
     float distance = (float)sqrt((double)distSq);
 

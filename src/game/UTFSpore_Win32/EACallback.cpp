@@ -18,6 +18,7 @@ extern unsigned g_timeNone;                                // 0x143e340
 static const float kFloatOne = 1.0f;                              // 0x1485720
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 
 // ---- items of slice s00929a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA { namespace CallbackSystem {
@@ -89,7 +90,6 @@ struct Thread_s0092_9a70 {
 }
 namespace EA {
 namespace Thread {
-void ThreadSleep(unsigned* pMs);                           // 0x921df0
 }
 }
 namespace EA {

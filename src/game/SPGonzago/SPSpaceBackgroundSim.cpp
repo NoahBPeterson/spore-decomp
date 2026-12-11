@@ -20,6 +20,8 @@
 #include <math.h>
 #include <string.h>
 #include "SP/GonzagoSystems.h"
+struct cEmpire;
+Obj* __fastcall cEmpireGetHomePlanet(cEmpire*);  // 0x00c31730
 
 // unnamed retail callees and globals (address in the comment)
 extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
@@ -46,7 +48,6 @@ void  FUN_00ad92d0();
     void  FUN_0140efa0();
 };
 struct Obj;
-Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self);  // 0x00c31730 cEmpire::GetHomePlanet
 static inline Ext* E(void* p) { return (Ext*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end

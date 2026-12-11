@@ -269,11 +269,7 @@ inline void* operator new(unsigned n, const char* name, int a, int b, int c, int
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
 Viewer*      __cdecl GetViewer();                        // 0x67dd50
-ModelMgr*    __cdecl GetModelManager();                  // 0x67dd80
-EffectsMgr*  __cdecl GetEffectsManager();                // 0x67ddd0
-LightMgr*    __cdecl GetLightMgr();                      // 0x67de00
 NameMgr*     __cdecl GetNameMgr();                       // 0x67cb20
-SceneA*      __cdecl GetSceneA();                        // 0xb3d470
 int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)
 extern PropList* g_Props;                                // 0x15fd918
@@ -419,7 +415,7 @@ void Owner::Setup()
         GetViewer()->Add(w->GetLayer(), 20, 2);
         GetViewer()->Add(this, 0x1a, 7);
         w->SetFlag(1);
-        GetModelManager()->SetWorld(w);
+        SP::ModelManager()->SetWorld(w);
         PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
         PropList* gp = g_Props;
         int a = gp->parent ? gp->parent->GetModificationCount() : 0;
@@ -449,12 +445,12 @@ void Owner::Setup()
         GetViewer()->Add(this, 0xf, 0);
         w2->SetFlag(1);
     }
-    Effect* e1 = GetEffectsManager()->Get(0xeb9968);
+    Effect* e1 = ((EffectsMgr*)SP::EffectsManager())->Get(0xeb9968);
     if (e1) {
         e1->AddRef();
         e1->SetQuality(0);
-        GetEffectsManager()->Fn58(e1);
-        EffectParams* p = GetEffectsManager()->GetParams();
+        SP::EffectsManager()->Fn58(e1);
+        EffectParams* p = ((EffectsMgr*)SP::EffectsManager())->GetParams();
         *(u32_s00b3_5300*)&p->v.x = g_a;
         *(u32_s00b3_5300*)&p->v.y = g_b;
         *(u32_s00b3_5300*)&p->v.z = g_c;
@@ -463,7 +459,7 @@ void Owner::Setup()
         *(u32_s00b3_5300*)&p->w.y = g_b;
         *(u32_s00b3_5300*)&p->w.z = g_c;
     }
-    Effect* e2 = GetEffectsManager()->Get(0x23541242);
+    Effect* e2 = ((EffectsMgr*)SP::EffectsManager())->Get(0x23541242);
     if (e2) {
         e2->AddRef();
         e2->SetQuality(0);
@@ -476,7 +472,7 @@ void Owner::Setup()
             Helper_fc3f00(pl->Fn14(1));
         }
     }
-    GetLightMgr()->Fn88(g_Lighting);
+    SP::EffectsRenderer()->Fn88(g_Lighting);
     if (!g_Gonzago) {
         AssignRef((RefObj*&)g_Gonzago, GetNameMgr()->Get(L"Gonzago"));
         World* w2_ = (World*)SP::GonzagoModelWorld();
@@ -500,7 +496,7 @@ void Owner::Setup()
         phys->Init(0);
         phys->SetMode(0xf, 0);
     }
-    GetSceneA()->EnterSpaceMode();
+    SP::SpaceGfx()->EnterSpaceMode();
     // (scene object released below)
     if (e2) e2->Release();
     if (e1) e1->Release();
@@ -510,7 +506,7 @@ void Owner::Setup()
 // @ 0x00b35860
 void Owner::Teardown()
 {
-    GetSceneA()->InitForSpaceMode();
+    SP::SpaceGfx()->InitForSpaceMode();
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
@@ -519,7 +515,7 @@ void Owner::Teardown()
         GetViewer()->Remove(0x14);
         GetViewer()->Remove(0x1a);
         w->SetFlag(0);
-        GetModelManager()->SetWorld(0);
+        SP::ModelManager()->SetWorld(0);
     }
     if (g_Gonzago)
         GetViewer()->Remove(0xe);
@@ -529,13 +525,13 @@ void Owner::Teardown()
         GetViewer()->Remove(0xf);
         w2->SetFlag(0);
     }
-    Effect* e1 = GetEffectsManager()->Get(0xeb9968);
+    Effect* e1 = ((EffectsMgr*)SP::EffectsManager())->Get(0xeb9968);
     if (e1) {
         e1->AddRef();
         e1->Fn38();
         e1->SetQuality(2);
-        GetEffectsManager()->Fn58(0);
-        EffectParams* p = GetEffectsManager()->GetParams();
+        SP::EffectsManager()->Fn58(0);
+        EffectParams* p = ((EffectsMgr*)SP::EffectsManager())->GetParams();
         Vec3 n;
         n.x = -g_na;
         n.y = -g_nb;
@@ -543,12 +539,12 @@ void Owner::Teardown()
         p->v = n;
         p->d = 0.0f;
     }
-    Effect* e2 = GetEffectsManager()->Get(0x23541242);
+    Effect* e2 = ((EffectsMgr*)SP::EffectsManager())->Get(0x23541242);
     if (e2) {
         e2->AddRef();
         e2->SetQuality(2);
     }
-    GetLightMgr()->Fn88(0);
+    SP::EffectsRenderer()->Fn88(0);
     PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
     if (pm) {
         Planet* pl = pm->planet;

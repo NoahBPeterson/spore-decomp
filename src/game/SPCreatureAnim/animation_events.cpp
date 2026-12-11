@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
 void AudioSetEvent1(void*, int);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
@@ -229,7 +230,6 @@ static uint32_t TableFind(uint32_t* table, uint32_t key)
 
 uint32_t EvaluateContextTargetQuery(void* p1, uint32_t p2, int p3, uint32_t* p4, int p5, char p6);
 bool     CheckEventLocationType(uint32_t flags, int loc);
-AudioIface*     GetSystemAT();                                     // ::EA::Audio::GetSystemAT 0xa206f0
 
 static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 
@@ -451,7 +451,7 @@ namespace nSPCreatureAnim {
 uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint32_t boneIdx, float* vec, char flag5, char flag6, float volume)
 {
     uint32_t handle = 0;
-    AudioIface* iface = GetSystemAT();
+    AudioIface* iface = (AudioIface*)EA::Audio::GetSystemAT();
     if (iface == 0) return handle;
 
     RetailBodyInstanceData* bone = 0;

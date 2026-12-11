@@ -12,6 +12,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include "SP/cString.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const*, wchar_t*); } }  // 0x00932220
@@ -22,7 +23,6 @@ typedef unsigned int uint32;
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete[](void* p);
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 namespace eastl {
 template <typename T>
 class basic_string_s005f_8fe0 {
@@ -67,7 +67,7 @@ struct WStr_s005f_8fe0 {
   void Append(const wchar_t* b, const wchar_t* e);  // 0x00429580
   WStr_s005f_8fe0& replace(uint32 position, uint32 n, const wchar_t* p);  // 0x005f8f80
   ~WStr_s005f_8fe0() {
-    if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin);
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
   }
 };
 }
@@ -318,7 +318,6 @@ struct IMgr {
   virtual void v17();
   virtual IRes* Lookup(unsigned a, int b);  // +0x48
 };
-IMgr* __cdecl GetManager();  // 0x0067dcd0
 struct cAssetMetadata_s005f_9920 {
   Key3* GetKey();                 // 0x005507c0
   unsigned long long* GetA();     // 0x005507a0
@@ -2726,7 +2725,7 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
     }
   }
   {
-    IMgr* mgr = GetManager();
+    IMgr* mgr = (IMgr*)SP::ResourceManager();
     IRes* res = mgr->Lookup(meta->GetKey()->b, -1);
     if (ok && res) {
       IObj* obj = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IObj(0, w, meta->GetKey(), 0, 0);

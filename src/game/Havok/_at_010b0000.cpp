@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "hkVector4.h"
 #include <math.h>
+void hkPoweredChain_CalculateVelocities(int*, int);  // 0x010adab0
 void _hkPoweredChain_RestoreVelocityValue(int, int, unsigned char const*, float*);  // 0x010aed40
 class hkVector8;
 struct hkPoweredChainSolverInfo;
@@ -367,7 +368,6 @@ struct hkPoweredChainSolverInfo {
     hkVector8* m_velocities;                            // +0x28 (numConstraints + 1 entries)
     hkVector8* m_rhs;                                   // +0x2c
 };
-extern "C" void hkPoweredChain_CalculateVelocities(hkPoweredChainSolverInfo* info, hkVector8* rhs);
 extern "C" void hkPoweredChain_OverwriteVelocityWithExplicitImpulse(int constraintIndex, int motorIndex,
                                                                     hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                                     hkVector8* rhs);

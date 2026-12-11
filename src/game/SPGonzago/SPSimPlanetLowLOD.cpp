@@ -38,6 +38,18 @@ extern "C" char g_1694bb4[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+void* FUN_010666a0();  // 0x010666a0
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+namespace SP { void* CastingManager(); }  // 0x00b3d480
+struct Quad16;
+Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 namespace SP { bool FUN_01044640(); }  // 0x01044640
 void TerraBlend(float*, float, float);  // 0x00fc20e0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -54,7 +66,6 @@ void*  __cdecl FUN_00b3d350(void);   // 0x00b3d350 SP::PlanetModel
 void*  __cdecl FUN_00b3d440(void);   // 0x00b3d440
 void   __cdecl FUN_00f929c0(int a, s32 b, s32 c, s32 d, void* e, void* f); // 0x00f929c0
 s32    __fastcall FUN_00b7e3e0(void* self, void* dummy, void* a); // 0x00b7e3e0 (thiscall)
-void*  __cdecl FUN_00feb9f0(void);   // 0x00feb9f0 SP::GetMissionManager
 void*  __cdecl FUN_01021260(void);   // 0x01021260
 void   __cdecl FUN_01041c50(void* a, u32 b, int c); // 0x01041c50
 void*  __cdecl FUN_00fc1fa0(int a);  // 0x00fc1fa0 SP::GetTerraformRadius
@@ -67,7 +78,6 @@ void*  __cdecl FUN_00b8de30(void* self); // 0x00b8de30 BioProtectorSort::operato
 void*  __cdecl FUN_00b1fdb0(void* self); // 0x00b1fdb0 cGameNounManager::GetAvatar
 void*  __cdecl FUN_00b3d2a0(void);   // 0x00b3d2a0 SP::StarManager
 void*  __cdecl FUN_00885c90(void* self); // 0x00885c90
-void   __cdecl FUN_00705250(void* dst, void* src, void* out); // 0x00705250 copy
 struct HtC { void DoFreeNodes(void* a, void* b); }; // FUN_007611f0 _ht_DoFreeNodes (thiscall)
 struct FindC { void* Find(void* key); };            // FUN_00c7eaf0 (thiscall, ecx=container)
 struct MMC { void* GetMissionList(); };             // FUN_00fedd50 (thiscall, ecx=mission manager)
@@ -75,7 +85,6 @@ struct MissionC { void* GetTargetPlanet(); };       // FUN_00970b30 (thiscall, e
 struct NukeC { void DoNukeSubtree(void* node); };   // FUN_009a9600 DoNukeSubtree (thiscall)
 struct GonzagoC { void Dtor(); };                   // FUN_00b638b0 ~cGonzagoTimer (thiscall)
 struct GameDataC { void Dtor(); };                  // FUN_00b184c0 ~cGameData (thiscall)
-void   __cdecl FUN_00571db0(void* a, void* b, void* c, void* d, void* e); // 0x00571db0 RemoveHandler
 struct AMdC { u8 F24(u32 key, void* out); };  // property-list vtable slot 0x24
 struct TuneC {
   float GetBullseyeTimeScale();
@@ -319,9 +328,7 @@ void*   TerraformingManager_00b3d430();
 void*   GetMissionManager_00feb9f0();
 int     WrapCubeFace_00684ca0(int, int*, int*, int*, int, int);
 float*  FUN_00684c50_00(float*, int, int*);
-void    ReadInt32_0093a780(void*, void*, int, int);
 int     ResourceMan_opne_005f78f0(int*, int*);
-void    RemoveHandler_00571db0(void*, void*, void*, void*, void*);
 void*   operator_new_array_011e073e(void*, int, int);
 void __stdcall vector_ctor_iterator_00401930(void*, unsigned, int, void*);
 float   GetTerraformRadius_00fc1fa0(int);
@@ -522,7 +529,6 @@ uint32_t       GetPlayerEmpireID();                          // 0x01021090
 struct cRelationshipManager_s00c8_30f0 {
     float RecordEvent(uint32_t politicalID, uint32_t otherID, uint32_t eventID, float scale);  // 0x00d06240
 };
-cRelationshipManager_s00c8_30f0* RelationshipManager();                 // 0x00b3d2c0
 namespace SP {
 SP::cSPUIEventLog* EventLog();                                   // 0x00b3d3e0
 }
@@ -531,7 +537,6 @@ struct cTutorial {
     void TerraformLevelChanged(int level, int oldLevel);     // 0x010681e0
     void Trigger(uint32_t id);                               // 0x0106dcd0
 };
-cTutorial* GetTutorial();                                    // 0x010666a0
 struct cTribe_s00c8_30f0 { void FUN_00fe5430(int a, int b); };          // 0x00fe5430
 struct cSpaceGame {
     void    FUN_01005180(int a);                             // 0x01005180
@@ -541,7 +546,6 @@ cSpaceGame* SpaceGameGet();                                  // 0x01002bd0
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 void FUN_00e39ab0(uint32_t key, cEmpire_s00c8_30f0* emp, Z3* d, Z3* c, uint32_t id, int zero, Z3* b, Z3* a);  // 0x00e39ab0
 struct cTimeline { void FUN_00acd4a0(); };                   // 0x00acd4a0
-cTimeline* FUN_00b3d480();                                   // 0x00b3d480
 struct ByteVector {                                          // eastl::vector, sp_vector_allocator
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -992,7 +996,7 @@ bool __cdecl FUN_00c7e9f0(void* io, void** out)
     void* a = ((void*(__thiscall*)(void*))(*(void***)io)[0x20 / 4])(io);
     void* b = ((void*(__thiscall*)(void*))(*(void***)a)[0x18 / 4])(a);
     int x;
-    ReadInt32_0093a780(b, &x, 1, 0);
+    EA::IO::ReadInt32(b, &x, 1, 0);
     *out = (void*)x;
     return true;
 }
@@ -1081,7 +1085,7 @@ void CS::FUN_00c7ecb0()
         void* a4 = h.mp44;
         void* a5 = h.mp48;
         h.mp38 = 0;
-        RemoveHandler_00571db0(p, a2, a3, a4, a5);
+        EA::Messaging::RemoveHandler(p, a2, a3, a4, a5);
     }
     h.mp4C = (void*)0;
     _ReadWriteBarrier();
@@ -1308,7 +1312,7 @@ extern "C" char g_1473368[];                                 // achievement/even
 // @ 0x00c7f390
 void __cdecl FUN_00c7f390(void)
 {
-  LodMissionList* list = ((LodMissionMgr*)FUN_00feb9f0())->FUN_00fedd50();
+  LodMissionList* list = ((LodMissionMgr*)SP::GetMissionManager())->FUN_00fedd50();
   s32 n = (s32)(list->mpEnd - list->mpBegin);
   for (s32 i = 0; i < n; i++) {
     LodMission* m = list->mpBegin[i];
@@ -1648,7 +1652,7 @@ void __fastcall FUN_00c7fdd0(void* self, void* dummy)
       void* c = *(void**)((char*)self + 0x44);
       void* d = *(void**)((char*)self + 0x48);
       *(void**)((char*)self + 0x38) = 0;
-      FUN_00571db0(h, a, b, c, d);
+      EA::Messaging::RemoveHandler(h, a, b, c, d);
     }
   }
   *(void**)((char*)self + 0x34) = (void*)0x13eb394;
@@ -1680,7 +1684,7 @@ void* __fastcall FUN_00c7ff60(void* self, void* dummy, void* p)
   u32 next = (u32)p + 0x10;
   u32 end = *(u32*)((char*)self + 4);
   if (next < end) {
-    FUN_00705250((void*)next, (void*)end, p);
+    copy_705250((void*)next, (void*)end, p);
   }
   *(u32*)((char*)self + 4) -= 0x10;
   return p;
@@ -2263,13 +2267,13 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
                 uint32_t pid = owner->mPoliticalID;
                 aiOwned = true;
                 if (level < mLastTerraformLevel)
-                    RelationshipManager()->RecordEvent(pid, GetPlayerEmpireID(), 0x526e531, 1.0f);
+                    ((cRelationshipManager_s00c8_30f0*)SP::RelationshipManager())->RecordEvent(pid, GetPlayerEmpireID(), 0x526e531, 1.0f);
                 else
-                    RelationshipManager()->RecordEvent(pid, GetPlayerEmpireID(), 0x526e535, 1.0f);
+                    ((cRelationshipManager_s00c8_30f0*)SP::RelationshipManager())->RecordEvent(pid, GetPlayerEmpireID(), 0x526e535, 1.0f);
             }
 
             if (isActive) {
-                GetTutorial()->TerraformLevelChanged(level, mLastTerraformLevel);
+                FUN_010666a0()->TerraformLevelChanged(level, mLastTerraformLevel);
                 if (level < mLastTerraformLevel)
                     RecordEvent2(0x5877dcf4, GetRecorderState());
                 else
@@ -2286,7 +2290,7 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
                         cTerrainSphere_s00c8_30f0* sphere = NounManager()->GetCurrentTerrainSphere();
                         if (sphere != 0 && !sphere->HasMusic(0x4d7f97a)) {
                             sphere->PlayMusic(0x4d7f97a);
-                            GetTutorial()->Trigger(0xb010e8b);
+                            FUN_010666a0()->Trigger(0xb010e8b);
                         }
                     }
                 }
@@ -2318,7 +2322,7 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
             if (destroyed) {
                 cEmpire_s00c8_30f0* owner = mpPlanet->GetOwner();
                 if (owner != 0 && owner != GetPlayerEmpire())
-                    RelationshipManager()->RecordEvent(owner->mPoliticalID, GetPlayerEmpireID(), 0x526e537, 1.0f);
+                    ((cRelationshipManager_s00c8_30f0*)SP::RelationshipManager())->RecordEvent(owner->mPoliticalID, GetPlayerEmpireID(), 0x526e537, 1.0f);
                 if (isActive)
                     EventLog()->PostFeedbackEvent(0x752e35a4, 0x131a9f54, 0, 0, 1, 0);
                 mExtinctionMap.clear();
@@ -2329,7 +2333,7 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
 
         if (level == 0) {
             if (isActive) {
-                FUN_00b3d480()->FUN_00acd4a0();
+                SP::CastingManager()->FUN_00acd4a0();
                 cGameNounManager_s00c8_30f0* nouns = NounManager();
                 GameDataPtrVector creatures(nouns->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0,
                                                                      FUN_00b1e500, 0x18c6d19)->mData, 0);

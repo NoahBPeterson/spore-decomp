@@ -36,6 +36,9 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+#include "SP/Accessor.h"
+namespace SP { struct PageUIEntry_s005c_2d30; }
+namespace SP { SP::PageUIEntry_s005c_2d30* uninitialized_copy_ptr(SP::PageUIEntry_s005c_2d30*, SP::PageUIEntry_s005c_2d30*, SP::PageUIEntry_s005c_2d30*); }  // 0x005c2ef0
 namespace EA { namespace UTFWin { class Image; } }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
@@ -453,7 +456,6 @@ class IPropertyManager {
 };
 }
 namespace SP {
-IPropertyManager* PropertyManager();
 }
 namespace SP {
 class cSPPalettePage_s005c_2d30 {
@@ -1615,7 +1617,6 @@ namespace SP {
 PageUIEntry_s005c_3cb0* copy_backward(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* resultEnd);           // 0x005c3680
 }
 namespace SP {
-PageUIEntry_s005c_3cb0* uninitialized_copy_ptr(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);     // 0x005c2ef0
 }
 namespace SP {
 PageUIEntry_s005c_3cb0* destroy_range(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);              // 0x00f9ae40 (cdecl)
@@ -2096,7 +2097,7 @@ void cSPPaletteCategoryUI_s005c_2d30::SetPackPaneVisible(bool visible)
 
 // @ 0x005c2ef0
 namespace SP {
-PageUIEntry_s005c_2d30* uninitialized_copy_ptr(PageUIEntry_s005c_2d30* first, PageUIEntry_s005c_2d30* last, PageUIEntry_s005c_2d30* result)
+PageUIEntry_s005c_2d30* SP::uninitialized_copy_ptr(PageUIEntry_s005c_2d30* first, PageUIEntry_s005c_2d30* last, PageUIEntry_s005c_2d30* result)
 {
   for (; first != last; ++first, ++result)
     ::new (result) PageUIEntry_s005c_2d30(*first);
@@ -2174,7 +2175,7 @@ void cSPPaletteCategoryUI_s005c_2d30::UpdatePreviewSwatch()
   float alpha1 = 1.0f;
   float alpha2 = 1.0f;
   EA::AutoRefCount<cPropertyList_s005c_2d30> list;
-  if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam()) && list) {
+  if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam()) && list) {
     GetPropFloat(list, 0x25e49bb, alpha1);
     GetPropFloat(list, 0x265fb07, alpha2);
   }
@@ -2285,7 +2286,7 @@ bool cSPPaletteCategoryUI_s005c_2d30::HandleMessage(uint32_t messageID, void* me
           if (page->GetItem(j) == item) {
             mSelectedItemID = item->mItemID;
             EA::AutoRefCount<cPropertyList_s005c_2d30> list;
-            if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam())) {
+            if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam())) {
               if (item->mItemType == 0xbd110a25) {
                 cSPColorRGB color1, color2;
                 GetPropertyAsColorRGB(list, 0x921a7b98, &color1);

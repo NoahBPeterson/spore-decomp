@@ -14,6 +14,8 @@
 #include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
 #include "EA/Swarm/tDecalType.h"
+struct cSPVector3;
+cSPVector3* normalized(cSPVector3*, cSPVector3 const&);  // 0x00539440
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
@@ -47,7 +49,6 @@ static inline Vec3 operator*(const Vec3& a, float s) {
 
 namespace EA {
 namespace Swarm {
-extern "C" Vec3* normalized(Vec3* out, const Vec3* in);  // 0x00539440
 }  // namespace Swarm
 }  // namespace EA
 

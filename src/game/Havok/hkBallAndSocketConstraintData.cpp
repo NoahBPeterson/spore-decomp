@@ -13,6 +13,7 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+void f010aa080(int, int*, int, int);  // 0x010aa080
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -25,8 +26,6 @@ extern const float hk_zero;                                    // 0x01485378
 // ---- items of slice s01091a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class hkConstraintQueryIn;
 class hkConstraintQueryOut;
-extern void hkBeginConstraints(const hkConstraintQueryIn &in,
-                               hkConstraintQueryOut &out, int n, int size);   // FUN_010aa080
 extern int vtbl_014a1aa8;
 extern int vtbl_013ef094;
 extern "C" double __cdecl fabs(double);
@@ -90,7 +89,6 @@ class hkConstraintQueryIn_s0109_8e50
     char    m_pad38[0x44 - 0x38];
     hkInt32 m_source;                       // +0x44
 };
-void hkBeginConstraints(const hkConstraintQueryIn_s0109_8e50& in, void* out, int a, int b);   // 0x010aa080
 void hkAddConstraint(const hkVector4& pivotA, const hkVector4& pivotB,
                      const hkConstraintQueryIn_s0109_8e50& in, void* out);                    // 0x010ab2d0
 class hkBallAndSocketConstraintData
@@ -149,6 +147,6 @@ void hkBallAndSocketConstraintData::buildJacobian(const hkConstraintQueryIn_s010
                   + m_pivotB.z * transformB->m_rotation[2].z + transformB->m_translation.z;
     pivotBWorld.w = 0.0f;
 
-    hkBeginConstraints(in, out, in.m_source, 8);
+    f010aa080(in, out, in.m_source, 8);
     hkAddConstraint(pivotAWorld, pivotBWorld, in, out);
 }

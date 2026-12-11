@@ -15,6 +15,7 @@
 #include "SP/cJob.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+bool SP_cAppSystem_CreateHTTPServer(unsigned int, wchar_t const*, IRef6**, IRef6**, unsigned int, unsigned int);  // 0x006b27f0
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
@@ -429,7 +430,6 @@ bool CreateDirectorySave(uint32_t root, const wchar_t* name, SaveObj6** out, uin
 bool CreateLocationSave(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key, uint32_t flag);   // 0x006b3430
 bool CreatePackageSave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out);   // 0x006b3240
 bool CreateServerCacheSave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out);   // 0x006b3050
-bool CreateGraphicsDir(uint32_t root, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a, uint32_t b);   // 0x006b27f0
 bool CreateGraphicsPackage(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2b30
 struct PropDesc6 { char pad[0x118]; int flag118; };
 struct PropListFn6 {
@@ -1185,7 +1185,7 @@ void SP_CreateDefaultSaveAreas()
   } else {
     if (g_serverMode6 == 0) {
       REL6(s);
-      ok = CreateGraphicsDir(0xa02151, L"GraphicsCache", &out.p, &out2.p, 0xb1e36ca3, 0x11ac1ac);
+      ok = SP_cAppSystem_CreateHTTPServer(0xa02151, L"GraphicsCache", &out.p, &out2.p, 0xb1e36ca3, 0x11ac1ac);
     } else if (g_appProps6->GetDescription(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
       REL6(s);
       ok = SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)g_dir13ec468, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);

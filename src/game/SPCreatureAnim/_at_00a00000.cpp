@@ -8,6 +8,9 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
+void UpdateGoalWeight(int, AnimGoal*);  // 0x009ff880
+namespace nSPCreatureAnim { struct RetailCreatureInstanceData; }
+void UpdateFootsteps(void*, nSPCreatureAnim::RetailCreatureInstanceData*);  // 0x009a6cc0
 struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void Stop(char, char);  // 0x00a00670
     void Reset();  // 0x00a00490
@@ -218,11 +221,9 @@ void  __cdecl FUN_009f9b40(void*);
 void  __cdecl FUN_009bcab0(void*, float, float);
 void  __cdecl FUN_009bd2b0(void*);
 void  __cdecl FUN_009bcc70(void*, float);
-void  __cdecl FUN_009a6cc0(uint, void*);
 void  __cdecl FUN_009bd6f0(void*);
 void  __cdecl FUN_009cb760(void*);
 void  __cdecl FUN_009a7f10(uint, void*, void*, uint, float);
-void  __cdecl FUN_009ff880(void*, void*);
 char  __cdecl FUN_009ffa00(void*, void*);
 // Recycled "Anim/aid" objects: [0] = begin, [1] = end of the pointer stack (empty: allocate a new one).
 uint* gAnimObjectFreeList;
@@ -598,7 +599,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
             }
             if ((mFlagFac || *(char*)((char*)cr + 0x2d5)) &&
                 *(char*)((char*)cr + 0x260) && (a7 & DAT_0166cbe8))
-                FUN_009a6cc0(a2, cr);
+                UpdateFootsteps(a2, cr);
             if (DAT_015509dc)
                 nSPCreatureAnim::BlendBodyPoses(a3, a4, cr, true);
             if (DAT_015509f4 && *(char*)((char*)cr + 0x168c))
@@ -673,7 +674,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     AnimCommand* nc = &mCommands[ni];
                     ((XC*)nc)->FUN_009ffb50(c);
                     c->mCb2a = 0;
-                    FUN_009ff880(c, nc);
+                    UpdateGoalWeight(c, nc);
                     uint k = 0;
                     uint* pp = mActive;
                     do {

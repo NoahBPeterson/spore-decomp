@@ -47,6 +47,12 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
+namespace SP { rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp(rw::math::fpu::QuaternionTemplate<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }  // 0x0069b600
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct Stimulus;
 struct StimulusTarget;
 struct VarSource;
@@ -146,7 +152,6 @@ namespace SP {
 float* Fun_b0fd00(void* out, const void* a, const void* b, float t);  // 0x00b0fd00 RotateTowards: cdecl, 4 args
 }
 namespace SP {
-void   QuaternionFromFacingAndUp(void* out, const void* facing, const void* up);  // 0x0069b600: cdecl
 }
 namespace SP {
 float* Fun_5b2500(const void* a, const void* b, const void* c, float t);          // 0x005b2500 Slerp: cdecl
@@ -603,7 +608,6 @@ struct cGameNounManager {
     IntVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint32_t id);
     IntVec* GetSomething();                       // 0x00ad49b0
 };
-cGameNounManager* NounManager_s00dc_3940();                  // 0x00b3d300
 struct BehaviorStimuli {
     void ClearAll(int a, int b);                  // 0x00bc98f0
     int PlayIdleAnimation(int a, int b);          // 0x00bc96a0
@@ -637,7 +641,6 @@ void F_00acdff0();                                 // 0x00acdff0
 void F_00dc3250();                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
-void*  SP_SpaceGameGet();                                          // 0x01002bd0
 int    FUN_00c38b00(void* self);                                   // 0x00c38b00
 int    FUN_00c38b80(void* self);                                   // 0x00c38b80
 void*  FUN_010212a0();                                             // 0x010212a0
@@ -650,7 +653,6 @@ struct PlanetModel_s00dc_3940 {
     void ToGround(Vec3f* out);                                     // 0x00b81720
     Vec3f* MakeRandomWorldPosition(Vec3f* out, const Vec3f* p, float a, float b); // 0x00b81780
 };
-PlanetModel_s00dc_3940* SP_PlanetModel();                                     // 0x00b3d350
 struct RandLCG {
     double RandomDoubleUniform();                 // 0x009360d0
     uint32_t RandomUint32Uniform(uint32_t n);     // 0x00a68fb0
@@ -659,7 +661,6 @@ struct SpaceGame { void* GetAvatar(); };                           // 0x00b1fdb0
 struct Avatar { void Notify(int id); };                            // 0x00ff8300
 struct Empire { char IsHostileToPlayer(); };                       // 0x00c309e0
 struct StarManager { Empire* GetEmpireByID(int id); };             // 0x00ba9370
-StarManager* SP_StarManager();                                     // 0x00b3d2a0
 // ---- items of slice s00dc3940 end
 
 // ---- items of slice s00dc48e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -669,8 +670,6 @@ extern uint8_t DAT_01654c10;   // 0x01654c10
 uint8_t gSpecialModeInitDone;
 uint8_t gDefaultModeInitDone;
 static const float DAT_01470f1c = 2.0f;   // 0x01470f1c
-extern void* SP_GetCivModeStrategy();            // 0xcf74c0
-extern void* GetTriggerMgr();                    // 0xb3d4d0
 extern void* FUN_00d99420(void* a, int b);       // 0xd99420
 #pragma pack(push,1)
 #pragma pack(pop)
@@ -1351,7 +1350,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
     float fa = 1.0f / (float)sqrt((double)(f58b * f58b + (f88b * f88b + f84b * f84b)) + 1e-08);
     float N3[3] = {fa * f58b, fa * f88b, fa * f84b};
     float Q[4];
-    QuaternionFromFacingAndUp(Q, F, N3);
+    SP::QuaternionFromFacingAndUp(Q, F, N3);
     float* pq = Fun_5b2500(N3, orient, Q, rate3);
     float q0 = pq[0], q1 = pq[1], q2 = pq[2], q3 = pq[3];
     orient[0] = q0;
@@ -1500,7 +1499,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
 {
     void* self = owner;
     out[4] = kRingWeightA;
-    cGameNounManager* nm = NounManager_s00dc_3940();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
@@ -1562,9 +1561,9 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
     if (((char(__thiscall*)(void*, void*, int))VFN(o, 0x1c))(
             o, (void*)((char*)self + 0x780), 0) == 0)
         return 1;
-    void* av = ((SpaceGame*)SP_SpaceGameGet())->GetAvatar();
+    void* av = ((SpaceGame*)SP::SpaceGameGet())->GetAvatar();
     ((Avatar*)av)->Notify(0x638207a);
-    IntVec* vec = NounManager_s00dc_3940()->GetSomething();
+    IntVec* vec = ((cGameNounManager*)SP::NounManager())->GetSomething();
     int** p = vec->mData.mpBegin;
     int** end = vec->mData.mpEnd;
     for (; p != end; ++p) {
@@ -1607,7 +1606,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     float nx = pos[0] * inv;
     float ny = pos[1] * inv;
     float nz = pos[2] * inv;
-    cGameNounManager* nm = NounManager_s00dc_3940();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
@@ -1640,7 +1639,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
 // @ 0x00dc3e10
 double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 {
-    cGameNounManager* nm = NounManager_s00dc_3940();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                         (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     NounVec& v = vec->mData;
@@ -1663,7 +1662,7 @@ double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 // @ 0x00dc3eb0
 double __cdecl FUN_00dc3eb0()
 {
-    cGameNounManager* nm = NounManager_s00dc_3940();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                         (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
@@ -1679,7 +1678,7 @@ double __cdecl FUN_00dc3eb0()
 // @ 0x00dc3f10
 double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
-    cGameNounManager* nm = NounManager_s00dc_3940();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                         (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
@@ -1731,7 +1730,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
 {
     if (FUN_00c38b80(self) != 0)
         return 0.0;
-    cGameNounManager* nm = NounManager_s00dc_3940();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     IntVec* list = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                          (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
@@ -1798,9 +1797,9 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
 // @ 0x00dc43a0
 double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
 {
-    Empire* e = SP_StarManager()->GetEmpireByID(VC0(self, 0x4c));
+    Empire* e = ((StarManager*)SP::StarManager())->GetEmpireByID(VC0(self, 0x4c));
     if (e != 0 && e->IsHostileToPlayer()) {
-        cGameNounManager* nm = NounManager_s00dc_3940();
+        cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
         IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                        (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
         NounVec& v = vec->mData;
@@ -1824,11 +1823,11 @@ double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
 char __cdecl FUN_00dc4460(void* self)
 {
     if (B(self, 0x74c) != 0) {
-        PlanetModel_s00dc_3940* pm = SP_PlanetModel();
+        PlanetModel_s00dc_3940* pm = SP::PlanetModel();
         Vec3f pos;
         pm->ToGround(&pos);
         if (D(self, 0x714) == 6) {
-            cGameNounManager* nm = NounManager_s00dc_3940();
+            cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
             IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                            (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
@@ -1980,7 +1979,7 @@ char FUN_00dc4940(Obj* self)
 // @ 0x00dc4990
 char FUN_00dc4990(Obj* self)
 {
-    CivMode* mode = (CivMode*)SP_GetCivModeStrategy();
+    CivMode* mode = (CivMode*)SP::CivModeStrategy();
     if (mode->IsCivTriggerActive())
         return 1;
     self->Caa900();
@@ -2057,7 +2056,7 @@ char FUN_00dc4ae0(Obj* self)
 // @ 0x00dc4b00
 float FUN_00dc4b00(void)
 {
-    TriggerMgr* t = (TriggerMgr*)GetTriggerMgr();
+    TriggerMgr* t = (TriggerMgr*)SP::TribeRelationshipManager();
     if (t->mState2c == 2 && t->mByte28 == 0)
         return 1.0f;
     return 0.0f;
@@ -2074,7 +2073,7 @@ char FUN_00dc4b20(Obj* self)
 // @ 0x00dc4b50
 char FUN_00dc4b50(void)
 {
-    TriggerMgr* t = (TriggerMgr*)GetTriggerMgr();
+    TriggerMgr* t = (TriggerMgr*)SP::TribeRelationshipManager();
     if (t->mState2c == 2 && t->mByte28 == 0)
         return 1;
     return 0;

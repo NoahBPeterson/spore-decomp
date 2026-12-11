@@ -13,6 +13,11 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
@@ -197,7 +202,7 @@ public:
 namespace SP {
 }
 namespace SP {
-    void  *GonzagoModelWorld(void);      // 0x00b3d520
+    void  *SP::GonzagoModelWorld(void);      // 0x00b3d520
 }
 struct SP_ToolDesc {
     u32 id;
@@ -372,9 +377,7 @@ class cBabySackView : public cTribeToolView_s00e9_2ca0 {
 public:
     void HandleSimulationUpdate(int a, int b);           // 0x00e939c0
 };
-void*    GonzagoModelWorld(void* key);                // 0x00b3d520
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
-float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
 float    bfc490(void* p);                             // 0x00bfc490
 float    c104bdb0();                                  // 0x0104bdb0
 float    ce6920();                                    // 0x00ce6920
@@ -427,7 +430,7 @@ void SP::cTribeToolView::UpdateModel(void)
 
     cModel *pModel = &pTool->mModel;
     pModel->SetDesc(&desc);
-    pModel->SetWorld(GonzagoModelWorld());
+    pModel->SetWorld(SP::GonzagoModelWorld());
 
     if (pModel->GetOwner() != 0) {
         cModelOwner *pOwner = (cModelOwner *)pModel->GetOwner();
@@ -480,7 +483,7 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
         model = (void*)VC1(void*, view->mpObject, 0x98, void*, &view->mColor);
     else
         model = (char*)view + 0x24;
-    view->v28(GonzagoModelWorld(model));
+    view->v28(SP::GonzagoModelWorld(model));
 
     if (view->GetModel() != 0) {
         void* o = view->GetModel();

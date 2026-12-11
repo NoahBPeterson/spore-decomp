@@ -20,6 +20,16 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int);  // 0x00808ad0
+float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
+void FUN_00e0af90(IWin*);  // 0x00e0af90
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+void Fn00957c20(int, int);  // 0x00957c20
+class cSPUILayout;
+char SetWindowImageFromLayout(UIWindowInterface*, cSPUILayout*, int, int);  // 0x00806a60
+namespace SP { class cTerrainSphere; }
+namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }  // 0x00f48aa0
 namespace EA { namespace UTFWin { class IRenderable; } }
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void AddRenderable(EA::UTFWin::IRenderable*);  // 0x0095bbc0
@@ -214,8 +224,6 @@ struct cPaletteGrid2 {
     IWin* mTarget;          // +0x20c
 };
 __int64 __fastcall FUN_0093a3a0(void* ecx_this);
-void*  __cdecl FUN_0067dd50();
-float* __cdecl SPUIHelpers_GetBoundingScreenRect(float* out, IWin* win, char flag);
 static float FUN_00e0af90_clamp(float v)
 {
     if (v < -1.0f)
@@ -228,7 +236,6 @@ static float FUN_00e0af90_clamp(float v)
 
 // ---- items of slice s00e0b350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_00806370(void* p);                       // 0x00806370
-void  __cdecl FUN_00806a60(void* a, void* b, int c, int d); // 0x00806a60
 float* __cdecl FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6);
 float* __cdecl FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7);
 float* __cdecl FUN_00e0b580b(void* out, void* in);          // 0x00e0b580 (2-arg view)
@@ -709,15 +716,11 @@ void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
-DistGrid*   __cdecl DebugDrawGrid();                 // 0xf48aa0
-const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
-void        __cdecl FUN_00957c20(Image* img, int a);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
 void        __cdecl FUN_00e0cba0(const float* a, const void* b, int c, int d, const float* e);
 void        __cdecl FUN_00e0c820(const float* a, const void* b, int c, int d, const float* e, float f, bool g);
 const float* __cdecl FUN_00e0b580(void* out, int a, const Vector3* v, const float* b, const float* c, float f, int g);
 IRef0*      __cdecl GetImageFromLayout(Layout* l, unsigned id);   // 0x8061c0
-void        __cdecl SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a);   // 0x808ad0
 void*       __cdecl FUN_009512c0();
 void*       __cdecl memset(void* p, int v, unsigned n);
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
@@ -1728,7 +1731,6 @@ struct cDataArray {
 };
 cDataInfo* lower_bound_DataInfo(cDataInfo* first, cDataInfo* last,
                                 const uint32_t& value, unsigned char cmp);  // 0x00e0e9f0
-void RebuildBaseWindow(IWindow_s00e1_0e30* window);                        // 0x00e0af90
 extern cDataArray gDataMap;                                     // 0x016a204c
 static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& key)
 {
@@ -2053,7 +2055,7 @@ void UpdatePallete(unsigned int * buf, int count, unsigned int colA, unsigned in
 // @ 0x00e0af90
 void __cdecl FUN_00e0af90(IWin* win)
 {
-    float* src = (float*)((IWin*)FUN_0067dd50())->v1C();
+    float* src = (float*)((IWin*)SP::Renderer())->v1C();
     float m[8];
     float* d = m;
     int n = 8;
@@ -2326,7 +2328,7 @@ void cSPUIMinimapWin::FUN_00e0be50()
     }
     VT_7C(mpField98C, 0x10, 1);
     VT_7C(mpField98C, 1, 0);
-    FUN_00806a60(mpField98C, mpField258, 0x24a451fc, -1);
+    SetWindowImageFromLayout(mpField98C, mpField258, 0x24a451fc, -1);
     void* r = VT_A8(mpField98C);
     if (r) {
         float pos[2];
@@ -2830,7 +2832,7 @@ void MinimapWin::Update()
         TexObj* tex = GetTexFactory()->Create(n, 0x80, 1, 0x18, 0x15, 0);
         Image* img = new("UI/MiniMapCivTexture", 0, 0, 0, 0) Image(tex);
         mImage = img;
-        FUN_00957c20(img, 1);
+        Fn00957c20(img, 1);
         if (!(tex->flags & 1))
             GetTexFactory()->Register(tex);
         IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
@@ -2868,7 +2870,7 @@ void MinimapWin::Update()
         return;
     if (PlanetModel()->f24 == 0)
         return;
-    GridSub* gs = DebugDrawGrid()->f3();
+    GridSub* gs = ((DistGrid*)SP::ActiveTerrainSphere())->f3();
     unsigned flags = m35c;
     enum { kUndecided, kRefresh, kScroll } path = kUndecided;
     if (flags & 4) {
@@ -2929,7 +2931,7 @@ void MinimapWin::Update()
             Planet* pl = GetActivePlanet();
             int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
-            const float* fp = DebugDrawGrid()->f51();
+            const float* fp = ((DistGrid*)SP::ActiveTerrainSphere())->f51();
             int r = FtoI(fp[0] * g_13f2100);
             int g = FtoI(fp[1] * g_13f2100);
             int b = FtoI(fp[2] * g_13f2100);
@@ -2938,7 +2940,7 @@ void MinimapWin::Update()
             if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
-                const float* fp2 = DebugDrawGrid()->f52();
+                const float* fp2 = ((DistGrid*)SP::ActiveTerrainSphere())->f52();
                 int r2 = FtoI(fp2[0] * g_13f2100);
                 int g2 = FtoI(fp2[1] * g_13f2100);
                 int b2 = FtoI(fp2[2] * g_13f2100);
@@ -3199,7 +3201,7 @@ bool MinimapWin::Init()
                 srv->Register(handler, *(const unsigned*)((const char*)g_147f678 + i));
         }
     }
-    SetWindowSPMaterial(sub, g_147fb4c, 0);
+    SPUIHelpers_SetWindowSPMaterial(sub, g_147fb4c, 0);
     sub->f31(0x400, 1);
     MinimapCamera* cam = new(4, g_147fb38, FUN_009512c0()) MinimapCamera();
     cam->SetOwner(this);
@@ -3774,7 +3776,7 @@ cDataValue& cDataArray::FindOrInsert(uint32_t key)
 // @ 0x00e119c0
 bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30* ctx)
 {
-    RebuildBaseWindow(this ? &mWindow : 0);
+    FUN_00e0af90(this ? &mWindow : 0);
     EA::UTFWin::Draw2D_s00e1_0e30* draw = ctx->Begin2D(0);
     if (mpTexture) {
         draw->DrawImage(Math::Rectangle_s00e1_0e30(0.0f, 0.0f,

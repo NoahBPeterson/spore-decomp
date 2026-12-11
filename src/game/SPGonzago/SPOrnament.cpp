@@ -48,6 +48,10 @@ extern "C" char g_146c56c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace SP { struct cMWModel_s005f_4310; }
+namespace SP { EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs(EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*); }  // 0x005f4e10
 namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
@@ -634,7 +638,6 @@ extern const float kOneHalf;      // 0x01471064
 struct Vec3_s00c8_db30 { float x, y, z; };
 namespace EA {
 namespace IO {
-bool ReadInt32(void* pStream, void* pData, unsigned int uCount, int nFlags);
 }
 }
 struct IOObject {
@@ -781,7 +784,6 @@ struct MWModelSlot {                                // a counted-reference slot 
     MWModel* mpModel;
     MWModelSlot& Assign(MWModel* pModel);           // 0x00478db0 (thiscall, ret 4)
 };
-void*   CopyRefs(void* pFirst, void* pLast, void* pOut); // 0x005f4e10 (eastl copy_impl::do_copy)
 extern const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
@@ -1291,7 +1293,7 @@ void __fastcall TP_RemoveOwner(TotemPole* pSelf)
 {
     MWModel** pBegin = pSelf->mModels.mBegin;
     MWModel** pEnd = pSelf->mModels.mEnd;
-    MWModel** pNewEnd = (MWModel**)CopyRefs(pEnd, pEnd, pBegin);
+    MWModel** pNewEnd = (MWModel**)SP::copy_refs(pEnd, pEnd, pBegin);
     pSelf->mModels.DestroyValues(pNewEnd, pSelf->mModels.mEnd);
     unsigned int nCount = (unsigned int)(pEnd - pBegin);
     pSelf->mModels.mEnd -= nCount;
@@ -1337,7 +1339,7 @@ void __fastcall TP_ResetModels(SpatialBody* pSelf)
     {
         MWModel** pB = pList->mBegin;
         MWModel** pE = pList->mEnd;
-        MWModel** pW = (MWModel**)CopyRefs(pE, pE, pB);
+        MWModel** pW = (MWModel**)SP::copy_refs(pE, pE, pB);
         pList->DestroyValues(pW, pList->mEnd);
         pList->mEnd = (MWModel**)((char*)pList->mEnd + ((char*)pB - (char*)pE));
     }

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+int FUN_01132fb0(int, int, int, int, int, int);  // 0x01132fb0
 int FUN_01132fe0(unsigned char*);  // 0x01132fe0
 namespace rw { namespace audio { namespace core { int SndStream_destroy(int); } } }  // 0x01132a10
 
@@ -55,7 +56,6 @@ struct ReleaseIface {
   virtual void Release(void* p, int v);
 };
 int  FUN_01133020(int a, int b);                    // 0x01133020
-int  FUN_01132fb0(void* stream, void* params, int a, int b, void* buf, int c); // 0x01132fb0
 int  FUN_01132f90(int handle, int flag, int request); // 0x01132f90
 // ---- items of slice s00fc7430 end
 

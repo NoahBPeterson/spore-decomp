@@ -10,7 +10,6 @@ extern "C" char g_1579ed8[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_0102f810();               // SP::GetSpaceEconomyTuning()
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -34,6 +33,8 @@ extern "C" void* __cdecl FUN_0102f810();               // SP::GetSpaceEconomyTun
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { void* GetSpaceEconomyTuning(); }  // 0x0102f810
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)
@@ -109,7 +110,6 @@ struct GameData  { int GetFieldValues(void* host); };// 0xb18420 (ret 4)
 
 // ---- items of slice s00ff4120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
-void* SP_SpaceGameGet();      // 0x01002bd0
 void* SP_GetUFOSimulator();   // 0x00ffbe50
 void* EA_COM_interface_cast(void* p);            // 0x00c87070
 void  FUN_0062ffd0(void* a, void* b, void* c);   // 0x0062ffd0 eastl copy_impl::do_copy
@@ -456,7 +456,7 @@ void __fastcall FUN_00ff3b70(Inv* ecx_this)
 {
     ecx_this->BaseFunc54h();
     void** pVtbl = *(void***)ecx_this;
-    Tuning* t = (Tuning*)FUN_0102f810();
+    Tuning* t = (Tuning*)SP::GetSpaceEconomyTuning();
     int max = t->GetMaxCargo();
     ((void(__thiscall*)(void*, int))pVtbl[0x58 / 4])(ecx_this, max);
 }
@@ -821,7 +821,7 @@ void cSPPlayerInventory::FUN_00ff45e0(cFillEntry* entry)
         g_16e0d08->m14 = local;
         ((cEventLog*)SP::EventLog())->PostFeedbackEvent(0x15e1a624, 0x131a9f54, 0, 0, 1, 0);
     }
-    cVec* vec = (cVec*)((cSimGame*)SP_SpaceGameGet())->FUN_01005180(0xf);
+    cVec* vec = (cVec*)((cSimGame*)SP::SpaceGameGet())->FUN_01005180(0xf);
     vec->resize(9);
     vec->mpElems->m1c = (u32)entry->m0;
     vec->mpElems->m20 = 0;

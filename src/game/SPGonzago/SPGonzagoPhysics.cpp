@@ -6,6 +6,8 @@
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
 #include <math.h>
+struct Matrix3;
+void Matrix3_Abs(Matrix3 const&, Matrix3&);  // 0x0040a0f0
 #pragma intrinsic(fabs)
 
 // ---- items of slice s004098a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -59,8 +61,6 @@ struct Transform {
 };
 struct Matrix3Raw { float f[9]; };
 Vector3 operator*(const Vec3Data& v, const Matrix3Raw& m);   // 0x0041DAF0
-void Matrix3_Abs(const Matrix3& in, Matrix3Raw& out);       // 0x0040A0F0 (same function, raw destination)
-void Matrix3_Abs(const Matrix3& in, Matrix3& out);          // 0x0040A0F0
 // ---- items of slice s004098a0 end
 
 // ---- items of slice s00565760 begin (TODO(rewrite): local stubs, replace by canonical classes)

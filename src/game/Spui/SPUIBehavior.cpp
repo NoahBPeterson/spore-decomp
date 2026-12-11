@@ -24,6 +24,8 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::UTFWin::IWindow;
@@ -210,7 +212,6 @@ struct IBehaviorBroadcastServer {
   bool Add(void* msgKey, void* data, char flag);   // 0x007fa390
 };
 
-extern "C" IMsgServerDispatch* __cdecl EA_Messaging_GetServer();
 extern "C" void __cdecl PropValF(void*);  // 0x00e4a9c0
 
 // ---- cSPUIBehaviorTimeFunction (exact retail layout matching cSPUIBehaviorTimeFunction.h, 0x48 bytes)
@@ -982,7 +983,6 @@ struct PluginWinProc {
 void* gBehaviorEventGlobal = 0;
 
 BehaviorGlobalSingleton* GetBehaviorGlobalSingleton();             // 0x007f93e0
-EA::Messaging::Server* GetMessagingServer();                       // 0x00883860
 void SetMessagingServer(EA::Messaging::Server* s);                 // 0x00883870
 void* GetBehaviorProcProxy(void* eventBase);                       // 0x007fa750
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
@@ -1402,7 +1402,7 @@ bool IBehaviorBroadcastServer::Add(void* msgKey, void* data, char flag)
 {
   uint32_t msg = (uint32_t)msgKey;
   if (msg < 0x1d) {
-    IMsgServerDispatch* srv = EA_Messaging_GetServer();
+    IMsgServerDispatch* srv = (IMsgServerDispatch*)EA::Messaging::GetServer();
     if (flag == '\0')
       srv->PostDeferred(msg, data, 0, 0);
     else
@@ -1419,7 +1419,7 @@ bool IBehaviorBroadcastServer::Add(void* msgKey, void* data, char flag)
   if (!special)
     return true;
   PropValF(data);
-  IMsgServerDispatch* srv = EA_Messaging_GetServer();
+  IMsgServerDispatch* srv = (IMsgServerDispatch*)EA::Messaging::GetServer();
   if (flag == '\0')
     srv->PostDeferred(msg, data, 0, 0);
   else
@@ -1855,7 +1855,7 @@ void ShutdownBehaviorWorld(IWorldHost* host)
   if (sBehaviorSystemInitialized) {
     IModelWorld* modelWorld = host->GetWorld();
     modelWorld->SetCurrent(sPrevBehaviorWorld);
-    EA::Messaging::Server* server = GetMessagingServer();
+    EA::Messaging::Server* server = EA::Messaging::GetServer();
     SetMessagingServer(0);
     server->Shutdown();
     delete server;
@@ -2240,7 +2240,7 @@ bool EventDispatchHandler::HandleProcessQueue(int msg, void* arg)
 {
   BaseHandle(msg, arg);
   if (msg == 0xc) {
-    GetMessagingServer()->ProcessQueue();
+    EA::Messaging::GetServer()->ProcessQueue();
   }
   return false;
 }

@@ -16,6 +16,10 @@ extern "C" char g_13ebcdc[];
 #include <float.h>
 #include <new>
 #include <intrin.h>
+void DestroyIndexBufferEntry(void*);  // 0x00762a30
+void DestroyVertexBufferEntry(void*);  // 0x00762a00
+namespace SP { class cSPEditorAnimatedEventInfo_s0059_b4b0; }
+void __stdcall ReleaseAutoRefRange(EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedEventInfo_s0059_b4b0>*, EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedEventInfo_s0059_b4b0>*);  // 0x0059c410
 struct RefPtr;
 RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*);  // 0x006df700
 
@@ -24,12 +28,9 @@ const unsigned kDestroyFreeThis = 1;
 
 // Unnamed retail callees (address in the comment).
 void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
-void  __cdecl FUN_00762a00(int a);                                 // 0x00762a00
-void  __cdecl FUN_00762a30(int a);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
 void* __cdecl operator_new(unsigned size, int align, int flags, const char* name,
                            int a, int b, int c, int d);           // 0x00f473d0
-void  __stdcall FUN_0059c410(void* a, void* b);                    // 0x0059c410 ReleaseAutoRefRange
 
 struct SpCellRecord {
     struct Vec4 {
@@ -297,12 +298,12 @@ void cCellList::Clear()
 
     n = (int)((char*)v068.end - (char*)v068.begin) >> 2;
     for (int i = 0; i < n; i++)
-        FUN_00762a00(*(int*)(v068.begin + i * 4));
+        DestroyVertexBufferEntry(*(int*)(v068.begin + i * 4));
     ErasePtrRange(v068);
 
     n = (int)((char*)v040.end - (char*)v040.begin) >> 2;
     for (int i = 0; i < n; i++)
-        FUN_00762a30(*(int*)(v040.begin + i * 4));
+        DestroyIndexBufferEntry(*(int*)(v040.begin + i * 4));
     ErasePtrRange(v040);
 
     n = (int)((char*)v090.end - (char*)v090.begin) >> 2;
@@ -317,7 +318,7 @@ void cCellList::Clear()
         int* first = (int*)v0f4.begin;
         int* last  = (int*)v0f4.end;
         void* range = CopyRefPtr((RefPtr*)last, (RefPtr*)last, (RefPtr*)first);
-        FUN_0059c410(range, v0f4.end);
+        ReleaseAutoRefRange(range, v0f4.end);
         v0f4.end = (char*)((int*)v0f4.end - (last - first));
     }
 

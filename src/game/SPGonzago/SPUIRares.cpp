@@ -10,6 +10,10 @@
 #include "Spui/SPUIHelpers.h"
 #include <math.h>
 #include <intrin.h>
+#include "SP/GonzagoSystems.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_006628d0();  // 0x006628d0
 };
@@ -49,9 +53,7 @@ public:
     virtual void v08();          // +0x08
     virtual void v0c();          // +0x0c
 };
-void*  FUN_00b3d3f0();
 void*  PropertyManager_67de30();
-void   RemoveHandler_571db0(void*, void*, void*, void*, void*);
 void   KillSetiEffects_435ed0(void* a, int id);
 void*  GetSystemAT_a206f0();
 class cString12;
@@ -351,7 +353,7 @@ cEmpire::~cEmpire()
         void* c = (void*)mC8;
         void* d = (void*)mCC;
         mpMsgServer = 0;
-        RemoveHandler_571db0(srv, a, b, c, d);
+        EA::Messaging::RemoveHandler(srv, a, b, c, d);
     }
     if (mpSFV != 0)
         ((RefObj*)mpSFV)->Release();
@@ -493,7 +495,7 @@ bool cEmpireB::DefineLeftScroll_01064f00(int id, void* ev)
                 sys = ((TcRp)VTS(sys, 0x20))(sys);
             KillSetiEffects_435ed0(sys, 0x806318da);
             empireFromB(this)->PopulateLeft_01064b60();
-            void* sim = FUN_00b3d3f0();
+            void* sim = SP::MissionUI();
             ((VecHolder*)((SimSlot*)sim)->mpE30)->remove_head(v);
         }
     }

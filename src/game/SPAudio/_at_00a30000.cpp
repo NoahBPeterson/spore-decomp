@@ -22,6 +22,12 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_bang(EA::Audio::Eapd::t_outlet*); } } }  // 0x00a49da0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     bool GetMaxInput(float*);  // 0x00a1a1a0
     bool GetMinInput(float*);  // 0x00a1a1c0
@@ -452,7 +458,6 @@ void WriteUint32(IWriter* pWriter, const void* pValue, int32_t nCount, int32_t n
 }
 namespace EA {
 namespace IO {
-void ReadInt32(IReader* pReader, void* pValue, int32_t nCount, int32_t nFlags);           // 0x0093a780
 }
 }
 struct cMapDescription {
@@ -724,14 +729,12 @@ void  __cdecl outlet_list(void* o, int a, int b, int n, void* list);            
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  __cdecl outlet_bang(void* o);                                                  // 0x00a49da0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  __cdecl outlet_float(void* o, float f);                                        // 0x00a49570
 }
 }
 }

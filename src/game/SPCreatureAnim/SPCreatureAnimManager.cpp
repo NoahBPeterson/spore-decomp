@@ -46,6 +46,10 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+Rec* FUN_00a096e0(Rec*, Rec*, Rec*);  // 0x00a096e0
+void FUN_00a095a0(Rec*, Rec*, Rec const*);  // 0x00a095a0
+AnimGoal* GetCurrentGoal(QueuedBlender*);  // 0x009ff750
+AnimGoal* FindGoalByHandle(QueuedBlender*, unsigned int);  // 0x009ff6f0
 namespace eastl { struct rbtree_node_base; }
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -238,7 +242,6 @@ public:
 extern "C" int   __cdecl    qb_free_slot(anim_qb* qb);
 extern "C" char  __cdecl    qb_find2(anim_qb* qb, anim_query* q);
 extern "C" void  __cdecl    qb_add(anim_qb* qb, anim_query* q, int a, int b);
-extern "C" anim_query* __cdecl qb_get(anim_qb* qb, int id);
 extern "C" void  __cdecl    qb_get2(anim_query** out, anim_qb* qb, int id);
 extern "C" void  __cdecl    f_99e110(float a, void* b, RefObj* c, int d, int e, int f);
 // ---- items of slice s00a01810 end
@@ -254,8 +257,6 @@ extern float g_flt_01551a84;
 // ---- items of slice s00a02da0 end
 
 // ---- items of slice s00a03da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_009ff750(void* mgr);                            // 0x9ff750
-extern "C" void* FUN_009ff6f0(void* mgr, int id);                    // 0x9ff6f0
 extern "C" int   FUN_0099d0b0(void* a, void* b, void* c, void* d);   // 0x99d0b0
 extern "C" __declspec(dllimport) double modf(double x, double* iptr);  // msvcr90!modf
 extern "C" float* FUN_009a46a0(float* out, const float* quat);       // 0x9a46a0
@@ -2124,7 +2125,6 @@ void  __cdecl FUN_009a2cc0(uint, uint);
 // ---- items of slice s00a027a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool   __stdcall IsOrientIdleAnim(uint32 id);                 // 0x00a027a0 (SP::cAnimatingCreature::IsOrientIdleAnim; called without a creature here)
 void*  __cdecl   FindSlot(void* table, uint32 v);             // 0x009ff6f0
-void*  __cdecl   RootSlot(void* table);                       // 0x009ff750
 bool   __cdecl   QuerySlotA(void* table, int v, int flags);   // 0x009ff7c0
 int    __cdecl   QuerySlotB(void* table, int v);              // 0x009ff7a0
 void   __cdecl   BigForward(int, int, int, int, int, int);    // 0x009b2340
@@ -2313,8 +2313,6 @@ struct var_t {
     void Destruct(bool b);           // 0x0093db80 (EA::Variant::Destruct, ret 4)
 };
 void   FUN_009bd340(RigidBody* o);                              // 0x009bd340
-AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x009ff750
-AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 void   FUN_009edb70(Vector4* out, const float* a, const float* b, uint32_t p4, uint32_t p5); // 0x009edb70
 bool   SP_GetPropertyAsUint32Array(void* a, uint32_t k, uint32_t** out, uint32_t* count); // 0x006a0840
 void   FUN_00a02d80(void* p);                                   // 0x00a02d80
@@ -3230,8 +3228,6 @@ inline void __forceinline RecCloneInline(Rec_s00a0_bcf0* dst, const Rec_s00a0_bc
 }
 Rec_s00a0_bcf0* __cdecl FUN_00a095f0(Rec_s00a0_bcf0* first, Rec_s00a0_bcf0* last, Rec_s00a0_bcf0* dst);        // 0x00a095f0
 Rec_s00a0_bcf0* __cdecl FUN_00a09630(Rec_s00a0_bcf0* first, Rec_s00a0_bcf0* last, Rec_s00a0_bcf0* dst);        // 0x00a09630
-Rec_s00a0_bcf0* __cdecl FUN_00a096e0(Rec_s00a0_bcf0* first, Rec_s00a0_bcf0* last, Rec_s00a0_bcf0* dst);        // 0x00a096e0
-void __cdecl FUN_00a095a0(Rec_s00a0_bcf0* dst, Rec_s00a0_bcf0* last, const Rec_s00a0_bcf0* value);  // 0x00a095a0
 void __cdecl FUN_00a09cc0(Rec_s00a0_bcf0* p, uint n, const Rec_s00a0_bcf0& a);           // 0x00a09cc0
 struct CursorRec { Rec_s00a0_bcf0* p; };
 CursorRec* __cdecl FUN_00a09560(CursorRec* out, Rec_s00a0_bcf0* first, Rec_s00a0_bcf0* last, Rec_s00a0_bcf0* init); // 0x00a09560
@@ -4200,7 +4196,7 @@ void anim_qb::UpdateQuery(uint32_t queryHandle, float deltaTime)
 // @ 0x00a01f10
 void anim_qb::Foo(int a, int b)
 {
-    anim_query* q = qb_get(this, a);
+    anim_query* q = (anim_query*)FindGoalByHandle((QueuedBlender*)this, a);
     if (q)
         Ret(q, b);
 }
@@ -4328,7 +4324,7 @@ void anim_qb::Update(float dt, bool b, int a, int c)
 // @ 0x00a02440
 bool anim_qb::Bar(int param)
 {
-    anim_query* q = qb_get(this, param);
+    anim_query* q = (anim_query*)FindGoalByHandle((QueuedBlender*)this, param);
     if (q != 0) {
         if (q->field_6C == 0)
             return true;
@@ -4468,7 +4464,7 @@ void __thiscall cAnimatingCreature_s00a0_27a0::Forward(int a, int b, int c)
 // @ 0x00a02ab0
 bool __thiscall cAnimatingCreature_s00a0_27a0::Attach(int v)
 {
-    void* p = v ? FindSlot(table, (uint32)v) : RootSlot(table);
+    void* p = v ? FindSlot(table, (uint32)v) : GetCurrentGoal((QueuedBlender*)table);
     if (p)
         table->Detach(p, 0);
     return true;
@@ -4563,7 +4559,7 @@ void __stdcall Forward5(int a, int b, int c, int d, int e)
 // @ 0x00a02d70
 void* __thiscall RootThunk::RootOnly(void* p)
 {
-    return RootSlot(p);
+    return GetCurrentGoal((QueuedBlender*)p);
 }
 
 // @ 0x00a02da0
@@ -5105,7 +5101,7 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 // @ 0x00a048b0
 int cAnimatingCreature_s00a0_3da0::FUN_00a048b0(int id, int a3, int a4, int a5)
 {
-	void* e = FUN_009ff6f0(m_lookup184, id);
+	void* e = FindGoalByHandle((QueuedBlender*)m_lookup184, id);
 	void* result = 0;
 	if (e != 0)
 	{
@@ -5122,7 +5118,7 @@ int cAnimatingCreature_s00a0_3da0::FUN_00a048b0(int id, int a3, int a4, int a5)
 bool cAnimatingCreature_s00a0_3da0::FUN_00a04900(int unused)
 {
 	(void)unused;
-	LookupEntry* e = (LookupEntry*)FUN_009ff750(m_lookup184);
+	LookupEntry* e = (LookupEntry*)GetCurrentGoal((QueuedBlender*)m_lookup184);
 	if (e)
 		return *(unsigned char*)((char*)e->m_obj + 0xac) == 0 && e->m_fieldC0 != 0;
 	return true;
@@ -5131,8 +5127,8 @@ bool cAnimatingCreature_s00a0_3da0::FUN_00a04900(int unused)
 // @ 0x00a04940
 bool cAnimatingCreature_s00a0_3da0::FUN_00a04940(int id)
 {
-	LookupEntry* e = id ? (LookupEntry*)FUN_009ff6f0(m_lookup184, id)
-	                    : (LookupEntry*)FUN_009ff750(m_lookup184);
+	LookupEntry* e = id ? (LookupEntry*)FindGoalByHandle((QueuedBlender*)m_lookup184, id)
+	                    : (LookupEntry*)GetCurrentGoal((QueuedBlender*)m_lookup184);
 	if (e != 0 && e->m_obj != 0)
 	{
 		if (e->m_fieldC0 == 3)
@@ -5145,8 +5141,8 @@ bool cAnimatingCreature_s00a0_3da0::FUN_00a04940(int id)
 // @ 0x00a04990
 bool cAnimatingCreature_s00a0_3da0::FUN_00a04990(int id)
 {
-	LookupEntry* e = id ? (LookupEntry*)FUN_009ff6f0(m_lookup184, id)
-	                    : (LookupEntry*)FUN_009ff750(m_lookup184);
+	LookupEntry* e = id ? (LookupEntry*)FindGoalByHandle((QueuedBlender*)m_lookup184, id)
+	                    : (LookupEntry*)GetCurrentGoal((QueuedBlender*)m_lookup184);
 	if (e != 0 && *(uint32_t*)e != 0)
 	{
 		if (*(float*)((char*)e + 0xa0) == g_minusOne)
@@ -5158,8 +5154,8 @@ bool cAnimatingCreature_s00a0_3da0::FUN_00a04990(int id)
 // @ 0x00a049f0
 float cAnimatingCreature_s00a0_3da0::FUN_00a049f0(int id)
 {	float out = 0.0f;
-	LookupEntry* e = id ? (LookupEntry*)FUN_009ff6f0(m_lookup184, id)
-	                    : (LookupEntry*)FUN_009ff750(m_lookup184);
+	LookupEntry* e = id ? (LookupEntry*)FindGoalByHandle((QueuedBlender*)m_lookup184, id)
+	                    : (LookupEntry*)GetCurrentGoal((QueuedBlender*)m_lookup184);
 	if (e && e->m_obj)
 	{
 		void* obj = e->m_obj;
@@ -5340,7 +5336,7 @@ bool cAnimatingCreature_s00a0_4d20::ClosestBodyPosition(const Vector3& query, Ve
 // @ 0x00a05150
 void cAnimatingCreature_s00a0_4d20::GetCurrentAnimation(uint32_t* outIdx, float* outTime, int* outValue, int* outFlags)
 {
-    AnimGoalInfo* g = FUN_009ff750_s00a0_4d20(mBlender);
+    AnimGoalInfo* g = (AnimGoalInfo*)GetCurrentGoal((QueuedBlender*)mBlender);
     if (g == 0) return;
     if (outIdx != 0) *outIdx = g->fD8;
     if (outFlags != 0) *outFlags = packGoalHandle((QueuedBlender*)mBlender, (AnimGoal*)g);
@@ -5353,7 +5349,7 @@ void cAnimatingCreature_s00a0_4d20::GetCurrentAnimation(uint32_t* outIdx, float*
 // @ 0x00a051c0
 bool cAnimatingCreature_s00a0_4d20::GetGoalTimes(uint32_t handle, float* outTime, float* outValue)
 {    bool ok = false;
-    AnimGoalInfo* g = FUN_009ff6f0_s00a0_4d20(mBlender, handle);
+    AnimGoalInfo* g = FindGoalByHandle(mBlender, handle);
     if (g != 0 && g->flag6c == 0)
         ok = true;
     if (ok) {
@@ -5415,11 +5411,11 @@ void cAnimatingCreature_s00a0_4d20::UpdateGoalFade()
     AnimGoalInfo* prev = 0;
     AnimGoalInfo* cur = 0;
     if (mPrevGoal != 0) {
-        prev = FUN_009ff6f0_s00a0_4d20(mBlender, mPrevGoal);
+        prev = FindGoalByHandle(mBlender, mPrevGoal);
         if (prev != 0) prev->SetFloat(0.0f);
     }
     if (mCurGoal != 0) {
-        cur = FUN_009ff6f0_s00a0_4d20(mBlender, mCurGoal);
+        cur = FindGoalByHandle(mBlender, mCurGoal);
         if (cur != 0) cur->SetFloat(1.0f);
     }
     if (mCurGoal != mPrevGoal && cur != 0 && prev != 0 && cur->zeroC0 != 0) {

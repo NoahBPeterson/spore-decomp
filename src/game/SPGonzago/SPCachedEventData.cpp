@@ -8,6 +8,8 @@ extern "C" char g_1494378[];
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
+class tBadgeVec;
+bool FUN_00fe3b90(tBadgeVec*);  // 0x00fe3b90
 struct EVec;
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -38,7 +40,6 @@ extern uint32_t g_3f10658;      // 0x03f10658
 typedef unsigned int uintptr_t;
 void*  __cdecl FUN_01021300(void);                               // 0x01021300
 void*  __cdecl FUN_01021230(void);                               // 0x01021230
-void   __cdecl FUN_00fe3b90(void* a);                            // 0x00fe3b90
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
     void* f_004df550();                  // 0x004df550

@@ -12,6 +12,9 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct ObstaclePoint;
 struct cSPVector3;
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
@@ -67,14 +70,12 @@ extern "C" char kDefaultPosY;                                                   
 extern "C" char kDefaultPosZ;                                                         // 0x016c6ae4
 
 struct Server;
-Server* GetServer();                                                                  // 0x00883860
 float VectorLength(float v);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
 void* SP_TimeOfDayInstance();                                                         // 0x00bc30b0
-void* __cdecl GetSystemAT();                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420
@@ -379,7 +380,7 @@ void cMixMode::ConfigurePrimitive()
 // @ 0x00a16e70
 bool PrimBase::Shutdown()
 {
-    Server* s = GetServer();
+    Server* s = (Server*)EA::Messaging::GetServer();
     if (s != 0) {
         void* payload = this ? (char*)this + 4 : 0;
         ((void (__thiscall*)(void*, void*, u32, int))((*(void***)s)[0x2c / 4]))(
@@ -971,7 +972,7 @@ bool cMixMode::Start()
         mManager->RegisterSound(*p);
 
     for (u32* p = mB.mBegin; p != mB.mEnd; ++p) {
-        void* sys = GetSystemAT();
+        void* sys = EA::Audio::GetSystemAT();
         if (!sys)
             continue;
         ((Fn1u)VT(sys, 0x38))(sys, 0x3475376u);
@@ -983,7 +984,7 @@ bool cMixMode::Start()
     }
 
     {
-        void* sys = GetSystemAT();
+        void* sys = EA::Audio::GetSystemAT();
         if (sys) {
             for (u32* p = mC.mBegin; p != mC.mEnd; ++p) {
                 ((Fn1u)VT(sys, 0x38))(sys, 0x7ead55cu);
@@ -994,7 +995,7 @@ bool cMixMode::Start()
     }
 
     if (mpConfig != 0) {
-        void* sys = GetSystemAT();
+        void* sys = EA::Audio::GetSystemAT();
         if (sys != 0) {
             u32 a, b;
             ((Fn1u)VT(sys, 0x38))(sys, 0x5c2b8a3u);
@@ -1063,7 +1064,7 @@ bool cMixMode::Stop(bool flag)
     for (u32 *p = mA.mBegin, *endA = mA.mEnd; p != endA; ++p)
         mManager->RemoveSound(*p, flag);
 
-    SystemATVtbl* sys = (SystemATVtbl*)GetSystemAT();
+    SystemATVtbl* sys = (SystemATVtbl*)EA::Audio::GetSystemAT();
     if (sys != 0 && mb70) {
         mb70 = false;
         sys->v38(0x5c2b8a3u);

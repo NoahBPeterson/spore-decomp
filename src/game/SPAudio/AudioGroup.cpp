@@ -10,6 +10,8 @@
 #include <string.h>
 #include <new>
 #include "SP/Audio/cMixMode.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace EA { namespace Audio { void* EA::Audio::GetSystemAT(); } }  // 0x00a206f0
 
 // ---- items of slice s00a12f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -62,7 +64,6 @@ struct NodePair { u32 key; void* value; };
 
 // ---- items of slice s00a13fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SystemAT;
-SystemAT* FUN_00a206f0();                      // EA::Audio::GetSystemAT
 void* FUN_00a16ad0(u32 size);
 struct PAggC {
     PAggC(int group); // 0x00a16d00 (retail passes the owning Group in this int)
@@ -146,7 +147,6 @@ struct Group_s00a1_3fc0 : MixableBase, RefCountBase {
 
 // ---- items of slice s00ea8f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100)
-void* __cdecl  GetSystemAT();                          // 0x00a206f0  EA::Audio::GetSystemAT
 bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
@@ -412,7 +412,7 @@ bool Group::HasProperty(u32 id)
 // @ 0x00a13fc0
 bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
 {
-    SystemAT* sys = FUN_00a206f0();
+    SystemAT* sys = EA::Audio::GetSystemAT();
     void* handle = ((void* (__thiscall*)(SystemAT*, u32))(*(void***)sys)[0xf8 / 4])(sys, id);
     if (handle == 0)
         return false;
@@ -536,7 +536,7 @@ void cMixModeManager_s00ea_8f90::RemoveSound(u32 id, bool flag)
         return;
     if (flag) {
         PostSoundMessage((int) it.mpNode->instanceId, 1);
-        void* sys = GetSystemAT();
+        void* sys = EA::Audio::GetSystemAT();
         if (sys != 0)
             ((Fn1u) VT(sys, 0x2c))(sys, it.mpNode->instanceId);
         mSounds.erase(it);

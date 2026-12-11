@@ -18,6 +18,8 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+BoxElem* CopyBoxElemsBackward(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0f0
+BoxElem* CopyBoxElemsChecked(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad040
 struct BoxElem;
 BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
 void* CreateMesh(int);  // 0x00761840
@@ -73,8 +75,6 @@ extern const float    kF_15b1504;                    // 0x15b1504
 extern const float    kF_15b1508;                    // 0x15b1508
 extern const float    kF_15b150c;                    // 0x15b150c
 extern char           kVtbl_1491090;                 // 0x1491090
-extern "C" void* FUN_00fad040(void* first, void* last, void* dst);
-extern "C" void  FUN_00fad0f0(void* dst, void* first, void* last);
 typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Matrix33 {
@@ -777,7 +777,7 @@ void DecalEntryVector::DoGrow(DecalEntry* pos, const DecalEntry* value)
             src = src + 1;
         if (mEnd)
             CopyEntry(mEnd, mEnd - 1);
-        FUN_00fad0f0(pos, mEnd - 1, mEnd);
+        CopyBoxElemsBackward(pos, mEnd - 1, mEnd);
         CopyEntry(pos, src);
         ++mEnd;
     } else {
@@ -795,11 +795,11 @@ void DecalEntryVector::DoGrow(DecalEntry* pos, const DecalEntry* value)
         else
             newBuf = 0;
         DecalEntry* oldBegin = mBegin;
-        DecalEntry* p = (DecalEntry*)FUN_00fad040(oldBegin, pos, newBuf);
+        DecalEntry* p = (DecalEntry*)CopyBoxElemsChecked(oldBegin, pos, newBuf);
         if (p)
             CopyEntry(p, value);
         const DecalEntry* oldEnd = mEnd;
-        DecalEntry* newEnd = (DecalEntry*)FUN_00fad040(pos, (void*)oldEnd, p + 1);
+        DecalEntry* newEnd = (DecalEntry*)CopyBoxElemsChecked(pos, (void*)oldEnd, p + 1);
         if (mBegin && ((int*)mBegin)[-1] != 0)
             operator delete(mBegin);
         mBegin = newBuf;

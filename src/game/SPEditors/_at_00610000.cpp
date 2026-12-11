@@ -19,6 +19,7 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
 namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
     void Destruct(bool);  // 0x0093db80
@@ -845,7 +846,6 @@ extern const wchar_t* g_1520738;                                                
 extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
 int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
 int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
-int __cdecl PollenSprintf16(wchar_t* out, const wchar_t* fmt, ...);                          // 0x009399c0
 
 bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
 {
@@ -857,7 +857,7 @@ bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
   if (PollenFindFirst(m70a, g_1520738, &iter, 0)) {
     do {
       if (!iter.mIsDirectory) {
-        PollenSprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
+        Sprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
         const int64_t t = EA::IO::File::GetTime(path, EA::IO::kFileTimeTypeCreation);
         if (t != 0) {
           if (best == 0 || (mode == 1 ? t < best : (mode == 0 && t > best))) {

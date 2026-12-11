@@ -22,6 +22,10 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* SP_CreateUFOForSolarOrGalaxy(int, int);  // 0x0102ac50
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
 namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
@@ -73,7 +77,6 @@ using SP::cSPMission;
 using SP::cEmpire;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_01002bd0(void);          // SP::SpaceGameGet()
 extern "C" void* __cdecl FUN_00ffbe50(void);          // SP::GetUFOSimulator()
 int PlayerHasAnyAutoblaster();                                   // SP::PlayerHasAnyAutoblaster
 extern "C" void* __cdecl FUN_00b3d2a0(int);          // SP::StarManager()
@@ -82,7 +85,6 @@ extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetP
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
 extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
-extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
 extern "C" void _ReadWriteBarrier(void);
@@ -106,7 +108,6 @@ extern "C" void* __cdecl FUN_00cd7d10(void);
 extern "C" void* __cdecl FUN_00d3d420(void);
 extern "C" void* __cdecl FUN_00ad48b0(void);
 extern "C" void* __cdecl FUN_00b1e500(void);
-extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
 extern "C" void  __cdecl FUN_01009a40(void*, void*);
 extern "C" float sinf(float);
 extern "C" float cosf(float);
@@ -115,7 +116,6 @@ extern "C" float sqrtf(float);
 
 // ---- items of slice s0102af80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-extern "C" void* __cdecl FUN_01002bd0(void);          // SP::SpaceGameGet()
 extern "C" void* __cdecl FUN_00ffbe50(void);          // SP::GetUFOSimulator()
 int PlayerHasAnyAutoblaster();                                   // SP::PlayerHasAnyAutoblaster
 extern "C" void* __cdecl FUN_00b3d2a0(int);          // SP::StarManager()
@@ -124,7 +124,6 @@ extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetP
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
 extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
-extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
 extern "C" void  __cdecl FUN_006a07d0(void* p, uint32_t prop, void* outCount, void* outArr);
@@ -196,7 +195,6 @@ extern "C" void* __cdecl FUN_00cd7d10(void);
 extern "C" void* __cdecl FUN_00d3d420(void);
 extern "C" void* __cdecl FUN_00ad48b0(void);
 extern "C" void* __cdecl FUN_00b1e500(void);
-extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
 extern "C" void  __cdecl FUN_01009a40(void*, void*);
 class Owner01402 {
 public:
@@ -389,7 +387,6 @@ struct cSPMissionManager {
     MissionVec* GetMissionList();            // 0x00fedd50
 };
 void* GetUFOSimulator();                                    // 0x00ffbe50
-void* GetMissionManager();                                  // 0x00feb9f0
 void* GetUniverseContext();                                 // 0x01021080
 struct GameNounMgr {
     void* GetAvatar();                                      // 0x00b1fdb0
@@ -517,10 +514,7 @@ struct cCreatureData {
 void* GetCreatureDataVector();
 void* GetCombatantDataVector();
 void* BeginGameModeIteration();
-void* SpaceGameGet();
-void* SpaceGameGet(uint32_t nA, int nB);
 void* ResolveNoun(void* pNoun);
-void* GetMissionManager(void* pA);
 void* GetActivePlanet();
 void* RandomMath();
 char ResolveSpaceObject(void* pObject);
@@ -581,7 +575,7 @@ bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp* p)
 // @ 0x010299c0
 int PlayerHasAnyAutoblaster()
 {
-    Inventory* inv = ((SpaceGame*)SpaceGameGet())->GetPlayerInventory();
+    Inventory* inv = ((SpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
     return inv->HasItem(&k_autoblaster) || inv->HasItem(&k_autoblaster2) ||
            inv->HasItem(&k_autoblaster3);
 }
@@ -948,7 +942,7 @@ void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3)
 // @ 0x0102adf0
 bool FUN_0102adf0(Obj4c* planet)
 {
-    MissionVec* list = ((cSPMissionManager*)GetMissionManager())->GetMissionList();
+    MissionVec* list = ((cSPMissionManager*)SP::GetMissionManager())->GetMissionList();
     int n = list->end - list->begin;
     for (int i = 0; i < n; ++i) {
         cSPMission* m = (cSPMission*)list->begin[i];
@@ -964,7 +958,7 @@ bool FUN_0102adf0(Obj4c* planet)
 // @ 0x0102ae60
 bool FUN_0102ae60(Obj4c* planet)
 {
-    MissionVec* list = ((cSPMissionManager*)GetMissionManager())->GetMissionList();
+    MissionVec* list = ((cSPMissionManager*)SP::GetMissionManager())->GetMissionList();
     int n = list->end - list->begin;
     for (int i = 0; i < n; ++i) {
         cSPMission* m = (cSPMission*)list->begin[i];
@@ -1000,7 +994,7 @@ bool __cdecl FUN_0102af80(void* p1, void* p2)
         }
     }
     bool result = false;
-    ((Obj*)FUN_01002bd0())->F_inv();
+    ((Obj*)SP::SpaceGameGet())->F_inv();
     if (PlayerHasAnyAutoblaster()) {
         void* v = ((VObj*)((char*)((Obj*)FUN_00ffbe50())->F_inv() + 0x508))->v14();
         if (v != 0) {
@@ -1020,7 +1014,7 @@ int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3)
 {
     int result = 0;
     if (p1 != 0) {
-        int iVar4 = ((SP::cSPBadgeManager*)((Obj*)FUN_01002bd0())->F_sgd())->FUN_00fe42a0();
+        int iVar4 = ((SP::cSPBadgeManager*)((Obj*)SP::SpaceGameGet())->F_sgd())->FUN_00fe42a0();
         int param_1;
         int local_18, local_14, local_10, local_c;
         int local_8[2];
@@ -1136,7 +1130,7 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
         if ((uint32_t)(ctx - 1) > 1) {
             return 0;
         }
-        piVar2 = (int*)FUN_0102ac50(3, param_1);
+        piVar2 = (int*)SP_CreateUFOForSolarOrGalaxy(3, param_1);
         int inv = (int)((Obj*)FUN_00ffbe50())->F_inv();
         piVar2[0x1a5] = *(int*)&DAT_016dc060[param_2 * 3];
         piVar2[0x1a6] = *(int*)&DAT_016dc060[param_2 * 3 + 1];
@@ -1165,7 +1159,7 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
         piVar2[0x1ce] = pv[2];
         piVar2[0x1cf] = pv[3];
     }
-    FUN_01009a40(FUN_01002bd0(), piVar2);
+    FUN_01009a40(SP::SpaceGameGet(), piVar2);
     return piVar2;
 }
 
@@ -1200,7 +1194,7 @@ void __cdecl FUN_0102b4f0(int param_1, void* param_2)
 
 // @ 0x0102b620
 void __cdecl FUN_0102b620(void)
-{    Obj* sg = (Obj*)FUN_01002bd0();
+{    Obj* sg = (Obj*)SP::SpaceGameGet();
     char* list = (char*)((Obj*)FUN_00ffbe50())->F_8db30();
     char* p1 = *(char**)list;
     for (char* p2 = *(char**)list; p2 != list; p2 = *(char**)p2) {
@@ -1229,7 +1223,7 @@ bool __cdecl FUN_0102b690(int param_1, int param_2, uint32_t param_3)
         if (bCaptured) {
             ((SP::cPlayer*)te)->DoPlayerWarVictory(param_1);
         }
-        ((SP::cSPBadgeManager*)((Obj*)FUN_01002bd0())->F_sgd())->FUN_00fe5430(0x1b, 1);
+        ((SP::cSPBadgeManager*)((Obj*)SP::SpaceGameGet())->F_sgd())->FUN_00fe5430(0x1b, 1);
         MsgRC5 msg;
         msg.m30 = 0xf46092da;
         msg.vtbl = 0x13eb90c;
@@ -1374,7 +1368,7 @@ void __cdecl DropLoot(uint32_t param_1, uint32_t param_2, uint32_t param_3, void
         } else {
             ((Obj*)((char*)planetRec + 0x134))->F_b810(uVar2, rbuf);
         }
-        Obj* avatar = (Obj*)((Obj*)FUN_01002bd0())->F_b1fdb0();
+        Obj* avatar = (Obj*)((Obj*)SP::SpaceGameGet())->F_b1fdb0();
         int artifact = (int)((cSPSimPlanetHighLOD_s00ff_5d20*)avatar)->SpawnArtifact((cArtifactParams*)rbuf);
         *(uint32_t*)(artifact + 0x224) = 4;
         void* loco = operator new[](0x14, "Simulator/cDropToGroundLocomotion", 0, 0, 0, 0);
@@ -1389,7 +1383,7 @@ void __cdecl DropLoot(uint32_t param_1, uint32_t param_2, uint32_t param_3, void
         }
         ((Obj*)((char*)artifact + 0x34))->F_21b0(loco);
         *(float*)(artifact + 0x660) = 0.0f;
-        int* audio = (int*)FUN_00a206f0();
+        int* audio = (int*)EA::Audio::GetSystemAT();
         int r2 = 0;
         if (audio != 0) {
             r2 = ((int(__thiscall*)(void*))VF(audio, 0x20))(audio);
@@ -1604,7 +1598,7 @@ void DestroyCreature(cCreatureData* pCreature, uint32_t nFlags)
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        void* pGame = SpaceGameGet();
+        void* pGame = SP::SpaceGameGet();
         if (pGame != nullptr) {
             void* pSub = *(void**)((uint8_t*)pGame + 0x18);
             (void)pSub;
@@ -1698,7 +1692,7 @@ CheckPrevention:
         {
             void* pMission = nullptr;
             (void)pMission;
-            void* pManager = GetMissionManager(pPlanet);
+            void* pManager = SP::GetMissionManager(pPlanet);
             (void)pManager;
             if (DoMissionsPreventHostility(pPlanet, (void*)0x016de144) == 0)
                 return 1;

@@ -13,6 +13,7 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include <ctype.h>
 #include <string.h>
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -160,7 +161,6 @@ struct AudioSystem {
 }
 namespace EA {
 namespace Audio {
-AudioSystem* GetSystemAT();   // 0x00a206f0
 }
 }
 uint32_t SPIDFromName(const char* s);   // 0x00571cf0
@@ -253,14 +253,13 @@ int cEventModifierPrimitive_s00a3_8e40::Release() { return --mRefCount; }
 }
 namespace SP {
 namespace Audio {
-void __cdecl PrimFree_a39710(void* p) throw();   // 0x00f47380 (operator delete[])
 struct PrimVector {
     cEventModifierPrimitive_s00a3_8e40** mpBegin;
     cEventModifierPrimitive_s00a3_8e40** mpEnd;
     cEventModifierPrimitive_s00a3_8e40** mpCapacity;
     int mAlloc;
     PrimVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~PrimVector() { if (mpBegin) PrimFree_a39710(mpBegin); }
+    ~PrimVector() { if (mpBegin) operator delete[](mpBegin); }
     void resize(unsigned n);   // 0xa39f30
     void DoInsertValue(cEventModifierPrimitive_s00a3_8e40** pos, unsigned n, cEventModifierPrimitive_s00a3_8e40** value); // 0xa39a40
 };
@@ -466,7 +465,6 @@ struct AudioSystem_s00a3_9ce0 {
 }
 namespace EA {
 namespace Audio {
-AudioSystem_s00a3_9ce0* GetSystemAT_s00a3_9ce0();
 }
 }
 namespace SP {
@@ -793,7 +791,7 @@ void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t ma
         if (p && ((m >> i) & 1)) p->ModifyEvent(cmd, m, name, extra);
     }
     if (!(m & 8)) return;
-    AudioSystem* sys = GetSystemAT();
+    AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
     uint32_t key = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     AutoRefConfig cfg;
     if (sys->GetConfiguration2(key, &cfg)) return;
@@ -841,7 +839,7 @@ namespace SP { namespace Audio {
 bool cEventModifier_s00a3_8e40::CommandResolve(Command_s00a3_8e40* cmd)
 {
     if (cmd->Type() != 0x3475365) return false;
-    AudioSystem* sys = GetSystemAT();
+    AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
     char buf[200];
     uint32_t cap = 200;
     if (!cmd->GetString8(0x347537e, buf, &cap)) return false;
@@ -958,7 +956,7 @@ namespace SP { namespace Audio {
 bool cEventModifier_s00a3_9ce0::LoadEventModifiersMap()
 {
     AutoRefConfig_s00a3_9ce0 cfg;
-    AudioSystem_s00a3_9ce0* sys = GetSystemAT_s00a3_9ce0();
+    AudioSystem_s00a3_9ce0* sys = (AudioSystem_s00a3_9ce0*)EA::Audio::GetSystemAT();
     cfg.Reset();
     if (!sys->GetConfiguration(gEventModifiersKey.instanceID, &cfg, 0x21407ee)) return false;
     mModifierMap.Clear();
@@ -1054,7 +1052,7 @@ bool cEventModifier_s00a3_9ce0::Init()
 namespace SP { namespace Audio {
 void cEventModifierPrimitiveAlias::ModifyEvent(Command_s00a3_9ce0* cmd, int a, char* name, int capacity)
 {
-    AudioSystem_s00a3_9ce0* sys = GetSystemAT_s00a3_9ce0();
+    AudioSystem_s00a3_9ce0* sys = (AudioSystem_s00a3_9ce0*)EA::Audio::GetSystemAT();
     RbIter it = mMap.find(sys->HashName(name));
     if (it.mpNode != mMap.anchor()) {
         const char* s = ((StrNode*)it.mpNode)->mValue.mpBegin;

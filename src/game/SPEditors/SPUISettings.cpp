@@ -34,6 +34,9 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
+void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
 namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
@@ -240,7 +243,6 @@ class cSPUILayout_s005f_f230 {
 };
 cSPUILayoutManager* SPUILayoutManager();  // 0x80fee0
 namespace SPUIHelpers {
-void EndModal(IWindow_s005f_f230* window, int a, int b);
 }
 struct cRefCounted {
   virtual int AddRef();
@@ -2037,7 +2039,6 @@ struct SettingsForHandler {
   Sub1A0 m1A0;                             // +0x1b0 (settings-relative)
   bool Shutdown();                         // 0x00601e60
 };
-void EndModal(void* w, int a, int b);      // 0x00809c50
 struct LayoutModal { void* FindWindowByID(uint32_t id, int rec); };
 struct Handler14 {
   char pad0[4];
@@ -3390,7 +3391,6 @@ struct InitWin14 {
   PV(61) PV(62) PV(63) PV(64)
   virtual void vt104(void* pWinProc);                    // +0x104 AddProc
 };
-void __cdecl CenterWindowInArea14(InitWin14* w, float* rect);   // 0x00806d10
 
 struct IdWin14;
 struct UIMsg14 {
@@ -3600,7 +3600,7 @@ void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint3
       if (parent) {
         const float* r = parent->vt38();
         float area[4] = { 0.0f, 0.0f, r[2] - r[0], r[3] - r[1] };
-        CenterWindowInArea14(header, area);
+        Pollinator(header, area);
       }
     }
   }
@@ -3635,7 +3635,7 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 {
   if (msg == 0x238de9c) {
     if (mpLayout) {
-      EndModal(((LayoutModal*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
+      SPUIHelpers::EndModal(((LayoutModal*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
     }
     ((SettingsForHandler*)((char*)this - 0x10))->Shutdown();
     return true;

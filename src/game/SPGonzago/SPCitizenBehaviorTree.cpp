@@ -35,6 +35,15 @@ extern "C" char g_1601760[];
 #include <string.h>
 #include <intrin.h>
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+class cSPCreatureCitizen_s00d9_0640;
+struct BehaviorStateOut;
+namespace SP { void FUN_00d90ac0(cSPCreatureCitizen_s00d9_0640*, BehaviorStateOut*); }  // 0x00d90ac0
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+float* FUN_00d917f0(float*, void*);  // 0x00d917f0
+namespace SP { void* CinematicManager(); }  // 0x00b3d4e0
 using SP::cAnimatingCreature;
 using SP::cCity;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -214,14 +223,11 @@ public:
     void FUN_00c0d0c0(int a, int b);                    // 0x00c0d0c0
 };
 struct cLocoWrapper { void FUN_00b45410(cLocomotiveObject_s00d9_0640* p); }; // 0x00b45410
-cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
 // ---- items of slice s00d90640 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d91540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_PlanetModel();                 // 0x00b3d350
-extern "C" void  __cdecl FUN_00d90ac0(void*, void*);       // 0x00d90ac0
 extern "C" double __cdecl pow(double, double);
 typedef unsigned int   u32;
 typedef int            s32;
@@ -231,7 +237,6 @@ typedef void  (__thiscall* FnV)(void*);
 typedef void  (__thiscall* Fn1)(void*, u32);
 typedef void* (__thiscall* FnP)(void*);
 typedef u32   (__thiscall* FnU1P)(void*, void*);
-void* FUN_00b3d4e0();                                        // 0x00b3d4e0
 struct Vec3f;
 struct C14750 { void Do(u32); };                           // 0x00c14750
 struct BC3DF0 { u8   Do(u32); };                           // 0x00bc3df0
@@ -308,7 +313,6 @@ struct UfoState { u8 mb00; u8 mPad01[3]; f32 mf04; };
 // ---- items of slice s00d922f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 struct PlanetModel_s00d9_22f0;
-PlanetModel_s00d9_22f0* GetPlanetModel();                             // 0x00b3d350
 struct PlanetModel_s00d9_22f0 {
     Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float minDist, float maxDist); // 0x00b81780
     Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* pos);                               // 0x00b815a0
@@ -319,7 +323,6 @@ struct EffectMgr {                                         // 0x00b3d240 returns
     PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
     virtual void PlayEffect(uint32_t id, const Vec3* pos, const Vec3* dir);   // +0x68
 };
-EffectMgr* FUN_00b3d240();                                 // 0x00b3d240
 namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00d9_22f0 {
@@ -541,9 +544,6 @@ extern f32 g169f20c, g169f210, g169f214;
 struct PlanetModel_s00d9_3fd0 {                      // cPlanetModel singleton
     Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float minDist, float maxDist); // 0x00b81780
 };
-PlanetModel_s00d9_3fd0* GetPlanetModel_s00d9_3fd0();            // 0x00b3d350
-Vec3*  GetNearestLaneNode(Vec3* out, void* citizen);      // 0x00d917f0
-Vec3*  normalized_safe(Vec3* out, const Vec3* in);         // 0x00449c20
 struct Viewer;
 class AppObject {                         // returned by App() (0x0067dd10)
  public:
@@ -560,7 +560,6 @@ class Viewer {
  public:
     void GetCameraLocationInfo(Vec3* out, void* a, void* b, void* c) const;  // 0x007c3d30
 };
-AppObject* App();                         // 0x0067dd10
 class BehaviorStimuli {                   // at creature + 0xb4c + 8
  public:
     void ClearAll(int a, int b);                           // 0x00bc98f0
@@ -1048,14 +1047,13 @@ struct Waypoint {                        // 0x3c bytes
     Waypoint(float x, float y, float z) { pos.x = x; pos.y = y; pos.z = z; speed = 1.0f; i10 = 0; flag = 0; }
     Waypoint(const Waypoint& o);          // 0x00ac1ff0
 };
-void EaFree(void*);                       // 0x00f47380 operator delete[]
 inline void* operator new(unsigned int, void* p) { return p; }
 struct WaypointVector {                   // sp_vector<Waypoint>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
     Waypoint* mpCapacity;
     WaypointVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
+    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     void DoInsertValue(Waypoint* pos, const Waypoint& v);     // 0x00ac45e0
     void push_back(const Waypoint& v)
     {
@@ -1069,7 +1067,7 @@ struct PathRequest {                      // 0x74 bytes; first word is the waypo
     Waypoint* mpBegin;
     uint32_t  rest[28];
     PathRequest(const WaypointVector& v);   // 0x00c1bad0
-    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
+    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct Locomotion_s00d9_64a0 {                      // sub-object at creature + 0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -1246,10 +1244,10 @@ bool remove_1st(int* vec, int* val)
 
 // @ 0x00d90ac0
 namespace SP {
-void FUN_00d90ac0(cSPCreatureCitizen_s00d9_0640* p, BehaviorStateOut* pOut)
+void SP::FUN_00d90ac0(cSPCreatureCitizen_s00d9_0640* p, BehaviorStateOut* pOut)
 {
     if (p->mf5E0 <= 1.5258789e-05f) {
-        FUN_00b3d310()->FUN_00b45410(&p->mLoco);
+        SP::GonzagoPhysics()->FUN_00b45410(&p->mLoco);
         void** vtable = *(void***)p;
         _ReadWriteBarrier();
         ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
@@ -1673,13 +1671,13 @@ bool FUN_00d91570(void* self, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
     Vec3f local;
     ((FnV)((void**)s->mpVtbl)[0xec / 4])(s);
     ((C14750*)c)->Do(0);
-    u32 id = ((BC64A0*)FUN_00b3d4e0())
+    u32 id = ((BC64A0*)SP::CinematicManager())
                  ->Do(0x499c0285, 0xa080e6cd,
                       (u32)((FnP)((void**)s->mpVtbl)[0x2c / 4])(s),
                       ((FnU1P)((void**)s->mpVtbl)[0x5c / 4])(s, &local));
     *out = id;
     if (id != 0xffffffff) {
-        ((BC4900*)FUN_00b3d4e0())->Do(id, (u32)c, 0);
+        ((BC4900*)SP::CinematicManager())->Do(id, (u32)c, 0);
         return true;
     }
     return false;
@@ -1688,15 +1686,15 @@ bool FUN_00d91570(void* self, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
 // @ 0x00d91600
 bool FUN_00d91600(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32* p)
 {
-    u8 r = ((BC3DF0*)FUN_00b3d4e0())->Do(*p);
+    u8 r = ((BC3DF0*)SP::CinematicManager())->Do(*p);
     return r == 0;
 }
 
 // @ 0x00d91620
 void FUN_00d91620(u32 p1, u32 a1, u32 a2, u32 a3, u32 a4, u32* p)
 {
-    ((BC52A0*)FUN_00b3d4e0())->Do(*p, p1);
-    ((BC5040*)FUN_00b3d4e0())->Do(*p);
+    ((BC52A0*)SP::CinematicManager())->Do(*p, p1);
+    ((BC5040*)SP::CinematicManager())->Do(*p);
 }
 
 // @ 0x00d91650
@@ -1865,7 +1863,7 @@ bool FUN_00d91a40(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, DeadState* st, u32 a
     if (v < 0.0f)
         v = 0.0f;
     c->mSub5A8.Set(v);
-    FUN_00d90ac0(c, st);
+    SP::FUN_00d90ac0(c, st);
     return true;
 }
 
@@ -1916,13 +1914,13 @@ bool FUN_00d921c0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u32* out)
     Vec3f* cur = (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0);
     Vec3f tmp;
     if (pos.x == cur->x && pos.y == cur->y && pos.z == cur->z) {
-        Vec3f* r = ((PlanetModel*)SP_PlanetModel())->MakeRandomWorldPosition(
+        Vec3f* r = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
             &tmp, (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0),
             *(f32*)g_1470f1c, *(f32*)g_14853e0);
         pos = *r;
     }
 
-    Vec3f* r2 = ((PlanetModel*)SP_PlanetModel())->MakeRandomWorldPosition(
+    Vec3f* r2 = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
         &tmp, &pos, 0.0f, *(f32*)g_14007f4);
     pos = *r2;
 
@@ -1952,7 +1950,7 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
     delta.z = c->mpOwner->mV138.z - pos->z;
 
     Vec3 dir;
-    normalized_safe(&dir, &delta);
+    SP::normalized_safe(&dir, &delta);
 
     const Vec3* fwd = c->mLoco.GetForward(&delta);
     if (fwd->y * dir.y + fwd->z * dir.z + fwd->x * dir.x < 0.7f) {
@@ -1979,7 +1977,7 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
                 c->InterruptAnimation(0x2481dd4 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
             } else {
                 c->InterruptAnimation(0x2d5f9bf, -1, 0);
-                FUN_00b3d240()->PlayEffect(0x22941e7, c->mLoco.GetPosition(), &c->mpOwner->mV138);
+                SP::GameViewManager()->PlayEffect(0x22941e7, c->mLoco.GetPosition(), &c->mpOwner->mV138);
             }
         }
     }
@@ -2104,7 +2102,7 @@ void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vec3* cached, Vec3*
         }
 
         Vec3 surface;
-        *dest = *GetPlanetModel()->DirectionToSurfacePosition(&surface, &cand);
+        *dest = *SP::PlanetModel()->DirectionToSurfacePosition(&surface, &cand);
         *cached = animPos;
     } else {
         LaneArray* lanes = c->GetCity()->GetLaneInfo();
@@ -2117,7 +2115,7 @@ void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vec3* cached, Vec3*
             lane.z = lp->mPoint.z;
             *dest = lane;
             Vec3 out;
-            GetPlanetModel()->MakeRandomWorldPosition(&out, dest, 2.0f, 4.0f);
+            SP::PlanetModel()->MakeRandomWorldPosition(&out, dest, 2.0f, 4.0f);
         }
     }
 }
@@ -2177,7 +2175,7 @@ bool WildPanic_Tick(Creature_s00d9_22f0* c, int, int, uint32_t flags)
         center.y = lp->mPoint.y;
         center.z = lp->mPoint.z;
         Vec3 out;
-        GetPlanetModel()->MakeRandomWorldPosition(&out, &center, 2.0f, 4.0f);
+        SP::PlanetModel()->MakeRandomWorldPosition(&out, &center, 2.0f, 4.0f);
         c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
         c->MoveToPointAtSpeed(3, &center, 1.0f, 2.0f);
     }
@@ -2281,7 +2279,7 @@ u8 __cdecl FUN_00d932e0(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
     MOPS(city)->FUN_00bec2d0(pos, v5);
 
     f32 dir[3];
-    f32* rp = (f32*)GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition((Vec3*)dir, (const Vec3*)pos, 0.0f, 4.0f);
+    f32* rp = (f32*)SP::PlanetModel()->MakeRandomWorldPosition((Vec3*)dir, (const Vec3*)pos, 0.0f, 4.0f);
     pos[0] = rp[0];
     pos[1] = rp[1];
     pos[2] = rp[2];
@@ -2547,14 +2545,14 @@ bool HostileAlien_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     City_s00d9_3fd0* city = c->GetCity();
     Vec3 start = *c->mLoco.GetPosition();
     if (city->GetWalls()->PointInsideInnerWall(&start))
-        GetNearestLaneNode(&start, c);
+        FUN_00d917f0(&start, c);
     const Vec3* cp = city->mCityLoco_120.GetPosition();
     Vec3 d;
     d.x = cp->x - start.x;
     d.y = cp->y - start.y;
     d.z = cp->z - start.z;
     Vec3 facing;
-    normalized_safe(&facing, &d);
+    SP::normalized_safe(&facing, &d);
     c->MoveToPointAndFacingAtSpeed(2, &start, &facing, kFlOne, kFlTwo);
     *out = 1;
     return true;
@@ -2623,7 +2621,7 @@ float ForcedDeath_Decide(Citizen* c)
 {
     if (c->mLoco.Slot48())
         return 0.0f;
-    AppObject* app = App();
+    AppObject* app = SP::App();
     ViewerHolder* vh = (ViewerHolder*)app->Slot50();
     Viewer* viewer = vh->GetViewer_1c();
     Vec3 cam;
@@ -2695,7 +2693,7 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
         float turn = (*(float(**)(void*))(*(uint32_t*)((char*)art + 0x34) + 0x74))((char*)art + 0x34);
         float scale = turn + kFlOne;
         Vec3 n;
-        normalized_safe(&n, &d);
+        SP::normalized_safe(&n, &d);
         Vec3 target;
         target.x = n.x * scale + base.x;
         target.y = n.y * scale + base.y;
@@ -2732,12 +2730,12 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     if (out)
         *out = 0;
     Vec3 lane;
-    GetNearestLaneNode(&lane, c);
+    FUN_00d917f0(&lane, c);
     const Vec3* mp = c->mLoco.GetPosition();
     if (lane.x == mp->x && lane.y == mp->y && lane.z == mp->z)
-        GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&lane, c->mLoco.GetPosition(), kFlTwo, kFlFour);
+        SP::PlanetModel()->MakeRandomWorldPosition(&lane, c->mLoco.GetPosition(), kFlTwo, kFlFour);
     Vec3 rnd;
-    GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&rnd, &lane, 0.0f, kFlFifteen);
+    SP::PlanetModel()->MakeRandomWorldPosition(&rnd, &lane, 0.0f, kFlFifteen);
     lane = rnd;
     c->InterruptAnimation(0x2481db0, -1, 0);
     City_s00d9_3fd0* city = c->GetCity();
@@ -2747,7 +2745,7 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     facing.y = cp->y - lane.y;
     facing.z = cp->z - lane.z;
     Vec3 d;
-    normalized_safe(&d, &facing);
+    SP::normalized_safe(&d, &facing);
     c->MoveToPointAndFacingAtSpeed(2, &lane, &d, kFlOne, kFlSix);
     return true;
 }
@@ -2775,7 +2773,7 @@ bool WanderFlee_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* ou
         pt = routeA;
     float maxD = routeB.z - c->mLoco.GetTurnRate();
     Vec3 rnd;
-    GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&rnd, &pt, 0.0f, maxD);
+    SP::PlanetModel()->MakeRandomWorldPosition(&rnd, &pt, 0.0f, maxD);
     c->MoveToPointAtSpeed(2, &rnd, kFlOne, kFlThree);
     return true;
 }

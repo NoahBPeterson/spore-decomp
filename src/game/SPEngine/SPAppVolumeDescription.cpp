@@ -7,6 +7,8 @@
 #include "EA/ArgScript/cArguments.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -26,7 +28,6 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 void operator delete(void*, const char*, int, unsigned, const char*, int); // 0x00f473a0 matching delete
 namespace EA {
 namespace IO {
-void ReadInt32(void* r, void* d, int n, int f);
 }
 }
 namespace EA {

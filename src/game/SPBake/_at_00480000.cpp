@@ -16,6 +16,11 @@
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorModel.h"
 #include <float.h>
+struct Vector3_s0040_a9c0;
+float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+struct M3_s004a_89e0;
+struct V3_s004a_89e0b;
+M3_s004a_89e0* BuildSomeMatrix(M3_s004a_89e0*, V3_s004a_89e0b const*, V3_s004a_89e0b const*);  // 0x004a89e0
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
     void A49ce0();  // 0x00449ce0
 };
@@ -169,7 +174,6 @@ Vector3T operator/(const Vector3T& v, const float& s);     // 0x00453880
 Vector3T operator-(const Vector3T& a, const Vector3T& b);  // 0x0041DB10
 Vector3T operator+(const Vector3T& a, const Vector3T& b);  // 0x0041DC10
 Vector3T operator*(const Vector3T& v, const Matrix33T& m); // 0x0041DAF0
-float VectorLength(const Vector3T& v);                     // 0x0040AE50
 cSPVector3_s0048_34d0 Normalize(const Vector3T& v);                   // 0x00436CE0
 struct cSPTransform_s0048_34d0 {                   // 0x38 bytes
     uint16_t mFlags;                    // +0x00
@@ -215,7 +219,6 @@ namespace SP {
 bool SegmentBoxIntersect(const Vector3T& dir, const Vector3T& origin,
                          const cSPBoundingBox_s0048_34d0& box, float* t);  // 0x006989D0
 }
-void BuildOrientation(Matrix33T* out, const Vector3T* a, const Vector3T* b);  // 0x004A89E0
 extern Vector3T g_zeroVector;            // 0x015D5508
 extern const cSPMatrix3_s0048_34d0 g_ballRotation;  // 0x015D53D8
 extern const Vector3T g_ballUp;          // 0x015D5358
@@ -764,7 +767,6 @@ struct cSPVector3_s0048_9530 : Vector3T_s0048_9530 {
 Vector3T_s0048_9530 operator-(const Vector3T_s0048_9530& a, const Vector3T_s0048_9530& b);    // @ 0x41db10
 Vector3T_s0048_9530 operator+(const Vector3T_s0048_9530& a, const Vector3T_s0048_9530& b);    // @ 0x41dc10
 Vector3T_s0048_9530 operator-(const Vector3T_s0048_9530& v);                       // @ 0x422020
-float VectorLength(const Vector3T_s0048_9530& v);                       // @ 0x40ae50
 template<class T> struct vector_s0048_9530 {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -1186,7 +1188,7 @@ void RotationBall_s0048_34d0::Update()
     cSPVector3_s0048_34d0 dir = Normalize(this->mOffset);
     cSPVector3_s0048_34d0 v = dir * orient;
     cSPMatrix3_s0048_34d0 buildOri;
-    BuildOrientation(&buildOri, &v, &g_ballUp);
+    BuildSomeMatrix(&buildOri, &v, &g_ballUp);
     cSPVector3_s0048_34d0 out = ((cSPVector3_s0048_34d0 (__thiscall*)(RotationBall_s0048_34d0*))this->vptr[0x24 / 4])(this);
     float k = 0.4f;
     cSPVector3_s0048_34d0 newPos = pos + (this->mOffset - dir * k) * scale * orient;

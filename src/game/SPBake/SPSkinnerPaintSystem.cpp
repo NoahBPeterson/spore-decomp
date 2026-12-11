@@ -44,6 +44,10 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Vector3;
+Vector3* ScaleInPlace(Vector3*, float const*);  // 0x0041dba0
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
 namespace nSPSkinner { struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void Unload();  // 0x00516d30
 }; }
@@ -142,10 +146,8 @@ Vec3F Vec3Sub(const Vec3F& a, const Vec3F& b);                               // 
 Vec3F Vec3MulScalar(const Vec3F& v, const float& s);                         // 0x0041dca0
 Vec3F Vec3MulMat(const Vec3F& v, const Mat3F& m);                            // 0x0041daf0
 Vec3F Vec3Negate(const Vec3F& v);                                            // 0x00422020
-Vec3F& Vec3MulAssign(Vec3F& v, const float& s);                              // 0x0041dba0
 Vec3F& Vec3AddAssign(Vec3F& v, const Vec3F& o);                              // 0x0041ddb0
 
-bool GetFloatProperty(SP::cPropertyList* list, unsigned id, float* out);     // 0x0040cf10
 int  GetIntProperty(SP::cPropertyList* list, unsigned id);                   // 0x006a2660
 bool GetBoolProperty(SP::cPropertyList* list, unsigned id);                  // 0x006a25a0
 void MeshAORender_Unload(nSPSkinner::cMeshAORender* aor);                    // 0x00516d30
@@ -194,7 +196,6 @@ struct cEffectsWorldRetail {
 
 cTextureManagerRetail* GetTextureManager();                                  // 0x0067dd60
 cGraphicsSystemRetail* GetGraphicsSystem();                                  // 0x0067dd40
-cEffectsManagerRetail* GetEffectsManager();                                  // 0x0067ddd0
 cAmbOccJobFactory*     GetAmbOccJobFactory();                                // 0x0067ddb0
 
 // ---- File-local & retail-layout-delta types ----
@@ -736,7 +737,7 @@ void nSPSkinner::cPaintSystem::Shutdown()
     SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mpRenderer, (cRefCountedThiscall_ec70*)0);
     SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mpMaterial, (cRefCountedThiscall_ec70*)0);
     SetRefPtr_ec70<EA::Swarm::cIEffectsWorld>(mFXWorld, 0);
-    GetEffectsManager()->DestroyEffectsWorld(0x37f23d0);
+    SP::EffectsManager()->DestroyEffectsWorld(0x37f23d0);
     gVarBlockAllocator.Shutdown();
     ((VectorElem40*)&gBoneInfos)->set_capacity(0);
     SP::MessageServer()->RemoveHandler(this, 0x44edd9c, 0xffffd8f1);
@@ -794,7 +795,7 @@ void nSPSkinner::cPaintSystem::ProcessHit(nSPSkinner::cPaintParticle* particle, 
             cRetailCreatureBlock* block = &blocks[idx];
             float half = 0.5f;
             Vec3F center = Vec3MulScalar(Vec3Add(block->mBoundsMin, block->mBoundsMax), half);
-            Vec3MulAssign(center, block->mScale);
+            ScaleInPlace(center, block->mScale);
             center = Vec3MulMat(center, block->mRotation);
             Vec3AddAssign(center, block->mTranslation);
             Vec3F offset = Vec3Sub(mpBakedMesh->ComputePosition(particle->mPos), center);
@@ -929,7 +930,7 @@ void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosi
                 uint32_t idx = ResolveBlockIndexInline(skin, (TriUserData_fb90(mesh, pos.mTriIndex) >> 8) & 0xff);
                 cRetailCreatureBlock* block = &AsRetailSkin(skin)->mResource->mBlocks.mpBegin[idx];
                 CopyVec3_fb90(pos3, Vec3MulScalarRet_fb90(Vec3AddRet_fb90(block->mBoundsMin, block->mBoundsMax), +kHalf));
-                Vec3MulAssign(pos3, block->mScale);
+                ScaleInPlace(pos3, block->mScale);
                 MulMatAssign_fb90(pos3, block->mRotation);
                 Vec3AddAssign(pos3, block->mTranslation);
                 CopyVec3_fb90(rel, Vec3SubRet_fb90(mesh->ComputePosition(pos), pos3));
@@ -960,12 +961,11 @@ unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node)
 
 // @ 0x00520140
 static __forceinline float Add3_00520140(float a, float b, float c) { return (a + b) + c; }
-Vec3F* Vec3CrossOut(Vec3F* out, const Vec3F& a, const Vec3F& b);             // 0x0044e460
 
 void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir, Vec3F& outSide)
 {
     Vec3F vec;
-    Vec3CrossOut(&vec, normal, dir);
+    Cross(&vec, normal, dir);
     float len2 = Add3_00520140(vec.x * vec.x, vec.y * vec.y, vec.z * vec.z);
     if (len2 > kZero) {
         float len = sqrtf(len2);
@@ -975,7 +975,7 @@ void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir,
             Vec3F cross;
             {
                 Vec3F nrm;
-                outDir = *Vector3_Normalize((cSPVector3*)&nrm, (cSPVector3 const*)(Vec3CrossOut(&cross, vec, normal)));
+                outDir = *Vector3_Normalize((cSPVector3*)&nrm, (cSPVector3 const*)(Cross(&cross, vec, normal)));
             }
         }
     } else {
@@ -1117,8 +1117,8 @@ void nSPSkinner::cPaintSystem::Update(unsigned int dt)
         HandleUpdateMessage(dt);
         float propA = 1.0f;
         float propB = 1.0f;
-        GetFloatProperty(gAppProperties.mpObject, 0x75cd84e9, &propA);
-        GetFloatProperty(gAppProperties.mpObject, 0xeaf2bc95, &propB);
+        SP::GetFloatProperty(gAppProperties.mpObject, 0x75cd84e9, &propA);
+        SP::GetFloatProperty(gAppProperties.mpObject, 0xeaf2bc95, &propB);
         req->mPhongExponent = mpMaterial->mPhongExponent;
         req->mPhongFactor = mpMaterial->mPhongFactor * propA;
         req->mGlossFactor = mpMaterial->mGlossFactor * propB;
@@ -1552,7 +1552,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
                         if (b->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
                             cSPVector3 v;
                             CopyVec3_2b40(v, Vec3MulScalarRet_2b40(Vec3AddRet_2b40(b->mBoundsMin, b->mBoundsMax), +kHalf));
-                            Vec3MulAssign(v, b->mScale);
+                            ScaleInPlace(v, b->mScale);
                             MulMatAssign_2b40(v, b->mRotation);
                             Vec3AddAssign(v, b->mTranslation);
                             gBoneInfos.mpBegin[i].mParent = (char)(i - 1);
@@ -1796,7 +1796,7 @@ void nSPSkinner::cPaintSystem::InitParticle(nSPSkinner::cPaintParticle* out, nSP
         unsigned blockIdx = ResolveBlock_3900(mpEditorSkinPart, (GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 8) & 0xff);
         cRetailCreatureBlock* block = &((cRetailSkinObject*)mpEditorSkinPart)->mResource->mBlocks.mpBegin[blockIdx];
         cSPVector3Assign_3900 center(Vec3MulScalar_3900(Vec3Add_3900(block->mBoundsMin, block->mBoundsMax), +kHalf));
-        Vec3MulAssign(center, block->mScale);
+        ScaleInPlace(center, block->mScale);
         MulMatAssign_3900(center, block->mRotation);
         Vec3AddAssign(center, block->mTranslation);
         V3_3900 offset = Vec3Sub_3900(mpBakedMesh->ComputePosition(pos), center);

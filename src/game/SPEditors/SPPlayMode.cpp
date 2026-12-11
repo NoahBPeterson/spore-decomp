@@ -36,6 +36,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct AnimCommand;
 struct PropKey;
 namespace nSPCreatureAnim { struct CreatureEffect; }
@@ -269,7 +270,6 @@ struct ISystem_s0062_8d50 { virtual void v0(); virtual void v1(); virtual void v
 }
 namespace EA {
 namespace Audio {
-ISystem_s0062_8d50* GetSystemAT();
 }
 }
 void KillSetiEffects(uint32_t id, void* sys);   // SP::cSPUISpace::KillSetiEffects (cdecl)

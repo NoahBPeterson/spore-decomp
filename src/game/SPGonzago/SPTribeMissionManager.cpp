@@ -7,6 +7,7 @@
 #include "SP/cTribe.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     bool RemoveMissionCard(void*);  // 0x00e17fb0
     void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
@@ -104,7 +105,6 @@ struct cVarListSerializer {
     bool Serialize(void* stream);                           // 0x692900
     bool Read(void* stream);                                // 0x693e10
 };
-void*         FUN_00b3d400(void);                            // 0x00b3d400
 void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
 int           ReadInt32(void* s, void* p, int c, int f);     // 0x0093a780
 unsigned char ToXml_00ac8050(void* s, int a, void* value);   // 0x00ac8050
@@ -266,7 +266,7 @@ void TM::F_cd35c0(int a, int b)
 void TM::F_cd3610()
 {
     M_b6f760();
-    void* panel = FUN_00b3d400();
+    void* panel = SP::Timeline();
     if (panel != 0 && mpTribeToTribeMission != 0) {
         if (!((CPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
             ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mpTribeToTribeMission, 0, 1, 0);
@@ -289,8 +289,8 @@ void TM::F_cd3670(void* a)
 {
     M_b6f820(a);
     if (a == mpTribeToTribeMission) {
-        if (FUN_00b3d400() != 0) {
-            ((cUIMissionCardPanel_s00e1_7c10*)FUN_00b3d400())->RemoveMissionCard(mpTribeToTribeMission);
+        if (SP::Timeline() != 0) {
+            ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->RemoveMissionCard(mpTribeToTribeMission);
         }
         void* p = mpTribeToTribeMission;
         if (p != 0) {

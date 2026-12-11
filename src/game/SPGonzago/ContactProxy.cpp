@@ -48,6 +48,9 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "EA/UTFWin/Transform.h"
+class hkWorld_s00b6_5b10;
+struct RayObjList;
+void FUN_00b669b0(RadialRay*, cPlanetModel*, hkWorld_s00b6_5b10*, RayObjList*, bool, RayHitResult*, bool);  // 0x00b669b0
 struct hkEntityListener;
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void removeEntityListener(hkEntityListener*);  // 0x01088a20
@@ -187,8 +190,6 @@ public:
 
     int* Find(int* out, int value);              // 0x00496140
 };
-void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
-                       cContactRecord* out, int zero);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
 class cContactProxy {
 public:
@@ -690,7 +691,7 @@ void cContactProxy::Update(bool useLocal, float extra)
     in.m_f14 = m_fAC;
     out.mpPoint = &buf;
 
-    SurfaceSweepQuery(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
+    FUN_00b669b0(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
     SetFromSource(&out);
 }
 

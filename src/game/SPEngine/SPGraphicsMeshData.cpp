@@ -12,6 +12,8 @@ using SP::cFaceCluster;
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "SP/MeshDataFunctions.h"
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
+Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
 struct Rend;
 struct Stream;
 bool WriteStream(Rend*, Stream const*);  // 0x0071dbf0
@@ -74,7 +76,6 @@ struct Mesh {
     Prim14* mpPrimBegin;            // +0x30
     Prim14* mpPrimEnd;              // +0x34
 };
-bool WriteUint16(IStream* s, const void* data, unsigned count, int endian);   // 0x0093a9d0
 void WriteUint32(IStream* s, const void* data, unsigned count, int endian);   // 0x0093aa70
 struct PrimCursor {
     RefCounted* mpMesh;             // +0x00
@@ -134,7 +135,6 @@ cFaceCluster* UninitCopyFC(cFaceCluster** out, cFaceCluster* first, cFaceCluster
                            cFaceCluster* dest, cFaceCluster* ref);                   // 0x008f05f0
 cFaceCluster* UninitFillNFC(cFaceCluster* dest, unsigned n, const cFaceCluster* v,
                             cFaceCluster* ref);                                      // 0x008f0640
-cFaceCluster* UninitCopy3FC(cFaceCluster* first, cFaceCluster* last, cFaceCluster* dest); // 0x00951bb0
 void FillFC(cFaceCluster* first, cFaceCluster* last, const cFaceCluster* v);             // 0x00f96e70
 struct VecFC {
     cFaceCluster* mpBegin; cFaceCluster* mpEnd; cFaceCluster* mpCapacity;
@@ -240,7 +240,6 @@ struct Rend {
     virtual void v35(int a, int b, float f) = 0;    // +0x8C
 };
 bool __cdecl WriteUint32(Rend* s, const uint32_t* p, uint32_t n, int flags);   // 0x0093aa70
-bool __cdecl WriteUint16(Rend* s, const uint16_t* p, uint32_t n, int flags);   // 0x0093a9d0
 struct IntVec {                    // eastl-style vector of ints (8 bytes)
     int* mpBegin;                  // +0x00
     int* mpEnd;                    // +0x04
@@ -255,7 +254,7 @@ bool __cdecl WriteStream(Rend* w, const Stream* s)
     tmp = src->count;
     WriteUint32(w, &tmp, 1, 0);
     tmp = src->format;
-    WriteUint16(w, (uint16_t*)&tmp, 1, 0);
+    EA::IO::WriteUint16(w, (uint16_t*)&tmp, 1, 0);
     if (src->data) {
         if (src->format == src->stride) {
             w->v14(src->data, src->format * src->count);
@@ -566,7 +565,7 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
     unsigned char local_1c;
 
     local_4 = 4;
-    if (!WriteUint16(stream, &local_4, 1, 0))
+    if (!EA::IO::WriteUint16(stream, &local_4, 1, 0))
         return false;
 
     local_4 = (int)(mesh->mpVertEnd - mesh->mpVertBegin) >> 5;
@@ -605,7 +604,7 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
             WriteUint32(stream, &local_8, 1, 0);
             local_1c = (unsigned char)((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2);
             EA::IO::StreamWrite(stream, &local_1c, 1);
-            WriteUint16(stream, (void*)*(int*)(e + 0x14), ((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2) * 2, 0);
+            EA::IO::WriteUint16(stream, (void*)*(int*)(e + 0x14), ((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2) * 2, 0);
             local_1c = (unsigned char)((*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4);
             EA::IO::StreamWrite(stream, &local_1c, 1);
             int n16 = (*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4;
@@ -794,9 +793,9 @@ void VecFC::DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluste
         const unsigned nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
         cFaceCluster* const pNewData = nNewSize ? (cFaceCluster*)NEW_ARRAY_BYTES(nNewSize * sizeof(cFaceCluster)) : 0;
-        cFaceCluster* pNewEnd = UninitCopy3FC(mpBegin, position, pNewData);
+        cFaceCluster* pNewEnd = uninitialized_copy_Rec20(mpBegin, position, pNewData);
         UninitFillNFC(pNewEnd, n, value, position);
-        pNewEnd = UninitCopy3FC(position, mpEnd, pNewEnd + n);
+        pNewEnd = uninitialized_copy_Rec20(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = pNewData;

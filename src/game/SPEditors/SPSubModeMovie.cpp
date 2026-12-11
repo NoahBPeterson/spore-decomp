@@ -56,6 +56,9 @@ using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct UI_s00f0_31a0 {  // defined in SPEditors/_at_00f00000.cpp
     void f04070(char);  // 0x00f04070
     void f03de0();  // 0x00f03de0
@@ -999,7 +1002,6 @@ struct cSPPlayModeSubModeMovie_s0063_caf0 : cSubModeBase {
 struct cStrObj { char pad[0xc]; const char* mStr; };
 struct cMsg { uint32_t f00, f04, f08, f0c, f10, f14, f18, f1c, f20; };
 extern char gKey15247e0_s0063_caf0[12], gKey15247ec_s0063_caf0[12];
-void __cdecl CalloutMessageBox(void* where, const void* key);        // 0x00809DB0
 struct CAch { void AutoTest_00676e90(uint32_t id, int n); };         // 0x00676E90
 CAch* AchievementsController_00675250();                              // 0x00675250 (returns the global; no arguments)
 struct cAppPropsX { char pad[0x3c]; struct { char pad[0x118]; int f118; }* p3c; };
@@ -1353,7 +1355,6 @@ virtual void s20();
 };
 struct IPropList;
 bool __cdecl GetBoolProperty(IPropList* pl, uint32_t id, bool* out);          // 0x00407190
-void __cdecl CalloutMessageBox(void* where, const Key12* key);       // 0x00809DB0
 extern Key12 gKey15247e0, gKey15247ec, gKey1524810;
 namespace EA {
 namespace DateTime {
@@ -2070,8 +2071,6 @@ struct IAudioSystem_s00f0_4140 {
 };
 extern IAppProps*     gAppProps;                  // 0x015FD918
 extern AutoRefCount<RefB> gTokenTranslator;       // 0x015F7CF4
-IUISystem*             UISystem();                // 0x0067DE40
-IAudioSystem_s00f0_4140*          AudioGetSystemAT();        // 0x00A206F0
 bool                   GetYTPrompt();             // 0x0063B890
 struct CEdObj { void Method(bool a); };                                        // 0x00ED4F00
 struct cPlayModeTokenTranslator { cPlayModeTokenTranslator* ctor(); };         // 0x006345B0
@@ -2151,9 +2150,7 @@ using Simulator::cScenarioYouTube;
 
 // ---- items of slice s00f05110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const char gEmptyString16[];              // 0x1667bac
-extern "C" void* __cdecl Audio_GetSystemAT();                      // 0xa206f0
 extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
-extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
 extern "C" void __cdecl SPUIHelpers_BeginModal(void*, int, int);      // 0x8099a0
 extern "C" void __cdecl AutoSizeWindowForText(void* win, int a, int b); // 0x806e40
@@ -2280,7 +2277,6 @@ struct EStr8_s00f0_5ee0 {   // eastl::string (char), 0x10 bytes
 struct FourStrings_s00f0_5ee0 { void Dtor_00637570(); };                       // 0x00637570 (cFourStrings destructor)
 char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name);          // 0x006375e0 (string by value, freed by the callee)
 void* __cdecl FUN_0067dd60();                                 // 0x0067dd60
-void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00
 void* __cdecl FUN_00607a60();                                 // 0x00607a60 AuthManager
 static inline void* VT(void* o, int off) { return ((void**) (*(void**) o))[off / 4]; }
@@ -2392,7 +2388,6 @@ class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler 
 extern void*        F_00607a60();               // 0x00607a60 Pollen::AuthManager
 extern unsigned char F_0063b890();              // 0x0063b890 GetYTPrompt
 extern unsigned char F_0063c0a0();              // 0x0063c0a0 IsLocaleEnglish
-extern void*        F_00a206f0();               // 0x00a206f0 EA::Audio::GetSystemAT
 extern void         F_004af210(void* props, int key, unsigned int* out); // 0x004af210
 extern void         F_00472fe0(void* dest, const char* fmt, ...);    // 0x00472fe0 string::sprintf
 extern void*        F_00f04530(bool b);         // 0x00f04530
@@ -3214,10 +3209,10 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             case 0x5107b1a:
                 if (!auth->v58()) {
                     mState = 8;
-                    CalloutMessageBox(&gCalloutWhere, gKey15247ec_s0063_caf0);
+                    FUN_00809db0(&gCalloutWhere, gKey15247ec_s0063_caf0);
                 } else if (auth->v24()) {
                     mState = 7;
-                    CalloutMessageBox(&gCalloutWhere, gKey15247e0_s0063_caf0);
+                    FUN_00809db0(&gCalloutWhere, gKey15247e0_s0063_caf0);
                 } else {
                     if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
                         Movie()->ShowYouTubeLoginDialog();
@@ -3641,10 +3636,10 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
         mUI->HideMovieSavedDialogCustom();
         if (!auth->v58()) {
             mDialogInProgress = 8;
-            CalloutMessageBox(&gCalloutWhere, &gKey15247ec);
+            FUN_00809db0(&gCalloutWhere, &gKey15247ec);
         } else if (auth->v24()) {
             mDialogInProgress = 7;
-            CalloutMessageBox(&gCalloutWhere, &gKey15247e0);
+            FUN_00809db0(&gCalloutWhere, &gKey15247e0);
         } else if (GetYTPrompt()) {
             FUN_0063bec0();
             return true;
@@ -3661,7 +3656,7 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
         if (!IsLocaleEnglish()) {
             mUI->HideMovieSavedDialogCustom();
             mDialogInProgress = 0xd;
-            CalloutMessageBox(&gCalloutWhere, &gKey1524810);
+            FUN_00809db0(&gCalloutWhere, &gKey1524810);
             break;
         }
         EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
@@ -3670,7 +3665,7 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
         if (!IsLocaleEnglish()) {
             mUI->HideYouTubeLoginDialog();
             mDialogInProgress = 0xc;
-            CalloutMessageBox(&gCalloutWhere, &gKey1524810);
+            FUN_00809db0(&gCalloutWhere, &gKey1524810);
             break;
         }
         EA::Process::OpenBrowser(L"http://www.youtube.com/signup", 1);
@@ -3863,7 +3858,7 @@ void Simulator::cScenarioYouTube::FUN_00f04910()
 void Simulator::cScenarioYouTube::FUN_00f04ad0()
 {
     FUN_00f044d0();
-    UISystem()->GetSub()->v20(gTokenTranslator.mpObject);
+    SP::StatusDisplay()->GetSub()->v20(gTokenTranslator.mpObject);
     gTokenTranslator = (RefB*)0;
 
     mpWin38->RemoveProc(this);
@@ -3895,14 +3890,14 @@ void Simulator::cScenarioYouTube::FUN_00f04ad0()
 // @ 0x00f04bd0
 void Simulator::cScenarioYouTube::FUN_00f04bd0()
 {
-    IAudioSystem_s00f0_4140* au = AudioGetSystemAT();
+    IAudioSystem_s00f0_4140* au = (IAudioSystem_s00f0_4140*)EA::Audio::GetSystemAT();
     uint32_t u;
     if (au)
         u = (uint32_t)au->v20();
     else
         u = 0;
 
-    au = AudioGetSystemAT();
+    au = (IAudioSystem_s00f0_4140*)EA::Audio::GetSystemAT();
     if (au) {
         au->v38(0x3475365);
         au->v40(0x3475381, 0x6f89c68e);
@@ -3934,7 +3929,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
 
     gTokenTranslator = (RefB*)tt;
 
-    UISystem()->GetSub()->v1c(gTokenTranslator.mpObject);
+    SP::StatusDisplay()->GetSub()->v1c(gTokenTranslator.mpObject);
 
     void* lmem = operator new[](0x18, "UI/cSPUILayout", 0, 0, 0, 0);
     cSPUILayout_s00f0_4140* layout = lmem ? (cSPUILayout_s00f0_4140*)((CSPUILayoutCtor*)lmem)->ctor() : 0;
@@ -4217,12 +4212,12 @@ void Movie::RefreshPanel()
 // @ 0x00f05b00
 void Movie::CloseUpload()
 {
-    void* sys = Audio_GetSystemAT();
+    void* sys = EA::Audio::GetSystemAT();
     int   vol = sys != 0
               ? ((int (__thiscall*)(void*))((void**)*(void**)sys)[0x20 / 4])(sys)
               : 0;
 
-    sys = Audio_GetSystemAT();
+    sys = EA::Audio::GetSystemAT();
     if (sys != 0) {
         ((void (__thiscall*)(void*, int))((void**)*(void**)sys)[0x38 / 4])(sys, 0x3475365);
         ((void (__thiscall*)(void*, int, int))((void**)*(void**)sys)[0x40 / 4])(sys, 0x3475381, 0xcb4ad069);
@@ -4231,7 +4226,7 @@ void Movie::CloseUpload()
     }
 
     ScenarioTutorials_CloseWindow();
-    void* trig = GetTriggerMgr();
+    void* trig = SP::TribeRelationshipManager();
     int   mode = at<int>(trig, 0x2c);
     if (mode != 1 && mode != 2)
         this->RefreshPanel();
@@ -4441,7 +4436,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
     sprintfA(s2, "%s", *((void**) (tmpA + 4)));
 
     {
-        void* ms = FUN_0067de40();
+        void* ms = SP::StatusDisplay();
         void* v = ((FnR0) VT(ms, 0x14))(ms);
         char tmpC[0x10];
         char* s = (char*) ConvertToString8Impl(tmpC, *((const wchar_t**) v), 0xffffffff);
@@ -4682,7 +4677,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
             F_00f05790();
             return true;
         case 0x5b5ef52: {                               // reset the auth UI
-            void* at = F_00a206f0();
+            void* at = EA::Audio::GetSystemAT();
             unsigned int v = 0;
             if (at)
                 v = ((unsigned int (__thiscall*)(void*))((*(void***)at)[0x20 / 4]))(at);

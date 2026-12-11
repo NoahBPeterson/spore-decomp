@@ -9,6 +9,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct cObstacle {  // defined in SPGonzago/_at_00b70000.cpp
     void SetFlag(bool);  // 0x00b73de0
 };
@@ -23,11 +24,8 @@ typedef signed   int   i32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned long long u64;
-void* __stdcall SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
 void* __cdecl   FUN_00b3d3c0();                         // 0x00b3d3c0
 void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
-void* __cdecl   FUN_00b3d4d0();                         // 0x00b3d4d0
-void* __cdecl   SP_NounManager();                       // 0x00b3d300 (no args)
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
 void* __cdecl   FUN_010408b0();                         // 0x010408b0
@@ -37,7 +35,6 @@ void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (re
 void*  __cdecl  FUN_00c0ee60_dummy();
 void*  __cdecl  SP_SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)
 void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)
-void*  __cdecl   FUN_00b3d420_p();                     // 0x00b3d420 (0-arg getter)
 void*  __cdecl   FUN_00401090_p();                     // 0x00401090 (0-arg getter)
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
 void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
@@ -203,7 +200,7 @@ void cSPSimulatorWalkAround::RemoveHighLODPlant(void* plant, char flag)
     void** p = mHighLODPlantsBegin;
     if (plant)
         ((WalkRef_01016540*)plant)->AddRef();
-    ((cGameNounManager*)SP_NounManager())->RemoveNoun(plant);
+    ((cGameNounManager*)SP::NounManager())->RemoveNoun(plant);
     for (; p != end; ++p, ++o) {
         if (*p == plant) {
             void** next = p + 1;
@@ -239,7 +236,7 @@ u8 cSPSimulatorWalkAround::ClearOldestPlant()
     if (mHighLODPlantsBegin != mHighLODPlantsEnd &&
         mHighLODObstaclesBegin != mHighLODObstaclesEnd) {
         void* plant = *mHighLODPlantsBegin;
-        ((cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun(plant);
+        ((cGameNounManager*)SP::NounManager((int)plant))->RemoveNoun(plant);
         void** p5 = mHighLODPlantsBegin;
         void** p6 = mHighLODPlantsEnd;
         if ((char*)p5 + 4 < (char*)p6)
@@ -282,7 +279,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
 
     if ((pa->mFlags_34 >> 2 & 1) != 0) {
         SpeciesProfile* sp =
-            ((PlantSpeciesManager*)FUN_00b3d420_p())->GetSpeciesFromID(&pa->mpKey_7c);
+            ((PlantSpeciesManager*)SP::PlantSpeciesManager())->GetSpeciesFromID(&pa->mpKey_7c);
         desc.w = desc.w / sp->mField_90;
         desc.b = (u16)(desc.b + 1);
     }
@@ -472,7 +469,7 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                             (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
                         }
                         void* u = FUN_00c04590();
-                        void* u2 = SP_NounManager((int)u);
+                        void* u2 = SP::NounManager((int)u);
                         FUN_00b22930(u2);
                         void* pi = mpAvatar;
                         if (pi != 0) {
@@ -537,7 +534,7 @@ void cSPSimulatorWalkAround::FUN_01016e50(void* param_2, void* pUnused)
     }
     if (mpAvatar != 0) {
         if (FUN_00b3d3c0() != 0) {
-            int st = ((TriggerMgr*)FUN_00b3d4d0())->mState_2c;
+            int st = ((TriggerMgr*)SP::TribeRelationshipManager())->mState_2c;
             if (st != 1 && st != 2) {
                 void* o = (char*)mpAvatar + 0xc0;
                 float tmp[6];

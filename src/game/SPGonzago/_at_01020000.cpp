@@ -104,7 +104,6 @@ struct Vec3 {
     float mY;
     float mZ;
 };
-void* ObjectTemplateDB();
 void ConstraintInit(void* pOut, uint32_t nA, int nB, uint32_t nC);
 void FilterApply(void* pOut, uint32_t nCount);
 void FilterEvaluate(void* pA, void* pB);
@@ -343,7 +342,7 @@ void ApplyFilterConstraints(void* pUnused, char bSecond)
     filter.mY = 0.0f;
     filter.mZ = 0.0f;
 
-    void* pDatabase = ObjectTemplateDB();
+    void* pDatabase = SP::ObjectTemplateDB();
     (void)pDatabase;
     uint8_t constraint[0x30];
     ConstraintInit(constraint, 0x2dd90af, 0, 0x476a98c7);
@@ -570,12 +569,12 @@ void cSlotPool_s0102_f0d0::Reset()
         if ((uint)mSlotMask & (1u << slot)) {
             Triple* p = entry;
             for (int i = 7; i != 0; --i) {
-                ((VtableProto*)ObjectTemplateDB())->p58(p, 0);
+                ((VtableProto*)SP::ObjectTemplateDB())->p58(p, 0);
                 ++p;
             }
         }
         if ((uint)mCacheMask & (1u << slot))
-            ((VtableProto*)ObjectTemplateDB())->p58(cache, 0);
+            ((VtableProto*)SP::ObjectTemplateDB())->p58(cache, 0);
         ++cache;
         ++slot;
         entry += 7;

@@ -34,6 +34,8 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
 struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     bool SetLocalCursor(unsigned int);  // 0x00801bb0
 };
@@ -42,7 +44,6 @@ void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl GetMessageServer67dcc0();                 // 0x0067dcc0 (SP::MessageServer)
 struct SomeMessage {
     char pad00[0xc];
     uint32_t mType_0c;                                  // +0x0c
@@ -459,7 +460,6 @@ struct cObjectTemplateDB : VPad<30, IEmpty> {
 };
 }
 namespace SP {
-cObjectTemplateDB* __cdecl ObjectTemplateDB();          // 0x0067cb40
 }
 namespace SP {
 struct cTextSetter {
@@ -493,7 +493,6 @@ virtual void s2c();
 };
 }
 namespace SP {
-cTextSetter* __cdecl FUN_0067de40();                    // 0x0067de40
 }
 namespace SP {
 struct IBanBase0 {
@@ -598,7 +597,6 @@ struct MessageServer_s00e0_94f0 {
     PV(7) PV(8) PV(9) PV(10)
     virtual void v11(void* value, uint32_t id, int32_t code); // +0x2c
 };
-struct MessageServer_s00e0_94f0* GetMessageServer();                    // 0x0067dcc0
 struct cGameTimeManager_s00e0_94f0 {
     void IncPauseGate(uint32_t gate);                         // 0x00b32220
     void DecPauseGate(uint32_t gate);                         // 0x00b32250
@@ -683,7 +681,7 @@ bool __stdcall SomeObj_DoMessage(void* pUnused, SomeMessage* pMsg)
     (void)pUnused;
     if (pMsg->mType_0c != 0x452c168u)
         return false;
-    void* pServer = GetMessageServer67dcc0();
+    void* pServer = SP::MessageServer();
     ((void(__thiscall*)(void*, uint32_t, int, int))((void**)*(void**)pServer)[5])(pServer, 0x452e0cau, 0, 0);
     return true;
 }
@@ -938,7 +936,7 @@ void __stdcall FUN_00dd1910(IQueryable* pObject)
     key.mGroup = (uint32_t)pKey[1];
     key.mName = (uint32_t)pKey[2];
     if (key.mId) {
-        cObjectTemplateDB* pTemplateDB = ObjectTemplateDB();
+        cObjectTemplateDB* pTemplateDB = SP::ObjectTemplateDB();
         pTemplateDB->AddKey(&key, 1);
         if (FUN_00b5ca70()) {
             MessageServer()->Send(0x4715068, 0, 0);
@@ -1011,7 +1009,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
         return;
     }
 
-    FUN_0067de40()->GetSomething()->AddText(pName, 0);
+    SP::StatusDisplay()->GetSomething()->AddText(pName, 0);
     MessageServer()->SendTo(&gBanDialogTarget, 0x44dae7f);
 
     int state = GetBannabilityState(pKey);
@@ -1040,7 +1038,7 @@ bool __stdcall FUN_00e09560(void* unused, cSpyglassMsgFilter* msg)
     if (msg->mType != 0x452c168) {
         return false;
     }
-    GetMessageServer()->v5(0x0620271c, 0, 0);
+    SP::MessageServer()->v5(0x0620271c, 0, 0);
     return true;
 }
 
@@ -1062,9 +1060,9 @@ bool cUISpyglass::HandleMessage(uint32_t msgType, int32_t code)
 {
     if (msgType == 0x044dae7f) {
         if (g_SpyglassMode == 0x01510d07) {
-            GetMessageServer()->v6(0x044dae7f, 0, 0, 0);
+            SP::MessageServer()->v6(0x044dae7f, 0, 0, 0);
         } else {
-            GetMessageServer()->v11(static_cast<ISpyglassMessageHandler*>(this), 0x044dae7f, -9999);
+            SP::MessageServer()->v11(static_cast<ISpyglassMessageHandler*>(this), 0x044dae7f, -9999);
         }
         return true;
     }
@@ -1204,7 +1202,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
     }
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
     timeManager->IncPauseGate(0x04bf38a7);
-    GetMessageServer()->v5(0x0691a1c3, 0, 0);
+    SP::MessageServer()->v5(0x0691a1c3, 0, 0);
 }
 
 // @ 0x00e09a50
@@ -1222,7 +1220,7 @@ void __cdecl FUN_00e09a50(int8_t refreshCursor)
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
     timeManager->DecPauseGate(0x04bf38a7);
     g_bSpyglassActive = false;
-    GetMessageServer()->v5(0x06202731, 0, 0);
+    SP::MessageServer()->v5(0x06202731, 0, 0);
 }
 
 // @ 0x00e09ad0

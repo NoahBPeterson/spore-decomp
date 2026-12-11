@@ -9,6 +9,9 @@
 #include <stdarg.h>
 #include "rw/math/vpu/Vector3.h"
 #include "EA/IO/StreamAdapter.h"
+struct cSPSkinPaintClearDescription_s0052_e1f0;
+namespace EA { namespace IO { class IStream; } }
+void WriteClearDescription(EA::IO::IStream*, cSPSkinPaintClearDescription_s0052_e1f0*);  // 0x0052e1f0
 using rw::math::vpu::Vector3;
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
@@ -63,7 +66,6 @@ struct cSPSkinPaintClearDescription : EA::Swarm::cDescription_s0052_c230 {   // 
 };
 struct IStream;
 void ReadClearDescription(IStream* stream, int version, cSPSkinPaintClearDescription* params);    // 0x0052e030
-void WriteClearDescription(IStream* stream, cSPSkinPaintClearDescription* params);                 // 0x0052e1f0
 namespace ArgScript {
 struct cIParser;
 }

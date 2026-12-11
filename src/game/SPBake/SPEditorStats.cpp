@@ -8,6 +8,11 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+void ConvertOwnerEntries(EntryOwner*, VerbSink_s004e_7990*);  // 0x004e7da0
+struct VerbSink;
+void BuildDispatch6c10(void*, VerbSink*);  // 0x004e6c10
+struct VerbSink_s004e_7990;
+void BuildAndDispatch3(void*, VerbSink_s004e_7990*, void*, float);  // 0x004e87f0
 namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
@@ -36,9 +41,6 @@ using SP::cSPEditorVerbIconData;
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl Func4e8850(void* self);                          // 0x4e8850
 extern "C" char  __cdecl NameCompare(void* key, void* cfg);                     // 0x4bafc0
-extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float rate); // 0x4e87f0
-extern "C" void  __cdecl Emit7da0(int res, int* host);                          // 0x4e7da0
-extern "C" void  __cdecl Emit6c10(int res, int* host);                          // 0x4e6c10
 extern "C" int   __cdecl InterfaceCastEditor(void** ref);                       // 0x421eb0
 
 // ---- items of slice s004e5050 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -612,7 +614,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
         char same = NameCompare(&key, cfgPtr);
         if (same) {
             int param = GetEditorConfigValue((int)verbId);
-            BuildNamedIcon(cfg.mp, host, param, rate);
+            BuildAndDispatch3(cfg.mp, host, param, rate);
             if (cfg.mp != 0)
                 ((RefCounted*)cfg.mp)->Release();
             return 1;
@@ -655,7 +657,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
                 ((RefCounted*)res.mp)->Release();
             return 0;
         }
-        Emit7da0(editor, host);
+        ConvertOwnerEntries(editor, host);
         if (res.mp != 0)
             ((RefCounted*)res.mp)->Release();
         return 1;
@@ -682,7 +684,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
                 ((RefCounted*)res.mp)->Release();
             return 0;
         }
-        Emit6c10(editor, host);
+        BuildDispatch6c10(editor, host);
         if (res.mp != 0)
             ((RefCounted*)res.mp)->Release();
         return 1;

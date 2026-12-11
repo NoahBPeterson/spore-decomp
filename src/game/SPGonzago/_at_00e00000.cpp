@@ -21,6 +21,9 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_FloatOne;                               // 0x01485720  1.0f
@@ -28,7 +31,6 @@ extern wchar_t gEmptyString16[];                             // 0x01667bac  east
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0 EA::Messaging::RemoveHandler
 char  __cdecl FUN_00807690(void* window, int32_t refresh);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
@@ -407,7 +409,7 @@ void cGrid::Destroy()
     if (mHandler != 0) {
         void* handler = mHandler;
         mHandler = 0;
-        FUN_00571db0(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
+        EA::Messaging::RemoveHandler(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);

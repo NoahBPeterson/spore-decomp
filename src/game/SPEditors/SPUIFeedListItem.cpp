@@ -15,6 +15,10 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+struct FeedItem_s0066_9430;
+void ReloadCallback(FeedItem_s0066_9430*, int, bool);  // 0x00669430
+namespace SP { void* OnlineSystem(); }  // 0x0067de90
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct Rect;
 struct cPropLayout {  // defined in Spui/_at_00820000.cpp
     void SetRect2(Rect const*, bool);  // 0x008294c0
@@ -207,7 +211,6 @@ typedef void* (__thiscall *FnPtrV)(void*);
 typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 #define VT(p) (*(void***)(p))
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
-void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
 struct WString {
     void assign(const void* b, const void* e);   // 0x00423650
     void assignPair(void** p);                   // 0x00667c40
@@ -411,7 +414,6 @@ struct VecOps {
     void Reserve(int n);                       // 0x00642c70
     void PushItem(void* pos, void* item);      // 0x006431b0
 };
-void* __cdecl ObjectTemplateDBPtr(void);                              // 0x0067cb40
 struct QueryObj {             // SP resource-query object handed to the manager
     void* vt;                 // +0x00
     void* vb;                 // +0x04
@@ -421,7 +423,6 @@ struct QueryObj {             // SP resource-query object handed to the manager
     void* m18;                // +0x18
     char  pad1c[0x14];        // +0x1c spare
 };
-void* __cdecl FUN_0067de90();                                      // 0x0067de90 SP::cTelemetry singleton
 struct Item { int a; int b; int c; void* d; };
 struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
 struct Obj9360 {
@@ -617,7 +618,6 @@ struct LayoutObj {
   void SetParentWin(int win, int a, unsigned b);      // 0x008121b0
   void SetReloadCallback(void* cb, void* self);       // 0x00810090
 };
-void __cdecl ReloadCallback(void* self, void* layout, int flag);   // 0x00669430
 #define VTS(o, off) ((*(void***)(o))[(off) / 4])
 struct FeedItemInit {
   char pad0[4];
@@ -1169,10 +1169,10 @@ void FeedItem::FUN_00667ae0()
 // @ 0x00667b00
 void FeedItem::FUN_00667b00()
 {
-    IAudioSysFI* at = (IAudioSysFI*)EA_Audio_GetSystemAT();
+    IAudioSysFI* at = (IAudioSysFI*)EA::Audio::GetSystemAT();
     void* r = at ? at->GetState() : 0;
 
-    IAudioSysFI* at2 = (IAudioSysFI*)EA_Audio_GetSystemAT();
+    IAudioSysFI* at2 = (IAudioSysFI*)EA::Audio::GetSystemAT();
     if (at2) {
         at2->SetEvent(0x03475365);
         at2->SetParam(0x03475381, 0x0f05a8af);
@@ -1246,7 +1246,7 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
 void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 {
     const eastl::list<SP::cTelemetryItem>* items =
-        static_cast<SP::cTelemetry*>(FUN_0067de90())->GetItems(telemetryType);
+        static_cast<SP::cTelemetry*>(SP::OnlineSystem())->GetItems(telemetryType);
     if (!items) return;
     int count = 0;
     for (eastl::ListNodeBase* n = items->mNode.mpNext; n != &items->mNode; n = n->mpNext) ++count;
@@ -1328,7 +1328,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
 
         switch (mOTDBQueryType) {
         case 0xc0640133: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)SP::ObjectTemplateDB();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitRange(0x2dc9d1e, 0, (int)0x80000000, 0x7fffffff);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1343,7 +1343,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             uint64_t t = (uint64_t)dt.mValue + 0xfffffff140f326f0ULL;
             int n = (int)(uint32_t)FUN_011e0970(t, 3600);
 
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)SP::ObjectTemplateDB();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x5fb4759, 0, 0);
             Constraint c3; c3.InitRange(0x61ef9b1, 0, n - 0x30, n + 1);
@@ -1355,7 +1355,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xb0449ead: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)SP::ObjectTemplateDB();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x3cc89b1, 0, mOTDBFeedID);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1365,7 +1365,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xc84ea7b6: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)SP::ObjectTemplateDB();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x5fb4759, 0, 1);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1375,7 +1375,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xe04bb957: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)SP::ObjectTemplateDB();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x3cc89b1, 0, (int)0x913b23be);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1385,7 +1385,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0x7f6198d6: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)SP::ObjectTemplateDB();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x3cc89b1, 0, (int)0xa86067e7);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1681,7 +1681,7 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
             Key3 key = { pData[0], pData[1], pData[2] };
             Constraint isFeed;
             isFeed.InitEqual(0x5fb4759, 0, 1);
-            void* db = ObjectTemplateDBPtr();
+            void* db = SP::ObjectTemplateDB();
             bool hit = ((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &isFeed);
             if (queryType == 0xc84ea7b6) {
                 if (hit) ++mNumFeedItems;
@@ -1692,7 +1692,7 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
                 int hours = (int)(uint32_t)FUN_011e0970(t, 3600);
                 Constraint recent;
                 recent.InitRange(0x61ef9b1, 0, hours - 0x30, hours + 1);
-                db = ObjectTemplateDBPtr();
+                db = SP::ObjectTemplateDB();
                 if (((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &recent))
                     ++mNumFeedItems;
                 recent.Destroy();

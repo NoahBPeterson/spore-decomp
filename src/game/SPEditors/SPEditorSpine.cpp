@@ -21,6 +21,10 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+namespace SP { SP::Elem24* CopyElem24(SP::Elem24*, SP::Elem24*, SP::Elem24*); }  // 0x005d13f0
+class cTimeObj;
+float TimeObjValue(cTimeObj*);  // 0x005cd910
+void FUN_005cd670(hkTransform_s005c_cc90*, int);  // 0x005cd670
 class hkPhantom_s0108_2350;
 struct hkPhantom_s0108_3400;
 namespace SP { class cSPEditorBlock_s004a_c610; }
@@ -53,7 +57,6 @@ struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
 struct Rec20;
 Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 struct hkTransform_s005c_cc90;
-void FUN_005cd670(hkTransform_s005c_cc90*, int);  // 0x005cd670
 namespace SP { namespace EditorUtils { float GetExactSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5bd0
 namespace SP { struct cSPEditorBlock_s004a_5970; }
 namespace SP { namespace EditorUtils { SP::cSPEditorBlock_s004a_5970* FindSymmetricSpine(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5970
@@ -1025,7 +1028,6 @@ struct Ob {
 };
 class hkTransform_s005d_27e0 { public: float rot[3][4]; float pos[4]; };
 struct Mat3 { float m[9]; };
-void FUN_005cd670(hkTransform_s005d_27e0* xf, int axis);    // 0x005cd670 (cdecl)
 struct PhysW { void* World(); };                    // 0x004b91c0 (fastcall; returns +8)
 struct hkMem { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                virtual void* Alloc(int size, int type); };      // vtbl+0x10
@@ -1053,7 +1055,6 @@ virtual void v11();
 virtual void v12();
     virtual void getClosestPoints(PointCollector* c);       // vtbl+0x34
 };
-float TimeObjValue(void* t);                        // 0x005cd910 (cdecl)
 struct Spine {
     void* vt0;                   // +0x00
     int refCount;                // +0x04
@@ -1196,7 +1197,6 @@ struct cBlockList {
   uint32_t Count();                    // @ 0x004accf0
   cSPEditorBlock* At(uint32_t i);      // @ 0x004accb0
 };
-void FUN_005cd670(hkTransform_s005d_36e0* t, int);
 struct cPhysWorldHolder { hkWorld_s005d_36e0* World(); };  // @ 0x004b91c0
 struct cEditorCtx {
   float FUN_004adaa0();
@@ -1378,7 +1378,6 @@ struct CircleVec_s005d_4630 {
 };
 }
 namespace SPB {
-Circle_s005d_4630* UninitCopyCircle(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);      // 0x005D13F0
 }
 namespace SPB {
 void    DestroyCircleRange(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);    // 0x005CF7F0
@@ -3521,10 +3520,10 @@ void CircleVec_s005d_4630::DoInsertValue(Circle_s005d_4630* position, const Circ
         : 0;
     Circle_s005d_4630* pPos = position;
     Circle_s005d_4630* pOld = mpBegin;
-    Circle_s005d_4630* pNewEnd = UninitCopyCircle(pOld, pPos, pNewData);
+    Circle_s005d_4630* pNewEnd = SP::CopyElem24(pOld, pPos, pNewData);
     DestroyCircleRange(pOld, pPos, pNewData);
     ::new ((void*)pNewEnd) Circle_s005d_4630(value);
-    Circle_s005d_4630* pNewEnd2 = UninitCopyCircle(pPos, mpEnd, ++pNewEnd);
+    Circle_s005d_4630* pNewEnd2 = SP::CopyElem24(pPos, mpEnd, ++pNewEnd);
     DestroyCircleRange(pPos, mpEnd, pNewEnd2);
     if (pOld && ((uint32_t*)pOld)[-1] != 0) operator delete(pOld);
     mpBegin = pNewData;

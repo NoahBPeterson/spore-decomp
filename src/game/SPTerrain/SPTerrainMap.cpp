@@ -15,6 +15,7 @@
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
 #include "eastl/allocator.h"
+#include "SP/Accessor.h"
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
 bool IntersectRaySphere(float const*, float const*, float, float*, float*);  // 0x00f884a0
@@ -391,7 +392,6 @@ static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0
 extern Vec3f gDefaultNormal;                      // 0x016c99e0
 extern Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
-extern void* EffectsManager();                    // 0x0067ddd0
 extern void EASTLFree(void* p);                                                     // 0x00f47380
 extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
 
@@ -675,7 +675,7 @@ struct IEffectManager {
 
 static inline IEffect* LookupTerrainEffect(unsigned int key)
 {
-    IEffectManager* mgr = static_cast<IEffectManager*>(EffectsManager());
+    IEffectManager* mgr = static_cast<IEffectManager*>(SP::EffectsManager());
     return mgr->LookupEffect(key, 0);
 }
 

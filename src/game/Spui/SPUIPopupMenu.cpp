@@ -11,6 +11,8 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWin/IWindow.h"
 #include "cSPUILayout.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 float CeilToFloat(float);  // 0x0083ce70
 
 using EA::LimitStopwatch;
@@ -56,7 +58,6 @@ extern void Mark3();
 
 extern void* GetPropertyManager();
 extern void UpdateMouseFocus(int);
-extern void EndModalWindow(void*, int, int); // 0x00809c50
 
 namespace EA {
 namespace Text {
@@ -741,7 +742,7 @@ void cSPUIPopupMenuWin::OnDetach() {
   if (self->GetManager() != 0) {
     IWindowMgrOps* mgr = reinterpret_cast<IWindowMgrOps*>(self->GetManager());
     if (mgr->IsModal(self)) {
-      EndModalWindow(self, 0, 0);
+      SPUIHelpers::EndModal((EA::UTFWin::IWindow*)self, 0, 0);
     }
   }
   if (mpRefs[3]) {
@@ -954,7 +955,7 @@ void cSPUIPopupMenuWin::OnMenuItemSelected(cSPUIPopupMenuWin* sub, cSPUIPopupMen
       cur->mSelectedItemIndex = item->mChildIndex;
     cur->mCenteredItemIndex = cur->mSelectedItemIndex;
     IWindowOps* self = cur->AsIWindow();
-    EndModalWindow(self, 0, 0);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow*)self, 0, 0);
     IWindowOps* parent = self->GetParent();
     if (parent == 0) return;
     cSPUIPopupMenuWin* nextMenu = static_cast<cSPUIPopupMenuWin*>(parent->AsInterface(0x4c058d5));
@@ -1052,7 +1053,7 @@ void cSPUIPopupMenuWin::OnMouseUp(float x, float y, int c, int d) {
         SelectItem(1);
       } else {
         HideMenuItems(0, 1);
-        EndModalWindow(self, 0, 0);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)self, 0, 0);
         if (menu != 0) menu->OnMouseUpV(-1.0f, -1.0f, c, d);
       }
     }

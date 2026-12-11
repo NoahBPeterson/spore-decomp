@@ -28,6 +28,9 @@
 #include "SP/cString.h"
 #include "cSPVector3.h"
 #include "EA/COM/IUnknown32.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     float GetFovH();  // 0x007c4050
 };
@@ -103,7 +106,6 @@ extern unsigned g_defaultUInt;      // 0x015d1164
 #pragma intrinsic(memset)
 typedef unsigned int size_type;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void  __cdecl EA_Free(void* p) throw();                                                                                       // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
 struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpAllocExtra;
@@ -125,7 +127,7 @@ struct FloatVec {
         memset(mpBegin, 0, n * 4);
         mpEnd = mpBegin + n;
     }
-    ~FloatVec() { if (mpBegin) { if (((int*)mpBegin)[-1]) EA_Free(mpBegin); } }
+    ~FloatVec() { if (mpBegin) { if (((int*)mpBegin)[-1]) operator delete[](mpBegin); } }
     FloatVec& operator=(const FloatVec& other);                   // out of line in retail (eastl::vector::operator=)
     float& operator[](size_type i) { return mpBegin[i]; }
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
@@ -168,7 +170,6 @@ struct AutoRefCountPL {
 
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
 // carry these addresses/layouts yet)
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);                         // 0x0059c190 (cdecl)
 Quat* Slerp(Quat* out, const Quat* a, const Quat* b, float t);                       // 0x005b2500 (cdecl)
 struct Transform {
     short mnFlags;                      // +0x00

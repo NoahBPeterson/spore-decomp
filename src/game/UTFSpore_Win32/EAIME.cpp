@@ -6,6 +6,10 @@
 #include "game/types.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace eastl { class allocator; }
+eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
@@ -26,7 +30,6 @@ extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 extern "C" LONG __stdcall ImmGetCompositionStringW(HIMC, DWORD, LPVOID, DWORD);
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
 void  VecFill(unsigned n, const void* value);                  // 0x0068e8a0
-void* EA_Messaging_GetServer();                                // 0x00883860
 extern wchar_t gEmptyString16[];   // 0x01667bac
 struct WString {
     wchar_t* mpBegin;      // +0
@@ -336,7 +339,6 @@ struct IMEServerWin32_s0084_af40 {
 };
 void  __cdecl eastl_VectorResize(void* pVec, unsigned nCount);            // 0x00999fb0
 void  __cdecl WStringPushBack(WString_s0084_af40* pStr, wchar_t ch);                 // 0x004f6510
-void* __cdecl CopyWStrings(void* pDst, const void* pFirst, const void* pLast);  // 0x0084ab40
 void  __cdecl VectorWStringDoDestroyValues(void* pVec, void* pFirst, void* pLast); // 0x0084aad0
 void  __cdecl CopyBytes(void* pDst, const void* pSrc, unsigned n);        // 0x011e0744
 void  __cdecl IMECompositionStringDataExCtor(void* pThis);                // 0x0084a700
@@ -370,7 +372,7 @@ bool IMEServer::EnsureInitialized()
     if (!mbInitialized) {
         mbInitialized = true;
         if (mpMessageServer == 0)
-            mpMessageServer = EA_Messaging_GetServer();
+            mpMessageServer = EA::Messaging::GetServer();
         if (mbEnabled) {
             mbEnabled = false;
             v05(1);

@@ -36,6 +36,9 @@ using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 struct VObj174;
 float FUN_00c88d90(VObj174*);  // 0x00c88d90
 namespace EA { namespace Swarm { class cIEffectsManager; } }
@@ -52,7 +55,6 @@ struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 struct cSim_s00b4_8110 { void Fn_00b48770(void* obj, bool b); };       // 0x00b48770
-cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
 void* FUN_00ae66d0(void* p);                                             // 0x00ae66d0
 void* FUN_00efe5a0();                                                    // 0x00efe5a0
 extern float g_defaultColorR;   // 0x15a89c0
@@ -375,7 +377,6 @@ extern "C" char g_1695244[];
 extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
 extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" void __cdecl FUN_00c8a890(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
-extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -1018,7 +1019,7 @@ void cSpatialObjectView::SetModel_926d0(void* model)
     o->SetModel((char*)model + 0x70, o->GetScale());
     cSpatialObject* obj = mpObject;
     void* go = obj ? (void*)VC1(void*, obj, 0xb8, uint32_t, (uint32_t)g_17f243b) : 0;
-    FUN_00b3d310()->Fn_00b48770(go, true);
+    SP::GonzagoPhysics()->Fn_00b48770(go, true);
 }
 
 // @ 0x00e92740

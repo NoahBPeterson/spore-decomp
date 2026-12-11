@@ -7,6 +7,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+void ReleaseAndClear(RefVec*);  // 0x0079f7b0
 struct AutoRefObj;
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct PairVec;
@@ -228,7 +229,6 @@ void  FUN_0079fcc0(int a, int b, int c);
 void  FUN_0799dc0(int a, int b, int c);
 void* FUN_011e0744(void* dst, const void* src, unsigned int n);       // 0x011e0744
 void __fastcall FUN_0079fef0(void* self);
-void FUN_0079f7b0(void* elem);
 
 static inline int count14(void* beg, void* end) {
     return (int)((char*)end - (char*)beg) / 0x14;
@@ -1354,7 +1354,7 @@ void CompileSplitModels(void* p1, void* p2)
     for (int i = 0; i < n; i++) {
         Elem14* trans = (Elem14*)v2->mpBegin + i;
         Elem14* elem = (Elem14*)v1->mpBegin + i;
-        FUN_0079f7b0(trans);
+        ReleaseAndClear(trans);
         int c = (int)(elem->mpEnd - elem->mpBegin);
         for (int j = 0; j < c; j++)
             CompileSplitModelElement((PairVec*)((int)trans), (SubmeshRef*)((int)(elem->mpBegin + j)));
@@ -1367,7 +1367,7 @@ void FUN_007a0410(void* self)
     VecBase* v = (VecBase*)self;
     int n = count14(v->mpBegin, v->mpEnd);
     for (int i = 0; i < n; i++)
-        FUN_0079f7b0((Elem14*)v->mpBegin + i);
+        ReleaseAndClear((Elem14*)v->mpBegin + i);
     ((Tc*)self)->m_007a0010(0);
 }
 

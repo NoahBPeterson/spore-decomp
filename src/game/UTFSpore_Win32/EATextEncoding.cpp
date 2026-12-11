@@ -9,16 +9,14 @@
 #include "encoding.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
-extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Text { int Strlen32(int const*); } }  // 0x0093c710
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
 
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
-extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 namespace EA {
 namespace Text {
 int ConvertEncoding(const void* src, size_t srcCount, int srcEnc, void* dst, int* dstLen, int dstEnc); // 0x0093c950
@@ -35,9 +33,6 @@ extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned int codePage, unsigned long flags, const wchar_t* wide, int wideCount,
     char* multi, int multiCount, const char* defaultChar, int* usedDefault);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
-extern "C" void __cdecl operator_delete__(void* p);   // 0xf47380
-void* __cdecl operator new[](unsigned int size, const char* name, int a, int b,
-                             const char* file, int line);
 namespace EA {
 namespace Text {
 inline unsigned int Strlen(const char* pString) {
@@ -83,14 +78,13 @@ unsigned int ConvertEncoding_via_UTF16(const void* pSource, unsigned int nSource
 }
 namespace EA {
 namespace Text {
-unsigned int Strlen32(const void* pString);     // 0x0093c710, 32-bit units
 }
 }
 // ---- items of slice s0093c950 end
 
 // @ 0x0093c710
 namespace EA { namespace Text {
-int Strlen32(const int* p)
+int EA::Text::Strlen32(const int* p)
 {
     int n = -1;
     do {
@@ -148,7 +142,7 @@ int ConvertEncoding_via_UTF16(const void* src, int srcLen, int srcEnc, void* dst
         static unsigned char stackBuf[0x400];
         buf = stackBuf;
     } else {
-        buf = EASTL_allocate(bufSize, "EATextEncoding/LargeStringBuffer/char[]", 0, 0, 0, 0);
+        buf = operator new[](bufSize, "EATextEncoding/LargeStringBuffer/char[]", 0, 0, 0, 0);
         small = buf;
     }
     unsigned local = bufSize;
@@ -156,11 +150,11 @@ int ConvertEncoding_via_UTF16(const void* src, int srcLen, int srcEnc, void* dst
     if (n == srcLen) {
         int r = EA::Text::ConvertEncoding(buf, local, 0x10, dst, dstLen, dstEnc);
         if ((unsigned)r == local) {
-            EASTL_deallocate(small);
+            operator delete[](small);
             return srcLen;
         }
     }
-    EASTL_deallocate(small);
+    operator delete[](small);
     *dstLen = 0;
     return 0;
 }
@@ -214,7 +208,7 @@ unsigned int ConvertEncoding(const void* pSource, unsigned int nSourceLength, un
             else
                 nLength = Strlen((const wchar_t*)pSource);
         } else {
-            nLength = Strlen32(pSource);
+            nLength = EA::Text::Strlen32(pSource);
         }
     }
 
@@ -522,7 +516,7 @@ unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength,
         unsigned int nResult = ConvertEncoding(pSource, nSourceLength, sourceEncoding, pBuffer,
                                                &nLength, 0x10);
         pDest->Append(pBuffer, pBuffer + nLength);
-        operator_delete__(pHeap);
+        operator delete[](pHeap);
         return nResult;
     }
 }

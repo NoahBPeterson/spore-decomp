@@ -21,6 +21,15 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x01
 #include "SP/cSPVerbTrayCollection.h"
 #include <ctype.h>
 #include "cSPUIPropertyLayout.h"
+#include "SP/Accessor.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace SP { bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace eastl { class allocator; }
+eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 
 // ---- items of slice s005e9440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
@@ -300,7 +309,6 @@ struct rbtree_node_base_s005e_9440 {
 namespace eastl {
 enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
 }
-eastl::rbtree_node_base_s005e_9440* RBTreeIncrement(const eastl::rbtree_node_base_s005e_9440* pNode);  // 0x00921580
 eastl::rbtree_node_base_s005e_9440* RBTreeDecrement(const eastl::rbtree_node_base_s005e_9440* pNode);  // 0x009215c0
 void RBTreeInsert(eastl::rbtree_node_base_s005e_9440* pNode, eastl::rbtree_node_base_s005e_9440* pNodeParent,
                   eastl::rbtree_node_base_s005e_9440* pNodeAnchor, eastl::RBTreeSide insertionSide);  // 0x009216a0
@@ -314,7 +322,7 @@ template <typename V> struct rbtree_iterator_s005e_9440 {
   explicit rbtree_iterator_s005e_9440(const rbtree_node_s005e_9440<V>* p) : mpNode((rbtree_node_s005e_9440<V>*)p) {}
   rbtree_iterator_s005e_9440(const rbtree_iterator_s005e_9440& x) : mpNode(x.mpNode) {}
   rbtree_iterator_s005e_9440& operator++() {
-    mpNode = (rbtree_node_s005e_9440<V>*)RBTreeIncrement(mpNode);
+    mpNode = (rbtree_node_s005e_9440<V>*)RBTreeIncrement((RBNode*)mpNode);
     return *this;
   }
 };
@@ -557,14 +565,13 @@ void WStr::ltrim(const wchar_t* set, const wchar_t* setEnd)
         e = e - n;
     }
 }
-WStr* WStrCopy(WStr* first, WStr* last, WStr* dest);             // 0084ab40 (eastl::copy)
 struct WStrVec {
     WStr* b; WStr* e; WStr* c;
     void DoInsertValue(WStr* pos, const WStr* v);               // 00554c30
     void DoDestroyValues(WStr* first, WStr* last);              // 0084aad0
     void erase(WStr* first, WStr* last)
     {
-        WStr* p = WStrCopy(last, e, first);
+        WStr* p = CopyWStrings(last, e, first);
         DoDestroyValues(p, e);
         e = e - (last - first);
     }
@@ -592,7 +599,6 @@ extern WStr gDefaultName;                                       // 015f0a1c (beg
 struct ResKey { uint instance, type, group; };
 int  OpenRecordAsStream(const ResKey* key, void** stream);      // 00686490
 void CloseRecord(int h);                                        // 006861d0
-void GetPropertyAsKey(void* props, uint id, ResKey* out);       // 006a1250
 struct ByteVec {
     char* b; char* e; char* c;
     ByteVec(uint n, const void* alloc);                         // 005e9f50
@@ -633,7 +639,6 @@ struct InsertResult { MapNode* node; bool inserted; };
 struct UniqueKeysTag {};   // eastl::true_type (has_unique_keys)
 void RBTreeInsert(MapNode* node, MapNode* parent, MapNode* anchor, int bInsertOnRight);   // 009216a0
 MapNode* RBTreeDecrement(MapNode*);                                            // 009215c0
-MapNode* RBTreeIncrement(MapNode*);                                            // 00921580
 static inline bool KeyLess(const U16Pair& a, const U16Pair& b)
 {
     return a.first < b.first || (!(b.first < a.first) && a.second < b.second);
@@ -682,7 +687,6 @@ void sprintfW(WStr_s005e_c030* dst, const wchar_t* fmt, ...);  // @ 0x004e0850
 const wchar_t* Search(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);  // @ 0x005e8ff0
 void Normalize(WStr_s005e_c030* s);  // @ 0x005e9320
 struct WStr_s005e_c030;
-WStr_s005e_c030* CopyWStrRange(WStr_s005e_c030* first, WStr_s005e_c030* last, WStr_s005e_c030* dest);  // @ 0x0084ab40 (eastl::copy_impl::do_copy, cdecl)
 struct StrVec {  // eastl::vector<wstring, sp_vector_allocator>
   WStr_s005e_c030* b;
   WStr_s005e_c030* e;
@@ -690,7 +694,7 @@ struct StrVec {  // eastl::vector<wstring, sp_vector_allocator>
   void DoDestroyValues(WStr_s005e_c030* first, WStr_s005e_c030* last);   // @ 0x0084aad0
   // erase(first, last), inlined: move the tail down, destroy the leftovers, shrink
   void erase(WStr_s005e_c030* first, WStr_s005e_c030* last) {
-    WStr_s005e_c030* p = CopyWStrRange(last, e, first);
+    WStr_s005e_c030* p = CopyWStrings(last, e, first);
     DoDestroyValues(p, e);
     e -= (last - first);
   }
@@ -708,7 +712,6 @@ uint32_t RandomWeightedChoice(Random* r, uint32_t n, const float* w);  // @ 0x00
 struct RandomLCG_s005e_c030 { uint32_t Uniform(uint32_t n); };                      // @ 0x00a68fb0
 extern RandomLCG_s005e_c030 g_MathRandomLCG;                                       // @ 0x01601760
 struct NodeBase { NodeBase* right; NodeBase* left; NodeBase* parent; uint32_t color; };
-void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct SpVecW {  // vector<wchar_t, sp_vector_allocator> (0x14 bytes)
   wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc, pad;
   void DoInsertValue(wchar_t* pos, const wchar_t& v);  // @ 0x005e9a00
@@ -796,8 +799,6 @@ struct PropMgr {
   virtual void v10();
   virtual void GetPropertyList(uint32_t group, uint32_t instance, PropList** out);  // +0x2c
 };
-PropMgr* PropertyManager();  // @ 0x0067de30
-bool GetPropertyAsString16(PropList* l, uint32_t id, WStr_s005e_c030* out);                         // @ 0x006a1400 (cdecl)
 bool GetPropertyAsString16Array(PropList* l, uint32_t id, int* count, WStr_s005e_c030** arr);       // @ 0x006a0bc0 (cdecl)
 struct TreeIter { NodeBase* node; TreeIter() {} TreeIter(const TreeIter& o) : node(o.node) {} };
 struct PairIterBool { NodeBase* node; bool second; PairIterBool() {} PairIterBool(const PairIterBool& o) : node(o.node), second(o.second) {} };
@@ -1411,7 +1412,7 @@ void cSPNameGenerator::LoadPropertyKey(void* props, uint id, WStrVec* out)
         return;
     out->clear();
     ResKey key = { 0, 0, 0 };
-    GetPropertyAsKey(props, id, &key);
+    SP::GetPropertyAsKey(props, id, &key);
     LoadStringList(&key, out, false);
 }
 
@@ -1552,7 +1553,7 @@ MapNode** U16Map::insert(MapNode** ret, MapIter position, const MapValueType* v,
 {
     if (position.node != anchorRight && position.node != anchor()) {
         MapIter itNext(position);
-        itNext.node = RBTreeIncrement(itNext.node);
+        itNext.node = RBTreeIncrement((RBNode*)itNext.node);
         const bool bPositionLessThanValue = KeyLess(position.node->value.key, v->key);
         if (bPositionLessThanValue) {
             const bool bValueLessThanNext = KeyLessOOL(v->key, itNext.node->value.key);
@@ -1633,7 +1634,7 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
       p1 = ch;
     }
   }
-  for (NodeBase* n = counts.anchor.left; n != &counts.anchor; n = (NodeBase*)RBTreeIncrement(n)) {
+  for (NodeBase* n = counts.anchor.left; n != &counts.anchor; n = (NodeBase*)RBTreeIncrement((RBNode*)n)) {
     CountNode* cn = (CountNode*)n;
     Key2 k2 = cn->key.k2;
     wchar_t c = cn->key.c;
@@ -1798,7 +1799,7 @@ WStr_s005e_c030* cSPNameGenerator_s005e_c030::FUN_005ec370(WStr_s005e_c030* out,
 void cSPNameGenerator_s005e_c030::Init()
 {
   PropList* list = 0;
-  PropMgr* pm = PropertyManager();
+  PropMgr* pm = SP::PropertyManager();
   AutoRefAssignNull(list);
   pm->GetPropertyList(0x0fd9c1e3, 0x0461227d, &list);
   if (!list) return;
@@ -1825,7 +1826,7 @@ void cSPNameGenerator_s005e_c030::Init()
   exact->size = 0;
   WStr_s005e_c030 exStr;
   exStr.b = g_EmptyWStr; exStr.e = g_EmptyWStr; exStr.c = g_EmptyWStr + 1;
-  if (GetPropertyAsString16(list, 0x059346d9, &exStr)) {
+  if (SP::GetPropertyAsString16((SP::cPropertyList const*)list, 0x059346d9, (eastl::basic_string<wchar_t, eastl::allocator>*)&exStr)) {
     int n = exStr.e - exStr.b;
     for (int i = 0; i < n; i++) {
       uint16_t c = exStr.b[i];

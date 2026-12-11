@@ -19,6 +19,9 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+bool WriteBlob32(EA::IO::IStream*, eastl::basic_string<char, eastl::allocator> const&);  // 0x00692e00
+namespace eastl { class allocator; }
+bool WriteBlob16(EA::IO::IStream*, eastl::basic_string<wchar_t, eastl::allocator> const&);  // 0x00692e50
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
@@ -62,8 +65,6 @@ extern "C" bool WriteUint32(void* io, unsigned int v, int p);                 //
 extern "C" bool WriteFloat32(void* io, float v, int p);                       // 0x006927c0
 extern "C" bool WriteUint64Parts(void* io, unsigned int a, unsigned int b, int p); // 0x006927e0
 extern "C" bool WriteFloat64(void* io, double v, int p);                      // 0x006927e0
-extern "C" bool WriteBlob32IO(void* io, void* v);                             // 0x00692e00
-extern "C" bool WriteBlob16IO(void* io, void* v);                             // 0x00692e50
 
 
 #define READ_I32(dst) do { EA::IO::IStream* rs_ = stream.GetRecord()->GetStream(); EA_IO_ReadInt32(rs_, &(dst), 1, 0); } while (0)
@@ -734,8 +735,8 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
     case 12: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
     case 13: if (ok && WriteFloat32(io, *(float*)p, param)) return true; break;
     case 14: if (ok && WriteFloat64(io, *(double*)p, param)) return true; break;
-    case 18: if (ok && WriteBlob32IO(io, p)) return true; break;
-    case 19: if (ok && WriteBlob16IO(io, p)) return true; break;
+    case 18: if (ok && WriteBlob32(io, p)) return true; break;
+    case 19: if (ok && WriteBlob16(io, p)) return true; break;
     case 17: break;
     default: if (ok && io->Write(p, 0x10)) return true; break;
     }
@@ -763,8 +764,8 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
     case 12: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
     case 13: ok = ok && WriteFloat32(io, *(float*)p, param); break;
     case 14: ok = ok && WriteFloat64(io, *(double*)p, param); break;
-    case 18: ok = ok && WriteBlob32IO(io, p); break;
-    case 19: ok = ok && WriteBlob16IO(io, p); break;
+    case 18: ok = ok && WriteBlob32(io, p); break;
+    case 19: ok = ok && WriteBlob16(io, p); break;
     case 16: ok = ok && io->Write(p, stride); break;
     case 17: ok = false; break;
     default: ok = ok && io->Write(p, stride); break;

@@ -6,11 +6,11 @@
 #include "SP/Audio/cMixMode.h"
 #include "SP/Audio/cMixModeManager.h"
 #include <string.h>
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00ea8f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-void* __cdecl  GetSystemAT();                          // 0x00a206f0  EA::Audio::GetSystemAT
 void* __cdecl  KillSetiEffects(void*, void*);          // 0x00435ed0  (2-arg call site)
 bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
@@ -218,7 +218,7 @@ void cMixModeManager_s00ea_8f90::UpdateSounds(float dt)
         if (node->refCount == 0) {
             node->fSecsSinceStop += dt;
             if (node->fSecsSinceStop > 0.5f) {
-                void* sys = GetSystemAT();
+                void* sys = EA::Audio::GetSystemAT();
                 if (sys != 0) {
                     ((Fn1u) VT(sys, 0x38))(sys, 0x347536bu);
                     ((Fn2u) VT(sys, 0x40))(sys, 0x3475385u, node->instanceId);
@@ -226,7 +226,7 @@ void cMixModeManager_s00ea_8f90::UpdateSounds(float dt)
                     ((Fn0)  VT(sys, 0x58))(sys);
                 }
                 u32 inst = node->instanceId;
-                sys = GetSystemAT();
+                sys = EA::Audio::GetSystemAT();
                 if (sys != 0)
                     ((Fn1u) VT(sys, 0x2c))(sys, inst);
                 SoundIterator next = mSounds.erase(SoundIterator(node, bucket));
@@ -257,7 +257,7 @@ void cMixModeManager_s00ea_8f90::RegisterSound(u32 id)
         return;
     }
 
-    void* sys = GetSystemAT();
+    void* sys = EA::Audio::GetSystemAT();
     u32 handle = 0;
     if (sys != 0)
         handle = ((Fnu0) VT(sys, 0x24))(sys);

@@ -186,8 +186,6 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 // ---- items of slice s00679630 end
 
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GetManager();        // FUN_00957f30
-extern "C" void* __cdecl FUN_0067caf0();
 extern "C" void __cdecl BeginModal(void*, int, int);   // 0x008099a0 SPUIHelpers::BeginModal
 extern "C" void __cdecl EndModal(void*, int, int);     // 0x00809c50 SPUIHelpers::EndModal
 static inline void** VT(void* p) { return *(void***)p; }
@@ -780,7 +778,7 @@ char Container::ModifyBool(Elem* elem)
     void* pm = SP::PropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
-    { void* m = GetManager(); mgr = ((TCp0)VS(m, 4))(m); }
+    { void* m = SP::ResourceManager(); mgr = ((TCp0)VS(m, 4))(m); }
     if (pProp) {
         PropVal* out = 0;
         if (((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8e9u, (void**)&out)) {
@@ -1035,7 +1033,7 @@ Elem* Elem::AssignFrom(Elem* other)
 // @ 0x00679e50
 char Container::Process(Elem* elem)
 {
-    void* mgr = GetManager();
+    void* mgr = SP::ResourceManager();
     if (((char (__thiscall*)(void*, void*))VS(mgr, 0x80))(mgr, mElem.mpRef3))
         EndModal(mElem.mpRef3, 0, 0);
     IRefObj* o10 = elem->mpObj10;
@@ -1240,7 +1238,7 @@ void HM590::possibly(char a, char b)
 // @ 0x0067a680
 void __stdcall cb_67a680(void* unused, void* data)
 {
-    C_a590_fwd* r = (C_a590_fwd*)FUN_0067caf0();
+    C_a590_fwd* r = (C_a590_fwd*)SP::CursorManager();
     if (r)
         r->possibly((int)data, 1);
 }
@@ -1266,7 +1264,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             Pt2 loc(msg->px, msg->py);
             loc = win->ToLocal(loc);
             void* hit = win->GetParent()->HitTest(&loc);
-            char modal = ((WinMgr*)GetManager())->IsModal(p_ec);
+            char modal = ((WinMgr*)SP::ResourceManager())->IsModal(p_ec);
             void* cur = p_ec;
             if (cur == win || modal) {
                 if (cur != win)
@@ -1282,7 +1280,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             HMsg out = *msg;
             out.px = loc.x;
             out.py = loc.y;
-            ((WinMgr*)GetManager())->Send(0, 0, &out);
+            ((WinMgr*)SP::ResourceManager())->Send(0, 0, &out);
             return true;
         }
         if (msg->type == 6 || msg->type == 0x287259f6) {

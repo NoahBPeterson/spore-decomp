@@ -16,6 +16,8 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct IStream;
 struct ParticleSelectEntry;
 struct ResourceRequest;
@@ -451,7 +453,6 @@ struct MsgServer2 {
     virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
     virtual void Register(void* h, unsigned id);                    // +0x24
 };
-MsgServer2* __cdecl GetServer2();                                    // 0x883860
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
 struct ReqProvider {
     ResourceRequest* FindRequest(int id);                           // 0x8ff320
@@ -771,7 +772,7 @@ bool HttpHandler2::CheckInit()
         client.v()->c4();
         client.v()->SetNotificationTarget(HandlerMsgCb, 0);
         client.v()->SetUserAgent(ua.b);
-        MsgServer2* srv = GetServer2();
+        MsgServer2* srv = (MsgServer2*)EA::Messaging::GetServer();
         if (srv) {
             srv->Register(&vt1, 0x338cd0e);
             inited = true;

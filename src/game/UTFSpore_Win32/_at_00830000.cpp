@@ -4,12 +4,12 @@
 
 #include "game/types.h"
 #include "EA/Stopwatch.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl Messaging_GetServer();
 
 // ---- items of slice s0083f140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl Messaging_GetServer();
 // ---- items of slice s0083f140 end
 
 struct IListener_83f580 {
@@ -27,7 +27,7 @@ struct IServer_83f580 {
 void __cdecl FileMessageCallback(void*, void*, void*, void*, void* arg)
 {
     FileListener_83f580* f = (FileListener_83f580*)arg;
-    IServer_83f580* server = (IServer_83f580*)Messaging_GetServer();
+    IServer_83f580* server = (IServer_83f580*)EA::Messaging::GetServer();
     if (server)
         server->Post(0x6f41f272, 0, 0, f);
     else if (f)

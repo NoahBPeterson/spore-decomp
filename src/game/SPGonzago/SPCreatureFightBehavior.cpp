@@ -16,6 +16,15 @@ extern "C" char g_1601760[];
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cTribeFightSlots; }
+namespace SP { SP::cTribeFightSlots* CopyFightSlots(SP::cTribeFightSlots*, SP::cTribeFightSlots*, SP::cTribeFightSlots*); }  // 0x00d661a0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct Creature;
+bool FUN_00da8370(Creature*, int, void*);  // 0x00da8370
+void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 namespace SP { class cSPCreatureBase; }
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FUN_00c12410(unsigned int const*, float, char, char, char, char, char);  // 0x00c12410
@@ -107,7 +116,6 @@ struct GameObject {
 };
 typedef int (__thiscall* FnI)(void*);
 typedef int (__thiscall* FnIi)(void*, int);
-void   FUN_00d99e20(int a, int b);                     // 0x00d99e20
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
 int    __fastcall FUN_00c0f8f0(void* pCreature, int nEdx, int nCombatant);          // 0x00c0f8f0
 struct OrderQueueEx {
@@ -498,7 +506,6 @@ static void CopySlotBody(SlotBody* dst, const SlotBody* src)
 // ---- items of slice s00d661a0 end
 
 // ---- items of slice s00d67140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00d661a0(void* first, void* last, void* dest);
 extern "C" void* FUN_00d66210(void* first, void* last, void* destEnd);
 extern "C" void* FUN_00bc9b00();
 struct cOrderMgr_s00d6_7700 {
@@ -760,7 +767,6 @@ struct FindKey {
     void* mpObject;
     void* mpCreature;
 };
-extern "C" void  FUN_00b3d480(void* p);
 // ---- items of slice s00d67140 end
 
 // ---- items of slice s00d67d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1090,7 +1096,6 @@ namespace SP {
 struct CooldownNode { CooldownNode* mpNodeRight; CooldownNode* mpNodeLeft; CooldownNode* mpNodeParent; int mColor; int first; float second; };
 }
 namespace SP {
-CooldownNode* RBTreeIncrement(const CooldownNode* p);  // eastl::RBTreeIncrement 0x921580
 }
 namespace SP {
 struct CooldownIter {
@@ -1510,7 +1515,6 @@ namespace SP {
 Obj*     CheckForNewTarget(cSPCreatureBase_s00d6_97a0* c, Obj* o, int hint);
 }
 namespace SP {
-Obj*     FUN_00b3d480();                                   // 0x00b3d480
 }
 namespace SP {
 void     FUN_00d66e10(cSPCreatureBase_s00d6_97a0* c, int slot);
@@ -1519,7 +1523,6 @@ namespace SP {
 void     FindGroup(cSPCreatureBase_s00d6_97a0* c);
 }
 namespace SP {
-void     FUN_00da8370(cSPCreatureBase_s00d6_97a0* c, int id, int handle);
 }
 namespace SP {
 TribeStrategy* Instance();                             // cTribeModeStrategy::Instance
@@ -1535,7 +1538,6 @@ namespace SP {
 char     Vector3Equal(const Vec3* a, const Vec3* b);
 }
 namespace SP {
-void     FUN_00d99e20(Vec3* pos, Vec3* res);
 }
 namespace SP {
 bool     GetFightSlots(cSPCreatureBase_s00d6_97a0* c, int* slot, int arg);
@@ -1601,7 +1603,7 @@ int FUN_00d65580(int param1, int param2, int param3)
 
   GameObject* go = (GameObject*)param2;
   if (go->mFlagF90 != 0) {
-    FUN_00d99e20(((FnI)go->mpVtable[0x2c / 4])(&go->mpVtable), param1);
+    ProjectToSurface(((FnI)go->mpVtable[0x2c / 4])(&go->mpVtable), param1);
   }
   return param1;}
 
@@ -2223,7 +2225,7 @@ void SlotPool::reserve(U32 newCapacity)
             e = mpEnd;
             b = mpBegin;
         }
-        FUN_00d661a0(b, e, newBuffer);
+        SP::CopyFightSlots((SP::cTribeFightSlots*)b, (SP::cTribeFightSlots*)e, (SP::cTribeFightSlots*)newBuffer);
         if (mpBegin != 0) {
             operator delete[](mpBegin);
         }
@@ -2263,11 +2265,11 @@ void SlotPool::insert_impl(Slot* position, Slot* value)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     }
-    void* newEnd = FUN_00d661a0(mpBegin, position, newBuffer);
+    void* newEnd = SP::CopyFightSlots((SP::cTribeFightSlots*)mpBegin, (SP::cTribeFightSlots*)position, (SP::cTribeFightSlots*)newBuffer);
     if (newEnd != 0) {
         ((FnClearSlot*)newEnd)->f(value);
     }
-    newEnd = FUN_00d661a0(position, mpEnd, (char*)newEnd + 0x18);
+    newEnd = SP::CopyFightSlots((SP::cTribeFightSlots*)position, (SP::cTribeFightSlots*)mpEnd, (SP::cTribeFightSlots*)(newEnd + 0x18));
     if (mpBegin != 0) {
         operator delete[](mpBegin);
     }
@@ -2331,7 +2333,7 @@ void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightActi
         void* o = ((FnC0EE60*)c)->f();
         if (o != 0) {
             void* r = ((VT*)o)->q03(0);
-            SP::FUN_00b3d480();
+            SP::CastingManager();
             ((FnACA360*)r)->f();
         }
     }
@@ -3194,8 +3196,8 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 Obj* newT = CheckForNewTarget(self, targetObj, st->mHintArg);
                 if (newT) {
                     if (self->mLoco.IsMovingFast()) {
-                        FUN_00b3d480()->FUN_00aca360(targetObj->GetHandle());
-                        FUN_00b3d480()->FUN_00acd2d0(newT->GetHandle());
+                        SP::CastingManager()->FUN_00aca360(targetObj->GetHandle());
+                        SP::CastingManager()->FUN_00acd2d0(newT->GetHandle());
                     }
                     self->SetTarget(newT, 1, 1);
                     st->mB24 = false;
@@ -3361,7 +3363,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                         res.x = tpos->x + x * n->x;
                         res.y = tpos->y + n->y * x;
                         res.z = tpos->z + n->z * x;
-                        FUN_00d99e20(pos, &res);
+                        ProjectToSurface(pos, &res);
                         self->MoveToPointAtSpeed(2, &res, 0.2f, dt);
                         loco->GetState()->mMoveFlags |= 1;
                     }
@@ -3456,7 +3458,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                     res.x = tpos->x + n->x * x;
                     res.y = tpos->y + n->y * x;
                     res.z = tpos->z + n->z * x;
-                    FUN_00d99e20(pos, &res);
+                    ProjectToSurface(pos, &res);
                     self->MoveToPointAtSpeed(2, &res, 0.2f, dt);
                     loco->GetState()->mMoveFlags |= 1;
                     break;

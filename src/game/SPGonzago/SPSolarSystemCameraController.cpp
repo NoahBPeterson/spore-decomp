@@ -22,6 +22,26 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+float FUN_00c375d0(float*);  // 0x00c375d0
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+namespace eastl { class allocator; }
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+bool c8b520(int);  // 0x00c8b520
+struct cSPVector2;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector2Array(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
+namespace SP { void* GetUFOKinestheticsTuning(); }  // 0x00c37360
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+void FUN_01043580(float*, float*, float*, float*);  // 0x01043580
 struct ParticleSelectEntry;
 struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
@@ -52,7 +72,6 @@ extern float g_13ebca0;
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
-void* __cdecl   FUN_00b3d470();                         // 0x00b3d470
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 float  __cdecl  FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 (ret 0xc)
 extern float g_1485720;    // 1.0f
@@ -75,7 +94,6 @@ struct cVarListSerializer {
     u8   Read(void* o);                      // 0x00693e10 ret 4
 };
 void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b); // 0x0093aa70 ret 0x10
-void __cdecl EA_IO_ReadInt32(void* stream, void* out, int n, int b);   // 0x0093a780 ret 0x10
 struct cSPSimulatorSpaceGame {
     void* GetPlayerInventory();              // 0x00a1ad60 ret 4
 };
@@ -125,10 +143,6 @@ struct cSPCameraControllerSolarSystem {
 // ---- items of slice s010175b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_01021230();
 extern void* __cdecl FUN_00ffbe50();
-extern void* __cdecl FUN_00b3d350();
-extern void* __cdecl FUN_00c37360();
-extern void* __cdecl FUN_00b3d380();
-extern void* __cdecl FUN_0067ddd0();
 typedef float f32;
 #define VT(p) (*(void***)(p))
 struct cSPVector3_s0101_75b0 {
@@ -185,7 +199,6 @@ public:
     bool FUN_01044920();
 };
 #define MOPS(p) ((COps*)(p))
-extern void __cdecl FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);
 extern f32 __cdecl FUN_010433e0(void* a, u32 b, f32 c, u32 d);
 extern f32 __cdecl FUN_01043310(void* a, u32 b, f32 c, u32 d);
 struct cGameTimeManager {
@@ -305,7 +318,6 @@ inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
 Vector3*    RotateTowards(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
-float       PlanetRadiusAt(const Vector3* p);                                         // 0x00c375d0
 extern const Vector3    kUFOForward;       // 0x015b6de8
 namespace SP {
 class cGameTimeManager_s0101_9090 { public:
@@ -545,7 +557,6 @@ namespace SP {
 void __cdecl GetPropertyAsFloatArray(IPropertyList*, uint32_t, int*, float**);     // 0x6a08b0
 }
 namespace SP {
-void __cdecl GetPropertyAsPairArray(IPropertyList*, uint32_t, int*, PairIF**);     // 0x6a0920
 }
 extern VecPairIF g_016dda14, g_016dda28;
 #define READ_BOOL(g, def, id) \
@@ -576,8 +587,6 @@ public:
 
 // ---- items of slice s01020e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern u32   DAT_01495910;
-void* __cdecl FUN_0067dcc0();                        // SP::MessageServer
-void* __cdecl FUN_0067de30();                        // SP::PropertyManager
 struct Ext {
     void* FUN_0101fb40();
     void* FUN_00c70f90(int);                 // float
@@ -623,8 +632,6 @@ struct PropDesc {
 };
 extern PropDesc g_props_0c40[11];   // 0x15b6e28  (stride 0x3c)
 int Info_AddOffset(void* p);  // 0x00692ca0
-void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
-void ParseVector3(const char** src, float* out);  // 0x006930f0
 void FUN_00572810();
 void FUN_00694fc0();
 void FUN_00695010();
@@ -686,7 +693,6 @@ class cGameTimeManager_s0101_80e0 {
 };
 }
 namespace SP {
-cGameTimeManager_s0101_80e0* GameTimeManager_s0101_80e0();   // 0x00b3d380
 }
 namespace SP {
 class cSPSpacePlanetCameraController_s0101_80e0 {
@@ -911,7 +917,6 @@ virtual void v3();
     virtual void v4();
     virtual void Post(uint32_t id, SlotMessage* msg, uint32_t extra);   // +0x14
 };
-MessageServerT* MessageServer();          // 0x0067dcc0
 struct CameraAltitude {
     uint8_t pad[0x34];
     float   mAltitude;                    // +0x34
@@ -926,7 +931,6 @@ struct PlanetModelRoot {
     uint8_t        pad[0x24];
     PlanetModelUFO* mUFO;                 // +0x24
 };
-PlanetModelRoot* PlanetModel();          // 0x00b3d350
 struct InventoryBase {
 virtual void v0();
 virtual void v1();
@@ -957,7 +961,6 @@ struct EffectGameTimeManager {
     uint8_t pad[0x48];
     uint8_t mFlags;                       // +0x48 bit 0 = paused
 };
-EffectGameTimeManager* EffectGameTimeManagerFn();   // 0x00b3d380
 // ---- items of slice s01019f50 end
 
 // ---- items of slice s0101aea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -970,12 +973,10 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long
 extern u32   DAT_016dd444, DAT_016dd448, DAT_016dd44c;
 int   __cdecl FUN_01021080();                        // GetUniverseContext
 void* __cdecl FUN_01021260();                        // GetActivePlanet
-void* __cdecl FUN_00a206f0();                        // EA::Audio::GetSystemAT
 void RecordEvent2(uint32_t a, uint32_t b);  // KillSetiEffects
 void  __cdecl FUN_01017fe0();                        // 0x01017fe0
 void* __cdecl FUN_010666a0();                        // 0x010666a0
 void* __cdecl FUN_0067cac0();                        // 0x0067cac0
-void* __cdecl FUN_00b3d4d0();                        // GetTriggerMgr
 unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
@@ -1131,10 +1132,8 @@ namespace SP {
 cSPSimulatorSpaceGame_s0101_bd10* GetUFOSimulator_s0101_bd10();        // 0x00ffbe50
 }
 namespace SP {
-IStage* GetStage();                              // 0x00b3d470
 }
 namespace SP {
-ISpaceGame* SpaceGameGet();                      // 0x01002bd0
 }
 namespace SP {
 cSpatialObject_s0101_bd10* GetActivePlanet();               // 0x01021260
@@ -1146,7 +1145,6 @@ namespace SP {
 cCivData_s0101_bd10* GetPlayerCiv();                        // 0x01021240
 }
 namespace SP {
-bool  IsCivOutsideRange(int civ);                // 0x00c8b520 (true when the civ id is 0 or > 3)
 }
 namespace SP {
 Vector3* ComputeUFOOffsetPos(Vector3* out, int unused, float scale);  // 0x0105c5d0
@@ -1164,7 +1162,6 @@ namespace SP {
 void OffsetFromZoom(Vector3* out, const Vector3* in);                                                    // 0x010424c0
 }
 namespace SP {
-void BuildCameraMatrix(const Vector3* target, const Vector3* eye, const Vector3* up, float* out16);      // 0x01043580
 }
 namespace SP {
 extern float gCamK3d0;   // 0x016dd3d0
@@ -1374,7 +1371,6 @@ struct cPlanetModel_s0101_c780 {
 };
 }
 namespace SP {
-cPlanetModel_s0101_c780* __cdecl PlanetModel_s0101_c780();  // 0xb3d350
 }
 namespace SP {
 struct cCameraFrame {
@@ -1388,7 +1384,6 @@ struct cSPSimulatorSpaceGame_s0101_c780 {
 };
 }
 namespace SP {
-void* __cdecl App();            // 0x67dd10
 }
 namespace SP {
 void* __cdecl GetUFOSimulator_s0101_c780();  // 0xffbe50
@@ -1448,7 +1443,6 @@ extern "C" void  FUN_007c4bc0();                     // 0x7c4bc0  cViewer::FUN_0
 extern "C" void  FUN_007c5350();                     // 0x7c5350  cViewer::SetViewAngle (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_007c4c40();                     // 0x7c4c40  cViewer::SetCameraToWorld (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_0101ad50();                     // 0x101ad50 (thiscall, 0 args)
-extern "C" void* FUN_00b3d280();                     // 0xb3d280  GetCameraCtl
 extern "C" void  FUN_00b10540();                     // 0xb10540  cTerrainCameraController::FUN_00b10540 (thiscall, 3 args, ret 0xc)
 extern "C" float DAT_016dd444_s0101_ec40;   // 0x16dd444  invalid-position sentinel x
 extern "C" float DAT_016dd448_s0101_ec40;   // 0x16dd448  invalid-position sentinel y
@@ -1497,7 +1491,7 @@ u8 cSPCameraControllerSolarSystem::Read(void* stream)
     cVarListSerializer buf;
     u32 tmp;
     void* io = ((ISerStream_1017*)stream)->GetHolder()->GetStream();
-    EA_IO_ReadInt32(io, &tmp, 1, 0);
+    EA::IO::ReadInt32(io, &tmp, 1, 0);
     buf.Ctor(this, g_props_0c40, 0x1a80d26);
     u8 ok = buf.Read(stream);
     if (((ISerStream_1017*)stream)->GetVersion() < 0x220001) {
@@ -1509,13 +1503,13 @@ u8 cSPCameraControllerSolarSystem::Read(void* stream)
 // @ 0x01017390
 void FUN_01017390()
 {
-    u8* p = (u8*)FUN_00b3d470() + 0xc4;
+    u8* p = (u8*)SP::SpaceGfx() + 0xc4;
     if (*(int*)p == 0)
         return;
-    u8* p2 = (u8*)FUN_00b3d470() + 0xc4;
+    u8* p2 = (u8*)SP::SpaceGfx() + 0xc4;
     void* q = *(void**)p2;
     (**(void(__thiscall**)(void*, int))(vpt(q) + 0xc))(q, 1);
-    u8* base = (u8*)FUN_00b3d470();
+    u8* base = (u8*)SP::SpaceGfx();
     void*& slot = *(void**)(base + 0xc4);
     void* r = slot;
     if (r == 0)
@@ -1694,7 +1688,7 @@ void cSPSpacePlanetCameraController::FUN_01017910()
     this->m68.b = 1;
     this->kPlanetFarZoomHeight = 50.0f;
     this->m70 = g16dd434;
-    this->m74 = MOPS(FUN_00b3d350())->FUN_00b7e4d0();
+    this->m74 = MOPS((PlanetModelRoot*)SP::PlanetModel())->FUN_00b7e4d0();
     this->m7C = 0.2617994f;
     this->m78 = 0.0f;
     this->m90 = 0.0f;
@@ -1729,12 +1723,12 @@ void cSPSpacePlanetCameraController::FUN_01017910()
     this->m84 = 0.2617994f;
     this->m13E = 0;
 
-    void** slot = (void**)((u8*)FUN_00b3d470() + 0xc4);
+    void** slot = (void**)((u8*)SP::SpaceGfx() + 0xc4);
     if (*slot != 0) {
-        void* obj = *(void**)((u8*)FUN_00b3d470() + 0xc4);
+        void* obj = *(void**)((u8*)SP::SpaceGfx() + 0xc4);
         ((void (__thiscall*)(void*, u32))VT(obj)[0xc / 4])(obj, 1);
 
-        void** slot2 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+        void** slot2 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
         void* q = *slot2;
         if (q != 0) {
             *slot2 = 0;
@@ -1749,7 +1743,7 @@ void* cSPSpacePlanetCameraController::FUN_01017b70()
 {
     cPlayerInventory* inv = (cPlayerInventory*)MOPS(FUN_00ffbe50())->FUN_00a1ad60();
     if (inv->m74C != 0) {
-        cGameTimeManager* tm = (cGameTimeManager*)FUN_00b3d380();
+        cGameTimeManager* tm = (cGameTimeManager*)SP::GameTimeManager();
         if ((tm->m48 & 1) == 0)
             return inv->m750;
     }
@@ -1759,14 +1753,14 @@ void* cSPSpacePlanetCameraController::FUN_01017b70()
 // @ 0x01017bb0
 f32 cSPSpacePlanetCameraController::FUN_01017bb0()
 {
-    f32 l18 = MOPS(FUN_00c37360())->FUN_00a0ab60();
+    f32 l18 = MOPS(SP::GetUFOKinestheticsTuning())->FUN_00a0ab60();
     f32 l1c = this->m74;
 
     cPlayerInventory* invA = (cPlayerInventory*)MOPS(FUN_00ffbe50())->FUN_00a1ad60();
     cPlayerInventory* invB = (cPlayerInventory*)MOPS(FUN_00ffbe50())->FUN_00a1ad60();
 
     f32* pos;
-    if (invB->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+    if (invB->m74C != 0 && (((cGameTimeManager*)SP::GameTimeManager())->m48 & 1) == 0)
         pos = invB->m750;
     else
         pos = (f32*)((f32* (__thiscall*)(void*))VT(&invB->m34)[0x2c / 4])(&invB->m34);
@@ -1796,7 +1790,7 @@ void __stdcall FUN_01017ce0(u32 unused, cSPVector3_s0101_75b0* out)
 {
     cPlayerInventory* inv = (cPlayerInventory*)MOPS(FUN_00ffbe50())->FUN_00a1ad60();
     cSPVector3_s0101_75b0* pos;
-    if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+    if (inv->m74C != 0 && (((cGameTimeManager*)SP::GameTimeManager())->m48 & 1) == 0)
         pos = (cSPVector3_s0101_75b0*)inv->m750;
     else
         pos = (cSPVector3_s0101_75b0*)((f32* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
@@ -1811,9 +1805,9 @@ f32 cSPSpacePlanetCameraController::FUN_01017d30()
 {
     f32 res = this->m60;
     if (this->m140 != 0 && g16dd3fc == 0) {
-        f32 a = MOPS(FUN_00b3d350())->FUN_00b7e4d0() + g16dd3e8;
-        f32 b = MOPS(FUN_00c37360())->FUN_00a0ab60();
-        f32 c = MOPS(FUN_00b3d350())->FUN_00b7e4d0();
+        f32 a = MOPS((PlanetModelRoot*)SP::PlanetModel())->FUN_00b7e4d0() + g16dd3e8;
+        f32 b = MOPS(SP::GetUFOKinestheticsTuning())->FUN_00a0ab60();
+        f32 c = MOPS((PlanetModelRoot*)SP::PlanetModel())->FUN_00b7e4d0();
         f32 d = (a - (c + b)) / (((g16dd414 + g16dd418) * 0.5f) * g16dd3f8);
         if (this->m194 != 0)
             d = -d;
@@ -1825,12 +1819,12 @@ f32 cSPSpacePlanetCameraController::FUN_01017d30()
 // @ 0x01017dd0
 cSPVector3_s0101_75b0* __stdcall FUN_01017dd0(cSPVector3_s0101_75b0* out)
 {
-    void* planet = FUN_00b3d350();
+    void* planet = (PlanetModelRoot*)SP::PlanetModel();
     cPlayerInventory* inv = (cPlayerInventory*)MOPS(FUN_00ffbe50())->FUN_00a1ad60();
 
     if (planet != 0) {
         cSPVector3_s0101_75b0* pos;
-        if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+        if (inv->m74C != 0 && (((cGameTimeManager*)SP::GameTimeManager())->m48 & 1) == 0)
             pos = (cSPVector3_s0101_75b0*)inv->m750;
         else
             pos = (cSPVector3_s0101_75b0*)((f32* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
@@ -1839,7 +1833,7 @@ cSPVector3_s0101_75b0* __stdcall FUN_01017dd0(cSPVector3_s0101_75b0* out)
     }
 
     cSPVector3_s0101_75b0* pos;
-    if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+    if (inv->m74C != 0 && (((cGameTimeManager*)SP::GameTimeManager())->m48 & 1) == 0)
         pos = (cSPVector3_s0101_75b0*)inv->m750;
     else
         pos = (cSPVector3_s0101_75b0*)((f32* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
@@ -1853,7 +1847,7 @@ cSPVector3_s0101_75b0* __stdcall FUN_01017dd0(cSPVector3_s0101_75b0* out)
 f32 cSPSpacePlanetCameraController::FUN_01017e80()
 {
     bool flag = MOPS(this)->FUN_01044920();
-    f32 a = MOPS(FUN_00b3d350())->FUN_00b7e4d0();
+    f32 a = MOPS((PlanetModelRoot*)SP::PlanetModel())->FUN_00b7e4d0();
     f32 c = g16dd3ec + a;
     f32 b = a + g16dd3e8;
     f32 r;
@@ -1878,7 +1872,7 @@ bool cSPSpacePlanetCameraController::FUN_01017f20()
         return true;
 
     if (this->m13D != 0) {
-        f32 h = MOPS(FUN_00b3d350())->FUN_00b7e4d0() + g16dd3e8;
+        f32 h = MOPS((PlanetModelRoot*)SP::PlanetModel())->FUN_00b7e4d0() + g16dd3e8;
         f32 v = ((f32 (__thiscall*)(void*))VT(this)[0x60 / 4])(this);
         if (h > v)
             return false;
@@ -1907,10 +1901,10 @@ bool cSPSpacePlanetCameraController::FUN_01017f20()
 // @ 0x01017fe0
 void __cdecl FUN_01017fe0()
 {
-    void** slot = (void**)((u8*)FUN_00b3d470() + 0xc4);
+    void** slot = (void**)((u8*)SP::SpaceGfx() + 0xc4);
     if (*slot == 0) {
-        void* effects = FUN_0067ddd0();
-        void** slot2 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+        void* effects = SP::EffectsManager();
+        void** slot2 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
         void* old = *slot2;
         if (old != 0) {
             *slot2 = 0;
@@ -1919,9 +1913,9 @@ void __cdecl FUN_01017fe0()
         ((void (__thiscall*)(void*, u32, u32, void**))VT(effects)[0x2c / 4])(effects, 0x44059911, 0, slot2);
     }
 
-    void** slot3 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+    void** slot3 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
     if (*slot3 != 0) {
-        void** slot4 = (void**)((u8*)FUN_00b3d470() + 0xc4);
+        void** slot4 = (void**)((u8*)SP::SpaceGfx() + 0xc4);
         void* obj = *slot4;
         ((void (__thiscall*)(void*, u32))VT(obj)[8 / 4])(obj, 0);
     }
@@ -1940,7 +1934,7 @@ void cEditorTraceObject::FUN_01018060()
     u32 h = this->m18;
     if (h != 0) {
         this->m18 = 0;
-        FUN_00571db0((void*)h, this->m1C, this->m20, this->m24, this->m28);
+        EA::Messaging::RemoveHandler((void*)h, this->m1C, this->m20, this->m24, this->m28);
     }
 
     void* p14 = this->m14;
@@ -1961,7 +1955,7 @@ float cSPSpacePlanetCameraController_s0101_80e0::GetCurrentZoom()
 {
   cPlayerInventory_s0101_80e0* pInventory = GetUFOSimulator_s0101_80e0()->GetPlayerInventory();
   const Vector3_s0101_80e0* pPos;
-  if (pInventory->mbCameraOverride && (GameTimeManager_s0101_80e0()->mnFlags & 1) == 0) {
+  if (pInventory->mbCameraOverride && (((cGameTimeManager_s0101_80e0*)SP::GameTimeManager())->mnFlags & 1) == 0) {
     pPos = &pInventory->mCameraOverridePos;
   } else {
     pPos = pInventory->mCamera.GetPosition();
@@ -2227,7 +2221,7 @@ void SP::cSPSpacePlanetCameraController_s0101_9090::UpdateYaw(float seconds)
             float ratio = speed / ufo->GetMaxGroundSpeed();
             const float& step = Min(ratio, one);
             if (!(0.0f > (dir.z * target.z + dir.y * target.y) + target.x * dir.x) && !ufo->At<bool>(0x608) &&
-                sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z) < PlanetRadiusAt(pPos) + gPlanetCamSnapDistance)
+                sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z) < FUN_00c375d0((float*)pPos) + gPlanetCamSnapDistance)
             {
                 Vector3 toward;
                 const Vector3* r = RotateTowards(&toward, &dir, &target, step * seconds);
@@ -2409,12 +2403,12 @@ cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_
 // @ 0x0101ad50
 void cSPSpacePlanetCameraController_s0101_9f50::UpdateEffects()
 {
-    MessageServerT* server = MessageServer();
+    MessageServerT* server = (MessageServerT*)SP::MessageServer();
     if (server == 0)
         return;
 
     float altitude = 0.0f;
-    PlanetModelUFO* ufo = PlanetModel()->mUFO;
+    PlanetModelUFO* ufo = ((PlanetModelRoot*)SP::PlanetModel())->mUFO;
     if (ufo != 0)
         altitude = ufo->v3()->mAltitude;
 
@@ -2422,7 +2416,7 @@ void cSPSpacePlanetCameraController_s0101_9f50::UpdateEffects()
     PlayerInventory* inv = GetUFOSimulator_s0101_9f50()->GetPlayerInventory();
 
     Vector3_s0101_9f50* position;
-    if (inv->mShipLocked != 0 && (EffectGameTimeManagerFn()->mFlags & 1) == 0)
+    if (inv->mShipLocked != 0 && (SP::GameTimeManager()->mFlags & 1) == 0)
         position = &inv->mShipPosition;
     else
         position = inv->mBase.GetPosition();
@@ -2505,9 +2499,9 @@ void UFO::aea0(float delta)
 
     float z = *(float*)(s + 0x60);
     if (z > kCameraEpsilon && kCameraEpsilon > *(float*)(s + 0x64)) {
-        void* a = FUN_00a206f0();
+        void* a = EA::Audio::GetSystemAT();
         int r = a ? ((int(__thiscall*)(void*))VTP(a)[0x20 / 4])(a) : 0;
-        void* b = FUN_00a206f0();
+        void* b = EA::Audio::GetSystemAT();
         if (b) {
             ((void(__thiscall*)(void*, int))VTP(b)[0x38 / 4])(b, 0x3475365);
             ((void(__thiscall*)(void*, int, int))VTP(b)[0x40 / 4])(b, 0x3475381, 0xfeb2337b);
@@ -2518,7 +2512,7 @@ void UFO::aea0(float delta)
         return;
     }
     if (DAT_013f89b8 > z && *(float*)(s + 0x64) >= DAT_013f89b8) {
-        void* a = FUN_00a206f0();
+        void* a = EA::Audio::GetSystemAT();
         int r = a ? ((int(__thiscall*)(void*))VTP(a)[0x20 / 4])(a) : 0;
         RecordEvent2(0x5677db96, r);
     }
@@ -2695,11 +2689,11 @@ void UFO::b670(float param)
     void* inv = E_s0101_aea0(FUN_00ffbe50())->FUN_00a1ad60();
     if (!inv) return;
     if (!E_s0101_aea0(inv)->FUN_00c37170()) return;
-    void* tm = FUN_00b3d4d0();
+    void* tm = SP::TribeRelationshipManager();
     if (*(int*)((char*)tm + 0x2c) == 1 || *(int*)((char*)tm + 0x2c) == 2) return;
 
-    float camDist = E_s0101_aea0(FUN_00c37360())->FUN_00fb7ba0();
-    float radius = E_s0101_aea0(FUN_00b3d350())->FUN_00b7e4d0();
+    float camDist = E_s0101_aea0(SP::GetUFOKinestheticsTuning())->FUN_00fb7ba0();
+    float radius = E_s0101_aea0((PlanetModelRoot*)SP::PlanetModel())->FUN_00b7e4d0();
     float farDist = radius + gPlanetApproachFarOffset;
     float nearDist = gPlanetApproachNearOffset + radius;
 
@@ -2783,16 +2777,16 @@ void UFO::ba10(char param)
     b0f0();
     *(u8*)(s + 0x13d) = 1;
     if (param != 0) {
-        void* model = FUN_00b3d350();
+        void* model = (PlanetModelRoot*)SP::PlanetModel();
         float f = E_s0101_aea0(model)->FUN_00b7e4d0();
         E_s0101_aea0(inv)->FUN_00c3daa0((f + gPlanetApproachNearOffset) * 2.0f);
         *(u8*)(s + 0x194) = 1;
         return;
     }
     char* p = (char*)inv + 0x750;
-    void* model = FUN_00b3d350();
+    void* model = (PlanetModelRoot*)SP::PlanetModel();
     float f = E_s0101_aea0(model)->FUN_00b7ef70(p);
-    void* pm = FUN_00c37360();
+    void* pm = SP::GetUFOKinestheticsTuning();
     float f2 = E_s0101_aea0(pm)->FUN_00fb7ba0();
     float v = f2 + f2 + f;
     float h = E_s0101_aea0(inv)->FUN_00c37120();
@@ -2872,14 +2866,14 @@ void UFO::bb90(int param2, char param3)
         *(u8*)(s + 0xd8) = 0;
     }
 
-    void* mgr = FUN_00b3d470();
+    void* mgr = SP::SpaceGfx();
     void** slot = (void**)((char*)mgr + 0xc4);
     if (*slot) {
-        mgr = FUN_00b3d470();
+        mgr = SP::SpaceGfx();
         slot = (void**)((char*)mgr + 0xc4);
         void* obj = *slot;
         ((void(__thiscall*)(void*, int))VTP(obj)[0xc / 4])(obj, 1);
-        mgr = FUN_00b3d470();
+        mgr = SP::SpaceGfx();
         slot = (void**)((char*)mgr + 0xc4);
         void* old = *slot;
         if (old) {
@@ -2902,7 +2896,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::snapToHome()
     mFocus = SP::kCamOrigin;
     mFocusVel = SP::kCamOrigin;
 
-    if (SP::IsCivOutsideRange(SP::GetPlayerCiv()->GetContext())) {
+    if (c8b520(SP::GetPlayerCiv()->GetContext())) {
         mState = 4;
         SetCameraDistance(SP::gCamK3bc);
         mTargetZoom = SP::gCamK3c0;
@@ -2915,9 +2909,9 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::snapToHome()
         SetCameraDistance(SP::gCamK3b8);
     }
 
-    if (SP::GetStage()->mC4) {
-        SP::GetStage()->mC4->v0c(1);
-        SP::GetStage()->mC4.reset();
+    if (((IStage*)SP::SpaceGfx())->mC4) {
+        SP::SpaceGfx()->mC4->v0c(1);
+        SP::SpaceGfx()->mC4.reset();
     }
 }
 
@@ -2935,9 +2929,9 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::snapToSystem()
     mTargetZoom = SP::gCamK3b8;
     mSnapped = true;
 
-    if (SP::GetStage()->mC4) {
-        SP::GetStage()->mC4->v0c(1);
-        SP::GetStage()->mC4.reset();
+    if (((IStage*)SP::SpaceGfx())->mC4) {
+        SP::SpaceGfx()->mC4->v0c(1);
+        SP::SpaceGfx()->mC4.reset();
     }
 }
 
@@ -2964,9 +2958,9 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::restoreSavedView()
         mResetPending = false;
     }
 
-    if (SP::GetStage()->mC4) {
-        SP::GetStage()->mC4->v0c(1);
-        SP::GetStage()->mC4.reset();
+    if (((IStage*)SP::SpaceGfx())->mC4) {
+        SP::SpaceGfx()->mC4->v0c(1);
+        SP::SpaceGfx()->mC4.reset();
     }
 }
 
@@ -2982,8 +2976,8 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
     float dt = dtms * 0.001f;
 
     SP::cSPGameDataUFO_s0101_bd10* ufo = SP::GetUFOSimulator_s0101_bd10()->GetPlayerInventory();
-    int mode = SP::GetStage()->mMode;
-    if (mode != 1 && mode != 2 && !SP::SpaceGameGet()->IsFrozen())
+    int mode = ((IStage*)SP::SpaceGfx())->mMode;
+    if (mode != 1 && mode != 2 && !((ISpaceGame*)SP::SpaceGameGet())->IsFrozen())
         FUN_0101b160(mF60, dt);
 
     float zoom = GetZoom();
@@ -3121,7 +3115,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
     target.y = out.y + dir.y;
     target.z = out.z + dir.z;
     float matrix[16];
-    SP::BuildCameraMatrix(&target, &out, &SP::kCamUp, matrix);
+    FUN_01043580(&target, &out, &SP::kCamUp, matrix);
     viewer->SetCameraToWorld(matrix);
     SP::ResetEffectStates();
 }
@@ -3133,11 +3127,11 @@ void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2
     (void)a5; (void)a6;
 
     Vec3_s0101_c780 P(a2[0], a2[1], a2[2]);
-    if (Len3(P) >= PlanetModel_s0101_c780()->GetRadius() + g_1477fbc)
+    if (Len3(P) >= ((cPlanetModel_s0101_c780*)SP::PlanetModel())->GetRadius() + g_1477fbc)
         return;
 
     // Bring up a camera frame for the current viewer.
-    void* app = App();
+    void* app = SP::App();
     if (app != 0) {
         void* viewer = VCall0(app, 0x50);
         if (viewer != 0) {
@@ -3268,7 +3262,7 @@ void S::FUN_0101ec40(void* param_2, void* param_3)
 
   int iVar2;
   if (*(char*)((char*)inv + 0x74c) != 0) {
-    void* gt = FUN_00b3d380();
+    void* gt = SP::GameTimeManager();
     if ((*(unsigned char*)((char*)gt + 0x48) & 1) == 0) {
       iVar2 = (int)inv + 0x750;
       goto L_ec80;
@@ -3299,8 +3293,8 @@ L_ec80:
   float local_4c[3];
   FUN_01042480(local_4c, pf);
 
-  if (FUN_00b3d280() != 0) {
-    ((void (__thiscall*)(void*, float, float, float))FUN_00b10540)(FUN_00b3d280(), local_4c[1], local_4c[2], local_4c[0] * 0.5f);
+  if (SP::ActiveGameCamera() != 0) {
+    ((void (__thiscall*)(void*, float, float, float))FUN_00b10540)(SP::ActiveGameCamera(), local_4c[1], local_4c[2], local_4c[0] * 0.5f);
   }
 }
 
@@ -3371,7 +3365,7 @@ void SP::cDefaultCameraController::ReadProperties()
     {
         PairIF fill; pData1 = 0;
         count1 = 0;
-        SP::GetPropertyAsPairArray(mConfig, 0x632a03b, &count1, &pData1);
+        SP::GetPropertyAsVector2Array(mConfig, 0x632a03b, &count1, &pData1);
         unsigned n = (unsigned)(g_016dda14.end - g_016dda14.begin);
         if ((unsigned)count1 > n) g_016dda14.insertN(g_016dda14.end, count1 - n, fill);
         else ((ParticleSelectVector*)&g_016dda14)->erase((ParticleSelectEntry*)(g_016dda14.begin + count1), (ParticleSelectEntry*)g_016dda14.end);
@@ -3394,7 +3388,7 @@ void SP::cDefaultCameraController::ReadProperties()
     {
         PairIF fill; pData2 = 0;
         count2 = 0;
-        SP::GetPropertyAsPairArray(mConfig, 0x3a8dee8, &count2, &pData2);
+        SP::GetPropertyAsVector2Array(mConfig, 0x3a8dee8, &count2, &pData2);
         unsigned n = (unsigned)(g_016dda28.end - g_016dda28.begin);
         if ((unsigned)count2 > n) g_016dda28.insertN(g_016dda28.end, count2 - n, fill);
         else {
@@ -3447,7 +3441,7 @@ void cSPPlanetCameraMode::FUN_01020eb0(int percent, int arg)
 {
     FUN_0101aea0((float)MinRef(percent, 100) * DAT_013f9428);
     int clamped = MinRef(percent, 100);
-    u8 timeFlag = ((cGameTimeManager*)FUN_00b3d380())->m48 & 1;
+    u8 timeFlag = ((cGameTimeManager*)SP::GameTimeManager())->m48 & 1;
     if (timeFlag) {
         if (mMode == 0 || mMode == 3 || mMode == 4) {
             mFlagCC = 0;
@@ -3481,7 +3475,7 @@ void Cam::InitListener()
     E(s)->FUN_0101fb40();
     ((UFO*)s)->b0f0();
     void* edi = s ? (s + 4) : 0;
-    void* ms = FUN_0067dcc0();
+    void* ms = (MessageServerT*)SP::MessageServer();
     *(void**)(s + 0x18) = ms;
     *(void**)(s + 0x1c) = edi;
     *(void**)(s + 0x20) = &DAT_01495910;
@@ -3498,7 +3492,7 @@ void Cam::f21020()
     InitListener();
     int* p = (int*)(s + 0x84);
     if (*p == 0) {
-        void* pman = FUN_0067de30();
+        void* pman = SP::PropertyManager();
         int old = *p;
         if (old) {
             *p = 0;

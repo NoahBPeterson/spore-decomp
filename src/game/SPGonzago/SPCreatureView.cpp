@@ -18,6 +18,12 @@ extern "C" char g_16c45b4[];
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
 class cVObj;
 struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
     cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
@@ -189,8 +195,6 @@ struct cPlanetModel_s00e8_c120 {
 };
 cPlanetModel_s00e8_c120* PlanetModel();                      // 0x00b3d350
 bool Vector3Equal(const Vec3* a, const Vec3* b);  // 0x004232c0 (cdecl)
-float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
-bool GetFloatProperty(const void* obj, u32 id, float* out); // 0x0040cf10 (cdecl)
 extern Vec3  gReferencePos;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
 void* FUN_00e8bca0(void* self, void* tracked);   // 0x00e8bca0
@@ -206,7 +210,6 @@ struct cTerrainRecord {
 struct cTerrainMgr {
     cTerrainRecord* Fn2();            // 0x00b1de80
 };
-cTerrainMgr* GetTerrainMgr();                               // 0x00b3d320
 struct cGameState { char pad[0xcc]; int mMode; };
 extern cGameState* gGameState;                              // 0x016c7aa4
 struct cIVisualEffect {
@@ -256,7 +259,6 @@ struct cEffectsMgr {
     bool mEnabled;
     void Place(Transform* t, float f);   // 0x00ac7680
 };
-cEffectsMgr* GetEffectsMgr();            // 0x00b3d370
 struct cMsgTarget {
 virtual void s0();
 virtual void s1();
@@ -671,15 +673,15 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         return;
 
     // Refresh the squared LOD radii when the terrain property list changed.
-    cTerrainRecord* terrain = GetTerrainMgr()->Fn2();
+    cTerrainRecord* terrain = ((cTerrainMgr*)SP::GameModeManager())->Fn2();
     if (terrain) {
         int mods = terrain->mpProps ? terrain->mpProps->GetModificationCount() : 0;
         int version = terrain->mVersion + mods;
         if (version != gTerrainPropVersion) {
             gTerrainPropVersion = version;
-            GetFloatProperty(terrain, 0x52583bc, &gLodNearSq);
+            SP::GetFloatProperty(terrain, 0x52583bc, &gLodNearSq);
             gLodNearSq = gLodNearSq * gLodNearSq;
-            GetFloatProperty(terrain, 0x52583d4, &gLodMidSq);
+            SP::GetFloatProperty(terrain, 0x52583d4, &gLodMidSq);
             gLodMidSq = gLodMidSq * gLodMidSq;
         }
     }
@@ -739,7 +741,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
     }
 
     // Ground-contact effect for selected / interactable creatures.
-    cEffectsMgr* fx = GetEffectsMgr();
+    cEffectsMgr* fx = (cEffectsMgr*)SP::BlobShadowManager();
     if (fx->mEnabled) {
         cEffectState* es = mpOverheadEffect->mpState;
         if (es && Bit(es->mFlags, 14) && !Bit(es->mFlags, 18)

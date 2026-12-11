@@ -24,6 +24,7 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
     void* FindOrAdd2(WKey const*);  // 0x00ba4520
@@ -425,7 +426,6 @@ static inline void EraseU32Vec(u32** v)
 
 // ---- items of slice s00c7e1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CS;
-void*   SpaceGameGet_01002bd0();
 void     __fastcall FUN_00bc3170_00(void*);
 void     __fastcall cSPTimer_Start_00bc30f0(void*);
 void     __fastcall cSPTimer_Restart_00bc3130(void*);
@@ -1137,7 +1137,7 @@ void CS::FUN_00c7e2f0(char b)
         if (!FUN_00c70a70_00(h.mp4C))
             ((CubeMapObj*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
     }
-    ((SP::cSPSimulatorSpaceGame*)SpaceGameGet_01002bd0())->f5180((int)(b == 0));
+    ((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->f5180((int)(b == 0));
 }
 
 // @ 0x00c7e490

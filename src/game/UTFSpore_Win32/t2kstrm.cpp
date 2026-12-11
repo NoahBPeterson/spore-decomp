@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void* tsi_FastAllocN(int, unsigned int, int);  // 0x008d14d0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int setjmp3(void* buf, int unused);                                                   // 0x011e0cac
@@ -64,7 +65,6 @@ struct T2KMemHeader {                   // 0x14 bytes
     int16 pad12;                        // +0x12
 };
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int32 size);                                    // 0x008d1260
-extern "C" void* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 align);                     // 0x008d14d0
 extern "C" void tsi_EmergencyShutDown(tsiMemObject* mem);                                        // 0x008d1210
 extern "C" int setjmp3(void* buf, int unused);                                                   // 0x011e0cac
 extern "C" void* memcpy(void* dst, const void* src, unsigned int count);                         // 0x011e0744
@@ -105,7 +105,6 @@ extern "C" InputStream* New_InputStream2(tsiMemObject* mem, InputStream* in, uin
 int32 unused, int* errCode);                           // 0x008cc330
 extern "C" void Delete_InputStream(InputStream* t, int* errCode);                               // 0x008cc5d0
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int32 size);                                    // 0x008d1260
-extern "C" void* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 align);                     // 0x008d14d0
 extern "C" void tsi_EmergencyShutDown(tsiMemObject* mem);                                        // 0x008d1210
 extern "C" void PreLoadT2KInputStream(InputStream* in, int32 length);                            // 0x008cc040
 extern "C" uint32 ReadInt32(InputStream* in);                                                    // 0x008cc0f0

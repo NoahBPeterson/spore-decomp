@@ -192,7 +192,6 @@ public:
     virtual void v70();
     virtual void AddJob(cJobBase* pJob, int flags, JobDesc* pDesc);  // +0x74
 };
-IJobManager* JobManager();                                           // 0x0067dd50
 
 // Retail SP::cITextureManager vtable is shifted +1 slot vs dev SP/cITextureManager.h from GetTexture onward
 // (GetTexture(Key) +0x1c, GetTexture(uint,uint) +0x20, HasTexture(Key) +0x24, StallUntilLoaded +0x34,
@@ -1288,7 +1287,7 @@ void cJobBase::Run(int, int, int, int)
         if (!mbDone) {
             JobDesc desc;
             desc.mPriority = 10;
-            JobManager()->AddJob(this, 0, &desc);
+            SP::Renderer()->AddJob(this, 0, &desc);
         }
     } else {
         mbDone = true;
@@ -1311,7 +1310,7 @@ void cJobBase::Schedule()
     if (!mbDone) {
         JobDesc desc;
         desc.mPriority = 10;
-        JobManager()->AddJob(this, 0, &desc);
+        SP::Renderer()->AddJob(this, 0, &desc);
     }
 }
 

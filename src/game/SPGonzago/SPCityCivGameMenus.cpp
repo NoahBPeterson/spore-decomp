@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
     WStr_s00b7_cc60* copy(WStr_s00b7_cc60 const*);  // 0x00b7cfa0
 };
@@ -47,7 +48,6 @@ void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cStri
 void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
 void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
 void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
-void* __cdecl FUN_00a206f0();                        // 0x00a206f0 EA::Audio::GetSystemAT
 void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
 void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
@@ -450,7 +450,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
         return 0;
       }
     }
-    void* audio = FUN_00a206f0();
+    void* audio = EA::Audio::GetSystemAT();
     void* s = 0;
     if (audio != 0) {
       s = (void*)((void*(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);

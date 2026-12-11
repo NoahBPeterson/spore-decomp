@@ -30,6 +30,13 @@ using SP::cTribe;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void FUN_00d9db30(void*, void*, void*);  // 0x00d9db30
+char* FUN_00d9b7f0(char*, char*, char*);  // 0x00d9b7f0
+cSPCreatureBase* FireTarget(cSPCreatureBase*);  // 0x00d994c0
+namespace SP { void* CreatureModeStrategy(); }  // 0x00d38840
+void* F8ea70(unsigned int);  // 0x00c8ea70
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 class cVObj;
 struct Stimulus;
 struct StimulusTarget;
@@ -327,7 +334,6 @@ struct SocialProposeBlock {
 
     int RewardPlayer(Creature* c, uint param);           // 0x00d9bc70 (ret 8)
 };
-void*  EA_Audio_GetSystemAT();                            // 0x00a206f0
 void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
 void*  FUN_00d37cb0();                                    // 0x00d37cb0
 void   NotifyEvent(float f);                           // 0x00d2e8a0 (cdecl, one argument)
@@ -338,7 +344,6 @@ struct GoalResolver {
     int  Resolve(void* group, Creature* c, uint param);   // 0x00ba3f90 (ret 0xc)
     void Method(int mode, void* group, Creature* c);       // 0x00ba48b0 (ret 0xc)
 };
-GoalResolver* FUN_00b3d4c0();                              // 0x00b3d4c0
 // distance-to-point comparator (its operator() is OriginCompare::Compare at 0x00ac0730)
 struct OriginCompare {
     float x, y, z;
@@ -1142,7 +1147,6 @@ struct cSocialBandEntry {
 };
 void* FUN_00da55c0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest); // 0x00da55c0
 void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd); // 0x00da5620
-void  FUN_00d9b7f0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest);  // 0x00d9b7f0
 struct cSocialBandPool_s00da_49f0 {
     cSocialBandEntry* mpBegin;                                               // +0x00
     cSocialBandEntry* mpEnd;                                                 // +0x04
@@ -1379,7 +1383,6 @@ virtual void v11();
 struct cGameNounManager_s00da_5900 {
     cTribe* GetPlayerTribe();                      // 0x00bfc5f0 (reads +0x70)
 };
-cGameNounManager_s00da_5900* NounManager();                   // returns FUN_00b3d300()
 struct cSocialBand_s00da_5900 {
     cSocialBand_s00da_5900();
     cSocialBand_s00da_5900(const cSocialBand_s00da_5900&);
@@ -1549,7 +1552,6 @@ virtual void v7();
 virtual void v8();
     virtual void Post(void* sender, uint32_t msg);   // +0x24
 };
-IMessageServer* __cdecl MessageServer();             // 0x0067dcc0
 struct RelationshipManager {
     int Classify(float score);                       // 0x00d00780 (thiscall, ret 4)
 };
@@ -1720,7 +1722,6 @@ struct OrderManager {
 OrderManager* __cdecl FUN_00bc9b00(uint32_t id, void* fn, void* ctx);   // 0x00bc9b00
 void* __cdecl SP_FindSocialBandGroup(BandKey* key);                     // 0x00d9f0a0 (address used only)
 void* __cdecl WatchMemoryBlock(void* block);                            // 0x00d999d0
-Creature_s00da_1330* __cdecl FUN_00d994c0_s00da_1330(void* block);                            // 0x00d994c0
 struct ReactResult {
     uint32_t f0, f1, f2, f3;
 };
@@ -1729,7 +1730,6 @@ struct ReactRunner {
 };
 float __cdecl RandomInRange(const float* range);       // 0x004df2d0
 void __cdecl FUN_00d9b480();                           // 0x00d9b480 (address used only)
-void* __cdecl FUN_00c8ea70(void* info);                // 0x00c8ea70
 void __cdecl FUN_00e26de0(void* begin, void* end, void* fn);   // 0x00e26de0
 struct SocialBand {
     char pad00[4];
@@ -2049,7 +2049,6 @@ CreatureEx* FUN_00d99500(void* animal);                            // 0x00d99500
 BehaviorMemory* FUN_00bc9b00();                                  // 0x00bc9b00 (the agent-order manager)
 void FUN_00da1010(Obj*** targets, int count);                     // 0x00da1010
 void* FUN_005e1fc0(void* object);                                 // 0x005e1fc0
-CreatureModeStrategy* FUN_00d38840();                             // 0x00d38840
 // ---- items of slice s00da3b90 end
 
 // ---- items of slice s00d9fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2068,8 +2067,6 @@ extern "C" void  FUN_00d9d8d0(void** out, GlyphLayoutInfo* a, GlyphLayoutInfo* b
                               GlyphLayoutInfo* d);
 extern "C" void  FUN_00d9d940(GlyphLayoutInfo* dst, unsigned n, const GlyphLayoutInfo* src,
                               GlyphLayoutInfo* pos);
-extern "C" GlyphLayoutInfo* FUN_00d9db30(GlyphLayoutInfo* first, GlyphLayoutInfo* last,
-                                         GlyphLayoutInfo* dst);
 extern "C" GlyphLayoutInfo* FUN_00898f90(GlyphLayoutInfo* first, GlyphLayoutInfo* last,
                                          GlyphLayoutInfo* dst);
 extern "C" void  FUN_00898520(GlyphLayoutInfo* first, GlyphLayoutInfo* last,
@@ -2439,7 +2436,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
     void* avatar = ((NounManager_s00da_3b90*)SP::NounManager())->GetAvatar();
 
     void* group = (char*)c + 0xb28;
-    int node = FUN_00b3d4c0()->Resolve(group, c, param);
+    int node = ((GoalResolver*)SP::SpeciesRelationshipManager())->Resolve(group, c, param);
     int goal = c->GetSocialGoal();
     if (goal != 0) {
         int m;
@@ -2452,7 +2449,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
         }
         result = m;
         if (goal == 4) mFlags58 |= 0x10;
-        FUN_00b3d4c0()->Method(3, group, c);
+        SP::SpeciesRelationshipManager()->Method(3, group, c);
         if (goal != 4) {
             float t = mpWidget->Get(1) - 0.5f;
             float frac = (t >= 0.0f) ? t : 0.0f;
@@ -2478,7 +2475,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         gSomeGlobal->mpPB->FireType4(c);
     }
-    int* audio = (int*)EA_Audio_GetSystemAT();
+    int* audio = (int*)EA::Audio::GetSystemAT();
     if (audio) {
         typedef void (__thiscall *AudioFn)(int*, int);
         ((AudioFn)(*(void***)audio)[0x38 / 4])(audio, 0x3cdd1a9);
@@ -2490,7 +2487,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
         ((AudioFn4)(*(void***)audio)[0x58 / 4])(audio);
     }
     mpWidget->Reset();
-    int n = FUN_00b3d4c0()->Resolve(group, c, param);
+    int n = ((GoalResolver*)SP::SpeciesRelationshipManager())->Resolve(group, c, param);
     mpWidget->SetNode(n);
     return result;
 }
@@ -3332,14 +3329,14 @@ void X::FUN_00d9ff00()
         *(void**)(self + 0xe4) = 0;
         r->v4();
     }
-    AT* at = (AT*)EA_Audio_GetSystemAT();
+    AT* at = (AT*)EA::Audio::GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x1c0ea007);
         at->v3c(0x34753aa, 1.0f);
         at->v58();
     }
-    at = (AT*)EA_Audio_GetSystemAT();
+    at = (AT*)EA::Audio::GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x203e9874);
@@ -3450,21 +3447,21 @@ void X::FUN_00da01a0()
         }
     }
 
-    AT* at = (AT*)EA_Audio_GetSystemAT();
+    AT* at = (AT*)EA::Audio::GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x3415c241);
         at->v3c(0x34753aa, (float)nB);
         at->v58();
     }
-    at = (AT*)EA_Audio_GetSystemAT();
+    at = (AT*)EA::Audio::GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0xe3f56950);
         at->v3c(0x34753aa, (float)nC);
         at->v58();
     }
-    at = (AT*)EA_Audio_GetSystemAT();
+    at = (AT*)EA::Audio::GetSystemAT();
     if (at != 0) {
         at->v38(0x3cdd1a9);
         at->v40(0x34753a7, 0x29e31a31);
@@ -3484,7 +3481,7 @@ void X::FUN_00da01a0()
 
     if (nSel >= nThreshold) {
         ((cScaleHelper*)this)->FUN_00d9ccc0(*(float*)(self + 0x3c), 1.0f);
-        at = (AT*)EA_Audio_GetSystemAT();
+        at = (AT*)EA::Audio::GetSystemAT();
         if (at != 0) {
             at->v38(0x3cdd1a9);
             at->v40(0x34753a7, 0x52fb8f90);
@@ -3493,7 +3490,7 @@ void X::FUN_00da01a0()
         }
     } else if (nSel > 0) {
         ((cScaleHelper*)this)->FUN_00d9ccc0(((float)nSel / (float)nThreshold) * *(float*)(self + 0x3c), 1.0f);
-        at = (AT*)EA_Audio_GetSystemAT();
+        at = (AT*)EA::Audio::GetSystemAT();
         if (at != 0) {
             at->v38(0x3cdd1a9);
             at->v40(0x34753a7, 0x52fb8f90);
@@ -3668,7 +3665,7 @@ void CommunityApproach::Start(Community* comm, Object2* o2, Entity* ent, Entity*
     mEffect.SetMode(0, r * 1.5f);
     FUN_00d9aa20(&mEffect);
 
-    MessageServer()->Post(this, 0x41638ca);
+    SP::MessageServer()->Post(this, 0x41638ca);
 
     RelationshipManager* rm = (RelationshipManager*)SP::RelationshipManager();
     uint32_t k1 = comm->GetKey();
@@ -3749,7 +3746,7 @@ bool FUN_00da1c10(Creature_s00da_1330* c, int, int, int, ReactResult* res)
     void* block = c->mTribe->anim.Play(0, 0x200000);
     if (!block)
         return false;
-    Creature_s00da_1330* other = FUN_00d994c0_s00da_1330(WatchMemoryBlock(block));
+    Creature_s00da_1330* other = FireTarget(WatchMemoryBlock(block));
     if (!other)
         return false;
     BandKey key;
@@ -3876,7 +3873,7 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
         void* info = mOwner->mBandInfo;
         if (!info)
             return false;
-        char* band = (char*)FUN_00c8ea70(info);
+        char* band = (char*)F8ea70(info);
         int n = (int)(mCommands.mpEnd - mCommands.mpBegin);
         if (n <= 0) {
             mChosen = 0;
@@ -4335,7 +4332,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     if (mode == 0x1654c10) {
         runtime = (SocialGoalRuntime*)FUN_005e1fc0(gSomeGlobal->mObject);
     } else {
-        CreatureModeStrategy* strategy = FUN_00d38840();
+        CreatureModeStrategy* strategy = SP::CreatureModeStrategy();
         runtime = strategy->mContext.GetRuntime();
     }
 
@@ -4349,7 +4346,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     self->mResponseTime = goal->mField428;
 
     CreatureEx* partner = (CreatureEx*)(Creature_s00da_3b90*)self->mPartner;
-    runtime->SetValue(FUN_00b3d4c0()->Resolve(&owner->mPosition, (Creature*)owner, (uint)partner));
+    runtime->SetValue(((GoalResolver*)SP::SpeciesRelationshipManager())->Resolve(&owner->mPosition, (Creature*)owner, (uint)partner));
     runtime->SetActive(1);
 
     NounManager_s00da_3b90* nouns = (NounManager_s00da_3b90*)SP::NounManager();
@@ -4970,7 +4967,7 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
     if (pcVar6 == 0)
         return false;
 
-    playerTribe = NounManager()->GetPlayerTribe();
+    playerTribe = SP::NounManager()->GetPlayerTribe();
     if (pcVar3 != 0)
         playerTribe = pcVar3->GetTribe();
     otherTribe = pcVar6->GetTribe();

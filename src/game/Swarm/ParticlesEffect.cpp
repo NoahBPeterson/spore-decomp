@@ -28,6 +28,8 @@ extern "C" char g_1458714[];
 #include <string.h>
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
 };
@@ -160,7 +162,6 @@ struct cParticle_s00a9_ce00 {
   float mRotYVary;                                      // +0x9c
 };
 Vector3_s00a9_ce00* __cdecl RotateByQuat(Vector3_s00a9_ce00* out, const Vector3_s00a9_ce00* v, const Quat* q);   // @ 0x0059aed0
-void __cdecl QuatToMatrix(Matrix33_s00a9_ce00* out, const Quat* q);                        // @ 0x004a9b40
 float __cdecl MatrixAngle(const Matrix33_s00a9_ce00* m);                                   // @ 0x00a9af40
 void __cdecl WigglePoint(float time, const CurveVector<Wiggle>* wiggles, const Vector3_s00a9_ce00* center,
                          Vector3_s00a9_ce00* pos);                                         // @ 0x00a9aff0
@@ -259,7 +260,7 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
   }
   if ((d->mFlags >> 2) & 1) {
     Matrix33_s00a9_ce00 q;
-    QuatToMatrix(&q, &p->mOrientation);
+    SP::QuaternionToMatrix(&q, &p->mOrientation);
     Matrix33_s00a9_ce00 r;
     for (int i = 0; i < 3; ++i)
       for (int j = 0; j < 3; ++j)

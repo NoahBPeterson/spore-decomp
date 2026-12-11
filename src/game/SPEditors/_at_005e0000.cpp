@@ -45,6 +45,12 @@
 #include "SP/cSPEditorVerbIcon.h"
 #include "cSPVerbIconRollover.h"
 #include <xmmintrin.h>
+#include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 using SP::cPropertyList;
 using SP::cString;
 
@@ -302,7 +308,6 @@ virtual void m24();
     virtual void m28();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** out);  // +0x2c
 };
-IPropertyManager* PropertyManager();                                       // 0x0067de30
 bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t* value);  // 0x006a12a0
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
 bool GetPropertyAsText(cPropertyList* list, uint32_t id, cString& out);   // 0x006a1360
@@ -367,7 +372,6 @@ virtual void t2c();
     void SetVerbIconList(void* list);                      // 0x005e8470
     void SetMaxArea(const Math::Rectangle& area);          // 0x005e63b0
 };
-uint32_t ColorRGBAToU32(const ColorRGBA* color);           // 0x004580c0
 struct ILegacyRef {
     virtual void l00();
     virtual void l04();
@@ -748,13 +752,10 @@ class cPropertyManager_s005e_16c0 {
 };
 }
 namespace SP {
-cPropertyManager_s005e_16c0* PropertyManager_s005e_16c0();            // 0x0067de30
 }
 namespace SP {
-void GetPropertyAsKey(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out);   // 0x006a1250
 }
 namespace SP {
-void* operator_new(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 }
 namespace SP {
 struct cConnectionDialogCtor {
@@ -1615,7 +1616,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
     mPages.erase(mPages.mpBegin, mPages.mpEnd);
 
     AutoRefCount_s005e_0930<cPropertyList> typeList;
-    PropertyManager()->GetPropertyList(mTypeKey.instanceID, mTypeKey.groupID,
+    SP::PropertyManager()->GetPropertyList(mTypeKey.instanceID, mTypeKey.groupID,
                                        typeList.AsOutParam());
 
     mPages.erase(mPages.mpBegin, mPages.mpEnd);
@@ -1626,7 +1627,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
         for (int i = 0; i < count; i++) {
             const uint32_t* entry = (const uint32_t*)keys + i * 3;
             AutoRefCount_s005e_0930<cPropertyList> abilityList;
-            if (PropertyManager()->GetPropertyList(entry[0], 0x1b68db4,
+            if (SP::PropertyManager()->GetPropertyList(entry[0], 0x1b68db4,
                                                    abilityList.AsOutParam())) {
                 uint32_t subKey = 0;
                 if (abilityList->HasProperty(0x626efe0))
@@ -1824,15 +1825,15 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     InitTraysBase(key, p, n);
 
     void* temp = 0;
-    cPropertyManager_s005e_16c0* pm = PropertyManager_s005e_16c0();
+    cPropertyManager_s005e_16c0* pm = SP::PropertyManager();
     pm->GetProperty(key.mType, key.mInstance, &temp);
 
     EA::ResourceMan::Key_s005e_16c0 layoutKey;
-    GetPropertyAsKey(temp, 0x6309cac, &layoutKey);
+    SP::GetPropertyAsKey(temp, 0x6309cac, &layoutKey);
     layoutKey.mGroup = 0x510a95b;
     layoutKey.mInstance = 0x40464100;
 
-    void* mem = operator_new(0x18, kEditorAllocName, 0, 0, 0, 0);
+    void* mem = operator new[](0x18, kEditorAllocName, 0, 0, 0, 0);
     if (mem != 0)
         mLayout = ((cConnectionDialogCtor*)mem)->Ctor();
     else

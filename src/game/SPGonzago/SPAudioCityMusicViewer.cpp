@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <new>
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -55,7 +56,6 @@ virtual void v54();
 }
 namespace SP {
 namespace Audio {
-IAudioSystem* GetSystemAT();                            // 0x00a206f0
 }
 }
 namespace SP {
@@ -75,7 +75,7 @@ namespace SP {
 namespace Audio {
 static __forceinline void SetNoteSound(uint32_t handle, uint32_t eventId, uint32_t noteParam)
 {
-    IAudioSystem* audio = GetSystemAT();
+    IAudioSystem* audio = (IAudioSystem*)EA::Audio::GetSystemAT();
     if (audio) {
         audio->Begin(eventId);
         audio->SetParam(0x3475385, handle);
@@ -271,7 +271,6 @@ struct Obj {
     void Helper(int n); // 0x00ea4330
     void FUN_00ea4b40();
 };
-void Free5(void* a, void* b, void* c, void* d, void* e); // 0x00571db0
 // ---- items of slice s00ea4b40 end
 
 // ---- items of slice s00ea4bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -500,7 +499,7 @@ void Obj::FUN_00ea4b40()
         void* d = mp104;
         void* e = mp108;
         mpF8 = 0;
-        Free5(a, b, c, d, e);
+        EA::Messaging::RemoveHandler(a, b, c, d, e);
     }
     mPair.Both(mPair.mpA, mPair.mpB);
     mpPlayer->Clear();

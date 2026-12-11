@@ -16,6 +16,7 @@
 #include "SP/cString.h"
 #include <new>
 #include <string.h>
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s005cb060 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -31,7 +32,6 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-IAudioSystem* GetSystemAT();  // 0x00a206f0
 }
 }
 namespace SP {

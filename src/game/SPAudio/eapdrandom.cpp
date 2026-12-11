@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet* outlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d30
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
@@ -116,7 +119,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* owner, t_symbol s);                              // 0xa49d30
 }
 }
 }
@@ -191,7 +193,7 @@ void* frandom_new(float f)
         *(float*)(x + 0x28) = f;
         (*(RandomLinearCongruential_s00a5_e0f0*)(x + 0x2c)).SetSeed(sSystemRandom.RandomUint32Uniform());
         EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, (float*)(x + 0x28));
-        outlet_new(x, gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, gFloatSymbol);
     }
     return x;
 }

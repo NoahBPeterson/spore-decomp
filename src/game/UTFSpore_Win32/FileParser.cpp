@@ -11,6 +11,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/ArgScript/cIParser.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
@@ -18,7 +20,6 @@ void* __cdecl FPStrCopy(void* dst, const void* src, unsigned n); // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, unsigned);
 extern "C" unsigned __int64 __rdtsc(void);
 extern char gEmptyString[]; // 0x01667bac
-extern "C" void* __cdecl Messaging_GetServer();
 void __cdecl operator delete[](void*) throw();
 
 typedef unsigned int   uint32;
@@ -357,7 +358,7 @@ bool FileParserRegistration::Init()
 {
     if (!initialized) {
         initialized = true;
-        FileParserMessageServer* server = (FileParserMessageServer*)Messaging_GetServer();
+        FileParserMessageServer* server = (FileParserMessageServer*)EA::Messaging::GetServer();
         if (server)
             server->RegisterHandler(this, 0x6f41f272);
         return true;
@@ -370,7 +371,7 @@ bool __fastcall FileParser_Shutdown(int* self)
 {
     if (*((unsigned char*)self + 0xc)) {
         *((unsigned char*)self + 0xc) = 0;
-        int* server = (int*)Messaging_GetServer();
+        int* server = (int*)EA::Messaging::GetServer();
         if (server)
             ((void(__thiscall*)(int*, int*, int, int))(*(void***)server)[11])(server, self + 1, 0x6f41f272, 0xffffd8f1);
         if (self[4]) {
@@ -453,7 +454,7 @@ bool __fastcall FileParser_ParseFiles(cFileParser* self)
             t->mnStartTime = 0;
             t->mnTotalElapsedTime = 0;
         }
-        EA::Messaging::Server* server = (EA::Messaging::Server*)Messaging_GetServer();
+        EA::Messaging::Server* server = (EA::Messaging::Server*)EA::Messaging::GetServer();
         if (server) {
             ParseFilesMessage msg;
             msg.mpParser = self->mParser.mp;

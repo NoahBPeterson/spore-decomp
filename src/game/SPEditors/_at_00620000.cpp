@@ -43,6 +43,9 @@ using SP::cSPPlayModeAnimPanelInfo;
 #include "SP/cSPPlayModeAnimLoadInfo.h"
 using SP::cSPPlayModeAnimLoadInfo;
 #include "EA/COM/IRefCount.h"
+#include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp(rw::math::fpu::QuaternionTemplate<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }  // 0x0069b600
 struct UIWin;
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     void SetSeed(unsigned int);  // 0x00936090
@@ -113,7 +116,6 @@ class IAppSystem {
 };
 }
 namespace SP {
-IAppSystem* AppSystem();  // 0x0067dd00
 }
 namespace SP {
 namespace Pollen {
@@ -191,7 +193,6 @@ Vector3* __cdecl FUN_00699600(Vector3* out, const Vector3* a, const Vector3* b, 
 void __cdecl FUN_0069b840(float a, float b, float c);
 void __cdecl FUN_0069b760(int a, int b, int c);
 void __cdecl FUN_00699730(float a, float b);
-Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing, const Vector3* up);
 Quaternion* __cdecl FUN_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f);
 struct T9f0 { };
 // ---- items of slice s00623f90 end
@@ -627,7 +628,7 @@ bool __stdcall HandleLinkMessage(void* unused, const LinkMessage* msg)
   if (msg->mEventType == 0x3326e8a) {
     const wchar_t** pp = msg->mppURL;
     if (*pp && wcsncmp(*pp, gLinkPrefix, gLinkPrefixLen) == 0 && wcslen(*pp) > gLinkPrefixLen) {
-      AppSystem()->OpenURL(*pp + gLinkPrefixLen);
+      SP::AppSystem()->OpenURL(*pp + gLinkPrefixLen);
       return true;
     }
   }
@@ -644,7 +645,7 @@ RandomOwner::RandomOwner()
 // @ 0x006249d0
 Quaternion* __stdcall w_6249d0(Quaternion* out, const Vector3* facing, const Vector3* up)
 {
-    QuaternionFromFacingAndUp(out, facing, up);
+    SP::QuaternionFromFacingAndUp(out, facing, up);
     return out;
 }
 

@@ -33,7 +33,6 @@ using eastl::rbtree_node_base;
 extern "C" bool __cdecl WriteUint32(void* stream, const void* src, int count, int endian);  // 0x0093aa70
 
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl FUN_00b3d400();
 extern "C" bool __cdecl ReadInt32(void* stream, void* dst, int count, int endian);          // 0x0093a780
 #define ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -103,7 +102,6 @@ struct VecOps {
 struct VecOps2 {
     void __thiscall EraseRange(void* first, void* last);                             // 0x00e25bd0 (this = &vec)
 };
-void* __cdecl FUN_00b3d400();                        // 0x00b3d400  mission-card panel getter
 struct StrategyCallee {
 };
 struct TutCallee {
@@ -225,7 +223,6 @@ struct SimTicker {
   virtual void v19();
   virtual void Notify(void* who);  // +0x50
 };
-SimTicker* GetSimTicker();  // @ 0xb3d330
 struct cColorSet {
   virtual ~cColorSet();
   unsigned int mKey;   // +4
@@ -424,7 +421,7 @@ extern Attribute sMissionAttributes[5];    // 0x0156b198  creature / species mis
 // @ 0x00b6f4c0
 void __thiscall MissionMgr::NotifyTicker()
 {
-  GetSimTicker()->Notify(this);
+  SP::SimTicker()->Notify(this);
 }
 
 // @ 0x00b6f4f0
@@ -469,7 +466,7 @@ void __thiscall MissionMgr::Write(ISerializer* s)
 void __thiscall MissionMgr::RefreshAll(int a, int b)
 {
     (void)a; (void)b;
-    PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
+    PanelCallee* panel = (PanelCallee*)SP::Timeline();
     IRefLite** begin = mObjectsBegin;
     IRefLite** end = mObjectsEnd;
     MissionStrategy* best = 0;
@@ -534,7 +531,7 @@ void __thiscall MissionMgr::RefreshCards()
 {
     SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)SP::SimTicker();
     ticker->AddTicker(this);
-    PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
+    PanelCallee* panel = (PanelCallee*)SP::Timeline();
     if (!panel) return;
     if (mCard68 && !panel->HasMissionCard(mCard68))
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard68, 0, 1, 0);
@@ -561,9 +558,9 @@ bool __thiscall MMgr::IsTracked(void* p)
 void __thiscall MMgr::ClearCard(void* p)
 {
     if (p == *(void**)((char*)this + 0x68)) {
-        if (FUN_00b3d400()) {
+        if (SP::Timeline()) {
             void* card = *(void**)((char*)this + 0x68);
-            ((CardPanel*)FUN_00b3d400())->RemoveMissionCard(card);
+            ((CardPanel*)SP::Timeline())->RemoveMissionCard(card);
         }
         IRefLite* c = *(IRefLite**)((char*)this + 0x68);
         if (c) {

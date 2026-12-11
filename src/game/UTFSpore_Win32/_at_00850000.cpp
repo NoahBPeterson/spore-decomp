@@ -4,15 +4,14 @@
 
 #include "game/types.h"
 #include <intrin.h>
+void FUN_00854e70(cTerrainExport*);  // 0x00854e70
 
 // unnamed retail callees and globals (address in the comment)
 extern void jinit_memory_mgr(void*);       // 0x008639f0
-extern void FUN_00854e70(void*);           // 0x00854e70
 extern void* jpeg_alloc_node(void* cinfo, int n, int size);
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void jinit_memory_mgr(void*);       // 0x008639f0
-extern void FUN_00854e70(void*);           // 0x00854e70
 extern void* jpeg_alloc_node(void* cinfo, int n, int size);
 // ---- items of slice s0084faf0 end
 
@@ -389,7 +388,6 @@ int __cdecl jdiv_round_up(int a, int b);           // lib_jpeg::jdiv_round_up @ 
 void FUN_00854b60(cTerrainExport* p);
 void FUN_00854d10(cTerrainExport* p);
 void FUN_00854d40(cTerrainExport* p);
-void FUN_00854e70(cTerrainExport* p);
 __declspec(noinline) void* FUN_00854ed0(cTerrainExport* p);
 __declspec(noinline) void* jpeg_alloc_huff_table(cTerrainExport* p);
 void jpeg_add_quant_table(cTerrainExport* p, int a1, int* a2, int a3, int a4);

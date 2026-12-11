@@ -35,6 +35,8 @@
 #include "SP/DirtyState.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+float FUN_0045ec30(float const*);  // 0x0045ec30
 int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 unsigned short* WSearch(unsigned short*, unsigned short*, unsigned short*, unsigned short*);  // 0x004297f0
 
@@ -176,7 +178,6 @@ class cAudioSystem {
   PV_s005c_a070(17) PV_s005c_a070(18) PV_s005c_a070(19) PV_s005c_a070(20) PV_s005c_a070(21)
   virtual void Flush();                    // +0x58
 };
-cAudioSystem* GetSystemAT();  // 0x00a206f0
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];   // 0x01667BAC
@@ -369,7 +370,6 @@ typedef Matrix44Template_s0045_df90<float, 0> Matrix44f;
 namespace rw {
 namespace math {
 namespace fpu {
-float Determinant(const Matrix44f& m);           // @ 0x45ec30
 }
 }
 }
@@ -691,7 +691,7 @@ Str* Str::SprintfCore(const char* fmt, void* args)
 namespace rw { namespace math { namespace fpu {
 Matrix44f Inverse(const Matrix44f& m, float& det)
 {
-    det = Determinant(m);
+    det = FUN_0045ec30(m);
     if (det == 0.0f) {
         Matrix44f zero;
         return zero;
@@ -803,7 +803,7 @@ template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(c
 // @ 0x005ca880
 void SetGlobalProperty(int value, float scale)
 {
-    cAudioSystem* sys = GetSystemAT();
+    cAudioSystem* sys = (cAudioSystem*)EA::Audio::GetSystemAT();
     if (sys) {
         sys->SetId(0x3cdd1a9);
         sys->SetInt(0x34753a7, value);

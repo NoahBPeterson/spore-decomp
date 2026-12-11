@@ -9,6 +9,7 @@
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 class cVObj;
 struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
     void FUN_00acd2d0(void*);  // 0x00acd2d0
@@ -19,7 +20,6 @@ struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
 
 struct cVO;
 // unnamed retail callees and globals (address in the comment)
-extern "C" cVO* __cdecl FUN_00b3d480();
 extern "C" void* __cdecl FUN_00c099e0(void*, void*, int, void*, int, int);
 #pragma warning(disable : 4100)
 
@@ -29,7 +29,6 @@ typedef unsigned char u8;
 struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
-extern "C" cVO* __cdecl FUN_00b3d480();
 extern "C" void* __cdecl FUN_00c099e0(void*, void*, int, void*, int, int);
 struct IVM00 : VPad<3, IEmpty>  { virtual void* FUN_0c(u32); };              // +0x0c
 struct IVM01 : VPad<7, IVM00>   { virtual bool  FUN_2c(); };                  // +0x2c
@@ -52,7 +51,7 @@ extern const float kTen;                                            // 0x01473c7
 // @ 0x00fefbb0
 void AddInfectedAnimalsToHerd(void* param1, void* param2, int count, u32 param4, u32 param5)
 {
-    cVO* u1 = FUN_00b3d480();
+    cVO* u1 = SP::CastingManager();
     SP::cPlanetModel* planet = (SP::cPlanetModel*)SP::PlanetModel();
     void* nm = SP::NounManager();
     (void)nm;

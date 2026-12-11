@@ -23,6 +23,10 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct Owner;
+void FUN_00f22630(Owner*, unsigned int);  // 0x00f22630
+void FUN_00f20a60(float*, float*);  // 0x00f20a60
 class cCombatant;
 struct ObjHdr;
 namespace eastl { struct rbtree_node_base; }
@@ -69,7 +73,6 @@ struct Quaternion;
 namespace EA { namespace ResourceMan { class Key; } }
 Noun* FUN_00eede20(EA::ResourceMan::Key const*, rw::math::fpu::Vector3Template<float, 0> const*, Quaternion const*, float, bool, int, int, int, int);  // 0x00eede20
 struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cIPropertyManager; }
@@ -218,7 +221,6 @@ struct Comp {
     char flagB18;                                                       // +0xb18
 };
 struct Tele { void Apply(void* target, void* dir, int z); };             // 0x00b452f0
-Tele* __cdecl FUN_00b3d310();
 struct ChildCfg {
     char pad000[0x77];
     char f77;                                                           // +0x77
@@ -567,10 +569,7 @@ extern "C" char DAT_0148c398[] = "EP1_powerup_spawnerReincarnate";    // "EP1_po
 typedef unsigned int uint;
 void* FUN_00ac8fa0(void* owner, unsigned int key, int d);               // 0x00ac8fa0
 void  FUN_00f21d30(void* pos, void* orient, float scale, unsigned int spid); // 0x00f21d30
-void  FUN_00f22630(void* noun, void* spid);                             // 0x00f22630
-void* SP_NounManager(void);                                             // 0x00b3d300
 void  FUN_00f21080(void* a, void* b, float c, float d, float e);        // 0x00f21080
-void  FUN_00f20a60(void* out, void* in);                                // 0x00f20a60
 void  FUN_00f20be0(void* out, void* a, unsigned int b, unsigned int c,
                    unsigned int d, unsigned int e);                     // 0x00f20be0
 void  FUN_00f20cb0(void* a, void* b);                                   // 0x00f20cb0
@@ -675,14 +674,12 @@ void FUN_00f239f0(int* ev);
 extern "C" float        DAT_01485378;                  // 0x01485378  float constant
 extern "C" float        DAT_01486110;                  // 0x01486110  float constant
 extern "C" unsigned int SP_GameData();                 // 0x00b18530  SP::cGameData
-extern "C" int*         SP_NounManager(int* noun);             // 0x00b3d300
 extern "C" void         RemoveNoun(int* mgr, int* noun);       // 0x00b225d0
 extern "C" int          GetFileCount(int* p);                  // 0x008e7f80
 extern "C" void*        FUN_00f3e900(int a);                   // 0x00f3e900
 extern "C" int*         FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" char         FUN_00f22070(int* a);                  // 0x00f22070
 extern "C" char         FUN_00f20350(void* a);                 // 0x00f20350
-extern "C" void*        RBTreeIncrement(void* node);           // 0x00921580
 extern "C" void         RBTreeInsert(void* node, void* a, void* b, int side);  // 0x009216a0
 extern "C" void         RBTreeErase(void* a, void* b);         // 0x00921880
 extern "C" void         WordCtor_16c8318();
@@ -1192,7 +1189,7 @@ void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, 
             v[0] = dir[0] * s * param4;
             v[1] = dir[1] * s * param4;
             v[2] = dir[2] * s * param4;
-            FUN_00b3d310()->Apply(target, v, 0);
+            SP::GonzagoPhysics()->Apply(target, v, 0);
         }
         PostTarget* pt = (PostTarget*)target->Cast(0x13f94d4);
         if (pt) {
@@ -1744,11 +1741,11 @@ void FUN_00f239f0(int* ev)
     int u1c[3];
     FUN_00f20be0(u1c, (void*)ev[6], DAT_016c83d0, 0, 0, 0);
     unsigned int spid = (unsigned int)FUN_00ac8fa0((void*)ev[6], DAT_016c83a4, 0);
-    ((Fns*)SP_NounManager())->b225d0(((Evt*)ev)->v04());
+    ((Fns*)SP::NounManager())->b225d0(((Evt*)ev)->v04());
     FUN_00f21d30(pos, orient, scale, spid);
 
     if (*(int*)((char*)gd + 0x48) != 1) {
-        void* nn = ((Fns*)SP_NounManager())->b20c60(&DAT_018c88e4);
+        void* nn = ((Fns*)SP::NounManager())->b20c60(&DAT_018c88e4);
         ((Fns*)nn)->c6f770(1, 0);
         if (*(int*)((char*)gd + 0x48) == 2) {
             *(int*)((char*)nn + 0x3c) = *(int*)((char*)gd + 0x50);
@@ -1780,7 +1777,7 @@ void FUN_00f23be0(void* a, int* b, int* c)
     void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
     ((Fns*)mgr)->f1b260(((Evt*)c)->v04(), ((Evt*)b)->v04(), a);
     ((Fns*)a)->c15d50(((Evt*)b)->v08(), 1, 0);
-    ((Fns*)SP_NounManager())->b225d0(((Evt*)b)->v04());
+    ((Fns*)SP::NounManager())->b225d0(((Evt*)b)->v04());
     ((cSPEditorVerbTray*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->Step();
 }
 
@@ -2065,7 +2062,7 @@ void FUN_00f243c0(int* ev, float dt)
                     if (piVar9 != 0) {
                         iVar4 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x70704db);
                         if (iVar4 != 0 && GetFileCount((int*)(iVar4 + 0x120)) == 2) {
-                            RemoveNoun(SP_NounManager(piVar9), piVar9);
+                            RemoveNoun(SP::NounManager(piVar9), piVar9);
                             break;
                         }
                     }
@@ -2093,7 +2090,7 @@ void FUN_00f243c0(int* ev, float dt)
                     int v = (int)((cDramaEventInstance*)p3)->GetComponent(0x175cdc9);
                     if (v == 0 || *(int*)(v + 0x38) != 0xe)
                         break;
-                    RemoveNoun(SP_NounManager(p3), p3);
+                    RemoveNoun(SP::NounManager(p3), p3);
                     break;
                 }
             }

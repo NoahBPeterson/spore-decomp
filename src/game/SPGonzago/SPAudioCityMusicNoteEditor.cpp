@@ -16,6 +16,9 @@ extern void* vtEditorBase[];      // 0x013eb938
 extern void* vtRefCountBase[];    // 0x013ec458
 #include <string.h>
 #include <stddef.h>
+#include "SP/Accessor.h"
+class IRefCounted;
+void uninitialized_fill_n_ref(EA::AutoRefCount_s0057_6140<IRefCounted>*, unsigned int, EA::AutoRefCount_s0057_6140<IRefCounted> const&);  // 0x005769d0
 
 // ---- items of slice s00ea34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -42,9 +45,7 @@ void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
 void __cdecl uninitialized_copy_RefElem(RefElem* first, RefElem* last, RefElem* dst);  // 0x01022c60
 void __cdecl copy_backward_ool(RefElem* first, RefElem* last, RefElem* dst);           // 0x005c1dc0
 void __cdecl fill_ool(RefElem* first, RefElem* last, const RefElem& value);            // 0x00657f20
-void __cdecl uninitialized_fill_n_ref(RefElem* first, u32 n, const RefElem& value);    // 0x005769d0
 struct cWindowManager;
-cWindowManager* __cdecl WindowManager();                          // 0x0067caa0
 struct cWindowManager {                    // only the vtable slots this file calls
   void** mpVtbl_00;
   void ShowWindow58(s32 a, cUILayout* w)
@@ -319,7 +320,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     mInitialPitch_94 = pitch[0];
     mfInitialDuration_98 = pitch[1];
 
-    WindowManager()->ShowWindow58(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
+    SP::WindowManager()->ShowWindow58(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
     if (msg->mParam_18 != 1000)
       return handled;
 
@@ -341,7 +342,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
         || mpMusic_10->mCells_1cc.mpBegin_00[note].mBits != mDragCell_a0.mBits)
       mpMusic_10->AddUndoState();
     mMovingNoteId_8c = 0;
-    WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
+    SP::WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
     if (mInitialNote_90) {
       SetSoundProperty(1);
       mInitialNote_90 = 0;
@@ -401,7 +402,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     LoopMelody();
     mpMusic_10->AddUndoState();
     mMovingNoteId_8c = 0;
-    WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
+    SP::WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
     if (mInitialNote_90) {
       SetSoundProperty(1);
       mInitialNote_90 = 0;
@@ -414,7 +415,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     cUILayout* sender = msg->mpSender_04;
     if (sender->GetID() != 0x4506b88)
       return handled;
-    WindowManager()->SetTimerValue(0, msg->mParam_18);
+    SP::WindowManager()->SetTimerValue(0, msg->mParam_18);
     return handled;
   }
   }

@@ -2,6 +2,10 @@
 // Object file: UTFSpore_Win32/t1.obj.
 
 #include "game/types.h"
+void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
+int get_using_uint16_hashClass(int, unsigned short, unsigned short*);  // 0x008d1ac0
+void put_hashClass(TsiHashClass*, unsigned int, unsigned short, char const*);  // 0x008d1c50
+void Delete_GlyphClass(GlyphClass*);  // 0x008b0280
 struct TsiHashClass;
 void Delete_hashClass(TsiHashClass*);  // 0x008d1cb0
 void tsi_Error(int, int);  // 0x008d10c0
@@ -33,15 +37,11 @@ extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 
 void* tsi_AllocMem(tsiMemObject* mem, uint32 size);                 // 0x008d1260
-void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d1330
 void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 void  tsi_Error(void*, int);                                        // 0x008d10c0
 void  ff_KernShellSort(void* pairs, int n);                         // 0x008cfac0
 
-void  Delete_GlyphClass(void* g);                                   // 0x008b0280
-int   get_using_uint16_hashClass(void*, int, void*);                // 0x008d1ac0
 T1CharStrings* T1NewCharStrings(tsiMemObject* mem, int count, void* callback, T1Class* owner); // 0x008d1a00
-void  T1AddCharString(T1CharStrings* table, uint32 name, uint16 code, uint16 length); // 0x008d1c50
 uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
 
 int16 ReadInt16(void*);                                             // 0x008cc190
@@ -1543,7 +1543,7 @@ void ParseT1CharStrings(T1Class* t)
         t->glyphMap[glyph] = (int16)glyph;
 
         if (csTable)
-            T1AddCharString(csTable, (uint32)(name - base), (uint16)glyph, (uint16)dataLen);
+            put_hashClass(csTable, (uint32)(name - base), (uint16)glyph, (uint16)dataLen);
 
         data += (uint16)dataLen;
         p = data;

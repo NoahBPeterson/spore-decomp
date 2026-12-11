@@ -14,6 +14,7 @@
 
 // _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
 #include <intrin.h>
+void SP_BindFruitNode(cGameObject*, FruitState*, cGameObject*);  // 0x00d754b0
 namespace SP { class cSPCreatureBase; }
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void* CreateBodyEffectByIndex(int, unsigned int, unsigned int);  // 0x00c14f70
@@ -425,7 +426,6 @@ struct CombatantPart {  // at c+0x5a8
 Mgr1* __cdecl FUN_00b3d2b0();
 Mgr2* __cdecl FUN_00b3d440();
 bool __cdecl FUN_00d75f40(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
-void __cdecl FUN_00d754b0(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st, int a);
 bool __cdecl FUN_00d75870(SP::cSPCreatureCitizen_s00d7_6000* c, ResourceNode* r);
 int  __cdecl FUN_00dba630(SP::cSPCreatureCitizen_s00d7_6000* c, int a);
 void __cdecl FUN_00e398e0(unsigned id, void* a, void* b, void* d, int e, int f, int g);
@@ -1183,7 +1183,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 8:
         if (!c->AnimationFinished(0))
             return true;
-        FUN_00d754b0(c, st, 0);
+        SP_BindFruitNode(c, st, 0);
         st->mState = 0;
         return true;
     case 0xb: {

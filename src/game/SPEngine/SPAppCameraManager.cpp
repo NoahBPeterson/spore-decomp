@@ -446,7 +446,6 @@ struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21();
     virtual CameraViewer_s007c_6750* Viewer();              // slot 0x58
 };
-CameraApp_s007c_6750* __cdecl App_007c6750();               // 0x0067dd10
 extern "C" void __cdecl FUN_00841000(void* host, const char* fmt, ...);   // 0x00841000 (host output: printf style)
 typedef unsigned (__thiscall* HostParseFn)(void*, const char*);
 typedef const float* (__thiscall* HostColorFn)(void*, float* out, const char* text);
@@ -552,12 +551,12 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
         color[1] = src[1];
         color[2] = src[2];
         color[3] = src[3];
-        App_007c6750()->Viewer()->SetClearColor(color);
+        SP::App()->Viewer()->SetClearColor(color);
     }
     const char* const* renderType = args->OptionArguments("renderType", 1);
     if (renderType != 0) {
         int type = ((int (__thiscall*)(void*, const char*))(*(void***)mpHost)[0x9c / 4])(mpHost, *renderType);
-        App_007c6750()->Viewer()->SetRenderType(type, 0);
+        SP::App()->Viewer()->SetRenderType(type, 0);
     }
 }
 

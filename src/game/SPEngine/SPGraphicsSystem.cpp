@@ -272,7 +272,6 @@ struct AppViewerAccess {
     virtual void a20(); virtual void a21();
     virtual cViewer* GetCameraViewer(); // +0x58
 };
-extern "C" AppViewerAccess* APP_GetApp(); // 0x0067dd10
 
 // Retail cGraphicsSystem layout (extends past dev/relaid SP/cGraphicsSystem.h 0x168 to 0x194,
 // with retail Anim/Edit GIF export textures shifting trailing rect IDs and mBakeTextureSize to +0x170).
@@ -956,7 +955,7 @@ void cGraphicsSystemView::UpdateManagers(unsigned int param1, float param2)
 void __fastcall UpdateDebugDraw(DebugDrawState* self)
 {
     float pos[3];
-    APP_GetApp()->GetCameraViewer()->GetCameraLocationInfo((cSPVector3*)pos, 0, 0, 0);
+    SP::App()->GetCameraViewer()->GetCameraLocationInfo((cSPVector3*)pos, 0, 0, 0);
     const float lo = 0.0f;
     const float hi = 1.0f;
 

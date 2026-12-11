@@ -42,6 +42,14 @@ extern "C" char g_148be14[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+void FUN_00e12fc0(void*, int);  // 0x00e12fc0
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
+void LogEvent_3475365(unsigned int);  // 0x006572b0
+void LogEvent_3475331(unsigned int, unsigned int, unsigned int);  // 0x00657240
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
 struct Vec44;
 struct WStr;
 struct cDescNode;
@@ -325,9 +333,7 @@ extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
 extern Key g_15ad898;                         // 0x015ad898 layout key
 extern Key g_15ad8c0;                         // 0x015ad8c0 path key
 extern "C" DevMgr* FUN_00b3d230();
-extern "C" Loc* FUN_0067de40();
 extern "C" CursorTable* FUN_0067cab0();
-extern "C" MsgServer* FUN_00883860();
 extern "C" void FUN_00efcae0();                       // ScenarioTutorials_CloseWindow
 extern "C" void __fastcall FUN_00d37b60(void*);       // base dtor
 extern "C" void FUN_00571db0(void*, void*, void*, u32, u32); // EA::Messaging::RemoveHandler
@@ -349,9 +355,7 @@ struct KeyForwarder {
 extern Key g_15ad898;                         // 0x015ad898 layout key
 extern Key g_15ad8c0;                         // 0x015ad8c0 path key
 extern "C" DevMgr* FUN_00b3d230();
-extern "C" Loc* FUN_0067de40();
 extern "C" CursorTable* FUN_0067cab0();
-extern "C" MsgServer* FUN_00883860();
 extern "C" void FUN_00571db0(void*, void*, void*, u32, u32); // EA::Messaging::RemoveHandler
 extern "C" void __cdecl SetWindowAreaToParent(IWin* win);    // 0x00806bf0
 
@@ -734,7 +738,6 @@ extern "C" void* memcpy_(void* dst, const void* src, uint32_t n);               
 extern "C" void* do_copy(void* first, void* last, void* result);                           // 0x0062ffd0
 extern "C" void* uninit_copy(void* out, void* first, void* last, void* dst, void* extra);  // 0x01022c60
 extern "C" void  SetNumberString(int lo, int hi, wchar_t* buf, int n);                     // 0x00881ae0
-extern "C" void* GetSingleton();                                                           // 0x0067de40
 typedef int   (__thiscall *FnII)(void*, int);
 class cString {
 public:
@@ -1237,7 +1240,6 @@ public:
 }
 }
 namespace SP {
-Achievements::Controller* AchievementsController();                // 0x00675250
 }
 namespace SP {
 class cPollinator_s00f1_6580
@@ -1541,7 +1543,6 @@ struct IServer {
 	PV2 PV
 	virtual void AddHandler(IHandler_s00f1_70c0* h, uint32_t id);       // +0x24
 };
-IServer* MessageServer_s00f1_70c0();                                    // 0x0067dcc0
 namespace EA {
 namespace Messaging {
 void RemoveHandler(IServer* server, IHandler_s00f1_70c0* h, uint32_t id, int prio, int flags);   // 0x00571db0
@@ -1584,7 +1585,6 @@ struct GameTimeManager {
     int GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
 	void DecPauseGate(uint32_t gate);                        // 0x00b32250
 };
-GameTimeManager* GameTimeManager();                          // 0x00b3d380
 struct IWinContent { virtual void v0(); };
 struct WinOwnerBase { virtual void v0(); };
 struct WinOwner : WinOwnerBase, IWinContent {                // IWinContent lives at +0x04
@@ -1607,10 +1607,8 @@ struct IAudioSystem {
 	PV8 PV8 PV8 PV
 	virtual int GetSomething();                              // +0x20
 };
-IAudioSystem* EAAudioGetSystemAT();                          // 0x00a206f0
 bool  FUN_00f0e250(void* win);                               // 0x00f0e250 (window visibility test)
 void  FUN_00e12f80(void* win, int value);                    // 0x00e12f80 (SetVisible wrapper)
-void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
 bool  FUN_00806a60(void* win, void* layout, int a, int b);   // 0x00806a60
 void* FUN_00eec570_s00f1_70c0();                                        // 0x00eec570
 void  FUN_00f14120(void* out, const wchar_t* fmt, int a, void* b);  // 0x00f14120
@@ -2156,7 +2154,6 @@ extern "C" void  FUN_00f0e6c0(void*);                         // 0x00f0e6c0
 extern "C" void  FUN_00eeea50(void*, void*);                   // 0x00eeea50
 extern "C" int   FUN_00efc520();                              // 0x00efc520
 extern "C" void* FUN_00b18e00(void*);                         // 0x00b18e00
-extern "C" void* EA_Audio_GetSystemAT();                      // 0x00a206f0
 typedef unsigned short wchar16;
 struct Vec3 { float x, y, z; };
 struct VP {
@@ -2218,7 +2215,6 @@ struct AvMgr {
 };
 extern "C" uint  ResourceKeyToIcon(void*);                    // 0x00eece20
 extern "C" void  FUN_00c8ad30(void*, uint, int);              // 0x00c8ad30
-extern "C" void* AchievementsController(uint, int);           // 0x00675250
 struct Achievements_s00f1_ae10 { void AutoTest(); };                     // 0x00676e90
 struct ObjName {
     const wchar16* Text();          // 0x00f26360
@@ -2348,7 +2344,6 @@ struct FreeName {
 // ---- items of slice s00f1bcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00f264d0(int a, int b, int c);        // cdecl, 3 args
 extern "C" bool  FUN_00f3c870(void* a, void* b, float f, int c);  // 0x00f3c870 stdcall, 4 args
-extern "C" void* EA_GetSystemAT();                          // 0x00a206f0 cdecl, 0 args
 static __inline const wchar_t* wend(const wchar_t* s)
 {
     const wchar_t* p = s;
@@ -3289,11 +3284,9 @@ struct cCameraController
 };
 cCameraController* GetCameraController(void* view);       // 0x00b60a50
 struct cAchievementsController { void Trigger(uint id, int count); };   // 0x00676e90
-cAchievementsController* AchievementsController_s00f1_c690();        // 0x00675250
 struct cGameModeManager { };           // 0x00b1e410
 struct cGameTimeManager_s00f1_c690 { void Resume(uint gateID); };                  // 0x00b32250
 struct cScenarioCinematicState { char pad[0x3c4]; int mResult; };
-cScenarioCinematicState* GetCinematicState();             // 0x00b3d4d0
 enum { kGameSpace = 0x01654c05, kScenarioMode = 0x01654c10 };
 struct cScenarioDialog                   // 0x44 bytes
 {
@@ -3574,12 +3567,9 @@ struct PtrVec_s00f1_ef90
 void  FUN_00f1ad00(int);                        // 0x00f1ad00
 void* FUN_00572020_s00f1_ef90(void*, int);                 // 0x00572020
 void* FUN_00eed8c0(void*);                      // 0x00eed8c0
-void  FUN_00657240(void*, void*, void*);        // 0x00657240
-void  FUN_006572b0(void*);                      // 0x006572b0
 void  FUN_00dd1c50(unsigned, void*);            // 0x00dd1c50
 void  RecordEvent4(unsigned, unsigned, float, unsigned);  // 0x00435f40
 void  SetSoundSymbol(unsigned, unsigned, const char*);    // 0x00572070
-void* FUN_0067de40_s00f1_ef90();                           // 0x0067de40
 void* __stdcall FUN_00675250_s00f1_ef90(unsigned, int);    // 0x00675250
 void* __stdcall SP_PlanetModel(int);            // 0x00b3d350
 void* __stdcall GetTriggerMgr(int);             // 0x00b3d4d0
@@ -3615,7 +3605,7 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
 
     im->SetTriggerConfig(g_148bfc8, 0, 1);
 
-    const char* cfg = FUN_006ab760(FUN_0067de40()->FUN_slot14(), g_1403c98)
+    const char* cfg = FUN_006ab760(((Loc*)SP::StatusDisplay())->FUN_slot14(), g_1403c98)
                           ? g_1477758 : g_1477770;
     im->SetTriggerConfig(cfg, 0, 0);
     im->SetUIMachine(g_148bfb0);
@@ -3645,7 +3635,7 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
     ct->AddCursor((void*)0x7e849beu, g_148bf34, 1, 0, 0);
     ct->AddCursor((void*)0x7e849c5u, g_148bef8, 1, 0, 0);
 
-    MsgServer* srv = FUN_00883860();
+    MsgServer* srv = (MsgServer*)EA::Messaging::GetServer();
     m108 = srv;
     m10c = (u32)((char*)this + 0x48);
     m110 = (void*)kRegisteredMessageIds;
@@ -5069,7 +5059,7 @@ void Owner::SetLocalized(int value, const cString& name, uint32_t id)
     wchar_t buf[0x20];
     SetNumberString(value, value >> 31, buf, 0x20);
 
-    void* mgr = GetSingleton();
+    void* mgr = SP::StatusDisplay();
     void* fmt = ((FnP)(*(void***)mgr)[0x20 / 4])(mgr);
     ((FnVII)(*(void***)fmt)[0x34 / 4])(fmt, (int)buf, 0);
 
@@ -5091,19 +5081,19 @@ void Owner::SetPlain(int seconds, uint32_t id)
     wchar_t buf0[0x20], buf1[0x20], buf2[0x20], buf3[0x20];
 
     SetNumberString(secs, secs >> 31, buf0, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
+    { void* m = SP::StatusDisplay(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
       ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf0, 0); }
 
     SetNumberString(minutes, minutes >> 31, buf1, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
+    { void* m = SP::StatusDisplay(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
       ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf1, 1); }
 
     SetNumberString(hours, hours >> 31, buf2, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
+    { void* m = SP::StatusDisplay(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
       ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf2, 2); }
 
     SetNumberString(days, days >> 31, buf3, 0x20);
-    { void* m = GetSingleton(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
+    { void* m = SP::StatusDisplay(); void* f = ((FnP)(*(void***)m)[0x20 / 4])(m);
       ((FnVII)(*(void***)f)[0x34 / 4])(f, (int)buf3, 3); }
 
     uint32_t nameId;
@@ -5481,7 +5471,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
     }
 
     if (oldLevel != 10 && level == 10) {
-        SP::AchievementsController()->AwardAchievement(0x8b16db09);
+        SP::Achievements::GetController()->AwardAchievement(0x8b16db09);
         App::MessageServer()->PostMSG(0x7ca274b, 0, 0);
     }
 
@@ -5611,7 +5601,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 
 		case 0x7c79c50:
 			{
-				IAudioSystem* sysA = EAAudioGetSystemAT();
+				IAudioSystem* sysA = EA::Audio::GetSystemAT();
 				RecordEvent2(0x9ef448c0, sysA != 0 ? sysA->GetSomething() : 0);
 			}
 			if (mpWinA != 0)
@@ -5621,7 +5611,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 
 		case 0x7c79c78:
 			{
-				IAudioSystem* sysB = EAAudioGetSystemAT();
+				IAudioSystem* sysB = EA::Audio::GetSystemAT();
 				RecordEvent2(0x9ef448c0, sysB != 0 ? sysB->GetSomething() : 0);
 			}
 			if (mpWinB != 0)
@@ -5783,7 +5773,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 // @ 0x00f17870
 void cSPUIProgress::StartNextAnimation()
 {
-	IServer* server = MessageServer_s00f1_70c0();
+	IServer* server = (IServer*)SP::MessageServer();
 	int finishing = mpWindow->mMode == 5 ? 1 : 0;
 	server->Send(0x7e36045, finishing, 0);
 
@@ -5827,7 +5817,7 @@ void cSPUIProgress::StartNextAnimation()
 	mpSubA->FUN_00f16fd0();
 	mPair28.mList.Reset();
 	GetUpdater()->ResetSlots();
-	GameTimeManager()->DecPauseGate(0x4bf38a7);
+	SP::GameTimeManager()->DecPauseGate(0x4bf38a7);
 
 	if (mpEffect) {
 		mpEffect->Stop(0);
@@ -5850,7 +5840,7 @@ void cSPUIProgress::StartNextAnimation()
 		if (msg)
 			msg = msg->Construct();
 		msg->m_payload = mpScenario;
-		MessageServer_s00f1_70c0()->Send(0x70b18c7, (int)msg, 0);
+		SP::MessageServer()->Send(0x70b18c7, (int)msg, 0);
 	}
 }
 
@@ -5994,7 +5984,7 @@ bool cSimScreen::Init(IUiEffect* effect, const EA::ResourceMan::Key_s00f1_70c0& 
 
 	FUN_00f12eb0();
 
-	IServer* server = MessageServer_s00f1_70c0();
+	IServer* server = (IServer*)SP::MessageServer();
 	mpServer = server;
 	mpHandler = (IHandler_s00f1_70c0*)this;
 	mMsg[0] = 0x15ad8e4;
@@ -6206,7 +6196,7 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Tick()
     if (mPending != 0)
         return;
     mStopwatch.Stop();
-    struct GameTimeManager* timeManager = ::GameTimeManager();
+    struct GameTimeManager* timeManager = SP::GameTimeManager();
     if (timeManager->GetPauseGateCount(0x04bf38a7u) > 0)
         timeManager->DecPauseGate(0x04bf38a7u);
     FUN_00efcae0();
@@ -7369,10 +7359,10 @@ void PB::SetKind(int a)
 // @ 0x00f1b370
 void PB_s00f1_ae10::PlaySound(int, int b)
 {
-    void* au = EA_Audio_GetSystemAT();
+    void* au = EA::Audio::GetSystemAT();
     int v = 0;
     if (au) v = Audio20(au);
-    au = EA_Audio_GetSystemAT();
+    au = EA::Audio::GetSystemAT();
     if (au) {
         Audio38(au, 0x3475365);
         Audio40(au, 0x3475381, 0xe76c9b4f);
@@ -7447,7 +7437,7 @@ void PB_s00f1_ae10::RemoveByType(void* a)
         if (*(char*)((char*)g_16c7aa4->f74 + 0x14) == 0) {
             int st = g_16c7aa4->fd0;
             if (st && st == 2) {
-                Achievements_s00f1_ae10* c = (Achievements_s00f1_ae10*)AchievementsController(0xb57b9d12, 1);
+                Achievements_s00f1_ae10* c = (Achievements_s00f1_ae10*)SP::Achievements::GetController(0xb57b9d12, 1);
                 c->AutoTest();
             }
         }
@@ -7814,7 +7804,7 @@ int cSPEditorVerbTray::FindPair(int a, int b, char c, int* out1, int* out2)
 // @ 0x00f1c2f0
 void cSPEditorVerbTray::Toggle()
 {
-    void* audio = EA_GetSystemAT();
+    void* audio = EA::Audio::GetSystemAT();
     if (audio) {
         ((FnVI)(*(void***)audio)[0x38 / 4])(audio, 0x7f43dd0);
         ((FnV)(*(void***)audio)[0x58 / 4])(audio);
@@ -8050,22 +8040,22 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
         {
             if (sScenarioMode_s00f1_c690->mPlayType == 2)
             {
-                AchievementsController_s00f1_c690()->Trigger(0x34c7c0af, 1);
+                SP::Achievements::GetController()->Trigger(0x34c7c0af, 1);
                 if (((C_s00c0_bd70*)killed)->Flag388())
-                    AchievementsController_s00f1_c690()->Trigger(0xcba1a092, 1);
+                    ((cAchievementsController*)SP::Achievements::GetController())->Trigger(0xcba1a092, 1);
             }
             mSummary.mNumCreaturesKilled += 1;
         }
         else if (vehicle)
         {
             if (sScenarioMode_s00f1_c690->mPlayType == 2)
-                AchievementsController_s00f1_c690()->Trigger(0x452ef89c, 1);
+                ((cAchievementsController*)SP::Achievements::GetController())->Trigger(0x452ef89c, 1);
             mSummary.mNumVehiclesDestroyed += 1;
         }
         else if (building)
         {
             if (sScenarioMode_s00f1_c690->mPlayType == 2)
-                AchievementsController_s00f1_c690()->Trigger(0x2f8fab8f, 1);
+                ((cAchievementsController*)SP::Achievements::GetController())->Trigger(0x2f8fab8f, 1);
             mSummary.mNumBuildingsDestroyed += 1;
         }
         break;
@@ -8113,7 +8103,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                 if (!nonEmptyFound)
                     result = 1;
             }
-            GetCinematicState()->mResult = result;
+            SP::TribeRelationshipManager()->mResult = result;
         }
         break;
 
@@ -8142,7 +8132,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             }
             else
                 result = 4;
-            GetCinematicState()->mResult = result;
+            SP::TribeRelationshipManager()->mResult = result;
         }
         break;
 
@@ -8175,7 +8165,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                 else
                     result = ~(creature->mpData->mFlags >> 9) & 1;
             }
-            GetCinematicState()->mResult = result;
+            SP::TribeRelationshipManager()->mResult = result;
         }
         break;
 
@@ -8186,7 +8176,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             DialogVector& dialogs = CurrentDialogs(this);
             if (mCurrentDialogBoxIndex >= (int)dialogs.size())
                 result = 1;
-            GetCinematicState()->mResult = result;
+            SP::TribeRelationshipManager()->mResult = result;
         }
         break;
 
@@ -8254,7 +8244,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             int result = 0;
             if (field_CC && field_CC->Cast(0xce9f6639))
                 result = CurrentDialogs(this)[mCurrentDialogBoxIndex].mResult;
-            GetCinematicState()->mResult = result;
+            SP::TribeRelationshipManager()->mResult = result;
         }
         break;
 
@@ -8272,7 +8262,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                 result = 0;
             else if (kMediumSizeLimit > height)
                 result = 1;
-            GetCinematicState()->mResult = result;
+            SP::TribeRelationshipManager()->mResult = result;
         }
         break;
 
@@ -8291,7 +8281,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
                     break;
                 }
             }
-            GetCinematicState()->mResult = result;
+            SP::TribeRelationshipManager()->mResult = result;
         }
         break;
 
@@ -8782,7 +8772,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
         if (mpSoundHandle == 0 && res != 0 && *(int*)((char*)res + 0x80) != 0)
         {
             mSoundKey = *(int*)((char*)res + 0x80);
-            void* sys = EA_Audio_GetSystemAT();
+            void* sys = EA::Audio::GetSystemAT();
             void* h;
             if (sys != 0)
                 h = (*(void* (__thiscall**)(void*))(*(char**)sys + 0x20))(sys);
@@ -8798,12 +8788,12 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
                 v.x = pos->x;
                 v.y = pos->y;
                 v.z = pos->z;
-                FUN_00657240(*(void**)((char*)res + 0x80), mpSoundHandle, &v);
+                LogEvent_3475331(*(void**)((char*)res + 0x80), mpSoundHandle, &v);
                 RecordEvent4((unsigned)mpSoundHandle, 0x12d2a4d4, 0.0f, 0);
                 RecordEvent4((unsigned)mpSoundHandle, 0xba134192, 0.0f, 0);
                 SetSoundSymbol((unsigned)mpSoundHandle, 0x9b3918c4, STR_0148c304);
                 FUN_00dd1c50(0x8514d965, mpSoundHandle);
-                FUN_006572b0(mpSoundHandle);
+                LogEvent_3475365(mpSoundHandle);
             }
         }
         ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x6c))->FUN_00f0e6c0();
@@ -8829,7 +8819,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
     {
         void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x74);
         int* p = *(int**)((char*)mgr + 0x10);
-        void* a = FUN_0067de40_s00f1_ef90();
+        void* a = SP::StatusDisplay();
         void* b = (*(void* (__thiscall**)(void*))(*(char**)a + 0x20))(a);
         void** vt = (void**)(*(char**)b + 0x34);
         void* r = ((cScenarioPlayProgressBar_s00f1_ef90*)((char*)p + 0x7c))->FUN_00f26360(0);

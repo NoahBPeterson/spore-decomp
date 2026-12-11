@@ -35,6 +35,8 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+struct cCityData_s00ff_21d0;
+cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0*, void*, cCity*);  // 0x00ff23b0
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -336,7 +338,6 @@ struct CitySummary
     void ResizeEntries(u32 n);                    // 0x4548d0 (ret 4)
     void AddRecord(cCityData_s00ff_3190* rec);               // 0x00ff2c70 (ret 4)
 };
-cCityData_s00ff_3190* __fastcall FUN_00ff23b0(cCityData_s00ff_3190* pThis, void* edx, cCity* src);
 struct cCubeImage
 {
     void* mpVtbl;                        // +0x00

@@ -8,6 +8,9 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <string.h>
+struct CRAPIImageDesc;
+int __stdcall WU_read(WuContext*, CRAPIImageDesc const*, void*, int);  // 0x006e1d50
+void* __stdcall WU_close(WuContext*, int, WuInvPal**, int*);  // 0x006e1db0
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
@@ -33,8 +36,6 @@ struct cBumpMapTable {
 };
 struct WuContext;
 WuContext* WU_open();                                                        // 0x006e1d10
-int  __stdcall WU_read(int ctx, int desc, int pixels, int stride);                     // 0x006e1d50
-void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount);            // 0x006e1db0
 struct cDirectPropertyListCR { };     // 0x006a2660
 extern cDirectPropertyListCR* g_sAppProperties_CR;                           // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };

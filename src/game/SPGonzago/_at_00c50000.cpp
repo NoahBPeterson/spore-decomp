@@ -30,6 +30,7 @@ extern "C" char g_16925c8[];
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { struct Vec3; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
     HashTableCtl* Reset();  // 0x00ba7bd0
@@ -120,7 +121,6 @@ struct NearNoun {
 struct UFOPlayer {
     void* GetPlayerInventory();              // 0x00a1ad60
 };
-NounManager* __cdecl GetNounManager_();                // 0x00b3d300
 UFOPlayer* __cdecl GetUFOSim();                        // 0x00ffbe50
 // ---- items of slice s00c54110 end
 
@@ -363,7 +363,6 @@ public:
 };
 }
 namespace SP {
-cGameNounManager_s00c5_62b0* __cdecl NounManager();               // 0x00b3d300
 }
 namespace SP {
 struct tU32Vector {
@@ -743,7 +742,7 @@ void __fastcall FUN_00c50940(void* ecx_this, void* edx)
 // @ 0x00c54e50
 bool FindNearestNoun(void* out, Key* pKey)
 {
-    void* v = GetNounManager_()->GetDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
+    void* v = ((NounManager*)SP::NounManager())->GetDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
                            (void*)0x00accc30, (void*)0x00b1e500, 0x1be418e);
     float best = *(float*)0x0146e760;                // FLT_MAX
     int count = (*(int*)((char*)v + 8) - *(int*)((char*)v + 4)) >> 2;
@@ -832,7 +831,7 @@ void cMsgHandler::HandleMessage(uint32_t message, void* data)
     // the handler is a secondary base sub-object of the mission, stored at mission+0x34
     if (message == 0x5fa2448) {
         mbAlliancePossible = true;
-        cTerrainSphere_s00c5_62b0* pSphere = NounManager()->GetCurrentTerrainSphere(0x5fa31f4);
+        cTerrainSphere_s00c5_62b0* pSphere = SP::NounManager()->GetCurrentTerrainSphere(0x5fa31f4);
         if (!pSphere->FUN_00c772c0())
             FUN_01041c50("SPG_FirstAlliancePossible", 0x5fa31f4, 1);
         cSPMission_s00c5_62b0* pMission = (cSPMission_s00c5_62b0*)((char*)this - 0x34);
@@ -933,7 +932,6 @@ class cGameNounManager {
 public:
     cTerrainSphere* GetCurrentTerrainSphere();          // 0x00f67d90
 };
-cGameNounManager* NounManager();                        // 0x00b3d300
 class cPropertyListManager {
 public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -961,8 +959,8 @@ public:
 void TerrainSphereMission::cMission::UpdateFromTerrainSphere()
 {
     PostLoad();
-    NounManager()->GetCurrentTerrainSphere()->Refresh();
-    mTerrainSphereKey = NounManager()->GetCurrentTerrainSphere()->GetPropertyListKey();
+    SP::NounManager()->GetCurrentTerrainSphere()->Refresh();
+    mTerrainSphereKey = SP::NounManager()->GetCurrentTerrainSphere()->GetPropertyListKey();
     if (!PropManager()->HasPropertyList(&mTerrainSphereKey)) {
         cPropertyListManager* manager = PropManager();
         PropertyListOptions options;
@@ -977,7 +975,7 @@ void TerrainSphereMission::cMission::UpdateFromTerrainSphere()
 void TerrainSphereMission::cMission::AcceptFromTerrainSphere()
 {
     OnAccept();
-    mTerrainSphereKey = NounManager()->GetCurrentTerrainSphere()->GetPropertyListKey();
+    mTerrainSphereKey = SP::NounManager()->GetCurrentTerrainSphere()->GetPropertyListKey();
     if (!PropManager()->IsPropertyListLoaded(&mTerrainSphereKey, 0)) {
         PropertyListOptions options;
         options.mFlags = 0;

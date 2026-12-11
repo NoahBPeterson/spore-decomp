@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <string.h>
+void tsi_Error(int, int);  // 0x008d10c0
 
 struct tsiMemObject;                                        // opaque, matches tsimem.obj
 
@@ -36,7 +37,6 @@ struct T2K_Stream
 struct tsiMemObject;                                        // opaque, matches tsimem.obj
 extern "C" void* tsi_AllocMem(void* mem, u32 size);         // 0x008d1260
 extern "C" void  PrimeT2KInputStream(void* s);              // 0x008cc0b0
-extern "C" void  tsi_Error(tsiMemObject* mem, int errCode); // 0x008d10c0
 struct EBSC
 {
 	void* mem;        // +0x00

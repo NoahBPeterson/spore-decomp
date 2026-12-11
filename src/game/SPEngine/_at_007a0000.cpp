@@ -24,6 +24,9 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+struct Rec20;
+Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
 struct cMeshCtx;
 struct cMeshDrawObj;
 namespace SP { struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
@@ -527,8 +530,6 @@ struct cStaticBufferDraw_s007a_41c0 {
 
 // ---- items of slice s007a7d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kAllocFile_007a8910[]; // 0x013ebb38 EASTL/allocator.h path
-extern "C" void  FUN_00c50ad0(void*, void*, void*);
-extern "C" void* FUN_00951bb0(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct Layout; struct TextStyle; struct TextRenderWare;
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)
@@ -1015,7 +1016,7 @@ void GlyphVec::InsertAt(void* position, void* value)
     void* newBegin = 0;
     if (newCap != 0)
         newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kAllocFile_007a8910, 0xd1);
-    void* newEnd = FUN_00951bb0(begin, position, newBegin);
+    void* newEnd = uninitialized_copy_Rec20((Rec20 const*)begin, (Rec20 const*)position, (Rec20*)newBegin);
     if (newEnd) {
         *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
         *(uint32_t*)((char*)newEnd + 0x04) = *(uint32_t*)((char*)value + 0x04);
@@ -1023,7 +1024,7 @@ void GlyphVec::InsertAt(void* position, void* value)
         *(uint32_t*)((char*)newEnd + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
         *(uint32_t*)((char*)newEnd + 0x10) = *(uint32_t*)((char*)value + 0x10);
     }
-    void* r = FUN_00951bb0(position, end, (char*)newEnd + 0x14);
+    void* r = uninitialized_copy_Rec20((Rec20 const*)position, (Rec20 const*)end, (Rec20*)(newEnd + 0x14));
     void* old = begin;
     if (old && old != mInline)
         operator delete[](old);

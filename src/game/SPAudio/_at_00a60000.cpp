@@ -11,6 +11,9 @@ extern "C" char g_13f5b98[];
 #include <string.h>
 #include "game/types.h"
 #include <new>
+struct Sym2;
+Sym2* atom_vectorgensym(Sym2*, int, Atom*);  // 0x00a46830
+int atom_getint_at(int, int, Atom*);  // 0x00a46920
 struct RBNode;
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     void SetSeed(unsigned int);  // 0x00936090
@@ -123,10 +126,8 @@ namespace Eapd {
 void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
 }
 namespace Eapd {
-void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46830
 }
 namespace Eapd {
-int       atom_getint_at(int idx, int argc, t_atom* argv);            // 0x00a46920
 }
 namespace Eapd {
 void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720

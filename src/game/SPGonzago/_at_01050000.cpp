@@ -16,6 +16,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
@@ -76,7 +77,6 @@ class cAudioSystem;
 struct tShipListNode;
 class cUFOViewer* GetUFOSimulator();                                  // 0x00ffbe50
 cGameObject* GetPlayerEmpire();                                       // 0x01021300
-cAudioSystem* GetAudioSystem();                                       // 0x00a206f0
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
 public:
 virtual void v00();
@@ -705,7 +705,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
                 soundID = 0x21e00685;
             break;
         }
-        cAudioSystem* audio = GetAudioSystem();
+        cAudioSystem* audio = EA::Audio::GetSystemAT();
         RecordEvent2(soundID, (uint32_t)(audio ? audio->GetState() : 0));
     }
 

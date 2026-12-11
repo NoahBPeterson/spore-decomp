@@ -32,6 +32,14 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+void FUN_00e09a50(signed char);  // 0x00e09a50
+void FUN_00e099d0(signed char);  // 0x00e099d0
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
+int ClassifyTarget(ObjHdr*, unsigned char*);  // 0x00d2ffd0
 struct Avatar_s00f1_9e70;
 struct NukeNode;
 struct ObjHdr;
@@ -268,8 +276,6 @@ public:
 };
 void  ToggleBanningContent(void* arg);                   // 0x00dd17f0
 void  EndBanMode(int arg);                               // 0x00dd1840
-void  FUN_00e099d0(void* arg);                           // 0x00e099d0
-void  FUN_00e09a50(void* arg);                           // 0x00e09a50
 // ---- items of slice s00d2dd20 end
 
 // ---- items of slice s00d2ec50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -420,7 +426,6 @@ struct cSub48 { };
 struct cSub4c { char pad[0x1d8]; int mState; };
 struct cB2 { char pad[2]; char mB2; };
 struct cAvatarSystem { int FUN_00ba3f90(int a, void* b, void* c); };
-cAvatarSystem* __cdecl FUN_00b3d4c0();           // singleton getter
 struct cNounManager {
     cSPCreatureBase* GetAvatar();                // 0x00b1fdb0
     struct cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
@@ -459,7 +464,6 @@ struct CNounManager
     CNoun* GetAvatar();                         // 0x00b1fdb0
 };
 CNounManager* GetNounManager();                 // 0x00b3d300
-uint32_t ClassifyTarget(uint32_t nValue, bool* pbIsTarget);
 struct CSpTimer
 {
     bool     IsRunning();        // 0x00feba90
@@ -1157,7 +1161,6 @@ cApp* App_s00d3_5190();                                  // 0x0067dd10
 namespace SP {
 }
 namespace SP {
-cUIManagerA* UIManagerA();                    // 0x00b3d4d0
 }
 namespace SP {
 cHintManager* HintManager();                  // 0x00b3d410
@@ -1221,7 +1224,6 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-void TribeToolEndMode(int v);                                // 0x00e09a50
 }
 namespace SP {
 }
@@ -2244,7 +2246,6 @@ struct GoalTemps {
 };
 extern Vec3_s00d3_0fb0    gZeroVector3_0169e214;   // 0x0169e214 (constant vector)
 extern Matrix3_s00d3_0fb0 gIdentityMatrix3_0169e1f0; // 0x0169e1f0 (identity matrix)
-void Matrix3FromQuaternion(Matrix3_s00d3_0fb0* out, const Quat* q);          // 0x0059c190
 void Matrix3FromFacingAndUp(Matrix3_s00d3_0fb0* out, const Vec3_s00d3_0fb0* facing,
                             const Vec3_s00d3_0fb0* up);                      // 0x0069b440
 void OrthogonalVector(Vec3_s00d3_0fb0* out, const Vec3_s00d3_0fb0* in);                 // 0x006985b0
@@ -2713,7 +2714,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (v >> 8 & 1) return 0xa;
         if (FUN_00d2e490() == 0) {
             if (avatar->mpB4C->mState == 0x39f6486) return 0xb;
-            if (FUN_00b3d4c0()->FUN_00ba3f90(c->FUN_00c0bc00(), c, avatar) == 5 &&
+            if (((cAvatarSystem*)SP::SpeciesRelationshipManager())->FUN_00ba3f90(c->FUN_00c0bc00(), c, avatar) == 5 &&
                 ((cAgentOrderManager*)c->mpB48)->FindSlot(2, 1, 0, 0) == -1)
                 return 0xe;
             if (SP::GetCurrentGameMode() == 0x1654c10 && ((C_s00c0_bd70*)c)->Flag388()) return 0xe;
@@ -2731,7 +2732,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         cObjClick2a034cd* o = (cObjClick2a034cd*)ObjCast(obj, 0x2a034cd);
         if (o->mpF4 && o->mpF4->mA4 && o->mpF4->mA4 != avatar->mB20 && FUN_00d2e490() == 1 &&
             o->mState != 4 && o->mState != 5 && o->mState != 3) {
-            if (FUN_00b3d4c0()->FUN_00ba3f90(o->mpF4->mA4 + 0x504, 0, 0) != 6) return 0x15;
+            if (((cAvatarSystem*)SP::SpeciesRelationshipManager())->FUN_00ba3f90(o->mpF4->mA4 + 0x504, 0, 0) != 6) return 0x15;
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) return NotHandled(pHandled);
@@ -3483,7 +3484,7 @@ namespace SP {
 bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IMessageData* pMessage)
 {
   if (messageID == 0x477f66c) {
-    UIManagerA()->Reset();
+    SP::TribeRelationshipManager()->Reset();
     ((cCreatureDisplayStrategy*)cCreatureModeStrategy_s00d3_5190::Instance()->mpSub)->SetUIVisible(0);
     HintManager()->ShowHint(1, 0x1654c02, 1);
     if (mbHoldingObject) {
@@ -3529,7 +3530,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   }
   if (GameInputManager_s00d3_5190()->GetMode() == 3) {
     if (messageID == 0x620271c) {
-      TribeToolEndMode(0);
+      FUN_00e09a50(0);
       GameInputManager_s00d3_5190()->SetMode(0);
     } else if (messageID == 0x62663dc) {
       cGameDataRef* ref = (cGameDataRef*)pMessage->GetArgs()->GetArg(0);

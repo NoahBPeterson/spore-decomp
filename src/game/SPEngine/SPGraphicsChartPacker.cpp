@@ -7,6 +7,10 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
+struct ChartElem;
+struct ChartIt;
+void ChartFillN(ChartIt, unsigned int, ChartElem const&);  // 0x006de8f0
+void AdjustHeapKeyGT_Body(int, int, int, int, int, int);  // 0x006de980
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void FUN_006de530(int, int, int, int);  // 0x006de530
 void FUN_006de4e0(int, int, int, int);  // 0x006de4e0
@@ -145,13 +149,11 @@ struct RefPtr {
 extern "C" void  AdjustHeapCR(SP::cClusterRect_s006d_eee0* first, int top, int size, int pos, SP::cClusterRect_s006d_eee0 value, const cRectAreaSort* cmp);  // 0x6dea60
 extern "C" void  SortHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort* cmp);                                 // 0x6df220
 extern "C" void  InsertionSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, const cRectAreaSort* cmp);                            // 0x6dede0
-extern "C" void  AdjustHeapKeyGT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, const SortKeyGreater* cmp);       // 0x6de980
 extern "C" void  AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, const SortKeyLess* cmp);          // 0x6de9f0
 extern "C" void  MakeHeapKeyGT(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp);                                     // 0x6df050
 extern "C" void  MakeHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df0e0
 extern "C" void  SortHeapKeyGT(SortKeyObj** first, SortKeyObj** last, const SortKeyGreater* cmp);                                     // 0x6df090
 extern "C" void  SortHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const SortKeyLess* cmp);                                        // 0x6df120
-extern "C" void  Elem16Fill(Elem16* first, Elem16* last, const Elem16* value);                                                        // 0x6de8f0
 extern "C" void  Elem16MoveBack(Elem16* first, Elem16* last, void* dest, void* destEnd, Elem16* p);                                   // 0x6de850
 void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare);                                              // 0x6dfd00
 struct KeyCompare { char pad; };
@@ -677,7 +679,7 @@ void PartialSortKeyGT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last
         if (compare(*i, *first)) {
             SortKeyObj* temp = *i;
             *i = *first;
-            AdjustHeapKeyGT(first, 0, (int)(middle - first), 0, temp, &compare);
+            AdjustHeapKeyGT_Body(first, 0, (int)(middle - first), 0, temp, &compare);
         }
     }
     SortHeapKeyGT(first, middle, &compare);
@@ -918,7 +920,7 @@ void Elem16Vector::Elem16VecInsert(int position, uint n, Elem16* value)
             pNew = (Elem16*)operator new[](want << 4, "Graphics", 0, 0,
                                      "eastl/allocator.h", 0xd1);
         Elem16* newEnd = CopyElem16((Elem16*)*self, (Elem16*)position, pNew);
-        Elem16Fill(newEnd, newEnd + n, value);
+        ChartFillN(newEnd, newEnd + n, value);
         newEnd += n;
         CopyElem16((Elem16*)position, *(Elem16**)(self + 1), newEnd);
         if (*self && *self != *(int*)(self + 4))
@@ -941,7 +943,7 @@ void Elem16Vector::Elem16VecInsert(int position, uint n, Elem16* value)
                 *((Elem16*)position + i) = *value;
         } else {
             Elem16* pEnd = (Elem16*)end;
-            Elem16Fill(pEnd, pEnd + (n - tail), value);
+            ChartFillN(pEnd, pEnd + (n - tail), value);
             *(int*)(self + 1) += (n - tail) << 4;
             Elem16* src = (Elem16*)(*(int*)(self + 1) - (n << 4));
             CopyElem16((Elem16*)position, src, (Elem16*)end);

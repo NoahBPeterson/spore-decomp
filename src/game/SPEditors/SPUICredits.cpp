@@ -17,6 +17,11 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -130,10 +135,8 @@ class cPropertyManager_s005f_e1d0 {
 namespace SP {
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
 }
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut);             // 0x006a1360
 }
 namespace SP {
 bool GetPropertyArrayText(cPropertyList_s005f_e1d0* list, uint32_t id, int* pCount, cLocalizedEntry** pArray);  // 0x006a0ae0
@@ -185,9 +188,9 @@ void cSPUICredits_s005f_e1d0::LoadNamesFromProp()
   GetPropertyUInt32(mCreditNamesProperties, 0x77384c4, mScrollSpeed);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe364, mLineSpacing);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe376, mFadeTime);
-  GetPropertyAsKey(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
-  GetPropertyAsKey(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
-  GetPropertyAsText(mCreditNamesProperties, 0x7a55691, &mTitle);
+  SP::GetPropertyAsKey(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
+  SP::GetPropertyAsKey(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
+  SP::GetPropertyAsText(mCreditNamesProperties, 0x7a55691, &mTitle);
   GetPropertyArrayText(mCreditNamesProperties, 0x463d294, &mNumCreditNames, &mCreditNames);
 }
 }  // namespace SP

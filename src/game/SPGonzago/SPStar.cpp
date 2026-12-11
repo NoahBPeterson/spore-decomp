@@ -23,6 +23,7 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void FUN_00b96f40(int, int);  // 0x00b96f40
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8de60();  // 0x00b8de60
     void FUN_00b8df20();  // 0x00b8df20
@@ -88,7 +89,6 @@ struct StarPart {
 struct StarMgrPart {             // argument-less star manager entry point
   void FUN_00ba92e0(u32 id);
 };
-StarMgrPart* __cdecl StarManager();                           // 0x00b3d2a0
 struct cBuilding {
   s32    GetEmpireID();          // 0x00a1ad10
   double GetValue();             // 0x00b7e0a0
@@ -144,7 +144,6 @@ struct cSim {
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
 };
 s32 __cdecl GetPlayerEmpireID();                 // 0x01021090
-void __cdecl FUN_00b96f40(cNoun* noun, s32 level);        // 0x00b96f40
 struct GameTimeMgr {
   unsigned __int64 FUN_00b316c0();               // 0x00b316c0
 };
@@ -757,7 +756,7 @@ void cStar::Destroy()
   u32 starId = mField_48;
   mpVtbl_00 = vtStarMain;
   mpVtbl2_04 = vtStarAux;
-  StarManager()->FUN_00ba92e0(starId);
+  SP::StarManager()->FUN_00ba92e0(starId);
   if (mpPart_40) {
     mpPart_40->FUN_00c86e50();
     StarPart* part = mpPart_40;

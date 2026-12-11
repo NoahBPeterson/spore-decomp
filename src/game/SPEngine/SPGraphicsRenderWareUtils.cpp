@@ -15,6 +15,7 @@ extern "C" void* __cdecl Raster_Initialize(void* p, int a, int b, int c, int d, 
 extern "C" void* __cdecl GetD3DCAPS9();                                   // @ 0x11f8af0
 #include <new>
 #include <stdlib.h>
+void* FUN_00761650(int);  // 0x00761650
 
 struct E8 { int a, b; E8() {} E8(int x, int y) : a(x), b(y) {} ~E8(); };
 struct D1 { E8 v[4]; };
@@ -56,7 +57,6 @@ extern unsigned int g_16fa380;
 static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 
 extern "C" void* __fastcall FUN_011f3220(void* p);   // 0x011f3220 (ecx = the descriptor)
-extern "C" void* __cdecl VectorDescr(int n);   // @ 0x761650
 
 // @ 0x00761280
 D1 __cdecl FUN_00761280(int n)
@@ -313,7 +313,7 @@ next:
         } while (--n != 0);
     }
 
-    void* desc = VectorDescr(count);
+    void* desc = FUN_00761650(count);
     if (desc) {
         *(unsigned char*)((char*)desc + 0xe) |= 2;
         char* dst = (char*)desc + 0x18;

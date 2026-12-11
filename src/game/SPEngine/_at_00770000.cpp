@@ -25,6 +25,7 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+void FUN_00761f90(int, unsigned int, int);  // 0x00761f90
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetBasisPtr(void*);  // 0x007c4d00
 };
@@ -619,7 +620,6 @@ struct TexHash {                       // 0x20 bytes, at +0x140
 struct ActiveState {
     static void SetTexture(int slot, void* tex);   // 0x11f1280
 };
-extern "C" void __cdecl FUN_00761f90(CompiledState* cs, const void* vec, uint32_t flags);
 struct ShConst {
     char data[0x100];
     ShConst();                                                  // 0x77d170
@@ -728,8 +728,6 @@ virtual void m9();
 virtual void m10();
     virtual void Register(int id, const void* desc, void* data);                    // +0x2c
 };
-extern "C" IMaterialManager* __cdecl GetMaterialManager();    // 0x67dd70
-extern "C" IResSource*       __cdecl GetResSourceA();         // 0x67dda0
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
 extern Matrix3_s0077_6730 g_identityB;              // 0x1630f38
 struct cRefObjBase {
@@ -955,7 +953,6 @@ float*         gpCameraLightParams; // 0x16f6e38  LightParams of the camera ligh
 float          gFallbackShaderVec4[4];  // 0x1632c08  vec4 used when no source is set
 extern void*   FUN_011fca60(void* out, const void* in);
 extern void*   FUN_011f1120();
-extern void*   FUN_0067dd50();
 struct D3D9Vtbl { void* slots[112]; };
 typedef void (__stdcall *PFN_SetConstF)(void* self, unsigned reg, const float* data, unsigned count);
 #define SETVS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[94]))((dev), (reg), (data), (n)))
@@ -2063,13 +2060,13 @@ bool cShaderPreviewA::Init()
     g.a.has = 0;
     g.a.mode = 0;
     g.a.key[0] = 0xffffffff; g.a.key[1] = 0xffffffff;
-    res1b0 = GetResSourceA();
+    res1b0 = SP::GraphicsSystem();
     res1b4 = GetResSourceB();
     cViewer* v = new ("Graphics", 0, 0, 0, 0) cViewer();
     g.a.viewer = v;
     v->Init(0);
     slots.Init(10);
-    GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
+    SP::MaterialManager()->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
@@ -2102,10 +2099,10 @@ bool cShaderPreviewB::Init()
     g.b.flagA = 0;
     g.b.mode = 0xffff;
     g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
-    res178 = GetResSourceA();
+    res178 = SP::GraphicsSystem();
     res17c = GetResSourceB();
     slots.Init(10);
-    GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
+    SP::MaterialManager()->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
@@ -2695,7 +2692,7 @@ void FUN_00779670(unsigned reg, unsigned p2, int isVS)
 // @ 0x00779710
 void FUN_00779710(unsigned reg, unsigned p2, int isVS)
 {
-    void* p = FUN_0067dd50();
+    void* p = SP::Renderer();
     int* q = (int*)((int*(__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
     float v[4];
     v[0] = (float)q[2];

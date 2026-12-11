@@ -34,6 +34,9 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     void UpdateTurretLayout(void*);  // 0x00bd94a0
 };
@@ -102,7 +105,6 @@ struct IntTreeMap {                     // sizeof 0x1c
 };
 template <class T> const T& emin(const T& a, const T& b) { return a < b ? a : b; }
 struct Notifier { char pad0[0xa4]; void* p0xa4; void RemoveListener(void* o, int v); };
-Notifier* GetNotifier();                        // 0x00b3d480
 class Veh;
 class Veh {
 public:
@@ -275,7 +277,6 @@ struct cCityWalls {
 extern "C" void* __cdecl FUN_00b184c0(void* p);                                   // 0x00b184c0
 extern "C" void  FUN_00bec790();                                                  // 0x00bec790
 extern "C" void* __cdecl FUN_00454cb0(void* str, const char* s);                  // 0x00454cb0
-extern "C" void* __cdecl FUN_0059c190(void* out, void* q);                        // 0x0059c190 Matrix3FromQuaternion
 extern "C" void  __cdecl FUN_00512050(void* a, void* b, void* c, void* d, void* e); // 0x00512050
 extern "C" void* __cdecl FUN_00abced0(void* a, void* b, void* c);                 // 0x00abced0 copy_backward
 extern "C" void  __cdecl FUN_00a177f0(void* a, void* b, void* c);                 // 0x00a177f0 fill
@@ -599,7 +600,6 @@ struct cCity {
 struct cPlanetModel {
     void FUN_00b83c40(int arg);   // 0x00b83c40
 };
-cPlanetModel* PlanetModel_s00be_e450();            // 0x00b3d350 (cdecl)
 struct cCityWalls_s00be_e450;
 struct Spatial {
 virtual void v00();
@@ -1085,7 +1085,7 @@ void Sim::sub_beb090(int id, int count)
         this->map1[id] += v;
         this->map1[VGETID(this->p590)] -= v;
     }
-    GetNotifier()->RemoveListener(this, 0);
+    SP::CastingManager()->RemoveListener(this, 0);
     ((Sim_s00be_a930*)this)->sub_beaa30();
 }
 
@@ -1312,7 +1312,7 @@ float* S::FUN_00becb10(float* out, float* pos)
   flags |= 4;
   void* q = VCall0(self + 0x34, 0x30);
   Matrix33 m2;
-  m = *(Matrix33*)FUN_0059c190(&m2, q);
+  m = *(Matrix33*)Matrix3FromQuaternion(&m2, q);
   if (flags & 4) {
     float x = out[0], y = out[1], z = out[2];
     float rx = x * m.xAxis.x + y * m.yAxis.x + z * m.zAxis.x;
@@ -1946,7 +1946,7 @@ bool Spatial::LoadModelWalls(int arg)
 
         void* unused;
         int r = v2c(mOuterRadius, unused, 0x10000000, 0);
-        PlanetModel_s00be_e450()->FUN_00b83c40(r);
+        SP::PlanetModel()->FUN_00b83c40(r);
     ((City*)mpCity)->Fn6f90();
     }
     }

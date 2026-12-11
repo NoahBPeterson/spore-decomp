@@ -18,6 +18,7 @@ using EA::COM::IRefCount;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { namespace Audio { struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
     void LoopMelody();  // 0x00ea3120
     void RedrawMelody(int);  // 0x00ea3420
@@ -151,7 +152,6 @@ struct cAmbienceLayerManager {
     uint8_t         mCurveB[0x364];               // +0x450 (ResponseCurve)
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
-void*       EA_GetSystemAT(void);                       // 0x00a206f0
 void        __cdecl RecordEvent4(uint id, uint hash, float value, uint extra); // 0x00435f40
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
@@ -546,7 +546,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
         do {
             RecordEvent4(*(uint32_t*)((char*)gEditorSoundHandles + off), 0xdb83a083, 1.0f, 0);
             uint32_t v = *(uint32_t*)((char*)gEditorSoundHandles + off);
-            AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
+            AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab38);
                 sys->Slot40(0x3475385, v);
@@ -554,7 +554,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
                 sys->Slot58();
             }
             v = *(uint32_t*)((char*)gEditorSoundHandles + off);   // read again for the second message
-            sys = (AudioSystem*)EA_GetSystemAT();
+            sys = (AudioSystem*)EA::Audio::GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab38);
                 sys->Slot40(0x3475385, v);
@@ -568,7 +568,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
         do {
             RecordEvent4(*(uint32_t*)((char*)gEditorSoundHandles + off), 0xdb83a083, 0.0f, 0);
             uint32_t v = *(uint32_t*)((char*)gEditorSoundHandles + off);
-            AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
+            AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab40);
                 sys->Slot40(0x3475385, v);
@@ -576,7 +576,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
                 sys->Slot58();
             }
             v = *(uint32_t*)((char*)gEditorSoundHandles + off);   // read again for the second message
-            sys = (AudioSystem*)EA_GetSystemAT();
+            sys = (AudioSystem*)EA::Audio::GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab40);
                 sys->Slot40(0x3475385, v);
@@ -606,10 +606,10 @@ void __fastcall FUN_00ea0200(cCityMusicEditor* self, void* edx)
         if (e->mpWindow) {
             float a = 0.0f;
             float b = 0.0f;
-            AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
+            AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
             if (sys)
                 sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xad57725a, (void**)&a);
-            sys = (AudioSystem*)EA_GetSystemAT();
+            sys = (AudioSystem*)EA::Audio::GetSystemAT();
             if (sys)
                 sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xdf08e251, (void**)&b);
             float v = (b + a) * gConst1486110 + gRealOne;

@@ -8,6 +8,8 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
+struct ObjSec6;
+unsigned int FUN_006b4390(ObjSec6**);  // 0x006b4390
 namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
     bool Attach(void*, unsigned int);  // 0x0093bf70
@@ -181,7 +183,6 @@ struct MutexScopedLock {
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
 int   __cdecl FUN_00695cf0(void* p);   // 0x00695cf0
-int   __cdecl FUN_006b4390(void** p);  // 0x006b4390
 void  __cdecl FUN_006b4710();      // 0x006b4710
 void  __cdecl FUN_006b4720();      // 0x006b4720
 void  __cdecl FUN_006b4b50();      // 0x006b4b50

@@ -19,6 +19,7 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+void AudioSetEvent9(void*, int);  // 0x009fbcd0
 namespace EA { namespace Random { struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     double GenerateDouble();  // 0x009362d0
 }; } }
@@ -419,7 +420,6 @@ bool EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float
                        EA::Swarm::cIVisualEffect** outEffect);                      // 0x009fc050
 void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance);           // 0x009fbd50
 void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value);           // 0x009fbd30
-void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value);          // 0x009fbcd0
 void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value);                // 0x009fbcf0
 unsigned int PlaySound(const char* name, nSPCreatureAnim::creature_instance_data* creature,
                        int soundId, const float* pos, char a, uint32_t b, float volume); // 0x009a5090

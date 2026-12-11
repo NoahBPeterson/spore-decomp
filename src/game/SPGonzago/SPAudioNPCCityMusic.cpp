@@ -14,6 +14,11 @@ extern "C" char g_1488224[];
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00eaa9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -201,7 +206,6 @@ virtual void v1c();
 }
 namespace SP {
 namespace Audio {
-IMessageServer* GetServer();                            // 0x00883860
 }
 }
 namespace SP {
@@ -338,7 +342,7 @@ bool cMixModeManager_s00ea_a9a0::Init()
     sMessageModes3[0xa56567f7] = 0x9e189fb8;
     sMessageModes3[0x96b24187] = 0x9e189fb8;
 
-    IMessageServer* server = GetServer();
+    IMessageServer* server = (IMessageServer*)EA::Messaging::GetServer();
     mAutoHandler.mpServer = server;
     mAutoHandler.mpHandler = this;
     mAutoHandler.mpIdArray = kHandlerIds;
@@ -434,12 +438,10 @@ cNPCCityMusicManager* GetMusicManager();               // 0x00b3d500
 
 namespace SP {
 namespace Audio {
-void __cdecl UpdateAudioPosition(void* handle, void* object, float x, float y, float z);  // 0x00571f80
 }
 }
 namespace SP {
 namespace Audio {
-void __cdecl ReleaseAudioObject(void* object, int flags);                        // 0x00572020
 }
 }
 namespace SP {
@@ -546,7 +548,6 @@ extern SP::cDataSerializerGeneric gNPCCityMusicSerializer;    // 0x015a9018
 }}
 
 // ---- items of slice s00a37320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl GetSystemAT_s00a3_7320();              // 0xa206f0 EA::Audio::GetSystemAT
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 typedef void (__thiscall* VFn1)(void*, unsigned int);
 typedef void (__thiscall* VFn2)(void*, unsigned int, unsigned int);
@@ -568,7 +569,7 @@ bool __thiscall cAudioPropertyOwner::Update(int id, const float* value, void* un
     switch (id) {
     case 21:
         if (field_20 != 0) {
-            void* sys = GetSystemAT_s00a3_7320();
+            void* sys = EA::Audio::GetSystemAT();
             if (sys != 0) {
                 ((VFn1)VFN(sys, 0x38))(sys, 0x03475376u);
                 ((VFn2)VFN(sys, 0x40))(sys, 0x03475385u, (unsigned int)field_20);
@@ -585,7 +586,7 @@ bool __thiscall cAudioPropertyOwner::Update(int id, const float* value, void* un
 
     case 1:
         if (field_20 != 0) {
-            void* sys = GetSystemAT_s00a3_7320();
+            void* sys = EA::Audio::GetSystemAT();
             if (sys != 0) {
                 ((VFn1)VFN(sys, 0x38))(sys, 0x03475376u);
                 ((VFn2)VFN(sys, 0x40))(sys, 0x03475385u, (unsigned int)field_20);
@@ -620,7 +621,7 @@ void cNPCCityMusic::SetPosition(const Vector3* position)
     cAudioSystem* system = GetSystemAT();
     void* object = system ? system->CreateAudioObject() : 0;
     mpAudioObject = object;
-    UpdateAudioPosition(mHandle, object, position->x, position->y, position->z);
+    Start3dSoundByName(mHandle, object, position->x, position->y, position->z);
 }
 }}  // namespace SP::Audio
 
@@ -629,7 +630,7 @@ namespace SP { namespace Audio {
 void cNPCCityMusic::ClearPosition()
 {
     if (mpAudioObject) {
-        ReleaseAudioObject(mpAudioObject, 0);
+        PostSoundMessage(mpAudioObject, 0);
         mpAudioObject = 0;
     }
 }

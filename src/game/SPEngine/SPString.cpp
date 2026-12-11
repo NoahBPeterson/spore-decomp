@@ -15,6 +15,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
@@ -67,7 +68,6 @@ public:
 bool g_ColorLocalized = false;
 void __cdecl EA_Free(void* p);
 void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
-void* __cdecl FUN_0067de40();   // returns resource manager (global 0x15fd8f8)
 namespace SP {
 class cStringDetokenizer;
 }
@@ -349,7 +349,7 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
     else
         skipLoad = (t->mKey.mInstance == tableID);
     if (!skipLoad) {
-        IResourceMgr* mgr = (IResourceMgr*)FUN_0067de40();
+        IResourceMgr* mgr = (IResourceMgr*)SP::StatusDisplay();
         mpTableResource.Reset();
         ResourceKey key;
         key.instanceID = tableID;

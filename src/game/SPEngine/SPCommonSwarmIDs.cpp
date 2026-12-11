@@ -8,6 +8,9 @@
 #include "eastl/map.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 using eastl::rbtree_node_base;
 
 // ---- items of slice s00ebdc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -91,7 +94,6 @@ struct PlanetModel {
     Quat* BuildSurfaceOrientation(Quat* out, const Vec3* pos);  // 0x00b7f190 (stdcall)
     const Vec3* SnapToSurface(Vec3* out, const Vec3* in);        // 0x00b81630 (stdcall)
 };
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);   // 0x0059c190 (cdecl)
 struct Timer {                           // cSPTimer / cGonzagoTimer, 0x20 bytes
     uint32_t pad[8];
     uint64_t GetElapsedTime() const;     // 0x00bc3190

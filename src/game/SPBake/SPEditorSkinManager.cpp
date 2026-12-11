@@ -26,6 +26,7 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
+namespace SP { void* IDGenerator(); }  // 0x0067de60
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void resize(unsigned int);  // 0x0041ee90
 };
@@ -580,7 +581,6 @@ struct RasterIdGenerator {
     virtual void i0();
     virtual void Generate(EA::ResourceMan::Key* key, uint32_t type, int a, int b, int c, int d);   // +0x04
 };
-RasterIdGenerator* GetRasterIdGenerator();          // 0x0067de60
 void RegisterCreatureModels(int instance, unsigned int group, int diffuse, int normal, int e);   // 0x004615e0
 extern "C" char g_15d8e28[];                        // 0x015d8e28
 struct RasterSkinPart : public SP::cSPEditorSkinPart {
@@ -592,7 +592,7 @@ void __fastcall create_ui_raster(SP::cSPEditorSkinManager* self, int, SP::cAppMo
     self->mApp = app;
     self->mModel = model;
     self->mSceneObjectModelWorld = world;
-    GetRasterIdGenerator()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
+    SP::IDGenerator()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
     RasterTexRef& normal = reinterpret_cast<RasterTexRef&>(self->mNormalTex);
     RasterTexRef& diffuse = reinterpret_cast<RasterTexRef&>(self->mDiffuseTex);
     normal.Reset();

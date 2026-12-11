@@ -15,6 +15,7 @@
 #include "SP/cSPGenericPressureEvent.h"
 #include "SP/cSPMission.h"
 #include "SP/cTerrainSphere.h"
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
     unsigned int SortBanners();  // 0x00b8de30
 };
@@ -205,7 +206,6 @@ public:
 };
 }
 namespace SP {
-cCommManager* __cdecl CommManager();   // 0x00b3d4a0
 }
 namespace SP {
 struct tU32Vector {
@@ -302,7 +302,7 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnAcceptMission()
     cStarRecordRef* pStarRecord = GetTargetPlanet()->mpStarRecord;
     cStarRecordRef* pContextRecord = GetTargetPlanet()->mpStarRecord;
     uint32_t empireKey = pOwnerEmpire->mKey;
-    mpCommTarget = CommManager()->FUN_00aeb3e0(empireKey, ((cBioElemSort*)pContextRecord)->SortBanners(),
+    mpCommTarget = ((cCommManager*)SP::GetCommManager())->FUN_00aeb3e0(empireKey, ((cBioElemSort*)pContextRecord)->SortBanners(),
                                                pStarRecord->GetCommContext(), GetSlotId(),
                                                0x8b756f4b, 2, this, pOwnerEmpire == pPlayerEmpire);
 }

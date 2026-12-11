@@ -15,6 +15,14 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/Traits/cClassifierFactory.h"
+struct Vector3_s0040_a9c0;
+float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+struct E12;
+E12* UninitCopy12(E12*, E12*, E12*);  // 0x00475ef0
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+struct Unknown;
+void* QueryB(Unknown**);  // 0x00421f60
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
@@ -823,7 +831,6 @@ struct Vec12Alloc {
     void deallocate(void* p, uint32_t n) { void* q = p; operator delete[](q); }
 };
 struct FalseTag { FalseTag() {} };
-Vec12* UninitCopy12(const Vec12* first, const Vec12* last, Vec12* dst);        // 0x00475ef0 (cdecl)
 inline Vec12* CopyImpl12(const Vec12* first, const Vec12* last, Vec12* result)
 {
     for (; first != last; ++result, ++first)
@@ -1000,7 +1007,6 @@ virtual void v1();
 virtual void v2();
     virtual bool GetResource(ResKey* key, PList** out, int a, int b, int c, int d);   // 0x0c
 };
-IObjectService* ObjectError();       // 0x008de1a0 (cdecl)
 struct Meta {
     int64_t GetAssetKey();           // @ 0x005508a0 (thiscall, edx:eax)
     const wchar_t* GetName();        // @ 0x00550880 (thiscall)
@@ -1029,7 +1035,6 @@ struct WStrSrc_s0056_c570 {                      // weight + description string 
     void InitEmpty();                 // @ 0x0056afc0
 };
 int WStr_Format(WStr_s0056_c570* s, const wchar_t* fmt, ...);                                    // 0x0041e050
-Meta* GetModelInfo(PListRefInline_s0056_c570* r);   // 0x00421f60 (cdecl)
 uint32_t FNV1Hash(const void* data, uint32_t length, uint32_t hash);  // 0x00932E50
 struct cAuthorClassifier {
 virtual void v0();
@@ -1162,7 +1167,6 @@ struct Vec3 {
     Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
 };
 const Vec3& Vec3Sub(Vec3* out, const Vec3* a, const Vec3* b);   // @ 0x0041db10 cdecl
-float VectorLength(const Vec3* v);            // @ 0x0040ae50 cdecl, x87 return
 struct Block_s0056_c570 {                       // creature part, 0x1d8 bytes
     char pad0[0xd4];
     uint32_t mnKeys;                 // +0xd4
@@ -1887,8 +1891,8 @@ bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s005
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = GetModelInfo(&ref);
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = (Meta*)QueryB((Unknown**)&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518af1d;
@@ -1906,8 +1910,8 @@ bool cAuthorClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s00
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = GetModelInfo(&ref);
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = (Meta*)QueryB((Unknown**)&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518af1d;
@@ -1929,8 +1933,8 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = GetModelInfo(&ref);
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = (Meta*)QueryB((Unknown**)&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x68375d7;
@@ -1954,8 +1958,8 @@ bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c57
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = GetModelInfo(&ref);
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = (Meta*)QueryB((Unknown**)&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x68375d7;
@@ -1983,8 +1987,8 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = GetModelInfo(&ref);
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = (Meta*)QueryB((Unknown**)&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518b883;
@@ -2004,8 +2008,8 @@ bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = GetModelInfo(&ref);
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = (Meta*)QueryB((Unknown**)&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518b883;

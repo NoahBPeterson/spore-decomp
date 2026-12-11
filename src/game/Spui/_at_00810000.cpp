@@ -36,6 +36,7 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
 struct UIWindowInterface;
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace SP { class cIMovieSystem; }
@@ -410,7 +411,6 @@ struct CalloutMessageBox {
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  SP_MovieSystemAnchor();
-extern "C" void* FUN_0067de40();
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 static inline void Vv0(void* p, int off) {
@@ -933,7 +933,7 @@ void __stdcall FUN_008175a0(EString* self)
 void MsgBoxB::teardown()
 {
     void* p = this ? (void*)((char*)this + 8) : 0;
-    void* o = FUN_0067de40();
+    void* o = SP::StatusDisplay();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x20, (int)p);
     if (mLayout) {
@@ -1063,7 +1063,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
     }
     struct Sub8 { void* p0; void* p4; void* p8; };
     void* base8 = this ? (void*)&((Sub8*)this)->p8 : 0;
-    void* o = FUN_0067de40();
+    void* o = SP::StatusDisplay();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x1c, (int)base8);
 }

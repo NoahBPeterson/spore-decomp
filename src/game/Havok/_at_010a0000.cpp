@@ -16,6 +16,8 @@ extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct hkSolverInfo_s010b_48b0;
+void hkSolver_solveJacobianSchemas(hkSolverInfo_s010b_48b0&, hkJacobianSchema*, char*, hkJacobianElement*, float*);  // 0x010b48b0
 class hkPhantom_s0108_2350;
 struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
     int calcMaxIslandSizeEstimate() const;  // 0x01082ca0
@@ -1206,7 +1208,6 @@ struct hkSimpleCollisionResponse
 };
 void hkSimpleContactConstraintData_buildJacobianPass(hkContactPoint_s010a_3ed0* points, int numPoints, hkContactPointProperties* props,
                                                      hkUint8* flags, const hkConstraintQueryIn_s010a_3ed0* in, hkConstraintQueryOut_s010a_3ed0* out);
-void hkConstraintSolverSetup_zeroFromSchemas(void* solverInfo, char* a, void* b, void* c, void* d);   // 0x010b48b0 (equiv t3)
 struct hkConstraintSolverResources
 {
 	const hkStepInfo_s010a_3ed0* m_stepInfo;       // 0
@@ -2842,9 +2843,9 @@ void hkConstraintSolverSetup_resetSolverBuffers(hkConstraintSolverResources& res
 		HK_RES(res, 0x10) = HK_RES(res, 0xd);
 	}
 	if (HK_RES(res, 0xc) != HK_RES(res, 0xb))
-		hkConstraintSolverSetup_zeroFromSchemas(res.m_solverInfo, HK_RES(res, 0xc), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
+		hkSolver_solveJacobianSchemas(res.m_solverInfo, HK_RES(res, 0xc), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
 	if (HK_RES(res, 0x10) != HK_RES(res, 0xf))
-		hkConstraintSolverSetup_zeroFromSchemas(res.m_solverInfo, HK_RES(res, 0x10), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
+		hkSolver_solveJacobianSchemas(res.m_solverInfo, HK_RES(res, 0x10), HK_RES(res, 3), HK_RES(res, 5), HK_RES(res, 7));
 	HK_RES(res, 0xc) = HK_RES(res, 0xb);
 	HK_RES(res, 0x10) = HK_RES(res, 0xf);
 }

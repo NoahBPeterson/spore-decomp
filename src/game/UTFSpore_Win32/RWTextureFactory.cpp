@@ -9,6 +9,7 @@
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
+void Fn00957c20(int, int);  // 0x00957c20
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     bool CloseB();  // 0x0087cff0
 };
@@ -107,7 +108,6 @@ struct SpriteTex { void __thiscall Fill(void* buf, unsigned size, int a); };   /
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" unsigned g_rwTypes[6] = { 0x2f7d0001, 0x2f7d0002, 0x2f7d0004, 0x2f7d0005, 0x2f7d0006, 0x2f7d0007 };      // 0x14469c4
 extern "C" void* FUN_011e073e(void* dst, int v, unsigned n);   // memset
-extern "C" void  FUN_00957c20_(void* t, int v);
 extern "C" MemPool* g_memPool_16c8b44;
 
 // @ 0x009980d0
@@ -264,7 +264,7 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
                 *(unsigned*)(t + 0x2c) = hh;
                 rd.Free(img);
             }
-            FUN_00957c20_(t, 1);
+            Fn00957c20(t, 1);
             rd.Close();
             return true;
         }

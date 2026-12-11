@@ -43,6 +43,8 @@ extern "C" void FUN_00c87630();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
     void FUN_0104cc00(int);  // 0x0104cc00
@@ -173,7 +175,6 @@ bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endi
 }
 namespace EA {
 namespace IO {
-bool ReadInt32(void* pStream, uint32_t* pData, uint32_t nCount, int endian);
 }
 }
 namespace EA {
@@ -351,8 +352,6 @@ struct cProperty {
     uint32_t* GetUInt();        // 0x0041ea00
     float*    GetFloat();       // 0x0041ea70
 };
-VObj174*     SP_PropertyManager();                       // 0x0067de30
-VObj174*     SP_ObjectTemplateDB();                      // 0x0067cb40
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
 VObj174*     GetUniverseContext();                      // 0x01021080
 typedef SP::cString cLocalizedString;
@@ -1107,7 +1106,7 @@ void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDs
     pItem->mItemType = kItemMultiDeliveryObject;
     pItem->SetItemID(key);
     VObj174* pPropList = 0;
-    VObj174* pPropertyManager = SP_PropertyManager();
+    VObj174* pPropertyManager = SP::PropertyManager();
     if (pPropList) { VObj174* pOld = pPropList; pPropList = 0; pOld->Release(); }
     pPropertyManager->v02c(key.mInstanceID, 0x37d494e, &pPropList);
     pItem->SetPropList((cPropertyList*)pPropList);
@@ -1129,19 +1128,19 @@ bool cSpaceInventoryItem::Read(void* pStream)
     switch (mItemType) {
     case kItemPlant:
     case kItemSentient:
-        SP_ObjectTemplateDB()->v060(&pItem->GetItemID());
+        SP::ObjectTemplateDB()->v060(&pItem->GetItemID());
         break;
     case kItemTool:
         pPropList = 0;
-        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x30608f0b, &pPropList));
+        SP::PropertyManager()->v02c(pItem->GetPropertyListParent(0x30608f0b, &pPropList));
         break;
     case kItemTradingObject:
         pPropList = 0;
-        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x34d97fa, &pPropList));
+        SP::PropertyManager()->v02c(pItem->GetPropertyListParent(0x34d97fa, &pPropList));
         break;
     case kItemMultiDeliveryObject:
         pPropList = 0;
-        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x37d494e, &pPropList));
+        SP::PropertyManager()->v02c(pItem->GetPropertyListParent(0x37d494e, &pPropList));
         break;
     default:
         break;

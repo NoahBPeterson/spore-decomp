@@ -4,6 +4,8 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
@@ -67,7 +69,6 @@ struct SerCollection {
     SerWString   mName;                       // +0x70
     SerCollection();
 };
-extern void* FUN_008de1a0();                                             // service-manager singleton accessor
 extern wchar_t g_emptyWStr[2];     // 0x1667bac (empty string literal storage)
 typedef unsigned int uint;
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
@@ -265,7 +266,7 @@ bool SerCollection_s0099_9110::Reload()
     SpVec vec;
     vec.b = 0; vec.e = 0; vec.c = 0;
     mObjects.swap(&vec);
-    void* mgr = FUN_008de1a0();
+    void* mgr = EA::ResourceMan::GetManager();
     if (mgr == 0)
       mService->Callback(0x4fbd0001);
     void* src = VF(mgr, 0x58, void*(__thiscall*)(void*, Key*))(mgr, &mKey);

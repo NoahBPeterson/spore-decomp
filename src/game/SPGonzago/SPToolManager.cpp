@@ -44,6 +44,14 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
+namespace SP { void* CastingManager(); }  // 0x00b3d480
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+class cSPSpaceToolData_s0104_e060;
+void DoChargeEffects(cSPSpaceToolData_s0104_e060*);  // 0x0104ea80
 struct cInvItem;
 class cPropertyList;
 struct SPUISpace {  // defined in SPGonzago/SPUISpace.cpp
@@ -192,7 +200,6 @@ struct cVarListSerializer_s0104_bcc0 {
     bool Serialize(cOutStream* s);                               // 0x00692900
 };
 void* __cdecl GetUniverseContext();                           // 0x01021080
-void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
 u32   __cdecl GetPlayerEmpireID();                            // 0x01021090
 bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
@@ -698,8 +705,6 @@ struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
     int mnCharges;                           // +0x7c
 };
 extern "C" Key g_16e12d8;                    // 0x016e12d8 the empty tool key
-void* FUN_00b3d420(void);                    // 0x00b3d420
-void* FUN_00b3d450(void);                    // 0x00b3d450
 void __fastcall MakeInventoryItemFromSpecies(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
 class cSPToolManager : public IRefCounted {
 public:
@@ -726,7 +731,6 @@ public:
     cSpatialObject* mpToolTarget;               // 0x04
 };
 void* PropertyManager();
-void* SpaceGameGet();
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
 void ReadCameraBasis(float* pForward, float* pUp);
@@ -932,7 +936,6 @@ void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
-int*  __cdecl QuaternionToMatrix(void* out, int quat);           // 0x004a9b40
 struct cPlayer { void Spend(int cost); };                        // 0x00c31a00
 struct UFOThing { float FUN_00c389f0(float v); };                // 0x00c389f0
 struct cSPPlayerInventory { void FUN_00ff4540(cInvItem*); };    // 0x00ff4540
@@ -953,7 +956,6 @@ struct cProperty {
   char*    GetBool();            // 0x0041e920
 };
 struct ArrayHeader { int count; };   // +0x00: element count; buffer begins at +0x04
-void __cdecl DoChargeEffects(cSPToolManager_s0105_0070* self);  // 0x0104ea80
 struct cSPToolManager_s0105_0070 {
   char     pad00[0x0c];          // +0x00..0x0b
   char     m0c_sub[0x24];        // +0x0c..0x2f embedded effect-target owner object
@@ -1019,7 +1021,6 @@ extern EA::Random::RandomLinearCongruential g_RandomLCG;                        
 struct Vec3_s0105_0bb0 { float x, y, z; };
 struct Key3 { uint32_t a, b, c; };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
-extern "C" void* __cdecl FUN_01002bd0_s0105_0bb0(void);                 // 0x01002bd0  SpaceGameGet
 class tHost {
 public:
     void*    __thiscall FUN_00a1ad60();                            // 0x00a1ad60  cSPSimulatorSpaceGame::GetPlayerInventory
@@ -1361,7 +1362,6 @@ struct cTerraformingManager {
     ResourceKey GetAnimalKey(int level, int kind, cPlanetRecord* rec);          // 0x00bbc950
     ResourceKey GetCreatureKey(int level, cPlanetRecord* rec);                  // 0x00bbca30
 };
-cTerraformingManager* TerraformingManager();    // 0x00b3d430
 struct cTerrainObjectList {
     void Clear();                                           // 0x00c53a90
 };
@@ -1405,7 +1405,6 @@ cGameNounManager* NounManager();            // 0x00b3d300
 struct cPositionTracker {
     void Update(const ResourceKey& key, const Vector3& pos);    // 0x00acf3e0
 };
-cPositionTracker* PositionTracker();        // 0x00b3d480
 struct cUFO {
     void SetToolActive(bool b);                             // 0x00c37130
     void PopToDestination();                                // 0x00c37e60
@@ -1475,7 +1474,6 @@ struct cSpaceGame_s0105_1850 {
     cSpaceInventory* GetPlayerInventory();                  // 0x00a1ad60
     cAvatar* GetAvatar();                                   // 0x00b1fdb0
 };
-cSpaceGame_s0105_1850* SpaceGame();                    // 0x01002bd0
 struct cAppModeSpace {
 };
 cAppModeSpace* AppModeSpace();              // 0x00fd9c60
@@ -1645,7 +1643,7 @@ void SP::cSPEditorVerbIconTray_s0104_bcc0::Register()
     void* self;
     if (this != 0) self = (void*)&mSelfObj1c;
     else self = 0;
-    cMessagingServer* server = (cMessagingServer*)EA_Messaging_GetServer();
+    cMessagingServer* server = (cMessagingServer*)EA::Messaging::GetServer();
     mpServer = server;
     mpSelf = self;
     mpEvents = gVerbEventIDs;
@@ -2152,7 +2150,7 @@ void cSPToolManager::TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool)
     if (!pTool->IsDeselectedAfterUse())
         return;
 
-    cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)SpaceGameGet();
+    cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)SP::SpaceGameGet();
     cSPPlayerInventory* pInventory = (cSPPlayerInventory*)pSpaceGame->GetPlayerInventory();
     if (pInventory != nullptr)
         pInventory->FUN_00ff4540((cInvItem*)pTool);
@@ -2282,7 +2280,7 @@ void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, 
         return;
 
     IToolSelection_s0104_e570* pSelection = nullptr;
-    MakeInventoryItemFromSpecies(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
+    MakeInventoryItemFromSpecies(SP::AnimalSpeciesManager(), nArg4, &pSelection, pKey, nArg4, 0);
     if (pSelection != nullptr) {
         bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
         if (*pnCount > 0 || bHandled) {
@@ -2300,7 +2298,7 @@ void cSPToolManager::ActivateToolEffect(IToolOwner_s0104_e570* pOwner, const Key
     if (pKey->instance == g_16e12d8.instance && pKey->type == g_16e12d8.type && pKey->group == g_16e12d8.group)
         return;
 
-    IToolSelection_s0104_e570* pSource = (IToolSelection_s0104_e570*)((SelectionLookup_s0104_e620*)FUN_00b3d420())->Find(pKey);
+    IToolSelection_s0104_e570* pSource = (IToolSelection_s0104_e570*)((SelectionLookup_s0104_e620*)SP::PlantSpeciesManager())->Find(pKey);
     if (pSource != nullptr) {
         bool bHandled = pOwner->v70(pSource->mnKey14, pSource->v18());
         if (*pnCount > 0 || bHandled) {
@@ -3162,7 +3160,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
               void* ms = SP::MessageServer();
               ((void(__thiscall*)(void*, uint, void*, int))VT(ms, 0x14))(ms, 0x635ae7e, self, 0);
               if (self->m7c < 1) {
-                cSPSimulatorSpaceGame_s0105_0070* s2 = (cSPSimulatorSpaceGame_s0105_0070*)SpaceGameGet();
+                cSPSimulatorSpaceGame_s0105_0070* s2 = (cSPSimulatorSpaceGame_s0105_0070*)SP::SpaceGameGet();
                 cSPPlayerInventory* inv2 = (cSPPlayerInventory*)s2->GetPlayerInventory();
                 if (inv2)
                   inv2->FUN_00ff4540((cInvItem*)self);
@@ -3273,7 +3271,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
 
   void* m114 = self->m114;
   void* quat = ((void*(__thiscall*)(void*))VT(m114, 0x30))(m114);
-  QuaternionToMatrix(&msg.m1c[0], (int)quat);
+  SP::QuaternionToMatrix(&msg.m1c[0], (int)quat);
   msg.m10 = (ushort)(msg.m10 | 2);
   msg.m12 = (short)(msg.m12 + 1);
 
@@ -3630,7 +3628,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
                 uint8_t q2[0x20];
                 ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, q2);
 
-                void* sg = FUN_01002bd0_s0105_0bb0();
+                void* sg = SP::SpaceGameGet();
                 void* inv = ((tHost*)sg)->FUN_00a1ad60();
                 uint32_t l2[2];
                 l2[0] = 0; l2[1] = 0;
@@ -3744,7 +3742,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         cPlanetRecord* record = GetActivePlanetRecord();
         cPlanet* planet = GetActivePlanet();
-        int level = TerraformingManager()->GetTerraformLevel(record);
+        int level = ((cTerraformingManager*)SP::TerraformingManager())->GetTerraformLevel(record);
         PlantProfileArray smallPlants(level, 0);
         PlantProfileArray mediumPlants(level, 0);
         PlantProfileArray largePlants(level, 0);
@@ -3818,9 +3816,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x0612d770:
     {
         cPlanetRecord* record = GetActivePlanetRecord();
-        cSpaceInventory* inventory = SpaceGame()->GetPlayerInventory();
+        cSpaceInventory* inventory = ((cSpaceGame_s0105_1850*)SP::SpaceGameGet())->GetPlayerInventory();
         int capacity = inventory->GetCapacity();
-        cTerraformingManager* terraform = TerraformingManager();
+        cTerraformingManager* terraform = (cTerraformingManager*)SP::TerraformingManager();
         int level = terraform->GetTerraformLevel(record);
         for (int i = 1; i <= level; i++) {
             ResourceKeyZ key;
@@ -3878,7 +3876,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         GameModeState()->Announce("SPG_CreatureTribeUplift", 1, 0, 0, 0, 0);
         cPlanet* planet = GetActivePlanet();
         cPlanetRecord* record = planet->mpPlanetRecord;
-        ((CSporeSim*)SpaceGame())->SyncEmbassy(planet);
+        ((CSporeSim*)SP::SpaceGameGet())->SyncEmbassy(planet);
         if (planet->GetTechLevel() == 2)
             AchievementsController()->AutoTest(0x313be103, 1);
         if (planet->GetTechLevel() == 1) {
@@ -3923,14 +3921,14 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x06565534:
         if (field_2C != kInvalidPosition) {
-            PositionTracker()->Update(field_20, field_2C);
+            SP::CastingManager()->Update(field_20, field_2C);
             field_2C = kInvalidPosition;
         }
         return true;
 
     case 0x066605a6:
     {
-        cAvatar* avatar = SpaceGame()->GetAvatar();
+        cAvatar* avatar = ((cSpaceGame_s0105_1850*)SP::SpaceGameGet())->GetAvatar();
         if (avatar) {
             avatar->Release();
             UFOSimulator()->mb18 = false;
@@ -3942,7 +3940,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x0668af00:
     {
-        cAvatar* avatar = SpaceGame()->GetAvatar();
+        cAvatar* avatar = ((cSpaceGame_s0105_1850*)SP::SpaceGameGet())->GetAvatar();
         if (avatar)
             avatar->Abduct();
         return true;

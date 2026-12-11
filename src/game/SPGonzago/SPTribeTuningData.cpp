@@ -8,6 +8,9 @@
 #include "SP/cPropertyManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPVector2;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*); }  // 0x006a10c0
 
 // unnamed retail callees and globals (address in the comment)
 extern const bool     kDefaultBoolValue;
@@ -161,7 +164,6 @@ inline float GetFloatOr(cPropertyList_s00ce_6af0* pl, uint32_t id, float default
     return defaultValue;
 }
 struct cSPVector2_s00ce_6af0 { float x, y; };
-bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value);           // 0x006a10c0
 bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
 class cTerrainEditor { public: void* GetCurrentTerrainSphere(); };   // 0x00f67d90
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
@@ -371,11 +373,11 @@ void cTribeTuningData::Init()
     GetFloat(mpTribeTuningPropList, 0x5fac3dc3, kChieftainRespawnTime);
     GetFloat(mpTribeTuningPropList, 0x88fb0354, kJumpMaxDistance);
     GetFloat(mpTribeTuningPropList, 0x341ad29f, kGlideTime);
-    GetPropertyAsVector2(mpTribeTuningPropList, 0x2a7aa2ea, kHoverInterval);
-    GetPropertyAsVector2(mpTribeTuningPropList, 0x37158a96, kJumpInterval);
-    GetPropertyAsVector2(mpTribeTuningPropList, 0xb8ce3ade, kTimeBetweenAttacks);
-    GetPropertyAsVector2(mpTribeTuningPropList, 0xe0f7d46c, kTimeBetweenCombatMovement);
-    GetPropertyAsVector2(mpTribeTuningPropList, 0x964b7120, kTimeBetweenTargetCheck);
+    SP::GetPropertyAsVector2(mpTribeTuningPropList, 0x2a7aa2ea, kHoverInterval);
+    SP::GetPropertyAsVector2(mpTribeTuningPropList, 0x37158a96, kJumpInterval);
+    SP::GetPropertyAsVector2(mpTribeTuningPropList, 0xb8ce3ade, kTimeBetweenAttacks);
+    SP::GetPropertyAsVector2(mpTribeTuningPropList, 0xe0f7d46c, kTimeBetweenCombatMovement);
+    SP::GetPropertyAsVector2(mpTribeTuningPropList, 0x964b7120, kTimeBetweenTargetCheck);
     GetFloat(mpTribeTuningPropList, 0xd1873793, kToolScaleHeightRatio);
     GetFloat(mpTribeTuningPropList, 0x9ad14166, kFoodTrayScale);
     GetFloat(mpTribeTuningPropList, 0x35354924, kMaxFishingDistance);
@@ -443,7 +445,7 @@ void cTribeTuningData::Init()
     mEatFoodPerSecond = GetFloatOr(mpTribePropList, 0x284e0a58, 1.0f);
     mEatHungerPerFood = GetFloatOr(mpTribePropList, 0x520d1066, 100.0f); // eatHungerBoostPerFood
     mEatHealthPerFood = GetFloatOr(mpTribePropList, 0xe7523441, 25.0f);  // eatHealthBoostPerFood
-    GetPropertyAsVector2(mpTribePropList, 0xaee4eaa6, kSizeLimits);       // sizeLimits
+    SP::GetPropertyAsVector2(mpTribePropList, 0xaee4eaa6, kSizeLimits);       // sizeLimits
     GetFloat(mpTribePropList, 0xf463852c, kTribeCreatureScaleMultiplier);
 
     PropertyListPtr pUIPropList;

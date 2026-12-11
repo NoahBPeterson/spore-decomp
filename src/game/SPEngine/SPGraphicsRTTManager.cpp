@@ -12,6 +12,9 @@
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+namespace SP { void* IDGenerator(); }  // 0x0067de60
+struct Rec3c;
+Rec3c* DestroyRecRange(Rec3c*, Rec3c*, Rec3c*);  // 0x0076e320
 struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void AddNode(int, int);  // 0x007b0fa0
 };
@@ -286,8 +289,6 @@ struct CursorObj {
 };
 
 IRTTResolver* __cdecl GetRTTResolver();           // 0x0067dd60
-IRTTMgrLock* __cdecl CursorManager();             // 0x0067dd50 (SP::CursorManager)
-IIDGenerator* __cdecl SP_IDGenerator();           // 0x0067de60
 struct CaptureJobMsg;
 // the 0x18-byte rect-clear job object RegisterCaptureJob builds (a member function: thiscall, the capture rect on the stack)
 struct RectClearJob {
@@ -450,7 +451,6 @@ struct cRTTCheat : cCommandBase {
 struct FlagHolder { unsigned char IsSet() const; };
 int __cdecl RasterFormatSize(int width, int height, int format);  // 0x0076d820
 BigRec3c* __cdecl CopyBigRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e840
-void* __cdecl DestroyRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e320
 
 // @ 0x0076d820
 int __cdecl RasterFormatSize(int width, int height, int format)
@@ -677,7 +677,7 @@ void __stdcall RegisterCaptureJob(void* arg)
     msg.f00 = 1; msg.f04 = 0; msg.f08 = 0; msg.f0c = 0; msg.f10 = 0;
     msg.f14 = 0x3d037f1; msg.f18 = b; msg.f1c = 0; msg.f20 = 0; msg.f24 = 0; msg.f28 = 0;
 
-    IRTTMgrLock* mgr = CursorManager();
+    IRTTMgrLock* mgr = SP::Renderer();
     mgr->AddJob(job->MakeJob(0, &msg));
 
     if (holder)
@@ -705,7 +705,7 @@ bool cRTTManager::GetScaledRect(int i, int sub, float* a, float* b)
 // @ 0x0076e110
 bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* page)
 {
-    CursorManager()->Lock();
+    SP::Renderer()->Lock();
 
     IRTTResolver* resolver = GetRTTResolver();
     int buf[3];
@@ -713,7 +713,7 @@ bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* pag
     buf[1] = 0;
     buf[2] = 0x40002a00;
     if (pageId == -1)
-        SP_IDGenerator()->Generate(buf, 0x2f4e681c, 0, 0, 0x2a, 0);
+        ((IIDGenerator*)SP::IDGenerator())->Generate(buf, 0x2f4e681c, 0, 0, 0x2a, 0);
     void* res = resolver->CreateRaster(buf[0], buf[2], w, h, 1, 9, depth, 0);
     if (res != 0) {
         PageInfo* pg = (PageInfo*)page;
@@ -1074,7 +1074,7 @@ void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, in
             rec = &mTexturePages.mBegin[idx];
             w = rec->mC;
             bool ok = (w < 0) || (w == a5) || (a5 == 0x16 && w == 0x15);
-            int* pi = (int*)((CursorObj*)CursorManager())->v7();
+            int* pi = (int*)((CursorObj*)SP::Renderer())->v7();
             w = a4;
             int matched;
             if ((short)f2 == 0)

@@ -14,6 +14,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
+namespace SP { void* GetTerraformTuning(); }  // 0x01049a10
 struct cTerraformTuning {  // defined in SPGonzago/SPTerraformTuning.cpp
     int GetMaxBuildingsForT1Colony();  // 0x01049e70
     int GetMaxBuildingsForT2Colony();  // 0x01049eb0
@@ -157,7 +159,6 @@ struct StarMgr {
     int  fn_885c90();              // 0x885c90
     float field_1bc;
 };
-extern "C" CombatTuning* FUN_01029940();  // SP::GetSpaceCombatTuning
 class TerraformingManager;
 class TerraformingManager {
 public:
@@ -173,9 +174,6 @@ public:
 extern "C" void* g_EAAllocSite;                                                          // 0x013ebb38
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
-extern "C" void* GetSpaceCombatTuning();               // 0x0102940
-extern "C" void* FUN_01049a10();                       // TerraformTuning getter
-extern "C" void* TerraformingManager();                // 0x00b3d430
 extern "C" int FUN_00fc2080(uint32_t a, uint32_t b);
 extern "C" int FUN_00c70e00(void* p);
 extern "C" void FUN_00c308e0(void* self, void* arg);
@@ -1030,7 +1028,7 @@ int TerraformingManager::unlocked_count(int param)
                           cities[2] * cities[2]);
         StarMgr* star3 = (StarMgr*)SP::StarManager();
         scale = star3->field_1bc;
-        m = FUN_01029940()->GetModelOffset();
+        m = SP::GetSpaceCombatTuning()->GetModelOffset();
         count = (len < m[0] * scale) ? 1u : 0u;
         if (len < m[1] * scale)
             count++;
@@ -1070,8 +1068,8 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
         float fVar2 = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] + cities[2] * cities[2]);
         void* tm = SP::StarManager();
         float fVar1 = *(float*)((char*)tm + 0x1bc);
-        GetSpaceCombatTuning();
-        float* lim = ((ViewSCTuning*)GetSpaceCombatTuning())->GetModelOffset();
+        SP::GetSpaceCombatTuning();
+        float* lim = ((ViewSCTuning*)SP::GetSpaceCombatTuning())->GetModelOffset();
         int cVar10 = fVar2 < lim[0] * fVar1;
         if (fVar2 < lim[1] * fVar1)
             cVar10 += 1;
@@ -1079,19 +1077,19 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
             cVar10 += 1;
         switch (cVar10) {
         case 0: return 1;
-        case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
-        case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
-        case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+        case 1: return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT1Colony();
+        case 2: return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT2Colony();
+        case 3: return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT3Colony();
         }
     }
 
     if ((record->flags2c & 0x800) != 0)
         return 1;
     int tier = ((ViewRecord*)record)->FUN_00bbce40();
-    if (tier == 1) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
-    if (tier == 2) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
+    if (tier == 1) return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT1Colony();
+    if (tier == 2) return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT2Colony();
     if (tier != 3) return 1;
-    return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+    return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT3Colony();
 }
 
 // @ 0x00bbe740
@@ -1113,7 +1111,7 @@ int SimSelf::FUN_00bbe740(PlanetRecord* record)
                 int n = ((ViewCity*)city)->GetNumBuildings();
                 int t = ((ViewCity*)city)->GetNumTurrets();
                 void* arg = (void*)record->p_13c;
-                TerraformingManager();
+                SP::TerraformingManager();
                 int mx = ((ViewTerrMgr*)arg)->FUN_00bbe5f0(arg ? record : record);
                 (void)mx;
                 if (mx < n + t) {
@@ -1373,7 +1371,7 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
     if ((record->flags2c & 0x800) != 0) {
         if (out) *out = 0;
         int limit = 100;
-        void* tun = FUN_01049a10();
+        void* tun = SP::GetTerraformTuning();
         void* sub = *(void**)tun;
         if (sub != 0) {
             int ok = (*(int(**)(void*, uint8_t*, int))(*(int*)sub + 0x24))(sub, &flag, 0x05469bf8);

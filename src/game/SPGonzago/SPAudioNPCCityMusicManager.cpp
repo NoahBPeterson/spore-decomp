@@ -6,6 +6,8 @@
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
@@ -176,7 +178,6 @@ class cNPCCityMusicManager;
 }
 namespace SP {
 namespace Audio {
-IGonzagoSystem* GetGonzagoSystem();                    // 0x008de1a0
 }
 }
 namespace SP {
@@ -315,7 +316,7 @@ void cNPCCityMusicManager::ReleaseChannel(uint32_t id, void* key)
 namespace SP { namespace Audio {
 void cNPCCityMusicManager::InitGonzagoSubsystem()
 {
-    IGonzagoSystem* system = GetGonzagoSystem();
+    IGonzagoSystem* system = EA::ResourceMan::GetManager();
     if (!system)
         return;
     GonzagoDesc desc = { 0xba8f3430, 0x00b1b104, 0x021407ee, 0 };

@@ -28,6 +28,9 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+struct ModelG4f;
+bool FUN_004f31c0(ModelG4f*, Flags128*);  // 0x004f31c0
+bool TestBounds(Model*, ValidityBits_s004e_e9b0*);  // 0x004ef190
 struct Transform;
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
@@ -1190,12 +1193,10 @@ void TestParts(SP::cEditorModel_s004f_3de0* model, uint32_t partsListID, Validit
 void TestPaint(SP::cEditorModel_s004f_3de0* model, uint32_t paintListID, ValidityBits_s004f_3de0& validity);  // @ 0x4efb20
 void TestComplexity(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);           // @ 0x4f1350
 void TestName(void* name, ValidityBits_s004f_3de0& validity);                              // @ 0x4edf40
-void TestBounds(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4ef190
 void TestSize(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);                 // 0x4f01f0
 void TestVehicleStatsInRange(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);  // @ 0x4f2610
 void TestBudget(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4f2210
 void TestFloatingParts(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);        // @ 0x4f3650
-void TestEndEffectors(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);         // @ 0x4f31c0
 inline SP::cPropertyList_s004f_3de0* AppProperties() { return sAppProperties_s004f_3de0; }
 using SP::cSPEditorModelValidity_s004f_3de0;
 // ---- items of slice s004f3de0 end
@@ -3565,7 +3566,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
             return validity;
     }
     if (tests.test(kValidityIntersectingEndEffectors)) {
-        TestEndEffectors(model, validity);
+        FUN_004f31c0(model, validity);
         if (validity.test(kValidityIntersectingEndEffectors) && bStopOnFirstFailure)
             return validity;
     }

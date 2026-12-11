@@ -318,7 +318,6 @@ struct CursorByteBuffer {
 
 // External callees and vtables (retail addresses in comments)
 void* __stdcall UI_GetAllocator();                                                         // 0x009512c0
-ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 void __cdecl GetCursorPositionFloat(float* outX, float* outY);                             // 0x00804ed0
@@ -360,7 +359,7 @@ void cSPUICursorManager::Show()
 {
   if (++mHideCount == 1) {
     Refresh();
-    SP_AppSystem()->ShowSystemCursor(1);
+    SP::AppSystem()->ShowSystemCursor(1);
   }
 }
 
@@ -369,7 +368,7 @@ void cSPUICursorManager::Hide()
 {
   if (mHideCount > 0) {
     if (--mHideCount == 0) {
-      SP_AppSystem()->ShowSystemCursor(0);
+      SP::AppSystem()->ShowSystemCursor(0);
       Refresh();
     }
   }

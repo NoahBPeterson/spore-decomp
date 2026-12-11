@@ -15,21 +15,17 @@ extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
-extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
-extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
 struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
 struct Vec3;
@@ -41,6 +37,14 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+char PickUpdate(Obj*);  // 0x00efd970
+float f_00eec370(float*, int, int);  // 0x00eec370
+struct XGet;
+int f_00eebf80(XGet*);  // 0x00eebf80
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+void FUN_007dcb00(float*, float const*, float const*);  // 0x007dcb00
+namespace eastl { class allocator; }
+namespace EA { eastl::basic_string<wchar_t, eastl::allocator>* ConvertToString16(eastl::basic_string<wchar_t, eastl::allocator>*, eastl::basic_string<char, eastl::allocator> const&); }  // 0x0093c6d0
 struct cSPVector3;
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c4900
@@ -84,12 +88,10 @@ extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
-extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -263,11 +265,9 @@ static __forceinline float s_exp(float x)
     sc.u = ((unsigned long long)((long long)dn + 1023)) << 52;
     return (float)(p * sc.d);
 }
-extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
@@ -486,7 +486,6 @@ extern float   g_f16c7b9c;        // 0x016c7b9c
 extern float   g_f16c7ba0;        // 0x016c7ba0
 extern "C" void* __fastcall FUN_00f31fd0(void* self); // 0x00f31fd0
 extern "C" void* __cdecl FUN_00efc830(void*);               // 0x00efc830
-extern "C" void* __cdecl FUN_007dcb00(void*, const void*, const void*); // 0x007dcb00
 extern "C" void  __cdecl FUN_00f01140(void*, void*, void*, int, int);   // 0x00f01140
 extern "C" void  __cdecl FUN_00eec940(void*, int);          // 0x00eec940
 extern "C" void  __cdecl SP_QuaternionFromDirections(void*, const void*, const void*); // 0x698180
@@ -663,7 +662,6 @@ extern uint8_t  g_015ad450[];   // 0x015ad450
 extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
-extern "C" void* __cdecl EA_ConvertToString16(void*, int);     // 0x0093c6d0
 extern "C" void  __cdecl SPUI_AutoSizeWindowForText(void*, int, int); // 0x00806e40
 extern "C" void  __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
 extern "C" bool  __cdecl GetYTPrompt();                        // 0x0063b890
@@ -918,7 +916,7 @@ void UI::SyncPlacement(int handle, float dt)
         b5 = 1;
         pGame->F45970();
     }
-    Node* n = (Node*)FUN_00eebf80((void*)handle);
+    Node* n = (Node*)f_00eebf80((XGet*)handle);
     Key key;
     FUN_00eec3d0(&key, n);
     float cur = n->f20;
@@ -952,7 +950,7 @@ char UI::ApplyPlacement(void* p)
     FUN_00efe260();
     FwdC6E0(r);
     ((ThV1)vslot(this, 0x18))(this, 1);
-    FUN_00efd970(r);
+    PickUpdate(r);
     void* gd = ((GD*)r)->F_B18530();
     if (gd != 0 && ((Obj*)gd)->fn253e0())
         ((UI*)r)->F_efcde0();
@@ -973,7 +971,7 @@ char UI::ApplyPlacementEx(void* p)
         if (t == (int)m->mp28) return 0;
         if (m->mpSelected != p) F_efec90(p);
         ((COrn*)m->mVec30)->Ed20((int*)t);
-        Node* n = (Node*)FUN_00eebf80(m->mp4);
+        Node* n = (Node*)f_00eebf80((XGet*)m->mp4);
         SNode* s = (SNode*)pGame->F3E8A0(n->vtable);
         char* base = n->p28;
         if (s->b20 == 0) {
@@ -998,7 +996,7 @@ char UI::ApplyPlacementEx(void* p)
     else if (e0) skip = true;
     if (!skip) {
         if (b6 != 0) {
-            void* h = FUN_00eebf80(p);
+            void* h = f_00eebf80((XGet*)p);
             FUN_00eef7d0(h);
         }
         pGame->F45A80();
@@ -1023,7 +1021,7 @@ char UI::ApplyPlacementEx(void* p)
             if (f) f[1] &= ~8u;
         }
     }
-    void* h2 = FUN_00eebf80(p);
+    void* h2 = f_00eebf80((XGet*)p);
     void* r2 = f_00eec0d0(pGame->F445C0(h2));
     char c = CheckObject(r2);
     pGame->F3BBD0((int)r2, c == 0);
@@ -1127,7 +1125,7 @@ void UI::Teardown()
     if (m->mpSelected != 0) { void* o = m->mpSelected; m->mpSelected = 0; do_release(o); }
     if (m->mp10 != 0) { void* o = m->mp10; m->mp10 = 0; do_release(o); }
     g_16c7d74 = (g_16c7d74 == 0.0f) ? 1.0f : 0.0f;
-    void* at = FUN_00a206f0();
+    void* at = EA::Audio::GetSystemAT();
     if (at != 0) {
         ((ThV1)vslot(at, 0x38))(at, 0x3cdd1a9);
         ((ThV2)vslot(at, 0x40))(at, 0x34753a7, (int)0xa984aa45u);
@@ -1229,7 +1227,7 @@ char UI::AddObject(void* unused)
     SetObject(r);
     pGame->F36450((int)r, (int)this->p10, 0);
     ((ThV1)vslot(this, 0x18))(this, 1);
-    FUN_00efd970(r);
+    PickUpdate(r);
     g_016c7b34obj.F_eeff40();
     void* gim = SP::GameInputManager();
     ((ThV2)vslot(gim, 0x64))(gim, 0xc9d8638f, 1);
@@ -1264,7 +1262,7 @@ void BuildScene()
 {
     Mgr* m = (Mgr*)g_mgr;
     void* sel = m->mpSelected;
-    Node* n = (Node*)FUN_00eebf80(sel);
+    Node* n = (Node*)f_00eebf80((XGet*)sel);
     uint32_t handle = (uint32_t)(size_t)FUN_00b18e00(sel);
     Vec3 base = n->pos;
     float radius = m->f78;
@@ -1310,7 +1308,7 @@ void BuildScene()
         f00eed720((cNoun*)n, (SpinOwner*)((size_t)handle), (SpinOut*)&flags);
         uint32_t f = (uint32_t)((handle >> 4) & 1);
         uint32_t sel2 = 1;
-        float dist = FUN_00eec370(&n->pos, f, &sel2);
+        float dist = f_00eec370(&n->pos, f, &sel2);
         n->f220 = dist;
         char c81 = 0, c82 = 0;
         FUN_00eec8e0(n, &c82, &c81);
@@ -1470,7 +1468,7 @@ void PL::f02160()
         return;
     }
 
-    Big* eso = (Big*)FUN_00eebf80(m->fC);
+    Big* eso = (Big*)f_00eebf80((XGet*)m->fC);
     void* w10 = m->f10;
     int state = (int)((void*(__thiscall*)(void*))((void**)*(void**)w10)[0x38 / 4])(w10);
 
@@ -1604,7 +1602,7 @@ void PL::f02700()
 {
     void* fC = MGR->fC;
     void* it = FUN_00b18e00(fC);
-    FUN_00eebf80(fC);
+    f_00eebf80((XGet*)fC);
 
     Plane4 plane;
     plane.build();                       // 0x00efd8e0
@@ -1849,7 +1847,7 @@ void __cdecl destroy_global_2dd0()
 void PL::f02e00()
 {
     if (!g_mgr) return;
-    Big* obj = (Big*)FUN_00eebf80(MGR->f4);
+    Big* obj = (Big*)f_00eebf80((XGet*)MGR->f4);
     if (!obj) return;
     GObj_s00f0_2160* scene = (GObj_s00f0_2160*)((GObj_s00f0_2160*)pGame)->f3e8a0(obj->h0);
 
@@ -1918,7 +1916,7 @@ void PL::f03010()
 void PL::f030a0()
 {
     if (!g_mgr) return;
-    Big* obj = (Big*)FUN_00eebf80(MGR->f4);
+    Big* obj = (Big*)f_00eebf80((XGet*)MGR->f4);
     if (!obj) return;
     (*(GObj_s00f0_2160*)pGame).f45970();
 
@@ -1943,7 +1941,7 @@ void PL::f030a0()
 void PL_s00f0_31a0::f031a0()
 {
     if (g_mgr) {
-        Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(*(void**)((char*)g_mgr + 4));
+        Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)(*(void**)((char*)g_mgr + 4)));
         if (o)
             pC->assign(o);
     }
@@ -1953,7 +1951,7 @@ void PL_s00f0_31a0::f031a0()
 void PL_s00f0_31a0::f031d0()
 {
     void* current = MGR_s00f0_31a0->f4;
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(current);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)current);
     if (o) {
         Big_s00f0_31a0 tmp;
         tmp.copyFrom(o);
@@ -2002,7 +2000,7 @@ bool PL_s00f0_31a0::f03320()
         return true;
     }
     ((Tut*)g_016c7b34)->f_eeff80();
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->f4);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)MGR_s00f0_31a0->f4);
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00eeca30(o);
     void* w = FUN_00ae66d0(g);
     if (!o) {
@@ -2034,7 +2032,7 @@ bool PL_s00f0_31a0::f03320()
 void PL_s00f0_31a0::f03440()
 {
     void* h = MGR_s00f0_31a0->fC;
-    void* o = FUN_00eebf80(h);
+    void* o = f_00eebf80((XGet*)h);
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00(h);
 
     if (h) {
@@ -2053,7 +2051,7 @@ void PL_s00f0_31a0::f03440()
                 r->v64();
             } else {
                 ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->add(r);
-                Big_s00f0_31a0* b = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->f4);
+                Big_s00f0_31a0* b = (Big_s00f0_31a0*)f_00eebf80((XGet*)MGR_s00f0_31a0->f4);
                 GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)pGame->f3e8a0(*(void**)b);
                 if (*(uint8_t*)((char*)q + 0x20) == 0) {
                     bool ok;
@@ -2122,7 +2120,7 @@ void PL_s00f0_31a0::f03440()
 // @ 0x00f036f0
 bool PL_s00f0_31a0::f036f0()
 {
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->fC);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)MGR_s00f0_31a0->fC);
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00(MGR_s00f0_31a0->fC);
     uint8_t b6e = g->b6e;
     if (b6e)
@@ -2420,7 +2418,7 @@ void UI_s00f0_31a0::f040e0(int param)
 {
     IW* w = mpLayout->FindWindowByID(0x5650498, true);
     Str16 local;
-    void* r = EA_ConvertToString16(&local, param);
+    void* r = EA::ConvertToString16(&local, param);
     w->v80(*(void**)r);
     char* begin = (char*)local.begin;
     char* end = (char*)local.end;

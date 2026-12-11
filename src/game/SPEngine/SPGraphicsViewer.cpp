@@ -20,6 +20,7 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
@@ -85,7 +86,6 @@ struct Renderer {
     virtual void v1c();
     virtual void v20(int pageID, int allocID, EA::RectT<int>* out);
 };
-extern Renderer* GetRenderer();          // 0x0067dda0
 struct Basis3 { };  // 0x006b9440
 
 // ---- Havok / Physics local types (no clean header or /Od codegen sensitive)
@@ -613,11 +613,11 @@ void SP::cViewer::SetFarClip(float a)
 // @ 0x007c4be0
 __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID const & id, bool setViewport)
 {
-    Renderer* r = GetRenderer();
+    Renderer* r = SP::GraphicsSystem();
     mCamera->m_raster[0] = r->v18(id.mPageID, id.mAllocID);
     if (setViewport) {
         EA::RectT<int> rect;
-        Renderer* r2 = GetRenderer();
+        Renderer* r2 = SP::GraphicsSystem();
         r2->v20(id.mPageID, id.mAllocID, &rect);
         SetViewport(rect);
     }

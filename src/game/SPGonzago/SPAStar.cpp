@@ -13,6 +13,8 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+namespace eastl { class allocator; }
+namespace EA { eastl::basic_string<wchar_t, eastl::allocator>* ConvertToString16(eastl::basic_string<wchar_t, eastl::allocator>*, eastl::basic_string<char, eastl::allocator> const&); }  // 0x0093c6d0
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
 EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
@@ -149,7 +151,6 @@ struct TWString {
     }
 };
 TWString* __cdecl ConvertToString16W(TWString* pOut, const char* pSrc, int nLen);          // 0x0093C5A0
-TWString* __cdecl ConvertToString16FromW(TWString* pOut, const TWString* pSrc);             // 0x0093C6D0
 void      __cdecl TypedValueToString16(TWString* pOut, const void* pValue);                 // 0x00694F00
 bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
                           const wchar_t* pType);
@@ -239,7 +240,7 @@ bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* p
     strTemp.Release();
 
     TWString strText;                                   // entry text: the formatted value
-    ConvertToString16FromW(&strText, &strValue);
+    EA::ConvertToString16(&strText, &strValue);
 
     // Every writer call is folded back to 0/1, like the original's explicit setne/xor pairs.
     bool bResult;

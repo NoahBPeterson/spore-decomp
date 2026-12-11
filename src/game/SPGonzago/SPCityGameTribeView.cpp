@@ -21,6 +21,8 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
@@ -52,7 +54,6 @@ uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
 extern const Vec3     kDefaultOffset;                        // 0x016c5c70
-float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
 Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
 namespace SP {

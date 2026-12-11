@@ -9,6 +9,8 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+struct PaintSource;
+void FUN_0099f900(int, int, PaintSource*, unsigned int, int);  // 0x0099f900
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
 namespace nSPCreatureAnim { namespace latest_version { struct animation_static_data; } }
@@ -371,7 +373,6 @@ void FindNeighbours(Track* t, int* upper, int* prev, int* lower, int* next);    
 float* QuatBlend(float* out, const float* a, const float* b, float t);               // 0x99cc70
 float* QuatMul(float* out, const float* a, const float* b);                          // 0x99cba0
 float* QuatNormalize(float* out, const float* in, float* lenOut);                    // 0x99cae0
-void CopyFixedKey(int stride, char* data, Channel* chans, u32 count, u32* out);      // 0x99f900
 static inline float Fwd(u32 a, u32 b, float W)
 {
     if (a < b) {
@@ -1771,7 +1772,7 @@ bool EvaluateTrack(float time, int upper, Track* trk, u32* out, int* outIndex)
     int lower = lowerIdx;
 
     if (lowerIdx == upper) {
-        CopyFixedKey(lowerIdx, trk->data, trk->channels, count, out);
+        FUN_0099f900(lowerIdx, trk->data, trk->channels, count, out);
     } else {
         u32 t1 = *(u32*)K1;
         char* K0 = data + kc->stride * prevIdx + kc->offset;

@@ -10,6 +10,7 @@
 #include <float.h>
 #include <new>
 #include <intrin.h>
+void __stdcall FUN_006ffc60(int*);  // 0x006ffc60
 
 // unnamed retail callees and globals (address in the comment)
 unsigned char gFrustumCullDisabled;    // 0x1628c38 clip-disable flag
@@ -25,7 +26,6 @@ struct VertexCtx {
 
 // ---- items of slice s006ffe00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_006ffdc0(void* dst, const void* src);          // 0x006ffdc0 4x4 transpose
-void  __stdcall FUN_006ffc60(void* plane);                        // 0x006ffc60 plane bisector indices (ret 4)
 namespace SP {
 struct ClipPlane {
     float x, y, z, w;   // +0x00

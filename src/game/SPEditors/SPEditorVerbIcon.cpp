@@ -22,6 +22,12 @@
 #include <new>
 #include <math.h>
 #include "sse_helpers.h"
+namespace EA { namespace ResourceMan { class Key; } }
+unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+struct UIWindowInterface;
+char SetWindowIconImage(UIWindowInterface*, int, void*);  // 0x00806aa0
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float g_1471064;   // 0x01471064 kHalf
@@ -195,12 +201,10 @@ float GetWindowScaleY(IWindow_s005e_2470* w);  // FUN_00805230
 }
 namespace SP {
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005e_2470* w, const EA::ResourceMan::Key_s005e_2470* key, bool b);
 }
 }
 namespace SP {
 namespace SPUIHelpers {
-void SetWindowAlpha(IWindow_s005e_2470* w, float alpha);
 }
 }
 namespace SP {
@@ -801,7 +805,6 @@ struct WStrOut {
   }
 };
 int SPUIHelpers_GetImageFromLayout(void* key);  // 0x00458de0 (cdecl)
-char FUN_00806aa0(IWindow_s005e_4190* w, int image, int flag);  // 0x00806aa0 (cdecl)
 struct UIMsg {
   uint32_t pad00[2];
   uint32_t id;       // +0x08
@@ -1638,9 +1641,9 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
     else
       image = SPUIHelpers_GetImageFromLayout(mIconData->mpImage90);
     if (mWinIcon)
-      FUN_00806aa0(mWinIcon, image, 0);
+      SetWindowIconImage(mWinIcon, image, 0);
     if (mWinLevel)
-      FUN_00806aa0(mWinLevel, image, 0);
+      SetWindowIconImage(mWinLevel, image, 0);
     if (mIsVisible) {
       UpdateLevelDisplay(mIconData->mLevel);
       if (mWin24 && mIconData->mUnknown7c != -1)

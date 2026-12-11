@@ -25,6 +25,9 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
 };
@@ -57,7 +60,6 @@ bool ReadQwordStream(EA::IO::IStream* reader, void* dst, int z);                
 struct PropertyMapVector {
     void resize(unsigned n);                                                                                 // 0x006a2b80
 };
-EA::ResourceMan::Manager* GetResourceManager();                                                          // 0x008de1a0
 int __fastcall VariantGetElementCount(const EA::Variant* v);                                               // 0x00571ef0
 void* __fastcall VariantGetElements(const EA::Variant* v);                                               // 0x00446ff0
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
@@ -97,7 +99,6 @@ struct AudioSystemSymbolLookup {
     virtual void Slot56(); virtual void Slot57(); virtual void Slot58();
     virtual const char* ConvertIdToSymbol(uint32_t id);                                                  // +0xec
 };
-AudioSystemSymbolLookup* GetAudioSystemAT();                                                             // 0x00a206f0
 
 union UintFloatBits {
     uint32_t u;
@@ -706,7 +707,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
             uint32_t propId = cur->mValue;
             WrStr8 line;
 
-            const char* propName = GetAudioSystemAT()->ConvertIdToSymbol(propId);
+            const char* propName = ((AudioSystemSymbolLookup*)EA::Audio::GetSystemAT())->ConvertIdToSymbol(propId);
             const EA::Variant* payload;
             if (propName != 0 && AsConfigInterface(cfg)->GetProperty(propId, &payload)) {
                 switch (payload->mTypeId) {
@@ -796,11 +797,11 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                             DeadEh5 eh5;
                             int zero = 0;
                             if (zero)
-                                GetResourceManager();
+                                EA::ResourceMan::GetManager();
                         }
                         keyElems[i].mGroup = 0x21407ee;
                         keyElems[i].mType = 0x2b9f662;
-                        ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(GetResourceManager());
+                        ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(EA::ResourceMan::GetManager());
                         rm->GetNameFromKey(keyElems[i], keyName);
                         if (keyName.find(L'!', 0) != -1) {
                             GetNameFromDatabaseKey(&keyElems[i], &keyName, db);
@@ -1422,7 +1423,7 @@ bool EA::Audio::ResourceConfiguration::Read(EA::IO::IStream* reader)
         EA::ResourceMan::Key parentKey;
         if (!EA::IO::ReadInt32(reader, (int*)&parentKey, 3, 0)) return false;
 
-        EA::ResourceMan::Manager* mgr = GetResourceManager();
+        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
         EA::Audio::ResourceConfiguration* oldParent = mParent.mpObject;
         if (oldParent != 0) {
             mParent.mpObject = 0;
@@ -1508,7 +1509,7 @@ bool EA::Audio::FactoryConfiguration::ReadResource(
             parentKey.mType = 0x2b9f662u;
 
         AutoRef_00a19fb0<EA::ResourceMan::Resource> res;
-        EA::ResourceMan::Manager* mgr = GetResourceManager();
+        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
         if (mgr->GetResource(parentKey, res.Put(), 0, 0, 0, 0)) {
             parent = static_cast<EA::Audio::ResourceConfiguration*>(res.mpObject);
         }

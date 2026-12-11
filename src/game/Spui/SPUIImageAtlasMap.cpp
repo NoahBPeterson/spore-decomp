@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
@@ -63,7 +65,6 @@ struct IAtlasResourceManager {
     virtual void v20(); virtual void v21();
     virtual IAtlasDatabase* GetDatabase(AtlasKey* key);             // +0x58
 };
-extern "C" IAtlasResourceManager* GetResourceManager();             // 0x008de1a0
 extern "C" bool ReadInt32(IAtlasStream* s, void* out, int count, int endian);   // 0x0093a780
 
 struct AtlasInsertResult { void* mpNode; void* mpBucket; char mInserted; };
@@ -79,7 +80,7 @@ void cSPUIImageAtlasMap_Init()
     key.mInstance = 0xb038bef1;
     key.mType = 0;
     key.mGroup = 0x0248e873;
-    IAtlasDatabase* db = GetResourceManager()->GetDatabase(&key);
+    IAtlasDatabase* db = EA::ResourceMan::GetManager()->GetDatabase(&key);
     if (!db)
         return;
     IAtlasRecord* rec;

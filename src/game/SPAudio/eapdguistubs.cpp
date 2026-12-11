@@ -3,6 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet* outlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d30
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_class* class_new(EA::Audio::Eapd::t_symbol, void*, void*, int, int, int, int); } } }  // 0x00a48ea0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 struct Atom;
@@ -76,8 +80,6 @@ extern const float g_13ec4d0;     // 100.0f
 extern const float g_140d204;     // 127.0f
 
 t_symbol* gensym(t_symbol* out, const char* s);                                // 0x00a675f0
-t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1, int a2);                     // 0x00a48ea0
 bool      class_addcreator(void* newmethod, t_symbol name, int a3, int a4);    // 0x00a48e00
 bool      class_doaddfloat(t_class* c, void* fn);                              // 0x00a47f30
 bool      class_addbang(t_class* c, void* fn);                                 // 0x00a47f10
@@ -85,7 +87,6 @@ bool      class_addsymbol(t_class* c, void* fn);                               /
 bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
 bool      class_addanything(t_class* c, void* fn);                             // 0x00a47f90
 void*     pd_new(t_class* c);                                                  // 0x00a49390
-void*     outlet_new(void* owner, t_symbol name);                              // 0x00a49d30
 void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
 void      pd_send_float(uint32_t hash, uint32_t name, float f);                // 0x00a67230
 void      pd_send_float(t_symbol sym, float f);                                // 0x00a67230
@@ -97,7 +98,7 @@ void* bng_new(void* a, void* b, int argc, t_atom* argv)
 {
     t_iemgui* x = static_cast<t_iemgui*>(pd_new(spBngClass));
     if (x != 0) {
-        outlet_new(x, gBangSymbol);
+        EA::Audio::Eapd::outlet_new(x, gBangSymbol);
         x->mLoadbangFlag = false;
         x->mSym = sGuiEmptySymbol;
         x->mSymTo = sGuiEmptySymbol;
@@ -145,7 +146,7 @@ bool g_bng_setup()
     sym = gensym(&s, "empty");
     sGuiEmptySymbol = *sym;
     sym = gensym(&s, "bng");
-    spBngClass = class_new7(*sym, reinterpret_cast<void*>(bng_new), 0, 0x3c, 0, 9, 0);
+    spBngClass = EA::Audio::Eapd::class_new(*sym, reinterpret_cast<void*>(bng_new), 0, 0x3c, 0, 9, 0);
     bool ok = spBngClass != 0;
     ok &= class_addbang(spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= class_doaddfloat(spBngClass, reinterpret_cast<void*>(bng_any));
@@ -162,7 +163,7 @@ void* toggle_new(void* a, void* b, int argc, t_atom* argv)
 {
     Toggle* x = static_cast<Toggle*>(pd_new(spToggleClass));
     if (x != 0) {
-        outlet_new(x, gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, gFloatSymbol);
         x->mLoadbangFlag = false;
         x->mSym = sGuiEmptySymbol;
         x->mSymTo = sGuiEmptySymbol;
@@ -256,7 +257,7 @@ uint8_t g_toggle_setup(void)
     t_symbol* p = gensym(&s, "empty");
     sGuiEmptySymbol = *p;
     p = gensym(&s, "toggle");
-    spToggleClass = class_new7(*p, reinterpret_cast<void*>(toggle_new), 0, 0x44, 0, 9, 0);
+    spToggleClass = EA::Audio::Eapd::class_new(*p, reinterpret_cast<void*>(toggle_new), 0, 0x44, 0, 9, 0);
     uint8_t ok = spToggleClass != 0;
     ok &= 1;
     p = gensym(&s, "tgl");
@@ -273,7 +274,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
 {
     TX* x = static_cast<TX*>(pd_new(spSliderClass));
     if (x != 0) {
-        outlet_new(x, gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, gFloatSymbol);
         x->mMin = 0.0f;
         x->mMax = g_140d204;
         x->mLoadbangFlag = false;
@@ -353,7 +354,7 @@ uint8_t g_hslider_setup(void)
     p = gensym(&s, "hsl");
     sHsl = *p;
     p = gensym(&s, "hslider");
-    spSliderClass = class_new7(*p, reinterpret_cast<void*>(slider_new), 0, 0x48, 0, 9, 0);
+    spSliderClass = EA::Audio::Eapd::class_new(*p, reinterpret_cast<void*>(slider_new), 0, 0x48, 0, 9, 0);
     uint8_t ok = spSliderClass != 0;
     ok &= 1;
     p = gensym(&s, "vslider");

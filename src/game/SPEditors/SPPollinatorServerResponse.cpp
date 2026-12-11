@@ -18,6 +18,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+void FUN_009032e0(int*, int);  // 0x009032e0
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct Quad16;
@@ -302,7 +303,6 @@ struct XML_Memory_Handling_Suite_s0061_4f20 {
     void (*free_fcn)(void*);
 };
 extern "C" XML_Parser_s0061_4f20 XML_ParserCreate_MM(const char* enc, const XML_Memory_Handling_Suite_s0061_4f20* ms, const char* sep);   // 0x0090aed0
-extern "C" void XML_SetUserData(XML_Parser_s0061_4f20 p, void* userData);                                                       // 0x009032e0
 extern "C" void XML_SetElementHandler(XML_Parser_s0061_4f20 p, void (*start)(void*, const wchar_t*),
 void (*end)(void*, const wchar_t*));                                          // 0x00903300
 extern "C" void XML_SetCharacterDataHandler(XML_Parser_s0061_4f20 p, void (*h)(void*, const wchar_t*, int));                    // 0x00903320
@@ -834,7 +834,7 @@ bool SP::Pollen::cServerResponse_s0061_4f20::Open()
     if (!mbOpen) {
         mpXMLParser = XML_ParserCreate_MM(0, &gXMLMemorySuite, 0);
         if (mpXMLParser) {
-            XML_SetUserData(mpXMLParser, this);
+            FUN_009032e0(mpXMLParser, this);
             XML_SetElementHandler(mpXMLParser, (void (*)(void*, const wchar_t*))StartElement, (void (*)(void*, const wchar_t*))EndElementHandler);
             XML_SetCharacterDataHandler(mpXMLParser, (void (*)(void*, const wchar_t*, int))CharacterData);
             mbOpen = true;

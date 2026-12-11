@@ -17,6 +17,8 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace eastl { struct rbtree_node_base; }
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
@@ -34,9 +36,9 @@ S2C* CopyRange12C0(S2C*, S2C*, S2C*);  // 0x007d12c0
 struct RdVec;
 void* ReadVec(void*, RdVec*);  // 0x007d10d0
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool EA::IO::ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+namespace EA { namespace IO { bool EA::IO::ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 #pragma intrinsic(sin, cos)
@@ -428,7 +430,6 @@ namespace ArgScript {
 uint32_t ParseEnum(const char* value, const char** table);                  // 0x00840bb0
 }
 namespace IO {
-bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0x0093a780
 }
 }
 
@@ -524,7 +525,6 @@ void  FloatVecAssign(void* dst, void* src);
 void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
 
-bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
 void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
@@ -1669,7 +1669,7 @@ IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec)
         EA::IO::ReadInt32(stream, (int32_t*)&e->mA, 1, 0);
         EA::IO::ReadInt32(stream, (int32_t*)&e->mB, 1, 0);
         EA::IO::ReadInt32(stream, (int32_t*)&e->mC, 1, 0);
-        ReadBytes(stream, &e->mMode, 1);
+        EA::IO::ReadBytes(stream, &e->mMode, 1);
     }
     return stream;
 }
@@ -1721,8 +1721,8 @@ void __cdecl ReadDescription(void* stream, int version, cGameModelDescription* d
 
     EA::IO::ReadInt32(stream, &value, 1, 0);
     desc->mFlagsToSet = (uint32_t)value;
-    ReadBytes(stream, &desc->mPickLevel, 1);
-    ReadBytes(stream, &desc->mOverrideSet, 1);
+    EA::IO::ReadBytes(stream, &desc->mPickLevel, 1);
+    EA::IO::ReadBytes(stream, &desc->mOverrideSet, 1);
 
     if (version >= 8) {
         EA::IO::ReadInt32(stream, (int32_t*)&desc->field88, 1, 0);

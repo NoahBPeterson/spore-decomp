@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+void BuildMeshRenderware(void*, void*, void*, void*, void*, void*, void*, void*, void*);  // 0x0072b630
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
 };
@@ -1027,7 +1028,6 @@ struct MorphMeshInfo {
   int* mpValue;              // +0x24
 };
 
-void __cdecl BuildMeshStreams(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e);  // 0x0072b630
 void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMap* materials, int a, int b);                  // 0x0072ace0
 
 // @ 0x0075a140
@@ -1040,7 +1040,7 @@ void Elem50::Rebuild(void* source)
     b.Clear(0);
     d.Resize(0);
   }
-  BuildMeshStreams(source, 0, &a, &b, 0, 0, 0, 0, -1);
+  BuildMeshRenderware(source, 0, &a, &b, 0, 0, 0, 0, -1);
   int n = (int)(a.end - a.begin);
   for (int i = 0; i < n; ++i) {
     MorphShaderHolder* holder = (MorphShaderHolder*)b.begin[i];

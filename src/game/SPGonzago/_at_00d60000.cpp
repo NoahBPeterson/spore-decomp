@@ -15,6 +15,8 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/GonzagoSystems.h"
+class cSpatialObject;
+float ComputeBodyDistance(cSpatialObject*, cSpatialObject*, unsigned int);  // 0x00d99ac0
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
@@ -72,7 +74,6 @@ struct cDramaManager {
 };
 void*             __cdecl FUN_00d51660();                 // 0x00d51660
 cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
-cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
 struct AnimPlayRes {
     char mPad00[0xc];
     u32  mAnimId;                             // +0x0c
@@ -169,7 +170,6 @@ struct Pool {
   void* Alloc(IRef** object);
 };
 typedef int (__thiscall* FnI)(void*);
-void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
 struct CreatureLocoT {
   void UpdateLocomotion(int flag);   // 0x00c14750, thiscall ret 4
 };
@@ -413,10 +413,10 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     want.z = wz;
 
     Vec3 surf;
-    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+    SP::PlanetModel()->DirectionToSurfacePosition(&surf, &want);
 
     Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+    SP::PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
 
     cSPCreatureBase* tc = owner->GetTargetAsCreature();
     c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
@@ -505,7 +505,7 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   if (ok == 0)
     ((CreatureLocoT*)self)->UpdateLocomotion(1);
 
-  FUN_00d99ac0(anchor, spatial, 1);
+  ComputeBodyDistance(anchor, spatial, 1);
 
   float* a = (float*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
   int* list = (int*)((uint8_t*)ctx + 0x168);

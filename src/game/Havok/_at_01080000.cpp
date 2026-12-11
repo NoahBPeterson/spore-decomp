@@ -11,6 +11,9 @@ extern "C" char g_14a181c[];
 #include <stddef.h>
 #include <math.h>
 #include <new>
+void f010aa050(float, int, int*, int);  // 0x010aa050
+void f010aa080(int, int*, int, int);  // 0x010aa080
+void f010aa1e0(float*, int, int*);  // 0x010aa1e0
 void f010aa180(float*, float*, int*);  // 0x010aa180
 int f010aa3c0(int*, float*, int*);  // 0x010aa3c0
 
@@ -598,8 +601,6 @@ struct hk1dLinearMotorInfo {
     float       m_targetVelocity;       // +0x24
     char        m_scratch[36];          // +0x28
 };
-extern "C" void hk1dAngularBilateralConstraintBuildJacobian( const hk1dAngularBilateralInfo* info,
-                                                            const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
 extern "C" void hk1dLinearLimitBuildJacobian( const hk1dLinearLimitInfo* info,
                                              const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
 extern "C" void hk1dAngularLimitBuildJacobian( const hk1dAngularLimitInfo* info,
@@ -831,10 +832,6 @@ private:
                          hkGenericConstraintDataParameters_s0108_a3f0& v,
                          const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const;
 };
-extern "C" void hkBeginConstraints( const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out,
-        int numResults, int extra );                                               // 0x10aa080
-extern "C" void hkReplacePreviousRhs( float value, const hkConstraintQueryIn_s0108_a3f0* in,
-        hkConstraintQueryOut_s0108_a3f0* out, int count );                               // 0x10aa050
 extern "C" void hkMatrix3_setIdentity( hkMatrix3_s0108_a3f0* m );                             // 0x48daf0
 extern "C" hkBool_s0108_a3f0 hkMath_equal( float a, float b, float eps );                     // 0x1080e40
 typedef void  (*ModifierFn)( hkGenericConstraintDataParameters_s0108_a3f0*, int );
@@ -1700,7 +1697,7 @@ void hkGenericConstraintData_s0108_98f0::constrainToAngularW( int*& currentComma
     info.m_axisB = vars.m_angularBasisAw[ s_mod3[axis + 1] ];
     info.m_axisA = vars.m_angularBasisAw[ s_mod3[axis + 2] ];
     info.m_axisW = vars.m_angularBasisBw[ axis ];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     hkVector4_s0108_98f0 negB;
     negB.x = -info.m_axisB.x;
@@ -1709,7 +1706,7 @@ void hkGenericConstraintData_s0108_98f0::constrainToAngularW( int*& currentComma
     negB.w = -info.m_axisB.w;
     info.m_axisB = info.m_axisA;
     info.m_axisA = negB;
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     vars.m_currentResult += 2;
 }
@@ -1722,17 +1719,17 @@ void hkGenericConstraintData_s0108_98f0::constrainAllAngularW( int*& currentComm
     info.m_axisA = vars.m_angularBasisAw[0];
     info.m_axisW = vars.m_angularBasisBw[1];
     info.m_axisB = vars.m_angularBasisAw[2];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     info.m_axisA = vars.m_angularBasisAw[1];
     info.m_axisW = vars.m_angularBasisBw[2];
     info.m_axisB = vars.m_angularBasisAw[0];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     info.m_axisA = vars.m_angularBasisAw[2];
     info.m_axisW = vars.m_angularBasisBw[0];
     info.m_axisB = vars.m_angularBasisAw[1];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     vars.m_currentResult += 3;
 }
@@ -2112,7 +2109,7 @@ void hkGenericConstraintData_s0108_a3f0::buildJacobianInternal( const hkGenericC
             break;
         case 25: {
             const float f = ( *(ModifierFloatFn)*currentModifier )( &vars, currentCommand[ 1 ] );
-            hkReplacePreviousRhs( f, &inCopy, &out, 1 );
+            f010aa050( f, &inCopy, &out, 1 );
             currentCommand += 2;
             ++currentModifier;
             break;
@@ -2145,7 +2142,7 @@ hkGenericConstraintData_s0108_a3f0::~hkGenericConstraintData_s0108_a3f0()
 // @ 0x0108aaf0
 void hkGenericConstraintData_s0108_a3f0::buildJacobian( const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out )
 {
-    hkBeginConstraints( &in, &out, (int)(size_t)in.m_solverResults, 8 );
+    f010aa080( &in, &out, (int)(size_t)in.m_solverResults, 8 );
     buildJacobianInternal( m_scheme, in, out );
 }
 

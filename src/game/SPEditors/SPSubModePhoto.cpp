@@ -35,6 +35,9 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace SP { void* IDGenerator(); }  // 0x0067de60
+namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
 namespace SP { struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEditorUIGroupVisible(unsigned int, bool);  // 0x00635790
 }; }
@@ -416,7 +419,6 @@ virtual void s20();
 virtual void s21();
     virtual void Commit();                                                               // +0x58
 };
-IAudioSystemAT* GetSystemAT();   // 0x00A206F0
 void FUN_00932960(const wchar_t* p);   // 0x00932960 (cdecl)
 namespace eastl {
 template <typename ForwardIterator, typename T>
@@ -461,7 +463,6 @@ struct cIDGenerator {
     virtual void s0();
     virtual void Generate(uint32_t* out, uint32_t type, int a, int b, int c, int d);   // +4
 };
-cIDGenerator* GetIDGenerator();     // 0x0067DE60
 struct cMsgDispatcher {
 virtual void s0();
 virtual void s1();
@@ -530,7 +531,6 @@ struct cString_s0063_f740 {  // 0x006B5060 / 0x006B5240
     ~cString_s0063_f740();
 };
 struct CAchievementController { void AutoTest(uint32_t a, int b); };   // 0x00676E90
-CAchievementController* FUN_00675250();                      // 0x00675250
 struct cSPPlayModeSubModePhoto_s0063_f740 {
     char pad0[0xf98];
     int  mDialogInProgress;        // +0xF98
@@ -862,9 +862,9 @@ bool cSPPlayModeSubModePhoto_s0063_e880::IsPhotosWriting(bool arg)
 // @ 0x0063ec10
 void cSPPlayModeSubModePhoto_s0063_e880::CloseSendPhotoWindow()
 {
-    IAudioSystemAT* at = GetSystemAT();
+    IAudioSystemAT* at = (IAudioSystemAT*)EA::Audio::GetSystemAT();
     int v = at ? at->GetValue() : 0;
-    at = GetSystemAT();
+    at = (IAudioSystemAT*)EA::Audio::GetSystemAT();
     if (at) {
         at->SetMode(0x3475365);
         at->SetParam(0x3475381, 0x2dd795c);
@@ -1031,9 +1031,9 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
     uint32_t key[3] = {0, 0, 0};
     wchar_t name[0x100];
     if (((SP::cSPPlayMode_s0062_7d50*)pad[3])->W628940())
-        GetIDGenerator()->Generate(key, 0x46194d0, 1, 0, 0, 0);
+        SP::IDGenerator()->Generate(key, 0x46194d0, 1, 0, 0, 0);
     else
-        GetIDGenerator()->Generate(key, 0x65ea4ec, 1, 0, 0, 0);
+        SP::IDGenerator()->Generate(key, 0x65ea4ec, 1, 0, 0, 0);
     mCurrentPhotoID = key[0];
     cMsgDispatcher* disp = GetMsgDispatcher();
     cPhotoMsg* msg = new ("Editor", 0, 0, 0, 0) cPhotoMsg();
@@ -1103,7 +1103,7 @@ void cSPPlayModeSubModePhoto_s0063_f740::SendPhoto()
         FUN_00809db0((void*)g_1524c60, (void*)g_1524c18);
         mDialogInProgress = 8;
         if (*(int*)(*(int*)((char*)gAppProperties2 + 0x3c) + 0x118) == 0)
-            FUN_00675250()->AutoTest(0xb4c2a66b, 1);
+            ((CAchievementController*)SP::Achievements::GetController())->AutoTest(0xb4c2a66b, 1);
     }
 }
 

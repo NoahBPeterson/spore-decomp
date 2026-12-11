@@ -40,6 +40,8 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+namespace SP { struct Matrix33_s005f_4310; }
+namespace SP { SP::Matrix33_s005f_4310* Matrix3FromEulerXYZ(SP::Matrix33_s005f_4310*, void const*); }  // 0x005f4e80
 struct NukeNode;
 struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
     bool SetPath(unsigned short const*);  // 0x0092fa50
@@ -126,7 +128,6 @@ extern char szDataDir[];         // data dir name used by the .cel scan
 extern wchar_t gEmptyString16[]; // 0x01667bac
 extern void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
 int ParseEnum(const char* pText, int* pOut);                                 // 0x00840bb0
-void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
 int FUN_006b8d60(const char* pSrc, wchar_t* pDst, int nMax);                  // 0x006b8d60
 int FUN_00e4a8a0(int type);                                                  // 0x00e4a8a0
 bool FUN_00e4a910(int type);                                                 // 0x00e4a910
@@ -711,7 +712,6 @@ virtual void m18();
 virtual void m19();
     virtual void AddDirectory(int a, void* dir, int priority);              // +0x50
 };
-extern IResManager* __cdecl GetManager_s00e4_9a40();               // 0x0067dcd0
 // ---- items of slice s00e49a40 end
 
 // ---- items of slice s00e4c9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -756,7 +756,7 @@ Matrix33 Matrix33FromEulerXYZ(const Vector3& e)
 
 // @ 0x005f4e80
 namespace SP {
-Matrix33_s005f_4310* Matrix3FromEulerXYZ(Matrix33_s005f_4310* out, const void* euler)
+Matrix33_s005f_4310* SP::Matrix3FromEulerXYZ(Matrix33_s005f_4310* out, const void* euler)
 {
   Matrix33_s005f_4310 tmp;
   Matrix33_s005f_4310* p = (Matrix33_s005f_4310*)Matrix33FromEulerXYZ_fpu(&tmp, euler);
@@ -881,7 +881,7 @@ void* FUN_00e4a9f0(const wchar_t* path)
     files = files != 0 ? files->Construct(path, 0) : 0;
     files->Release();
     files->SetMode(3, 4, 0);
-    GetManager_s00e4_9a40()->AddDirectory(1, files, 100);
+    SP::ResourceManager()->AddDirectory(1, files, 100);
     return files;
 }
 
@@ -930,7 +930,7 @@ uintptr_t SP_sStringToData(const void* pValue, const cTypeRecord* pRecord)
         Vec3 tmp;
         const Vec3* pVec = gspAppDataGlobals->mpArgScript->ToVec3(&tmp, pValue);
         Mat3 tmpMat;
-        const Mat3* pMat = (const Mat3*)Matrix3FromEulerXYZ(&tmpMat, pVec);
+        const Mat3* pMat = (const Mat3*)SP::Matrix3FromEulerXYZ(&tmpMat, pVec);
         gMat3Result = *pMat;
         return (uintptr_t)&gMat3Result;
     }

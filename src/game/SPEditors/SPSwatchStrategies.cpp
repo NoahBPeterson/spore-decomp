@@ -53,6 +53,14 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+class PropertyList_s0040_6ac0;
+bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
+UIWindowInterface* CreateImageWindow(EA::ResourceMan::Key const*, float, float, UIWindowInterface*);  // 0x00807880
+struct WindowAreaVec4;
+WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4*, UIWindowInterface*);  // 0x00805fe0
+namespace SP { struct cMWModel_s005f_4310; }
+namespace SP { EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs(EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*); }  // 0x005f4e10
 struct LayeredObject;
 namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
@@ -852,7 +860,6 @@ int GetAudioSystem();                        // 0x00435e90
 namespace SP {
 }
 namespace SP {
-void GetWindowGlobalArea(RectT_s005f_2780* area, IWindow_s005f_2780* window);  // 0x00805fe0
 }
 namespace SP {
 }
@@ -2424,7 +2431,6 @@ namespace SP {
  class cRenderManager_s005f_4310; 
 }
 class cCollectableItems_s005f_4310;
-IWindow_s005f_4310* FUN_00807880(float* key, float x, float y, void* parent);  // 0x00807880
 SP::cRenderManager_s005f_4310* AddBoundingBox();  // 0x0067cad0 (no arguments)
 class cSPPaletteItemRef {
  public:
@@ -2832,7 +2838,6 @@ class ISystemAT {
 }
 namespace SP {
 namespace Audio {
-ISystemAT* GetSystemAT();  // 0x00a206f0
 }
 }
 namespace SP {
@@ -3414,7 +3419,6 @@ namespace SP {
 void* GetPropertyT_int(void* list, uint32_t id, void* out); // 0x0040cf10
 }
 namespace SP {
-bool  GetBoolProperty(void* list, uint32_t id, void* out);  // 0x00407190
 }
 namespace SP {
 void* FUN_0093b6c0(void* a);                                // 0x0093b6c0
@@ -3432,7 +3436,6 @@ namespace SP {
 void  FUN_005a2370(void* a);                                // 0x005a2370
 }
 namespace SP {
-void* FUN_005f4e10(void* a, void* b, void* c);              // 0x005f4e10
 }
 namespace SP {
 void* FUN_00572790(void* a);                                // 0x00572790
@@ -3511,7 +3514,6 @@ static inline ColorStore* __cdecl PaletteTarget(void* obj)
 {
     return (ColorStore*)((int(__thiscall*)(void*, int))VTB(obj, 0xc))(obj, 0x3349c94);
 }
-void __cdecl FUN_00805fe0(void* out, int a);
 bool __cdecl FUN_00efc9c0();
 struct SwatchMgr_005f0ca0 { void* CreateSwatch(void*); }; // 0x005f0ca0
 SwatchMgr_005f0ca0* __cdecl FUN_00401020();
@@ -3558,7 +3560,6 @@ void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
 void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
-void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
 struct Fn005f22f0 {
     void fn(float);     // 0x005f22f0
 };
@@ -4237,7 +4238,7 @@ bool cSPPaletteSwatch_s005f_2780::IsMouseOutside()
 {
   if (HasCapture()) {
     RectT_s005f_2780 area;
-    GetWindowGlobalArea(&area, mDragWindow);
+    ComputeWindowScreenRect(&area, mDragWindow);
     if (!area.Contains(mActualViewportCenter))
       return true;
   }
@@ -4657,13 +4658,13 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::Init(Key_s005f_4310* key, void* a
       leftKey[0] = 0x1249ff0f;
       leftKey[1] = 0x2f7d0004;
       leftKey[2] = 0x100d976e;
-      mLeftText = FUN_00807880((float*)leftKey, 0.0f, 0.0f, mBaseWindow->GetParent());
+      mLeftText = CreateImageWindow((float*)leftKey, 0.0f, 0.0f, mBaseWindow->GetParent());
       if (mLeftText != 0) {
         uint32_t rightKey[3];
         rightKey[0] = 0x3cf13a01;
         rightKey[1] = 0x2f7d0004;
         rightKey[2] = 0x11c0bde;
-        mRightText = FUN_00807880((float*)rightKey, 0.0f, 0.0f, mBaseWindow->GetParent());
+        mRightText = CreateImageWindow((float*)rightKey, 0.0f, 0.0f, mBaseWindow->GetParent());
         if (mRightText != 0) {
           IWindow_s005f_4310* parent = mBaseWindow->GetParent();
           mLeftText->SetFlag(2, false);
@@ -5148,7 +5149,7 @@ void cSPSwatch_s005f_5f20::InitAdditionalModels()
 
   cMWModel_s005f_5f20** first = models->mpBegin;
   cMWModel_s005f_5f20** last = models->mpEnd;
-  cMWModel_s005f_5f20** res = (cMWModel_s005f_5f20**)FUN_005f4e10(last, last, first);
+  cMWModel_s005f_5f20** res = (cMWModel_s005f_5f20**)SP::copy_refs(last, last, first);
   ((ThisCallExterns*)models)->FUN_005f3680(res, models->mpEnd);
   models->mpEnd -= (uint32_t)(last - first);
 
@@ -5581,7 +5582,7 @@ bool Obj_ecdc70::FUN_00ecdc70()
 {
     if (((SwatchExt_005f3060*)this)->HasCapture_005f3060()) {
         Vec4_ecdc70 v;
-        FUN_00805fe0(&v, mSwatchWindowId);
+        ComputeWindowScreenRect(&v, mSwatchWindowId);
         if (mPosX > v.z) {
             if (FUN_00efc9c0())
                 return true;
@@ -5764,7 +5765,7 @@ bool __fastcall FUN_00ed1380(void* self)
     if (!((SwatchExt_005f3060*)self)->HasCapture_005f3060())
         return false;
     float bounds[2];
-    FUN_00805fe0(bounds, *(int*)((char*)self + 0x18c));
+    ComputeWindowScreenRect(bounds, *(int*)((char*)self + 0x18c));
     if ((*(float*)((char*)self + 0x84) <= bounds[1] && bounds[1] != *(float*)((char*)self + 0x84)) ||
         (*(float*)((char*)self + 0x88) <= bounds[0] && bounds[0] != *(float*)((char*)self + 0x88))) {
         if (FUN_00efc9c0() != 0)

@@ -48,6 +48,15 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+void InitWorld2(World*, unsigned int, Vec3 const*, Vec3 const*, Vec3 const*, Vec3 const*, Vec3 const*, float);  // 0x00af1610
+struct Block;
+struct Vec3;
+struct World;
+void InitWorld(World*, unsigned int, Vec3 const*, Vec3 const*, float, unsigned char, Block const*);  // 0x00af1570
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #pragma intrinsic(sqrt)
 
@@ -308,9 +317,7 @@ struct cSweepResult {
 // ---- items of slice s00af1910 end
 
 // ---- items of slice s00af1a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float* normalized_safe(float* out, const float* v);                    // 0x449c20
 extern char   FUN_004232c0(const float* a, const float* b);                   // 0x4232c0 Vector3Equal
-extern void   FUN_00436ce0(float* out, const float* v);                       // 0x436ce0 Vector3_Normalize
 extern float* FUN_00699800(float* out, const float* a, float r,
                            const float* b, const float* c);                   // 0x699800
 extern float       DAT_0167ae24, DAT_0167ae28, DAT_0167ae2c;
@@ -374,9 +381,6 @@ struct cPlanetModel {
     float __thiscall GetRadiusAt(const Vec3* p);               // 0xb7ef70
     Vec3* __thiscall ToSurface(Vec3* out, const Vec3* in);     // 0xb81630
 };
-cPlanetModel* SP_PlanetModel();  // 0xb3d350
-void __cdecl FUN_00af1610(void* a, cPlanetModel* pm, Vec3* p0, Vec3* p1, Vec3* p2, Vec3* p3, Vec3* p4, float f);
-void __cdecl FUN_00af1570(void* a, cPlanetModel* pm, Vec3* p0, Vec3* p1, float f, int z0, int z1);
 static __forceinline int CubeIndex(float x, float y, float z, int dim, int dimSq, float half) {
   float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
   int u, v, face;
@@ -478,7 +482,6 @@ struct cSPTransform_s00af_5b40 {
     void TransformPoint(Vec3* p);      // 0x0044d4f0 (thiscall, ret 4)
 };
 bool Vector3_NotEqual(const Vec3* a, const Vec3* b);                    // 0x0041dd30 (cdecl)
-Vec3* normalized_safe(Vec3* out, const Vec3* v);                        // 0x00449c20 (cdecl)
 float SegmentDistance(const Vec3* p, const Vec3* a, const Vec3* b);     // 0x00698b30 (cdecl, float in st0)
 void ClosestOnSegment(Vec3* out, const Vec3* p, const Vec3* a, const Vec3* b);  // 0x00698e00 (cdecl)
 bool PointInsidePolygon(const Vec3* verts, int count, const Vec3* p);  // 0x0069a050 (cdecl)
@@ -621,7 +624,6 @@ namespace SP {
 void* PlanetModel();                                  // 0x00b3d350 returns the global model
 }
 namespace SP {
-float* normalized_safe(float* out, const float* v);   // 0x00449c20
 }
 extern Vec3 gInvalidVec;                              // 0x0167ae24 sentinel vector
 typedef float (*CastFn_s00af_6bf0)(void* ctx, const float* origin, const float* dir, float maxDist, Hit_s00af_6bf0* hit);
@@ -660,7 +662,6 @@ struct Transform {
     void SetScale(float scale) { mScale = scale; mChangeCount++; }
     void SetOffset(const Vector3& offset) { mOffset = offset; mFlags |= 4; mChangeCount++; }
 };
-Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
 bool GetBoolProperty(IProps* props, uint32_t id, bool* out);  // 0x00407190 (cdecl)
 void  operator delete[](void* p);                            // 0x00F47380
@@ -735,7 +736,6 @@ struct cObjectManager {
     int GetObjectsInCapsule(const Vector3* start, const Vector3* end, float radius, ObjectList* out, int flags); // 0x00b7a4a0
     cCollisionMesh* GetCollisionMesh(cSpatialObject* obj);                                                       // 0x00b7c480
 };
-cObjectManager* ObjectManager();   // 0x00b3d3c0
 bool RaySphere(const Vector3* origin, const Vector3* dirScaled, float lenSq, const Vector3* center,
                float radius, float* t);                                          // 0x00af16f0
 bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vector3* pos, const Vector3* center,
@@ -844,7 +844,6 @@ struct cGameDataArray {
 struct cGameNounManager {
     cGameDataArray* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, void* f5);  // 0x00b21340
 };
-cGameNounManager* NounManager();                                            // 0x00b3d300
 void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0x00ac9310
 // ---- items of slice s00af7c60 end
 
@@ -1010,11 +1009,11 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
         local_v[1] = OF(0x2c) - param_1[1];
         local_v[2] = OF(0x30) - param_1[2];
         pfVar3 = (float*)((char*)p + 0x28);
-        pfVar8 = normalized_safe(local_6c, local_v);
+        pfVar8 = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)local_6c, (rw::math::fpu::Vector3Template<float, 0> const*)local_v);
         local_fc = pfVar8[0];
         local_f8 = pfVar8[1];
         local_f4 = pfVar8[2];
-        pfVar8 = normalized_safe(local_a8, pfVar3);
+        pfVar8 = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)local_a8, (rw::math::fpu::Vector3Template<float, 0> const*)pfVar3);
         local_v[0] = (pfVar8[2] * local_f8 - pfVar8[1] * local_f4) * param_4;
         local_v[1] = (pfVar8[0] * local_f4 - local_fc * pfVar8[2]) * param_4;
         local_v[2] = (local_fc * pfVar8[1] - pfVar8[0] * local_f8) * param_4;
@@ -1052,7 +1051,7 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
             local_v[0] = fVar19 - pfVar3[0];
             local_v[1] = local_d4 - OF(0x2c);
             local_v[2] = local_c0 - OF(0x30);
-            pfVar3 = normalized_safe(local_9c, local_v);
+            pfVar3 = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)local_9c, (rw::math::fpu::Vector3Template<float, 0> const*)local_v);
             fVar13 = pfVar3[1];
             fVar16 = pfVar3[2];
             param_3[0] = pfVar3[0] * param_5 + fVar19;
@@ -1064,7 +1063,7 @@ bool FUN_00af1a90(float* param_1, float* param_2, float* param_3, float param_4,
     }
     case 1: {
         pfVar3 = (float*)((char*)p + 0x28);
-        FUN_00436ce0(local_va, pfVar3);
+        Vector3_Normalize(local_va, pfVar3);
         local_e0 = local_va[0];
         local_dc = local_va[1];
         local_d8 = local_va[2];
@@ -1594,7 +1593,7 @@ bool FUN_00af3e50(const Vec3* origin, const Vec3* dir, float t0, float unused, f
 {
   if (1.52587890625e-05f > *tMax) return false;
   bool found = false;
-  cPlanetModel* pm = SP_PlanetModel();
+  cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
   float water = pm->GetWaterHeight();
   TerrainMap* map = pm->mpISphere->GetMap();
   uint16_t* heights = map->height->data;
@@ -1697,7 +1696,7 @@ bool FUN_00af3e50(const Vec3* origin, const Vec3* dir, float t0, float unused, f
         Vec3 tmp;
         pr.start = *pm->ToSurface(&tmp, &pp);
       }
-      FUN_00af1610(ctx, pm, &out, &out, &probe[1].start, &probe[0].start, &probe[2].start, t0);
+      InitWorld2(ctx, pm, &out, &out, &probe[1].start, &probe[0].start, &probe[2].start, t0);
       return found;
     }
     t = t + cellLen;
@@ -1711,7 +1710,7 @@ bool FUN_00af4870(const Vec3* origin, const Vec3* dir, float t0, float step, voi
 {
   if (1.52587890625e-05f > *tMax) return false;
   bool found = false;
-  cPlanetModel* pm = SP_PlanetModel();
+  cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
   float water = pm->GetWaterHeight();
   TerrainMap* map = pm->mpISphere->GetMap();
   uint16_t* heights = map->height->data;
@@ -1748,7 +1747,7 @@ bool FUN_00af4870(const Vec3* origin, const Vec3* dir, float t0, float step, voi
       mid.x = origin->x + dir->x * (hs + t);
       mid.y = origin->y + dir->y * (hs + t);
       mid.z = origin->z + dir->z * (hs + t);
-      FUN_00af1570(ctx, pm, &mid, &mid, hs, 0, 0);
+      InitWorld(ctx, pm, &mid, &mid, hs, 0, 0);
       *tMax = t;
       return found;
     }
@@ -2085,7 +2084,7 @@ bool ProbeShape(Shape* s, const Vec3* q, Vec3* p, bool push, char* moved, float 
                 d.x = p->x - s->center.x;
                 d.y = p->y - s->center.y;
                 d.z = p->z - s->center.z;
-                normalized_safe(&n, &d);
+                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
                 float k = s->radius + margin;
                 p->x = s->center.x + n.x * k;
                 p->y = s->center.y + n.y * k;
@@ -2096,7 +2095,7 @@ bool ProbeShape(Shape* s, const Vec3* q, Vec3* p, bool push, char* moved, float 
                 d.x = q->x - s->center.x;
                 d.y = q->y - s->center.y;
                 d.z = q->z - s->center.z;
-                normalized_safe(&n, &d);
+                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
                 float k = s->radius + margin;
                 p->x = s->center.x + n.x * k;
                 p->y = s->center.y + n.y * k;
@@ -2161,7 +2160,7 @@ bool ProbeShape(Shape* s, const Vec3* q, Vec3* p, bool push, char* moved, float 
                 dir.y = c.y - w.y;
                 dir.z = c.z - w.z;
             }
-            dir = *normalized_safe(&nrm, &dir);
+            dir = *SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nrm, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
             float k = s->radius + margin;
             p->x = dir.x * k + c.x;
             p->y = dir.y * k + c.y;
@@ -2507,7 +2506,7 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
                         if (IsInvalid(negHits[0].normal)) {
                             adj = -(((initDir[2] * nd.z + initDir[1] * nd.y) + initDir[0] * nd.x) * l);
                         } else {
-                            float* nn = SP::normalized_safe(tmp, &negHits[0].normal.x);
+                            float* nn = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)tmp, (rw::math::fpu::Vector3Template<float, 0> const*)(&negHits[0].normal.x));
                             adj = ((nn[2] * nd.z + nn[1] * nd.y) + nn[0] * nd.x) * (l + 1.0f);
                         }
                         bestNeg = adj + bestNeg;
@@ -2527,7 +2526,7 @@ int TracePlanetPath(void* ctx, const float* initDir, float p3, CastFn_s00af_6bf0
                         if (IsInvalid(posHits[0].normal)) {
                             adj = -(((initDir[2] * nd.z + initDir[1] * nd.y) + initDir[0] * nd.x) * l);
                         } else {
-                            float* nn = SP::normalized_safe(tmp, &posHits[0].normal.x);
+                            float* nn = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)tmp, (rw::math::fpu::Vector3Template<float, 0> const*)(&posHits[0].normal.x));
                             adj = ((nn[2] * nd.z + nn[1] * nd.y) + nn[0] * nd.x) * (l + 1.0f);
                         }
                         bestPos = adj + bestPos;
@@ -2675,7 +2674,7 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
         return false;
 
     bool bHit = false;
-    cObjectManager* mgr = ObjectManager();
+    cObjectManager* mgr = (cObjectManager*)SP::ObstacleManager();
     cSweepResult_s00af_7c60 hit;
 
     float ox = pos->x, oy = pos->y, oz = pos->z;
@@ -2763,7 +2762,7 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
                 Transform xf(*obj->GetTransform());
                 xf.SetScale(1.0f);
                 Vector3 tmp;
-                Vector3* n = normalized_safe(&tmp, &obj->mCenter);
+                Vector3* n = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&tmp, (rw::math::fpu::Vector3Template<float, 0> const*)&obj->mCenter);
                 Vector3 center;
                 center.y = n->y * originLen;
                 center.x = n->x * originLen;
@@ -2794,7 +2793,7 @@ bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSwe
         return false;
 
     bool bHit = false;
-    cGameNounManager* mgr = NounManager();
+    cGameNounManager* mgr = (cGameNounManager*)SP::NounManager();
     cGameDataArray* vec = mgr->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
                                                 (void*)0x00acdff0, (void*)0x00b1e500,
                                                 (void*)0x018c43e8);

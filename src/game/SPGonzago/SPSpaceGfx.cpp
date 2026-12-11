@@ -22,6 +22,9 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct cSPVector3;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
 void NoOp();  // 0x00c2e4e0
 namespace SP { class cSPSpaceGfx; }
 namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
@@ -223,7 +226,6 @@ public:
 };
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
-cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
@@ -782,9 +784,7 @@ struct AppT {
 struct PhysWorld {
   void Init(bool b);                      // 0x007c4dd0 cSPEditorPhysicsWorld::Init
 };
-PropertyManagerT* PropertyManager();      // 0x0067de30
 World* NewWorld();                        // 0x006eea10
-void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
 extern PhysWorld g_PhysWorldA;            // 0x015b7844
 extern PhysWorld g_PhysWorldB;            // 0x015b79b8
 extern PhysWorld g_PhysWorldC;            // 0x015b7b2c
@@ -932,7 +932,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
     return;
   mInitedForGame = true;
 
-  PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
+  SP::PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
   InitSub();
   g_PhysWorldA.Init(false);
   g_PhysWorldB.Init(false);
@@ -1036,7 +1036,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
     if (mProps && mProps->GetProperty(0x68c45d1, &prop) && prop->type == 10)
       mTravelLineValue = *prop->GetUInt();
   }
-  GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
+  SP::GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
   SP::ModelManager();
 }
 
@@ -1491,17 +1491,17 @@ void cSPSpaceGfx::ShutdownForGame()
     ((cEffectFull*)mpSolarBackgroundRenderer)->_v0cStop(2);
     ((cEffectFull*)mpMoneyEffectPlanet)->_v0cStop(2);
 
-    EffectsManagerPtr()->ReleaseEffect(0x17f40c9);
+    SP::EffectsManager()->ReleaseEffect(0x17f40c9);
     if (mpGalaxyEffectsWorld != 0) { void* p = mpGalaxyEffectsWorld; mpGalaxyEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x17f40c7);
+    SP::EffectsManager()->ReleaseEffect(0x17f40c7);
     if (mpTrailEffectsWorld != 0) { void* p = mpTrailEffectsWorld; mpTrailEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x17f40c8);
+    SP::EffectsManager()->ReleaseEffect(0x17f40c8);
     if (mpPtolemaicEffectsWorld != 0) { void* p = mpPtolemaicEffectsWorld; mpPtolemaicEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x26f8fcb);
+    SP::EffectsManager()->ReleaseEffect(0x26f8fcb);
     if (mpPtolemaicEffectsRenderer != 0) { void* p = mpPtolemaicEffectsRenderer; mpPtolemaicEffectsRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x284e479);
+    SP::EffectsManager()->ReleaseEffect(0x284e479);
     if (mpSolarBackgroundRenderer != 0) { void* p = mpSolarBackgroundRenderer; mpSolarBackgroundRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x67247e6);
+    SP::EffectsManager()->ReleaseEffect(0x67247e6);
     if (mpMoneyEffectPlanet != 0) { void* p = mpMoneyEffectPlanet; mpMoneyEffectPlanet = 0; ((cEffectByName*)p)->_v04release(); }
 
     if (mpSolarBackgroundEffectsWorld != 0) {

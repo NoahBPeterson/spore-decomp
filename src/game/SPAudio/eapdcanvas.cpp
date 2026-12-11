@@ -5,6 +5,13 @@
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_object* pd_checkobject(EA::Audio::Eapd::t_class**); } } }  // 0x00a4a1c0
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void* FUN_00a4a100(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_outlet**, int); } } }  // 0x00a4a100
+namespace EA { namespace Audio { namespace Eapd { int obj_noutlets(EA::Audio::Eapd::t_object*); } } }  // 0x00a4a0b0
+namespace EA { namespace Audio { namespace Eapd { int obj_ninlets(EA::Audio::Eapd::t_object*); } } }  // 0x00a4a0d0
+int atom_getint_at(int, int, Atom*);  // 0x00a46920
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outconnect; } } }
@@ -207,17 +214,12 @@ t_glist* pd_findbyclass_u(uint32_t a, uint32_t b, uint32_t c);              // 0
 void     sys_gui(const char* cmd);                                          // 0x00c2e4e0
 t_symbol* gensym(t_symbol* out, const char* s);                             // 0x00a675f0
 t_glist* glist_getcanvas(t_glist* g);                                       // 0x00a4d410
-t_gobj*  pd_checkobject(t_gobj* o);                                         // 0x00a4a1c0
 void     pd_pushsym(void* x, ...);                                          // 0x00a49490
 void     pd_popsym(void* x, ...);                                           // 0x00a49500
 void     canvas_setgraph(t_glist* g, int n);                                // 0x00a4ca40
 void*    guiconnect_new(void* sel_a, void* sel_b, void* target);            // 0x00a4e6c0
 void*    binbuf_new();                                                      // 0x00a46c20
 void*    getbytes(int n, const char* tag);                                  // 0x00a49610
-int      atom_getint_at(int i, int n, t_atom* a);                           // 0x00a46920
-int      obj_noutlets(t_gobj* o);                                           // 0x00a4a0b0
-int      obj_ninlets(t_gobj* o);                                            // 0x00a4a0d0
-void*    obj_outlet_connections(t_gobj* o, void* out, int n);               // 0x00a4a100
 void     gobj_getrect(t_gobj* o, t_glist* g, int* x1, int* y1, int* x2, int* y2); // 0x00a4c630
 void     binbuf_realizedollsym(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int n, void* out); // 0x00a477a0
 void     canvas_loadbang(t_glist* g);                                       // 0x00a4a660
@@ -406,14 +408,14 @@ void* linetraverser_next(t_linetraverser* t)
                 for (;;) {
                     t_gobj* o = t->tr_obj == 0 ? t->tr_canvas->gl_list : t->tr_obj->g_next;
                     while (o != 0) {
-                        t_gobj* c = pd_checkobject(o);
+                        t_gobj* c = EA::Audio::Eapd::pd_checkobject(o);
                         if (c != 0) { o = c; break; }
                         o = o->g_next;
                     }
                     if (o == 0)
                         return 0;
                     t->tr_obj = (t_object*)o;
-                    t->tr_nout = obj_noutlets(o);
+                    t->tr_nout = EA::Audio::Eapd::obj_noutlets(o);
                     t->tr_walked = 0;
                     if ((t->tr_canvas->gl_flags & 8) == 0 &&
                         (glist_getcanvas(t->tr_canvas)->gl_flags & 2) != 0) {
@@ -427,7 +429,7 @@ void* linetraverser_next(t_linetraverser* t)
                 }
             }
             t->tr_walked = t->tr_walked + 1;
-            conn = obj_outlet_connections(t->tr_obj, &t->tr_oc2, t->tr_walked - 1);
+            conn = EA::Audio::Eapd::FUN_00a4a100(t->tr_obj, &t->tr_oc2, t->tr_walked - 1);
             t->tr_outno = t->tr_walked - 1;
             if (conn != 0)
                 break;
@@ -436,7 +438,7 @@ void* linetraverser_next(t_linetraverser* t)
     }
     void* oc = EA::Audio::Eapd::FUN_00a4a130((EA::Audio::Eapd::t_outconnect*)conn, (EA::Audio::Eapd::t_object**)&t->tr_oc, (EA::Audio::Eapd::t_inlet**)&t->tr_connected, (int*)&t->tr_nin);
     t->tr_connline = oc;
-    t->tr_inno = obj_ninlets((t_gobj*)t->tr_oc);
+    t->tr_inno = EA::Audio::Eapd::obj_ninlets((t_gobj*)t->tr_oc);
     if ((t->tr_canvas->gl_flags & 8) == 0 &&
         (glist_getcanvas(t->tr_canvas)->gl_flags & 2) != 0) {
         int d1 = t->tr_nin == 1 ? 1 : t->tr_nin - 1;

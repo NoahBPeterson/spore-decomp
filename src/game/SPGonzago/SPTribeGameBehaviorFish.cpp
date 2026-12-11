@@ -30,6 +30,8 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cRandomGlobal;
+float FUN_00c420f0(cRandomGlobal*, float, float);  // 0x00c420f0
 struct cAgentOrder;
 struct cCombatantSlot;
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -454,7 +456,6 @@ struct S00b81630 { void __thiscall FUN_00b81630(void* a, void* b); };           
 int   HotSpotGetClosest(void* pos, float radius);                              // 0x00c8f040 (cdecl)
 void* FUN_00c94430_out(int a, int* out);                                       // 0x00c94430
 void* FUN_00c94430_val(int a, int v);                                          // 0x00c94430
-float FUN_00c420f0(void* a, float b, float c);                                 // 0x00c420f0
 struct RLC {
     u32 __thiscall RandomUint32Uniform(int n);          // 0x00a68fb0
 };

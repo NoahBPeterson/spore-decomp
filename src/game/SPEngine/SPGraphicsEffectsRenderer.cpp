@@ -31,6 +31,9 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
+void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
+int f6d0(int, int, int);  // 0x006ec6d0
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
     unsigned int GetVertexBuffer(unsigned int, unsigned int*, unsigned int*);  // 0x007a47c0
@@ -104,10 +107,8 @@ typedef void(__thiscall* VirtualFn3)(void*, int, int, int);
 // ---- items of slice s006e7110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* SP_GraphicsSystem();                 // 0x0067dd40
 extern "C" void* FUN_0067ddf0();                 // 0x0067ddf0
-extern "C" void* FUN_0067dda0();                 // 0x0067dda0
 extern "C" int   rw_VertexDescriptor_AreEqual(int, int);
 extern "C" void  SP_SetShaderData(void*);            // 0x00777b50 SP::SetShaderData
-extern "C" void  SP_SetShaderDataParam(int, int, int);    // 0x00777ae0 shader
 extern "C" void  __fastcall ShaderDataState_Push(void*, int); // 0x007789d0 ShaderDataState_Push (thiscall)
 extern "C" void  FUN_007611a0(int);              // 0x007611a0
 extern "C" void  __fastcall FUN_011f9710(void*, int); // 0x011f9710 (thiscall)
@@ -782,7 +783,6 @@ struct cEffectsModel2 {
 };
 extern "C" cEffectsModel2* CreateTestModel();
 extern "C" rw::graphics::VertexDescriptor* RW_GetVertexDescriptor(const char* s);
-extern "C" VertexBuffer* RW_CreateVertexBuffer(void* p, int a, int b, int c);
 struct Dispatch3 { void* p0; void* p1; void* p2; };   // 0xc
 struct cEffectsModelR {
     void** mpVtable;      // +0x00
@@ -920,7 +920,6 @@ struct SubObj {  // 0x24c/0x250/0x254 members
     void Cleanup();  // 0x007c3ba0
     void Dtor();     // 0x007c4000
 };
-extern IFlagSink* __cdecl GetFlagSink();             // 0x0067dd50
 struct P8 { int a, b; };
 struct V8 {
     P8* mpBegin;
@@ -1072,7 +1071,6 @@ virtual void v18();
 virtual void v19();
     virtual void SetTarget(void* t);  // +0x50
 };
-extern IStateSink* __cdecl GetStateSink();  // 0x0067ddc0
 struct Prop {
     char mReserved[0x10];
     unsigned char flags;
@@ -1343,7 +1341,6 @@ struct Elt {
 };
 Elt* __cdecl EltCopyBackward(Elt* first, Elt* last, Elt* dstEnd);  // 0x006ed890
 Elt* __cdecl EltUninitCopy(Elt* first, Elt* last, Elt* dst);       // 0x006ecd40
-void __cdecl EltDestroyRange(Elt* first, Elt* last, Elt* dst);     // 0x006ec6d0
 struct EltVector {
     Elt* mpBegin;
     Elt* mpEnd;
@@ -2648,8 +2645,8 @@ void Host3::Method7110(int arg)
         FUN_007611a0(*(int*)*(void**)((uint8_t*)m + 0x24));
         SP_SetShaderData(st);
         EmbeddedState_Dispatch(st);
-        SP_SetShaderDataParam(3, 0, 0);
-        SP_SetShaderDataParam(4, 0, 0);
+        FUN_00777ae0(3, 0, 0);
+        FUN_00777ae0(4, 0, 0);
         void* sh = *(void**)((uint8_t*)*(void**)it + 8);
         g_16f85a8 = *(uint32_t*)((uint8_t*)sh + 0x14);
         int vd = *(int*)*(void**)((uint8_t*)*(void**)it + 0x24);
@@ -2772,7 +2769,7 @@ char Host3::Method7450(unsigned char flags)
     }
 
     TextRenderer_Init(m204);
-    m258 = FUN_0067dda0();
+    m258 = SP::GraphicsSystem();
     m25c = SP_GraphicsSystem();
 
     void* mm = (IMatMgr*)SP::MaterialManager();
@@ -2978,7 +2975,7 @@ void Host3::Method7b50(void* arg)
     if (a->m60 != 0)
         ShaderDataState_Push(a->m60, 0);
     if (a->m64 != 0)
-        SP_SetShaderDataParam(0x219, *(int*)a->m64, 0);
+        FUN_00777ae0(0x219, *(int*)a->m64, 0);
     if (m158 != 0) {
         uint32_t v = (uint32_t)(unsigned)a->m68;
         if (v != 0) {
@@ -2987,7 +2984,7 @@ void Host3::Method7b50(void* arg)
             tmp[0] = (a->m38 + a->m2c) * k;
             tmp[1] = (a->m3c + a->m30) * k;
             tmp[2] = (a->m40 + a->m34) * k;
-            SP_SetShaderDataParam(0x226, (int)tmp, 1);
+            FUN_00777ae0(0x226, (int)tmp, 1);
         }
     }
     a->m00->v0(&m08);
@@ -6034,7 +6031,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, int ctx,
                     if (*(void**)(rec + 0x58) != 0)
                         ShaderDataState_Push(*(void**)(rec + 0x58), 0);
                     if (*(void**)(rec + 0x5c) != 0)
-                        SP_SetShaderDataParam(0x219, *(int*)*(void**)(rec + 0x5c), 0);
+                        FUN_00777ae0(0x219, *(int*)*(void**)(rec + 0x5c), 0);
 
                     FUN_005291f0(outMat, 2);
 
@@ -6162,7 +6159,7 @@ bool cEffectsRendererSystem::Init() {
         }
     }
     mInstancingVDesc = RW_GetVertexDescriptor("T0FT4FT4FT4FT4B");
-    mInstancingVB = RW_CreateVertexBuffer(mInstancingVDesc, 0x9c4, 9, 0);
+    mInstancingVB = FUN_00762b70(mInstancingVDesc, 0x9c4, 9, 0);
     mInstancingMesh = (rw::graphics::Mesh*)CreateMesh(3);
     Mesh_SetFlags(mInstancingMesh, 0);
     Mesh_SetVB(mInstancingMesh, 1, mInstancingVB);
@@ -6507,7 +6504,7 @@ bool Effects890::Shutdown()
     m1b0 = 0;
     m1b4 = 0;
     if (m369) {
-        IFlagSink* s = GetFlagSink();
+        IFlagSink* s = SP::Renderer();
         s->SetFlag(0x12);
         s->SetFlag(3);
         s->SetFlag(0x20);
@@ -6596,7 +6593,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
 {
     if (m1e0)
         m1e0->SetView(*(int*)pr);
-    GetStateSink()->SetTarget(m1e0);
+    SP::TextureManager()->SetTarget(m1e0);
     unsigned skip = flags & 0x10000;
     if (skip == 0) {
         g_samplerA |= 0x20;
@@ -6854,12 +6851,12 @@ void EltVector::Insert(Elt* pos, const Elt* val)
                                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
                            : 0;
     Elt* newEnd = EltUninitCopy(mpBegin, pos, newMem);
-    EltDestroyRange(mpBegin, pos, newMem);
+    f6d0(mpBegin, pos, newMem);
     if (newEnd)
         new (newEnd) Elt(*val);
     Elt* e = mpEnd;
     Elt* tail = EltUninitCopy(pos, e, newEnd + 1);
-    EltDestroyRange(pos, e, newEnd + 1);
+    f6d0(pos, e, newEnd + 1);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
         operator delete[](mpBegin);
     mpCapacity = newMem + newCap;

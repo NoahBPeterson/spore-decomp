@@ -13,6 +13,7 @@
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
 #include "SP/EditorBaseHelpers.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
@@ -29,7 +30,6 @@ typedef unsigned int   u32;
 struct AudioSystem;    // EA::Audio::System (vtable)
 struct EapdSystem;     // EA::Audio::Eapd::ISystem
 struct SASystem;       // SP::Audio::cSystem
-AudioSystem* GetSystemAT();                 // 0x00a206f0
 EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
 SASystem*    SPGetSystem();                 // 0x00a421f0
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
@@ -65,7 +65,7 @@ void SoundEffect::Stop(int a)
         if (((*(u32*)((char*)m0c + 8) >> 3) & 1) && m20)
             PostSoundMessage(m20, a == 1);
         u32 h = m20;
-        AudioSystem* s = GetSystemAT();
+        AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
         if (s)
             ((void (__thiscall*)(void*, u32))((*(void***)s)[0x2c / 4]))(s, h);
         m20 = 0;
@@ -134,7 +134,6 @@ void* __cdecl GetSingletonPtr();          // 0xa67c60 EA::Audio::Eapd::ISystem::
 char* __cdecl FUN_00a37ae0();             // 0xa37ae0
 void* __cdecl FUN_005727e0();             // 0x5727e0
 void* __cdecl SPGetSystem_s00a3_7dd0();              // 0xa421f0 SP::Audio::SPGetSystem
-void* __cdecl GetSystemAT_s00a3_7dd0();              // 0xa206f0 EA::Audio::GetSystemAT
 struct EAPDLoad { bool Load(); };                          // 0xa37cc0 cEmitterEAPD::Load
 struct SysA { void Do439b0(); };                           // 0xa439b0
 struct SysB { void Do466b0(void* c, void* p); };           // 0xa466b0
@@ -151,7 +150,7 @@ bool EmitterSub::Start(int, int)
             ((void (__thiscall*)(void*, u32, int))((*(void***)e)[0x30 / 4]))(
                 e, mKey18, mPaused);
         }
-        AudioSystem* s = GetSystemAT();
+        AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
         if (s) {
             cEmitterEAPD* o = Outer();
             ((void (__thiscall*)(void*, void*))((*(void***)s)[0x70 / 4]))(s, o);
@@ -186,7 +185,7 @@ void cEmitterEAPD::Tick(int, int)
     if (f & 0x80) {
         if (f & 2) {
             mFlags = f & 0xfffffffd;
-            AudioSystem* s = GetSystemAT();
+            AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
             if (s)
                 ((void (__thiscall*)(void*, void*))((*(void***)s)[0x74 / 4]))(s, this);
         }
@@ -196,7 +195,7 @@ void cEmitterEAPD::Tick(int, int)
     EapdSystem* e = EapdGetSingletonPtr();
     if (e) {
         if (!((bool (__thiscall*)(void*, u32))((*(void***)e)[0x2c / 4]))(e, mhInstance)) {
-            AudioSystem* s = GetSystemAT();
+            AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
             ((void (__thiscall*)(void*, u32, u32, int, int, int))((*(void***)s)[0x128 / 4]))(
                 s, 0x3a0fd6e, mId, 0, 0, 0);
             void* sub = (char*)this + 4;
@@ -237,7 +236,7 @@ bool EmitterSub::SetProperty(int key, float value, int extra)
         return true;
     if (key == 0xf616b72 || key == 0x3593710)
         return false;
-    AudioSystem* s = GetSystemAT();
+    AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
     return ((bool (__thiscall*)(void*, u32, int, float, int))((*(void***)s)[0xac / 4]))(
         s, mGroupId, key, value, extra);
 }
@@ -261,7 +260,7 @@ bool EmitterSub::SetPropertyEx(int a, int b, int c)
     if (e != 0) {
         if (!((bool (__thiscall*)(void*, u32, int, int))((*(void***)e)[0x34 / 4]))(
                 e, mKey18, a, b)) {
-            AudioSystem* s = GetSystemAT();
+            AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
             ((bool (__thiscall*)(void*, u32, int, int, int))((*(void***)s)[0xa8 / 4]))(
                 s, mGroupId, a, b, c);
         }
@@ -306,7 +305,7 @@ cEmitterEAPD::~cEmitterEAPD()
 bool cEmitterEAPD::Load()
 {
     void* local = 0;
-    AudioSystem* s = GetSystemAT();
+    AudioSystem* s = (AudioSystem*)EA::Audio::GetSystemAT();
     if (local) {
         void* t = local;
         local = 0;
@@ -394,7 +393,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
     void* edi = *(void**)((char*)s4 + 0x15bc80);
     *(void**)(esi + 0x24) = esi - 4;
 
-    void* at = GetSystemAT_s00a3_7dd0();
+    void* at = EA::Audio::GetSystemAT();
     void* p = *(void**)(esi + 0x24);
     ((void(__thiscall*)(void*, void*))VFN(at, 0x120))(at, p);
 

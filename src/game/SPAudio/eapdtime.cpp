@@ -2,6 +2,9 @@
 // Object file: SPAudio/eapdtime.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* inlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_class**, EA::Audio::Eapd::t_symbol, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49740
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -158,7 +161,6 @@ void      clock_free(t_clock* c);                                              /
 t_outlet* outlet_new(t_object* owner, t_symbol name);                          // 0x00a49d30
 void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
 void      outlet_symbol(t_outlet* o, t_symbol s);                              // 0x00a49df0
-t_inlet*  inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b);      // 0x00a49740
 t_inlet*  floatinlet_new(t_object* owner, float* dest);                        // 0x00a49a00
 t_inlet*  symbolinlet_new(t_object* owner, t_symbol* dest);                    // 0x00a49ab0
 
@@ -228,7 +230,7 @@ void* delay_new(float f)
         outlet_new(&x->x_obj, *s);
         t_symbol* s2 = gensym(&sym, "ft1");
         t_symbol* s3 = gensym(&sym2, "float");
-        inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
+        EA::Audio::Eapd::inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
     }
     if (x) {
         float t = f;
@@ -469,7 +471,7 @@ void* line_new(float f0, float f1)
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "ft1");
         t_symbol* s2 = gensym(&sym2, "float");
-        inlet_new(&x->x_obj, &x->x_obj, *s2, *s);
+        EA::Audio::Eapd::inlet_new(&x->x_obj, &x->x_obj, *s2, *s);
         floatinlet_new(&x->x_obj, &x->x_grain);
     }
     return x;
@@ -538,7 +540,7 @@ void* timer_new()
         outlet_new(&x->x_obj, *s);
         t_symbol* s2 = gensym(&sym, "bang2");
         t_symbol* s3 = gensym(&sym2, "bang");
-        inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
+        EA::Audio::Eapd::inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
     }
     return x;
 }

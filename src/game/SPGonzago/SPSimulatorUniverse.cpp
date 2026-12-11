@@ -27,6 +27,13 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
+void* FUN_01021370();  // 0x01021370
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+struct SimCivObject_c7;
+int SimCivObject_CountBuildings(SimCivObject_c7*);  // 0x00c702f0
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -219,9 +226,6 @@ struct cSpaceGame_s0100_d0d0 {
     uint8_t pad00[0x30];
     cCivEntryList* mp30;        // +0x30
 };
-cSpaceGame_s0100_d0d0* __cdecl SpaceGameGet_s0100_d0d0();                 // 0x01002bd0
-void* __cdecl GetPlayerHomePlanet();                // 0x01021370
-int   __cdecl GetCivValue(cCivData* pCiv);          // 0x00c702f0
 void* __cdecl FUN_01021300_s0100_d0d0();                       // 0x01021300
 bool  __cdecl EA_IO_WriteUint32(cStreamObj* pStream, const uint32_t* value, int count, int flags); // 0x0093aa70
 extern cSimUniverseStore* gpSimUniverse;    // 0x016dc798
@@ -255,8 +259,6 @@ struct PropListPtr {
     cPropertyList* mpObject;
 };
 extern RandomLinearCongruential g_random;                     // 0x01601760
-void* SpaceGameGet();                                         // 0x01002bd0
-int __stdcall GetPlayerHomePlanet(int arg);                   // 0x01021370
 struct cGameNounManager {
     void* GetAvatar();                                        // 0x00b1fdb0
     float* GetCities();                                       // 0x005c65e0
@@ -277,7 +279,6 @@ struct cPlayerEmpire {
     int mEmpireId;                                            // +0x84
 };
 cPlayerEmpire* FUN_01021300();                                // 0x01021300
-void GetPropertyInt(cPropertyList* list, uint32_t id, int* out);   // 0x0040cf10
 struct cSPMission {
     void Init(int);                                           // 0x00c5b370
     void SetEmpire(int);                                      // 0x00c5b390
@@ -287,7 +288,6 @@ struct IMission;
 struct cSPMissionManager {
     IMission* CreateMissionFromID(unsigned id, int source, void* empire, int flag);   // 0x00fec590
 };
-void* GetMissionManager();                                    // 0x00feb9f0
 struct SimUniverseBase {
     virtual void vf0();
     virtual void vf1();
@@ -636,7 +636,6 @@ cStarManager_s0101_37b0* __cdecl StarManager();                   // 0x00b3d2a0
 void  __cdecl FUN_010129c0(U32Vec* out);               // 0x010129c0
 void  __cdecl FUN_0100d960();                          // the shock comparator
 void* __cdecl FUN_0107bcb0();                          // 0x0107bcb0
-u32   __cdecl FUN_00c702f0(u32 planet);                // 0x00c702f0
 void  __cdecl FUN_01024df0(u32* first, u32* last, void* cmp);   // 0x01024df0
 void  __cdecl FUN_00829110(U32Vec* out, u32* a, u32* b, u32* c, void* d);
 void  __cdecl FUN_010144c0(void* self, cStarRefVec* refs);       // 0x010144c0
@@ -906,15 +905,15 @@ void* DestroyTimerRange(void* first, void* last, void* dest)
 int SumOfOtherCivValues()
 {
     int total = 0;
-    cCivEntryList* pList = SpaceGameGet_s0100_d0d0()->mp30;
+    cCivEntryList* pList = ((cSpaceGame_s0100_d0d0*)SP::SpaceGameGet())->mp30;
     int count = (int)(pList->mp30 - pList->mp2c);
-    cCivData* pHome = (cCivData*)GetPlayerHomePlanet();
+    cCivData* pHome = (cCivData*)FUN_01021370();
     if (count <= 0)
         return 0;
     for (int i = 0; i < count; ++i) {
         cCivData* pCiv = pList->mp2c[i];
         if (pCiv != pHome)
-            total += GetCivValue(pCiv);
+            total += SimCivObject_CountBuildings((SimCivObject_c7*)pCiv);
     }
     return total;
 }
@@ -1039,7 +1038,7 @@ float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
             secs = *p->GetFloat();
         if ((double)mTimeSinceLastRaidMSec > (double)secs * 1000.0) {
             int threshold = 0;
-            GetPropertyInt(gSimUniverse->mTuning.mpObject, 0x31e94b9, &threshold);
+            SP::GetFloatProperty(gSimUniverse->mTuning.mpObject, 0x31e94b9, &threshold);
             return ProbabilityFromRatio((float)((double)mTimeSinceLastRaidMSec * 0.001f), threshold);
         }
     }
@@ -1049,7 +1048,7 @@ float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
 // @ 0x0100e3c0
 int PirateRaidAllyEvent::TryCreateMission(IMission* pMission, int param)
 {
-    char* p = (char*)SpaceGameGet();
+    char* p = (char*)SP::SpaceGameGet();
     IntVector* list = &(*(SpaceGameData**)(p + 0x30))->mList;
     if ((list->mpEnd - list->mpBegin) != 0 && list->mpBegin != list->mpEnd) {
         int v = list->mpBegin[g_random.RandomUint32Uniform(list->mpEnd - list->mpBegin)];
@@ -1066,7 +1065,7 @@ int PirateRaidAllyEvent::TryCreateMission(IMission* pMission, int param)
 float GenericDisaster::GetEventFrequency(unsigned __int64 deltaMs)
 {
     float secs = 0.0f;
-    char* pGame = (char*)SpaceGameGet();
+    char* pGame = (char*)SP::SpaceGameGet();
     char* pData = *(char**)(pGame + 0x30);
     int count = (*(int*)(pData + 0x30) - *(int*)(pData + 0x2c)) >> 2;
     if (count < 1)
@@ -1106,12 +1105,12 @@ float ArtifactEvent::GetEventFrequency(unsigned __int64 deltaMs)
 int BiosphereCollapseEvent::TryCreateMission(IPlanetMission* pMission, int param)
 {
     mTimeSinceLastEvent = 0.0f;
-    char* p = (char*)SpaceGameGet();
+    char* p = (char*)SP::SpaceGameGet();
     char* u = *(char**)(p + 0x30);
     if ((unsigned)((*(int*)(u + 0x30) - *(int*)(u + 0x2c)) >> 2) <= 1 &&
         *(int*)(u + 0x18) == *(int*)(u + 0x1c))
         return 0;
-    return pMission->Create(GetPlayerHomePlanet(param));
+    return pMission->Create(FUN_01021370(param));
 }
 
 // @ 0x0100e6e0
@@ -1149,7 +1148,7 @@ bool cSimulatorUniverse::FindEmbassyEntry(cStarRecordRef* pRef, char* pUniverse)
 // @ 0x0100e780
 bool cSimulatorUniverse::RemoveRaid(int param1, int pNoun, int pEmpire)
 {
-    void* mgr = GetMissionManager();
+    void* mgr = SP::GetMissionManager();
     if (!mgr)
         return false;
     if (pNoun) {
@@ -1328,15 +1327,15 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
         secs = *p->GetFloat();
     if ((double)mTimeSinceLastRaidMSec <= (double)secs * 1000.0)
         return 0.0f;
-    char* pGame = (char*)SpaceGameGet();
+    char* pGame = (char*)SP::SpaceGameGet();
     char* pData = *(char**)(pGame + 0x30);
     float averageSeconds = (float)((*(int*)(pData + 0x30) - *(int*)(pData + 0x2c)) >> 2);
     if (gSimUniverse->mTuning.mpObject &&
         gSimUniverse->mTuning.mpObject->GetProperty(0x31e7620, &p) && p->mType == 13)
         secs = *p->GetFloat();
-    SpaceGame* pSpaceGame = (SpaceGame*)SpaceGameGet();
+    SpaceGame* pSpaceGame = (SpaceGame*)SP::SpaceGameGet();
     if (pSpaceGame->mFlags & 0x200)
-        secs *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9);
+        secs *= ((SpaceGame*)SP::SpaceGameGet())->GetRaidSpeedFactor(9);
     float radius = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
     if (0.0f < averageSeconds) {
         averageSeconds = radius / averageSeconds;
@@ -1821,7 +1820,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
   cEmpire* player = GetPlayerEmpire();
   u32 homePlanet = player->GetHomePlanet();
 
-  cStarTable* stars = ((cSpaceGame*)SpaceGameGet())->mpStars_30;
+  cStarTable* stars = ((cSpaceGame*)SP::SpaceGameGet())->mpStars_30;
   U32Vec tmp;
   tmp.mpBegin = 0;
   tmp.mpEnd = 0;
@@ -1848,7 +1847,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
     if (tmp.mpBegin[i] == homePlanet) {
       cGameData* gd = (cGameData*)FUN_0107bcb0();
       u32 owner = gd->GetGameDataOwner();
-      if (owner <= FUN_00c702f0(homePlanet))
+      if (owner <= SimCivObject_CountBuildings(homePlanet))
         candidate = tmp.mpBegin[i];
       else
         candidate = 0;
@@ -1881,7 +1880,7 @@ u32 GrobTeaseRaidEvent_s0101_37b0::TryCreateMission(cMissionIface* iface, u32 pa
   mTimerLo_08 = 0;
   mTimerHi_0c = 0;
 
-  cStarTable* stars = ((cSpaceGame*)SpaceGameGet())->mpStars_30;
+  cStarTable* stars = ((cSpaceGame*)SP::SpaceGameGet())->mpStars_30;
   U32Vec src;
   src.mpBegin = 0;
   src.mpEnd = 0;
@@ -1919,7 +1918,7 @@ void __cdecl FUN_010144c0(void* self, cStarRefVec* refs)
       ((void(__cdecl*)(void*, void*, LocalCmp))FUN_01012d70)(first, last, *(LocalCmp*)&pos);
     }
   };
-  cStarTable* stars = ((cSpaceGame*)SpaceGameGet())->mpStars_30;
+  cStarTable* stars = ((cSpaceGame*)SP::SpaceGameGet())->mpStars_30;
   refs->FUN_01011cc0(&stars->mStars2_2c);
 
   cGameNounManager_s0101_37b0* nouns = ((cNounBase*)self)->BioProtectorSort();
@@ -1928,7 +1927,7 @@ void __cdecl FUN_010144c0(void* self, cStarRefVec* refs)
 // @ 0x01014540
 s32 __cdecl FUN_01014540(void* mission)
 {
-  cSPMissionManager_s0101_37b0* managers = (cSPMissionManager_s0101_37b0*)GetMissionManager();
+  cSPMissionManager_s0101_37b0* managers = (cSPMissionManager_s0101_37b0*)SP::GetMissionManager();
   if (mission == 0)
     return 0;
 
@@ -2100,11 +2099,10 @@ struct UniFace {
     virtual void v14();
     virtual void Method(void* self); // slot +0x54
 };
-UniFace* UniGetFace(); // 0x00b3d330
 namespace SP {
 void __thiscall cSimulatorUniverse_s0101_46c0::FUN_01015130()
 {
-    UniGetFace()->Method(this);
+    SP::SimTicker()->Method(this);
     UniSub* s = (UniSub*)((char*)this + 0x18);
     ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mCount);
     UniPair* p = (UniPair*)((char*)this + 0x128);

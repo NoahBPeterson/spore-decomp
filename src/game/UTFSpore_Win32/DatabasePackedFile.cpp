@@ -23,6 +23,9 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
+struct SortNode;
+void FUN_008dadd0(SortNode**, int, int, int, SortNode*, int);  // 0x008dadd0
 namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     void AppendDirectory();  // 0x00930f90
 }; } }
@@ -496,7 +499,6 @@ extern "C" void* __fastcall FUN_008dbc20(void* self, int unused, void* a, void* 
 extern "C" void  __cdecl FUN_008dbba0(void* a, void* b, void* c);                       // 0x8dbba0
 extern "C" void  __cdecl FUN_008daeb0(int* a, int* b, int c);                           // 0x8daeb0
 extern "C" void  __cdecl FUN_008daef0(int* a, int* b, int c);                           // 0x8daef0
-extern "C" void  __cdecl FUN_008dadd0(int* arr, int a, int b, int c, int d, int e);     // 0x8dadd0
 extern "C" void  __fastcall Vector_DoInsertValue(void* vec, int unused, void* pos, const void* val); // 0x4e3e10 (this in ecx)
 struct RBTreeBase { void DoNukeSubtree(void* root); void* Erase(void* node); };
 struct HTNode {                 // 0x20-byte hashtable node for mItemsMap
@@ -586,7 +588,6 @@ struct RBTree {
 // ---- items of slice s008dc1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
-extern "C" int   __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x9399c0
 extern "C" char  __cdecl CreateTempFile(wchar_t* name, const wchar_t* dir, const wchar_t* fmt, int b); // 0x932580
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int   uint32;

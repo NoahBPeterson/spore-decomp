@@ -43,6 +43,32 @@ using SP::cSPEditorBudget;
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cSPUIAssetBrowserLaunch;
+void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct IV_s00b6_94a0;
+void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
+struct IObj;
+unsigned char KindIsActive(IObj*);  // 0x00b188b0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+int GetRecorderState();  // 0x00435e90
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool EA::Messaging::RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct IVec;
+struct Vec3;
+IVec* FUN_00e398e0(unsigned int, Vec3*, Vec3*, Vec3*, unsigned int, unsigned int, unsigned int);  // 0x00e398e0
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
 int WeaponClassFromHash(unsigned int);  // 0x00c9ed00
@@ -254,14 +280,11 @@ extern "C" void* __cdecl SP_GameInputManager();                      // 0x00b3d2
 extern "C" void* __cdecl GetCameraCtl();                             // 0x00b3d280
 extern "C" void* __cdecl SP_App();                                   // 0x0067dd10
 extern "C" void* __cdecl FUN_0067caf0();                             // 0x0067caf0
-extern "C" void  __cdecl sub_64a990(void*);                          // 0x0064a990
-extern "C" char  __cdecl FUN_00b188b0(void*);                        // 0x00b188b0
 extern "C" char  __cdecl FUN_00b18740(void*);                        // 0x00b18740
 extern "C" char  __cdecl FUN_00b18760(void*);                        // 0x00b18760
 extern "C" char  __cdecl FUN_00b187b0(void*);                        // 0x00b187b0
 extern "C" char  __cdecl FUN_00b18790(void*);                        // 0x00b18790
 extern "C" char  __cdecl FUN_00b187f0(void*);                        // 0x00b187f0
-extern "C" void  __cdecl FUN_00b69990(void*);                        // 0x00b69990
 typedef unsigned int   u32;
 typedef int            s32;
 typedef unsigned char  u8;
@@ -658,7 +681,6 @@ extern "C" void* __cdecl NounManagerObj();                           // 0xb3d300
 extern "C" void* __cdecl NounManager(void* noun);                    // 0xb3d300
 extern "C" void  __cdecl NounMgr_RemoveNoun(void* mgr, void* noun);  // 0xb225d0
 extern "C" void* __cdecl GetPlayerEmpire();                          // 0x1021300
-extern "C" void  __cdecl SporeFreeArray(void* p);                    // 0xf47380
 typedef unsigned short u16;
 typedef unsigned int   SIZE_T;
 struct Vec3_s00d0_a160 { float x, y, z; };
@@ -942,7 +964,6 @@ struct cCommunityEditor_s00d0_a160 {
   void SetRotationRingVisibility(u8 bShow); // 0x00d0b010
 };
 extern "C" void* __cdecl NounMgr_CreateNoun(void* mgr, u32 id);      // 0xb20c60
-extern "C" void* __cdecl SporeAlloc(u32 size, const char* pName, u32 a, u32 b, u32 c, u32 d); // 0xf473a0
 extern "C" s32   __cdecl SPIDFromName(const char* pName, ...);       // variadic id builder
 void* __cdecl FUN_00d06eb0(u32 a);        // 0xd06eb0
 void* __cdecl FUN_00d1deb0(u32 a);        // 0xd1deb0
@@ -980,7 +1001,6 @@ void  __cdecl DeclareMenuCommands();      // 0x?
 void* __cdecl SellbackDetachedRollover_ctor(void* p);  // 0x?
 void  __fastcall UiLayout_Init(void* layout, int dummy, u32 a, u32 b, s32 c, u32 d); // 0x?
 void  __fastcall UiLayout_SetVisibility(void* layout, int dummy, s32 v); // 0x?
-void* __cdecl Window_New(u32 size, u32 a, const char* pClass, void* b); // 0x9512d0
 void* __cdecl FUN_009512c0();             // 0x9512c0
 static const u16 kPreviewName[] = { 'P','r','e','v','i','e','w','M','o','d','e','l', 0 };
 // ---- items of slice s00d0a160 end
@@ -1160,7 +1180,6 @@ public:
     const Matrix33* BuildSurfaceOrientation(const V3* pos, const V3* dir); // 0x00b7f190
 };
 cPlanetModel_s00d0_b090* PlanetModel();                        // 0x00b3d350
-const Matrix33* Matrix3FromQuaternion(Matrix33* out, const Quat* q);       // 0x0059c190
 class cGameNounManager_s00d0_b090 { public: void RemoveNoun(void* noun); };           // 0x00b225d0
 cGameNounManager_s00d0_b090* NounManager_s00d0_b090();                                           // 0x00b3d300
 void* FUN_00fcc210(void* elem);            // 0x00fcc210
@@ -2013,8 +2032,6 @@ void FUN_00e3c7c0(uint32_t eventID, const ResourceKey_s00d0_e170* key, ResourceK
                   int politicalID, int, int);
 }
 namespace SP {
-void FUN_00e398e0(uint32_t eventID, const ResourceKey_s00d0_e170* key, ResourceKey_s00d0_e170* a, ResourceKey_s00d0_e170* b,
-                  uint32_t chief, int, int);
 }
 namespace SP {
 void FUN_00ba58e0(cTribe_s00d0_e170* tribe, int);
@@ -2282,10 +2299,8 @@ namespace SP {
 IAudioSystem* GetSystemAT();                             // 0x00a206f0
 }
 namespace SP {
-uint32_t GetAudioState();                                // 0x00435e90 (GetSystemAT() ? ->GetState() : 0)
 }
 namespace SP {
-void KillSetiEffects(uint32_t id, uint32_t state);      // 0x00435ed0 (cdecl)
 }
 namespace SP {
 uint32_t SPIDFromName(const char* name);                 // 0x00571cf0
@@ -2409,7 +2424,6 @@ void Start3dSoundByName(uint32_t soundID, uint32_t state, Vector3_s00d1_0840 pos
 namespace SP {
 }
 namespace SP {
-void FUN_00e398e0(uint32_t id, char* pKey, const Vector3_s00d1_0840* pPos, int a, uint32_t b, int c, int d);   // 0x00e398e0 (cdecl)
 }
 namespace SP {
 int FUN_00d08f00(cSpatialObject_s00d1_0840* pObject);                       // 0x00d08f00 (cdecl)
@@ -2482,7 +2496,6 @@ typedef u8    (VtblObj::*PMB1)(void*);
 
 // ---- items of slice s00d124e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100 4189 4244 4311 4312)
-void  Free5(void* a, void* b, void* c, void* d, void* e);                    // 0x00571db0
 void  FreePair(void* a, void* b);                                            // 0x00571d40
 void* GlobalManagerA();                                                      // 0x0067ddd0
 void* GlobalManagerB();                                                      // 0x00b3d240
@@ -2490,7 +2503,6 @@ void* GlobalManagerC();                                                      // 
 void* GlobalManagerD();                                                      // 0x00b3d250
 SP::cGameNounManager* GlobalManagerE();                                      // 0x00b3d300
 void* PropertyServer();                                                      // 0x0067de30
-void  FUN_006a12a0(void* pSelf, u32 key, void* pArg);                        // 0x006a12a0
 void  FUN_0064aba0(void* p);                                                 // 0x0064aba0
 void* FUN_00422eb0(void* a, void* b);                                        // 0x00422eb0
 void  FUN_0093db80(void* a, void* b);                                        // 0x0093db80
@@ -3191,7 +3203,6 @@ namespace SP {
 cPlanet_s00d1_30d0* GetActivePlanet();                       // 0x01021260
 }
 namespace SP {
-cSimulatorSpaceGame* SpaceGame();                 // 0x01002bd0
 }
 namespace SP {
 cCivModeStrategy* CivModeStrategy();              // 0x00cf74c0
@@ -3206,7 +3217,6 @@ namespace SP {
 cAudioState* GetAudioState_s00d1_30d0();                     // 0x00435e90
 }
 namespace SP {
-void PlayAudio(uint32_t soundID, cAudioState* pState); // 0x00435ed0
 }
 namespace SP {
 cVehicle_s00d1_30d0* AsVehicle(cSpatialObject_s00d1_30d0* pObject);     // 0x00b33e60
@@ -3648,7 +3658,6 @@ struct Fixed32 {
 Any* NounManager_s00d0_fcc0();                                     // 0x00b3d300
 Any* GetActivePlanet_s00d0_fcc0();                                 // 0x01021260
 void __cdecl FUN_00d49450();                            // 0x00d49450
-void __cdecl RemoveHandler(void* server, void* handler, void* ids, int count, int prio);  // 0x00571db0
 Any* FUN_00b3d230_s00d0_fcc0();                                    // 0x00b3d230
 Any* __stdcall GetHints(int a, int b);                  // 0x0067cac0 (ret 8)
 Any* __stdcall AddBoundingBox(void* w);                 // 0x0067cad0 (ret 4)
@@ -3900,7 +3909,6 @@ struct LinkMap {                                                            // e
     Node* End() { return mpAnchorParent; }
     Node* Begin() { return mpAnchorLeft; }
 };
-void operator_delete__(void* p);                                            // 0x00f47380 (cdecl)
 struct IEditorObj {
     virtual void   s00();                                   // +0x00
     virtual void   s01();                                   // +0x04
@@ -4033,9 +4041,6 @@ IActionCircle* FUN_00bd7f40(ICreatureProxy* pCurrent);      // 0x00bd7f40
 LinkPairList*  FUN_00bd8230(ICreatureProxy* pCurrent);      // 0x00bd8230
 bool         FUN_00c3f540(ILinkAnchor* pAnchor);            // 0x00c3f540
 void         FUN_00d0d880(void* pArg, tBuildingLinkEffect* pValue);  // 0x00d0d880
-IEffectHost* GetAudioSystem();                              // 0x00a206f0 (EA::Audio::GetSystemAT)
-void         KillSetiEffects(uint32_t nID, void* pAudio);            // 0x00435ed0
-Node*        RBTreeIncrement(Node* pNode);                  // 0x00921580
 void         RBTreeErase(Node* pNode, Node* pHeader);       // 0x00921880
 static int LinkKind(IEditorObj* pObj1, IEditorObj* pObj2)
 {
@@ -4394,7 +4399,7 @@ void FUN_00d08ad0(void* obj)
     if (mode == 0x1654c02)
         return;
     if ((u32)(mode + 0xfe9ab3fc) <= 1) {
-        if (FUN_00b188b0(obj))
+        if (KindIsActive(obj))
             return;
         if (FUN_00b18740(obj) && !FUN_00b18760(obj))
             return;
@@ -4450,7 +4455,7 @@ void Editor8B50::Setup(u32 modelType, u32 p3, u32 p4, u32 p5, u8 p6)
     launch.mn20 = p5;
     launch.mb24 = p6;
     launch.mb10 = 1;
-    sub_64a990(&launch);
+    FUN_0064a990(&launch);
     ((LaunchInit*)&launch)->Destroy();
 }
 
@@ -4967,7 +4972,7 @@ void cCommunityEditor_s00d0_a160::UpdateLimitMeter(s32 mode)
   IRollover* old = mpSellback_7c;
   if (old != 0) {
     old->Release();
-    SporeFreeArray(old);
+    operator delete[](old);
     mpSellback_7c = 0;
   }
   u32 arg = 0;
@@ -4978,19 +4983,19 @@ void cCommunityEditor_s00d0_a160::UpdateLimitMeter(s32 mode)
   if (win != 0) {
     switch (want) {
     case 1:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
+      if (operator new[](0xc, "Editor", 0, 0, 0, 0) != 0)
         made = (IRollover*)FUN_00d06eb0(arg);
       break;
     case 2:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
+      if (operator new[](0xc, "Editor", 0, 0, 0, 0) != 0)
         made = (IRollover*)FUN_00d1deb0(arg);
       break;
     case 3:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
+      if (operator new[](0xc, "Editor", 0, 0, 0, 0) != 0)
         made = (IRollover*)FUN_00d07420((u32)(SIZE_T)GetPlayerEmpire());
       break;
     case 4:
-      if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
+      if (operator new[](0xc, "Editor", 0, 0, 0, 0) != 0)
         made = (IRollover*)FUN_00d07720((u32)(SIZE_T)GetPlayerEmpire());
       break;
     default:
@@ -5147,8 +5152,8 @@ void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindo
 {
   DeclareMenuCommands();
   IRollover* roll = 0;
-  if (SporeAlloc(0xa8, "Editor", 0, 0, 0, 0) != 0)
-    roll = (IRollover*)SellbackDetachedRollover_ctor(SporeAlloc(0xa8, "Editor", 0, 0, 0, 0));
+  if (operator new[](0xa8, "Editor", 0, 0, 0, 0) != 0)
+    roll = (IRollover*)SellbackDetachedRollover_ctor(operator new[](0xa8, "Editor", 0, 0, 0, 0));
   IRollover* oldRoll = mpSellback_7c;
   if (roll != oldRoll) {
     if (roll != 0)
@@ -5160,7 +5165,7 @@ void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindo
   mpBudget_6c = pBudget;
   if (bFlag != 0) {
     IRollover* shopping = 0;
-    if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
+    if (operator new[](0xc, "Editor", 0, 0, 0, 0) != 0)
       shopping = (IRollover*)FUN_00d07a40(this);
     IRollover* oldShop = (IRollover*)mpRollover_84;
     if (shopping != oldShop) {
@@ -5177,7 +5182,7 @@ void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindo
   if (root != 0) {
     root->Slot104(this);
     void* cls = FUN_009512c0();
-    IWindow* blocker = (IWindow*)Window_New(0x20c, 4, "UI/cUIBlockingWin", cls);
+    IWindow* blocker = (IWindow*)AllocAligned(0x20c, 4, "UI/cUIBlockingWin", (EA::Allocator::ICoreAllocator*)cls);
     if (blocker == 0)
       blocker = 0;
     IWindow* oldBlock = mpBlockerWindow_340;
@@ -5210,7 +5215,7 @@ void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindo
 // @ 0x00d0aa70
 void cCommunityEditor_s00d0_a160::RefreshBuildingCosts()
 {
-  if (SporeAlloc(0x20, "Editor", 0, 0, 0, 0) == 0)
+  if (operator new[](0x20, "Editor", 0, 0, 0, 0) == 0)
     return;
   void* iter = (void*)FUN_005c7b80();
   if (iter == 0)
@@ -6257,7 +6262,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             if (mLastShoppingModelType == 0x372e2c04) {
                 if (!mbFromShopping) {
                     ResourceKey_s00d0_e170 a, b;
-                    SP::FUN_00e398e0(0x4e54b73d, &tribe->FUN_00c8e820(0)->mKey, &b, &a,
+                    FUN_00e398e0(0x4e54b73d, (Vec3*)(&tribe->FUN_00c8e820(0)->mKey), (Vec3*)&b, (Vec3*)&a,
                                  SP::TribeChief(tribe), 0, 0);
                     SP::FUN_00ba58e0(tribe, 7);
                 }
@@ -6531,7 +6536,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   if (ahServer != 0) {
     void* srv = ahServer;
     ahServer = 0;
-    RemoveHandler(srv, ahHandler, ahIds, ahCount, ahPrio);
+    EA::Messaging::RemoveHandler(srv, ahHandler, ahIds, ahCount, ahPrio);
   }
   if (lastShop != 0) {
     Any* o = FUN_00b3d230_s00d0_fcc0();
@@ -6749,11 +6754,11 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
             {
                 mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].Clear();
                 HandleSwapObject();
-                KillSetiEffects(0x63e4b4f4, GetAudioState());
+                RecordEvent2(0x63e4b4f4, GetRecorderState());
                 CreateOneShotEffect(mUnsnapEffectID, mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].mPosition);
             }
             IAudioSystem* pAudio = GetSystemAT();
-            KillSetiEffects(0x60bad155, pAudio ? pAudio->GetState() : 0);
+            RecordEvent2(0x60bad155, pAudio ? pAudio->GetState() : 0);
             CreateOneShotEffect(mSnapEffectID, position);
             HandleSwapObject();
             if (pNewSwap && pNewSwap != mpManipulatedObject)
@@ -6779,7 +6784,7 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
             mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].Clear();
             HandleSwapObject();
             IAudioSystem* pAudioNoSnap = GetSystemAT();
-            KillSetiEffects(0x63e4b4f4, pAudioNoSnap ? pAudioNoSnap->GetState() : 0);
+            RecordEvent2(0x63e4b4f4, pAudioNoSnap ? pAudioNoSnap->GetState() : 0);
             CreateOneShotEffect(mUnsnapEffectID, mpCurrentSnapLayout->mpEntries[mLastSnapPointIndex].mPosition);
             bChanged = true;
         }
@@ -6859,7 +6864,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
             effectPos.y = p2.y + offset.y;
             effectPos.z = p2.z + offset.z;
             IAudioSystem* pAudio = GetSystemAT();
-            KillSetiEffects(0x275cdfce, pAudio ? pAudio->GetState() : 0);
+            RecordEvent2(0x275cdfce, pAudio ? pAudio->GetState() : 0);
             if (mpManipulatedObject)
             {
                 cSellEffect* pSellEffect = (cSellEffect*)mpManipulatedObject->Cast(0xe89adf71);
@@ -6907,7 +6912,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                     {
                         mpWinBudget->SetFlag(0, GetObjectCost(mpSwapObject, 1, -1));
                         IAudioSystem* pAudio = GetSystemAT();
-                        KillSetiEffects(0x275cdfce, pAudio ? pAudio->GetState() : 0);
+                        RecordEvent2(0x275cdfce, pAudio ? pAudio->GetState() : 0);
                         RemoveObjectFromCommunity(mpSwapObject);
                     }
                 }
@@ -6952,7 +6957,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                     if (!pTribe->FUN_00c8ec00(pTool->GetToolType()))
                     {
                         Vector3_s00d1_0840 zero(0.0f, 0.0f, 0.0f);
-                        FUN_00e398e0(0x25c8b21a, pTribe->FUN_00c8e820(0) + 0x504, &zero, FUN_00c9cec0(pTool->GetToolType()), pTribe->mField234, 0, 0);
+                        FUN_00e398e0(0x25c8b21a, (Vec3*)(pTribe->FUN_00c8e820(0) + 0x504), (Vec3*)&zero, (Vec3*)(FUN_00c9cec0(pTool->GetToolType())), pTribe->mField234, 0, 0);
                         pTribe->FUN_00c8ebe0(pTool->GetToolType());
                     }
                     cSetCreationMsg_s00d1_0840 msg(pTool->GetToolType());
@@ -7031,11 +7036,11 @@ int cCommunityEditor_s00d1_1730::EndVehiclePlacement(int nArg0, int nArg1)
             SVec3* pPos = mPlacementVehicle.p->GetPosition();
             pHost->AddEffect(0x64bf470, pPos);
 
-            IEffectHost* pAudio = GetAudioSystem();
+            IEffectHost* pAudio = EA::Audio::GetSystemAT();
             void* pAudioValue = 0;
             if (pAudio)
                 pAudioValue = pAudio->s08();
-            KillSetiEffects(0x275cdfce, pAudioValue);
+            RecordEvent2(0x275cdfce, pAudioValue);
             pFaded->DisbandUnit(0);
 
             IEditorObj** pFound = mPotentialVehicles.find(pFaded);
@@ -7148,7 +7153,7 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
             pNode->value.mIconEffect.p->Release();
         if (pNode->value.mLinkEffect.p)
             pNode->value.mLinkEffect.p->Release();
-        operator_delete__(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 }
@@ -7489,9 +7494,9 @@ u8 Class12::FUN_00d12d00(void* pMsg, int nType)
         void* srv = PropertyServer();
         VCall2(srv, 0x30, (void*)0x6b3f727b, &out);
         u32 g = SP::GetCurrentGameMode() - 0x1654c02;
-        if (g == 0)      FUN_006a12a0(out, 0xd3a9b56, &other);
-        else if (g == 2) FUN_006a12a0(out, 0x5ca318f3, &other);
-        else if (g == 3) FUN_006a12a0(out, 0x2fd9f52e, &other);
+        if (g == 0)      SP::GetPropertyAsKeyInstance(out, 0xd3a9b56, &other);
+        else if (g == 2) SP::GetPropertyAsKeyInstance(out, 0x5ca318f3, &other);
+        else if (g == 3) SP::GetPropertyAsKeyInstance(out, 0x2fd9f52e, &other);
         if (other) FUN_0064aba0(other);
         RefRelease(out);
         return 1;
@@ -7542,7 +7547,7 @@ void Class12::FUN_00d12fc0()
 {    if (mp28) {
         void* old = mp28;
         mp28 = 0;
-        Free5(old, mp2c, mp30, mp34, mp38);
+        EA::Messaging::RemoveHandler(old, mp2c, mp30, mp34, mp38);
     }
     if (mp40)
         SELF(this)->FUN_00d100b0(0, 1);
@@ -7890,7 +7895,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             SetManipulatedObject(pObject);
             cursorID = 0x3e81;
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                cSpaceInventory* pInventory = SpaceGame()->GetInventory(0x12);
+                cSpaceInventory* pInventory = ((cSimulatorSpaceGame*)SP::SpaceGameGet())->GetInventory(0x12);
                 pInventory->SetMode(8);
                 pInventory->mpData->mValue =
                     GetHomeTerrainScore(GetActivePlanet()->mSurface.GetSurfaceData());
@@ -8014,12 +8019,12 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     pObject->SetModelKey(pCity->GetCivilization()->GetModelTypeKey(modelType));
                     pCity->AddBuilding(pNoun, 0);
                     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                        cSpaceInventory* pInventory = SpaceGame()->GetInventory(0x11);
+                        cSpaceInventory* pInventory = ((cSimulatorSpaceGame*)SP::SpaceGameGet())->GetInventory(0x11);
                         pInventory->SetMode(8);
                         pInventory->mpData->mValue =
                             GetTerrainScore(GetActivePlanet()->mSurface.GetSurfaceData());
                         if (!GetActivePlanet()->IsHomeworld())
-                            SpaceGame()->GetPlayerTribe(0)->SetGameDataOwner(1);
+                            ((cSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerTribe(0)->SetGameDataOwner(1);
                     }
                     SetBeingPlaced(pNoun, true);
                     SetManipulatedObject(pObject);
@@ -8037,7 +8042,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             return false;
 
         mpWinBudget->SetFlag(0, -GetObjectCost(pObject, 0, vehicleModelType));
-        PlayAudio(0x3d2f6e8e, GetAudioState_s00d1_30d0());
+        RecordEvent2(0x3d2f6e8e, GetAudioState_s00d1_30d0());
         if (bSetCursor)
             GameInputManager()->SetCursor(cursorID, 1);
         ClearRotationAnchor();

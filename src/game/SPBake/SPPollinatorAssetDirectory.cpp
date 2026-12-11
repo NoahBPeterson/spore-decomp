@@ -33,6 +33,10 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map.h"
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 void FUN_006b8f40(void*);  // 0x006b8f40
 
 void* operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);  // 0x00f473a0
@@ -53,8 +57,6 @@ inline bool SP::cDirectPropertyList::BoolProp(unsigned int index) const { return
 namespace EA {
 namespace IO {
 enum Endian { kEndianBig = 0 };
-bool ReadInt32(IStream* stream, uint32_t* value, uint32_t count, int endian);   // 0x0093a780
-bool ReadUInt64(IStream* stream, uint64_t* value, uint32_t count, int endian);  // 0x0093a800
 bool ReadInt64(IStream* stream, int64_t* value, uint32_t count, int endian);    // 0x0093a800
 bool WriteUint32(IStream* stream, const void* data, int count, int endian);     // 0x0093aa70
 bool WriteUint64(IStream* stream, const void* data, int count, int endian);     // 0x0093ab10
@@ -110,7 +112,6 @@ public:
 namespace SP {
 cIJobManager* GetJobManager();                                        // 0x0068f4d0
 void SaveMappingsJobCallback();                                       // 0x0068f5a0
-EA::ResourceMan::Database* GetSaveArea(int id);                       // 0x006b1f90
 uint64_t ParseAssetID(const char* text);                              // 0x005418c0
 extern cDirectPropertyList* sAppProperties;                           // 0x015fd918
 inline cDirectPropertyList* AppProperties() { return sAppProperties; }
@@ -522,34 +523,34 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
     IStream* pStream = record->GetStream();
 
     uint32_t nVersion;
-    bool result = ReadInt32(pStream, &nVersion, 1, kEndianBig) && (nVersion >= 7 || nVersion <= 13);
+    bool result = EA::IO::ReadInt32(pStream, (int*)&nVersion, 1, kEndianBig) && (nVersion >= 7 || nVersion <= 13);
     if (!result)
         return false;
 
-    result = result && ReadUInt64(pStream, &pMeta->mnAssetID, 1, kEndianBig);
+    result = result && EA::IO::ReadUint64(pStream, &pMeta->mnAssetID, 1, kEndianBig);
     if (!result)
         return false;
 
-    result = result && ReadInt32(pStream, &pMeta->mLocalKey.mType, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mLocalKey.mGroup, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mLocalKey.mInstance, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mParentKey.mType, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mParentKey.mGroup, 1, kEndianBig);
-    result = result && ReadInt32(pStream, &pMeta->mParentKey.mInstance, 1, kEndianBig);
+    result = result && EA::IO::ReadInt32(pStream, (int*)&pMeta->mLocalKey.mType, 1, kEndianBig);
+    result = result && EA::IO::ReadInt32(pStream, (int*)&pMeta->mLocalKey.mGroup, 1, kEndianBig);
+    result = result && EA::IO::ReadInt32(pStream, (int*)&pMeta->mLocalKey.mInstance, 1, kEndianBig);
+    result = result && EA::IO::ReadInt32(pStream, (int*)&pMeta->mParentKey.mType, 1, kEndianBig);
+    result = result && EA::IO::ReadInt32(pStream, (int*)&pMeta->mParentKey.mGroup, 1, kEndianBig);
+    result = result && EA::IO::ReadInt32(pStream, (int*)&pMeta->mParentKey.mInstance, 1, kEndianBig);
 
     if (nVersion >= 10)
-        result = result && ReadUInt64(pStream, &pMeta->mnParentAssetID, 1, kEndianBig);
+        result = result && EA::IO::ReadUint64(pStream, &pMeta->mnParentAssetID, 1, kEndianBig);
     if (nVersion >= 12)
-        result = result && ReadUInt64(pStream, &pMeta->mnOriginalParentAssetID, 1, kEndianBig);
+        result = result && EA::IO::ReadUint64(pStream, &pMeta->mnOriginalParentAssetID, 1, kEndianBig);
     result = result && ReadInt64(pStream, &pMeta->mnTimeStamp, 1, kEndianBig);
 
     if (nVersion >= 9) {
         if (AppProperties()->BoolProp(kAppPropLegacyTimeDownloaded) && nVersion == 10) {
             uint32_t high;
-            result = result && ReadInt32(pStream, &high, 1, kEndianBig);
+            result = result && EA::IO::ReadInt32(pStream, (int*)&high, 1, kEndianBig);
             if (result && high != 0 && high != 0xffffffff) {
                 uint32_t low;
-                result = result && ReadInt32(pStream, &low, 1, kEndianBig);
+                result = result && EA::IO::ReadInt32(pStream, (int*)&low, 1, kEndianBig);
                 pMeta->mLastModified = (uint64_t)high;
                 pMeta->mLastModified <<= 32;
                 pMeta->mLastModified |= (uint64_t)low;
@@ -567,33 +568,33 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
 
     uint32_t isLocalized;
     uint32_t strLen;
-    result = result && ReadInt32(pStream, &isLocalized, 1, kEndianBig);
+    result = result && EA::IO::ReadInt32(pStream, (int*)&isLocalized, 1, kEndianBig);
 
     if (isLocalized == 0) {
         result = result && ReadInt64(pStream, &pMeta->mnServerAuthorID, 1, kEndianBig);
 
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
         result = result && strLen < 0x100;
         pMeta->mAuthorStr.resize(strLen, 0);
         result = result && pStream->Read(&pMeta->mAuthorStr[0], strLen * 2);
         pMeta->mnLocalAuthorID = -1;
 
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
         result = result && strLen < 0x100;
         pMeta->mNameStr.resize(strLen, 0);
         result = result && pStream->Read(&pMeta->mNameStr[0], strLen * 2);
 
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
         result = result && strLen < 0x1000;
         pMeta->mSummaryStr.resize(strLen, 0);
         if (strLen != 0)
             result = result && pStream->Read(&pMeta->mSummaryStr[0], strLen * 2);
     } else {
         uint32_t nTableId, authorId, nNameID, descriptionId;
-        result = result && ReadInt32(pStream, &nTableId, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &authorId, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &nNameID, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &descriptionId, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&nTableId, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&authorId, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&nNameID, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&descriptionId, 1, kEndianBig);
 
         SP::cString lAuthor;
         result = authorId != 0xffffffff && lAuthor.Load(nTableId, authorId, L"Error Author");
@@ -625,7 +626,7 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
 
     if (nVersion >= 1) {
         if (nVersion >= 2) {
-            result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+            result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
             if (!result)
                 return false;
             pMeta->mFeedURITable.resize(strLen);
@@ -633,7 +634,7 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
             for (PollenString8* it = pMeta->mFeedURITable.begin(), *itEnd = pMeta->mFeedURITable.end();
                  result && it != itEnd; ++it) {
                 PollenString8& feedUri = *it;
-                result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+                result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
                 if (result) {
                     feedUri.resize(strLen, 0);
                     if (strLen != 0)
@@ -641,7 +642,7 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
                 }
             }
         } else {
-            result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+            result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
             if (result) {
                 pMeta->mFeedURITable.resize(1);
                 ScratchSlots<7>();
@@ -654,10 +655,10 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
 
     isLocalized = 0;
     if (nVersion >= 13)
-        result = result && ReadInt32(pStream, &isLocalized, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&isLocalized, 1, kEndianBig);
 
     if (isLocalized == 0) {
-        result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
         if (!result)
             return false;
         pMeta->mTagList.resize(strLen);
@@ -665,7 +666,7 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
         for (PollenString16* it = pMeta->mTagList.begin(), *itEnd = pMeta->mTagList.end();
              result && it != itEnd; ++it) {
             PollenString16& tag = *it;
-            result = result && ReadInt32(pStream, &strLen, 1, kEndianBig);
+            result = result && EA::IO::ReadInt32(pStream, (int*)&strLen, 1, kEndianBig);
             if (result && strLen != 0) {
                 tag.resize(strLen, 0);
                 result = result && pStream->Read(&tag[0], strLen * 2);
@@ -673,8 +674,8 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
         }
     } else {
         uint32_t tagTableID, tagInstanceId;
-        result = result && ReadInt32(pStream, &tagTableID, 1, kEndianBig);
-        result = result && ReadInt32(pStream, &tagInstanceId, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&tagTableID, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&tagInstanceId, 1, kEndianBig);
         if (tagInstanceId != 0xffffffff) {
             SP::cString tags;
             result = tags.Load(tagTableID, tagInstanceId, L"");
@@ -690,14 +691,14 @@ bool SP::Pollen::cAssetMetadataResourceFactory::ReadResource(
 
     if (result && nVersion >= 8) {
         uint32_t shareable;
-        result = result && ReadInt32(pStream, &shareable, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&shareable, 1, kEndianBig);
         pMeta->mbIsShareable = shareable != 0;
 
         uint32_t nTraitCount;
-        result = result && ReadInt32(pStream, &nTraitCount, 1, kEndianBig);
+        result = result && EA::IO::ReadInt32(pStream, (int*)&nTraitCount, 1, kEndianBig);
         for (uint32_t i = 0; result && i < nTraitCount; ++i) {
             uint32_t trait;
-            result = result && ReadInt32(pStream, &trait, 1, kEndianBig);
+            result = result && EA::IO::ReadInt32(pStream, (int*)&trait, 1, kEndianBig);
             pMeta->mConsequenceTraits.insert(trait);
             ScratchSlots<9>();
         }
@@ -1059,7 +1060,7 @@ bool SP::Pollen::PollinatorAssetDirectory::SaveMappings()
 bool SP::Pollen::PollinatorAssetDirectory::FlushMappings()
 {
     cAutoLock lock(mMutex);
-    EA::ResourceMan::Database* pSaveArea = SP::GetSaveArea(0x11ac19d);
+    EA::ResourceMan::Database* pSaveArea = (EA::ResourceMan::Database*)SP_GetSaveArea(0x11ac19d);
     if (pSaveArea != 0) {
         RecordPtr record;
         bool ok = true;
@@ -1122,7 +1123,7 @@ bool SP::Pollen::PollinatorAssetDirectory::FlushMappings()
 bool SP::Pollen::PollinatorAssetDirectory::RestoreMappings()
 {
     cAutoLock lock(mMutex);
-    EA::ResourceMan::Database* db = SP::GetSaveArea(0x11ac19d);
+    EA::ResourceMan::Database* db = (EA::ResourceMan::Database*)SP_GetSaveArea(0x11ac19d);
     if (db != 0) {
         bool ok = true;
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::Record> record;
@@ -1210,7 +1211,7 @@ bool SP::Pollen::PollinatorAssetDirectory::PurgeRecord(const Key& key)
         if (db == 0) {
             db = manager->FindDatabase(EA::ResourceMan::MetaResourceKey(key.mInstance, 0x1a99b06b, key.mGroup));
         }
-        if (db == SP::GetSaveArea(0x11ac19d))
+        if (db == (EA::ResourceMan::Database*)SP_GetSaveArea(0x11ac19d))
             return db->DeleteRecord(key);
     }
     return false;
@@ -1254,7 +1255,7 @@ void SP::Pollen::PollinatorAssetDirectory::PurgePendingAssets()
             mLocalKey.erase(*it);
             mServerId.erase(localKey);
             ObjectTemplateDB()->RemoveAsset(localKey, 0);
-            EA::ResourceMan::Database* saveArea = SP::GetSaveArea(0x11ac19d);
+            EA::ResourceMan::Database* saveArea = (EA::ResourceMan::Database*)SP_GetSaveArea(0x11ac19d);
             saveArea->DeleteRecord(localKey);
             localKey.mType = PollinatorAssetMetadata::TYPE;
             saveArea->DeleteRecord(localKey);

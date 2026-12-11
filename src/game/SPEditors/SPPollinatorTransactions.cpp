@@ -52,6 +52,10 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+namespace SP { void* IDGenerator(); }  // 0x0067de60
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+void CreateDownloadJob(IAddRef*, SubOwner_s0061_6360*, ResourceKey_s0061_6360 const*);  // 0x00616d60
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP { namespace Pollen { class PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
 public:
@@ -77,7 +81,6 @@ bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
 struct IAddRef;
 struct ResourceKey_s0061_6360;
 struct SubOwner_s0061_6360;
-void CreateDownloadJob(IAddRef*, SubOwner_s0061_6360*, ResourceKey_s0061_6360 const*);  // 0x00616d60
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 int Sprintf8(char*, char const*, ...);  // 0x00938470
@@ -330,7 +333,6 @@ struct IResourceManager {
     virtual bool CacheResource(void* res, bool flag);                     // 0x6c
 };
 IResourceManager* GetManager();    // 0x0067dcd0
-IResourceManager* GetManager2();   // 0x008de1a0
 struct IMessageServer {
 virtual int slot00();
 virtual int slot04();
@@ -339,7 +341,6 @@ virtual int slot0c();
     virtual int slot10();
     virtual bool PostMessage(uint32_t id, void* data, int flag);   // 0x14
 };
-IMessageServer* GetMessageServer();   // EA::Messaging::GetServer 0x00883860
 struct IFactory { virtual void slot0(); virtual int AddRef(); virtual int Release(); };
 template <typename T> struct RefPtr {
     T* p;
@@ -535,7 +536,6 @@ struct IResourceManager_s0061_6360 {
     virtual bool Dispose();
     virtual bool GetResource(const ResourceKey_s0061_6360* key, void* dst, void* a, void* b, void* c, void* d);   // 0x0c
 };
-IResourceManager_s0061_6360* GetManager2_s0061_6360();   // 0x008de1a0
 IMessageServer* GetMessageServer2();     // 0x00883860 (EA::Messaging::GetServer)
 struct IWorkerObj { virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4(); virtual int s5(); virtual int s6(); virtual int s7(); virtual int s8(); virtual int s9(); virtual int s10(); virtual int s11(); virtual int s12(); virtual int s13(); virtual int s14(); virtual int s15(); virtual void Fn40(int v); };
 struct IWorker {
@@ -557,7 +557,6 @@ struct cTxF {
     bool HandleResult(int err, void* a, void* b);
 };
 struct cPollinatorLite { virtual int s0(); virtual int Notify(uint32_t id, void* data); };
-cPollinatorLite* GetPollinatorLite();    // 0x0067cb30
 struct IResp { virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4(); virtual int s5(); virtual int Close(); };
 struct cTxG {
     void** vtbl; int mnRef; void* mp8; int mpC;
@@ -872,11 +871,9 @@ struct cAssetDirectory_s0061_7130 {
 struct cPollinatorDir_s0061_7130 { char pad[0x58]; cAssetDirectory_s0061_7130* mpAssetDirectory; };
 cPollinatorDir_s0061_7130* GetPollinatorDir_s0061_7130();     // 0x0067cb30
 struct cPollinatorNotify { virtual int s0(); virtual int Notify(uint32_t id, void* data); };
-cPollinatorNotify* GetPollinatorNotify();   // 0x0067cb30 (same object)
 struct cMeta {                          // SP::Pollen::cAssetMetadata (only RemoveFeedURI used)
     bool RemoveFeedURI(const string8_s0061_7130* uri);     // 0x00551ff0
 };
-void CreateDownloadJob(IObj* pDb, void* pOwner, const ResourceKey_s0061_7130* pKey);   // 0x00616d60 (defined in s00614f20/s00616360)
 struct cHttpResult_s0061_7130 {
     char pad[0xf3c];
     IRel2_s0061_7130* mpResponse;                    // +0xf3c
@@ -1399,7 +1396,6 @@ struct IMessageServer_s0061_8150 {
 }
 namespace SP {
 namespace Pollen {
-IMessageServer_s0061_8150* GetMessageServer_s0061_8150();  // 0x0067dcc0
 }
 }
 namespace SP {
@@ -3028,7 +3024,6 @@ namespace Pollen {
 }
 namespace SP {
 namespace Pollen {
-void* IDGenerator();                                          // 0x67de60
 }
 }
 namespace SP {
@@ -3426,8 +3421,8 @@ void cModelUploadTransaction_s0061_4f20::OnFailure()
 {    mpAssetMetadata->Fn551240(&mKey, mpAssetMetadata->Fn414e10(mpAssetMetadata->Fn5508c0(0, mpAssetMetadata->Fn5507e0(0))));
     cAssetMetadata_s0061_4f20* m = mpAssetMetadata;
     cAssetMetadata_s0061_4f20* x = m ? (cAssetMetadata_s0061_4f20*)m->Cast(0x2269ed1) : 0;
-    void* db = GetManager2()->FindDatabase((ResourceKey*)((char*)x + 8));
-    GetManager2()->WriteResource(x, 0, db, 0, 0);
+    void* db = EA::ResourceMan::GetManager()->FindDatabase((ResourceKey*)((char*)x + 8));
+    EA::ResourceMan::GetManager()->WriteResource(x, 0, db, 0, 0);
     Fn6ac0a0(10, x);
     Fn6ad010(x);
     GetImportExport()->UpdateExportThumb(mpAssetMetadata->GetKey());
@@ -3487,7 +3482,7 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
                 sUploadMsg m;
                 m.ok = result;
                 m.key = mKey;
-                GetMessageServer()->PostMessage(0x68cd252, &m, 0);
+                SP::MessageServer()->PostMessage(0x68cd252, &m, 0);
             }
         }
     }
@@ -3502,15 +3497,15 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
     mpAssetMetadata->SetServerID((uint32_t)-1, (uint32_t)-1);
     {
         cAssetMetadata_s0061_4f20* x = mpAssetMetadata ? (cAssetMetadata_s0061_4f20*)mpAssetMetadata->Cast(0x2269ed1) : 0;
-        void* db = GetManager2()->FindDatabase((ResourceKey*)((char*)x + 8));
-        GetManager2()->WriteResource(x, 0, db, 0, 0);
+        void* db = EA::ResourceMan::GetManager()->FindDatabase((ResourceKey*)((char*)x + 8));
+        EA::ResourceMan::GetManager()->WriteResource(x, 0, db, 0, 0);
         Fn6ac0a0(10, x);
         Fn6ad010(x);
         GetImportExport()->UpdateExportThumb(mpAssetMetadata->GetKey());
         sUploadMsg m;
         m.ok = false;
         m.key = mKey;
-        GetMessageServer()->PostMessage(0x68cd252, &m, 0);
+        SP::MessageServer()->PostMessage(0x68cd252, &m, 0);
     }
     return result;
 }
@@ -3700,7 +3695,7 @@ bool cTxF::HandleResult(int err, void* a, void* b)
 {
     bool ok = false;
     if (err == 0) {
-        if (GetManager2_s0061_6360()->GetResource(&mKey, 0, 0, 0, 0, 0))
+        if (EA::ResourceMan::GetManager()->GetResource(&mKey, 0, 0, 0, 0, 0))
             ok = true;
     }
     if (mpWorker) mpWorker->Fn24();
@@ -3726,7 +3721,7 @@ bool cTxG::HandleResult(int err, cHttpResult_s0061_6360* r, void* unused)
     }
     bool b = (err == 0);
     if (b)
-        GetPollinatorLite()->Notify(0x3cf0359, mp8);
+        SP::Pollinator()->Notify(0x3cf0359, mp8);
     return b;
 }
 
@@ -3776,7 +3771,7 @@ bool cTxK::HandleResult(int err, cHttpResult2* r, void* unused)
         v = mpC;
     else if (r && r->mnStatus == 0x23f)
         v = mpC;
-    GetMessageServer()->PostMessage(0x60ba744, (void*)v, 0);
+    SP::MessageServer()->PostMessage(0x60ba744, (void*)v, 0);
     if (r) {
         IRel2* p = r->mpResponse;
         if (p) {
@@ -4238,12 +4233,12 @@ bool cFeedUnsubscribeTransaction::HandleResult(int err, cHttpResult_s0061_7130* 
     } else {
         v = 0;
     }
-    GetPollinatorNotify()->Notify(0x3ffd8c9, v);
+    SP::Pollinator()->Notify(0x3ffd8c9, v);
     if (ok)
         v = mUri.mpBegin;
     else
         v = 0;
-    GetMessageServer()->PostMessage(0x3ffd8c9, v, 0);
+    SP::MessageServer()->PostMessage(0x3ffd8c9, v, 0);
     return ok;
 }
 
@@ -4422,7 +4417,7 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
       return true;
     }
   }
-  GetMessageServer_s0061_8150()->PostMSG(0x060ba744, 0, 0);
+  SP::MessageServer()->PostMSG(0x060ba744, 0, 0);
   return false;
 }
 }}  // namespace SP::Pollen
@@ -5388,7 +5383,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
             cAssetMetadata_s0061_c350* md = new("Pollinator", 0, 0, 0, 0) cAssetMetadata_s0061_c350();
             if (md) md->AddRef();
             bool ok = SetAssetData(PI(entry, 0xc8), 0);
-            IDGen* gen = *(IDGen**)IDGenerator();
+            IDGen* gen = *(IDGen**)SP::IDGenerator();
             unsigned x = FUN_004bbc70(PI(entry, 0xc8), 1, 0, ok ? 0x62 : 0, 0);
             ((IDGen*)gen)->Register(&local, PI(entry, 0xc8), (void*)x);
             local.b = (unsigned)I(entry, 0xc8);

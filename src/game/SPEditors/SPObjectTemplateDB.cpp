@@ -32,6 +32,19 @@
 #include "SP/FunctionalMatch/Sentinel.h"
 #include "SP/FunctionalMatch/EqualConstraint.h"
 #include "SP/FunctionalMatch/RangeConstraint.h"
+struct Unknown;
+void* QueryA(Unknown**);  // 0x00421eb0
+struct Creature;
+struct FloatVector;
+void GetPartVolumePercentages(Creature const*, FloatVector*);  // 0x0056a5f0
+namespace SP { void* GetCommandServer(); }  // 0x006895b0
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+bool LoadAssetParametersFromKey(ResKey const*, ParamVec<AssetParam>*, ParamVec<ExtraParam>*);  // 0x0055cd90
+struct AssetParam;
+struct ExtraParam;
+struct ResKey;
+bool SaveAssetParameters(ResKey const*, ParamVec<AssetParam> const*, ParamVec<ExtraParam> const*);  // 0x0055c6f0
+void SortDefault(int*, int*);  // 0x0050f0d0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s005580e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -274,7 +287,6 @@ namespace ResourceMan {
 }
 }
 namespace SP {
-DatabasePackedFile_s0055_80e0* GetSaveArea(uint32_t groupID);
 }
 void* operator new(size_t size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* file = 0, int line = 0);
 namespace SP {
@@ -531,7 +543,6 @@ namespace ResourceMan {
  IResourceManager_s0055_98b0* GetManager_s0055_98b0();   // 0x0067dcd0
 }
 }
-ICommandServer* GetCommandServer();       // 0x006895b0
 void* GetOTDBService();                   // 0x008de1a0 (returns the global at 0x01667aa0)
 struct CommandInfo { uint32_t id; const char* name; const char* description; };
 extern CommandInfo sCommandInfos[];       // 0x0150cbc0
@@ -902,7 +913,6 @@ namespace Messaging {
  IMessageServer_s0055_beb0* GetServer_s0055_beb0();   // 0x00883860
 }
 }
-ICommandServer_s0055_beb0* GetCommandServer_s0055_beb0();       // 0x006895b0
 extern char sCommandInfos_s0055_beb0[];              // 0x0150cbc0, 12-byte entries
 struct U32Vec {
     uint32_t* mpBegin;
@@ -1507,7 +1517,7 @@ public:
     bool FUN_0055d790(void* pKey, void* pList);
     char FUN_0055d9e0(void* pObj, int count, void* pItems, char flag);
     char FUN_0055db30(void* pObj);
-    bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
+    bool LoadAssetParametersFromKey((ResKey const*)(void* pKey), (ParamVec<AssetParam>*)(void* pOut), (ParamVec<ExtraParam>*)(void* pIn));
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
 };
@@ -1639,7 +1649,6 @@ struct VecRangeStub {                                      // object at PaintStu
     int* mpBegin; int* mpEnd; int* mpCapacity;
     void FUN_00568740(int* first, int* last, unsigned char flag);   // 0x568740 (thiscall, ret 0xc)
 };
-void FUN_0050f0d0(void* p, void* q);
 // ---- items of slice s0055dce0 end
 
 // ---- items of slice s0055ec70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3859,7 +3868,6 @@ virtual void v0b();
 };
 }
 namespace SP {
-IDBPackedFile* FUN_006b1f90(uint32_t groupID);   // SP::GetSaveArea
 }
 namespace SP {
 namespace io {
@@ -4421,7 +4429,7 @@ public:
     bool FUN_0055d790(void* pKey, void* pList);
     char FUN_0055d9e0(void* pObj, int count, void* pItems, char flag);
     char FUN_0055db30(void* pObj);
-    bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
+    bool LoadAssetParametersFromKey((ResKey const*)(void* pKey), (ParamVec<AssetParam>*)(void* pOut), (ParamVec<ExtraParam>*)(void* pIn));
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
 };
@@ -4448,10 +4456,8 @@ namespace SP {
 void __fastcall FUN_00571680(void* self, int reserved);
 }
 namespace SP {
-bool FUN_0055c6f0(void* a, void* b, void* c);
 }
 namespace SP {
-bool FUN_0055cd90(void* key, void* vec, void* feat);
 }
 namespace SP {
 void* FUN_0068f4d0();
@@ -4565,10 +4571,8 @@ namespace SP {
 void* SP_MessageServer();                               // 0x0067dcc0
 }
 namespace SP {
-void* OTDB_InterfaceCast(void* ref);                    // 0x00421eb0
 }
 namespace SP {
-void  OTDB_GetPartVolumePercentages(void* res, void* out);  // 0x0056a5f0
 }
 namespace SP {
 char  OTDB_IntersectWeights(void* asset, void* weights);    // 0x00571530
@@ -5118,7 +5122,7 @@ bool IsPillRecordStale(uint32_t instanceID, int expectedValue)
 namespace SP {
 void WritePillRecord(uint32_t instanceID, uint32_t value)
 {
-    DatabasePackedFile_s0055_80e0* saveArea = GetSaveArea(0x11ac19c);
+    DatabasePackedFile_s0055_80e0* saveArea = (DatabasePackedFile_s0055_80e0*)SP_GetSaveArea(0x11ac19c);
     ResourceKey key(instanceID, 0x2d5c9b0, 0x11ac19c);
     IntrusivePtr<IPFRecord> record;
     if (saveArea->OpenRecord(key, &record, 2, 2, 1, 0)) {
@@ -5270,7 +5274,7 @@ bool cSPObjectTemplateDB_s0055_98b0::Init()
         pMessageServer->AddHandler(static_cast<IHandlerRC_s0055_98b0*>(this), 0x64e331c);
 
         int nCount = 1;
-        GetCommandServer()->AddCommands(sCommandInfos, nCount);
+        SP::GetCommandServer()->AddCommands(sCommandInfos, nCount);
         for (int i = 0; i < nCount; ++i)
             pMessageServer->AddHandler(static_cast<IHandlerRC_s0055_98b0*>(this), sCommandInfos[i].id);
 
@@ -5595,7 +5599,7 @@ bool SP::cSPObjectTemplateDB_s0055_beb0::Shutdown()
         pMessageServer->RemoveHandler(static_cast<IHandlerRC_s0055_beb0*>(this), 0x64e331c, 0xffffd8f1);
     }
     int nCmds = 1;
-    GetCommandServer_s0055_beb0()->RegisterCommands(sCommandInfos_s0055_beb0, nCmds);
+    SP::GetCommandServer()->RegisterCommands(sCommandInfos_s0055_beb0, nCmds);
     for (int i = 0; i < nCmds; ++i)
         pMessageServer->RemoveHandler(static_cast<IHandlerRC_s0055_beb0*>(this), *(uint32_t*)(sCommandInfos_s0055_beb0 + i * 12), 0xffffd8f1);
     mpAuto = 0;
@@ -6066,7 +6070,7 @@ void* PaintStub::FUN_0055eae0(int* first, int count)
     ((int*)this_)[3] = 0;
     unsigned char flag = 0xcc;   // the original reads an unwritten frame byte (the 0xcc stack fill)
     ((VecRangeStub*)((char*)this_ + 4))->FUN_00568740(first, first + count, flag);
-    FUN_0050f0d0((void*)((int*)this_)[1], (void*)((int*)this_)[2]);
+    SortDefault((void*)((int*)this_)[1], (void*)((int*)this_)[2]);
     return this_;
 }
 
@@ -6227,7 +6231,7 @@ bool DBMethods::LoadDatabase()
     defaultStamp.FUN_0092e3d0(1);
 
     bool ok = true;
-    IDBPackedFile* saveArea = FUN_006b1f90(0x11ac19c);
+    IDBPackedFile* saveArea = (IDBPackedFile*)SP_GetSaveArea(0x11ac19c);
     io::AutoRef<DBResource> ref;
     IOStream* stream = 0;
     if (saveArea) {
@@ -6302,7 +6306,7 @@ bool DBMethods::FUN_00560470()
     DBView* db = (DBView*)this;
 
     bool ok = false;
-    IDBPackedFile* saveArea = FUN_006b1f90(0x11ac19c);
+    IDBPackedFile* saveArea = (IDBPackedFile*)SP_GetSaveArea(0x11ac19c);
     io::AutoRef<DBResource> ref;
     IOStream* stream = 0;
     if (saveArea) {
@@ -6408,7 +6412,7 @@ bool EcxStub9a::FUN_005609a0(void* pKey, char flag)
     params.mpBegin = 0;
     params.mpEnd = 0;
     params.mpCap = 0;
-    if (FUN_0055cd90(&key, &params, 0)) {
+    if (LoadAssetParametersFromKey((ResKey const*)&key, (ParamVec<AssetParam>*)&params, 0)) {
         ((DBLookup54*)this_)->FUN_0055d790(index, &params);
         {
             void* mgr = *(void**)0x015e3f00;
@@ -6496,7 +6500,7 @@ bool EcxStub9a::FUN_00560d60(void* job)
 
     ResourceKey54 key = *(ResourceKey54*)((char*)this_ + 0xc);
     key.mTypeID = 0x2d5c9af;
-    if (FUN_0055cd90(&key, &vec, &features)) {
+    if (LoadAssetParametersFromKey((ResKey const*)&key, (ParamVec<AssetParam>*)&vec, (ParamVec<ExtraParam>*)&features)) {
         if (*(char*)((char*)this_ + 0x2c) != 0) {
             char rangeFlag;
             ((VecRange54*)&vec)->insert_range(vec.mpEnd,
@@ -6517,7 +6521,7 @@ bool EcxStub9a::FUN_00560d60(void* job)
                     it = (char*)((VecErase54*)&vec)->erase(it);
             }
         }
-        result = FUN_0055c6f0((char*)this_ + 0xc, &vec, &features);
+        result = SaveAssetParameters((ResKey const*)(this_ + 0xc), (ParamVec<AssetParam> const*)&vec, (ParamVec<ExtraParam> const*)&features);
     }
     ((cJob*)job)->SetResult(0);
     char res = result;
@@ -6669,7 +6673,7 @@ bool EcxStub9a::FUN_00561340(void* pKey)
                 bool got = ((GetRes0cFn)(*(void***)mgr)[0xc / 4])(mgr, pKey, &ref,
                                                                 0, 0, 0, 0);
                 if (got) {
-                    void* res = OTDB_InterfaceCast(&ref);
+                    void* res = QueryA((Unknown**)&ref);
                     if (res != 0) {
                         FloatVec54 fv;
                         fv.mX = 0.0f;
@@ -6678,7 +6682,7 @@ bool EcxStub9a::FUN_00561340(void* pKey)
                         Guard54 guard2;
                         char guardArg2;
                         guard2.ctor(&guardArg2);
-                        OTDB_GetPartVolumePercentages(res, &fv);
+                        GetPartVolumePercentages((Creature const*)res, (FloatVector*)&fv);
                         while (cont && it2.first != it2.second) {
                             void* obj2 = *(void**)((char*)((MapIter54*)&it2.first)->get() + 4);
                             cont = cont ? (((bool (__thiscall*)(void*, void*, void*, void*))
@@ -6698,7 +6702,7 @@ bool EcxStub9a::FUN_00561340(void* pKey)
             }
         }
 
-        if (cont && FUN_0055c6f0(pKey, &params, asset) &&
+        if (cont && SaveAssetParameters((ResKey const*)pKey, (ParamVec<AssetParam> const*)&params, (ParamVec<ExtraParam> const*)asset) &&
             ((DBLookup54*)this_)->FUN_0055d230(index, &params)) {
             ((cSPObjectTemplateDB_s0056_09a0*)this_)->FUN_00561850(index);
 

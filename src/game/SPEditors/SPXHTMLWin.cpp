@@ -23,6 +23,7 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
     bool CheckFlag(bool);  // 0x008e29e0
 };
@@ -692,7 +693,6 @@ struct IPropertyMgr {
 }
 namespace SP {
 namespace Pollen {
-IPropertyMgr* PropertyManager();  // 0x0067de30
 }
 }
 namespace SP {
@@ -1412,7 +1412,7 @@ void cSPHoverTitle::Layout()
 namespace SP { namespace Pollen {
 void cSPHoverTitle::Load()
 {
-  IPropertyMgr* pm = PropertyManager();
+  IPropertyMgr* pm = SP::PropertyManager();
   IPropertyListV** pp = &mpProps.mpObject;
   if (*pp) {
     IPropertyListV* p = *pp;

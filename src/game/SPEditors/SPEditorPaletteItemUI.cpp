@@ -27,6 +27,7 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+#include "SP/Accessor.h"
 namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
@@ -212,7 +213,6 @@ namespace SP {
 EA::Messaging::IMessageServer* MessageServer();                                     // 0x0067dcc0
 }
 namespace SP {
-EA::UTFWin::IWindowManager* WindowManager();                                        // 0x0067caa0
 }
 namespace SP {
 }
@@ -813,7 +813,7 @@ bool cSPPaletteItemUI_s005c_6340::DoMessage(IWindow_s005c_6340* window, const Me
   switch (message.mEventType) {
     case 0x1c:
       if (message.mParam0c == 1 && mIsRolledOver) {
-        if (!IsDescendant(mWinRoot.mpObject, WindowManager()->GetCapture(1))) {
+        if (!IsDescendant(mWinRoot.mpObject, ((EA::UTFWin::IWindowManager*)SP::WindowManager())->GetCapture(1))) {
           mIsRolledOver = false;
           OffRollover();
         }
@@ -907,7 +907,7 @@ void cSPPaletteItemRollover_s005c_6340::OnRollover()
                                                               0x14880158, 0, true));
     layout->SetItem(mpItem, mpPalette, content, true);
     ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->AddBox(2);
-    RectT_s005c_6340 screen = WindowManager()->GetMainWindow()->GetRealArea();
+    RectT_s005c_6340 screen = ((EA::UTFWin::IWindowManager*)SP::WindowManager())->GetMainWindow()->GetRealArea();
     RectT_s005c_6340 area = mpWindow->GetArea();
     layout->SetPositionAndOffset((area.left + area.right) * 0.5f, (area.top + area.bottom) * 0.5f,
                                  (screen.right - screen.left) * 0.05f, (screen.bottom - screen.top) * 0.0f);
@@ -933,7 +933,7 @@ bool cSPPaletteItemRollover_s005c_6340::DoMessage(IWindow_s005c_6340* window, co
       break;
     case 0x1c:
       if (message.mParam0c == 1 && mIsRolledOver) {
-        if (!IsDescendant(mpWindow.mpObject, WindowManager()->GetCapture(1))) {
+        if (!IsDescendant(mpWindow.mpObject, ((EA::UTFWin::IWindowManager*)SP::WindowManager())->GetCapture(1))) {
           mIsRolledOver = false;
           OffRollover();
         }

@@ -32,6 +32,8 @@
 #include "hkBaseObject.h"
 #include "hkBool.h"
 #include "hkReferencedObject.h"
+struct UIWindowInterface;
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 
 // ---- items of slice s005ee480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -593,7 +595,6 @@ class cSPUILayout_s005e_f440 : public EA::RefCountVTemplate_s005e_f440<int> {
   uint32_t pad[4];
 };
 namespace SPUIHelpers {
-void SetWindowAreaToParent(IWindow_s005e_f440* window);                    // 0x00806bf0
 }
 namespace SPUIHelpers {
 void SetWindowImage(IWindow_s005e_f440* window, const Key_s005e_f440* key, int index);  // 0x00807bb0

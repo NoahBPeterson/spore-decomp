@@ -33,6 +33,11 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
+namespace SP { void* OnlineSystem(); }  // 0x0067de90
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
 namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     unsigned __int64 GetAuthorB(unsigned int);  // 0x0054e9a0
     void PurgePendingAssets();  // 0x005502b0
@@ -160,7 +165,6 @@ struct cAchievementsController {
 };
 }
 namespace SP {
-cAchievementsController* GetAchievementsController();  // 0x00675250
 }
 namespace SP {
 struct cGameEventMessage {
@@ -377,7 +381,6 @@ class IMessagingServer {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
   virtual void Post(const void* pMessageType, void* pMessage, int, int);  // +0x18
 };
-IMessagingServer* GetMessagingServer();  // 0x00883860
 namespace SP {
 struct cCommandBase {
   ~cCommandBase();  // 0x0083c750
@@ -1040,7 +1043,6 @@ class cPollinator_s0061_2270 { public:
 };
 }
 namespace SP {
-cPollinator_s0061_2270* GetPollinator();  // 0x0067cb30
 }
 struct cMessageServer {
 virtual void s0();
@@ -1431,7 +1433,6 @@ struct ThreadTime {
 }
 namespace EA {
 namespace Thread {
-void ThreadSleep(const ThreadTime& t);                           // 0x00921df0
 }
 }
 struct cIntVariant : EA::Variant_s0061_1860 {
@@ -1625,7 +1626,6 @@ struct cOnlineState {
 };
 }
 namespace SP {
-cOnlineState* OnlineState();                                     // 0x0067de90
 }
 namespace SP {
 struct cHTTPClient { };          // 0x00943a30
@@ -1892,7 +1892,7 @@ void cPollinator_s0060_c780::SetEnabledState(int nState)
 namespace SP {
 void __stdcall OnGameEvent(cGameEventMessage* pMessage)
 {
-  cAchievementsController* const pController = GetAchievementsController();
+  cAchievementsController* const pController = (cAchievementsController*)SP::Achievements::GetController();
   if (pController) {
     switch (pMessage->mnEventID) {
       case 0x2b978c46:
@@ -2098,7 +2098,7 @@ cJobResultMessage::cJobResultMessage(uint32_t nJobID, uint32_t nResult, SP::Atom
 void NotificationFunction(void*, void*, uint32_t nMessage, uint32_t* pData)
 {
   if (nMessage == 0x700af301) {
-    IMessagingServer* const pServer = GetMessagingServer();
+    IMessagingServer* const pServer = EA::Messaging::GetServer();
     void* const pMem = operator new(0x18, "Pollinator/cJobResultMessage", 0, 0, 0, 0);
     Pollinator::cJobResultMessage* const pMessage =
         pMem ? new (pMem) Pollinator::cJobResultMessage(pData[0], pData[1], (SP::AtomicRefCounted*)pData[9]) : 0;
@@ -2773,7 +2773,7 @@ namespace SP {
 void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
 {
     mTransactionQueue.PopFront();
-    ((SP::Pollen::PollinatorAssetDirectory*)GetPollinator()->mpAsssetDirectory)->PurgePendingAssets();
+    ((SP::Pollen::PollinatorAssetDirectory*)SP::Pollinator()->mpAsssetDirectory)->PurgePendingAssets();
     void* const mem = operator new[](0xa8, "Pollinator", 0, 0, 0, 0);
     cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0;
     if (t) {
@@ -3015,10 +3015,10 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         break;
     case 0x46d05ee:
         if (mbPollinationEnabled) {
-            ISporepediaQuery* pQuery = OnlineState()->mpQuery;
+            ISporepediaQuery* pQuery = ((cOnlineState*)SP::OnlineSystem())->mpQuery;
             if (pQuery && pQuery->GetCount() > 0) {
                 pQuery->Reset(0, 0);
-                mTransactionQueue.Add(new Pollen::cTransaction616660(pQuery, OnlineState()->mUserID), false);
+                mTransactionQueue.Add(new Pollen::cTransaction616660(pQuery, ((cOnlineState*)SP::OnlineSystem())->mUserID), false);
             }
         }
         break;
@@ -3182,7 +3182,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
 // @ 0x00612980
 bool FloodHandler::HandleMessage(uint32_t id, void* pMessage)
 {
-    SP::cPollinator_s0061_2270* pPollinator = SP::GetPollinator();
+    SP::cPollinator_s0061_2270* pPollinator = SP::Pollinator();
     if (id == 0x269c832) {
         if (mnFlood != 0) {
             pPollinator->mpAsssetDirectory->Flush();

@@ -33,6 +33,8 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct MissionWideStringAlloc;
 struct SPObject {  // defined in SPGonzago/SPMission.cpp
     void GetUITitle(MissionWideStringAlloc*);  // 0x00c48d40
@@ -285,9 +287,6 @@ public:
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                   // the active planet
 extern "C" void* __cdecl FUN_01021080();                   // living-universe context
-extern "C" void* __cdecl FUN_00b3d480();                   // the global cargo manager
-extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
-extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
 extern "C" void* __cdecl FUN_00c4bdc0(void* tmp, void* vec, void* arg);
@@ -955,7 +954,7 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
                     eff = key[0];
                 }
                 FUN_00c17350(a, eff, 1);
-                ((cCargoManager*)FUN_00b3d480())->FUN_00aca360(a);
+                ((cCargoManager*)SP::CastingManager())->FUN_00aca360(a);
             }
         }
         it++;
@@ -1024,7 +1023,7 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
                 int pid = mPoliticalID_24;
                 if (a->GetEmpireID() == pid) {
                     FUN_00c17350(a, eff, 1);
-                    ((cCargoManager*)FUN_00b3d480())->FUN_00aca360(a);
+                    ((cCargoManager*)SP::CastingManager())->FUN_00aca360(a);
                 }
             }
         }
@@ -1052,7 +1051,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
     case 2:
         UpdateEventLog(3, 0x90b73292);
         {
-            cTribe* tribe = ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe();
+            cTribe* tribe = ((cSpaceGame*)SP::SpaceGameGet())->GetPlayerTribe();
             if (tribe)
                 tribe->FUN_00fe5430(9, 1);
         }
@@ -1104,7 +1103,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
                 IPlantSpecies* plant = (IPlantSpecies*)GetTargetPlanet()->GetRandomPlantSpecies();
                 if (plant) {
                     void* a = plant->FUN_v18();
-                    cTerraformingManager* tm = (cTerraformingManager*)FUN_00b3d430();
+                    cTerraformingManager* tm = (cTerraformingManager*)SP::TerraformingManager();
                     tm->FUN_00bbc540(a, GetTargetPlanet());
                     tm->FUN_00bbf2b0(GetTargetPlanet());
                     tm->FUN_00bbe740(GetTargetPlanet());
@@ -1122,7 +1121,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
             if (GetTargetPlanet()->FUN_00c70fb0() < (int)mEventID_1f4)
                 break;
             UpdateEventLog(3, 0x90b73292);
-            cTribe* tribe = ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe();
+            cTribe* tribe = ((cSpaceGame*)SP::SpaceGameGet())->GetPlayerTribe();
             if (tribe)
                 tribe->FUN_00fe5430(9, 1);
             ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);

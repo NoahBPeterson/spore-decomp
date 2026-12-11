@@ -42,6 +42,12 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+class cSPUILayout;
+void* GetImageFromLayout(cSPUILayout*, int);  // 0x008061c0
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
+struct UIWindowInterface;
+void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     void Reset(void*);  // 0x00928c40
 }; } }
@@ -128,16 +134,13 @@ namespace SPUIHelpers {
 cSPUILayoutManager_s005f_e1d0* GetLayoutManager();                                                // 0x00805070
 }
 namespace SPUIHelpers {
-void AnchorWindowToWindow(IWindow_s005f_e1d0* anchor, IWindow_s005f_e1d0* window, uint32_t flags, int a);    // 0x00807340
 }
 namespace SPUIHelpers {
 void BeginModal(IWindow_s005f_e1d0* window, void* callback, int a);                              // 0x008099a0
 }
 namespace SPUIHelpers {
-void EndModal(IWindow_s005f_e1d0* window, uint32_t result, int a);                               // 0x00809c50
 }
 namespace SPUIHelpers {
-void* GetImageFromLayout(cSPUILayout_s005f_e1d0* layout, uint32_t id);                           // 0x008061c0
 }
 namespace SPUIHelpers {
 void SetWindowImage(IWindow_s005f_e1d0* window, void* image, int a);                             // 0x008068d0

@@ -21,6 +21,8 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
+Item* CopyItems(Item*, Item*, Item*);  // 0x009d7f20
+Item* CopyItemsBackward(Item*, Item*, Item*);  // 0x009d7fa0
 struct PhaseGroup;
 namespace nSPCreatureAnim { struct RetailDynamicsFoot; }
 struct PhaseGroupVec {  // defined in SPCreatureAnim/creature.cpp
@@ -883,8 +885,6 @@ struct ItemOps {
 void* __cdecl mem_copy(void* dst, const void* src, unsigned n);                        // 0x011e0744 (memcpy)
 struct Step;
 struct Gait;
-Step* __cdecl uninit_copy_step(Step* first, Step* last, Step* dst);        // 0x009d7f20
-Step* __cdecl copy_backward_step(Step* first, Step* last, Step* dst);      // 0x009d7fa0
 Step* __cdecl uninit_move_step(Step* first, Step* last, Step* dst);        // 0x009d7ee0
 Step* __cdecl destroy_move_step(Step* first, Step* last, Step* dst);       // 0x009d6aa0
 void  __stdcall destroy_step(Step* first, Step* last);                       // 0x009c15f0
@@ -3371,8 +3371,8 @@ void merge_by_subcount(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCm
         }
         ++out;
     }
-    Step* e = uninit_copy_step(f1, l1, out);
-    uninit_copy_step(f2, l2, e);
+    Step* e = CopyItems(f1, l1, out);
+    CopyItems(f2, l2, e);
 }
 
 // @ 0x009d8ab0
@@ -3390,8 +3390,8 @@ void merge_by_key(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCmp2 cm
         }
         ++out;
     }
-    Step* e = uninit_copy_step(f1, l1, out);
-    uninit_copy_step(f2, l2, e);
+    Step* e = CopyItems(f1, l1, out);
+    CopyItems(f2, l2, e);
 }
 
 // @ 0x009d8be0
@@ -3433,7 +3433,7 @@ Gait* select_median_key(Gait* a, Gait* b, Gait* c, GaitCmp2 cmp)
 // @ 0x009d8e20
 Step* VectorStep::erase(Step* first, Step* last)
 {
-    Step* newend = uninit_copy_step(last, end, first);
+    Step* newend = CopyItems(last, end, first);
     destroy(newend, end);
     end -= last - first;
     return first;
@@ -3448,7 +3448,7 @@ void VectorStep::insert(Step* pos, const Step& value)
             ++v;
         if (end)
             new (end) Step(*(end - 1));
-        copy_backward_step(pos, end - 1, end);
+        CopyItemsBackward(pos, end - 1, end);
         *pos = *v;
         ++end;
         return;
@@ -3487,11 +3487,11 @@ VectorStep& VectorStep::operator=(const VectorStep& o)
             cap   = p + n;
         } else if (n > (u32)(end - begin)) {
             Step* dst = end;
-            uninit_copy_step(o.begin, o.begin + (end - begin), begin);
+            CopyItems(o.begin, o.begin + (end - begin), begin);
             void* slot;
             uninit_copy_slot(&slot, o.begin + (end - begin), o.end, dst, &o);
         } else {
-            Step* newend = uninit_copy_step(o.begin, o.end, begin);
+            Step* newend = CopyItems(o.begin, o.end, begin);
             destroy_step(newend, end);
         }
         end = begin + n;

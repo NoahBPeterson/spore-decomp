@@ -21,6 +21,9 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
     Variant* SetChar(char const*);  // 0x00422e20
     Variant* SetU32(unsigned int const*);  // 0x00422eb0
@@ -60,7 +63,6 @@ bool WriteUint32(IStream* stream, const void* pData, unsigned int count, int fla
 bool WriteUint64(IStream* stream, const uint64_t* pData, uint32_t count, int flags); // 0x0093ab10
 }  // namespace IO
 namespace Messaging {
-void RemoveHandler(void* server, void* handler, void* msgId, void* arg3, void* arg4); // 0x00571db0
 }  // namespace Messaging
 }  // namespace EA
 
@@ -594,7 +596,6 @@ struct IResourceManager {
   virtual int FindCache();
   virtual bool CacheResource(IRefCounted* res, bool flag);
 };
-IResourceManager* GetManager();                                               // 0x0067dcd0
 
 bool __fastcall AssetDirectoryHasAsset(SP::Pollen::cAssetDirectory* dir, int unused, u64 id); // 0x0054e740
 
@@ -702,14 +703,14 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     EA::ResourceMan::Key localKey;
     if (!GetPollinator()->mpAsssetDirectory->GetLocalKey(id, &localKey)) return;
     if (!AssetDirectoryHasAsset(GetPollinator()->mpAsssetDirectory, 0, id)) {
-      if (!GetManager()->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
+      if (!((IResourceManager*)SP::ResourceManager())->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
     EA::ResourceMan::Key key;
     key.mInstance = localKey.mInstance;
     key.mType = 0xfd60f0c1;
     key.mGroup = localKey.mGroup;
     RefPtr<IRefCounted> res;
-    IResourceManager* mgr = GetManager();
+    IResourceManager* mgr = (IResourceManager*)SP::ResourceManager();
     res = 0;
     if (mgr->GetLoadedResource(&key, &res)) {
       if (res.p)
@@ -728,8 +729,8 @@ void cAssetCache::AddAsset(u64 id, const void* data)
   if (asset) {
     asset->mData.SetData(((const uint32_t*)data)[0], ((const uint32_t*)data)[1], (void*)data);
     void* area = SP_GetSaveArea(0x11ac19d);
-    GetManager()->WriteResource(asset, 0, area, 0, 0);
-    GetManager()->CacheResource(asset, true);
+    SP::ResourceManager()->WriteResource(asset, 0, area, 0, 0);
+    SP::ResourceManager()->CacheResource(asset, true);
     asset->Release();
   }
 }

@@ -9,6 +9,12 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct DeclareParam;
+bool FUN_004eb930(DeclareParam const&, DeclareParam const&);  // 0x004eb930
 struct IItem;
 struct Params;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -71,7 +77,6 @@ extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
 void* __cdecl SP_AppSystem();                        // 0x0067dd00
-void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
 struct RefObj_s0066_bf70 {
     virtual void v0();
     virtual int  Release();
@@ -140,7 +145,6 @@ struct Singleton67de40
 	virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
 	virtual WinMgrObj* GetTarget();                       // +0x20
 };
-Singleton67de40* __cdecl GetSingleton67de40();            // 0x0067DE40
 struct PtrVec
 {
 	void** mBegin; void** mEnd; void** mCap;
@@ -932,7 +936,7 @@ void __fastcall FUN_0066c370(void* self)
         void* c = *(void**)((char*)self + 0xbc);
         void* d = *(void**)((char*)self + 0xc0);
         *(void**)((char*)self + 0xb0) = 0;
-        FUN_00571db0(p, a, b, c, d);
+        EA::Messaging::RemoveHandler(p, a, b, c, d);
     }
     p = *(void**)((char*)self + 0x14);
     if (p) ((FnVoidI)VT(p)[0x1e])(p, 0x1002);
@@ -950,7 +954,6 @@ extern void* vtLargeViewHandler[];        // 0x01400794
 extern void* vtLargeViewLargeView[];      // 0x01400788
 extern void* vtLargeViewAux[];            // 0x01400770
 extern void* vtLargeViewRefCount[];       // 0x01400760
-bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b);   // 0x004eb930 (resource key equality)
 namespace SP {
 struct cSwatchSource {
     uint32_t pad00[10];
@@ -1335,7 +1338,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			void* src74 = mp74;
 			if (src74)
 			{
-				WinMgrObj* target = GetSingleton67de40()->GetTarget();
+				WinMgrObj* target = SP::StatusDisplay()->GetTarget();
 				void* v = ((FnSlot4c)VT(src74)[4])(src74, 0);
 				target->Apply34(v);
 			}

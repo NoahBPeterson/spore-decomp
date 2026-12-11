@@ -35,6 +35,10 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+void FUN_00b93750(int, int);  // 0x00b93750
 struct UintArray;
 class cCity_s00bf_4170;
 class cTool;
@@ -370,7 +374,6 @@ extern int   g_1465a0c[10];                              // 0x1465a0c  tool type
 extern float g_1465968;                                  // 0x1465968  20.0f
 void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
-float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
 char   __cdecl FUN_00b90cb0(float* pos, float r);                        // 0xb90cb0
 struct cSPTransformOps {
   char raw[0x40];
@@ -1504,7 +1507,6 @@ void __cdecl FUN_00bf55d0();                    // 0x00bf55d0
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
 void __cdecl SelectAll(void* p);             // 0x00b9a4d0
 void __cdecl FUN_00b96fa0(void* p);             // 0x00b96fa0
-void __cdecl FUN_00b93750(unsigned a, void* p); // 0x00b93750
 // ---- items of slice s00b9f9b0 end
 
 // ---- items of slice s00b99ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1659,7 +1661,6 @@ struct CivMode {
     Obj* f104;
     ModeObj* FUN_00cf7500();                     // 0x00cf7500
 };
-extern "C" CivMode* FUN_00cf74c0();
 struct TestSys { char pad[0x70]; void* listNext; };
 extern TestSys* g_015fd928;                      // 0x015fd928
 struct Iface {                                   // embedded interface object (vptr at its start)
@@ -4568,15 +4569,15 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         v = lo;
     float f = (float)v;
     int mode = req->mode;
-    if (FUN_00cf74c0()->flag29 == 1) {
+    if (((CivMode*)SP::CivModeStrategy())->flag29 == 1) {
         if (!g_015fd928 || g_015fd928->listNext == &g_015fd928->listNext) {
-            Obj* o = FUN_00cf74c0()->f104;
+            Obj* o = ((CivMode*)SP::CivModeStrategy())->f104;
             if (o) {
                 o->refs++;
                 ReleaseObj(o);
             }
             o->owner->Cancel(o, 0);
-            Obj** slot = &FUN_00cf74c0()->f104;
+            Obj** slot = &((CivMode*)SP::CivModeStrategy())->f104;
             Obj* old = *slot;
             if (old) {
                 *slot = 0;
@@ -4651,7 +4652,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     g_SimSingleton->FUN_00ae3230(1);
     uint32_t key2 = 0xb;
     city->f34.v0(civ->f44.find(key2).node->value);
-    ((Simulator::cCityDisplayStrategy*)FUN_00cf74c0()->FUN_00cf7500())->RefreshCityObject(city);
+    ((Simulator::cCityDisplayStrategy*)SP::CivModeStrategy()->FUN_00cf7500())->RefreshCityObject(city);
     return city;
 }
 

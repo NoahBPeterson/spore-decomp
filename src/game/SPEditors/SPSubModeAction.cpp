@@ -29,6 +29,7 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     void SetCreatureIdle(unsigned int);  // 0x0059cbd0
@@ -137,7 +138,6 @@ struct cEffectsMgr {
     virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void RemoveEffect(uint32_t id);                             // +0x50
 };
-cEffectsMgr* GetEffectsManager();                                       // 0x0067DDD0
 struct cWorldObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void SetEffectsHandle(int h); };         // +0x1c
 struct cStopObj {
@@ -342,7 +342,6 @@ struct IApp {
     virtual void a20(); virtual void a21();
     virtual cViewer* GetViewer();                              // +0x58
 };
-IApp* App();                                                   // 0x0067DD10
 struct IModelManager {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04();
     virtual void m05(); virtual void m06(); virtual void m07(); virtual void m08(); virtual void m09();
@@ -352,7 +351,6 @@ struct IMessageServer {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
     virtual void PostMSG(uint32_t a, uint32_t b, int c);       // +0x14
 };
-IMessageServer* MessageServer();                               // 0x0067DCC0
 struct cGuide { char pad[0x1c]; bool mActive; };
 cGuide* SporeGuide();                                          // 0x00401040
 struct bitset64 {
@@ -485,7 +483,6 @@ struct cLayerMgr_s0063_9bd0 {
     virtual void SetRoot(void* root);                          // +0x4C
 };
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
-cLayerMgr_s0063_9bd0* GetLayerMgr();                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
 };
@@ -572,7 +569,6 @@ struct Stopwatch {
 int GetRecorderState();                                                 // 0x00435E90
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
-cAudioSys* GetSystemAT();                                               // 0x00A206F0
 struct cRandom { int RandomUint32Uniform(int n); };                     // 0x00A68FB0
 extern cRandom sMathRandom;                                             // 0x01601760
 class cEditorMode2 {
@@ -775,14 +771,14 @@ void SP::cSPPlayModeSubModeAction_s0063_7f80::Shutdown()
     }
     ((cSPPlayMode_s0062_9c50*)mPlayMode)->SetAllBabySitState();
     *((uint8_t*)mPlayMode + 0x4c) = 0;
-    mpField104->SetEffectsHandle(GetEffectsManager()->GetEffectsWorldHandle());
+    mpField104->SetEffectsHandle(SP::EffectsManager()->GetEffectsWorldHandle());
     mpField10c->Flush();
     cStopObj* p = mpField10c;
     if (p) {
         mpField10c = 0;
         p->Release();
     }
-    GetEffectsManager()->RemoveEffect(0x61c8236);
+    SP::EffectsManager()->RemoveEffect(0x61c8236);
     mpField104 = 0;
     mpField108 = 0;
 }
@@ -1041,7 +1037,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     mBabyEventIDsTail[2] = 0x06035c10;
     memset(mKeyInputButtonState, 0, sizeof(mKeyInputButtonState));
     if (!mLayer) {
-        mViewer = App()->GetViewer();
+        mViewer = SP::App()->GetViewer();
         cLayerObj_s0063_9bd0* const pNew = GetLayerObj();
         cLayerObj_s0063_9bd0* const pOld = mLayer;
         if (pNew != pOld) {
@@ -1051,7 +1047,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
         }
         mLayer->Reset(0);
         mLayer->SetViewer(mViewer, 0);
-        cLayerMgr_s0063_9bd0* const pMgr = GetLayerMgr();
+        cLayerMgr_s0063_9bd0* const pMgr = SP::Renderer();
         void* const pRoot = mLayer->GetLayerRoot(0x1c, 0);
         pMgr->SetRoot(pRoot);
         if (!mEffectWorld) {
@@ -1210,7 +1206,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         !((cAssetBrowser*)SP::AssetBrowser())->mActive && !SporeGuide()->mActive) {
         FilterSettings filter;
         Vector3 rayStart, rayDir;
-        App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
+        SP::App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
         rayStart += rayDir * -500.0f;
         filter.collisionMode = 4;
         filter.SetRequiredGroup(((IModelManager*)SP::ModelManager())->GetGroupIndex(0x3e97417, 0));
@@ -1241,7 +1237,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
                     xform.SetPos(hit);
                     mCursorEffect->SetTransform(xform);
                 }
-                MessageServer()->PostMSG(0x52f180, 0x19, 0);
+                SP::MessageServer()->PostMSG(0x52f180, 0x19, 0);
             }
             if (mIsFirstClick && !mIsPickingUp) {
                 if (mPlayMode->mBabyPhotoMode) {

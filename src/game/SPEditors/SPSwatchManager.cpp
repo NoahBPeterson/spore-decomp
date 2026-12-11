@@ -24,6 +24,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include <new>
+#include "SP/Accessor.h"
 
 // ---- items of slice s005ef440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
@@ -304,7 +305,6 @@ namespace SP {
 class cRenderMgr { public: int GetRenderer(); };  // 0x006c10e0
 }
 namespace SP {
-cRenderMgr* RenderManager();                       // 0x0067cad0
 }
 namespace SP {
 class cSPUICursorManager {
@@ -353,7 +353,7 @@ void cSPSwatchManager::Init()
   mSwatchRollover->Initialize();
   mModelRollover = new ("Editor", 0, 0, 0, 0) cSPPaletteItemRolloverRC(true);
   mModelRollover->Initialize();
-  int renderer = RenderManager()->GetRenderer();
+  int renderer = SP::Canvas()->GetRenderer();
   mpCreatureAnimWorld = AnimWorldManager()->CreateAnimWorld(L"SwatchManager");
   if (sAppProperties->mpData->mDebugBlock)
     AnimWorldManager()->SetDebugFlag(0x4373c4f);

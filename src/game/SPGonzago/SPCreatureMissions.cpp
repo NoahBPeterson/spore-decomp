@@ -33,18 +33,13 @@ extern "C" char g_1572a18[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __fastcall FUN_00c45140(void*);  // base dtor
-extern "C" void* SP_PropertyManager();           // 0x0067de30
-extern "C" void* EA_ResourceMan_GetManager();    // 0x0067dcd0 ::EA::ResourceMan::GetManager
 struct SpeciesMgr_00c2e7b0 {
     int GetProfile(void* key);  // 0x004df550
 };
 SpeciesMgr_00c2e7b0* FUN_00401090(); // 0x00401090 (takes no argument, pops nothing)
 extern "C" void* FUN_0067dd60();
-extern "C" int   FUN_004e1c30(void*, int, int);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
 extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ecx=obj
-extern "C" void* SP_NounManager();
 extern "C" void* SP_RelationshipManager();
-extern "C" void* SP_cTribeModeStrategy_Instance();          // 0x00cd40b0
 extern "C" char  SP_GetPropertyAsText(int, int, void*);   // 0x006a1360
 extern "C" float* __fastcall SP_GetPropertyAsFloat(void*); // 0x0041ea70
 extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
@@ -58,6 +53,18 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+struct IVec;
+struct Vec3;
+IVec* FUN_00e39710(unsigned int, Vec3*, Vec3*, Vec3*, Vec3*);  // 0x00e39710
+namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+struct PropertyHolder;
+int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+void* PosseSim_Instance();  // 0x00d539d0
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 struct cTribeModeStrategy_s00cd_ab10 {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void FUN_00cdab10();  // 0x00cdab10
     void FUN_00cdb3a0(unsigned int, unsigned int);  // 0x00cdb3a0
@@ -248,9 +255,6 @@ struct TriggerMgrStub {                                 // FUN_00b3d4d0()
     void FUN_00ae09b0(unsigned int id, ActionTargetStub* target, int t);  // 0x00ae09b0 PostAction
 };
 struct RelClassifyStub { int FUN_00d00a70(void* a, void* b, int c); };  // 0x00d00a70 ClampClassify
-extern "C" TribeStub* FUN_00cd40b0();                   // 0x00cd40b0 cTribeModeStrategy::Instance
-extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
-PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void  FUN_00c46500(void*);
 extern "C" void  FUN_00c449c0();
 extern "C" void __cdecl SP_cCreatureModeStrategy_NotifyEvent(float); // 0x00d2e8a0
@@ -265,13 +269,11 @@ extern "C" void* FUN_00d37cb0();                  // 0x00d37cb0
 extern "C" MissionMgr* FUN_00cd3440();            // 0x00cd3440
 extern "C" void* FUN_00d004b0();                  // 0x00d004b0
 extern "C" void  FUN_00d2e8a0(float);             // 0x00d2e8a0 cCreatureModeStrategy::NotifyEvent
-extern "C" void  FUN_00e39710(unsigned, int, void*, int*, int*); // 0x00e39710
 extern "C" void  FUN_00ba58e0(int, int);          // 0x00ba58e0
 extern "C" void* FUN_00b3d240();                  // 0x00b3d240
 extern "C" int   FUN_00bfc5f0();                  // 0x00bfc5f0
 extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
 extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int); // 0x00806230
-extern "C" void* __cdecl FUN_00a206f0();                                          // 0x00a206f0 audio system
 extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
 int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
@@ -293,7 +295,6 @@ struct C45140Dtor {
 struct Goal {
     int Resolve(const void* key, void* first, void* second); // 0x00ba3f90
 };
-extern Goal* __cdecl GetGoalState();                         // 0x00b3d4c0
 class MissionStub {
 public:
     char  FUN_00c2e4b0();
@@ -499,7 +500,7 @@ void MissionStub::FUN_00c2e5a0()
     if (((char(__thiscall*)(void*, void*))(*(void***)obj)[0x2c / 4])(obj, self))
     {
         SetGlobalProperty(0xc1fa4704, 1.0f);
-        void* audio = FUN_00a206f0();
+        void* audio = EA::Audio::GetSystemAT();
         unsigned int v;
         if (audio != 0)
             v = ((unsigned int(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);
@@ -550,7 +551,7 @@ void SP::cSPCreatureSpeciesMission::LoadSpeciesImage(void** ppImage)
 // @ 0x00c2e820
 int SP::cSPCreatureSpeciesMission::GetRelationship()
 {
-    return GetGoalState()->Resolve(&mSpeciesKey, 0, 0);
+    return SP::SpeciesRelationshipManager()->Resolve(&mSpeciesKey, 0, 0);
 }
 
 // @ 0x00c2e8c0
@@ -1109,27 +1110,27 @@ char MissionStub::FUN_00c2f690()
     MissionMgr* s1 = FUN_00cd3440();
     s1->HintClear(0xdcdf2f2f);
 
-    TribeStub* s2 = FUN_00cd40b0();
+    TribeStub* s2 = SP::TribeModeStrategy();
     ((cTribeModeStrategy_s00cd_ab10*)s2)->FUN_00cdb3a0(code, *(int*)(self + 0x80));
 
     if (code == 1)
     {
-        int t = FUN_00b3d4d0()->FUN_00ae0930((void*)g_146b300, 1, 1, 0, 0, 0);
+        int t = SP::TribeRelationshipManager()->FUN_00ae0930((void*)g_146b300, 1, 1, 0, 0, 0);
 
         int* obj2 = *(int**)(self + 0x80);
         int ap = ((int(__thiscall*)(void*))(*(void***)obj2)[0xac / 4])(obj2);
         int* target = (ap != 0) ? (int*)(ap + 0x34) : 0;
 
         ActionTargetStub tgt;
-        FUN_00b3d4d0()->FUN_00ae09b0(0xd749c1, tgt.FUN_00ad7a30(target), t);
+        SP::TribeRelationshipManager()->FUN_00ae09b0(0xd749c1, tgt.FUN_00ad7a30(target), t);
         tgt.FUN_00ad7ad0();
 
         int q = *(int*)(self + 0x80);
         int* target2 = (q != 0) ? (int*)(q + 0x120) : 0;
-        FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, tgt.FUN_00ad7a30(target2), t);
+        SP::TribeRelationshipManager()->FUN_00ae09b0(0xe44aea33, tgt.FUN_00ad7a30(target2), t);
         tgt.FUN_00ad7ad0();
 
-        TribeStub* s3 = FUN_00cd40b0();
+        TribeStub* s3 = SP::TribeModeStrategy();
         ((cTribeModeStrategy_s00cd_ab10*)s3)->FUN_00cdab10();
     }
 
@@ -1205,7 +1206,7 @@ void __fastcall FUN_00c2fa50(int* self)
     int local4 = 0;
     ((ThiscallStub*)self)->FUN_00c2ed20(&local8, &local4);
     if (local8 != 0) {
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         int* slot = (int*)((char*)self + 0xa4);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1222,7 +1223,7 @@ void __fastcall FUN_00c2fa50(int* self)
         }
     }
     if (local4 != 0) {
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         int* slot = (int*)((char*)self + 0xa8);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1351,7 +1352,7 @@ void Mission::FUN_00c2fd20(int id)
 {
     int* self = (int*)this;
     self[0x1e] = id;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1404,7 +1405,7 @@ void Mission::FUN_00c2fde0()
     }
     g_169e3e8[0x20 / 4] = self[0x21];
     if (g_169b41c != 0) {
-        int r = FUN_004e1c30(g_1581288, 0xb79e0065, 0x28);
+        int r = GetTutorialToolPrice(g_1581288, 0xb79e0065, 0x28);
         g_169b41c[0xc / 4] = r;
     }
     if (obj != 0)
@@ -1417,7 +1418,7 @@ void Mission::FUN_00c2fea0()
     int* self = (int*)this;
     int* edi = (int*)self[0x20];
     int ebp = 0x57e2f080;
-    int empire = SP_GetPlayerEmpireOrMinus1(SP_NounManager());
+    int empire = SP_GetPlayerEmpireOrMinus1(SP::NounManager());
     int rel = ((int(__thiscall*)(void*, int))(*(void***)edi)[0x4c / 4])(edi, empire);
     void* rm = SP_RelationshipManager();
     float f = ((float(__thiscall*)(void*, int, int, int))0xd00a10)(rm, rel, empire, 0);
@@ -1432,7 +1433,7 @@ void Mission::FUN_00c2fea0()
             goto notset;
     }
     if (ebp != 0) {
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         int* slot = (int*)((char*)self + 0x84);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1449,7 +1450,7 @@ notset:
             ((VFn0)(*(void***)old)[1])(old);
         }
     }
-    PropMgr* pm2 = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
     int* slot2 = (int*)((char*)self + 0x88);
     if (*slot2 != 0) {
         int* old = (int*)*slot2;
@@ -1463,11 +1464,11 @@ notset:
 int* Mission::FUN_00c2ffb0()
 {
     int* self = (int*)this;
-    int* strat = (int*)SP_cTribeModeStrategy_Instance();
+    int* strat = (int*)SP::TribeModeStrategy();
     int ebx = strat[0x390 / 4];
     int* p = (int*)self[0x20];
     AutoRefCount<int> local;
-    int empire = SP_GetPlayerEmpireOrMinus1(SP_NounManager());
+    int empire = SP_GetPlayerEmpireOrMinus1(SP::NounManager());
     int rel = ((int(__thiscall*)(void*, int))(*(void***)p)[0x4c / 4])(p, empire);
     void* rm = SP_RelationshipManager();
     float f = ((float(__thiscall*)(void*, int, int, int))0xd00a10)(rm, rel, empire, 0);
@@ -1528,7 +1529,7 @@ void Mission::FUN_00c30100(int id)
 {
     int* self = (int*)this;
     self[0x1e] = id;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1543,7 +1544,7 @@ char Mission::FUN_00c30150(int param)
 {
     (void)param;
     int* self = (int*)this;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1722,7 +1723,7 @@ void Mission::GetSubTitleText(char* out)
     int key2 = p[0x508 / 4];
     int key3 = p[0x50c / 4];
     int holder = 0;
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     if (holder != 0) {
         int* o = (int*)holder;
         holder = 0;

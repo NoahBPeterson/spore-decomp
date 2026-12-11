@@ -250,7 +250,6 @@ struct cTerraformingManager {
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
     int32_t      GetLevel(void* pPlanet);                   // 0x00bbce40
 };
-cTerraformingManager*  __cdecl TerraformingManager();                   // 0x00b3d430
 long double __stdcall FUN_00c44d00(void* pA, void* pB);                 // 0x00c44d00
 void*  __fastcall FUN_00b8de30(void* pThis);                            // 0x00b8de30
 void*  __fastcall FUN_00b1fdb0(void* pThis);                            // 0x00b1fdb0
@@ -270,7 +269,7 @@ long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
     if (FUN_00b8dab0(pA) != 1)
         return -1.0f;
     float fFactor = 1.0f;
-    if (mThreshold > TerraformingManager()->GetLevel(pA))
+    if (mThreshold > SP::TerraformingManager()->GetLevel(pA))
         return fFactor;
     fFactor = -1.0f;
     return fFactor;
@@ -282,7 +281,7 @@ int32_t cSPMissionMultiDelivery::Update(void* pArg)
     int32_t nResult = cSPMission::Update(pArg);
     if (nResult == 3 && mStatus == 0) {
         void* pPlanetData = GetTargetPlanet()->mpData13C;
-        int32_t nLevel = TerraformingManager()->GetLevel(pPlanetData);
+        int32_t nLevel = SP::TerraformingManager()->GetLevel(pPlanetData);
         if (nLevel >= (int32_t)(uint32_t)mpData1f4)
             ReturnForRewards();
     }

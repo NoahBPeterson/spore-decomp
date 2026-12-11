@@ -26,6 +26,17 @@
 #include "SP/MathUtilities.h"
 #include "SP/MathHelpers.h"
 #include "SP/GameMode.h"
+struct OriginCompare;
+void FUN_00d9b9b0(Creature**, int, int, Creature*, OriginCompare);  // 0x00d9b9b0
+namespace Simulator { struct cCreatureBase; }
+void __fastcall FUN_00c0ba10(Simulator::cCreatureBase*);  // 0x00c0ba10
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
+cSPCreatureBase* GetStimulusCreature(cStimulusContext*);  // 0x00d99a10
+class cSPCreatureBase;
+cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
+struct cStimulusContext;
+int QueryStimulus(cStimulusContext*, unsigned int);  // 0x00d998d0
 namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace EA { namespace Messaging { class Server; } }
@@ -568,11 +579,8 @@ struct SocialValues {
     void  StartFillLeft(float rate, float d);                      // 0x00d9b0d0
     void  Update(int a0, int a1, Creature* c0, Creature* c1);     // 0x00d9ba60 (thiscall, ret 0x10)
 };
-int    FUN_00d998d0(int handle, uint key);                // 0x00d998d0
 int    FUN_00d99500(void* p);                             // 0x00d99500
 int    FUN_00d994c0(void* p);                             // 0x00d994c0
-void*  FUN_00d999d0(int handle);                          // 0x00d999d0 (WatchMemoryBlock)
-void   FUN_00da6270(Creature* c, int state);              // 0x00da6270
 void* __stdcall FUN_00b3d2b0(int a, void* b);             // 0x00b3d2b0 (ret 8)
 void   FUN_00ac7de0(void* p);                             // 0x00ac7de0 (thiscall)
 void   GetAny_00d997e0(void* p);                          // 0x00d997e0
@@ -738,9 +746,6 @@ struct HeapCmp_d9da80 {
   float x, y, z;
   HeapCmp_d9da80(const HeapCmp_d9da80& o) : x(o.x), y(o.y), z(o.z) {}
 };               // distance-to-point comparator (operator() at 0x00ac0730)
-extern "C" void  __cdecl FUN_00d9b9b0(HeapNode_d9da80** arr, int top, int pos,
-                                      HeapNode_d9da80* value, HeapCmp_d9da80 cmp);  // 0x00d9b9b0 promote_heap
-extern "C" void  __cdecl FUN_00c0ba10(void* creature);              // 0x00c0ba10
 extern "C" int   __cdecl FUN_00c22dc0(void* creature);              // 0x00c22dc0
 extern "C" void* __cdecl FUN_00c0bbd0(void* creature);             // 0x00c0bbd0 SP::cSPCreatureBase::GetSpeciesProfile
 extern "C" char  __cdecl FUN_00c232d0(void* citizen);              // 0x00c232d0 SP::cSPCreatureCitizen::IsLeader
@@ -980,7 +985,6 @@ void* FUN_00c0c1a0(cSPCreatureBase_s00d8_f7a0* self);          // 0x00c0c1a0
 i32   FUN_00c03520_s00d8_f7a0(void* item);                     // 0x00c03520
 void  FUN_00b3d870();                               // 0x00b3d870
 void* FUN_00c9d9e0();                               // 0x00c9d9e0
-void* FUN_00d99a10_s00d8_f7a0(i32 stimulus);                   // 0x00d99a10
 extern "C" u32    DAT_018c6d19;
 static Vector3* Spatial_Position(void* spatial) { return ((Fn_v3_v)VTSLOT(spatial, 0x2c))(spatial); }
 static float    Spatial_Radius  (void* spatial) { return ((Fn_f_v )VTSLOT(spatial, 0x74))(spatial); }
@@ -1037,7 +1041,7 @@ i32 Creature_GrowlTargetInRange(cSPCreatureBase_s00d8_f7a0* pSelf, float range)
                 float r  = Spatial_Radius(pResolved->m_pSpatial120);
                 if (dx * dx + dy * dy + dz * dz < r * r) {
                     i32 stim = pSelf->m_pBehaviorTree->m_stimuli.Play(0, 0x4000);
-                    void* pAnim = (void*)FUN_00d99a10_s00d8_f7a0(stim);
+                    void* pAnim = (void*)GetStimulusCreature((cStimulusContext*)stim);
                     if (pAnim != 0) {
                         void* a = ((Fn_p_v)VTSLOT(pAnim, 0xc))(pAnim);
                         i32 b = ((Fn_i_v)VTSLOT(a, 0x4c))(a);
@@ -1927,7 +1931,7 @@ float FUN_00d9b320(Creature* self, int a, int b, int c, int d, void* stimuli, ch
 {
     AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0, 0x200);
     if (h != 0) {
-        int f = FUN_00d998d0((int)h, 0x4ffcdeda);
+        int f = QueryStimulus((cStimulusContext*)((int)h), 0x4ffcdeda);
         if (f != 0) {
             void* v = FUN_00b3d2b0(f, &self->mSub34);
             ((void (__thiscall*)(void*))FUN_00ac7de0)(v);
@@ -1948,7 +1952,7 @@ bool FUN_00d9b3a0(Creature* self)
 {
     AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x8000000, 0);
     if (h == 0) { FUN_00da6270(self, 0x14); return false; }
-    int r = FUN_00d99500(FUN_00d999d0((int)h));
+    int r = FUN_00d99500(WatchMemoryBlock((cStimulusContext*)((int)h)));
     if (r == 0) { FUN_00da6270(self, 0x14); return false; }
     int blk[2];
     blk[0] = (int)self; blk[1] = r;
@@ -2060,7 +2064,7 @@ bool FUN_00d9b660(Creature* self)
 {
     AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x1000, 0);
     if (h == 0) { FUN_00da6270(self, 0x15); return false; }
-    int r = FUN_00d994c0(FUN_00d999d0((int)h));
+    int r = FUN_00d994c0(WatchMemoryBlock((cStimulusContext*)((int)h)));
     if (r == 0) { FUN_00da6270(self, 0x15); return false; }
     int blk[2];
     blk[0] = (int)self; blk[1] = r;
@@ -2087,7 +2091,7 @@ bool __cdecl FUN_00d9c6f0(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, CON
         FUN_00da6270((Creature*)c, 0x14);
         return false;
     }
-    void* r = FUN_00d99500_s00d9_bee0(FUN_00d999d0((int)h));
+    void* r = FUN_00d99500_s00d9_bee0(WatchMemoryBlock((cStimulusContext*)((int)h)));
     if (r == 0) {
         FUN_00da6270((Creature*)c, 0x14);
         return false;

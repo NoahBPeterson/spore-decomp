@@ -6,6 +6,7 @@
 #include "SP/cSPEditorEconomy.h"
 #include "SP/cSPEditorComplexityMeter.h"
 #include "SP/cString.h"
+#include "SP/Accessor.h"
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -14,7 +15,6 @@ public:
     PV(0) PV(1) PV(2) PV(3) PV(4)
     virtual void PostMessage(uint32_t id, void* message, int flags);  // +0x14
 };
-IMessageServer* MessageServer();  // 0x0067dcc0
 struct EconomyChangedMsg {
     void* v0;
     void* v1;
@@ -36,5 +36,5 @@ void SP::cSPEditorEconomy::SendChangedMessage()
     msg.v1 = g_msgVt2;
     msg.id = 0x3150c27;
     msg.owner = this;
-    MessageServer()->PostMessage(msg.id, &msg, 0);
+    SP::MessageServer()->PostMessage(msg.id, &msg, 0);
 }

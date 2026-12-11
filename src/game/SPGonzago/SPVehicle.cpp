@@ -66,6 +66,12 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "EA/Swarm/SwarmMath.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct TraceCache;
+TraceCache* FUN_00cb1210(unsigned int);  // 0x00cb1210
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
 struct IUnknown_s00a0_3da0;
 namespace SP { struct cInt3; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
@@ -158,7 +164,6 @@ static inline char* vpt(void* o) { return *(char**)o; }
 void* __stdcall SP_PlanetModel(int a);                 // 0x00b3d350 ret 4
 void* __stdcall SP_PlanetModel0();                     // 0x00b3d350 no-arg
 void* __stdcall SP_NounManager(int id);                // 0x00b3d300 ret 4
-void* __cdecl   FUN_00cf74c0();                        // 0x00cf74c0 returns manager
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
@@ -760,7 +765,6 @@ struct cGameNounManager {
     cCivilization* GetPlayerCivilization(); // 0x00b25fb0
     cCivilization* Func00b25f40(int id);    // 0x00b25f40
 };
-cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0
 // ---- items of slice s00c9de50 end
 
@@ -1580,10 +1584,8 @@ struct EastlString {
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
 void* __cdecl FUN_00401090(void);                       // editor species manager
-void* __cdecl FUN_00a206f0(void);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
-void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
 char __cdecl FUN_00c9e8e0(int a, void* b);
 struct Vec3_s00ca_6630 { float x, y, z; };
 struct cActionCircle {
@@ -2385,7 +2387,6 @@ struct SimSingleton {
 };
 extern SimSingleton* gSimSingleton;                             // 0x01699ab8
 struct CivStrategy;
-CivStrategy* GetCivStrategy();                                  // 0x00cf74c0
 struct MemberVec { void** mBegin; void** mEnd; };
 struct OwnerInfo { char pad[0x14]; float v14; };
 struct Gauge {
@@ -2950,7 +2951,6 @@ struct LocoRequest {
     int   m74;                          // +0x74
 };
 union FloatBytes4 { float f; unsigned char bytes[4]; };
-PathSlot*  __cdecl FUN_00cb1210(SimWorld* world);                                  // 0x00cb1210
 void       __cdecl FUN_00cadd50(NavObj* obj, SimWorld* w, PathSlot* p, float f, float d); // 0x00cadd50
 uint32_t   __cdecl FUN_00cb2770(SimWorld* w, float* a, PathSlot* p, float* b, float* c,
                                 float* d, void** e);                               // 0x00cb2770
@@ -3159,7 +3159,7 @@ void TryCivModeTutorial()
 {
     if (!((cConfigManager*)SP::ConfigManager())->Slot30((uint32_t)((const uint8_t*)0x04ea96cb)))
         return;
-    cCivModeStrategy* pStrategy = CivModeStrategyGet();
+    cCivModeStrategy* pStrategy = SP::CivModeStrategy();
     if (pStrategy->HasCivTutorialOccurred((uint32_t)((const uint8_t*)0x064e6678)))
         ((Strat*)pStrategy)->DoNext((uint32_t)((const uint8_t*)0x064e6679), 1);
 }
@@ -3720,7 +3720,7 @@ void CStub_s00c9_ef20::FUN_00c9f5c0()
     bool changed = flags != mFlagsC38;
     if (changed)
         mFlagsC38 = flags;
-    ((CivMgrStub_s00c9_ef20*)FUN_00cf74c0())->FUN_00cf8d60(this, changed, flags);
+    ((CivMgrStub_s00c9_ef20*)SP::CivModeStrategy())->FUN_00cf8d60(this, changed, flags);
 }
 
 // @ 0x00c9f650
@@ -3763,9 +3763,9 @@ void CStub::FUN_00c9f750(char on)
 {
     if (on != 0) {
         if (!((IVehicleIface*)this)->v50() && SP::GetCurrentGameMode() == SP::kCivMode) {
-            int m = (int)FUN_00cf74c0();
+            int m = (int)SP::CivModeStrategy();
             if (*(char*)(m + 0x148) != 0) {
-                if (!((CivMgrStub*)FUN_00cf74c0())->FUN_00cf7830((void*)0x64e6678))
+                if (!((CivMgrStub*)SP::CivModeStrategy())->FUN_00cf7830((void*)0x64e6678))
                     return;
             }
             ((CStub*)((char*)this - 0x34))->FUN_00c9f6c0();
@@ -5031,9 +5031,9 @@ void cGameData_s00ca_3030::FUN_00ca31f0()
 // @ 0x00ca3350
 void cGameData_s00ca_3030::FUN_00ca3350(char enable)
 {
-    cCivModeStrategy_s00ca_3030* civ = (cCivModeStrategy_s00ca_3030*)FUN_00cf74c0();
+    cCivModeStrategy_s00ca_3030* civ = (cCivModeStrategy_s00ca_3030*)SP::CivModeStrategy();
     if (civ->mFlag148 != 0) {
-        if (!((cCivModeStrategy_s00ca_3030*)FUN_00cf74c0())->HasCivTutorialOccurred(0x64e6678))
+        if (!((cCivModeStrategy_s00ca_3030*)SP::CivModeStrategy())->HasCivTutorialOccurred(0x64e6678))
             return;
     }
     if (enable != 0 && !mSpatial.GetFlag50())
@@ -5475,7 +5475,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
         msg.mData0 = this;
         msg.mData1 = 0xffff0000;
 
-        void* server = FUN_00883860();
+        void* server = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, unsigned, MessageBasicRC5*, int))
          (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
 
@@ -5492,7 +5492,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
 
         mTimer2.Restart();
         unsigned audio = 0;
-        void* sys = FUN_00a206f0();
+        void* sys = EA::Audio::GetSystemAT();
         if (sys)
             audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
         RecordEvent2(g_1474b10[mB20], audio);
@@ -5518,7 +5518,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
     }
 
     unsigned audio = 0;
-    void* sys = FUN_00a206f0();
+    void* sys = EA::Audio::GetSystemAT();
     if (sys)
         audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
     RecordEvent2(g_1474af8[mB20], audio);
@@ -6522,7 +6522,7 @@ void Agent34::Update()
     }
 
     // 3. nearest tribe and its members / agents
-    if (GetCivStrategy()) {
+    if (SP::CivModeStrategy()) {
         float bestDist = 3.40282346e+38f;
         Tribe* best = 0;
         PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, fnB, fnE, fnD, &kTypeTribes2)->vec;

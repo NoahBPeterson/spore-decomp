@@ -11,6 +11,8 @@ extern "C" char g_13fd3fc[];
 #include "EA/UTFWinExtras/WinXHTML.h"
 using EA::UTFWinExtras::WinXHTML;
 #include "EA/UTFWin/Image.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -19,7 +21,6 @@ using EA::UTFWin::Image;
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13ec458[];
 uint32_t __cdecl FUN_00a35070(void* a, void* b, void* c);                    // 0xa35070
-void* __cdecl FUN_008de1a0();                                                // 0x8de1a0 (resource manager)
 static inline void** Vt(void* p) { return *(void***)p; }
 struct Drawable {
   virtual void dtor();     // +0x00 (slot 0)
@@ -235,7 +236,7 @@ bool cXHTMLControlAppearance::CreateHitMaskFromResource(int* name, int* appearan
 
   *out = 0;
   void* req = 0;
-  void* mgr = FUN_008de1a0();
+  void* mgr = EA::ResourceMan::GetManager();
   if (req) { void* o = req; req = 0; ((void(__thiscall*)(void*))Vt(o)[1])(o); }
 
   bool ok = ((bool(__thiscall*)(void*, void*, void**, int, int, int, void*))Vt(mgr)[3])

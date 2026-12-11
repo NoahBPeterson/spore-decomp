@@ -12,6 +12,13 @@
 #include "SP/GameMode.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+struct UIWindowInterface;
+bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface*, float, float, float, float, bool, float);  // 0x00808d40
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cIApp; }
@@ -91,7 +98,6 @@ class cCommManager {
 public:
     bool IsActive();                             // 0x00ae9390
 };
-cCommManager* __cdecl CommManager();             // 0x00b3d4a0
 class cLinkObject {
 public:
     bool IsAvailable();                          // 0x00c88e30
@@ -172,13 +178,10 @@ public:
     PV16 PV8 PV4 PV2 PV2 PV8 PV4 PV2 PV PV16 PV8 PV4 PV2 PV2      // 0x04 .. 0x80
     virtual bool IsModalOpen();                  // +0x84
 };
-cWindowManager* __cdecl WindowManager();         // 0x0067caa0
-cMissionPanel* __cdecl MissionPanel();   // 0x00b3d3f0
 class cTriggerManager {
 public:
     bool IsBlocking();                           // 0x00ac80f0
 };
-cTriggerManager* __cdecl GetTriggerMgr();        // 0x00b3d4d0
 uint32_t __cdecl GetCurrentGameModeId();         // 0x00b5b800
 class cSPUILoyaltyMeter : public cSPUIMeter {
 public:
@@ -414,7 +417,6 @@ struct SimObj {
     char* GetAvatar();                                    // 0x00b1fdb0
 };
 int           FUN_01021080();                             // universe context
-void*         FUN_01002bd0();                             // simulator
 void*         FUN_00e06770(void* pElem);                   // 0x00e06770
 void*         FUN_00c9f020(void* pElem);                   // 0x00c9f020
 struct Meter {
@@ -525,7 +527,6 @@ public:
 
 // ---- items of slice s00e07850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IWin;
-extern "C" bool UpdateRolloverFrameB(IWin* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 namespace SP {
 struct cSPUILayout_s00e0_7850 {
     void* mpVtable;                                             // +0x00
@@ -750,10 +751,10 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
             cLinkObject* pObject = (cLinkObject*)pLink->GetObject(kMeterObjectKey);
             if (pObject != nullptr) {
                 bool bShow = pObject->IsAvailable()
-                    || CommManager()->IsActive()
-                    || MissionPanel()->ShouldShow(0)
-                    || WindowManager()->IsModalOpen()
-                    || GetTriggerMgr()->IsBlocking()
+                    || SP::GetCommManager()->IsActive()
+                    || SP::MissionUI()->ShouldShow(0)
+                    || SP::WindowManager()->IsModalOpen()
+                    || SP::TribeRelationshipManager()->IsBlocking()
                     || GetCurrentGameModeId() == kModeCivA;
                 if (!bShow) {
                     bShow = GetCurrentGameModeId() == kModeCivB
@@ -872,7 +873,7 @@ void Meter::Draw()
                     if ((a != 0 && a == owner) || (b != 0 && b == owner)) {
                         int special = SP::GetCurrentGameMode() == 0x1654c05u && a != 0 && a == owner &&
                                       FUN_01021080() == 0 &&
-                                      ((SimObj*)FUN_01002bd0())->GetAvatar()[0x14] != 0;
+                                      ((SimObj*)SP::SpaceGameGet())->GetAvatar()[0x14] != 0;
                         if (!special)
                             off += 145.0f;
                         else
@@ -949,7 +950,7 @@ void cSPUILoyaltyMeter_s00e0_7850::UpdateRollover()
     IWin* pOwner = mpOwnerWindow;
     float value = ((float (__thiscall*)(void*))((void**)*(void**)((char*)pMeter + 0x34))[0x70 / 4])
         ((char*)pMeter + 0x34);
-    UpdateRolloverFrameB(pOwner, out[0], out[1], rect[2] - rect[0], rect[3] - rect[1], 1, value);
+    SPUIHelpers_UpdateRolloverFrame(pOwner, out[0], out[1], rect[2] - rect[0], rect[3] - rect[1], 1, value);
 }
 }  // namespace SP
 

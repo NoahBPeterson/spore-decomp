@@ -5,6 +5,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+float* FUN_00abda70(float*, int, float*, float*);  // 0x00abda70
+void FUN_00abd9c0(int*, int, char*);  // 0x00abd9c0
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }
@@ -64,7 +67,6 @@ extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
 struct RandObj { }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
-void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
 extern "C" double __cdecl sqrt(double);
 struct Eff {
     char pad0[0xc];
@@ -121,7 +123,6 @@ struct cShakeDescription {
 };
 }
 }
-void __cdecl FUN_00abd9c0(void* a, void* b, void* obj);
 struct INoiseConfig {
   virtual void* v00();
   virtual void* v04();
@@ -155,7 +156,6 @@ struct PairVec {                                     // 0x30 bytes
 };
 PairVec gNoisePairsA;                                // 0x01679e5c
 PairVec gNoisePairsB;                                // 0x01679e8c
-RandPair* __cdecl FUN_00abda70(RandPair* out, RNG* rng, const RandPair* minv, const RandPair* maxv);
 struct cNoiseSource {
   char mPad00[0x10];
   void* mField10;  // +0x10
@@ -191,7 +191,7 @@ void __cdecl FUN_00abd9c0(int* stream, int unused, char* out)
     ReadIntVector(stream, out + 0x18);
     ReadIntVector(stream, out + 0x2c);
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x40), 1, 0);
-    ReadU8(stream, &b, 1);
+    EA::IO::ReadBytes(stream, &b, 1);
     D(out, 0x44) = b;
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x48), 1, 0);
 }

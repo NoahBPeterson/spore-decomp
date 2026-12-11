@@ -558,7 +558,6 @@ struct cGameNounManager_s00bd_5ea0 {
   void RemoveNounsOfType(int type);                          // 0x00b22650
   GameDataVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint tag);  // 0x00b21340
 };
-cGameNounManager_s00bd_5ea0* __cdecl NounManager_s00bd_5ea0();                     // 0x00b3d300
 namespace SP {
 struct cEllipticalOrbit_s00bd_5ea0 {   // retail size 0x68; +0x38 relative to cCelestialBody
   bool  mNullOrbit;          // +0x00
@@ -1124,7 +1123,7 @@ void SP::cCelestialBody_s00bd_5ea0::RemoveOwner()
   }
   IRef* noun = mHitSphere;
   if (noun) {
-    NounManager_s00bd_5ea0()->RemoveNoun(noun);
+    SP::NounManager()->RemoveNoun(noun);
     noun = mHitSphere;
     if (noun) {
       mHitSphere = 0;
@@ -1191,7 +1190,7 @@ void __fastcall FUN_00bd6890(IDirty* self)
 // @ 0x00bd68a0
 void FUN_00bd68a0()
 {
-  NounManager_s00bd_5ea0()->RemoveNounsOfType(0x2a37e35);
+  SP::NounManager()->RemoveNounsOfType(0x2a37e35);
 }
 
 // @ 0x00bd6a60

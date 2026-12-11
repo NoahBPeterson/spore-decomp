@@ -66,6 +66,11 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
+namespace eastl { struct FixedHashtableAllocator_s004c_f770; }
+namespace eastl { void* allocate_memory(eastl::FixedHashtableAllocator_s004c_f770&, unsigned int, unsigned int, unsigned int); }  // 0x004d04a0
+namespace SP { void LoadSpeciesTuning(bool); }  // 0x004d2450
+namespace eastl { class allocator; }
+namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>*, eastl::basic_string<wchar_t, eastl::allocator> const&); }  // 0x0093c570
 struct ResKey;
 ResKey* InvalidEditorModelKey(ResKey*, unsigned int);  // 0x0068c700
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
@@ -689,7 +694,6 @@ extern Vector3Vector sTuning_15d97fc;       // 0x33f6c3c4
 // ---- items of slice s004d34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;
 extern wchar_t gEmptyWStr[2];   // 0x01667bac
-void LoadSpeciesTuning(uint32_t which);
 #include "SP/SpeciesTuningStandIns.h"
 struct MapNode { uint32_t key; uint32_t v[5]; MapNode* next; };
 struct MapIter {
@@ -1211,7 +1215,6 @@ void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sp
 void  GetDataPath(uint32_t id, WString16* out, int flag);      // 0x00688830
 void* NewObject(uint32_t size);                              // 0x006abeb0
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
-CString* ConvertToString8(CString* out, WString16* s);              // EA::ConvertToString8  0x0093c570
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
 namespace SP {
 struct cSpeciesCheat_s004d_b6e0 {
@@ -2037,8 +2040,6 @@ struct FixedHashtableAllocator {
             mPool.deallocate(p);
     }
 };
-void* allocate_memory(FixedHashtableAllocator& a, unsigned int n, unsigned int alignment,
-                      unsigned int alignmentOffset);
 inline unsigned int hash_uint32(unsigned int k) { return k; }
 inline unsigned int mod_range_hashing_s004c_e770(unsigned int r, unsigned int n) { return r % n; }
 struct Hashtable {
@@ -2076,7 +2077,6 @@ struct FixedVectorPtr4 : FixedVectorBase {
     void* mBuffer[4];
     FixedVectorPtr4();
 };
-void* allocate_memory(void* a, unsigned int n, unsigned int alignment, unsigned int alignmentOffset);
 // ---- items of slice s004ce770 end
 
 // ---- items of slice s004cf770 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2746,7 +2746,7 @@ void VecU8::DoInsertValueU8(unsigned char* position, unsigned char const& value)
 // @ 0x004ce770
 HashNode_s004c_e770* Hashtable::DoAllocateNode(const HashValue& value)
 {
-    HashNode_s004c_e770* const pNode = (HashNode_s004c_e770*)allocate_memory(mAllocator, sizeof(HashNode_s004c_e770), 4, 0);
+    HashNode_s004c_e770* const pNode = (HashNode_s004c_e770*)eastl::allocate_memory(mAllocator, sizeof(HashNode_s004c_e770), 4, 0);
     ::new(&pNode->mValue) HashValue(value);
     pNode->mpNext = 0;
     return pNode;
@@ -3164,7 +3164,7 @@ void hashtable_s004c_f770::DoFreeNodes(HashNode_s004c_f770** pNodeArray, uint32_
 
 // @ 0x004d04a0
 namespace eastl {
-void* allocate_memory(FixedHashtableAllocator_s004c_f770& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset)
+void* eastl::allocate_memory(FixedHashtableAllocator_s004c_f770& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset)
 {
     if (alignment <= 8)
         return a.allocate(n);
@@ -3628,7 +3628,7 @@ int GetMatchingCreatureKeys(uint32_t* self, uint32_t manager, int maxCount, uint
 
 // @ 0x004d2450
 namespace SP {
-void LoadSpeciesTuning(bool force)
+void SP::LoadSpeciesTuning(bool force)
 {
     if (force || !sSpeciesTuningLoaded) {
         sSpeciesTuningLoaded = true;
@@ -3726,7 +3726,7 @@ void LoadSpeciesTuning(bool force)
 // @ 0x004d34f0
 void InitStatics()
 {
-    LoadSpeciesTuning(0);
+    SP::LoadSpeciesTuning(0);
 }
 
 // @ 0x004d3500
@@ -4553,7 +4553,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
             while (*pe) pe = pe + 1;
             line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
-            CString* r = ConvertToString8(&tmp, &line);
+            CString* r = EA::ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
             tmp.Dtor();
             pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
@@ -4579,7 +4579,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
             while (*pe) pe = pe + 1;
             line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
-            CString* r = ConvertToString8(&tmp, &line);
+            CString* r = EA::ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
             tmp.InlineFree();
             pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));

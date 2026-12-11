@@ -23,6 +23,9 @@
 #include "EA/Thread/Futex.h"
 #include "EA/Internet/HTTPHeaders.h"
 #include "eastl/allocator.h"
+#include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) unsigned int __stdcall GetDriveTypeA(const char* root);
@@ -584,7 +587,6 @@ class IObjectTemplateDB {
   virtual void Reset();   // +0x20
 };
 namespace SP {
-IMessageServer* MessageServer();           // 0x0067dcc0
 }
 namespace SP {
 IObjectTemplateDB* ObjectTemplateDB();     // 0x0067cb40
@@ -602,7 +604,6 @@ namespace SPUIHelpers {
 void BeginModal(UTFWin::IWindow* pWindow, void* pWinProc, int);  // 0x008099a0
 }
 namespace SPUIHelpers {
-void EndModal(UTFWin::IWindow* pWindow, uint32_t result, int);          // 0x00809c50
 }
 namespace SPUIHelpers {
 void AutoSizeWindowForText(UTFWin::IWindow* pWindow, int, int);    // 0x00806e40
@@ -820,7 +821,6 @@ class IMessageServer_s0060_b730 {
   virtual void RemoveListener(IMessageListener* pListener, uint32_t messageID, int priority);  // +0x2c
 };
 namespace SP {
-IMessageServer_s0060_b730* MessageServer_s0060_b730();           // 0x0067dcc0
 }
 class cSPUILayout_s0060_b730 {
  public:
@@ -1246,7 +1246,7 @@ bool cDBCheckDialog::Init()
 namespace UI {
 bool DBCheck::Init()
 {
-  IMessageServer* const pServer = SP::MessageServer();
+  IMessageServer* const pServer = (IMessageServer*)SP::MessageServer();
   if (pServer) pServer->AddListener((IMessageListener*)(IPaintSystemC*)this, 0x238de9c);
   return true;
 }
@@ -1290,7 +1290,7 @@ DBCheck::DBCheck()
 namespace UI {
 bool DBCheck::Shutdown()
 {
-  IMessageServer* const pServer = SP::MessageServer();
+  IMessageServer* const pServer = (IMessageServer*)SP::MessageServer();
   if (pServer) pServer->RemoveListener((IMessageListener*)(IPaintSystemC*)this, 0x238de9c, -9999);
   mpDialog.reset();
   return true;
@@ -1311,7 +1311,7 @@ void DBCheck::Show()
     cDBCheckDialog* const pDialog = (cDBCheckDialog*)mpDialog.mpObject;
     UTFWin::IWindow* const pWindow = pDialog->mLayout.FindWindowByID(0x431e538, 1);
     if (pWindow) SPUIHelpers::BeginModal(pWindow, pWinProc, 1);
-  } else if (SP::MessageServer()) {
+  } else if ((IMessageServer*)SP::MessageServer()) {
     SP::MessageServer()->MessageSend(0x8085c4c, 0, 0);
   }
 }
@@ -1355,7 +1355,7 @@ void SetMessageHandle(IRefCounted* p)
 namespace UI {
 DBCheck::~DBCheck()
 {
-  IMessageServer* const pServer = SP::MessageServer();
+  IMessageServer* const pServer = (IMessageServer*)SP::MessageServer();
   if (pServer) pServer->RemoveListener((IMessageListener*)(IPaintSystemC*)this, 0x238de9c, -9999);
   mpDialog.reset();
 }
@@ -1428,7 +1428,7 @@ void* cPromptCaster::Cast(uint32_t typeID)
 namespace UI {
 bool cPromptListener::Register()
 {
-  IMessageServer* const pServer = SP::MessageServer();
+  IMessageServer* const pServer = (IMessageServer*)SP::MessageServer();
   if (pServer) {
     pServer->AddListener(static_cast<cListenerP3*>(this), 0x49a32cb);
     pServer->AddListener(static_cast<cListenerP3*>(this), 0x238de9c);
@@ -1462,7 +1462,7 @@ InsertDisc::InsertDisc()
 namespace UI {
 bool InsertDisc::Shutdown()
 {
-  IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
+  IMessageServer_s0060_b730* const pServer = (IMessageServer_s0060_b730*)SP::MessageServer();
   if (pServer) {
     pServer->RemoveListener((IMessageListener*)(IPaintSystemD*)this, 0x49a32cb, -9999);
     pServer->RemoveListener((IMessageListener*)(IPaintSystemD*)this, 0x238de9c, -9999);
@@ -1505,7 +1505,7 @@ bool cInsertDiscDialog_s0060_b730::HandleUIMessage(void*, void* pMessage)
   if (pMsg->mType == 0x287259f6) {
     if (pMsg->mpSource->GetControlID() == 0x7f869a8) {
       if (gpInsertDiscHandle) gpInsertDiscHandle->Query(0x7201461);
-      IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
+      IMessageServer_s0060_b730* const pServer = (IMessageServer_s0060_b730*)SP::MessageServer();
       pServer->MessagePost(0x153c326, 0, 0, 0);
       UTFWin::IWindow* const pWindow = mLayout.FindWindowByID(0x7f86a40, 1);
       if (pWindow) {
@@ -1540,7 +1540,7 @@ bool InsertDisc::HandleMessage(uint32_t messageID, void* pData)
 {
   if (messageID == 0x49a32cb) {
     Show();
-    IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
+    IMessageServer_s0060_b730* const pServer = (IMessageServer_s0060_b730*)SP::MessageServer();
     if (pServer) pServer->RemoveListener((IMessageListener*)(IPaintSystemD*)this, 0x49a32cb, -9999);
     return true;
   }
@@ -1558,7 +1558,7 @@ bool InsertDisc::HandleMessage(uint32_t messageID, void* pData)
 namespace UI {
 void InsertDisc::Show()
 {
-  IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
+  IMessageServer_s0060_b730* const pServer = (IMessageServer_s0060_b730*)SP::MessageServer();
   SlotMessage msg;
   int nResult = 3;
   const int nState = GetDiscState(0);
@@ -1597,6 +1597,6 @@ void InsertDisc::Show()
     break;
   }
   msg.mFlags = nResult * 7;
-  SP::MessageServer_s0060_b730()->MessageSend(0xeda117de, &msg, 0);
+  SP::MessageServer()->MessageSend(0xeda117de, &msg, 0);
 }
 }  // namespace UI

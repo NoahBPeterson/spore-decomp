@@ -27,6 +27,8 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+char SetWindowIconImage(UIWindowInterface*, int, void*);  // 0x00806aa0
 namespace SP { struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
     int Contains(float const*);  // 0x005f2350
 }; }
@@ -53,9 +55,7 @@ struct cPieMenuItemInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* group);
-extern "C" void AnchorWindowToWindow(PieWindow* target, PieWindow* anchor, int flags, int zero); // 0x00807340
 
-char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
 void* GetUTFWinAllocator();                                                             // 0x009512c0
 void EASTLFree(void* p);                                                                // 0x00f47380
 void OnPieMenuLayoutReload(void*, cSPUILayout*, bool);                                  // 0x00c2e4e0
@@ -578,7 +578,7 @@ void cSPUIPieMenuItem::SetIcon(PieWindow* icon)
     if (mpIconWindow == icon) return;
     PieWindow* iconSlot = mpCurrentWindow->GetChild(0x122a5c7, true);
     if (mbUseImageIcon) {
-        SetWindowImage(iconSlot, (EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)icon, -1), 0);
+        SetWindowIconImage(iconSlot, (EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)icon, -1), 0);
         PieWindow* old = mpIconWindow;
         if (icon != old) {
             if (icon) icon->AddRef();

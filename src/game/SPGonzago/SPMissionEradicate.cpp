@@ -13,6 +13,9 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+namespace SP { void* CastingManager(); }  // 0x00b3d480
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct MissionWideStringAlloc;
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80
@@ -293,9 +296,7 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void  FUN_00c48e50(void* a);                        // 0x00c48e50
   void  DestroyHerds();                               // 0x00c504a0
 };
-void* __cdecl  SP_SpaceGameGet();                       // 0x01002bd0
 void* __fastcall GetPlayerTribe(void* gm);              // 0x00bfc5f0
-void* __cdecl FUN_0067cb30();                           // 0x0067cb30
 void* __cdecl  FUN_01021240();                          // 0x01021240
 void* __fastcall FUN_00bb9b80(void* s);                 // 0x00bb9b80
 void* __cdecl  SP_GetUniverseContext();                 // 0x01021080
@@ -623,16 +624,16 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f160()
   }
   FUN_00c472e0();
   FUN_00c471c0();
-  void* t = GetPlayerTribe(SP_SpaceGameGet());
+  void* t = GetPlayerTribe(SP::SpaceGameGet());
   if (t)
     ((SP::cSPBadgeManager*)t)->FUN_00fe5430(8, 1);
   if (mMissionType == 0x389683f8) {
-    ((cPollinator*)FUN_0067cb30())->FUN_0060d860(0xbe96cd0, (char*)mp16c + 0x504);
+    ((cPollinator*)SP::Pollinator())->FUN_0060d860(0xbe96cd0, (char*)mp16c + 0x504);
     return;
   }
   if (mMissionType == 0x1e8763) {
     void* v = FUN_00bb9b80(FUN_01021240());
-    ((cPollinator*)FUN_0067cb30())->FUN_0060d860(0xbe96cd0, v);
+    ((cPollinator*)SP::Pollinator())->FUN_0060d860(0xbe96cd0, v);
   }
 }
 
@@ -1197,7 +1198,6 @@ void __fastcall FUN_00c50460(void* ecx_this, void* edx)
     ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
-extern "C" void* __cdecl FUN_00b3d480v();                // 0x00b3d480 SP::CastingManager
 
 struct CreatureBase {
     void DestroyEffect_00c17350(int effect, int b);      // 0x00c17350
@@ -1235,7 +1235,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
                 uint32_t political = mPoliticalID;
                 if (FUN_00c03180b(a) == political) {
                     ((CreatureBase*)a)->DestroyEffect_00c17350(eff, 1);
-                    ((GameCreature*)FUN_00b3d480v())->FUN_00aca360(a);
+                    ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
                 }
             }
         }

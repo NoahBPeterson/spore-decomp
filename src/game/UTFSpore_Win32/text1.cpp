@@ -21,6 +21,8 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
@@ -51,7 +53,6 @@ struct TextStyleManager {
 };
 
 extern "C" void* __cdecl GetUTFWinAllocator(void);                                     // 0x009512c0
-extern "C" EA::Messaging::Server* __cdecl GetMessagingServer(void);                    // 0x00883860
 extern "C" TextStyleManager* __cdecl GetTextStyleManager(int createIfMissing);         // 0x00885bd0
 
 class IWindowBase;
@@ -427,10 +428,10 @@ bool Subtitles::SetWindow(IWinTextBase* window)
         innerWin->SetPhysicalArea(rc2);
 
         EA::Messaging::IHandlerRC* handler = static_cast<EA::Messaging::IHandlerRC*>(this);
-        GetMessagingServer()->AddHandler(handler, 0x61dd1b7);
+        EA::Messaging::GetServer()->AddHandler(handler, 0x61dd1b7);
         SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocTag, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
         msg->mpOwner = this;
-        EA::Messaging::Server* srv = GetMessagingServer();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         srv->MessagePost(0x61dd1b7, reinterpret_cast<EA::Messaging::IMessageRC*>(msg), 0, 0);
         return true;
     }

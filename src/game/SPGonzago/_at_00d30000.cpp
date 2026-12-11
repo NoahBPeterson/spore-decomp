@@ -14,6 +14,7 @@ extern "C" char g_147a96c[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     float GetTraitProgress(bool) const;  // 0x00c75680
 };
@@ -27,8 +28,6 @@ namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
-extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 extern void* g_CreatureMissionManager;     // 0x00169e230
@@ -39,8 +38,6 @@ typedef unsigned int   u32;
 struct RectT_M { u32 a, b, c; };
 typedef void  (__thiscall *FnV0)(void*);
 static inline void** VTBL(void* p) { return *(void***)p; }
-extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
-extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 struct NounVec {                           // cGameNounManager::GetGameDataVector result
@@ -197,7 +194,7 @@ public:
 void cSPCreatureMissionManager::SetupNestMissionCard()
 {
     RefreshCards();
-    cMissionCardPanel* panel = (cMissionCardPanel*)X_GetCardPanel();
+    cMissionCardPanel* panel = (cMissionCardPanel*)SP::Timeline();
     if (panel != 0 && mNestMission.mpObj != 0)
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mNestMission.mpObj, 0, 1, 1);
 }
@@ -394,8 +391,8 @@ float FUN_00d386a0()
     if (0.0f < total)
         t = (a - b) / total;
 
-    if (X_GlobalGet() != 0)
-        t = t + ((Cls_e3f7a0*)X_GlobalGet())->F(0xa426730b);
+    if (SP::Adjectives() != 0)
+        t = t + ((Cls_e3f7a0*)SP::Adjectives())->F(0xa426730b);
 
     return SseClamp(t, -1.0f, 1.0f);
 }

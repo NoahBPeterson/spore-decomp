@@ -7,6 +7,8 @@
 #include <setjmp.h>
 #include <intrin.h>
 #include "EA/Messaging/IHandler.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 void* __stdcall galloc(int);  // 0x0087d4a0
 unsigned int __stdcall gwrite(void*, void*, unsigned int);  // 0x0087d510
 using EA::Messaging::IHandler;
@@ -192,7 +194,6 @@ class cParser { public:
 };
 }
 }
-void* ObjectErrorSingleton();       // 0x008de1a0
 void* __fastcall cCommandBase_ctor(void* p);   // 0x0083c800 (thiscall, no stack arguments)
 struct IncludeRecord {
     void*    mvftable;     // +0x00
@@ -511,7 +512,7 @@ const char* __cdecl NextToken(const char* s, int* len, const char* delims)
 char __cdecl FUN_008476b0(void* a1, void* a2)
 {
     char result = 0;
-    int* app = (int*)ObjectErrorSingleton();
+    int* app = (int*)EA::ResourceMan::GetManager();
     int* owner = (int*)((int(__thiscall*)(int*, void*))*(int*)(*app + 0x58))(app, a2);
     void* local = 0;
     if (owner) {
@@ -566,7 +567,7 @@ void __fastcall FUN_00847810(void* this_, void* dummy, EA::ArgScript::cArguments
     typedef void  (__thiscall *PFN_0)(void*);
 
     void** mainArgs = args->MainArguments(1);
-    void* err = ObjectErrorSingleton();
+    void* err = EA::ResourceMan::GetManager();
     string16W str;
     WStr_Format(&str, &gLocalizedStringFmt, mainArgs[0]);
 

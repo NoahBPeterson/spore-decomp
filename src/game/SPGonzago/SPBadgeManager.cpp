@@ -12,6 +12,13 @@
 #include "EA/Variant.h"
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 class cSPSpaceToolData_s0104_e060;
 struct Key;
 namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
@@ -80,7 +87,6 @@ bool __cdecl WriteUint32(IStream_s00fe_3b10* pStream, const uint32_t* pData, int
 }
 namespace EA {
 namespace IO {
-bool __cdecl ReadInt32(IStream_s00fe_3b10* pStream, uint32_t* pData, int nCount, int nFlags);         // 0x0093a780
 }
 }
 struct tRBNode {                        // eastl::rbtree_node_base
@@ -253,7 +259,6 @@ public:
     void AddBadgeCard(void* pCard);                                  // 0x00e18150
     void FUN_00e17470(void* pCard);                                  // 0x00e17470
 };
-cUIMissionCardPanel* __cdecl FUN_00b3d400();                         // 0x00b3d400
 class cStringContext {
 public:
     const wchar_t* GetStatText();                                    // 0x00adde90
@@ -377,9 +382,6 @@ struct cReqList_s00fe_6490 {
     int* FUN_00446ff0();                                                      // 0x00446ff0
 };
 struct cPaintSys_s00fe_6490 { void FUN_00e17470(int ev); };                   // 0x00e17470
-extern "C" cCommMgr_s00fe_6490* TickProbe0();                                 // 0xb3d4a0
-extern "C" cPaintSys_s00fe_6490* FUN_00b3d400_s00fe_6490();                   // 0x00b3d400
-extern "C" void* GetWorldMode();                                              // 0xb3d4d0
 extern "C" void* GetGameTimeManager();                                        // SP::GameTimeManager
 extern "C" int  GetEventIndex();                                              // 0xfe42a0
 extern "C" void SetNumberString(int v, int pad, wchar_t* buf, int len);       // 0x881ae0
@@ -546,7 +548,6 @@ GMgr* GetGMgr();           // 0xb3d3d0
 MissionCardPanel* GetCardPanel();  // 0xb3d400
 EventLogT* EventLog();             // 0xb3d3e0
 GNamed* GetGNamed();             // 0xb3d4d0
-SpaceGame* SpaceGameGet();         // 0x1002bd0
 UFOSim* GetUFOSimulator();         // 0xffbe50
 Empire* GetPlayerEmpire();         // 0x1021300
 Achievements* AchievementsController();   // 0x675250
@@ -667,7 +668,7 @@ void cISerializableObject::Write(cOutStream* pStream)
 void SP::cSPBadgeManager::FUN_00fe3cc0(void* pCard)
 {
     if (mpCurrentCard != pCard) {
-        cUIMissionCardPanel* pPanel = FUN_00b3d400();
+        cUIMissionCardPanel* pPanel = (cUIMissionCardPanel*)SP::Timeline();
         if (mpCurrentCard != 0 && pPanel != 0)
             pPanel->RemoveBadgeCard(mpCurrentCard);
         mpCurrentCard = pCard;
@@ -1117,7 +1118,6 @@ void __fastcall cSPBadgeManagerCtor(void* this_, int unused)
 // @ 0x00fe5430
 void* __fastcall FUN_00e39fb0(void* pTree, void* unused, uint32_t* ppOut, const uint32_t* pKey); // 0x00e39fb0 (map lower_bound)
 uint32_t* __fastcall FUN_00de7630(void* pTree, void* unused, const uint32_t* pKey);             // 0x00de7630 (map operator[])
-void* __cdecl    FUN_00883860();                                      // 0x00883860 (message server)
 struct cSelf {
     void FUN_01017270(int a, int b, int c);              // 0x01017270
     void FUN_00e17470(void* pArg);                       // 0x00e17470
@@ -1134,8 +1134,8 @@ void __thiscall cSPBadgeManager::FUN_00fe5430(uint32_t nBadge, int nCount)
         mHintMap.FUN_00de7630(&nBadge)[0] = (uint32_t)nCount;
     else
         mHintMap.FUN_00de7630(&nBadge)[0] += (uint32_t)nCount;
-    ((V14Obj*)FUN_00883860())->v14(0x38cf2fb, 0, 0);
-    cUIMissionCardPanel* pUI = FUN_00b3d400();
+    ((V14Obj*)EA::Messaging::GetServer())->v14(0x38cf2fb, 0, 0);
+    cUIMissionCardPanel* pUI = (cUIMissionCardPanel*)SP::Timeline();
     if (mpCurrentCard != 0 && pUI != 0) {
         if (FUN_00fe43c0(mpCurrentCard, nBadge))
             pUI->FUN_00e17470(mpCurrentCard);
@@ -1198,7 +1198,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
     if (!IsMasterBadgePart(badge))
         mStage[badge] = GetMasterBadgeCount() + 1;
     IPropList* list = mBadges[badge];
-    SpaceGame* game = SpaceGameGet();
+    SpaceGame* game = (SpaceGame*)SP::SpaceGameGet();
     SubSystem* sub = game->GetSubSystem(8);
     ((SP::cTelemetryItem*)sub)->SetDataSize(8);
     sub->data->badge = badge;
@@ -1226,7 +1226,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
             }
         }
     }
-    Inventory* inv = SpaceGameGet()->GetPlayerInventory();
+    Inventory* inv = ((SpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
     ToolManager* toolMgr = (ToolManager*)SP::ToolManager();
     if (list) {
         if (list->Has(0x43333dd)) {
@@ -1400,26 +1400,26 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
 // @ 0x00fe6490
 void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
 {
-    if (TickProbe0()->FUN_00ae9390())                         // 0xb3d4a0 -> 0xae9390
+    if (SP::GetCommManager()->FUN_00ae9390())                         // 0xb3d4a0 -> 0xae9390
         return;
-    cSpaceGameView_s00fe_6490* sg = (cSpaceGameView_s00fe_6490*)SpaceGameGet();
+    cSpaceGameView_s00fe_6490* sg = (cSpaceGameView_s00fe_6490*)SP::SpaceGameGet();
     if (sg->mp18->FUN_01075500())
         return;
-    void* world = GetWorldMode();                         // 0xb3d4d0
+    void* world = SP::TribeRelationshipManager();                         // 0xb3d4d0
     if (*(int*)((char*)world + 0x2c) == 1 || *(int*)((char*)world + 0x2c) == 2)
         return;
-    if (((cSpaceGameView_s00fe_6490*)SpaceGameGet())->FUN_00b18e40())
+    if (((cSpaceGameView_s00fe_6490*)SP::SpaceGameGet())->FUN_00b18e40())
         return;
-    sg = (cSpaceGameView_s00fe_6490*)SpaceGameGet();
+    sg = (cSpaceGameView_s00fe_6490*)SP::SpaceGameGet();
     if (sg->mp20 != 0) {
-        sg = (cSpaceGameView_s00fe_6490*)SpaceGameGet();
+        sg = (cSpaceGameView_s00fe_6490*)SP::SpaceGameGet();
         if (sg->mp20->FUN_00d09660())
             return;
     }
     if ((*(unsigned char*)((char*)GetGameTimeManager() + 0x48) & 1) != 0)
         return;
-    if (((cSpaceGameView_s00fe_6490*)SpaceGameGet())->GetAvatar() != 0) {
-        if (((cSpaceGameView_s00fe_6490*)SpaceGameGet())->GetAvatar()->FUN_00ff6550())
+    if (((cSpaceGameView_s00fe_6490*)SP::SpaceGameGet())->GetAvatar() != 0) {
+        if (((cSpaceGameView_s00fe_6490*)SP::SpaceGameGet())->GetAvatar()->FUN_00ff6550())
             return;
     }
 
@@ -1452,7 +1452,7 @@ void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
                         UnlockBadge(node->mId);
                 }
                 if (spaceOnly && node == (EventNode*)mLastEvent)
-                    FUN_00b3d400_s00fe_6490()->FUN_00e17470((int)node->mId);
+                    ((cPaintSys_s00fe_6490*)SP::Timeline())->FUN_00e17470((int)node->mId);
             }
         }
         node = (EventNode*)RBTreeIncrement((RBNode*)((RBNode*)node));

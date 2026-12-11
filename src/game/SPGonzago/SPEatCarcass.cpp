@@ -13,6 +13,12 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
+class cSPCreatureBase_s00d8_4c50;
+void FUN_00d85540(cSPCreatureBase_s00d8_4c50*);  // 0x00d85540
+namespace SP { class cSPCreatureBase_s00d7_0080; }
+namespace SP { struct EatCtx; }
+void FUN_00d70b10(float, SP::cSPCreatureBase_s00d7_0080*, SP::EatCtx*);  // 0x00d70b10
 struct Stimulus;
 struct StimulusTarget;
 struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -238,7 +244,6 @@ bool WAIT_FOR_CARCASS_Activate(cSPCreatureBase_s00d7_0080* self, int, int, int, 
 namespace SP {
 bool WAIT_FOR_CARCASS_BABY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st);
 }
-void  FUN_00d70b10(float dt, SP::cSPCreatureBase_s00d7_0080* self, SP::EatCtx* ctx);             // 0x00d70b10
 bool  FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP::EatState* st, SP::TargetHolder* holder);  // 0x00d70ed0
 // ---- items of slice s00d70080 end
 
@@ -257,7 +262,6 @@ public:
     void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
     void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
 };
-cPlanetModel* PlanetModel();                                   // 0x00b3d350
 class Stimuli {
 public:
     void ClearAll(unsigned int, unsigned int);    // 0x00bc98f0
@@ -480,8 +484,6 @@ public:
     char pad10[0x1c];
     cStimulusPayload* mpPayload;                         // +0x2c
 };
-void   FUN_00d85540(cSPCreatureBase* self);              // 0x00d85540
-void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
@@ -712,7 +714,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
                 spot = *(Vector3*)loco->v2c();
 
             Vector3 surface;
-            PlanetModel()->ToSurface(&surface, &spot);
+            SP::PlanetModel()->ToSurface(&surface, &spot);
 
             Vector3 dir;
             Vector3* here = (Vector3*)loco->v2c();

@@ -16,6 +16,7 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 struct AnimationStorage;
 namespace EA { namespace COM { class IRefCount; } }
 namespace EA { namespace UTFWin { class Image; } }
@@ -165,7 +166,6 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();                                       // 0x00805080
 }
 namespace SPUIHelpers {
-void AnchorWindowToWindow(IWindow* a, IWindow* b, int c, int d); // 0x00807340
 }
 namespace SPUIHelpers {
 void* GetImageFromLayout(uint32_t id, int a);                    // 0x008061c0

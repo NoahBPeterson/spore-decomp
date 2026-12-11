@@ -22,6 +22,9 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp(rw::math::fpu::QuaternionTemplate<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }  // 0x0069b600
 struct behavior_stimuli;
 struct IStream;
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -63,7 +66,6 @@ void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
 void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
 Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
 void* __cdecl FUN_00b0fd00(void* out, void* v, void* dir, float f);       // 0x00b0fd00 RotateTowards
-Quat* __cdecl FUN_0069b600(Quat* out, const Vec3* f, const Vec3* u);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
@@ -745,7 +747,6 @@ extern f32 g_14774d0;
 extern RandomLCG g_MathRandom;
 void* FUN_00c9cec0(void* p);
 void* FUN_00d99a10(u32 h);
-TriggerMgr* FUN_00b3d4d0();
 // ---- items of slice s00da7780 end
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -852,7 +853,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
                 dir.z = f.z * n;
             }
             Quat out;
-            FUN_0069b600(&out, &dir, &dir);
+            SP::QuaternionFromFacingAndUp(&out, &dir, &dir);
             c->mSpat.SetOrientation(&out);
         }
     }
@@ -1054,7 +1055,7 @@ bool FUN_00da7af0(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         Obj0xc0* o = &p->mObjC0;
-        if (FUN_00b3d4d0()->FUN_00adb360(o) == 0) {
+        if (((TriggerMgr*)SP::TribeRelationshipManager())->FUN_00adb360(o) == 0) {
             o->V_ec();
             ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
         }
@@ -1065,7 +1066,7 @@ bool FUN_00da7af0(Creature* p)
 // @ 0x00da7b40
 bool FUN_00da7b40()
 {
-    return FUN_00b3d4d0()->mField2c == 2;
+    return ((TriggerMgr*)SP::TribeRelationshipManager())->mField2c == 2;
 }
 
 // @ 0x00da7b60

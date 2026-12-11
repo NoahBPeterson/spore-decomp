@@ -18,6 +18,9 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
+#include "SP/Accessor.h"
+struct cSPEditorBlock_s004a_7c30;
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30*, unsigned int, unsigned char);  // 0x004a7f30
 struct Blk_s0044_bcf0 {  // defined in SPBake/SPEditorBlock.cpp
     void C0e0(int&, int&, int&);  // 0x0044c0e0
     bool C4d0(int);  // 0x0044c4d0
@@ -488,7 +491,6 @@ public:
 };
 }
 namespace SP {
-cApp* App();                                    // 0x0067dd10
 }
 namespace SP {
 struct PileList { void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator; };
@@ -531,7 +533,6 @@ void RepinBlockToTorso(cSPEditorBlock_s005b_5a30* block, Vector3 pos, Matrix3 or
 }
 namespace SP {
 namespace EditorUtils {
-void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_5a30* block, PileList* pile, int state);       // 0x004a7f30
 }
 }
 namespace SP {
@@ -716,7 +717,6 @@ virtual void v50();
 virtual void v54();
     virtual cViewer* GetViewer();                   // 0x58
 };
-cApp_s005b_5110* App_s005b_5110();                                        // 0x0067dd10
 struct RotationHandle_s005b_5110 {
     void*      vtbl0;                    // +0x00
     uint8_t    bFlag04;                  // +0x04
@@ -926,7 +926,7 @@ void RotationHandle_s005b_5110::Update(float x, float y)
     mRotationModifier = kIdentityMatrix_s005b_5110;
 
     Vector3_s005b_5110 origin, dir;
-    App_s005b_5110()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+    SP::App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
 
     if (mRotationHandle->GetType() != 0x50a2ed2)
         return;
@@ -1005,7 +1005,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     float dt = deltaMs * 0.001f;
     Vector3 dir;
     Vector3 origin;
-    App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &origin, &dir);
+    SP::App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &origin, &dir);
     Matrix3 newOrientation(mBlock->mUserOrientation);
 
     if (mRotationHandle->GetType() == kHandleRotationRing) {

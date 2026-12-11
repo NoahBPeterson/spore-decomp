@@ -17,6 +17,8 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
+bool ReadRLE(IStream_s004b_e5d0*, unsigned char*, unsigned int);  // 0x004bf2a0
 bool FUN_004bf430(int*, int);  // 0x004bf430
 struct StreamReader;
 bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
@@ -25,7 +27,6 @@ int XmlSetParsingState(char*, char);  // 0x00903550
 struct CacheHolder;
 bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
 struct IStream_s004b_e5d0;
-bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 bool SetCachingType(int, void*);  // 0x006ac040
@@ -680,8 +681,6 @@ struct CreatureData {
     uint32_t mFlags;                     // 0x110
     SpVector<Bone38>    mBones;          // 0x114
 };
-extern bool ReadRLE(IStream_s004b_f430* stream, uint8_t* data, uint32_t size);        // 0x4bf2a0
-extern bool WriteRLE(IStream_s004b_f430* stream, const uint8_t* data, uint32_t size); // 0x4bf0a0
 struct StreamWriter {
 virtual void v0();
 virtual void v4();

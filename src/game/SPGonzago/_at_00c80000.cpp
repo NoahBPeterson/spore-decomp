@@ -38,6 +38,15 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
+struct cTribe;
+void FUN_00c8c0f0(cTribe*, float, int);  // 0x00c8c0f0
+struct cEmpire_s00c3_49e0;
+void ChangeStarEmpireOwnership(cEmpire_s00c3_49e0*, void*);  // 0x00c35240
 struct cNoun;
 namespace eastl { struct rbtree_node_base; }
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
@@ -411,7 +420,6 @@ bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endi
 }
 namespace EA {
 namespace IO {
-bool ReadInt32(void* pStream, uint32_t* pData, uint32_t nCount, int endian);          // 0x0093a780
 }
 }
 struct cCommunity {
@@ -817,9 +825,6 @@ class cStarManager {
 public:
     void* GetEmpireByID(void* pAvatar);             // 0x00ba9370
 };
-cGameNounManager* __cdecl NounManager();            // 0x00b3d300
-cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
-cGameNounManager* __cdecl SpaceGameGet();           // 0x01002bd0
 int32_t  __cdecl GetPlayerEmpireID();               // 0x01021090
 int32_t  __cdecl GetUniverseContext();              // 0x01021080
 cPlanet* __cdecl GetActivePlanetRecord();           // 0x010212a0
@@ -840,8 +845,6 @@ public:
 };
 int32_t __cdecl FUN_00c70420(cPlanet* pPlanet);                    // 0x00c70420
 void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pDst, int32_t nHint); // 0x00829110
-void    __cdecl FUN_00c8c0f0(void* pEntry, float fRatio, int32_t nMin); // 0x00c8c0f0
-void    __cdecl FUN_00c35240(cPlanet* pPlanet, int32_t nEmpire);    // 0x00c35240
 struct EmpireRemoveT {
 };
 void    __cdecl FUN_00c8c9d0(cPlanet* pPlanet);
@@ -854,7 +857,6 @@ public:
     float GetMilitaryCaptureRemainingCityRatio();    // 0x01029f10
     float GetMilitaryCaptureRemainingPlanetRatio();  // 0x01029ec0
 };
-cSPSpaceCombatTuning* __cdecl GetSpaceCombatTuning(); // 0x01029940
 class tAudioSystem {
 public:
     virtual void v00();     // 0x00
@@ -881,7 +883,6 @@ public:
     virtual void v54();     // 0x54
     virtual void v58();     // 0x58
 };
-tAudioSystem* __cdecl GetSystemAT();                // 0x00a206f0
 void* __cdecl FUN_010666a0();                       // 0x010666a0
 class cSPUISpace_s0106_da70 {
 public:
@@ -1366,7 +1367,7 @@ void FUN_00c8c9d0(cPlanet* pPlanet)
             cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
             if (GetUniverseContext() == 0 && GetActivePlanetRecord() == pCur)
             {
-                cGameNounManager* pManager = NounManager();
+                cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
                 tGameDataList* pList = pManager->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                                    (void*)FUN_00acdff0, (void*)FUN_00b1e500,
                                                                    g_nounListPlanet);
@@ -1406,7 +1407,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
 
     if (pPlanet == GetActivePlanetRecord() && GetUniverseContext() == 0)
     {
-        cGameNounManager* pManager = NounManager();
+        cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
         tGameDataList* pList = pManager->GetGameDataVector((void*)FUN_00b21080, (void*)FUN_00d3d420,
                                                            (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                                            g_nounListTribe);
@@ -1431,7 +1432,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
                 void* pEntry = pNew[k];
                 if (nRemaining > 0)
                 {
-                    NounManager()->RemoveNoun(pEntry);
+                    SP::NounManager()->RemoveNoun(pEntry);
                     --nRemaining;
                 }
                 else
@@ -1534,7 +1535,7 @@ void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         nRemaining = nCount - nMin;
 
     void* pAvatar = pPlanet->GetAvatar();
-    EmpireRemoveT* pEmpire = (EmpireRemoveT*)StarManager()->GetEmpireByID(pAvatar);
+    EmpireRemoveT* pEmpire = (EmpireRemoveT*)SP::StarManager()->GetEmpireByID(pAvatar);
 
     for (int32_t i = 0; i < nCount; ++i)
     {
@@ -1568,10 +1569,10 @@ void FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire)
     FUN_00c8c9d0(pPlanet);
     if (nEmpire == GetPlayerEmpireID())
     {
-        FUN_00c8ce40(pPlanet, GetSpaceCombatTuning()->GetMilitaryCaptureRemainingPlanetRatio(), 1,
-                     GetSpaceCombatTuning()->GetMilitaryCaptureRemainingCityRatio(), 1, 1.0, 1);
+        FUN_00c8ce40(pPlanet, ((cSPSpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetMilitaryCaptureRemainingPlanetRatio(), 1,
+                     ((cSPSpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetMilitaryCaptureRemainingCityRatio(), 1, 1.0, 1);
     }
-    FUN_00c35240(pPlanet, nEmpire);
+    ChangeStarEmpireOwnership(pPlanet, nEmpire);
 }
 
 // @ 0x00c8d060
@@ -1627,7 +1628,7 @@ void FUN_00c8d060(cPlanet* pPlanet)
             int32_t nRemaining = nResult;
             do
             {
-                cGameNounManager* pGame = SpaceGameGet();
+                cGameNounManager* pGame = SP::SpaceGameGet();
                 ((cSimPlanetHighLOD*)pGame->GetAvatar())->CreateReplacement();
             } while (--nRemaining != 0);
         }
@@ -1637,9 +1638,9 @@ void FUN_00c8d060(cPlanet* pPlanet)
 
     if (GetActivePlanetRecord() == 0)
         return;
-    tAudioSystem* pAudio = GetSystemAT();
+    tAudioSystem* pAudio = EA::Audio::GetSystemAT();
     int32_t nHandle = pAudio != 0 ? pAudio->v20() : 0;
-    pAudio = GetSystemAT();
+    pAudio = EA::Audio::GetSystemAT();
     if (pAudio != 0)
     {
         pAudio->v38(0x03475365);
@@ -1648,7 +1649,7 @@ void FUN_00c8d060(cPlanet* pPlanet)
         pAudio->v58();
         _ReadWriteBarrier();
     }
-    cTerrainSphere* pSphere = (cTerrainSphere*)NounManager()->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = (cTerrainSphere*)SP::NounManager()->GetCurrentTerrainSphere();
     if (pSphere != 0 && !((cHashTableD*)pSphere)->Contains(0x06627823))
     {
         ((SP::cPlayer_s00c7_7380*)pSphere)->HasFlagOrInsert(0x06627823);

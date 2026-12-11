@@ -8,6 +8,8 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+struct Rec16;
+Rec16* CopyRange(Rec16*, Rec16*, Rec16*);  // 0x006c2b10
 struct DrawStats;
 struct Rec16 {  // defined in SPEngine/_at_006c0000.cpp
     Rec16* CopyFrom(Rec16 const*);  // 0x006c2ad0
@@ -153,7 +155,6 @@ struct VecElem
 {
     void Assign(const void* src);   // Handle::Assign 0x00424f70
 };
-void* __cdecl FUN_006c2b10(void* first, void* last, void* dst);
 void __cdecl FUN_0047d3f0(void* first, void* last, void* dst);
 void __cdecl eastl_allocator_deallocate(void* p);
 void* __cdecl eastl_allocator_allocate(uint32_t size, const char* tag, int a, int b,
@@ -859,13 +860,13 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
 
     uint32_t begin = self[0];
-    void* mid = FUN_006c2b10((void*)begin, (void*)position, newBlock);
+    void* mid = CopyRange((void*)begin, (void*)position, newBlock);
     FUN_0047d3f0((void*)begin, (void*)position, newBlock);
     if (mid != 0)
         ((Rec16*)mid)->CopyFrom((Rec16 const*)value);
 
     uint32_t oldEnd = self[1];
-    void* newEnd = FUN_006c2b10((void*)position, (void*)oldEnd, (char*)mid + 0x10);
+    void* newEnd = CopyRange((void*)position, (void*)oldEnd, (char*)mid + 0x10);
     FUN_0047d3f0((void*)position, (void*)oldEnd, (char*)mid + 0x10);
 
     uint32_t begin2 = self[0];

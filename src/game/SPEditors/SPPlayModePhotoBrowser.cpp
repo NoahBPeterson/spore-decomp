@@ -32,6 +32,9 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+void Fn00957c20(int, int);  // 0x00957c20
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 struct UIWin;
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
@@ -110,7 +113,6 @@ struct UIImage : IRefCount {
 struct UIImageView {
     UIImageView(UIImage* img, int w, int h, float u0, float v0, float u1, float v1, int flag); // 0x009579f0
 };
-void FUN_00957c20(UIImage* img, int v);
 struct cSPPlayModePhotoBrowser {
     virtual void v0();
     SPVec<AutoRef<cPlayModePhoto> > mPhotos;   // +0x04
@@ -232,7 +234,6 @@ struct UIHints {
 };
 UIHints* __cdecl FUN_0067cac0();                                 // 0x0067cac0
 void*    __cdecl FUN_0067dd60_s0063_0750();                                 // 0x0067dd60
-char     __cdecl FUN_008068d0(void* w, int obj, int flag);       // 0x008068d0
 void*    __fastcall GetImageFromRaster(void* self, void* edx, void* raster); // 0x006300d0
 void*    __cdecl FUN_00607a60();                                 // 0x00607a60 SP::Pollen::AuthManager
 void     __cdecl SPUIHelpers_BeginModal(void* w, int a, int b);  // 0x008099a0
@@ -679,7 +680,7 @@ UIImageView* __stdcall cSPPlayModePhotoBrowser::GetImageFromRaster(void* raster)
             UIImage* img = new (mem) UIImage(raster);
             if (img) {
                 img->AddRef();
-                FUN_00957c20(img, 1);
+                Fn00957c20(img, 1);
                 int w = ((RefHolder*)img)->GetC();
                 int h = ((RefHolder*)img)->GetE();
                 void* mem2 = operator new(0x2c, "UI", 0, 0, 0, 0);
@@ -1148,10 +1149,10 @@ void __fastcall FUN_00630f20(void* self)
       void* const mgr2 = FUN_0067dd60_s0063_0750();
       ((void (__thiscall*)(void*, void*))VTw(mgr2)[0x68 / 4])(mgr2, image);
       FUN_00b5f950(&view, 0, GetImageFromRaster(a, 0, image));
-      FUN_008068d0(w, (int)view.mpObject, -1);
+      SetWindowDrawableImage(w, (int)view.mpObject, -1);
       ReleaseObj(view.mpObject);
     } else {
-      FUN_008068d0(w, 0, -1);
+      SetWindowDrawableImage(w, 0, -1);
     }
   }
 
@@ -2481,7 +2482,7 @@ bool SP::cSPPlayModePhotoBrowser::HandleMessage(unsigned int messageID, void* pM
         RefObj* image = (RefObj*)::cSPPlayModePhotoBrowser::GetImageFromRaster((void*)raster);
         if (image)
             image->s0();
-        FUN_008068d0(window, (int)image, 0);
+        SetWindowDrawableImage(window, (int)image, 0);
         if (!alreadyLoaded) {
             _InterlockedExchangeAdd(raster + 2, 1);
             if (isViewer)
@@ -2525,7 +2526,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
                 IImageRef* img = (IImageRef*)GetImageFromRaster(this, 0, raster);
                 if (img)
                     img->AddRef();
-                FUN_008068d0(win, (int)img, 0);
+                SetWindowDrawableImage(win, (int)img, 0);
                 if (img)
                     img->Release();
             } else {
@@ -2534,7 +2535,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
             }
         } else {
             mLoadedCount[i] = 0;
-            FUN_008068d0(win, 0, 0);
+            SetWindowDrawableImage(win, 0, 0);
             ((cSPPlayModeUI_s0063_4490*)mUI)->RemoveTooltip(ids[i], mTooltip[i].mpObject);
         }
     }

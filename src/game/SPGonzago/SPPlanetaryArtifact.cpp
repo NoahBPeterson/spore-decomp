@@ -43,6 +43,7 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cStarManager.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
     void F030();  // 0x00c69030
 };
@@ -62,7 +63,6 @@ extern "C" void __cdecl FUN_013c4150();
 extern float g_13eb1bc;   // 0x013eb1bc
 void* FUN_01021260();                                                      // 0x01021260
 void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
-void* GetSpaceCombatTuning();                                              // 0x01029940
 struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x0102a7f0
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result
@@ -271,7 +271,7 @@ void* cToolObject::FUN_00c74950()
     m64c = 0;
     m650 = 0;
     m654 = 0;
-    float h = ((struct SpaceCombatTuning*)GetSpaceCombatTuning())->GetColonyObjectHealth();
+    float h = ((struct SpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetColonyObjectHealth();
     m540 = h;
     m534 = h;
     return this;

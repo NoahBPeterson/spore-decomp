@@ -13,6 +13,10 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+struct WindowAreaVec4;
+WindowAreaVec4* ComputeWindowArea(WindowAreaVec4*, UIWindowInterface*);  // 0x00805ef0
 struct Rect;
 struct Handler {  // defined in Spui/_at_00820000.cpp
     void Reset();  // 0x00829d30
@@ -169,8 +173,6 @@ struct D4Obj {
 struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
 struct PredObj { bool FUN_00a98020(); };
-void* __cdecl SP_GetSystemAT();                               // 0x00a206f0
-void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
 void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
 void  __stdcall FUN_00662b00(void* p);                        // 0x00662b00
 // bases per SP/cSPUIFeedListCategory.h: EA::Messaging::IHandlerRC (+0), EA::UTFWin::IWinProc (+4)
@@ -410,7 +412,6 @@ struct CCat {
   bool Init(void* a, void* b, int c, void* d);   // 0x006661d0
 };
 void Populate(CFull* self);
-void FUN_00805ef0(void* out, void* in);
 void* FindWindowByIDF(void* layout, uint32_t id, bool rec);
 struct CFull {
   char pad00[0x18];
@@ -495,10 +496,10 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
     if (sub != (int)0xb3c6efc2 && sub != (int)0xb48e2560) return false;
     bool nv = (m98 == 0);
     m98 = nv;
-    void* at = SP_GetSystemAT();
+    void* at = EA::Audio::GetSystemAT();
     void* r = at ? ((AudioAT*)at)->Slot20() : 0;
     uint32_t id = nv ? 0xea0588f8u : 0x2dd00402u + 0xea0588f8u;
-    SP_KillSetiEffects(id, r);
+    RecordEvent2(id, r);
     if (m7c) {
         IWindow* b = (IWindow*)FUN_005c2570(&m7c);
         b->SetStateFlag(4, nv);
@@ -1113,7 +1114,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
   }
   if (self->m74) {
     float out[4];
-    FUN_00805ef0(out, self->m74);
+    ComputeWindowArea(out, self->m74);
     self->m38 = out[0]; self->m3c = out[1];
     self->m40 = out[2]; self->m44 = out[3];
     self->m48 = self->m38; self->m4c = self->m3c;

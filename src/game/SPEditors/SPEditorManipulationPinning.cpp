@@ -12,6 +12,14 @@
 #include "SP/cViewer.h"
 #include <math.h>
 #include <new>
+#include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct cSPEditorBlock_s004a_29a0;
+void SnapBlockToSocket(cSPEditorBlock_s004a_29a0*, int, cSPEditorBlock_s004a_29a0*);  // 0x004a29a0
+struct cSPEditorBlock_s004a_7c30;
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30*, unsigned int, unsigned char);  // 0x004a7f30
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
     int GetA();  // 0x004511f0
 };
@@ -83,7 +91,6 @@ class cSPApp {
 };
 }
 namespace SP {
-cSPApp* App();   // 0x0067dd10
 }
 namespace SP {
 class cSPEditorModel_s005b_1e30 {
@@ -170,14 +177,12 @@ void DeleteInvalidBlocks(cSPEditorBlock_s005b_1e30* block, void* pileList);     
 }
 namespace SP {
 namespace EditorUtils {
-void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_1e30* block, void* pileList, int state);             // 0x004a7f30
 }
 }
 namespace SP {
 void BuildPileList(cSPEditorBlock_s005b_1e30* block, void* pileList, int flag);                          // 0x0048c790
 }
 namespace SP {
-cSPMatrix3_s005b_1e30* Matrix3FromQuaternion(cSPMatrix3_s005b_1e30* out, const cSPQuaternion_s005b_1e30* q);                   // 0x0059c190
 }
 namespace rw {
 namespace math {
@@ -481,7 +486,6 @@ class cSPEditorBlock_s005b_2d90 {
 };
 }
 namespace SP {
-cSPMatrix3_s005b_2d90 Matrix3FromQuaternion(const cSPQuaternion_s005b_2d90& q);          // 0x0059c190
 }
 namespace SP {
 cSPQuaternion_s005b_2d90 QuaternionFromMatrix3(const cSPMatrix3_s005b_2d90& m);          // 0x0046d660
@@ -589,7 +593,6 @@ void PlaceBlockInScene(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 o
 }
 namespace SP {
 namespace EditorUtils {
-void SnapBlockToSocket(cSPEditorBlock_s005b_2d90* block, PileList& pileList, cSPEditorBlock_s005b_2d90* parent);         // 0x004a29a0
 }
 }
 namespace SP {
@@ -664,7 +667,6 @@ void DoPlaneOfSymmetryEffect(cSPEditorBlock_s005b_2d90* block, bool wasOnPlane);
 }
 namespace SP {
 namespace EditorUtils {
-void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_2d90* block, PileList* pileList, bool b);                 // 0x004a7f30
 }
 }
 namespace SP {
@@ -901,7 +903,7 @@ namespace SP {
 void cSPEditorManipulationPinning::Update(float dt)
 {
   cSPVector3_s005b_1e30 origin, dir;
-  App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, origin, dir);
+  SP::App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, origin, dir);
 
   cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
   cSPVector3_s005b_1e30 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
@@ -969,7 +971,7 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
   }
 
   cSPVector3_s005b_1e30 origin, dir;
-  App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX, (float)mY, origin, dir);
+  SP::App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX, (float)mY, origin, dir);
   GetMissPlane(mBlock.mpObject, dir, &mMissPlanePosition, &mMissPlaneNormal);
   mTargetPosition = mBlock->mPosition;
   mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mTransform, 0.0f);

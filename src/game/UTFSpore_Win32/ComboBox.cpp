@@ -10,6 +10,8 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 struct WString;
 struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
     WString* Erase(WString*);  // 0x0092b700
@@ -44,7 +46,6 @@ extern float g_kOneQuarter;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
 // unnamed retail callees (address in the comment)
-extern "C" void* __cdecl UTFWin_GetManager();                                             // 0x00957f30
 extern void* GetUTFWinAllocator();                                                        // 0x009512c0
 extern "C" void* FactoryAllocCtx();                                                       // 0x009512c0
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
@@ -472,14 +473,14 @@ void WinComboBox::InvalidateAll()
 // @ 0x009679c0
 bool WinComboBox::ShutdownCombo()
 {
-    void* mgr = UTFWin_GetManager();
+    void* mgr = EA::UTFWin::GetManager();
     if (mgr != 0) {
-        void* m2 = UTFWin_GetManager();
+        void* m2 = EA::UTFWin::GetManager();
         void* combo = reinterpret_cast<void*>(VCALL0R(m2, 0x84));
         if (combo != 0) {
             if (VCALL1R(combo, 0x0c, 0xaf1ee902)) {
                 if (VCALL0R(combo, 0x1c) == reinterpret_cast<uint32_t>(this)) {
-                    void* m3 = UTFWin_GetManager();
+                    void* m3 = EA::UTFWin::GetManager();
                     ((void (__thiscall*)(void*, void*, int))
                         (*reinterpret_cast<void***>(m3))[0x78 / 4])(m3, combo, 0);
                 }

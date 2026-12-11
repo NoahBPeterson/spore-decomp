@@ -30,6 +30,8 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
+#include "SP/Accessor.h"
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
@@ -759,7 +761,6 @@ class IPropertyManager {
 };
 }
 namespace SW {
-IPropertyManager* PropertyManager();  // 0x0067de30
 }
 namespace SW {
 class IWindowManager {
@@ -926,7 +927,6 @@ namespace SW {
 namespace SW {
 }
 namespace SW {
-void SetWindowAreaToParent(IWindow* w);                              // 0x00806bf0
 }
 namespace SW {
 void SetWindowImage(IWindow* w, const Key* key, int flag);           // 0x00807bb0
@@ -1359,7 +1359,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
   cSPPaletteItemUI::Init((cSPPaletteItem*)info, root, a, palInfo);
   const Key* const modelKey = &info->mModelKey;
   SetImage(&info->mImageKey);
-  IPropertyManager* const pm = PropertyManager();
+  IPropertyManager* const pm = (IPropertyManager*)SP::PropertyManager();
   if (pm->GetPropertyList(modelKey->mInstance, modelKey->mGroup, mPropList.AsOutParam())) {
     IWindow* const imageWin = mLayout->FindWindowByID(0x4a1cb6f, true);
     Key k;

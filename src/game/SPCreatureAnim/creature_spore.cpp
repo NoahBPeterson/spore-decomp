@@ -26,6 +26,10 @@
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+struct BodyVertex28;
+BodyVertex28* FUN_009bed40(BodyVertex28 const*, BodyVertex28 const*, BodyVertex28*);  // 0x009bed40
+void AudioSetEvent9(void*, int);  // 0x009fbcd0
+void BehaviorTableDedup(int);  // 0x009fc220
 namespace nSPCreatureAnim { struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
     bool Add(unsigned int, unsigned int, float, float);  // 0x0099c4a0
 }; }
@@ -327,7 +331,6 @@ struct PartCaps {
   void Set(unsigned long fourcc, int flag);  // 0x009b3090
 };
 
-void __cdecl BehaviorTableDedup(PartCaps* caps);  // 0x009fc220
 Vec3f* __cdecl ScaledOffset(Vec3f* out, RetailBodyStaticData* b, float t);  // 0x009b53f0
 
 // Retail creature_body_static_data (0x468 bytes)
@@ -408,7 +411,6 @@ void BodyFillRange(RetailBodyStaticData* first, RetailBodyStaticData* last,
 void __cdecl BodyMoveBackward(void* first, void* last, void* dst);                               // 0x009b4310
 
 void WiggleMoveRange(WiggleStaticData* dst, WiggleStaticData* first, WiggleStaticData* last);    // 0x009be750
-void __cdecl WiggleMoveBackward(void* first, void* last, void* dst);                             // 0x009bed40
 
 struct BodyStaticVec {
   RetailBodyStaticData* mpBegin;
@@ -536,7 +538,6 @@ inline void EffectFreeList::push_back(CreatureEffect* const& value) {
     DoInsertValue(mpEnd, value);
 }
 
-void SetEffectColor(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
 
 bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
                                RetailCreatureInstanceData* owner, RetailCreatureInstanceData* creature,
@@ -1286,7 +1287,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                 if (eff->event_flags & 0x1000)
                     AudioSetEvent1(fx, scalar);
                 if (eff->event_flags & 0x2000) {
-                    SetEffectColor(fx, &colorPos);
+                    AudioSetEvent9(fx, &colorPos);
                     AudioSetEvent10(fx, 1.0f);
                 }
             }
@@ -1858,7 +1859,7 @@ void WiggleStaticVec::resize(unsigned long n)
         return;
     }
     WiggleStaticData* p = begin + n;
-    WiggleMoveBackward(end, end, p);
+    FUN_009bed40(end, end, p);
     mpEnd -= (end - p);
 }
 }  // namespace nSPCreatureAnim

@@ -23,6 +23,13 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "cRefObject.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
+unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 void* FUN_010666a0();  // 0x010666a0
 namespace SP { class cIApp; }
@@ -43,7 +50,6 @@ struct Matrix3 {
     Matrix3() {}
     Matrix3(const Matrix3& src);                       // 0x0041cb40
 };
-Matrix3& Matrix3FromQuaternion(Matrix3& result, const Quat& q);   // 0x0059c190
 extern const Matrix3 kIdentityMatrix;   // 0x016e00a4  identity basis
 extern const Vec3    kZeroPosition;     // 0x016e00c8  (0,0,0)
 struct PathData {
@@ -132,12 +138,10 @@ public:
     cPlayerInventory* GetPlayerInventory();             // 0x00a1ad60
 };
 cSPSimulatorSpaceGame* GetUFOSimulator();               // 0x00ffbe50
-cSPSimulatorSpaceGame* SpaceGameGet();                  // 0x01002bd0
 class cSpaceCombatTuning {
 public:
     float GetReticleRange();                            // 0x0102a450
 };
-cSpaceCombatTuning* GetSpaceCombatTuning();             // 0x01029940
 class cUniverseState {
 public:
     bool IsInCutscene();                                // 0x00a98020
@@ -353,11 +357,8 @@ struct MinimapSource {
     Civilization* GetCivilization();   // 0x00bd9bf0 (cCity)
 };
 void* __cdecl GetUFOSimulator_s0104_14c0();                                                      // 0x00ffbe50
-void* __cdecl SpaceGameGet_s0104_14c0();                                                          // 0x01002bd0
 void* __stdcall FUN_01021300(void* out);                                               // 0x01021300
-void* __cdecl CommManager();                                                           // 0x00b3d4a0
 void* __stdcall StarManagerArg(int id);                                                // 0x00b3d2a0 (callee pops)
-uint32_t __cdecl ColorRGBAToU32(const Color4f* c);                                     // 0x004580c0
 bool  __cdecl FUN_00ff3bf0(void* self);                                                // 0x00ff3bf0
 struct CommScreen {
     bool IsActive();
@@ -509,9 +510,9 @@ bool __cdecl FUN_010423d0()
     void* mode = ((VfnP)(*(void***)app)[0x50 / 4])(app);
     void* obj = ((VfnP)(*(void***)mode)[0x38 / 4])(mode);
     if (obj != 0 && ((VfnIUI)(*(void***)obj)[0xc / 4])(obj, 0x303154cc) != 0 &&
-        !((CommScreen*)CommManager())->IsActive() &&
+        !((CommScreen*)SP::GetCommManager())->IsActive() &&
         (((GameTimeMgr*)SP::GameTimeManager())->mFlags48 & 1) == 0 &&
-        ((Inventory*)((UFOSim*)SpaceGameGet_s0104_14c0())->GetPlayerInventory())->FUN_00ff3bf0() &&
+        ((Inventory*)((UFOSim*)SP::SpaceGameGet())->GetPlayerInventory())->FUN_00ff3bf0() &&
         ((Inventory*)((UFOSim*)GetUFOSimulator_s0104_14c0())->GetPlayerInventory())->mFlag74C != 0)
         return true;
     return false;
@@ -668,9 +669,9 @@ void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
         float fDz = pTargetPos->z - pPlayerPos->z;
         float fDist = (float)sqrt((long double)fDz * fDz + (long double)fDy * fDy +
                                   (long double)fDx * fDx);
-        float fRange = GetSpaceCombatTuning()->GetReticleRange();
+        float fRange = ((cSpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
+        void* pShip = FUN_00ff3f00(((cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory());
         uint32_t uWeapon = pTarget->GetProperty(0x017f243b);
         bool bArmed = FUN_0102af80(pShip, uWeapon);
         if (!bHostile && bInRange && !FUN_01015df0()->IsInCutscene() &&
@@ -721,9 +722,9 @@ void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
         float fDz = pTargetPos->z - pPlayerPos->z;
         float fDist = (float)sqrt((long double)fDz * fDz + (long double)fDy * fDy +
                                   (long double)fDx * fDx);
-        float fRange = GetSpaceCombatTuning()->GetReticleRange();
+        float fRange = ((cSpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
+        void* pShip = FUN_00ff3f00(((cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory());
         bool bArmedTarget = FUN_0102af80(pShip, FUN_00ae66d0(pTarget));
         if (!bArmed && bInRange && !FUN_01015df0()->IsInCutscene()) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_preTargetInAir_SPGPlanet");

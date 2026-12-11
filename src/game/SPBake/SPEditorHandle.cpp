@@ -7,6 +7,9 @@
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
 struct cSPColorRGB;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
@@ -76,8 +79,6 @@ struct cSPEditorBlock {
     void* mModelWorld;            // +0x18  cIModelWorld*
     uint32_t mInstance;           // +0x1c
 };
-void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
-void   GetPropertyAsKey(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
 struct Property {
     char pad[0x12];
     uint16_t mType;               // +0x12
@@ -307,10 +308,10 @@ void cSPEditorHandle::LoadProps()
     ((void(__thiscall*)(void*, uint32_t, uint32_t, cPropertyList**))((void**)(*(void**)pm))[11])(pm, key[0], key[2], &this->mPropList);
 
     if (this->mPropList) {
-        GetFloatProperty(this->mPropList, 0x050fc37a, &this->mAnimateInTime);
-        GetFloatProperty(this->mPropList, 0x050fc37b, &this->mAnimateOutTime);
-        GetFloatProperty(this->mPropList, 0x050fc37c, &this->mFadeInTime);
-        GetFloatProperty(this->mPropList, 0x050fc37d, &this->mFadeOutTime);
+        SP::GetFloatProperty(this->mPropList, 0x050fc37a, &this->mAnimateInTime);
+        SP::GetFloatProperty(this->mPropList, 0x050fc37b, &this->mAnimateOutTime);
+        SP::GetFloatProperty(this->mPropList, 0x050fc37c, &this->mFadeInTime);
+        SP::GetFloatProperty(this->mPropList, 0x050fc37d, &this->mFadeOutTime);
         if (this->mPropList) {
             Property* local = 0;
             bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc24d, (void**)&local);
@@ -319,8 +320,8 @@ void cSPEditorHandle::LoadProps()
                 this->mDefaultScale = *f;
             }
         }
-        GetPropertyAsKey(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
-        GetPropertyAsKey(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
+        SP::GetPropertyAsKey(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
+        SP::GetPropertyAsKey(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
         if (this->mPropList) {
             Property* local = 0;
             bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc33e, (void**)&local);

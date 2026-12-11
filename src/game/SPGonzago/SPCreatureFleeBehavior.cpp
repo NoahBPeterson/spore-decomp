@@ -13,6 +13,19 @@
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include <math.h>
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+namespace SP { class cSPCreatureBase_s00d6_aa30; }
+namespace SP { struct ThreatOwner; }
+namespace SP { void PlayScaredAnimation(SP::cSPCreatureBase_s00d6_aa30*, SP::ThreatOwner*, int*); }  // 0x00d6ab00
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+class cSpatialObject;
+float ComputeBodyDistance(cSpatialObject*, cSpatialObject*, unsigned int);  // 0x00d99ac0
+class cSPCreatureBase;
+cSPCreatureBase* ExtinguishTarget(cSPCreatureBase*);  // 0x00d99470
 
 // ---- items of slice s00d6aa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -232,7 +245,6 @@ namespace SP {
 TargetRef* FUN_00d998f0(void* x);                         // 0x00d998f0 (cdecl)
 }
 namespace SP {
-float FUN_00d99ac0(Loco* loco, ThreatOwner* owner, int flag);   // 0x00d99ac0 (cdecl)
 }
 namespace SP {
 float FUN_00d38a30(int which, cSPCreatureBase_s00d6_aa30* c);        // 0x00d38a30 (cdecl)
@@ -241,7 +253,6 @@ namespace SP {
 void* FUN_00d998d0(void* idle, int type);                 // 0x00d998d0 (cdecl)
 }
 namespace SP {
-cSPCreatureBase_s00d6_aa30* FUN_00d99470(cSPCreatureBase_s00d6_aa30* c);        // 0x00d99470 (cdecl)
 }
 namespace SP {
 void operator delete(void* p);                            // 0x00f47380 (cdecl)
@@ -512,16 +523,13 @@ namespace SP {
 bool FLEE_Tick(cSPCreatureBase_s00d6_b020* self, int, int, unsigned flags4, unsigned flags5, FleeState* st, int, float dt);
 }
 namespace SP {
-cSPCreatureBase_s00d6_b020* FUN_00d99470(cSPCreatureBase_s00d6_b020* c);
 }
 namespace SP {
 cSPDramaManager* FUN_00d51660();                                // drama manager singleton
 }
 namespace SP {
-cGameNounManager_s00d6_b020* NounManager();                                // 0x00b3d300
 }
 namespace SP {
-float GetPropertyT_float(void* props, uint32_t hash, float def);   // 0x004e1c70
 }
 namespace SP {
 float FUN_00d38a30(int which, cSPCreatureBase_s00d6_b020* c);
@@ -532,13 +540,11 @@ cPlanetModel_s00d6_b020* PlanetModel();                                    // 0x
 namespace SP {
 }
 namespace SP {
-void PlayScaredAnimation(cSPCreatureBase_s00d6_b020* c, ThreatOwner_s00d6_b020* owner, int* slot);   // 0x00d6ab00
 }
 namespace SP {
 int FreakOut(cSPCreatureBase_s00d6_b020* c, int flag);                     // 0x00d6aa30
 }
 namespace SP {
-Vector3* Vector3_Normalize(Vector3* out, const Vector3* in);             // 0x00436ce0
 }
 namespace SP {
 Vector3* normalized_safe(Vector3* out, const Vector3* in);               // 0x00449c20
@@ -553,7 +559,6 @@ namespace SP {
 void FUN_00576b00(float* mat9, const Vector3* axis, float angle);
 }
 namespace SP {
-cApp* App();                                                    // 0x0067dd10
 }
 namespace SP {
 cSPCreatureBase_s00d6_b020* interface_cast_animal(cSPCreatureBase_s00d6_b020* c);     // 0x00ac8960
@@ -604,7 +609,7 @@ void FUN_00d6aac0(cSPCreatureBase_s00d6_aa30* p)
 
 // @ 0x00d6ab00
 namespace SP {
-void PlayScaredAnimation(cSPCreatureBase_s00d6_aa30* p, ThreatOwner* param_2, int* slot)
+void SP::PlayScaredAnimation(cSPCreatureBase_s00d6_aa30* p, ThreatOwner* param_2, int* slot)
 {
     if (*slot == 0 || p->AnimationFinished2(*slot)) {
         int id;
@@ -628,7 +633,7 @@ bool FUN_00d6ab50(cSPCreatureBase_s00d6_aa30* p, int a1, int a2, int a3, int a4,
         p->mLoco.vEC();
         p->SetTarget(obj, 1, 0);
         p->SetStealthed(0, 0);
-        PlayScaredAnimation(p, obj->GetOwner(), (int*)st);
+        SP::PlayScaredAnimation(p, obj->GetOwner(), (int*)st);
         return true;
     }
     return false;
@@ -655,7 +660,7 @@ bool FUN_00d6abe0(cSPCreatureBase_s00d6_aa30* p, int a1, int a2, int a3, int a4,
     Loco* loco = &c->mLoco;
     loco->GetPosition();
     Vector3* ownerPos = obj->GetOwner()->GetPosition();
-    float f2 = FUN_00d99ac0(loco, obj->GetOwner(), 1);
+    float f2 = ComputeBodyDistance(loco, obj->GetOwner(), 1);
     float f9 = FUN_00d38a30(1, c);
     float f10 = FUN_00d38a30(2, c);
     bool ok;
@@ -665,7 +670,7 @@ bool FUN_00d6abe0(cSPCreatureBase_s00d6_aa30* p, int a1, int a2, int a3, int a4,
         ok = c->FUN_00c11480(ownerPos, f2, f10);
     if (!ok)
         return false;
-    PlayScaredAnimation(c, obj->GetOwner(), (int*)st);
+    SP::PlayScaredAnimation(c, obj->GetOwner(), (int*)st);
     return true;
 }
 }  // namespace SP
@@ -736,7 +741,7 @@ bool FUN_00d6ad60(cSPCreatureBase_s00d6_aa30* p, int a2, int a3, unsigned a4, un
     }
     IObject* sub = (IObject*)found->v5c(0xce9f6639);
     if (sub != 0) {
-        if (FUN_00d99470((cSPCreatureBase_s00d6_aa30*)sub) == 0)
+        if (ExtinguishTarget((cSPCreatureBase_s00d6_aa30*)sub) == 0)
             return false;
     } else {
         st->mTimer1 = 1.0f;
@@ -779,7 +784,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
     if (!tgtObj)
         return false;
     if (tgt) {
-        if (!SP::FUN_00d99470(tgt))
+        if (!ExtinguishTarget(tgt))
             return false;
         if (tgt->FUN_00c0c130()) {
             ((SP::BehStim_s00d6_b020*)((char*)self->mBehav + 8))->FUN_00bc97f0(0x1000000, 0, 10.0f, tgt);
@@ -794,7 +799,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
     }
 
     if ((self->mFlags >> 8) & 1) {
-        SP::Avatar* avatar = SP::NounManager()->GetAvatar();
+        SP::Avatar* avatar = ((cGameNounManager_s00d6_b020*)SP::NounManager())->GetAvatar();
         if (avatar) {
             Vector3* p = self->mLoco.GetPosition();
             Vector3* q = avatar->mLoco.GetPosition();
@@ -820,23 +825,23 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
         fleeHash = 0xd6379aa9;
     else
         fleeHash = 0x679d56bb;
-    float fleeDist = SP::GetPropertyT_float(props, fleeHash, 50.0f);
-    float restTime = SP::GetPropertyT_float(props, 0x6a3e31f9, 5.0f);
-    float margin = SP::GetPropertyT_float(props, 0x322d5dd6, 0.25f);
-    float scaredTime = SP::GetPropertyT_float(props, 0x45ee098c, 3.0f);
-    SP::GetPropertyT_float(props, 0x35cd8f0c, 30.0f);
-    float hideTime = SP::GetPropertyT_float(props, 0x3d3e2988, 10.0f);
-    float hideTime2 = SP::GetPropertyT_float(props, 0x2eba30a8, 10.0f);
-    float timerLimit = SP::GetPropertyT_float(props, 0x3757372c, 10.0f);
-    float timerReset = SP::GetPropertyT_float(props, 0x9c2ad71b, 5.0f);
-    float jumpTime = SP::GetPropertyT_float(props, 0x82fb1acc, 5.0f);
+    float fleeDist = SP::GetPropertyFloat((SP::cPropertyList const*)props, fleeHash, 50.0f);
+    float restTime = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x6a3e31f9, 5.0f);
+    float margin = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x322d5dd6, 0.25f);
+    float scaredTime = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x45ee098c, 3.0f);
+    SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x35cd8f0c, 30.0f);
+    float hideTime = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x3d3e2988, 10.0f);
+    float hideTime2 = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x2eba30a8, 10.0f);
+    float timerLimit = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x3757372c, 10.0f);
+    float timerReset = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x9c2ad71b, 5.0f);
+    float jumpTime = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x82fb1acc, 5.0f);
     float randDist = SP::FUN_00d38a30(5, self);
     float speedScale = SP::FUN_00d38a30(3, self);
     float stopDist = ((speedScale > fleeDist) ? fleeDist : speedScale);
-    float neighbourWeight = SP::GetPropertyT_float(props, 0xbd82fae8, 0.5f);
-    float dirScale = SP::GetPropertyT_float(props, 0x8836316c, 1.0f);
-    float viewWeight = SP::GetPropertyT_float(props, 0x82e52579, 1.0f);
-    float friendWeight = SP::GetPropertyT_float(props, 0x5be9d5f9, 1.0f);
+    float neighbourWeight = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0xbd82fae8, 0.5f);
+    float dirScale = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x8836316c, 1.0f);
+    float viewWeight = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x82e52579, 1.0f);
+    float friendWeight = SP::GetPropertyFloat((SP::cPropertyList const*)props, 0x5be9d5f9, 1.0f);
 
     SP::Loco_s00d6_b020* loco = &self->mLoco;
     Vector3* myPos = loco->GetPosition();
@@ -944,7 +949,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                 diff.y = ownerDir.y - myDir.y;
                 diff.z = ownerDir.z - myDir.z;
                 Vector3 facing;
-                self->MoveToPointAndFacingAtSpeed(2, &myDir, SP::Vector3_Normalize(&facing, &diff), 1.0f, 2.0f);
+                self->MoveToPointAndFacingAtSpeed(2, &myDir, Vector3_Normalize((cSPVector3*)&facing, (cSPVector3 const*)&diff), 1.0f, 2.0f);
             }
         }
         scaredOn = (st->mState == 6 || st->mState == 1);
@@ -1121,7 +1126,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                                     d.y = ls->mV14.y - myPos->y;
                                     d.z = ls->mV14.z - myPos->z;
                                     Vector3 n;
-                                    Vector3* np = SP::Vector3_Normalize(&n, &d);
+                                    Vector3* np = Vector3_Normalize((cSPVector3*)&n, (cSPVector3 const*)&d);
                                     w.x = friendWeight * np->x + w.x;
                                     w.y = np->y * friendWeight + w.y;
                                     w.z = np->z * friendWeight + w.z;
@@ -1138,13 +1143,13 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                     Vector3 camPos, camDir;
                     viewer->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
                     Vector3 n;
-                    SP::Vector3_Normalize(&n, myPos);
+                    Vector3_Normalize((cSPVector3*)&n, (cSPVector3 const*)myPos);
                     float dp = (n.x * camDir.x + camDir.y * n.y) + camDir.z * n.z;
                     n.x = camDir.x - dp * n.x;
                     n.y = camDir.y - dp * n.y;
                     n.z = camDir.z - dp * n.z;
                     Vector3 n2buf;
-                    Vector3* n2 = SP::Vector3_Normalize(&n2buf, &n);
+                    Vector3* n2 = Vector3_Normalize((cSPVector3*)&n2buf, (cSPVector3 const*)&n);
                     w.x = viewWeight * n2->x + w.x;
                     w.y = n2->y * viewWeight + w.y;
                     w.z = n2->z * viewWeight + w.z;
@@ -1190,13 +1195,13 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
         float angle = RandomSigned(DAT_01583f98);
         Vector3 axis;
         float m[9];
-        SP::FUN_00576b00(m, SP::Vector3_Normalize(&axis, loco->GetPosition()), angle);
+        SP::FUN_00576b00(m, Vector3_Normalize((cSPVector3*)&axis, (cSPVector3 const*)(loco->GetPosition())), angle);
         Vector3 r;
         r.x = (m[0] * w.x + m[6] * w.z) + m[3] * w.y;
         r.y = (m[7] * w.z + m[4] * w.y) + m[1] * w.x;
         r.z = (m[8] * w.z + m[5] * w.y) + m[2] * w.x;
         Vector3 wbuf;
-        w = *SP::Vector3_Normalize(&wbuf, &r);
+        w = *Vector3_Normalize((cSPVector3*)&wbuf, (cSPVector3 const*)&r);
         Vector3 tp;
         tp.x = w.x * fleeDist + myPos->x;
         tp.y = w.y * fleeDist + myPos->y;
@@ -1207,7 +1212,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
         self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         loco->GetState()->mHasPath = 2;
         if (!self->Hover(1) && self->mGroup->mF58c > 1.52587890625e-05f) {
-            float p = SP::GetPropertyT_float(::gCreatureModeStrategy->mProperties, 0x04f7cf2c, 0.25f);
+            float p = SP::GetPropertyFloat((SP::cPropertyList const*)::gCreatureModeStrategy->mProperties, 0x04f7cf2c, 0.25f);
             if (::sMathRandom.RandomDoubleUniform() < (double)p)
                 self->TryJumpToTarget(0, &surf, &DAT_0169ed0c, 0.0f, 0);
         }

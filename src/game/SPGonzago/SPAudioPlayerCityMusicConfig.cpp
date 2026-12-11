@@ -6,6 +6,8 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 #include "SP/Accessor.h"
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
@@ -24,7 +26,6 @@ extern const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
 void  operator_delete__(void* pMemory);                         // 0x00f47380
 void GetPropertyAsUint32(void* pList, uint32_t nKey, uint32_t* pValue);        // 0x004af210
-void GetPropertyT(void* pList, uint32_t nKey, int32_t* pValue);              // 0x0040cf10
 void GetPropertyAsFloatArray(void* pList, uint32_t nKey, int32_t* pCount,
                              float** ppValues);                             // 0x006a08b0
 void GetPropertyAsUint32Array(void* pList, uint32_t nKey, int32_t* pCount,
@@ -155,8 +156,8 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
         GetPropertyAsUint32(pList, 0xed9e0342, &mMinNotes);
         GetPropertyAsUint32(pList, 0x81279214, &mMaxNotes);
         GetPropertyAsFloatArray(pList, 0x2aa962c3, &nCount, &mpNumNoteDistribution);
-        GetPropertyT(pList, 0x5f8dca10, (int32_t*)&mfBeatIncrement);
-        GetPropertyT(pList, 0xf01da328, (int32_t*)&mfMaxBeats);
+        SP::GetFloatProperty(pList, 0x5f8dca10, (int32_t*)&mfBeatIncrement);
+        SP::GetFloatProperty(pList, 0xf01da328, (int32_t*)&mfMaxBeats);
         GetPropertyAsUint32(pList, 0x7f7bb0f6, &mMouseWheelIncrement);
         GetPropertyAsUint32(pList, 0x4400b86d, (uint32_t*)&mpBeatDistSizesBegin);
         GetPropertyAsUint32(pList, 0x4a20e21d, (uint32_t*)&mpBeatDistSizesEnd);

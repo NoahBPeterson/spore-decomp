@@ -11,6 +11,7 @@ extern "C" char g_156ad88[];
 #include "SP/cTribeTool.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void ValidateHerdLocationsForTribe(cNpcTribeController*);  // 0x00cc5850
 class cTool;
 struct SimHashOwner {  // defined in SPGonzago/_at_00bb0000.cpp
     bool FUN_00bbec60(int);  // 0x00bbec60
@@ -573,7 +574,6 @@ public:
     void Insert(void* pEntry, void* pKey, uint8_t nFlags);       // 0x007d0850
 };
 extern cRBT gWorldRBT;                    // 0x0157ea18
-void ValidateHerdLocationsForTribe(cNpcTribeController* pTribe);   // 0x00cc5850
 class cSPEditorSpeciesManager
 {
 public:
@@ -615,7 +615,6 @@ public:
     cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d,
                                        const char* pszName);   // 0x00b21340
 };
-cGameNounManager* NounManager();                          // 0x00b3d300
 // ---- items of slice s00cc4fa0 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -880,7 +879,6 @@ cObjectTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
 struct cG1581208 { uint32_t GetDefault(); };
 extern cG1581208 g_1581208;
 cTribe* CreateTribe(const Vec3* pos, uint32_t a, uint32_t b, uint32_t c, uint32_t d, void* e);   // 0x00c93160
-void ValidateHerdLocationsForTribe(cTribe* t);          // 0x00cc5850
 struct cTribeModeStrategy_s00cc_5fe0
 {
 virtual void v00();
@@ -918,7 +916,6 @@ struct cEventLog
 {
     void PostFeedbackEvent(uint32_t a, uint32_t b, const Vec3* pos, int c, int d, int e);   // 0x00dd8640 (ret 0x18)
 };
-cEventLog* EventLog();                                  // 0x00b3d3e0
 struct ActionTargetArg
 {
     uint32_t data[12];
@@ -937,7 +934,6 @@ struct cSList
 };
 extern cSList* g_pSList;                                // 0x0169b41c
 struct cTerraformingMgr { };   // 0x00bbec60 (ret 4)
-cTerraformingMgr* TerraformingManager();                // 0x00b3d430
 struct cPlanetModel_s00cc_5fe0
 {
     void FUN_00b83c40(const Vec3* pos, float f, uint32_t flags, int z);   // ret 0x10
@@ -1582,9 +1578,9 @@ __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted**
 // @ 0x00cc5f80
 void __declspec(noinline) ValidateAllTribes()
 {
-    NounManager()->SetGameDataOwner2();
+    SP::NounManager()->SetGameDataOwner2();
 
-    cGameDataVector* pVector = NounManager()->GetGameDataVector(
+    cGameDataVector* pVector = ((cGameNounManager*)SP::NounManager())->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accbb0,
         (void*)0x00b1e500, (const char*)0x018c6d19);
 
@@ -1801,7 +1797,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     {
         if (TribeModeStrategyInstance()->GetUI())
         {
-            EventLog()->PostFeedbackEvent(0xd82d8a26, 0x182cd6ce, tribe->mSpatial.GetPosition(), 0, 1, 0);
+            SP::EventLog()->PostFeedbackEvent(0xd82d8a26, 0x182cd6ce, tribe->mSpatial.GetPosition(), 0, 1, 0);
             if (nTribes == 1)
             {
                 cSubObj* model = tribe->GetModel();
@@ -1816,7 +1812,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
         }
     }
 
-    ((SimHashOwner*)TerraformingManager())->FUN_00bbec60(best->mTerraformId);
+    ((SimHashOwner*)SP::TerraformingManager())->FUN_00bbec60(best->mTerraformId);
     const Vec3* tribePos = tribe->mSpatial.GetPosition();
     float radius = tribe->GetRadius();
     float pa = SP::GetPropertyFloat((SP::cPropertyList const*)g_pGameProps, 0x80e984f, 1.0f);

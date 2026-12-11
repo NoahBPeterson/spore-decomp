@@ -28,6 +28,14 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
+namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
 struct InfoRec_s00be_6f90;
 struct InfoRecVec {  // defined in SPGonzago/SPCity.cpp
     void Insert(InfoRec_s00be_6f90*, InfoRec_s00be_6f90*);  // 0x00be7aa0
@@ -373,18 +381,12 @@ extern "C" char g_13eb90c[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/v
 extern "C" char g_13eb844[];  // 0x013eb844
 typedef unsigned int u32;
 typedef unsigned __int64 u64;
-void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
-void* SP_GetSpaceCombatTuning();                     // 0x01029940
-void* SP_GetAudioSystem();                           // 0x00a206f0
-void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
-void* FUN_00b3d4d0();                                // 0x00b3d4d0 (message manager)
 struct Vec4 {
     float x, y, z, w;
     Vec4(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; }
 };
-void* FUN_00cf74c0();                                // 0x00cf74c0 cCivModeStrategy::Get()
 void  FUN_00cf9040();                                // 0x00cf9040, thiscall warning on the strategy
 void  FUN_00ae09b0();                                // 0x00ae09b0, thiscall send
 void  FUN_00ae0930();                                // 0x00ae0930, thiscall send
@@ -890,7 +892,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
         scratch.msg.m18 = (u32)type;
         scratch.msg.m20 = attackerId;
 
-        void* server = SP_GetServer();
+        void* server = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, u32, void*, int))VSLOT(server, 0x14))
             (server, scratch.msg.mKind, &scratch.msg, 0);
         scratch.msg.Destruct();
@@ -920,7 +922,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
                 ((void (__thiscall*)(void*, void*, u32, u32, const float*,
                                      const Vec4&, int, u32))FUN_00cf9040)
-                    (FUN_00cf74c0(), iface, 0x38320b95u, 0xaa9a8ed7u, communityPos,
+                    (SP::CivModeStrategy(), iface, 0x38320b95u, 0xaa9a8ed7u, communityPos,
                      Vec4(*(float*)((unsigned char*)attacker + 0xc4),
                           *(float*)((unsigned char*)attacker + 0xc8),
                           *(float*)((unsigned char*)attacker + 0xcc),
@@ -945,11 +947,11 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                             (&scratch.marker, markerPos);
 
                         ((void (__thiscall*)(void*, u32, void*, int))FUN_00ae09b0)
-                            (FUN_00b3d4d0(), 0x48ecbb8au, &scratch.marker, 0);
+                            (SP::TribeRelationshipManager(), 0x48ecbb8au, &scratch.marker, 0);
 
                         ((void (__thiscall*)(void*, u32, int, int, int, int, int))
                          FUN_00ae0930)
-                            (FUN_00b3d4d0(), (u32)g_1469ca8, 1, 0, 0, 0, 0);
+                            (SP::TribeRelationshipManager(), (u32)g_1469ca8, 1, 0, 0, 0, 0);
 
                         ((void (__thiscall*)(void*))FUN_00ad7ad0)(&scratch.marker);
                     }
@@ -968,15 +970,15 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
             if (*field == 0.0f) {
                 *field = now;
-                void* audio = SP_GetAudioSystem();
+                void* audio = EA::Audio::GetSystemAT();
                 u32 value = audio
                     ? ((u32 (__thiscall*)(void*))VSLOT(audio, 0x20))(audio) : 0;
                 RecordEvent2(0xe00c599au, value);
             } else if (*field < 0.0f) {
                 float limit = g_Sixty;
-                void* tuning = SP_GetSpaceCombatTuning();
+                void* tuning = SP::GetSpaceCombatTuning();
                 void** sub = (void**)((unsigned char*)tuning + 8);
-                FUN_0040cf10(*sub, 0x5c2cbea, &limit);
+                SP::GetFloatProperty(*sub, 0x5c2cbea, &limit);
                 if (*field + now > limit) {
                     *field = now;
                     RecordEvent2(0xe00c599au, GetRecorderState());

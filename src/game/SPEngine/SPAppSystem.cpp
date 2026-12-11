@@ -34,6 +34,7 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+#include "SP/Accessor.h"
 namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
@@ -142,7 +143,6 @@ struct MServer {
     virtual void PostMessage(int id, void* data, int c); // +0x14
     virtual void SendMessage(int a, int b, int c, int d); // +0x18
 };
-MServer* SP_MessageServer(); // 0x0067dcc0
 
 struct Canvas {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -926,7 +926,7 @@ void cAppSystem::DeactivateApp()
 {
     mMinimize = true;
     if (mLockCount)
-        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
+        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e5f00
@@ -935,7 +935,7 @@ void cAppSystem::ToggleFullscreen()
     bool locked = mLockCount != 0;
     mToggleFullscreen = true;
     if (locked)
-        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
+        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e5f30
@@ -944,7 +944,7 @@ void cAppSystem::ToggleDisplay()
     bool locked = mLockCount != 0;
     mToggleDisplay = true;
     if (locked)
-        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
+        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e5f60
@@ -1355,7 +1355,7 @@ bool cAppSystem::HandleMessage(uint32_t msg, void* data)
             if (handle)
                 ((void (__thiscall*)(void*))(*(void***)handle)[4 / 4])(handle);
         }
-        MServer* server = SP_MessageServer();
+        MServer* server = (MServer*)SP::MessageServer();
         if (server)
             server->PostMessage(0xf62ade, data, 0);
         return true;
@@ -1394,7 +1394,7 @@ void QuitCheat::Execute(cArguments* args)
         m->f38 = 0;
     }
     m->val = (int)v;
-    SP_MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
+    SP::MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
 }
 
 // the stack viewer the configure step opens a window with
@@ -1885,7 +1885,7 @@ void cAppSystem::OpenURL(const wchar_t* url)
         mURLsToOpen.push_back(s);
     }
     if (mLockCount)
-        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
+        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e9db0

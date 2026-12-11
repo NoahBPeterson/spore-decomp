@@ -28,6 +28,9 @@ extern "C" char g_154df28[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 using EA::ResourceMan::KeyFilter;
 
@@ -35,7 +38,6 @@ using EA::ResourceMan::KeyFilter;
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void* FUN_011e0744(void* dst, void* src, unsigned n);        // vector<bool>::DoInsertValue
-extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
 // ---- items of slice s00996f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,13 +69,10 @@ struct Obj33 {
     int  Release();                                // 0x997d90
     void* ctor2();                                 // 0x997f30
 };
-extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 // ---- items of slice s00996f10 end
 
 // ---- items of slice s00997f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const char g_mutexName_1446a78[];
-extern "C" void __cdecl FUN_00921df0(unsigned* ms);    // EA::Thread::ThreadSleep
-extern "C" void* __cdecl FUN_008de1a0_(void);          // singleton accessor
 struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
@@ -257,7 +256,7 @@ bool FrameSet::Bind(int** a1, int id, int* a3)
     if (id == 0x3ff) {
         short* hdr = (short*)a1[0];
         if (*hdr == 0x13 && *(int*)(hdr + 2) == (int)0xf074e1c8) {
-            IHitMaskMgr_997b* o = (IHitMaskMgr_997b*)FUN_008de1a0();
+            IHitMaskMgr_997b* o = (IHitMaskMgr_997b*)EA::ResourceMan::GetManager();
             int r = o->FindType(a3[1], 0x19aef76);
             if (r != 0) {
                 HitMaskReq_997b req = *(HitMaskReq_997b*)a3;
@@ -371,7 +370,7 @@ void __cdecl ReloadChangedLayouts(void* iface)
 {
     {
         unsigned ms = 100;
-        FUN_00921df0(&ms);
+        EA::Thread::ThreadSleep(&ms);
     }
     (iface ? (SerAutoUpdate*)VF(iface, 0xc, void*(__thiscall*)(void*, unsigned))(iface, 0x2fbf2058)
            : (SerAutoUpdate*)0)->ProcessChanges();
@@ -422,7 +421,7 @@ SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
     mListeners.c = 0;
     mOwner = owner;
     mMutex.ctor(0, 1);
-    void* mgr = FUN_008de1a0_();
+    void* mgr = EA::ResourceMan::GetManager();
     if (mgr)
         VF(mgr, 0x40, void(__thiscall*)(void*, int, void*, void*, int, int))(mgr, 1, (void*)OnResourceChanged, this, 0, 0);
     return this;

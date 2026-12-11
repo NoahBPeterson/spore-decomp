@@ -16,6 +16,8 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -103,7 +105,6 @@ static inline void VT_70_0(void* p)
 struct cCommManager {
     void RemoveMatching();         // 0x00aea720
 };
-cCommManager* __stdcall GetCommManager(int a, int b, void* owner);   // 0x00b3d4a0
 struct cPlanetCounts {
     u8  mPad00bc[0xbc];
     cKeyVector mVecBc;                 // 0xbc (mpBegin 0xbc, mpEnd 0xc0)
@@ -411,8 +412,6 @@ cSpeciesProfile* GetSpeciesProfile(const Key* pKey);       // 0x004df550
 cInventoryItem* MakeInventoryItemFromKey(const Key* pKey); // 0x00ac0cb0
 cInventoryItem* MakeArtifactFromKey(Key* pKey);            // 0x00c878d0
 void AddCommodityToInventory(const Key* pKey, int32_t nCount); // 0x00b3d3d0
-cSpaceGame* SpaceGameGet();                                // 0x01002bd0
-cCommManager_s00c5_3180* CommManager();                               // 0x00b3d4a0
 void* GetPlayerProperty(void* pInventory);                 // 0x00ff3f00
 bool CompareDeclareParam(void* a, void* b);                // 0x004eb930
 bool PlayerHasDropCargo(void* pObject);                    // 0x0104bd50
@@ -541,9 +540,7 @@ struct Vec3Vec {
     void push_back(const Vec3* v);           // 0x004739d0
 };
 void*  __cdecl GetActivePlanet();                  // 0x01021260
-GameNounMgr* __cdecl SpaceGameGet_s00c5_4110();               // 0x01002bd0
 EventLog* __cdecl GetEventLog();                   // 0x00b3d3e0
-CommMgr* __cdecl GetCommManager();                 // 0x00b3d4a0
 bool   __cdecl KeyEq(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x004eb930
 bool   __cdecl KeyNe(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x005f78f0
 Vec3*  __cdecl FindVec3(Vec3* first, Vec3* last, const Vec3* v);  // 0x00c52d30
@@ -634,7 +631,6 @@ struct FetchMission {
 };
 bool  __cdecl KeyEq3(const Key_s00c5_4110* a, const Key_s00c5_4110* b);      // 0x004eb930
 void* __cdecl FUN_00401090();                          // 0x00401090 species mgr
-void* __cdecl FUN_00b3d420();                          // 0x00b3d420 plant species mgr
 struct SpeciesMgr { void* GetByKey(const Key_s00c5_4110* k); };   // 0x004df550 (editor) / 0x00b90410 (plant)
 void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y); // 0x00bc1b10
 void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
@@ -947,7 +943,7 @@ void cSPMissionFetch::EnterConversationState()
             owner = mpField17c;
         else
             owner = this;
-        GetCommManager(-1, -1, owner)->RemoveMatching();
+        SP::GetCommManager(-1, -1, owner)->RemoveMatching();
         ValidateProgressEvent();
     }
     VT_70_0(this);
@@ -975,7 +971,7 @@ void cSPMissionFetch::EnterStateTwo()
             owner = mpField17c;
         else
             owner = this;
-        GetCommManager(-1, -1, owner)->RemoveMatching();
+        SP::GetCommManager(-1, -1, owner)->RemoveMatching();
     }
     AfterUpdate();
     FinishUpdate();
@@ -1035,13 +1031,13 @@ int32_t cSPMissionFetch_s00c5_3180::Update(int32_t nDelta)
     switch (mFetchMissionState) {
     case 0:
         if (IsSatisfied() && !mDropOffRequired) {
-            if (!CommManager()->IsActive())
+            if (!SP::GetCommManager()->IsActive())
                 OnComplete();
         }
         break;
     case 1:
         if (!IsSatisfied()) {
-            cInventory* pInventory = SpaceGameGet()->GetPlayerInventory();
+            cInventory* pInventory = ((cSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
             void* pObject = GetPlayerProperty(pInventory);
             if (pObject == 0
                 || !(CompareDeclareParam(*(void**)(*(uint8_t**)pObject + 0x18), 0)
@@ -1063,7 +1059,7 @@ int32_t cSPMissionFetch_s00c5_3180::Update(int32_t nDelta)
 
     {
         cSPMission* pParent = mpParentMission != 0 ? mpParentMission : this;
-        CommManager()->RemoveMatching(-1, -1, pParent);
+        SP::GetCommManager()->RemoveMatching(-1, -1, pParent);
         ValidateProgressEvent();
         Expire();
     }
@@ -1088,7 +1084,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
         if (pProfile == 0)
             break;
         cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
-        SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
+        SP::SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
         if (pItem != 0)
             pItem->Release();
         break;
@@ -1104,7 +1100,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
         cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&mFetchAnimalSpeciesKey);
         if (pProfile != 0) {
             cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
-            SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
+            SP::SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
             if (pItem != 0)
                 pItem->Release();
         }
@@ -1115,7 +1111,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
             cSpeciesProfile* pPlant = pPlantManager->GetSpeciesFromID(&mFetchPlantSpeciesKey);
             if (pPlant != 0) {
                 cInventoryItem* pItem = pPlant->MakeInventoryItem(ReleaseRefMember(0));
-                SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
+                SP::SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
                 if (pItem != 0)
                     pItem->Release();
             }
@@ -1126,7 +1122,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
         Key key = mFetchArtifactCargoItemID;
         cInventoryItem* pItem = MakeArtifactFromKey(&key);
         if (pItem != 0) {
-            SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
+            SP::SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
             pItem->Release();
         }
         break;
@@ -1145,7 +1141,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
                     pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
             }
             if (pItem != 0) {
-                SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
+                SP::SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
                 pItem->Release();
             }
         }
@@ -1464,7 +1460,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
             if (*(uint32_t*)&mKeyA != *(uint32_t*)0x016907d4 ||
                 *(uint32_t*)((char*)&mKeyA + 4) != *(uint32_t*)0x016907d8 ||
                 *(uint32_t*)((char*)&mKeyA + 8) != *(uint32_t*)0x016907dc) {
-                if (((SpeciesMgr*)FUN_00b3d420())->GetByKey(&mKeyA) &&
+                if (((SpeciesMgr*)SP::PlantSpeciesManager())->GetByKey(&mKeyA) &&
                     (pKey == 0 || !KeyEq3(pKey, &mKeyA))) {
                     if (FUN_00c53bc0())
                         mValidateState = 0;
@@ -1499,7 +1495,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
                 if (*e != 0) {
                     profile = ((SpeciesMgr*)FUN_00401090())->GetByKey(k);
                 } else {
-                    profile = ((SpeciesMgr*)FUN_00b3d420())->GetByKey(k);
+                    profile = ((SpeciesMgr*)SP::PlantSpeciesManager())->GetByKey(k);
                 }
                 if (!profile || (pKey != 0 && KeyEq3(pKey, k))) {
                     found = true;
@@ -1636,7 +1632,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 Mission* mi = Mis();
                 void* target = m->f10;
                 if (mi->GetTargetPlanet() == target) {
-                    Avatar* av = SpaceGameGet_s00c5_4110()->GetAvatar();
+                    Avatar* av = ((GameNounMgr*)SP::SpaceGameGet())->GetAvatar();
                     if (av) {
                         SpawnParams sp;
                         sp.a = F<uint32_t>(0x1c4);
@@ -1814,7 +1810,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             int empire = *(int*)((char*)mi->GetOwnerEmpire() + 0x84);
             int text = SlotId(mi);
             int ctx = ((StarRec*)owner)->GetCommContext();
-            GetCommManager()->AddEntry(empire, ctx, text, 0x932a66fe, obj, 0, 0);
+            SP::GetCommManager()->AddEntry(empire, ctx, text, 0x932a66fe, obj, 0, 0);
         } else {
             void* pl = GetActivePlanet();
             if (pl) mi->FUN_00c47180(*(void**)((char*)pl + 0x13c));

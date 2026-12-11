@@ -48,6 +48,16 @@ using EA::Messaging::IHandler;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+void* FUN_010666a0();  // 0x010666a0
+struct CollisionInfo;
+namespace eastl { struct ListNodeBase; }
+void __stdcall FUN_00c3c810(eastl::ListNodeBase*, CollisionInfo const*);  // 0x00c3c810
+namespace SP { void* GetUFOKinestheticsTuning(); }  // 0x00c37360
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }
@@ -117,7 +127,6 @@ struct PlanetGlob {
 extern PlanetGlob* g_planetGlob;   // 0x0168df68
 void*  __cdecl FUN_01021300();                 // 0x01021300 (GetPlayerEmpire)
 struct SpaceGameC;
-SpaceGameC* __cdecl SpaceGameGet();           // 0x01002bd0
 float  __fastcall FUN_00b7e4d0(void* planet);  // 0x00b7e4d0
 float  __fastcall FUN_0104be20(void* t);       // 0x0104be20
 float  __fastcall FUN_0104be30(void* t);       // 0x0104be30
@@ -129,7 +138,6 @@ struct PlanetModelC {
 };
 PlanetModelC* __cdecl PlanetModel();   // 0x00b3d350
 struct NounMgr;
-NounMgr* __cdecl NounManager();        // 0x00b3d300
 struct PtrVec {
   u32* mBegin;   // +0x00
   u32* mEnd;     // +0x04
@@ -312,9 +320,6 @@ struct cTerrainEditor {
 };
 struct MsgObj     { };                 // 0x0106dcd0
 UFOObj*         GetUFOSimulator_s00c3_89f0();          // 0x00ffbe50
-MissionMgr*     GetMissionManager();        // 0x00feb9f0
-cTerrainEditor* NounManager_s00c3_89f0();              // 0x00b3d300
-MsgObj*         FUN_010666a0();     // 0x010666a0
 struct MsgHandler5 { uint32_t a, b, c, d, e; };
 namespace Skinner {
 struct PaintSystem {                       // base, vtbl 0x13eb394
@@ -1087,7 +1092,6 @@ cSpaceCombatTuning* GetSpaceCombatTuning();                 // 0x1029940
 namespace SP {
 }
 namespace SP {
-cRelationshipManager_s00c3_cd60* RelationshipManager();                // 0xb3d2c0
 }
 namespace SP {
 cSPUIEventLog* EventLog();                                  // 0xb3d3e0
@@ -1110,10 +1114,8 @@ cGameViewManager* GameViewManager();                        // 0x1015df0
 namespace SP {
 }
 namespace SP {
-cMissionManager* GetMissionManager_s00c3_cd60();                       // 0xfeb9f0
 }
 namespace SP {
-cTutorial* TutorialManager();                               // 0x10666a0
 }
 namespace SP {
 cMission* GetMissionByID(int id);                           // 0xb67700
@@ -1203,7 +1205,6 @@ static __forceinline void PlayEmpireDestroyedSound(cEmpire_s00c3_cd60* empire)
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl GetUniverseContext();                            // 0x01021080 SP::cSPLivingUniverse::GetUniverseContext
-void  __stdcall FUN_00c3c810(void*, void*);                    // 0x00c3c810
 void* __cdecl FUN_00b20c60(void*, int);                        // 0x00b20c60 cGameNounManager::CreateNoun
 void* __cdecl GetSpaceCombatTuning();                          // 0x01029940
 int   __cdecl FUN_01021240();                                  // 0x01021240 cSPMission::IsArchived
@@ -1213,7 +1214,6 @@ int   __cdecl FUN_00c317a0(void*);                             // 0x00c317a0 cEm
 float __cdecl FUN_0102a630(void*, float, int);                 // 0x0102a630 cSPSpaceCombatTuning::GetUFOHealth
 void  __cdecl FUN_00c3a220(int, float, void*);                 // 0x00c3a220 enableWeapon
 void* __cdecl FUN_00c463d0(void*);                             // 0x00c463d0
-void  __cdecl FUN_00b3d390(void*, void*);                      // 0x00b3d390 eastl vector erase
 struct Fn455d60 { void __thiscall append(const char*, const char*); };  // 0x00455d60 eastl string::append
 void* __cdecl FUN_005f9450(void*, const char*, ...);           // 0x005f9450 append_sprintf
 void  __cdecl FUN_00563de0(void*, void*);                      // 0x00563de0
@@ -1400,12 +1400,10 @@ struct IReleased {
     virtual void q00();                    // +0x00
     virtual int  Release();                // +0x04
 };
-void* __cdecl SpaceGameGet_s00c3_ae70();               // 0x01002bd0
 struct ToolMgr_s00c3_b5c0 {
     int  CreateToolFromToolID(void* pTool, void* pSlot);    // 0x0104e340 (ret 8)
     void UseToolStop(void* pTool);                          // 0x0104fa90 (ret 4)
 };
-ToolMgr_s00c3_b5c0* __cdecl FUN_00b3d390();   // 0x00b3d390 ToolManager(): returns [0x167eb08]
 struct FnB18E40 { bool  __thiscall f(); };           // 0x00b18e40 (bool in AL)
 struct Fn104BD50{ bool  __thiscall f(); };           // 0x0104bd50 (bool)
 struct FnC37DC0 { float __thiscall f(); };           // 0x00c37dc0
@@ -1739,12 +1737,8 @@ class cLocatable;
 class cPlanetModel;
 class cApp;
 class cConfigNode;
-void* GetTriggerMgr();                                               // 0x00b3d4d0
-cPlanetModel* PlanetModel_s0105_b960();                                         // 0x00b3d350 (getter)
-cApp* App();                                                          // 0x0067dd10
 int  FUN_00c70880(cSpaceToolData_s0105_b960* pTool);                             // 0x00c70880
 bool FUN_00c71540(cSpaceToolData_s0105_b960* pTool);                             // 0x00c71540
-void* FUN_00c37360();                                                 // 0x00c37360 (sim tuning block)
 float FUN_01017030(int which);                                        // 0x01017030
 float FUN_01017070(int which);                                        // 0x01017070
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
@@ -2022,7 +2016,6 @@ struct cSteerConfig {                                   // singleton at 0x0168df
     float GetGalaxyWarpMultiplier(int kind, int mode);  // 0x00c3b880
     float GetGalaxyWarpTime(int kind, int mode, float dist);    // 0x00c3a1b0
 };
-cSteerConfig* SteerConfig();                            // 0x00c37360
 struct cSteered {
     uint32_t pad00[0x34 / 4];
     cSpatialPart mAnchor;                               // +0x34
@@ -2088,7 +2081,6 @@ struct cSPGameDataUFO_s0105_c8d0 {                                 // the UFO's 
 struct cPlanetModel_s0105_c8d0 {
     float FUN_b7e4d0();                                 // 0x00b7e4d0
 };
-cPlanetModel_s0105_c8d0* PlanetModel_s0105_c8d0();                            // 0x00b3d350
 struct cSPSpacePlanetCameraController {
     float FUN_01017e80();                         // 0x01017e80
 };
@@ -2138,7 +2130,6 @@ VPAD(18);
 VPAD(19);
     virtual cAppInner* GetSimulator();                  // +0x50
 };
-cAppObj* App_s0105_c8d0();                                         // 0x0067dd10
 extern const Vector3_s0105_c8d0 kDefaultSummarizerExtents;         // 0x016e2114
 struct cSummarizerD180 {
     void** mClassVt;                    // +0x00
@@ -2251,7 +2242,7 @@ bool __fastcall FUN_00c37040(Ufo* self, void* dummy)
   case 9:
     return false;
   case 0:
-    return (self->f7f4 > g_kZero && !((SimGame*)SpaceGameGet())->f4c30()) ? 1 : 0;
+    return (self->f7f4 > g_kZero && !((SimGame*)SP::SpaceGameGet())->f4c30()) ? 1 : 0;
   case 3: {
     Inventory* inv = GetUFOSimulator()->GetPlayerInventory();
     if (inv == 0) return true;
@@ -2351,7 +2342,7 @@ bool __fastcall FUN_00c37330(Loco* loco, void* dummy)
 {
   (void)dummy;
   Ufo* self = (Ufo*)((char*)loco - 0x34);
-  void* emp = NounManager()->GetPlayerEmpireOrMinus1();
+  void* emp = SP::NounManager()->GetPlayerEmpireOrMinus1();
   void* v = ((TFp0)((void**)self->vtbl)[0x4c / 4])(self);
   return v == emp;
 }
@@ -2513,7 +2504,7 @@ float UFOThing::FUN_00c389f0(float d)
             GetUFOSimulator_s00c3_89f0()->FUN_00ffc020();
     }
     if (m714 == 0 && d < 0.0f) {
-        if (!GetMissionManager()->IsRunning())
+        if (!SP::GetMissionManager()->IsRunning())
             return m7f4;
     }
 
@@ -2522,7 +2513,7 @@ float UFOThing::FUN_00c389f0(float d)
     m7f4 = v;
 
     if (m714 == 0 && v <= m7f8 * 0.2f) {
-        TerrainSphere* t = NounManager_s00c3_89f0()->GetCurrentTerrainSphere();
+        TerrainSphere* t = ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         if (t != 0 && !((cHashTableD*)t)->Contains(0x66269e7)) {
             ((SP::cPlayer_s00c7_7380*)t)->HasFlagOrInsert(0x66269e7);
             ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0x73213921);
@@ -2860,7 +2851,7 @@ bool cSPGameDataUFO_s00c3_ae70::OnMessage(U32 messageID, int arg)
 {
     (void)arg;
     if ((messageID == 0x44f1189 || messageID == 0x67b2a95) && *(int*)((char*)this + 0x208) != 0) {
-        void* pSpaceGame = SpaceGameGet_s00c3_ae70();
+        void* pSpaceGame = SP::SpaceGameGet();
         if (((FnB18E40*)pSpaceGame)->f()) {
             void* pServer = SP::MessageServer();
             typedef int (__thiscall* Vf)(void*, U32, int, int, int);
@@ -2887,10 +2878,10 @@ void cSPGameDataUFO_s00c3_ae70::SetNPCTool(void* pTool)
         pSlot->mpObject = 0;
         pOld->Release();
     }
-    FUN_00b3d390()->CreateToolFromToolID(pTool, pSlot);
+    SP::ToolManager()->CreateToolFromToolID(pTool, pSlot);
     if (pKeep != 0) {
         if (((Fn104BD50*)pKeep)->f() && pKeep != pSlot->mpObject)
-            FUN_00b3d390()->UseToolStop(pKeep);
+            SP::ToolManager()->UseToolStop(pKeep);
         pKeep->Release();
     }
 }
@@ -2942,7 +2933,7 @@ float cUFOKinestheticsTuning_s00c3_ae70::GetGalaxyWarpMultiplier(int index, int 
 {
     float factor = gF_1485720;
     if (warpMode == 0) {
-        void* pSpaceGame = SpaceGameGet_s00c3_ae70();
+        void* pSpaceGame = SP::SpaceGameGet();
         if ((*(U8*)((char*)pSpaceGame + 0xc4) & 0x20) != 0)
             factor = ((Fn1005C60*)pSpaceGame)->f(5);
     } else if (warpMode == 4) {
@@ -3377,7 +3368,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                     }
                     int politicalID = GetPoliticalID();
                     if (politicalID != -1 && politicalID != GetPlayerEmpireID()) {
-                        RelationshipManager()->RecordEvent(GetPoliticalID(), GetPlayerEmpireID(), 0x526e542, 1.0f);
+                        SP::RelationshipManager()->RecordEvent(GetPoliticalID(), GetPlayerEmpireID(), 0x526e542, 1.0f);
                         EventLog()->PostFeedbackEvent(0x86862dec, 0x131a9f54, 0, 0, 1, 0);
                     }
                     EA::AutoRefCount_s00c3_cd60<EA::Swarm::cIVisualEffect_s00c3_cd60> effect;
@@ -3394,7 +3385,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 if (GetPoliticalID() != -1 && attackerPoliticalID != -1) {
                     cMission* mission = GetMissionByID(mOwnerMission);
                     if (!mission || !mission->mbIgnoreAwareness)
-                        RelationshipManager()->RecordEvent(GetPoliticalID(), attackerPoliticalID, 0x591f833, 1.0f);
+                        ((cRelationshipManager_s00c3_cd60*)SP::RelationshipManager())->RecordEvent(GetPoliticalID(), attackerPoliticalID, 0x591f833, 1.0f);
                     cEmpire_s00c3_cd60* empire = ((cStarManager_s00c3_cd60*)SP::StarManager())->GetEmpireByID(GetPoliticalID());
                     if (empire) {
                         ResourceKey key1(0, 0, 0);
@@ -3431,11 +3422,11 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         AchievementsController()->AutoTest(0x2a7c313d, 1);
 
     if (mUFOType == 0 && IsOnMission()) {
-        if (GetMissionManager_s00c3_cd60()->IsRunning()) {
+        if (((cMissionManager*)SP::GetMissionManager())->IsRunning()) {
             cPlanet_s00c3_cd60* planet = NounManager_s00c3_cd60()->GetCurrentTerrainSphere();
             if (planet && !((cHashTableD*)planet)->Contains(0x6627799)) {
                 ((SP::cPlayer_s00c7_7380*)planet)->HasFlagOrInsert(0x6627799);
-                TutorialManager()->Trigger(0xe8aec881);
+                FUN_010666a0()->Trigger(0xe8aec881);
             }
         }
     }
@@ -3497,7 +3488,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     char* ctx = (char*)GetUniverseContext();
     char bUniv0 = (ctx == 0) ? 1 : 0;
 
-    void* nm = NounManager();
+    void* nm = SP::NounManager();
     void* noun = FUN_00b20c60(nm, 0x2e72cae);
     char* npc;
     if (noun != 0) {
@@ -3591,7 +3582,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         ((Fn3be70*)self)->f(self + 0x750);
         {
             void* tool = FUN_00c463d0(self + 0x7a4);
-            FUN_00b3d390((void*)0x168e0a4, tool);
+            SP::ToolManager((void*)0x168e0a4, tool);
         }
         return;
     case 3:  // 0x00c3dea6
@@ -3610,7 +3601,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     case 5:  // 0x00c3df59
         {
             void* tool = FUN_00c463d0(self + 0x798);
-            FUN_00b3d390((void*)0x168e230, tool);
+            SP::ToolManager((void*)0x168e230, tool);
         }
         return;
     case 6:  // 0x00c3df80
@@ -3694,13 +3685,13 @@ void SP::cSPGameDataUFO::Init(SP::eUFOType a, SP::cEmpire * empire)
 void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, float t)
 {
     float radius;
-    int mode = *(int*)((char*)GetTriggerMgr() + 0x2c);
+    int mode = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
     if (mode == 1 || mode == 2) {
         float editorScale = FUN_00c70880(pTool) == 1 ? g_scale12 : g_scale6;
         radius = (t + 1.0f) * editorScale;
     } else {
-        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_radius10);
-        float* tuning = (float*)FUN_00c37360();
+        float base = TagFloat(SP::App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_radius10);
+        float* tuning = (float*)SP::GetUFOKinestheticsTuning();
         float low = tuning[0x13c / 4];
         float probeA = FUN_01017030(1);
         const float& near = (low > probeA) ? low : probeA;
@@ -3733,15 +3724,15 @@ void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
 void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, float t)
 {
     float radius;
-    int mode = *(int*)((char*)GetTriggerMgr() + 0x2c);
+    int mode = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
     if (mode == 1 || mode == 2) {
-        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
+        float base = TagFloat(SP::App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
         float scaled = g_ratio0p2 * base;
         const float& limit = (g_ratio0p5 > scaled) ? scaled : g_ratio0p5;
         radius = (t + 1.0f) * limit;
     } else {
-        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
-        float* tuning = (float*)FUN_00c37360();
+        float base = TagFloat(SP::App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
+        float* tuning = (float*)SP::GetUFOKinestheticsTuning();
         float low = tuning[0x164 / 4];
         float probeA = FUN_01017030(2);
         const float& near = (low > probeA) ? low : probeA;
@@ -3766,7 +3757,7 @@ void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
 void __stdcall FUN_0105c7e0(cSpaceShip* ship, const Vector3_s0105_b960& position, float extra)
 {
     Vector3_s0105_b960 surface;
-    const Vector3_s0105_b960* offset = PlanetModel_s0105_b960()->FUN_00b81630(&surface, position);
+    const Vector3_s0105_b960* offset = ((cPlanetModel*)SP::PlanetModel())->FUN_00b81630(&surface, position);
     float radius = Length(*offset) + extra;
     float reach = ship->GetReach();
     if (radius > reach) {
@@ -3784,11 +3775,11 @@ void __stdcall FUN_0105c7e0(cSpaceShip* ship, const Vector3_s0105_b960& position
 void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
 {    Vector3_s0105_c8d0& pos = o->mPos;
     float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
-    float cap = SteerConfig()->GetKinestheticBlend() + PlanetModel_s0105_c8d0()->FUN_b7e4d0();
+    float cap = ((cSteerConfig*)SP::GetUFOKinestheticsTuning())->GetKinestheticBlend() + SP::PlanetModel()->FUN_b7e4d0();
     bool scaled = false;
     float ratio = 0.0f;
     if (o->mMode == 0) {
-        cControllerHolder* holder = App_s0105_c8d0()->GetSimulator()->GetControllers();
+        cControllerHolder* holder = ((cAppObj*)SP::App())->GetSimulator()->GetControllers();
         if (holder) {
             cSPSpacePlanetCameraController* ctl = holder->FindController(0x303154cd);
             if (ctl) {
@@ -3828,8 +3819,8 @@ void __stdcall FUN_0105c9d0(cSteered* o, const Vector3_s0105_c8d0* a2, const Vec
     o->mPos.y = a2->y + (c->y + (id * d.y) * delta);
     o->mPos.z = a2->z + (c->z + (id * d.z) * delta);
 
-    float blend = SteerConfig()->GetBlend();
-    float damp = SteerConfig()->GetDamping();
+    float blend = ((cSteerConfig*)SP::GetUFOKinestheticsTuning())->GetBlend();
+    float damp = ((cSteerConfig*)SP::GetUFOKinestheticsTuning())->GetDamping();
     float k = fabsf(o->mVel.x * a3->x + o->mVel.z * a3->z + o->mVel.y * a3->y) * (blend + 1.0f);
     Vector3_s0105_c8d0 t(a3->x * k, a3->y * k, a3->z * k);
     o->mPush.y += t.y * kCoupling;
@@ -3927,7 +3918,7 @@ void* __fastcall FUN_0105d1d0(cSummarizerD1D0* s)
 // @ 0x0105d200
 void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s0105_c8d0* dest)
 {
-    cSteerConfig* cfg = SteerConfig();
+    cSteerConfig* cfg = (cSteerConfig*)SP::GetUFOKinestheticsTuning();
 
     if (!cfg->mbGalaxyWarpEnabled) {
         if (ufo->mWarpState == 0) {

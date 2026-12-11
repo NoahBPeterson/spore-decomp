@@ -6,6 +6,20 @@
 #include "game/types.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
+cMWModel* CloneMeshInstance(cMWModel*, cIModelWorld*, unsigned int*);  // 0x009c66a0
+struct Matrix33T;
+Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
+float* Transpose3x3(float*, float const*);  // 0x009c6660
+struct ResKey;
+ResKey* InvalidEditorModelKey(ResKey*, unsigned int);  // 0x0068c700
+void Ufill(body_mesh_data*, unsigned int, body_mesh_data const*);  // 0x009c6560
+body_mesh_data* CopyRangeOut(body_mesh_data*, body_mesh_data*, body_mesh_data*);  // 0x009c6860
+body_mesh_data* DestroyRange(body_mesh_data*, body_mesh_data*, body_mesh_data*);  // 0x009c6600
+struct body_mesh_data;
+body_mesh_data* UcopyRange(body_mesh_data*, body_mesh_data*, body_mesh_data*);  // 0x009c65b0
 
 #pragma intrinsic(fabs)
 
@@ -226,7 +240,6 @@ struct IModelManager {
     virtual uint32_t GetGroupBit(uint32_t key, int arg);  // +0x28
 };
 
-IModelManager* SP_ModelManager();                         // 0x0067dd80
 
 template <class T>
 struct sp_vector {
@@ -300,23 +313,14 @@ bone*  CopyBoneRange(const void* first, const void* last, void* dst);           
 void*  FillBoneRange(void* dst, uint32_t n, const void* src);                    // 0x009c6830
 void   MoveBoneRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5); // 0x009c64c0
 void   MoveMeshRangeOut(void* out, const void* a2, void* a3, void* a4, const void* a5); // 0x009c6500
-void   FillMeshRange(void* dst, uint32_t n, const void* src);                    // 0x009c6560
-void   CopyMeshRange(const void* first, const void* last, void* dst);            // 0x009c65b0
-void*  DestroyMeshRange(const void* first, const void* last, void* dst);         // 0x009c6600
 void   MoveBoneDown(void* dst, const void* src, const void* end);                // 0x00714f70
 void   SetBoneRange(void* first, const void* last, const void* src);             // 0x00714850
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
 struct TransformOps_s009c66a0 { TransformOps_s009c66a0* FUN_00537dc0(const TransformOps_s009c66a0* src); };   // 0x00537dc0 (ret 4)
-Mat9*  QuatMulMat(Mat9* out, const float* quat, const Mat9* m);                  // 0x0099c0b0
 Mat9*  ConvMat(Mat9* out, const Mat9* in);                                       // 0x009a46a0
 Vec3*  QuaternionVectorTrans(Vec3* out, const void* q, const Vec3* v);           // 0x0099c1a0
-Mat9*  MatCopyOut(Mat9* out, const Mat9* in);                                    // 0x009c6660
-Mat9*  Matrix3FromQuaternion(Mat9* out, const float* quat);                      // 0x0059c190
 void   EyeLookAtCallback(void*);                                                 // 0x009c5e90
-cMWModel* ModelIdToGroup(void* key, cIModelWorld* world, void* out);             // 0x009c66a0
-void*  ElemInitCopyB(void* first, void* last, void* dst);                        // 0x009c6860
 void   ElemDestroy(uint32_t* first, uint32_t* last);                             // 0x009c67e0
-void*  InvalidEditorModelKey(ResKey* key, uint32_t flags);                       // 0x0068c700
 cIModelWorld* EngineGetManager();                                                // 0x00401010
 
 static inline void ApplyDeform(cIModelWorld* w, cMWModel* m, uint32_t id, const Deform* d, int sub)
@@ -751,10 +755,10 @@ void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32_t n, const body_mes
             buf = static_cast<body_mesh_data*>(operator new[](newCap * sizeof(body_mesh_data), "EASTL", 0, 0,
                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                      0xd1));
-        CopyMeshRange(mpBegin, pos, buf);
-        FillMeshRange(buf + n, 0, 0);
-        CopyMeshRange(pos, mpEnd, buf + n);
-        DestroyMeshRange(mpBegin, pos, 0);
+        UcopyRange(mpBegin, pos, buf);
+        Ufill(buf + n, 0, 0);
+        UcopyRange(pos, mpEnd, buf + n);
+        DestroyRange(mpBegin, pos, 0);
         if (mpBegin != 0 && *(reinterpret_cast<int*>(mpBegin) - 1) != 0)
             operator delete[](mpBegin);
         mpEnd = buf + n + (mpEnd - pos);
@@ -876,7 +880,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                     }
                     creature_instance_data* c = creature;
                     Mat9 qm;
-                    Mat9* q = QuatMulMat(&qm, c->quat, &bi->rot);
+                    Mat9* q = (Mat9*)FUN_0099c0b0((float*)&qm, c->quat, (float const*)&bi->rot);
                     Mat9 r1;
                     ConvMat(&r1, q);
                     float s = c->scale;
@@ -897,7 +901,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                     pos.y = p2->y + c->pos[1];
                     pos.z = p2->z + c->pos[2];
                     Mat9 tmpR;
-                    Mat9* rr = MatCopyOut(&tmpR, &r1);
+                    Mat9* rr = Transpose3x3(&tmpR, &r1);
                     *reinterpret_cast<Mat9*>(bmodel->rot) = *rr;
                     bmodel->xflags |= 2;
                     bmodel->xmod += 1;
@@ -914,7 +918,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                     if (!p9) bmodel->flags |= 2; else bmodel->flags &= ~2u;
                     if (p9) bmodel->flags |= 4; else bmodel->flags &= ~4u;
                     bool low = 1.0f > a;
-                    uint32_t bit = SP_ModelManager()->GetGroupBit(0x420b420, 0);
+                    uint32_t bit = ((IModelManager*)SP::ModelManager())->GetGroupBit(0x420b420, 0);
                     if (bit < 0x40) {
                         uint32_t mask = 1u << (bit & 31);
                         if (low) bmodel->groups[bit >> 5] |= mask;
@@ -932,7 +936,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
                         float yy = ((cv3.m[5] * v2 + cv3.m[4] * v1) + cv3.m[3] * v0) + lp.y;
                         Xf xf;
                         Mat9 tmpR;
-                        Mat9* rr = MatCopyOut(&tmpR, &cv3);
+                        Mat9* rr = Transpose3x3(&tmpR, &cv3);
                         xf.scale = bs->scale;
                         *reinterpret_cast<Mat9*>(xf.rot) = *rr;
                         xf.t[0] = xx;
@@ -970,7 +974,7 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
         if (!p9) m->flags |= 2; else m->flags &= ~2u;
         if (!p9) m->flags &= ~4u; else m->flags |= 4;
         bool low = 1.0f > a;
-        uint32_t bit = SP_ModelManager()->GetGroupBit(0x420b420, 0);
+        uint32_t bit = ((IModelManager*)SP::ModelManager())->GetGroupBit(0x420b420, 0);
         if (bit < 0x40) {
             uint32_t mask = 1u << (bit & 31);
             if (low) m->groups[bit >> 5] |= mask;
@@ -1025,7 +1029,7 @@ void creature_mesh_instance_data::Clear()
     mesh_lo.Clear();
     body_mesh_data* b = BodyMeshes.mpBegin;
     body_mesh_data* e = BodyMeshes.mpEnd;
-    void* first = ElemInitCopyB(e, e, b);
+    void* first = CopyRangeOut(e, e, b);
     ElemDestroy(static_cast<uint32_t*>(first), reinterpret_cast<uint32_t*>(e));
     BodyMeshes.mpEnd += BodyMeshes.mpBegin - BodyMeshes.mpEnd;
 }
@@ -1110,7 +1114,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
         if (old)
             old->Release();
     }
-    cMWModel* mdl = ModelIdToGroup(data->modelId, world, &mesh_lo.mCount);
+    cMWModel* mdl = CloneMeshInstance((cMWModel*)data->modelId, world, (unsigned int*)&mesh_lo.mCount);
     mesh_lo.Assign(mdl);
     if (data->eyeLookat)
         mesh_lo.mObj->flags |= 0x1000;
@@ -1130,7 +1134,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
                 bmd->local_origin[0] = sb->loc[0] + sb->rest_center[0];
                 bmd->local_origin[1] = sb->loc[1] + sb->rest_center[1];
                 bmd->local_origin[2] = sb->loc[2] + sb->rest_center[2];
-                cMWModel* mi = ModelIdToGroup(data->partModelIds[bi], world, &bmd->modcount);
+                cMWModel* mi = CloneMeshInstance((cMWModel*)data->partModelIds[bi], world, (unsigned int*)&bmd->modcount);
                 cMWModel* old = bmd->model;
                 if (old != mi) {
                     if (mi)

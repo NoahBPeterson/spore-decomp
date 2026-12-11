@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+namespace SP { void* CastingManager(); }  // 0x00b3d480
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff4310();  // 0x00ff4310
     void FUN_00ff46e0();  // 0x00ff46e0
@@ -257,8 +259,6 @@ void* GetActivePlanet();
 void* GetTargetPlanet(void* pMission);
 void* NounManager();
 void* SpaceGameGet();
-void* GetMissionManager();
-void* GetMissionManager(uint32_t nMissionId);
 void* GetPlanetRecordFromTargetType(void* pMission, uint32_t nType);
 void AddDiseaseEffect(void* pSpecies, uint32_t nEffect, int nValue);
 void* GetHerdEntry(void* pSpecies);
@@ -276,7 +276,6 @@ public:
 class cSpeciesScan {
 public:
 };
-cSpeciesScan* __cdecl MarkSpeciesScanned();                   // 0x00b3d480
 // the mission base's HandleMessage (0x00c4a6b0): a thiscall method of the mission object
 class cMissionBase {
 public:
@@ -311,7 +310,6 @@ struct MissionManager {
     void FUN_00feba60(bool enabled);
 };
 SpaceGame* SpaceGameGet();                       // 0x01002bd0
-MissionManager* GetMissionManager();             // 0x00feb9f0
 }
 // ---- items of slice s00c54f90 end
 
@@ -644,7 +642,7 @@ void cSPMissionFlight101::CollectMissionHerds()
             cSpeciesObject* pSpecies = (cSpeciesObject*)pHerd->mpSpeciesBegin[i];
             if (pSpecies != nullptr && pSpecies->GetPlanetRecord() == mpHerdTargetKey) {
                 pSpecies->AddDiseaseEffect((uint32_t)mnDiseaseEffectID, 1);
-                ((GameCreature*)MarkSpeciesScanned())->FUN_00aca360(pSpecies);
+                ((GameCreature*)SP::CastingManager())->FUN_00aca360(pSpecies);
             }
         }
     }

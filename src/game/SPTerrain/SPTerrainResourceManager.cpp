@@ -15,6 +15,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 namespace TE { struct cTerrainEditor {  // defined in SPTerrain/SPTerrainEditor.cpp
     void ResetEditor();  // 0x00f6bc10
 }; }
@@ -48,7 +49,6 @@ extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::
 
 void  __cdecl op_delete(void*);                            // 0x00f47380
 void* __cdecl SP_CreateTerrainSphere();                    // 0x00fa23a0
-void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 extern "C" void* __cdecl ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" DatabasePackedFile* __cdecl DatabasePackedFile_ctor(void*, int, int); // 0x008d9f80
@@ -249,12 +249,12 @@ cTerrainResourceManager::~cTerrainResourceManager()
 // @ 0x00f93490
 bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float a6)
 {
-    cEditorObj* editor = (cEditorObj*)SP_TerrainEditor();
+    cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
     if (!editor->IsInitialized()) {
-        editor = (cEditorObj*)SP_TerrainEditor();
+        editor = (cEditorObj*)SP::TerrainEditor();
         ((TE::cTerrainEditor*)editor)->ResetEditor();
     }
-    editor = (cEditorObj*)SP_TerrainEditor();
+    editor = (cEditorObj*)SP::TerrainEditor();
     editor->Reset();
 
     cSPVector3 key;

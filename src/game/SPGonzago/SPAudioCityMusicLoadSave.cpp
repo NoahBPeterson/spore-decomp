@@ -14,6 +14,7 @@
 using EA::UTFWin::IWinProc;
 #include "SP/Pollen/cAssetMetadata.h"
 #include "EA/UTFWin/IWindow.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct cCityMusicEditor {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
     void UpdatePulseWindows();  // 0x00ea4610
 };
@@ -104,8 +105,6 @@ public:
     uint32_t mPageID;                       // 0x3c
     uint32_t mAllocID;                      // 0x40
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* operator_new(size_t nSize, const char* pName, int a);
 void BeginModal(IWindow* pWindow, int a, int b);
 void ResetMusicViewer();
 void* GetSaveArea();
@@ -288,7 +287,7 @@ cCityMusicLoadSave::cCityMusicLoadSave()
     mAllocID = 0xffffffffu;
 
     cCityMusicViewer* pViewer = nullptr;
-    void* pViewerMemory = (void*)(intptr_t)operator_new(0x10c, "Audio", 0, 0, 0, 0);
+    void* pViewerMemory = (void*)(intptr_t)operator new[](0x10c, "Audio", 0, 0, 0, 0);
     if (pViewerMemory != nullptr)
         pViewer = CreateCityMusicViewer(pViewerMemory);
 
@@ -302,7 +301,7 @@ cCityMusicLoadSave::cCityMusicLoadSave()
     }
 
     cSPUILayout_s00ea_1900* pThumbnail = nullptr;
-    void* pMemory = (void*)(intptr_t)operator_new(0x18, "Audio", 0, 0, 0, 0);
+    void* pMemory = (void*)(intptr_t)operator new[](0x18, "Audio", 0, 0, 0, 0);
     if (pMemory != nullptr) {
         pThumbnail = ((cSPUILayout_s00ea_1900*)pMemory)->Construct();
     }
@@ -316,7 +315,7 @@ cCityMusicLoadSave::cCityMusicLoadSave()
     }
 
     cSPUILayout_s00ea_1900* pDialog = nullptr;
-    void* pDialogMemory = (void*)(intptr_t)operator_new(0x18, "Audio", 0, 0, 0, 0);
+    void* pDialogMemory = (void*)(intptr_t)operator new[](0x18, "Audio", 0, 0, 0, 0);
     if (pDialogMemory != nullptr) {
         pDialog = ((cSPUILayout_s00ea_1900*)pDialogMemory)->Construct();
     }
@@ -395,7 +394,7 @@ void cCityMusicLoadSave::SaveThumbnail()
     rect[2] = 0;
 
     cAssetMetadata* pMetadata = (cAssetMetadata*)
-        (intptr_t)operator_new(0xd8, "Audio", 0);
+        (intptr_t)operator new[](0xd8, "Audio", 0);
     if (pMetadata != nullptr)
         pMetadata = CreateAssetMetadata(pMetadata);
 

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s00553cc0 begin (verbatim: the EASTL reconstruction the class instantiation needs)
 // Slice s00553cc0: EASTL template instances used by SP::Pollen (cAssetDirectory / cAssetMetadata):
@@ -151,7 +152,6 @@ class allocator { public:
     }
     void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
 };
-void* allocate_memory(allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x0042DEE0
 extern "C" void* memset(void* p, int c, unsigned int n);
 template <class T> struct equal_to { equal_to() {} bool operator()(const T& a, const T& b) const { return a == b; } };
 template <class T> struct hash { uint32_t operator()(T val) const { return (uint32_t)val; } };
@@ -225,7 +225,7 @@ public:
     }
     void DoFreeNode(node_type* pNode) { mAllocator.deallocate(pNode, sizeof(node_type)); }
     node_type* DoAllocateNode(const value_type& value) {
-        node_type* const pNode = (node_type*)allocate_memory(mAllocator, sizeof(node_type), __alignof(V), 0);
+        node_type* const pNode = (node_type*)EASTL_Allocate(mAllocator, sizeof(node_type), __alignof(V), 0);
         ::new (&pNode->mValue) value_type(value);
         pNode->mpNext = 0;
         return pNode;
@@ -503,7 +503,7 @@ template <class T, class A> struct VectorBase {
         if (mpBegin)
             EASTLFreeN(mAllocator, mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
     }
-    T* DoAllocate(uint32_t n) { return n ? (T*)allocate_memory(*(allocator*)&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(*(allocator*)&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) {
         if (p)
             EASTLFreeN(mAllocator, p, n * sizeof(T));

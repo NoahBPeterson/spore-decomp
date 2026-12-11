@@ -10,6 +10,8 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/SharedLibrary.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct WStr;
 void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
 
@@ -80,7 +82,6 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 extern "C" void* __cdecl FUN_00422950(int* holder);                 // 0x00422950 QueryByHolder
-extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
 
 // @ 0x008dd8f0
 extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, unsigned int type, unsigned int group,
@@ -153,7 +154,7 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
                 }
             }
             if (manager == 0)
-                manager = (void*)FUN_008de1a0();
+                manager = (void*)EA::ResourceMan::GetManager();
             if (manager != 0) {
                 unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
                                   (((void**)*(void**)manager)[0x88 / 4]))(manager, typeName);
@@ -289,7 +290,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
     } else {
         const void* typeSource = manager;
         if (typeSource == 0)
-            typeSource = (const void*)FUN_008de1a0();
+            typeSource = (const void*)EA::ResourceMan::GetManager();
         if (typeSource != 0)
             typeName = ((unsigned int (__thiscall*)(const void*, unsigned int))
                         (((void**)*(void**)typeSource)[0x8c / 4]))(typeSource, key.mType);

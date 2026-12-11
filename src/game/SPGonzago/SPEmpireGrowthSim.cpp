@@ -32,6 +32,8 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
     bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
@@ -211,7 +213,6 @@ public:
 int GetUniverseContext();                         // 0x01021080
 void* GetPlayerEmpire();                          // 0x01021300
 void FUN_00d04080(void* rp);                       // 0x00d04080
-void* RelationshipManager(Vec* set);               // 0x00b3d2c0
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
 void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
@@ -307,7 +308,6 @@ StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
     bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
 };
-RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
 };
 struct NounMgr {
@@ -553,9 +553,9 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         StarRecord* r = recs.b[i];
         if (r->GetAvatar() == emp) {
             acc[0] += 0.5f;
-        } else if (((RelBook*)RelationshipManager())->A1f20(emp, r->GetAvatar())) {
+        } else if (((RelBook*)SP::RelationshipManager())->A1f20(emp, r->GetAvatar())) {
             acc[1] += 0.5f;
-        } else if (RelationshipManager()->Rel2(emp, r->GetAvatar())) {
+        } else if (SP::RelationshipManager()->Rel2(emp, r->GetAvatar())) {
             acc[3] += 0.5f;
         } else {
             acc[2] += 0.5f;
@@ -575,9 +575,9 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         f[5] = 0.0f;
         f[7] = 0.0f;
     } else {
-        f[4] = RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
-        f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
-        f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
+        f[4] = SP::RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
+        f[5] = ((RelBook*)SP::RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
+        f[7] = ((RelBook*)SP::RelationshipManager())->GetRel(emp, owner, 0);
     }
     f[6] = isPlayer ? 1.0f : 0.0f;
     f[8] = p4;
@@ -738,7 +738,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
     }
 
     if (mEmpireIDs.mpBegin != mEmpireIDs.mpEnd) {
-        void* rp = RelationshipManager(&mEmpireIDs);
+        void* rp = SP::RelationshipManager(&mEmpireIDs);
         FUN_00d04080(rp);
         mEmpireIDs.mpEnd = mEmpireIDs.mpBegin;
     }

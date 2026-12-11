@@ -31,6 +31,7 @@ namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the 
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
+#include "SP/Accessor.h"
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 {
@@ -118,7 +119,6 @@ struct Settings {
 };
 extern Settings* g_pSettings;                                // 0x015FD918
 SelService* GetSelService();         // 0x0067DD40
-FactoryService* GetFactory();        // 0x0067DDA0
 SinkService* GetSink();              // 0x0067DD60
 struct SelectCommand {
     bool Execute(int unused);        // 0x0040F3F0
@@ -1176,7 +1176,7 @@ bool SelectCommand::Execute(int unused)
         GetSelService()->QueryPrimary(&id);
     else
         GetSelService()->QueryAlt(&id);
-    GetSink()->Accept(GetFactory()->Create(id.a, id.b, 0, 1, 0));
+    GetSink()->Accept(SP::GraphicsSystem()->Create(id.a, id.b, 0, 1, 0));
     return true;
 }
 

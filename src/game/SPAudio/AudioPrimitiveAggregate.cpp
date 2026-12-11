@@ -16,6 +16,7 @@ extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 using EA::Allocator::FixedAllocatorBase;
@@ -24,7 +25,6 @@ using EA::Allocator::FixedAllocatorBase;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 struct SystemAT;                       // EA::Audio::System (huge vtable)
-SystemAT* GetSystemAT();               // 0x00a206f0
 struct IPrimitive;
 struct AggVec {
     void** mpBegin;
@@ -199,13 +199,13 @@ struct S106Obj : S106Base0, S106Base1, S106Base2 {
 void PAgg::SetEnabled(bool b)
 {
     if (b) {
-        SystemAT* s = GetSystemAT();
+        SystemAT* s = EA::Audio::GetSystemAT();
         ((void (__thiscall*)(void*, void*))((*(void***)s)[0x19c / 4]))(s, this);
         mb64 = true;
         return;
     }
     if (mb64) {
-        SystemAT* s = GetSystemAT();
+        SystemAT* s = EA::Audio::GetSystemAT();
         ((void (__thiscall*)(void*, void*))((*(void***)s)[0x1a0 / 4]))(s, this);
         mb64 = false;
     }

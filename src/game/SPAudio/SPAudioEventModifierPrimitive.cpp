@@ -6,6 +6,7 @@
 #include "EA/Audio/Command.h"
 #include "EA/Audio/IConfiguration.h"
 #include <string.h>
+namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 
 // The audio tuning resource a primitive reads its values from: name hash and the fixed type/group shared
 // by all primitives (both constants are read straight out of the retail constructor at 0xa3a530).
@@ -120,7 +121,6 @@ struct AudioSystem {
 }
 namespace EA {
 namespace Audio {
-AudioSystem* GetSystemAT();
 }
 }
 namespace SP {
@@ -198,7 +198,7 @@ bool cEventModifierPrimitive_s00a3_9ce0::ReadTuningValues(const ResourceKey* key
 {
     if (key->instanceID == mKey.instanceID && key->typeID == mKey.typeID &&
         key->groupID == mKey.groupID) {
-        AudioSystem* sys = GetSystemAT();
+        AudioSystem* sys = EA::Audio::GetSystemAT();
         mConfiguration.Reset();
         return sys->GetConfiguration(mKey.instanceID, &mConfiguration, kEventModifierGroup);
     }

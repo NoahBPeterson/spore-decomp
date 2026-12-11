@@ -8,6 +8,7 @@
 #endif
 #include <stdio.h>
 #include <string.h>
+void png_set_gamma_fixed(PngStruct*, PngInfo*, int);  // 0x008760c0
 struct PngInfo;
 struct PngStruct;
 void png_set_gamma(PngStruct*, PngInfo*, double);  // 0x00876040
@@ -229,7 +230,6 @@ extern "C" int png_crc_finish(png_structp png_ptr, png_uint_32 skip);
 extern "C" void png_set_IHDR(png_structp png_ptr, png_infop info_ptr, png_uint_32 width,
 png_uint_32 height, int bit_depth, int color_type, int interlace_type,
 int compression_type, int filter_type);
-extern "C" void png_set_gAMA_fixed(png_structp png_ptr, png_infop info_ptr, png_fixed_point int_gamma);
 extern "C" int inflate(z_streamp strm, int flush);
 extern "C" int inflateReset(z_streamp strm);
 extern "C" png_charp png_decompress_chunk(png_structp png_ptr, int comp_type,
@@ -278,7 +278,6 @@ extern "C" int png_crc_finish(png_structp png_ptr, png_uint_32 skip);
 extern "C" void png_set_IHDR(png_structp png_ptr, png_infop info_ptr, png_uint_32 width,
 png_uint_32 height, int bit_depth, int color_type, int interlace_type,
 int compression_type, int filter_type);
-extern "C" void png_set_gAMA_fixed(png_structp png_ptr, png_infop info_ptr, png_fixed_point int_gamma);
 extern "C" int inflate(z_streamp strm, int flush);
 extern "C" int inflateReset(z_streamp strm);
 extern "C" png_charp png_decompress_chunk(png_structp png_ptr, int comp_type,
@@ -771,5 +770,5 @@ void /* PRIVATE */ png_handle_gAMA(png_structp png_ptr, png_infop info_ptr, png_
    file_gamma = (float)igamma / (float)100000.0;
    png_ptr->gamma = file_gamma;
    png_set_gamma((PngStruct*)png_ptr, (PngInfo*)info_ptr, file_gamma);
-   png_set_gAMA_fixed(png_ptr, info_ptr, igamma);
+   png_set_gamma_fixed(png_ptr, info_ptr, igamma);
 }

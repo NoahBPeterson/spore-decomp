@@ -8,6 +8,11 @@
 #include "EA/Text/LineLayout.h"
 #include <new>
 #include <intrin.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace SP { void* StatusDisplay(); }  // 0x0067de40
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 namespace EA { namespace Text { struct TextStyle; } }
 namespace EA { namespace Text { struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
     unsigned int LayoutLine(wchar_t const*, unsigned int, float, float, EA::Text::TextStyle const*);  // 0x0089db20
@@ -52,15 +57,12 @@ extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern const float g_compDx;
 extern const float g_compDy;
 
-extern void* UTFWinGetManager();
-extern void* UTFWinGetMgr();
 void* __cdecl GetAllocCaller();                                                     // 0x009512c0
 void* __cdecl op_new(int size, const char* name, int a, int b, int c, int d);
 void* __cdecl GetLocaleManager();                                                   // 0x0067de40
 void* __cdecl SP_Canvas();
 void* __cdecl GetInputManager();                                                    // 0x0067dce0
 void* __cdecl EA_Messaging_GetServer();
-void* __cdecl EA_UTFWin_GetManager();
 void* __cdecl interface_cast(void* window);
 bool  __cdecl DoFindNode(void* table, const wchar_t* key);
 void* __cdecl GetTypesetter();                                                      // 0x0095fba0
@@ -73,7 +75,6 @@ struct IMEServerWin32Ctor {
     void SetCanvas(void*);       // 0x0084a340
     void SetSomething(void*);    // 0x0084a350
 };
-extern "C" void* __cdecl FUN_00883860();                                              // 0x00883860 EA::Messaging::GetServer
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
 extern "C" void* __cdecl FUN_0067dce0();                                              // 0x0067dce0
 struct IMECandidateList {
@@ -147,7 +148,6 @@ static inline uint32_t WLen(const wchar16* s)
     return (uint32_t)(p - s);
 }
 
-extern "C" void* __cdecl FUN_0067de40();                          // 0x0067de40 locale manager
 extern "C" void* __cdecl FUN_005febd0(void* window);              // 0x005febd0 interface_cast<IWinTextEdit>
 struct RefHolder {
     void* mp;
@@ -314,7 +314,7 @@ bool IMEProxyS::Init(void* server, int)
     mbInitialized = true;
     mpMessageServer = SP::MessageServer();
     mpIMEServer = server;
-    mpWinMgr = UTFWinGetManager();
+    mpWinMgr = EA::UTFWin::GetManager();
     ((void(__thiscall*)(void*, void*, int))VSLOT(mpMessageServer, 0x20))(mpMessageServer, this, 0x2ac44c0e);
     ((void(__thiscall*)(void*, void*, int))VSLOT(mpMessageServer, 0x20))(mpMessageServer, this, 0x2ac44c11);
     ((void(__thiscall*)(void*, void*, int))VSLOT(mpMessageServer, 0x20))(mpMessageServer, this, 0x2ac44ed1);
@@ -450,7 +450,7 @@ bool IMECompositionS::OnChar(int, unsigned short ch)
         msg.mod = 0;
         msg.flags = 0;
         void* win = (char*)mp68c + 4;
-        void* mgr = UTFWinGetMgr();
+        void* mgr = EA::UTFWin::GetManager();
         ((void(__thiscall*)(void*, int, void*, void*, int))VSLOT(mgr, 0x10))(
             mgr, 0, win, &msg, 0);
         ((void(__thiscall*)(void*))VSLOT(this, 0x8c))(this);
@@ -573,7 +573,7 @@ bool IMEProxyS::Update()
                 ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 0);
         }
         localFlag = 0;
-        void* mgr = FUN_0067de40();
+        void* mgr = SP::StatusDisplay();
         void* key = ((FPR0)VTOBJ(mgr)[0x14 / 4])(mgr);
         if (FUN_006ab760(key, g_ja_jp)) {
             RefHolder h;
@@ -678,7 +678,7 @@ void IMECompositionS::SetFlag(int x)
 // @ 0x007f4710
 bool IMEServiceS::Init()
 {
-    void* server = FUN_00883860();
+    void* server = EA::Messaging::GetServer();
     void* mem = operator new[](0xd8, g_name_IMEServer, 0, 0, 0, 0);
     void* srv;
     if (mem) {
@@ -858,7 +858,7 @@ bool IMEProxyS::HandleMessage(uint32_t msgId, void* param)
         return true;
     }
     case 0x2ac44c0e: {
-        void* mgr = EA_UTFWin_GetManager();
+        void* mgr = EA::UTFWin::GetManager();
         void* w = ((FPRI)VTOBJ(mgr)[0x48 / 4])(mgr, 0);
         if (w) {
             void* t = ((FPRI)VTOBJ(w)[0xc / 4])(w, (int)0xcf428691);

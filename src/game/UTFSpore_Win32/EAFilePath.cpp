@@ -9,6 +9,7 @@
 #include <string.h>
 #include <direct.h>
 #include <sys/stat.h>
+void SplitPathPtrs(unsigned short*, void**, void**, void**);  // 0x00930070
 struct WStrErase {  // defined in UTFSpore_Win32/DocURL.cpp
     int* Fn8e3a70(unsigned int, unsigned int);  // 0x008e3a70
 };
@@ -42,7 +43,6 @@ extern "C" __declspec(dllimport) int _getdrive(void);
 typedef unsigned int uint32;
 namespace EA {
 namespace IO {
-void SplitPathPtrs(const wchar_t* path, const wchar_t** pDir, const wchar_t** pName, const wchar_t** pExt);
 }
 }
 namespace EA {
