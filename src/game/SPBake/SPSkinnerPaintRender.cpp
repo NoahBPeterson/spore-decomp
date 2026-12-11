@@ -65,6 +65,11 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
+struct IRefCounted;
+IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+bool FUN_006ad050(char*);  // 0x006ad050
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cIMaterialManager; }
@@ -166,7 +171,6 @@ public:
     virtual void v40();
     virtual bool IsMultiCore();                                      // +0x44
 };
-IAppSystem* AppSystem();                                             // 0x0067dd00
 
 struct JobDesc {
     int mPriority;          // +0x00
@@ -412,7 +416,6 @@ struct ResourceKey {
     const EA::ResourceMan::Key& AsKey() const { return *static_cast<const EA::ResourceMan::Key*>(static_cast<const void*>(this)); }
 };
 
-void ReleaseResourceData(EA::ResourceMan::Resource* p);              // 0x006ad050
 
 // Out-of-line folded vector empty() predicate (0x00526430)
 template <typename T>
@@ -705,7 +708,6 @@ namespace SP {
 bool GetPropertyAsKey(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out); // 0x006a1250
 }
 float GetAppFloatProperty(uint32_t prop);                            // 0x006a2710
-int   InitVerbCollection(uint32_t modelType);                         // 0x004bb860
 void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
 EA::ResourceMan::Key* ExtractVariantKeyArray(const EA::Variant* v);  // 0x00446ff0
 EA::ResourceMan::Key* ExtractVariantKeySingle(const EA::Variant* v); // 0x006bb640
@@ -1028,7 +1030,6 @@ struct SimAbility {
     void* deleting_dtor(unsigned flags);                             // 0x0051d5f0
 };
 
-void VectorAutoRef_erase(SP::cImageDataRaw** first, SP::cImageDataRaw** last, SP::cImageDataRaw** out); // 0x0042f530
 
 struct AutoRefVector {
     SP::cImageDataRaw** mpBegin;                                     // +0x00
@@ -1188,7 +1189,7 @@ void cMeshAORenderRetail::Load(uint32_t instance, uint32_t group)
 namespace nSPSkinner {
 void cMeshAORenderRetail::Unload()
 {
-    ReleaseResourceData(mResource.get());
+    FUN_006ad050((char*)(mResource.get()));
     mResource = 0;
 }
 }  // namespace nSPSkinner
@@ -1282,7 +1283,7 @@ void cJobBase::Run(int, int, int, int)
 {
     nSPSkinner::cPaintMaterial* material = PaintMaterialOf(PaintSystem());
     if (material && material->mComponents[0]) {
-        int nSteps = AppSystem()->IsMultiCore() ? 4 : 1;
+        int nSteps = ((IAppSystem*)SP::AppSystem())->IsMultiCore() ? 4 : 1;
         for (int i = 0; !mbDone && i < nSteps; ++i)
             mbDone = Step();
         if (!mbDone) {
@@ -1564,7 +1565,7 @@ bool cPaintRenderJob::RenderInternal()
 namespace nSPSkinner {
 bool cPaintRenderJob::Render()
 {
-    if (!AppSystem()->IsMultiCore()) {
+    if (!((IAppSystem*)SP::AppSystem())->IsMultiCore()) {
         if ((mStage == 0) && RenderInternal())
             return true;
         if ((mStage == 2) && RenderInternal())
@@ -1685,7 +1686,7 @@ bool cPaintDilateJob::Render()
         return false;
     }
 
-    int maxSteps = AppSystem()->IsMultiCore() ? 8 : 2;
+    int maxSteps = ((IAppSystem*)SP::AppSystem())->IsMultiCore() ? 8 : 2;
     int capN = MinRef(mPasses - mStage + 1, maxSteps);
     RTTBufferOps_3c0* srcBuf = buf;
     RTTBufferOps_3c0* target = static_cast<RTTBufferOps_3c0*>(PaintMaterialOf(PaintSystem())->mComponents[2]);
@@ -1960,7 +1961,7 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
     const uint32_t prop1 = 0x26dc91e;
 
     int key;
-    if (InitVerbCollection(skin->mResource.get()->mModelType) == 0x438f6347)
+    if (FUN_004bb860(skin->mResource.get()->mModelType) == 0x438f6347)
         key = 0xf01f7f52;
     else
         key = 0xf1cf8a9d;
@@ -2680,7 +2681,7 @@ SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)
     if (pos + 1 < mpEnd) {
         char b0 = 0, b1 = 0, b2 = 0;
         (void)b0; (void)b1; (void)b2;
-        VectorAutoRef_erase(pos + 1, mpEnd, pos);
+        CopyPtrs((IRefCounted**)(pos + 1), (IRefCounted**)mpEnd, (IRefCounted**)pos);
     }
     --mpEnd;
     if (*mpEnd != 0)

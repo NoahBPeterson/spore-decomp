@@ -21,6 +21,8 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "cSPUILayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
+struct RCObj;
+RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 
 // ---- items of slice s005e5d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -1316,7 +1318,6 @@ typedef EA::AutoRefCount_s005e_7830<SP::cSPEditorVerbIcon_s005e_7830> VerbIconRe
 extern "C" void __cdecl FUN_00829110(eastl::copy_result_s005e_7400<VerbIconRef_s005e_7400>* result,
     const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* dest, eastl::false_type_s005e_7400);
 extern "C" void __cdecl FUN_00b2ac90(VerbIconRef_s005e_7400* dest, unsigned int n, const VerbIconRef_s005e_7400& value, eastl::false_type_s005e_7400);
-extern "C" VerbIconRef_s005e_7400* __cdecl FUN_00ac97a0(const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* destEnd);
 extern "C" void __cdecl FUN_00ea0350(VerbIconRef_s005e_7400* first, VerbIconRef_s005e_7400* last, const VerbIconRef_s005e_7400& value);
 // @ 0x005e7400
 namespace SP {
@@ -1341,7 +1342,7 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
     if (n < tail) {
       { eastl::copy_result_s005e_7400<T> r; FUN_00829110(&r, oldEnd - n, oldEnd, oldEnd, eastl::false_type_s005e_7400()); }
       mpEnd += n;
-      FUN_00ac97a0(pos, oldEnd - n, oldEnd);
+      FUN_00ac97a0((RCObj**)pos, (RCObj**)(oldEnd - n), (RCObj**)oldEnd);
       FUN_00ea0350(pos, pos + n, temp);
     } else {
       FUN_00b2ac90(oldEnd, n - tail, temp, eastl::false_type_s005e_7400());

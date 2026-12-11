@@ -28,6 +28,11 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
+struct BlockVector_s004a_6690;
+struct cSPEditorBlock_s004a_6690;
+void AssignCollisionGroups(cSPEditorBlock_s004a_6690*, BlockVector_s004a_6690*, int, int, bool);  // 0x004a6690
+namespace SP { struct cSPEditorBlock_s004a_5970; }
+namespace SP { namespace EditorUtils { SP::cSPEditorBlock_s004a_5970* FindSymmetricSpine(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5970
 void KillSeti(int);  // 0x004a88d0
 
 // unnamed retail callees and globals (address in the comment)
@@ -92,7 +97,6 @@ bool __cdecl IntersectRaySphere(const float* origin, const float* dir, const flo
                                 float t, float* tOut);                     // 0x5a9c40
 int  __cdecl FUN_011e0810(void);                                          // 0x11e0810
 void* __cdecl SP_EditorUtils_FindRootSpine(cSPEditorModel* model);        // 0x4a5a70
-void* __cdecl FUN_004a5970(void* block);                                  // 0x4a5970
 float __cdecl SP_EditorUtils_GetSkinRadius(void* block);                  // 0x4a5c40
 struct S80 {
   float m0, m1, m2, m3, m4, m5;   // +0x0..+0x14
@@ -1004,7 +1008,6 @@ namespace SP {
 void GetStackCandidates(cSPEditorBlock_s005b_a320* block, int mode, BlockList* out);              // 0x004905d0
 }
 namespace SP {
-void PrepareBlockForStacking(cSPEditorBlock_s005b_a320* block, int mode, int a, int b, int c);   // 0x004a6690
 }
 namespace SP {
 class cSPEditorManipulationStacking_s005b_a320 { public:
@@ -1237,7 +1240,7 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
     } else {
       vec.DoInsertValueI(vec.me, (const uint32_t*)&cur);
     }
-    cur = FUN_004a5970(cur);
+    cur = SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)cur);
   }
   int count = (int)(vec.me - vec.mb) >> 2;
   int i = 0;
@@ -1447,7 +1450,7 @@ hkRigidBody_s005b_a320* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
             if (rb == 0)
                 return 0;
             hkVector4_s005b_a320 savedPosition(rb->getPosition());
-            PrepareBlockForStacking(block, mode, 0, 1, 1);
+            AssignCollisionGroups((cSPEditorBlock_s004a_6690*)block, (BlockVector_s004a_6690*)mode, 0, 1, 1);
             model->GetPhysicsWorld()->SetFloorFilter(true);
 
             hkLinearCastInput_s005b_a320 input;

@@ -26,6 +26,10 @@
 #include "SP/cVisiblePlanet.h"
 using SP::cString;
 #include "EA/COM/IRefCount.h"
+#include "SP/Accessor.h"
+void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, char, int, int);  // 0x00807840
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 using SP::cSPPlayModeUI;
 using EA::COM::IRefCount;
 using SP::cSPPlayModeBGInfo;
@@ -153,7 +157,6 @@ struct PropertyManager_ {
     virtual void a9(); virtual void a10();
     virtual void GetPropertyListEx(uint32_t instance, uint32_t group, AutoRef<PropertyList>* out); // +0x2c
 };
-PropertyManager_* PropertyManager();   // 0x0067de30
 void GetPropertyAsKeyInstance(PropertyList* props, uint32_t id, uint32_t* out);  // cdecl
 struct KeyFilterBase {
     virtual void v0();
@@ -213,8 +216,6 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     void UpdateBGHilite();  // 0x0062f480 (cSPPlayModeBGMgr::UpdateBGHilite)
     void FUN_0062f610();  // 0x0062f610 (cSPPlayModeBGMgr::FUN_0062f610)
 };
-void FUN_008068d0(void* win, void* image, int z);
-void FUN_00807840(uint32_t a, uint32_t b, uint32_t c, AutoRef<IRefCount>* out, int d, int e, int f);
 struct SharedLibList {
     virtual void v0();
     SPVec<AutoRef<IRefCount> > mLibs;
@@ -515,12 +516,12 @@ void SP::cSPPlayModeBGMgr::ShowBGThumbnails()
         uint32_t idx = i + mCurrentPage * 4;
         void* win = mUI->FindPlayModeUIWindow(ids[i]);
         if (idx >= mBackGroundInfo.size()) {
-            FUN_008068d0(win, 0, 0);
+            SetWindowDrawableImage((UIWindowInterface*)win, 0, 0);
         } else {
             uint32_t thumbID = mBackGroundInfo.mpBegin[idx].mpObject->mThumbNailID;
             AutoRef<IRefCount> img;
-            FUN_00807840(0x2f7d0004, 0x100d977c, thumbID, &img, 0, -1, -1);
-            FUN_008068d0(win, img.mpObject, 0);
+            CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, thumbID, (void**)&img, 0, -1, -1);
+            SetWindowDrawableImage((UIWindowInterface*)win, img.mpObject, 0);
         }
         ++i;
     } while (i < 4);
@@ -614,7 +615,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
     uint32_t entry = 0, thumb = 0, lighting = 0;
     Property* prop;
     uint32_t order = (uint32_t)-1;
-    PropertyManager_* mgr = PropertyManager();
+    PropertyManager_* mgr = (PropertyManager_*)SP::PropertyManager();
     if (props.mpObject) {
         PropertyList* t = props.mpObject;
         props.mpObject = 0;

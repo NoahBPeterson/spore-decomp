@@ -11,9 +11,7 @@
 #include "EA/SSL/SSLManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl BIO_new(void* method);                            // 0x01177470
 extern "C" void  __cdecl BIO_clear_flags(void* bio, int flags);            // 0x01176F90
-extern "C" void* __cdecl Fn0117c560(void* a);                              // 0x0117C560
 extern "C" int   __cdecl Fn0117c940(void* ssl, int cmd, long larg, void* parg);  // 0x0117C940
 extern "C" int   __cdecl SSL_accept(void* ssl);                            // 0x0117CDF0
 extern "C" int   __cdecl SSL_connect(void* ssl);                           // 0x0117CE30
@@ -26,6 +24,13 @@ extern "C" int   __cdecl Fn0117ccd0(void* ssl, int n);                     // 0x
 extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
 extern "C" void* __fastcall Fn00ff0420(void* p);                           // 0x00FF0420
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+struct ssl_ctx_st;
+struct ssl_st;
+ssl_st* SSL_new(ssl_ctx_st*);  // 0x0117c560
+struct bio_method_st;
+struct bio_st;
+bio_st* BIO_new(bio_method_st*);  // 0x01177470
 struct SSL;
 int SSL_accept(SSL*);  // 0x0117c8f0
 using EA::Allocator::ICoreAllocator;
@@ -40,7 +45,6 @@ extern "C" void  __cdecl Fn01181810(void* ssl, void* session);             // 0x
 #define U16(p,o)     (*(unsigned short*)((char*)(p)+(o)))
 #define I32(p,o)     (*(int*)((char*)(p)+(o)))
 #define PTR(p,o)     (*(void**)((char*)(p)+(o)))
-void  __cdecl operator_delete__(void*) throw();                                     // 0x00F47380
 struct Ext_s0094_fb80 {
     void* ctor(int a, int b);               // 0x009222A0 Mutex::Mutex
     int   Lock(const void* nm);             // 0x009221B0 Mutex::Lock
@@ -216,14 +220,14 @@ char __fastcall Fn00950280(void* self)
             if (ctx != 0) {
                 void* ssl = PTR(self, 0x88);
                 if (ssl == 0) {
-                    ssl = Fn0117c560(ctx);
+                    ssl = SSL_new((ssl_ctx_st*)ctx);
                     PTR(self, 0x88) = ssl;
                 }
                 if (ssl != 0) {
                     void* bio = PTR(self, 0x8c);
                     if (bio == 0) {
                         extern char sSSLSocketBioMethod_0154ec2c[];
-                        bio = BIO_new(sSSLSocketBioMethod_0154ec2c);
+                        bio = BIO_new((bio_method_st*)sSSLSocketBioMethod_0154ec2c);
                         PTR(self, 0x8c) = bio;
                     }
                     if (bio != 0) {
@@ -433,7 +437,7 @@ void __fastcall Fn00950740(void* self)
     PTR(self, 0x88) = (void*)0x0143FF90;
     char* v = (char*)PTR(self, 0xa0);
     if ((int)(B(PTR(self, 0xa8)) - v) > 1 && v != 0 && v != (char*)PTR(self, 0xb0))
-        operator_delete__(v);
+        operator delete[](v);
     PTR(self, 0x80) = (void*)0x013EB938;
     Fn0094e770(self);
 }
@@ -494,7 +498,7 @@ char __fastcall StreamSSLSocket_Connect(void* self)
         ((SSLManager*)PTR(self, 0x9c))->RestoreClientSession(sess, (unsigned char*)str.mpBegin);
         SSL_SESSION_free(sess);
         if (str.mpCap - str.mpBegin > 1 && str.mpBegin != 0 && str.mpBegin != str.mpBuffer)
-            operator_delete__(str.mpBegin);
+            operator delete[](str.mpBegin);
     }
     }
     return 0;
@@ -517,7 +521,7 @@ char __fastcall StreamSSLSocket_SaveClientSession(void* self)
     }
     int len = (int)(B(buf + 0x20) - buf);
     if (len > 1 && buf != 0 && buf != buf + 0x20)
-        operator_delete__(buf);
+        operator delete[](buf);
     return 0;
 }
 

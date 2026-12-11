@@ -17,13 +17,15 @@ extern "C" char g_147bdb0[];
 #include "SP/EditorBaseHelpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void FUN_00d9aa20(void*);  // 0x00d9aa20
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  FUN_00921580(void* pNode);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
 static const char gSimulatorName[] = "Simulator";   // 0x13f09b4  ("Simulator")
@@ -125,7 +127,6 @@ struct AgentArgs {
 };
 struct FnD7A020  { void   __thiscall f(AgentArgs args); };
 extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
-extern "C" void  FUN_00921580(void* pNode);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
 extern const char  gAllocFileName;     // 0x13ebb38
@@ -520,7 +521,6 @@ virtual void v0c();
 };
 }
 namespace SP {
-IBehaviorManager* BehaviorManager();     // 0x00b3d260
 }
 namespace SP {
 void SortSectionMembers(cSPCreatureBase_s00d7_9470** first, cSPCreatureBase_s00d7_9470** last, cSPVector3 center);
@@ -889,7 +889,7 @@ void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 
     ((FnE5C780*)&mAgentTree)->f((void**)&pFound, &pKey);
     if (pFound != &mAgentTree.mAnchor) {
         mAgentTree.mSize--;
-        FUN_00921580(pFound);
+        RBTreeIncrement((RBNode*)pFound);
         FUN_00921880(pFound, &mAgentTree.mAnchor);
         operator delete[](pFound);
     }
@@ -955,7 +955,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
         return 0;
 
     if (mPartyState == 1) {
-        mTimer += (float)BehaviorManager()->GetDeltaTimeMS() * 0.001f;
+        mTimer += (float)((IBehaviorManager*)SP::BehaviorManager())->GetDeltaTimeMS() * 0.001f;
         if (mTimer > 1.0f) {
             mTimer = 0.0f;
             mUpdateConfiguration = true;

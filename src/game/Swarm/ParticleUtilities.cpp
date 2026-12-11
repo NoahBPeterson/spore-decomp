@@ -16,6 +16,7 @@ extern "C" char g_14582ec[];
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00a7b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };

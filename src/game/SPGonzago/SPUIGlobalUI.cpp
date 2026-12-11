@@ -21,6 +21,18 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void FUN_00e01620_impl(bool, int*);  // 0x00e01620
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+struct F4;
+struct UIWindowInterface;
+void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
+struct cSPUIAssetBrowserLaunch;
+void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 bool ShowSettingsWindow(int);  // 0x006035d0
 void* FUN_010666a0();  // 0x010666a0
 void FUN_0064aba0(void*);  // 0x0064aba0
@@ -46,7 +58,6 @@ char FUN_00e00ac0_impl();  // 0x00e00ac0
 class cEffectsManager;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" cEffectsManager* __cdecl SP_EffectsManager();         // 0x67ddd0
 extern "C" void  __cdecl SPUIHelpers_BeginModal(void* window, int a, int b); // 0x8099a0
 extern "C" void* __cdecl SP_GetUniverseContext();                // 0x1021080
 extern "C" void* __cdecl SP_GetActivePlanet();                   // 0x1021260
@@ -54,10 +65,8 @@ extern "C" void* __cdecl SP_CivModeStrategyGet();                // 0xcf74c0
 extern "C" void* __cdecl SP_TribeModeStrategyInstance();         // 0xcd40b0
 extern "C" void* __cdecl SP_SpaceGameGet();                      // 0x1002bd0
 extern "C" void* __cdecl FUN_009512c0();                         // 0x9512c0
-extern "C" void* __cdecl FUN_009512d0(uint32_t, int, const char*, void*); // 0x9512d0
 extern "C" void* __cdecl FUN_00835cc0(void*);                    // 0x835cc0 tooltip ctor
 extern "C" void* __cdecl FUN_00c707e0(void*);                    // 0xc707e0 cPlanet::GetName
-extern "C" void  __cdecl FUN_0064a990(void*);                    // 0x64a990 AdvancedLaunch
 extern "C" void* __cdecl FUN_00fd9c60(void*);                    // 0xfd9c60
 extern "C" void* __cdecl FUN_0067cab0();                         // 0x67cab0
 extern "C" void* __cdecl FUN_00a16f40(void*);                    // 0xa16f40 AsPPTypeParam
@@ -335,7 +344,7 @@ static void InitNetworkActivityProc(NetworkActivityProc* p) {
 static void MakeTooltip(cVtblObj* win, uint32_t textId) {
     win->v07c(2, 0);
     cSPUITooltipWinProc_s00e0_1750* tip;
-    void* mem = FUN_009512d0(0x68, 4, "UI/cSPUITooltipWinProc", FUN_009512c0());
+    void* mem = AllocAligned(0x68, 4, (char const*)("UI/cSPUITooltipWinProc"), (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
     if (mem) {
         tip = (cSPUITooltipWinProc_s00e0_1750*)FUN_00835cc0(mem);
         if (tip) tip->v000();
@@ -410,7 +419,6 @@ void* __stdcall FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b
 void* __stdcall FUN_0067de90(int a);                   // 0x0067de90
 void*     FUN_00572020(void* p, int v);                // 0x00572020
 void*     FUN_00435ed0(uint32 id, void* p);            // 0x00435ed0  KillSetiEffects
-void      FUN_00809c50(void* p, int a, int b);         // 0x00809c50  SPUIHelpers::EndModal
 void* __fastcall FUN_00644b10(void* self);             // 0x00644b10  (returns self)
 void  __fastcall FUN_00644b60(void* self);             // 0x00644b60  (dtor)
 void* __fastcall FUN_00e00ec0(void* self);             // 0x00e00ec0  ctor
@@ -536,14 +544,12 @@ extern "C" char g_147f288[];
 extern "C" char g_15a4854[];
 extern "C" char g_15a4860[];
 extern "C" char g_1667bac[];     // empty wide string (eastl gEmptyString)
-extern "C" void* __cdecl cof_new(unsigned, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void* __cdecl memcpy_(void*, const void*, unsigned); // 0x11e0744
 extern "C" int   __cdecl FUN_00685520(int);                     // 0x00685520 IsWorldLayoutFlagSet
 extern "C" void* __cdecl FUN_0067de40();                        // 0x0067de40
 extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
 extern "C" void* __cdecl FUN_00b5b820();                        // 0x00b5b820 GetCurrentGameModeAlt
-extern "C" void* __cdecl FUN_00e01620(int, int);                // 0x00e01620
 extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
 extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
@@ -708,7 +714,6 @@ extern "C" void* __stdcall FUN_0080fee0(uint32_t tag);
 extern "C" void* __cdecl FUN_00810620();
 extern "C" void  __cdecl FUN_006b5770();
 extern "C" void  __cdecl FUN_006b5240();
-extern "C" void  __cdecl FUN_00808230(void* obj, void* p);   // 0x808230 (cdecl, 2 args)
 extern "C" double __cdecl cos(double);
 extern "C" void* __stdcall FUN_00805070(uint32_t tag);     // 0x00805070 curator lookup
 #pragma intrinsic(cos)
@@ -957,7 +962,7 @@ void NetObj::FUN_00e00db0(float dt)
     float delta = t - f20;
     f20 = t;
     f1c = f1c - g_16a18d8 * delta * 0.5f;
-    FUN_00808230(p30, &f10);
+    SetWindowRotation((UIWindowInterface*)p30, (F4 const*)&f10);
     if (f20 > f24) {
         if (cos(f1c) > 0.98f) {
             mbActive = 0;
@@ -1400,7 +1405,7 @@ void cSPUIGlobalOptions::Enable(char on)
         if (mode != (uint32_t)kModeC00)
             SPUIHelpers_BeginModal(mWin14, 0, 0);
 
-        if (cEffectsManager* effects = SP_EffectsManager()) {
+        if (cEffectsManager* effects = (cEffectsManager*)SP::EffectsManager()) {
             if (cEffectsHandler* old = mEffectsHandler) {
                 mEffectsHandler = 0;
                 old->Release();
@@ -1410,7 +1415,7 @@ void cSPUIGlobalOptions::Enable(char on)
         }
     } else {
         if (mode != (uint32_t)kModeC00)
-            FUN_00809c50(mWin14, 0, 0);
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)mWin14, 0, 0);
 
         if (mEffectsHandler != 0) {
             mEffectsHandler->SetEnabled(0);
@@ -1626,7 +1631,7 @@ void ShowContextSensitiveSporepedia(void* arg)
     if (launchNow) {
         launch.mHash = (uint32_t)hash;
         launch.mMode = mode;
-        FUN_0064a990(&launch);
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)&launch);
     }
     ((cSporeLaunchCtx*)&launch)->Finish();
 }
@@ -1888,7 +1893,7 @@ void UIThing::FUN_00e02950()
     if (obj->m1c != 0)
         ((VF2)(*(void***)obj->m1c)[0x7c / 4])(obj->m1c, 1, 0);
     if (SP::GetCurrentGameMode() != SP::kCellMode)
-        FUN_00809c50((void*)obj->m14, 0, 0);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)obj->m14, 0, 0);
     if (obj->m24 != 0) {
         ((VF1)(*(void***)obj->m24)[0xc / 4])(obj->m24, 0);
         void* p = obj->m24;
@@ -1926,7 +1931,7 @@ void UIThing::FUN_00e02a20()
     if (obj->m1c != 0)
         ((VF2)(*(void***)obj->m1c)[0x7c / 4])(obj->m1c, 1, 0);
     if (SP::GetCurrentGameMode() != SP::kCellMode)
-        FUN_00809c50((void*)obj->m14, 0, 0);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)obj->m14, 0, 0);
     if (obj->m24 != 0) {
         ((VF1)(*(void***)obj->m24)[0xc / 4])(obj->m24, 0);
         void* p = obj->m24;
@@ -2350,7 +2355,7 @@ bool cSPUIGlobalUI_s00e0_33d0::Init(int param)
         }
     }
 
-    void* dlg = cof_new(0x18, "Simulator", 0, 0, 0, 0);
+    void* dlg = operator new[](0x18, "Simulator", 0, 0, 0, 0);
     if (dlg != 0)
         dlg = (void*)((TC_P)0x00810000)(dlg);
 
@@ -2663,7 +2668,7 @@ BanEntry* BanVec::Insert(BanEntry* pos, const BanEntry& val)
         cap *= 2;
     }
     if (cap != 0)
-        buf = (BanEntry*)cof_new(cap * 0x24, "Simulator", 0, 0,
+        buf = (BanEntry*)operator new[](cap * 0x24, "Simulator", 0, 0,
                                  (const char*)0x013ebb38, 0xd1);
 
     BanEntry* begin = this->mpBegin;
@@ -2768,11 +2773,11 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
         } else if (msg < 0x05120263) {
             if (msg == 0x05120262) {
                 if (SP::GetCurrentGameMode() != 0x1654c10) {
-                    FUN_00e01620(1, arg);
+                    FUN_00e01620_impl(1, (int*)arg);
                     return true;
                 }
                 if (FUN_00b5b820() == (void*)0x01654c05) {
-                    FUN_00e01620(1, arg);
+                    FUN_00e01620_impl(1, (int*)arg);
                     return true;
                 }
             } else if (msg == 0x03867294) {

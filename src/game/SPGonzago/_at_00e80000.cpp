@@ -16,6 +16,8 @@ using SP::cSpatialObject;
 #include "SP/cAnimatingCreature.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cAnimatingCreature;
 
@@ -49,7 +51,6 @@ public:
     virtual void v000();                                 // +0x00
     virtual cLinkBody* GetLink();                        // +0x04
 };
-extern cWindow* __cdecl WindowManager();                 // 0x0067caa0
 // ---- items of slice s00e84850 end
 
 // ---- items of slice s00e855e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -299,7 +300,7 @@ void FUN_00e82500(int a)
 // @ 0x00e85190
 void __cdecl FUN_00e85190()
 {
-    cLinkBody* pLink = WindowManager()->GetLink();
+    cLinkBody* pLink = ((cWindow*)SP::WindowManager())->GetLink();
     cUIElement* pElement = pLink ? (cUIElement*)pLink : 0;
     pElement->FUN_00812d90();
 }

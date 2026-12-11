@@ -7,6 +7,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);

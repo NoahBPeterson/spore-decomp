@@ -7,6 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_list(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol, int, void*); } } }  // 0x00a495b0
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
@@ -245,14 +250,12 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  outlet_float(t_pd* x, float f);                                     // 0x00a49570
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  pd_list(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);               // 0x00a495b0
 }
 }
 }
@@ -937,9 +940,9 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
                 if (savbuf->a_type == A_FLOAT)
                 {
                     if (nargs == 1)
-                        outlet_float(target, savbuf->a_w.w_float);
+                        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)target, savbuf->a_w.w_float);
                     else
-                        pd_list(target, s_list, nargs, savbuf);
+                        EA::Audio::Eapd::pd_list((EA::Audio::Eapd::t_gobj*)target, s_list, nargs, savbuf);
                 }
                 else if (savbuf->a_type == A_SYMBOL)
                     pd_typedmess(target, savbuf->a_w.w_symbol, nargs - 1, savbuf + 1);

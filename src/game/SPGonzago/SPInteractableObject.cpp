@@ -72,6 +72,8 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 using SP::cVarListSerializer;
 using SP::cOrnament;
 using SP::cHitSphere;
@@ -125,7 +127,6 @@ public:
     virtual IOStream* GetStream();
     virtual void ReadBlock(void* pDest, int nCount);
 };
-void ReadInt32(IOStream* pStream, void* pDest, int nCount, int bFlag);
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cSpatialObject : public IRefCounted {
 public:
@@ -583,7 +584,7 @@ bool RetailInteractableObject::cInteractableObject::Read(void* data)
     InteractableStreamHolder* __restrict holder = ((InteractableArchive*)data)->GetStreamHolder();
     uint32_t type;
     IOStream* stream = holder->GetStream();
-    ReadInt32(stream, &type, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&type, 1, 0);
     bool ok;
     if (cSpatialObject::Read(data) && cGameData::Read(data))
         ok = true;

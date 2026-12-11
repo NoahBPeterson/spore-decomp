@@ -16,6 +16,9 @@ extern "C" char g_13ebcdc[];
 #include <float.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+struct RefPtr;
+RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*);  // 0x006df700
 
 // Destroy() flag: also hand the object's own storage back to the allocator.
 const unsigned kDestroyFreeThis = 1;
@@ -25,10 +28,8 @@ void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e
 void  __cdecl FUN_00762a00(int a);                                 // 0x00762a00
 void  __cdecl FUN_00762a30(int a);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
-void  __cdecl EASTL_allocator_deallocate(void* p) throw();               // 0x00f47380
 void* __cdecl operator_new(unsigned size, int align, int flags, const char* name,
                            int a, int b, int c, int d);           // 0x00f473d0
-void* __cdecl FUN_006df700(void* a, void* b, void* c);             // 0x006df700 CopyRefPtr
 void  __stdcall FUN_0059c410(void* a, void* b);                    // 0x0059c410 ReleaseAutoRefRange
 
 struct SpCellRecord {
@@ -170,7 +171,7 @@ struct Vec4b {
 // Vector buffers are refcounted: word before the block holds the reference count.
 static void FreeVecBuf(void* p) {
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
 }
 
 // @ 0x00700290
@@ -204,10 +205,10 @@ CellArray::CellArray(const SpCellRecord* src, unsigned n)
 void* CellArray::Destroy(unsigned flags)
 {
     vt = (void*)g_140c460;      // CellArray vtable
-    EASTL_allocator_deallocate(data);
+    operator delete[](data);
     vt = (void*)g_13ef094;      // base vtable
     if (flags & kDestroyFreeThis)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 
@@ -316,7 +317,7 @@ void cCellList::Clear()
     {
         int* first = (int*)v0f4.begin;
         int* last  = (int*)v0f4.end;
-        void* range = FUN_006df700(last, last, first);
+        void* range = CopyRefPtr((RefPtr*)last, (RefPtr*)last, (RefPtr*)first);
         FUN_0059c410(range, v0f4.end);
         v0f4.end = (char*)((int*)v0f4.end - (last - first));
     }

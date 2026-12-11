@@ -34,6 +34,8 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cSPUIAssetBrowserLaunch;
+void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -352,7 +354,6 @@ namespace SP {
 void __fastcall FUN_00644b60(cUIPropertyList* pList);   // dtor
 }
 namespace SP {
-void __cdecl    FUN_0064a990(cUIPropertyList* pList);   // submit
 }
 namespace SP {
 bool              gbBanCursorsRegistered;               // 0x015a28f8
@@ -571,7 +572,6 @@ void* __cdecl FUN_006abeb0(uint32_t size);                   // 0x006abeb0  oper
 void* __cdecl FUN_00bcc330();                                // 0x00bcc330  (callers pass this in ecx)
 void  __cdecl FUN_00806e40(void* window, int32_t a, int32_t b); // 0x00806e40 AutoSizeWindowForText
 struct cAssetLaunchParams;
-void  __cdecl FUN_0064a990(cAssetLaunchParams* params);      // 0x0064a990
 extern "C" ::cSPUILayout* __fastcall FUN_00810000(void* mem);   // 0x00810000 cSPUILayout::cSPUILayout() (left as FUN_: a real constructor call adds an EH frame retail lacks)
 ::cSPUILayout* g_pSpyglassLayout = 0;                       // 0x015a4bc0
 EA::UTFWin::IWindow* g_pSpyglassTopWindow = 0;                    // 0x015a4bc4
@@ -1005,7 +1005,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
         list.mKey.mId = (uint32_t)pKey[0];
         list.mKey.mGroup = (uint32_t)pKey[1];
         list.mKey.mName = (uint32_t)pKey[2];
-        FUN_0064a990(&list);
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)&list);
         FUN_00644b60(&list);
         return;
     }
@@ -1247,7 +1247,7 @@ void __cdecl FUN_00e09bf0(cGameObject* obj)
         params.mOwner2 = owner->mField08;
         params.mFlag24 = 1;
         params.mFlag13 = 0;
-        FUN_0064a990(&params);
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)&params);
         params.Destroy();
     }
 }

@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <new>
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void SetGlobalProperty(int, float);  // 0x005ca880
 void RecursiveButtonSelect(void*, void*);  // 0x00ea03e0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
@@ -303,7 +306,6 @@ struct Vector_s00ea_4bd0 {
             operator delete(mpBegin);
     }
 };
-void FreeBlock_s00ea_4bd0(void* p, int a, int b, int c, int d);  // 0x00571db0
 struct Block_s00ea_4bd0 {
     void* mpData;
     int mA, mB, mC, mD;
@@ -313,7 +315,7 @@ struct Block_s00ea_4bd0 {
         if (mpData) {
             void* p = mpData;
             mpData = 0;
-            FreeBlock_s00ea_4bd0(p, mA, mB, mC, mD);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)p, (EA::Messaging::IHandler*)mA, (unsigned int const*)mB, mC, mD);
         }
     }
 };

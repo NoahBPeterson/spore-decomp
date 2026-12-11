@@ -15,6 +15,8 @@
 #include "SP/cSPEditorHandleRotationRing.h"
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
+namespace SP { class cISPEditorTactilityManager; }
+namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
@@ -214,7 +216,6 @@ struct cAnimManager {
                            uint32_t animID, float start, float end, int type);        // 0x20
 };
 
-cAnimManager* GetAnimManager();  // 0x00401060
 
 struct RetailEditorHandle {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
@@ -365,7 +366,7 @@ void RetailEditorHandle::SetState(int state, bool animate)
     float time;
     void* animator = 0;
     if (animate)
-        animator = GetAnimManager();
+        animator = (cAnimManager*)SP::EditorTactilityManager();
     time = (state == 1) ? mFadeOutTime : mFadeInTime;
 
     if (GetModel()) {
@@ -816,7 +817,7 @@ void RetailRotationRing::AnimateOn()
 {
     if (!mModel)
         return;
-    cAnimManager* animManager = GetAnimManager();
+    cAnimManager* animManager = (cAnimManager*)SP::EditorTactilityManager();
     RetailModelWorld* world = mBlock->GetModelWorld();
     if (animManager && world) {
         float targetTime = CalculateAnimTime();

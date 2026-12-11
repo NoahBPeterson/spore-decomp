@@ -10,6 +10,8 @@
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 #pragma pack(push, 1)
@@ -65,7 +67,6 @@ struct CreatureMoveStub {
 };
 float g_13ec480 = 0.2f;   // 0x013ec480
 extern char  g_1601760[]; // 0x01601760 cRandomGlobal
-float* FUN_00449c20(void*, void*);                    // 0x00449c20 cdecl (normalized_safe)
 char   FUN_00c123f0(void*, int);                      // 0x00c123f0 thiscall
 void*  FUN_00699800(void*, void*);                    // 0x00699800 cdecl (SegmentPhysics)
 float            g_1471064;    // 0x01471064
@@ -378,7 +379,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         d1.y = vB.y - vA.y;
         d1.z = vB.z - vA.z;
         Vector3 n1;
-        FUN_00449c20(&n1, &d1);
+        SP::normalized_safe(&n1, &d1);
         ((CreatureMoveStub*)self)->FUN_00c1c5c0(2, &vA, &n1, g_13ec480, 1.0f);
 
         Vector3 d2;
@@ -386,7 +387,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         d2.y = vA.y - vB.y;
         d2.z = vA.z - vB.z;
         Vector3 n2;
-        FUN_00449c20(&n2, &d2);
+        SP::normalized_safe(&n2, &d2);
         ((CreatureMoveStub*)partner)->FUN_00c1c5c0(2, &vB, &n2, g_13ec480, 1.0f);
         return 1;
     }
@@ -560,7 +561,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
         d.y = pfb->y - pfa->y;
         d.z = pfb->z - pfa->z;
         Vector3 n;
-        FUN_00449c20(&n, &d);
+        SP::normalized_safe(&n, &d);
         Vector3 step;
         step.x = n.x * dist;
         step.y = n.y * dist;
@@ -599,7 +600,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
             dd.y = p2.y - pa->y;
             dd.z = p2.z - pa->z;
             Vector3 nn;
-            FUN_00449c20(&nn, &dd);
+            SP::normalized_safe(&nn, &dd);
             Vector3 stp;
             stp.x = nn.x * d2;
             stp.y = nn.y * d2;
@@ -623,7 +624,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
             dd.y = pf2->y - pp->y;
             dd.z = pf2->z - pp->z;
             Vector3 nn;
-            FUN_00449c20(&nn, &dd);
+            SP::normalized_safe(&nn, &dd);
             Vector3 stp;
             stp.x = nn.x * dist;
             stp.y = nn.y * dist;

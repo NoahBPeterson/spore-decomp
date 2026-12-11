@@ -7,6 +7,11 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 float f010307a0(void*, unsigned int, unsigned int);  // 0x010307a0
 
 // unnamed retail callees and globals (address in the comment)
@@ -115,7 +120,6 @@ class IPropManager {
 };
 }  // namespace App
 
-App::IPropManager* PropertyManager();   // 0x0067de30
 class CMessage {
  public:
   char mPad00[0x18];
@@ -127,8 +131,6 @@ class IMessageServer {
   virtual void AddHandler(void* pHandler, uint32_t nMessageId);   // +0x24
 };
 IMessageServer* MessageManager();   // 0x0067dcc0
-void RemoveHandler(void* pServer, void* pHandler, uint32_t* pIdArray, int nIdCount,
-                   int nPriority);   // 0x00571db0
 namespace SP {
 
 // The space-relationship tuning object, seen from its message-handling slice:
@@ -376,12 +378,12 @@ namespace SP {
 void cSpaceRelationshipTuning_s0104_09b0::ReloadTuning()
 {
   if (!mPropList.mpObject) {
-    App::IPropManager* pm = PropertyManager();
+    App::IPropManager* pm = (App::IPropManager*)SP::PropertyManager();
     mPropList.Reset();
     pm->GetPropertyList(kPropListGroupInstance, kPropListGroupKind, &mPropList);
   }
   if (!mUIPropList.mpObject) {
-    App::IPropManager* pm = PropertyManager();
+    App::IPropManager* pm = (App::IPropManager*)SP::PropertyManager();
     mUIPropList.Reset();
     pm->GetPropertyList2(kUIPropListInstance, &mUIPropList);
   }
@@ -466,7 +468,7 @@ void* cTuningEntrySet::ScalarDeletingDestructor(unsigned char nFlags)
   if (mpServer != 0) {
     IMessageServer* pServer = mpServer;
     mpServer = 0;
-    RemoveHandler(pServer, mpHandler, mpIdArray, mnIdCount, mnPriority);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdCount, mnPriority);
   }
   CMessageHandlerBase::~CMessageHandlerBase();
   if (nFlags & 1)

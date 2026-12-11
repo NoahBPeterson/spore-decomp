@@ -25,6 +25,12 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+void operator delete[](void*);  // 0x00f47380
+struct Rec40;
+Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
+struct Rec20;
+Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPool::LockedAlloc
@@ -390,7 +396,6 @@ extern char   g_154ecd0[];           // 0x154ecd0
 extern char g_defaultTextStyle[];          // 0x166ae78
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
 void  __cdecl operator delete(void*) throw();                                      // 0xf47380
-void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 void __cdecl InitFontSystem();                            // 0x951c60
 void __cdecl FUN_00956870(void*);
 void __cdecl FUN_00952f30();
@@ -464,7 +469,7 @@ struct GlyphFixedVec {                     // eastl::fixed_vector<GlyphDisplayEn
     }
     ~GlyphFixedVec() {
         if (mpBegin && mpBegin != mpPoolBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void resize(unsigned int n);           // 0x955850
 };
@@ -524,16 +529,13 @@ void* g_fontRoot = 0;            // 0x0166ab18
 uint8_t g_fontFlag = 0;          // 0x0166ab1c
 uint32_t g_fontCount = 0;        // 0x0166ab20
 #pragma intrinsic(_InterlockedExchange)
-void* EANew(uint32_t size, int align, int p3, const char* name, int p5, int p6, int p7, int p8); // 0x00f473d0
 void* copy_vec20(const void* first, const void* last, void* dest);       // 0x00951bf0  (0x14)
 void* uninit_copy20(const void* first, const void* last, void* dest);    // 0x00951bb0  (0x14)
-void* uninit_copy40(const void* first, const void* last, void* dest);    // 0x00951c30  (0x28)
 void* copy_rec40(const void* first, const void* last, void* dest);       // 0x00952790  (0x28)
 void* copy_vec40b(void** out, const void* first, const void* last, void* dest, const void* p5); // 0x009527c0
 void* fill_rec40(void* dst, uint32_t n, const void* value);              // 0x009529a0  (0x28)
 void  memmove_0fb3210(void* dst, const void* src, uint32_t n);           // 0x00fb3210
 void* vec_copy5(void** out, const void* first, const void* last, void* dest, const void* p5);   // 0x008f05f0
-void* copy_backward20(const void* first, const void* last, void* destEnd);                      // 0x00c50ad0
 struct BindElem;
 struct BindPool {
   void Free(BindElem* p);  // 0x009276c0 (thiscall, ret 4)
@@ -1650,7 +1652,7 @@ bool SkinBuilder::FUN_009528d0(SkinOut* out, int arg)
 // @ 0x00952a60
 void* FUN_00952a60()
 {
-  void* p = EANew(0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
+  void* p = operator new[](0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
   if (p) {
     ((uint32_t*)p)[1] = 0;
     ((uint32_t*)p)[0] = 0;
@@ -1703,7 +1705,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
     copy_vec40b(&out, pShifted, pEnd, pEnd, position);
     mpEnd += n;
     memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
-    copy_backward20(pEnd, pEnd, pShifted);
+    FUN_00c50ad0((Rec20*)pEnd, (Rec20*)pEnd, (Rec20*)pShifted);
     vec_copy5((void**)&out, first, last, position, position);
     return;
   }
@@ -1714,7 +1716,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
   mpEnd += (uint32_t)(pEnd - position);
   vec_copy5((void**)&out, first, last, pEnd, position);
   mpEnd += n;
-  copy_backward20(first, last, position);
+  FUN_00c50ad0((Rec20*)first, (Rec20*)last, (Rec20*)position);
 }
 }}  // namespace EA::UTFWin
 
@@ -1733,9 +1735,9 @@ void Vec40Vector::DoInsertValues(Rec40_s0095_2390* position, uint32_t n, const R
                                  "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                  0xd1)
             : 0;
-    Rec40_s0095_2390* p1 = (Rec40_s0095_2390*)uninit_copy40(mpBegin, position, pNew);
+    Rec40_s0095_2390* p1 = (Rec40_s0095_2390*)uninitialized_copy_Rec40((Rec40 const*)mpBegin, (Rec40 const*)position, (Rec40*)pNew);
     fill_rec40(p1, n, &value);
-    Rec40_s0095_2390* p2 = (Rec40_s0095_2390*)uninit_copy40(position, mpEnd, p1 + n);
+    Rec40_s0095_2390* p2 = (Rec40_s0095_2390*)uninitialized_copy_Rec40((Rec40 const*)position, (Rec40 const*)mpEnd, (Rec40*)(p1 + n));
     if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = p2;
@@ -2339,7 +2341,7 @@ void* UIRes::Dtor(unsigned char flags)
     FUN_009558c0();
     *(void**)self = (void*)g_13eb938;
     if (flags & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 

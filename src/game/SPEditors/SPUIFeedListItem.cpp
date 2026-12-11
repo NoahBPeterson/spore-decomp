@@ -15,6 +15,26 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct UIWindowInterface;
+unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+class PropertyList_s0040_6ac0;
+bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cIConfigManager; }
 namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 using SP::cString;
@@ -82,7 +102,6 @@ struct CFeed {
   bool CheckFlag(bool b);
   bool Action(int* p);
 };
-void RemoveHandler(int a, int b, int c, int d, int e);
 void vec_reserve(int a, uint32_t id, int b, int c);
 struct VObj { void** vt; };
 typedef void* (__thiscall *FnV0)(void*);
@@ -122,7 +141,6 @@ struct Prop {
   float* AsVec();          // FUN_006bb610
 };
 void GetBoolProperty(void* prop, uint32_t key, bool* out);
-void GetPropertyAsKeyInstance(void* prop, uint32_t key, void* out);
 void* FUN_005c1cc0(void* a, void* b, void* c);
 struct CB {
   void* m4; void* m8;
@@ -169,15 +187,12 @@ typedef void  (__thiscall *FnVoidII)(void*, int, int);
 typedef void* (__thiscall *FnPtrV)(void*);
 typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 #define VT(p) (*(void***)(p))
-void* __cdecl SP_AssetBrowser();                              // 0x00401030
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
-void  __cdecl EASTL_allocator_deallocate(void* p);            // 0x00f47380
 void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
 struct WString {
     void assign(const void* b, const void* e);   // 0x00423650
     void assignPair(void** p);                   // 0x00667c40
 };
-float __cdecl FUN_004e1c70(void* a, unsigned key, float v);   // 0x004e1c70 GetPropertyT<float>
 class cSPUILayout_s0066_6cb0 { public:
     virtual void s0();
     virtual void s1();
@@ -457,11 +472,8 @@ struct cSPUILayout_s0066_9430 {
     IWin* FindWindowByID(unsigned id, int flag);    // 0x008105b0
 };
 struct cAssetBrowser { char pad[0x18]; void* mpProps; };
-cAssetBrowser* __cdecl AssetBrowser_s0066_9430();               // 0x00401030
 cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
 void __cdecl GetFloatProperty(void* props, unsigned id, float* out);                                    // 0x0040cf10
-void __cdecl SetWindowAlpha(IWin* w, float a);                                                          // 0x00804fc0
-void __cdecl SetWindowImage(IWin* w, const void* key, int index);                                       // 0x00807bb0
 extern const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
 extern const cSPColorRGBA kColorDefaultA;            // 0x01527678
 extern const cSPColorRGBA kColorDefaultB;            // 0x015275e8
@@ -550,8 +562,6 @@ unsigned g_1527824 = 0x41464100;                  // 0x01527824
 unsigned g_140041c = 0xb39914fa;                  // 0x0140041c
 unsigned g_Keys24[24] = { 0x2ac80dad, 0xa80283d6, 0xa411ad1a, 0x352db4a9, 0xdb7e107c, 0xc329bdc1, 0xb6253939, 0xc560a3f3, 0x3a68c7b9, 0x54859571, 0xfab10540, 0xe1547edb, 0x888e836c, 0xc4ade3b3, 0xe9571665, 0x88533dca, 0xdaf1f5f2, 0xfb1c572b, 0xf8749412, 0x73e85db2, 0x4c70415a, 0x7629921c, 0x5b84b184, 0xaf23bd03 };               // 0x01400480
 unsigned g_MsgIds[2] = { 0x64e5bda, 0x9421c619 };                // 0x014003a0
-void __cdecl operator_delete_array(void* p);  // 0x00f47380
-void* __cdecl operator_new_tag(unsigned size, const char* tag, int a, int b, int c, int d);  // 0x00f473a0
 struct FStr {                               // eastl::basic_string<wchar_t> (16 bytes)
   wchar_t* mb;
   wchar_t* me;
@@ -586,11 +596,7 @@ struct NarrowStr {
 struct Obj5467 {
   int F5467e0();                            // 0x005467e0
 };
-bool __cdecl GetPropertyAsText(void* pl, unsigned key, CStr* out);        // 0x006a1360
-void __cdecl GetPropertyAsKeyInstance(void* pl, unsigned key, unsigned* out);  // 0x006a12a0
-void __cdecl GetPropertyAsKey(void* pl, unsigned key, unsigned* out);     // 0x006a1250
 void __cdecl GetPropertyAsUint32(void* pl, unsigned key, unsigned* out);  // 0x004af210
-void __cdecl GetBoolProp(void* pl, unsigned key, bool* out);              // 0x00407190
 void* AuthManager();                        // 0x00607a60
 struct LayoutObj {
   LayoutObj* Ctor();                        // 0x00810000 (cConnectionDialog ctor)
@@ -690,7 +696,7 @@ void CFeed::Teardown()
   if (m114) {
     int p = (int)m114;
     m114 = 0;
-    RemoveHandler(p, m118, m11c, m120, m124);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)p, (EA::Messaging::IHandler*)m118, (unsigned int const*)m11c, m120, m124);
   }
 }
 
@@ -850,7 +856,7 @@ bool CB::Action(int* p)
       GetBoolProperty(prop, 0x71efa6c, &b);
       if (b && m4 != m8) {
         void* key = 0;
-        GetPropertyAsKeyInstance(prop, 0x5cd8beab, &key);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)prop, 0x5cd8beab, (unsigned int*)&key);
         void* r = FUN_005c1cc0(m4, m8, &key);
         if (r == m8) b = false;
       }
@@ -863,8 +869,8 @@ bool CB::Action(int* p)
 // @ 0x00666cb0
 void FeedItem::FUN_00666cb0()
 {
-    if (!AssetBrowser_s0066_9430()) return;
-    if (!AssetBrowser_s0066_9430()->mpProps) return;
+    if (!(cAssetBrowser*)SP::AssetBrowser()) return;
+    if (!((cAssetBrowser*)SP::AssetBrowser())->mpProps) return;
 
     // Each branch passes its default colours as globals read by value (retail copies the four floats of each global).
     const bool kind = (mFeedType == 0xb);
@@ -889,23 +895,23 @@ void FeedItem::FUN_00666cb0()
 __forceinline void FeedItem::SetTargetColors(unsigned bgKey, unsigned textKey, const cSPColorRGBA& defBg, const cSPColorRGBA& defText)
 {
     cSPColorRGBA buf;
-    mTargetBackgroundColor = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, bgKey, defBg);
-    mTargetTextColor = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, textKey, defText);
+    mTargetBackgroundColor = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, bgKey, defBg);
+    mTargetTextColor = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, textKey, defText);
 }
 
 // @ 0x006673a0
 void FeedItem::FUN_006673a0(bool sel)
 {
     mIsSelected = sel;
-    void* b = SP_AssetBrowser();
+    void* b = SP::AssetBrowser();
     if (!b) return;
-    b = SP_AssetBrowser();
+    b = SP::AssetBrowser();
     if (!*(void**)((char*)b + 0x18)) return;
 
     FUN_00666cb0();
 
     if (mIsSelected) {
-        void* bb = SP_AssetBrowser();
+        void* bb = SP::AssetBrowser();
         ((P40Obj*)bb)->SetCallToActionMessage(mFeedHeader.mpBegin);
     }
 
@@ -918,10 +924,10 @@ void FeedItem::FUN_006673a0(bool sel)
     float v = 0.0f;
     e = mFeedType;
     if (e == 1 || e == 8 || e == 0xb) {
-        v = FUN_004e1c70(SP_AssetBrowser(), 0x34dbde45, g13f08c0);
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)(SP::AssetBrowser()), 0x34dbde45, g13f08c0);
         if (mTxtSubscribers) mTxtSubscribers->SetFlag(1, mIsSelected);
     } else {
-        v = FUN_004e1c70(SP_AssetBrowser(), 0xc6bcae27, g13f08c0);
+        v = SP::GetPropertyFloat((SP::cPropertyList const*)(SP::AssetBrowser()), 0xc6bcae27, g13f08c0);
     }
 
     if (mTxtAuthor) mTxtAuthor->SetFlag(1, mIsSelected);
@@ -983,10 +989,10 @@ FeedItem* FeedItem::FUN_006676b0(unsigned flags)
     void* self = this;
     void* p = *(void**)((char*)self + 4);
     if (p && *(int*)((char*)p - 4) != 0)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
     *(void**)self = vtDeleter676b0;
     if (flags & 1)
-        EASTL_allocator_deallocate(self);
+        operator delete[](self);
     return this;
 }
 
@@ -1110,22 +1116,22 @@ void FeedItem::FUN_006678f0()
     {
         char* a = mFeedURI.mpBegin;
         char* c = mFeedURI.mpCapacity;
-        if ((int)(c - a) > 1 && a) EASTL_allocator_deallocate(a);
+        if ((int)(c - a) > 1 && a) operator delete[](a);
     }
     {
         uint8_t* a = (uint8_t*)mFeedHeader.mpBegin;
         uint8_t* c = (uint8_t*)mFeedHeader.mpCapacity;
-        if ((int)((c - a) & 0xfffffffe) > 2 && a) EASTL_allocator_deallocate(a);
+        if ((int)((c - a) & 0xfffffffe) > 2 && a) operator delete[](a);
     }
     {
         uint8_t* a = (uint8_t*)mFeedAuthor.mpBegin;
         uint8_t* c = (uint8_t*)mFeedAuthor.mpCapacity;
-        if ((int)((c - a) & 0xfffffffe) > 2 && a) EASTL_allocator_deallocate(a);
+        if ((int)((c - a) & 0xfffffffe) > 2 && a) operator delete[](a);
     }
     {
         uint8_t* a = (uint8_t*)mFeedName.mpBegin;
         uint8_t* c = (uint8_t*)mFeedName.mpCapacity;
-        if ((int)((c - a) & 0xfffffffe) > 2 && a) EASTL_allocator_deallocate(a);
+        if ((int)((c - a) & 0xfffffffe) > 2 && a) operator delete[](a);
     }
 
     mpVtblRefCount = vtFeedItemBaseRefCount;
@@ -1407,7 +1413,7 @@ __declspec(noinline) void FeedItem::FUN_00668d90(Vec* out)
         }
 
         if (local.begin != 0 && *(int*)((char*)local.begin - 4) != 0)
-            EASTL_allocator_deallocate(local.begin);
+            operator delete[](local.begin);
         return;
     }
 
@@ -1458,10 +1464,10 @@ __declspec(noinline) void FeedItem::FUN_00668d90(Vec* out)
 
     // inlined destructors of `q` then `local` (reverse declaration order)
     if (q.vb != 0 && *(int*)((char*)q.vb - 4) != 0)
-        EASTL_allocator_deallocate(q.vb);
+        operator delete[](q.vb);
     q.vt = &gVt13eb394;
     if (local.begin != 0 && *(int*)((char*)local.begin - 4) != 0)
-        EASTL_allocator_deallocate(local.begin);
+        operator delete[](local.begin);
 }
 
 // @ 0x00669360
@@ -1499,7 +1505,7 @@ __declspec(noinline) int FeedItem::FUN_006693c0()
     FUN_00668d90((Vec*)&v);
     int n = (int)(v.end - v.begin);
     if (v.begin && *(int*)((char*)v.begin - 4) != 0)
-        EASTL_allocator_deallocate(v.begin);
+        operator delete[](v.begin);
     return n;
 }
 
@@ -1531,17 +1537,17 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     AssignWin(&self->mWinRoot, self->mLayout->FindWindowByID(0xf3c6dc19, 1));
 
-    if (AssetBrowser_s0066_9430() && AssetBrowser_s0066_9430()->mpProps) {
+    if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
         cSPColorRGBA buf;
         unsigned id2;
         if (self->mType == 0xb) {
-            self->mColorD4 = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, 0x139ac029, kColorDefaultA);
+            self->mColorD4 = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x139ac029, kColorDefaultA);
             id2 = 0xe025f710;
         } else {
-            self->mColorD4 = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, 0x6b9f30ed, kColorDefaultA);
+            self->mColorD4 = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x6b9f30ed, kColorDefaultA);
             id2 = 0x2695d23c;
         }
-        self->mColorF4 = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, id2, kColorDefaultB);
+        self->mColorF4 = *GetColorProperty(&buf, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, id2, kColorDefaultB);
         self->mColorE4 = self->mColorD4;
         self->mColor104 = self->mColorF4;
     }
@@ -1549,7 +1555,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     AssignWin(&self->mWinAC, self->mLayout->FindWindowByID(0xf435d021, 1));
     AssignWin(&self->mWinB0, self->mLayout->FindWindowByID(0xd4232d3b, 1));
     if (self->mWinB0)
-        SetWindowAlpha(self->mWinB0, 0.0f);
+        SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)self->mWinB0, 0.0f);
 
     AssignWin(&self->mWinA4, self->mLayout->FindWindowByID(0xb3c6efca, 1));
     if (self->mWinA4)
@@ -1557,7 +1563,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     AssignWin(&self->mWinB4, self->mLayout->FindWindowByID(0x548f3bf6, 1));
     if (self->mWinB4 && self->mIconKey[0]) {
-        SetWindowImage(self->mWinB4, self->mIconKey, 0);
+        SetWindowImage((UIWindowInterface*)self->mWinB4, (EA::ResourceMan::Key const*)self->mIconKey, 0);
         self->mWinB4->SetFlag(1, 1);
     }
 
@@ -1568,13 +1574,13 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         float x;
         if (self->mIconKey[0]) {
             pad = 2.0f;
-            if (AssetBrowser_s0066_9430() && AssetBrowser_s0066_9430()->mpProps)
-                GetFloatProperty(AssetBrowser_s0066_9430()->mpProps, 0x02beb75e, &pad);
+            if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps)
+                GetFloatProperty(((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x02beb75e, &pad);
             x = w + pad;
         } else {
             pad = 6.0f;
-            if (AssetBrowser_s0066_9430() && AssetBrowser_s0066_9430()->mpProps)
-                GetFloatProperty(AssetBrowser_s0066_9430()->mpProps, 0xa05a01c6, &pad);
+            if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps)
+                GetFloatProperty(((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0xa05a01c6, &pad);
             x = pad;
         }
         self->mWinA4->SetSize(x, h);
@@ -1764,20 +1770,20 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
         ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, 0x6678df3, &prop) &&
         prop->type == 10)
       u188 = *prop->GetUInt();
-    GetPropertyAsKeyInstance(propList, 0x744717c3, &typeKey);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c3, (unsigned int*)&typeKey);
     if (typeKey != 0xffffffff) {
       CStr text1;
-      if (GetPropertyAsText(propList, 0x744717c5, &text1))
+      if (SP::GetPropertyAsText((SP::cPropertyList const*)propList, 0x744717c5, (SP::cString*)&text1))
         s18.Append(text1.c_str());
       CStr text2;
-      if (GetPropertyAsText(propList, 0x5af1baf, &text2))
+      if (SP::GetPropertyAsText((SP::cPropertyList const*)propList, 0x5af1baf, (SP::cString*)&text2))
         s40.Append(text2.c_str());
-      GetBoolProp(propList, 0x74b839b7, &b16);
-      GetBoolProp(propList, 0x744717c8, &bc0);
-      GetPropertyAsKey(propList, 0xf4906970, &key78);
-      GetBoolProp(propList, 0xb5135387, &b141);
-      GetPropertyAsKeyInstance(propList, 0x5e90865, &u150);
-      GetPropertyAsKeyInstance(propList, 0x5e9086c, &u154);
+      GetBoolProperty(propList, 0x74b839b7, &b16);
+      GetBoolProperty(propList, 0x744717c8, &bc0);
+      SP::GetPropertyAsKey((SP::cPropertyList const*)propList, 0xf4906970, (EA::ResourceMan::Key*)&key78);
+      GetBoolProperty(propList, 0xb5135387, &b141);
+      SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x5e90865, (unsigned int*)&u150);
+      SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x5e9086c, (unsigned int*)&u154);
       unsigned k = typeKey;
       if (k == 0x11f44f6b || k == 0xe8104769 || k == 0x48a6f111) {
         int i = 0;
@@ -1788,20 +1794,20 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
             flags158[i] = *prop->GetBool();
           i++;
         } while (i < 0x18);
-        GetPropertyAsKeyInstance(propList, g_140041c, &u170);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, g_140041c, (unsigned int*)&u170);
       }
       switch (typeKey) {
       case 0xe8104769:
-        GetPropertyAsKeyInstance(propList, 0x56b8d5e, &u144);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x56b8d5e, (unsigned int*)&u144);
         break;
       case 0xaabe8769:
-        GetPropertyAsKeyInstance(propList, 0x144d7575, &u14c);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x144d7575, (unsigned int*)&u14c);
         break;
       case 0x984b7145:
-        GetPropertyAsKeyInstance(propList, 0x58b92cd, &u12c);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x58b92cd, (unsigned int*)&u12c);
         break;
       case 0x11f44f6b: {
-        GetPropertyAsKeyInstance(propList, 0x744717c6, &u138);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c6, (unsigned int*)&u138);
         int* b = (int*)a2;
         if (b != 0) {
           int v = b[0x10];
@@ -1842,7 +1848,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
         break;
       }
       case 0x793a246b:
-        GetPropertyAsKeyInstance(propList, 0x744717c4, &u128);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c4, (unsigned int*)&u128);
         break;
       case 0x48a6f111:
         GetPropertyAsUint32(propList, 0x71d9ed4, &u148);
@@ -1857,10 +1863,10 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   GetAssetList(&av);
   int cnt = (int)(av.e - av.b) >> 4;
   if (av.b != 0 && *(int*)(av.b - 4) != 0)
-    operator_delete_array(av.b);
+    operator delete[](av.b);
   count60 = cnt;
   LayoutObj* lay;
-  void* mem = operator_new_tag(0x18, "Sporepedia", 0, 0, 0, 0);
+  void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
   if (mem != 0)
     lay = ((LayoutObj*)mem)->Ctor();
   else

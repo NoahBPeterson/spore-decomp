@@ -15,6 +15,9 @@ extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54a
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+struct UIWindowInterface;
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using EA::UTFWin::IWindow;
@@ -22,7 +25,6 @@ using EA::UTFWin::IWindow;
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __fastcall cSPUILayout_Ctor(void* self);
 extern "C" void __cdecl RemoveHandler5(void* a, void* b, void* c, void* d, void* e);
-extern "C" void __cdecl SPUIHelpers_SetWindowAreaToParent(void* w);
 extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH, gVtI;
 
 inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
@@ -125,7 +127,6 @@ struct Params { uint32_t id; bool f0, f1, f2; int index; bool f3;
 struct WindowMgr { IWindow* FindWindowByID(uint32_t id, bool recursive); };
 struct Game { int Get645d90(); int Get6447b0(); bool Is6448e0(); };
 Game* GetGame();
-void FUN_00806bf0(int);
 struct Panel {
   char pad0[0x10];
   bool m10;
@@ -387,7 +388,7 @@ void __cdecl ReloadCallback(cSPUIAssetVerbs* self, void* layout, bool reload)
         void* w5 = ((IWinParent*)self->mWinParent)->FindWindow(0x67a36c0, 1);
         AssignWin(&self->mWin5, w5);
     }
-    if (self->mWin7) SPUIHelpers_SetWindowAreaToParent(self->mWin7);
+    if (self->mWin7) SetWindowAreaToParent((UIWindowInterface*)self->mWin7);
 }
 
 // @ 0x00656b00
@@ -448,7 +449,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
   m10 = show;
   if (m1c) {
     m1c->SetFlag(1, show);
-    FUN_00806bf0(m30);
+    SetWindowAreaToParent((UIWindowInterface*)m30);
   }
   FUN_00656510(&s);
   FUN_00656770(&s);

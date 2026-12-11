@@ -7,11 +7,14 @@ extern "C" void FUN_00d773c0();
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_00bc9b00();          // 0x00bc9b00
-extern "C" void* __cdecl WatchMemoryBlock(void*); // 0x00d999d0
-extern "C" bool  __cdecl FUN_00da6270(void*, int); // 0x00da6270
 
 // ---- items of slice s00d77360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -68,8 +71,6 @@ struct Holder {
     void* m4;                // +0x04
 };
 extern "C" void* __cdecl FUN_00bc9b00();          // 0x00bc9b00
-extern "C" void* __cdecl WatchMemoryBlock(void*); // 0x00d999d0
-extern "C" bool  __cdecl FUN_00da6270(void*, int); // 0x00da6270
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d77680 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -91,7 +92,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
             ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
     }
 
-    void* watched = WatchMemoryBlock(((OrderMgrPlay*)self->mOrderMgr)->mApi.Play(0x20000, 0));
+    void* watched = WatchMemoryBlock((cStimulusContext*)(((OrderMgrPlay*)self->mOrderMgr)->mApi.Play(0x20000, 0)));
 
     void* node = ((OrderMgr*)FUN_00bc9b00())->FindNode(0x4e3feef, (void*)FUN_00d773c0, holder);
     void* ebp;
@@ -117,7 +118,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
             self->Func_c14750(1);
         return true;
     }
-    return FUN_00da6270(self, 0xb);
+    return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, 0xb);
 }
 }  // namespace SP
 

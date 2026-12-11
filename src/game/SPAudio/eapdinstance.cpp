@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }

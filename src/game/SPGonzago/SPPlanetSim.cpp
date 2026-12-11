@@ -27,6 +27,15 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
+struct Vertex3D;
+Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
+struct AssetRef;
+struct ExtCall;
+bool FUN_00eeea50(AssetRef*, ExtCall*);  // 0x00eeea50
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct cOrnamentDataA_s00ff_1290;
+cOrnamentDataA_s00ff_1290* CopyOrnamentRange(cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*);  // 0x00ff1290
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using SP::cCityData;
@@ -40,7 +49,6 @@ struct Mgr695b40 { void Add(void* p, const void* a, const wchar_t* s); };
 
 // ---- items of slice s00f27670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  sub_eece20(void*);
-extern "C" void  __cdecl FUN_00720200(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00f25ea0(void* a, void* b, void* c);
 typedef unsigned int uint;
 struct CBase {
@@ -109,7 +117,6 @@ extern "C" char g_015aefd0;
 int   FUN_00ef1990(void* a, void* b);
 int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type);
 int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type);
-bool  FUN_00eeea50(void* self, void* out);
 struct String16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 struct WStr {
   wchar_t* b; wchar_t* e; wchar_t* c;
@@ -1572,7 +1579,6 @@ struct Sim_s00ff_13c0 {                    // size 0xa8
 // ---- items of slice s00ff13c0 end
 
 // ---- items of slice s00ff1450 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EAAllocate(uint size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 struct HandleVec {                                                   // 3 pointers, 4-byte elements
     int* mpBegin_00;                                                 // +0x00
     int* mpEnd_04;                                                   // +0x04
@@ -1618,7 +1624,6 @@ struct OrnamentVector {
 // ---- items of slice s00ff1530 end
 
 // ---- items of slice s00ff1650 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EAAllocate(uint size, const char* name, int a, int b, int file, int line); // 0x00f473a0
 struct TElement {
     float mf00, mf04, mf08, mf0c;   // +0x00
     float mf10, mf14, mf18, mf1c;   // +0x10
@@ -1629,7 +1634,6 @@ struct TElement {
     int   mn28, mn2c, mn30, mn34;   // +0x28
     TElement(const TElement& other);            // 0x00ff11c0
 };
-TElement* __cdecl CopyRange(const TElement* first, const TElement* last, TElement* dest); // 0x00ff1290
 struct ElemVec {
     TElement* mpBegin;      // +0x00
     TElement* mpEnd;        // +0x04
@@ -1641,7 +1645,7 @@ struct ElemVec {
     }
     TElement* DoAllocate(uint n)
     {
-        return n ? (TElement*)EAAllocate(n * 0x38, "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        return n ? (TElement*)operator new[](n * 0x38, "EASTL", 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
     }
     void DoFree(TElement* p)
     {
@@ -1686,7 +1690,7 @@ struct OrnamentVec {
     }
     TElement_s00ff_18a0* DoAllocate(uint n)
     {
-        return n ? (TElement_s00ff_18a0*)EAAllocate(n * 0x34, "EASTL", 0, 0, (int)g_013ebb38, 0xd1) : 0;
+        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)g_013ebb38), 0xd1) : 0;
     }
     void DoFree(TElement_s00ff_18a0* p)
     {
@@ -1846,7 +1850,7 @@ void Vec18::reserve(unsigned n)
       p = (char*)operator new[](n * 0x18, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     else
       p = 0;
-    FUN_00720200(begin, end, p);
+    Obj15_20200((Vertex3D*)begin, (Vertex3D*)end, (Vertex3D*)p);
     if (begin)
       operator delete[](begin);
     unsigned count = (unsigned)((end - begin) / 0x18);
@@ -2008,7 +2012,7 @@ bool BigObj::fn28b80(WStr* out)
     out->assign(s, s + WideTextLength(s));
     return true;
   }
-  return FUN_00eeea50(this, out);
+  return FUN_00eeea50((AssetRef*)this, (ExtCall*)out);
 }
 
 // @ 0x00f28c10
@@ -2444,8 +2448,8 @@ void __thiscall Sim_s00ff_13c0::Release()
 void HandleVec::reserve(unsigned newCap)
 {
     if (newCap <= (unsigned)(mpCap_08 - mpBegin_00)) return;
-    int* p = newCap ? (int*)EAAllocate(newCap * 4, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+    int* p = newCap ? (int*)operator new[](newCap * 4, "Simulator", 0, 0,
+        (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1)
                      : 0;
     int* d = p;
     int* end = mpEnd_04;
@@ -2529,9 +2533,9 @@ void ElemVec::insert(TElement* position, const TElement& value)
     TElement* const pNewData = DoAllocate(nNewSize);
 
     const TElement* pFirst = mpBegin;
-    TElement* pNewEnd = CopyRange(pFirst, position, pNewData);
+    TElement* pNewEnd = (TElement*)CopyOrnamentRange((cOrnamentDataA_s00ff_1290*)pFirst, (cOrnamentDataA_s00ff_1290*)position, (cOrnamentDataA_s00ff_1290*)pNewData);
     ::new ((void*)pNewEnd) TElement(value);
-    pNewEnd = CopyRange(position, mpEnd, pNewEnd + 1);
+    pNewEnd = (TElement*)CopyOrnamentRange((cOrnamentDataA_s00ff_1290*)position, (cOrnamentDataA_s00ff_1290*)mpEnd, (cOrnamentDataA_s00ff_1290*)(pNewEnd + 1));
 
     DoFree(mpBegin);
     mpBegin = pNewData;

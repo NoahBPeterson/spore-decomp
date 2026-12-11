@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+void operator delete[](void*);  // 0x00f47380
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 

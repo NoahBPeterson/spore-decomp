@@ -4,6 +4,12 @@
 
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 void* GetVoiceManager();  // 0x00a67d00
 namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
 
@@ -556,7 +562,6 @@ PgClass* gpPlayClass = 0;      // 0x167555c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol* gensym(PgSymbol* out, const char* s);              // 0xa675f0
 }
 }
 }
@@ -689,14 +694,12 @@ bool  class_addanything(PgClass* c, void* fn);               // 0xa47f90
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(PgClass* c);                                    // 0xa49390
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  pd_free(void* x);                                      // 0xa493d0
 }
 }
 }
@@ -923,18 +926,18 @@ t_play* play_new(uint32_t nameHash, const char* name, void* unused3, int argc, P
     void* allocator = System_GetAllocator();
     void* voiceMgr = GetVoiceManager();
     void* instance = EA::Audio::Eapd::canvas_getcurrentinstance();
-    t_play* x = (t_play*)pd_new(gpPlayClass);
+    t_play* x = (t_play*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpPlayClass);
     if (x) {
         x->play.Ctor(voiceMgr, instance, firstSym.mHash, firstSym.mpName,
                      steal, updatePlaying, stepRule, x);
     }
     if (!x->play.Init(allocator, floatArg, gUpdateTicks)) {
-        pd_free(x);
+        EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
         return 0;
     }
     x->pDoneOutlet = outlet_new(x, gBangSymbol);
     if (!x->pDoneOutlet) {
-        pd_free(x);
+        EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
         return 0;
     }
     x->bIsDynamic = bDynamic;
@@ -975,24 +978,24 @@ bool a_play_setup()
     PgSymbol s;
     bool ok;
 
-    gPlaySymbol       = *gensym(&s, "play");
-    gStealSymbol      = *gensym(&s, "steal");
-    gBlockSymbol      = *gensym(&s, "block");
-    gSetplayingSymbol = *gensym(&s, "setplaying");
-    gSetnextSymbol    = *gensym(&s, "setnext");
-    gInorderSymbol    = *gensym(&s, "inorder");
-    gRandomSymbol     = *gensym(&s, "random");
-    gNorepeatSymbol   = *gensym(&s, "norepeat");
+    gPlaySymbol       = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "play");
+    gStealSymbol      = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "steal");
+    gBlockSymbol      = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "block");
+    gSetplayingSymbol = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "setplaying");
+    gSetnextSymbol    = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "setnext");
+    gInorderSymbol    = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "inorder");
+    gRandomSymbol     = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "random");
+    gNorepeatSymbol   = *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "norepeat");
 
     gpPlayClass = class_new(gPlaySymbol, (void*)play_new, (void*)play_free, 0xec, 0, 9, 0);
     ok = true;
     ok &= (gpPlayClass != 0);
-    ok &= class_addcreator((void*)play_new, *gensym(&s, "dplay"), 9, 0);
-    ok &= class_addmethod2(gpPlayClass, (void*)play_start, *gensym(&s, "start"), 5, 0);
-    ok &= class_addmethod3(gpPlayClass, (void*)play_startselect, *gensym(&s, "startselect"), 1, 5, 0);
-    ok &= class_addmethod0(gpPlayClass, (void*)play_stop, *gensym(&s, "stop"), 0);
-    ok &= class_addmethod1(gpPlayClass, (void*)play_pause, *gensym(&s, "pause"), 1, 0);
-    ok &= class_addmethod1(gpPlayClass, (void*)play_use, *gensym(&s, "use"), 2, 0);
+    ok &= class_addcreator((void*)play_new, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "dplay"), 9, 0);
+    ok &= class_addmethod2(gpPlayClass, (void*)play_start, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "start"), 5, 0);
+    ok &= class_addmethod3(gpPlayClass, (void*)play_startselect, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "startselect"), 1, 5, 0);
+    ok &= class_addmethod0(gpPlayClass, (void*)play_stop, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "stop"), 0);
+    ok &= class_addmethod1(gpPlayClass, (void*)play_pause, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pause"), 1, 0);
+    ok &= class_addmethod1(gpPlayClass, (void*)play_use, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "use"), 2, 0);
     ok &= class_addanything(gpPlayClass, (void*)play_anything);
     return ok;
 }

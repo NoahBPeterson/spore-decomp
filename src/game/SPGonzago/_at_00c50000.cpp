@@ -30,6 +30,8 @@ extern "C" char g_16925c8[];
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cSPUIEventLog; }
 namespace SP { ::SP::cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
 namespace EA { namespace Messaging { class Server; } }
@@ -517,7 +519,6 @@ struct MissionArchive {
 };
 extern SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x01576840
 
-void ReadInt32(IOStream* pStream, void* pDest, int nCount, int bFlag);
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cMissionStep : public IRefCounted_s00c5_a580 {
 public:
@@ -888,7 +889,7 @@ bool cMissionMultiStep::Read(void* pData)
 {
     IOStream* stream = static_cast<MissionArchive*>(pData)->GetStreamHolder()->GetStream();
     uint32_t version;
-    ReadInt32(stream, &version, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&version, 1, 0);
     SP::cVarListSerializer serializer(this, gMissionMultiStepSerializerList,
                                      SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(pData)) ? true : false;

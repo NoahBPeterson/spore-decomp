@@ -30,6 +30,7 @@ using SP::cSolarSystem;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+void operator delete[](void*);  // 0x00f47380
 void* __fastcall FUN_00998820(void*);  // 0x00998820
 void FUN_0102b620();  // 0x0102b620
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80

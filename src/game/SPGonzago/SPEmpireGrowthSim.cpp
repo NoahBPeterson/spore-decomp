@@ -31,6 +31,10 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/cEmpire.h"
 #include <math.h>
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+struct IPropertyMap;
+bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 int Func6fe00(int);  // 0x00c6fe00
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
@@ -102,7 +106,6 @@ struct IPropertyManager {
     virtual void m28();
     virtual void m2c(uint32_t a, uint32_t b, cPropertyList** out); // +0x2c
 };
-bool TryGetUIntProperty(cPropertyList* pl, uint32_t key, void* out); // 0x00410370
 namespace EA {
 namespace ArgScript {
 struct cCommandBase_s00fe_a240 {
@@ -308,7 +311,6 @@ struct NounMgr {
     int __thiscall GetPlayerEmpireOrMinus1();    // 0xb1f9d0
     TerrainSphere* __thiscall GetCurrentTerrainSphere();   // 0xf67d90
 };
-NounMgr* __cdecl NounManager();                  // 0xb3d300
 struct SimUniverse {
     int __thiscall EmpireKind(int empire);       // 0x10107b0
 };
@@ -563,7 +565,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
     int owner = item->GetAvatar();
-    int player = NounManager()->GetPlayerEmpireOrMinus1();
+    int player = ((NounMgr*)SP::NounManager())->GetPlayerEmpireOrMinus1();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
         f[4] = 0.0f;
@@ -593,7 +595,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!NounManager()->GetCurrentTerrainSphere()->Check()) go = false;
+                if (!((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;
@@ -717,8 +719,8 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
     if (stamp != mPropListModCount) {
         int mod2 = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
         mPropListModCount = pl->mDescriptionCount + mod2;
-        TryGetUIntProperty(pl, 0x429d68c, &mMinTimeMin);
-        TryGetUIntProperty(mpPropList, 0x429d69c, &mMaxTimeMin);
+        TryGetUIntProperty((IPropertyMap*)pl, 0x429d68c, (unsigned int*)&mMinTimeMin);
+        TryGetUIntProperty((IPropertyMap*)mpPropList, 0x429d69c, (unsigned int*)&mMaxTimeMin);
     }
 
     Vec* volatile stack = &mEmpireStack;   // retail keeps this pointer in a stack slot

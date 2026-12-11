@@ -3,6 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_free(EA::Audio::Eapd::t_outlet*); } } }  // 0x00a49f20
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void inlet_free(EA::Audio::Eapd::t_inlet*); } } }  // 0x00a49990
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
+namespace EA { namespace Audio { namespace Eapd { void binbuf_free(EA::Audio::Eapd::t_binbuf*); } } }  // 0x00a46c50
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
@@ -120,21 +126,18 @@ t_sysstack* s_stack = 0;        // 0x1675444  (sys_register_loader / pd_pushsym 
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  free_save_list(void* p);                                                 // 0xa49f20
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  free_gop_list(void* p);                                                  // 0xa49990
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  class_freemethod(void* o);                                               // 0xa46c50
 }
 }
 }
@@ -194,17 +197,17 @@ void pd_free(t_gobj* o)
     if (c->c_patchable) {
         void* p;
         while ((p = *(void**)((char*)o + 0x0c)) != 0) {
-            free_save_list(p);
+            EA::Audio::Eapd::outlet_free((EA::Audio::Eapd::t_outlet*)p);
             if (!*(void**)((char*)o + 0x0c))
                 break;
         }
         while ((p = *(void**)((char*)o + 0x10)) != 0) {
-            free_gop_list(p);
+            EA::Audio::Eapd::inlet_free((EA::Audio::Eapd::t_inlet*)p);
             if (!*(void**)((char*)o + 0x10))
                 break;
         }
         if (*(void**)((char*)o + 8))
-            class_freemethod(*(void**)((char*)o + 8));
+            EA::Audio::Eapd::binbuf_free((EA::Audio::Eapd::t_binbuf*)(*(void**)((char*)o + 8)));
     }
     if (c->c_size)
         EA::Audio::Eapd::freebytes(o, c->c_size);

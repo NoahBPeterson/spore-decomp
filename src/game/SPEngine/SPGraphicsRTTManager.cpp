@@ -11,6 +11,9 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+void* CopyBigRecRange2(void*, void*, void*);  // 0x0076e900
 void* CopyBigRecRangeBack(void*, void*, void*);  // 0x0076e9b0
 
 using EA::ArgScript::cArgumentSpec;
@@ -424,8 +427,6 @@ struct MsgSrv {
     virtual void v9(); virtual void v10();
     virtual void Send(void* base, int id, int val);  // +0x2c
 };
-extern "C" Cheat* FUN_0067de20();   // 0x0067de20 CheatManager
-extern "C" MsgSrv* MessageServer();
 
 struct RTTPageHolder {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -447,7 +448,6 @@ struct cRTTCheat : cCommandBase {
 
 struct FlagHolder { unsigned char IsSet() const; };
 int __cdecl RasterFormatSize(int width, int height, int format);  // 0x0076d820
-PageInfo* MoveRange76(PageInfo* first, PageInfo* last, PageInfo* out);  // 0x0076e900
 BigRec3c* __cdecl CopyBigRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e840
 void* __cdecl DestroyRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e320
 
@@ -972,7 +972,7 @@ void cRTTCheat::Execute(cArguments* args)
 // @ 0x0076ed90
 PageInfo* PageVec::erase(PageInfo* first, PageInfo* last)
 {
-    PageInfo* newEnd = MoveRange76(last, mEnd, first);
+    PageInfo* newEnd = (PageInfo*)CopyBigRecRange2(last, mEnd, first);
     destroyRange(newEnd, mEnd);
     mEnd -= last - first;
     return first;
@@ -1045,13 +1045,13 @@ bool cRTTManager::RTTCheatInit()
         AllocateNewPage(-1, w, w, 0x15, &rec);
         mTexturePages.AppendPage(&rec);
     }
-    Cheat* cheat = FUN_0067de20();
+    Cheat* cheat = (Cheat*)SP::CheatManager();
     if (cheat) {
         void* mem = operator new[](0xdc, "Graphics", 0, 0, 0, 0);
         if (mem)
             new (mem) cRTTCheat(this);
     }
-    MsgSrv* srv = MessageServer();
+    MsgSrv* srv = (MsgSrv*)SP::MessageServer();
     if (srv)
         srv->AddListener(mField04, 0x3d037f1);
     return true;

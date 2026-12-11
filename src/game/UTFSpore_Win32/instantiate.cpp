@@ -16,6 +16,14 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+void operator delete[](void*);  // 0x00f47380
+void QuickSortU32(unsigned int*, unsigned int*, int);  // 0x005100c0
+void InsertionSortSimpleU32(unsigned int*, unsigned int*);  // 0x005102d0
+void InsertionSortU32(unsigned int*, unsigned int*);  // 0x00510240
+struct Keyed;
+void InsertionSortCmp(Keyed**, Keyed**, unsigned char);  // 0x0050fa10
+struct cSPVector3;
+cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 
 typedef unsigned int uint;
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2f;
@@ -30,8 +38,6 @@ __declspec(dllimport) void __cdecl memmove(void* dst, const void* src, unsigned 
 #pragma intrinsic(memmove)
 
 void* EASTL_Allocate(void* alloc, uint bytes, uint align, uint flags);        // 0x0042dee0
-void  EASTL_allocator_deallocate(void* p);                                    // 0x00f47380
-void  ea_delete(void* p);
 void  operator delete(void* p);                                               // 0x00f47380
 void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                    const char* pFile, int line);
@@ -110,7 +116,7 @@ struct AlignedPairVector {
     {
         if (p && static_cast<const int*>(static_cast<const void*>(p))[-1]) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
     void DoInsertValue(T* position, const T& value);
@@ -283,7 +289,7 @@ inline void eastl_sp_deallocate(void* p, unsigned n)
 {
     if (static_cast<const int*>(p)[-1]) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -350,7 +356,7 @@ struct FixedPairVector {
     {
         if (p && p != mpPoolBegin) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
     void DoInsertValue(T* position, const T& value);
@@ -538,7 +544,6 @@ void __fastcall DestroySubC(void* self);                                      //
 void __fastcall VectorPushBackU32(void* vec, int unused, const unsigned& v);  // 0x00454860
 
 Vec3f* __cdecl SubV3(Vec3f* out, const Vec3f* a, const Vec3f* b);             // 0x0041db10
-Vec3f* __cdecl CrossV3(Vec3f* out, const Vec3f* a, const Vec3f* b);           // 0x0044e460
 Vec3f* __cdecl AbsV3(Vec3f* out, const Vec3f* in);                            // 0x0050a880
 int    __cdecl DominantAxis(const Vec3f* v);                                  // 0x004fddb0
 
@@ -813,7 +818,7 @@ int SkinnerMesh::ComputeTriangleTextureFacing(int face)
     Vec3f d2, d1, cross, abs;
     SubV3(&d2, p2, p0);
     SubV3(&d1, p1, p0);
-    CrossV3(&cross, &d1, &d2);
+    Cross((cSPVector3*)&cross, (cSPVector3 const*)&d1, (cSPVector3 const*)&d2);
     AbsV3(&abs, &cross);
     int idx = DominantAxis(&abs);
     float c = idx == 0 ? cross.x : (idx == 1 ? cross.y : cross.z);
@@ -892,7 +897,7 @@ struct AtlasVector : eastl::VectorBase<T, eastl::sp_vector_allocator> {
             storage = this->mpBegin;
             if (((int*)storage)[-1]) {
                 allocation = storage;
-                EASTL_allocator_deallocate(allocation);
+                operator delete[](allocation);
             }
         }
     }
@@ -959,7 +964,7 @@ template <int N> inline void ScratchPad() { unsigned int scratch[N]; }
 inline void DeleteElemConditional(void* p, int flags)
 {
     if (flags & 1)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
 }
 
 template <class In, class Out>
@@ -1013,7 +1018,7 @@ inline void DoFree8(P2* p, uint32_t n)
 {
     if (p && static_cast<const uint32_t*>(static_cast<const void*>(p))[-1]) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -1033,7 +1038,7 @@ inline void DoFree12(T12* p)
 {
     if (p && static_cast<const uint32_t*>(static_cast<const void*>(p))[-1]) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -1106,11 +1111,7 @@ struct FloatVec {
 };
 
 void QuickSort0E(int* first, int* last, int n, uint8_t cmp);                  // 0x0050f950
-void QuickSort1E(int* first, int* last, int n);                               // 0x005100c0
-void InsertionSortA(int* first, int* last, uint8_t cmp);                      // 0x0050fa10
 void InsertionSortB(int* first, int* last, uint8_t cmp);                      // 0x0050fb30
-void InsertionSortC(int* first, int* last);                                   // 0x00510240
-void InsertionSortD(int* first, int* last);                                   // 0x005102d0
 
 // ---------------------------------------------------------------------------
 // cSPUIStringConfig (0x00b26d00)
@@ -1940,7 +1941,7 @@ FloatVec& FloatVec::operator=(const FloatVec& x)
             uint32_t* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
             if (mpBegin != 0 && mpBegin[-1] != 0)
-                ea_delete(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNew;
             mpCapacity = mpBegin + n;
         } else if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {
@@ -2070,9 +2071,9 @@ void SortCmp(int* first, int* last, uint8_t cmp)
             ++i;
         QuickSort0E(first, last, i * 2 - 2, cmp);
         if (static_cast<int>((last - first) >> 2) < 0x1d) {
-            InsertionSortA(first, last, cmp);
+            InsertionSortCmp((Keyed**)first, (Keyed**)last, cmp);
         } else {
-            InsertionSortA(first, first + 0x1c, cmp);
+            InsertionSortCmp((Keyed**)first, (Keyed**)(first + 0x1c), cmp);
             InsertionSortB(first + 0x1c, last, cmp);
         }
     }
@@ -2086,12 +2087,12 @@ void SortDefault(int* first, int* last)
         int i = 0;
         for (; n != 0; ++i)
             n >>= 1;
-        QuickSort1E(first, last, i * 2 - 2);
+        QuickSortU32((unsigned int*)first, (unsigned int*)last, i * 2 - 2);
         if (static_cast<int>(last - first) > 0x1c) {
-            InsertionSortC(first, first + 0x1c);
-            InsertionSortD(first + 0x1c, last);
+            InsertionSortU32((unsigned int*)first, (unsigned int*)(first + 0x1c));
+            InsertionSortSimpleU32((unsigned int*)(first + 0x1c), (unsigned int*)last);
         } else {
-            InsertionSortC(first, last);
+            InsertionSortU32((unsigned int*)first, (unsigned int*)last);
         }
         ScratchSlots<15>();
     }

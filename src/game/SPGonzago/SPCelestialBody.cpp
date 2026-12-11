@@ -44,6 +44,8 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 extern float gVec3Zero[3];         // 0x0168b66c .. 0x0168b674
 extern float gRealOne;             // 0x01485720 (_HK_REAL_ONE)
 extern float gScenarioRotation[9]; // 0x0168bc38
@@ -192,7 +194,6 @@ float gOrbitEye_168bce8[3];      // 0x0168bce8
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 void* __cdecl FUN_00fe8780(void* out, void* a, void* b, void* c, float f); // 0x00fe8780
-void* __cdecl SP_normalized_safe(void* out, void* v);        // 0x00449c20
 void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
 struct cXform { void RotateZ(float a); };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
@@ -455,7 +456,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
 
   if (mType == kComet) {
     cSPVector3_s00bd_5ea0 up;
-    void* n = SP_normalized_safe(&up, &mPosition);
+    void* n = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&up, (rw::math::fpu::Vector3Template<float, 0> const*)&mPosition);
     Matrix3f tmp2;
     MatrixFromTwoVectors(&tmp2, gOrbitUp_156defc, n);
     frame.mBasis = tmp2;

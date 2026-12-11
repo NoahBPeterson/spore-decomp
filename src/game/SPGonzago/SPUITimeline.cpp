@@ -42,6 +42,7 @@ using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 float FUN_00cdb8b0();  // 0x00cdb8b0
 unsigned int GetGameModeHash();  // 0x00e36c80
 unsigned int GetGameModeIndex(unsigned int);  // 0x00e36f50

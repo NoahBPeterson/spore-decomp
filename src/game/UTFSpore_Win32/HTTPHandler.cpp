@@ -16,6 +16,10 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+unsigned char* StrIStr(unsigned char*, unsigned char*);  // 0x0092cc00
+namespace eastl { struct StrStub; }
+int TimeStringToSeconds(eastl::StrStub const*);  // 0x00947cd0
 namespace EA { namespace XHTML { namespace Resource { unsigned int EncodingFromName(char const*); } } }  // 0x008fd0a0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 #pragma function(memcpy)
@@ -219,13 +223,10 @@ struct ResourceRequest {
     void SetEncoding(unsigned enc, int a);   // 0x9002f0
     void SetStream(IStreamLike* s);     // 0x836480
 };
-void* __cdecl operator_new(unsigned size, const char* name, int a, int b, const char* file, int line);
-void* __cdecl operator_new(unsigned size, const char* name, int a, int b, int c, int d);
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
 {
-    return operator_new(size, name, a, b, c, d);
+    return operator new[](size, name, a, b, (char const*)c, d);
 }
-const char* __cdecl StrIStr(const char* hay, const char* needle);      // 0x92cc00
 struct IUnk {
     virtual void d0(int);
     virtual void AddRef();          // +4
@@ -252,8 +253,8 @@ struct NStrI : NStrBase {                       // fully inline
         unsigned cap = n + 1;
         char* d;
         if (cap > 1) {
-            d = (char*)operator_new(cap, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            d = (char*)operator new[](cap, "EASTL", 0, 0,
+                (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
             d = gEmptyStr;
@@ -282,8 +283,8 @@ struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
         unsigned cap = n + 1;
         char* d;
         if (cap > 1) {
-            d = (char*)operator_new(cap, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            d = (char*)operator new[](cap, "EASTL", 0, 0,
+                (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
             d = gEmptyStr;
@@ -302,7 +303,6 @@ struct NStrX : NStrBase {                       // ctor and dtor both out of lin
     NStrX(const char* p, const NStrAlloc& a);   // 0x57ed80
     ~NStrX();                                   // 0x530670
 };
-unsigned __cdecl ParseHttpDate(NStrBase* s);    // 0x947cd0
 struct CtorSprintf { char c; CtorSprintf() { c = 0; } };
 struct NStrS : NStrBase {                       // sprintf constructed
     NStrS(CtorSprintf, const char* fmt, ...);   // 0x472f50
@@ -681,11 +681,11 @@ long HttpHandler2::CalculateCacheTimeout(HeaderSet* hdrs)
     if (hdrs->FindHeader(1, &hdr, 0)) {
         do {
             ++idx;
-            if (hdr == StrIStr(hdr, "no-cache"))
+            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-cache")))
                 return 0;
-            if (hdr == StrIStr(hdr, "no-store"))
+            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-store")))
                 return 0;
-            if (hdr == StrIStr(hdr, "max-age")) {
+            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("max-age"))) {
                 const char* p = strpbrk(hdr, "123456789");
                 if (p) {
                     maxAge = strtol(p, 0, 10);
@@ -702,13 +702,13 @@ long HttpHandler2::CalculateCacheTimeout(HeaderSet* hdrs)
         unsigned t1;
         {
             NStrI s1(hdr);
-            t1 = ParseHttpDate(&s1);
+            t1 = TimeStringToSeconds((eastl::StrStub const*)&s1);
         }
         if (hdrs->FindHeader(3, &hdr, 0)) {
             unsigned t2;
             {
                 NStrD s2(hdr);
-                t2 = ParseHttpDate(&s2);
+                t2 = TimeStringToSeconds((eastl::StrStub const*)&s2);
             }
             if (t1 > t2)
                 return 0;
@@ -720,13 +720,13 @@ long HttpHandler2::CalculateCacheTimeout(HeaderSet* hdrs)
         unsigned lastMod;
         {
             NStrX s(hdr, al);
-            lastMod = ParseHttpDate(&s);
+            lastMod = TimeStringToSeconds((eastl::StrStub const*)&s);
         }
         if (hdrs->FindHeader(3, &hdr, 0)) {
             unsigned date;
             {
                 NStrX s(hdr, al);
-                date = ParseHttpDate(&s);
+                date = TimeStringToSeconds((eastl::StrStub const*)&s);
             }
             unsigned d = date - lastMod;
             return (long)((float)d * mfLMRatio);

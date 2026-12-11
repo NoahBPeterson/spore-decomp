@@ -21,6 +21,7 @@
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameInputManager; class cIApp; }
 namespace SP {
 cIApp* App();  // 0x0067dd10

@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
 void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
@@ -256,7 +258,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      pd_free(void* x);                                            // 0xa493d0
 }
 }
 }
@@ -359,7 +360,7 @@ void guiconnect_notarget(t_guiconnect* gc)
     t_glist* volatile& target = gc->gc_target;
     target = 0;
     if (hash == gEmptySymbol.s_hash)
-        pd_free(gc);
+        EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)gc);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -370,7 +371,7 @@ void guiconnect_signoff(t_guiconnect* gc)
     if (gc->gc_target == 0) {
         sys_vgui((unsigned)(size_t)gc, gc->gc_symA.s_hash, (unsigned)(size_t)gc->gc_symA.s_name);
         gc->gc_symA = gEmptySymbol;
-        pd_free(gc);
+        EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)gc);
     }
 }
 }}}  // namespace EA::Audio::Eapd

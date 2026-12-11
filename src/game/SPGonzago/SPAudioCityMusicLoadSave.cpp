@@ -103,7 +103,6 @@ public:
 };
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* operator_new(size_t nSize, const char* pName, int a);
-cMessageServer* MessageServer();
 void BeginModal(IWindow* pWindow, int a, int b);
 void ResetMusicViewer();
 void* GetSaveArea();
@@ -483,9 +482,9 @@ void cCityMusicLoadSave::Shutdown()
         pMusic->Release();
     }
 
-    cMessageServer* pServer = MessageServer();
+    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
     pServer->UnregisterHandler(this, 0x50b4709u, 0xffffd8f1);
-    pServer = MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->UnregisterHandler(this, 0x5132389u, 0xffffd8f1);
 
     ResetMusicViewer();

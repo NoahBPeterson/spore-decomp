@@ -15,6 +15,11 @@ extern "C" char g_1499800[];
 extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 
 // ---- items of slice s01033de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f09b4[];
@@ -27,12 +32,9 @@ struct Vec3 { float x, y, z; };
 #define G_STR_SIMULATOR  ((void*)g_13f09b4)
 #define G_VT_BEHAVIOUR_A ((uint32_t)g_1499810)
 #define G_VT_BEHAVIOUR_B ((uint32_t)g_1499800)
-void* operator_new(uint32_t size, void* name, int a, int b, int c, int d);   // 0x00f473a0
-void  operator_delete_array(void* p);                                        // 0x00f47380
 struct PlanetModel {
     Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* pos);            // 0x00b815a0
 };
-PlanetModel* GetPlanetModel();                                               // 0x00b3d350
 struct Iface {                                  // reference-counted interface (+0x00 vtable)
     PV(0)
     virtual void pv1();                         // +0x04  Release
@@ -158,7 +160,6 @@ struct DeathView {                              // SP::cSpaceGameBehaviorSlowDea
     uint8_t  mPad9C[0xa0 - 0x9c];
     ObjA0*   mObjA0;                            // +0xa0
 };
-Vec3* Vector3_Normalize(Vec3* out, const Vec3* in);   // 0x00436ce0
 struct Behavior {                               // large behaviour/editor subject
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
@@ -204,7 +205,7 @@ struct Behavior {                               // large behaviour/editor subjec
 // @ 0x01033de0
 void* FUN_01033de0()
 {
-    SlowDeathCore* p = (SlowDeathCore*)operator_new(0xa0, G_STR_SIMULATOR, 0, 0, 0, 0);
+    SlowDeathCore* p = (SlowDeathCore*)operator new[](0xa0, (char const*)G_STR_SIMULATOR, 0, 0, 0, 0);
     if (p != 0) {
         p->baseCtor();
         p->mVt0 = G_VT_BEHAVIOUR_A;
@@ -225,7 +226,7 @@ void* SlowDeathCore::FUN_01033e60(uint8_t del)
     mTimer.dtor();
     baseDtor();
     if ((del & 1) != 0) {
-        operator_delete_array(this);
+        operator delete[](this);
     }
     return this;
 }
@@ -241,7 +242,7 @@ bool Behavior::FUN_01033ea0(int value)
             agent->pv21();
             Loco* loco = &agent->mLoco;
             Vec3 point;
-            loco->pv14(GetPlanetModel()->DirectionToSurfacePosition(&point, loco->pv11()));
+            loco->pv14(((PlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&point, loco->pv11()));
             agent->mFlag130 = 0;
             loco->FUN_c41d60(G_STR_16DF2F8);
             loco->FUN_c41d90(G_STR_16DF2F8);
@@ -271,25 +272,25 @@ int Behavior::FUN_01033f50()
     Vec3 buf;
     switch (self->m74) {
     case 1:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 6, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 6, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 2:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 3:
         // partial: retail normalises into the 0x4c frame slot and breaks out to the code after the
         // switch (shared with mode 6's alternate path); the exact animation index is not recovered.
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 4:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 5:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 6:
         if (c->GetCurrentAnimationGUID() != 0x3cc80e8) {
-            c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 5, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+            c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 5, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
             return 0;
         }
         // partial: retail compares the cSPTimer elapsed time against 0x2711 and, while it is below,

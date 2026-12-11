@@ -10,6 +10,9 @@
 #include "EA/Audio/ResourceInstrumentBank.h"
 #include "EA/Audio/Sound.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
+struct Rec20;
+Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 typedef EA::Audio::ResponseCurve::ResponseCurveData ResponseCurveData;
 
 // ---- items of slice s009515e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -34,7 +37,6 @@ struct Rec20 { int a[5]; };
 extern void* f_00f473a0(int size, const char* name, int a, int b, const char* file, int line);
 extern void* f_011e0744(void* dst, void* src, unsigned bytes);           // DoInsertValue
 extern void* f_00951bb0(void* a, void* b, void* c);
-extern void* f_00951bf0(void* a, void* b, void* c);
 extern void  f_008f05f0(void* a, void* b, void* c, void* d);            // cdecl (plain ret)
 extern void  f_008f0640(void* a, void* b, void* c, void* d);            // cdecl (plain ret; 4th arg unused)
 extern void  f_00f96e70(void* a, void* b, void* c);                     // cdecl (plain ret)
@@ -290,7 +292,7 @@ void RcdVec::resize(unsigned n)
         return;
     }
     ResponseCurveData* first = begin + n;
-    f_00951bf0(end, end, first);
+    copy_Rec20((Rec20 const*)end, (Rec20 const*)end, (Rec20*)first);
     mpEnd -= end - first;
 }
 

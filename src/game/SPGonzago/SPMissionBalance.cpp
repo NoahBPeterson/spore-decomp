@@ -10,6 +10,7 @@
 #include "SP/cSPMission.h"
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
 using SP::cGameData;
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -249,7 +250,6 @@ struct cTerraformingManager {
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
     int32_t      GetLevel(void* pPlanet);                   // 0x00bbce40
 };
-cStarManager*          __cdecl StarManager();                           // 0x00b3d2a0
 cTerraformingManager*  __cdecl TerraformingManager();                   // 0x00b3d430
 long double __stdcall FUN_00c44d00(void* pA, void* pB);                 // 0x00c44d00
 void*  __fastcall FUN_00b8de30(void* pThis);                            // 0x00b8de30
@@ -265,7 +265,7 @@ long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
         return fResult;
     void* pObject = FUN_00b8de30(pA);
     void* pAvatar = FUN_00b1fdb0(pObject);
-    if (StarManager()->GetEmpireByID(pAvatar))
+    if (((cStarManager*)SP::StarManager())->GetEmpireByID(pAvatar))
         return -1.0f;
     if (FUN_00b8dab0(pA) != 1)
         return -1.0f;

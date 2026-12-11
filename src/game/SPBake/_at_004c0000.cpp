@@ -17,6 +17,12 @@ extern "C" char g_13f05a8[];
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
+#include "SP/Accessor.h"
+struct VertexRange;
+int LockVertexRange(unsigned int, VertexRange*);  // 0x004cdd70
+struct RasterFace;
+bool FUN_007b2380(void*, RasterFace*);  // 0x007b2380
+char** FillCharRange(char**, char*, unsigned int, char*);  // 0x004c6ae0
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 void FUN_00777c10();  // 0x00777c10
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
@@ -473,7 +479,6 @@ struct Str {
     void Init();                                // @ 0x4b5540
     void __cdecl sprintf(const char* fmt, ...); // @ 0x472fe0
 };
-void __cdecl SaveTga7b2380(const char* name, TexData* data);
 bool __cdecl Check7af8b0(ARefArg a, ARefArg b);
 inline TexData* DataOf(Tex* t) {
     if (!(t->mFlags & 1)) GetTexMgr()->Load(t);
@@ -574,7 +579,6 @@ virtual void v24();
     virtual bool Register(SkinObj* s); };
 SkinMgrA* __cdecl GetSkinMgrA();                // @ 0x401080
 SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
-PropMgr* __cdecl GetPropMgr();                  // @ 0x67de30
 struct AppProps {
     int GetIntProperty(uint32_t id);            // @ 0x6a2660
     bool GetDescription(uint32_t id);           // @ 0x6a25a0
@@ -627,7 +631,6 @@ Elem* __cdecl FUN_004c6a70(Elem* first, Elem* last, Elem* dst);   // defined at 
 int* __cdecl FUN_004c6b30(int* out, void* first, void* last, void* dst);   // defined at 0x004c6b30, called earlier in the TU
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-int* __cdecl FUN_004c6ae0(int* out, char* first, int count, char* value);  // 0x004c6ae0 (stays in the slice: not this object's)
 
 // ---- items of slice s004c6df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchange)
@@ -699,7 +702,6 @@ virtual void v24();
 virtual void v28();
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, void* out); // 0x2c
 };
-PropertyManager* GetPropertyManager();  // 0x0067DE30
 struct VecAlloc {
     uint32_t a, b;
     VecAlloc(const AllocTag& tag = AllocTag());   // 0x00429360
@@ -1083,7 +1085,6 @@ extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 void pushShaderDataNull();  // pushShaderDataNull
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
 extern "C" void      FUN_011fd820(void);                        // StateCacheEnd
-extern "C" int       FUN_004cdd70(int, void*);                  // vertex-chunk allocator
 float g_013f05ac = 0.0048828125f;                                        // 0x013f05ac part draw scale
 template <int N> inline void ScratchSlots_s004c_b340() { uint32_t s[N]; }
 struct NodeWeightAllocator {
@@ -1736,7 +1737,7 @@ bool Ed::Update5200(SkinDesc* desc)
             Skin()->m28[t28] = desc->GetAbilB(t28);
         }
         IPropPtr p4;
-        if (GetPropMgr()->GetPropList(SP::Editor::GetConfigFromModelType(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
+        if (((PropMgr*)SP::PropertyManager())->GetPropList(SP::Editor::GetConfigFromModelType(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
             uint32_t n4 = 0;
             uint32_t n24 = 0x5e68c2e;
             uint32_t* t4;
@@ -1779,14 +1780,14 @@ void Ed::Diag5980(const wchar_t* dir, const wchar_t* name)
     Get5910(base.Addr(), num.AddrI());
     Str fl;
     fl.sprintf("%ls/%ls__diffuse.tga", dir, name);
-    SaveTga7b2380(fl.mpBegin, DataOf(base.mp));
+    FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(base.mp)));
     fl.sprintf("%ls/%ls__normal.tga", dir, name);
-    SaveTga7b2380(fl.mpBegin, DataOf(num.mp));
+    FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(num.mp)));
     uint32_t y = MakeKey();
     item = GetTexMgr()->CreateTexture(0x5e097c66, y, WidthOf(DataOf(num.mp)), HeightOf(DataOf(num.mp)), 1, 8, 0x1c, 0);
     if (Check7af8b0(num, item)) {
         fl.sprintf("%ls/%ls__specular.tga", dir, name);
-        SaveTga7b2380(fl.mpBegin, DataOf(item.mp));
+        FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(item.mp)));
     }
     if (item.mp) item.Reset(0);
     ScratchSlots<3>();
@@ -1889,7 +1890,7 @@ void __fastcall FUN_004c6560(char* self, int edx, char* pos, unsigned count, cha
         int off = (int)pos - (int)oldBegin;
         void* r1 = ((void*(__cdecl*)(void*, void*, int))H_11e0744)(newData, oldBegin, off);
         char* p = (char*)r1 + off;
-        FUN_004c6ae0((int*)&p, p, (int)count, value);
+        FillCharRange((char**)((int*)&p), p, (int)count, value);
         int oldEnd = *(int*)(self + 4);
         int tail = oldEnd - (int)pos;
         void* r2 = ((void*(__cdecl*)(void*, void*, int))H_11e0744)(p + count, pos, tail);
@@ -1913,7 +1914,7 @@ void __fastcall FUN_004c6560(char* self, int edx, char* pos, unsigned count, cha
             ((void(__cdecl*)(void*, int, unsigned))H_11e073e)(pos, (int)v, count);
         } else {
             char* p3 = end;
-            FUN_004c6ae0((int*)&p3, p3, (int)(count - (unsigned)tail), &v);
+            FillCharRange((char**)((int*)&p3), p3, (int)(count - (unsigned)tail), &v);
             *(char**)(self + 4) = *(char**)(self + 4) + (count - (unsigned)tail);
             char* newEnd = *(char**)(self + 4);
             int out2;
@@ -2033,10 +2034,10 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
     int nBlocks = pResource->mBlocks.size();
     mBlockProps.resize(nBlocks);
     for (int i = 0; i < nBlocks; i++) {
-        PropertyManager* pm = GetPropertyManager();
+        PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
         void* pv = mBlockProps[i].AsPPVoidParam();
         if (!pm->GetPropertyList(blocks[i].instance, blocks[i].group, pv)) {
-            PropertyManager* pm2 = GetPropertyManager();
+            PropertyManager* pm2 = (PropertyManager*)SP::PropertyManager();
             PropRef* slot = &mBlockProps[i];
             if (slot->mp) {
                 PropertyList* old = slot->mp;
@@ -2230,7 +2231,7 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
         rec.mCount = chunk;
         rec.mPad = 0;
         rec.mpOut = 0;
-        if (FUN_004cdd70(chunk, &rec)) {
+        if (LockVertexRange(chunk, (VertexRange*)&rec)) {
             int end = idx + chunk;
             Vector3* w = rec.mpOut;
             for (int i = idx; i < end; ++i) {

@@ -16,6 +16,8 @@ extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct Ctx;
+int FUN_010a8b90(Ctx*);  // 0x010a8b90
 #if _MSC_VER >= 1400
 #include <windows.h>
 #else
@@ -1410,7 +1412,6 @@ extern "C" void f010a8cf0(void*);                            // 0x010a8cf0
 extern "C" void f010a8cb0(void*);                            // 0x010a8cb0
 extern "C" void f010a90b0(void*, void*, void*, void*);       // 0x010a90b0
 extern "C" void f010a9580(void*, void*, int, void*, void*);  // 0x010a9580
-extern "C" void f010a8b90(void*);                            // 0x010a8b90
 float g_14a23a4 = 1.1920929e-07f;                                      // 1.1920929e-07f
 static inline float M(int p, int off) { return *(float*)(p + off); }
 struct hk1Lin2AngJacobian {
@@ -3482,7 +3483,7 @@ void f010a98c0(int* p)
         case 4: {
             int loc[8];
             int i = 0;
-            f010a8b90(p);
+            FUN_010a8b90((Ctx*)p);
             do {
                 f010a9580(p, (void*)p[10], 0, (void*)(p[0xe] + 0x10), loc);
                 int* e = p + i * 3;

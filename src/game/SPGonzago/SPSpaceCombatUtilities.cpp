@@ -22,6 +22,15 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct Vec3;
+void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
+struct cSPVector3;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+struct MinimapSource;
+struct MinimapWin;
+void CreateMinimapIcon(MinimapSource*, MinimapWin*);  // 0x01042080
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 int FUN_01021240();  // 0x01021240
@@ -41,7 +50,6 @@ extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetP
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
 extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
-extern "C" void* __cdecl FUN_0102acb0(int type, void* a, void* b);  // SP::CreateUFO
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
@@ -84,7 +92,6 @@ extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetP
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
 extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
-extern "C" void* __cdecl FUN_0102acb0(int type, void* a, void* b);  // SP::CreateUFO
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
@@ -367,8 +374,6 @@ struct GameNounMgr {
     void* GetAvatar();                                      // 0x00b1fdb0
 };
 void  GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** out);  // 0x006a08b0
-void  GetPropertyAsVector3(cPropertyList* list, uint id, void* out);                    // 0x006a1110
-void  CreateMinimapIcon(void* ufo, void* param);            // 0x01042080
 struct TerrainSphere {
     float Clamp(unsigned id);   // 0x00c75c30
 };
@@ -521,7 +526,6 @@ void ResetCreatureAction(void* pCreature);
 void UpdateMissionState(void* pCreature);
 void RemoveCreatureFromGroup(void* pCreature);
 void RemoveNounFromManager(void* pManager, void* pNoun);
-void operator_delete__(void* pMemory);
 // ---- items of slice s0102be20 end
 
 // ---- items of slice s010297e0fp begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -731,7 +735,7 @@ Vec3* Vec3Holder::f()
 {
     static Vec3 v = { g_v0, g_v1, g_v2 };
     if (mPropList)
-        GetPropertyAsVector3(mPropList, 0x5f89281, &v);
+        SP::GetPropertyAsVector3((SP::cPropertyList const*)mPropList, 0x5f89281, (cSPVector3*)&v);
     return &v;
 }
 
@@ -915,7 +919,7 @@ void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3)
         }
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             IconSource* src = (IconSource*)FUN_010666a0();
-            CreateMinimapIcon(d, src->GetMinimapParam());
+            CreateMinimapIcon((MinimapSource*)d, (MinimapWin*)(src->GetMinimapParam()));
         }
     }
     return d;
@@ -1072,7 +1076,7 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
     if (ctx == 0) {
         void* key = ((Obj*)param_1)->F_26b0();
         void* sp = *(void**)((char*)param_1 + 0x84);
-        piVar2 = (int*)FUN_0102acb0(3, &sp, key);
+        piVar2 = (int*)SP_CreateUFO(3, (int*)&sp, (Vec3*)key);
         uint32_t q = (uint32_t)piVar2[0x1a3];
         if (q != 0) {
             piVar2[0x1a3] = 0;
@@ -1153,7 +1157,7 @@ void __cdecl FUN_0102b4f0(int param_1, void* param_2)
     if (param_1 > 0) {
         int i = 0;
         do {
-            void* ufo = FUN_0102acb0(0xb, DAT_0149954c, param_2);
+            void* ufo = SP_CreateUFO(0xb, (int*)DAT_0149954c, (Vec3*)param_2);
             if (ufo != 0) {
                 float pos[3];
                 float scaled[3];
@@ -1254,7 +1258,7 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
     FUN_006a12a0((void*)prop, 0x4e3eca1, &key);
     int pe = *(int*)((char*)FUN_01021300() + 0x84);
     uint32_t key2 = 0;
-    void* ufo = FUN_0102acb0(1, &pe, &key2);
+    void* ufo = SP_CreateUFO(1, (int*)&pe, (Vec3*)&key2);
     Obj* planet = (Obj*)SP::PlanetModel();
     float scaled[3];
     char buf[16];
@@ -1500,7 +1504,7 @@ void ReleaseCreaturePosse(void* pNoun)
             ReleaseRef(*p);
     }
     if (list.mpBegin != nullptr && ((uint32_t*)list.mpBegin)[-1] != 0)
-        operator_delete__(list.mpBegin);
+        operator delete[](list.mpBegin);
 }
 
 // @ 0x0102c1a0
@@ -1544,7 +1548,7 @@ void UpdatePosseMembers(void* pNest)
                 ReleaseRef(*p);
         }
         if (pBuffer != nullptr && pBuffer[-1] != 0)
-            operator_delete__(pBuffer);
+            operator delete[](pBuffer);
         ClearActionGroup(0);
     }
 }

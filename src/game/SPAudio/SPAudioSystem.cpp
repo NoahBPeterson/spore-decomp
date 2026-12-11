@@ -16,6 +16,8 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+int FUN_00921340(unsigned int);  // 0x00921340
+int FUN_00a34e90();  // 0x00a34e90
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 void SetGlobalProperty(int, float);  // 0x005ca880
 
@@ -58,7 +60,6 @@ void    __fastcall EA_CommandLine_dtor(void* self);                             
 bool    __fastcall cSystem_InitAT(void* self);                                  // 0x00a31170
 long    atol(const char*);
 char*   strchr(const char*, int);
-int     GetPrevBucketCountOnly(unsigned n);                                     // 0x00921340
 void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 // 0x0094e920
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
@@ -565,7 +566,6 @@ void FUN_00a3cea0(); // 0x00a3cea0
 void FUN_00a37680(); // 0x00a37680
 void ReleaseGroupRef(void* pGroup, int unused);         // 0x00572020
 int* __fastcall GetSoundHandle(unsigned int name);                 // 0x005727b0
-int  GetPlaybackHandle();                               // 0x00a34e90
 void Start3dSoundByName(void* pSound, int nVoice, float x, float y, float z); // 0x00571f80
 
 namespace SP {
@@ -1559,7 +1559,7 @@ void EapdSystemData::PlayOrStop(const EapdGroupParam* pGroup, bool bStart)
         return;
 
     void* pSound = (void*)(unsigned int)*GetSoundHandle(nSoundName);
-    int nVoice = GetPlaybackHandle();
+    int nVoice = FUN_00a34e90();
 
     Playing playing;
     playing.mpGroup = (void*)pGroup;
@@ -1913,7 +1913,7 @@ void* FixedHashtable::ctor(int a, int b)
     pool.mpBlockEnd = (char*)mPool + 0x140;
     pool.mNodeSize  = 0x10;
     pool.mpOwner    = &mPoolOwner;
-    int bucketCount = GetPrevBucketCountOnly(0x15);
+    int bucketCount = FUN_00921340(0x15);
     hashtableCtor(bucketCount, a, &b, &b, b, &b, &pool);
     mMaxLoadFactorBits = 0x461c4000;   // 10000.0f
     mGrowthFactorBits  = 0x40000000;   // 2.0f

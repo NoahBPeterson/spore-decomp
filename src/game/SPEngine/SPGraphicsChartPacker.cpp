@@ -7,6 +7,10 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void FUN_006de530(int, int, int, int);  // 0x006de530
+void FUN_006de4e0(int, int, int, int);  // 0x006de4e0
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 struct ClusterVec2 {
@@ -21,8 +25,6 @@ typedef unsigned short ushort;
 extern "C" long _InterlockedIncrement(volatile long*);
 extern "C" long _InterlockedDecrement(volatile long*);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void  FreeMem(void* p);                                                                           // 0xf47380
-extern "C" void* AllocMem(unsigned n, const char* name, int a, int b, const char* file, int line);           // 0xf473a0
 extern "C" void  VecPushBackSlow(void* end, const void* value);                                              // 0x6ec4a0
 struct SpanIntVec { void FUN_004746c0(unsigned n, const int& fill); };   // 0x004746c0 (this = the vector in ecx)
 extern "C" int   FindVertexElement(int mesh, int usage, int index, int type, int offset);                    // 0x71ddc0
@@ -279,8 +281,6 @@ struct ImagePacker
 };
 
 // callees this slice defines outside this object
-void SiftUpKeyGT(int arr, int top, int pos, int value);               // 0x006de4e0
-void SiftUpKeyLT(int arr, int top, int pos, int value);               // 0x006de530
 void SiftUpClusterRect(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value); // 0x006de580
 
 // @ 0x006de3a0
@@ -496,7 +496,7 @@ void AdjustHeapKeyGT_Body(int arr, int top, int size, int hole, int value, int)
         *(int*)(arr + hole * 4) = *(int*)(arr - 4 + child * 4);
         hole = child - 1;
     }
-    SiftUpKeyGT(arr, top, hole, value);
+    FUN_006de4e0(arr, top, hole, value);
 }
 
 // @ 0x006de9f0
@@ -520,7 +520,7 @@ void AdjustHeapKeyLT_Body(int arr, int top, int size, int hole, int value, int)
         *(int*)(arr + hole * 4) = *(int*)(arr - 4 + child * 4);
         hole = child - 1;
     }
-    SiftUpKeyLT(arr, top, hole, value);
+    FUN_006de530(arr, top, hole, value);
 }
 
 // @ 0x006dea60
@@ -813,7 +813,7 @@ void __stdcall DestroyRange58(Elem58* first, Elem58* last)
     for (; first < last; ++first) {
         void* p = first->mpData;
         if (p && p != first->mpInline)
-            FreeMem(p);
+            operator delete[](p);
     }
 }
 
@@ -916,14 +916,14 @@ void Elem16Vector::Elem16VecInsert(int position, uint n, Elem16* value)
             want = newCap;
         Elem16* pNew = 0;
         if (want != 0)
-            pNew = (Elem16*)AllocMem(want << 4, "Graphics", 0, 0,
+            pNew = (Elem16*)operator new[](want << 4, "Graphics", 0, 0,
                                      "eastl/allocator.h", 0xd1);
         Elem16* newEnd = CopyElem16((Elem16*)*self, (Elem16*)position, pNew);
         Elem16Fill(newEnd, newEnd + n, value);
         newEnd += n;
         CopyElem16((Elem16*)position, *(Elem16**)(self + 1), newEnd);
         if (*self && *self != *(int*)(self + 4))
-            FreeMem((void*)*self);
+            operator delete[]((void*)*self);
         *(int*)(self + 1) = (int)(pNew + size + n);
         *self = (int)pNew;
         *(int*)(self + 2) = (int)(pNew + want);

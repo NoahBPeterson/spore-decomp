@@ -9,6 +9,7 @@
 #include <string.h>
 #include <direct.h>
 #include <sys/stat.h>
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);

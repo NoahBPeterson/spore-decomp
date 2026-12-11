@@ -7,6 +7,7 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include <intrin.h>
 #include <xmmintrin.h>
+void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
 
 // ---- items of slice s009579f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -131,7 +132,6 @@ void __cdecl Fn00957c20(int a, int b)
 }
 
 extern "C" void* __cdecl FPMemCopy(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);                  // 0x00f47380
 
 // A texture entry is a tagged pointer: bit 0 picks which of the two virtuals runs before Release.
 struct PendingEntry {
@@ -189,7 +189,7 @@ char __fastcall Fn00957c40(void* self)
     }
     char result = (it != itEnd);
     if (snap.mVec.mpBegin && snap.mVec.mpBegin != snap.mVec.mpFixedBuffer)
-        EASTL_allocator_deallocate(snap.mVec.mpBegin);
+        operator delete[](snap.mVec.mpBegin);
     return result;
 }
 

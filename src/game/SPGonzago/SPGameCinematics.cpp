@@ -5,6 +5,8 @@
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cILightingManager; }
 namespace SP { ::SP::cILightingManager* LightingManager(); }  // 0x0067dd90
 namespace SP { class cIAppStateManager; }
@@ -34,7 +36,6 @@ void FUN_00ad7dc0();                          // 0x00ad7dc0
 int  FUN_00b3d350(int a, int b, int c);       // 0x00b3d350 (PlanetModel; 3-arg form kept for HandleSimulationUpdate)
 void FUN_00b8c0f0();                          // 0x00b8c0f0
 void FUN_00eb7010();                          // 0x00eb7010
-float* normalized_safe(float* out, const float* v);  // 0x00449c20 normalized_safe
 extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
 extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
@@ -272,7 +273,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int* obj = *(int**)((char*)pm + 0x24);
         float vec[3]; vec[0] = 1.0f; vec[1] = 1.0f; vec[2] = 0.0f;
         float out[3];
-        void* r = normalized_safe(out, vec);
+        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
         void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
         (void)cr;
         FUN_00fbacb0(r, 0);
@@ -297,7 +298,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int* obj = *(int**)((char*)pm + 0x24);
         float vec[3]; vec[0] = 0.0f; vec[1] = 0.5f; vec[2] = 1.0f;
         float out[3];
-        void* r = normalized_safe(out, vec);
+        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
         void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
         (void)cr;
         FUN_00fbacb0(r, 0);
@@ -310,7 +311,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int* obj = *(int**)((char*)pm + 0x24);
         float vec[3]; vec[0] = 0.0f; vec[1] = *(float*)0x13ec4b0; vec[2] = 1.0f;
         float out[3];
-        void* r = normalized_safe(out, vec);
+        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
         void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
         (void)cr;
         int u = FUN_00fbacb0(r, 0);

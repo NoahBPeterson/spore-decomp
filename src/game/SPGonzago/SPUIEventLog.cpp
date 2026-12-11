@@ -16,6 +16,14 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
+class cSPUILayout_s00dd_4b20;
+cSPUILayout_s00dd_4b20* GetEventLogItemLayout();  // 0x00dd5990
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct UIWindowInterface;
+void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
+void* FUN_007f9340(void**, void**);  // 0x007f9340
 void ShutdownLayoutStack();  // 0x00dd5950
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
@@ -140,7 +148,6 @@ AnimRaw* SPUICreateWindowAnimationTargetShadeAlphaW(AnimRaw* out, IWindow* windo
                                                     void* owner, uint32_t id);        // 0x007f8290
 void* SPUICreateWindowAnimationTargetSize(AnimRaw* out, void* window, float* pos, float* size,
                                           void* owner, uint32_t id);                 // 0x007f73e0
-void* FUN_007f9340(AnimRaw* out, void** pOut);                                         // 0x007f9340
 void FUN_007f60d0(void* out, float a, float b, float c, float d, int e);              // 0x007f60d0
 class cSPUIAnimator_s00dd_5a30 {
  public:
@@ -162,8 +169,6 @@ struct Drawable : Object {
     void SetImageIcon(int a, void* image);                       // 0x00831760 (non-virtual)
 };
 bool CompareEventStrings(const void* a, const void* b);           // 0x0087d9a0
-void Pollinator(void* child, float* rect);                       // 0x00806d10
-cSPUILayout_s00dd_5a30* create_event_layout();                              // 0x00dd5990
 struct WString {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04
@@ -228,7 +233,6 @@ struct EventNode : rbtree_node_base {
     uint32_t mKey;        // +0x10
     cFeedbackEvent* mValue;  // +0x14
 };
-rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);   // 0x00921580
 struct EventMap {
     uint32_t mCompare;            // +0x00
     rbtree_node_base mAnchor;     // +0x04
@@ -385,7 +389,6 @@ struct cFeedbackEvent_s00dd_6a70 {
     cSPUILayout_s00dd_6a70* mpLayout;            // +0x78
 };
 float SPUIHelpers_GetElapsedSeconds();   // 0x00805080
-EventNodeBase* eastl_RBTreeIncrement(EventNodeBase*);          // 0x00921580
 void           eastl_RBTreeErase(EventNodeBase*, EventNodeBase*);  // 0x00921880
 struct cSPUIEventLog_s00dd_6a70 {
     void*          mpVtbl;                // +0x00
@@ -579,7 +582,7 @@ void cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
     IWindow* win = ev->mpItemLayout->FindWindowByID(0x4000548, 1);
     void* helper;
     AnimRaw anim;
-    FUN_007f9340(&anim, &helper);
+    FUN_007f9340((void**)&anim, &helper);
     float now = SPUIHelpers::GetElapsedSeconds();
     float dur = (ev->mFlags & 1) ? 0.0f : gAlphaFadeDuration;
     uint32_t key = ((uint32_t)win << 8) ^ 0x2b7a911;
@@ -631,7 +634,7 @@ cFeedbackEvent* cSPUIEventLog::GetEventInstanceID(uint32_t typeID, uint32_t data
 {
     rbtree_node_base* end = &mEvents.mAnchor;
     for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != end;
-         it = RBTreeIncrement_00921580(it)) {
+         it = (rbtree_node_base*)RBTreeIncrement((RBNode*)it)) {
         cFeedbackEvent* ev = ((EventNode*)it)->mValue;
         if ((data3 == 0 || data3 == ev->mData3) && ev->mTypeID == typeID)
             return (cFeedbackEvent*)ev->mInstanceID;
@@ -644,7 +647,7 @@ cFeedbackEvent* cSPUIEventLog::find_in_history(cFeedbackEvent* p)
 {
     rbtree_node_base* end = &mEvents.mAnchor;
     for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != end;
-         it = RBTreeIncrement_00921580(it)) {
+         it = (rbtree_node_base*)RBTreeIncrement((RBNode*)it)) {
         cFeedbackEvent* ev = ((EventNode*)it)->mValue;
         if (ev->test(kfHistory) &&
             CompareEventStrings(&p->mEventString, &ev->mEventString))
@@ -702,7 +705,7 @@ cFeedbackEvent::cFeedbackEvent()
     mEventString.mpBegin = g_01667bac;
     mEventString.mpEnd = g_01667bac;
     mEventString.mpCapacity = g_01667bac + 1;
-    mpItemLayout = create_event_layout();
+    mpItemLayout = (cSPUILayout_s00dd_5a30*)GetEventLogItemLayout();
     mBackGroundId = 0;
     m90 = g_01477fbc;
     mFlags |= 9;
@@ -723,7 +726,7 @@ cFeedbackEvent::cFeedbackEvent()
     w->ChildrenBegin(&it);
     void* cur = w->ChildrenNext(&it);
     while (cur) {
-        Pollinator(cur, rect);
+        Pollinator((UIWindowInterface*)cur, rect);
         ((IWindow*)cur)->SetShadeColor(0);
         cur = w->ChildrenNext(&it);
     }
@@ -1083,7 +1086,7 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
     }
 
     this->mEvents.mnSize--;
-    eastl_RBTreeIncrement(node);
+    RBTreeIncrement((RBNode*)node);
     eastl_RBTreeErase(node, &this->mEvents.mAnchor);
     if (node->mValue != 0)
         ((IRefCount*)node->mValue)->Release();

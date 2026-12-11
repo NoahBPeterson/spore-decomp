@@ -13,7 +13,6 @@ extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" extern const float g_zero;           // 0x01485378
 extern "C" extern const float g_one;            // 0x01485720
@@ -50,6 +49,9 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
+void operator delete[](void*);  // 0x00f47380
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 typedef EA::Allocator::StackAllocator::Block Block;
 #pragma intrinsic(sqrt)
 
@@ -205,8 +207,6 @@ struct XHashIns
 {
     void __thiscall InsertVal(HIter* out, const void* val, u8 unique);  // 0xaf0e40
 };
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
-extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
 extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
@@ -248,7 +248,7 @@ bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out)
         RBTree* tree = (RBTree*)((char*)(LayoutHashNode*)h.a + 4);
         tree->FindBounds(&h, &key);
         Node* n = *(Node* volatile*)&h.a;
-        for (Node* last = *(Node* volatile*)&h.b; n != last; n = RBTreeInc(n))
+        for (Node* last = *(Node* volatile*)&h.b; n != last; n = (Node*)RBTreeIncrement((RBNode*)n))
         {
             if (t >= n->t0 && t <= n->t1)
             {
@@ -355,13 +355,13 @@ void __thiscall LayoutHashTable::FreeChains(LayoutHashNode** buckets, u32 count)
                 {
                     valueAllocator->ClearValue(p->val);
                     InnerNode* pn = p->next;
-                    FreeMem(p);
+                    operator delete[](p);
                     p = pn;
                 } while (p != 0);
                 i = saved.index;
                 cur = saved.node;
             }
-            FreeMem(cur);
+            operator delete[](cur);
         }
         LayoutHashNode*& slotToReset = buckets[i];
         slotToReset = 0;
@@ -489,7 +489,7 @@ void __thiscall LayoutTableManager::BuildTables()
             p++;
         }
         if (list.begin && list.begin[-1])
-            FreeMem(list.begin);
+            operator delete[](list.begin);
     }
     if (rec)
         ((void (__thiscall*)(void*))(*(void***)rec)[1])(rec);

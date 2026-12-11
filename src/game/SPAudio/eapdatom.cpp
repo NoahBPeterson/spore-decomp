@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 
 // Atom kinds stored in t_atom::mType.
 enum {
@@ -34,7 +36,6 @@ extern Sym2 gFloatSymbol;   // 0x16758c4 ("float")
 extern Sym2 gEmptySymbol;   // 0x167589c
 
 extern "C" int  __cdecl hk_snprintf(char* buf, unsigned int n, const char* fmt, ...);   // 0x0107f390 (equiv t2)
-extern "C" void __cdecl gensym(Sym2* out, const char* name);                            // 0x00a675f0 (equiv t2)
 
 // ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -97,7 +98,7 @@ Sym2* atom_gensym(Sym2* out, Atom* in)
         sprintf(buf, "%g", (double)in->f);
     else
         strcpy(buf, "???");
-    gensym(out, buf);
+    EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)out, (char const*)buf);
     return out;
 }
 
@@ -125,7 +126,7 @@ Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms)
         --n;
     }
     buf[1000] = 0;   // retail terminates the buffer at its end, not after the last write
-    gensym(out, buf);
+    EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)out, (char const*)buf);
     return out;
 }
 

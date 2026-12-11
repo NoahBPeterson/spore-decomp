@@ -13,6 +13,17 @@
 #include "SP/cSPSwatch.h"
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct Vector3_s00cc_efb0;
+struct cGameData;
+int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
+struct IV_s00b6_94a0;
+void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 void FUN_00e099d0(signed char);  // 0x00e099d0
 void FUN_00e09a50(signed char);  // 0x00e09a50
@@ -69,12 +80,9 @@ public:
     bool mbLoadingModel;            // 0x44
     bool mbAnimationsStarted;       // 0x45
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* operator_new(size_t nSize, const char* pName, int a);
-void* operator_new(size_t nSize, const char* pName, int a, int b);
 inline void* operator new(size_t nSize, const char* pName, int a, int b, int c, int d)
 {
-    return operator_new(nSize, pName, a, b, c, d);
+    return operator new[](nSize, pName, a, b, (char const*)c, d);
 }
 uint32_t GetTrailEffectId();
 struct FlakData {
@@ -94,19 +102,16 @@ Server* GetServer();                                                 // 0x883860
 int  __stdcall GetPauseGateCount(u32 gate);                          // 0x00b320d0 (ret 4)
 void __cdecl EndBanMode(int on);                                     // 0x00dd1840 (ret 4)
 void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
-void __cdecl RemoveHandler(void* h, u32 a, u32 b, u32 c, u32 d);     // 0x00571db0 (ret 0x14)
 struct TerrainCursor                                                 // the hovered terrain cursor
 {
     void SetMode(int mode);                                          // 0x00b2fba0 (ret 4)
 };
-TerrainCursor* __cdecl GetGameTerrainCursor();                       // 0x00b30d70
 struct CameraCtl                                                     // SP::cTerrainCameraController
 {
     char pad00[0x390];
     u8   mMode390;                                                   // +0x390
     void SetToggle(bool on);                                         // 0x00b0f950 (ret 4)
 };
-CameraCtl* __cdecl GetCameraCtl();                                   // 0x00b3d280
 struct TcRefObj                                                      // refcounted helper (+0x5c, +0xc0)
 {
     virtual void AddRef();                                           // +0x00
@@ -205,7 +210,6 @@ VSLOT(9);
 VSLOT(10);
     virtual char CreateCursor(u32 id, int z, SelCursor** out);    // +0x2c
 };
-IEffectsManager* EffectsManager();                                // 0x0067ddd0
 struct IPlanetModel {
     void  F_00b81630(Vec3* out, void* a);                         // 0x00b81630
     Vec3* F_00b7e3b0(Vec3* out, const Vec3* in);                  // 0x00b7e3b0
@@ -216,12 +220,9 @@ void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
 // ---- items of slice s00ccece0 end
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
 int GetRecorderState();  // 0x00435e90  GetRecorderState
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
-uint32_t FUN_00ccefb0(void*, void*);           // 0x00ccefb0  GetTribeCursorID
 void*  FUN_0067cab0();                         // 0x0067cab0
-void   FUN_00b69990(void*);                    // 0x00b69990
 void*  FUN_00ac80d0(void*, uint32_t);          // 0x00ac80d0
 unsigned char g_ccff40Gate;                    // 0x01686af0
 struct CurMgrT {
@@ -337,7 +338,7 @@ void cSPUITCCCursorStrategy::FUN_00cce940()
     if (mpHandler) {
         void* h = mpHandler;
         mpHandler = 0;
-        RemoveHandler(h, mH48, mH4c, mH50, mH54);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH48, (unsigned int const*)mH4c, mH50, mH54);
     }
     g_msgToken169b1c4 = 0;
     V3<void>(GetServer(), 0x14, 0x706bf688, 0, 0);
@@ -362,7 +363,7 @@ u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c)
 // @ 0x00ccea10
 void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 {
-    if ((GetCameraCtl() != 0 && GetCameraCtl()->mMode390 != 0) || flag) {
+    if (((CameraCtl*)SP::ActiveGameCamera() != 0 && ((CameraCtl*)SP::ActiveGameCamera())->mMode390 != 0) || flag) {
         mStop.mStart = 0;
         mStop.mStop = 0;
         mStop.mDelta = 0;
@@ -397,8 +398,8 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 u32 cSPUITCCCursorStrategy::FUN_00ccebd0(void* obj, int flag, void* arg3)
 {
     if (flag == 0)
-        GetGameTerrainCursor()->SetMode(0);
-    TerrainCursor* cur = GetGameTerrainCursor();
+        ((TerrainCursor*)SP_GetGameTerrainCursor())->SetMode(0);
+    TerrainCursor* cur = (TerrainCursor*)SP_GetGameTerrainCursor();
     void* v = obj ? V1<void*>(obj, 0xc, (void*)0x1186577) : 0;
     V2<void>(cur, 0x9c, 0, v);
     return 0;
@@ -408,7 +409,7 @@ u32 cSPUITCCCursorStrategy::FUN_00ccebd0(void* obj, int flag, void* arg3)
 void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
 {
     SelCursor* L = 0;
-    IEffectsManager* em = EffectsManager();
+    IEffectsManager* em = (IEffectsManager*)SP::EffectsManager();
     if (L)
     {
         SelCursor* old = L;
@@ -493,7 +494,7 @@ void CInput::F_ccfc20(void* arg)
     }
 
     if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
-        rt_del_array(vec.mpBegin);
+        operator delete[](vec.mpBegin);
 }
 
 // 0x00ccfcf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ccfcf0/s00ccfcf0.cpp
@@ -538,7 +539,7 @@ void FUN_00ccff40()
         di = (uint32_t)((void*(__thiscall*)(void*, uint32_t)) (*(void***)ob)[0xc / 4])(ob, 0x17f243b);
 
     uint32_t esi = 0x1002;
-    switch (FUN_00ccefb0(ob, 0)) {
+    switch (GetTribeCursorID((cGameData*)ob, 0)) {
     case 0: case 1: break;
     case 2: esi = (uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor(); break;
     case 3: case 5: esi = 0x5ecbdffd; break;
@@ -546,22 +547,22 @@ void FUN_00ccff40()
     case 6: esi = 0xf6879190; break;
     case 7: esi = 0x03a204b0; break;
     case 8: esi = 0x0600cd69; break;
-    case 9:  FUN_00b69990((void*)di); esi = 0x0525ff0f; break;
-    case 10: case 11: case 12: FUN_00b69990((void*)di); esi = 0x03570021; break;
-    case 13: FUN_00b69990((void*)di); esi = 0xf59ce677; break;
-    case 14: FUN_00b69990(FUN_00ac80d0((void*)di, 0x1e4daae)); esi = 0x8b875bdc; break;
-    case 15: FUN_00b69990(FUN_00ac80d0((void*)di, 0x1e4daae)); break;
-    case 16: FUN_00b69990((void*)di); esi = 0x8b875bdc; break;
-    case 17: FUN_00b69990((void*)di); esi = 0x03febe37; break;
-    case 18: FUN_00b69990((void*)di); esi = 0x03febe38; break;
-    case 19: FUN_00b69990((void*)di); esi = 0x063fe8d9; break;
-    case 20: FUN_00b69990((void*)di); esi = 0x063fe8d7; break;
-    case 21: FUN_00b69990((void*)di); esi = 0x063fe8d8; break;
-    case 22: FUN_00b69990((void*)di); esi = 0x063fe8d5; break;
-    case 23: FUN_00b69990((void*)di); esi = 0x063fe8d4; break;
-    case 24: FUN_00b69990((void*)di); esi = 0x063fe8d6; break;
-    case 25: FUN_00b69990((void*)di); esi = 0x03febe3b; break;
-    case 26: FUN_00b69990((void*)di); esi = 0x03febe3d; break;
+    case 9:  FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0525ff0f; break;
+    case 10: case 11: case 12: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03570021; break;
+    case 13: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xf59ce677; break;
+    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((void*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
+    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((void*)di, 0x1e4daae))); break;
+    case 16: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x8b875bdc; break;
+    case 17: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe37; break;
+    case 18: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe38; break;
+    case 19: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d9; break;
+    case 20: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d7; break;
+    case 21: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d8; break;
+    case 22: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d5; break;
+    case 23: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d4; break;
+    case 24: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d6; break;
+    case 25: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe3b; break;
+    case 26: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe3d; break;
     case 27: case 28: case 29: case 35: case 36: case 37:
         esi = 0x03febe40; break;
     case 30: esi = 0x03febe51; break;
@@ -571,14 +572,14 @@ void FUN_00ccff40()
     case 34: esi = 0x03febe3f; break;
     case 38: {
         void* o2 = ((NounOwnerT*)SP::NounManager())->GetOwner();
-        FUN_00b69990(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2));
+        FUN_00b69990((IV_s00b6_94a0*)(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2)));
         break;
     }
-    case 39: case 43: case 45: FUN_00b69990((void*)di); esi = 0x0525ff7d; break;
-    case 40: FUN_00b69990((void*)di); esi = 0x03febe33; break;
-    case 41: FUN_00b69990((void*)di); esi = 0xe382f00e; break;
-    case 42: case 44: case 46: FUN_00b69990((void*)di); break;
-    case 47: FUN_00b69990((void*)di); esi = 0x0648fbf1; break;
+    case 39: case 43: case 45: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0525ff7d; break;
+    case 40: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe33; break;
+    case 41: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xe382f00e; break;
+    case 42: case 44: case 46: FUN_00b69990((IV_s00b6_94a0*)di); break;
+    case 47: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0648fbf1; break;
     }
 
     if ((uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor() != esi)

@@ -23,6 +23,11 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
+struct UIWindowInterface;
+float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 using SP::cVarListSerializer;
@@ -51,7 +56,6 @@ void  __fastcall FUN_00929c60(char* p);
 void  __fastcall FUN_00816990(char* p);
 void  __fastcall FUN_00678f70(char* p);   // = 0x00678f70 (matched in s006783c0)
 char  __cdecl VisitWindowTreeDepthFirst(void* win, void* fn, void* ctx); // 0x00807d30
-void* __cdecl GetBoundingScreenRect(void* rect, void* win, char mode);   // 0x00808d20
 void  __cdecl FUN_00678370(void* obj, void* win);                        // 0x00678370
 unsigned char __cdecl FUN_00677f30(void* win, void* ctx);   // 0x00677f30 visitor
 unsigned char __cdecl FUN_00678000(void* win, void* ctx);   // 0x00678000 visitor
@@ -480,7 +484,6 @@ virtual void v30();
 virtual void v34();
     virtual bool ReadProp(void* pData, int nSize);             // +0x38
 };
-void      __cdecl EA_IO_ReadInt32(void* pStream, void* pValue, int nCount, int nFlags);          // 0x0093A780
 struct U32Vec {
     uint32_t* mpBegin;   // +0x00
     uint32_t* mpEnd;     // +0x04
@@ -702,10 +705,10 @@ void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
     pVec->mpEnd = pVec->mpBegin;
 
     uint32_t nCount = 0;
-    EA_IO_ReadInt32(pWriter->GetWriter()->GetStream(), &nCount, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(pWriter->GetWriter()->GetStream()), (int*)&nCount, 1, 0);
     for (uint32_t i = 0; i < nCount; ++i) {
         uint32_t nValue = 0;
-        EA_IO_ReadInt32(pWriter->GetWriter()->GetStream(), &nValue, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)(pWriter->GetWriter()->GetStream()), (int*)&nValue, 1, 0);
         pWriter->NextEntry();
 
         // eastl::lower_bound over the sorted list.
@@ -814,7 +817,7 @@ char Container::ModifyBool(Elem* elem)
             ((void (__thiscall*)(void*, void*))FUN_00ac9480)(&elem->mpRef1, &ctx.mpOut);
             if (elem->mpRef1) {
                 float r[4];
-                float* rp = (float*)GetBoundingScreenRect(r, elem->mpRef1, 0);
+                float* rp = (float*)SPUIHelpers_GetBoundingScreenRect((float*)r, (UIWindowInterface*)elem->mpRef1, 0);
                 float fx = (rp[2] + rp[0]) * 0.5f;
                 float fy = (rp[3] + rp[1]) * 0.5f;
                 elem->mX = fx; elem->mF2 = fx;

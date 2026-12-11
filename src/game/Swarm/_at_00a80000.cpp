@@ -28,6 +28,18 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+void* CopyElem38(void*, void*, void const*);  // 0x007d5590
+namespace eastl { class allocator; }
+void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace Swarm { struct cTransform; } }
+void* Ser1F0(EA::IO::IStream*, EA::Swarm::cTransform const*);  // 0x007d01f0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* ReadIntVector(void*, void*);  // 0x007d27d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 
@@ -68,21 +80,11 @@ extern RandomLCG g_sRandom;                                      // 0x016778dc
 // ---- items of slice s00a83c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IOStream;
 bool WriteUint32(IOStream* s, const void* p, uint32_t n, int endian);     // 0x0093aa70
-bool WriteUint16(IOStream* s, const void* p, uint32_t n, int endian);     // 0x0093a9d0
-bool StreamWrite(IOStream* s, const void* p, uint32_t n);                 // 0x0093a9a0
-bool ReadInt32(IOStream* s, void* p, uint32_t n, int endian);             // 0x0093a780
-bool ReadUint16(IOStream* s, void* p, uint32_t n, int endian);            // 0x0093a700
-bool ReadUint8(IOStream* s, void* p, uint32_t n);                         // 0x0093a6c0
 inline bool WriteV32(IOStream* s, uint32_t v) { return WriteUint32(s, &v, 1, 0); }
 inline bool WriteV32(IOStream* s, int v) { return WriteUint32(s, &v, 1, 0); }
 inline bool WriteF32(IOStream* s, float v) { return WriteUint32(s, &v, 1, 0); }
-inline bool WriteV16(IOStream* s, uint16_t v) { return WriteUint16(s, &v, 1, 0); }
-inline bool WriteBool(IOStream* s, bool v) { return StreamWrite(s, &v, 1); }
-void  FUN_007d01f0(IOStream* s, void* v);                      // 0x007d01f0
-void  FUN_007d0250(IOStream* s, void* v);                      // 0x007d0250
-void* EAAllocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void* EAAllocate(uint32_t size, const char* name, int a, int b,
-                 const char* file, int line);                  // same, EASTL allocator form
+inline bool WriteV16(IOStream* s, uint16_t v) { return EA::IO::WriteUint16((EA::IO::IStream*)s, (unsigned short const*)&v, 1, 0); }
+inline bool WriteBool(IOStream* s, bool v) { return EA::IO::StreamWrite((EA::IO::IStream*)s, &v, 1); }
 void  operator delete(void* p);                                // 0x00f47380
 inline void  operator delete(void*, void*) {}
 struct ResizableVec { void __thiscall resize(int n); };                 // 0xa6f010
@@ -317,7 +319,6 @@ struct ElemVec {
 };
 extern bool __cdecl WriteUint32(void* stream, const uint* v, int count, int endian);  // 0x0093aa70
 extern void __cdecl WriteElem(void* stream, const Elem* e);                            // 0x00a7f1d0
-void* __cdecl EAAllocate(unsigned size, const char* alloc, int a, int b, const char* file, int line); // 0x00f473a0
 struct SimVectorF {
     void* mpBegin;
     void* mpEnd;
@@ -368,7 +369,6 @@ struct TransOps {
     char data[0x38];
     TransOps* __thiscall Assign(const void* src);   // 0x00537dc0
 };
-extern TransOps* __cdecl MulTrans(TransOps* out, const void* a, const void* b);  // 0x007d5590
 struct RefcThing {
     TransOps* __thiscall Assign(const void* src);   // 0x00537dc0
     unsigned short flags;    // +0x00
@@ -530,7 +530,6 @@ struct cSimulatorWorld {
     virtual void Slot22();
     virtual cIRefObj* GetObjById(uint32 idLo, uint32 idHi); // +0x8c
 };
-void* EAAllocate(uint32 size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 struct RandomLCG_s00a8_5c00 { double RandomDoubleUniform(); };
 extern RandomLCG_s00a8_5c00 sRandom_Swarm;           // 0x016778dc
 extern "C" void FUN_00a85b00_s00a8_5c00(void* s, void* dst);                          // float-curve reader 2
@@ -573,7 +572,7 @@ struct cDistributeDescInit {
 };
 extern "C" char g_14580ec[];   // 0x014580ec cDistributeDescInit vtable
 static inline float* AllocFloats(int count) {
-    float* p = (float*)EAAllocate(count * 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    float* p = (float*)operator new[](count * 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     return p;
 }
 struct cDescIO {
@@ -832,7 +831,7 @@ void WriteRec(IOStream* s, void* v)
     char* p = (char*)v;
     WriteBool(s, *(bool*)p);                                   // mCmptType
     WriteV32(s, *(const uint32_t*)(p + 4));                    // mFlags (16:16)
-    FUN_007d01f0(s, p + 8);                                    // mLocalXform
+    Ser1F0((EA::IO::IStream*)s, (EA::Swarm::cTransform const*)(p + 8));                                    // mLocalXform
     WriteBool(s, *(bool*)(p + 0x40));                          // mLODBegin
     WriteBool(s, *(bool*)(p + 0x41));                          // mLODEnd
     WriteTransform(s, p + 0x44);                               // mLODScales
@@ -871,7 +870,7 @@ void* WriteDescRec(IOStream* s, void* v)
     ((StreamW*)s)->write(p + 0x0c, 8);
     WriteF32(s, *(float*)(p + 0x14));
     WriteBool(s, *(bool*)(p + 0x18));
-    FUN_007d0250(s, p + 0x1c);
+    Ser250((EA::IO::IStream*)s, (eastl::vector<float, eastl::allocator> const*)(p + 0x1c));
     ((StreamW*)s)->write(p + 0x30, 0xc);
     WriteV32(s, *(const uint32_t*)(p + 0x40));
     return WriteRecList(s, p + 0x44);
@@ -881,13 +880,13 @@ void* WriteDescRec(IOStream* s, void* v)
 void* ReadLODScales(IOStream* s, void* v)
 {
     uint32_t n;
-    ReadInt32(s, &n, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&n, 1, 0);
     ((ResizableVec*)v)->resize((int)n);                        // 0x00a6f010
     for (uint32_t i = 0; i < n; ++i) {
         char* e = *(char**)v + i * 0xc;
-        ReadInt32(s, e, 1, 0);
-        ReadInt32(s, e + 4, 1, 0);
-        ReadInt32(s, e + 8, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)e, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(e + 4), 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(e + 8), 1, 0);
     }
     return s;
 }
@@ -895,31 +894,31 @@ void* ReadLODScales(IOStream* s, void* v)
 // @ 0x00a848d0
 void ReadDescRec(IOStream* s, void* v)
 {    uint8_t b;
-    ReadUint8(s, &b, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)s, &b, 1);
     char* p = (char*)v;
     *(uint32_t*)p = b & 0xff;
-    ReadInt32(s, &v, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&v, 1, 0);
     *(uint32_t*)(p + 4) = (u32)v & 0x1ff;
     char* q = p + 8;                                           // cached base (ebx)
-    ReadUint16(s, q, 1, 0);
-    ReadInt32(s, q + 0x10, 1, 0);
+    EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)q, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(q + 0x10), 1, 0);
     ((StreamR*)s)->read(q + 0x14, 0x24);
     ((StreamR*)s)->read(q + 4, 0xc);
-    ReadUint8(s, p + 0x40, 1);
-    ReadUint8(s, p + 0x41, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)s, p + 0x40, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)s, p + 0x41, 1);
     ReadLODScales(s, p + 0x44);
-    ReadInt32(s, p + 0x58, 1, 0);
-    ReadInt32(s, p + 0x5c, 1, 0);
-    ReadInt32(s, p + 0x60, 1, 0);
-    ReadInt32(s, p + 0x64, 1, 0);
-    ReadInt32(s, p + 0x68, 1, 0);
-    ReadInt32(s, p + 0x6c, 1, 0);
-    ReadInt32(s, p + 0x70, 1, 0);
-    ReadInt32(s, p + 0x74, 1, 0);
-    ReadUint16(s, p + 0x78, 1, 0);
-    ReadUint16(s, p + 0x7a, 1, 0);
-    ReadInt32(s, p + 0x7c, 1, 0);
-    ReadInt32(s, p + 0x80, 1, 0);}
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x58), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x5c), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x60), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x64), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x68), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x6c), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x70), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x74), 1, 0);
+    EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)(p + 0x78), 1, 0);
+    EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)(p + 0x7a), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x7c), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)(p + 0x80), 1, 0);}
 
 // @ 0x00a84a80
 void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
@@ -933,7 +932,7 @@ void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
         if (want == 0) want = 1;
         u32 total = have + n;
         if (total >= want) want = total;
-        char* mem = want ? (char*)EAAllocate(want * 0x84, "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+        char* mem = want ? (char*)operator new[](want * 0x84, "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
         void* first = FUN_00a6e9a0(begin, pos, mem);
         FUN_00a6e460(begin, pos, mem);
         FUN_00a847f0(first, n, value);
@@ -1710,7 +1709,7 @@ void __thiscall SimOps::Apply(void* a2, void* a3)
         return;
     TransOps tmp;
     TransOps* dst = (TransOps*)((char*)this + 0x14);
-    TransOps* r = MulTrans(&tmp, a2, a3);
+    TransOps* r = (TransOps*)CopyElem38(&tmp, a2, a3);
     dst->Assign(r);
     if (((Fld<unsigned>(Fld<void*>(this, 0x0c), 0x08) >> 2) % 2) == 0)
         return;
@@ -1937,7 +1936,7 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
         newCap = chosen;
         Elem* newMem = 0;
         if (newCap != 0)
-            newMem = (Elem*)EAAllocate(newCap * 0x58, "EASTL", 0, 0,
+            newMem = (Elem*)operator new[](newCap * 0x58, "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         Elem* newPos = FUN_00a87380(mpBegin, pos, newMem);
         FUN_00a87240(mpBegin, pos, newMem);

@@ -17,6 +17,8 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
+struct Vector3_s0040_a9c0;
+float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
@@ -625,7 +627,6 @@ template <class T> struct VectorT {                  // eastl::vector<T> (0x14 b
 };
 struct Vector3 { float x; float y; float z; };
 extern "C" Vector3* FUN_0041db10(Vector3* out, Vector3* a, Vector3* b);  // 0x0041db10 a - b
-extern "C" float    FUN_0040ae50(Vector3* v);                            // 0x0040ae50 VectorLength
 static inline void RenderThreadYield() {
     if (g_01600778 != __readfsdword(0x18)) {
         unsigned int zero = 0;
@@ -1111,7 +1112,7 @@ int SP::cSkinObject_s004c_b340::BuildBones()
 
         Vector3 diff;
         FUN_0041db10(&diff, &e.mPosA, &e.mPosB);      // posA - posB
-        float len = FUN_0040ae50(&diff);
+        float len = VectorLength((Vector3_s0040_a9c0 const*)&diff);
         float d = len * e.mf2c;
 
         int jEnd = (int)e.mf0c + (int)e.mf10;

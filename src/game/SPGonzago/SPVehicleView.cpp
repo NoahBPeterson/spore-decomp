@@ -29,6 +29,10 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void AudioSetListener3(int, float, float, float);  // 0x009fbc50
@@ -508,7 +512,6 @@ virtual void _v6c();
 };
 }
 namespace SP {
-IModelWorld* GonzagoModelWorld();          // 0x00B3D520
 }
 namespace SP {
 struct IVisualEffect {
@@ -846,7 +849,6 @@ virtual void _v2c();
 };
 }
 namespace SP {
-cPropertyManager_s00e9_56f0* PropertyManager();                   // 0x0067DE30
 }
 namespace SP {
 struct PropertyListPtr {
@@ -1437,7 +1439,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         GetInputHost()->GetAnglesB(&angleA, &angleB, &zoom);
     if (zoom > gScaleOverrideThreshold) {
         PropertyListPtr propList;
-        cPropertyManager_s00e9_56f0* propManager = PropertyManager();
+        cPropertyManager_s00e9_56f0* propManager = (cPropertyManager_s00e9_56f0*)SP::PropertyManager();
         propList.reset();
         Property* prop;
         if (propManager->GetPropertyList(0xb6a5c63d, propList.p) && propList.p &&
@@ -1710,7 +1712,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         if (clamped > maxSpeed) clamped = maxSpeed;
         animSpeed = (maxSpeed - minFraction * maxSpeed) * (clamped / maxSpeed) + minFraction * maxSpeed;
     }
-    mAnimator.Update(deltaTime, animSpeed, maxSpeed, GonzagoModelWorld(), GetViewModel());
+    mAnimator.Update(deltaTime, animSpeed, maxSpeed, (IModelWorld*)SP::GonzagoModelWorld(), GetViewModel());
 
     // effects attached to the vehicle's attached objects
     tAttachedEffects* attached = vehicle->GetAttachedEffects();
@@ -1721,13 +1723,13 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             if (!entry.mbActive) {
                 uint32_t effectID = entry.mEffectID;
                 entry.mbActive = true;
-                mAnimator.AttachEffect(GonzagoModelWorld(), GetViewModel(), effectID);
+                mAnimator.AttachEffect((IModelWorld*)SP::GonzagoModelWorld(), GetViewModel(), effectID);
             }
         } else if (entry.mbActive) {
             entry.mbActive = false;
             uint32_t effectID = entry.mEffectID;
             cModel* viewModel = GetViewModel();
-            IModelWorld* world = GonzagoModelWorld();
+            IModelWorld* world = (IModelWorld*)SP::GonzagoModelWorld();
             if (world && viewModel && ((viewModel->mFlags >> 14) & 1))
                 world->StopEffectGroup(viewModel, gModelWorldEffectGroup, 1, 0.0f, effectID);
         }

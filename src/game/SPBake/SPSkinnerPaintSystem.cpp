@@ -44,6 +44,11 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+struct cSPVector3;
+cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
+namespace SP { class cTextureInstance; }
+void ExtractGreenChannelTexture(SP::cTextureInstance**);  // 0x0051a6a0
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 // retail's by-value cMeshPosition copy calls the out-of-line cSPVector2 copy (0x0051fb60) for mUV
@@ -576,7 +581,6 @@ void UIntVector_ResizeFill(void* vec, uint32_t n, const uint32_t& val);      // 
 void UIntVector_Resize(void* vec, uint32_t n);                               // 0x004cd3c0
 void UIntVector_Erase(void* vec, uint32_t* first, uint32_t* last);           // 0x004769b0
 void TextureCache_Erase(void* cache, void* first, void* last);               // 0x00507230
-void CopyEditorAOCacheSlot(void* slot);                                      // 0x0051a6a0
 bool PaintList_IsEmpty(nSPSkinner::cPaintList* list);                        // 0x00526430
 bool JobIsActive(SP::cJob* job) { return ((1 << (int)job->GetStatus()) & 0x3c) != 0; }
 bool Variant_GetBool(EA::Variant* v);                                        // 0x0041e920
@@ -950,7 +954,6 @@ unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node)
 // @ 0x00520140
 static __forceinline float Add3_00520140(float a, float b, float c) { return (a + b) + c; }
 Vec3F* Vec3CrossOut(Vec3F* out, const Vec3F& a, const Vec3F& b);             // 0x0044e460
-Vec3F* Vec3NormalizeOut(Vec3F* out, const Vec3F* v);                         // 0x00436ce0
 
 void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir, Vec3F& outSide)
 {
@@ -965,7 +968,7 @@ void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir,
             Vec3F cross;
             {
                 Vec3F nrm;
-                outDir = *Vec3NormalizeOut(&nrm, Vec3CrossOut(&cross, vec, normal));
+                outDir = *Vector3_Normalize((cSPVector3*)&nrm, (cSPVector3 const*)(Vec3CrossOut(&cross, vec, normal)));
             }
         }
     } else {
@@ -976,8 +979,6 @@ void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir,
 
 Vec3F* Vec3AbsPtr(Vec3F* out, const Vec3F* in);                          // 0x0050a880
 int    Vec3MaxAxisPtr(const Vec3F* v);                                   // 0x004fddb0
-Vec3F* Vec3CrossPtr(Vec3F* out, const Vec3F* a, const Vec3F* b);         // 0x0044e460
-Vec3F* Vec3NormalizePtr(Vec3F* out, const Vec3F* v);                     // 0x00436ce0
 
 // @ 0x00520220
 void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB)
@@ -996,8 +997,8 @@ void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB)
             ScratchSlots<17>();
         }
     }
-    *outA = *Vec3NormalizePtr(&t5, Vec3CrossPtr(&t3, &axis, normal));
-    *outB = *Vec3NormalizePtr(&t4, Vec3CrossPtr(&t1, normal, outA));
+    *outA = *Vector3_Normalize((cSPVector3*)&t5, (cSPVector3 const*)(Cross((cSPVector3*)&t3, (cSPVector3 const*)&axis, (cSPVector3 const*)normal)));
+    *outB = *Vector3_Normalize((cSPVector3*)&t4, (cSPVector3 const*)(Cross((cSPVector3*)&t1, (cSPVector3 const*)normal, (cSPVector3 const*)outA)));
 }
 
 // @ 0x005218e0
@@ -1067,7 +1068,7 @@ static __forceinline void ResetAndCopyAOCache_19d0(EA::AutoRefCount<SP::cTexture
         cache.mpObject = 0;
         old->Release();
     }
-    CopyEditorAOCacheSlot(&cache);
+    ExtractGreenChannelTexture((SP::cTextureInstance**)&cache);
 }
 
 // @ 0x005219d0

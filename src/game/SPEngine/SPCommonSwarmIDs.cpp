@@ -6,6 +6,8 @@
 #include "SP/cPlanetModel.h"
 #include <math.h>
 #include "eastl/map.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
 using eastl::rbtree_node_base;
 
 // ---- items of slice s00ebdc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -85,12 +87,10 @@ virtual void v8();
 virtual void v9();
     virtual const Vec3* GetDirection(Vec3* out, const Vec3* pos);            // +0x28
 };
-EffectsManager* GetEffectsManager();     // 0x0067ddd0
 struct PlanetModel {
     Quat* BuildSurfaceOrientation(Quat* out, const Vec3* pos);  // 0x00b7f190 (stdcall)
     const Vec3* SnapToSurface(Vec3* out, const Vec3* in);        // 0x00b81630 (stdcall)
 };
-PlanetModel* GetPlanetModel();           // 0x00b3d350
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);   // 0x0059c190 (cdecl)
 struct Timer {                           // cSPTimer / cGonzagoTimer, 0x20 bytes
     uint32_t pad[8];
@@ -261,7 +261,7 @@ void Effects::Tick(float dt)
                 n.y = (dy * inv) * k;
                 n.z = (dz * inv) * k;
             } else if (d->useLibrary) {
-                EffectLibrary* lib = GetEffectsManager()->GetLibrary(0x354a47b, 0);
+                EffectLibrary* lib = ((EffectsManager*)SP::EffectsManager())->GetLibrary(0x354a47b, 0);
                 Vec3 tmp;
                 const Vec3* q = lib->GetDirection(&tmp, &e->pos);
                 n.x = q->x * 50.0f;
@@ -313,7 +313,7 @@ void Effects::Tick(float dt)
             e->vel = n;
         } else if ((unsigned)(d->type - 2) < 2) {
             Vec3 tmp;
-            const Vec3* s = GetPlanetModel()->SnapToSurface(&tmp, &e->pos);
+            const Vec3* s = ((PlanetModel*)SP::PlanetModel())->SnapToSurface(&tmp, &e->pos);
             e->pos.x = s->x;
             e->pos.y = s->y;
             e->pos.z = s->z;
@@ -331,7 +331,7 @@ void Effects::Tick(float dt)
         xf.mfScale = d->scale;
         xf.mnCount = 2;
         Quat qtmp;
-        Quat* q = GetPlanetModel()->BuildSurfaceOrientation(&qtmp, &e->pos);
+        Quat* q = ((PlanetModel*)SP::PlanetModel())->BuildSurfaceOrientation(&qtmp, &e->pos);
         Matrix3 mtmp;
         xf.mRotation = *Matrix3FromQuaternion(&mtmp, q);
         xf.mnFlags |= 2;

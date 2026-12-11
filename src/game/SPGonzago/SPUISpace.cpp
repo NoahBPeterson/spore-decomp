@@ -54,6 +54,7 @@ using EA::UTFWinControls::IWinText;
 #include "SP/Accessor.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 unsigned int TerraDistClass(float, float);  // 0x00fc2080
 void NoOp();  // 0x00c2e4e0

@@ -13,6 +13,7 @@
 #include "cSPVector3.h"
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void FUN_00956a30();  // 0x00956a30

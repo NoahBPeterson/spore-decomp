@@ -15,6 +15,24 @@ extern "C" char g_1601760[];
 #include "SP/cSPTimer.h"
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { class cSPCreatureBase_s00d6_61a0; }
+namespace SP { class cTribeFightSlotInfo; }
+namespace SP { void ComputeFightSlot(SP::cTribeFightSlotInfo*, SP::cSPCreatureBase_s00d6_61a0*, float); }  // 0x00d66250
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetStimulusCreature(cStimulusContext*);  // 0x00d99a10
+namespace SP { struct SlotBody; }
+namespace SP { SP::SlotBody* GetFightSlotBody(unsigned int); }  // 0x00d66320
+struct cEmpire;
+int __fastcall cEmpireFUN_00c30c60(cEmpire*);  // 0x00c30c60
+struct CCreature;
+unsigned char __fastcall FUN_00c13c60(CCreature*, void*, int*, unsigned char, unsigned char);  // 0x00c13c60
+namespace SP { class cPropertyList; }
+bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350
 void FUN_00d65500(int);  // 0x00d65500
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
@@ -59,7 +77,6 @@ typedef int (__thiscall* FnI)(void*);
 typedef int (__thiscall* FnIi)(void*, int);
 void   FUN_00d99e20(int a, int b);                     // 0x00d99e20
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
-char   __fastcall FUN_00c13c60(void* pCreature, int nEdx, int a, int b, int c);   // 0x00c13c60
 int    __fastcall FUN_00c0f8f0(void* pCreature, int nEdx, int nCombatant);          // 0x00c0f8f0
 struct OrderQueueEx {
   uint32_t mPad00[3];
@@ -68,8 +85,6 @@ struct OrderQueueEx {
 };
 static const float g_1486110 = 5.0f;                                                    // 0x01486110
 char   __fastcall FUN_00c0c0e0(void* pCreature);       // 0x00c0c0e0
-void*  SP_PlanetModel();                               // 0xb3d350
-int    __fastcall FUN_00c30c60(void* x);               // 0x00c30c60
 CreatureStrategy* __stdcall CreatureStrategy_Instance(uint32_t id, StrategyCtx* ctx); // 0xd38840
 // ---- items of slice s00d65250 end
 
@@ -457,14 +472,12 @@ static void CopySlotBody(SlotBody* dst, const SlotBody* src)
 // ---- items of slice s00d67140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00d661a0(void* first, void* last, void* dest);
 extern "C" void* FUN_00d66210(void* first, void* last, void* destEnd);
-extern "C" void  FUN_00d66250(void* out, void* obj, float value);
 extern "C" void* FUN_00bc9b00();
 struct cOrderMgr_s00d6_7700 {
     void* FindNode(int key, void* fn, void* pair);                // 0x00bca620
     void* Insert(int key, uint32_t a, uint32_t b, const char* name);   // 0x00bcb0b0
 };
 extern "C" int   FUN_00d99470(void* p);
-extern "C" void* FUN_00d99a10(void* p);
 extern "C" int __fastcall FUN_008e7f80(void* self);
 extern "C" void* SP_GetAnimalFromStimulus(void* s);
 extern "C" void* SP_GetCreatureFromStimulus(void* s);
@@ -712,7 +725,6 @@ struct FnSprint     { void __thiscall f(int a); };
 struct FnInterrupt  { int __thiscall f(int id, int a, int b); };
 struct FnPlay2      { void* __thiscall f(int a, int b); };
 struct FnSetStealth2{ void __thiscall f(int a, int b); };
-SlotPayload* FUN_00d66320(U32 slot);
 SlotPayload* FUN_00d67660();
 void __cdecl FUN_00d67300(Creature* c, int a2, int a3, int a4, int a5, FightAction* fa);
 void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightAction* fa);
@@ -1120,7 +1132,6 @@ namespace SP {
 struct PlanetModelT { Vec3 ProjectToSurface(const Vec3* p); };       // 0xb81630
 }
 namespace SP {
-PlanetModelT* PlanetModel();                           // 0xb3d350
 }
 namespace SP {
 struct RandomLinearCongruential { double RandomDoubleUniform(); };
@@ -1191,7 +1202,6 @@ namespace SP {
 void*      FUN_00ae6740(TargetQuery* q);
 }
 namespace SP {
-void*      FUN_00d99a10(IdleRes* idle);
 }
 namespace SP {
 float      FUN_00d38a30(int which, cSPCreatureBase_s00d6_7d30* c);
@@ -1469,7 +1479,6 @@ namespace SP {
 void*    FUN_00d998d0(IdleRes_s00d6_97a0* idle, int hash);
 }
 namespace SP {
-bool     FUN_00da6270(cSPCreatureBase_s00d6_97a0* c, int id);
 }
 namespace SP {
 float    FUN_00d38a30(int which, cSPCreatureBase_s00d6_97a0* c);
@@ -1493,7 +1502,6 @@ namespace SP {
 TribeStrategy* Instance();                             // cTribeModeStrategy::Instance
 }
 namespace SP {
-bool     FUN_0064f350(int p, uint32_t hash, int z);
 }
 namespace SP {
 }
@@ -1566,7 +1574,7 @@ long double FUN_00d65530(float base, char doubled)
 
 // @ 0x00d65580
 int FUN_00d65580(int param1, int param2, int param3)
-{  ((PlanetModel_s00d6_5250*)SP_PlanetModel())->DirectionToSurfacePosition(param1, param3);
+{  ((PlanetModel_s00d6_5250*)SP::PlanetModel())->DirectionToSurfacePosition(param1, param3);
 
   GameObject* go = (GameObject*)param2;
   if (go->mFlagF90 != 0) {
@@ -1603,7 +1611,7 @@ int FUN_00d655d0(int* self, void* target, uint32_t arg3, uint32_t arg4)
     return found;
   }
 
-  void* avatar = (void*)FUN_00c30c60(SP::NounManager());
+  void* avatar = (void*)cEmpireFUN_00c30c60((cEmpire*)(SP::NounManager()));
   void* rec = FUN_00d99500((uint32_t)avatar);
   if (rec != 0) {
     void** vt = *(void***)((uint8_t*)rec + 0xc0);
@@ -1687,7 +1695,7 @@ uint32_t FUN_00d65fe0(int self, uint32_t arg2, int* actor, float lo, float hi)
   void* creature = (void*)arg2;
   char ok = FUN_00c0c0e0(creature);
   if (ok != 0 && data != 0) {
-    if (FUN_00c13c60(creature, 0, data, 0, 1) != 0) {
+    if (FUN_00c13c60((CCreature*)creature, 0, (int*)data, 0, 1) != 0) {
       int picked = FUN_00c0f8f0(creature, 0, data);
       if (picked < 0) {
         float mid = *(float*)(self + 0x1c);
@@ -2431,7 +2439,7 @@ void FindGroup(Creature* creature)
 
     float f = creature->mSubSys.q29();
     void* r = ((VT*)objA)->q02();
-    FUN_00d66250(slot, r, f);
+    SP::ComputeFightSlot((SP::cTribeFightSlotInfo*)slot, (SP::cSPCreatureBase_s00d6_61a0*)r, f);
 
     ((FnBCB480*)creature->mpB4C)->f(group, creature, 0, 0);
 }
@@ -2450,7 +2458,7 @@ int FightAction::FUN_00d678d0(U8 param)
 
     U32 v = this->mField2C;
     if (v < group->mField10 && group->mByte1A8 != 0) {
-        SlotPayload* sp = FUN_00d66320(group->mSlot1A4);
+        SlotPayload* sp = (SlotPayload*)SP::GetFightSlotBody(group->mSlot1A4);
         param = (U8)(param | (sp->mNounID < (1u << (v - 1))));
     }
 
@@ -2516,7 +2524,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
                     haveFound = 1;
                 }
             } else {
-                void* y = FUN_00d99a10(played);
+                void* y = GetStimulusCreature((cStimulusContext*)played);
                 if (y != 0 && FUN_008e7f80(y) != 2) {
                     combatant = y;
                     foundCreature = SP_GetCreatureFromStimulus(y);
@@ -2768,7 +2776,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     if (group) {
         IdleRes* idle = self->mpBehav->mStim.PlayIdleAnimation(0x400, 0);
         if (idle) {
-            TargetObj_s00d6_7d30* o = (TargetObj_s00d6_7d30*)FUN_00d998f0(FUN_00d99a10(idle));
+            TargetObj_s00d6_7d30* o = (TargetObj_s00d6_7d30*)FUN_00d998f0(GetStimulusCreature((cStimulusContext*)idle));
             if (o && o == group->mMembers[group->mLeaderIdx].mpCreature->GetTargetObj())
                 group->mLeaderPos = *o->GetOwner()->GetPosition();
         }
@@ -2780,7 +2788,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
             bool targeted = false;
             IdleRes* idle = self->mpBehav->mStim.PlayIdleAnimation(0x400, 0);
             if (idle) {
-                int o = FUN_00d998f0(FUN_00d99a10(idle));
+                int o = FUN_00d998f0(GetStimulusCreature((cStimulusContext*)idle));
                 if (o) {
                     self->SetTarget((void*)o, 0, 0);
                     targeted = true;
@@ -2849,7 +2857,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     }
 
     Spatial* owner = targetOwner;
-    Vec3 targetPos = PlanetModel()->ProjectToSurface(owner->GetPosition());
+    Vec3 targetPos = ((PlanetModelT*)SP::PlanetModel())->ProjectToSurface(owner->GetPosition());
     Loco_s00d6_7d30* loco = &self->mLoco;
     float radii = owner->GetRadius();
     radii = loco->GetRadius() + radii;
@@ -3064,7 +3072,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
 
     if (!targetObj) {
         if (st->mNoRetarget) return false;
-        return FUN_00da6270(self, st->mId);
+        return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
     }
 
     Obj* myObj = targetObj->GetOwner();
@@ -3078,7 +3086,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
         void* r = FUN_00d998d0(idle, 0x4f396a66);
         if (r && (int)r == citizen->GetTribe()) {
             ((BehStim_s00d6_97a0*)((char*)self->mBehav + 8))->ClearAll(0, 0x400000);
-            return FUN_00da6270(self, st->mId);
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
         }
     } else if (idle != 0) {
         checkCitizen = false;
@@ -3089,7 +3097,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     if (st->mAnim) {
         if (!self->AnimationFinished(st->mAnim)) return true;
         if (st->mNoRetarget) return false;
-        return FUN_00da6270(self, st->mId);
+        return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
     }
 
     if (!self->FUN_00c26c90(0x6000e, 1)) return true;
@@ -3156,7 +3164,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     st->mRef.Assign(FUN_00d998f0(st->mRef.mp));
 
     if (st->mRef.mp == 0) {
-        if (mode == 9) return FUN_00da6270(self, st->mId);
+        if (mode == 9) return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
         if (self->mActiveTarget == -1 && (st->mTimer2 <= 0.0f || !inRange)) {
             st->mTimer2 = RandomInRange(DAT_01581254) + 1.0f;
             if (!st->mNoRetarget) {
@@ -3180,7 +3188,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
 
     if (st->mB24) {
         if (0.0f <= st->mTimer0) return true;
-        return FUN_00da6270(self, st->mId);
+        return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
     }
 
     if (self->mLoco.IsMovingFast()) {
@@ -3287,7 +3295,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 float x3 = rngOuter * 0.98f + sum;
                 float y = (dist + rngInner) + sum;
                 approach = MinRef(x3, y);
-                canMelee = FUN_0064f350(tobj->m130, 0xffa5839d, 0);
+                canMelee = ParseHelper((SP::cPropertyList*)tobj->m130, 0xffa5839d, 0);
             }
             if (mode == 3) {
                 Obj* t = *(Obj**)((char*)FUN_00c9cec0(3) + 0x24);

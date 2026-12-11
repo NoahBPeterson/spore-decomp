@@ -10,6 +10,9 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 
@@ -17,7 +20,6 @@ void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
-extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
 
@@ -37,7 +39,6 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
-extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
@@ -262,7 +263,7 @@ char __cdecl FUN_00d6cd00(void* c, int p2, int p3, int p4, int p5, void* state, 
         void* stim = cr->mpBehaviorTree->mStimuli.Play(8, 0);
         if (stim == 0)
             return 0;
-        Creature* animal = (Creature*)FUN_00d99980(stim);
+        Creature* animal = (Creature*)GetAnimalFromStimulus((cStimulusContext*)stim);
         if (animal != 0 && animal->mpBehaviorTree->mKey == 0x2d852f0) {
             st->mMode = 1;
             ((VFn_viii)VSLOT(c, 0x84))(c, (int)animal + 0x5a8, 1, 0);

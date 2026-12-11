@@ -13,6 +13,8 @@
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
 #include "SP/EditorBaseHelpers.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
@@ -131,7 +133,6 @@ typedef unsigned short u16;
 void* __cdecl GetSingletonPtr();          // 0xa67c60 EA::Audio::Eapd::ISystem::GetSingletonPtr
 char* __cdecl FUN_00a37ae0();             // 0xa37ae0
 void* __cdecl FUN_005727e0();             // 0x5727e0
-void* __cdecl RBTreeIncrement(void* n);   // 0x921580
 void* __cdecl SPGetSystem_s00a3_7dd0();              // 0xa421f0 SP::Audio::SPGetSystem
 void* __cdecl GetSystemAT_s00a3_7dd0();              // 0xa206f0 EA::Audio::GetSystemAT
 struct EAPDLoad { bool Load(); };                          // 0xa37cc0 cEmitterEAPD::Load
@@ -372,14 +373,14 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                     val = (*p == 0) ? 0.0f : f_01485720;
                 } else {
                     if (d - 0xc != 0) {
-                        it = RBTreeIncrement(it);
+                        it = RBTreeIncrement((RBNode*)it);
                         if (it == &g_01553330) break;
                         continue;
                     }
                     val = *(float*)FUN_005727e0();
                 }
                 ((void(__thiscall*)(void*, void*, float))VFN(ebx4, 0xc))(ebx4, pv, val);
-                it = RBTreeIncrement(it);
+                it = RBTreeIncrement((RBNode*)it);
                 if (it == &g_01553330) break;
             }
         }

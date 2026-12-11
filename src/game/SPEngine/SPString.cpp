@@ -15,6 +15,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::UTFWin::IWindow;
 
 // ---- items of slice s00637f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -33,7 +34,6 @@ struct WStr {
     void erase(int pos, int n);                                         // 0x004228E0
     int size() const { return (int)(mpEnd - mpBegin); }
 };
-void EASTL_deallocate(void* p);                                         // 0x00F47380
 namespace SPUIHelpers {
 void AutoSizeWindowForText(IWindow* w, bool a, bool b);                 // 0x00806E40
 }
@@ -212,7 +212,7 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     wa->SetPhysicalArea(sa);
     EA::RectT<float> sb = {rb2.mLeft - shift, rb2.mTop, (rb2.mRight - rb2.mLeft) + (rb2.mLeft - shift), (rb2.mBottom - rb2.mTop) + rb2.mTop};
     wb->SetPhysicalArea(sb);
-    if (((text.mpCapacity - text.mpBegin) & ~1) > 2 && text.mpBegin) EASTL_deallocate(text.mpBegin);
+    if (((text.mpCapacity - text.mpBegin) & ~1) > 2 && text.mpBegin) operator delete[](text.mpBegin);
     (void)marker; (void)before;
 }
 

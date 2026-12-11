@@ -4,6 +4,11 @@
 
 #include "game/types.h"
 #include <math.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct tItem;
+tItem* CopyForwardItems(tItem*, tItem*, tItem*);  // 0x00a3f4d0
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 extern "C" __declspec(dllimport) long   __cdecl _wtol(const wchar_t* s);            // 0x013cc4ec
@@ -87,16 +92,13 @@ void* __cdecl ConvertToString8(void* out, const void* s);                       
 void* __cdecl ConvertToString16Impl(void* out, const char* s, unsigned int n);     // 0x0093c5a0
 }  // namespace EA
 
-int*  __cdecl CopyInt3Range(int* a, int* b, int* c);                               // 0x00a11310
 void  __fastcall String8TrimLeft(int* self, int);                                  // 0x0061eba0 (thiscall: ecx = string)
 void  __fastcall String8TrimRight(int* self, int);                                 // 0x0061ec30 (thiscall: ecx = string)
 int*  __fastcall String8Prefix(int* self, int, int* out, int n);                   // 0x00608310 (thiscall: string::left(out, n))
 void  __fastcall eastl_string_assign(int* self, int, char* a, char* b);            // 0x00454cb0 (thiscall: self.assign(a, b))
 int*  __fastcall eastl_string_substr(int* self, int, char** out, int pos, int len); // 0x006082a0 (thiscall: string::substr(out, pos, len))
 void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);                // 0x011e0744
-void* __cdecl EAAllocate(uint32_t n, const char* tag, int a, int b, int file, int line); // 0x00f473a0
 void* __cdecl UninitCopyPixieSlots(void* first, void* last, void* dst);            // 0x00a3e040
-uint32_t* __cdecl CopyTItems(uint32_t* first, uint32_t* last, uint32_t* dst);      // 0x00a3f4d0
 int   __stdcall GetToken(int* str, int* out);                                        // 0x00a3d920
 int   __cdecl DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int acc); // 0x00a3d8a0
 void  __stdcall DestroyPixieSlotRange(unsigned* first, unsigned* last);            // 0x00a3da70
@@ -389,13 +391,13 @@ void TrackVec::DoInsertValue(int* pos, int* value)
         if (n == 0) nd = 0;
         else nd = static_cast<int*>(::operator new(n * 0xc, "EASTL", 0, 0, kEastlFile, 0xd1));
     }
-    int* r = CopyInt3Range(mpBegin, pos, nd);
+    int* r = (int*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)mpBegin, (rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig*)nd);
     if (r) {
         r[0] = value[0];
         r[1] = value[1];
         r[2] = value[2];
     }
-    int* ni = CopyInt3Range(pos, mpEnd, r + 3);
+    int* ni = (int*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig const*)mpEnd, (rw::audio::core::PlugInConfig*)(r + 3));
     if (mpBegin != 0 && mpBegin[-1] != 0)
         operator delete[](mpBegin);
     mpBegin = nd;
@@ -525,18 +527,18 @@ VecTItem* VecTItem::AssignItems(const VecTItem* x)
         return this;
     }
     if (n <= static_cast<unsigned>(mpEnd - mpBegin)) {
-        tItem* pNewEnd = reinterpret_cast<tItem*>(CopyTItems(
-            reinterpret_cast<uint32_t*>(x->mpBegin),
-            reinterpret_cast<uint32_t*>(x->mpEnd),
-            reinterpret_cast<uint32_t*>(mpBegin)));
+        tItem* pNewEnd = reinterpret_cast<tItem*>(CopyForwardItems(
+            (tItem*)(reinterpret_cast<uint32_t*>(x->mpBegin)),
+            (tItem*)(reinterpret_cast<uint32_t*>(x->mpEnd)),
+            (tItem*)(reinterpret_cast<uint32_t*>(mpBegin))));
         DestroyItems(pNewEnd, mpEnd);
         mpEnd = mpBegin + n;
         return this;
     }
     tItem* position = x->mpBegin + (mpEnd - mpBegin);
-    CopyTItems(reinterpret_cast<uint32_t*>(x->mpBegin),
-               reinterpret_cast<uint32_t*>(position),
-               reinterpret_cast<uint32_t*>(mpBegin));
+    CopyForwardItems((tItem*)(reinterpret_cast<uint32_t*>(x->mpBegin)),
+               (tItem*)(reinterpret_cast<uint32_t*>(position)),
+               (tItem*)(reinterpret_cast<uint32_t*>(mpBegin)));
     TrackUninitCopy(TrackIt(reinterpret_cast<TrackEntryCopy*>(position)),
                     TrackIt(reinterpret_cast<TrackEntryCopy*>(x->mpEnd)),
                     TrackIt(reinterpret_cast<TrackEntryCopy*>(mpEnd)));
@@ -582,7 +584,7 @@ void VecPixieSlot::DoInsertValue(PixieSlot* pos, const PixieSlot& value)
     if (newSize == 0) {
         nd = 0;
     } else {
-        nd = static_cast<PixieSlot*>(EAAllocate(newSize * 0x28, kEastlTag, 0, 0, reinterpret_cast<int>(kEastlFile), 0xd1));
+        nd = static_cast<PixieSlot*>(operator new[](newSize * 0x28, kEastlTag, 0, 0, (char const*)(reinterpret_cast<int>(kEastlFile)), 0xd1));
     }
     PixieSlot* pe = static_cast<PixieSlot*>(UninitCopyPixieSlots(mpBegin, pos, nd));
     DestroyPixieSlotRangeCount(reinterpret_cast<uint32_t*>(mpBegin), reinterpret_cast<uint32_t*>(pos), reinterpret_cast<int>(nd));

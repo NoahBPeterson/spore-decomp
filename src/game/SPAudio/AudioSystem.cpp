@@ -65,6 +65,7 @@ using rw::core::filesys::DeviceDriver;
 using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110

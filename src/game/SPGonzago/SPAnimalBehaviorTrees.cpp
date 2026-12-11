@@ -58,6 +58,7 @@ using SP::cPropertyList;
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
 void* FUN_01021370();  // 0x01021370
 void UnregisterCell(void*, int);  // 0x00b530e0

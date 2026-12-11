@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cEditorsTokenTranslator.h"
 #include "SP/cString.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
@@ -236,10 +238,8 @@ void* ITokenTranslator::Cast(uint32_t) { return 0; }
 namespace App {
 bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
 }
-void* __cdecl SporeAlloc(unsigned size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);                          // 0x011e0744
 void __cdecl copy_backward_ool(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd); // 0x005c1dc0
-uint32_t __cdecl FNV1_String16(const wchar16* s, uint32_t basis, int a);                              // 0x00932f30
 static inline unsigned CharStrlen16(const wchar16* p)
 {
     return wcslen((const wchar_t*)p);
@@ -322,7 +322,7 @@ void App::TranslatorVector::DoInsertValue(App::intrusive_ptr* pos, const App::in
         unsigned len = prev > 0 ? prev * 2 : 1;
         intrusive_ptr* newData;
         if (len)
-            newData = (intrusive_ptr*)SporeAlloc((len + len) * 2, "App", 0, 0,
+            newData = (intrusive_ptr*)operator new[]((len + len) * 2, "App", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         else
             newData = 0;
@@ -418,7 +418,7 @@ bool App::cStringDetokenizer::ProcessStringEx(const wchar16* pStr, eastl::string
                     bool found = false;
                     bool inTable = false;
                     if (table) {
-                        uint32_t h = FNV1_String16(name.mpBegin, 0x811c9dc5, 1);
+                        uint32_t h = EA::Hash::FNV1_String16((wchar_t const*)name.mpBegin, 0x811c9dc5, 1);
                         App::TokenEntry* e = table;
                         for (uint32_t i = 0; i < count; ++i, ++e) {
                             if (h == e->hash) {
@@ -533,7 +533,7 @@ bool App::cStringDetokenizer::TranslateToken(const wchar16* tok, eastl::string16
         dst.clear();
         return true;
     }
-    switch (FNV1_String16(tok, 0x811c9dc5, 1)) {
+    switch (EA::Hash::FNV1_String16((wchar_t const*)tok, 0x811c9dc5, 1)) {
     case 0x52194810:
         dst = mGenericTokens[0];
         return true;

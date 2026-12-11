@@ -11,13 +11,16 @@ extern "C" char g_13fd3fc[];
 #include "EA/UTFWinExtras/WinXHTML.h"
 using EA::UTFWinExtras::WinXHTML;
 #include "EA/UTFWin/Image.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 using EA::UTFWin::Image;
 
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13ec458[];
 uint32_t __cdecl FUN_00a35070(void* a, void* b, void* c);                    // 0xa35070
 void* __cdecl FUN_008de1a0();                                                // 0x8de1a0 (resource manager)
-uint32_t __cdecl Hash_FNV1_String16(const void* s, uint32_t basis, int a);    // 0x932f30
 static inline void** Vt(void* p) { return *(void***)p; }
 struct Drawable {
   virtual void dtor();     // +0x00 (slot 0)
@@ -67,7 +70,6 @@ ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* las
 // ---- items of slice s00622130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned, void* p) { return p; }
 void* __cdecl FUN_009512c0();                                                        // 0x9512c0
-void* __cdecl FUN_009512d0(unsigned size, int align, const char* name, void* alloc); // 0x9512d0
 struct RefObj {
   virtual void AddRef();   // +0x00
   virtual void Release();  // +0x04
@@ -167,11 +169,11 @@ struct cXHTMLControlAppearance31 {
   bool CreateHitMaskFromResource(uint32_t group, const wchar_t* name, HitMask** out);  // 0x621db0
 };
 static inline StdDrawable* NewStd() {
-  void* m = FUN_009512d0(0x7c, 4, "UI/ControlAppearance/StdDrawable", FUN_009512c0());
+  void* m = AllocAligned(0x7c, 4, "UI/ControlAppearance/StdDrawable", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
   return m ? new (m) StdDrawable : 0;
 }
 static inline ScrollbarDrawable* NewScroll() {
-  void* m = FUN_009512d0(0x2c, 4, "UI/ControlAppearance/ComboBoxDrawable", FUN_009512c0());
+  void* m = AllocAligned(0x2c, 4, "UI/ControlAppearance/ComboBoxDrawable", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
   return m ? new (m) ScrollbarDrawable : 0;
 }
 #define IMG(set, name, slot)                                                        \
@@ -218,7 +220,7 @@ ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* las
 // @ 0x00621db0
 bool cXHTMLControlAppearance::CreateHitMaskFromResource(int* name, int* appearance, void** out)
 {
-  uint32_t hash = Hash_FNV1_String16(name, 0x811c9dc5, 0);   // FNV over the wide name
+  uint32_t hash = EA::Hash::FNV1_String16((wchar_t const*)name, 0x811c9dc5, 0);   // FNV over the wide name
 
   // Two 3-dword request descriptors built on the stack; slot 3 takes desc2 first
   // and desc1 last.

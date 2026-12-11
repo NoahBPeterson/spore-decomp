@@ -21,6 +21,13 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
+namespace SP { class cSPCreatureBase_s00d7_0080; }
+namespace SP { struct EatCtx; }
+void FUN_00d70b10(float, SP::cSPCreatureBase_s00d7_0080*, SP::EatCtx*);  // 0x00d70b10
 void* PosseSim_Instance();  // 0x00d539d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -50,7 +57,6 @@ namespace SP {
 cPlanetModel_s00d7_1f80* PlanetModel();                                                  // 0x00b3d350
 }
 namespace SP {
-cSPVector3* normalized_safe(cSPVector3* out, const cSPVector3* in);          // 0x00449c20
 }
 namespace SP {
 cSPVector3* SomeRotate(cSPVector3* out, const cSPVector3* a, const cSPVector3* b);   // 0x0059aed0
@@ -239,7 +245,6 @@ extern float   g_f0148fde0;          // 0x0148fde0 (10.0)
 
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
-void  normalized_safe(Vector3* out, const Vector3* in);        // 0x00449c20
 
 class cPlanetModel {
 public:
@@ -451,14 +456,12 @@ public:
 };
 
 // ---- external helpers used by the two large behaviour ticks -----------------
-cSPCreatureBase* GetAnimalFromStimulus(void* stim);      // 0x00d99980
 int    FUN_00c0b8e0(cSPCreatureBase* animal);            // 0x00c0b8e0
 void   FUN_00ba48b0(int a, void* b, int c);              // 0x00ba48b0
 int    RandomUint32Uniform(int range);                   // 0x00a68fb0
 void   FUN_00f924e0(float f);                            // 0x00f924e0
 void   EatFood(cSPCreatureBase* self, float fAmount, int a, int b);  // 0x00d85ad0
 void   FUN_00d85540(cSPCreatureBase* self);              // 0x00d85540
-void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
@@ -545,8 +548,8 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
             SP::cSPVector3* cpos = loco->GetPosition();
             SP::cSPVector3 diff(cpos->x - tpos->x, cpos->y - tpos->y, cpos->z - tpos->z);
             SP::cSPVector3 n1, n2;
-            SP::normalized_safe(&n1, &diff);
-            SP::normalized_safe(&n2, (SP::cSPVector3*)tpos);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n1, (rw::math::fpu::Vector3Template<float, 0> const*)&diff);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n2, (rw::math::fpu::Vector3Template<float, 0> const*)((SP::cSPVector3*)tpos));
             float sh = sinf(kSinHalfF * kRotConstF);
             float ch = cosf(kSinHalfF * kRotConstF);
             SP::cSPVector3 quat(n2.x * sh, n2.y * sh, n2.z * sh);
@@ -655,7 +658,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             dir.z = surface.z - here->z;
 
             Vector3 dirN;
-            normalized_safe(&dirN, &dir);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
 
             Vector3 facing;
             if (Vector3Equal(&dirN, &g_v0169ee40))
@@ -666,7 +669,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             else
             {
                 Vector3 surfN;
-                normalized_safe(&surfN, &surface);
+                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&surfN, (rw::math::fpu::Vector3Template<float, 0> const*)&surface);
                 float d = dirN.x * surfN.x + dirN.y * surfN.y + dirN.z * surfN.z;
                 Vector3 perp;
                 perp.x = dirN.x - surfN.x * d;
@@ -733,7 +736,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
 
     case 2:
         if (self->BehaviourFlag() && self->AnimValid(ctx->mAnimId))
-            FUN_00d70b10(dt, self, ctx);
+            FUN_00d70b10(dt, (SP::cSPCreatureBase_s00d7_0080*)self, (SP::EatCtx*)ctx);
         if (self->AnimationFinished(ctx->mAnimId))
             ctx->mState = 3;
         return true;
@@ -768,7 +771,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         }
 
         if (ctx->mState != 5)
-            FUN_00d70b10(dt, self, ctx);
+            FUN_00d70b10(dt, (SP::cSPCreatureBase_s00d7_0080*)self, (SP::EatCtx*)ctx);
         ctx->mbField08 = 0;
 
         float v = self->SomeRatio();
@@ -831,7 +834,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         void* stim = s->Play(0x400, 0);
         if (stim && ((cStimulus*)stim)->mpPayload)
         {
-            cSPCreatureBase* animal = GetAnimalFromStimulus(stim);
+            cSPCreatureBase* animal = GetAnimalFromStimulus((cStimulusContext*)stim);
             if (animal && animal->mb135 && FUN_00c0b8e0(animal) >= g_i0156c194)
             {
                 s->ClearAll(0x400, 0);
@@ -845,7 +848,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dir.y = selfPos->y - foodPos->y;
                 dir.z = selfPos->z - foodPos->z;
                 Vector3 dirN;
-                normalized_safe(&dirN, &dir);
+                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
                 dirN.x = -dirN.x;
                 dirN.y = -dirN.y;
                 dirN.z = -dirN.z;
@@ -878,7 +881,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             dir.y = foodPos->y - selfPos->y;
             dir.z = foodPos->z - selfPos->z;
             Vector3 dirN;
-            normalized_safe(&dirN, &dir);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
             float myAngle = loco->v74();
             float foodAngle = foodLoco->v74();
             Vector3 dest;

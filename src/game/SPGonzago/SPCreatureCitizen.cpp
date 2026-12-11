@@ -44,6 +44,7 @@ extern "C" char g_146ad60[];
 #include <string.h>
 #include "sse_helpers.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cSPUIEventLog; }

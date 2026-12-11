@@ -32,6 +32,8 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 namespace SP { class cIModelWorld; }
@@ -784,7 +786,6 @@ cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
 cNounRef*      sub_b3d480();                          // 0x00b3d480 (cdecl, no args)
 void*          sub_b3d240();                          // 0x00b3d240
-Vec3*          normalized_safe(Vec3* out, const Vec3* in);   // 0x00449c20
 Vec3*          Swarm_Normalize(Vec3* out, const Vec3* in);   // 0x006e6df0
 float*         Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
 float*         sub_4a9b40(float* out, void* q);              // 0x004a9b40
@@ -1142,7 +1143,6 @@ PAD_VIRT(26);
 PAD_VIRT(27);
     virtual void SpawnEffect(void* obj, u32 effectId, int a, float b, int c);   // +0x70
 };
-IGonzagoWorld* __cdecl GonzagoModelWorld_s00e8_7cf0();                                  // 0x00b3d520
 struct cCivilization {
     u32 pad00[0xc4 / 4];                                // +0x000
     Vector3 mPos;                                       // +0x0c4
@@ -1997,7 +1997,7 @@ void cCityWallsView_s00e8_7cf0::HandleSimulationUpdate(void* a, void* b)
         }
         u32 bit = (r->mFlags >> 0xe) & 1;
         if (bit && !mbFlag3a)
-            GonzagoModelWorld_s00e8_7cf0()->SpawnEffect(r, 0x40969046, 0, 0.0f, 0);
+            ((IGonzagoWorld*)SP::GonzagoModelWorld())->SpawnEffect(r, 0x40969046, 0, 0.0f, 0);
         mbFlag3a = bit != 0;
     }
 
@@ -2936,7 +2936,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                 Vec3 camv;
                 GetCamera()->GetRight(&camv);
                 Vec3 t;
-                Vec3* n = normalized_safe(&t, (const Vec3*)VC0(void*, C + 0x34, 0x2c));
+                Vec3* n = (Vec3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)((const Vec3*)VC0(void*, C + 0x34, 0x2c)));
                 facing = ((n->y * camv.y + n->z * camv.z) + n->x * camv.x) > 0.0f;
             }
             cCity_s00e8_a510* city = (cCity_s00e8_a510*)H;
@@ -3020,7 +3020,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                 const float* q = (const float*)VC0(void*, sub34, 0x68);
                 float len = q[5] - q[2];
                 Vec3 t;
-                Vec3* n = normalized_safe(&t, &v1);
+                Vec3* n = (Vec3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)&v1);
                 Vec3 pos;
                 pos.x = len * n->x + v1.x;
                 pos.y = n->y * len + v1.y;

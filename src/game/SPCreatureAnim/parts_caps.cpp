@@ -7,6 +7,10 @@
 #include <math.h>
 #include <string.h>
 #include "EA/ResourceMan/KeyFilter.h"
+#include "SP/Accessor.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+int* ErrorStringCtor(int*, char const*, ...);  // 0x0052df30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 using EA::ResourceMan::KeyFilter;
@@ -25,8 +29,6 @@ extern void   RBTreeInsert(void* node, void* where, void* head, int left);      
 extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void   operator delete[](void* p);                                             // 0x00f47380
-extern "C" void __cdecl operator_delete__(void* p);                                   // 0x00f47380
-extern void   ErrorString(void* out, const char* fmt, ...);                           // 0x0052df30
 extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
 extern void*  g_TI_cError;                                                            // 0x014f9174
 extern char   g_emptyStr[];                                                           // 0x01667bac
@@ -35,7 +37,6 @@ void* g_CapabilitiesVec = 0;                                                    
 void* g_CapabilityNameMap = 0;                                                    // 0x0166c074
 void* g_DeformBlocksMap = 0;                                                      // 0x0166c078
 void* g_CapabilityExtraMap = 0;                                                   // 0x0166c080
-extern void*  RBTreeIncrement(void* node);                                            // 0x00921580
 extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
 extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
 bool g_registered = false;                                                           // 0x0166cbd0
@@ -314,7 +315,6 @@ struct CapKeyFilter : KeyFilter {
     ResKey3* mpCap;
 };
 
-extern "C" ResMan* __cdecl GetManager();                                               // 0x0067dcd0
 extern "C" Parser* __cdecl CreateParser();                                             // 0x008408d0
 extern "C" int __cdecl ReadInt32(CapStream* s, int* dst, int count, int bigEndian);    // 0x0093a780
 extern "C" void __cdecl ReadPartsCapsBinary(CapStream* s);                             // 0x009fe6c0
@@ -665,7 +665,7 @@ void cRemapCommand::Execute(ArgArgs* args)
     Node16* node = (Node16*)iter;
     if (iter == (void*)((char*)tree + 4)) {
         cErr16 buf;
-        ErrorString(&buf, "remap capability \"%s\" doesn't exist", a[1]);
+        ErrorStringCtor((int*)&buf, "remap capability \"%s\" doesn't exist", a[1]);
         CxxThrowException(&buf, &g_TI_cError);
     }
     hash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
@@ -762,7 +762,7 @@ void PurgeCapabilityTables()
                     operator delete[]((void*)x);
                 operator delete[](v);
             }
-            node = (RawTreeNode*)RBTreeIncrement(node);
+            node = (RawTreeNode*)RBTreeIncrement((RBNode*)node);
         }
         RawTreeNode* root = t->root;
         while (root != 0) {
@@ -834,7 +834,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
     filter.mpBegin = 0;
     filter.mpEnd = 0;
     filter.mpCap = 0;
-    bool found = GetManager()->GetKeys(&filter.mpBegin, &filter, 0) > 0;
+    bool found = ((ResMan*)SP::ResourceManager())->GetKeys(&filter.mpBegin, &filter, 0) > 0;
     if (found) {
         ParseOpts opts;
         opts.id = 0x1ff0ee3;
@@ -857,7 +857,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
         parser->AddCommand(g_cmdDefName, new DefSpcBlkCmd);
 
         for (ResKey3* key = filter.mpBegin; key != filter.mpEnd; ++key) {
-            CapRecord* rec = GetManager()->Lookup(key);
+            CapRecord* rec = ((ResMan*)SP::ResourceManager())->Lookup(key);
             CapRecord* opened = 0;
             if (rec) {
                 if (rec->Open(key, &opened, 1, 6, 1, 0)) {
@@ -884,7 +884,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
         parser->v3();
         parser->v1();
         if (opts.mpCapacity - opts.mpBegin > 1 && opts.mpBegin)
-            operator_delete__(opts.mpBegin);
+            operator delete[](opts.mpBegin);
     }
     return found;
 }

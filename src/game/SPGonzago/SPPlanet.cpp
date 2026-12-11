@@ -39,6 +39,7 @@ extern "C" char g_145c748[];
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gVarListDataFruit[];     // 0x01567860

@@ -36,6 +36,9 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct UIWindowInterface;
+void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace SP { class cIMovieSystem; }
 namespace SP { ::SP::cIMovieSystem* MovieSystem(); }  // 0x0067cb10
 namespace EA { namespace Messaging { class Server; } }
@@ -335,7 +338,6 @@ struct WorldSource { void* GetWorld(); void SetTarget(void*, int); };  // 0x0080
 void* __stdcall FUN_00805070(int);                                     // 0x00805070
 
 extern "C" void  SPUIHelpers_BeginModal(void*, void*, int);            // 0x008099a0
-extern "C" void  SPUIHelpers_AnchorWindowToWindow(void*, void*, int, int); // 0x00807340
 typedef unsigned int      u32;
 typedef unsigned char     u8;
 extern "C" void  SPUIHelpers_SetWindowSPMaterial(void*, void*, u8);
@@ -914,7 +916,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
             Vv1(world, 0xd8, (int)win);
         Vv2(win, 0x7c, 1, 1);
         if (b5c) {
-            SPUIHelpers_AnchorWindowToWindow((void*)Vi0(wm, 0x04), win, 0x300, 0);
+            AnchorWindowToWindow((UIWindowInterface*)(Vi0(wm, 0x04)), (UIWindowInterface*)win, 0x300, 0);
         }
         if (!Vb1(wm, 0x80, (int)win))
             SPUIHelpers_BeginModal(win, mpCallback, 0);

@@ -29,6 +29,9 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct IPropertyMap;
+bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+float* Matrix33ToQuaternion(float*, float const*);  // 0x0046d660
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace EA { namespace Messaging { class Server; } }
@@ -253,7 +256,6 @@ void* FUN_01021260();      // 0x01021260  (cSPLivingUniverse::GetActivePlanet)
 void* FUN_01021230();      // 0x01021230
 void* GetUniverseContext();// 0x01021080
 cMissionMgr* __stdcall GetMissionManager();         // 0x00feb9f0
-void  TryGetUIntProperty(void* obj, unsigned id, unsigned* out);  // 0x00410370
 struct cSPMission {
     char pad_00[0x180];
 
@@ -519,12 +521,10 @@ public:
 };  // namespace Simulator
 }
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
-cGameNounManager_s00c6_02b0* __cdecl NounManager_s00c6_02b0();                // 0x00b3d300
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
 void* __cdecl CommManager();                            // 0x00b3d4a0
 cAudioSystem* __cdecl EA_GetSystemAT();                 // 0x00a206f0
 void* __cdecl GetUFOSimulator();                        // 0x00ffbe50
-float* __cdecl FUN_0046d660(float** ppOut, const float* pValue);  // 0x0046d660
 void __cdecl SP_KillSetiEffects(uint32_t id, void* pHandle);    // 0x00435ed0
 enum {
     kMsgTerraformStep        = 0x248975f,
@@ -882,8 +882,8 @@ bool cSPMissionStory201::FUN_00c5fcf0()
         return false;
     FUN_00c4a0c0();
     if (m180 != 0) {
-        TryGetUIntProperty(m180, 0x637cf275, &m1f8);
-        TryGetUIntProperty(m180, 0x637cf276, &m1fc);
+        TryGetUIntProperty((IPropertyMap*)m180, 0x637cf275, &m1f8);
+        TryGetUIntProperty((IPropertyMap*)m180, 0x637cf276, &m1fc);
     }
     return true;
 }
@@ -939,13 +939,13 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
                     if (pPlanet->mpType->mHash == 0x9597ce64) {
                         pPlanet->mFlags &= ~1u;
-                        cGameNoun* pNoun = NounManager_s00c6_02b0()->CreateNoun(0x018c88e4);
+                        cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
                         if (pNoun) {
                             pNoun->FUN_00c6f770(0x0611a05f, -1, 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
                             float* pValue;
                             pNoun->mPropList.SetValue(
-                                FUN_0046d660(&pValue, pPlanet->mBounds));
+                                Matrix33ToQuaternion((float*)&pValue, pPlanet->mBounds));
                             pNoun->mFlagBlock.Set(true);
                         }
                     }
@@ -962,13 +962,13 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                     uint32_t hash = pPlanet->mpType->mHash;
                     if (hash == 0xba6596d0 || hash == 0xba6596d3) {
                         pPlanet->mFlags &= ~1u;
-                        cGameNoun* pNoun = NounManager_s00c6_02b0()->CreateNoun(0x018c88e4);
+                        cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
                         if (pNoun) {
                             pNoun->FUN_00c6f770(0x0611a05e, -1, 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
                             float* pValue;
                             pNoun->mPropList.SetValue(
-                                FUN_0046d660(&pValue, pPlanet->mBounds));
+                                Matrix33ToQuaternion((float*)&pValue, pPlanet->mBounds));
                         }
                     }
                 }

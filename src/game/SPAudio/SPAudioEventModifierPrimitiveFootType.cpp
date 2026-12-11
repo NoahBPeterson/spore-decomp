@@ -18,6 +18,8 @@ extern char gStrSurfaceB[];              // 0x141c53c
 #include <ctype.h>
 #include <string.h>
 #include "SP/Audio/cListener.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // ---- items of slice s00a39ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define CAT2(a, b) a##b
@@ -165,7 +167,6 @@ namespace EA {
 uint32_t FNV1_String8(const char* s, uint32_t seed, int flag);
 }
 namespace EA {
-RbNode* RBTreeIncrement(RbNode* n);   // 0x00921580
 }
 namespace EA {
 namespace Audio {
@@ -332,7 +333,7 @@ bool cEventModifierPrimitiveAlias::ReadTuningValues(const ResourceKey* key) {
                 String8 s(str);
                 mMap[k] = s;
             }
-            it = RBTreeIncrement(it);
+            it = (RbNode*)RBTreeIncrement((RBNode*)it);
         }
     }
     return true;

@@ -21,6 +21,10 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "cRefObject.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
+void* FUN_010666a0();  // 0x010666a0
 namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace SP { class cGameTimeManager; }
@@ -97,7 +101,6 @@ public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual bool CreateEffect(uint32_t uEffectId, int iParam, IEffect** ppEffect);   // +0x2c
 };
-cEffectsManager* EffectsManager();                      // 0x0067ddd0
 class cTargetObject {
 public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
@@ -208,7 +211,6 @@ public:
     uint32_t pad0dc[22];                                // +0x0dc
     ZooMarkerVector mMarkers;                           // +0x134
 };
-ResourceKey* FindKey(ResourceKey* pBegin, ResourceKey* pEnd, const ResourceKey* pKey);  // 0x00ac0d80
 class cIconTarget {
 public:
     PV(0) PV(1) PV(2)
@@ -229,9 +231,7 @@ class cMinimapHost {
 public:
     cSPUIMinimapWin* GetWindow();                       // 0x01067e60
 };
-cMinimapHost* FUN_010666a0();                           // 0x010666a0
 class cGameNounManager_s0104_33e0;
-cGameNounManager_s0104_33e0* NounManager();                        // 0x00b3d300
 class cGameNounManager_s0104_33e0 {
 public:
     void RemoveNoun(void* pNoun);                       // 0x00b225d0
@@ -580,7 +580,7 @@ long double FUN_010434e0(float* pA, float* pB)
 bool FUN_01043500(uint32_t uEffectId, int iParam)
 {
     IEffect* pEffect = 0;
-    cEffectsManager* pManager = EffectsManager();
+    cEffectsManager* pManager = (cEffectsManager*)SP::EffectsManager();
     if (pEffect) {
         IEffect* pOld = pEffect;
         pEffect = 0;
@@ -689,7 +689,7 @@ void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
             }
         }
         if (!pEffect->mpObject) {
-            if (EffectsManager()->CreateEffect(uReticle, 0, &pEffect->mpObject))
+            if (((cEffectsManager*)SP::EffectsManager())->CreateEffect(uReticle, 0, &pEffect->mpObject))
                 pEffect->mpObject->Start(0);
         }
     } else {
@@ -740,7 +740,7 @@ void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
             }
         }
         if (!pEffect->mpObject) {
-            if (EffectsManager()->CreateEffect(uReticle, 0, &pEffect->mpObject))
+            if (((cEffectsManager*)SP::EffectsManager())->CreateEffect(uReticle, 0, &pEffect->mpObject))
                 pEffect->mpObject->Start(0);
         }
     } else {
@@ -766,7 +766,7 @@ void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
             }
         }
     }
-    cSPUIMinimapWin* pWin = FUN_010666a0()->GetWindow();
+    cSPUIMinimapWin* pWin = ((cMinimapHost*)FUN_010666a0())->GetWindow();
     uint32_t uId = pKey->mType;
     MinimapEntry* pEntry = pWin->FindEntry(uId);
     if (pEntry) {
@@ -774,7 +774,7 @@ void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
         if (pIcon) {
             void* pNoun = pIcon->FindNoun(0x01b92b27);
             if (pNoun)
-                NounManager()->RemoveNoun(pNoun);
+                ((cGameNounManager_s0104_33e0*)SP::NounManager())->RemoveNoun(pNoun);
         }
     }
     pWin->RemoveIcon(uId, 1, 0);
@@ -821,7 +821,7 @@ namespace SP {
 void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos, cSpaceNoun* pNoun)
 {
     ResourceKey* pEnd = pMgr->mKeys.mpEnd;
-    if (FindKey(pMgr->mKeys.mpBegin, pEnd, pKey) == pEnd)
+    if ((ResourceKey*)FUN_00ac0d80((int*)pMgr->mKeys.mpBegin, (int*)pEnd, (int*)pKey) == pEnd)
         pMgr->mKeys.push_back(*pKey);
 
     cSpeciesProfile_s0104_33e0* pProfile = GetSetting9(*pKey)->GetProfile(*pKey);
@@ -835,7 +835,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
     cCreature* pCurrent = pCreature->GetCurrent();
     pCurrent->mbMarked = 0;
     pCurrent->mnState = 3;
-    NounArray* pArray = (NounArray*)FUN_00b21340(NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
+    NounArray* pArray = (NounArray*)FUN_00b21340((cGameNounManager_s0104_33e0*)SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
                                                  (void*)0x00accc30, (void*)0x00b1e500, 0x01be418e);
     for (cCreature** ppCreature = pArray->mpBegin; ppCreature != pArray->mpEnd; ++ppCreature) {
         cCreature* pFound = *ppCreature;
@@ -864,7 +864,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
         break;
     }
     if (!pCurrent->mpNest)
-        pCurrent->mpNest = FUN_00b20e40(NounManager(), pPos);
+        pCurrent->mpNest = FUN_00b20e40((cGameNounManager_s0104_33e0*)SP::NounManager(), pPos);
 
     bool bPlaced = false;
     for (ZooMarker* pMarker = pMgr->mMarkers.mpBegin; pMarker != pMgr->mMarkers.mpEnd; ++pMarker) {
@@ -884,7 +884,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
         pMgr->mMarkers.push_back(marker);
     }
 
-    cSPUIMinimapWin* pWin = FUN_010666a0()->GetWindow();
+    cSPUIMinimapWin* pWin = ((cMinimapHost*)FUN_010666a0())->GetWindow();
     uint32_t uId = pKey->mType;
     if (!pWin->HasIcon(uId, pPos, 0)) {
         MinimapIcon icon;

@@ -7,6 +7,7 @@
 #include "SP/cAnimatingCreature.h"
 
 #include <math.h>
+#include "SP/Accessor.h"
 #pragma intrinsic(sqrt)
 
 extern "C" const float g_13f64b0 = 5.0f;   // 5.0f, the target-position length limit
@@ -38,7 +39,6 @@ class RetailModelManager {
     virtual void v08(); virtual void v09();
     virtual uint32_t GetGroupFlag(uint32_t groupID, int create);   // +0x28
 };
-RetailModelManager* RetailGetModelManager();   // @ 0x0067dd80
 struct RetailAnimatingCreature {
     void SetShown(int shown);                  // @ 0x00a047d0
 };
@@ -81,7 +81,7 @@ void SP::cSPEditorAnimatedCreatureData::SetTargetPosition(const cSPVector3* pos,
             pick.mFilter = 0;
             pick.mLevel = 4;
             pick.mFlags = 0;
-            uint32_t group = RetailGetModelManager()->GetGroupFlag(0x26f3933, 0);
+            uint32_t group = ((RetailModelManager*)SP::ModelManager())->GetGroupFlag(0x26f3933, 0);
             if (group < 64)
                 pick.mIncludedGroups[group >> 5] |= 1u << (group & 31);
             cSPVector3 end(start.x, start.y, start.z - g_13ec5b4);

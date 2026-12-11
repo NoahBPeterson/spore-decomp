@@ -25,6 +25,14 @@ extern "C" char g_1499a30[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -83,11 +91,8 @@ public:
     uint8_t mPad004[0xa10];                                     // 0x004
 };
 uint32_t cSPLivingUniverse_GetPlayerEmpireID();                 // 0x01021090
-cStarManager* StarManager();                                    // 0x00b3d2a0
 void EA_IO_WriteUint32(void* pStream, const uint32_t* pValue,
                        int nCount, int nFlags);                 // 0x0093aa70
-void EA_IO_ReadInt32(void* pStream, uint32_t* pValue,
-                     int nCount, int nFlags);                   // 0x0093a780
 struct cSerializerList {
     uint32_t mnVersion;                                         // 0x00
 };
@@ -98,7 +103,6 @@ public:
 };
 void* cRouteNode_Alloc(size_t nSize, const char* pName, int nA, int nB,
                        const char* pFile, int nLine);           // 0x00f473a0
-void cRouteNode_Free(void* pMemory);                            // 0x00f47380
 void RBTreeInsertNode(void* pNew, void* pParent, void* pAnchor,
                       uint8_t bSide);                           // 0x009216a0
 void RBTreeEraseNode(void* pNode, void* pAnchor);               // 0x00921880
@@ -140,8 +144,6 @@ struct cRBNodeBase {
 };
 struct cRouteNode : cRBNodeBase, cTradeRoutePair {
 };
-cRBNodeBase* eastl_RBTreeIncrement(cRBNodeBase* pNode);         // 0x00921580
-cRBNodeBase* eastl_RBTreeDecrement(cRBNodeBase* pNode);         // 0x009215c0
 class cTradeRouteTree {
 public:
     void erase(cRBNodeBase* pNode);                             // 0x010380b0
@@ -336,7 +338,7 @@ bool cTradeRouteData::Read(cStreamHandle* pStream)
 {
     void* pRaw = ((cStreamInterface*)pStream->GetStreamInterface())->GetRawStream();
     uint32_t nVersion;
-    EA_IO_ReadInt32(pRaw, &nVersion, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&nVersion, 1, 0);
     cVarListSerializer serializer(this, &gTradeRouteSerializerList, 0x1a80d26);
     bool ok = serializer.SerializeIn(pStream) != 0;
     return ok;
@@ -360,7 +362,7 @@ bool cSpaceTradeRouteManager::Write(cStreamHandle* pStream)
 #pragma float_control(precise, off, push)
 bool __stdcall TradeRoute_UpdateProximity(cTradeRouteData* pRoute, float fX, float fY, float fZ)
 {
-    cCivData* pCiv = StarManager()->GetCivData(pRoute->mnSystemA);
+    cCivData* pCiv = ((cStarManager*)SP::StarManager())->GetCivData(pRoute->mnSystemA);
     if (pCiv != 0) {
         const Vec3* pCity = pCiv->GetCities();
         float fDX = pCity->mX - fX;
@@ -373,7 +375,7 @@ bool __stdcall TradeRoute_UpdateProximity(cTradeRouteData* pRoute, float fX, flo
         }
     }
 
-    pCiv = StarManager()->GetCivData(pRoute->mnSystemB);
+    pCiv = ((cStarManager*)SP::StarManager())->GetCivData(pRoute->mnSystemB);
     if (pCiv != 0) {
         const Vec3* pCity = pCiv->GetCities();
         float fDX = pCity->mX - fX;
@@ -402,7 +404,7 @@ bool SP_SerializeTradeRouteList(void* pSerializer, cTradeRouteTree* pRoutes)
             ((cSerializerContext*)pSerializer)->Serialize(&pRoute->mData,
                                                            &gTradeRouteSerializerList,
                                                            L"cTradeRouteData");
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return 1;
 }
@@ -413,7 +415,7 @@ bool cSpaceTradeRouteManager::IsTradeRouteBetween(uint32_t nSystem, uint32_t nEm
     uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = eastl_RBTreeIncrement(pNode)) {
+         pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
             && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
@@ -432,7 +434,7 @@ bool cSpaceTradeRouteManager::HasTradeRouteWithPlayer(uint32_t nSystem)
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
             return true;
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return false;
 }
@@ -443,7 +445,7 @@ float cSpaceTradeRouteManager::SystemHasTradeRouteWithPlayer(uint32_t nSystem, u
     uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = eastl_RBTreeIncrement(pNode)) {
+         pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
             && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
@@ -469,7 +471,7 @@ void cSpaceTradeRouteManager::GetPlayerProgressOnTradeRoute(uint32_t nSystem, ui
             pRoute->mData.mfProgress = 0.0f;
             return;
         }
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     } while (pNode != pEnd);
 }
 
@@ -489,7 +491,7 @@ void cSpaceTradeRouteManager::ResetPlayerProgressOnTradeRoute(uint32_t nSystem, 
             pRoute->mData.mfProgress = fProgress;
             return;
         }
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     } while (pNode != pEnd);
 }
 
@@ -504,7 +506,7 @@ int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mnEmpireA == nPlayer || pRoute->mData.mnEmpireB == nPlayer)
             ++nCount;
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return nCount;
 }
@@ -512,7 +514,6 @@ int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
 struct cStarManager_01037f60 {
     cCivData* GetCivData(uint32_t nSystem);                     // 0x00ba6d80
 };
-cStarManager_01037f60* StarManager_01037f60();                  // 0x00b3d2a0
 
 // @ 0x01037f60
 cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
@@ -524,11 +525,11 @@ cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mfProgress >= gFullProgress) {
             if (pRoute->mData.mnEmpireA == nPlayer)
-                return StarManager_01037f60()->GetCivData(pRoute->mData.mnSystemB);
+                return ((cStarManager_01037f60*)SP::StarManager())->GetCivData(pRoute->mData.mnSystemB);
             if (pRoute->mData.mnEmpireB == nPlayer)
-                return StarManager_01037f60()->GetCivData(pRoute->mData.mnSystemA);
+                return ((cStarManager_01037f60*)SP::StarManager())->GetCivData(pRoute->mData.mnSystemA);
         }
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return 0;
 }
@@ -540,7 +541,7 @@ void cTradeRouteTree::erase(cRBNodeBase* pNode)
         erase(pNode->mpNodeRight);
         cRBNodeBase* pNext = pNode->mpNodeLeft;
         ((cRouteNode*)pNode)->mData.mpVtable = (void*)g_1499a30;
-        cRouteNode_Free(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 }
@@ -597,7 +598,7 @@ cRouteNode** cTradeRouteTree::DoInsertValue(cRouteNode** ppOut, const cTradeRout
             InsertNode(ppOut, pParent, pValue, 0);
             return ppOut;
         }
-        pInsert = eastl_RBTreeDecrement(pParent);
+        pInsert = (cRBNodeBase*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pParent);
     }
 
     if (((cRouteNode*)pInsert)->mnKeyA <= pValue->mnKeyA
@@ -628,7 +629,7 @@ bool cSpaceTradeRouteManager::Read(cStreamHandle* pStream)
     cStreamInterface* __restrict pInterface = pStream->GetStreamInterface();
     uint32_t nVersion;
     void* pRaw = pInterface->GetRawStream();
-    EA_IO_ReadInt32(pRaw, &nVersion, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&nVersion, 1, 0);
     SP::cVarListSerializer serializer(this,
         reinterpret_cast<SP::cDataSerializerGeneric*>(&gRouteManagerSerializerList),
         SP::cVarListSerializer::kSignature);
@@ -648,14 +649,14 @@ int cSpaceTradeRouteManager::RemoveTradeRoute(void* pSystem)
         if ((pRoute->mData.mnSystemA == nSystem && pRoute->mData.mnEmpireB == nPlayer)
             || (pRoute->mData.mnSystemB == nSystem && pRoute->mData.mnEmpireA == nPlayer)) {
             --mRoutes.mnSize;
-            cRBNodeBase* pNext = eastl_RBTreeIncrement(pNode);
+            cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
             RBTreeEraseNode(pNode, &mRoutes.mAnchor);
             pRoute->mData.mpVtable = (void*)0x1499a30;
-            cRouteNode_Free(pNode);
+            operator delete[](pNode);
             pNode = pNext;
             ++nRemoved;
         } else {
-            pNode = eastl_RBTreeIncrement(pNode);
+            pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
         }
     }
     return nRemoved;
@@ -671,14 +672,14 @@ bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem) {
             --mRoutes.mnSize;
-            cRBNodeBase* pNext = eastl_RBTreeIncrement(pNode);
+            cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
             RBTreeEraseNode(pNode, &mRoutes.mAnchor);
             pRoute->mData.mpVtable = (void*)0x1499a30;
-            cRouteNode_Free(pNode);
+            operator delete[](pNode);
             pNode = pNext;
             bRemoved = true;
         } else {
-            pNode = eastl_RBTreeIncrement(pNode);
+            pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
         }
     }
     return bRemoved;

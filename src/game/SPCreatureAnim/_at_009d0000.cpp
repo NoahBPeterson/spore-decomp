@@ -21,6 +21,7 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double iat_floor(double);  // 0x011e0906
 typedef char gait_record_size_check[(sizeof(nSPCreatureAnim::gait_record) == 0x12c0) ? 1 : -1];
 typedef char dynamics_walking_size_check[(sizeof(nSPCreatureAnim::dynamics_walking) == 0x88) ? 1 : -1];
@@ -767,7 +768,6 @@ extern const float g_01550b24, g_01550b28, g_01550b2c, g_01550b30, g_01550b34, g
 extern const float g_01550b44, g_01550b48, g_01550b4c, g_01550b50, g_01550b54, g_01550b58, g_01550b5c;
 extern const float g_01550b60, g_01550b64, g_01550b68, g_01471064;
 extern const float g_0166c024, g_0166c028, g_0166c02c, g_0166c038, g_0166c03c, g_0166c040, g_0166c044;
-void* __cdecl EastlAlloc(u32 size, const char* name, int flags, u32 align, const char* file, int line);
 void* __cdecl memcpy(void* d, const void* s, unsigned int n);   // 0x11e0744
 static inline void FreeArr(void* p)
 {
@@ -867,7 +867,6 @@ struct ItemOps {
 // ---- items of slice s009d75b0 end
 
 // ---- items of slice s009d8720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl mem_copy(void* dst, const void* src, unsigned n);                        // 0x011e0744 (memcpy)
 struct Step;
 struct Gait;
@@ -3309,7 +3308,7 @@ Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
 {
     Item* p;
     if (n)
-        p = (Item*)EastlAlloc(n * 0x38, "Anim/gait/untagged", 0, 0,
+        p = (Item*)operator new[](n * 0x38, "Anim/gait/untagged", 0, 0,
                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                               0xd1);
     else
@@ -3445,7 +3444,7 @@ void VectorStep::insert(Step* pos, const Step& value)
 
     u32 n = (u32)(end - begin);
     u32 ncap = (n == 0) ? 1 : n * 2;
-    Step* buf = ncap ? (Step*)EAAllocate(ncap * 0x38, "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1) : 0;
+    Step* buf = ncap ? (Step*)operator new[](ncap * 0x38, "Anim/gait/untagged", 0, 0, (char const*)0x13ebb38, 0xd1) : 0;
 
     Step* mid = uninit_move_step(begin, pos, buf);
     destroy_move_step(begin, pos, buf);
@@ -3557,7 +3556,7 @@ void stable_sort_subcount(Step* first, Step* last, GaitCmp1 cmp)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
-        Step* buf = (Step*)EAAllocate((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1);
+        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, (char const*)0x13ebb38, 0xd1);
         Step  empty;
         Step* e = buf + n;
         for (Step* p = buf; p != e; ++p)
@@ -3573,7 +3572,7 @@ void stable_sort_key(Step* first, Step* last, GaitCmp2 cmp)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
-        Step* buf = (Step*)EAAllocate((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1);
+        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, (char const*)0x13ebb38, 0xd1);
         Step  empty;
         Step* e = buf + n;
         for (Step* p = buf; p != e; ++p)

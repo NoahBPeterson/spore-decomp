@@ -22,6 +22,10 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/GameMode.h"
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
+class cSPCreatureBase;
+cSPCreatureBase* FireTarget(cSPCreatureBase*);  // 0x00d994c0
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 using SP::cSPTimer;
 
@@ -33,7 +37,6 @@ struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y
 struct Quat { float x, y, z, w; };
 void* __cdecl FUN_00b3d510();                      // 0x00b3d510: returns a global
 void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
-void* __cdecl FUN_00d994c0(void* block);           // 0x00d994c0
 void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
 void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10
 void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
@@ -42,7 +45,6 @@ Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0
 void* __cdecl FUN_00b0fd00(void* out, void* v, void* dir, float f);       // 0x00b0fd00 RotateTowards
 Quat* __cdecl FUN_0069b600(Quat* out, const Vec3* f, const Vec3* u);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
-void  __cdecl FUN_00da6270(void* c, int order);                           // 0x00da6270 (this slice)
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
@@ -850,7 +852,7 @@ void __cdecl FUN_00da62d0(cSPCreatureCitizen* c, cTribe* tribe, u32 lo, u32 hi)
     if (block == 0)
         return;
 
-    cSPCreatureCitizen* other = (cSPCreatureCitizen*)FUN_00d994c0(FUN_00d999d0(block));
+    cSPCreatureCitizen* other = (cSPCreatureCitizen*)FireTarget((cSPCreatureBase*)(FUN_00d999d0(block)));
     void* r1 = FUN_00d998d0(block, 0x116d858);
     void* r2 = FUN_00d998d0(block, 0xee02c7);
     void* r3 = FUN_00d998d0(block, 0x4f396a66);
@@ -972,7 +974,7 @@ float __cdecl FUN_00da66c0(cSPCreatureCitizen* c, void* a, void* b, void* d, beh
             return 1.0f;
         }
     }
-    FUN_00da6270(c, 5);
+    FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 5);
     return 0.0f;
 }
 

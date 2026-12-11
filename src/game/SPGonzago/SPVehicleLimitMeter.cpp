@@ -12,6 +12,7 @@
 extern const char   kEditorAllocName[];// 0x013eb430
 #include <math.h>
 #include <wchar.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using SP::cCity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -57,7 +58,6 @@ struct Wrapper {
     cCity*       mpCity;                               // +0x08
 };
 int   __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...);   // 0x009399c0
-void* __cdecl OpNew(uint size, const char* name, int, int, int, int); // 0x00f473a0
 uint  __cdecl FUN_00b6f0c0(uint id);                // 0x00b6f0c0
 uint  __cdecl SP_ColorRGBToU32(uint rgb);           // 0x00458a40
 extern const char   kEditorAllocName[];// 0x013eb430
@@ -96,7 +96,7 @@ bool __fastcall FUN_00d1e180(Wrapper* self, void* edx, void* param_2)
 {
     (void)edx;
     Wrapper* wself = self;
-    ConnectionDialog* d = (ConnectionDialog*)OpNew(0x18, kEditorAllocName, 0, 0, 0, 0);
+    ConnectionDialog* d = (ConnectionDialog*)operator new[](0x18, kEditorAllocName, 0, 0, 0, 0);
     if (d)
         d = (ConnectionDialog*)d->ctor();
     void* old = wself->mpLayout;

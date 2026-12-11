@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_vtblSimCreatureAbility;   // 0x013ef094
@@ -14,7 +15,6 @@ extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s0051d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* Memset32(void* dst, int value, int count);                   // 0x0092cb00; returns dst
 extern void* g_vtblSimCreatureAbility;   // 0x013ef094
 extern void* g_vtblF1c6c;                // 0x013f1c6c
 extern void* g_vtblBca4;                 // 0x013ebca4
@@ -217,7 +217,7 @@ Bitmap::Bitmap(int w, int h, int fill)
     void* buf = operator new[]((unsigned)(w * h * 4), "Graphics", 0, 0, 0, 0);
     *(void**)((char*)this + 0x28) = buf;
     *(int*)((char*)this + 0x24) = 2;
-    Memset32(*(void**)((char*)this + 0x28), fill, w * h);
+    Memset32((unsigned int*)(*(void**)((char*)this + 0x28)), fill, w * h);
     ScratchSlots<3>(); // Preserve the original three unused /Od inline slots.
 }
 

@@ -19,7 +19,6 @@
 #include "SP/cSPEditorVerbIconTray.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #include <new>
 #include <string.h>
@@ -37,12 +36,14 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void KillSeti(int);  // 0x004a88d0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using SP::cString;
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #define PV(n) virtual void pv##n();
 namespace EA {
@@ -112,7 +113,7 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T* begin() { return mpBegin; }
@@ -895,7 +896,6 @@ bool __cdecl CreateImageFromResource(const void* key, void** image, int a, int b
 namespace SPUIHelpers {
 void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
 }
-void* __cdecl TooltipAlloc(unsigned int size, int align, const char* name, void* heap);  // 0x9512d0
 void* __cdecl TooltipHeap();  // 0x9512c0
 struct AppProps {
   char pad[0x118];
@@ -1093,7 +1093,7 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
     TipString str;
     str.append(p->name.c_str());
     cSPUITooltipWinProc_s005c_4500* tip = 0;
-    void* mem = TooltipAlloc(0x68, 4, "UI/Tooltip", TooltipHeap());
+    void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(TooltipHeap()));
     if (mem) {
       Vec2 off;
       off.x = 0.0f;
@@ -2544,7 +2544,7 @@ void PageUIVec::insert(PageUIEntry_s005c_3cb0* position, const PageUIEntry_s005c
     ::new (newPosition) PageUIEntry_s005c_3cb0(value);
   PageUIEntry_s005c_3cb0* newEnd = uninitialized_move_ptr(position, mpEnd, newPosition + 1);
   if (mpBegin && ((int*)mpBegin)[-1] != 0)
-    EASTL_allocator_deallocate(mpBegin);
+    operator delete[](mpBegin);
   mpBegin = newData;
   mpEnd = newEnd;
   mpCapacity = newData + newSize;

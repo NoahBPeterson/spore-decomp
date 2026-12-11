@@ -21,6 +21,10 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct cSplitControllerElem;
+cSplitControllerElem* CopyBackwardsTransforms(cSplitControllerElem const*, cSplitControllerElem const*, cSplitControllerElem*);  // 0x007d5520
 struct cSplitController;
 cSplitController* CopyElemRange40(cSplitController const*, cSplitController const*, cSplitController*);  // 0x007d53a0
 
@@ -240,7 +244,6 @@ struct cSplitController {
     }
     ~cSplitController() { GmeIComponent* c = mComponent; if (c) c->Release(); }
 };
-cSplitController* __cdecl CtrlCopyBackward(cSplitController* first, cSplitController* last, cSplitController* dest);   // 0x007d5520
 void __cdecl CtrlDestroyRange(cSplitController* first, cSplitController* last, cSplitController* dest);                // 0x007d48a0
 inline cSplitController* CtrlRelocate(cSplitController* f, cSplitController* l, cSplitController* d) {
     cSplitController* r = CopyElemRange40(f, l, d);
@@ -505,7 +508,6 @@ struct GmeRefVec {
 struct cSafeDynamicKernelStorage { void* FUN_007df780(); };  // 0x007df780
 int   Sub_79ab90(int a, void* b, void* c, int d);
 extern Obj* (__cdecl* g_01675ef8)(int a, int b);                   // creates a split component object
-void* RBTreeIncrement(void* node);  // 0x00921580
 struct EffectParamsHelper {
     bool __thiscall GetIntParam(int n, void** outPtr, int* outCount);  // 0x00a826c0
 };
@@ -1063,7 +1065,7 @@ void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& 
         cSplitController* p = position;
         if (p <= pValue && pValue < mpEnd) ++pValue;
         new (mpEnd) cSplitController(*(mpEnd - 1));
-        CtrlCopyBackward(p, mpEnd - 1, mpEnd);
+        CopyBackwardsTransforms((cSplitControllerElem const*)p, (cSplitControllerElem const*)(mpEnd - 1), (cSplitControllerElem*)mpEnd);
         *p = *pValue;
         ++mpEnd;
     } else {
@@ -1186,7 +1188,7 @@ bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int inde
             do {
                 cSplitInstanceRef ref;
                 mSplitManager.mpObject->AddSplitInstance(&ref, *(int*)((char*)node + 0x10), (int)(rec + 8), 2);
-                node = RBTreeIncrement(node);
+                node = RBTreeIncrement((RBNode*)node);
             } while (node != rec + 0x50);
             return true;
         }

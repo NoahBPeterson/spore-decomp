@@ -31,6 +31,9 @@ extern unsigned g_timeout_143dffc;
 #include <time.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s009245b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -53,7 +56,6 @@ public:
 extern unsigned g_timeout_143dffc;
 namespace EA {
 namespace Trace {
-extern "C" void* __cdecl eanew(int a1, int a2, int a3, const char* name, int a5, int a6, int a7, int a8);
 }
 }
 namespace EA {
@@ -271,12 +273,10 @@ TraceHelper_s0092_5770** __cdecl vec_move(void* dst, void* src, int bytes);     
 }
 namespace EA {
 namespace Trace {
-void* __cdecl eastl_new(unsigned size, const char* name, int, int, const char* file, int line);    // 0x00f473a0
 }
 }
 namespace EA {
 namespace Trace {
-void __cdecl eastl_delete(void* p);                                                                // 0x00f47380
 }
 }
 namespace EA {
@@ -376,7 +376,7 @@ struct TempMapHT {
     __forceinline void Clear() {
         DoFreeNodes(mpBuckets, mBucketCount);
         mElementCount = 0;
-        if (mBucketCount > 1) eastl_delete(mpBuckets);
+        if (mBucketCount > 1) operator delete[](mpBuckets);
     }
 };
 }
@@ -661,7 +661,7 @@ void TempTraceHelperMap::ReleaseHelpers()
 namespace EA { namespace Trace {
 void* CreateEnabledValue()
 {
-    int* p = (int*)eanew(0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
+    int* p = (int*)operator new[](0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
     if (p) { p[1] = 0; p[0] = 0; p[4] = 1; return p; }
     return 0;
 }
@@ -671,7 +671,7 @@ void* CreateEnabledValue()
 namespace EA { namespace Trace {
 void* CreateTracerPtr()
 {
-    int* p = (int*)eanew(0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
+    int* p = (int*)operator new[](0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
     if (p) return ctor_00925540(p);
     return 0;
 }
@@ -705,7 +705,7 @@ void HelperVec_s0092_5770::DoInsertValue(TraceHelper_s0092_5770** pos, TraceHelp
     }
     unsigned cap = (unsigned)(mpEnd - mpBegin);
     cap = (cap > 0u) ? cap * 2 : 1;
-    TraceHelper_s0092_5770** buf = cap ? (TraceHelper_s0092_5770**)eastl_new(cap * 4, "EATrace", 0, 0,
+    TraceHelper_s0092_5770** buf = cap ? (TraceHelper_s0092_5770**)operator new[](cap * 4, "EATrace", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     int off = (int)((char*)pos - (char*)mpBegin);
     TraceHelper_s0092_5770** p = vec_move(buf, mpBegin, off);
@@ -714,7 +714,7 @@ void HelperVec_s0092_5770::DoInsertValue(TraceHelper_s0092_5770** pos, TraceHelp
     int tail = (int)((char*)mpEnd - (char*)pos);
     TraceHelper_s0092_5770** e = vec_move(p + 1, pos, tail);
     e = e + (tail >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1]) eastl_delete(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     mpBegin = buf;
     mpEnd = e;
     mpCapacity = buf + cap;
@@ -725,7 +725,7 @@ void HelperVec_s0092_5770::DoInsertValue(TraceHelper_s0092_5770** pos, TraceHelp
 namespace EA { namespace Trace {
 TraceHelperTable_s0092_5770* CreateHelperTable()
 {
-    TraceHelperTable_s0092_5770* t = (TraceHelperTable_s0092_5770*)eastl_new(0x58, "EATrace/TraceHelperTable", 0, 0, 0, 0);
+    TraceHelperTable_s0092_5770* t = (TraceHelperTable_s0092_5770*)operator new[](0x58, "EATrace/TraceHelperTable", 0, 0, 0, 0);
     if (t) {
         *(void**)t = (void*)g_143e050;
         t->mTracer = 0;

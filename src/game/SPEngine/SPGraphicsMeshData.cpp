@@ -12,6 +12,17 @@ using SP::cFaceCluster;
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "SP/MeshDataFunctions.h"
+void operator delete[](void*);  // 0x00f47380
+struct Rend;
+struct Stream;
+bool WriteStream(Rend*, Stream const*);  // 0x0071dbf0
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+namespace EA { namespace IO { bool HasRoom(EA::IO::IStream*, int, int); } }  // 0x0093a890
+unsigned int* FUN_00c16090(unsigned int*, unsigned int*, unsigned int*);  // 0x00c16090
+struct Rec20;
+Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
 void Obj15_20070(void*);  // 0x00720070
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
@@ -26,7 +37,6 @@ typedef unsigned int size_t_;
 #define NEW_ARRAY_BYTES(n) operator new[]((n), "Graphics", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL\\allocator.h", 0xd1)
 int*  CopyInts(int* first, int* last, int* dest);                 // 0x007eb060 (uninitialized_copy)
-int*  CopyBackwardInts(int* first, int* last, int* destEnd);      // 0x00c16090 (copy_backward)
 void  FillInt(int* first, int* last, const int* value);           // 0x0071e5e0
 void  FillNInt(int* first, unsigned n, const int* value);         // 0x0071e7a0
 struct RefCounted {                 // EA::AutoRefCount target with inline interlocked refcount
@@ -67,7 +77,6 @@ struct Mesh {
 };
 bool WriteUint16(IStream* s, const void* data, unsigned count, int endian);   // 0x0093a9d0
 void WriteUint32(IStream* s, const void* data, unsigned count, int endian);   // 0x0093aa70
-void WriteHandle(IStream* s, const void* handle);                             // 0x0071dbf0
 struct PrimCursor {
     RefCounted* mpMesh;             // +0x00
     int mIndex;                     // +0x04
@@ -127,7 +136,6 @@ cFaceCluster* UninitCopyFC(cFaceCluster** out, cFaceCluster* first, cFaceCluster
 cFaceCluster* UninitFillNFC(cFaceCluster* dest, unsigned n, const cFaceCluster* v,
                             cFaceCluster* ref);                                      // 0x008f0640
 cFaceCluster* UninitCopy3FC(cFaceCluster* first, cFaceCluster* last, cFaceCluster* dest); // 0x00951bb0
-cFaceCluster* CopyBackwardFC(cFaceCluster* first, cFaceCluster* last, cFaceCluster* destEnd); // 0x00c50ad0
 void FillFC(cFaceCluster* first, cFaceCluster* last, const cFaceCluster* v);             // 0x00f96e70
 struct VecFC {
     cFaceCluster* mpBegin; cFaceCluster* mpEnd; cFaceCluster* mpCapacity;
@@ -238,10 +246,6 @@ struct IntVec {                    // eastl-style vector of ints (8 bytes)
     int* mpBegin;                  // +0x00
     int* mpEnd;                    // +0x04
 };
-bool __cdecl ReadInt32(void* s, void* p, int n, int flags);     // 0x0093a780
-bool __cdecl ReadUint16(void* s, uint16_t* p, int n, int flags); // 0x0093a700
-bool __cdecl ReadBytes(void* s, void* p, uint32_t n);           // 0x0093a6c0
-bool __cdecl HasRoom(void* s, int elemSize, int count);         // 0x0093a890
 // ---- items of slice s0071d550 end
 
 // @ 0x0071dbf0
@@ -505,21 +509,21 @@ bool __cdecl MatchingIndices(const IntVec* v, int limit, const int* keys, int* o
 char __cdecl Obj13_e290(void* stream, void* self)
 {
     int* p = (int*)self;
-    if (ReadInt32(stream, p, 1, 0)) {
+    if (EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)p, 1, 0)) {
         uint16_t* format = (uint16_t*)(p + 2);
-        if (ReadUint16(stream, format, 1, 0)) {
+        if (EA::IO::ReadUint16((EA::IO::IStream*)stream, format, 1, 0)) {
             *(uint16_t*)((char*)p + 10) = *format;
             p[3] = 0;
             _ReadWriteBarrier();
             int count = p[0];
             p[1] = 0;
             if (count > 0) {
-                if (HasRoom(stream, *format, count)) {
+                if (EA::IO::HasRoom((EA::IO::IStream*)stream, *format, count)) {
                     Obj15_20070(p);
                     uint32_t c = (uint32_t)p[0];
                     uint32_t n = (uint32_t)*format;
                     self = (void*)p[1];
-                    if (ReadBytes(stream, self, n * c))
+                    if (EA::IO::ReadBytes((EA::IO::IStream*)stream, self, n * c))
                         return 1;
                 }
             } else {
@@ -534,7 +538,7 @@ char __cdecl Obj13_e290(void* stream, void* self)
 char __cdecl Obj13_e320(void* stream, void* self)
 {
     int* p = (int*)self;
-    if (!ReadBytes(stream, p, 0x10))
+    if (!EA::IO::ReadBytes((EA::IO::IStream*)stream, p, 0x10))
         return 0;
     p[3] = 0;
     _ReadWriteBarrier();
@@ -542,13 +546,13 @@ char __cdecl Obj13_e320(void* stream, void* self)
     p[1] = 0;
     if (count > 0) {
         uint16_t* format = (uint16_t*)(p + 2);
-        if (!HasRoom(stream, *format, count))
+        if (!EA::IO::HasRoom((EA::IO::IStream*)stream, *format, count))
             return 0;
         Obj15_20070(p);
         uint32_t c = (uint32_t)p[0];
         uint32_t n = (uint32_t)*format;
         self = (void*)p[1];
-        if (!ReadBytes(stream, self, n * c))
+        if (!EA::IO::ReadBytes((EA::IO::IStream*)stream, self, n * c))
             return 0;
     }
     return 1;
@@ -583,7 +587,7 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
             EA::IO::StreamWrite(stream, &local_1c, 1);
             local_1c = *(unsigned char*)(v + 0xc);
             EA::IO::StreamWrite(stream, &local_1c, 1);
-            WriteHandle(stream, v + 0x10);
+            WriteStream((Rend*)stream, (Stream const*)(v + 0x10));
             off += 0x20;
             --local_c;
         } while (local_c != 0);
@@ -597,7 +601,7 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
         local_c = 0;
         do {
             char* e = mesh->mpEntryBegin + local_c;
-            WriteHandle(stream, e);
+            WriteStream((Rend*)stream, (Stream const*)e);
             local_8 = *(int*)(e + 0x10);
             WriteUint32(stream, &local_8, 1, 0);
             local_1c = (unsigned char)((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2);
@@ -610,7 +614,7 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
                 int o16 = 0;
                 local_8 = n16;
                 do {
-                    WriteHandle(stream, (char*)*(int*)(e + 0x44) + o16);
+                    WriteStream((Rend*)stream, (Stream const*)(*(int*)(e + 0x44) + o16));
                     o16 += 0x10;
                     --local_8;
                 } while (local_8 != 0);
@@ -737,7 +741,7 @@ void VecInt::DoInsertValues(int* position, unsigned n, const int* value)
             if (n < nExtra) {
                 CopyInts(oldEnd - n, oldEnd, oldEnd);
                 mpEnd += n;
-                CopyBackwardInts(position, oldEnd - n, oldEnd);
+                FUN_00c16090((unsigned int*)position, (unsigned int*)(oldEnd - n), (unsigned int*)oldEnd);
                 FillInt(position, position + n, &temp);
             } else {
                 FillNInt(oldEnd, n - nExtra, &temp);
@@ -775,7 +779,7 @@ void VecFC::DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluste
                 cFaceCluster* r;
                 UninitCopyFC(&r, oldEnd - n, oldEnd, oldEnd, position);
                 mpEnd += n;
-                CopyBackwardFC(position, oldEnd - n, oldEnd);
+                FUN_00c50ad0((Rec20*)position, (Rec20*)(oldEnd - n), (Rec20*)oldEnd);
                 FillFC(position, position + n, &temp);
             } else {
                 UninitFillNFC(oldEnd, n - nExtra, &temp, position);

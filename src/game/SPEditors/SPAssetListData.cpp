@@ -4,10 +4,13 @@
 
 #include "game/types.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s00642530 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void EASTL_allocator_deallocate(void*); // 0x00f47380
 struct IRC { virtual void AddRef(); virtual void Release(); };
 struct Key3;
 struct RCObj {
@@ -93,7 +96,6 @@ template <class T> struct VecT {
     void Init(uint32_t n, void* alloc);
     void swap(VecT& o);
 };
-void RemoveHandler(void* obj, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // EA::Messaging::RemoveHandler // 0x00571db0
 struct Hub3 {
     char pad[0x10];
     ~Hub3();
@@ -133,7 +135,7 @@ void KTree::DoNuke(KNode* n)
         DoNuke((KNode*)n->right);
         KNode* l = (KNode*)n->left;
         if (n->val.mp) n->val.mp->Release();
-        EASTL_allocator_deallocate(n);
+        operator delete[](n);
         n = l;
     }
 }
@@ -162,11 +164,11 @@ Hub3::~Hub3()
     t->DoNuke((KNode*)t->anchor.parent);
     ((PoolList*)&AT(char, 0x8c))->clearList();
     uint32_t* vb = (uint32_t*)AT(uint32_t, 0x78);
-    if (vb && ((int*)vb)[-1]) EASTL_allocator_deallocate(vb);
+    if (vb && ((int*)vb)[-1]) operator delete[](vb);
     void* h = (void*)AT(uint32_t, 0x64);
     if (h) {
         AT(uint32_t, 0x64) = 0;
-        RemoveHandler(h, AT(uint32_t, 0x68), AT(uint32_t, 0x6c), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)(AT(uint32_t, 0x68)), (unsigned int const*)(AT(uint32_t, 0x6c)), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
     }
     AT(KTree, 0x48).DoNuke((KNode*)AT(RBNode*, 0x54));
     AT(EvTree, 0x2c).DoNukeSubtree(AT(RBNode*, 0x38));

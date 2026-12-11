@@ -25,7 +25,6 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
-#include "SP/Accessor.h"
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
@@ -2663,6 +2662,7 @@ extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int
 extern bool __cdecl CreateModelInstance(unsigned id, unsigned idx, void** out, unsigned flags); // 0x754ba0
 extern void __cdecl Sub7340(void* obj);                              // 0x747340
 extern "C" float __cdecl sqrtf(float);
+extern "C" void* __cdecl EffectsManager();     // 0x67ddd0
 extern bool __cdecl PropReserve(void* list, unsigned key, int* count, void* out);     // 0x6a0ae0
 extern bool __cdecl PropGetFloats(void* list, unsigned key, int* count, void* out);   // 0x6a08b0
 extern bool __cdecl PropGetInts(void* list, unsigned key, int* count, void* out);     // 0x6a0990
@@ -6183,11 +6183,11 @@ void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
             PropReserve(list, 0x2a907b9, &cnt3, &data3);
             void* defModel = *(void**)((char*)this + 0x5c8);
             if (defModel == 0) {
-                void* e = SP::EffectsManager();
+                void* e = EffectsManager();
                 defModel = VCALL(void*(__thiscall*)(void*), e, 0x5c)(e);
             }
             for (int i = 0; i < cnt1; i++) {
-                void* e = SP::EffectsManager();
+                void* e = EffectsManager();
                 if (VCALL(bool(__thiscall*)(void*, unsigned, int), e, 0x28)(e, *(unsigned*)((char*)data1 + i * 12), 0))
                     good++;
             }
@@ -6198,7 +6198,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
                 r = (Rec48_s0074_a290*)(*(char**)(m + 0xdc) + j * 0x48);
                 void* mdl;
                 if (i < cnt3) {
-                    void* e = SP::EffectsManager();
+                    void* e = EffectsManager();
                     mdl = VCALL(void*(__thiscall*)(void*, unsigned), e, 0x54)(e, *(unsigned*)((char*)data3 + i * 12));
                     if (mdl == 0) mdl = defModel;
                 } else {

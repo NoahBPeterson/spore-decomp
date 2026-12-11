@@ -11,6 +11,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/ArgScript/cError.h"
 #include <new>
 #include <xmmintrin.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 
@@ -78,7 +80,6 @@ struct SplitInstanceRecord {
     SplitInstanceOps ops;                       // +0x04
     cSPTransform_s007e_06b0 transform;                     // +0x08
 };
-void* RBTreeIncrement(void* it);                          // 0x00921480
 struct MyVector8 {
     void* mpBegin;
     void* mpEnd;
@@ -226,7 +227,7 @@ void cSplitControllerEffect::CopyFrom(void* src)
     MyVector8* v = (MyVector8*)&vecBegin;
     v->resize(*(unsigned*)((char*)src + 0x20));
     void* stop = (char*)src + 0x10;
-    for (void* it = *(void**)((char*)src + 0x14); it != stop; it = RBTreeIncrement(it)) {
+    for (void* it = *(void**)((char*)src + 0x14); it != stop; it = RBTreeIncrement((RBNode*)it)) {
         int val = *(int*)((char*)it + 0x10);
         int zero = 0;
         char* end = (char*)v->mpEnd;

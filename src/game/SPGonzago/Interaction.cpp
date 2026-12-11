@@ -8,6 +8,7 @@
 #include "SP/cInteractionAgent.h"
 #include "SP/cInteractionTarget.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 typedef SP::cInteraction::cAgentData cAgentData;
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)

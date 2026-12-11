@@ -10,6 +10,12 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { namespace Editor { struct cEditorLaunchData_s005a_8d20; } }
+namespace SP { namespace Editor { bool Launch(SP::Editor::cEditorLaunchData_s005a_8d20*); } }  // 0x005a9200
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 void SetGlobalProperty(int, float);  // 0x005ca880
 bool FUN_006ad010(char*);  // 0x006ad010
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
@@ -19,7 +25,6 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (tagged allocator)
 extern char gFieldL_01654c01;             // 0x01654c01
-int   FUN_00e932e80(int a, int b, int c);   // 0x00e932e80
 int*  FUN_00a206f0();                        // 0x00a206f0
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
 int*  FUN_006eea10();                     // 0x006eea10
@@ -168,7 +173,6 @@ struct cSettingsSection {
 };
 }
 namespace SP {
-cSettingsSection* __cdecl AssetBrowserSettings();       // 0x00401030
 }
 namespace SP {
 cSettingsSection* __cdecl SporeGuideSettings();         // 0x00401040
@@ -264,7 +268,6 @@ u8    __cdecl FUN_008ddb90(void* a, void* b, void* c, void* d, u32 e); // 0x008d
 i32   __cdecl FUN_00e82770(void* p);                              // 0x00e82770
 void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
 void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190
-void  __cdecl FUN_005a9200(void* launch);                         // 0x005a9200
 void* __cdecl FUN_011e0744(void* d, const void* s, u32 n);        // 0x011e0744
 extern u16 gEmptyString16[];                       // 0x01667bac
 extern u16 gString16_b[];                          // 0x01667bae
@@ -426,7 +429,7 @@ struct cSetiSoundSystem {
 }
 int FUN_00e82620(int param_1, SP::cVec3* param_2)
 {
-    int uVar1 = FUN_00e932e80(param_1, 0x811c9dc5, 1);
+    int uVar1 = EA::Hash::FNV1_String8((char const*)param_1, 0x811c9dc5, 1);
     SP::cSetiSoundSystem* piVar2 = (SP::cSetiSoundSystem*)FUN_00a206f0();
     int uVar3;
     if (piVar2 != 0)
@@ -644,7 +647,7 @@ void __cdecl FUN_00e82c80(cEditorState* pState, uint32_t* pMode, uint8_t* pFlag,
 namespace SP {
 uint8_t __cdecl FUN_00e82cc0()
 {
-    return AssetBrowserSettings()->mbEnabled;
+    return ((cSettingsSection*)SP::AssetBrowser())->mbEnabled;
 }
 }  // namespace SP
 
@@ -1341,7 +1344,7 @@ void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8
         d->mField18 = a4[2];
         *(u32*)((u8*)d + 0x90) = 0x1100000;
         d->mField60 = a5;
-        FUN_005a9200(d);
+        SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)d);
         ((void (__thiscall*)(void*))VT(d)[0x08 / 4])(d);
         payload = 1000;
     }
@@ -1376,7 +1379,7 @@ void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8
         d->mField3d = 0;
         d->mField64 = 0;
         d->mField60 = a5;
-        FUN_005a9200(d);
+        SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)d);
         ((void (__thiscall*)(void*))VT(d)[0x08 / 4])(d);
         payload = a9;
     }

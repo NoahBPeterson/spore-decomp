@@ -11,6 +11,8 @@
 #include <intrin.h>
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/IO/IStream.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::IO::IStream;
 using EA::Allocator::StackAllocator;
 
@@ -289,7 +291,6 @@ struct ResourceManager {
     virtual void m00(); virtual void m04(); virtual void m08();
     virtual int GetResource(void* key, IUnknown32** out, int a, int b, int c, void* desc);   // +0x0c
 };
-ResourceManager* GetResourceManager();                       // @ 0x67DCD0
 struct ObjectFactory {
     virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0C();
     virtual void m10(); virtual void m14(); virtual void m18(); virtual void m1C(); virtual void m20();
@@ -679,7 +680,7 @@ bool DeserializeHelper::ProcessStream()
     AllocScope scope;
     scope.mpAlloc = pAlloc;
     pAlloc->AllocateNewBlock(0);
-    ResourceManager* const mgr = GetResourceManager();
+    ResourceManager* const mgr = (ResourceManager*)SP::ResourceManager();
     ObjectFactory* const factory = GetObjectFactory();
 
     if (mgr == 0) {

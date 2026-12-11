@@ -3,6 +3,8 @@
 
 #include "game/types.h"
 #include "SP/GameMode.h"
+struct cCreatureBase;
+void SP_UseAbility(cCreatureBase*, int);  // 0x00d1e930
 void F_d1fe00(unsigned int);  // 0x00d1fe00
 void* FUN_00d1e610();  // 0x00d1e610
 
@@ -11,7 +13,6 @@ void* FUN_00d1e610();  // 0x00d1e610
 
 void operator delete(void* p);                                              // 0x00f47380
 void* operator new(uint32_t size, const char* name, int, int, int, int);   // 0x00f473a0
-void UseAbility(void* user, int index);                                     // 0x00d1e930
 
 // Game modes compared in InitButtonTable and SelectAbility.
 enum
@@ -146,7 +147,7 @@ void SelectAbility(int index)
     int count = ((int (__thiscall*)(void*))(*(void***)user)[kAbilityCountSlotOffset / 4])(user);
     if (index < count)
     {
-        UseAbility(user, index);
+        SP_UseAbility((cCreatureBase*)user, index);
         return;
     }
     if (SP::GetCurrentGameMode() == SP::kTribeMode)

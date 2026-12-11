@@ -8,8 +8,6 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/Allocator/StackAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
-extern "C" void* operator_new(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
 #include <intrin.h>
 #include <string.h>
@@ -18,14 +16,14 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/Key.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::ResourceMan::Key;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(size_t, const char*, int, int, int, int);
 typedef unsigned int uint;
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
-extern "C" void* operator_new(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk, returns dst
 namespace EA { namespace Allocator {
@@ -93,7 +91,7 @@ struct StrVec {
   IUnknown32** mpStringCap;    // +0x40
   char padString[8];           // +0x44
   StrVec() : mpStringBegin(0), mpStringEnd(0), mpStringCap(0) {}
-  ~StrVec() { if (mpStringBegin != 0 && *(int*)((char*)mpStringBegin - 4) != 0) operator_delete(mpStringBegin); }
+  ~StrVec() { if (mpStringBegin != 0 && *(int*)((char*)mpStringBegin - 4) != 0) operator delete[](mpStringBegin); }
 };
 struct StringTableXml : StringTable {
   StrVec mStrings;
@@ -273,7 +271,7 @@ void SpVec::insert_n(void** position, uint n, void** value)
       newCap = grow;
     void** nb = 0;
     if (newCap != 0)
-      nb = (void**)operator_new(newCap * 4, "EASTL", 0, 0,
+      nb = (void**)operator new[](newCap * 4, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     uint pre = (uint)((char*)position - (char*)b);
     void** d = (void**)FUN_011e0744(nb, b, pre);
@@ -287,7 +285,7 @@ void SpVec::insert_n(void** position, uint n, void** value)
     void** r = (void**)FUN_011e0744(d, position, post);
     void** newEnd = (void**)((char*)r + (post >> 2) * 4);
     if (b != 0 && ((int*)b)[-1] != 0)
-      operator_delete(b);
+      operator delete[](b);
     b = nb;
     e = newEnd;
     c = nb + newCap;

@@ -27,6 +27,7 @@
 #include "nSPSkinner/cMeshPosition.h"
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintSystem.h"
+#include "SP/Accessor.h"
 
 using EA::Random::RandomLinearCongruential;
 using EA::Swarm::cComponentBase;
@@ -372,7 +373,6 @@ struct cPaintEffectsManager {
     virtual cPaintParticleEffect* CreateEffect(int kind, int id, int componentId); // +0x70
 };
 
-cPaintEffectsManager* GetEffectsManager();                                  // 0x0067ddd0
 
 struct ParticleSelectVec {
     eastl::pair<int, float>* mpBegin;
@@ -781,7 +781,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
         ScratchSlots<4>();
         for (int n26 = 0, n = last.size(); n26 < n; n26++) {
             cPaintParticleEffect* effect =
-                GetEffectsManager()->CreateEffect(0x26, last[n26], mComponentId);
+                ((cPaintEffectsManager*)SP::EffectsManager())->CreateEffect(0x26, last[n26], mComponentId);
             effect->mRuntimeComponentId = mComponentId;
             uint32_t seed = sRandom.RandomUint32Uniform();
             GetPS_AE()->AddParticle(effect, t18, seed);

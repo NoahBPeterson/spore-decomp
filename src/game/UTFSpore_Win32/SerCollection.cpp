@@ -4,6 +4,8 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+void operator delete[](void*);  // 0x00f47380
+void __fastcall FUN_00999050(char*);  // 0x00999050
 void __fastcall SerCollection_RemoveAll(char*);  // 0x00999000
 using EA::ResourceMan::Key;
 
@@ -63,10 +65,8 @@ struct SerCollection {
     SerWString   mName;                       // +0x70
     SerCollection();
 };
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 extern void* FUN_008de1a0();                                             // service-manager singleton accessor
 extern wchar_t g_emptyWStr[2];     // 0x1667bac (empty string literal storage)
-extern void __fastcall FUN_00999050_(char*) throw();       // SerCollection::ClearObjects helper (0x999050)
 typedef unsigned int uint;
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
@@ -85,7 +85,7 @@ struct SSBinderVec {        // vector of binders; buffer freed only when its hea
   char   mAlloc[8];
   SSBinderVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
   ~SSBinderVec() {
-    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete(mpBegin);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
   }
 };
 struct SerializationService {
@@ -117,7 +117,7 @@ struct SerScope {                 // eastl::hashtable member (alloc, buckets, co
   void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
   void destroy() {
     clear();
-    if (mnBucketCount > 1) operator_delete(mpBucketArray);
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
 struct WStrRaw { wchar_t* b; wchar_t* e; wchar_t* c; };
@@ -236,9 +236,9 @@ SerCollection_s0099_9110::~SerCollection_s0099_9110()
   ((IClearSlot*)(void*)this)->Clear();
   SerCollection_RemoveAll((char*)this);
   if (((int)((char*)mName.c - (char*)mName.b) & -2) > 2 && mName.b != 0)
-    operator_delete(mName.b);
+    operator delete[](mName.b);
   if (mObjects.b != 0 && ((int*)mObjects.b)[-1] != 0)
-    operator_delete(mObjects.b);
+    operator delete[](mObjects.b);
   mExports.destroy();
   mImports.destroy();
   *(void**)this = g_14613b8;   // IListener base dtor: back to the base vftable
@@ -292,7 +292,7 @@ bool SerCollection_s0099_9110::Reload()
           if (r == 0) {
             VF(stream, 0x24, void(__thiscall*)(void*))(stream);
             mObjects.swap(&vec);
-            FUN_00999050_((char*)this);
+            FUN_00999050((char*)this);
             mObjects.swap(&vec);
             OnReload();
             if (mSerFlags & 1) {
@@ -314,7 +314,7 @@ bool SerCollection_s0099_9110::Reload()
       }
     }
     if (vec.b != 0 && ((int*)vec.b)[-1] != 0)
-      operator_delete(vec.b);
+      operator delete[](vec.b);
   }
   return false;
 }

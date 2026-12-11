@@ -5,6 +5,13 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
+namespace EA { namespace Audio { namespace Eapd { void rtext_draw(EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4f050
+namespace EA { namespace Audio { namespace Eapd { struct t_linetraverser; } } }
+namespace EA { namespace Audio { namespace Eapd { void* linetraverser_next(EA::Audio::Eapd::t_linetraverser*); } } }  // 0x00a4af60
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { void FUN_00a4a1e0(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_inlet*); } } }  // 0x00a4a1e0
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_free(::EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
@@ -343,7 +350,6 @@ t_inlet*  FUN_00a617b0(t_gobj* y);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    FUN_00a4a1e0(t_glist* x, t_inlet* i);
 }
 }
 }
@@ -673,7 +679,6 @@ void      linetraverser_start(t_linetraverser* tr, t_glist_s00a4_e2e0* x);      
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_gobj_s00a4_e2e0*   linetraverser_next(t_linetraverser* tr);                     // 0xa4af60
 }
 }
 }
@@ -755,7 +760,6 @@ t_rtext_s00a4_e2e0* glist_findrtext_s00a4_e2e0(t_glist_s00a4_e2e0* x, t_text_s00
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void rtext_draw(t_rtext_s00a4_e2e0* x);                                             // 0xa4f050
 }
 }
 }
@@ -827,7 +831,7 @@ void canvas_resortinlets(t_glist* x)
                 break;
             y = *maxp;
             *maxp = 0;
-            FUN_00a4a1e0(x, FUN_00a617b0(y));
+            EA::Audio::Eapd::FUN_00a4a1e0((EA::Audio::Eapd::t_object*)x, FUN_00a617b0(y));
         }
         EA::Audio::Eapd::freebytes(vec, ninlets * sizeof(*vec));
         if (x->gl_owner && glist_isvisible(x->gl_owner))
@@ -1290,7 +1294,7 @@ void graph_vis(t_gobj_s00a4_e2e0* z, t_glist_s00a4_e2e0* glist, int vis)
                           x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
         }
         if (canvas_showtext(x))
-            rtext_draw(glist_findrtext_s00a4_e2e0(glist, (t_text_s00a4_e2e0*)z));
+            EA::Audio::Eapd::rtext_draw((EA::Audio::Eapd::t_rtext*)(glist_findrtext_s00a4_e2e0(glist, (t_text_s00a4_e2e0*)z)));
         glist_drawiofor(glist, (t_text_s00a4_e2e0*)z, 1, tag, x1, y1, x2, y2);
     }
 }
@@ -1320,7 +1324,7 @@ void glist_redraw(t_glist_s00a4_e2e0* x)
             gobj_vis(y, x, 1);
         }
         linetraverser_start(&t, x);
-        for (t_gobj_s00a4_e2e0* y = linetraverser_next(&t); y; y = linetraverser_next(&t))
+        for (t_gobj_s00a4_e2e0* y = (t_gobj_s00a4_e2e0*)EA::Audio::Eapd::linetraverser_next(&t); y; y = (t_gobj_s00a4_e2e0*)EA::Audio::Eapd::linetraverser_next(&t))
             SetSerializer(".x%lx.c coords l%lx %d %d %d %d\n", glist_getcanvas(x), y,
                           t.tr_lx1, t.tr_ly1, t.tr_lx2, t.tr_ly2);
         canvas_drawredrect(x, 0);

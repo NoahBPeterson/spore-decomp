@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { class _class; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_vmess(::EA::Audio::Eapd::t_class**, ::EA::Audio::Eapd::t_symbol, char const*, ...); } } }  // 0x00a487f0
@@ -274,14 +278,12 @@ void* pd_new(t_class* c);                                        // 0xa49390
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  pd_bang(void* x);                                          // 0xa49560
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  outlet_float(void* x, float f);                            // 0xa49570
 }
 }
 }
@@ -457,7 +459,7 @@ void inlet_bang(t_inlet* x)
     if (x->i_symfrom == gBangSymbol)
         EA::Audio::Eapd::pd_vmess(x->i_dest, x->u.i_symto, "");
     else if (x->i_symfrom == gEmptySymbol)
-        pd_bang(x->i_dest);
+        EA::Audio::Eapd::pd_bang((EA::Audio::Eapd::_class**)x->i_dest);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -468,7 +470,7 @@ void inlet_float(t_inlet* x, float f)
     if (x->i_symfrom == gFloatSymbol)
         EA::Audio::Eapd::pd_vmess(x->i_dest, x->u.i_symto, "f", (double)f);
     else if (x->i_symfrom == gEmptySymbol)
-        outlet_float(x->i_dest, f);
+        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)x->i_dest, f);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -597,7 +599,7 @@ void obj_list(t_object* x, t_symbol s, int argc, t_atom* argv)
                 if (!(n--))
                     break;
                 if (ap->a_type == 1)
-                    outlet_float(i, ap->a_w.w_float);
+                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)i, ap->a_w.w_float);
                 else
                     pd_symbol(i, ap->a_w.w_symbol);
                 i = i->i_next;
@@ -605,7 +607,7 @@ void obj_list(t_object* x, t_symbol s, int argc, t_atom* argv)
             } while (i);
         }
         if (argv->a_type == 1)
-            outlet_float(x, argv->a_w.w_float);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)x, argv->a_w.w_float);
         else
             pd_symbol(x, argv->a_w.w_symbol);
     }
@@ -689,7 +691,7 @@ void outlet_bang(t_outlet* x)
     if (++gOutletCount < 1000) {
         t_outconnect* oc;
         for (oc = x->o_connections; oc; oc = oc->oc_next)
-            pd_bang(oc->oc_to);
+            EA::Audio::Eapd::pd_bang((EA::Audio::Eapd::_class**)oc->oc_to);
     }
     gOutletCount--;
 }

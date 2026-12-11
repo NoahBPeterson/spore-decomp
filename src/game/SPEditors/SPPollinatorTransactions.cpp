@@ -52,6 +52,18 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct String8;
+bool MapLookup(unsigned int, String8*);  // 0x00621460
+namespace SP { namespace Pollen { class PollinatorAssetMetadata; } }
+namespace SP { namespace Pollen { bool GetParentServerID(SP::Pollen::PollinatorAssetMetadata*, unsigned __int64*, unsigned __int64*); } }  // 0x00552080
+bool FUN_006ad010(char*);  // 0x006ad010
+struct CacheHolder;
+bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+struct IAddRef;
+struct ResourceKey_s0061_6360;
+struct SubOwner_s0061_6360;
+void CreateDownloadJob(IAddRef*, SubOwner_s0061_6360*, ResourceKey_s0061_6360 const*);  // 0x00616d60
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 int Sprintf8(char*, char const*, ...);  // 0x00938470
@@ -766,7 +778,6 @@ struct string8_s0061_7130 {
         }
     }
 };
-void __cdecl MapLookup(uint32_t hash, string8_s0061_7130* out);       // 0x00621460 (SP::Pollen::MapLookup)
 inline void FreeCountedArray(void* p)
 {
     if (p && ((int*)p)[-1] != 0) operator delete[](p);
@@ -836,7 +847,6 @@ virtual int s20();
 virtual int s21();
     virtual IDb* FindDatabaseByKey(const ResourceKey_s0061_7130* key);                        // +0x58
 };
-IResMgr* GetManager_s0061_7130();                  // 0x0067dcd0
 struct cAssetDirectory_s0061_7130 {
     bool GetServerId(const ResourceKey_s0061_7130* key, uint32_t* out, bool b);   // 0x0054e530
     bool GetLocalKey(uint32_t lo, uint32_t hi, ResourceKey_s0061_7130* out);      // 0x0054e460
@@ -880,7 +890,7 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
     ResourceKey_s0061_7130 k = src;
     k.typeID = 0x30bdee3;
     ObjPtr p;
-    IResMgr* m = GetManager_s0061_7130();
+    IResMgr* m = (IResMgr*)SP::ResourceManager();
     if (m->GetResource(&k, (void**)p.GetAddressOf(), 0, 0, 0, 0)) {
         cMeta* meta = p.mp ? (cMeta*)p.mp->Cast(0x30bdee3) : 0;
         if (meta->RemoveFeedURI(uri)) {
@@ -977,7 +987,7 @@ static __forceinline bool BuildGetRequest(cFeedGetTx* self, uint32_t mapId, HTTP
         url.mpBegin = gEmptyString8;
         url.mpEnd = gEmptyString8;
         url.mpCapacity = gEmptyString8 + 1;
-        MapLookup(mapId, &url);
+        MapLookup(mapId, (String8*)&url);
         HttpReqRef req;
         req.mp = 0;
         void* mem = operator new(8, "Pollinator", 0, 0, 0, 0);
@@ -1056,8 +1066,6 @@ bool __cdecl CreateHTTPPostRequest(const char* url, void* body, void* image, HTT
 // ---- items of slice s00617130 end
 
 // ---- items of slice s00618150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern char gEmptyString[];  // 0x01667bac (shared "" for char strings)
@@ -1100,7 +1108,7 @@ struct basic_string_s0061_8150 {
   }
   __forceinline void AllocateSelfN(size_type n) {
     if (n > 1) {
-      mpBegin = (T*)EASTL_allocator_allocate(
+      mpBegin = (T*)operator new[](
           n * sizeof(T), "Editor", 0, 0,
           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
           0xd1);
@@ -2188,12 +2196,10 @@ struct cAssetDirectory_s0061_96c0;  // opaque
 }
 namespace SP {
 namespace Pollen {
-void GetParentServerID(cAssetMetadata_s0061_96c0* meta, uint64_t* parentId, uint64_t* originalParentId);  // 0x00552080 (cdecl)
 }
 }
 namespace SP {
 namespace Pollen {
-void MapLookup(uint32_t hash, string8_s0061_96c0* out);                                                    // 0x00621460 (cdecl)
 }
 }
 namespace SP {
@@ -2340,7 +2346,7 @@ struct basic_string_s0061_a650 {
   bool empty() const { return (mpBegin == mpEnd); }
   size_type size() const { return (size_type)(mpEnd - mpBegin); }
   T* DoAllocate(size_type n) {
-    return (T*)EASTL_allocator_allocate(n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
     mpBegin = (T*)gEmptyString;
@@ -2477,8 +2483,6 @@ class cEditFeedTransaction_s0061_a650 : public cITransaction_s0061_a650 {
 }
 namespace SP {
 namespace Pollen {
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
-                                          unsigned debugFlags, const char* file, int line);
 }
 }
 namespace SP {
@@ -2818,7 +2822,7 @@ struct basic_string_s0061_c350 {
   bool empty() const { return (mpBegin == mpEnd); }
   size_type size() const { return (size_type)(mpEnd - mpBegin); }
   T* DoAllocate(size_type n) {
-    return (T*)EASTL_allocator_allocate(n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
     mpBegin = (T*)gEmptyString;
@@ -3020,7 +3024,6 @@ void* IDGenerator();                                          // 0x67de60
 }
 namespace SP {
 namespace Pollen {
-void operator_delete_arr(void* p);                            // 0xf47380
 }
 }
 namespace SP {
@@ -3144,7 +3147,7 @@ static __forceinline void DestroyAndFree(FDVec* v) {
   FeedDescription_s0061_c350* e = v->mpEnd;
   for (; b < e; ++b) b->~FeedDescription_s0061_c350();
   void* p = v->mpBegin;
-  if (p && ((int*)p)[-1]) operator_delete_arr(p);
+  if (p && ((int*)p)[-1]) operator delete[](p);
 }
 }
 }
@@ -3216,17 +3219,14 @@ unsigned FUN_004bbc70(void* list, int a, int b, int c, int d);
 }
 namespace SP {
 namespace Pollen {
-void FUN_006ac0a0(int type, void* obj);
 }
 }
 namespace SP {
 namespace Pollen {
-void FUN_006ad010(void* obj);
 }
 }
 namespace SP {
 namespace Pollen {
-void FUN_00616d60(void* obj, void* sa, int flag);
 }
 }
 namespace SP {
@@ -4264,7 +4264,7 @@ bool cSnapshotUploadTransaction::ConstructRequest(HTTPRequest** ppOut)
                 if (body->AddField("myEmail", mMyEmailAddress.mpBegin)) {
                     if (body->AddField("destEmail", mDestinationEmailAddress.mpBegin)) {
                         if (body->AddField("msgTxt", mMessageText.mpBegin)) {
-                            IDb* db = GetManager_s0061_7130()->FindDatabaseByKey(&mKey);
+                            IDb* db = ((IResMgr*)SP::ResourceManager())->FindDatabaseByKey(&mKey);
                             IRefHolder held;
                             held.mp = 0;
                             if (db) {
@@ -4274,7 +4274,7 @@ bool cSnapshotUploadTransaction::ConstructRequest(HTTPRequest** ppOut)
                                         url.mpBegin = gEmptyString8;
                                         url.mpEnd = gEmptyString8;
                                         url.mpCapacity = gEmptyString8 + 1;
-                                        MapLookup(0x53c3e41, &url);
+                                        MapLookup(0x53c3e41, (String8*)&url);
                                         HttpReqRef req;
                                         req.mp = 0;
                                         if (CreateHTTPPostRequest(url.mpBegin, body, img, req.GetAddressOutOfLine())) {
@@ -4841,7 +4841,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
       }
 
       string8_s0061_96c0 url;
-      MapLookup(0x5387572, &url);
+      MapLookup(0x5387572, (String8*)&url);
       EA::Internet::HTTPRequestRef request;
       if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPPostRequest(url.mpBegin, stream, 0, request.Reset())) {
         stream->Abort();
@@ -4850,7 +4850,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
         request.AddRef();
         uint64_t parentId = 0xffffffffffffffffULL;
         uint64_t origParentId = 0xffffffffffffffffULL;
-        GetParentServerID(mpAssetMetadata, &parentId, &origParentId);
+        SP::Pollen::GetParentServerID((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata, &parentId, &origParentId);
         if ((uint32_t)parentId != 0xffffffff || (uint32_t)(parentId >> 32) != 0xffffffff) {
           if (parentId != mnNextAssetID) {
             string8_s0061_96c0 parentField("parent");
@@ -4905,7 +4905,7 @@ class cAssetFeedGetTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
 bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
   string8_s0061_96c0 url;
-  MapLookup(0x68cb17d, &url);
+  MapLookup(0x68cb17d, (String8*)&url);
   FUN_005f9450(&url, "%lld", *mpAssetMetadata->GetAssetID());
   EA::Internet::HTTPRequestRef request;
   if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, request.Reset())) return false;
@@ -4975,7 +4975,7 @@ class cUserLookupTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
 bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
   string8_s0061_96c0 url;
-  MapLookup(0x5efa12b, &url);
+  MapLookup(0x5efa12b, (String8*)&url);
   FUN_005f9450(&url, "%llu", mUserID);
   void* const pMemory = operator new[](8, "Pollinator", 0, 0, 0, 0);
   MemoryStream_s0061_a650* const pStream = pMemory ? ((MemoryStream_s0061_a650*)pMemory)->Construct() : 0;
@@ -5150,7 +5150,7 @@ FeedDescription* FeedDescriptionVector::AllocateAndCopy(unsigned count,
 {
   FeedDescription* destination;
   if (count != 0)
-    destination = static_cast<FeedDescription*>(EASTL_allocator_allocate(
+    destination = static_cast<FeedDescription*>(operator new[](
         count * sizeof(FeedDescription), "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
   else
@@ -5165,7 +5165,7 @@ namespace SP { namespace Pollen {
 void FixedString8::set_capacity(unsigned int n)
 {
   if (n != 0xffffffffu && (unsigned int)(mpEnd - mpBegin) < n) {
-    char* dst = (char*)EASTL_allocator_allocate(
+    char* dst = (char*)operator new[](
         n, "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include"
         "\\EASTL/allocator.h",
@@ -5409,7 +5409,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               }
               count++;
             }
-            if (((char*)ws.c - (char*)ws.b & ~1) > 2 && ws.b) operator_delete_arr(ws.b);
+            if (((char*)ws.c - (char*)ws.b & ~1) > 2 && ws.b) operator delete[](ws.b);
             if (md) md->Release();
           }
         } else if (!flag) {
@@ -5425,9 +5425,9 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               U(obj, 0xc) = k.b;
               U(obj, 0x10) = k.c;
               void* sa = SP_GetSaveArea(0x11ac19d);
-              FUN_006ac0a0(10, obj);
-              FUN_006ad010(obj);
-              FUN_00616d60(obj, sa, 0);
+              FUN_006ac0a0(10, (CacheHolder*)obj);
+              FUN_006ad010((char*)obj);
+              CreateDownloadJob((IAddRef*)obj, (SubOwner_s0061_6360*)sa, 0);
               unsigned* kp = md2->GetKeyPair();
               if (!dir->FUN_0054e740(kp[0], kp[1]) && before != md2->FUN_005508e0()) {
                 struct { unsigned hash; int one; Key3 key; } msg;
@@ -5457,7 +5457,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
             for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
               if (*(unsigned char*)(vp + 0x10) & 4) ((Variant*)vp)->Destruct_0093db80(false);
             }
-            if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator_delete_arr(vv.mpBegin);
+            if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator delete[](vv.mpBegin);
           }
         }
       }
@@ -5473,7 +5473,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
     msg.b = (PI(feed, 0x78) == PI(feed, 0x7c)) ? 0 : I(feed, 0x78);
     GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &msg, 0);
   }
-  if (idx.mpBegin && ((int*)idx.mpBegin)[-1]) operator_delete_arr(idx.mpBegin);
+  if (idx.mpBegin && ((int*)idx.mpBegin)[-1]) operator delete[](idx.mpBegin);
   return count;
 }
 }}  // namespace SP::Pollen

@@ -62,6 +62,7 @@ extern "C" char g_15ac738[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+void operator delete[](void*);  // 0x00f47380
 int FUN_00efc910();  // 0x00efc910
 int FUN_00efc8f0();  // 0x00efc8f0
 void FUN_00e12f80(void*, int);  // 0x00e12f80

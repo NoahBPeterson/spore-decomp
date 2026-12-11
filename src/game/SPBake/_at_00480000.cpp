@@ -16,6 +16,8 @@
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorModel.h"
 #include <float.h>
+namespace SP { class cISPEditorTactilityManager; }
+namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 namespace SP { class cSPEditorTuning; }
 namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 namespace SP { class cSPEditorTuning; }
@@ -217,7 +219,6 @@ struct ModelRef {                        // EA::AutoRefCount<cMWModel> by value
     ModelRef(const ModelRef& r) : p(r.p) { if (p) p->AddRef(); }
 };
 struct AnimMgr { void** vptr; };
-AnimMgr* GetSetting6();                  // 0x00401060
 typedef void (__thiscall *AnimFn)(void*, ModelRef, int, float, float, int);
 #define PLAY_ANIM(mgr, model, prop, value, time, flag) \
     ((AnimFn)(*(void***)(mgr))[6])((mgr), ModelRef(model), (prop), (value), (time), (flag))
@@ -1171,7 +1172,7 @@ void RotationBall_s0048_34d0::Update()
     cMWModel_s0048_34d0* model = this->mModel;
     if (model == 0)
         return;
-    AnimMgr* mgr = GetSetting6();
+    AnimMgr* mgr = (AnimMgr*)SP::EditorTactilityManager();
     cIModelWorld_s0048_34d0* world = this->mBlock->mModelWorld;
     if (mgr == 0 || world == 0)
         return;

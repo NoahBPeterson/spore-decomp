@@ -783,8 +783,6 @@ struct PhysWorld {
   void Init(bool b);                      // 0x007c4dd0 cSPEditorPhysicsWorld::Init
 };
 PropertyManagerT* PropertyManager();      // 0x0067de30
-EffectsManagerT* EffectsManager();        // 0x0067ddd0
-AppT* App();                              // 0x0067dd10
 World* NewWorld();                        // 0x006eea10
 void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
 PhysWorld g_PhysWorldA;            // 0x015b7844
@@ -943,17 +941,17 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   g_SpaceCullFar = 200000.0f;
   g_SpaceFov = 90.0f;
 
-  mTrailEffectsWorld = EffectsManager()->Create(0x17f40c7, 0);
+  mTrailEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c7, 0);
   mTrailEffectsWorld->SetState(2);
-  mMoneyEffect = EffectsManager()->Create(0x17f40c9, 0);
+  mMoneyEffect = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c9, 0);
   mMoneyEffect->SetState(2);
-  mPtolemaicEffectsWorld = EffectsManager()->Create(0x17f40c8, 0);
+  mPtolemaicEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c8, 0);
   mPtolemaicEffectsWorld->SetState(2);
-  mPtolemaicEffectsRenderer = EffectsManager()->Create(0x26f8fcb, 0);
+  mPtolemaicEffectsRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x26f8fcb, 0);
 
   mSolarBackgroundEffectsWorld = NewWorld();
   mSolarBackgroundEffectsWorld->SetMode(7);
-  mSolarBackgroundEffectsWorld->SetView((int)App()->GetViewB(), (int)App()->GetViewA());
+  mSolarBackgroundEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mPtolemaicEffectsRenderer->Attach(mSolarBackgroundEffectsWorld);
   {
     World* r = mPtolemaicEffectsRenderer;
@@ -964,17 +962,17 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
     r->Create(0x3ebf4b5, 0, mpMeaningOfLifeEffect.AsPPTypeParam());
   }
 
-  mMoneyEffectPlanet = EffectsManager()->Create(0x67247e6, 0);
+  mMoneyEffectPlanet = ((EffectsManagerT*)SP::EffectsManager())->Create(0x67247e6, 0);
   mMoneyEffectPlanet->SetState(2);
   mMoneyEffectUFO = NewWorld();
   mMoneyEffectUFO->SetMode(0);
-  mMoneyEffectUFO->SetView((int)App()->GetViewB(), (int)App()->GetViewA());
+  mMoneyEffectUFO->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mMoneyEffectPlanet->Attach(mMoneyEffectUFO);
 
-  mSolarBackgroundRenderer = EffectsManager()->Create(0x284e479, 0);
+  mSolarBackgroundRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x284e479, 0);
   mGalaxyEffectsWorld = NewWorld();
   mGalaxyEffectsWorld->SetMode(4);
-  mGalaxyEffectsWorld->SetView((int)App()->GetViewB(), (int)App()->GetViewA());
+  mGalaxyEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mSolarBackgroundRenderer->Attach(mGalaxyEffectsWorld);
   {
     World* r = mSolarBackgroundRenderer;
@@ -1550,7 +1548,7 @@ void cSPSpaceGfx::ShutdownForGame()
         mColonyModelMap.mpHead = pHead;
     }
 
-    if (SP::App() != 0) {
+    if ((AppT*)SP::App() != 0) {
         cApp* pApp = (cApp*)SP::App();
         cSubSys* pSub = (cSubSys*)pApp->GetSubSystem();
         ((cViewer*)pSub->GetViewer())->SetViewAngle(kViewAngle);

@@ -23,6 +23,9 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
+void operator delete[](void*);  // 0x00f47380
+struct Spatial;
+void __fastcall F8a420(Spatial*);  // 0x00c8a420
 
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string
@@ -30,7 +33,6 @@ extern char  gEmptyStr16b[];     // 0x01667bad  &gEmptyStr16 + 1
 extern void* gCurrentRot_169dda4; // 0x0169dda4
 typedef unsigned int   uint;
 typedef unsigned char  u8;
-void __fastcall cSpatialObject_dtor(void* self);    // 0x00c8a420
 void __fastcall cGameData_dtor(void* self);         // 0x00b184c0
 typedef void   (__thiscall *VFn0) (void*);
 typedef void*  (__thiscall *VFnR) (void*);
@@ -120,7 +122,7 @@ void cRotationRing::FiniRing()
     mName_110.FreeIfOwned();
     if (mpModel_108)
         (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
-    cSpatialObject_dtor(sp);
+    F8a420((Spatial*)sp);
     cGameData_dtor(this);
 }
 

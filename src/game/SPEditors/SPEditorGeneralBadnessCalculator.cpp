@@ -18,6 +18,7 @@
 #include "cSPVector3.h"
 #include <intrin.h>
 #include <math.h>
+#include "SP/Accessor.h"
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -154,14 +155,13 @@ struct cTuningManager_s005a_7930 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cTuningList_s005a_7930** out);   // +0x2c
 };
-cTuningManager_s005a_7930* __cdecl TuningPropertyManager();   // 0x0067de30
 }  // namespace SP
 
 // @ 0x005a7930
 void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::LoadTuning(uint32_t propListInstanceID)
 {
     EA::AutoRefCount<cTuningList_s005a_7930> list;
-    cTuningManager_s005a_7930* manager = TuningPropertyManager();
+    cTuningManager_s005a_7930* manager = (cTuningManager_s005a_7930*)SP::PropertyManager();
     if (manager->GetPropertyList(propListInstanceID, g_151042c, list.AsPPTypeParam())) {
         mDistanceFromOriginalPositionTuning = list->GetProperty(0x241149f)->GetFloat();
         mChangeInUpperLimbTuning = list->GetProperty(0x241204b)->GetFloat();

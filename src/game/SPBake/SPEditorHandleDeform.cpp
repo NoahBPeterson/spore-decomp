@@ -14,6 +14,11 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+namespace SP { class cISPEditorTactilityManager; }
+namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 namespace SP { class cSPEditorTuning; }
 namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 namespace SP { class cSPEditorTuning; }
@@ -233,7 +238,6 @@ struct MsgMgr {
     virtual void s5();
     virtual void Submit(ObjRef obj, int id, float a, float b, int c);   // vtable +0x18, ret 0x14
 };
-MsgMgr* GetMsgMgr();                                         // @ 0x00401060
 struct RingHandle {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -256,7 +260,6 @@ struct RingHandle {
 
 // ---- items of slice s00481f00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 Vector3* VSub(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041db10
-Vector3* VNorm(Vector3* out, const Vector3* a);                    // @ 0x00436ce0
 Vector3* VMul(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041daf0
 void     TransformPoint(void* xform, Vector3* p);                  // @ 0x0044d4f0 (ecx=xform)
 Vector3* Interp(Vector3* out, const Vector3* a, const Vector3* b, float t); // @ 0x00413cc0
@@ -478,7 +481,7 @@ EA::ResourceMan::Key* cSPEditorHandleDeform::GetPropListKey(EA::ResourceMan::Key
 void RingHandle::Update()
 {
     // slot order only (n31 = mgr, begin = along, p4 = basis, where = endpoint, p18 = side, mid = p0, p30 = p1)
-    MsgMgr* n31 = GetMsgMgr();
+    MsgMgr* n31 = (MsgMgr*)SP::EditorTactilityManager();
     Vec3_s0048_0320 mid, p30, begin, where, p18;
     Mat33 p4;
     PointAt(&mid, 0.0f);
@@ -525,7 +528,7 @@ Vector3* RotHandle::GetDir(Vector3* out, bool useParent)
     Vector3 d;
     VSub(&d, &this->mP1, &this->mP0);
     Vector3 n;
-    VNorm(&n, &d);
+    Vector3_Normalize((cSPVector3*)&n, (cSPVector3 const*)&d);
     if (useParent) {
         Vector3 t;
         VMul(&t, &n, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));

@@ -14,6 +14,7 @@
 #include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
 #include "EA/Swarm/tDecalType.h"
+void operator delete[](void*);  // 0x00f47380
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;

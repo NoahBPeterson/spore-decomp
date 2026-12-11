@@ -23,6 +23,12 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+void FUN_00f211f0(int*);  // 0x00f211f0
+struct Noun;
+struct Quaternion;
+namespace EA { namespace ResourceMan { class Key; } }
+Noun* FUN_00eede20(EA::ResourceMan::Key const*, rw::math::fpu::Vector3Template<float, 0> const*, Quaternion const*, float, bool, int, int, int, int);  // 0x00eede20
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cGameViewManager; }
@@ -212,8 +218,6 @@ extern char g_16c8328;                          // 0x016c8328
 extern float kCtlEps;                           // 0x013ec4b8 (FLT_EPSILON)
 extern float kCtlHalf;                          // 0x01471064 (0.5f)
 extern const float kCtlOne;                     // 0x01485720 (1.0f)
-void __cdecl FUN_00eede20(void* out, int a, int b, float c, int d, int e,
-                          int f, int g, int h);                  // 0x00eede20
 void __cdecl FUN_00f196f0(void* obj);                            // 0x00f196f0
 // ---- items of slice s00f1faa0 end
 
@@ -241,7 +245,6 @@ void  __cdecl   sub_c6f770(int a, int b, int c);
 void  __cdecl   sub_f20620(int* a, int* b, void* c, float d);
 void  __cdecl   sub_f20350(void* p);
 struct RefreshState;
-void  __cdecl   sub_f211f0(RefreshState* self); // 0x00f211f0
 void  __cdecl   sub_c889c0(int e, int b);
 void* __cdecl   sub_6bb640();
 void* __cdecl   sub_b3d300_id(int v);      // NounManager(nounId)
@@ -971,7 +974,7 @@ void __cdecl FUN_00f20260(int a, int b, float c)
     int b8 = s->fB8;
     int pt[3];
     pt[0] = 0; pt[1] = 0; pt[2] = 0;
-    FUN_00eede20(pt, a, b, c, 0, -1, 0, 0, b8);
+    FUN_00eede20((EA::ResourceMan::Key const*)pt, (rw::math::fpu::Vector3Template<float, 0> const*)a, (Quaternion const*)b, c, 0, -1, 0, 0, b8);
 }
 
 // @ 0x00f202b0
@@ -1574,7 +1577,7 @@ void __cdecl FUN_00f21760(V0c* self)
                     state -= 0xa;
                     if (state == 0)
                         // The zero offset keeps the decrement live in the retail tail-call form.
-                        sub_f211f0(p + state);
+                        FUN_00f211f0((int*)(p + state));
                 }
             }
         }

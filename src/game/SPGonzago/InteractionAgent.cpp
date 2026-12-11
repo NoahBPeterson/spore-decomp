@@ -7,6 +7,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 struct P8;
 P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
 

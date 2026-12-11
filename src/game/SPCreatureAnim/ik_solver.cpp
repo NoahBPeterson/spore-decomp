@@ -6,6 +6,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <stddef.h>
+void PerpPair(float*, float*, float*);  // 0x009a4a70
 
 #pragma intrinsic(sin, cos, atan2, sqrt, fabs, pow)
 
@@ -27,7 +28,6 @@ struct Mat3 {
 extern "C" float __cdecl Smoothstep(float a, float b, float t);                                  // 0x009b01e0
 extern "C" Vec3* __cdecl QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v);     // 0x0099c1a0
 extern "C" Quat* __cdecl Matrix33ToQuaternion(Quat* out, const Mat3* m);                         // 0x009a4f10
-extern "C" void  __cdecl PerpPair(const Vec3* dir, Vec3* perpA, Vec3* perpB);                    // 0x009a4a70
 extern "C" void  __cdecl Matrix33Conjugate(Mat3* out, const Mat3* a, const Mat3* b);            // 0x009e5c30
 extern "C" Vec3* __cdecl SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d); // 0x009ed8c0
 extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
@@ -913,7 +913,7 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
                 // antiparallel: half turn about any axis perpendicular to tan0
                 Vec3 axis = { 0.0f, 0.0f, 0.0f };
                 Vec3 other;
-                PerpPair(&tan0, &axis, &other);
+                PerpPair((float*)&tan0, (float*)&axis, (float*)&other);
                 float x = axis.x, y = axis.y, z = axis.z;
                 float xy2 = (y * x) * 2.0f;
                 float zx2 = (z * x) * 2.0f;
@@ -1123,7 +1123,7 @@ void __stdcall IKRigidFollow(IKContext* ctx, Body* self)
     } else {
         Vec3 perp = { 0.0f, 0.0f, 0.0f };
         Vec3 other;
-        PerpPair(&sumCur, &perp, &other);
+        PerpPair((float*)&sumCur, (float*)&perp, (float*)&other);
         R.SetAxisCosSin(perp, -1.0f, 0.0f);
     }
 

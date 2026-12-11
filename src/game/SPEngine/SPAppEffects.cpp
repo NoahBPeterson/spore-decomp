@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/Accessor.h"
 void AbilityRegister();  // 0x007d7f40
 void InitSplitModelDescriptions();  // 0x007e09a0
 using EA::Random::RandomLinearCongruential;
@@ -160,7 +161,6 @@ struct GroundCoverEmitter {
     uint8_t            mHasFilters;            // 0x210
 };
 
-extern "C" IPropertyManager* PropertyManager();   // 0x0067de30
 extern AutoRefT<GroundCoverConfig> sGroundCoverConfig;   // 0x01636e18
 extern "C" void InitEffectsModule0();           // 0x007d4460
 extern "C" void InitEffectsModule1();           // 0x007d5ff0
@@ -378,7 +378,7 @@ void InitAppEffects()
     AbilityRegister();
     RegisterEffectPhysics(3, UpdateFloatAnimCallback);
     RegisterEffectPhysics(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
-    IPropertyManager* pm = PropertyManager();
+    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     sGroundCoverConfig = 0;
     if (pm->GetProperty(0xc6db66f9, 0xea5118b1, &sGroundCoverConfig))
         UpdateFromGroundCoverConfig();

@@ -14,6 +14,15 @@
 
 // _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
 #include <intrin.h>
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
+struct FruitState;
+void SP_DropFruitTarget(void*, FruitState*);  // 0x00d75700
+struct LayoutTableManager;
+LayoutTableManager* CreateLayoutManager();  // 0x00af13b0
+int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
 
 // unnamed retail callees and globals (address in the comment)
 extern const float kZeroX;          // 0x0169ef40
@@ -398,12 +407,7 @@ struct CombatantPart {  // at c+0x5a8
 };
 Mgr1* __cdecl FUN_00b3d2b0();
 Mgr2* __cdecl FUN_00b3d440();
-Mgr3* __cdecl FUN_00af13b0();
-unsigned __cdecl FUN_00ac8fa0(void* props, unsigned id, int n);
-float __cdecl GetPropertyFloat(void* props, unsigned id, float def);   // 0x004e1c70 SP::GetPropertyT<float>
-void __cdecl FUN_00da6270(SP::cSPCreatureCitizen_s00d7_6000* c, int a);
 bool __cdecl FUN_00d75f40(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
-void __cdecl FUN_00d75700(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
 void __cdecl FUN_00d754b0(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st, int a);
 bool __cdecl FUN_00d75870(SP::cSPCreatureCitizen_s00d7_6000* c, ResourceNode* r);
 int  __cdecl FUN_00dba630(SP::cSPCreatureCitizen_s00d7_6000* c, int a);
@@ -917,7 +921,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         Spatial* loco = LocoOf(c);
         Spatial* bundle = BundleOf(c);
         if (!loco->vf58()) {
-            unsigned lim = FUN_00ac8fa0(g_pProps, 0x78f4963a, 4);
+            unsigned lim = FUN_00ac8fa0((int*)g_pProps, 0x78f4963a, 4);
             if (st->mCount > lim) {
                 exitTo = kFail;
                 break;
@@ -928,7 +932,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             float cap = bundle->GetBundleValue(1);
             bool toIdle = (cap <= have);
             if (!toIdle && st->mFlag1d) {
-                if (!FUN_00af13b0()->FUN_00af0bd0(c, 4, 0))
+                if (!((Mgr3*)CreateLayoutManager())->FUN_00af0bd0(c, 4, 0))
                     toIdle = true;
             }
             if (toIdle) {
@@ -1023,11 +1027,11 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                 if (!loco->vf48() && !loco->vf58()) {
                     ReleaseRef(st->mpTarget);
                     if (c->HasSpecializedTool(7)) {
-                        st->mTimer = GetPropertyFloat(g_pProps, 0x98fbef73, 2.0f);
+                        st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x98fbef73, 2.0f);
                         st->mState = 6;
                         return true;
                     }
-                    st->mTimer = GetPropertyFloat(g_pProps, 0x6da643bd, 1.0f);
+                    st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
                     st->mState = 6;
                     return true;
                 }
@@ -1050,7 +1054,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         }
         if (!st->mFlag1d)
             return true;
-        if (FUN_00af13b0()->FUN_00af0bd0(c, 4, 0))
+        if (((Mgr3*)CreateLayoutManager())->FUN_00af0bd0(c, 4, 0))
             return true;
         exitTo = kFail;
         break;
@@ -1124,7 +1128,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             st->mFlag1c = true;
             FUN_00b3d440()->FUN_00b09b80(st->mpResource, st->mSpotIndex, 0);
             c->CreateBodyEffect(t, 0xae024c94, 0x2735294);
-            st->mTimer = GetPropertyFloat(g_pProps, 0x6da643bd, 1.0f);
+            st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
         }
         exitTo = kBeginDrop;
         break;
@@ -1203,7 +1207,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             if (c->WaitForAnimEventOrEnd(0xbf775c1f, &t, -1, 0, 1)) {
                 st->mFlag1c = true;
                 float cnt = (float)(int)g_map15812a4.operator_idx(*(unsigned*)((char*)st->mpResource + 0x58));
-                float prop = GetPropertyFloat(g_pProps, 0x98fbef73, 2.0f);
+                float prop = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x98fbef73, 2.0f);
                 Spatial* bundle = BundleOf(c);
                 float cap = bundle->GetBundleValue(1);
                 float diff = cap - bundle->FUN_00cee380();
@@ -1285,7 +1289,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             if (c->WaitForAnimEventOrEnd(0xbfa50b5a, &t, -1, 0, 1)) {
                 st->mpTarget->FUN_00b00080(5, 1);
                 c->CreateBodyEffect(t, 0xae024c94, 0x2735294);
-                st->mTimer = GetPropertyFloat(g_pProps, 0x6da643bd, 1.0f);
+                st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
             }
         }
         if (!c->AnimationFinished(0))
@@ -1354,7 +1358,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                 exitTo = kIdle;
                 break;
             }
-            if (FUN_00af13b0()->FUN_00af0bd0(c, 4, 0)) {
+            if (((Mgr3*)CreateLayoutManager())->FUN_00af0bd0(c, 4, 0)) {
                 st->mState = 0;
                 return true;
             }
@@ -1404,7 +1408,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         return true;
     }
     if (exitTo == kFail) {
-        FUN_00da6270(c, 2);
+        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 2);
         return false;
     }
     if (exitTo == kIdle) {
@@ -1419,7 +1423,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         st->mState = 0x17;
         return true;
     }
-    FUN_00d75700(c, st);
+    SP_DropFruitTarget(c, (FruitState*)st);
     st->mState = 6;
     return true;
 }

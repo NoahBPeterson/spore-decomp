@@ -9,6 +9,13 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+void Copy24(unsigned int*, unsigned int*, unsigned int const*);  // 0x007144b0
+struct Vertex3D;
+Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Swarm { void cMapInfo_SortRect3R(float*, float const*, float const*); } }  // 0x00a75480
 namespace EA { namespace Swarm { void cMapInfo_SortRect3(float*, float const*, float const*); } }  // 0x00a75410
 namespace EA { namespace Swarm { void cMapInfo_SortRect2(float*, float const*, float const*); } }  // 0x00a753b0
@@ -287,11 +294,7 @@ extern const float kSineScale;       // 0x016770d8
 extern const float kSineStep;        // 0x01677160
 extern const float kSineTable[];     // 0x01677840
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
-void* operator new[](size_t size, const char* pName, int a, int b, const char* file, int line);
 void operator_delete__(void* p);   // 0xf47380 (operator delete[]-style, plain cdecl)
-bool ReadUInt64(void* s, void* p, unsigned n, int endian);   // 0x93a800
-bool ReadUInt16(void* s, void* p, unsigned n, int endian);   // 0x93a700
-bool ReadInt32(void* s, void* p, unsigned n, int endian);    // 0x93a780
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}
     int mRef;
@@ -388,10 +391,8 @@ struct GenIter { MaterialParam* p; };
 MaterialParam* UninitCopy(MaterialParam* first, MaterialParam* last, MaterialParam* dest);      // 0x00720200
 GenIter*       UninitCopyGen(GenIter* out, MaterialParam* first, MaterialParam* last, MaterialParam* dest); // 0x00720d70
 MaterialParam* CopyBackward(MaterialParam* first, MaterialParam* last, MaterialParam* destEnd); // 0x00cc8b50
-void           FillRange(MaterialParam* first, MaterialParam* last, const MaterialParam* v);    // 0x007144b0
 void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v);            // 0x00714910
 void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v, DefaultCopyTag t);
-MaterialParam* CopyPtr(MaterialParam* first, MaterialParam* last, MaterialParam* dest);         // 0x00720250
 struct ParamVec {
     MaterialParam* mpBegin;
     MaterialParam* mpEnd;
@@ -477,7 +478,6 @@ virtual void v11();
     virtual void v13();
     virtual bool Write(const void* data, uint32 size);            // +0x38
 };
-bool ReadInt32(IStream_s00a7_8ce0* s, int* p, uint32 count, int endian);     // 0x0093a780
 bool WriteUint32(IStream_s00a7_8ce0* s, const uint32* p, uint32 count, int endian); // 0x0093aa70
 inline bool WriteFloat32(IStream_s00a7_8ce0* s, float value) { return WriteUint32(s, (uint32*)&value, 1, 0); }
 static __forceinline double Clamp(double v, double lo, double hi)
@@ -1652,42 +1652,42 @@ void AddMapDescription(MapDescription* d, IContext* ctx)
 // @ 0x00a78610
 void ReadMaterialParam(IStream* s, MaterialParam* o)
 {
-    ReadUInt64(s, o, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)o, 1, 0);
     EA::IO::ReadBytes(s, &o->mType, 1);
     switch (o->mType) {
     case 0:
     case 1:
-        ReadInt32(s, &o->mValue.i, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&o->mValue.i, 1, 0);
         return;
     case 2:
         EA::IO::ReadBytes(s, &o->mValue.b, 1);
         return;
     case 3: {
         int16_t n;
-        ReadUInt16(s, &n, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)&n, 1, 0);
         o->mCount = n;
         o->mValue.p = new("Swarm/MaterialParams", 0, 0, 0, 0) int32_t[n];
         for (int i = 0; i < n; ++i)
-            ReadInt32(s, (int32_t*)o->mValue.p + i, 1, 0);
+            EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int32_t*)o->mValue.p + i), 1, 0);
         return; }
     case 4: {
         int16_t n;
-        ReadUInt16(s, &n, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)&n, 1, 0);
         o->mCount = n;
         o->mValue.p = new("Swarm/MaterialParams", 0, 0, 0, 0) int32_t[n];
         for (int i = 0; i < n; ++i)
-            ReadInt32(s, (int32_t*)o->mValue.p + i, 1, 0);
+            EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int32_t*)o->mValue.p + i), 1, 0);
         return; }
     case 5: {
         int16_t n;
-        ReadUInt16(s, &n, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)&n, 1, 0);
         o->mCount = n;
         o->mValue.p = new("Swarm/MaterialParams", 0, 0, 0, 0) char[n];
         for (int i = 0; i < n; ++i)
             EA::IO::ReadBytes(s, (char*)o->mValue.p + i, 1);
         return; }
     case 6:
-        ReadUInt64(s, &o->mValue, 1, 0);
+        EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&o->mValue, 1, 0);
         return;
     }
 }
@@ -1719,14 +1719,14 @@ void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& 
             UninitCopyGen(&tmp, pOldEnd - n, pOldEnd, pOldEnd);
             mpEnd += n;
             CopyBackward(position, pOldEnd - n, pOldEnd);
-            FillRange(position, position + n, &temp);
+            Copy24((unsigned int*)position, (unsigned int*)(position + n), (unsigned int const*)&temp);
         } else {
             UninitFillN(pOldEnd, n - nExtra, &temp);
             mpEnd += n - nExtra;
             GenIter tmp;
             UninitCopyGen(&tmp, position, pOldEnd, mpEnd);
             mpEnd += nExtra;
-            FillRange(position, pOldEnd, &temp);
+            Copy24((unsigned int*)position, (unsigned int*)pOldEnd, (unsigned int const*)&temp);
         }
     }
 }
@@ -1743,7 +1743,7 @@ void ParamVec::resize(uint32_t n)
         insert(pEnd, n - size, v);
     } else {
         MaterialParam* newEnd = mpBegin + n;
-        CopyPtr(pEnd, pEnd, newEnd);
+        CopyVertex3D((Vertex3D*)pEnd, (Vertex3D*)pEnd, (Vertex3D*)newEnd);
         mpEnd -= (pEnd - newEnd);
     }
 }
@@ -1764,8 +1764,8 @@ void MaterialDescription::Clear()
 MaterialDescription* ReadMaterialDescription(IStream* s)
 {
     MaterialDescription* d = new("Swarm/MaterialDescription", 0, 0, 0, 0) MaterialDescription();
-    ReadUInt64(s, &d->mIdA, 1, 0);
-    ReadUInt64(s, &d->mIdB, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&d->mIdA, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&d->mIdB, 1, 0);
     ReadParams(s, &d->mParams);
     return d;
 }
@@ -2079,7 +2079,7 @@ bool InitFromPath(cParticleBase* particle, const eastl::vector<cPathPoint, eastl
 // @ 0x00a796d0
 void ReadRec(IStream_s00a7_8ce0* s, KeyRec* r)
 {
-    ReadInt32(s, (int*)&r->f0, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int*)&r->f0), 1, 0);
     s->Read(&r->a, 0xc);
     s->Read(&r->b, 0xc);
 }
@@ -2097,7 +2097,7 @@ void ReadRecB(IStream_s00a7_8ce0* s, KeyRecB* r)
 {
     s->Read(&r->a, 0xc);
     s->Read(&r->b, 0xc);
-    ReadInt32(s, (int*)&r->c, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int*)&r->c), 1, 0);
 }
 
 // @ 0x00a797a0
@@ -2113,9 +2113,9 @@ void ReadRecordA(IStream* s, cRandomWalk* walk)
 {
     s->Read(&walk->mTime, 8);
     s->Read(&walk->mStrength, 8);
-    ReadInt32(s, &walk->mTurnRange, 1, 0);
-    ReadInt32(s, &walk->mTurnOffset, 1, 0);
-    ReadInt32(s, &walk->mMix, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&walk->mTurnRange, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&walk->mTurnOffset, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&walk->mMix, 1, 0);
     ReadIntVector(s, &walk->mTurnOffsets);
     EA::IO::ReadBytes(s, &walk->mWalkLoopType, 1);
 }
@@ -2124,8 +2124,8 @@ void ReadRecordA(IStream* s, cRandomWalk* walk)
 void ReadRecordB(IStream* s, cAttractor* attractor)
 {
     ReadIntVector(s, &attractor->mStrengthCurve);
-    ReadInt32(s, &attractor->mRange, 1, 0);
-    ReadInt32(s, &attractor->mKillRange, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&attractor->mRange, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&attractor->mKillRange, 1, 0);
 }
 
 // @ 0x00a7ba60

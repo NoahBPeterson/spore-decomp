@@ -6,6 +6,7 @@
 #include "game/types.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -15,7 +16,6 @@ extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 
 // ---- items of slice s0041e730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
-void __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
 inline void* operator new(unsigned int, void* p) { return p; }
 struct Alloc { int unused; };
 struct ThreadedObject {
@@ -56,7 +56,7 @@ struct RefVector : RefVectorBase {
     void push_back(const Ref& v);
 };
 inline void destructRefs(Ref* first, Ref* last) { int a, b, c; for (; first < last; ++first) first->~Ref(); }
-inline void dealloc(Ref* p, unsigned n) { if (((int*)p)[-1]) { Ref* q = p; EASTL_allocator_deallocate(q); } }
+inline void dealloc(Ref* p, unsigned n) { if (((int*)p)[-1]) { Ref* q = p; operator delete[](q); } }
 inline void freeRefs(Ref* p, unsigned n) { if (p) dealloc(p, n); }
 inline void pad9() { int u0, u1, u2, u3, u4, u5, u6, u7, u8; }
 inline Ref* copyW(Ref* first, Ref* last, Ref* dest) { bool t1 = false; bool t2 = false; int w[4]; return CopyRefs(first, last, dest); }

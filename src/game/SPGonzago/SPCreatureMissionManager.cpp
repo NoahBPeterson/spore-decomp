@@ -8,11 +8,12 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 using SP::cVarListSerializer;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" bool  __cdecl X_WriteUint32(void*, const void*, int, int);        // 0x0093aa70
-extern "C" bool  __cdecl X_ReadInt32(void*, void*, int, int);                // 0x0093a780
 extern void* g_CreatureMissionManager;     // 0x00169e230
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -21,7 +22,6 @@ typedef unsigned int   u32;
 typedef void* (__thiscall *FnP0)(void*);
 static inline void** VTBL(void* p) { return *(void***)p; }
 extern "C" bool  __cdecl X_WriteUint32(void*, const void*, int, int);        // 0x0093aa70
-extern "C" bool  __cdecl X_ReadInt32(void*, void*, int, int);                // 0x0093a780
 struct HashTable {                         // eastl hash_map sub-object
     u32   mField00;                        // +0x00
     u32*  mpBuckets;                       // +0x04
@@ -169,7 +169,7 @@ bool cSPCreatureMissionManager::Read(void* stream)
     cMissionStreamHolder* __restrict holder = static_cast<cMissionObjectDatabaseStream*>(stream)->GetStreamHolder();
     u32 key;
     void* in = holder->GetStream();
-    X_ReadInt32(in, &key, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)in, (int*)&key, 1, 0);
     bool ok = ReadBase(stream);
     SP::cVarListSerializer ser((char*)this - 8, &gCreatureMissionSerializer,
         SP::cVarListSerializer::kSignature);

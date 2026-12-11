@@ -41,6 +41,14 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+class cSPUILayout;
+void* GetImageFromLayout(cSPUILayout*, int);  // 0x008061c0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+struct UIWindowInterface;
+void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
@@ -59,7 +67,6 @@ struct PosSource_s00e2_17c0 {
   virtual void v08(); virtual void v09(); virtual void v10();
   virtual const void* GetPosition();    // +0x2c
 };
-void* __cdecl FUN_008061c0(void*, int); // 0x008061c0 SPUIHelpers::GetImageFromLayout
 u32   __cdecl FUN_007f5eb0(u32, u32, float); // 0x007f5eb0 Color::Lerp
 void  __cdecl FUN_00808210(void*, float);    // 0x00808210 SetWindowScale
 class cSPUIPosseItem;
@@ -491,7 +498,6 @@ cMessageServer* __cdecl MessageServer_s00e2_1880();                   // 0x0067d
 uint32_t        __cdecl GetModifierState();                // 0x008d2db0
 bool            __cdecl Contains(const uint32_t* pContainer, const uint32_t* pValue);   // 0x00805150
 float*          __cdecl GetBoundingScreenRect(float* pOut, IWindow* pWindow, char bArg);   // 0x00808d20
-void            __cdecl AnchorWindowToWindow(IWindow* pParent, IWindow* pChild, int32_t nFlags, int32_t nArg);  // 0x00807340
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
 // ---- items of slice s00e21880 end
 
@@ -535,7 +541,6 @@ struct cPossePart {
     u8    mPad0000[0x10];
     void* mpField10;               // 0x10
 };
-cVec4* __cdecl GetMainWindowArea(cVec4* out);                // 0x00805ea0
 char   __cdecl SetWindowImage(void* window, const void* rect, int mode);   // 0x00807bb0
 void   __cdecl BuildAnimatorRect(void* a, void* b);          // 0x00804ed0
 static inline int VT_1C_0(void* p)
@@ -1339,7 +1344,6 @@ struct cSPUIPosse_s00e25460 {
 
 // ---- items of slice s00e255c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void (__thiscall* TFv_s00e2_55c0)(void*);
-u32 __cdecl FNV1_String16(const void* pName, u32 basis, int lower);   // 0x00932f30
 struct cSPUIPosseItem_s00e255c0 {
   void* ctor(void* pOwner, const void* pName, u32 typeId);
 };
@@ -1387,7 +1391,7 @@ void __fastcall FUN_00e21530(void* self_, void*, int id, void* layout, void* ext
   int cur = *(int*)((char*)self_ + 0x6c);
   if (id == cur)
     return;
-  void* img = FUN_008061c0(layout, id);
+  void* img = GetImageFromLayout((cSPUILayout*)layout, id);
   ((void(__thiscall*)(void*, int, void*, void*))(*(void***)self_)[0xa0 / 4])(self_, id, img, extra);
 }
 
@@ -1641,7 +1645,7 @@ void cSPUIPosseItem_s00e2_1880::SetBlinkerMotive(int32_t nMotive, char bForce)
                         pOldParent->v0dc(pMotive);
                     pContainer->v0dc(pMotive);
                 }
-                AnchorWindowToWindow(pContainer, pMotive, 0x300, 0);
+                AnchorWindowToWindow((UIWindowInterface*)pContainer, (UIWindowInterface*)pMotive, 0x300, 0);
                 pMotive->v07c(true, true);
                 pMotive->v004();
                 return;
@@ -2042,10 +2046,10 @@ void cSPUIPosse_s00e2_2860::SnapToPosition()
     float offset = mField1d8;
     cVec4 mainArea;
     if (mFlag1ec == 0) {
-        cVec4* m = GetMainWindowArea(&mainArea);
+        cVec4* m = (cVec4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
         offset = ((m->z - m->x) - mField1d8) - (v.z - v.x);
     }
-    cVec4* m2 = GetMainWindowArea(&mainArea);
+    cVec4* m2 = (cVec4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
     VT_70_2F(window, offset, ((m2->w - m2->y) - mField1dc) - (v.w - v.y));
 }
 
@@ -2106,7 +2110,7 @@ void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
         float fHandleW = pRectH->w;
 
         cVec4 mainArea;
-        cVec4* pMain = GetMainWindowArea(&mainArea);
+        cVec4* pMain = (cVec4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
         float fHandleHeight = fHandleW - fHandleY;
         float fAvailable = ((pMain->w - pMain->y) - mField1dc) - fHandleHeight;
 
@@ -3270,7 +3274,7 @@ void* cSPUIPosseItem_s00e255c0::ctor(void* pOwner, const void* pName, u32 typeId
     ((TFv_s00e2_55c0)(*(void***)pOwner)[0])(pOwner);
 
   // hashed name key, caller type id, class type constant
-  u32 nameKey = FNV1_String16(pName, 0x811c9dc5, 1);
+  u32 nameKey = EA::Hash::FNV1_String16((wchar_t const*)pName, 0x811c9dc5, 1);
   *(u32 volatile*)((char*)this + 0x5c) = typeId;
   *(u32 volatile*)((char*)this + 0x54) = nameKey;
   *(u32 volatile*)((char*)this + 0x58) = 0x510a95b;

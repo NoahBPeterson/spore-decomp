@@ -26,6 +26,10 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
 #include "eastl/vector.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct Unknown;
+void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
@@ -2118,8 +2122,6 @@ struct LoadResourceMgr {
     virtual void v08();
     virtual bool GetResource(const EA::ResourceMan::Key* key, LoadedResource** out, int a, int b, int c, int d);   // +0xc
 };
-LoadResourceMgr* GetLoadResourceMgr();                                    // 0x0067dcd0
-void* InterfaceCastResource(LoadedResource** ref);                        // 0x00421eb0
 struct ModelRefCount {
     void* vptr;
     int mnRefCount;
@@ -2139,7 +2141,7 @@ struct LoadedEditorModel {
 // @ 0x004badd0
 bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity)
 {
-    LoadResourceMgr* mgr = GetLoadResourceMgr();
+    LoadResourceMgr* mgr = (LoadResourceMgr*)SP::ResourceManager();
     LoadedResource* stream = 0;
     bool result;
     if (mgr) {
@@ -2159,7 +2161,7 @@ bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** ou
                     model = 0;
                     *outModel = taken;
                     if (outValidity) {
-                        EditorResourceValidity* validity = (EditorResourceValidity*)InterfaceCastResource(&stream);
+                        EditorResourceValidity* validity = (EditorResourceValidity*)QueryA((Unknown**)&stream);
                         if (validity) {
                             EditorValidityBits bits;
                             *outValidity = *validity->GetValidity(&bits, false);

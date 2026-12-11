@@ -12,6 +12,9 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
@@ -450,7 +453,6 @@ struct cSPUILayoutS69 {                                      // this+0x20
     void* FindWindowByID(uint32_t id, bool recurse);         // 0x008105B0
 };
 void  FUN_00659270(void* self);                              // 0x00659270
-void  FUN_008068D0(void* pWin, void* pImage, int flags);     // 0x008068D0
 void  SPUIHelpers_SetWindowImage(void* pWin, const void* pRect, int b);  // 0x00807BB0
 void  SPUIHelpers_GetBoundingScreenRect(void* pRect, void* pWin, int b);
 int   PropertyManager();                                     // 0x0067DE30
@@ -1308,12 +1310,12 @@ void FUN_006596b0(void* pSelf)
                     if (pImage)
                         ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
                 }
-                FUN_008068D0(*(void**)(self + 0x3c), pImage, -1);
+                SetWindowDrawableImage((UIWindowInterface*)(*(void**)(self + 0x3c)), pImage, -1);
                 if (pImage)
                     pImage->Release();
             }
         } else {
-            FUN_008068D0(*(void**)(self + 0x3c), 0, -1);
+            SetWindowDrawableImage((UIWindowInterface*)(*(void**)(self + 0x3c)), 0, -1);
         }
     }
 
@@ -1383,7 +1385,7 @@ void FUN_006596b0(void* pSelf)
         if (pImage)
             ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
     }
-    FUN_008068D0(*(void**)(self + 0x40), pImage, -1);
+    SetWindowDrawableImage((UIWindowInterface*)(*(void**)(self + 0x40)), pImage, -1);
     if (pImage)
         pImage->Release();
 }

@@ -9,6 +9,8 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
+struct BitState;
+int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
 unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
 void NoOp();  // 0x00c2e4e0
@@ -99,7 +101,6 @@ extern u32 g_bitMask[];    // 0x14923e8
 // ---- items of slice s00fce1e0 end
 
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  FUN_00fcef00(int reader, int bit);          // 0xfcef00  get bit
 extern "C" int  FUN_00fcef80(int reader);                    // 0xfcef80  get bit
 // Smallest value each coefficient token stands for (the extra bits are added on top).
 extern const int kDctTokenBaseValue[11] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67 };
@@ -658,24 +659,24 @@ int FUN_00fcf660(int p, int gr, int ch)
     int   band = ch * 10 + gr;
     byte* q;
 
-    if (FUN_00fcef00(r, *(byte*)(p + 0x3812 + band)) != 0)
+    if (DecodeBit((BitState*)r, *(byte*)(p + 0x3812 + band)) != 0)
         return gr;
 
     q = (byte*)(p + 0x383a + band * 9);
-    if (FUN_00fcef00(r, q[0]) != 0) {
-        if (FUN_00fcef00(r, q[2]) == 0) {
-            if (FUN_00fcef00(r, q[5]) != 0)
+    if (DecodeBit((BitState*)r, q[0]) != 0) {
+        if (DecodeBit((BitState*)r, q[2]) == 0) {
+            if (DecodeBit((BitState*)r, q[5]) != 0)
                 return 7;
             return 1;
         }
-        if (FUN_00fcef00(r, q[6]) != 0)
-            return FUN_00fcef00(r, q[8]) + 8;
-        return FUN_00fcef00(r, q[7]) + 5;
+        if (DecodeBit((BitState*)r, q[6]) != 0)
+            return DecodeBit((BitState*)r, q[8]) + 8;
+        return DecodeBit((BitState*)r, q[7]) + 5;
     }
 
-    if (FUN_00fcef00(r, q[1]) != 0)
-        return FUN_00fcef00(r, q[4]) + 3;
-    return FUN_00fcef00(r, q[3]) * 2;
+    if (DecodeBit((BitState*)r, q[1]) != 0)
+        return DecodeBit((BitState*)r, q[4]) + 3;
+    return DecodeBit((BitState*)r, q[3]) * 2;
 }
 
 // @ 0x00fcf770
@@ -698,42 +699,42 @@ void FUN_00fcf770(int p, short* out, int gr)
 
     for (int i = 0; i < 2; i++) {
         int v;
-        if (FUN_00fcef00(r, *(byte*)(p + 0x37a2 + i)) == 0) {
+        if (DecodeBit((BitState*)r, *(byte*)(p + 0x37a2 + i)) == 0) {
             int base = i * 7 + p;
-            if (FUN_00fcef00(r, *(byte*)(base + 0x37a4)) == 0) {
-                if (FUN_00fcef00(r, *(byte*)(p + (i + 0x7f3) * 7)) == 0) {
-                    v = FUN_00fcef00(r, *(byte*)(base + 0x37a6));
+            if (DecodeBit((BitState*)r, *(byte*)(base + 0x37a4)) == 0) {
+                if (DecodeBit((BitState*)r, *(byte*)(p + (i + 0x7f3) * 7)) == 0) {
+                    v = DecodeBit((BitState*)r, *(byte*)(base + 0x37a6));
                 }
                 else {
-                    v = FUN_00fcef00(r, *(byte*)(base + 0x37a7)) + 2;
+                    v = DecodeBit((BitState*)r, *(byte*)(base + 0x37a7)) + 2;
                 }
             }
             else {
-                if (FUN_00fcef00(r, *(byte*)(base + 0x37a8)) == 0) {
-                    v = FUN_00fcef00(r, *(byte*)(base + 0x37a9)) + 4;
+                if (DecodeBit((BitState*)r, *(byte*)(base + 0x37a8)) == 0) {
+                    v = DecodeBit((BitState*)r, *(byte*)(base + 0x37a9)) + 4;
                 }
                 else {
-                    v = FUN_00fcef00(r, *(byte*)(base + 0x37aa)) + 6;
+                    v = DecodeBit((BitState*)r, *(byte*)(base + 0x37aa)) + 6;
                 }
             }
         }
         else {
             int b = p + i * 8;
-            v = FUN_00fcef00(r, *(byte*)(b + 0x37b2)) +
-                FUN_00fcef00(r, *(byte*)(b + 0x37b3)) * 2 +
-                FUN_00fcef00(r, *(byte*)(b + 0x37b4)) * 4;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b9)) * 0x80;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b8)) * 0x40;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b7)) * 0x20;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b6)) * 0x10;
+            v = DecodeBit((BitState*)r, *(byte*)(b + 0x37b2)) +
+                DecodeBit((BitState*)r, *(byte*)(b + 0x37b3)) * 2 +
+                DecodeBit((BitState*)r, *(byte*)(b + 0x37b4)) * 4;
+            v += DecodeBit((BitState*)r, *(byte*)(b + 0x37b9)) * 0x80;
+            v += DecodeBit((BitState*)r, *(byte*)(b + 0x37b8)) * 0x40;
+            v += DecodeBit((BitState*)r, *(byte*)(b + 0x37b7)) * 0x20;
+            v += DecodeBit((BitState*)r, *(byte*)(b + 0x37b6)) * 0x10;
             if (v & 0xf0)
-                v += FUN_00fcef00(r, *(byte*)(b + 0x37b5)) * 8;
+                v += DecodeBit((BitState*)r, *(byte*)(b + 0x37b5)) * 8;
             else
                 v += 8;
         }
 
         if (v != 0) {
-            if (FUN_00fcef00(r, *(byte*)(p + 0x37a0 + i)) != 0)
+            if (DecodeBit((BitState*)r, *(byte*)(p + 0x37a0 + i)) != 0)
                 v = -v;
         }
 

@@ -8,6 +8,7 @@
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_164bee8 = 0.0f;

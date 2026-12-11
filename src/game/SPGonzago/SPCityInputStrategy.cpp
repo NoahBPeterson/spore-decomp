@@ -27,6 +27,10 @@ extern "C" char g_14771e0[];
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+bool GetCursorPosition(int*, int*);  // 0x008d2f30
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
@@ -63,9 +67,7 @@ struct CityElemCompare {
     __forceinline bool operator()(CityElemKey* a, CityElemKey* b) const { return FUN_00ac0730(a, b); }
 };
 void  __cdecl FUN_00d12fc0();                                     // 0x00d12fc0
-void  __cdecl FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e);    // 0x00571db0
 void* __cdecl FUN_00883860();                                     // 0x00883860
-void  __cdecl FUN_008d2f30(void* a, void* b);                     // 0x008d2f30
 u32 gEditorCursor[3];                        // 0x0169cc8c
 u32 gTmpVecA[3];                             // 0x0169d258
 u32 gTmpVecB[3];                             // 0x0169d264
@@ -826,8 +828,6 @@ virtual void s7();
 };
 NounMgr_s00cf_3bf0*       __cdecl NounManager_s00cf_3bf0();             // 0x00b3d300
 EventLog*      __cdecl GetEventLog();             // 0x00b3d3e0
-IdSource*      __cdecl GetIdSource();             // 0x00b3d290
-PlanetModel*   __cdecl GetPlanetModel();          // 0x00b3d350
 CivModeStrategy_s00cf_3bf0* __cdecl GetCivModeStrategy_s00cf_3bf0();    // 0x00cf74c0
 AudioSystem*   __cdecl GetSystemAT();             // 0x00a206f0
 void*          __cdecl GetRecorderState_s00cf_3bf0();        // 0x00435e90
@@ -888,7 +888,6 @@ struct cCameraControl {
     uint32_t mPad000[0x364 / 4];                           // +0x000
     bool     mbFlag364;                                    // +0x364
 };
-cCameraControl* __cdecl GetCameraCtl();                    // 0x00b3d280
 struct DataEntrySub {                                      // the sub-object at +0x120 of a game-data entry
 virtual void s0();
 virtual void s1();
@@ -1276,7 +1275,7 @@ void cCityInputStrategy::FUN_00cf1440()
     {
         u32 h = mpHandler;
         mpHandler = 0;
-        FUN_00571db0(h, mField70, mField74, mField78, mField7c);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mField70, (unsigned int const*)mField74, mField78, mField7c);
     }
     gFlag0169cc88 = 0;
     void* ms = FUN_00883860();
@@ -1369,7 +1368,7 @@ u32 cCityInputStrategy::FUN_00cf1630(void* param_1, u32)
 {
     u32 uVar1 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
     mpField104 = (void*)uVar1;
-    FUN_008d2f30((void*)&gCursorPosB, (void*)&gCursorPosA);
+    GetCursorPosition((int*)&gCursorPosB, (int*)&gCursorPosA);
     void* pm = SP::GameViewManager();
     Vec3C_cf1630 tmp;
     f32* out = (f32*)((u32* (__thiscall*)(void*, Vec3C_cf1630*, u32, Vec3C_cf1630))VT(pm)[0x38 / 4])(
@@ -2237,7 +2236,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
     bool bAny = false;
     Obj_s00cf_3bf0* pC = (Obj_s00cf_3bf0*)pObj->Cast(0x436f315);
     Obj_s00cf_3bf0* pD = (Obj_s00cf_3bf0*)pObj->Cast(0x403df5f);
-    int  nextId = GetIdSource()->NextId();
+    int  nextId = ((IdSource*)SP::GamePathManager())->NextId();
 
     if (!pB && !pC && !pAnimal) {
         if (pD) {
@@ -2374,7 +2373,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
             if (!v) continue;
             if (v->mState == 2) continue;
             if (v->mbFlagB1C == 0 && pV->mbFlagB1C == 0) {
-                PlanetModel* pm = GetPlanetModel();
+                PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
                 if (pm) {
                     int c1 = pm->GetContinent(VC0<Vec3_s00cf_3bf0*>((char*)pV + 0x34, 0x2c));
                     int c2 = pm->GetContinent(VC0<Vec3_s00cf_3bf0*>((char*)v + 0x34, 0x2c));
@@ -2447,7 +2446,7 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
         GameTimeManager()->TogglePauseGate(0x4bf38a8);
 
     GameInputManager_s00cf_3bf0()->mField110--;
-    cCameraControl* cam = GetCameraCtl();
+    cCameraControl* cam = (cCameraControl*)SP::ActiveGameCamera();
     if (cam)
         cam->mbFlag364 = true;
 

@@ -16,6 +16,7 @@ extern "C" char g_1601760[];
 #include <math.h>
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include <float.h>
+#include "SP/GonzagoSystems.h"
 
 // ---- items of slice s00d61c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -477,7 +478,6 @@ struct BehaviourState_s00d626d0                                 // 0x1c bytes, p
 struct cGameNounManager_s00d626d0 {
     cSPCreatureBase_s00d626d0* GetAvatar();                      // 0x00b1fdb0
 };
-cGameNounManager_s00d626d0* NounManager();                       // 0x00b3d300
 
 class cUIHints_s00d626d0 {
 public:
@@ -829,7 +829,7 @@ bool BABY_FLEE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, int* st
 // @ 0x00d62d90
 bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, BehaviourState_s00d626d0* st)
 {
-    cSPCreatureBase_s00d626d0* avatar = NounManager()->GetAvatar();
+    cSPCreatureBase_s00d626d0* avatar = ((cGameNounManager_s00d626d0*)SP::NounManager())->GetAvatar();
 
     Vec3_s00d626d0* pSelf = self->mLoco.GetPosition();
     Vec3_s00d626d0* pAvatar = avatar->mLoco.GetPosition();
@@ -902,7 +902,7 @@ bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, Be
 // @ 0x00d630c0
 bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, BehaviourState_s00d626d0* st)
 {
-    cSPCreatureBase_s00d626d0* avatar = NounManager()->GetAvatar();
+    cSPCreatureBase_s00d626d0* avatar = ((cGameNounManager_s00d626d0*)SP::NounManager())->GetAvatar();
     self->SetFocusObject(avatar != 0 ? &avatar->mFocus5a8 : 0, 1, 0);
     self->FUN_00c0b370(0x341b7b33);
 

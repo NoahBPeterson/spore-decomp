@@ -31,6 +31,7 @@ using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -101,9 +102,6 @@ public:
     virtual void v20();
     uint8_t mPad18[0x1c];
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* operator_new(size_t nSize, const char* pName, int a);
-void* operator_new(size_t nSize, const char* pName, int a, int b);
 namespace SP { cGameNounManager* NounManager(uint32_t id); }
 uint32_t GetHitEffectIdA();
 uint32_t GetHitEffectIdB();
@@ -649,7 +647,7 @@ struct cc4160_vec {
 cSpatialObjectView* __stdcall MakeDefaultToolProjectileView(void* pObject)
 {
     cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator_new(0x38, "Simulator/cDefaultToolProjectileView", 0, 0, 0, 0);
+        operator new[](0x38, "Simulator/cDefaultToolProjectileView", 0, 0, 0, 0);
     if (pView) {
         pView->ctor();
         pView->mpVtbl = g_14606d8;
@@ -702,7 +700,7 @@ cSpatialObjectView* __stdcall MakeDefaultToolProjectileView(void* pObject)
 cSpatialObjectView* __stdcall MakeDeepSpaceProjectileView(void* pObject)
 {
     cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator_new(0x34, "Simulator/cDeepSpaceProjectileView", 0, 0, 0, 0);
+        operator new[](0x34, "Simulator/cDeepSpaceProjectileView", 0, 0, 0, 0);
     if (pView) {
         pView->ctor();
         pView->mpVtbl = g_146070c;
@@ -775,7 +773,7 @@ void cSpaceDefenseMissileView::HandleSimulationUpdate(int a, int b)
 cSpatialObjectView* __stdcall MakeDefaultBeamProjectileView(void* pObject)
 {
     cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator_new(0x40, "Simulator/cDefaultBeamProjectileView", 0, 0, 0, 0);
+        operator new[](0x40, "Simulator/cDefaultBeamProjectileView", 0, 0, 0, 0);
     if (pView) {
         pView->ctor();
         pView->mpVtbl = g_14767d0;
@@ -840,7 +838,7 @@ cSpatialObjectView* __stdcall MakeDefaultBeamProjectileView(void* pObject)
 cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
 {
     cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator_new(0x34, "Simulator/cDefaultAoEAreaView", 0, 0, 0, 0);
+        operator new[](0x34, "Simulator/cDefaultAoEAreaView", 0, 0, 0, 0);
     if (pView) {
         pView->ctor();
         pView->mpVtbl = g_1460740;
@@ -878,7 +876,7 @@ cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
 cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
 {
     cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator_new(0x38, "Simulator/cCulturalProjectileView", 0, 0, 0, 0);
+        operator new[](0x38, "Simulator/cCulturalProjectileView", 0, 0, 0, 0);
     if (pView) {
         pView->ctor();
         pView->mpVtbl = g_1460774;

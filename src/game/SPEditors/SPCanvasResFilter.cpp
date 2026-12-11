@@ -13,11 +13,11 @@
 #include "cSPVector4.h"
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
+#include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -28,8 +28,6 @@ extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strin
 // ---- items of slice s006087b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -137,7 +135,7 @@ struct basic_string_s0060_87b0 {
   bool empty() const { return (mpBegin == mpEnd); }
   size_type size() const { return (size_type)(mpEnd - mpBegin); }
   T* DoAllocate(size_type n) {
-    return (T*)EASTL_allocator_allocate(n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
     mpBegin = (T*)gEmptyString;
@@ -230,7 +228,6 @@ class IConfigManager {
 };
 }
 namespace SP {
-IConfigManager* ConfigManager();  // 0x0067dd30
 }
 namespace EA {
 namespace XHTML {
@@ -375,8 +372,8 @@ cBuddyModeFilter::cBuddyModeFilter()
 namespace SP { namespace Pollen {
 bool cBuddyModeFilter::UpdateHeaderString()
 {
-  if (ConfigManager()) {
-    if (ConfigManager()->GetInt(0x5de7b4a) == 1)
+  if ((IConfigManager*)SP::ConfigManager()) {
+    if (((IConfigManager*)SP::ConfigManager())->GetInt(0x5de7b4a) == 1)
       mHeaderString = "true";
     else
       mHeaderString = "false";

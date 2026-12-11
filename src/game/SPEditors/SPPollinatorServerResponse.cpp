@@ -18,6 +18,11 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+void operator delete[](void*);  // 0x00f47380
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+struct Quad16;
+Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 namespace eastl { wchar_t const* CharTypeStringRFindFirstNotOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*); }  // 0x00549840
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(wcscmp)
@@ -391,7 +396,6 @@ struct char16less_s0061_4f20 {
 struct HandlerRange_s0061_4f20 { HandlerPair_s0061_4f20* first; HandlerPair_s0061_4f20* second; };
 struct HandlerInsertResult { HandlerPair_s0061_4f20* first; bool second; HandlerInsertResult(HandlerPair_s0061_4f20* f, bool s) : first(f), second(s) {} };
 HandlerPair_s0061_4f20* lower_bound_s0061_4f20(HandlerPair_s0061_4f20* first, HandlerPair_s0061_4f20* last, const wchar_t* const& value, char16less_s0061_4f20 c);   // 0x00614a30
-HandlerPair_s0061_4f20* CopyPairs(HandlerPair_s0061_4f20* first, HandlerPair_s0061_4f20* last, HandlerPair_s0061_4f20* dest);   // eastl::copy_impl do_copy 0x00705250
 struct HandlerMap_s0061_4f20 {
     HandlerPair_s0061_4f20* mpBegin;
     HandlerPair_s0061_4f20* mpEnd;
@@ -406,7 +410,7 @@ struct HandlerMap_s0061_4f20 {
     void clear() {
         HandlerPair_s0061_4f20* first = mpBegin;
         HandlerPair_s0061_4f20* last = mpEnd;
-        CopyPairs(last, mpEnd, first);
+        copy_705250((Quad16 const*)last, (Quad16 const*)mpEnd, (Quad16*)first);
         mpEnd -= (last - first);
     }
 };
@@ -418,7 +422,6 @@ struct RBNode_s0061_4f20 {
     RBNode_s0061_4f20() : left(0), parent(0), mColor(0) {}
 };
 struct StrNode_s0061_4f20 : RBNode_s0061_4f20 { StrPair_s0061_4f20 mValue; };
-RBNode_s0061_4f20* RBTreeDecrement(RBNode_s0061_4f20* n);   // 0x009215c0
 struct StrMapIter_s0061_4f20 { StrNode_s0061_4f20* mpNode; StrMapIter_s0061_4f20() {} StrMapIter_s0061_4f20(StrNode_s0061_4f20* n) : mpNode(n) {} };
 struct StrInsertResult { StrNode_s0061_4f20* first; bool second; StrInsertResult(StrNode_s0061_4f20* f, bool s) : first(f), second(s) {} };
 struct TrueTag {};
@@ -754,7 +757,7 @@ StrInsertResult StrMap_s0061_4f20::DoInsertValue(const StrPair_s0061_4f20& value
     pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != (StrNode_s0061_4f20*)mAnchor.left)
-            pLowerBound = (StrNode_s0061_4f20*)RBTreeDecrement(pLowerBound);
+            pLowerBound = (StrNode_s0061_4f20*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pLowerBound);
         else {
         {
             const StrMapIter_s0061_4f20 itResult(DoInsertValueImpl(pLowerBound, value, false));

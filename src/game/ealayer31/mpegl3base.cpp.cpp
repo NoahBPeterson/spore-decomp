@@ -21,6 +21,7 @@ extern "C" char g_14ce514[];                // CMpegBase's vtable (one virtual-d
 #define _WIN32_WCE 1
 #include <intrin.h>
 #include "rw/audio/core/System.h"
+void operator delete[](void*);  // 0x00f47380
 
 // vftable and the two float tables this layer-3 decoder points at (absolute addresses
 // in the shipped image).
@@ -106,7 +107,6 @@ extern const float gTwoToNegativeQuarterPower[256] = {
 };
 
 extern System* g_audioSystem;                   // 0x016e61a8
-void operator_delete__(void* p);                // 0x00f47380
 void* AudioMemset(void* dst, int c, unsigned n); // 0x011e073e (memset import thunk)
 
 class CMpegBase {                               // size 0x50
@@ -265,7 +265,7 @@ void* CMpegLayer3Base_s0114_6ca0::ScalarDeletingDtor(unsigned int flags)
         g_audioSystem->Free(old, 0);
     this->CMpegBase::~CMpegBase();
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 }}}  // namespace rw::audio::core

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+#include "SP/Accessor.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
@@ -45,7 +46,6 @@ virtual void r08();
     virtual void* GetResource(uint32_t* pKey, void** ppOut, int32_t nA,
                               int32_t nB, int32_t nC, int32_t nD);  // 0x00c
 };
-cResourceManager* GetManager();                                 // 0x0067dcd0
 class cPropertyValue {
 public:
     uint32_t GetUint32()
@@ -308,7 +308,7 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     mBeatSource.mpObject = nullptr;
 
     void* pLoaded = nullptr;
-    cResourceManager* pManager = GetManager();
+    cResourceManager* pManager = (cResourceManager*)SP::ResourceManager();
     if (pLoaded != nullptr) {
         void* pPrev = pLoaded;
         pLoaded = nullptr;
@@ -318,7 +318,7 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     pManager->GetResource(&g_nResourceKeyA, &pLoaded, 0, 0, 0, 0);
     mTribeSource.Assign(pLoaded);
 
-    pManager = GetManager();
+    pManager = (cResourceManager*)SP::ResourceManager();
     if (pLoaded != nullptr) {
         void* pPrev = pLoaded;
         pLoaded = nullptr;

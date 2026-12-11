@@ -16,6 +16,7 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -188,7 +189,6 @@ struct TString {                     // SP::cString, 0x1c bytes
     bool Load(unsigned table, unsigned inst, const wchar_t* def);   // 0x006b54b0
     const wchar_t* GetText();                             // 0x006b55c0
 };
-int  __cdecl Sprintf16T(wchar_t* dst, const wchar_t* fmt, ...);               // 0x009399c0
 void __cdecl GetDataPathT(unsigned id, TWStr* out, int flag);                 // 0x00688830
 TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
 TCStr* __cdecl ConvertToString8T(TCStr* out, const TWStr* s);                 // 0x0093c570
@@ -697,7 +697,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x5ca8d97, L"My Spore Creations");
-            Sprintf16T(buf, L"%s", s.GetText());
+            Sprintf16((short*)buf, L"%s", s.GetText());
             out.append(buf);
         } else {
             TWStrLocal path;
@@ -714,7 +714,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x61b68c1, L"***");
-            Sprintf16T(buf, L" %s", s.GetText());
+            Sprintf16((short*)buf, L" %s", s.GetText());
             out.append(buf);
         } else {
             out.append(L"");

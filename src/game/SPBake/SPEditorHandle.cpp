@@ -7,6 +7,9 @@
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+struct cSPColorRGB;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
 using EA::COM::IUnknown32;
 
 // unnamed retail callees and globals (address in the comment)
@@ -262,7 +265,6 @@ struct cSPEditorBlock_s0047_e4b0 {
     char pad[0x48];
     float mPosX, mPosY, mPosZ;    // +0x48
 };
-void  GetPropertyAsColorRGB(cPropertyList* pl, uint32_t key, void* out);   // @ 0x006a11b0
 inline void GetFloatProperty_s0047_e4b0(cPropertyList* pl, uint32_t key, float* out)
 {
     if (pl) {
@@ -446,10 +448,10 @@ void* cSPEditorHandle_s0047_e4b0::GetHandleColorForState(void* out, int state)
     color.z = g_defaultHandleColor.z;
     if (this->mPropList) {
         switch (state) {
-        case 0: GetPropertyAsColorRGB(this->mPropList, 0x050fc18b, &color); break;
-        case 1: GetPropertyAsColorRGB(this->mPropList, 0x050fc187, &color); break;
-        case 2: GetPropertyAsColorRGB(this->mPropList, 0x050fc189, &color); break;
-        case 3: GetPropertyAsColorRGB(this->mPropList, 0x050fc187, &color); break;
+        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18b, (cSPColorRGB*)&color); break;
+        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc187, (cSPColorRGB*)&color); break;
+        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc189, (cSPColorRGB*)&color); break;
+        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc187, (cSPColorRGB*)&color); break;
         }
     }
     ((float*)out)[0] = color.x;
@@ -467,10 +469,10 @@ void* cSPEditorHandle_s0047_e4b0::GetOverdrawHandleColorForState(void* out, int 
     color.z = g_defaultHandleColor.z;
     if (this->mPropList) {
         switch (state) {
-        case 0: GetPropertyAsColorRGB(this->mPropList, 0x050fc18c, &color); break;
-        case 1: GetPropertyAsColorRGB(this->mPropList, 0x050fc188, &color); break;
-        case 2: GetPropertyAsColorRGB(this->mPropList, 0x050fc18a, &color); break;
-        case 3: GetPropertyAsColorRGB(this->mPropList, 0x050fc188, &color); break;
+        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18c, (cSPColorRGB*)&color); break;
+        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc188, (cSPColorRGB*)&color); break;
+        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18a, (cSPColorRGB*)&color); break;
+        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc188, (cSPColorRGB*)&color); break;
         }
     }
     ((float*)out)[0] = color.x;

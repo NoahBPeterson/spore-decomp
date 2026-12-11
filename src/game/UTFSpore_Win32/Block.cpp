@@ -6,6 +6,9 @@
 #include "EA/Text/Typesetter.h"
 #include <math.h>
 #include "EA/XHTML/Layout/Page.h"
+namespace EA { namespace XHTML { namespace Style { class Rule; } } }
+namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
+namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, EA::XHTML::Style::Rule**, unsigned int, EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
 
 // ---- items of slice s008e7230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -344,7 +347,6 @@ public:
 namespace EA {
 namespace XHTML {
 namespace Style {
-void ComputeStyle(void* pElement, Rule** pRules, unsigned int nRuleCount, StyleState_s008e_8af0* pStyle);  // 0x008eae80
 }
 }
 }
@@ -1151,7 +1153,7 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
     using namespace Style;
 
     StyleState_s008e_8af0 style(&parentStyle);
-    ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
+    EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, (EA::XHTML::Style::StyleState*)&style);
 
     StackingContext_s008e_8af0 context(this, sc, style);
     context.SetParagraphStyle(mParaStyle);

@@ -2,6 +2,7 @@
 #include "game/types.h"
 #include <math.h>
 #include "SP/cGameData.h"
+void operator delete[](void*);  // 0x00f47380
 using SP::cGameData;
 
 namespace SP {

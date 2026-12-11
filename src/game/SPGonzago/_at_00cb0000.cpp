@@ -9,6 +9,10 @@
 #include <new>
 #include "EA/UTFWin/Transform.h"
 #include "SP/GonzagoSystems.h"
+struct TraceCache;
+TraceCache* FUN_00cb1210(unsigned int);  // 0x00cb1210
+struct Vec3_s00c289b0;
+float f_00c297d0(Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*);  // 0x00c297d0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 struct Vec3;
@@ -166,7 +170,6 @@ struct SweepOut {
 };
 Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
-float __cdecl FUN_00c297d0(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV);
 float __cdecl FUN_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r);
 bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
 void* __cdecl FUN_00ae6760(void* o);
@@ -247,7 +250,6 @@ typedef float (__cdecl* CastFn)(TraceCtx*, const Vec3*, const Vec3*, float, Hit_
 int __cdecl TracePlanetPath(TraceCtx* ctx, const Vec3* initDir, float p3, CastFn cast, const Vec3* start,
                             const Vec3* end, Hit_s00cb_2480* out, int maxHits, unsigned* state, float* outLen,
                             const Hit_s00cb_2480* prev, int extra);                 // 0x00af6bf0
-Hit_s00cb_2480* __cdecl GetTraceCache(void* creature);                              // 0x00cb1210
 extern const Vec3 kZeroVector;                                           // 0x0169a37c
 #define PAD(n) virtual void pad##n();
 struct SpatialPart {                 // sub-object at creature + 0x34
@@ -456,7 +458,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     Loco* loco2 = (Loco*)((char*)other2 + 0x34);
                     Vec3* v = loco2->GetVelocity();
                     velV = *v;
-                    r1d = FUN_00c297d0(origin, &vel, pos, &velV);
+                    r1d = f_00c297d0((Vec3_s00c289b0 const*)origin, (Vec3_s00c289b0 const*)&vel, (Vec3_s00c289b0 const*)pos, (Vec3_s00c289b0 const*)&velV);
                     if (1.5258789e-05f >= r1d || r1d > 10.0f) continue;
                     if (FUN_00c29880(origin, &vel, pos, &velV, r1d) > rr) continue;
                     if (AT(void*, FUN_00cb1210(other2), 4) == self) continue;
@@ -511,7 +513,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                             sc.x = vel.x * f;
                             sc.y = vel.y * f;
                             sc.z = vel.z * f;
-                            float rl = FUN_00c297d0(origin, &sc, pos, &velV);
+                            float rl = f_00c297d0((Vec3_s00c289b0 const*)origin, (Vec3_s00c289b0 const*)&sc, (Vec3_s00c289b0 const*)pos, (Vec3_s00c289b0 const*)&velV);
                             if ((1.5258789e-05f >= rl || rl > 10.0f) ||
                                 FUN_00c29880(origin, &sc, pos, &velV, rl) > rr) {
                                 out->hitObj = other;
@@ -650,7 +652,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
 bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, const Vec3* fallbackDir, float* pScale,
                               int* pKind)
 {
-    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)GetTraceCache((void*)self);
+    TraceCache_s00cb_2480* cache = (TraceCache_s00cb_2480*)FUN_00cb1210((void*)self);
     if (cache->hits[0].f04 != 0)
         return true;
 

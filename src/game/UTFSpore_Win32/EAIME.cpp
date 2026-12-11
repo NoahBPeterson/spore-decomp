@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::Messaging::IHandler;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)

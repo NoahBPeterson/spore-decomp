@@ -47,6 +47,7 @@ using eastl::sp_vector_allocator;
 #include "SP/PropertyHelpers.h"
 #include "SP/MathHelpers.h"
 #include "SP/StrWriter.h"
+void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 
 // ---- items of slice s0040ccb0 begin

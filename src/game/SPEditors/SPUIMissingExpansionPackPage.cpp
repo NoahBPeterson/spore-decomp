@@ -21,6 +21,12 @@ extern char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
+void operator delete[](void*);  // 0x00f47380
+struct String8;
+bool GetURL(unsigned int, String8*);  // 0x006214c0
+struct Key;
+struct KeyVec;
+bool GetListOfUnknownPartsAndPaints(Key const*, KeyVec*, KeyVec*);  // 0x004f5c60
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s006708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,13 +73,12 @@ extern const wchar_t kUrlPaintsFirst[] = L"?paints=";           // 0x014009b0  L
 extern const wchar_t kUrlPaintsNext[] = L"&paints=";            // 0x0140099c  L"&paints="
 extern const wchar_t kUrlKeyFormat[] = L"%08x!%08x";             // 0x01400960  L"%08x!%08x"
 extern const wchar_t kUrlComma[];                 // 0x013f027c  L","
-void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct UrlString {                                // eastl::basic_string<wchar_t>
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
   UrlString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
   // no destructor: the original frees by hand at the end of ShowMissingExpansionPacks (the function has no unwind table)
   void Free() {
-    if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) EASTL_allocator_deallocate(mpBegin);
+    if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
   void AppendString(const wchar_t* s);            // 0x00599bb0 (operator+=)
   void Append(const wchar_t* b, const wchar_t* e);   // 0x00429580
@@ -84,7 +89,7 @@ struct KeyTriple { unsigned instanceID, typeID, groupID; };
 struct KeyList {                                  // eastl::vector<Key> (12-byte elements)
   KeyTriple* mpBegin; KeyTriple* mpEnd; KeyTriple* mpCapacity;
   KeyList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  void Free() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin); }
+  void Free() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
   int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct IAuthManager_s0067_1840 {
@@ -98,9 +103,7 @@ struct AssetDirectory {
 };
 struct DownloadMgr_s0067_1840 { char pad[0x58]; AssetDirectory* mpAssets; };
 IAuthManager_s0067_1840* __cdecl Pollen_AuthManager();                     // 0x00607a60
-bool __cdecl Pollen_GetURL(unsigned id, UrlString* out);                   // 0x006214c0
 DownloadMgr_s0067_1840* __cdecl FUN_0067cb30();                            // 0x0067cb30
-bool __cdecl GetListOfUnknownPartsAndPaints(const void* key, KeyList* blocks, KeyList* paints);   // 0x004f5c60
 // ---- items of slice s00671840 end
 
 // @ 0x006715d0
@@ -208,7 +211,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     if (offline) return true;
 
     UrlString url;
-    Pollen_GetURL(0xf4a5bd1e, &url);
+    GetURL(0xf4a5bd1e, (String8*)&url);
     bool first = true;
     unsigned long long serverID;
     if (FUN_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
@@ -219,7 +222,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
 
     KeyList paints;
     KeyList blocks;
-    GetListOfUnknownPartsAndPaints(key, &blocks, &paints);
+    GetListOfUnknownPartsAndPaints((Key const*)key, (KeyVec*)&blocks, (KeyVec*)&paints);
 
     if (blocks.mpBegin != blocks.mpEnd) {
         url.AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);

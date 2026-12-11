@@ -9,6 +9,8 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+struct UIWindowInterface;
+bool WalkAll(UIWindowInterface*);  // 0x008050b0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -98,7 +100,6 @@ int      __cdecl KeyGetAxis(ResKey* key, uint32_t axis);                  // 0x0
 void     __cdecl KeyResetAxis(ResKey* key, uint32_t axis);                // 0x005562A0
 void     __cdecl KeySetValue(ResKey* key, uint32_t value);                // 0x00555F70
 uint32_t __cdecl KeyCombine(int a, int b, int c, int d);                  // 0x00556440
-bool     __cdecl IsLinkedActive(void* obj);                               // 0x008050B0
 struct MsgServer
 {
 	virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
@@ -1166,7 +1167,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 		ChildPanel* c = mp7c;
 		if (!c)
 			return false;
-		if (!IsLinkedActive(c->GetLinkable()))
+		if (!WalkAll((UIWindowInterface*)(c->GetLinkable())))
 			return false;
 		if (!mp7c->HandleMessage(window, msg))
 			return false;
@@ -1265,7 +1266,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			ChildPanel* c = mp7c;
 			if (c)
 			{
-				if (IsLinkedActive(c->GetLinkable()))
+				if (WalkAll((UIWindowInterface*)(c->GetLinkable())))
 				{
 					if (!mp7c->HandleMessage(window, msg))
 						return false;

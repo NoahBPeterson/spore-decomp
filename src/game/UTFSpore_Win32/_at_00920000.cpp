@@ -11,6 +11,7 @@ extern "C" char g_143d824[];
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 #pragma intrinsic(__readfsdword)
 

@@ -26,6 +26,9 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
+void set896(unsigned char);  // 0x00809930
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // unnamed retail callees and globals (address in the comment)
@@ -471,7 +474,6 @@ struct UIRoot {
   UIRootState* mpState;  // +0x3c
 };
 extern UIRoot* gpUIRoot;  // 0x015fd918
-void set896(bool b);
 void FUN_00809950(EA::UTFWin::IWindow_s0061_fbd0* w);
 namespace SP {
 namespace Pollen {
@@ -638,7 +640,6 @@ struct Str8Fmt {                                      // eastl::basic_string<cha
   ~Str8Fmt() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 void* __cdecl FUN_009512c0();                                                       // 0x9512c0
-void* __cdecl FUN_009512d0(unsigned size, int align, const char* name, void* alloc); // 0x9512d0
 struct cPropertySubList {
   uint32_t mPad00[0x46];        // +0x00..0x117
   uint32_t mModalActive;        // +0x118
@@ -1143,7 +1144,7 @@ void cRegDialog::SubmitRegistrationForm()
     RegElement* pControl = pHandler ? ((RegElement*)pHandler)->ConstructHandler(pDoc, 0x17, gRegistrationCodeName) : 0;
     pControl->SetAttrValue(gTypeAttr, L"hidden", 1);
     pControl->SetAttrValue(gNameAttr, gRegistrationCodeName, 1);
-    void* pWindow = FUN_009512d0(0x20c, 4, "UI/Registration/Window", FUN_009512c0());
+    void* pWindow = AllocAligned(0x20c, 4, "UI/Registration/Window", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
     void* pIface = 0;
     if (pWindow) {
       WindowObject* pObj = ((WindowObject*)pWindow)->Construct();

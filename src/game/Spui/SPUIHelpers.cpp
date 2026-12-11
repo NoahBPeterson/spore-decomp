@@ -22,6 +22,7 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 
 using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;

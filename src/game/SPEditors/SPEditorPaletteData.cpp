@@ -28,6 +28,7 @@
 #include "SP/cSPPaletteItemUISelectable.h"
 #include "cSPUIPropertyLayout.h"
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c53c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {

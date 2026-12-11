@@ -24,6 +24,7 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::UTFWin::IWindow;
 
@@ -991,7 +992,6 @@ int WideStringLength(const wchar_t* s);                            // 0x00571e00
 void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
-Pair8* AllocatePairBuffer(void* alloc, int bytes, int align, int flags);  // 0x0042dee0
 Pair8* PlacePair8(int size, Pair8* dst);                           // 0x008ac360
 Pair8* UninitializedCopyPair8(Pair8* first, Pair8* last, Pair8* dst);     // 0x007fbdb0
 
@@ -2202,7 +2202,7 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
   if (mEnd == mCap) {
     int cap = mEnd - mBegin;
     int newCap = cap > 0 ? cap << 1 : 1;
-    Pair8* newData = newCap ? AllocatePairBuffer(&mAlloc, newCap << 3, 4, 0) : 0;
+    Pair8* newData = newCap ? (Pair8*)EASTL_Allocate(&mAlloc, newCap << 3, 4, 0) : 0;
     Pair8* at = UninitializedCopyPair8(mBegin, pos, newData);
     Pair8* placed = PlacePair8(8, at);
     if (placed) {
