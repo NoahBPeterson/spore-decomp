@@ -22,13 +22,6 @@
 #include <math.h>
 #include <new>
 #include <string.h>
-bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface*, float, float, float, float, bool, float);  // 0x00808d40
-namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
-double iat_floor(double);  // 0x011e0906
-struct F4;
-int Feq(F4*, F4*);  // 0x008055c0
-void AnchorWindowToScreen(float*, UIWindowInterface*, int, UIWindowInterface*);  // 0x008070d0
 
 using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;
@@ -67,6 +60,7 @@ extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllo
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
 extern "C" void* InterfaceCastStdDrawable(void*);                   // 0x008055a0
+extern "C" char  FeqRaw(const F4*, const F4*);                      // 0x008055c0
 extern "C" char  CreateScrollFrameFromName(void*, void*, int);      // 0x0082aa20
 extern "C" void  DestroyScrollFrameVertical();                      // 0x0082a450
 extern "C" void  UpdateScrollFrameVertical();                       // 0x0082a500
@@ -83,9 +77,12 @@ extern "C" void __fastcall Mat4Translate(void* self, int dummy, float* v);  // 0
 extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea0
 extern "C" void  WindowAreaCB(UIWindowInterface* w, void* user);
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
+extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 void  AnchorWindowToWindow(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other); // 0x00807340
 extern "C" char  CreateImageFromResource(const void* key, void** out, char flag, int a, int b); // 0x00806230
 extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx);  // 0x00806aa0
+extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
+extern "C" double RetailFloor(double);                              // 0x011e0906 (floor)
 
 extern float kDefaultWindowSize;                                    // 0x013ec4d0
 extern unsigned char kEmptyAllocTag;                                // 0x013f6b3c
@@ -1577,8 +1574,8 @@ void Pollinator(UIWindowInterface* w, float* r)
     float r1 = r[1];
     float x = r[0];
     w->SetLocation(
-        iat_floor((((r[2] - x) - (a2 - a0)) * kHalf) + x),
-        iat_floor((((r[3] - r1) - (a3 - a1)) * kHalf) + r1));
+        RetailFloor((((r[2] - x) - (a2 - a0)) * kHalf) + x),
+        RetailFloor((((r[3] - r1) - (a3 - a1)) * kHalf) + r1));
 }
 
 // @ 0x00806db0
@@ -1638,7 +1635,7 @@ void OffsetWindowIconColor(UIWindowInterface* w, float delta)
 int __fastcall IsIdentityTransform(Xform* s)
 {
     if (s->mOffsetX == 0.0f && s->mOffsetY == 0.0f && s->mScaleX == 1.0f && s->mScaleY == 1.0f) {
-        if (Feq(&s->mRotation, &kIdentityQuat)) return 1;
+        if (FeqRaw(&s->mRotation, &kIdentityQuat)) return 1;
     }
     return 0;
 }
@@ -1716,6 +1713,7 @@ void AnchorWindowToScreen(float* rect, UIWindowInterface* win, int flags, UIWind
     tgt->SetAreaRect(out);
 }
 
+void AnchorWindowToScreenOOL(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other); // 0x008070d0
 
 // @ 0x00807340
 void AnchorWindowToWindow(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other)
@@ -1727,7 +1725,7 @@ void AnchorWindowToWindow(UIWindowInterface* w, UIWindowInterface* target, int f
     UIPoint p0 = *w->ToScreen(&t, UIPoint(0.0f, 0.0f));
     UIPoint p1 = *w->ToScreen(&t, UIPoint(width, height));
     float rect[4] = { p0.x, p0.y, p1.x, p1.y };
-    AnchorWindowToScreen(rect, target, flags, other);
+    AnchorWindowToScreenOOL(rect, target, flags, other);
 }
 
 // @ 0x00807430
@@ -2338,14 +2336,14 @@ cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, int b, UIPo
     WinButtonObj* o;
     cButtonWin* btn = (mem != 0 && (o = mem->UI_WinButton_WinButton()) != 0) ? &o->mButton : 0;
     UIWindowInterface* area = btn->ToWindow();
-    SetWindowImage(area, &images->state[0], 0);
-    SetWindowImage(area, &images->state[1], 1);
-    SetWindowImage(area, &images->state[2], 2);
-    SetWindowImage(area, &images->state[3], 3);
-    SetWindowImage(area, &images->state[4], 4);
-    SetWindowImage(area, &images->state[5], 5);
-    SetWindowImage(area, &images->state[6], 6);
-    SetWindowImage(area, &images->state[7], 7);
+    SetWindowImageC(area, &images->state[0], 0);
+    SetWindowImageC(area, &images->state[1], 1);
+    SetWindowImageC(area, &images->state[2], 2);
+    SetWindowImageC(area, &images->state[3], 3);
+    SetWindowImageC(area, &images->state[4], 4);
+    SetWindowImageC(area, &images->state[5], 5);
+    SetWindowImageC(area, &images->state[6], 6);
+    SetWindowImageC(area, &images->state[7], 7);
     InitButtonWindow(btn, a, b, &v, c);
 
     UIWindowInterface* drawable = area->GetDrawable();
@@ -2430,6 +2428,7 @@ float* SPUIHelpers_GetBoundingScreenRect(float* out, UIWindowInterface* w, char 
     return out;
 }
 
+void AnchorWindowToScreenOOL(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other); // 0x008070d0
 
 // @ 0x00808d40
 bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, float p4, float p5, bool showAll, float scale)
@@ -2445,7 +2444,7 @@ bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, f
     float rect[4] = { p2 - 0.5f, p3 - 0.5f, p2 + 0.5f, p3 + 0.5f };
     Ref<UIWindowInterface> win1(LayoutFindWin(lay, 0x4aa0748, false));
     win1->SetSize(1.0f, 1.0f);
-    AnchorWindowToScreen(rect, win1.p, 0x300, 0);
+    AnchorWindowToScreenOOL(rect, win1.p, 0x300, 0);
     Ref<UIWindowInterface> win2(LayoutFindWin(lay, 0x4a61af0, true));
     Ref<UIWindowInterface> win3(LayoutFindWin(lay, 0x4a612b0, true));
 
@@ -2523,7 +2522,7 @@ bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, f
             UIRectangleF rf(x - 0.5f, y - 0.5f, x + 0.5f, y + 0.5f);
             *reinterpret_cast<UIRectangleF*>(rect) = rf;
         }
-        AnchorWindowToScreen(rect, (UIWindowInterface*)za3, s->flags, win2.p);
+        AnchorWindowToScreenOOL(rect, (UIWindowInterface*)za3, s->flags, win2.p);
         ComputeBoundingScreenRect(A, win2, 0);
         float r0 = A[0] > M[0] ? M[0] : A[0];
         float r1 = A[1] > M[1] ? M[1] : A[1];
@@ -2558,7 +2557,7 @@ UIWindowInterface* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, fl
         && layout->mLayout.FindWindowByID(0x4a612b0, true)) {
         Ref<UIWindowInterface> root(LayoutFindWin(&layout->mLayout, 0x4aa0748, false));
         root->SetUserData(0x4a61af0, layout);
-        if (!SPUIHelpers_UpdateRolloverFrame(root, a, b, c, d, flag, scale)) {
+        if (!UpdateRolloverFrameB(root, a, b, c, d, flag, scale)) {
             DestroyRolloverFrame(root.p);
             return 0;
         }
