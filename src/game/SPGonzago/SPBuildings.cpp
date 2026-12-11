@@ -2915,7 +2915,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
     }
 
     if (type == 0xb) {
-        ((SP::cSPTimer*)&b->GetOwnerCity()->mTimer230)->Restart();
+        b->GetOwnerCity()->mTimer230.Restart();
         return;
     }
     if (type == 0xc) {
@@ -2971,22 +2971,22 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         goto base;
 
     if (att == (uint)SP::GetPlayerEmpireID())
-        ((::CStub*)b->GetOwnerCity())->FUN_00bdbf10();
+        b->GetOwnerCity()->F00bdbf10();
 
     if (SP::GetCurrentGameMode() == 0x1654c05) {
-        Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
+        Inventory* inv = SP::GetUFOSimulator()->GetPlayerInventory();
         Combatant* pc = inv ? (Combatant*)((char*)inv + 0x508) : 0;
         if (src == pc) {
             if ((int)b->GetPoliticalID() != SP::GetPlayerEmpireID())
-                ((::cSPSimulatorPlayerUFO_s00ff_d220*)SP::GetUFOSimulator())->FUN_00ffd830(b->GetOwnerCity());
+                SP::GetUFOSimulator()->F00ffd830(b->GetOwnerCity());
         }
     }
 
     if (SP::GetCurrentGameMode() == 0x1654c05) {
-        if (((::VPlanet*)SP::GetActivePlanet())->FUN_00c70e00() != 4 || (int)att == SP::GetPlayerEmpireID()) {
+        if (SP::GetActivePlanet()->F00c70e00() != 4 || (int)att == SP::GetPlayerEmpireID()) {
             City* city = b->GetOwnerCity();
             int player = SP::GetPlayerEmpireID();
-            if (SP::GetCurrentGameMode() == 0x1654c05 && ((::VPlanet*)SP::GetActivePlanet())->FUN_00c70e00() == 4 && (int)att == player)
+            if (SP::GetCurrentGameMode() == 0x1654c05 && SP::GetActivePlanet()->F00c70e00() == 4 && (int)att == player)
                 goto base;
             if (city->mField74c == (int)att && !(city->mField748 < 100.0f))
                 goto base;
@@ -3003,7 +3003,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
             if (inRange)
                 goto base;
         capture:
-            float n = (float)((::cCity_s00bd_91e0*)city)->CountEmptyBuildings() * 0.083333336f;
+            float n = (float)city->F00bd9bb0() * 0.083333336f;
             float lo = SP::GetSpaceCombatTuning()->F0102a4f0();
             float hi = SP::GetSpaceCombatTuning()->F0102a540();
             float t = (hi - lo) * n + lo;
@@ -3017,18 +3017,18 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
     if ((int)att != -1 && SP::GetCurrentGameMode() == 0x1654c04 && 0.0f < damage
         && (int)b->GetPoliticalID() != (int)att) {
         SP::RelationshipManager()->RecordFoughtEnemyEvent(b->GetPoliticalID(), att, 0x526e501, 1.0f);
-        if ((int)att == ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID()) {
+        if ((int)att == SP::NounManager()->F00b1f9d0()) {
             Timer* t = &mAttackTimer;
             bool skip = false;
-            if (((SP::cSPTimer*)t)->IsRunning()) {
-                uint64 el = ((SP::cSPTimer*)t)->GetElapsedTime();
+            if (t->IsRunning()) {
+                uint64 el = t->GetElapsedTime();
                 if (el <= 0x1388)
                     skip = true;
             }
             if (!skip && sp->IsOnView()) {
                 EffectRef ref;
                 ref.p = 0;
-                if (EffectsManager()->CreateEffect(0x69a49c25, 0, ((IEffect**)((::AutoRefCount*)&ref)->AsPPTypeParam()))) {
+                if (EffectsManager()->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
                     XformMsg msg;
                     float h = sp->GetLocalExtents().hi.z + 2.0f;
                     Vector3_s00bc_f6f0 n = SP::normalized_safe(sp->GetPosition());

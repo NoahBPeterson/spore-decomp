@@ -42,6 +42,8 @@ class Mutex_s00fc_e1e0 {
 public:
     Mutex_s00fc_e1e0(const void* pParameters = 0, bool bDefaultParameters = true);  // 0x009222A0
     ~Mutex_s00fc_e1e0();                                                            // 0x00922130
+    int Lock(const void* pTimeoutAbsolute);                              // 0x009221B0
+    int Unlock();                                                        // 0x00922270
     u32 mData[0x30 / 4];
 };
 }
@@ -181,13 +183,13 @@ void RVRenderable::SetFrame1(int p2)
 int RVRenderable::GetFrame1(int p2)
 {
     VideoRenderableManager* self = (VideoRenderableManager*)this;
-    ((EA::Thread::Mutex*)&self->mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    self->mListMutex.Lock(g_listLockToken);
     if (self->mFilledList->Count() > (u32)p2) {
         int r = ((VideoRenderable*)self->mFilledList->At(p2))->GetFrame()[0];
-        ((EA::Thread::Mutex*)&self->mListMutex)->Unlock();
+        self->mListMutex.Unlock();
         return r;
     }
-    ((EA::Thread::Mutex*)&self->mListMutex)->Unlock();
+    self->mListMutex.Unlock();
     return 0;
 }
 
@@ -204,43 +206,43 @@ int RVRenderable::GetFrame2()
 // @ 0x00fce1e0
 void VideoRenderableManager::AddToRendererList(void* renderable)
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     int local = (int)renderable;
     mSentToRendererList->PushBack(&local, 0);
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
 }
 
 // @ 0x00fce220
 u32 VideoRenderableManager::GetRendererListSize()
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     u32 n = mSentToRendererList->Count();
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return n;
 }
 
 // @ 0x00fce250
 void VideoRenderableManager::AddToDecoderList(void* renderable)
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     int local = (int)renderable;
     mSentToDecoderList->PushBack(&local, 0);
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
 }
 
 // @ 0x00fce290
 u32 VideoRenderableManager::GetDecoderListSize()
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     u32 n = mSentToDecoderList->Count();
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return n;
 }
 
 // @ 0x00fce2c0
 u32 VideoRenderableManager::PopFromEmptyList()
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     rw::SList* list = mEmptyList;
     VideoRenderable* item;
     if (list->Count() != 0)
@@ -252,31 +254,31 @@ u32 VideoRenderableManager::PopFromEmptyList()
         frame = item->GetFrame()[0];
         mEmptyList->Remove(item, 0);
     }
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return frame;
 }
 
 // @ 0x00fce320
 u32 VideoRenderableManager::PeekFilledList()
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     rw::SList* list = mFilledList;
     VideoRenderable* item = 0;
     if (list->Count() != 0)
         item = (VideoRenderable*)list->GetHead();
     if (item != 0) {
         u32 frame = item->GetFrame()[0];
-        ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+        mListMutex.Unlock();
         return frame;
     }
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return 0;
 }
 
 // @ 0x00fce380
 u32 VideoRenderableManager::PopFromFilledList()
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     rw::SList* list = mFilledList;
     VideoRenderable* item;
     if (list->Count() != 0)
@@ -288,14 +290,14 @@ u32 VideoRenderableManager::PopFromFilledList()
         frame = item->GetFrame()[0];
         mFilledList->Remove(item, 0);
     }
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return frame;
 }
 
 // @ 0x00fce3e0
 u32 VideoRenderableManager::PopFromRendererList()
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     rw::SList* list = mSentToRendererList;
     VideoRenderable* item;
     if (list->Count() != 0)
@@ -307,14 +309,14 @@ u32 VideoRenderableManager::PopFromRendererList()
         frame = item->GetFrame()[0];
         mSentToRendererList->Remove(item, 0);
     }
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return frame;
 }
 
 // @ 0x00fce440
 u32 VideoRenderableManager::GetFromDecoderList(u32 index)
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     VideoRenderable* item;
     u32 frame;
     if (index == 0) {
@@ -337,17 +339,17 @@ u32 VideoRenderableManager::GetFromDecoderList(u32 index)
         }
     }
 fail:
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return 0;
 done:
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return frame;
 }
 
 // @ 0x00fce4c0
 u32 VideoRenderableManager::RemoveFromDecoderList(u32 index)
 {
-    ((EA::Thread::Mutex*)&mListMutex)->Lock((*(unsigned int const*)(g_listLockToken)));
+    mListMutex.Lock(g_listLockToken);
     VideoRenderable* item;
     u32 frame = 0;
     if (index == 0) {
@@ -359,7 +361,7 @@ u32 VideoRenderableManager::RemoveFromDecoderList(u32 index)
                 mSentToDecoderList->Remove(item, 0);
             }
         }
-        ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+        mListMutex.Unlock();
         return frame;
     }
     item = 0;
@@ -368,10 +370,10 @@ u32 VideoRenderableManager::RemoveFromDecoderList(u32 index)
     if (item != 0) {
         frame = item->GetFrame()[0];
         mSentToDecoderList->Remove(item, 0);
-        ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+        mListMutex.Unlock();
         return frame;
     }
-    ((EA::Thread::Mutex*)&mListMutex)->Unlock();
+    mListMutex.Unlock();
     return 0;
 }
 

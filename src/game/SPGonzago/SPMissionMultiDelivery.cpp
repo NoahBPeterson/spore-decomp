@@ -2501,8 +2501,8 @@ void cSPMissionMultiDelivery_s00c5_8920::Cleanup()
 // @ 0x00c59240
 bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCount)
 {
-    u32 target = minCount + ((EA::Random::RandomLinearCongruential*)&gRandom)->RandomUint32Uniform(maxCount - minCount);
-    cStarRecord* targetStar = ((cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners());
+    u32 target = minCount + gRandom.RandomUint32Uniform(maxCount - minCount);
+    cStarRecord* targetStar = mpActivePlanet->mpModel->SortBanners();
     cPlanet_s00c5_8920* home = GetPlayerHomePlanet();
 
     cRefVector records;
@@ -2510,9 +2510,9 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
     records.mpEnd = 0;
     records.mpCap = 0;
 
-    f32 minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
-    f32 maxRange = ((::cSPMissionMultiDelivery_s00c4_5bd0*)this)->ReadMaxRange();
-    u32 numJumps = ((::H_00c45c20*)this)->f();
+    f32 minRange = ReadMinRange();
+    f32 maxRange = ReadMaxRange();
+    u32 numJumps = ReadNumJumps();
 
     mItemVec.erase(mItemVec.mpBegin, mItemVec.mpEnd);
 
@@ -2534,11 +2534,11 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
     StarManager()->GetStarRecords(targetStar->GetPosition(), criteria, records);
 
     i32 count = (i32)((u8*)records.mpEnd - (u8*)records.mpBegin) / 4;
-    i32 index = (i32)((EA::Random::RandomLinearCongruential*)&gRandom)->RandomUint32Uniform(count);
+    i32 index = (i32)gRandom.RandomUint32Uniform(count);
 
     for (i32 tries = 0; tries < count; ++tries) {
         cStarRecord* record = records.mpBegin[index];
-        if (((::cStarRecord_s00bb_9af0*)record)->TestFlag(1))
+        if (record->TestFlag(1))
             goto advance;
         if (record == targetStar)
             goto advance;
@@ -2553,7 +2553,7 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
                 goto advance;
             if (((1 << (planet->mField28 & 0x1f)) & 0x3c) == 0)
                 goto advance;
-            if (((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0() != 0)
+            if (planet->FUN_00b8d9b0() != 0)
                 goto advance;
 
             void* activated = 0;

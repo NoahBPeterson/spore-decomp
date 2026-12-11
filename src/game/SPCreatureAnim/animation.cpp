@@ -9,9 +9,6 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
-struct V_00890490 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
-    void FUN_00890490(unsigned int);  // 0x00890490
-};
 void operator delete[](void*);  // 0x00f47380
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
@@ -209,7 +206,7 @@ extern const float kTwoPi;          // 0x01446dec (6.2831855f)
 // ---- items of slice s0099d460 end
 
 // ---- items of slice s0099e110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int FUN_00a088e0(int) throw(...);
+extern int FUN_00a088e0(int);
 extern void FUN_11e073e(void*, int, int);
 extern void __stdcall FUN_401930(void*, int, int, void*);
 extern void FUN_0099cf50();
@@ -503,6 +500,7 @@ struct BindRecordVector
     value_type& operator[](uint n) { return mpBegin[n]; }
     value_type& back() { return *(mpEnd - 1); }
 
+    void resize(uint n);                                              // 0x00890490 (out of line)
     void DoInsertValues(value_type* pos, uint n, const value_type& v); // 0x0088fe00
     void DoInsertValue(value_type* pos, const value_type& v);          // 0x0092a100
 
@@ -679,7 +677,7 @@ void AnimWarning(const char* fmt, ...);                                         
 // ---- items of slice s009a1ee0 end
 
 // ---- items of slice s009a2c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  FUN_009a1c20(int, int, int) throw(...);
+extern int  FUN_009a1c20(int, int, int);
 int g_15504e0 = -704643072;
 #pragma inline_depth(0)
 struct S9a1b00 {
@@ -1958,7 +1956,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
     typedef animation_body_bind_record_s009a_1ee0 record;
 
     bind->Flags = 0;
-    ((::V_00890490*)&bind->Records)->FUN_00890490(0);
+    bind->Records.resize(0);
     bind->NumVariants = 0;
     bind->NumVariantGroups = 0;
     bind->ChannelMask = 0;
@@ -2103,7 +2101,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
 
     if (passFailed[0] && passFailed[1])
     {
-        ((::V_00890490*)&bind->Records)->FUN_00890490(0);
+        bind->Records.resize(0);
         bind->NumVariants = 0;
         bind->ChannelMask = 0;
         bind->KeyedChannelMask = 0;
