@@ -74,7 +74,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077960@cSPUISpaceTrading@SP@@QAEIPAX@Z  01077960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077990@cSPUISpaceTrading@SP@@QAEXPAX@Z  01077990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010779e0@cSPUISpaceTrading@SP@@QAEXXZ  010779e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  _FUN_01077b40  01077b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077b40@@YAIPAX@Z  01077b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077b70@cSPUISpaceTrading@SP@@QAE_NPAXPAI@Z  01077b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077ce0@cSPUISpaceTrading@SP@@QAEXPAX@Z  01077ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077d30@cSPUISpaceTrading@SP@@QAEXXZ  01077d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -103,4 +103,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcb90@TObj@@QAEDHPAUPlanetRecord@@@Z  00bbcb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010678e0@cSPUISpace_s0106_78e0@@QAEXXZ  010678e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01067f60@cSPUISpace_s0106_78e0@@QAEXI@Z  01067f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  _FUN_00b18e00_00b18e00  00b18e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00b18e00@@YAPAXPAUVObj_00b18e00@@@Z  00b18e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -51,7 +51,7 @@ extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0
 extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
-extern "C" void  __cdecl F_01140890(int);                // 0x01140890
+extern "C" void  __cdecl F_01140890(int) throw(...);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
 extern "C" int   __cdecl F_0113f720(int) throw(...);                // 0x0113f720
@@ -97,7 +97,7 @@ extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0
 extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
-extern "C" void  __cdecl F_01140890(int);                // 0x01140890
+extern "C" void  __cdecl F_01140890(int) throw(...);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
 extern "C" int   __cdecl F_0113f720(int) throw(...);                // 0x0113f720

@@ -4,19 +4,19 @@
 
 #include "game/types.h"
 #include <stddef.h>
-int FUN_008ac360(int, int);  // 0x008ac360
-int util_ShortFracMul(int, short);  // 0x008d1670
-int util_FixMul(int, int);  // 0x008d1590
-int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 
 // External retail callees (retail addresses in comments)
+extern "C" int util_FixMul(int a, int b);                                  // 0x008d1590
+extern "C" int util_FixDiv(int a, int b);                                  // 0x008d16d0
+extern "C" int util_ShortFracMul(int a, int b);                            // 0x008d1670
 extern "C" int util_EuclidianDistance(int a, int b);                       // 0x008d17d0
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
 extern "C" int __cdecl setjmp3(void* jb, int arg);                         // 0x011e0cac
-extern "C" unsigned int fnt_RoundToDoubleGrid(int unused, int d, int a);   // 0x008abfb0
+extern "C" unsigned int FUN_008abfb0(int unused, int d, int a) throw(...);   // 0x008abfb0
 extern "C" unsigned int fnt_RoundUpToGrid(int unused, int d, int a);       // 0x008ac010
 extern "C" unsigned int fnt_RoundToGrid(int unused, int d, int a);         // 0x008ac040
 extern "C" unsigned int fnt_RoundToHalfGrid(int unused, int d, int a);     // 0x008ac070
+extern "C" int fnt_XProject(void* st, int x, int y);                       // 0x008ac360
 extern "C" int fnt_YProject(void* st, int x, int y);                       // 0x010cca50
 
 int util_FixMulDiv(int a, int b);                                          // 0x008d1600
@@ -428,13 +428,13 @@ void fnt_InterpChars(TTExecCtx* st, unsigned char* ip, unsigned char* end)
         mode = 1;
       else if (f == &fnt_RoundToHalfGrid)
         mode = 0;
-      else if (f == &fnt_RoundToDoubleGrid)
+      else if (f == &FUN_008abfb0)
         mode = 2;
       else if (f == &fnt_RoundDownToGrid)
         mode = 3;
       else if (f == &fnt_RoundUpToGrid)
         mode = 4;
-      else if (f == (int (__cdecl*)(void*, int, int))&FUN_008ac360)
+      else if (f == &fnt_XProject)
         mode = 5;
       else if (f == &fnt_SuperRound)
         mode = 6;
@@ -473,7 +473,7 @@ void fnt_NoInterpChars(TTExecCtx* st, unsigned char* ip, unsigned char* end)
 }
 
 // @ 0x008ac600
-extern "C" int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*)) throw(...)
+int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*))
 {
   TTExecCtx d;
   int rc;
