@@ -352,3 +352,4 @@
 013cb800  # inside 0x013cb7e0's extent, referenced from outside it (address taken at 0x013b75f1)
 013cb870  # inside 0x013cb860's extent, referenced from outside it (address taken at 0x013b7921)
 013cb880  # inside 0x013cb860's extent, referenced from outside it (address taken at 0x013b7931)
+008646a0  # JPG_write, after the 32-byte jpeg error handler at 0x00864680 (ends in a longjmp call, no ret, no padding; #1059)
