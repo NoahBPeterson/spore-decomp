@@ -52,13 +52,14 @@ Obj0088c7e0::Obj0088c7e0()
     m78 = -1;
     m8 = 0;
     m4c = 0;
-    mf54 = g_f_1485720;
+    float one = g_f_1485720;
+    mf54 = one;
     m58 = 0;
     m5c = 0;
     m60 = 0;
     m64 = 0;
-    mf68 = g_f_1485720;
-    mf6c = g_f_1485720;
+    mf68 = one;
+    mf6c = one;
     m74 = 0xff000000;
     m7c = 0;
     mSub80.Init();
