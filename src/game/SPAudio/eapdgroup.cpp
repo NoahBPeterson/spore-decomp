@@ -61,14 +61,14 @@ void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool __cdecl FUN_00a47f10(void* cls, void* fn);                   // 0xa47f10
+extern "C" bool __cdecl FUN_00a47f10(void* cls, void* fn) throw(...);                   // 0xa47f10
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool __cdecl FUN_00a47f50(void* cls, void* fn);                 // 0xa47f50
+extern "C" bool __cdecl FUN_00a47f50(void* cls, void* fn) throw(...);                 // 0xa47f50
 }
 }
 }

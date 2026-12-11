@@ -16,7 +16,7 @@
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
 namespace SP { class INameGenerator; }
-namespace SP { extern "C" SP::INameGenerator* NameGenerator(); }  // 0x004010a0
+namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 struct RefObj;
 struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
     void SetStream(RefObj*);  // 0x00836480
@@ -314,31 +314,31 @@ namespace SP {
 extern cAppProperties* sAppProperties;   // 0x015FD918
 }
 namespace SP {
-extern "C" void FUN_0067cbf0(void*);   // 0x0067CBF0
+extern "C" void FUN_0067cbf0(void*) throw(...);   // 0x0067CBF0
 }
 namespace SP {
-extern "C" void FUN_0067cbc0(void*);     // 0x0067CBC0
+extern "C" void FUN_0067cbc0(void*) throw(...);     // 0x0067CBC0
 }
 namespace SP {
-extern "C" void SetSetting3(void*);             // 0x004010E0
+extern "C" void SetSetting3(void*) throw(...);             // 0x004010E0
 }
 namespace SP {
-extern "C" void SetSetting4(void*);               // 0x004010F0
+extern "C" void SetSetting4(void*) throw(...);               // 0x004010F0
 }
 namespace SP {
-extern "C" void SetSetting8(void*);          // 0x00401130
+extern "C" void SetSetting8(void*) throw(...);          // 0x00401130
 }
 namespace SP {
-extern "C" void SetSetting1(void*);              // 0x004010C0
+extern "C" void SetSetting1(void*) throw(...);              // 0x004010C0
 }
 namespace SP {
-extern "C" void SetSetting2(void*);            // 0x004010D0
+extern "C" void SetSetting2(void*) throw(...);            // 0x004010D0
 }
 namespace SP {
-extern "C" void SetSetting5(void*);            // 0x00401100
+extern "C" void SetSetting5(void*) throw(...);            // 0x00401100
 }
 namespace SP {
-extern "C" void FUN_0067cc20(void*);      // 0x0067CC20
+extern "C" void FUN_0067cc20(void*) throw(...);      // 0x0067CC20
 }
 namespace SP {
 void ShutdownEditorParts();              // 0x00458D80
@@ -349,7 +349,7 @@ struct cEditorCamera { virtual void v0(); virtual void Destroy(); };
 namespace SP {
 }
 namespace SP {
-extern "C" void SetSetting6(void*);             // 0x00401110
+extern "C" void SetSetting6(void*) throw(...);             // 0x00401110
 }
 namespace SP {
 struct cEditorTuning { virtual ~cEditorTuning(); };
@@ -357,7 +357,7 @@ struct cEditorTuning { virtual ~cEditorTuning(); };
 namespace SP {
 }
 namespace SP {
-extern "C" void SetSetting7(void*);             // 0x00401120
+extern "C" void SetSetting7(void*) throw(...);             // 0x00401120
 }
 namespace SP {
 struct cEditorRigblockDB { void Shutdown(); ~cEditorRigblockDB(); };   // 0x005EAEF0 / 0x005EA3D0
@@ -365,7 +365,7 @@ struct cEditorRigblockDB { void Shutdown(); ~cEditorRigblockDB(); };   // 0x005E
 namespace SP {
 }
 namespace SP {
-extern "C" void SetSetting10(void*);         // 0x00401150
+extern "C" void SetSetting10(void*) throw(...);         // 0x00401150
 }
 namespace SP {
 struct cEditorPartsDB { virtual ~cEditorPartsDB(); };   // 0x004DCAA0
@@ -373,7 +373,7 @@ struct cEditorPartsDB { virtual ~cEditorPartsDB(); };   // 0x004DCAA0
 namespace SP {
 }
 namespace SP {
-extern "C" void SetSetting9(void*);            // 0x00401140
+extern "C" void SetSetting9(void*) throw(...);            // 0x00401140
 }
 namespace SP {
 struct cEditorModelCache { virtual ~cEditorModelCache(); void Shutdown(); };   // 0x0061DFE0
@@ -382,7 +382,7 @@ namespace SP {
 extern "C" cEditorModelCache* EditorModelCache() throw(...);   // 0x0061DF20
 }
 namespace SP {
-extern "C" void FUN_0061df30(void*);         // 0x0061DF30
+extern "C" void FUN_0061df30(void*) throw(...);         // 0x0061DF30
 }
 namespace SP {
 struct cEditorPlayModeMgr { virtual ~cEditorPlayModeMgr(); void Shutdown(); void Update(); };   // 0x00610F30 / 0x0060CEB0
@@ -391,7 +391,7 @@ namespace SP {
 extern "C" cEditorPlayModeMgr* Pollinator_0067cb30() throw(...); // 0x0067CB30
 }
 namespace SP {
-extern "C" void FUN_0067cc30(void*);        // 0x0067CC30
+extern "C" void FUN_0067cc30(void*) throw(...);        // 0x0067CC30
 }
 namespace SP {
 void ShutdownEditorTemplates();          // 0x00675620
@@ -410,7 +410,7 @@ namespace SP {
 extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);   // 0x0067CB40
 }
 namespace SP {
-extern "C" void FUN_0067cc40(void*);         // 0x0067CC40
+extern "C" void FUN_0067cc40(void*) throw(...);         // 0x0067CC40
 }
 namespace SP {
 namespace Thumbnail {
@@ -418,19 +418,19 @@ class cImportExport { public: virtual ~cImportExport(); };   // 0x005FAE40
 }
 }
 namespace SP {
-extern "C" Thumbnail::cImportExport* FUN_005f7920(bool bCreate);   // 0x005F7920
+extern "C" Thumbnail::cImportExport* FUN_005f7920(bool bCreate) throw(...);   // 0x005F7920
 }
 namespace SP {
-extern "C" int GetSetting0();      // 0x00401000
+extern "C" int GetSetting0() throw(...);      // 0x00401000
 }
 namespace SP {
-extern "C" void SetSetting0(void*);          // 0x004010B0
+extern "C" void SetSetting0(void*) throw(...);          // 0x004010B0
 }
 namespace SP {
 struct cEditorBakeQueue { void Shutdown(); };   // 0x00622F00
 }
 namespace SP {
-extern "C" cEditorBakeQueue* FUN_00621c70();    // 0x00621C70
+extern "C" cEditorBakeQueue* FUN_00621c70() throw(...);    // 0x00621C70
 }
 namespace SP {
 }
@@ -468,7 +468,7 @@ virtual void v07();
 };
 }
 namespace SP {
-extern "C" IApp* FUN_00936400();                            // 0x00936400
+extern "C" IApp* FUN_00936400() throw(...);                            // 0x00936400
 }
 namespace SP {
 extern "C" void EditorCommandHandler() throw(...);            // 0x005CBB70
@@ -517,7 +517,7 @@ virtual void v3();
 namespace EA {
 namespace XHTML {
 namespace Resource {
-extern "C" IResourceProvider* FUN_008fe480();   // 0x008FE480
+extern "C" IResourceProvider* FUN_008fe480() throw(...);   // 0x008FE480
 }
 }
 }

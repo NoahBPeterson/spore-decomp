@@ -909,9 +909,9 @@ struct cFoodMatState    { };                              // 0x00c90460
 struct cTribeFoodMat    { uint8_t pad[0x34]; cSpatialObject mSpatial; uint8_t padx[0x10c - 0x34 - sizeof(cSpatialObject)]; cFoodMatState* mpState; };
 struct cBuilding        { cCollisionMeshList* GetCollisionMeshes(); };   // 0x00bd6180
 struct cCreatureGroup   { void* pad; cCreatureBase_s00c2_b170* mpLeader; };
-extern "C" void*           FUN_00ac80d0_00ac80d0(cGameData* obj, uint32_t noun);             // 0x00ac80d0
-extern "C" cCreatureBase_s00c2_b170*  FUN_00f19200(cGameData* obj);                      // 0x00f19200
-extern "C" cBuilding*      FUN_00c0c340(cGameData* obj);                      // 0x00c0c340
+extern "C" void*           FUN_00ac80d0_00ac80d0(cGameData* obj, uint32_t noun) throw(...);             // 0x00ac80d0
+extern "C" cCreatureBase_s00c2_b170*  FUN_00f19200(cGameData* obj) throw(...);                      // 0x00f19200
+extern "C" cBuilding*      FUN_00c0c340(cGameData* obj) throw(...);                      // 0x00c0c340
 cCreatureGroup* GetCreatureGroup(cCreatureBase_s00c2_b170* creature);               // 0x00c2b110
 bool            IsPointInSweepIgnoreZone(void* zone, const Vector3* pos);// 0x0041dd30
 Vector3 normalized_safe(const Vector3& v);                               // 0x00449c20

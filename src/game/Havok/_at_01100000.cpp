@@ -3861,7 +3861,7 @@ void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
 struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(int idx); };
 
 // @ 0x0110fdd0
-extern "C" void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work)
+extern "C" void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work) throw(...)
 {
     for (int i = 0; i < p[2]; i++) {
         unsigned short cur = *(unsigned short*)(p + 6 + i * 8);

@@ -43,7 +43,7 @@ struct XML_ParserStruct_s0061_4050;
 typedef XML_ParserStruct_s0061_4050* XML_Parser;
 extern "C" int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
 extern "C" void XML_ParserFree(XML_Parser p);
-extern "C" int FUN_00903b40(XML_Parser p);
+extern "C" int FUN_00903b40(XML_Parser p) throw(...);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00926020 (ZoneObject::operator new)
@@ -292,7 +292,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
 extern "C" void XML_ParserFree(XML_Parser p);
-extern "C" int FUN_00903b40(XML_Parser p);
+extern "C" int FUN_00903b40(XML_Parser p) throw(...);
 extern HandlerMap gElementHandlers;   // 0x015f5088
 
 // ---- items of slice s00614f20 begin (TODO(rewrite): local stubs, replace by canonical classes)

@@ -354,7 +354,7 @@ struct MemPool { void LockedRealloc(void* p, uint32 size, int align); };
 extern MemPool* g_memPool;
 void XML_ParserFree(void* parser);                                       // 0x009055d0
 int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00905740
-extern "C" int  FUN_00903b40(void* parser);
+extern "C" int  FUN_00903b40(void* parser) throw(...);
 void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a); // 0x00900900
 extern "C" void g_use_ptr(uint32*);
 static Token* AllocToken(XmlTextReader* t, uint32 size)

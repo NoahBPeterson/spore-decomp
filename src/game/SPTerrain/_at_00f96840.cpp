@@ -20,7 +20,7 @@
 #define DAT_016c9e94 (*(float*)(0x016c9e94))
 
 struct Vec3 { float x, y, z; };
-extern "C" bool __cdecl TerrainRayCast(void* map, float, float, Vec3*, Vec3*, Vec3*);  // 0x00f8e6c0
+extern "C" bool __cdecl TerrainRayCast(void* map, float, float, Vec3*, Vec3*, Vec3*) throw(...);  // 0x00f8e6c0
 
 namespace SP {
 
@@ -93,7 +93,7 @@ typedef char TerrainModificationCounterOffsetCheck[(offsetof(cTerrainSphere, mMo
 struct E20 { int a, b, c, d, e; };
 
 // @ 0x00f96e70
-extern "C" void __cdecl FUN_00f96e70(E20* dst, E20* end, const E20* src)
+extern "C" void __cdecl FUN_00f96e70(E20* dst, E20* end, const E20* src) throw(...)
 {
     for (; dst != end; ++dst)
         *dst = *src;

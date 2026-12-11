@@ -62,7 +62,7 @@ struct StreamFrame {
 };
 
 // @ 0x00fc80f0
-extern "C" bool FUN_00fc80f0(uint32_t** src, uint32_t* remaining, uint32_t* dst)
+extern "C" bool FUN_00fc80f0(uint32_t** src, uint32_t* remaining, uint32_t* dst) throw(...)
 {
   if (*remaining >= 8) {
     uint32_t* p = *src;
@@ -76,7 +76,7 @@ extern "C" bool FUN_00fc80f0(uint32_t** src, uint32_t* remaining, uint32_t* dst)
 }
 
 // @ 0x00fc8120
-extern "C" bool FUN_00fc8120(uint32_t** src, uint32_t* remaining, uint32_t* dst)
+extern "C" bool FUN_00fc8120(uint32_t** src, uint32_t* remaining, uint32_t* dst) throw(...)
 {
   if (*remaining >= 4) {
     *dst = **src;
@@ -88,7 +88,7 @@ extern "C" bool FUN_00fc8120(uint32_t** src, uint32_t* remaining, uint32_t* dst)
 }
 
 // @ 0x00fc8150
-extern "C" bool FUN_00fc8150(uint8_t** src, uint32_t* remaining, Blob38* dst)
+extern "C" bool FUN_00fc8150(uint8_t** src, uint32_t* remaining, Blob38* dst) throw(...)
 {
   if (*remaining >= 0x38) {
     *dst = *(Blob38*)*src;
@@ -100,7 +100,7 @@ extern "C" bool FUN_00fc8150(uint8_t** src, uint32_t* remaining, Blob38* dst)
 }
 
 // @ 0x00fc8180
-extern "C" bool FUN_00fc8180(uint8_t** src, uint32_t* remaining, Blob28* dst)
+extern "C" bool FUN_00fc8180(uint8_t** src, uint32_t* remaining, Blob28* dst) throw(...)
 {
   if (*remaining >= 0x28) {
     *dst = *(Blob28*)*src;
@@ -112,7 +112,7 @@ extern "C" bool FUN_00fc8180(uint8_t** src, uint32_t* remaining, Blob28* dst)
 }
 
 // @ 0x00fc81b0
-extern "C" bool FUN_00fc81b0(uint32_t** src, uint32_t* remaining, Blob10* dst)
+extern "C" bool FUN_00fc81b0(uint32_t** src, uint32_t* remaining, Blob10* dst) throw(...)
 {
   if (*remaining >= 0x10) {
     uint32_t* p = *src;

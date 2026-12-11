@@ -362,7 +362,7 @@ struct AutoVec {
 };
 bool __cdecl  PredC0C130(void* c);                                            // 0x00c0c130
 bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
-extern "C" void* __cdecl FUN_00af9e60(void** a, void** b, void** c, Vec3_s00c7_d120 v);              // 0x00af9e60
+extern "C" void* __cdecl FUN_00af9e60(void** a, void** b, void** c, Vec3_s00c7_d120 v) throw(...);              // 0x00af9e60
 void** __cdecl Partition(void** a, void** b, void* pivot, Vec3_s00c7_d120 v);            // 0x00c7d8a0
 extern "C" void __cdecl  HeapOps(void** a, void** b, void** c, Vec3_s00c7_d120 v) throw(...);                // 0x00b95fe0
 void __cdecl  SortVecImpl(void** a, void** b, Vec3_s00c7_d120 v);                        // 0x00c7dac0

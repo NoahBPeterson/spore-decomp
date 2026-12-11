@@ -40,8 +40,8 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 extern "C" void FUN_00bca960() throw(...);
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
-extern "C" void FUN_00b6fc90();
-extern "C" void FUN_00cd36f0();
+extern "C" void FUN_00b6fc90() throw(...);
+extern "C" void FUN_00cd36f0() throw(...);
 extern "C" void fn_00cd3920();
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -66,8 +66,8 @@ T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
 extern "C" void FUN_00bca960() throw(...);
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
-extern "C" void FUN_00b6fc90();
-extern "C" void FUN_00cd36f0();
+extern "C" void FUN_00b6fc90() throw(...);
+extern "C" void FUN_00cd36f0() throw(...);
 extern "C" void fn_00cd3920();
 // ---- items of slice s0135d100 end
 

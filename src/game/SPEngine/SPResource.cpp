@@ -188,7 +188,7 @@ struct Vec8 {
     void InsertN(Elem8* pos, uint32_t n, const Elem8* val);
 };
 struct CopyTag {};   // by-value tag argument: an unused, uninitialised dword
-extern "C" void copy8(Elem8** out, Elem8* first, Elem8* last, Elem8* dst, CopyTag);   // 0x0076ffd0 (eastl::copy)
+extern "C" void copy8(Elem8** out, Elem8* first, Elem8* last, Elem8* dst, CopyTag) throw(...);   // 0x0076ffd0 (eastl::copy)
 void UninitFill(Elem8* dst, uint32_t n, const Elem8* v);                 // 0x006ac440
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s006ac630 end

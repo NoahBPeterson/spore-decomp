@@ -135,7 +135,7 @@ extern "C" {
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
 extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(...);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
-extern "C" void* __cdecl FUN_0067de80();                                                  // 0x0067de80
+extern "C" void* __cdecl FUN_0067de80() throw(...);                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
 void __cdecl RemoveRegistrationCallback(int id, void* cb);                        // 0x006ad070
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
@@ -146,7 +146,7 @@ bool __cdecl F_87ce00(void* stream, const char* name);
 bool __cdecl F_87d0b0(void* stream, void* a, void* b);
 void* __cdecl F_87ced0(void* stream, int flags);
 bool __cdecl F_87cf00(void* stream, void* rec, void* dst, int size);
-extern "C" void __cdecl FUN_0087cef0(void* stream, void* rec);
+extern "C" void __cdecl FUN_0087cef0(void* stream, void* rec) throw(...);
 void __cdecl F_87ce90(void* stream);
 void __cdecl F_87d070(void* stream);
 void* __cdecl F_11e2fe0(void* scope);
@@ -514,7 +514,7 @@ struct MemStreamWrap : Stm {
     static void operator delete(void*) {}
 };
 struct AsyncMgr { void RequestComplete(void* req, void* arg); };
-extern "C" AsyncMgr* __cdecl FUN_0067de70();
+extern "C" AsyncMgr* __cdecl FUN_0067de70() throw(...);
 
 struct RasterCtx { char Create(void* a, void* b, void* c); };
 struct Ctx63620 { char Load(void* a, void* b, void* c); };
@@ -632,7 +632,7 @@ struct AsyncArenaLoader {
 
 struct MeshRecView { uint8_t mHead[8]; char* recs; };
 struct GameMeshesView { uint8_t mHead[8]; char f8[0x10]; MeshRecView** begin; MeshRecView** end; };
-extern "C" bool __cdecl WriteMesh(void* s, MeshRecView* m);
+extern "C" bool __cdecl WriteMesh(void* s, MeshRecView* m) throw(...);
 int __cdecl FindEltIndex(MeshRecView* m, int a, int b, int c, int d);
 struct MatRec {
     uint32_t a, b; uint16_t c, d; RefIface* e;

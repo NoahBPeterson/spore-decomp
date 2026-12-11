@@ -91,7 +91,7 @@ void* FUN_0087cd10(const char* name);
 void* FUN_0087cd80(const char* name);
 
 // @ 0x0087d5d0
-extern "C" int FUN_0087d5d0(wchar_t* dst, int n, const wchar_t* src, const wchar_t* srcEnd) {
+extern "C" int FUN_0087d5d0(wchar_t* dst, int n, const wchar_t* src, const wchar_t* srcEnd) throw(...) {
     wchar_t* end = dst + n - 1;
     const wchar_t* s = src;
     if (s < srcEnd) {

@@ -864,10 +864,10 @@ static const void* const kCitizenKey = (const void*)0x018eb4b7;
 void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
                                   void* pSource, int nType, void* pArg4,
                                   void* pArg5);      // 00bfcdd0
-extern "C" void*       FUN_00b26930(void* pNoun);                               // 00b26930
+extern "C" void*       FUN_00b26930(void* pNoun) throw(...);                               // 00b26930
 struct SAe3d40 { bool __thiscall FUN_00ae3d40(); };                      // on the noun's owner
 void*       EffectsManager();                                        // 0067ddd0
-extern "C" void*       FUN_00ac80d0_00ac80d0(void* pObj, const void* pKey);               // 00ac80d0
+extern "C" void*       FUN_00ac80d0_00ac80d0(void* pObj, const void* pKey) throw(...);               // 00ac80d0
 void*       FUN_00bc8000();                                           // 00bc8000 the hit grid
 struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float fRadius,
                                                 float fWeight, void* pProbeRef, void* pHut); };  // cHierGrid::NewEntry

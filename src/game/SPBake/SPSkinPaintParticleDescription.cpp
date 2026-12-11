@@ -389,7 +389,7 @@ struct PaintEntryVector {
 };
 
 void* CopyRange(const void* first, const void* last, void* dst);            // 0x0047b3d0
-extern "C" void FUN_00537240(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dstEnd); // 0x00537240
+extern "C" void FUN_00537240(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dstEnd) throw(...); // 0x00537240
 PaintEvalEntry** UninitCopyEntries(PaintEvalEntry** out, PaintEvalEntry* first, PaintEvalEntry* last,
                                    PaintEvalEntry* dst, uint8_t isPod);     // 0x0053d1a0
 void* UninitFillEntries(PaintEvalEntry* dst, int n, const PaintEvalEntry* value, uint8_t isPod); // 0x0053d230

@@ -237,11 +237,11 @@ struct W6840 {
 };
 struct Vec3f { float x, y, z; };
 struct Mat3f { float m[9]; };
-extern "C" void FUN_00794e60(const float* dir, int n, const __m128* in, __m128* out);      // 0x00794e60 -> 0x00784560
-extern "C" void FUN_00794e70(const float* dir, int n, const __m128* in, __m128* out);     // 0x00794e70 -> 0x00785500
-extern "C" void FUN_00795eb0(const Mat3f* m, int n, const __m128* in, __m128* out);            // 0x00795eb0 -> 0x007864c0
+extern "C" void FUN_00794e60(const float* dir, int n, const __m128* in, __m128* out) throw(...);      // 0x00794e60 -> 0x00784560
+extern "C" void FUN_00794e70(const float* dir, int n, const __m128* in, __m128* out) throw(...);     // 0x00794e70 -> 0x00785500
+extern "C" void FUN_00795eb0(const Mat3f* m, int n, const __m128* in, __m128* out) throw(...);            // 0x00795eb0 -> 0x007864c0
 void SH_AddGroundBounce(int n, __m128* buf, const __m128* a, const __m128* b);   // 0x00784420
-extern "C" void ApplyNormalizationConstants(int n, __m128* buf);                         // 0x00783590
+extern "C" void ApplyNormalizationConstants(int n, __m128* buf) throw(...);                         // 0x00783590
 void MatrixFromDirection(const Vec3f* dir, Mat3f* out);                          // 0x006983a0
 struct SHGroundQuery {
 virtual void q0();
@@ -540,11 +540,11 @@ struct Vec8 {
     char* mpInline;
     void DoInsertValues(char* position, uint32_t n, const void* value);
 };
-extern "C" void copy8(char* dst, char* src, uint32_t n);          // 0x76ffd0
+extern "C" void copy8(char* dst, char* src, uint32_t n) throw(...);          // 0x76ffd0
 void CopyElems8(char* first, char* last, char* dst);        // 0x73fe50
 extern "C" void fill_pair8(char* dst, uint32_t n, const void* value) throw(...); // 0xa52da0
 void* UninitCopy8(char* first, char* last, char* dst);      // 0x006ac440
-extern "C" void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value); // 0x7961d0
+extern "C" void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value) throw(...); // 0x7961d0
 struct __declspec(align(16)) V32_s0070_70d0 { float f[8]; };
 V32_s0070_70d0* UninitCopy32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* result);      // 0x7051e0
 V32_s0070_70d0* CopyBack32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* resultEnd);     // 0x705220
@@ -722,8 +722,8 @@ struct Vec3 {
     Vec3(float a, float b, float c) { x = a; y = b; z = c; }
     Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
-extern "C" uint32_t __cdecl FUN_007623f0(Vec3 a, Vec3 b);                  // 0x007623f0
-extern "C" uint32_t __cdecl FUN_007624c0(Vec3 pos, Vec3 axis, float w);    // 0x007624c0
+extern "C" uint32_t __cdecl FUN_007623f0(Vec3 a, Vec3 b) throw(...);                  // 0x007623f0
+extern "C" uint32_t __cdecl FUN_007624c0(Vec3 pos, Vec3 axis, float w) throw(...);    // 0x007624c0
 __declspec(align(16)) struct Vector4_s0070_8f40 {
     union {
         __m128 m;
@@ -1094,7 +1094,7 @@ inline int VariantCount(EA::Variant* v)
     return v->mTypeId != 0;
 }
 extern "C" const cSPVector3& DefaultVector3() throw(...);          // 0x006BB5E0
-extern "C" const cSPColorRGB& FUN_006bb600();        // 0x006BB600
+extern "C" const cSPColorRGB& FUN_006bb600() throw(...);        // 0x006BB600
 extern "C" const EA::ResourceMan::Key& DefaultKey() throw(...);    // 0x006BB640
 extern const cSPColorRGB kColorWhite;        // 0x01629884
 
@@ -1128,16 +1128,16 @@ extern "C" bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, c
 extern "C" bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out) throw(...);               // 0x006A10C0
 bool GetPropertyAsVector4(const cPropertyList* list, uint32_t key, cSPVector4* out);               // 0x006A1160
 extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out) throw(...);// 0x006A0990
-extern "C" bool FUN_006a0a70(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);// 0x006A0A70
-extern "C" bool FUN_006a0a00(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out);// 0x006A0A00
+extern "C" bool FUN_006a0a70(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out) throw(...);// 0x006A0A70
+extern "C" bool FUN_006a0a00(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out) throw(...);// 0x006A0A00
 extern "C" void RemoveNormalizationConstants(int numBands, SseVec4* coeffs) throw(...);                                  // 0x00783830
 void ApplyNormalizationConstants(int numBands, SseVec4* coeffs);                                   // 0x00783590
-extern "C" void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, SseVec4* coeffs);  // 0x00783FB0
+extern "C" void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, SseVec4* coeffs) throw(...);  // 0x00783FB0
 extern "C" void FindSHCoeffsFromHDRCubeMap(EA::ResourceMan::IResource* res, int numBands, SseVec4* coeffs) throw(...);   // 0x00795EC0
 void RotateZHToSH(const cSPVector3& dir, int numBands, const float* zh, SseVec4* coeffs);          // 0x00794E60
 void RotateZHToSHAdd(const cSPVector3& dir, int numBands, const SseVec4& color, const float* zh,
                      SseVec4* coeffs);                                                             // 0x00794E80
-extern "C" void SP_AddGroundBounce(int numBands, SseVec4* coeffs, const SseVec4& diffuse, const SseVec4& specular); // 0x00784420
+extern "C" void SP_AddGroundBounce(int numBands, SseVec4* coeffs, const SseVec4& diffuse, const SseVec4& specular) throw(...); // 0x00784420
 }  // namespace SP
 
 template <class T> class RefPtr : public EA::AutoRefCount<T> {

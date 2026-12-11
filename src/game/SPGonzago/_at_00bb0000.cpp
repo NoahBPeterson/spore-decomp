@@ -61,9 +61,9 @@ struct RecordKeyLess {
 // ---- items of slice s00bbca30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr helper
-extern "C" void __cdecl F52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
-extern "C" void  __cdecl CreateGameDataVector();
-extern "C" void  __cdecl Fn_00d3d420();
+extern "C" void __cdecl F52cb0(void*, int, int, int, void*) throw(...);   // 0xd52cb0  push_heap-ish
+extern "C" void  __cdecl CreateGameDataVector() throw(...);
+extern "C" void  __cdecl Fn_00d3d420() throw(...);
 extern "C" void  __cdecl FUN_00ae5ea0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern "C" void  __cdecl FUN_00bbd2a0(void*, float, void*);     // 0xbbd2a0
@@ -106,7 +106,7 @@ public:
 };
 bool __cdecl CompareStarA(int param_1, int param_2);       // 0xbbcd40
 typedef bool (__cdecl *CmpFn)(int, int);
-extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp);   // 0xbbd180
+extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp) throw(...);   // 0xbbd180
 void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, CmpFn cmp);             // 0xbbd1f0
 static inline int CountFaces(int p) {
     return (*(int*)(p + 0x358) - *(int*)(p + 0x354) >> 2) +
@@ -183,9 +183,9 @@ extern "C" void* kEastlAllocFile;                                               
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
 extern "C" void* GetSpaceCombatTuning();               // 0x0102940
-extern "C" void* GetTerraformTuning();                       // TerraformTuning getter
+extern "C" void* GetTerraformTuning() throw(...);                       // TerraformTuning getter
 extern "C" void* TerraformingManager();                // 0x00b3d430
-extern "C" int TerraDistClass(uint32_t a, uint32_t b);
+extern "C" int TerraDistClass(uint32_t a, uint32_t b) throw(...);
 extern "C" int FUN_00c70e00(void* p);
 extern "C" void FUN_00c308e0(void* self, void* arg);
 extern "C" void FUN_00c73520(void* self, void** out);
@@ -481,7 +481,7 @@ void RecordInsertionSort(void** first, void** last, bool (__cdecl* cmp)(void*, v
 }
 
 // @ 0x00bbc7c0
-extern "C" void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*))
+extern "C" void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*)) throw(...)
 {
     if (cmp(*a, *b)) {
         if (cmp(*b, *c))
@@ -562,7 +562,7 @@ int* TObj::FUN_00bbd0e0(int* node, int param_3, int** param_4)
 }
 
 // @ 0x00bbd180
-extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp)
+extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp) throw(...)
 {
     int iVar3;
     int iVar1;
@@ -1179,7 +1179,7 @@ void SimListHelper::FUN_00bbe910(int head, int* payload)
 }
 
 // @ 0x00bbe970
-extern "C" void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*))
+extern "C" void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*)) throw(...)
 {
     for (RefObj** cur = begin + 1; cur != end; ++cur) {
         RefObj* val = *cur;
@@ -1686,7 +1686,7 @@ void insertion_sort(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cl
 }
 
 // @ 0x00bbfb10
-extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
+extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup) throw(...)
 {
     for (; first != last; ++first) {
         Elem12 value = *first;

@@ -95,6 +95,7 @@ public:
     char pad158[0x164 - 0x158];
     float mLookAtPosition[3];       // +0x164
     char pad170[0x17c - 0x170];
+    int AddRef();                   // 0x00a02c30
     int Release();                  // 0x00a05270
     bool IsSomething(int a);        // 0x00a02b20
     void FUN_00a047d0(int a);       // 0x00a047d0
@@ -757,6 +758,7 @@ public:
     void Release();  // 0x00a05270 (SP::cAnimatingCreature::Release)
 
     bool IsAnimationDone(int);                         // 0x00A02B20
+    void SetTurnRate(int);                             // 0x00A04C80
 
     cSPVector3_s0059_c4c0 mPosition;                              // +0x4
     char pad_10[0x54 - 0x10];
@@ -818,9 +820,11 @@ public:
     void Init(cAnimatingCreature_s0059_c4c0* creature, cIModelWorld_s0059_c4c0* modelWorld);       // 0x0059AE20
     void Shutdown();                                                         // 0x0059AE60
     bool IsAnimInterruptible();                                              // 0x0059AE80
+    void SetPreserveHeight(bool preserve);                                   // 0x0059AC50
     void SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate);          // 0x0059AC60
     void SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw); // 0x0059B0F0
     void SetTargetAngle(float angle, bool immediate);                        // 0x0059B2F0
+    void SetLookAtEnabled(int enabled);                                      // 0x0059B420
     void SetLastAnimationPlayed(uint32_t animID);                            // 0x007CD950 (folded)
 
     EA::AutoRefCount_s0059_c4c0<cAnimatingCreature_s0059_c4c0> mAnimatingCreature;   // +0x8
@@ -1005,6 +1009,7 @@ struct CreatureData {
     int   mField170;                          // +0x170
     bool  HasAnyAnimation();                  // 0x0059ae80
     void  Update(unsigned int msec);          // 0x0059b4b0
+    void  SetPlayState(unsigned int);         // 0x0059aca0
     void  SetLastAnimationPlayed(unsigned int); // 0x007cd950
 };
 }
@@ -1033,7 +1038,7 @@ namespace SP {
 extern void  RBTreeIncrement(void* node);                             // 0x00921580
 }
 namespace SP {
-extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst);           // 0x0062ffd0
+extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst) throw(...);           // 0x0062ffd0
 }
 namespace SP {
 extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190
@@ -1535,7 +1540,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureLookAtEnabled(u
 {
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* data = GetCreatureStructure(id);
     if (data)
-        ((Simulator::cAnimatedData*)data)->SetLastAnimationPlayed(enabled);
+        data->SetLookAtEnabled(enabled);
 }
 
 // @ 0x0059d0b0

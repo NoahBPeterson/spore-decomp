@@ -184,10 +184,10 @@ Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
 extern "C" float __cdecl f_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r) throw(...);
 bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
-extern "C" void* __cdecl FUN_00ae6760(void* o);
+extern "C" void* __cdecl FUN_00ae6760(void* o) throw(...);
 void* __cdecl FUN_00cb1210(void* o);
-extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* o, unsigned id);
-extern "C" void* __cdecl FUN_00f19200(void* o);
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* o, unsigned id) throw(...);
+extern "C" void* __cdecl FUN_00f19200(void* o) throw(...);
 extern "C" bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2) throw(...);

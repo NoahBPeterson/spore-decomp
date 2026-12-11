@@ -467,7 +467,7 @@ struct Elem20 {                                          // 0x20-byte vector ele
   uint8_t  mTail[0x0c]; // +0x14 .. +0x1f
 };
 struct Pair { uint32_t mKey; };                          // key/value pair passed to vec ops
-extern "C" Elem20* FUN_00d04f90(void* a, Elem20* end, void* b);      // 0x00d04f90 (cdecl)
+extern "C" Elem20* FUN_00d04f90(void* a, Elem20* end, void* b) throw(...);      // 0x00d04f90 (cdecl)
 Elem20* FUN_00d01210(Elem20* begin, Elem20* end, Pair* key, uint8_t flag); // 0x00d01210 (cdecl)
 struct Vec20 {
   Elem20*  mpBegin;     // +0x00
@@ -1418,7 +1418,7 @@ struct cTerrainSphere2 {
     bool GetFlag5(uint32_t id);                         // 0x00c7a890
 };
 struct cTerrainEditor2 { };
-extern "C" bool  FUN_00ba6650(uint32_t id);                // 0x00ba6650
+extern "C" bool  FUN_00ba6650(uint32_t id) throw(...);                // 0x00ba6650
 
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3)
 {

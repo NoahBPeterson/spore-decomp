@@ -154,7 +154,7 @@ template <typename T> inline const T& MaxRef(const T& a, const T& b) { return (a
 bool WaterClearance(cBounds* o, float* out);
 
 // @ 0x00b18dd0
-extern "C" IHolder48* __cdecl GetCommandServer();  // 0x006895b0
+extern "C" IHolder48* __cdecl GetCommandServer() throw(...);  // 0x006895b0
 void CallHolder18() {
   IHolder48* h = GetCommandServer();
   if (h) {

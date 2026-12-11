@@ -128,7 +128,7 @@ struct cSPCameraControllerSolarSystem {
 extern void* __cdecl FUN_01021230();
 extern void* __cdecl FUN_00ffbe50();
 extern void* __cdecl FUN_00b3d350();
-extern "C" void* __cdecl GetUFOKinestheticsTuning();
+extern "C" void* __cdecl GetUFOKinestheticsTuning() throw(...);
 extern void* __cdecl FUN_00b3d380();
 extern void* __cdecl FUN_0067ddd0();
 typedef float f32;
@@ -188,7 +188,7 @@ public:
 };
 #define MOPS(p) ((COps*)(p))
 extern void __cdecl FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);
-extern "C" f32 __cdecl FUN_010433e0(void* a, u32 b, f32 c, u32 d);
+extern "C" f32 __cdecl FUN_010433e0(void* a, u32 b, f32 c, u32 d) throw(...);
 extern f32 __cdecl FUN_01043310(void* a, u32 b, f32 c, u32 d);
 struct cGameTimeManager {
     u8 pad00[0x48];
@@ -306,7 +306,7 @@ inline Vector3 operator-(const Vector3& a, const Vector3& b) { Vector3 r; r.x = 
 inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
-extern "C" Vector3*    RotateTowards_00b0fd00(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
+extern "C" Vector3*    RotateTowards_00b0fd00(Vector3* out, const Vector3* from, const Vector3* to, float t) throw(...); // 0x00b0fd00
 float       PlanetRadiusAt(const Vector3* p);                                         // 0x00c375d0
 extern "C" const Vector3    kUFOForward;       // 0x015b6de8
 namespace SP {
@@ -547,7 +547,7 @@ namespace SP {
 void __cdecl GetPropertyAsFloatArray(IPropertyList*, uint32_t, int*, float**);     // 0x6a08b0
 }
 namespace SP {
-extern "C" void __cdecl GetPropertyAsVector2Array_006a0920(IPropertyList*, uint32_t, int*, PairIF**);     // 0x6a0920
+extern "C" void __cdecl GetPropertyAsVector2Array_006a0920(IPropertyList*, uint32_t, int*, PairIF**) throw(...);     // 0x6a0920
 }
 extern VecPairIF g_016dda14, g_016dda28;
 #define READ_BOOL(g, def, id) \
@@ -631,7 +631,7 @@ void FUN_00572810();
 void FUN_00694fc0();
 void FUN_00695010();
 void FUN_00ac88c0();
-extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00acbb80();
 void FUN_00acbba0();
 void FUN_00b1fbf0();
@@ -972,7 +972,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long
 extern u32   DAT_016dd444, DAT_016dd448, DAT_016dd44c;
 int   __cdecl FUN_01021080();                        // GetUniverseContext
 void* __cdecl FUN_01021260();                        // GetActivePlanet
-extern "C" void* __cdecl GetSystemAT();                        // EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);                        // EA::Audio::GetSystemAT
 void RecordEvent2(uint32_t a, uint32_t b);  // KillSetiEffects
 void  __cdecl FUN_01017fe0();                        // 0x01017fe0
 void* __cdecl FUN_010666a0();                        // 0x010666a0
@@ -982,8 +982,8 @@ unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
 void  __cdecl FUN_01042480(float*, float*);          // 0x01042480
-extern "C" float __cdecl FUN_00c375d0(float*);                  // 0x00c375d0
-extern "C" float* __cdecl FUN_0105c3d0(void*, void*, float);    // 0x0105c3d0
+extern "C" float __cdecl FUN_00c375d0(float*) throw(...);                  // 0x00c375d0
+extern "C" float* __cdecl FUN_0105c3d0(void*, void*, float) throw(...);    // 0x0105c3d0
 float* __cdecl FUN_0059aed0(void*, void*, void*);    // 0x0059aed0
 float __cdecl FUN_00b0f060(float, float, float);     // KeyboardRamp
 struct Ext_s0101_aea0 {
@@ -1136,7 +1136,7 @@ namespace SP {
 IStage* GetStage();                              // 0x00b3d470
 }
 namespace SP {
-extern "C" ISpaceGame* SpaceGameGet();                      // 0x01002bd0
+extern "C" ISpaceGame* SpaceGameGet() throw(...);                      // 0x01002bd0
 }
 namespace SP {
 cSpatialObject_s0101_bd10* GetActivePlanet();               // 0x01021260
@@ -1145,13 +1145,13 @@ namespace SP {
 cSpaceLocation* GetHomeLocation();               // 0x01021230
 }
 namespace SP {
-extern "C" cCivData_s0101_bd10* FUN_01021240();                        // 0x01021240
+extern "C" cCivData_s0101_bd10* FUN_01021240() throw(...);                        // 0x01021240
 }
 namespace SP {
 bool  IsCivOutsideRange(int civ);                // 0x00c8b520 (true when the civ id is 0 or > 3)
 }
 namespace SP {
-extern "C" Vector3* FUN_0105c5d0(Vector3* out, int unused, float scale);  // 0x0105c5d0
+extern "C" Vector3* FUN_0105c5d0(Vector3* out, int unused, float scale) throw(...);  // 0x0105c5d0
 }
 namespace SP {
 void ResetEffectStates();                        // 0x006f3290

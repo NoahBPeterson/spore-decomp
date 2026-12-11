@@ -15,7 +15,7 @@ struct Vec3f : cSPVector3 {
     Vec3f(const Vec3f& o) { x = o.x; y = o.y; z = o.z; }
     Vec3f& operator=(const Vec3f& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-extern "C" void __cdecl SubInPlace(cSPVector3* p, const cSPVector3* t);
+extern "C" void __cdecl SubInPlace(cSPVector3* p, const cSPVector3* t) throw(...);
 cSPVector3* __cdecl FUN_0047ff90(cSPVector3* out, const cSPMatrix3* m, cSPVector3* p);
 
 // @ 0x004ff660

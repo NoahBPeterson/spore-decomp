@@ -7,7 +7,7 @@
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
 struct VObj;
-extern "C" void* FUN_005ca960(VObj*);  // 0x005ca960
+extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }

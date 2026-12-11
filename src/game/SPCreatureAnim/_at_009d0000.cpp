@@ -891,10 +891,10 @@ struct Gait;
 Step* __cdecl uninit_copy_step(Step* first, Step* last, Step* dst);        // 0x009d7f20
 Step* __cdecl copy_backward_step(Step* first, Step* last, Step* dst);      // 0x009d7fa0
 Step* __cdecl uninit_move_step(Step* first, Step* last, Step* dst);        // 0x009d7ee0
-extern "C" Step* __cdecl FUN_009d6aa0(Step* first, Step* last, Step* dst);       // 0x009d6aa0
-extern "C" void  __stdcall FUN_009c15f0(Step* first, Step* last);                       // 0x009c15f0
+extern "C" Step* __cdecl FUN_009d6aa0(Step* first, Step* last, Step* dst) throw(...);       // 0x009d6aa0
+extern "C" void  __stdcall FUN_009c15f0(Step* first, Step* last) throw(...);                       // 0x009c15f0
 Step* __cdecl copy_step(Step* first, Step* last, Step* dst);               // 0x009d6a70
-extern "C" void* __cdecl FUN_009d7ea0(void** slot, Step* first, Step* last, Step* dst, const void* extra); // 0x009d7ea0
+extern "C" void* __cdecl FUN_009d7ea0(void** slot, Step* first, Step* last, Step* dst, const void* extra) throw(...); // 0x009d7ea0
 struct Vec32 {
     u32*  begin;   // +0x00
     u32*  end;     // +0x04
@@ -1168,9 +1168,9 @@ void FUN_009d9840(Elem* first, Elem* last, Compare cmp);                        
 void FUN_009d9970(Elem* first, Elem* last, Compare cmp);                              // 0x009d9970
 void FUN_009d9a90(Elem* first, Elem* last, Compare cmp);                              // 0x009d9a90
 void FUN_009d9bc0(Elem* first, Elem* last, Compare cmp);                              // 0x009d9bc0
-extern "C" void FUN_009da730(Elem* first, Elem* last, Compare cmp);                              // 0x009da730
-extern "C" void FUN_009da800(Elem* first, Elem* last, Compare cmp);                              // 0x009da800
-extern "C" void* FUN_009d9ce0(void* a, void* b, void* c);                                        // 0x009d9ce0
+extern "C" void FUN_009da730(Elem* first, Elem* last, Compare cmp) throw(...);                              // 0x009da730
+extern "C" void FUN_009da800(Elem* first, Elem* last, Compare cmp) throw(...);                              // 0x009da800
+extern "C" void* FUN_009d9ce0(void* a, void* b, void* c) throw(...);                                        // 0x009d9ce0
 struct Anim_s009d_a640 {
     void A640(void* ctx);                     // 0x009da640
     void A1d0();                              // 0x009db1d0
@@ -1212,7 +1212,7 @@ struct World {
 };
 float __cdecl sub_9DB0B0(void* begin, void* end, int flags);      // 0x009db0b0
 void __cdecl sub_9DB140(void* begin, void* end, int flags);       // 0x009db140
-extern "C" float* __cdecl FUN_0099cc70(float* out, const float* a, const float* b, float t);  // 0x0099cc70
+extern "C" float* __cdecl FUN_0099cc70(float* out, const float* a, const float* b, float t) throw(...);  // 0x0099cc70
 struct Layout_s009d_b6d0 {
     char pad0[0x10];
     Part* parts_begin;      // +0x10

@@ -142,7 +142,7 @@ byte class_addlist(t_class* cls, void* fn);                            // 0x00a4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" byte FUN_00a47f90(t_class* cls, void* fn);                        // 0x00a47f90
+extern "C" byte FUN_00a47f90(t_class* cls, void* fn) throw(...);                        // 0x00a47f90
 }
 }
 }

@@ -130,7 +130,7 @@ void* CreateObject(size_t nSize, const char* pName);
 extern void* gVtableGamePlant;
 extern void* g_vtable_0148657c;
 struct PlantComponent { };
-extern "C" void* FUN_00b33f40();
+extern "C" void* FUN_00b33f40() throw(...);
 // ---- items of slice s00e8d0e0 end
 
 // @ 0x00e8d0e0

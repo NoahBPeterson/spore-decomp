@@ -63,7 +63,7 @@ struct Vid {  // defined in SPMovie/videorenderer_rw4.cpp
     Vid* f9680();  // 0x00fd9680
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 
 // ---- items of slice s00fd71e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // cMovieSystem's three bases (vtables at +0x00/+0x04/+0x08); the third is the message handler.
@@ -313,9 +313,9 @@ struct cMovieLetterbox {
 typedef char MovieLetterboxSize[(sizeof(cMovieLetterbox) == 0x10) ? 1 : -1];
 IMessageServer* SP_MessageServer();                  // 0x0067dcc0
 ICheatManager*  SP_CheatManager();                   // 0x0067de20
-extern "C" IHud*           Renderer_0067dd50();                      // 0x0067dd50
-extern "C" IFeedback*      GraphicsSystem_0067dda0();                      // 0x0067dda0
-extern "C" IAudioSystem*   GetSystemAT();              // 0x00a206f0
+extern "C" IHud*           Renderer_0067dd50() throw(...);                      // 0x0067dd50
+extern "C" IFeedback*      GraphicsSystem_0067dda0() throw(...);                      // 0x0067dda0
+extern "C" IAudioSystem*   GetSystemAT() throw(...);              // 0x00a206f0
 void            Font_SetUserData(void* thisp, void* user); // 0x00fd9450
 void            FileStream_ctor(void* p, int);       // 0x00931da0
 void            FileStream_dtor(void* p);            // 0x00931e70
@@ -349,8 +349,8 @@ struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
     int Lock(void* tag);
 };
 void* GetSaveArea(const char* name);                        // 0x006b1f90
-extern "C" int   FUN_009309b0(void* buf, int a, int b, int c);         // 0x009309b0
-extern "C" void* GetDefaultAllocator_009512c0();                                // 0x0041df40
+extern "C" int   FUN_009309b0(void* buf, int a, int b, int c) throw(...);         // 0x009309b0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                // 0x0041df40
 void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0

@@ -672,7 +672,7 @@ void      graph_graphrect(t_gobj_s00a4_e2e0* x, t_glist_s00a4_e2e0* g, int*, int
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void      linetraverser_start(t_linetraverser* tr, t_glist_s00a4_e2e0* x);        // 0xa4a640
+extern "C" void      linetraverser_start(t_linetraverser* tr, t_glist_s00a4_e2e0* x) throw(...);        // 0xa4a640
 }
 }
 }

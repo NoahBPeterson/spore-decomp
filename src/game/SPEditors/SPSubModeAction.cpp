@@ -491,7 +491,7 @@ struct cLayerMgr_s0063_9bd0 {
     virtual void m15(); virtual void m16(); virtual void m17(); virtual void m18();
     virtual void SetRoot(void* root);                          // +0x4C
 };
-extern "C" cLayerObj_s0063_9bd0* FUN_006eea10();                           // 0x006EEA10
+extern "C" cLayerObj_s0063_9bd0* FUN_006eea10() throw(...);                           // 0x006EEA10
 extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50() throw(...);                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050

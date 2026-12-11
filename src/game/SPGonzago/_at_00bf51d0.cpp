@@ -3,7 +3,7 @@ struct il2c_vc0 {
     virtual void s0(int);
 };
 
-extern "C" int __cdecl StarAssignForward2(...);
+extern "C" int __cdecl StarAssignForward2(...) throw(...);
 
 // @ 0x00bf51d0
 extern "C" int __fastcall FUN_00bf51d0(char* self, int edx_unused, int a4, int a8)

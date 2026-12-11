@@ -115,7 +115,7 @@ void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
 extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out) throw(...);        // @ 0x00410370
 extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...) throw(...);                         // @ 0x00841000
-extern "C" void __cdecl FUN_006bb1c0(void* a, void* b, void* c, void* d);                       // @ 0x006bb1c0
+extern "C" void __cdecl FUN_006bb1c0(void* a, void* b, void* c, void* d) throw(...);                       // @ 0x006bb1c0
 void __cdecl RegisterConfigScriptCommands(void* parser);                        // @ 0x007c8530
 void __cdecl cBlockCommandBase_OnRegister();                                    // @ 0x0083c780 EA::ArgScript::cBlockCommandBase::OnRegister
 bool __cdecl IsConfigFlagDisabled();                                            // @ 0x006b8250

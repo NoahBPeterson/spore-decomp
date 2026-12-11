@@ -256,7 +256,7 @@ struct cRefCounted {
   PV(2)
   virtual void Close(int a);  // +0xc
 };
-extern "C" void FUN_008076f0(void* p);           // FUN_008076f0
+extern "C" void FUN_008076f0(void* p) throw(...);           // FUN_008076f0
 namespace SP {
 EA::Messaging::IMessageServer* MessageServer();
 }

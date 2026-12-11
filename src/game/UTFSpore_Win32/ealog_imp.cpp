@@ -103,8 +103,8 @@ inline IServer::~IServer() {}
 inline ITracer::ITracer() {}
 inline ITracer::~ITracer() {}
 
-extern "C" void* FUN_009250f0();               // 0x009250f0
-extern "C" void* FUN_009250e0();     // 0x009250e0
+extern "C" void* FUN_009250f0() throw(...);               // 0x009250f0
+extern "C" void* FUN_009250e0() throw(...);     // 0x009250e0
 void* GetServer();
 void  UpdateLogFilters();
 void  ServerRefreshAsserts(void* self);  // 0x697bb0

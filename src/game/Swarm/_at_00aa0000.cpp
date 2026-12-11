@@ -196,11 +196,11 @@ struct cAnimationCurve {                                   // size 0x28
     }
 };
 cAnimationCurve* __cdecl uninit_copy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);  // 0x00aa1d70
-extern "C" cAnimationCurve* __cdecl FUN_00aa1bf0(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);      // 0x00aa1bf0
+extern "C" cAnimationCurve* __cdecl FUN_00aa1bf0(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest) throw(...);      // 0x00aa1bf0
 void __cdecl uninit_fill_n_curves(cAnimationCurve* first, uint32_t n, const cAnimationCurve* value);               // 0x00aa1ec0
 cAnimationCurve* __cdecl copy_backward_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* destEnd); // 0x00aa1e60
 void __cdecl fill_curves(cAnimationCurve* first, cAnimationCurve* last, const cAnimationCurve* value);             // 0x00aa1e10
-extern "C" cAnimationCurve** __cdecl FUN_00aa1d30(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra); // 0x00aa1d30
+extern "C" cAnimationCurve** __cdecl FUN_00aa1d30(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra) throw(...); // 0x00aa1d30
 inline cAnimationCurve* uninitialized_move_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest)
 {
     cAnimationCurve* d = uninit_copy_curves(first, last, dest);

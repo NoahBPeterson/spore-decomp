@@ -117,7 +117,7 @@ class cSPSpaceCombatTuning {
 public:
     float GetWarSurrenderThreshold();               // 0x01029c30
 };
-extern "C" cSPSpaceCombatTuning* __cdecl GetSpaceCombatTuning();   // 0x01029940
+extern "C" cSPSpaceCombatTuning* __cdecl GetSpaceCombatTuning() throw(...);   // 0x01029940
 class cRandom {
 public:
 };
@@ -293,7 +293,7 @@ extern wchar_t g_wstrEmpty[];       // 0x013f6254  shared empty wstring buffer
 wchar_t g_wstrBool[] = L"bool";        // 0x013f58a0  L"bool"
 void*  __cdecl FUN_00c771e0(void* pLast, void* pEnd, void* pFirst);            // 0x00c771e0 eastl copy_impl::do_copy
 void   __cdecl FUN_00c75b60(void* pDst, uint32_t n, void* pValue, void* pPos); // 0x00c75b60 eastl uninitialized_fill_n
-extern "C" void*  __cdecl FUN_00c76740(void* pDst, void* pSrc, uint32_t nBytes);          // 0x00c76740 eastl uninitialized_move
+extern "C" void*  __cdecl FUN_00c76740(void* pDst, void* pSrc, uint32_t nBytes) throw(...);          // 0x00c76740 eastl uninitialized_move
 uint32_t __cdecl FUN_00c227e0();                                               // 0x00c227e0 get the ban-pick mode
 void   __cdecl FUN_00c227d0(uint32_t nMode);                                   // 0x00c227d0 set the ban-pick mode
 void   __cdecl FUN_00ba5bc0(void* pEmpire, uint32_t nArg);                     // 0x00ba5bc0
@@ -383,20 +383,20 @@ class  cRefObj;
 class  cCollectableItems;
 class  cPlayer_s00c7_c0c0;
 class  cStream;
-extern "C" void* __cdecl FUN_00c79ae0(void* first, void* last, void* out);                                         // 0x00c79ae0
-extern "C" void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                                         // 0x00c79b20
-extern "C" void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
+extern "C" void* __cdecl FUN_00c79ae0(void* first, void* last, void* out) throw(...);                                         // 0x00c79ae0
+extern "C" void  __cdecl FUN_00c79b20(void* first, void* last, void* out) throw(...);                                         // 0x00c79b20
+extern "C" void* __cdecl FUN_00c7aca0(void* first, void* last, void* out) throw(...);                                         // 0x00c7aca0
 void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
 void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
 void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
-extern "C" void  __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);                 // 0x00bdaa40
+extern "C" void  __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc) throw(...);                 // 0x00bdaa40
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
 void  __cdecl FUN_00b6f140(float x, float y, float z);                                                  // 0x00b6f140
 void  __cdecl ReadInt32(void* io, void* dst, int count, int ver);                                       // 0x0093a780
-extern "C" void  __cdecl GetUptime(void* p);                                                                     // 0x0091ff50
-extern "C" void* __cdecl FUN_00c72540(void* first, void* last, void* key, int flag);                                // 0x00c72540
-extern "C" void* __cdecl ObjectTemplateDB_0067cb40();                                         // 0x0067cb40
+extern "C" void  __cdecl GetUptime(void* p) throw(...);                                                                     // 0x0091ff50
+extern "C" void* __cdecl FUN_00c72540(void* first, void* last, void* key, int flag) throw(...);                                // 0x00c72540
+extern "C" void* __cdecl ObjectTemplateDB_0067cb40() throw(...);                                         // 0x0067cb40
 class cRefObj {
 public:
     virtual void v00();                     // +0x00  (AutoRefCount AddRef)
@@ -696,7 +696,7 @@ namespace Simulator {
 int sTotalTimeInCVGDefault = 0;   // 0x01694560
 }
 namespace Simulator {
-extern "C" void FUN_00c75a80(Attribute* pAttr);  // 0x00c75a80
+extern "C" void FUN_00c75a80(Attribute* pAttr) throw(...);  // 0x00c75a80
 }
 namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);
@@ -939,7 +939,7 @@ extern void SAE0_F38A();   // 0x00b8e840
 extern void SE60_F34();   // 0x00b1fbf0
 extern void SE60_F38();   // 0x0057cde0
 extern void U_01351ae0_0_24();   // 0x00bb9cd0
-extern "C" void WriteUint8_00bb9d00();   // 0x00bb9d00
+extern "C" void WriteUint8_00bb9d00() throw(...);   // 0x00bb9d00
 extern void U_01351ae0_0_34();   // 0x00b1fbf0
 extern void U_01351ae0_1_24();   // 0x00bb9cd0
 extern void U_01351ae0_1_28();   // 0x00bb9d00
@@ -1098,7 +1098,7 @@ extern const char  g_szSimulator_s00c7_5e70[];        // 0x013f09b4 "Simulator"
 extern U32         g_vtblTimerBase;        // 0x01465d54
 extern U32         g_vtblTimer;            // 0x01464450
 extern U32         g_vtblWarData;          // 0x01472cc8
-extern "C" void __cdecl FUN_00ae2e40(ISerializer* pWriter, void* pElem);            // 0x00ae2e40
+extern "C" void __cdecl FUN_00ae2e40(ISerializer* pWriter, void* pElem) throw(...);            // 0x00ae2e40
 void __cdecl FUN_00c75ba0(ISerializer* pWriter, void* pElem);            // 0x00c75ba0
 struct cSPTimer {
     U32 mpVftblBase;    // +0x00
@@ -1236,14 +1236,14 @@ struct cPlayer_s00c7_5e70 {
 };
 U32   __cdecl GetPlayerEmpireID();                          // 0x01021090
 void* __cdecl FUN_01021300();                               // 0x01021300
-extern "C" void* __cdecl GetSpaceEconomyTuning();                              // 0x0102f810
+extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);                              // 0x0102f810
 int   __cdecl RoundFloat(float f);                          // 0x011e0810
 void* __fastcall FUN_00c308d0_s00c7_5e70(void* pEmpire);               // 0x00c308d0 (cEmpire::GetStars)
 void* __fastcall FUN_00c308d0(void* pEmpire);               // 0x00c308d0 (cEmpire::GetStars)
 void* __cdecl RelationshipManager();                        // 0x00b3d2c0
 void* __cdecl StarManager(void* p);                         // 0x00b3d2a0
 void* __fastcall FUN_00baf700(void* pThis);                 // 0x00baf700
-extern "C" float __cdecl f010307a0(void* p, U32 a, U32 b);          // 0x010307a0
+extern "C" float __cdecl f010307a0(void* p, U32 a, U32 b) throw(...);          // 0x010307a0
 struct IEconTuning {
 virtual void e0();
 virtual void e1();
@@ -1371,12 +1371,12 @@ extern wchar_t g_wstrEmpty16[];                 // 0x01667bac  eastl::gEmptyStri
 void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                              const char* pFile, int32_t nLine);                 // 0x00f473a0
 void*   __cdecl memcpy(void* pDst, const void* pSrc, uint32_t nBytes);          // 0x011e0744
-extern "C" void*   __cdecl FUN_0099efa0(void* pFirst, void* pLast, void* pDst);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
+extern "C" void*   __cdecl FUN_0099efa0(void* pFirst, void* pLast, void* pDst) throw(...);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
 void*   __cdecl RBTreeIncrement(void* pNode);                                   // 0x00921580
 void    __cdecl RBTreeErase(void* pNode, void* pAnchor);                        // 0x00921880
 bool    __cdecl ReadInt32(void* pStream, void* pDst, uint32_t nCount, int32_t nEndian);   // 0x0093a780
 bool    __cdecl WriteUint32(void* pStream, void* pSrc, uint32_t nCount, int32_t nEndian); // 0x0093aa70
-extern "C" void    __cdecl FUN_00ae2ed0(void* pStream, void* pKey3);                           // 0x00ae2ed0
+extern "C" void    __cdecl FUN_00ae2ed0(void* pStream, void* pKey3) throw(...);                           // 0x00ae2ed0
 void    __cdecl WriteBits6(void* pStream, const uint32_t* pBits);               // 0x00c766b0
 void*   __cdecl GetStarRecord(void* pStarManager);                              // 0x00ba6dc0
 void*   __cdecl SortBanners(void* pStarRecord, uint32_t nHandle);               // 0x00b8de30
@@ -1387,7 +1387,7 @@ void*   __cdecl GetUniverseContext();                                           
 void*   __cdecl GetActivePlanetRecord();                                        // 0x010212a0
 float   __cdecl GetBackgroundFighterDPS(void* pEmpire);                         // 0x00c31890
 uint32_t __cdecl GetPlayerEmpireID(uint32_t nA, uint32_t nB);                   // 0x01021090
-extern "C" void*   __cdecl GetSpaceRelationshipTuning();                                   // 0x010407c0
+extern "C" void*   __cdecl GetSpaceRelationshipTuning() throw(...);                                   // 0x010407c0
 uint32_t __cdecl GetEmbassyTuningValue(void* pTuning);                          // 0x01040870
 bool    __cdecl StarHasEmbassyFlag(void* pStarRecord, uint32_t nFlag);          // 0x00b8e040
 void    __cdecl StarClearEmbassyFlag(void* pStarRecord, uint32_t nFlag);        // 0x00b8e7d0
@@ -1416,7 +1416,7 @@ void*   __cdecl EventLog(uint32_t a, uint32_t b, uint32_t c, uint32_t d,
 void    __cdecl PostFeedbackEvent(void* pLog, uint32_t a, uint32_t b, uint32_t c,
                                   uint32_t d, uint32_t e, uint32_t f);          // 0x00dd8640
 void    __cdecl ConfigureInventory(uint32_t a, uint32_t b, uint32_t c);         // 0x00599440
-extern "C" void*   __cdecl AppModeSpace();                                                // 0x00fd9c60
+extern "C" void*   __cdecl AppModeSpace() throw(...);                                                // 0x00fd9c60
 void    __cdecl FinishUFOCheat(void* p);                                        // 0x00fda5e0
 void    __cdecl SetCheatWarningText(const void* pDst, const void* pSrc);        // 0x00454cb0
 class cGonzagoTimer_s00c7_7380 {
@@ -1607,7 +1607,7 @@ void*    GetSpaceCombatTuning_s00c7_a1f0();                                     
 struct cTuningView { int32_t GetCaptureDecayTimeS(); };                                   // 0x01029c80
 void*    StarManager(uint32_t handle);                                                    // 0x00b3d2a0
 int32_t  BannerListFun(void* bannerList, uint32_t handle);                                // 0x00ba6d80
-extern "C" void     FUN_00c8c9d0(int32_t value);                                                     // 0x00c8c9d0
+extern "C" void     FUN_00c8c9d0(int32_t value) throw(...);                                                     // 0x00c8c9d0
 namespace SP {
 struct cPlayer_s00c7_a1f0 {
     uint8_t    mPad0000[0x113c];       // +0x0000
@@ -1737,7 +1737,7 @@ void U32Vector::PushBack(const uint32_t& value)
 }
 cTimerElem* TimerConstructRange(cTimerElem* first, cTimerElem* last, cTimerElem* dst); // 0x00c77160
 cTimerElem* TimerCopyBackward(cTimerElem* first, cTimerElem* last, cTimerElem* dst);  // 0x00c77250
-extern "C" void DestroyTimerRange(cTimerElem* first, cTimerElem* last, cTimerElem* dst);         // 0x0100daa0
+extern "C" void DestroyTimerRange(cTimerElem* first, cTimerElem* last, cTimerElem* dst) throw(...);         // 0x0100daa0
 void* EastlAllocate(unsigned size, const char* name, int flags, unsigned debugFlags,
                     const char* file, int line);                        // 0x00f473a0
 void  EastlFree(void* p);                                               // 0x00f47380
@@ -1849,7 +1849,7 @@ public:
 };
 IResourceManager* ResourceManager();
 IModelManager* ModelManager();
-extern "C" void ApplyFilterConstraints(const ResourceKey* key, char second);
+extern "C" void ApplyFilterConstraints(const ResourceKey* key, char second) throw(...);
 class cPlanet {
 public:
     bool LoadPlanetAsset();
@@ -2927,7 +2927,7 @@ void __cdecl FUN_00c770d0(CSubList* pDst, U32 nCount, CSubList* pSrc)
 }
 
 // @ 0x00c77160
-extern "C" CElemTimer* __cdecl FUN_00c77160(const CElemTimer* pSrcBegin, const CElemTimer* pSrcEnd, CElemTimer* pDst)
+extern "C" CElemTimer* __cdecl FUN_00c77160(const CElemTimer* pSrcBegin, const CElemTimer* pSrcEnd, CElemTimer* pDst) throw(...)
 {
     if (pSrcBegin == pSrcEnd)
         return pDst;
@@ -2962,7 +2962,7 @@ CElemTimer* __cdecl FUN_00c771e0(const CElemTimer* pSrcBegin, const CElemTimer* 
 }
 
 // @ 0x00c77250
-extern "C" CElemTimer* __cdecl FUN_00c77250(const CElemTimer* pFirst, const CElemTimer* pLast, CElemTimer* pResult)
+extern "C" CElemTimer* __cdecl FUN_00c77250(const CElemTimer* pFirst, const CElemTimer* pLast, CElemTimer* pResult) throw(...)
 {
     if (pFirst == pLast)
         return pResult;
@@ -4858,12 +4858,12 @@ void Shared1_00c2e4e0();
 void Row0_00675790();
 void Row0_00c777e0();
 void Row1_00ac8050();
-extern "C" void FUN_00b6f550();
-extern "C" void FUN_00bca960();
-extern "C" void FUN_00ba8250();
+extern "C" void FUN_00b6f550() throw(...);
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00ba8250() throw(...);
 void Row2_00c78a50();
-extern "C" void FUN_00cd6630();
-extern "C" void FUN_00ac9f70();
+extern "C" void FUN_00cd6630() throw(...);
+extern "C" void FUN_00ac9f70() throw(...);
 void Row2_00c78020();
 void Row3_00c78bd0();
 void Row3_00c76d10();
@@ -4874,7 +4874,7 @@ void Row4_00b1fbf0();
 void Row4_00695080();
 void Row4_00693150();
 void Row4_00ae3450();
-extern "C" void ReadKey_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 void Row5_00ae5720();
 void Row5_00b1fbf0();
 void Row5_00695080();
@@ -4897,13 +4897,13 @@ void Row8_0057ce00();
 void Row8_00b1fbf0();
 void Row8_00694fa0();
 void Row8_00693090();
-extern "C" void FUN_00ac8780();
-extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780() throw(...);
+extern "C" void FUN_00ac8750() throw(...);
 void Row9_00acbb80();
 void Row9_00b1fbf0();
 void Row9_00694fc0();
 void Row9_006930b0();
-extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00ac88f0() throw(...);
 void Row9_00572810();
 void Row10_00acbb80();
 void Row10_00b1fbf0();
@@ -4941,7 +4941,7 @@ void Row15_00694ee0();
 void Row15_00692ff0();
 void Row15_00572840();
 void Row15_00572810();
-extern "C" void PlayerMusic_FromString();
+extern "C" void PlayerMusic_FromString() throw(...);
 void Row16_00b1fbf0();
 void Row16_00c761c0();
 void Row16_00b04e00();
@@ -4953,7 +4953,7 @@ void Row18_00eafe40();
 void Row18_00b1fbf0();
 void Row18_00c761c0();
 void Row18_00b04e00();
-extern "C" void FUN_00d022e0();
+extern "C" void FUN_00d022e0() throw(...);
 void Row19_00c76e10();
 void Row19_00c76d60();
 void Row19_00c7aef0();
@@ -4970,7 +4970,7 @@ void Row22_00c760c0();
 void Row22_00c76010();
 void Row22_00c7c9b0();
 void Row23_00ac8050();
-extern "C" void FUN_00ae3310_00ae3310();
+extern "C" void FUN_00ae3310_00ae3310() throw(...);
 void Row23_00ae3490();
 void Row23_00ae3470();
 void Row24_00acbb80();

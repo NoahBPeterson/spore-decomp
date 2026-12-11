@@ -111,7 +111,7 @@ struct MessageServer {
 extern MessageServer* MessageServer();           // 0x67dcc0 singleton getter
 
 // @ 0x00688830
-extern "C" bool GetDirString(unsigned key, WStr* out) {
+extern "C" bool GetDirString(unsigned key, WStr* out) throw(...) {
   void* it;
   g_dirMap.Find(&it, &key);
   if (it != (char*)&g_dirMap + 4) {

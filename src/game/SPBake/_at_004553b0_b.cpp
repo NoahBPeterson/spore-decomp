@@ -22,7 +22,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 float Dot3(const Vec3* a, const Vec3* b);
 
 // @ 0x00455f50
-extern "C" short* FindFirst_00455f50(short* begin, short* end, short* valsBegin, short* valsEnd) {
+extern "C" short* FindFirst_00455f50(short* begin, short* end, short* valsBegin, short* valsEnd) throw(...) {
     for (; begin != end; ++begin) {
         for (short* it = valsBegin; it != valsEnd; ++it) {
             if ((unsigned short)*begin == (unsigned short)*it)

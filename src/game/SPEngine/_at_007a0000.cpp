@@ -37,7 +37,7 @@ struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cp
     bool GetMeshes(void*);  // 0x0073eb90
 }; }
 struct Quad16;
-extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 void FUN_007a0410(void*);  // 0x007a0410
@@ -534,7 +534,7 @@ struct cStaticBufferDraw_s007a_41c0 {
 // ---- items of slice s007a7d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const char kEastlAllocFile[]; // 0x013ebb38 EASTL/allocator.h path
 extern "C" void  FUN_00c50ad0(void*, void*, void*);
-extern "C" void* uninitialized_copy_Rec20(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
+extern "C" void* uninitialized_copy_Rec20(void*, void*, void*) throw(...);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct Layout; struct TextStyle; struct TextRenderWare;
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)

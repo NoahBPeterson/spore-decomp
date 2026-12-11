@@ -1694,7 +1694,7 @@ CommandServerCtor_0068c040::CommandServerCtor_0068c040()
 {
 }
 
-namespace SP { extern "C" void* GetCommandServer(); }
+namespace SP { extern "C" void* GetCommandServer() throw(...); }
 
 // @ 0x006895b0
 void* SP::GetCommandServer()

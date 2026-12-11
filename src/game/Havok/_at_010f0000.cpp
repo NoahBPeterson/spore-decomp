@@ -17,8 +17,8 @@ struct hkCylinderShape_s00a0_ab60 {  // defined in SPCreatureAnim/SmallFunctions
 };
 int FUN_0110fa20(int*, unsigned char*, float*, float*);  // 0x0110fa20
 struct hkRemovePointSink;
-extern "C" void FUN_0110fdd0(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
-extern "C" void hkGskManifold_removePoint(unsigned char*, int);  // 0x0110fd70
+extern "C" void FUN_0110fdd0(unsigned char*, hkRemovePointSink*) throw(...);  // 0x0110fdd0
+extern "C" void hkGskManifold_removePoint(unsigned char*, int) throw(...);  // 0x0110fd70
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -716,13 +716,13 @@ void hkLs_toiActivateEntitiesAndCheckConstraints(hkProcessCollisionInput_s010f_2
 void hkLs_backstepAndFreezeEntireIsland(hkReal time, hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags,
                                         hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entitiesOut);                                  // 0x010F17F0
 void hkLs_restoreTransformOnBodiesWithUpdatedTransform(hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags);   // 0x010F18D0
-extern "C" void hkLs_copyVelocitiesToAccumulators(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew);   // 0x010F0610
+extern "C" void hkLs_copyVelocitiesToAccumulators(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew) throw(...);   // 0x010F0610
 void hkLs_sortSchemasOfFrozenEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema,
                                            hkFixedArray_s010f_25f0<unsigned char>& flags);                            // 0x010F06D0
 void hkLs_copyVelocitiesToAccumulators(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entities);      // 0x010F0790
 hkBool_s010f_25f0 hkLs_areConstraintsSatisfied(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas,
                                     hkProcessCollisionInput_s010f_25f0* input, hkArray_s010f_25f0<hkConstraintViolationInfo>* violatedOut);   // 0x010F1690
-extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s010f_25f0* entity, hkProcessCollisionInput_s010f_25f0* input);                        // 0x010A3890
+extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s010f_25f0* entity, hkProcessCollisionInput_s010f_25f0* input) throw(...);                        // 0x010A3890
 static __forceinline void hkLs_invalidateTims(hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entities, hkWorld_s010f_25f0* world)
 {
     for (int i = 0; i < entities.getSize(); i++)

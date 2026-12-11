@@ -72,6 +72,10 @@ namespace movie {
 class MovieRenderer
 { public:
     MovieRenderer* Ctor(ICoreAllocator* a);   // 0x00fcbc70
+    void SetVideoPositionX(float v);   // 0x00fcbf10
+    void SetVideoPositionY(float v);   // 0x00fcbf50
+    void SetVideoScaleX(float v);      // 0x00fcbf90
+    void SetVideoScaleY(float v);      // 0x00fcbfd0
 };
 }
 }
@@ -567,27 +571,27 @@ struct AVIPCMWaveFormat             // 0x10 bytes
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc80f0(int* cursor, int* remaining, uint32_t* outId);
+extern "C" char FUN_00fc80f0(int* cursor, int* remaining, uint32_t* outId) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc8120(int* cursor, int* remaining, uint32_t* outChunk);
+extern "C" char FUN_00fc8120(int* cursor, int* remaining, uint32_t* outChunk) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc8150(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc8150(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc8180(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc8180(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-extern "C" char FUN_00fc81b0(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc81b0(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
@@ -641,6 +645,7 @@ struct MovieStreamerContext
 class EventLogger
 { public:
     void Dump();       // 0x00fc8660
+    void Destroy();    // 0x00fc9050
 };
 }
 }
@@ -742,7 +747,7 @@ class MoviePlayer_s00fc_b210
 }
 namespace rw {
 namespace movie {
-extern "C" void FUN_00fc9650();                   // video-render callback
+extern "C" void FUN_00fc9650() throw(...);                   // video-render callback
 void DecodeVideoFrame();               // 0x00fc9670 (rw::movie::DecodeVideoFrame(VideoRenderable*, MovieDecoder*))
 }
 }
@@ -1067,7 +1072,7 @@ void rw::movie::MoviePlayer::SetVideoPositionX(float v)
 {
     if (mState <= 4) {
         mVideoPositionX = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionX(v);
+        mMovieRenderer->SetVideoPositionX(v);
     }
 }
 
@@ -1076,7 +1081,7 @@ void rw::movie::MoviePlayer::SetVideoPositionY(float v)
 {
     if (mState <= 4) {
         mVideoPositionY = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionY(v);
+        mMovieRenderer->SetVideoPositionY(v);
     }
 }
 
@@ -1085,7 +1090,7 @@ void rw::movie::MoviePlayer::SetVideoScaleX(float v)
 {
     if (mState <= 4) {
         mVideoScaleX = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleX(v);
+        mMovieRenderer->SetVideoScaleX(v);
     }
 }
 
@@ -1094,7 +1099,7 @@ void rw::movie::MoviePlayer::SetVideoScaleY(float v)
 {
     if (mState <= 4) {
         mVideoScaleY = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleY(v);
+        mMovieRenderer->SetVideoScaleY(v);
     }
 }
 

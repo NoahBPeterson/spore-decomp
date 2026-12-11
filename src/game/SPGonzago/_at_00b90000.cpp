@@ -35,10 +35,10 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
-extern "C" void* FUN_00ae2e40(void*, unsigned int*);  // 0x00ae2e40
+void* FUN_00ae2e40(void*, unsigned int*);  // 0x00ae2e40
 struct Owner;
 struct Src;
-extern "C" void FUN_00ace070(Owner*, Src*);  // 0x00ace070
+void FUN_00ace070(Owner*, Src*);  // 0x00ace070
 struct RefObj3;
 struct cCityHall;
 namespace SP { class cTerrainSphere; }
@@ -662,10 +662,10 @@ int  operator_new(int size, const char* n, int a, int b, const char* path, int l
 extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, unsigned isLeft) throw(...);
 int FUN_00b95340(int a, int b, void* c, undefined4 d);
 int FUN_00b952e0(int a, int b, void* c, undefined4 d);
-extern "C" void FUN_00b3f260(int* out, int a, int b, int c, int d);
-extern "C" void FUN_00ac4470(int a, int b, int c);
+void FUN_00b3f260(int* out, int a, int b, int c, int d);
+void FUN_00ac4470(int a, int b, int c);
 void FUN_00ac4360(int a, int b, int c);
-extern "C" int  FUN_00ac2130(int a, int b, int c);
+int  FUN_00ac2130(int a, int b, int c);
 void* VectorInsert(void* dst, void* src, unsigned n);
 void DoNukeSubtree(void* node);
 void cArithmeticaProgram_ctor(void* p);
@@ -908,7 +908,7 @@ public:
     const void* GetProfile(const Key& key);    // 0x004df550
 };
 cSPEditorSpeciesManager* GetSetting9();        // 0x00401090
-extern "C" void __cdecl FUN_00ae2ed0(void* obj, Key* key);                          // 0x00ae2ed0
+void __cdecl FUN_00ae2ed0(void* obj, Key* key);                          // 0x00ae2ed0
 struct Vector3_s00b9_81a0 { float x, y, z; };
 struct NounEmbedded {
 virtual void e00();
@@ -975,7 +975,7 @@ public:
 };
 extern cDirectPropertyList_s00b9_81a0* g_AppProperties;   // 0x015fd918
 extern RandomLinearCongruential g_Random;      // 0x016888e8
-extern "C" void __cdecl FUN_00d1bef0(int value);          // 0x00d1bef0
+void __cdecl FUN_00d1bef0(int value);          // 0x00d1bef0
 // ---- items of slice s00b981a0 end
 
 // ---- items of slice s00b9bed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1051,7 +1051,7 @@ struct cArithmeticaProgram {
     void  Reset();                             // 0x007f2500
     void  Destroy();                           // 0x007f1d90
 };
-extern "C" bool __cdecl LoadArithmeticaFile_007f2240(void* a, void* b,
+extern "C" bool __cdecl LoadArithmeticaFile_s00b9_bed0(void* a, void* b,
                                             cArithmeticaProgram* prog);   // 0x007f2240
 struct cSpawnHandle {
     void SetPosition(const float* pos);        // 0x00980c20
@@ -4891,7 +4891,7 @@ void __cdecl FUN_00b9bed0(void* arg)
 
     cArithmeticaProgram prog;
     prog.Construct();                                                 // 0x7f1e60
-    LoadArithmeticaFile_007f2240((void*)0xa1ed6e3c, (void*)0x24a4f5a, &prog);   // 0x7f2240
+    LoadArithmeticaFile_s00b9_bed0((void*)0xa1ed6e3c, (void*)0x24a4f5a, &prog);   // 0x7f2240
     prog.Reset();                                                     // 0x7f2500
     float numTribes = ((VarMap*)&prog)->GetVar(kNumTribesNearWater);               // 0x7f2590
     float minDist   = ((VarMap*)&prog)->GetVar(kMinDistToNeighborTribe);

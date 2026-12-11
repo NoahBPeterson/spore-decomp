@@ -30,6 +30,7 @@ namespace Audio {
 struct Sound_s00a4_0cd0 {
     char ConfigureSound();                                       // 0x00a20060
     void TickInternal(int a, float b, int c);                    // 0x00a1c710
+    void SetPropertyInternal(int key, float v, int arg);         // 0x00a1d9c0
     void Stop(int a, char flags);                                // 0x00a1bba0
     char Init_1b730();                                           // 0x00a1b730
     char Start_1b8a0(double v);                                  // 0x00a1b8a0
@@ -236,7 +237,7 @@ void SP::Audio::cSound::StopThunk(int a, char flags)
 void SP::Audio::cSound::SetPropertyInternal(int key, float value, int arg)
 {
     if (key != 0x771119f4) {
-        ((RetailAudioSound*)this)->SetPropertyInternalImpl(key, value, arg);
+        ((EA::Audio::Sound_s00a4_0cd0*)this)->SetPropertyInternal(key, value, arg);
         return;
     }
     *(unsigned char*)((char*)this + 0x2ba4) = (unsigned char)(value != 0.0f);

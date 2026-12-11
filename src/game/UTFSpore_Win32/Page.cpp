@@ -489,8 +489,8 @@ public:
 };
 
 // External helpers called by Page methods.
-extern "C" Resource::IResourceProvider* FUN_008fe480();                                      // 0x008fe480
-extern "C" void ImageRequestCallbackThunk();                                                        // 0x008ec010
+extern "C" Resource::IResourceProvider* FUN_008fe480() throw(...);                                      // 0x008fe480
+extern "C" void ImageRequestCallbackThunk() throw(...);                                                        // 0x008ec010
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 

@@ -93,7 +93,7 @@ struct cSurfaceObj {
 };
 
 extern "C" void* __cdecl FUN_00c83c90(cGameObject** pFirst, cGameObject** pLast,
-                                  cGameObject** pDst);
+                                  cGameObject** pDst) throw(...);
 
 static const int& Min(const int& a, const int& b) { return a < b ? a : b; }
 

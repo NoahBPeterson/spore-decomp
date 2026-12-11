@@ -633,14 +633,14 @@ extern "C" int    FUN_00b6e050() throw(...);                         // 0x00b6e0
 void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
 void*  FUN_01021260_s00bf_78d0();                         // 0x01021260  GetActivePlanet
 void*  FUN_01021370();                         // 0x01021370  GetPlayerHomePlanet
-extern "C" void*  FUN_00b26930();                         // 0x00b26930
+extern "C" void*  FUN_00b26930() throw(...);                         // 0x00b26930
 void*  __stdcall FUN_00b3d2a0(int id);         // 0x00b3d2a0  StarManager (callee pops)
 extern "C" void   UninitCopyRefs_00829110(void* dst, void* first, void* last, void* a, void* b) throw(...);  // 0x00829110
 extern "C" void   CreateGameDataVector() throw(...);                         // table entries handed to GetGameDataVector
 extern "C" void   Fn_00d3d420() throw(...);
-extern "C" void   FUN_00b1e500();
+extern "C" void   FUN_00b1e500() throw(...);
 void   FUN_00ae5ea0();
-extern "C" void   FUN_00bf6d80();
+extern "C" void   FUN_00bf6d80() throw(...);
 class cCity_s00bf_78d0;
 class cCivilization_s00bf_78d0;
 class cGameData_s00bf_78d0;
@@ -1845,8 +1845,8 @@ int sVehicleTechLevelDefault = 0;   // 0x0168cb48
 int sCommRelPanelSlotDefault = 0;   // 0x0168cb4c
 
 // SetDefault functions
-extern "C" void FUN_00befb20(Attribute* pAttr);  // 0x00befb20
-extern "C" void FUN_00befb40(Attribute* pAttr);  // 0x00befb40
+extern "C" void FUN_00befb20(Attribute* pAttr) throw(...);  // 0x00befb20
+extern "C" void FUN_00befb40(Attribute* pAttr) throw(...);  // 0x00befb40
 // Read functions
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
 extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac87c0
@@ -1858,7 +1858,7 @@ bool Read_00ae9e30(ISerializerReadStream* pStream, void* pData);  // 0x00ae9e30
 bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);  // 0x00b6e3a0
 bool Read_00be0810(ISerializerReadStream* pStream, void* pData);  // 0x00be0810
 bool Read_00bf1c70(ISerializerReadStream* pStream, void* pData);  // 0x00bf1c70
-extern "C" bool FUN_00bf26e0(ISerializerReadStream* pStream, void* pData);  // 0x00bf26e0
+extern "C" bool FUN_00bf26e0(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00bf26e0
 bool Read_00bf3ea0(ISerializerReadStream* pStream, void* pData);  // 0x00bf3ea0
 bool Read_00bf50f0(ISerializerReadStream* pStream, void* pData);  // 0x00bf50f0
 bool Read_00bf77d0(ISerializerReadStream* pStream, void* pData);  // 0x00bf77d0
@@ -1877,7 +1877,7 @@ extern "C" bool WriteSTLSequenceT_00c43790(ISerializerWriteStream* pStream, void
 // WriteText functions
 extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);  // 0x00694c10
 // Validate functions
-extern "C" bool FUN_00ae3310_00ae3310();  // 0x00ae3310
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);  // 0x00ae3310
 extern "C" bool FUN_00b6f550() throw(...);  // 0x00b6f550
 extern "C" bool FUN_00b6f860() throw(...);  // 0x00b6f860
 bool Validate_00befb00();  // 0x00befb00

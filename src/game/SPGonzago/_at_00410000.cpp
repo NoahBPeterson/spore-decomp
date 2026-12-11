@@ -31,7 +31,7 @@ struct Ref {
     Ref(const Ref& o) : p(o.p) { if (p) p->AddRef(); }
     ~Ref() { if (p) p->Release(); }
 };
-extern "C" Ref* __cdecl CopyIntrusivePtrs(Ref* first, Ref* last, Ref* dest);          // 0x0042d4a0
+extern "C" Ref* __cdecl CopyIntrusivePtrs(Ref* first, Ref* last, Ref* dest) throw(...);          // 0x0042d4a0
 Ref* __cdecl UninitCopyRefs(Ref* first, Ref* last, Ref* dest);    // 0x00423f50
 struct RefVectorBase {
     Ref* mpBegin; Ref* mpEnd; Ref* mpCap; Alloc alloc;
@@ -101,8 +101,8 @@ struct TagA { char c; TagA() : c(0) {} };
 struct TagB { char c; TagB() : c(0) {} };
 struct TagC { char c; TagC() : c(0) {} };
 void UninitCopyImpl(Ret16* out, Elem16* first, Elem16* last, Elem16* dest, Tag t);  // 0x0047A500
-extern "C" Elem16* CopyVec4_00424770(Elem16* first, Elem16* last, Elem16* dest);                      // 0x00424770
-extern "C" Elem7c* UninitializedCopy124(Elem7c* first, Elem7c* last, Elem7c* dest);                     // 0x00424C00
+extern "C" Elem16* CopyVec4_00424770(Elem16* first, Elem16* last, Elem16* dest) throw(...);                      // 0x00424770
+extern "C" Elem7c* UninitializedCopy124(Elem7c* first, Elem7c* last, Elem7c* dest) throw(...);                     // 0x00424C00
 template <class T> T* UninitCopy(T* first, T* last, T* dest);  // 0x00425010 / 0x00425110
 template <class T> struct Vec {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t alloc;

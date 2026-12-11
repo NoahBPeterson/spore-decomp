@@ -224,7 +224,7 @@ void     canvas_loadbang(t_glist* g);                                       // 0
 void     canvas_resortinlets(t_glist* c);                                   // 0x00a4d4d0
 void     canvas_resortoutlets(t_glist* c);                                  // 0x00a4d6a0
 void     canvas_rename(t_glist* c, uint32_t a, uint32_t b, uint32_t emptySym, uint32_t sym5); // 0x00a4ae50
-extern "C" EapdCallbackManager* FUN_00a67ce0();                                  // 0x00a67ce0
+extern "C" EapdCallbackManager* FUN_00a67ce0() throw(...);                                  // 0x00a67ce0
 void     canvas_loadbanghandler_cb();                                       // 0x00a4a6b0
 
 // @ 0x00a4a260

@@ -102,7 +102,7 @@ extern "C" rwMatrix33 __cdecl Matrix3_Transposed(const cSPMatrix3_s0050_02d0* m)
 extern "C" rwVector3 __cdecl Unchecked_idl0(const cSPVector3_s0050_02d0* v, const cSPMatrix3_s0050_02d0* m) throw(...);     // 0x0041daf0
 rwVector3 __cdecl Vector3_Negate(const cSPVector3_s0050_02d0* v);                          // 0x00422020
 cSPQuaternion_s0050_02d0 __cdecl QuatFromAbsMatrix(const cSPMatrix3_s0050_02d0* m);                    // 0x0046d660
-extern "C" void __cdecl SubInPlace(cSPVector3_s0050_02d0* v, node* n);                             // 0x004fc5a0
+extern "C" void __cdecl SubInPlace(cSPVector3_s0050_02d0* v, node* n) throw(...);                             // 0x004fc5a0
 class cExportHelper {
 public:
     void ExportSkeleton();                               // 0x005002d0

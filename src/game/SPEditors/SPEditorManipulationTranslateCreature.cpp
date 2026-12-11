@@ -498,7 +498,7 @@ void* FUN_007f99a0();                                // 0x007f99a0
 void FUN_004890e0(int x);                            // 0x004890e0
 void FUN_00489ae0();                                 // 0x00489ae0
 extern "C" void FUN_004a6d20(int* vertebrae, int a, int b, int c,
-                  int d, int e, int f, int g);       // 0x004a6d20
+                  int d, int e, int f, int g) throw(...);       // 0x004a6d20
 void FUN_00409dd0(void* box, const void* xform);     // 0x00409dd0  BoundingBox_TransformBy
 void FUN_005ce680(void* spine, float a, uchar* p,
                   float* out);                       // 0x005ce680  CalcVertebraPhysicsBoundingBox

@@ -27,8 +27,8 @@ extern "C" __declspec(dllimport) double __cdecl ldexp(double, int);   // msvcr90
 #define Ad(a)  (*(double*)(a))
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
 extern "C" __declspec(dllimport) double __cdecl ldexp(double, int);   // msvcr90
-extern "C" void  __cdecl F_0113fec0(int);                          // 0x113fec0 (slice 16)
-extern "C" int   __cdecl FUN_01141150(int);                         // 0x1141150
+extern "C" void  __cdecl F_0113fec0(int) throw(...);                          // 0x113fec0 (slice 16)
+extern "C" int   __cdecl FUN_01141150(int) throw(...);                         // 0x1141150
 int   __cdecl Sub_1156660(int, int*);                   // 0x1156660
 void  __cdecl Sub_1142a20(int, int, float);             // 0x1142a20
 void  __cdecl Sub_1156310(int, int);                    // 0x1156310

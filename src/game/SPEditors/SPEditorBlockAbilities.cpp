@@ -434,13 +434,13 @@ struct AbilityVector {
     int EraseRange(AbilityRec* first, AbilityRec* last);   // 0x0059faa0
 };
 cSPUILayout_s0059_f510* UninitCopy(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dest);       // 0x0059ed60
-extern "C" cSPUILayout_s0059_f510* FUN_0059eda0(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dest);   // 0x0059eda0
-extern "C" cSPUILayout_s0059_f510* FUN_0059ee20(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dLast);    // 0x0059ee20
-extern "C" void FUN_0059ef00(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, const cSPUILayout_s0059_f510* value);       // 0x0059ef00
+extern "C" cSPUILayout_s0059_f510* FUN_0059eda0(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dest) throw(...);   // 0x0059eda0
+extern "C" cSPUILayout_s0059_f510* FUN_0059ee20(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dLast) throw(...);    // 0x0059ee20
+extern "C" void FUN_0059ef00(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, const cSPUILayout_s0059_f510* value) throw(...);       // 0x0059ef00
 cSPUILayout_s0059_f510* UninitMove(cSPUILayout_s0059_f510** out, cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last,
                         cSPUILayout_s0059_f510* dest, const cSPUILayout_s0059_f510* tag);                      // 0x0059ef30
 cSPUILayout_s0059_f510* UninitFillN(cSPUILayout_s0059_f510* first, uint32_t n, const cSPUILayout_s0059_f510* value);      // 0x0059ef70
-extern "C" AbilityRec* FUN_0059f740(AbilityRec* a, AbilityRec* b, AbilityRec* c);  // 0x0059f740
+extern "C" AbilityRec* FUN_0059f740(AbilityRec* a, AbilityRec* b, AbilityRec* c) throw(...);  // 0x0059f740
 // resource key passed by value to AbilityBase; it has a constructor, so a temporary built from
 // it reaches the base constructor through the "copy to the stack" path (0x0059f9e0), where a
 // plain zero-initialized aggregate is copied with three register-to-register dword stores.

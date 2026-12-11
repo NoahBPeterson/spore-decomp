@@ -429,7 +429,7 @@ class cNPCCityMusicManager;
 }
 namespace SP {
 namespace Audio {
-extern "C" cNPCCityMusicManager* FUN_00b3d500();               // 0x00b3d500
+extern "C" cNPCCityMusicManager* FUN_00b3d500() throw(...);               // 0x00b3d500
 }
 }
 
@@ -445,7 +445,7 @@ void __cdecl ReleaseAudioObject(void* object, int flags);                       
 }
 namespace SP {
 namespace Audio {
-extern "C" void __cdecl PauseSound(void* object, uint8_t enabled);               // 0x00a37290
+extern "C" void __cdecl PauseSound(void* object, uint8_t enabled) throw(...);               // 0x00a37290
 }
 }
 namespace SP {

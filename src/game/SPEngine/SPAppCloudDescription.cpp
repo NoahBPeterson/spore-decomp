@@ -23,7 +23,7 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 namespace eastl { struct string8_s0084_0250; }
-extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace Swarm { struct cAttractor; } }
@@ -32,10 +32,10 @@ namespace EA { namespace Swarm { struct cRandomWalk; } }
 void ReadRecordA(EA::IO::IStream*, EA::Swarm::cRandomWalk*);  // 0x00a7b9a0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec*);  // 0x007ecc30
-extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned int  u32;
@@ -69,8 +69,8 @@ void ReadInt32(void* r, void* d, int n, int f);
 void ReadTriple(void* r, void* d, int n, int f);
 }
 namespace ArgScript {
-extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
-extern "C" Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* text, float minValue, float maxValue); // 0x00840e10
+extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi) throw(...); // 0x00840d50
+extern "C" Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* text, float minValue, float maxValue) throw(...); // 0x00840e10
 
 // Keep const-qualified wrapper for cPinCommand/cScoutCommand/cStrengthCommand/cStrengthExCommand/cCloudAlphaCommand
 // (EA/ArgScript/cArguments.h has non-const HasFlag/OptionArguments, and 00f54c00.c2force keys on cArguments_s00f5_4af0).
@@ -299,7 +299,7 @@ public:
 }
 }
 
-extern "C" float* ParseVector2_006930d0(float* out, cArgParser* eval, const char*** p, int count);
+extern "C" float* ParseVector2_006930d0(float* out, cArgParser* eval, const char*** p, int count) throw(...);
 
 struct EffectParams {
     uint32_t m00[2];
@@ -650,7 +650,7 @@ void __cdecl ReadInt32 (Archive* ar, void* out, int count, int flags);  // 0x009
 void __cdecl ReadSubA  (Archive* ar, void* v);                          // 0x007ed920
 void __cdecl ReadSubB  (Archive* ar, void* v);                          // 0x00a9a870
 void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a87f50
-extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v);                          // 0x00a85b00
+extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v) throw(...);                          // 0x00a85b00
 void __cdecl ReadSubF  (Archive* ar, void* v);                          // 0x00a9a8d0
 
 void __cdecl ParseSurfaceOptions(const char* name, EA::ArgScript::cArguments* args,

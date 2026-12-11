@@ -174,7 +174,7 @@ namespace SP {
 cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 0x00d99980
 }
 namespace SP {
-extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p);                           // 0x00d99500
+extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p) throw(...);                           // 0x00d99500
 }
 namespace SP {
 void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0

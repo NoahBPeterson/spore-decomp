@@ -65,7 +65,7 @@ struct Owner;
 struct Src;
 void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
 struct VObj;
-extern "C" void* FUN_00cb45b0(VObj*);  // 0x00cb45b0
+extern "C" void* FUN_00cb45b0(VObj*) throw(...);  // 0x00cb45b0
 struct ContextInfo;
 struct EntityVector;
 struct Node00eb6280;
@@ -478,7 +478,7 @@ bool IsValidFireTarget(cGameData* mine, cGameData* theirs);        // 0x00dc4e20
 bool FUN_00bfcc40(void* self, uint32_t id);                        // 0x00bfcc40
 bool FUN_00c0c0e0(void* self);                                     // 0x00c0c0e0
 bool FUN_00bd3550(void* self, void* vehicle);                      // 0x00bd3550
-extern "C" bool ContainsInt(void* a, void* b);                               // 0x00bda6a0
+extern "C" bool ContainsInt(void* a, void* b) throw(...);                               // 0x00bda6a0
 void* FUN_00bd81a0(void* self);                                    // 0x00bd81a0
 void  FUN_00dc4d00(void* self, cSpatialObject* t);                 // 0x00dc4d00
 void  FUN_00dc4610(void* self);                                    // 0x00dc4610
@@ -1245,7 +1245,7 @@ void FUN_00b2af00(cSpatialObject_s00dc_2720** a, cSpatialObject_s00dc_2720** b);
 void FUN_00aca890(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720** first, AgentDistanceCompare pred);
 void FUN_00aca900(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720** first, AgentDistanceCompare pred);
 extern "C" void FUN_00aca0c0(cSpatialObject_s00dc_2720** begin, int zero, int count, int start,
-                  EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> value, AgentDistanceCompare pred);
+                  EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> value, AgentDistanceCompare pred) throw(...);
 static __forceinline cSpatialSub* ObjectSpatial(cSpatialObject_s00dc_2720* o)
 {
     return o ? &o->mSpatial120 : 0;
@@ -1712,7 +1712,7 @@ extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        //
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240
 extern cCommManager*      __cdecl CommManager();                   // 0x00b3d4a0
 extern "C" cStrategy*         __cdecl CivModeStrategy() throw(...);               // 0x00cf74c0
-extern "C" cSomething*        __cdecl FUN_00b26930();                       // 0x00b26930
+extern "C" cSomething*        __cdecl FUN_00b26930() throw(...);                       // 0x00b26930
 extern cPlanet_s00dc_a100*           __cdecl GetActivePlanet();               // 0x01021260
 extern void __cdecl PlayEffectAt(uint32_t id, Vector3_s00dc_a100 pos);        // 0x00dc4560
 extern bool __cdecl StandardVehicleMoveTick(cVehicle_s00dc_a100* v);          // 0x00dc95b0
@@ -1810,7 +1810,7 @@ struct cCulturalTarget_s00dc_d720 : cCulturalTargetBase {
 
     cCity_s00dc_d720* FUN_00bd84e0();                                         // 0x00bd84e0 (the target's city)
 };
-extern "C" cCulturalTarget_s00dc_d720* __cdecl FUN_00bd8420(void* info);                 // 0x00bd8420
+extern "C" cCulturalTarget_s00dc_d720* __cdecl FUN_00bd8420(void* info) throw(...);                 // 0x00bd8420
 struct Civilization {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f)
     PV(10) PV(11) PV(12)
@@ -1854,7 +1854,7 @@ struct cVehicleTicker_s00dc_d720 {
     void* GetGroupOrder(Info_s00dc_d720* info);                               // 0x00dcd430
 };
 cVehicleTicker_s00dc_d720* __cdecl FUN_00c9efc0();                            // 0x00c9efc0 (ticker singleton)
-extern "C" cCulturalConvertCityOrder_s00dc_d720* __cdecl FUN_00dc4c80(void* groupOrder); // 0x00dc4c80 (interface_cast)
+extern "C" cCulturalConvertCityOrder_s00dc_d720* __cdecl FUN_00dc4c80(void* groupOrder) throw(...); // 0x00dc4c80 (interface_cast)
 struct VehicleList { cVehicle_s00dc_d720** mpBegin; cVehicle_s00dc_d720** mpEnd; };
 struct cNounManager_s00dc_d720 {
     VehicleList* GetVehicles();                                    // 0x00ae73b0
@@ -1877,7 +1877,7 @@ struct cVehicle_s00dc_d720 : cVehicleBase_s00dc_d720, cGameData_s00dc_d720 {    
     Info_s00dc_d720* FUN_00ca71d0();                                          // 0x00ca71d0
     cSpatialObject_s00dc_d720* GetTarget();                                   // 0x00c9fee0
 };
-extern "C" cEntity* __cdecl FUN_00dc4ca0(cSpatialObject_s00dc_d720* target);             // 0x00dc4ca0
+extern "C" cEntity* __cdecl FUN_00dc4ca0(cSpatialObject_s00dc_d720* target) throw(...);             // 0x00dc4ca0
 bool __cdecl IsValidFireTarget(cGameData_s00dc_d720* mine, cGameData_s00dc_d720* theirs);   // 0x00dc4e20 (anonymous namespace)
 cGameData_s00dc_d720* __cdecl FUN_00dc69a0(cVehicle_s00dc_d720* v, Civilization* civ, int a, int b, int c);   // 0x00dc69a0
 struct State {
@@ -2465,7 +2465,7 @@ namespace SP {
 bool __cdecl IsValidFireTarget(cCombatant_s00dc_f2e0* pSelf, cCombatant_s00dc_f2e0* pTarget);   // 0x00dc4e20
 }
 namespace SP {
-extern "C" cBuilding_s00dc_f2e0* __cdecl FUN_00cb4630(CombatantRef* pRef);             // 0x00cb4630
+extern "C" cBuilding_s00dc_f2e0* __cdecl FUN_00cb4630(CombatantRef* pRef) throw(...);             // 0x00cb4630
 }
 // ---- items of slice s00dcf2e0 end
 

@@ -96,8 +96,8 @@ extern char vtbl_SimContentValidationSummarizer;
 extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
 extern "C" void __cdecl RBTreeInsert_009216a0(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int) throw(...); // 0x009216a0
 extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
-extern "C" void __cdecl FUN_00962be0();                           // 0x00962be0
-extern "C" void __cdecl FUN_005c1dc0(void *, void *, void *);          // 0x005c1dc0
+extern "C" void __cdecl FUN_00962be0() throw(...);                           // 0x00962be0
+extern "C" void __cdecl FUN_005c1dc0(void *, void *, void *) throw(...);          // 0x005c1dc0
 extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
 extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
@@ -336,7 +336,7 @@ struct LayoutManagerOps : public cSPUILayoutManager {
 };
 
 extern bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p); // 0x00810d30
-extern "C" bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b);      // 0x00812210
+extern "C" bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b) throw(...);      // 0x00812210
 
 static inline const int &MaxIntRef(const int &a, const int &b) { return (a < b) ? b : a; }
 
@@ -1509,7 +1509,7 @@ static __forceinline int CompareStringSlicesInt(const StringSlice *a, const Stri
 }
 
 // @ 0x00812210
-extern "C" bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b)
+extern "C" bool __cdecl CompareStringSlices(const StringSlice *a, const StringSlice *b) throw(...)
 {
     return CompareStringSlicesInt(a, b) < 0;
 }

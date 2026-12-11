@@ -45,11 +45,11 @@ void* g_CapabilitiesVec = 0;                                                    
 void* g_CapabilityNameMap = 0;                                                    // 0x0166c074
 void* g_DeformBlocksMap = 0;                                                      // 0x0166c078
 void* g_CapabilityExtraMap = 0;                                                   // 0x0166c080
-extern "C" void   FUN_009fc390(void* a, void* b, void* c);                                // 0x009fc390
-extern "C" void*  copy_backward_elem(void* first, void* last, void* result);                // 0x009fca70
+extern "C" void   FUN_009fc390(void* a, void* b, void* c) throw(...);                                // 0x009fc390
+extern "C" void*  copy_backward_elem(void* first, void* last, void* result) throw(...);                // 0x009fca70
 bool g_registered = false;                                                           // 0x0166cbd0
 float g_maxAnimTime = -0.1f;                                                          // 0x01550b84
-extern "C" void __cdecl FUN_009fc080();                                     // 0x009fc080
+extern "C" void __cdecl FUN_009fc080() throw(...);                                     // 0x009fc080
 extern const char* g_cmdPriName;                                                      // 0x01551780
 extern const char* g_cmdCapName;                                                      // 0x01551770
 extern const char* g_cmdAggName;                                                      // 0x0155176c

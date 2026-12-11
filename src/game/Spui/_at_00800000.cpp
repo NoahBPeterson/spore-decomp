@@ -28,7 +28,7 @@ void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0();
+extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);
 void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
 void  __fastcall f_800060_base(void* p);
@@ -58,8 +58,8 @@ struct C_802890 { void* f(void* want); };
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_15446cc, g_15446d0, g_15446d4;
 extern "C" char g_15446c8;  // 0x015446c8
-extern "C" void*  GetManager_00957f30();                         // 0x00957f30
-extern "C" void*  GetDefaultAllocator_009512c0();                        // 0x009512c0
+extern "C" void*  GetManager_00957f30() throw(...);                         // 0x00957f30
+extern "C" void*  GetDefaultAllocator_009512c0() throw(...);                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
 static const float g_half_1471064 = 0.5f;   // 0x01471064
 static const float g_zero_13eb1bc = -1.0f;   // 0x013eb1bc
@@ -393,7 +393,7 @@ struct VecRec {
     void __thiscall CopyAssign(const VecRec* src);  // 0x80b240
 };
 VecRec* __cdecl UninitCopy(const VecRec* first, const VecRec* last, VecRec* dst);   // 0x80b290
-extern "C" VecRec* __cdecl FUN_0080aea0(const VecRec* first, const VecRec* last, VecRec* dst); // 0x80aea0
+extern "C" VecRec* __cdecl FUN_0080aea0(const VecRec* first, const VecRec* last, VecRec* dst) throw(...); // 0x80aea0
 VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* dstEnd); // 0x80b2d0
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
@@ -490,10 +490,10 @@ struct TrayLineOps {
     void  __thiscall FUN_0080b000();                     // 0x80b000
     void* __thiscall FUN_0080c520(float, float, void*);  // 0x80c520
 };
-extern "C" void* __cdecl  FUN_0080cab0(void* last, void* end, void* first);   // 0x80cab0
-extern "C" void  __cdecl  FUN_0080aee0(void* first, void* last, void* dst);      // 0x80aee0
+extern "C" void* __cdecl  FUN_0080cab0(void* last, void* end, void* first) throw(...);   // 0x80cab0
+extern "C" void  __cdecl  FUN_0080aee0(void* first, void* last, void* dst) throw(...);      // 0x80aee0
 void* __cdecl  VecCopyCtor(void* first, void* last, void* dst);     // 0x80cbd0
-extern "C" void  __cdecl  FUN_0080caf0(void* first, void* last, void* dst);     // 0x80caf0
+extern "C" void  __cdecl  FUN_0080caf0(void* first, void* last, void* dst) throw(...);     // 0x80caf0
 typedef void* (__thiscall *VF0)(void*);
 typedef void  (__thiscall *VF0v)(void*);
 typedef void  (__thiscall *VF1v)(void*, void*);
@@ -781,7 +781,7 @@ bool __fastcall Sub_8028e0(void* self)
 }
 
 // @ 0x00809db0
-extern "C" char __cdecl FUN_00809db0(void* where, const void* key)
+extern "C" char __cdecl FUN_00809db0(void* where, const void* key) throw(...)
 {
     MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
     MsgBox* box;
@@ -908,11 +908,11 @@ bool FUN_0080aa90(void* p)
 }
 
 // @ 0x0080ab00
-extern "C" void FUN_0080ab00()
+extern "C" void FUN_0080ab00() throw(...)
 { /* not reconstructed */ }
 
 // @ 0x0080acb0
-extern "C" void FUN_0080acb0()
+extern "C" void FUN_0080acb0() throw(...)
 { /* not reconstructed */ }
 
 // @ 0x0080b000
@@ -949,7 +949,7 @@ unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, fl
 }
 
 // @ 0x0080b2d0
-extern "C" RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
+extern "C" RecC* copyBack(RecC* begin, RecC* end, RecC* dst) throw(...)
 {
     if (end != begin) {
         do {
@@ -1079,7 +1079,7 @@ void* Big3::method(int a)
 }
 
 // @ 0x0080b8f0
-extern "C" void __fastcall Vec34Dtor(int* v)
+extern "C" void __fastcall Vec34Dtor(int* v) throw(...)
 {
     E34* p = (E34*)v[0];
     E34* e = (E34*)v[1];
@@ -1091,7 +1091,7 @@ extern "C" void __fastcall Vec34Dtor(int* v)
 }
 
 // @ 0x0080b930
-extern "C" void __fastcall Vec42CDtor(int* v)
+extern "C" void __fastcall Vec42CDtor(int* v) throw(...)
 {
     E42C* p = (E42C*)v[0];
     E42C* e = (E42C*)v[1];

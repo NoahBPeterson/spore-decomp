@@ -279,7 +279,7 @@ struct JobStopwatch {
 };
 
 void SetAsyncResourceManagerGlobal(int); // 0x008d5d10
-extern "C" void FUN_0067e090(int);  // 0x0067e090
+void RegisterAsyncResourceManager(int);  // 0x0067e090
 void ShutdownAsyncResourceManager();     // 0x006ae940
 extern "C" void SetFlag1630180(int) throw(...);                // 0x00762f00
 void DrainFreeQueue();                   // 0x0068c460
@@ -418,26 +418,26 @@ struct SSLManager {
 struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
 }
 
-extern "C" void __cdecl FUN_0067e080(void*);
-extern "C" void __cdecl FUN_0067e060(void*);
+void __cdecl RegisterIDGen(void*);
+void __cdecl RegisterLocaleManager(void*);
 void* __cdecl CreateCommandServer();
-extern "C" void __cdecl FUN_006895c0(void*);
-extern "C" void __cdecl FUN_0067e0b0(void*);
+void __cdecl RegisterCommandServer(void*);
+void __cdecl RegisterTelemetry(void*);
 extern "C" void __cdecl FUN_006bae50() throw(...);
 void* __cdecl CreatePropertyManager();
-extern "C" void __cdecl FUN_0067e040(void*);
-extern "C" void __cdecl FUN_0094cd50(void*);
-extern "C" AppInit::SocketsGlobal* __cdecl FUN_0094cd40();
-extern "C" AppInit::SSLManager* __cdecl FUN_0094f0d0();                      // 0x0094f0d0
+void __cdecl RegisterPropertyManager(void*);
+void __cdecl SetSocketsManager(void*);
+AppInit::SocketsGlobal* __cdecl GetSocketsManager();
+AppInit::SSLManager* __cdecl GetSSLManager();                      // 0x0094f0d0
 extern "C" void __cdecl SetSaveAreaFlag(bool) throw(...);
 AppInit::cSaveArea* __cdecl GetSaveArea(uint32_t id);              // 0x006b1f90
 extern "C" void __cdecl FUN_006b2400(uint32_t id) throw(...);
 extern "C" void __cdecl SP_SaveNamedResource(cPropertyList* prefs, const wchar_t* name, AppInit::cResourceHolder* area) throw(...); // 0x006b4010
-extern "C" void __cdecl FUN_0067df10(void*);
-extern "C" void __cdecl FUN_0067e0d0(void*);
-extern "C" void __cdecl FUN_008d3120(void*);
-extern "C" void __cdecl FUN_0067ded0(void*);
-extern "C" void __cdecl FUN_0067dee0(void*);
+void __cdecl RegisterPreferences(void*);
+void __cdecl RegisterPackManager(void*);
+void __cdecl SetInputManagerGlobal(void*);
+void __cdecl RegisterInputManager(void*);
+void __cdecl RegisterCanvas(void*);
 void __cdecl SetDropTargetSlot(void* dropTarget, void* slot);
 AppInit::cGraphicsSystem* __cdecl CreateGraphicsSystem();
 extern "C" void __cdecl FUN_006bb1c0(const char* msg, int code, int a, int b) throw(...);
@@ -445,10 +445,10 @@ void __cdecl InitAudioSystemA(int);
 void __cdecl InitAudioSystemB(int);
 AppInit::cAppStateManager* __cdecl CreateAppStateManager();
 void __cdecl RegisterAppStateManager(void*);
-extern "C" AppInit::cConfigManager* __cdecl FUN_007cc390();
-extern "C" void __cdecl FUN_0067df40(void*);
+AppInit::cConfigManager* __cdecl CreateConfigManager();
+void __cdecl RegisterConfigManager(void*);
 extern "C" void __cdecl FUN_006b4730() throw(...);
-extern "C" void __cdecl FUN_0067def0(void*);
+void __cdecl RegisterAppSystemGlobal(void*);
 AppInit::SSLFileSystemGlobal gSSLFileSystem;                       // 0x0153fb2c
 
 struct PropWatcherListRef {
@@ -545,7 +545,7 @@ namespace File { bool Exists(const wchar_t* path); }
 }
 
 extern "C" void __cdecl RegisterDirectory(uint32_t id, const wchar_t* path, int flags) throw(...); // 0x00688bb0
-extern "C" bool __cdecl GetDirString(uint32_t id, WStr* out, int flags);          // 0x00688830
+bool __cdecl GetDirOverride(uint32_t id, WStr* out, int flags);          // 0x00688830
 const wchar_t* __cdecl GetPluginsDir();                                  // 0x00688cd0
 extern "C" bool __cdecl FUN_006baec0(WStr* path) throw(...);                                // 0x006baec0
 bool __cdecl RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out); // 0x006ab840
@@ -628,30 +628,30 @@ struct SYSTEM_INFO_ {
     uint16_t wProcessorRevision;
 };
 
-extern "C" void  FUN_006926e0(void* teb);                 // 0x006926e0
-extern "C" void  FUN_0067e050(void* p);                   // 0x0067e050
-extern "C" void  FUN_0067df20(CommandLine* cmd);            // 0x0067df20
+void  StoreMainThreadTEB(void* teb);                 // 0x006926e0
+void  StoreAppProperties(void* p);                   // 0x0067e050
+void  StoreCommandLine(CommandLine* cmd);            // 0x0067df20
 void  LockToSingleCore();                            // 0x007e5d90
 extern "C" void  FUN_0068da90() throw(...);                        // 0x0068da90
-extern "C" void  FUN_0067e0a0(void* p);                   // 0x0067e0a0
+void  RegisterGarbageMan(void* p);                   // 0x0067e0a0
 IJobMgr* CreateJobManager();                         // 0x00690ae0
 void  JobWorkerCallback();                           // 0x007e5de0
-extern "C" void  FUN_0068f4c0(IJobMgr* p);                // 0x0068f4c0
-extern "C" void  FUN_00883870(IServer* p);            // 0x00883870
-extern "C" void  FUN_0067deb0(IServer* p);             // 0x0067deb0
+void  RegisterJobManager(IJobMgr* p);                // 0x0068f4c0
+void  SetMessageServerGlobal(IServer* p);            // 0x00883870
+void  RegisterMessageServer(IServer* p);             // 0x0067deb0
 void  SetResourceManagerGlobal(IResMgr* p);          // 0x008de1b0
-extern "C" void  FUN_0067dec0(IResMgr* p);           // 0x0067dec0
-extern "C" void  FUN_008d5d10(IAsyncResMgr* p);         // 0x008d5d10
+void  RegisterResourceManager(IResMgr* p);           // 0x0067dec0
+void  SetAsyncResMgrGlobal(IAsyncResMgr* p);         // 0x008d5d10
 void  RegisterAsyncResMgrGlobal(IAsyncResMgr* p);    // 0x0067e090
 extern "C" IPlainRes* CreateResDerived() throw(...);             // 0x007f18e0
 void  InitPreAppSubsystems();                        // 0x00761190
 extern "C" void  FUN_006adc90(IResMgr* p) throw(...);                // 0x006adc90
 extern "C" IRefObj* CreateApp() throw(...);                                // 0x007d8dc0
 void  RegisterApp(IRefObj* p);                       // 0x0067df00
-extern "C" IRefObj* FUN_0067fb50();                       // 0x0067fb50
-extern "C" void  FUN_0067e030(IRefObj* p);              // 0x0067e030
+IRefObj* CreateCheatManager();                       // 0x0067fb50
+void  RegisterCheatManager(IRefObj* p);              // 0x0067e030
 bool  PluginEnumCallback();                          // 0x007e6100
-extern "C" void  FUN_00936410(IPluginLibs* p);           // 0x00936410
+void  InitPluginLibraries(IPluginLibs* p);           // 0x00936410
 void  InitCodecA();                                  // 0x0084ebc0
 void  InitCodecB();                                  // 0x0084eba0
 void  InitCodecC();                                  // 0x0084dc30
@@ -1015,7 +1015,7 @@ int cAppSystem::PreShutdown()
     VC0(mApp, 0x1c);
     if (mJobManager) { VC0(mJobManager, 8); mBaseThread = 0; }
     if (mAsyncResourceManager) {
-        SetAsyncResourceManagerGlobal(0); FUN_0067e090(0); ShutdownAsyncResourceManager();
+        SetAsyncResourceManagerGlobal(0); RegisterAsyncResourceManager(0); ShutdownAsyncResourceManager();
         VC0(mAsyncResourceManager, 4); mAsyncResourceManager = 0;
     }
     if (mGarbageMan) { SetFlag1630180(0); DrainFreeQueue(); }
@@ -1132,7 +1132,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 {
     AppInit::NameMap* idgen = new("App", 0, 0, 0, 0) AppInit::NameMap();
     mIDGen = idgen;
-    FUN_0067e080(idgen);
+    RegisterIDGen(idgen);
 
     AppInit::cLocaleManager* locale = new("App", 0, 0, 0, 0) AppInit::cLocaleManager();
     SetRef(mLocaleManager, locale);
@@ -1146,11 +1146,11 @@ bool cAppSystem::Init(CommandLine* cmd)
     mLocaleManager->Init(cmd, ddfDir);
     {
         AppInit::cLocaleManager* loc = mLocaleManager;
-        FUN_0067e060(loc);
+        RegisterLocaleManager(loc);
     }
 
     mCommandServer = CreateCommandServer();
-    FUN_006895c0(mCommandServer);
+    RegisterCommandServer(mCommandServer);
     ((AppInit::cCommandServer*)mCommandServer)->Start();
 
     bool dumpTelemetry = cmd->FindSwitch(L"dumptelemetry", 0, 0, 0) != -1;
@@ -1159,7 +1159,7 @@ bool cAppSystem::Init(CommandLine* cmd)
     mTelemetry->Method1();
     {
         AppInit::cTelemetry* t = mTelemetry;
-        FUN_0067e0b0(t);
+        RegisterTelemetry(t);
         AppInit::cTelemetry* t2 = mTelemetry;
         ((cTelemetry_s007e_af20*)t2)->Configure(dumpTelemetry);
     }
@@ -1169,20 +1169,20 @@ bool cAppSystem::Init(CommandLine* cmd)
     SetRef(mPropertyManager, (AppInit::cPropertyManager*)CreatePropertyManager());
     {
         AppInit::cPropertyManager* pm = mPropertyManager;
-        FUN_0067e040(pm);
+        RegisterPropertyManager(pm);
     }
     mPropertyManager->SetFlag(mDevDirs);
     mPropertyManager->Start();
     SP::InitAppEffects();
 
-    FUN_0094cd50(new("App", 0, 0, 0, 0) AppInit::SocketsManager());
-    FUN_0094cd40()->Start();
+    SetSocketsManager(new("App", 0, 0, 0, 0) AppInit::SocketsManager());
+    GetSocketsManager()->Start();
 
     AppInit::SSLManager* ssl = new("App", 0, 0, 0, 0) AppInit::SSLManager(EA::Trace::GetDefaultAllocatorX());
     SetSSLManagerGlobal(ssl);
-    ((EA::SSL::SSLManager*)FUN_0094f0d0())->RegisterFileSystem((EA::SSL::FileSystem*)gSSLGlobal, 1);
-    ((EA::SSL::SSLManager*)FUN_0094f0d0())->Init();
-    ((EA::SSL::SSLManager*)FUN_0094f0d0())->AddCAFile((char const*)(gSSLFileSystem.GetCAFileName()));
+    ((EA::SSL::SSLManager*)GetSSLManager())->RegisterFileSystem((EA::SSL::FileSystem*)gSSLGlobal, 1);
+    ((EA::SSL::SSLManager*)GetSSLManager())->Init();
+    ((EA::SSL::SSLManager*)GetSSLManager())->AddCAFile((char const*)(gSSLFileSystem.GetCAFileName()));
 
     SetSaveAreaFlag(mDevDirs == false);
     SP_CreateDefaultSaveAreas();
@@ -1249,19 +1249,19 @@ bool cAppSystem::Init(CommandLine* cmd)
     }
     {
         cPropertyList* prefs2 = mPreferences;
-        FUN_0067df10(prefs2);
+        RegisterPreferences(prefs2);
     }
 
     AppInit::cPackManager* packs = new("App", 0, 0, 0, 0) AppInit::cPackManager();
     mPackManager = packs;
     ((cPackManager*)packs)->Init();
-    FUN_0067e0d0(mPackManager);
+    RegisterPackManager(mPackManager);
 
     AppInit::InputMan* input = new("App", 0, 0, 0, 0) AppInit::InputMan();
     mInputManager = input;
     input->AddRef();
-    FUN_008d3120(mInputManager);
-    FUN_0067ded0(mInputManager);
+    SetInputManagerGlobal(mInputManager);
+    RegisterInputManager(mInputManager);
 
     AppInit::AppCanvas* canvas = new("App", 0, 0, 0, 0) AppInit::AppCanvas();
     mCanvas = (Canvas*)canvas;
@@ -1274,7 +1274,7 @@ bool cAppSystem::Init(CommandLine* cmd)
         flags |= 0x80;
     ((AppInit::AppCanvas*)mCanvas)->SetFlags(flags);
     ((AppInit::AppCanvas*)mCanvas)->SetX(0xe);
-    FUN_0067dee0(mCanvas);
+    RegisterCanvas(mCanvas);
     SetDropTargetSlot(((AppInit::AppCanvas*)mCanvas)->GetDropTarget(), &mpDropTarget);
 
     SetRef(mGraphicsSystem, CreateGraphicsSystem());
@@ -1294,9 +1294,9 @@ bool cAppSystem::Init(CommandLine* cmd)
         RegisterAppStateManager(mAppStateManager);
     }
 
-    SetRef(mConfigManager, FUN_007cc390());
+    SetRef(mConfigManager, CreateConfigManager());
     mConfigManager->Setup(cmd, needDefaults);
-    FUN_0067df40(mConfigManager);
+    RegisterConfigManager(mConfigManager);
     mConfigManager->SetCurrent(0x9a06678c, 0);
 
     if (cmd->FindSwitch(L"vSync", 0, 0, 0) != -1)
@@ -1304,7 +1304,7 @@ bool cAppSystem::Init(CommandLine* cmd)
     if (cmd->FindSwitch(L"noVSync", 0, 0, 0) != -1)
         gAppProperties->SetBoolProperty(0xd77e97, false);
     FUN_006b4730();
-    FUN_0067def0(this);
+    RegisterAppSystemGlobal(this);
     return true;
 }
 
@@ -1621,7 +1621,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     }
 
     WStr tempDir;
-    GetDirString(0xa02151, &tempDir, 0);
+    GetDirOverride(0xa02151, &tempDir, 0);
     tempDir.appendRaw(L"Temp/");
     RegisterDirectory(0x60ba02f, tempDir.mpBegin, 0);
     EnsureDirectoryExists(tempDir.mpBegin);
@@ -1632,7 +1632,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
 bool cAppSystem::LoadPlugins()
 {
     WStr dir;
-    if (!GetDirString(0x39b84d3, &dir, 0)) dir.assignC(GetPluginsDir());
+    if (!GetDirOverride(0x39b84d3, &dir, 0)) dir.assignC(GetPluginsDir());
     const wchar_t* name = EntryFindFirst(dir.mpBegin, gDllMask, 0, 0);
     if (name) {
         do {
@@ -1690,17 +1690,17 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
 bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 {
     void* teb = (void*)__readfsdword(0x18);
-    FUN_006926e0(teb);
+    StoreMainThreadTEB(teb);
     void* appProps = &gAppPropertiesSlot;
-    FUN_0067e050(appProps);
-    FUN_0067df20(cmd);
+    StoreAppProperties(appProps);
+    StoreCommandLine(cmd);
     if (cmd->FindSwitch(L"noMP", 0, 0, 0) != -1)
         LockToSingleCore();
     FUN_0068da90();
     NoOp();
     void* garbageMan = FreeQueueCreate();
     mGarbageMan = garbageMan;
-    FUN_0067e0a0(garbageMan);
+    RegisterGarbageMan(garbageMan);
     SetFlag1630180(1);
     EA::CallbackSystem::Init();
     IJobMgr* jobManager = CreateJobManager();
@@ -1740,22 +1740,22 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     if (noBackground) flags |= 4;
     void* baseThread = mJobManager->CreateThread(flags, 0, -1);
     mBaseThread = baseThread;
-    FUN_0068f4c0(mJobManager);
+    RegisterJobManager(mJobManager);
 
     mMessageServer = (IServer*)new ("App", 0, 0, 0, 0) Server();
     mMessageServer->AddRef();
     mMessageServer->Configure(4, 0);
-    FUN_00883870(mMessageServer);
-    FUN_0067deb0(mMessageServer);
+    SetMessageServerGlobal(mMessageServer);
+    RegisterMessageServer(mMessageServer);
 
     mResourceManager = (IResMgr*)new ("App", 0, 0, 0, 0) ResourceManager(0);
     mResourceManager->AddRef();
     SetResourceManagerGlobal(mResourceManager);
-    FUN_0067dec0(mResourceManager);
+    RegisterResourceManager(mResourceManager);
 
     mAsyncResourceManager = (IAsyncResMgr*)new ("App", 0, 0, 0, 0) AsyncResourceManager();
     mAsyncResourceManager->AddRef();
-    FUN_008d5d10(mAsyncResourceManager);
+    SetAsyncResMgrGlobal(mAsyncResourceManager);
     RegisterAsyncResMgrGlobal(mAsyncResourceManager);
 
     IPlainRes* res = CreateResDerived();
@@ -1789,10 +1789,10 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     IRefObj* appp = mApp;
     RegisterApp(appp);
     SetupDirectories(cmd);
-    AssignRef(mCheatManager, FUN_0067fb50());
+    AssignRef(mCheatManager, CreateCheatManager());
     mCheatManager->vc();
     IRefObj* cmp = mCheatManager;
-    FUN_0067e030(cmp);
+    RegisterCheatManager(cmp);
     NoOp();
     FUN_007c79e0();
     FUN_007e7b50();
@@ -1804,7 +1804,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 
     IPluginLibs* libs = (IPluginLibs*)&mPluginLibraries;
     if (libs->Enumerate(PluginEnumCallback, 0))
-        FUN_00936410(libs);
+        InitPluginLibraries(libs);
     InitCodecA();
     InitCodecB();
     InitCodecC();
@@ -1827,7 +1827,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
         Thunk_687590(mResourceManager, dir, -1000);
     WStr locale;
     WStr unusedTemp;   // constructed in the original but never used
-    bool ok = GetDirString(0x3d1fee6, &locale, 0);
+    bool ok = GetDirOverride(0x3d1fee6, &locale, 0);
     if (ok)
         SetupResources(SP::GetDataDir(), locale.c_str(), ddf.empty() ? 0 : ddf.c_str(), 0);
     else

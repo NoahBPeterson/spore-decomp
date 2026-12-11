@@ -4,13 +4,13 @@
 
 #include "game/types.h"
 struct S_00a47f30;
-extern "C" bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
-extern "C" bool FUN_00a47f70(S_00a47f70*, void*);  // 0x00a47f70
+extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
 struct S_00a47f10;
-extern "C" bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 struct Atom;
@@ -87,7 +87,7 @@ t_symbol* gensym(t_symbol* out, const char* s);                                /
 t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2);                     // 0x00a48ea0
 bool      class_addcreator(void* newmethod, t_symbol name, int a3, int a4);    // 0x00a48e00
-extern "C" bool      FUN_00a47f50(t_class* c, void* fn);                               // 0x00a47f50
+extern "C" bool      FUN_00a47f50(t_class* c, void* fn) throw(...);                               // 0x00a47f50
 extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
 void*     outlet_new(void* owner, t_symbol name);                              // 0x00a49d30
 extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
@@ -248,9 +248,9 @@ struct TX : t_iemgui {            // 0x48 (slider)
     float mMax;                   // +0x44
 };
 
-extern "C" void FUN_00a61230();           // 0x00a61230
+extern "C" void FUN_00a61230() throw(...);           // 0x00a61230
 void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv);
-extern "C" void slider_float(TX* x);
+extern "C" void slider_float(TX* x) throw(...);
 void slider_setfloat(TX* x, float v);
 
 // @ 0x00a60ef0
@@ -315,7 +315,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
 }
 
 // @ 0x00a61180
-extern "C" void slider_float(TX* x)
+extern "C" void slider_float(TX* x) throw(...)
 {
     float f = x->mValue;
     t_outlet* o = x->mpOutlet;

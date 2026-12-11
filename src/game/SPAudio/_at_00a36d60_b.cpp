@@ -9,7 +9,7 @@ struct AudioSystem;    // EA::Audio::System (vtable)
 struct EapdSystem;     // EA::Audio::Eapd::ISystem
 struct SASystem;       // SP::Audio::cSystem
 
-extern "C" AudioSystem* GetSystemAT();                 // 0x00a206f0
+extern "C" AudioSystem* GetSystemAT() throw(...);                 // 0x00a206f0
 
 struct ResponseCurve {
     u8   mData[0x364];
@@ -75,7 +75,7 @@ void PRespX::SetPrimitive(IPrimitive* p)
 
 void SetSoundGain(void* handle, float gain);
 
-extern "C" void PauseSound(void* a, int b)
+extern "C" void PauseSound(void* a, int b) throw(...)
 {
     AudioSystem* s = GetSystemAT();
     if (!s)

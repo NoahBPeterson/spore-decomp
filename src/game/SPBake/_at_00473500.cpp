@@ -1,5 +1,5 @@
 // Functions near 0x00473500 whose own source file is not known yet.
-extern "C" void __cdecl UninitCopy12_00475ef0(...);
+extern "C" void __cdecl UninitCopy12_00475ef0(...) throw(...);
 struct C_00475fa0 { int FUN_00475fa0(unsigned int, unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_00f47380(...);
 struct S3 { int m0; int m1; int m2; };

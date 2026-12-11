@@ -185,8 +185,8 @@ struct FormOps {
 };
 
 extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
-extern "C" IResourceProvider* FUN_008fe480(void);                                                     // 0x008fe480
-extern "C" void               FUN_00997720(void);                                                // 0x00997720
+extern "C" IResourceProvider* FUN_008fe480(void) throw(...);                                                     // 0x008fe480
+extern "C" void               FUN_00997720(void) throw(...);                                                // 0x00997720
 extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
 

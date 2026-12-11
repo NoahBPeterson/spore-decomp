@@ -39,9 +39,9 @@ typedef cCityMusicNoteEditor::Msg Msg;
 void*  __cdecl operator new(unsigned int size);
 void*  __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // tagged operator new
 void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
-extern "C" void __cdecl FUN_01022c60(RefElem* first, RefElem* last, RefElem* dst);  // 0x01022c60
-extern "C" void __cdecl FUN_005c1dc0(RefElem* first, RefElem* last, RefElem* dst);           // 0x005c1dc0
-extern "C" void __cdecl FUN_00657f20(RefElem* first, RefElem* last, const RefElem& value);            // 0x00657f20
+extern "C" void __cdecl FUN_01022c60(RefElem* first, RefElem* last, RefElem* dst) throw(...);  // 0x01022c60
+extern "C" void __cdecl FUN_005c1dc0(RefElem* first, RefElem* last, RefElem* dst) throw(...);           // 0x005c1dc0
+extern "C" void __cdecl FUN_00657f20(RefElem* first, RefElem* last, const RefElem& value) throw(...);            // 0x00657f20
 extern "C" void __cdecl uninitialized_fill_n_ref(RefElem* first, u32 n, const RefElem& value) throw(...);    // 0x005769d0
 struct cWindowManager;
 cWindowManager* __cdecl WindowManager();                          // 0x0067caa0

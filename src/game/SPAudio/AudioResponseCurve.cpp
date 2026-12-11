@@ -11,7 +11,7 @@
 #include "EA/Audio/Sound.h"
 #include "EA/Allocator/GlobalOperators.h"
 struct E20;
-extern "C" void FUN_00f96e70(E20*, E20*, E20 const*);  // 0x00f96e70
+extern "C" void FUN_00f96e70(E20*, E20*, E20 const*) throw(...);  // 0x00f96e70
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;

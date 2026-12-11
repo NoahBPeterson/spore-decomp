@@ -31,7 +31,7 @@ char gLanePayloadVarList[0xb8];
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
-extern "C" void* FUN_00ac86d0(VObj*);  // 0x00ac86d0
+extern "C" void* FUN_00ac86d0(VObj*) throw(...);  // 0x00ac86d0
 struct cGameObject;
 struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
     cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
@@ -718,7 +718,7 @@ extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" void AssignVariantString8(char* pBuffer, void* pData);                  // 0x00694c10
+extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);                  // 0x00694c10
 }
 namespace Simulator {
 }

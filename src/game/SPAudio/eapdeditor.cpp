@@ -288,14 +288,14 @@ void binbuf_free(t_binbuf* b);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void FUN_00a4a470(t_glist* x);
+extern "C" void FUN_00a4a470(t_glist* x) throw(...);
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void FUN_00a4a480(t_glist* x);
+extern "C" void FUN_00a4a480(t_glist* x) throw(...);
 }
 }
 }
@@ -365,7 +365,7 @@ int canvas_getindex(t_glist* x, t_gobj* y);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void linetraverser_start(t_linetraverser* t, t_glist* x);
+extern "C" void linetraverser_start(t_linetraverser* t, t_glist* x) throw(...);
 }
 }
 }

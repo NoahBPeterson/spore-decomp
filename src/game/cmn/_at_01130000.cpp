@@ -17,7 +17,7 @@ extern "C" char g_16e8114[];
 #include "rw/audio/core/System.h"
 void FUN_01133450();  // 0x01133450
 void F_0113fc50(void*);  // 0x0113fc50
-extern "C" void F_0113fec0(int);  // 0x0113fec0
+extern "C" void F_0113fec0(int) throw(...);  // 0x0113fec0
 int F_0113f1c0(int);  // 0x0113f1c0
 
 // Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
@@ -37,7 +37,7 @@ extern int     g_key;                     // 0x015ba628  resource key compared b
 static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
-extern "C" int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
+extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
 extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
@@ -45,10 +45,10 @@ extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
-extern "C" int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
+extern "C" int   __cdecl FUN_011411d0(void*, void*) throw(...);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0x01132300
-extern "C" int   __cdecl FUN_01141150(int);                // 0x01141150
+extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
 extern "C" void  __cdecl F_01140890(int);                // 0x01140890
@@ -63,7 +63,7 @@ void SndStream_parseChunk();                                            // 0x011
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
 extern void  __cdecl FUN_01133460(void);               // 0x01133460
-extern "C" void  __cdecl SndStream_destroy(int);            // 0x01132a10
+extern "C" void  __cdecl SndStream_destroy(int) throw(...);            // 0x01132a10
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SNDSTREAMSTATE;
@@ -83,7 +83,7 @@ extern int     g_key;                     // 0x015ba628  resource key compared b
 // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
-extern "C" int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
+extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
 extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
@@ -91,10 +91,10 @@ extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
-extern "C" int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
+extern "C" int   __cdecl FUN_011411d0(void*, void*) throw(...);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0x01132300
-extern "C" int   __cdecl FUN_01141150(int);                // 0x01141150
+extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
 extern "C" void  __cdecl F_01140890(int);                // 0x01140890
@@ -109,7 +109,7 @@ void SndStream_parseChunk();                                            // 0x011
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
 extern void  __cdecl FUN_01133460(void);               // 0x01133460
-extern "C" void  __cdecl SndStream_destroy(int);            // 0x01132a10
+extern "C" void  __cdecl SndStream_destroy(int) throw(...);            // 0x01132a10
 class RwStream
 {
 public:
@@ -234,7 +234,7 @@ int   __cdecl SNDVOICEI_alloc(int a, int b, int* out, int c, int d); // 0x1140cb
 int   __cdecl Sub_1140b70(int a, int b, int c, int d, void* e);      // 0x1140b70
 void  __cdecl SNDVOICEI_free(int a);                   // 0x1141020
 void  __cdecl Sub_11433b0(int a);                      // 0x11433b0
-extern "C" int   __cdecl FUN_01141150(int a);                      // 0x1141150
+extern "C" int   __cdecl FUN_01141150(int a) throw(...);                      // 0x1141150
 int   __cdecl Sub_1156660(int a, int* out);            // 0x1156660
 extern "C" void  __cdecl F_01140890(int a) throw(...);                      // 0x1140890
 struct PktCursor {
@@ -256,9 +256,9 @@ struct PktCursor2 {
 // ---- items of slice s0113ec90 end
 
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl F_0113fec0(int);                          // 0x113fec0 (slice 16)
-extern "C" void  __cdecl FUN_011406d0(int);                         // 0x11406d0
-extern "C" void  __cdecl FUN_01140650(int);                         // 0x1140650
+extern "C" void  __cdecl F_0113fec0(int) throw(...);                          // 0x113fec0 (slice 16)
+extern "C" void  __cdecl FUN_011406d0(int) throw(...);                         // 0x11406d0
+extern "C" void  __cdecl FUN_01140650(int) throw(...);                         // 0x1140650
 void  __cdecl Sub_1143210(int);                         // 0x1143210
 #define D  (A32(0x16e7c78))
 #define NCH (A32(0x15bfe38))
@@ -1368,7 +1368,7 @@ int F_0113fdd0(int a, int ch, int val)
 }
 
 // @ 0x0113fec0
-extern "C" void F_0113fec0(int a)
+extern "C" void F_0113fec0(int a) throw(...)
 {
     FUN_01140650(a);
     int i = 0;

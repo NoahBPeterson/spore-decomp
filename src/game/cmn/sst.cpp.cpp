@@ -11,7 +11,7 @@ extern "C" int F_0113f750(int) throw(...);  // 0x0113f750
 int F_0113f6c0(int);  // 0x0113f6c0
 void FUN_011406e0(int);  // 0x011406e0
 int F_0113f9b0(int);  // 0x0113f9b0
-extern "C" void F_0113fec0(int);  // 0x0113fec0
+extern "C" void F_0113fec0(int) throw(...);  // 0x0113fec0
 extern "C" void SNDMEMI_alloc(void*, int) throw(...);  // 0x0113ec90
 extern "C" int F_0113f720(int) throw(...);  // 0x0113f720
 
@@ -170,11 +170,11 @@ struct SndFormatHeader {
 };
 
 extern "C" void*  F_0113f250(int handle, void* params, void* header, void* extra) throw(...);          // 0x0113f250
-extern "C" int    FUN_01141150(int h);                                                     // 0x01141150
+extern "C" int    FUN_01141150(int h) throw(...);                                                     // 0x01141150
 extern "C" int    F_011405e0(int a, void* b) throw(...);                                             // 0x011405e0
 int    SNDI_getLineIndex(unsigned a);                                                 // 0x01141270
-extern "C" int    FUN_01141230(SndLineQueue* queue, int v);                               // 0x01141230
-extern "C" int    FUN_011411a0(int* pool, int v);                                           // 0x011411a0
+extern "C" int    FUN_01141230(SndLineQueue* queue, int v) throw(...);                               // 0x01141230
+extern "C" int    FUN_011411a0(int* pool, int v) throw(...);                                           // 0x011411a0
 extern "C" int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5) throw(...);  // 0x011412b0
 int    SNDI_popLineNode(SndLineQueue* queue);                                         // 0x01141200
 void   SNDI_removeCallback(void* proc);                                               // 0x011416b0

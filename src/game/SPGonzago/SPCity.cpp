@@ -122,7 +122,7 @@ namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, 
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 unsigned int GetClassId(int, int);  // 0x00bebc90
 namespace Simulator { struct tGameDataVectorT; }
-extern "C" Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
+extern "C" Simulator::tGameDataVectorT* CreateGameDataVector() throw(...);  // 0x00cd7d10
 struct cAutoRef12;
 cAutoRef12* AssignRefPairRangeBackward(cAutoRef12*, cAutoRef12*, cAutoRef12*);  // 0x00bdaae0
 struct Owner;
@@ -1038,13 +1038,13 @@ struct cCity_s00bd_91e0 {
     }
 };
 namespace UI {
-    extern "C" void __cdecl FUN_00809db0(const ResourceKey* pTable, const ResourceKey* pMessage);   // 0x00809db0
+    extern "C" void __cdecl FUN_00809db0(const ResourceKey* pTable, const ResourceKey* pMessage) throw(...);   // 0x00809db0
 }
 cGameTimeManager*     __cdecl GameTimeManager();            // 0x00b3d380
 cPlanetModel_s00bd_91e0*         __cdecl PlanetModel();                // 0x00b3d350
 cVec<cCity_s00bd_91e0*>*         __fastcall GetCityList(int32_t nReason);   // 0x00bef6c0
 cGameModeSection*     __cdecl GetGameModeSection();         // 0x01021260
-extern "C" bool                  __cdecl TerrainFlagForType(int32_t nMode, const Vector3* pPosition);   // 0x00c9e8e0
+extern "C" bool                  __cdecl TerrainFlagForType(int32_t nMode, const Vector3* pPosition) throw(...);   // 0x00c9e8e0
 void                  __cdecl GetPropertyFloat(void* pObject, uint32_t nProperty, float* pOut); // 0x0040cf10
 extern const Vector3 kDefaultCityPosition;                  // 0x0168bd70
 extern const ResourceKey kTransitionWarningTable;           // 0x0156e29c
@@ -1075,7 +1075,7 @@ void* __cdecl SP_EffectsManager();                     // 0x0067ddd0
 struct MissionMgrStub;
 struct SimGameStub;
 SimGameStub* __cdecl SP_SpaceGameGet();               // 0x01002bd0
-extern "C" void* __cdecl GetSpaceCombatTuning();               // 0x01029940
+extern "C" void* __cdecl GetSpaceCombatTuning() throw(...);               // 0x01029940
 struct CityDataStub {
     void FUN_00ff2810(void* city, int kind);           // 0x00ff2810 ret 8
 };
@@ -1684,7 +1684,7 @@ virtual void v05c();
 };
 void  __cdecl FUN_00be2440(void* pThis, int32_t nA, int32_t nB);   // 0x00be2440
 void  __cdecl FUN_00be2070(void* pNoun, int32_t nFlags);    // 0x00be2070
-extern "C" void  __cdecl EraseRefValue(void* pContainer, void** ppOut, void* pArg);   // 0x00d5aae0
+extern "C" void  __cdecl EraseRefValue(void* pContainer, void** ppOut, void* pArg) throw(...);   // 0x00d5aae0
 void  __cdecl FUN_009360d0();                               // 0x009360d0
 void* __cdecl operator_new(uint32_t nSize, const char* pFile, int32_t a, int32_t b,
                            const char* pAlloc, int32_t nLine);      // 0x00f473a0
@@ -2163,9 +2163,9 @@ template<typename T> bool Write4(void*, void*);                       // 0x00572
 template<typename T> void ReadTextT(const string8_s0132_abc0&, void*);           // 0x00692ff0
 template<typename T> void WriteTextT(char*, void*);                   // 0x00694ee0
 template<typename T> bool ToXmlT(void*, const char*, int);            // 0x0057cde0
-extern "C" bool WriteUint8_00bb9d00(void*, void*);                                    // 0x00bb9d00
+extern "C" bool WriteUint8_00bb9d00(void*, void*) throw(...);                                    // 0x00bb9d00
 bool Read_00be0810(void*, void*);                                     // 0x00be0810
-extern "C" bool FUN_00aca730(void*, void*);                                    // 0x00aca730
+extern "C" bool FUN_00aca730(void*, void*) throw(...);                                    // 0x00aca730
 bool Valid_00b6f860();                                                // 0x00b6f860
 bool ToXml_00c6c390(void*, const char*, int);                         // 0x00c6c390
 bool Read_00bd0cb0(void*, void*);                                     // 0x00bd0cb0
@@ -2178,18 +2178,18 @@ extern AttrSlot sCityAttributes[6];
 
 // ---- items of slice s0132d6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void fn_00572810();
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
-extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
+extern "C" void FUN_00ac88f0() throw(...);
 extern "C" void fn_00aca730();
-extern "C" void FUN_00ae3310_00ae3310();
-extern "C" void ReadKey_00ae3430();
+extern "C" void FUN_00ae3310_00ae3310() throw(...);
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void fn_00ae3470();
 extern "C" void fn_00ae3490();
 extern "C" void fn_00aeacc0();
 extern "C" void fn_00b6f550();
 extern "C" void fn_00b6f860();
-extern "C" void FUN_00bab620();
+extern "C" void FUN_00bab620() throw(...);
 extern "C" void fn_00bca960();
 extern "C" void fn_00bda470();
 extern "C" void fn_00bda500();
@@ -2206,10 +2206,10 @@ extern "C" void fn_00be0ab0();
 extern "C" void fn_00be2c00();
 extern "C" void fn_00be2d80();
 extern "C" void fn_00be6180();
-extern "C" void FUN_00c6c390();
+extern "C" void FUN_00c6c390() throw(...);
 extern "C" void fn_00d011e0();
 extern "C" void fn_00f29650();
-extern "C" void FUN_00fe4be0();
+extern "C" void FUN_00fe4be0() throw(...);
 typedef void (*PropFn)();
 struct PropDesc {
     const char* mpName;
@@ -2872,7 +2872,7 @@ struct SelfB {
 };
 EffectsMgr* __cdecl EffectsManager();                    // 0x0067ddd0
 Matrix3& __cdecl Matrix3FromQuaternion(Matrix3& out, const Quaternion_s00bd_c350& q); // 0x0059c190
-extern "C" void __cdecl SP_DoCommunityReaction(void* self, float f, const Vector3& pos); // 0x00ff5270
+extern "C" void __cdecl SP_DoCommunityReaction(void* self, float f, const Vector3& pos) throw(...); // 0x00ff5270
 struct RelationshipMgr {
     float __thiscall RecordEvent(int a, int b, u32 ev, float amount); // 0x00d06240
 };
@@ -3179,10 +3179,10 @@ struct RunInfo {                    // EA::Text::Typesetter::RunInfo (0x10)
 struct RunInfoRaw { int a, b, c, d; };   // trivial-view for eastl::copy
 template <class T> struct Vec3 { T* b; T* e; T* cap; void DoInsertValue(T* pos, T* value); };
 extern void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
-extern "C" void __cdecl FUN_00c50ad0(void* first, void* last, void* dst);      // 0x00c50ad0 (copy_backward, 0x14 elems)
+extern "C" void __cdecl FUN_00c50ad0(void* first, void* last, void* dst) throw(...);      // 0x00c50ad0 (copy_backward, 0x14 elems)
 void* __cdecl FUN_00bdaa00(void* src, void* dst, void* out);        // 0x00bdaa00 (uninitialized_copy, 0x50 elems)
-extern "C" void* __cdecl FUN_00b115c0(void* src, void* dst, void* out);        // 0x00b115c0 (uninitialized_copy, 0x10 elems)
-extern "C" RunInfo* do_copy_00edba80(RunInfo* first, RunInfo* last, RunInfo* result);  // 0x00edba80 (copy_backward, RunInfo)
+extern "C" void* __cdecl FUN_00b115c0(void* src, void* dst, void* out) throw(...);        // 0x00b115c0 (uninitialized_copy, 0x10 elems)
+extern "C" RunInfo* do_copy_00edba80(RunInfo* first, RunInfo* last, RunInfo* result) throw(...);  // 0x00edba80 (copy_backward, RunInfo)
 struct CityVec50 { char pad[4]; CityBubble* e; CityBubble* cap;
     CityBubble* CopyBack(CityBubble* dst, CityBubble* src); };
 struct CityElem60 {
@@ -3246,8 +3246,8 @@ uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0
 
 // ---- items of slice s00bdee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator_new(uint32_t size);                              // 0x00f473a0
-extern "C" void* FUN_00bdaa40(void* a, void* b, void* c, void* d, void* e); // range move
-extern "C" void* FUN_00ad8220(void* a, void* b, void* c);
+extern "C" void* FUN_00bdaa40(void* a, void* b, void* c, void* d, void* e) throw(...); // range move
+extern "C" void* FUN_00ad8220(void* a, void* b, void* c) throw(...);
 void* FUN_00c8ee40(void* a, void* b, void* c);
 void* FUN_00c8eeb0(void* a, void* b, void* c);
 void* FUN_00bdc7b0(void* a, void* b, void* c, void* d, void* e);
@@ -3543,7 +3543,7 @@ struct LinkVec {
         }
     }
 };
-extern "C" int __cdecl FUN_00ac08f0(PointVec* v, const Point3* p);       // 0x00ac08f0
+extern "C" int __cdecl FUN_00ac08f0(PointVec* v, const Point3* p) throw(...);       // 0x00ac08f0
 struct MatrixOwner { char pad[0x274]; uint8_t mat[1]; };
 struct cCombatLinks {
     char pad000[0x324];
@@ -3595,7 +3595,7 @@ virtual void v6();
     virtual IStreamObj* GetStream();                          // +0x20
 };
 void* operator_new_simulator(unsigned size);                  // 0x00f473a0
-extern "C" void FUN_00ae6880(int** first, int** last, int** dst);         // 0x00ae6880
+extern "C" void FUN_00ae6880(int** first, int** last, int** dst) throw(...);         // 0x00ae6880
 struct cGameNounManager_s00bd_fd30 { void RemoveNoun(void* n); };        // 0x00b225d0
 cGameNounManager_s00bd_fd30* NounManager_s00bd_fd30();                              // 0x00b3d300
 struct AnalysisInfo { int w[8]; };                   // 0x20 bytes
@@ -3951,7 +3951,7 @@ extern "C" void  FUN_01050070();                 // 0x1050070 SP::cSPToolManager
 extern "C" void  FUN_00b25ca0();                 // 0xb25ca0  cGameNounManager::GetCivilizationList
 extern "C" void* __cdecl FUN_00b3d2c0(int, int); // 0xb3d2c0  SP::RelationshipManager
 extern "C" void  FUN_00d06240();                 // 0xd06240  cRelationshipManager::RecordEvent
-extern "C" void* __cdecl GetController_00675250(int);      // 0x675250  AchievementsController
+extern "C" void* __cdecl GetController_00675250(int) throw(...);      // 0x675250  AchievementsController
 extern "C" void  FUN_00676710();                 // 0x676710  AwardAchievement
 inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
 struct PtrRange { void** mpBegin; void** mpEnd; };
@@ -4593,7 +4593,7 @@ struct Node {
     u32   __thiscall Type();                         // 0xfc7e50
     void* __thiscall GetAllocator();                 // 0x7f54d0
 };
-extern "C" u32 __cdecl RadiusTableValue(void* alloc, u32 type);         // 0xc9e6d0
+extern "C" u32 __cdecl RadiusTableValue(void* alloc, u32 type) throw(...);         // 0xc9e6d0
 struct ModelHolder { char pad[0xc4]; Vector3 pos; Key* __thiscall GetModelTypeKey(u32 x); };  // 0xbf9770
 struct Q {
     void __thiscall A(Node* n);                      // 0xa110b0
@@ -4773,7 +4773,7 @@ struct CivStrategy {
     void __thiscall A();                             // 0xcfa120
     void __thiscall C();                             // 0xcf7520
 };
-extern "C" CivStrategy* __cdecl CivModeStrategy();           // 0xcf74c0
+extern "C" CivStrategy* __cdecl CivModeStrategy() throw(...);           // 0xcf74c0
 void* __cdecl GetActivePlanetRecord();               // 0x10212a0
 void  __cdecl PlanetHook(City* c, u32 a, void* rec); // 0xbe2440
 struct Msg {
@@ -4820,7 +4820,7 @@ struct InfoRec_s00be_6f90 {                                     // 0x20 bytes
 };
 InfoRec_s00be_6f90* __cdecl CopyInfoRecs(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);     // 0x00be0dd0
 InfoRec_s00be_6f90* __cdecl CopyInfoRecsBwd(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);  // 0x00be0ed0
-extern "C" void* __cdecl FUN_00bda890(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);        // 0x00bda890
+extern "C" void* __cdecl FUN_00bda890(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst) throw(...);        // 0x00bda890
 void  __cdecl EFree(void* p);                                                    // 0x00f47380
 extern "C" char kEastlAllocFile[];                            // 0x013ebb38 "...EASTL/allocator.h"
 struct InfoRecVec {
@@ -4921,7 +4921,7 @@ struct Avatar {
 struct cGameNounManager_s00be_9850 {
 };
 cGameNounManager_s00be_9850* GetNounManager();         // 0x00b3d300
-extern "C" cGameNounManager_s00be_9850* SpaceGameGet();           // 0x01002bd0
+extern "C" cGameNounManager_s00be_9850* SpaceGameGet() throw(...);           // 0x01002bd0
 struct cCivModeStrategy_s00be_9850 {
     void FUN00cf9040(void* a, unsigned b, unsigned c, void* d, int e, int f, int g);   // 0x00cf9040 ret 0x1c
 };
@@ -4940,7 +4940,7 @@ struct Obj {
     void* FUN00b8de30();                    // 0x00b8de30
 };
 float __cdecl GetForeignCityMood(void* pObject);  // 0x00bd9a80 (cdecl, returns float)
-extern "C" void  FUN_00c8d060(void* p);                // 0x00c8d060 (cdecl)
+extern "C" void  FUN_00c8d060(void* p) throw(...);                // 0x00c8d060 (cdecl)
 class Sim {
 public:
     char       pad0[0x98];
@@ -4981,8 +4981,8 @@ extern void* __cdecl S_b3d380();                // 0x00b3d380
 extern char DAT_01654c04;                       // 0x01654c04
 extern "C" char DAT_0168c398;                       // 0x0168c398
 int DAT_0169cbe0 = 0;                        // 0x0169cbe0
-extern "C" void Fn_00d3d420();                     // 0x00d3d420
-extern "C" void FUN_00b1e500();                     // 0x00b1e500
+extern "C" void Fn_00d3d420() throw(...);                     // 0x00d3d420
+extern "C" void FUN_00b1e500() throw(...);                     // 0x00b1e500
 struct IntTreeMap_s00be_a930 {                     // sizeof 0x1c
     char       pad0[4];                 // +0x00
     rbNodeBase mAnchor;                 // +0x04
@@ -10594,7 +10594,7 @@ void Sim::sub_be9980(int a1)
 }
 
 // @ 0x00be9b20
-extern "C" void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int a6, int a7)
+extern "C" void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int a6, int a7) throw(...)
 {
     float fv;
     int   iv;
@@ -11804,7 +11804,7 @@ static void Be4kVecPush(Be4kVec* v, void* obj)
 }
 
 // @ 0x00be45b0
-extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter)
+extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter) throw(...)
 {
   void* mgr = SP::NounManager();
   int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(

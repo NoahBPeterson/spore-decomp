@@ -178,8 +178,8 @@ float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 typedef signed   int   i32;
 void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 ret-c
 void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
-extern "C" void __cdecl ReadIntVector(void* io, void* dst);                 // 0x007d27d0 ret-c
-extern "C" void __cdecl ReadVec3Vec(void* io, void* dst);                 // 0x007ed920 ret-c
+extern "C" void __cdecl ReadIntVector(void* io, void* dst) throw(...);                 // 0x007d27d0 ret-c
+extern "C" void __cdecl ReadVec3Vec(void* io, void* dst) throw(...);                 // 0x007ed920 ret-c
 void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 ret-c
 void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
@@ -605,11 +605,11 @@ ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook t
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_IO_ReadInt32(void* stream, void* out, int, int);          // (0x93a780)
-extern "C" void* ReadString_005302b0(void* stream, void* out);                 // (0x5302b0)
+extern "C" void* ReadString_005302b0(void* stream, void* out) throw(...);                 // (0x5302b0)
 extern void FUN_00a97830();                                               // (0xa97830)
 extern void FUN_00a78e90();                                               // (0xa78e90)
 extern void FUN_006e95a0();                                               // (0x6e95a0)
-extern "C" void  FUN_00a983d0();                                              // (0xa983d0)
+extern "C" void  FUN_00a983d0() throw(...);                                              // (0xa983d0)
 extern void* FUN_00a98480(void* stream, int version);                     // (0xa98480)
 float g_fBoundsInit = 3.40282346e+38f;  // (0x1565198) bound-initialisation magnitude
 float g_fTeleportThreshold = 1225.0f;  // (0x15651a8) squared-distance teleport threshold
@@ -800,8 +800,8 @@ extern void* g_vtbl_LightEffectSub;  // 0x01458848
 extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
 extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
 extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
-extern "C" void ReadVec3Vec(void* stream, void* dst);                // 0x7ed920
-extern "C" void ReadIntVector(void* stream, void* dst);                 // 0x7d27d0
+extern "C" void ReadVec3Vec(void* stream, void* dst) throw(...);                // 0x7ed920
+extern "C" void ReadIntVector(void* stream, void* dst) throw(...);                 // 0x7d27d0
 extern void __cdecl Elem1C_Write1(void* stream, void* elem);     // 0xa79710
 extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
 int  __cdecl EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
@@ -848,9 +848,9 @@ struct LightEffectSub {
     void Read(void* stream, int n);
     void Install(char flag);
 };
-extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst);
+extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst) throw(...);
 void    Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v);
-extern "C" void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v);
+extern "C" void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v) throw(...);
 void* Elem1C_write_vector(void* stream, Elem1CVec* vec);
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec);
 extern "C" void FUN_006fd140(void*, void*, void*);                      // 0x006fd140
@@ -864,7 +864,7 @@ Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
 extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
-extern "C" void  __cdecl FUN_00a87300(void* begin, void* end);              // 0x00a87300
+extern "C" void  __cdecl FUN_00a87300(void* begin, void* end) throw(...);              // 0x00a87300
 inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
     float x, y, z;
@@ -1142,9 +1142,9 @@ struct Particle_s00a9_bf20 {
     float angle1;            // +0x58
     float angle2;            // +0x5c
 };
-extern "C" float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
+extern "C" float FUN_0053c480(const float* a, const float* b) throw(...);        // 0x0053c480 (dot product)
 float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
-extern "C" void* CopyElem38(void* self, void* a, const void* src);  // 0x007d5590 (copy matrix + update)
+extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
 void FUN_00a7ab40(int count, const float* data, float scale, void* params, void* extra);  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
     uint32_t pad0[2];
@@ -1497,8 +1497,8 @@ struct SpawnRec {
     int c14;                 // +0x14
 };
 bool FUN_00a79660(void* base, void* v);                   // cdecl
-extern "C" Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f);         // cdecl
-extern "C" Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in);                  // cdecl
+extern "C" Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f) throw(...);         // cdecl
+extern "C" Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in) throw(...);                  // cdecl
 Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in);                  // cdecl
 float FUN_00a78f80(float f);                              // cdecl
 float* QuatFromMatrix33(float* out, float* m, float z);   // 0x472b80 cdecl
@@ -2981,7 +2981,7 @@ LightEffectSub* LightEffectSub_CreateAndRead(void* stream, int n)
 }
 
 // @ 0x00a99190
-extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst)
+extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst) throw(...)
 {
     for (; first != last; ++first, ++dst) {
         if (dst) {
@@ -3025,7 +3025,7 @@ void Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v)
 }
 
 // @ 0x00a99240
-extern "C" void Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v)
+extern "C" void Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v) throw(...)
 {
     struct Sub {
         float w[4];

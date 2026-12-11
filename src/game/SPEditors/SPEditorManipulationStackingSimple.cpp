@@ -336,7 +336,7 @@ namespace EditorUtils {
 }
 bool FUN_004a0900(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, Vec3 origin, Vec3 dir, Vec3* out);   // 0x004a0900
 void* FUN_004a37f0(void* tmpVec, cSPEditorModel_s005b_ccc0* m, uint32_t id);                                   // 0x004a37f0
-extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f);   // 0x004a6d20
+extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f) throw(...);   // 0x004a6d20
 void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, Vec3 b2, int one);              // 0x0049bcc0
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
 void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)

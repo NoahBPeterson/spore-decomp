@@ -19,7 +19,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 Iter_00b11530 FUN_00b11530(Iter_00b11530 from, Iter_00b11530 to, Iter_00b11530 dest);
 
 // @ 0x00b11580
-extern "C" void FUN_00b11580(Vec4f* dst, unsigned count, Vec4f* src)
+extern "C" void FUN_00b11580(Vec4f* dst, unsigned count, Vec4f* src) throw(...)
 {
     if (count > 0) {
         Vec4f* d = dst;

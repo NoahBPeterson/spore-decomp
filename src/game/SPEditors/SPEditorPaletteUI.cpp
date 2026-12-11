@@ -658,7 +658,7 @@ class cSPPaletteUI_s005c_b060 : public IWinProc_s005c_b060, public EA::RefCountV
 // ---- items of slice s005cb060 end
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_005c9850(void* first, void* last, void* dest);
+extern "C" void* FUN_005c9850(void* first, void* last, void* dest) throw(...);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct ThCategory {                                  // SP::cSPUIFeedListCategory

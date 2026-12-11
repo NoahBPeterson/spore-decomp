@@ -24,7 +24,7 @@ struct VObj3;
 struct VSink;
 bool FUN_00c3b970(VSink*, VObj3**);  // 0x00c3b970
 struct VObj;
-extern "C" void* FUN_00c5b430(VObj*);  // 0x00c5b430
+extern "C" void* FUN_00c5b430(VObj*) throw(...);  // 0x00c5b430
 struct Owner;
 struct Src;
 void FUN_00ad48b0(Owner*, Src*);  // 0x00ad48b0
@@ -345,7 +345,7 @@ cUFOKinestheticsTuning* GetKinestheticsTuning(int a, int b);
 cMessageServer* MessageServer();
 void* GetUniverseContext();
 void* GetActivePlanet();
-extern "C" void RemoveArtifact_00c71160(int pOwner, void* pArtifact, uint16_t nCount);
+extern "C" void RemoveArtifact_00c71160(int pOwner, void* pArtifact, uint16_t nCount) throw(...);
 void GetPropertyAsKeyArray(void* pDefinition, int key, void* pOut);
 void* GetPropertyAsFloat();
 void SetPlanetHighlight(uint32_t planetId);
@@ -542,7 +542,7 @@ cNounMgr* __cdecl NounManager_s00c5_b9c0();                     // 0x00b3d300
 extern "C" cSpaceCombatTuning* __cdecl GetSpaceCombatTuning() throw(...);  // 0x01029940
 void* __cdecl FUN_00401010();                        // 0x00401010
 Vec3_s00c5_b9c0* __cdecl FUN_00c75770();                        // 0x00c75770
-extern "C" s32   __cdecl FUN_00c70420(void* p);                 // 0x00c70420
+extern "C" s32   __cdecl FUN_00c70420(void* p) throw(...);                 // 0x00c70420
 void  __cdecl WStr_Format(void* out, const u16* fmt, u32 v); // 0x0041e050
 // cRandomGlobal::RandomDouble (0x009360d0) is a thiscall member on the global at 0x01601760.
 struct cRandomGlobal_c5 { float RandomDouble(); };
@@ -785,7 +785,7 @@ uint32_t kPlaceUberTurretID = 0;                       // 0x16922ac
 namespace SP {
 }
 namespace SP {
-extern "C" void*   FUN_0107bcb0();                                   // 0x107bcb0 (global getter)
+extern "C" void*   FUN_0107bcb0() throw(...);                                   // 0x107bcb0 (global getter)
 }
 namespace SP {
 }
@@ -868,7 +868,7 @@ namespace SP {
 void* __cdecl FUN_00401010();         // 0x00401010
 }
 namespace SP {
-extern "C" void* __cdecl FUN_00ae3370(void* p);  // 0x00ae3370
+extern "C" void* __cdecl FUN_00ae3370(void* p) throw(...);  // 0x00ae3370
 }
 namespace SP {
 }
@@ -913,7 +913,7 @@ extern "C" void* __cdecl Fn_00d3d420() throw(...);         // 0x00d3d420
 namespace SP {
 }
 namespace SP {
-extern "C" void* __cdecl FUN_00b1e500();         // 0x00b1e500
+extern "C" void* __cdecl FUN_00b1e500() throw(...);         // 0x00b1e500
 }
 namespace SP {
 struct GameObject {

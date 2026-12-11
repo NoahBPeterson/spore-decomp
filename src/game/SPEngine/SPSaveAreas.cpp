@@ -401,7 +401,7 @@ struct IResManager6 {
   virtual bool RegisterDatabase(int priority, void* db, int timeout);   // 0x50
 };
 extern IRef6* LRUCacheCreate(void* db, uint32_t arg);            // 0x006b0ed0
-extern "C" DbService* FUN_006b00a0(void* db, IRef6* cache);              // 0x006b00a0
+extern "C" DbService* FUN_006b00a0(void* db, IRef6* cache) throw(...);              // 0x006b00a0
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // EA::Allocator::ZoneObject::operator_new (0x926020)
 void __cdecl operator delete(void* p);                                 // 0x00f47380
     void operator delete(void*); // 0x00f47380

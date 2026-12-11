@@ -175,7 +175,7 @@ struct EapdInstance {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*     FUN_00a67cf0();                                             // 0x00a67cf0
+extern "C" void*     FUN_00a67cf0() throw(...);                                             // 0x00a67cf0
 }
 }
 }

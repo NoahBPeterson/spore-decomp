@@ -287,8 +287,8 @@ struct MapInfo : SwarmRef {
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
     void Set(int kind, float* rect, IPxSource* src);                  // 0x00a77b70
 };
-extern "C" void  Normalize3(float* out, const float* v);                       // 0x006e6df0
-extern "C" void  MaxVector3(float* out, const float* a, const float* b);             // 0x006e6e30
+extern "C" void  Normalize3(float* out, const float* v) throw(...);                       // 0x006e6df0
+extern "C" void  MaxVector3(float* out, const float* a, const float* b) throw(...);             // 0x006e6e30
 // ---- items of slice s00a76cf0 end
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -575,7 +575,7 @@ virtual void c7();
     virtual void c8();
     virtual bool Create(IVec3Source* a, CollectionResource* r, int arg, uint32_t tag);   // +0x24
 };
-extern "C" IRefA* FUN_00a6b970();   // 0x00a6b970
+extern "C" IRefA* FUN_00a6b970() throw(...);   // 0x00a6b970
 struct Loader {
     ICreator* creator() { return (ICreator*)this; }
     bool Load(IVec3Source* a, CollectionResource** out, int arg, uint32_t tag);   // 0x00a7bba0

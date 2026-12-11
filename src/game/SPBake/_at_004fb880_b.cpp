@@ -27,7 +27,7 @@ Vector3 operator*(const Vector3& a, const Vector3& b)
 struct Axis { float x; float y; float PaddingForAlignment[1]; };
 
 float Determinant(const float* m);                  // 0x004fc680
-extern "C" void FillU32(void* out, void* a, void* b, void* c); // 0x004ab450
+extern "C" void FillU32(void* out, void* a, void* b, void* c) throw(...); // 0x004ab450
 
 float Determinant(const float* m);
 

@@ -72,7 +72,7 @@ struct WStrEmpty {
     WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
     ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
 };
-extern "C" void* __cdecl FUN_0067de50();                            // 0067de50
+extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370

@@ -167,7 +167,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ae3310_00ae3310();
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);

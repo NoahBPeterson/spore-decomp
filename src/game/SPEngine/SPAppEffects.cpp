@@ -20,7 +20,7 @@ uint32_t gGroundCoverConfigStamp = 0; // 0x01636c20
 uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
-extern "C" float* FUN_00a816d0();                                            // 0x00a816d0
+extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
 extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
 extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
 
@@ -169,7 +169,7 @@ extern "C" void InitEffectsModule6();           // 0x007edc10
 extern "C" void InitEffectsModule7();           // 0x007ee450
 extern "C" void InitEffectsModule8();           // 0x00a99150
 extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
-extern "C" void FUN_00aa7fa0(int, void (*)()); // 0x00aa7fa0
+extern "C" void FUN_00aa7fa0(int, void (*)()) throw(...); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
 // @ 0x007cdb90

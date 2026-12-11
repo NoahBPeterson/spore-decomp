@@ -11,7 +11,7 @@ struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj3;
 struct VSink;
-extern "C" bool FUN_00ba8250(VSink*, VObj3**);  // 0x00ba8250
+extern "C" bool FUN_00ba8250(VSink*, VObj3**) throw(...);  // 0x00ba8250
 void NoOp();  // 0x00c2e4e0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
@@ -56,7 +56,7 @@ void operator delete[](void*);  // 0x00f47380
 struct E8;
 extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*) throw(...);  // 0x004763a0
 struct E12;
-extern "C" E12* UninitCopy12_00475ef0(E12*, E12*, E12*);  // 0x00475ef0
+extern "C" E12* UninitCopy12_00475ef0(E12*, E12*, E12*) throw(...);  // 0x00475ef0
 void* RelocateCommit(void*, void*, void*);  // 0x00510080
 struct P8;
 P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
@@ -110,7 +110,7 @@ void UninitCopy100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_
 void CopyBackward100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* resultEnd); // 0x00511d00
 void UninitFillN100(Elem100_s0050_f8b0* first, uint32_t n, const Elem100_s0050_f8b0& value);  // 0x00511c80
 void Fill100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, const Elem100_s0050_f8b0& value);      // 0x005117d0
-extern "C" void FUN_00511790(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest);             // 0x00511790
+extern "C" void FUN_00511790(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest) throw(...);             // 0x00511790
 struct Vec100 {
     Elem100_s0050_f8b0* mpBegin;
     Elem100_s0050_f8b0* mpEnd;
@@ -830,7 +830,7 @@ template<typename T> void ReadTextMap(const string8_s0132_49a0& text, void* pDat
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" void FUN_00694bd0(char* pBuffer, void* pData);
+extern "C" void FUN_00694bd0(char* pBuffer, void* pData) throw(...);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f860() throw(...);

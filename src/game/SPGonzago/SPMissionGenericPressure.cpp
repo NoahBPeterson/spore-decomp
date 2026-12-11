@@ -350,7 +350,7 @@ public:
 };
 }
 namespace SP {
-extern "C" cScaleSource* __cdecl FUN_0107bcb0();                  // 0x0107bcb0
+extern "C" cScaleSource* __cdecl FUN_0107bcb0() throw(...);                  // 0x0107bcb0
 }
 namespace SP {
 uint32_t g_placeloyaltyBooster = 0;                 // 0x01691670 `k_placeloyaltybooster`

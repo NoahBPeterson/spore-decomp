@@ -22,7 +22,7 @@ struct cApp { char pad[0x68]; cAppSub* mpSub; };
 extern cApp* g_169e294;                               // 0x0169e294
 
 // @ 0x00d39000
-extern "C" void* FUN_00d39000()
+extern "C" void* FUN_00d39000() throw(...)
 {
     cAppSub* sub = g_169e294->mpSub;
     return sub->mpBuffer->GetBuffer();

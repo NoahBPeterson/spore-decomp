@@ -9,9 +9,9 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <intrin.h>
 #include <stdlib.h>
 struct S_00a47f10;
-extern "C" bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
@@ -203,7 +203,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool FUN_00a47f50(t_class* c, void* fn);
+extern "C" bool FUN_00a47f50(t_class* c, void* fn) throw(...);
 }
 }
 }
@@ -299,7 +299,7 @@ void stub_gfxstub(void* x);       // 0xa4c230 (installed as the gfxstub free met
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void FUN_00a4c1f0(void* x);    // 0xa4c1f0
+extern "C" void FUN_00a4c1f0(void* x) throw(...);    // 0xa4c1f0
 }
 }
 }

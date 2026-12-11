@@ -62,7 +62,7 @@ extern "C" void __cdecl FUN_013c4150();
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;   // 0x013eb1bc
 void* FUN_01021260();                                                      // 0x01021260
-extern "C" void  RemoveArtifact_00c71160(void* a, void* b, void* c);                           // 0x00c71160
+void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
 extern "C" void* GetSpaceCombatTuning() throw(...);                                              // 0x01029940
 struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x0102a7f0
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
@@ -364,7 +364,7 @@ void cPlanetaryArtifact::FUN_00c74c20(float dmg, int a, int b, int c, int d)
         if (m150 == 4) {
             void* p = FUN_01021260();
             if (p != 0)
-                RemoveArtifact_00c71160(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
+                RemoveArtifact(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
             ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)(this - 0x508));
         }
     }

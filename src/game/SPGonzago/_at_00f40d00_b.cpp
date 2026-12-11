@@ -5,7 +5,7 @@ struct SortedIntMap { void* FUN_00c797b0(void* pos, const void* value); };   // 
 
 bool  __fastcall FUN_00f40ed0(int, int, int, int, int, int);  // thiscall(this, a0..a3)
 void  __fastcall FUN_00f41890(int, int, int*);
-extern "C" unsigned* __cdecl LowerBoundId(unsigned* first, unsigned* last, const unsigned* key, unsigned char flag);   // 0x00d01260
+extern "C" unsigned* __cdecl LowerBoundId(unsigned* first, unsigned* last, const unsigned* key, unsigned char flag) throw(...);   // 0x00d01260
 
 static inline void  vc0(void* o, int off) { ((void(__cdecl*)(void*))((void**)*(void***)o)[off/4])(o); }
 static inline void* vcp0(void* o, int off) { return ((void*(__cdecl*)(void*))((void**)*(void***)o)[off/4])(o); }

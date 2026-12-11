@@ -49,11 +49,11 @@ t_symbol gEmptySymbol;            // 0x0167589c
 
 t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
                     int size, int a5, int a6, int a7);                // 0x00a48ea0
-extern "C" byte      FUN_00a47f10(t_class* c, void* fn);                        // 0x00a47f10
-extern "C" byte      FUN_00a47f30(t_class* c, void* fn);                     // 0x00a47f30
-extern "C" byte      FUN_00a47f50(t_class* c, void* fn);                      // 0x00a47f50
-extern "C" byte      FUN_00a47f70(t_class* c, void* fn);                        // 0x00a47f70
-extern "C" byte      FUN_00a47f90(t_class* c, void* fn);                    // 0x00a47f90
+extern "C" byte      FUN_00a47f10(t_class* c, void* fn) throw(...);                        // 0x00a47f10
+extern "C" byte      FUN_00a47f30(t_class* c, void* fn) throw(...);                     // 0x00a47f30
+extern "C" byte      FUN_00a47f50(t_class* c, void* fn) throw(...);                      // 0x00a47f50
+extern "C" byte      FUN_00a47f70(t_class* c, void* fn) throw(...);                        // 0x00a47f70
+extern "C" byte      FUN_00a47f90(t_class* c, void* fn) throw(...);                    // 0x00a47f90
 bool      class_sethelpsymbol(t_class* c, t_symbol name);             // 0x00a47fc0
 extern "C" void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2) throw(...);  // 0x00a49740
 extern "C" t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s) throw(...);      // 0x00a4e0b0

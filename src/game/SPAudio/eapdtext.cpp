@@ -7,10 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-extern "C" void FUN_00a4a470();  // 0x00a4a470
-extern "C" void FUN_00a4a480();  // 0x00a4a480
+extern "C" void FUN_00a4a470() throw(...);  // 0x00a4a470
+extern "C" void FUN_00a4a480() throw(...);  // 0x00a4a480
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
@@ -237,14 +237,14 @@ extern "C" int      gOutletCount;  // 0x0167545c
 
 static t_symbol gGensymScratch;
 
-extern "C" t_text*   pd_checkobject_00a4a1c0(void* x);                                           // 0x00a4a1c0
-extern "C" void      pd_bind(t_gobj* x, t_symbol s);                                    // 0x00a67620
-extern "C" void      sys_vgui_00a671b0(t_gobj* x, t_symbol s);                                  // 0x00a671b0
+extern "C" t_text*   pd_checkobject_00a4a1c0(void* x) throw(...);                                           // 0x00a4a1c0
+extern "C" void      pd_bind(t_gobj* x, t_symbol s) throw(...);                                    // 0x00a67620
+extern "C" void      sys_vgui_00a671b0(t_gobj* x, t_symbol s) throw(...);                                  // 0x00a671b0
 void      pd_vmess(void* target, t_symbol s, const char* fmt, ...);          // 0x00a487f0
 void      pd_typedmess(t_text* x, t_symbol s, int argc, t_atom* argv);       // 0x00a48100
 void*     zgetfn(t_gobj* x, t_symbol s);                                     // 0x00a488d0
 void*     class_getmethod(t_class** x, t_symbol s);                          // 0x00a48890
-extern "C" void      pd_send_symbol(t_symbol dest, t_symbol s);                         // 0x00a67250
+extern "C" void      pd_send_symbol(t_symbol dest, t_symbol s) throw(...);                         // 0x00a67250
 t_symbol* gensym(t_symbol* out, const char* name);                           // 0x00a675f0
 
 t_binbuf* binbuf_new();                                                      // 0x00a46c20
@@ -258,17 +258,17 @@ void      binbuf_eval(t_binbuf* b, void* target, int argc, t_atom* argv);    // 
 int       binbuf_getnatom(t_binbuf* b);                                      // 0x011838a0
 t_atom*   binbuf_getvec(t_binbuf* b);                                        // 0x011922c0
 
-extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a);                          // 0x00a46790
+extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a) throw(...);                          // 0x00a46790
 float     atom_getfloatarg(int which, int argc, t_atom* argv);               // 0x00a468f0
-extern "C" int       atom_getint_at(int which, int argc, t_atom* argv);                 // 0x00a46920
-extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int which, int argc, t_atom* argv); // 0x00a46950
+extern "C" int       atom_getint_at(int which, int argc, t_atom* argv) throw(...);                 // 0x00a46920
+extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int which, int argc, t_atom* argv) throw(...); // 0x00a46950
 
 void      outlet_symbol(t_outlet* o, t_symbol s);                            // 0x00a49df0
 t_outlet* outlet_new(t_text* owner, t_symbol s);                             // 0x00a49d30
 void      outlet_free(t_outlet* o);                                          // 0x00a49f20
-extern "C" t_inlet*  inlet_new(t_text* owner, t_gobj* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
+extern "C" t_inlet*  inlet_new(t_text* owner, t_gobj* dest, t_symbol s1, t_symbol s2) throw(...);  // 0x00a49740
 void      inlet_free(t_inlet* i);                                            // 0x00a49f20
-extern "C" int       obj_noutlets(t_text* x);                                           // 0x00a4a0b0
+extern "C" int       obj_noutlets(t_text* x) throw(...);                                           // 0x00a4a0b0
 
 void      glist_add(t_glist* gl, t_gobj* obj);                               // 0x00a4d340
 void      glist_delete(t_glist* gl, t_gobj* obj);                            // 0x00a4d450
@@ -277,11 +277,11 @@ void      glist_retext(t_glist* gl, t_text* obj);                            // 
 void      glist_noselect(t_glist* gl);                                       // 0x00a4d1d0
 void      glist_select(t_glist* gl, t_gobj* obj);                            // 0x00a4c740
 int       glist_isvisible(t_glist* gl);                                      // 0x00a4ab40
-extern "C" t_rtext*  glist_findrtext_00a4efb0(t_glist* gl, t_text* obj);                         // 0x00a4efb0
-extern "C" int       canvas_gettext(t_glist* gl);                                        // 0x00a4ab90
+extern "C" t_rtext*  glist_findrtext_00a4efb0(t_glist* gl, t_text* obj) throw(...);                         // 0x00a4efb0
+extern "C" int       canvas_gettext(t_glist* gl) throw(...);                                        // 0x00a4ab90
 void      glist_grab(t_glist* gl, t_gobj* obj, void* motionfn, void* keyfn, int x, int y); // 0x00a4dfb0
-extern "C" void      FUN_00a4c6d0(t_gobj* obj, t_glist* gl, int vis);                       // 0x00a4d3e0
-extern "C" void      FUN_00a4c690(t_gobj* obj, t_glist* gl, int flag);                 // 0x00a4c690
+extern "C" void      FUN_00a4c6d0(t_gobj* obj, t_glist* gl, int vis) throw(...);                       // 0x00a4d3e0
+extern "C" void      FUN_00a4c690(t_gobj* obj, t_glist* gl, int flag) throw(...);                 // 0x00a4c690
 
 void      canvas_startmotion(t_glist* gl);                                   // 0x00a4d230
 void      canvas_resortinlets(t_glist* gl);                                  // 0x00a4d4d0
@@ -290,9 +290,9 @@ void      canvas_fixlinesfor(t_glist* gl, t_text* x);                        // 
 void      canvas_deletelinesforio(t_glist* gl, t_text* x, t_inlet* in, t_outlet* out); // 0x00a4b2f0
 void      canvas_restoreconnections(t_glist* gl);                            // 0x00a4e320
 void      canvas_updatewindowlist();                                         // 0x00a4c140
-extern "C" int       canvas_isopen(t_glist* gl);                                 // 0x00a4ad50
+extern "C" int       canvas_isopen(t_glist* gl) throw(...);                                 // 0x00a4ad50
 int       canvas_istable(t_glist* gl);                                       // 0x00a4ad60
-extern "C" t_symret  canvas_realizedollar(t_glist* gl, t_symbol s);                     // 0x00a4a550
+extern "C" t_symret  canvas_realizedollar(t_glist* gl, t_symbol s) throw(...);                     // 0x00a4a550
 
 void      rtext_displace(t_rtext* x, int dx, int dy);
 int       rtext_height(t_rtext* x);                                          // 0x00a4f010
@@ -315,16 +315,16 @@ void      sys_unqueuegui(void* x);
 void      gfxstub_new(void* key, void* arg, const char* s);                  // 0x00a4c470
 void      gfxstub_deleteforkey(void* key);                                   // 0x00a4c170
 
-extern "C" void      clock_free(void* c);                                               // 0x00a49260
+extern "C" void      clock_free(void* c) throw(...);                                               // 0x00a49260
 
 bool      g_canvas_setup();
 bool      g_guiconnect_setup();
-extern "C" bool      g_io_setup();                                                      // 0x00a618a0
+extern "C" bool      g_io_setup() throw(...);                                                      // 0x00a618a0
 bool      g_text_setup();                                                    // 0x00a516e0
 bool      g_function_setup();
 bool      g_bng_setup();
-extern "C" bool      g_toggle_setup();
-extern "C" bool      g_hslider_setup();
+extern "C" bool      g_toggle_setup() throw(...);
+extern "C" bool      g_hslider_setup() throw(...);
 
 void      gatom_bang(t_gatom* x);
 void      gatom_key(t_gatom* x, float key);

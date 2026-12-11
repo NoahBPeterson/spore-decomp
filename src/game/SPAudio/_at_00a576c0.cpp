@@ -168,7 +168,7 @@ CollObject* CollReadNew(unsigned a, unsigned b);
 CollObject* CollWriteNew(unsigned a, unsigned b);
 
 // @ 0x00a57730
-extern "C" void CollSetKey(CollObject* x, unsigned a, unsigned b)
+extern "C" void CollSetKey(CollObject* x, unsigned a, unsigned b) throw(...)
 {
     x->mKeyA = a;
     x->mKeyB = b;

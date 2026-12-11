@@ -10,8 +10,8 @@ extern "C" char g_1416460[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
-extern "C" void RefCountAdd(void*);  // 0x007fd140
-extern "C" void RefCountRelease(void*);  // 0x007fcff0
+extern "C" void RefCountAdd(void*) throw(...);  // 0x007fd140
+extern "C" void RefCountRelease(void*) throw(...);  // 0x007fcff0
 struct Pair8;
 struct Pair8Vector {  // defined in Spui/SPUIBehavior.cpp
     Pair8* Insert(Pair8*, Pair8*);  // 0x007fcca0
@@ -42,7 +42,7 @@ inline void VCallV(void* o, int off) {
 void* f_5701b0(void* a, void* b, void* c, unsigned d); // hash find
 void  f_50e200(void* p);                              // hash free node
 void  f_56f3e0(void* a, void* b);                     // hash lookup
-extern "C" void* FUN_008ac360(int n, void* p);                       // allocate raw
+extern "C" void* FUN_008ac360(int n, void* p) throw(...);                       // allocate raw
 struct FlagObj {
     char pad0[0x10];
     unsigned mFlags;        // +0x10
@@ -275,7 +275,7 @@ void* Vec8::Emplace(void* pos, void* value)
 }
 
 // @ 0x007fcff0
-extern "C" void RefCountRelease(void* p)
+extern "C" void RefCountRelease(void* p) throw(...)
 {
     if (p == 0)
         return;
@@ -304,7 +304,7 @@ void** __thiscall VecMap8::FindInsert(void** out, unsigned* key)
 }
 
 // @ 0x007fd140
-extern "C" void RefCountAdd(void* p)
+extern "C" void RefCountAdd(void* p) throw(...)
 {
     if (p == 0)
         return;

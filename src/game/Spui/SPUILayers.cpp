@@ -78,14 +78,14 @@ void __fastcall TransformInit(cSPTransform* state);                           //
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
 void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
-extern "C" void __cdecl FUN_0082e4b0(SP::cRenderStats* stats);                    // 0x0082e4b0
-extern "C" SP::cRenderStats* __cdecl FUN_0082e4a0();                          // 0x0082e4a0
+extern "C" void __cdecl FUN_0082e4b0(SP::cRenderStats* stats) throw(...);                    // 0x0082e4b0
+extern "C" SP::cRenderStats* __cdecl FUN_0082e4a0() throw(...);                          // 0x0082e4a0
 uint8_t __cdecl IsWindowVisibleInTree(void* win);                           // 0x008050b0
 bool __cdecl IsLayerUsed(unsigned layer);                                   // 0x0082e700
 
 typedef uint8_t (__cdecl *WindowTreeVisitor)(void* win, uint8_t* ctx);
 uint8_t __cdecl sApplyLayerShift(void* win, uint8_t* ctx);                  // 0x0080d670
-extern "C" uint8_t __cdecl FUN_0080d6d0(void* win, uint8_t* ctx);               // 0x0080d6d0
+extern "C" uint8_t __cdecl FUN_0080d6d0(void* win, uint8_t* ctx) throw(...);               // 0x0080d6d0
 extern "C" void __cdecl VisitWindowTreeDepthFirst(void* win, WindowTreeVisitor fn, void* ctx) throw(...);   // 0x00807d30
 
 struct IRefObject {
@@ -157,7 +157,7 @@ struct ILightingWorldObj : IRefObject {
     virtual void v27();
     virtual SP::cILayer* AsLayer();                                    // slot 40 (+0xa0)
 };
-extern "C" ILightingWorldObj* __cdecl FUN_006eea10();                 // 0x006eea10
+extern "C" ILightingWorldObj* __cdecl FUN_006eea10() throw(...);                 // 0x006eea10
 
 struct IModelWorldInitOps : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();

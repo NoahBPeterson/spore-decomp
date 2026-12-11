@@ -447,7 +447,7 @@ struct VecOps {
 };
 void* VecAssignSplit(void* out, void* a, void* b, void* c, void* d);  // 0x007d0dd0
 void* VecAssignCurve(void* out, void* a, void* b, void* c, void* d);  // 0x007d11b0
-extern "C" void* copy8(void* out, void* a, void* b, void* c, void* d); // 0x0076ffd0
+extern "C" void* copy8(void* out, void* a, void* b, void* c, void* d) throw(...); // 0x0076ffd0
 void* VecInsertGroup(void* pos, void* first, unsigned bytes);           // 0x011e0744
 
 namespace SP {

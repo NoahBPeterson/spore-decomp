@@ -113,7 +113,7 @@ extern "C" int g_1488908[133][3];
 int FUN_00ebfd50(int obj, int def);
 
 // @ 0x00ebfdc0
-extern "C" int FUN_00ebfdc0(int obj)
+extern "C" int FUN_00ebfdc0(int obj) throw(...)
 {
     switch (EXT(obj).i2()) {
     case 1:  return 0x7c7c136;

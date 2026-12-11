@@ -88,7 +88,7 @@ void __cdecl MemMove(void* dst, void* src, int bytes);                          
 void __cdecl eadxt(void* dst, const void* src, int stride, int count, int mode, int quality); // @ 0x007af490
 void __cdecl MoveNodes2(void* first, void* last, void* dst);
 void* __cdecl MoveNodes(void* first, void* last, void* dst);
-extern "C" void __cdecl UninitCopyPageRecords(void* it, void* first, void* last, void* dst, void* pos); // @ 0x0076de20
+void __cdecl UninitCopy(void* it, void* first, void* last, void* dst, void* pos); // @ 0x0076de20
 void __cdecl FillN(void* dst, unsigned n, const void* val, ...);               // @ 0x007af670
 void __cdecl DoInsertValue(void* dst, void* src, unsigned size);                // @ 0x011e0744
 bool __cdecl FinishRowJobCallback();                                            // @ 0x007ae910
@@ -451,7 +451,7 @@ struct RefIt {
 struct VecReserve { void Reserve(int n); };
 struct VecGrow { void* Grow(int n, void* first, void* last); };
 struct VecCore { };
-extern "C" void** __cdecl FUN_004e8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
+void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
     int a, b, c, d, e, f, g;
@@ -1908,7 +1908,7 @@ void** VecDst::Assign(MipVec* other)
         if (n > cur) {
             CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)(otherBegin + cur), (IRefCounted**)mpBegin);
             void* scratch[4];
-            FUN_004e8ee0((void**)scratch, otherBegin + cur, otherEnd, mpEnd, other);
+            ApplyCopyLoop8ee0((void**)scratch, otherBegin + cur, otherEnd, mpEnd, other);
             mpEnd = mpBegin + n;
         } else {
             void** copyEnd = (void**)CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
@@ -1964,14 +1964,14 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
             tmp = *v;
             if (n0 < after) {
                 T20* src = e2 - n0;
-                UninitCopyPageRecords(&pos, src, e2, e2, pos);
+                UninitCopy(&pos, src, e2, e2, pos);
                 end += n0;
                 MoveNodes2(pos, src, e2);
                 CopyEndpointRange((Endpoint*)pos, (Endpoint*)(pos + n0), (Endpoint const*)&tmp);
             } else {
                 FillN(e2, n0 - after, &tmp);
                 end += n0 - after;
-                UninitCopyPageRecords(&pos, pos, e2, end, pos);
+                UninitCopy(&pos, pos, e2, end, pos);
                 end += after;
                 CopyEndpointRange((Endpoint*)pos, (Endpoint*)e2, (Endpoint const*)&tmp);
             }

@@ -72,7 +72,7 @@ typedef unsigned char  byte;
 typedef unsigned int   uint;
 typedef byte* (__cdecl *AllocFn)(int, int);
 extern "C" void* __cdecl tsi_AllocMem(int heap, int size) throw(...);   // 0x008d1260
-extern "C" void  __cdecl FUN_008c20c0(void);                               // 0x008c20c0
+extern "C" void  __cdecl FUN_008c20c0(void) throw(...);                               // 0x008c20c0
 
 
 // @ 0x008c21c0

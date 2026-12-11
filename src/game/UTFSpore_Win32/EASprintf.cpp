@@ -391,7 +391,7 @@ struct SnprintfContext16 {
     int    mnCount;           // +4
     int    mnMaxCount;        // +8
 };
-extern "C" int FUN_00939910(const wchar_t* pData, int nCount, void* pContext);  // 0x00939910
+extern "C" int FUN_00939910(const wchar_t* pData, int nCount, void* pContext) throw(...);  // 0x00939910
 extern "C" int EcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer) throw(...);   // 0x0092ce80
 extern "C" int FcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer) throw(...);   // 0x0092cef0
 static int Strlen16(const short* s) {

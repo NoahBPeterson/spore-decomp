@@ -1206,7 +1206,7 @@ struct hkSimpleCollisionResponse
 };
 void hkSimpleContactConstraintData_buildJacobianPass(hkContactPoint_s010a_3ed0* points, int numPoints, hkContactPointProperties* props,
                                                      hkUint8* flags, const hkConstraintQueryIn_s010a_3ed0* in, hkConstraintQueryOut_s010a_3ed0* out);
-extern "C" void hkSolver_solveJacobianSchemas_010b48b0(void* solverInfo, char* a, void* b, void* c, void* d);   // 0x010b48b0 (equiv t3)
+extern "C" void hkSolver_solveJacobianSchemas_010b48b0(void* solverInfo, char* a, void* b, void* c, void* d) throw(...);   // 0x010b48b0 (equiv t3)
 struct hkConstraintSolverResources
 {
 	const hkStepInfo_s010a_3ed0* m_stepInfo;       // 0

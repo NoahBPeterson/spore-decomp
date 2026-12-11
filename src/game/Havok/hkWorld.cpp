@@ -619,7 +619,7 @@ public:
 void FUN_010cc560(void* a, void* b);                 // 0x010cc560
 void FUN_01209b70(int a, int b, void* c);            // 0x01209b70
 void FUN_010a39f0(void* entity);                     // 0x010a39f0
-extern "C" void hkAgentNnMachine_UpdateShapeCollectionFilter(void* entity, void* input);        // 0x010fb9c0
+extern "C" void hkAgentNnMachine_UpdateShapeCollectionFilter(void* entity, void* input) throw(...);        // 0x010fb9c0
 void FUN_0109ebc0(void* world, void* entity);        // 0x0109ebc0
 void FUN_0109e730(void* entity);                     // 0x0109e730
 void* hkMemoryAllocate(u32 size, int align);         // hkMemory::allocate

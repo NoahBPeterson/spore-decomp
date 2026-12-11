@@ -206,8 +206,8 @@ extern "C" void __cdecl png_set_error_fn(png_structp, png_voidp, png_error_ptr,
 extern "C" png_voidp __cdecl png_malloc(png_structp, png_uint_32);                          // 0x0086d7f0
 extern "C" void __cdecl png_free(png_structp, png_voidp);                                   // 0x0086d850
 extern "C" png_voidp __cdecl png_zalloc(png_voidp, unsigned int, unsigned int);             // 0x0086a9d0
-extern "C" void __cdecl FUN_0086aa20(png_voidp, png_voidp);                                    // 0x0086aa20
-extern "C" const char* __cdecl FUN_0086aec0(png_structp);                             // 0x0086aec0
+extern "C" void __cdecl FUN_0086aa20(png_voidp, png_voidp) throw(...);                                    // 0x0086aa20
+extern "C" const char* __cdecl FUN_0086aec0(png_structp) throw(...);                             // 0x0086aec0
 extern "C" void __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);                // 0x0086d910
 extern "C" int __cdecl inflateInit_(z_stream_s*, const char*, int);                         // 0x00868d90
 extern "C" int __cdecl inflate(z_stream_s*, int);                                           // 0x00868e90
@@ -268,8 +268,8 @@ extern "C" void __cdecl png_set_error_fn(png_structp, png_voidp, png_error_ptr,
 extern "C" png_voidp __cdecl png_malloc(png_structp, png_uint_32);                          // 0x0086d7f0
 extern "C" void __cdecl png_free(png_structp, png_voidp);                                   // 0x0086d850
 extern "C" png_voidp __cdecl png_zalloc(png_voidp, unsigned int, unsigned int);             // 0x0086a9d0
-extern "C" void __cdecl FUN_0086aa20(png_voidp, png_voidp);                                    // 0x0086aa20
-extern "C" const char* __cdecl FUN_0086aec0(png_structp);                             // 0x0086aec0
+extern "C" void __cdecl FUN_0086aa20(png_voidp, png_voidp) throw(...);                                    // 0x0086aa20
+extern "C" const char* __cdecl FUN_0086aec0(png_structp) throw(...);                             // 0x0086aec0
 extern "C" void __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);                // 0x0086d910
 extern "C" int __cdecl inflateInit_(z_stream_s*, const char*, int);                         // 0x00868d90
 extern "C" int __cdecl inflate(z_stream_s*, int);                                           // 0x00868e90

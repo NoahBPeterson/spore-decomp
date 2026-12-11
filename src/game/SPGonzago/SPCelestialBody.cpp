@@ -180,8 +180,8 @@ struct Attribute
 };
 struct TType{}; struct TPosition{}; struct TRotationRate{}; struct TName{}; struct THitSphereSize{};
 template<typename T> bool Valid();                                    // 0x00b1fbf0
-extern "C" bool FUN_00b8db30(void*, void*);                                     // 0x00b8db30
-extern "C" bool FUN_00b8db50(void*, void*);                                    // 0x00b8db50
+extern "C" bool FUN_00b8db30(void*, void*) throw(...);                                     // 0x00b8db30
+extern "C" bool FUN_00b8db50(void*, void*) throw(...);                                    // 0x00b8db50
 bool Valid_00b8db10();                                                // 0x00b8db10
 bool Read_00b6e3a0(void*, void*);                                     // 0x00b6e3a0
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);                                    // 0x00ac88f0

@@ -15,7 +15,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 struct IObj;
-extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int);  // 0x00ac80d0
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
 struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetMode(int);  // 0x00b2fba0
 };
@@ -33,7 +33,7 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct Vector3_s00cc_efb0;
 struct cGameData;
-extern "C" int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
+extern "C" int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*) throw(...);  // 0x00ccefb0
 struct IV_s00b6_94a0;
 extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70

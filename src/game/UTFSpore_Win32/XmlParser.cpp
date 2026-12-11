@@ -88,7 +88,7 @@ extern "C" int   XML_Parse(void* parser, const char* s, int len, int isFinal);
 extern "C" void* XML_GetBuffer(void* parser, int len);                          // 0x00903400
 extern "C" int   XML_ParseBuffer(void* parser, int len, int isFinal);           // 0x00904580
 extern "C" void  XML_DefaultCurrent(void* parser);
-extern "C" int   FUN_00903b40(void* parser);                                // 0x00903b40
+extern "C" int   FUN_00903b40(void* parser) throw(...);                                // 0x00903b40
 extern "C" void  XML_SetUserData(void* parser, void* userData);                 // 0x009032e0
 extern "C" void  XML_SetElementHandler(void* parser, XML_StartElementHandler start, XML_EndElementHandler end); // 0x00903300
 extern "C" void  XML_SetCharacterDataHandler(void* parser, XML_CharacterDataHandler handler); // 0x00903320

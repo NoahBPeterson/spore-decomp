@@ -1116,10 +1116,10 @@ namespace SP {
 cUFOSimulator* GetUFOSimulator_s00c3_cd60();                           // 0xffbe50
 }
 namespace SP {
-extern "C" cSPGameDataUFO_s00c3_cd60* FUN_00ae3370(cCombatant_s00c3_cd60* c);              // 0xae3370
+extern "C" cSPGameDataUFO_s00c3_cd60* FUN_00ae3370(cCombatant_s00c3_cd60* c) throw(...);              // 0xae3370
 }
 namespace SP {
-extern "C" void* FUN_00bcd430(cCombatant_s00c3_cd60* c);                   // 0xbcd430
+extern "C" void* FUN_00bcd430(cCombatant_s00c3_cd60* c) throw(...);                   // 0xbcd430
 }
 namespace SP {
 cSpaceCombatTuning* GetSpaceCombatTuning();                 // 0x1029940
@@ -1153,7 +1153,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern "C" cMission* FUN_00b67700(int id);                           // 0xb67700
+extern "C" cMission* FUN_00b67700(int id) throw(...);                           // 0xb67700
 }
 namespace SP {
 }
@@ -1253,7 +1253,7 @@ void* __cdecl FUN_00c463d0(void*);                             // 0x00c463d0
 void  __cdecl FUN_00b3d390(void*, void*);                      // 0x00b3d390 eastl vector erase
 struct Fn455d60 { void __thiscall append(const char*, const char*); };  // 0x00455d60 eastl string::append
 void* __cdecl FUN_005f9450(void*, const char*, ...);           // 0x005f9450 append_sprintf
-extern "C" void  __cdecl FUN_00563de0(void*, void*);                      // 0x00563de0
+extern "C" void  __cdecl FUN_00563de0(void*, void*) throw(...);                      // 0x00563de0
 void* __cdecl FUN_00ffbe50();                                  // 0x00ffbe50 GetUFOSimulator
 struct FnFFd8e0 { float __thiscall f(); };                     // 0x00ffd8e0 CalculateMaxHealth
 struct FnFFda80 { float __thiscall f(); };                     // 0x00ffda80 CalculateMaxEnergy

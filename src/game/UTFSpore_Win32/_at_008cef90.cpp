@@ -289,7 +289,7 @@ int32 GetNumGlyphs_sfntClass(sfntClass* t)
 GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outAW, uint16* outVAW);
 
 // @ 0x008cfac0
-extern "C" void FF_SortMapRecords(Rec* base, int32 n)
+extern "C" void FF_SortMapRecords(Rec* base, int32 n) throw(...)
 {
     int32 gap;
     for (gap = n / 2; gap > 0; gap /= 2) {

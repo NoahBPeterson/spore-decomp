@@ -78,9 +78,9 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
-extern "C" void* FUN_00ac8960(VObj*);  // 0x00ac8960
+extern "C" void* FUN_00ac8960(VObj*) throw(...);  // 0x00ac8960
 struct IObj;
-extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int);  // 0x00ac80d0
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 struct Stimulus;
 struct StimulusTarget;
@@ -343,7 +343,7 @@ int   __cdecl FUN_00ebfd50(int, int);                  // 0xebfd50
 bool  __cdecl FUN_00c0b1c0(void*, void*, int);         // 0xc0b1c0
 bool  __cdecl FUN_00c0b220(void*, void*);              // 0xc0b220
 extern "C" void* __cdecl CreatureFlags() throw(...);                          // 0xd2e340
-extern "C" void* __cdecl FUN_00c0c320(void*);                     // 0xc0c320
+extern "C" void* __cdecl FUN_00c0c320(void*) throw(...);                     // 0xc0c320
 struct cVarListSerializer {
   uint32_t mData[0xa14 / 4];
   cVarListSerializer(void* owner, void* list, uint32_t sig);   // 0x00692f90
@@ -860,7 +860,7 @@ struct CManager {
 };
 CManager* FUN_00b3d240();                                    // 0x00b3d240 (cdecl)
 struct StateObj { uint8_t pad[0x2c]; int mState; };
-extern "C" bool FUN_00ba6650(uint32_t id);                              // 0x00ba6650 (cdecl)
+extern "C" bool FUN_00ba6650(uint32_t id) throw(...);                              // 0x00ba6650 (cdecl)
 void Vector3_Normalize(Vec3f* out, const Vec3f* in);     // 0x00436ce0 (cdecl)
 RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker); // 0x00c11690 (cdecl)
 float FUN_00c0db80(float damage, CBase* b);                  // 0x00c0db80 (cdecl)
@@ -1493,7 +1493,7 @@ namespace Simulator {
 bool Read_00b02540(ISerializerReadStream* pStream, void* pData);  // 0x00b02540
 }
 namespace Simulator {
-extern "C" bool FUN_00c143c0(ISerializerReadStream* pStream, void* pData);  // 0x00c143c0
+extern "C" bool FUN_00c143c0(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00c143c0
 }
 namespace Simulator {
 bool Read_00c1b8c0(ISerializerReadStream* pStream, void* pData);  // 0x00c1b8c0
@@ -1528,7 +1528,7 @@ namespace Simulator {
 bool Write_00c0fba0(ISerializerWriteStream* pStream, void* pData);  // 0x00c0fba0
 }
 namespace Simulator {
-extern "C" bool FUN_00c143e0(ISerializerWriteStream* pStream, void* pData);  // 0x00c143e0
+extern "C" bool FUN_00c143e0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00c143e0
 }
 namespace Simulator {
 bool Write_00c15f60(ISerializerWriteStream* pStream, void* pData);  // 0x00c15f60
@@ -1554,7 +1554,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" void AssignVariantString8(char* pBuffer, void* pData);  // 0x00694c10
+extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);  // 0x00694c10
 }
 namespace Simulator {
 }
@@ -1569,7 +1569,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ae3310_00ae3310();  // 0x00ae3310
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);  // 0x00ae3310
 }
 namespace Simulator {
 }
@@ -1599,7 +1599,7 @@ namespace Simulator {
 bool ToXml_00c19b60(void* pData, const char* pName, int depth);  // 0x00c19b60
 }
 namespace Simulator {
-extern "C" bool ValidateDebugList(void* pData, const char* pName, int depth);  // 0x00ca8710
+extern "C" bool ValidateDebugList(void* pData, const char* pName, int depth) throw(...);  // 0x00ca8710
 }
 namespace Simulator {
 struct AttrStorage { char data[sizeof(Attribute)]; };
@@ -2049,10 +2049,10 @@ struct IWriterS {
     virtual EA::IO::IStream* GetStream_18();              // 0x18
 };
 void*       FUN_0099c1a0(void* out, const void* q, const void* v); // 0x0099c1a0 QuaternionVectorTransform
-extern "C" void*       FUN_0099c310(void* out, const void* q, const void* v); // 0x0099c310 QuaternionVectorInverseTransform
+extern "C" void*       FUN_0099c310(void* out, const void* q, const void* v) throw(...); // 0x0099c310 QuaternionVectorInverseTransform
 void        FUN_00c104d0v(void* out, const void* a, const void* b); // 0x00c104d0 (3-arg form at this call site)
 void*       FUN_00449c20(void* out, const void* v);               // 0x00449c20 normalized_safe
-extern "C" void*       FUN_00ae66f0(void* creature);                          // 0x00ae66f0 CastCreature
+extern "C" void*       FUN_00ae66f0(void* creature) throw(...);                          // 0x00ae66f0 CastCreature
 void*       FUN_00d38840();                                        // 0x00d38840 cCreatureModeStrategy::Instance
 void*       FUN_00b3d310(void* a, int b);                          // 0x00b3d310
 int         FUN_0064f350(int a, int key, int b);                   // 0x0064f350 parser/state
@@ -2720,7 +2720,7 @@ typedef unsigned int   uint32;
 struct InventoryItem;
 bool   Vector3Equal(const Vec3f* a, const Vec3f* b);                  // 0x004232c0 (cdecl)
 Vec3f* normalized_safe(Vec3f* out, const Vec3f* in);                // 0x00449c20 (cdecl)
-extern "C" void*  FUN_00ac2130(void* begin, void* end, void* dst);                   // 0x00ac2130 (cdecl, copy range)
+extern "C" void*  FUN_00ac2130(void* begin, void* end, void* dst) throw(...);                   // 0x00ac2130 (cdecl, copy range)
 int    EvaluateContextTargetQuery(void* out, int max, void* abilities,
                                   void* ctx, int a, int b);               // 0x009b2340 (cdecl)
 class cPlanetModel_s00c1_8b40 {
@@ -4100,8 +4100,8 @@ void __cdecl FUN_011e0744(void*, const void*, size_t);
 #define memmove(d, s, n) FUN_011e0744((d), (s), (n))
 struct Pool { };                 // 0x00c06070
 struct VObj { virtual void v0(); virtual void v1(); virtual void v2(); };
-extern "C" void __cdecl FUN_00c06120(P*, P*, P);                          // 0x00c06120
-extern "C" void __cdecl FUN_00c06160(P*, P*, P);                          // 0x00c06160
+extern "C" void __cdecl FUN_00c06120(P*, P*, P) throw(...);                          // 0x00c06120
+extern "C" void __cdecl FUN_00c06160(P*, P*, P) throw(...);                          // 0x00c06160
 void __cdecl FUN_00c04960(P*, int, int, int, P, P);            // 0x00c04960
 E32* __cdecl FUN_00c033a0(E32*, E32*, E32*);                   // 0x00c033a0
 void  __cdecl FUN_00d7ca90(void*);                             // 0x00d7ca90
@@ -9660,7 +9660,7 @@ struct Bits88Set_s00c0_fcf0 {
 };
 
 // @ 0x00c0fcf0
-extern "C" int* __cdecl FUN_00c0fcf0(int* piface, int bitsAddr)
+extern "C" int* __cdecl FUN_00c0fcf0(int* piface, int bitsAddr) throw(...)
 {
     SerIface_s00c0_fda0* iface = (SerIface_s00c0_fda0*)piface;
     Bits88Set_s00c0_fcf0& bits = *(Bits88Set_s00c0_fcf0*)bitsAddr;
@@ -9696,7 +9696,7 @@ static inline void WriteU32_s00c0_fda0(EA::IO::IStream* s, uint32_t v)
 }
 
 // @ 0x00c0fda0
-extern "C" int* __cdecl FUN_00c0fda0(int* piface, int bitsAddr)
+extern "C" int* __cdecl FUN_00c0fda0(int* piface, int bitsAddr) throw(...)
 {
     SerIface_s00c0_fda0* iface = (SerIface_s00c0_fda0*)piface;
     const Bits88_s00c0_fda0& bits = *(const Bits88_s00c0_fda0*)bitsAddr;

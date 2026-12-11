@@ -1,7 +1,7 @@
 // Functions near 0x00b11160 whose own source file is not known yet.
 #include <intrin.h>
 
-extern "C" unsigned char __cdecl LoadArithmeticaFile_007f2240(void* a, void* b, void* c); // 0x007f2240
+extern "C" unsigned char __cdecl LoadArithmeticaFile_007f2240(void* a, void* b, void* c) throw(...); // 0x007f2240
 
 struct cTerrainCameraCtlZoom {
     void ReloadZoomProgram();                                        // 0x00b108b0
@@ -32,7 +32,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 Iter_00b11530 FUN_00b11530(Iter_00b11530 from, Iter_00b11530 to, Iter_00b11530 dest);
 
 // @ 0x00b115c0
-extern "C" Vec4f* FUN_00b115c0(Vec4f* f, Vec4f* to, Vec4f* d)
+extern "C" Vec4f* FUN_00b115c0(Vec4f* f, Vec4f* to, Vec4f* d) throw(...)
 {
     if (f != to) {
         do {

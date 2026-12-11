@@ -135,7 +135,7 @@ namespace rw { namespace math { namespace fpu {
 Matrix33 Matrix33FromEulerXYZ(const Vector3& e);
 }}}
 // @ 0x00453b20
-extern "C" Matrix33 Matrix33FromAxisAngle(const Vector3& a, float angle)
+extern "C" Matrix33 Matrix33FromAxisAngle(const Vector3& a, float angle) throw(...)
 {
     float s = sinf(angle), c = cosf(angle);
     float t = 1.0f - c;

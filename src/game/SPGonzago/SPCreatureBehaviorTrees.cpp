@@ -96,7 +96,7 @@ struct cSPUISocialRainbow_s00e3_3270 {  // defined in SPGonzago/SPUISocialRainbo
 };
 struct ARCObj;
 struct IRefLite;
-extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 struct Vec3;
@@ -330,9 +330,9 @@ struct SocialProposeBlock {
 
     int RewardPlayer(Creature* c, uint param);           // 0x00d9bc70 (ret 8)
 };
-extern "C" void*  GetSystemAT();                            // 0x00a206f0
+extern "C" void*  GetSystemAT() throw(...);                            // 0x00a206f0
 void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
-extern "C" void*  GetCreatureMissionManager();                                    // 0x00d37cb0
+extern "C" void*  GetCreatureMissionManager() throw(...);                                    // 0x00d37cb0
 void   NotifyEvent(float f);                           // 0x00d2e8a0 (cdecl, one argument)
 float  FUN_00c03440(int a);                               // 0x00c03440
 // The goal resolver is the object FUN_00b3d4c0 returns (a global at 0x0167eb4c); the three values retail pushes before
@@ -718,7 +718,7 @@ virtual void v9c();
     bool WaitForAnimEventOrEnd(int id, void* out, int a, int handle, int b); // 0x00c14ef0
     void OneShotOverheadEffect(int id);          // 0x00c11920
 };
-extern "C" void   FUN_004797a0(void* self, void* a, void* b, void* c, const void* d); // 0x004797a0
+extern "C" void   FUN_004797a0(void* self, void* a, void* b, void* c, const void* d) throw(...); // 0x004797a0
 void   Fabced0(void* a, void* b, void* c);                      // 0x00abced0 copy_backward
 void   Fa177f0(void* a, void* b, const void* c);                // 0x00a177f0 fill
 void Fd9d9a0(void* first, int hole, int len, int extra, int a, int b, int c, int d,
@@ -1078,7 +1078,7 @@ struct VecF {                                                               // +
     uint8_t mBuf[0x10];                                                      // +0x1fc
     void* Assign(void* pFirst, void* pLast, void* pDest);                    // 0x00da1f10
 };
-extern "C" void UninitCopyRefs_00829110(void* pOut, void* pSrcBegin, void* pSrcEnd, void* pDest, void* pSrc); // 0x00829110
+extern "C" void UninitCopyRefs_00829110(void* pOut, void* pSrcBegin, void* pSrcEnd, void* pDest, void* pSrc) throw(...); // 0x00829110
 struct cSocialBand_s00da_49f0 {
     void** mpVTable;                                                         // +0x000
     void* mpField04;                                                         // +0x004
@@ -1144,7 +1144,7 @@ struct cSocialBandEntry {
     cSocialBandEntry* Assign(const cSocialBandEntry& rhs);                   // 0x00da5550
 };
 void* FUN_00da55c0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest); // 0x00da55c0
-extern "C" void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd); // 0x00da5620
+extern "C" void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd) throw(...); // 0x00da5620
 void  FUN_00d9b7f0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest);  // 0x00d9b7f0
 struct cSocialBandPool_s00da_49f0 {
     cSocialBandEntry* mpBegin;                                               // +0x00
@@ -1424,7 +1424,7 @@ struct cAgentOrderManager {
     AgentNode* FindNode(u32 id, void* fn, NodeArgs* args);              // 0x00bca620 (ret 0xc)
     AgentNode* CreateNode(u32 id, u32 size, void* fn, const char* name); // 0x00bcb0b0 (ret 0x10)
 };
-extern "C" cAgentOrderManager* GetOrderManager();           // returns FUN_00bc9b00()
+extern "C" cAgentOrderManager* GetOrderManager() throw(...);           // returns FUN_00bc9b00()
 void __cdecl FUN_00da05f0();                       // 0x00da05f0
 void __cdecl FUN_00d9f130();                       // 0x00d9f130 FindPrimaryAgentForSocialBandGroup
 void __cdecl FUN_00d9f0a0();                       // 0x00d9f0a0 FindSocialBandGroup
@@ -1694,7 +1694,7 @@ struct Creature_s00da_1330 : Entity {
     void FUN_00c0b2f0(int anim, void* obj, int* out);  // 0x00c0b2f0 (thiscall, ret 0xc)
     int InterruptAnimation(int anim, int a, int b);    // 0x00c12310 (thiscall, ret 0xc)
 };
-extern "C" Creature_s00da_1330* __cdecl FUN_00c0c380(Entity* e);             // 0x00c0c380
+extern "C" Creature_s00da_1330* __cdecl FUN_00c0c380(Entity* e) throw(...);             // 0x00c0c380
 TribeHolder* FUN_00b3d310();                           // 0x00b3d310 (no arguments)
 struct Owner {                                         // object at band +0x0c
     char pad00[0x550];
@@ -1733,7 +1733,7 @@ struct ReactRunner {
 float __cdecl RandomInRange(const float* range);       // 0x004df2d0
 void __cdecl FUN_00d9b480();                           // 0x00d9b480 (address used only)
 void* __cdecl FUN_00c8ea70(void* info);                // 0x00c8ea70
-extern "C" void __cdecl FUN_00e26de0(void* begin, void* end, void* fn);   // 0x00e26de0
+extern "C" void __cdecl FUN_00e26de0(void* begin, void* end, void* fn) throw(...);   // 0x00e26de0
 struct SocialBand {
     char pad00[4];
     int mState04;                                      // +0x04 (6 = done)
@@ -2048,7 +2048,7 @@ struct SomeGlobal {
 };
 extern SomeGlobal* gSomeGlobal;               // 0x016c7aa4
 void* GetAnimalFromStimulus(AnimRecord* anim);                    // 0x00d99980
-extern "C" CreatureEx* BuildingTarget(void* animal);                            // 0x00d99500
+extern "C" CreatureEx* BuildingTarget(void* animal) throw(...);                            // 0x00d99500
 BehaviorMemory* FUN_00bc9b00();                                  // 0x00bc9b00 (the agent-order manager)
 void FUN_00da1010(Obj*** targets, int count);                     // 0x00da1010
 void* FUN_005e1fc0(void* object);                                 // 0x005e1fc0
@@ -3109,7 +3109,7 @@ void Fd9f580(int* first, int* mid, int* last, CompareFn cmp)
 }
 
 // @ 0x00d9f660
-extern "C" int* Fd9f660(int* first, int* last, void* pivot, Vector3 key)
+extern "C" int* Fd9f660(int* first, int* last, void* pivot, Vector3 key) throw(...)
 {
     for (;;) {
         while (true) {
@@ -3136,7 +3136,7 @@ extern "C" int* Fd9f660(int* first, int* last, void* pivot, Vector3 key)
 }
 
 // @ 0x00d9f6f0
-extern "C" void Fd9f6f0(int* first, int* mid, int* last, Vector3 vec)
+extern "C" void Fd9f6f0(int* first, int* mid, int* last, Vector3 vec) throw(...)
 {
     Fd9ef40(first, mid, vec);
     for (int* p = mid; p < last; ++p) {

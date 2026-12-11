@@ -1025,7 +1025,7 @@ namespace Simulator {
 bool ToXml_00f29b90(void*, const char*, int);
 }
 namespace Simulator {
-extern "C" bool PlayerMusic_FromString(void*, const char*, int);
+extern "C" bool PlayerMusic_FromString(void*, const char*, int) throw(...);
 }
 namespace Simulator {
 void SetDefault_00b02610(Attribute*);

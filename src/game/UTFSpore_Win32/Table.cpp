@@ -516,10 +516,10 @@ void __stdcall BorderDrawGradientRamp(RenderingContext* rc, float* a, float* b, 
                                       unsigned char flags);                                                      // 0x008e9fe0
 
 void MoveMemoryBytes(void* dest, void* src, int nbytes);                                                         // 0x011e0744 (memmove)
-extern "C" void copy_Rec20(TableColumn* first, TableColumn* last, TableColumn* dst);                                // 0x00951bf0
-extern "C" TableColumn* uninitialized_copy_Rec20(const TableColumn* first, const TableColumn* last, TableColumn* dst);      // 0x00951bb0
-extern "C" void FUN_00c50ad0(TableColumn* first, TableColumn* last, TableColumn* dstEnd);                            // 0x00c50ad0
-extern "C" void FUN_00f96e70(TableColumn* first, TableColumn* last, const TableColumn* value);                           // 0x00f96e70
+extern "C" void copy_Rec20(TableColumn* first, TableColumn* last, TableColumn* dst) throw(...);                                // 0x00951bf0
+extern "C" TableColumn* uninitialized_copy_Rec20(const TableColumn* first, const TableColumn* last, TableColumn* dst) throw(...);      // 0x00951bb0
+extern "C" void FUN_00c50ad0(TableColumn* first, TableColumn* last, TableColumn* dstEnd) throw(...);                            // 0x00c50ad0
+extern "C" void FUN_00f96e70(TableColumn* first, TableColumn* last, const TableColumn* value) throw(...);                           // 0x00f96e70
 void FillTableColumns(TableColumn* dst, unsigned int count, const TableColumn* src);                             // 0x008f0640
 GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first,
                                               GenericIterator<const TableColumn> last,

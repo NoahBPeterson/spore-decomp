@@ -141,7 +141,7 @@ struct NounVector {
 };
 extern "C" bool CreateGameDataVector(PropertyObject* object) throw(...);
 extern "C" bool Fn_00d3d420(PropertyObject* object) throw(...);
-extern "C" bool FUN_00b1e500(PropertyObject* object);
+extern "C" bool FUN_00b1e500(PropertyObject* object) throw(...);
 typedef bool (*NounFilter)(PropertyObject*);
 struct TerrainSphere {
     bool Check();                                           // 0x00c75650

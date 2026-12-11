@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 #include <stddef.h>
-extern "C" int FUN_008ac360(int, int);  // 0x008ac360
+int FUN_008ac360(int, int);  // 0x008ac360
 int util_ShortFracMul(int, short);  // 0x008d1670
 int util_FixMul(int, int);  // 0x008d1590
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
@@ -13,7 +13,7 @@ int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 extern "C" int util_EuclidianDistance(int a, int b);                       // 0x008d17d0
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
 extern "C" int __cdecl setjmp3(void* jb, int arg);                         // 0x011e0cac
-extern "C" unsigned int FUN_008abfb0(int unused, int d, int a);   // 0x008abfb0
+extern "C" unsigned int fnt_RoundToDoubleGrid(int unused, int d, int a);   // 0x008abfb0
 extern "C" unsigned int fnt_RoundUpToGrid(int unused, int d, int a);       // 0x008ac010
 extern "C" unsigned int fnt_RoundToGrid(int unused, int d, int a);         // 0x008ac040
 extern "C" unsigned int fnt_RoundToHalfGrid(int unused, int d, int a);     // 0x008ac070
@@ -428,7 +428,7 @@ void fnt_InterpChars(TTExecCtx* st, unsigned char* ip, unsigned char* end)
         mode = 1;
       else if (f == &fnt_RoundToHalfGrid)
         mode = 0;
-      else if (f == &FUN_008abfb0)
+      else if (f == &fnt_RoundToDoubleGrid)
         mode = 2;
       else if (f == &fnt_RoundDownToGrid)
         mode = 3;

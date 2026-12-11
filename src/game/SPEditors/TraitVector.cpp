@@ -136,7 +136,7 @@ struct Key12_s0057_18f0 {
     uint32_t mC;
     bool operator<(const Key12_s0057_18f0& rhs) const;      // 0x5715d0
 };
-extern "C" Key12_s0057_18f0* __cdecl FUN_0050f8b0(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* dest);   // 0x50f8b0
+extern "C" Key12_s0057_18f0* __cdecl FUN_0050f8b0(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* dest) throw(...);   // 0x50f8b0
 inline Key12_s0057_18f0* copy_backward_impl(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* resultEnd)
 {
     while (last != first)

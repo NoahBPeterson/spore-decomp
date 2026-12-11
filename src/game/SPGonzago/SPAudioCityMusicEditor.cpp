@@ -19,7 +19,7 @@ using EA::COM::IRefCount;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 struct VObj;
-extern "C" void* FUN_005ca960(VObj*);  // 0x005ca960
+extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
 namespace SP {
 namespace Audio {
 struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
@@ -125,6 +125,7 @@ struct cWindowPulse {
 };
 struct cSPUILayout_s00e9_fca0 {
     char  IsVisible();                            // 0x00810070
+    void  SetVisibility(uint v);                  // 0x00810590
     void* FindWindowByID(uint id, int a);         // 0x008105b0 (2-arg form)
 };
 struct cPlayerCityMusic {
@@ -176,6 +177,7 @@ struct Thiscall {
     void  FUN_00ea3b50();                        // 0x00ea3b50 (cCityMusicNoteEditor::Update)
     void  FUN_00ea3420(int b);                   // 0x00ea3420 (RedrawMelody)
     void  FUN_00ea3120();                        // 0x00ea3120 (LoopMelody)
+    void  SetSoundProperty(int v);               // 0x00ea3040
     void  InitFromConfiguration(void* cfg, uint id);   // 0x00a1a9d0
     void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
@@ -203,7 +205,7 @@ extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...
 
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x00571db0
-extern "C" char  FUN_00806230(void* a, void** b, char c, int d, int e); // 0x00806230
+extern "C" char  FUN_00806230(void* a, void** b, char c, int d, int e) throw(...); // 0x00806230
 extern "C" float FUN_00e9ff20(int a, int b);                                  // 0x00e9ff20
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
@@ -333,6 +335,7 @@ struct cPlayerCityMusic_s00ea_0910;
 struct cCityMusicNoteEditor_s00ea_0910;
 struct cCityMusicLoadSave_s00ea_0910;
 struct cSPUILayout_s00ea_0910 {
+    IWinNode* FindWindowByID(u32 id, int b);                        // 0x008105b0 (ret 8)
     bool      Init(const void* key, int b, u32 id);                 // 0x008120d0 (ret 0xc)
     bool      IsVisible();                                          // 0x00810070
     void      SetVisibility(int b);                                 // 0x00810590 (ret 4)
@@ -561,7 +564,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
     (void)edx;
     if (self->mpLayout->IsVisible() == (char)param_2)
         return;
-    ((cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
+    ((Thiscall*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
     SetGlobalProperty(0x1d3d023a, (float)(uint)(unsigned char)param_2);
     if ((char)param_2 != 0) {
         unsigned off = 0;
@@ -608,7 +611,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
             off += 4;
         } while (off < 0x18);
     }
-    ((cSPUILayout*)self->mpLayout)->SetVisibility(param_2);
+    self->mpLayout->SetVisibility(param_2);
 }
 
 // @ 0x00ea0200

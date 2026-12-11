@@ -59,7 +59,7 @@ struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 namespace SP { class cTextureInstance; }
 void ExtractGreenChannelTexture(SP::cTextureInstance**);  // 0x0051a6a0
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 
 // retail's by-value cMeshPosition copy calls the out-of-line cSPVector2 copy (0x0051fb60) for mUV
 inline nSPSkinner::cMeshPosition::cMeshPosition(nSPSkinner::cMeshPosition const& o)
@@ -143,7 +143,7 @@ Vec3F Vec3Sub(const Vec3F& a, const Vec3F& b);                               // 
 Vec3F Vec3MulScalar(const Vec3F& v, const float& s);                         // 0x0041dca0
 Vec3F Vec3MulMat(const Vec3F& v, const Mat3F& m);                            // 0x0041daf0
 Vec3F Vec3Negate(const Vec3F& v);                                            // 0x00422020
-extern "C" Vec3F& ScaleInPlace(Vec3F& v, const float& s);                              // 0x0041dba0
+extern "C" Vec3F& ScaleInPlace(Vec3F& v, const float& s) throw(...);                              // 0x0041dba0
 Vec3F& Vec3AddAssign(Vec3F& v, const Vec3F& o);                              // 0x0041ddb0
 
 bool GetFloatProperty(SP::cPropertyList* list, unsigned id, float* out);     // 0x0040cf10
@@ -223,7 +223,7 @@ struct cCreatureBone {                                                       // 
 
 extern "C" nSPSkinner::cColorVec3 gUserColorsRGB[];                              // 0x015df0f0
 extern "C" nSPSkinner::cColorVec3 g_palette[];                              // 0x015df204
-extern "C" nSPSkinner::cColorVec3 RGBtoHSV(nSPSkinner::cColorVec3 rgb);                 // 0x00529d30
+extern "C" nSPSkinner::cColorVec3 RGBtoHSV(nSPSkinner::cColorVec3 rgb) throw(...);                 // 0x00529d30
 
 extern eastl::vector<nSPSkinner::cCreatureBone, sp_vector_allocator> gBoneInfos; // 0x015de470
 void BoneInfos_Resize(int n);                                                // 0x005264d0
@@ -567,7 +567,7 @@ public:
 
 // Out-of-line retail callees for non-manifest methods
 bool LoadSkinnerMesh(cMeshData* data, cRetailMesh* mesh);                    // 0x0052a700
-extern "C" void FUN_00563de0(cRetailCreatureBlock* block, const char* msg);         // 0x00563de0
+extern "C" void FUN_00563de0(cRetailCreatureBlock* block, const char* msg) throw(...);         // 0x00563de0
 void RefCounted_Release(void* p);                                            // 0x00453540
 void TextureInstance_Release(void* p);                                       // 0x00402420
 void PaintMaterial_Create(nSPSkinner::cPaintMaterial* mat, unsigned size);   // 0x00506590
@@ -610,11 +610,11 @@ unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node);            // 
 // Skin paint ArgScript command table (0x00525b40 / 0x00525ce0)
 typedef void (*CommandFn)();
 void SPSkinPaintCmdA1(); void SPSkinPaintCmdA2(); void SPSkinPaintCmdA3(); void SPSkinPaintCmdA4();
-extern "C" void SPSkinPaintDistributeAddCommands(); void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); void SPSkinPaintCmdB4();
+extern "C" void SPSkinPaintDistributeAddCommands() throw(...); void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); void SPSkinPaintCmdB4();
 void SWARM_SPSkinPaintParticleAddCommands();
 void SPSkinPaintCmdC2(); void SPSkinPaintCmdC3(); void SPSkinPaintCmdC4();
 void SWARM_SPSkinPaintFloodAddCommands();
-extern "C" void CreateSwarmObject(); void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
+extern "C" void CreateSwarmObject() throw(...); void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
 
 struct CommandKey {
     uint32_t mInstance, mType, mGroup;
@@ -986,7 +986,7 @@ void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir,
 }
 
 Vec3F* Vec3AbsPtr(Vec3F* out, const Vec3F* in);                          // 0x0050a880
-extern "C" int    MaxIndex(const Vec3F* v);                                   // 0x004fddb0
+extern "C" int    MaxIndex(const Vec3F* v) throw(...);                                   // 0x004fddb0
 
 // @ 0x00520220
 void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB)
@@ -1725,7 +1725,7 @@ struct Vec3R_3900 : public Vec3F {
 Vec3R_3900 Vec3Add_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041dc10
 Vec3R_3900 Vec3Sub_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041db10
 Vec3R_3900 Vec3MulScalar_3900(const Vec3F& v, const float& s);               // 0x0041dca0
-extern "C" Vec3R_3900 Unchecked_idl0(const Vec3F& v, const Mat3F& m);                  // 0x0041daf0
+extern "C" Vec3R_3900 Unchecked_idl0(const Vec3F& v, const Mat3F& m) throw(...);                  // 0x0041daf0
 Vec3R_3900 Vec3Cross_3900(const Vec3F& a, const Vec3F& b);                   // 0x0044e460
 Vec3R_3900 Vec3Negate_3900(const Vec3F& v);                                  // 0x00422020
 cSPVector3 Vec3Normalize_3900(const Vec3F& v);                               // 0x00436ce0

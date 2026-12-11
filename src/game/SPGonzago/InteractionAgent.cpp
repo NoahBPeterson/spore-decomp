@@ -857,7 +857,7 @@ void basic_string_s0047_4bd0::RangeInitialize(uint n)
 }  // namespace eastl
 
 // @ 0x00475ef0
-extern "C" E12* UninitCopy12_00475ef0(E12* first, E12* last, E12* dest)
+extern "C" E12* UninitCopy12_00475ef0(E12* first, E12* last, E12* dest) throw(...)
 {
     E12* result = dest;
     for (E12* p = first; p != last; ++p, ++result) {

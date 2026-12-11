@@ -122,7 +122,7 @@ inline void AssignRef(IRefCounted*& dst, IRefCounted* p)
 IRefCounted** CopyPtrs(IRefCounted** first, IRefCounted** last, IRefCounted** result);
 
 // @ 0x0042f5b0
-extern "C" IRefCounted** CopyPtrsBackward(IRefCounted** first, IRefCounted** last, IRefCounted** result)
+extern "C" IRefCounted** CopyPtrsBackward(IRefCounted** first, IRefCounted** last, IRefCounted** result) throw(...)
 {
     while (last != first) {
         --last;

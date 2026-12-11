@@ -459,7 +459,7 @@ static unsigned* gfxCountArray(int count)
 }
 struct IntVec { int* begin; int* end; int* cap; };
 void __fastcall FUN_0052c730(IntVec* self, int unused, IntVec* other); // 0x0052c730 eastl vector swap (this in ecx)
-extern "C" int  __cdecl FUN_00921240(int* vec);                               // 0x00921240 sort key for a group vector
+extern "C" int  __cdecl FUN_00921240(int* vec) throw(...);                               // 0x00921240 sort key for a group vector
 void __cdecl FUN_00715e50(int* first, int* last, int key);         // 0x00715e50 stable sort by that key
 static void PushU32(IntVec* v, int value)
 {

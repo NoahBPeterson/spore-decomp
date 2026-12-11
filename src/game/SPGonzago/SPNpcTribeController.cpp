@@ -35,7 +35,7 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace Simulator { struct tGameDataVectorT; }
-extern "C" Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
+extern "C" Simulator::tGameDataVectorT* CreateGameDataVector() throw(...);  // 0x00cd7d10
 struct Owner;
 struct Src;
 void FUN_00accbb0(Owner*, Src*);  // 0x00accbb0
@@ -670,13 +670,13 @@ cGameNounManager* NounManager();                          // 0x00b3d300
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void fn_00ae3470();
-extern "C" void FUN_00ae3310_00ae3310();
+extern "C" void FUN_00ae3310_00ae3310() throw(...);
 extern "C" void fn_00cc5d40();
 extern "C" void fn_00cc54f0();
-extern "C" void FUN_00d022e0();
+extern "C" void FUN_00d022e0() throw(...);
 extern "C" void fn_00c95780();
-extern "C" void FUN_00c6adc0();
-extern "C" void FUN_00c6c4e0();
+extern "C" void FUN_00c6adc0() throw(...);
+extern "C" void FUN_00c6c4e0() throw(...);
 typedef void (__cdecl *fp)();
 struct T {
     const char* name;
@@ -840,9 +840,9 @@ struct PtrVector
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct GameDataVector { uint32_t pad0; PtrVector mVector; };
-extern "C" void Fn_00d3d420();
-extern "C" void FUN_00b1e500();
-extern "C" void FUN_00ace070();
+extern "C" void Fn_00d3d420() throw(...);
+extern "C" void FUN_00b1e500() throw(...);
+extern "C" void FUN_00ace070() throw(...);
 void FUN_00accc30();
 typedef void (*GameDataFn)();
 struct cTerrainSphere;
@@ -908,7 +908,7 @@ virtual void v20();
 virtual void v21();
     virtual void Release(void* res, int flag);          // +0x58
 };
-extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40();                  // 0x0067cb40
+extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);                  // 0x0067cb40
 uint32_t* FUN_00c8ea70(uint32_t n);
 struct cG1581208 { uint32_t GetDefault(); };
 extern "C" cG1581208 g_1581208;  // 0x01581208
@@ -946,7 +946,7 @@ virtual void v25();
     virtual void v26();
     virtual struct cTribeUI* GetUI();                   // +0x6c
 };
-extern "C" cTribeModeStrategy_s00cc_5fe0* TribeModeStrategy();        // 0x00cd40b0
+extern "C" cTribeModeStrategy_s00cc_5fe0* TribeModeStrategy() throw(...);        // 0x00cd40b0
 struct cTribeUI { };           // 0x00cc93b0 (ret 4)
 struct cEventLog
 {
@@ -1158,9 +1158,9 @@ virtual void v11();
     virtual int  GetFlag(uint32_t id);          // +0x30
 };
 bool  TerrainHasKey(uint32_t id);                       // 0x00cd4460 (ret 4), this=strategy
-extern "C" void* TribeMissionManager();                                   // 0x00cd3440
+extern "C" void* TribeMissionManager() throw(...);                                   // 0x00cd3440
 void  FUN_00b706a0(uint32_t id);                        // 0x00b706a0 (ret 4)
-extern "C" int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def);   // 0x004e1c30
+extern "C" int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def) throw(...);   // 0x004e1c30
 int   GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
 class cCreature
 {

@@ -258,12 +258,12 @@ int __cdecl ConvertEncoding6(const char*, int, int, void*, int*, int);   // 0x93
 bool __cdecl FUN_0087da90(void*, const void*);
 int __cdecl FUN_WriteUint16(void*, void*, int, int);   // 0x93a9d0
 int __cdecl FUN_WriteUint32(void*, void*, int, int);   // 0x93aa70
-extern "C" int __cdecl FUN_006980c0(void*, void*);               // 0x6980c0
-extern "C" int __cdecl FUN_006980e0(void*, void*);               // 0x6980e0
+extern "C" int __cdecl FUN_006980c0(void*, void*) throw(...);               // 0x6980c0
+extern "C" int __cdecl FUN_006980e0(void*, void*) throw(...);               // 0x6980e0
 int __cdecl FUN_ReadUint16_93a700(void*, void*, int, int);  // 0x93a700
 int __cdecl FUN_ReadInt32(void*, void*, int, int);          // 0x93a780
-extern "C" int __cdecl FUN_00698120(void*, void*);                // 0x698120
-extern "C" int __cdecl FUN_00698140(void*, void*);                // 0x698140
+extern "C" int __cdecl FUN_00698120(void*, void*) throw(...);                // 0x698120
+extern "C" int __cdecl FUN_00698140(void*, void*) throw(...);                // 0x698140
 struct WString {                                                  // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -389,7 +389,7 @@ extern const float        DAT_016062b8_s006b_a2f0;                             /
 extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
 extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
-extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float);                   // builds a Matrix3
+extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float) throw(...);                   // builds a Matrix3
 void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
 struct PropList {

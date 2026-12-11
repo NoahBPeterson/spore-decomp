@@ -34,9 +34,9 @@ struct AutoRef {
     ~AutoRef() { if (mpObject != 0) Release(); }
 };
 void ConstructArray(AutoRef* dst, unsigned n, const AutoRef* value, bool tag);        // 0x4b2320
-extern "C" void FUN_004b2220(AutoRef** result, AutoRef* first, AutoRef* last, AutoRef* dst); // 0x4b2220
+extern "C" void FUN_004b2220(AutoRef** result, AutoRef* first, AutoRef* last, AutoRef* dst) throw(...); // 0x4b2220
 void FillRef(AutoRef* first, AutoRef* last, const AutoRef* value);                    // 0x4b22b0
-extern "C" void FUN_004551e0(AutoRef* first, AutoRef* last, AutoRef* dst);                            // 0x4551e0
+extern "C" void FUN_004551e0(AutoRef* first, AutoRef* last, AutoRef* dst) throw(...);                            // 0x4551e0
 struct AutoRefVector {
     AutoRef* mpBegin;
     AutoRef* mpEnd;
@@ -226,7 +226,7 @@ namespace eastl {
 void FillN32(uint32_t* first, uint32_t n, const uint32_t* value);                 // 0x0042E240
 }
 namespace eastl {
-extern "C" generic_iterator<uint32_t*> FillU32(generic_iterator<uint32_t*> first, uint32_t n, const uint32_t& value);  // 0x004AB450
+extern "C" generic_iterator<uint32_t*> FillU32(generic_iterator<uint32_t*> first, uint32_t n, const uint32_t& value) throw(...);  // 0x004AB450
 }
 namespace eastl {
 inline uint32_t* uninitialized_fill_n_it(uint32_t* first, uint32_t n, const uint32_t& value)
@@ -529,7 +529,7 @@ void** UninitCopyAutoRef(void** out, void** first, void** last, void** dest)
 }
 
 // @ 0x004b22b0
-extern "C" void FillAutoRef_004b22b0(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** value)
+extern "C" void FillAutoRef_004b22b0(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** value) throw(...)
 {
     void* old;
     for (; first != last; ++first) {

@@ -86,7 +86,7 @@ extern float DAT_01485720;                               // 1.0f
 
 void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor
 
-extern "C" void* __cdecl   FUN_00c88d10(void* first, void* last, void* dest);
+extern "C" void* __cdecl   FUN_00c88d10(void* first, void* last, void* dest) throw(...);
 
 static EffectElem* FindEffect(Spatial* s, int id)
 {
@@ -125,7 +125,7 @@ static inline void ReleaseRef38(void** ref)
     }
 }
 
-extern "C" EffectElem* __fastcall EraseEffect(EffectVector* v, int, EffectElem* first, EffectElem* last)
+extern "C" EffectElem* __fastcall EraseEffect(EffectVector* v, int, EffectElem* first, EffectElem* last) throw(...)
 {
     EffectElem* end = v->vecEnd;
     EffectElem* newEnd = (EffectElem*)FUN_00c88d10(last, end, first);

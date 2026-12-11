@@ -42,10 +42,10 @@ t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
                     int size, int a5, int a6, int a7);                // 0x00a48ea0
 }
 namespace Eapd {
-extern "C" byte      FUN_00a47f30(t_class* c, void* fn);                     // 0x00a47f30
+extern "C" byte      FUN_00a47f30(t_class* c, void* fn) throw(...);                     // 0x00a47f30
 }
 namespace Eapd {
-extern "C" byte      FUN_00a47f70(t_class* c, void* fn);                        // 0x00a47f70
+extern "C" byte      FUN_00a47f70(t_class* c, void* fn) throw(...);                        // 0x00a47f70
 }
 namespace Eapd {
 bool      class_addmethod_m(t_class* c, void* fn, t_symbol name, int a4, int a5); // 0x00a48a80 (trailing free method)

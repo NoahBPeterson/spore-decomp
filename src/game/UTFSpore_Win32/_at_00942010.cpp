@@ -1,5 +1,5 @@
 // Functions near 0x00942010 whose own source file is not known yet.
-extern "C" int __cdecl GetTime64(...);
+extern "C" int __cdecl GetTime64(...) throw(...);
 
 // @ 0x00942010
 extern "C" bool __stdcall FUN_00942010(int a4, int a8)

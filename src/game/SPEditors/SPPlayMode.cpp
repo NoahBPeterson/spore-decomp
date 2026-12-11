@@ -508,7 +508,7 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 
 // ---- items of slice s0062abd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* CALLEE_572400(...);
-extern "C" void FUN_0062ffd0(...);
+extern "C" void FUN_0062ffd0(...) throw(...);
 extern float gHalf;              // 0x1471064
 typedef void  (__thiscall *TF0)(void*);
 typedef void  (__thiscall *TF1)(void*, int);

@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 struct S_00a47f30;
-extern "C" bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
@@ -42,7 +42,7 @@ bool  __cdecl FUN_00a48a80(void* cls, void* method, uint32 a, uint32 b,
                             uint32 c, uint32 d);                              // 0x00a48a80 (6-dword class_addmethod1)
 bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
                              uint32 c);                            // 0x00a48a30
-extern "C" void CollSetKey();   // 0x00a57730 CollSetKey
+extern "C" void CollSetKey() throw(...);   // 0x00a57730 CollSetKey
 void  __cdecl FUN_00a49d30(void* obj, uint32 b, uint32 c);           // 0x00a49d30
 extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
 void  __cdecl FUN_00a48100(void* tbl, uint32 a, uint32 b, uint32 c, uint32 d); // 0x00a48100

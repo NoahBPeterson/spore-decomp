@@ -131,7 +131,7 @@ extern AnimTree* g_animTreeB;
 }
 
 // @ 0x009a4660
-extern "C" unsigned FUN_009a4660(unsigned param_1, unsigned param_2)
+extern "C" unsigned FUN_009a4660(unsigned param_1, unsigned param_2) throw(...)
 {
     unsigned result = 0;
     for (unsigned bit = 1; param_2 != 0 && param_1 != 0; bit <<= 1) {

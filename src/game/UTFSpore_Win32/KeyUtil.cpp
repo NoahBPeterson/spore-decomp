@@ -14,7 +14,7 @@ typedef unsigned long long uint64;
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int); // 0x13cc4a8 IAT
-extern "C" uint64 __cdecl FUN_0092d710(const wchar_t*, wchar_t**, int);                            // 0x0092d710
+extern "C" uint64 __cdecl FUN_0092d710(const wchar_t*, wchar_t**, int) throw(...);                            // 0x0092d710
 
 // @ 0x008de0c0
 namespace EA {

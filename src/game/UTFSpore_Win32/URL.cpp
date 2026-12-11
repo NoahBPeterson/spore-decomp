@@ -155,6 +155,7 @@ struct Str {
     void assign(const char* first, const char* last);           // 0x00454cb0
     Str& assign(int n, char c);                                 // 0x0094acc0 (defined here)
     void append(const char* first, const char* last);           // 0x00455d60
+    void resize(int n, char c);                                 // 0x0047bf30
 };
 struct PackStr { void Insert(char* p, const char* a, const char* b); };   // 0x0068c9e0
 struct URL {
@@ -250,6 +251,7 @@ struct URL_s0094_bb50 {
     void Construct(const char* p);                 // 0x0094a560
     void Destroy();                                // 0x0060a100
     URL_s0094_bb50& Assign(const URL_s0094_bb50& o);                     // 0x0094a630
+    eastl::string_s0094_bb50* GetComponent(int index);        // 0x0094baf0
     bool ParseURL(eastl::string_s0094_bb50* pstr);            // 0x0094b760
     static void CanonicalizePath(const char* pszPath, eastl::string_s0094_bb50* pstr);  // 0x0094a7a0
 
@@ -533,7 +535,7 @@ Str& Str::assign(int n, char c)
         return *this;
     }
     memset(mpBegin, (int)c, (unsigned int)(mpEnd - mpBegin));
-    ((D_0047bf30*)this)->FUN_0047bf30((int)(mpBegin - mpEnd) + n, c);
+    resize((int)(mpBegin - mpEnd) + n, c);
     return *this;
 }
 

@@ -49,7 +49,7 @@ struct il2c_vc0 {
     virtual int s46(int);
 };
 
-extern "C" void __cdecl SP_AddSetAnimationTargetModifierA(...);
+extern "C" void __cdecl SP_AddSetAnimationTargetModifierA(...) throw(...);
 struct C_00c12190 { int FUN_00c12190(unsigned int, unsigned int, unsigned int); };
 
 // @ 0x00c14940

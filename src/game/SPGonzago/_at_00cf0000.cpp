@@ -5,7 +5,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
-extern "C" unsigned char FUN_00b7c780();  // 0x00b7c780
+extern "C" unsigned char FUN_00b7c780() throw(...);  // 0x00b7c780
 #pragma warning(disable: 4100)
 
 // This module rebuilds the SPGonzago city input/display strategy entry points

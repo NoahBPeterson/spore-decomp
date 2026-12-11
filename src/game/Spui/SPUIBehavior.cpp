@@ -983,8 +983,8 @@ struct PluginWinProc {
 // External callees (retail addresses in comments)
 void* gBehaviorEventGlobal = 0;
 
-extern "C" BehaviorGlobalSingleton* FUN_007f93e0();             // 0x007f93e0
-extern "C" void FUN_00883870(EA::Messaging::Server* s);                 // 0x00883870
+extern "C" BehaviorGlobalSingleton* FUN_007f93e0() throw(...);             // 0x007f93e0
+extern "C" void FUN_00883870(EA::Messaging::Server* s) throw(...);                 // 0x00883870
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
@@ -992,7 +992,7 @@ int WideStringLength(const wchar_t* s);                            // 0x00571e00
 void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
-extern "C" Pair8* FUN_008ac360(int size, Pair8* dst);                           // 0x008ac360
+extern "C" Pair8* FUN_008ac360(int size, Pair8* dst) throw(...);                           // 0x008ac360
 Pair8* UninitializedCopyPair8(Pair8* first, Pair8* last, Pair8* dst);     // 0x007fbdb0
 
 BehaviorMsg* InitBehaviorMessage(BehaviorMsg* msg, uint32_t msgId);        // 0x007fa4c0

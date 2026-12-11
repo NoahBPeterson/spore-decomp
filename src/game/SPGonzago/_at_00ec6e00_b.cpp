@@ -32,7 +32,7 @@ struct WideString { unsigned short *begin, *end, *cap; };
 void FUN_00ec6e00(void);
 
 // @ 0x00ec7490
-extern "C" bool FUN_00ec7490(int* param_1, int param_2, char param_3)
+extern "C" bool FUN_00ec7490(int* param_1, int param_2, char param_3) throw(...)
 {
     if (param_1 != 0) {
         char* wm = (char*)SP_WindowManager();

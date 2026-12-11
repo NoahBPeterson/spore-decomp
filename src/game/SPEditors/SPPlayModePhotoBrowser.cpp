@@ -174,7 +174,7 @@ struct JobRef {
     cJob* mpObject;
     JobRef& operator=(const JobRef& rhs);
 };
-extern "C" const wchar_t* FindFirst_00455f50(const wchar_t* b, const wchar_t* e, const wchar_t* s, const wchar_t* se); // 0x00455f50
+extern "C" const wchar_t* FindFirst_00455f50(const wchar_t* b, const wchar_t* e, const wchar_t* s, const wchar_t* se) throw(...); // 0x00455f50
 int CompareW(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);           // 0x005e9260
 struct wstring16 {
     wchar_t* mpBegin;

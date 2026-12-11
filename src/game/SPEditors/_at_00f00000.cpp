@@ -19,7 +19,7 @@ extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall i
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl PickUpdate(void*);          // 0x00efd970
+extern "C" void  __cdecl PickUpdate(void*) throw(...);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -126,7 +126,7 @@ extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall i
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl PickUpdate(void*);          // 0x00efd970
+extern "C" void  __cdecl PickUpdate(void*) throw(...);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -336,7 +336,7 @@ virtual void p11a();
 virtual void p11b();
   virtual void* QueryInterface(unsigned id);            // +0xb8
 };
-extern "C" Thing* __cdecl FUN_00b18e00_00b18e00(unsigned h);                    // 0x00b18e00
+extern "C" Thing* __cdecl FUN_00b18e00_00b18e00(unsigned h) throw(...);                    // 0x00b18e00
 Ent* __cdecl GetEnt(unsigned h);                        // 0x00eebf80
 struct Query {
   int mode;

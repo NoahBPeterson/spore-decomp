@@ -48,7 +48,7 @@ struct ObstaclePoint;
 bool FUN_00d9a360(ObstaclePoint*, ObstaclePoint*);  // 0x00d9a360
 void allocator_template_helper();  // 0x00d4ebe0
 namespace SP { class cIObjectDatabaseIStream; }
-extern "C" void FUN_00cdb4c0(SP::cIObjectDatabaseIStream*, void*);  // 0x00cdb4c0
+extern "C" void FUN_00cdb4c0(SP::cIObjectDatabaseIStream*, void*) throw(...);  // 0x00cdb4c0
 class cSerializer;
 struct PairList8;
 bool FUN_00c78ff0(cSerializer*, char const*, PairList8 const*);  // 0x00c78ff0
@@ -1669,8 +1669,8 @@ extern "C"
     extern "C" void Fn_00d3d420() throw(...); // 0x00d3d420
     void F_accbb0(); // 0x00accbb0
     void F_accc30(); // 0x00accc30
-    extern "C" void FUN_00ace070(); // 0x00ace070
-    extern "C" void FUN_00b1e500(); // 0x00b1e500
+    extern "C" void FUN_00ace070() throw(...); // 0x00ace070
+    extern "C" void FUN_00b1e500() throw(...); // 0x00b1e500
 }
 // ---- items of slice s00d512f0 end
 

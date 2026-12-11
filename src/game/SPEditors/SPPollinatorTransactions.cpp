@@ -412,7 +412,7 @@ struct cImportExport { }; // 0x005fb430
 cImportExport* __cdecl GetImportExport();                          // 0x005f7930
 void* __cdecl Fn6ac0a0(int a, void* b);                            // 0x006ac0a0
 void* __cdecl Fn6ad010(void* a);                                   // 0x006ad010
-extern "C" u64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base);           // 0x0092d710
+extern "C" u64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base) throw(...);           // 0x0092d710
 struct cTransactionBase {
     virtual ~cTransactionBase() {}
     virtual int AddRef();
@@ -3163,12 +3163,12 @@ void UninitializedCopyBackward(FeedDescription_s0061_c350** out, FeedDescription
 }
 namespace SP {
 namespace Pollen {
-extern "C" FeedDescription_s0061_c350* FUN_0060ee50(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* dest);              // 0x60ee50
+extern "C" FeedDescription_s0061_c350* FUN_0060ee50(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* dest) throw(...);              // 0x60ee50
 }
 }
 namespace SP {
 namespace Pollen {
-extern "C" void FUN_00619610(FeedDescription_s0061_c350** out, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b, FeedDescription_s0061_c350* c, FeedDescription_s0061_c350* d);        // 0x619610
+extern "C" void FUN_00619610(FeedDescription_s0061_c350** out, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b, FeedDescription_s0061_c350* c, FeedDescription_s0061_c350* d) throw(...);        // 0x619610
 }
 }
 namespace SP {
@@ -3244,7 +3244,7 @@ extern "C" bool IsBakeableType(void* list, int a) throw(...);                   
 }
 namespace SP {
 namespace Pollen {
-extern "C" unsigned FUN_004bbc70(void* list, int a, int b, int c, int d);
+extern "C" unsigned FUN_004bbc70(void* list, int a, int b, int c, int d) throw(...);
 }
 }
 namespace SP {
@@ -3296,7 +3296,7 @@ struct TxC { TxC* Init(int a, unsigned b, unsigned c, void* d); };      // 0x618
 }
 namespace SP {
 namespace Pollen {
-extern "C" void* FUN_006158b0(unsigned size);                                        // 0x6158b0
+extern "C" void* FUN_006158b0(unsigned size) throw(...);                                        // 0x6158b0
 }
 }
 namespace SP {

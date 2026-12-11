@@ -52,7 +52,7 @@ class cIModelWorld;
 }  // namespace SP
 
 // ---- External helpers and retail globals ----
-extern "C" char FUN_006a0760(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr); // 0x006a0760
+extern "C" char FUN_006a0760(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr) throw(...); // 0x006a0760
 extern "C" void GetPropertyAsKeyArray(SP::cPropertyList* list, uint32_t id, void* outData, int* outCount); // 0x006a0ae0
 extern "C" void GetPropertyAsIntArray(SP::cPropertyList* list, uint32_t id, int* outCount, int** outData); // 0x006a0900
 extern "C" void GetFloatProperty(SP::cPropertyList* list, uint32_t id, float* out);                 // 0x0040cf10

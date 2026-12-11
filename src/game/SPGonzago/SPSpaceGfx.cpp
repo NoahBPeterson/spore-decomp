@@ -786,8 +786,8 @@ struct AppT {
 struct PhysWorld {
 };
 PropertyManagerT* PropertyManager();      // 0x0067de30
-extern "C" World* FUN_006eea10();                        // 0x006eea10
-extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
+extern "C" World* FUN_006eea10() throw(...);                        // 0x006eea10
+extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out) throw(...);   // 0x006a1110
 extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
 extern "C" { PhysWorld g_15b79b8; }            // 0x015b79b8
 extern "C" { PhysWorld g_15b7b2c; }            // 0x015b7b2c
@@ -1253,7 +1253,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
 }
 
 // @ 0x01036e20
-extern "C" int FUN_01036e20()
+extern "C" int FUN_01036e20() throw(...)
 {
     cSearchSource* pSource = (cSearchSource*)SP::GameViewManager();
     Vec3 probe;
@@ -1591,7 +1591,7 @@ void cSPSpaceGfx::AllianceGraphCreate()
 }
 
 // @ 0x01037760
-extern "C" void AllianceGraphUpdate(uint32_t param)
+extern "C" void AllianceGraphUpdate(uint32_t param) throw(...)
 {
     float t = FUN_01036610();
     if (t <= 0.0f) {

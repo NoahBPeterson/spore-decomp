@@ -466,7 +466,7 @@ struct CritSec {                                       // hkCriticalSection, __t
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
 };
 void* FUN_010f0b00(void* a, void* b);                  // 0x010f0b00
-extern "C" void* hkPairTableFindPeer(void* a, void* b);                  // 0x010fbb30
+extern "C" void* hkPairTableFindPeer(void* a, void* b) throw(...);                  // 0x010fbb30
 void* FUN_010a39f0(void* a);                           // 0x010a39f0
 void* FUN_010a3920(void* a, void* b, void* c);         // 0x010a3920
 void* FUN_0107f530(void* arr, int sz);                 // 0x0107f530 hkArrayUtil::_reserveMore

@@ -543,8 +543,8 @@ struct cEventLog {
 cEventLog* EventLog();                              // 0x00b3d3e0
 extern RandomLinearCongruential g_random;           // 0x01601760
 bool HasPendingOrder(cTribePlanData_s00ce_1390* plan, int orderType);   // 0x00ce0b60
-extern "C" void* FUN_00ac80d0_00ac80d0(void* p, uint32_t type);                  // 0x00ac80d0
-extern "C" void* BuildingTarget(void* p);                                 // 0x00d99500
+extern "C" void* FUN_00ac80d0_00ac80d0(void* p, uint32_t type) throw(...);                  // 0x00ac80d0
+extern "C" void* BuildingTarget(void* p) throw(...);                                 // 0x00d99500
 struct CongState { int mOrderType; int mOrderId; int mPhase; float mTimer; };
 struct StealState { int mOrderType; int mOrderId; float mTimer; };
 struct GiftState { int mOrderType; int mOrderId; float mTimer; };
@@ -967,7 +967,7 @@ void  FUN_00ce4ca0(void* pFirst, void* pLast, void* pDest, void* pOwner);
 void  FUN_00ce4d60(void* pDest, uint32_t nCount, void* pValue, void* pOwner);
 void  FUN_00ce5a40(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce5650(PlannerStepData* pEnd, PlannerStepData* pNewEnd);
-extern "C" void* FUN_00ce5a00(void* a, void* b, void* c);
+extern "C" void* FUN_00ce5a00(void* a, void* b, void* c) throw(...);
 class cBehaviorTreeData_s00ce_4e10 {
 public:
     uint32_t mPad00[0x19c];                         // +0x00 (0x670 bytes)

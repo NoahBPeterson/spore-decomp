@@ -151,7 +151,7 @@ public:
 class cSurfaceDecalManager;
 void SortDecalsImpl(cSurfaceDecal* pBegin, cSurfaceDecal* pEnd,
                     cVector3 vPosition, cSurfaceDecalManager* pManager); // 0x00afee20
-extern "C" void Vec3_Cross_00454b80(int32_t nCount);                                    // 0x00454b80
+extern "C" void Vec3_Cross_00454b80(int32_t nCount) throw(...);                                    // 0x00454b80
 class cSurfaceDecalManager {
 public:
     uint8_t mnPad00[0x50];              // +0x00

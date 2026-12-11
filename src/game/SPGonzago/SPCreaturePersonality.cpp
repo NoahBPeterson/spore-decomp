@@ -58,7 +58,7 @@ struct ThisStub {                                        // every member is a th
     char FUN_00c0e0c0(int);   // 0x00c0e0c0
     void FUN_00c14940(int anim, void* target, int, int);   // 0x00c14940
 };
-extern "C" void*  BuildingTarget(void*);                           // 0x00d99500 cdecl
+extern "C" void*  BuildingTarget(void*) throw(...);                           // 0x00d99500 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
 void*  FUN_00c0ee60(void*);                           // 0x00c0ee60 thiscall

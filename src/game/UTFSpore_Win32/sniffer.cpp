@@ -18,7 +18,7 @@ struct tsiMemObject;
 struct InputStream;
 extern "C" int   Seek_InputStream(InputStream*, int);                          // 0x008cc580
 extern "C" int   PeekInt16(InputStream*, void*, int);                          // 0x008cc220
-extern "C" tsiMemObject* FUN_008d11f0(void*);                             // 0x008d11f0
+extern "C" tsiMemObject* FUN_008d11f0(void*) throw(...);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570
@@ -32,7 +32,7 @@ extern "C" int   setjmp3(void*, int);                                          /
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" int   Seek_InputStream(InputStream*, int);                          // 0x008cc580
 extern "C" int   PeekInt16(InputStream*, void*, int);                          // 0x008cc220
-extern "C" tsiMemObject* FUN_008d11f0(void*);                             // 0x008d11f0
+extern "C" tsiMemObject* FUN_008d11f0(void*) throw(...);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570

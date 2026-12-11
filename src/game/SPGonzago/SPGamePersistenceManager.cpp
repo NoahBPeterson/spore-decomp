@@ -305,7 +305,7 @@ namespace Simulator {
 extern "C" bool FUN_00fe4be0(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
-extern "C" void FUN_00b269b0(Attribute* pAttr);
+extern "C" void FUN_00b269b0(Attribute* pAttr) throw(...);
 }
 namespace Simulator {
 void SetDefault_00b269d0(Attribute* pAttr);

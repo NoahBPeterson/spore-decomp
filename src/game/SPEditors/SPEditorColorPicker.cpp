@@ -183,7 +183,7 @@ struct OwnerObject {                         // swatch owner (EA::AutoRefCount<I
 };
 extern cSPColorRGB_s005a_5ec0 gWhiteColor;               // 0x0150F470 {1,1,1}
 cSPColorRGB_s005a_5ec0* __cdecl HSLToRGB(cSPColorRGB_s005a_5ec0* out, float h, float s, float l);   // 0x0067FE30
-extern "C" bool __cdecl FUN_006a0a70(cPropertyList* list, uint32_t id, int* pCount, cSPColorRGB_s005a_5ec0** pData); // 0x006A0A70
+extern "C" bool __cdecl FUN_006a0a70(cPropertyList* list, uint32_t id, int* pCount, cSPColorRGB_s005a_5ec0** pData) throw(...); // 0x006A0A70
 struct PropertyManager {
 virtual void p0();
 virtual void p1();

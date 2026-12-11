@@ -19,7 +19,7 @@ void operator delete[](void* p);
 
 
 // Callees defined outside this object file
-extern "C" int FUN_0087d5d0(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd);  // 0x0087d5d0
+extern "C" int FUN_0087d5d0(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd) throw(...);  // 0x0087d5d0
 int __cdecl LocFieldToken(int idx, const wchar_t* src, wchar_t* dst, int cap, wchar_t sep);
 void* __cdecl LocNew(unsigned size, const char* name, int flags, int align,
                      const char* file, int line);                                     // 0x00f473a0
@@ -58,7 +58,7 @@ extern const wchar_t* g_currencyFmtAlt = 0;      // 0x01650574
 
 extern int      CompareWideRanges(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*); // 0x005e9260
 extern char     ParseFormatString(const wchar_t*, void*, int*, wchar_t**);                         // 0x0087d6d0
-extern "C" char     FUN_0087da10(const wchar_t*, const wchar_t*);                                // 0x0087da10
+extern "C" char     FUN_0087da10(const wchar_t*, const wchar_t*) throw(...);                                // 0x0087da10
 extern void*    FindLocaleTableEntry(const wchar_t*, const wchar_t*);                              // 0x0087dc40
 extern unsigned CompareLocaleRanges(int, int);                                                     // 0x0087d9a0
 extern void*    GetCanonicalLocaleIdHelper(void*, const wchar_t*);                                 // 0x0087f210

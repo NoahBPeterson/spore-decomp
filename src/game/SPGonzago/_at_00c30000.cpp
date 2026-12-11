@@ -172,7 +172,7 @@ extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
 uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
-extern "C" uint32_t __cdecl FUN_00ac8730(void* p);              // 0x00ac8730
+extern "C" uint32_t __cdecl FUN_00ac8730(void* p) throw(...);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
@@ -509,7 +509,7 @@ u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
 void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
 extern "C" void   __cdecl CreateGameDataVector() throw(...);
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
-extern "C" void   __cdecl FUN_00b1e500();
+extern "C" void   __cdecl FUN_00b1e500() throw(...);
 struct GDVec {
   u32  pad00;
   u32* mBegin;                 // +0x004

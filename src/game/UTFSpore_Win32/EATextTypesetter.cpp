@@ -39,7 +39,7 @@ void operator delete(void* p) throw();
 inline void operator delete(void*, void*) throw() {}
 
 namespace EA { namespace Text {
-extern "C" ICoreAllocator* FUN_008859d0(); // 0x008859d0
+extern "C" ICoreAllocator* FUN_008859d0() throw(...); // 0x008859d0
 
 struct Rectangle { float mLeft, mTop, mRight, mBottom; };
 struct Span { float mfBegin, mfEnd; };

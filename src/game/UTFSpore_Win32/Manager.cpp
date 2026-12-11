@@ -327,7 +327,7 @@ struct CacheRef {
     CacheRes** AsPPTypeParam();                     // 0x00a16f40
 };
 
-extern "C" CacheSrc* FUN_008d5d00();                    // 0x008d5d00
+extern "C" CacheSrc* FUN_008d5d00() throw(...);                    // 0x008d5d00
 
 struct ResObj {
     virtual void p0(); virtual void p1();

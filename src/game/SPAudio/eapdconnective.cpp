@@ -8,7 +8,7 @@
 #include <malloc.h>
 #include <intrin.h>
 namespace EA { namespace Audio { namespace Eapd { struct CollObject; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int); } } }  // 0x00a57730
+namespace EA { namespace Audio { namespace Eapd { extern "C" void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int) throw(...); } } }  // 0x00a57730
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -251,11 +251,11 @@ t_class*  __cdecl class_new(t_symbol name, t_newmethod newfn, t_method freefn,
                             int size, int flags, int a1, int a2, int a3);                   // 0x00a48f00
 byte      __cdecl class_addcreator(t_newmethod fn, t_symbol name, int a1);                  // 0x00a48db0
 byte      __cdecl class_addcreator(t_newmethod fn, t_symbol name, int a1, int a2);          // 0x00a48e00
-extern "C" byte      __cdecl FUN_00a47f10(t_class* c, t_method fn);                                   // 0x00a47f10
-extern "C" byte      __cdecl FUN_00a47f30(t_class* c, t_method fn);                                // 0x00a47f30
-extern "C" byte      __cdecl FUN_00a47f50(t_class* c, t_method fn);                                 // 0x00a47f50
-extern "C" byte      __cdecl FUN_00a47f70(t_class* c, t_method fn);                                   // 0x00a47f70
-extern "C" byte      __cdecl FUN_00a47f90(t_class* c, t_method fn);                               // 0x00a47f90
+extern "C" byte      __cdecl FUN_00a47f10(t_class* c, t_method fn) throw(...);                                   // 0x00a47f10
+extern "C" byte      __cdecl FUN_00a47f30(t_class* c, t_method fn) throw(...);                                // 0x00a47f30
+extern "C" byte      __cdecl FUN_00a47f50(t_class* c, t_method fn) throw(...);                                 // 0x00a47f50
+extern "C" byte      __cdecl FUN_00a47f70(t_class* c, t_method fn) throw(...);                                   // 0x00a47f70
+extern "C" byte      __cdecl FUN_00a47f90(t_class* c, t_method fn) throw(...);                               // 0x00a47f90
 byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1);          // 0x00a48a30
 byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1, int a2);  // 0x00a48a80
 

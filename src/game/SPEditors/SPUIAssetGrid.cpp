@@ -87,7 +87,7 @@ struct GridOps {
     void Sift(Entry14_s0064_7f40* first, Entry14_s0064_7f40* last);          // 0x648380 (this = GridVec)
 };
 extern "C" void     f6453e0(void* out, Entry14_s0064_7f40* first, Entry14_s0064_7f40* last, Entry14_s0064_7f40* dest);    // write dest to *out, copy range
-extern "C" Entry14_s0064_7f40* UninitCopy_00645450(Entry14_s0064_7f40* first, Entry14_s0064_7f40* last, Entry14_s0064_7f40* dst);                // UninitCopy
+extern "C" Entry14_s0064_7f40* UninitCopy_00645450(Entry14_s0064_7f40* first, Entry14_s0064_7f40* last, Entry14_s0064_7f40* dst) throw(...);                // UninitCopy
 extern "C" void     f6454c0(Entry14_s0064_7f40* first, Entry14_s0064_7f40* last, Entry14_s0064_7f40* dst);                // DestroyRange
 extern "C" void     f645510(Entry14_s0064_7f40* dst, unsigned int n, const Entry14_s0064_7f40* v);             // UninitFillN
 extern "C" Entry14_s0064_7f40* f6461d0(Entry14_s0064_7f40* dstEnd, Entry14_s0064_7f40* first, Entry14_s0064_7f40* last);             // move backward
@@ -427,9 +427,9 @@ struct GridRow {            // row returned by GetElem0066a800 (0x0066a800)
     unsigned int mUseGroup;     // +0x2c
     unsigned int mGroup;        // +0x30
 };
-extern "C" GridRow* GetElem0066a800(int index);                       // 0x0066a800 (cdecl)
+extern "C" GridRow* GetElem0066a800(int index) throw(...);                       // 0x0066a800 (cdecl)
 IPropertyManager* PropertyManager();                 // 0x0067de30
-extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w);              // 0x00806bf0 (cdecl)
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w) throw(...);              // 0x00806bf0 (cdecl)
 struct cSPUIAssetGrid {
     char pad00[0x18];
     cSPUILayout_s0065_0630* mLayout;                           // +0x18
@@ -626,8 +626,8 @@ struct ScrollFrame : IWin {                      // object held in w18c
 IAppSystem* AppSystem();                                                // @ 0x67dd00
 IMsgServer* MessageServer();                                            // @ 0x67dcc0
 void RemoveHandler(IMsgServer* server, void* handler, const unsigned int* ids, int count, int x); // @ 0x571db0
-extern "C" void __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(Rect* out, IWindow_s0065_15a0* w, int flags);   // @ 0x808d20
-extern "C" AssetView* __fastcall FUN_00657f70(void* mem);                        // @ 0x657f70 (thiscall)
+extern "C" void __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(Rect* out, IWindow_s0065_15a0* w, int flags) throw(...);   // @ 0x808d20
+extern "C" AssetView* __fastcall FUN_00657f70(void* mem) throw(...);                        // @ 0x657f70 (thiscall)
 ILayout* __fastcall Layout_ctor(void* mem);                             // @ 0x810000 (thiscall)
 struct Stopwatch {
     unsigned long long mStart;      // +0x00
@@ -802,7 +802,7 @@ GridEntry_s0065_25d0* CopyRange(GridEntry_s0065_25d0* first, GridEntry_s0065_25d
 GridEntry_s0065_25d0* UninitializedCopy(GridEntry_s0065_25d0* first, GridEntry_s0065_25d0* last, GridEntry_s0065_25d0* dest);       // 0x64f7c0
 GridEntry_s0065_25d0* UninitializedFillN(GridEntry_s0065_25d0* dest, unsigned n, const GridEntry_s0065_25d0& value, GridEntry_s0065_25d0*);  // 0x64f8d0
 void       CopyBackward(GridEntry_s0065_25d0* first, GridEntry_s0065_25d0* last, GridEntry_s0065_25d0* destEnd);         // 0x64f950
-extern "C" void       FUN_00651670(GridEntry_s0065_25d0* first, GridEntry_s0065_25d0* last, const GridEntry_s0065_25d0& value);        // 0x651670
+extern "C" void       FUN_00651670(GridEntry_s0065_25d0* first, GridEntry_s0065_25d0* last, const GridEntry_s0065_25d0& value) throw(...);        // 0x651670
 struct GridVec_s0065_25d0 {
     GridEntry_s0065_25d0* mpBegin;     // +0
     GridEntry_s0065_25d0* mpEnd;       // +4
@@ -1168,7 +1168,7 @@ extern IAppSystem* __cdecl GetAppSystem();                               // 0x00
 // ---- items of slice s0064eb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0066a800(int);  // AssetViewAt(index)
 uint32_t g_140042c = 0x4543c5ec;
-extern "C" int FindIndex0066a5c0(uint32_t value);
+extern "C" int FindIndex0066a5c0(uint32_t value) throw(...);
 struct FeedFilterStub {
     char AllHaveAssets(unsigned mode);           // 0x00661b10
 };
@@ -1376,7 +1376,7 @@ GridEntry_s0065_35b0* GetPartitionA(GridEntry_s0065_35b0* first, GridEntry_s0065
 GridEntry_s0065_35b0* GetPartitionB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot);          // 0x653110
 void       MakeHeapA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last);                               // 0x6533d0
 void       AdjustHeapA(GridEntry_s0065_35b0* first, int top, int heapSize, int pos, GridEntry_s0065_35b0 value);  // 0x6525d0
-extern "C" void       FUN_00653470(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last);                               // 0x653470
+extern "C" void       FUN_00653470(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last) throw(...);                               // 0x653470
 void       PartialSortB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last);         // 0x653230
 GridEntry_s0065_35b0  MedianA(GridEntry_s0065_35b0 a, GridEntry_s0065_35b0 b, GridEntry_s0065_35b0 c);                             // 0x6515a0
 GridEntry_s0065_35b0** FUN_0064f730(GridEntry_s0065_35b0** pOut, GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last,
@@ -2252,7 +2252,7 @@ struct GridEntryIter_0064f730 {
 };
 
 // @ 0x0064f730
-extern "C" GridEntryIter_0064f730 UninitCopyOut_0064f730(GridEntryIter_0064f730 first, GridEntryIter_0064f730 last, GridEntryIter_0064f730 initial)
+extern "C" GridEntryIter_0064f730 UninitCopyOut_0064f730(GridEntryIter_0064f730 first, GridEntryIter_0064f730 last, GridEntryIter_0064f730 initial) throw(...)
 {
     GridEntryIter_0064f730 result(initial);
     for (; first.mp != last.mp; ++first.mp, ++result.mp) {
@@ -2314,7 +2314,7 @@ SP::cSPAssetGridEntry_s0064_eb60* DestroyEntries(SP::cSPAssetGridEntry_s0064_eb6
 }
 
 // @ 0x0064f8d0
-extern "C" void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, const SP::cSPAssetGridEntry_s0064_eb60* value)
+extern "C" void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, const SP::cSPAssetGridEntry_s0064_eb60* value) throw(...)
 {
     while (n--) {
         if (dest)
@@ -2326,7 +2326,7 @@ extern "C" void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsig
 // ---- items of slice s0064fa20 (scrolling, pending card, message handling) begin
 struct PropertyHolder;
 float GetPropertyFloat(PropertyHolder* props, int key, float def);       // 0x004e1c70 SP::GetPropertyT<float>
-extern "C" int GetGlobal_15f9f40();                                            // 0x006573e0
+extern "C" int GetGlobal_15f9f40() throw(...);                                            // 0x006573e0
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);                 // 0x00435ed0
 void  SporepediaVecSetSize(int n);                                       // 0x0065aed0
 extern "C" char g_13ff800[];   // 0x013ff800
@@ -2336,7 +2336,7 @@ struct IAudioSystem_fa20 {
     virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
     virtual int  SetAudioState();                                        // +0x20
 };
-extern "C" IAudioSystem_fa20* __cdecl GetSystemAT();                           // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" IAudioSystem_fa20* __cdecl GetSystemAT() throw(...);                           // 0x00a206f0 EA::Audio::GetSystemAT
 struct IMsgServer_fa20 {
     virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c(); virtual void m10();
     virtual void Post(uint32_t id, void* payload, int flag);             // +0x14
@@ -3485,7 +3485,7 @@ void GridVec_s0065_35b0::DoInsertValue(GridEntry_s0065_35b0* position, const Gri
 }
 
 // @ 0x006536e0
-extern "C" int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int* unused6, char* attr)
+extern "C" int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int* unused6, char* attr) throw(...)
 {
     int* lo = keysBegin;
     for (; p != end; p += 4) {
@@ -3511,7 +3511,7 @@ extern "C" int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* un
 }
 
 // @ 0x00653780
-extern "C" void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* keysEnd, char* attr)
+extern "C" void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* keysEnd, char* attr) throw(...)
 {
     for (; p != end; p += 4) {
         bool keep = true;

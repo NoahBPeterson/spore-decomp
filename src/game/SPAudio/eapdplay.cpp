@@ -5,7 +5,7 @@
 #include "game/types.h"
 #include <math.h>
 struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
     void* Handle();  // 0x00a649a0
 };
@@ -726,7 +726,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* FUN_00a67cb0();                                 // 0xa67cb0
+extern "C" void* FUN_00a67cb0() throw(...);                                 // 0xa67cb0
 }
 }
 }
@@ -740,7 +740,7 @@ unsigned eapd_rand(unsigned n);                              // 0xa5ec90
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* FUN_00a67ce0();                               // 0xa67ce0
+extern "C" void* FUN_00a67ce0() throw(...);                               // 0xa67ce0
 }
 }
 }

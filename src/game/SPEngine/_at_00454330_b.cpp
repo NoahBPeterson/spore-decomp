@@ -23,7 +23,7 @@ struct RbNode : RbNodeBase {           // node value: pair<const unsigned, unsig
 // @ 0x00454b80  (vector<ptr> resize)
 
 // @ 0x00454c00  (cross product)
-extern "C" Vector3* __cdecl Vec3_Cross_00454b80(Vector3* out, const Vector3* a, const Vector3* b)
+extern "C" Vector3* __cdecl Vec3_Cross_00454b80(Vector3* out, const Vector3* a, const Vector3* b) throw(...)
 {
     Vector3 r;
     r.x = a->y * b->z - b->y * a->z;

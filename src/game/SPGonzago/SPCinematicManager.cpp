@@ -200,7 +200,7 @@ struct ByteFixedBuf {
     void DoFree(char* p, int n) { if (p && p != mFixed) { char* q = p; operator delete[](q); } }
     void DoFreeNoFixed(char* p, int n) { if (p) { char* q = p; operator delete[](q); } }
 };
-extern "C" wchar16* __cdecl RFindChar(wchar16* first, wchar16* last, wchar16 c);
+extern "C" wchar16* __cdecl RFindChar(wchar16* first, wchar16* last, wchar16 c) throw(...);
 // ---- items of slice s004292a0 end
 
 // ---- items of slice s0042dee0 begin (TODO(rewrite): local stubs, replace by canonical classes)

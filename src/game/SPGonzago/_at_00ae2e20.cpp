@@ -74,7 +74,7 @@ struct ISer_ae2e40 {
 };
 static __forceinline void WriteU32_ae2e40(void* s, uint v) { WriteTriple_WriteUint32(s, &v, 1, 0); }
 // @ 0x00ae2e40
-extern "C" void* FUN_00ae2e40(void* self, uint* triple)
+extern "C" void* FUN_00ae2e40(void* self, uint* triple) throw(...)
 {
     WriteU32_ae2e40(((ISer_ae2e40*)self)->GetHolder()->GetStream(), triple[2]);
     WriteU32_ae2e40(((ISer_ae2e40*)self)->GetHolder()->GetStream(), triple[1]);
@@ -83,7 +83,7 @@ extern "C" void* FUN_00ae2e40(void* self, uint* triple)
 }
 
 // @ 0x00ae2ed0
-extern "C" void* FUN_00ae2ed0(void* self, char* triple)
+extern "C" void* FUN_00ae2ed0(void* self, char* triple) throw(...)
 {
     void* w = (*(void*(__thiscall**)(void*))(*(uint*)self + 0x20))(self);
     void* io = (*(void*(__thiscall**)(void*))(*(uint*)w + 0x18))(w);

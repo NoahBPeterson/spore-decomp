@@ -6,7 +6,7 @@ struct BasicString16 {
 };
 
 // @ 0x004c0530
-extern "C" BasicString16* __cdecl FUN_004c0530(BasicString16* self, const wchar_t* fmt, ...)
+extern "C" BasicString16* __cdecl FUN_004c0530(BasicString16* self, const wchar_t* fmt, ...) throw(...)
 {
     char* args = (char*)(&fmt + 1);
     self->mpEnd = (wchar_t*)self->mpBegin;

@@ -20,7 +20,7 @@ bool x_acoustics_setup();
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool FUN_00a5ec80();
+extern "C" bool FUN_00a5ec80() throw(...);
 }
 }
 }
@@ -125,7 +125,7 @@ void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" unsigned char __cdecl FUN_00a47f30(void* cls, void* fn);       // 0xa47f30
+extern "C" unsigned char __cdecl FUN_00a47f30(void* cls, void* fn) throw(...);       // 0xa47f30
 }
 }
 }

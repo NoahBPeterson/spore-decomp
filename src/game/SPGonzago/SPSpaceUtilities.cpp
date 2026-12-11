@@ -169,8 +169,8 @@ public:
     uint32_t pad000[0x714 / 4];                         // +0x000
     int32_t  mnState;                                   // +0x714
 };
-extern "C" cSpaceTarget* FUN_00ad2730(cTargetObject* pTarget);     // 0x00ad2730
-extern "C" uint32_t FUN_00ae66d0(cTargetObject* pTarget);          // 0x00ae66d0
+extern "C" cSpaceTarget* FUN_00ad2730(cTargetObject* pTarget) throw(...);     // 0x00ad2730
+extern "C" uint32_t FUN_00ae66d0(cTargetObject* pTarget) throw(...);          // 0x00ae66d0
 struct ResourceKey {
     uint32_t mType;         // +0x00
     uint32_t mInstance;     // +0x04
@@ -530,7 +530,7 @@ bool __cdecl FUN_010423d0()
 }
 
 // @ 0x010433e0
-extern "C" long double FUN_010433e0(cPathSource* pSource, float fT, int iColumn)
+extern "C" long double FUN_010433e0(cPathSource* pSource, float fT, int iColumn) throw(...)
 {
     if (!pSource)
         return 0.0;

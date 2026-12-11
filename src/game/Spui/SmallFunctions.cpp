@@ -329,7 +329,7 @@ struct RefObj {
 
 // @ 0x0067ca90
 extern unsigned int g_015fcc48;
-extern "C" unsigned int FUN_0067ca90() { return g_015fcc48; }
+extern "C" unsigned int FUN_0067ca90() throw(...) { return g_015fcc48; }
 
 // @ 0x007f3190
 unsigned int FUN_007f3190() { return 0x4ec1b8d8u; }
@@ -357,7 +357,7 @@ bool BehaviorActionBase_s007f_9b80::HandleMessageBase(int a0, int a1) { return f
 void* FUN_007fa750(IObj* p) { return p ? p->Cast(0x2f009dd0) : 0; }
 
 // @ 0x007fe950
-extern "C" void* FUN_007fe950(VObj* const& p) {
+extern "C" void* FUN_007fe950(VObj* const& p) throw(...) {
     if (p) return p->v3(0xee3f516eu);
     return 0;
 }
@@ -409,11 +409,11 @@ struct S_00804910 { char pad[4]; int v; int f(); };
 int S_00804910::f() { int t = v + 1; v = t; return t; }
 
 // @ 0x00805070
-extern "C" void SPUILayoutManager();
+extern "C" void SPUILayoutManager() throw(...);
 void FUN_00805070() { SPUILayoutManager(); }
 
 // @ 0x008055a0
-extern "C" void* FUN_008055a0(VObj* p) {
+extern "C" void* FUN_008055a0(VObj* p) throw(...) {
     if (p) return p->v3(0x6ec581fdu);
     return 0;
 }

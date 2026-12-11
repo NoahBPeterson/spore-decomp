@@ -149,7 +149,7 @@ typedef unsigned short u16;
 extern "C" void* SpaceGameGet() throw(...);      // 0x01002bd0
 void* SP_GetUFOSimulator();   // 0x00ffbe50
 void* EA_COM_interface_cast(void* p);            // 0x00c87070
-extern "C" void  FUN_0062ffd0(void* a, void* b, void* c);   // 0x0062ffd0 eastl copy_impl::do_copy
+extern "C" void  FUN_0062ffd0(void* a, void* b, void* c) throw(...);   // 0x0062ffd0 eastl copy_impl::do_copy
 struct cInvItem;
 struct cFillEntry;
 struct cProperty;

@@ -37,7 +37,7 @@ extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 namespace SP {
 }
 namespace SP {
-extern "C" void GetDirString(uint32_t id, void* out, int flags);  // 0x00688830
+extern "C" void GetDirString(uint32_t id, void* out, int flags) throw(...);  // 0x00688830
 }
 namespace SP {
 inline int GetAudioSystem() {

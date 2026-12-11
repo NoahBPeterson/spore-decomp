@@ -69,7 +69,7 @@ struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
 }; }
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
-namespace SP { extern "C" void* TribeModeStrategy(); }  // 0x00cd40b0
+namespace SP { extern "C" void* TribeModeStrategy() throw(...); }  // 0x00cd40b0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 struct WindowAreaVec4;
@@ -739,7 +739,7 @@ struct AllHitsCollector {
 struct RayPredicate {
     virtual char accept(void* hit);   // vtable slot 0
 };
-extern "C" void* __cdecl FUN_00b53940(u32);
+extern "C" void* __cdecl FUN_00b53940(u32) throw(...);
 void  __cdecl FUN_00b65710(float* out, float* in);
 void  __cdecl FUN_00b665c0(u32, u32, C103* out);
 void  __cdecl FUN_00b66460(u32, u32, u32, u32, u32, C103* out);
@@ -904,18 +904,18 @@ int   __cdecl FUN_01021090();                         // 0x01021090  player empi
 void* __cdecl FUN_00cd40b0();                         // 0x00cd40b0  tribe-mode strategy
 void* __cdecl FUN_00eec990(void*);                    // 0x00eec990
 void* __cdecl FUN_00b6f0c0(int);                      // 0x00b6f0c0
-extern "C" void* __cdecl FUN_00b676c0(void*);                    // 0x00b676c0
+extern "C" void* __cdecl FUN_00b676c0(void*) throw(...);                    // 0x00b676c0
 void* __cdecl FUN_00b676e0(void*);                    // 0x00b676e0
-extern "C" void* __cdecl FUN_00b18700(void*);                    // 0x00b18700
-extern "C" char  __cdecl FUN_00b18760(void*);                    // 0x00b18760
-extern "C" void* __cdecl FUN_00c0c380(void*);                    // 0x00c0c380
+extern "C" void* __cdecl FUN_00b18700(void*) throw(...);                    // 0x00b18700
+extern "C" char  __cdecl FUN_00b18760(void*) throw(...);                    // 0x00b18760
+extern "C" void* __cdecl FUN_00c0c380(void*) throw(...);                    // 0x00c0c380
 void* __cdecl FUN_00ac80d0(void*, int);               // 0x00ac80d0
-extern "C" void* __cdecl FUN_00ac8960(void*);                    // 0x00ac8960
-extern "C" void* __cdecl FUN_00ac86d0(void*);                    // 0x00ac86d0
+extern "C" void* __cdecl FUN_00ac8960(void*) throw(...);                    // 0x00ac8960
+extern "C" void* __cdecl FUN_00ac86d0(void*) throw(...);                    // 0x00ac86d0
 void* __cdecl FUN_00b1fc00(void*);                    // 0x00b1fc00
 int   __cdecl FUN_00b677a0(void*);                    // 0x00b677a0
 extern "C" int   __cdecl FUN_00c00ad0(int) throw(...);                      // 0x00c00ad0
-extern "C" void* __cdecl FUN_00b67700(void*);                    // 0x00b67700
+extern "C" void* __cdecl FUN_00b67700(void*) throw(...);                    // 0x00b67700
 struct AppVtbl
 {
 	char pad[0x58];
@@ -1195,7 +1195,7 @@ struct cToolGate;
 extern cToolGate* gToolGate;            // 0x0169d3c8
 struct cTextRoot;
 void EA_Locale_SetNumberString(int value, int sign, wchar_t* buf, int count);  // 0x00881ae0
-extern "C" cTextRoot* StatusDisplay();                                                     // 0x0067de40
+extern "C" cTextRoot* StatusDisplay() throw(...);                                                     // 0x0067de40
 struct cToolGate {
 };
 struct WString {
@@ -1535,12 +1535,12 @@ struct UniCtx;
 UniCtx* GetUniverseContext();                                   // 0x01021080
 Planet* GetActivePlanet();                                      // 0x01021260
 Herd* GetDesiredAvatarHerd(bool b);                             // 0x00D40B40
-extern "C" VObj*   FUN_00b67740(VObj* obj);                                    // 0x00B67740
-extern "C" VObj*   FUN_00b67720(VObj* obj);                                    // 0x00B67720
-extern "C" Creature* FUN_00b1fc00(VObj* obj);                                   // 0x00B1FC00
+extern "C" VObj*   FUN_00b67740(VObj* obj) throw(...);                                    // 0x00B67740
+extern "C" VObj*   FUN_00b67720(VObj* obj) throw(...);                                    // 0x00B67720
+extern "C" Creature* FUN_00b1fc00(VObj* obj) throw(...);                                   // 0x00B1FC00
 Named*  CastEE9B(VObj* obj);                                    // 0x00AC86D0
-extern "C" Named*  FUN_00ac80d0_00ac80d0(VObj* obj, uint32_t type);                    // 0x00AC80D0
-extern "C" cVar    FUN_00b6b4c0(VObj* obj);                             // 0x00B6B4C0
+extern "C" Named*  FUN_00ac80d0_00ac80d0(VObj* obj, uint32_t type) throw(...);                    // 0x00AC80D0
+extern "C" cVar    FUN_00b6b4c0(VObj* obj) throw(...);                             // 0x00B6B4C0
 cVar    ResolveB6BA50(VObj* obj);                               // 0x00B6BA50
 cVar    ResolveB6B810(VObj* obj);                               // 0x00B6B810
 struct UICtx;

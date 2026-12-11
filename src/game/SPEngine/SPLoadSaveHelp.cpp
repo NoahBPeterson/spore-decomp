@@ -174,7 +174,7 @@ typedef bool (__thiscall* VFnB)(void*);
 #define VTABLE(o) (*(void***)(o))
 
 // Variant I/O helpers
-extern "C" bool FUN_00694bd0(EA::IO::IStream* io, void* v);                            // 0x00593840
+extern "C" bool FUN_00694bd0(EA::IO::IStream* io, void* v) throw(...);                            // 0x00593840
 extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
 extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
 extern "C" bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692760

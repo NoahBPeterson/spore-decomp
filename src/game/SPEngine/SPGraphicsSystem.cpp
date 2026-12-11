@@ -61,18 +61,18 @@ extern "C" void  DestroyShadowWorld();                             // 0x00782b00
 extern "C" __declspec(noinline) void  ShutdownGraphicsSubsystems();                     // 0x007a8360
 extern "C" void  ShutdownTextureSubsystems();                      // 0x006ddc90
 extern "C" void  ShutdownMaterialSubsystems();                     // 0x007c3910
-extern "C" void  FUN_0067df60(int);                      // 0x0067df60
-extern "C" void  FUN_0067df70(int);               // 0x0067df70
-extern "C" void  FUN_0067df80(int);                // 0x0067df80
-extern "C" void  FUN_0067df90(int);                  // 0x0067df90
-extern "C" void  FUN_0067dfa0(int);               // 0x0067dfa0
-extern "C" void  FUN_0067dfb0(int);                    // 0x0067dfb0
-extern "C" void  FUN_0067dfc0(int);              // 0x0067dfc0
-extern "C" void  FUN_0067dfd0(int);                   // 0x0067dfd0
-extern "C" void  FUN_0067e010(int);              // 0x0067e010
-extern "C" void  FUN_0067e020(int);               // 0x0067e020
-extern "C" void  FUN_0067dfe0(void*);               // 0x0067dfe0
-extern "C" void* FUN_0067de10();                               // 0x0067de10
+extern "C" void  FUN_0067df60(int) throw(...);                      // 0x0067df60
+extern "C" void  FUN_0067df70(int) throw(...);               // 0x0067df70
+extern "C" void  FUN_0067df80(int) throw(...);                // 0x0067df80
+extern "C" void  FUN_0067df90(int) throw(...);                  // 0x0067df90
+extern "C" void  FUN_0067dfa0(int) throw(...);               // 0x0067dfa0
+extern "C" void  FUN_0067dfb0(int) throw(...);                    // 0x0067dfb0
+extern "C" void  FUN_0067dfc0(int) throw(...);              // 0x0067dfc0
+extern "C" void  FUN_0067dfd0(int) throw(...);                   // 0x0067dfd0
+extern "C" void  FUN_0067e010(int) throw(...);              // 0x0067e010
+extern "C" void  FUN_0067e020(int) throw(...);               // 0x0067e020
+extern "C" void  FUN_0067dfe0(void*) throw(...);               // 0x0067dfe0
+extern "C" void* FUN_0067de10() throw(...);                               // 0x0067de10
 extern "C" void* GetGraphicsSystem();                              // 0x0067dd40
 extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
 extern "C" void* CreateDefaultRenderer();                          // 0x0075fb90

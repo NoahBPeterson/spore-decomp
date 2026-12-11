@@ -115,8 +115,8 @@ struct cRenderTargetUser {
 cConfigManager* SP_ConfigManager();                        // 0x0067dd30
 void EA_Messaging_RemoveHandler(void* handler, void* owner, void* ids,
                                 void* extra, unsigned flags); // 0x00571db0
-extern "C" cNotifier67dd50* Renderer_0067dd50();                // 0x0067dd50
-extern "C" cHSM67de40*      StatusDisplay();                // 0x0067de40
+extern "C" cNotifier67dd50* Renderer_0067dd50() throw(...);                // 0x0067dd50
+extern "C" cHSM67de40*      StatusDisplay() throw(...);                // 0x0067de40
 extern uint8_t gForceTimelineMode;                         // @ 0x16acdf0
 struct cSPUITimeline {
     uint32_t         mVtbl;                                // +0x00
@@ -236,8 +236,8 @@ struct cSPUITimelineShutdown {
 // ---- items of slice s00e44200 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cNotifier67dd50* Renderer_0067dd50();                // 0x0067dd50
-extern "C" cHSM67de40*      StatusDisplay();                // 0x0067de40
+extern "C" cNotifier67dd50* Renderer_0067dd50() throw(...);                // 0x0067dd50
+extern "C" cHSM67de40*      StatusDisplay() throw(...);                // 0x0067de40
 
 // ---- items of slice s00e44d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float gkHalf;                                   // 0x01471064  (0.5f)
@@ -1171,7 +1171,7 @@ UIMgr* GetUIMgr();                                                  // 0x00b3d41
 IPropMgr* PropertyManager();                                        // 0x0067de30
 IResMan* GetManager();                                              // 0x0067dcd0
 bool GetArrayKeys(IPropList* p, uint32_t id, int* count, Key3** keys);   // 0x006a0ae0
-extern "C" bool TryGetUIntProperty(IPropList* p, uint32_t id, uint32_t* out);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropList* p, uint32_t id, uint32_t* out) throw(...);  // 0x00410370
 bool GetPropertyAsText(IPropList* p, uint32_t id, cString_s00e4_7930* s);      // 0x006a1360
 bool GetPropertyAsKeyInstance(IPropList* p, uint32_t id, uint32_t* out);  // 0x006a12a0
 bool GetPropertyAsKey(IPropList* p, uint32_t id, Key3* out);        // 0x006a1250
@@ -1184,7 +1184,7 @@ uint32_t ColorFromId(uint32_t id);                                  // 0x00b6f0d
 SpeciesRoot* GetSpeciesRoot();                                      // 0x00401090 (global getter; ignores the pushed key)
 void FillTimelineData(Owner* o, TLocal* t, uint32_t inst, IPropList* p);  // 0x00e45e90
 void FillKey(Owner* o, int a, Key3* k);                             // 0x00e39420
-extern "C" void* GetDefaultAllocator_009512c0();                                                   // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0
 void* EAAlloc(unsigned int size, int align, const char* name, void* alloc);   // 0x009512d0
 struct cEditorVerbIconPanel {
     char pad0[0xc];
@@ -1282,7 +1282,7 @@ void  __cdecl FillKey(void* a, int b, void* out);                // 0xe39420
 void  __cdecl SetImageOnWin(void* w, void* img, int idx);        // 0x8068d0
 bool  __cdecl GetPropertyAsKeyInstance(void* p, u32_s00e4_8bb0 id, void* out); // 0x6a12a0
 bool  __cdecl GetPropertyAsText(void* p, u32_s00e4_8bb0 id, void* out);     // 0x6a1360
-extern "C" void  __cdecl SetMoneyString_008822e0(double v, void* buf, int n, const wchar_t* fmt, int x); // 0x8822e0
+extern "C" void  __cdecl SetMoneyString_008822e0(double v, void* buf, int n, const wchar_t* fmt, int x) throw(...); // 0x8822e0
 void  __cdecl ReloadCB(void* a, void* b);                        // 0xe48da0
 extern "C" u32_s00e4_8bb0 g_015a5b30_s00e4_8bb0;
 struct Prop_s00e4_8bb0 {

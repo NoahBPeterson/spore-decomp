@@ -639,7 +639,7 @@ struct cBody4 : public B10 { virtual void* GetPosition() { return this; } };  //
 struct cBodyQ : public B11 { virtual void* GetOrientation() { return 0; } };   // +0x30
 extern Vector3 DAT_016d9944;                 // 0x016d9944 -- {0,0,0}; +4/+8 continue the vector
 void* FUN_00ffbe50();                                          // 0x00ffbe50  GetUFOSimulator
-extern "C" void* SpaceGameGet();                                          // 0x01002bd0  GetSimulator (no arg)
+extern "C" void* SpaceGameGet() throw(...);                                          // 0x01002bd0  GetSimulator (no arg)
 void* FUN_01021260();                                          // 0x01021260  GetActivePlanet
 void* FUN_01021300();                                          // 0x01021300  GetPlayerEmpire
 
@@ -653,13 +653,13 @@ void* FUN_0067dd10();                                          // 0x0067dd10  Ap
 
 void* FUN_0067dd50();                                          // 0x0067dd50  UI manager
 void* FUN_0102ac50(int kind, void* avatar);                    // 0x0102ac50  CreateUFOForSolarOrGalaxy
-extern "C" void* GetSpaceRelationshipTuning();                                          // 0x010407c0  GetSpaceRelationshipTuning
+extern "C" void* GetSpaceRelationshipTuning() throw(...);                                          // 0x010407c0  GetSpaceRelationshipTuning
 int   FUN_01041c50(char* name, int a, int b);                  // 0x01041c50
 void* FUN_00401010();                                          // 0x00401010
 void* FUN_00449c20(void* a, void* b);                          // 0x00449c20
 void* FUN_006985b0(void* a, void* b);                          // 0x006985b0
 void* FUN_0069b440(void* a, void* b, void* c);                 // 0x0069b440
-extern "C" void* FUN_00bc30b0();                                          // 0x00bc30b0
+extern "C" void* FUN_00bc30b0() throw(...);                                          // 0x00bc30b0
 struct cSelf
 {
     // ecx = this only
@@ -1042,7 +1042,7 @@ void SetGameMode(uint32_t nMode);
 void SetTimeScale(uint32_t fScaleBits);
 void SetGameSpeed(uint32_t nSpeed);
 void SetPaused(bool bPaused);
-extern "C" void* SpaceGameGet();
+extern "C" void* SpaceGameGet() throw(...);
 void* MissionActive();
 void LoadMissionTuning(uint32_t nKey);
 void UnloadMissionTuning();
@@ -1177,12 +1177,12 @@ float* FUN_0041ea70();                                         // 0x0041ea70  pr
 uint8_t* FUN_0041e920();                                       // 0x0041e920  property bool accessor
 void* FUN_01021230();                                          // 0x01021230  GetNounManager
 void  FUN_01022510(void* vec);                                 // 0x01022510  sort(vector)
-extern "C" void  FUN_00bdaa40(void** cursorRef, void* first, void* last, void* init, void* extra);  // 0x00bdaa40
+extern "C" void  FUN_00bdaa40(void** cursorRef, void* first, void* last, void* init, void* extra) throw(...);  // 0x00bdaa40
 void* FUN_010219b0(void* a, void* b);                          // 0x010219b0
 void* __stdcall FUN_01046fc0(int a);                           // 0x01046fc0
 void* FUN_01046fc0();                                          // 0x01046fc0 (no-arg cdecl lazy-singleton getter)
 bool  FUN_00c8bb00(void* a);                                   // 0x00c8bb00
-extern "C" void* FUN_00ac86d0(int a);                                     // 0x00ac86d0
+extern "C" void* FUN_00ac86d0(int a) throw(...);                                     // 0x00ac86d0
 void* FUN_0105c3d0(void* a, void* b, float f);                 // 0x0105c3d0
 
 void* FUN_01002bd0ii();                  // 0x01002bd0  (2 args)
@@ -1561,7 +1561,7 @@ struct ILocale {
     virtual const void* GetLanguage() = 0;   // +0x14
 };
 IGameInputManager* __cdecl GameInputManager();   // 0xb3d250
-extern "C" ILocale* __cdecl StatusDisplay();             // 0x67de40
+extern "C" ILocale* __cdecl StatusDisplay() throw(...);             // 0x67de40
 bool __cdecl LanguageEquals(const void* str, const wchar_t* lit);  // 0x6ab760 (basic_string == wchar_t*)
 struct StateMachineBuilder {
     void __thiscall Init(void* tree);                       // 0xb198d0
@@ -1972,7 +1972,7 @@ IConfigManager* ConfigManager();            // 0x67dd30
 namespace SP {
 }
 namespace SP {
-extern "C" cA98* GetHud();                             // 0x1015df0
+extern "C" cA98* GetHud() throw(...);                             // 0x1015df0
 }
 namespace SP {
 cPlanet_s00fe_2ec0* GetActivePlanet_s00fe_2ec0();                 // 0x1021260
@@ -1992,16 +1992,16 @@ namespace SP {
 cUniverseContext* GetUniverseContext();     // 0x1021080
 }
 namespace SP {
-extern "C" cCreatureLike* FUN_00bcd430(cCombatant_s00fe_2ec0* c);   // 0xbcd430
+extern "C" cCreatureLike* FUN_00bcd430(cCombatant_s00fe_2ec0* c) throw(...);   // 0xbcd430
 }
 namespace SP {
-extern "C" cBuildingLike* FUN_00c5b430(cCombatant_s00fe_2ec0* c);   // 0xc5b430
+extern "C" cBuildingLike* FUN_00c5b430(cCombatant_s00fe_2ec0* c) throw(...);   // 0xc5b430
 }
 namespace SP {
-extern "C" cEnemyLike* FUN_00ae3370(cCombatant_s00fe_2ec0* c);         // 0xae3370
+extern "C" cEnemyLike* FUN_00ae3370(cCombatant_s00fe_2ec0* c) throw(...);         // 0xae3370
 }
 namespace SP {
-extern "C" bool IsHostileToAll(cPlanet_s00fe_2ec0* p);           // 0x102c600
+extern "C" bool IsHostileToAll(cPlanet_s00fe_2ec0* p) throw(...);           // 0x102c600
 }
 namespace SP {
 }
@@ -2012,16 +2012,16 @@ namespace SP {
 extern "C" void SP_DoCommunityReaction(cCommunity_s00fe_2ec0* c, float f, uint32 id) throw(...); // 0xff5270
 }
 namespace SP {
-extern "C" void* FUN_00c032a0(uint32 s);    // 0xc032a0
+extern "C" void* FUN_00c032a0(uint32 s) throw(...);    // 0xc032a0
 }
 namespace SP {
-extern "C" void ScanBuilding(void* c);                 // 0x1058680
+extern "C" void ScanBuilding(void* c) throw(...);                 // 0x1058680
 }
 namespace SP {
 struct cScannable { KeyTriple GetKey(); }; // 0xc3e1e0
 }
 namespace SP {
-extern "C" cScannable* FUN_00fd9e60(uint32 s);        // 0xfd9e60
+extern "C" cScannable* FUN_00fd9e60(uint32 s) throw(...);        // 0xfd9e60
 }
 namespace SP {
 void ScanObject(const KeyTriple& key);               // 0x10534c0
@@ -2273,7 +2273,7 @@ cAchievementsController* GetAchievements();                // 0x00675250
 struct cTuning
 {
 };
-extern "C" cTuning* GetTerraformTuning();                             // 0x01049a10 (returns &global 0x016e0d04)
+extern "C" cTuning* GetTerraformTuning() throw(...);                             // 0x01049a10 (returns &global 0x016e0d04)
 void GetTurretAndBuildingCounts(cStar* star, int* turrets, int* buildings);   // 0x00c70380 (cdecl)
 struct cTutorialStep { uint32_t pad00[2]; uint32_t mID; };   // +8
 class cTutorial
@@ -2450,7 +2450,7 @@ struct cPlanetRecord
 
 // ---- items of slice s00fdeac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t DAT_015b4050 = 0x408a0000;                   // 0x015b4050
-extern "C" void* EffectsRenderer();                // 0x0067de00
+extern "C" void* EffectsRenderer() throw(...);                // 0x0067de00
 extern "C" void* FUN_0067dd40();                // 0x0067dd40
 extern "C" void* MessageServerGet();            // 0x00883860 (EA::Messaging::GetServer)
 typedef unsigned int size_t_;
@@ -2966,7 +2966,7 @@ virtual void v58();
 virtual void v5c();
     virtual bool IsLayerEnabled(int layer, bool flag);   // +0x60
 };
-extern "C" IRenderer* Renderer_0067dd50();                          // 0x0067dd50
+extern "C" IRenderer* Renderer_0067dd50() throw(...);                          // 0x0067dd50
 extern const ResourceKey kDefaultKey;           // 0x016d9950
 struct KeyVector {
     ResourceKey* mpBegin;                       // +0x00
@@ -3194,7 +3194,7 @@ struct cPlanetRecord_s00fe_0570 {
     cModelEntity* GetEntity(int index);                       // 0x00b8dec0
 };
 cPlanetRecord_s00fe_0570* GetPlayerHomePlanet_s00fe_0570();                         // 0x01021370
-extern "C" void FUN_00b96f40(cPlanetRecord_s00fe_0570* home, int entry);      // 0x00b96f40 (cdecl)
+extern "C" void FUN_00b96f40(cPlanetRecord_s00fe_0570* home, int entry) throw(...);      // 0x00b96f40 (cdecl)
 struct cEmpire_s00fe_0570 {
     char* GetData();                                          // 0x00c30c80
 };
@@ -3218,7 +3218,7 @@ struct cPlanetModel_s00fe_0570 {
 cPlanetModel_s00fe_0570* PlanetModel_s00fe_0570();                                  // 0x00b3d350
 struct cCameraSettings {
 };
-extern "C" cCameraSettings* GetUFOKinestheticsTuning();                            // 0x00c37360
+extern "C" cCameraSettings* GetUFOKinestheticsTuning() throw(...);                            // 0x00c37360
 struct cTimeOfDay {
     void GetSunPosition(Vector3* out);                        // 0x00bc2c00
 };
@@ -3291,7 +3291,7 @@ struct cGameTimeManager_s00fe_0570 {
 };
 cGameTimeManager_s00fe_0570* GameTimeManager_s00fe_0570();                          // 0x00b3d380
 int MissionIndexFromFloat(float f);                           // 0x01021240 (cdecl)
-extern "C" void FUN_0105c5d0(ResourceKey_s00fe_0570* out, int index);           // 0x0105c5d0 (cdecl)
+extern "C" void FUN_0105c5d0(ResourceKey_s00fe_0570* out, int index) throw(...);           // 0x0105c5d0 (cdecl)
 class cAppModeSpace_s00fe_0570 {
 public:
     uint32_t pad000[0x7c / 4];
@@ -4189,7 +4189,7 @@ void __thiscall cAppModeSpace::FUN_00fda750()
 }  // namespace SP
 
 // @ 0x00fda940
-extern "C" void* __cdecl SpaceGameGet();                        // 0x01002bd0
+extern "C" void* __cdecl SpaceGameGet() throw(...);                        // 0x01002bd0
 void* __fastcall FUN_0102f710(void* pObject);        // 0x0102f710 (ctor)
 struct V0c0 : B02 { virtual void v0c(); };           // +0x0c (no args)
 namespace SP {

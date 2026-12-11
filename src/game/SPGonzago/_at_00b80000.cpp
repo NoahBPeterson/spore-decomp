@@ -430,10 +430,10 @@ namespace SP {
     void* __cdecl GetMissionManager();                   // 0x00feb9f0
 }
 namespace SP {
-    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out); // 0x006a1250
+    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out) throw(...); // 0x006a1250
 }
-extern "C" void* __cdecl PlanetGenerator();                             // 0x00f48a80
-extern "C" uint32_t __cdecl Renderer_0067dd50();                          // 0x0067dd50
+extern "C" void* __cdecl PlanetGenerator() throw(...);                             // 0x00f48a80
+extern "C" uint32_t __cdecl Renderer_0067dd50() throw(...);                          // 0x0067dd50
 struct cKeyService {                                      // returned by 0x00f48a80
     PV(0)
     virtual int32_t v1(uint32_t* key);                    // +0x04
@@ -593,7 +593,7 @@ void __stdcall RuleVecPush(void* self, void* dst, void* src);                 //
 #define PushRuleBack(pv, d, s) RuleVecPush(pv, d, s)
 void* __cdecl VarListConstruct(void* self, void* global, unsigned id);        // 0x00692f90
 char __stdcall VarListSerialize(void* self, void* stream);                    // 0x00693e10
-extern "C" void __cdecl NameGenerator(void* dst, int lit);                                 // 0x004010a0
+extern "C" void __cdecl NameGenerator(void* dst, int lit) throw(...);                                 // 0x004010a0
 void* __stdcall WStrResolve(void* from, int lit);                             // 0x005ecf80
 struct CtorObj {
     void Ctor();          // 0x00ff3440 (cCivData)

@@ -99,19 +99,19 @@ void C_0050f1e0::w(int a, int b, int c, int d) { char v; char u; ext(a, b, c, u)
 
 // @ 0x006980c0
 void __cdecl FUN_0093aa70(void*, void*, int, int);
-extern "C" void* FUN_006980c0(void* a, void* b) { FUN_0093aa70(a, b, 9, 0); return a; }
+extern "C" void* FUN_006980c0(void* a, void* b) throw(...) { FUN_0093aa70(a, b, 9, 0); return a; }
 
 // @ 0x006980e0
 void __cdecl FUN_0093aa70(void*, void*, int, int);
-extern "C" void* FUN_006980e0(void* a, void* b) { FUN_0093aa70(a, b, 3, 0); return a; }
+extern "C" void* FUN_006980e0(void* a, void* b) throw(...) { FUN_0093aa70(a, b, 3, 0); return a; }
 
 // @ 0x00698120
 void __cdecl FUN_0093a780(void*, void*, int, int);
-extern "C" void* FUN_00698120(void* a, void* b) { FUN_0093a780(a, b, 9, 0); return a; }
+extern "C" void* FUN_00698120(void* a, void* b) throw(...) { FUN_0093a780(a, b, 9, 0); return a; }
 
 // @ 0x00698140
 void __cdecl FUN_0093a780(void*, void*, int, int);
-extern "C" void* FUN_00698140(void* a, void* b) { FUN_0093a780(a, b, 3, 0); return a; }
+extern "C" void* FUN_00698140(void* a, void* b) throw(...) { FUN_0093a780(a, b, 3, 0); return a; }
 
 // @ 0x006bef60
 struct Nb_006bef60 { Nb_006bef60* r; Nb_006bef60* l; Nb_006bef60* p; int c; };
@@ -132,7 +132,7 @@ void cParser_s0084_13f0::ParseFloat() { m.FUN_0083e4f0(); }
 
 // @ 0x0086aa20
 void FUN_0086d850();
-extern "C" void FUN_0086aa20() { FUN_0086d850(); }
+extern "C" void FUN_0086aa20() throw(...) { FUN_0086d850(); }
 
 // @ 0x0087fab0
 struct S_0087fab0 {
@@ -166,7 +166,7 @@ void T_00884f40::M(const Y* a, const Y* b, int c) { EXT_00884f40(*a, *b, *this);
 
 // @ 0x008859d0
 extern unsigned int g_016514ec;
-extern "C" unsigned int FUN_008859d0() { return g_016514ec; }
+extern "C" unsigned int FUN_008859d0() throw(...) { return g_016514ec; }
 
 // @ 0x00890490
 struct T_00890490 { unsigned a, b, c, d; T_00890490() { a = 0; b = 0; c = 0; d = 0; } };
@@ -180,12 +180,12 @@ void V_00890490::FUN_00890490(unsigned n) {
 }
 
 // @ 0x008d11f0
-extern "C" void __cdecl tsi_NewCustomSizeMemhandler(void*, int);
-extern "C" void FUN_008d11f0(void* p) { tsi_NewCustomSizeMemhandler(p, 0x1f5); }
+extern "C" void __cdecl tsi_NewCustomSizeMemhandler(void*, int) throw(...);
+extern "C" void FUN_008d11f0(void* p) throw(...) { tsi_NewCustomSizeMemhandler(p, 0x1f5); }
 
 // @ 0x008d3120
 extern unsigned int g_01667a6c;
-extern "C" unsigned int FUN_008d3120(unsigned int p) { unsigned int o = g_01667a6c; g_01667a6c = p; return o; }
+extern "C" unsigned int FUN_008d3120(unsigned int p) throw(...) { unsigned int o = g_01667a6c; g_01667a6c = p; return o; }
 
 // @ 0x008da3a0
 struct T008da3a0 { void* FUN_008da3a0(void* o, int a); void m2(void* o, int a, B); };
@@ -284,23 +284,23 @@ void StyleState_s008f_2c10::SetHeight(float a0, int a1) { fa = a0; fb = a1; }
 
 // @ 0x00922930
 extern unsigned int g_0166889c;
-extern "C" unsigned int FUN_00922930() { return g_0166889c; }
+extern "C" unsigned int FUN_00922930() throw(...) { return g_0166889c; }
 
 // @ 0x009250e0
 extern char* g_01668e9c;
-extern "C" unsigned FUN_009250e0() { return *(unsigned*)(g_01668e9c + 16); }
+extern "C" unsigned FUN_009250e0() throw(...) { return *(unsigned*)(g_01668e9c + 16); }
 
 // @ 0x009250f0
 extern char* g_01668ea4;
-extern "C" unsigned FUN_009250f0() { return *(unsigned*)(g_01668ea4 + 16); }
+extern "C" unsigned FUN_009250f0() throw(...) { return *(unsigned*)(g_01668ea4 + 16); }
 
 // @ 0x00936410
 extern unsigned int g_01669948;
-extern "C" unsigned int FUN_00936410(unsigned int p) { unsigned int o = g_01669948; g_01669948 = p; return o; }
+extern "C" unsigned int FUN_00936410(unsigned int p) throw(...) { unsigned int o = g_01669948; g_01669948 = p; return o; }
 
 // @ 0x0094cd50
 extern unsigned int g_0166aa78;
-extern "C" unsigned int FUN_0094cd50(unsigned int p) { unsigned int o = g_0166aa78; g_0166aa78 = p; return o; }
+extern "C" unsigned int FUN_0094cd50(unsigned int p) throw(...) { unsigned int o = g_0166aa78; g_0166aa78 = p; return o; }
 
 // @ 0x0094ee60
 extern char g_0154ec00;
@@ -308,15 +308,15 @@ void* FUN_0094ee60() { return &g_0154ec00; }
 
 // @ 0x009512b0
 extern unsigned int g_0166aab4;
-extern "C" void FUN_009512b0(unsigned int p0) { g_0166aab4 = p0; }
+extern "C" void FUN_009512b0(unsigned int p0) throw(...) { g_0166aab4 = p0; }
 
 // @ 0x00957f40
 extern unsigned int g_0166b18c;
-extern "C" unsigned int FUN_00957f40(unsigned int p) { unsigned int o = g_0166b18c; g_0166b18c = p; return o; }
+extern "C" unsigned int FUN_00957f40(unsigned int p) throw(...) { unsigned int o = g_0166b18c; g_0166b18c = p; return o; }
 
 // @ 0x00962be0
 extern GlobalObj g_0166b190;
-extern "C" void FUN_00962be0() { g_0166b190.Method(); }
+extern "C" void FUN_00962be0() throw(...) { g_0166b190.Method(); }
 
 // @ 0x009755a0
 struct T_009755a0 {
@@ -385,7 +385,7 @@ float Obj_s0097_eeb0::m_0097eeb0() { return field; }
 
 // @ 0x00989650
 extern unsigned int g_0166b210;
-extern "C" void FUN_00989650(unsigned int p0) { g_0166b210 = p0; }
+extern "C" void FUN_00989650(unsigned int p0) throw(...) { g_0166b210 = p0; }
 
 // @ 0x009970e0
 struct E_009970e0 { unsigned a, b; };
@@ -403,7 +403,7 @@ E_009970e0* V_009970e0::ins(E_009970e0* pos, const E_009970e0& v) {
 
 // @ 0x00999780
 extern unsigned int g_0166b224;
-extern "C" unsigned int FUN_00999780(unsigned int p) { unsigned int o = g_0166b224; g_0166b224 = p; return o; }
+extern "C" unsigned int FUN_00999780(unsigned int p) throw(...) { unsigned int o = g_0166b224; g_0166b224 = p; return o; }
 
 // @ 0x00999fb0
 struct V_00999fb0 { unsigned* b; unsigned* e; unsigned* c;

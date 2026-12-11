@@ -34,7 +34,7 @@
 #include "SP/GameMode.h"
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct VObj;
-extern "C" void* FUN_00ae66d0(VObj*);  // 0x00ae66d0
+extern "C" void* FUN_00ae66d0(VObj*) throw(...);  // 0x00ae66d0
 struct ContextInfo;
 struct O_00c70110;
 struct Property_s0057_27b0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -421,7 +421,7 @@ struct ObjHdr {
     PV2
     virtual bool IsDestroyed();             // 0x2c
 };
-extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(ObjHdr* obj, uint32_t typeId);      // 0x00ac80d0
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(ObjHdr* obj, uint32_t typeId) throw(...);      // 0x00ac80d0
 struct cEffectOwner { char pad[0x48]; EffectPtr mEffect; };      // field +0x48 holds the live effect
 struct OwnerRef {                           // smart-pointer-like holder at strategy+0x68
     cEffectOwner* mp;
@@ -477,13 +477,13 @@ struct cTerrainSphere { };   // 0x00c773d0
 cNounManager* __cdecl NounManager();             // 0x00b3d300
 bool __cdecl FUN_00f0a690(ObjHdr* o);
 struct cObjB { char pad[0x38]; int mF38; };
-extern "C" cObjB* __cdecl FUN_00bd8460(ObjHdr* o);
-extern "C" cSPCreatureBase* __cdecl FUN_00ae6740(ObjHdr* o);
+extern "C" cObjB* __cdecl FUN_00bd8460(ObjHdr* o) throw(...);
+extern "C" cSPCreatureBase* __cdecl FUN_00ae6740(ObjHdr* o) throw(...);
 extern "C" int  __cdecl IsHUDHidden() throw(...);
-extern "C" int  __cdecl FUN_00d2ec30(int h);
+extern "C" int  __cdecl FUN_00d2ec30(int h) throw(...);
 bool __cdecl FUN_00d2ede0(int h);
 struct cObjC { char pad[0x110]; int mF110; };
-extern "C" cObjC* __cdecl FUN_00c0c3c0(void* o);
+extern "C" cObjC* __cdecl FUN_00c0c3c0(void* o) throw(...);
 struct cEvtTarget { char pad[0x50]; uint32_t mF50; char pad54[0x70 - 0x54]; char mF70; };   // result of the +0xc query
 struct cObjF4 { char pad[0xa4]; int mA4; };
 struct cObjClick2a034cd : ObjHdr { char pad4[0x1e8 - 4]; int mState; char pad1ec[0x1f4 - 0x1ec]; cObjF4* mpF4; };
@@ -1219,21 +1219,21 @@ float Dot3(const Vector3_s00d3_5190& a, const Vector3_s00d3_5190& b);   // 0x004
 namespace SP {
 }
 namespace SP {
-extern "C" cCreatureAnimal_s00d3_5190* FUN_00ac8960(void* obj);           // 0x00ac8960
+extern "C" cCreatureAnimal_s00d3_5190* FUN_00ac8960(void* obj) throw(...);           // 0x00ac8960
 }
 namespace SP {
-extern "C" cUIRolloverTarget* FUN_00ac86f0(void* obj);       // 0x00ac86f0
+extern "C" cUIRolloverTarget* FUN_00ac86f0(void* obj) throw(...);       // 0x00ac86f0
 }
 namespace SP {
-extern "C" cUIRefCounted* FUN_00ac8710(void* obj);         // 0x00ac8710
+extern "C" cUIRefCounted* FUN_00ac8710(void* obj) throw(...);         // 0x00ac8710
 }
 namespace SP {
-extern "C" cCombatant_s00d3_5190* FUN_00cb45b0(cSpatialObject_s00d3_5190* obj);        // 0x00cb45b0
+extern "C" cCombatant_s00d3_5190* FUN_00cb45b0(cSpatialObject_s00d3_5190* obj) throw(...);        // 0x00cb45b0
 }
 namespace SP {
 }
 namespace SP {
-extern "C" cCreatureAnimal_s00d3_5190* FUN_00ae33b0(cCombatant_s00d3_5190* c);         // 0x00ae33b0
+extern "C" cCreatureAnimal_s00d3_5190* FUN_00ae33b0(cCombatant_s00d3_5190* c) throw(...);         // 0x00ae33b0
 }
 namespace SP {
 extern "C" float GetCurrentDNA() throw(...);                                       // 0x00d2e350

@@ -40,7 +40,7 @@ void  class_addmethod(int cls, void* fn, t_symbol_00a3d380 sym, int c, int d);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  FUN_00a47f90(int cls, void* fn);
+extern "C" void  FUN_00a47f90(int cls, void* fn) throw(...);
 }
 }
 }

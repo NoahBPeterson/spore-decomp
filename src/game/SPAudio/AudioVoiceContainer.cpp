@@ -338,7 +338,7 @@ struct BindingVector {
 }
 namespace EA {
 namespace Audio {
-extern "C" tBinding_s00a3_3ee0* __cdecl FUN_00a33d90(tBinding_s00a3_3ee0* first, tBinding_s00a3_3ee0* last, tBinding_s00a3_3ee0* result);   // 0x00a33d90
+extern "C" tBinding_s00a3_3ee0* __cdecl FUN_00a33d90(tBinding_s00a3_3ee0* first, tBinding_s00a3_3ee0* last, tBinding_s00a3_3ee0* result) throw(...);   // 0x00a33d90
 }
 }
 // ---- items of slice s00a33ee0 end

@@ -57,7 +57,7 @@ public:
 }
 namespace EA {
 namespace Thread {
-extern "C" uint32 FUN_0094d340();                 // 0x0094d340
+extern "C" uint32 FUN_0094d340() throw(...);                 // 0x0094d340
 }
 }
 namespace EA {

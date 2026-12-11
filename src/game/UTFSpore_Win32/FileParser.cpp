@@ -33,7 +33,7 @@ void* __cdecl MakeFileNotifyNode(int* key);                                // 0x
 void  __cdecl HashDoRehash(void* bucketArray, int n);                      // 0x0083f9b0
 void  __cdecl HashFindFileNotify(void* self, void* out, void* key);        // 0x007e2ea0
 int   __cdecl HashFindNode(const void* key, void* node);                   // 0x00554fb0
-extern "C" int*  __cdecl FUN_009fc390(int* first, int* last);                    // 0x009fc390
+extern "C" int*  __cdecl FUN_009fc390(int* first, int* last) throw(...);                    // 0x009fc390
 void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val);  // 0x0083fa80
 void** __fastcall InputFileSpecCopy(void** self, int, void** src);         // 0x0083fae0
 void  __cdecl MakeCaseInsensitive2(const char* p, eastl::string8* s);      // 0x00840cc0
@@ -56,7 +56,7 @@ struct ParseFilesMessage {
 };
 
 // Win32 / FileWatcher declarations
-extern "C" unsigned FUN_00922930();               // 0x00922930
+extern "C" unsigned FUN_00922930() throw(...);               // 0x00922930
 extern void* g_pfnTable;             // 0x01668f20
 extern void* g_pfnReadDirectory;     // 0x00fcc210
 extern char  g_vtbl_143e540;         // primary vtable

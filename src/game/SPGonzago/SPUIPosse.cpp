@@ -41,7 +41,7 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
-extern "C" void HelpWFun(void*, void*);  // 0x00804ed0
+extern "C" void HelpWFun(void*, void*) throw(...);  // 0x00804ed0
 struct cTribeDisplayStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     char FUN_00cca090();  // 0x00cca090
     void FUN_00cca0a0();  // 0x00cca0a0
@@ -247,6 +247,7 @@ struct cHitWindow {
     virtual void         SetMotive(int32_t nMotive);        // +0xb8
 };
 struct cSPUILayout_s00e2_1880 {
+    IWindow* FindWindowByID(uint32_t nID, bool bRecursive) const;   // 0x008105b0
     void     Shutdown(uint32_t nFlags);                             // 0x00811ad0
 
     char     mPad000[0x18];
@@ -554,6 +555,7 @@ struct cVec4 {
 struct cSPUIWindow;
 struct cSPUILayout_s00e2_2860 {
     u8           mPad0000[0x18];
+    cSPUIWindow* FindWindowByID(int windowID, int recurse);   // 0x008105b0
 };
 struct cSPUIAnimator_s00e2_2860 {
     void Update();                 // 0x007f63b0
@@ -664,6 +666,7 @@ struct cSPUIPosse_s00e2_2860 {
 
     void  UpdateLayout(bool bSnap);        // 0x00e22b50
     void  SetToolWindowState(int a, int b);// 0x00e21bd0
+    void  RefreshToolWindow(int a);        // 0x00e21ca0
 
     cVec4 GetWindowBounds();               // 0x00e22860
     void  SnapToPosition();                // 0x00e22a60
@@ -830,6 +833,8 @@ struct EaVec {
 
     void  resize(size_t n);                                   // 0x00e26ba0
     void* eraseAt(void* pos);                                 // 0x00e26bf0
+    void  insertAt(void* pos, size_t n, const void* val);     // 0x00e25c30
+    void  eraseRange(void* first, void* last);                // 0x00e25bd0
 };
 struct EaPair {                  // 8-byte element (two ref-counted pointers)
     void* mFirst;                // +0x00
@@ -902,7 +907,7 @@ void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
 extern "C" void* __cdecl TribeModeStrategy() throw(...);                              // 0x00cd40b0
 void  __cdecl FUN_00435ed0(u32 a, void* b);                // 0x00435ed0
-extern "C" void  __cdecl FUN_00e26de0(void* a, void* b, void* fn);    // 0x00e26de0
+extern "C" void  __cdecl FUN_00e26de0(void* a, void* b, void* fn) throw(...);    // 0x00e26de0
 u8    __stdcall FUN_00950ef0(u32 a, void* b);              // 0x00950ef0
 struct COps
 {
@@ -1092,8 +1097,8 @@ extern "C" void  __cdecl FUN_00e25f40(void*, void*, void*);
 extern "C" void  __cdecl FUN_00e26410(void*, void*, int, void*);
 extern "C" void  __cdecl FUN_00bbf1a0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00bbea40(void*, int, int, int);
-extern "C" void* __cdecl RecordMedian3(void*, void*, void*, void*, void*);
-extern "C" void* __cdecl Partition4(void*, void*);
+extern "C" void* __cdecl RecordMedian3(void*, void*, void*, void*, void*) throw(...);
+extern "C" void* __cdecl Partition4(void*, void*) throw(...);
 extern "C" void* __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*) throw(...);
 extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::AutoRefCount<EA::Trace::ILogReporter>* first,
     EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy
@@ -2293,7 +2298,7 @@ void cSPUIPosse_s00e2_2860::ClearToolWindow(int a, int b)
 void cSPUIPosse_s00e2_2860::ClearToolWindowOne(int a)
 {
     if (mpField50 != 0)
-        ((cSPUIPosseItem_s00e2_1880*)this)->SetBlinkerMotiveVisible(a);
+        RefreshToolWindow(a);
 }
 
 // @ 0x00e236c0
@@ -3820,9 +3825,9 @@ void EaVec::resize(size_t n)
 {
     if (n > (size_t)((void**)mpEnd - (void**)mpBegin)) {
         void* zero = 0;
-        ((cVec15b*)this)->f(mpEnd, n - (size_t)((void**)mpEnd - (void**)mpBegin), &zero);
+        insertAt(mpEnd, n - (size_t)((void**)mpEnd - (void**)mpBegin), &zero);
     } else {
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((void**)mpBegin + n), (EA::AutoRefCount<EA::Trace::ILogReporter>*)mpEnd);
+        eraseRange((void**)mpBegin + n, mpEnd);
     }
 }
 

@@ -320,7 +320,7 @@ extern "C" __int64       __cdecl StrtoI6416(const wchar_t*, wchar_t**, int);
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-extern "C" unsigned __int64 __cdecl FUN_0092d710(const wchar_t*, wchar_t**, int);
+extern "C" unsigned __int64 __cdecl FUN_0092d710(const wchar_t*, wchar_t**, int) throw(...);
 }
 }
 }

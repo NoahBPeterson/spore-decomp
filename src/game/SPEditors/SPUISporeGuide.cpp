@@ -192,7 +192,7 @@ struct TString {                     // SP::cString, 0x1c bytes
     bool Load(unsigned table, unsigned inst, const wchar_t* def);   // 0x006b54b0
     const wchar_t* GetText();                             // 0x006b55c0
 };
-extern "C" void __cdecl GetDirString(unsigned id, TWStr* out, int flag);                 // 0x00688830
+extern "C" void __cdecl GetDirString(unsigned id, TWStr* out, int flag) throw(...);                 // 0x00688830
 TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
 TCStr* __cdecl ConvertToString8T(TCStr* out, const TWStr* s);                 // 0x0093c570
 inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign(lit, lit + (p - lit)); }

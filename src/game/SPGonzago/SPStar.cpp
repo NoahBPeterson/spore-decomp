@@ -24,7 +24,7 @@ extern void* vtStarAux[];        // 0x0147397c
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 namespace SP { class INameGenerator; }
-namespace SP { extern "C" SP::INameGenerator* NameGenerator(); }  // 0x004010a0
+namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
 struct cKey3;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920

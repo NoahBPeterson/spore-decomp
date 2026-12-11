@@ -202,7 +202,7 @@ struct cPlayerCityMusic {
     u32   mInstrumentCount;     // +0x1c8
 };
 typedef void* ImageHandle;
-extern "C" void  FUN_00806230(const ImageEntry* entry, void** out, int a, int b, int c); // 0x00806230
+extern "C" void  FUN_00806230(const ImageEntry* entry, void** out, int a, int b, int c) throw(...); // 0x00806230
 struct PulseVec {
     void* mpBegin;   // +0x00
     void* mpEnd;     // +0x04

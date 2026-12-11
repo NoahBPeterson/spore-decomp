@@ -510,12 +510,12 @@ namespace SP {
 }
 namespace SP {
 extern "C" VertexBuffer_s00fa_e800* FUN_00762b70(void* device, unsigned int numVertices,
-                                 unsigned int a, unsigned int b);  // 0x00762b70
+                                 unsigned int a, unsigned int b) throw(...);  // 0x00762b70
 }
 namespace SP {
 extern "C" IndexBuffer_s00fa_e800* FUN_00762c60(void* desc, unsigned int numIndices,
                                unsigned int maxIndex, unsigned int a,
-                               unsigned int b, unsigned int c);    // 0x00762c60
+                               unsigned int b, unsigned int c) throw(...);    // 0x00762c60
 }
 namespace SP {
 }

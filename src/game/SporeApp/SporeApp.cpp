@@ -60,13 +60,13 @@ struct Timer { char pad[0x10]; long long last; float freq; int Elapsed(); };
 // ---- items of slice s00f46560 end
 
 // ---- items of slice s00f47680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  FUN_006b4f30();
+extern "C" void  FUN_006b4f30() throw(...);
 void* FUN_0067cc10(int);
 void* FUN_0067cc00(int);
 void* FUN_0067cc60(int);
 void* FUN_0067cb90(int);
-extern "C" void* FUN_0067cb60();
-extern "C" void* FUN_0067e0c0(int);
+extern "C" void* FUN_0067cb60() throw(...);
+extern "C" void* FUN_0067e0c0(int) throw(...);
 void RegList_Release();  // 0x00692f20
 void* FUN_009200a0(int);
 void ShutdownAlloc();  // 0x00808780
@@ -533,10 +533,10 @@ struct cProfilerStub {
     cProfilerStub();                                                // 0x006249b0
     char pad[4];
 };
-extern "C" bool FUN_006b4f20();                                               // 0x006b4f20 (import thunk)
+extern "C" bool FUN_006b4f20() throw(...);                                               // 0x006b4f20 (import thunk)
 void NoOp();                                                        // 0x00c2e4e0 (empty)
-extern "C" bool __cdecl FUN_0081d470(void (*fn)(), void* ctx);          // 0x0081d470
-extern "C" void __cdecl FUN_009200a0(FactoryRegistry* r);                // 0x009200a0
+extern "C" bool __cdecl FUN_0081d470(void (*fn)(), void* ctx) throw(...);          // 0x0081d470
+extern "C" void __cdecl FUN_009200a0(FactoryRegistry* r) throw(...);                // 0x009200a0
 void __cdecl SetFactoryRegistry2(FactoryRegistry* r);               // 0x0067cb90
 extern "C" void __cdecl Thunk_687a00(int a, const void* b) throw(...);                        // 0x00687a00
 void ProfEnableAffinityMasks();                                     // 0x00687c20
@@ -545,21 +545,21 @@ void __cdecl GetRegistryString(const wchar_t* key, WString_s00f4_7ed0* out);   /
 void Fn685540();                                                    // 0x00685540
 extern "C" void __cdecl IteratePackages(void* mgr) throw(...);                            // 0x006875b0
 extern "C" IAudioSystem* __cdecl AudioSystem_Create(CommandLine* cmd) throw(...);          // 0x00a45f30
-extern "C" ITerrainSystem* FUN_00fc1e10();                              // 0x00fc1e10
-extern "C" IGonzago* FUN_00b5e020();                                          // 0x00b5e020
-extern "C" IGonzago** FUN_00b3d220();                                      // 0x00b3d220
+extern "C" ITerrainSystem* FUN_00fc1e10() throw(...);                              // 0x00fc1e10
+extern "C" IGonzago* FUN_00b5e020() throw(...);                                          // 0x00b5e020
+extern "C" IGonzago** FUN_00b3d220() throw(...);                                      // 0x00b3d220
 IAppObj* App();                                                     // 0x0067dd10
 ICanvas* Canvas();                                                  // 0x0067dcf0
 IMessageServer* MessageServer_s00f4_7ed0();                                    // 0x0067dcc0
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
-extern "C" IMovie* FUN_00fd8140();                                             // 0x00fd8140
+extern "C" IMovie* FUN_00fd8140() throw(...);                                             // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                               // 0x009512c0
-extern "C" void __cdecl FUN_0067cc60(cProfilerStub* p);                   // 0x0067cc60
-extern "C" IObj67dde0* FUN_0067dde0();                                             // 0x0067dde0
+extern "C" void __cdecl FUN_0067cc60(cProfilerStub* p) throw(...);                   // 0x0067cc60
+extern "C" IObj67dde0* FUN_0067dde0() throw(...);                                             // 0x0067dde0
 IObj67dd20* Fn67dd20();                                             // 0x0067dd20
 unsigned __int64 GetStopwatchFrequency();                           // 0x0093a470
-extern "C" void __cdecl GetDirString(unsigned id, WString_s00f4_7ed0* out, int a);       // 0x00688830
+extern "C" void __cdecl GetDirString(unsigned id, WString_s00f4_7ed0* out, int a) throw(...);       // 0x00688830
 struct DemoFlag { bool v; };
 void __cdecl BuildStringTokenTranslator(DemoFlag demo, WString_s00f4_7ed0* out);    // 0x00f47ca0
 extern "C" void SP_CreateMouseCameraController() throw(...);                                 // 0x007da790

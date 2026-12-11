@@ -426,7 +426,7 @@ struct Resampler {
 };
 }
 namespace Snd {
-extern "C" void Clear8(void* state);                                        // 0x01173100
+extern "C" void Clear8(void* state) throw(...);                                        // 0x01173100
 }
 namespace Snd {
 void FUN_01173130(void* state, int count, float* out0, float* out1);   // 0x01173130

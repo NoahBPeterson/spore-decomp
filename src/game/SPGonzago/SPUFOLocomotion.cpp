@@ -717,7 +717,7 @@ extern "C" void  Fn_00d3d420() throw(...);                           // 0x00D3D4
 namespace SP {
 }
 namespace SP {
-extern "C" void  FUN_00b1e500();                           // 0x00B1E500
+extern "C" void  FUN_00b1e500() throw(...);                           // 0x00B1E500
 }
 namespace SP {
 extern uint32_t kNearbyNounTypeData;               // 0x018C43E8

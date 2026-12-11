@@ -149,7 +149,7 @@ virtual void c11();
 struct IWinMgrObj { virtual void x0(); virtual void* GetMainWindowBase(); };   // slot 1 (+0x04)
 struct MainWinW { };  // 0x00815370 (thiscall, ret 4)
 struct LimitStopwatchW { };   // 0x0093a480 (thiscall, ret 8)
-extern "C" IBtn* __cdecl FUN_005ca960(IWindow* w);                              // 0x005ca960
+extern "C" IBtn* __cdecl FUN_005ca960(IWindow* w) throw(...);                              // 0x005ca960
 static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
   Prop* p;
   if (pl && pl->GetProperty(id, p) && p->mType == 1) out = *p->GetBool();

@@ -36,6 +36,8 @@ struct Mutex
     Mutex* ctor(void* p, int recursive);   // @ 0x9222a0
     Mutex(void* p, int recursive);         // @ 0x9222a0
 
+    void   Lock(u32 id);                   // @ 0x9221b0
+    void   Unlock();                       // @ 0x922270
     void   dtor();                         // @ 0x922130
 };
 struct Voice
@@ -174,6 +176,7 @@ struct System
     void updateVoices();                      // @ 0x112c690
     void pump();                              // @ 0x112c6e0
     __declspec(noinline) void* Alloc(u32 size, u32 flags, int align, ICoreAllocator* a); // @ 0x112c820
+    void  Free(void* ptr, ICoreAllocator* a); // @ 0x112c850
     void  shutdown();                         // @ 0x112c880
     static System* CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes); // @ 0x112c9e0
     void lockVoiceList();                     // @ 0x112c560
@@ -590,7 +593,7 @@ __declspec(noinline) u32* audio_allocNode(System* sys)
 void AllocNode::freeSelf()
 {
     System* s = (System*)*(void**)((char*)this + 0x10);
-    ((rw::audio::core::System*)s)->Free(this, 0);
+    s->Free(this, 0);
 }
 
 // @ 0x0112ce00

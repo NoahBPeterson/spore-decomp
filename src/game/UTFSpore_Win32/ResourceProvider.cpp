@@ -398,7 +398,7 @@ struct VObj {
     VObj* CopyCtor(VObj* src);
 };
 
-extern "C" void __cdecl copy8(void** out, void* first, void* last, void* dst, void* tag); // 0x0076ffd0
+extern "C" void __cdecl copy8(void** out, void* first, void* last, void* dst, void* tag) throw(...); // 0x0076ffd0
 
 struct ILogger {
     virtual void Slot0();

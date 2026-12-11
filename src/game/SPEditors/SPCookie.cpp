@@ -200,7 +200,7 @@ struct FixedString512 {
   char mBuffer[512];
   FixedString512& append(const char* pBegin, const char* pEnd);  // 0x0060a150
 };
-extern "C" void FUN_00619510(FixedString512* pString, const char* pFormat, ...);  // 0x00619510 (sprintf_append)
+extern "C" void FUN_00619510(FixedString512* pString, const char* pFormat, ...) throw(...);  // 0x00619510 (sprintf_append)
 struct FixedCookieVector {
   SP::Pollen::cCookie_s0060_a720** mpBegin;
   SP::Pollen::cCookie_s0060_a720** mpEnd;

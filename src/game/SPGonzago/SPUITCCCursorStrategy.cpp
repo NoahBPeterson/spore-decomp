@@ -152,32 +152,32 @@ struct cHoverVehicle : cGameObject {             // FUN_00e34ef0 result
     void UpdateHover();                          // 0x00BD84E0
 };
 typedef cGameObject* ObjectRef;                  // EA::AutoRefCount<cSpatialObject>
-extern "C" cVehicleInfo* __cdecl FUN_00bd8440(ObjectRef* ref);                 // 0x00BD8440
-extern "C" cGameObject*  __cdecl FUN_00c9f060(cGameObject* obj);            // 0x00C9F060
+extern "C" cVehicleInfo* __cdecl FUN_00bd8440(ObjectRef* ref) throw(...);                 // 0x00BD8440
+extern "C" cGameObject*  __cdecl FUN_00c9f060(cGameObject* obj) throw(...);            // 0x00C9F060
 cAnimal*      __cdecl CastAnimal(cGameObject* obj);               // 0x00AC8960
 cSpatial34*   __cdecl CastUFO(cGameObject* obj);                  // 0x00B676E0
 cSpatial34*   __cdecl CastCityWall(cGameObject* obj);             // 0x00AE6760
-extern "C" cBuilding*    __cdecl FUN_00b67720(cGameObject* obj);             // 0x00B67720
-extern "C" cSpatial70*   __cdecl FUN_00bd8460(cGameObject* obj);                // 0x00BD8460
-extern "C" cHoverVehicle* __cdecl FUN_00e34ef0(cGameObject* obj);        // 0x00E34EF0
-extern "C" cSpatial34*   __cdecl FUN_00cf7d20(cGameObject* obj);             // 0x00CF7D20
-extern "C" cSpatial34*   __cdecl FUN_00e34f10(cGameObject* obj);        // 0x00E34F10
+extern "C" cBuilding*    __cdecl FUN_00b67720(cGameObject* obj) throw(...);             // 0x00B67720
+extern "C" cSpatial70*   __cdecl FUN_00bd8460(cGameObject* obj) throw(...);                // 0x00BD8460
+extern "C" cHoverVehicle* __cdecl FUN_00e34ef0(cGameObject* obj) throw(...);        // 0x00E34EF0
+extern "C" cSpatial34*   __cdecl FUN_00cf7d20(cGameObject* obj) throw(...);             // 0x00CF7D20
+extern "C" cSpatial34*   __cdecl FUN_00e34f10(cGameObject* obj) throw(...);        // 0x00E34F10
 cTurret*      __cdecl CastTurret(cGameObject* obj);               // 0x00B18720
-extern "C" void*         __cdecl FUN_00cce8f0(cGameObject* obj);           // 0x00CCE8F0
+extern "C" void*         __cdecl FUN_00cce8f0(cGameObject* obj) throw(...);           // 0x00CCE8F0
 void*         __cdecl GetObjectInfo(cGameObject* obj);            // 0x00AE6740
 void          __cdecl GetActivePlanet();                          // 0x01021260
 bool __cdecl IsTributeObject(cGameObject* obj);                   // 0x00B673C0
-extern "C" bool __cdecl FUN_00b7c780();                                     // 0x00B7C780
+extern "C" bool __cdecl FUN_00b7c780() throw(...);                                     // 0x00B7C780
 bool __cdecl IsCreature(cGameObject* obj);                        // 0x00B188B0
 bool __cdecl IsTribe(cGameObject* obj);                           // 0x00B18740
 bool __cdecl IsTribeMember(cGameObject* obj);                     // 0x00B18760
 bool __cdecl IsCity(cGameObject* obj);                            // 0x00B187B0
-extern "C" bool __cdecl FUN_00b18790(cGameObject* obj);                         // 0x00B18790
-extern "C" bool __cdecl FUN_00b187f0(cGameObject* obj);                        // 0x00B187F0
+extern "C" bool __cdecl FUN_00b18790(cGameObject* obj) throw(...);                         // 0x00B18790
+extern "C" bool __cdecl FUN_00b187f0(cGameObject* obj) throw(...);                        // 0x00B187F0
 void __cdecl PlayRolloverSound(cGameObject* obj);                 // 0x00B69990
-extern "C" bool __cdecl FUN_00e09540();                                 // 0x00E09540
+extern "C" bool __cdecl FUN_00e09540() throw(...);                                 // 0x00E09540
 bool __cdecl CanUseSpaceTool(void* obj);                          // 0x00E09AD0
-extern "C" bool __cdecl FUN_00dd1230();                                   // 0x00DD1230
+extern "C" bool __cdecl FUN_00dd1230() throw(...);                                   // 0x00DD1230
 bool __cdecl CanBan(cGameObject* obj);                            // 0x00DD18B0
 void __cdecl PositionRollover(ISpatial* object, const Rectangle& area, float* x, float* y,
                               int* flipped, float offset);       // 0x00E2EAB0
@@ -365,7 +365,7 @@ PAD_VIRT(a0);
 PAD_VIRT(a4);
     /* a8h */ virtual bool IsDragging();
 };
-extern "C" ITerrainCursor* __cdecl SP_GetGameTerrainCursor();                   // 0x00B30D70
+extern "C" ITerrainCursor* __cdecl SP_GetGameTerrainCursor() throw(...);                   // 0x00B30D70
 struct IGameView {
 PAD_VIRT(00);
 PAD_VIRT(04);
@@ -406,7 +406,7 @@ struct cCivModeStrategy {
     bool mbFlag148;
     cCivToolInfo* GetToolInfo();                 // 0x00CF74F0
 };
-extern "C" cCivModeStrategy* __cdecl CivModeStrategy();                      // 0x00CF74C0
+extern "C" cCivModeStrategy* __cdecl CivModeStrategy() throw(...);                      // 0x00CF74C0
 struct cGameNounManager {
     void* GetCurrentCityInfo();                  // 0x00B25C30
     cCivilization* GetPlayerCivilization();      // 0x00B25FB0
@@ -633,11 +633,11 @@ void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
 
 // @ 0x00e34e00
 bool __cdecl FUN_00b673c0(void* pObject);   // 0x00b673c0
-extern "C" bool __cdecl FUN_00b7c780();                // 0x00b7c780
+extern "C" bool __cdecl FUN_00b7c780() throw(...);                // 0x00b7c780
 bool __cdecl FUN_00b188b0(void* pObject);   // 0x00b188b0 KindIsActive
 bool __cdecl FUN_00b18740(void* pObject);   // 0x00b18740 IsDestroyedCheck
-extern "C" bool __cdecl FUN_00b18760(void* pObject);   // 0x00b18760 creature tag
-extern "C" bool __cdecl FUN_00b187b0(void* pObject);   // 0x00b187b0
+extern "C" bool __cdecl FUN_00b18760(void* pObject) throw(...);   // 0x00b18760 creature tag
+extern "C" bool __cdecl FUN_00b187b0(void* pObject) throw(...);   // 0x00b187b0
 bool __cdecl FUN_00b18790(void* pObject);   // 0x00b18790
 bool __cdecl FUN_00b187f0(void* pObject);   // 0x00b187f0
 void __cdecl FUN_00b69990(void* pObject);   // 0x00b69990

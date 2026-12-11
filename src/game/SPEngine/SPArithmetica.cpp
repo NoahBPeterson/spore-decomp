@@ -43,10 +43,10 @@ extern "C" char DAT_013ebc58[];   // 0x013ebc58 "App"
 extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 extern "C" void*    __stdcall sub_7f1980(unsigned n, const void* first, const void* last);  // 0x007f1980 allocate 8-byte elements and copy
 extern "C" void*    __stdcall sub_7f1b90(unsigned n, const void* first, const void* last);  // 0x007f1b90 allocate strings and copy
-extern "C" void*    __cdecl FUN_00555aa0(void* scratch, void* first, void* last, void* dest, void* extra); // eastl::uninitialized_copy<basic_string>
+extern "C" void*    __cdecl FUN_00555aa0(void* scratch, void* first, void* last, void* dest, void* extra) throw(...); // eastl::uninitialized_copy<basic_string>
 extern "C" bool     __cdecl sub_555020(const void* str, const char* key);   // eastl::operator==(string, const char*)
 extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy_00edba80 (8-byte elements)
-extern "C" void*    __cdecl copy8(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x0076ffd0 eastl::copy
+extern "C" void*    __cdecl copy8(void* out, const void* first, const void* last, void* dest, void* tag) throw(...);   // 0x0076ffd0 eastl::copy
 extern "C" void*    __cdecl sub_7f1890(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x007f1890 uninitialized copy of 16-byte elements
 extern "C" void*    __cdecl sub_898580(void* first, void* last, const void* value);          // 0x00898580 fill (16-byte elements)
 extern "C" void*    __cdecl sub_88f820(void* first, unsigned n, const void* value, void* tag);   // 0x0088f820 uninitialized_fill_n (16-byte elements)

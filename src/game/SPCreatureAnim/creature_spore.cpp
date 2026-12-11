@@ -402,12 +402,12 @@ void BodyCopyConstruct(RetailBodyStaticData* dst, const RetailBodyStaticData* sr
 void BodyFillN(RetailBodyStaticData* dst, unsigned long n, const RetailBodyStaticData* value);   // 0x009c0a70
 RetailBodyStaticData* BodyCopyRange(const RetailBodyStaticData* first, const RetailBodyStaticData* last,
                                     RetailBodyStaticData* dst);                                  // 0x009c84d0
-extern "C" void FUN_009be710(void* a, void* b, void* c, void* d, void* e);                                 // 0x009be710
+extern "C" void FUN_009be710(void* a, void* b, void* c, void* d, void* e) throw(...);                                 // 0x009be710
 void BodyCopyBackward(RetailBodyStaticData* dst, RetailBodyStaticData* first,
                       RetailBodyStaticData* last);                                               // 0x009c8580
 void BodyFillRange(RetailBodyStaticData* first, RetailBodyStaticData* last,
                    const RetailBodyStaticData* value);                                           // 0x009ca480
-extern "C" void __cdecl FUN_009b4310(void* first, void* last, void* dst);                               // 0x009b4310
+extern "C" void __cdecl FUN_009b4310(void* first, void* last, void* dst) throw(...);                               // 0x009b4310
 
 void WiggleMoveRange(WiggleStaticData* dst, WiggleStaticData* first, WiggleStaticData* last);    // 0x009be750
 void __cdecl WiggleMoveBackward(void* first, void* last, void* dst);                             // 0x009bed40

@@ -29,7 +29,7 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
 class cSPUILayout;
-extern "C" void* GetImageFromLayout_008061c0(cSPUILayout*, int);  // 0x008061c0
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout*, int) throw(...);  // 0x008061c0
 struct Node00eb6280;
 namespace SP { class cTerrainSphere; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -91,7 +91,7 @@ struct cSPUIPosseItem_s00e2_7310 {  // defined in SPGonzago/SPUIPosse.cpp
 };
 unsigned char* FUN_00cca1d0_impl(unsigned char*, unsigned char*, unsigned char*);  // 0x00cca1d0
 struct IV_s00b6_94a0;
-extern "C" void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
+extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Messaging { class IHandler; } }
@@ -100,14 +100,14 @@ namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, 
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
 int FUN_00921340(unsigned int);  // 0x00921340
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using EA::COM::IRefCount;
 using SP::cString;
 
 // ---- items of slice s00cc7fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
 typedef unsigned char u8;
-extern "C" void* EffectsRenderer(); // 0x0067de00
+extern "C" void* EffectsRenderer() throw(...); // 0x0067de00
 struct ModelInstanceSet {
     u8 mData[0x60];
     void ReleaseIf();            // 0x006f33d0
@@ -452,7 +452,7 @@ namespace Simulator {
     bool FUN_00c8e850();                            // 0x00c8e850
 }; 
 }
-extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0();         // 0x009512c0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);         // 0x009512c0
 struct cSPUIPosseItemTribe {                        // SP::cSPUIPosseItemTribe
     PosseItem* ctor(void* owner);                   // 0x00e25840  declared only; returns the live item
 };
@@ -538,13 +538,13 @@ void  __cdecl FUN_00e10580(void* minimap, void* a, void* b, int c, int d); // 0x
 struct S00e25710 { void* __thiscall FUN_00e25710(); };                  // cSPUIPosse ctor (0x00e25710)
 struct TreeFind { void find(void* out, void* key); };               // 0x00e5c780 rbtree::find
 void* __cdecl FUN_00bca2c0();                                        // 0x00bca2c0 FirstPending
-extern "C" void* __cdecl FUN_00cca0c0(void* p);                                 // 0x00cca0c0
+extern "C" void* __cdecl FUN_00cca0c0(void* p) throw(...);                                 // 0x00cca0c0
 void* __cdecl FUN_00c9cec0(u32 id);                                  // 0x00c9cec0
 void* __cdecl FUN_00b3d300();                                        // 0x00b3d300 NounManager
 void* __cdecl FUN_00bfc5f0(void* nounManager);                       // 0x00bfc5f0 GetPlayerTribe
 bool  __cdecl FUN_00c8e870(void* tribe);                             // 0x00c8e870
 bool  __cdecl FUN_00c8e850(void* tribe);                             // 0x00c8e850
-extern "C" void* __cdecl TribeModeStrategy();                                        // 0x00cd40b0 cTribeModeStrategy::Instance
+extern "C" void* __cdecl TribeModeStrategy() throw(...);                                        // 0x00cd40b0 cTribeModeStrategy::Instance
 struct S006b5770 { void __thiscall ctor(u32 a, u32 b, const wchar_t* s); }; // cString ctor 0x6b5770
 struct S006b55c0 { const wchar_t* __thiscall GetText(); };                  // cString::GetText 0x6b55c0
 struct S006b5240 { void __thiscall dtor(); };                              // cString dtor 0x6b5240
@@ -637,7 +637,7 @@ struct IObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
 inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 #define VF(o, n) (*(void**)((uint8_t*)(*(void**)(o)) + (n)))
-extern "C" void* __cdecl FUN_00ac8730(void* p);
+extern "C" void* __cdecl FUN_00ac8730(void* p) throw(...);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
 void  __cdecl FUN_0061df40(void* p);
 void  __cdecl FUN_00c99c30(void* tribe);                          // cTribe::ChooseNewHutModel
@@ -823,7 +823,7 @@ void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Me
 void  FUN_00b759b0(void* p, u32 count);                                // 0x00b759b0
 void* FUN_00b75910(void* container, void* pair);                       // 0x00b75910
 void  FUN_00eb6280(void* p);                                           // 0x00eb6280
-extern "C" void* StatusDisplay();                                                  // 0x0067de40
+extern "C" void* StatusDisplay() throw(...);                                                  // 0x0067de40
 void* FUN_00ce6610(void* self);                                        // 0x00ce6610
 void* FUN_00ce97b0(void* self);                                        // 0x00ce97b0 cSelectionEffectStreamer
 void* FUN_00b3d3e0(u32 a, u32 b);                                      // 0x00b3d3e0 SP::EventLog
@@ -861,9 +861,9 @@ void* FUN_00ccbd10(void* self, float a, u8 b, float c, void* d, void* e); // 0x0
 void* FUN_00cc5100(void* self, void* citizen);                         // 0x00cc5100
 void* FUN_00bca2c0(void* self);                                        // 0x00bca2c0 FirstPending
 void* FUN_00b3d230();                                                  // 0x00b3d230
-extern "C" char  FUN_00b5ca60(void* self);                                        // 0x00b5ca60
-extern "C" void* FUN_00b199a0(void* self);                                        // 0x00b199a0
-extern "C" void* FUN_00ad7360(void* self);                                        // 0x00ad7360
+extern "C" char  FUN_00b5ca60(void* self) throw(...);                                        // 0x00b5ca60
+extern "C" void* FUN_00b199a0(void* self) throw(...);                                        // 0x00b199a0
+extern "C" void* FUN_00ad7360(void* self) throw(...);                                        // 0x00ad7360
 void* Fd9f530(void* obj);                                         // 0x00d9f530
 struct ModelSet {                          // SP::cModelInstanceSet (stride 0x60)
     void* m_vtable;                        // +0x00
@@ -957,7 +957,7 @@ struct cTribeDisplayStrategy_s00cc_c190 {
 
 // ---- items of slice s00ccd050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* NounManager_s00cc_d050();                     // 0x00b3d300
-extern "C" void* TribeModeStrategy();               // 0x00cd40b0  SP::cTribeModeStrategy::Instance
+extern "C" void* TribeModeStrategy() throw(...);               // 0x00cd40b0  SP::cTribeModeStrategy::Instance
 void* FindWindowByID(u32 id);            // 0x00e012b0  cSPUIGlobalUI::FindWindowByID
 void* FUN_00401020(void* swatch);        // 0x00401020  SwatchManager::GetOrCreate
 struct GlobalUI_s00cc_d050 { void* FindWindowByID(u32 id); };   // 0x00e012b0 thiscall
@@ -1191,7 +1191,7 @@ void TribeStrategy::FUN_00cc8940(bool add)
 }
 
 // @ 0x00cc8990
-extern "C" void* FUN_00cc8990()
+extern "C" void* FUN_00cc8990() throw(...)
 {
     ModeStrategy_s00cc_7fa0* inst = ModeStrategy_s00cc_7fa0::Instance();
     ModeView_s00cc_7fa0* view = (ModeView_s00cc_7fa0*)V0<void*>(inst, 0x6c);
@@ -1958,7 +1958,7 @@ extern "C" GenericIter_cca110<Pair_cca110> FUN_00cca110_impl(
     GenericIter_cca110<const Pair_cca110> first,
     GenericIter_cca110<const Pair_cca110> last,
     GenericIter_cca110<Pair_cca110> dest,
-    FalseType_cca110)
+    FalseType_cca110) throw(...)
 {
     GenericIter_cca110<Pair_cca110> currentDest(dest);
     for (; first.mIterator != last.mIterator; ++first, ++currentDest)

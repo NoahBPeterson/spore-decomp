@@ -75,7 +75,7 @@ struct EapdAllocator {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" EapdAllocator* FUN_00a67cb0();                            // 0xa67cb0
+extern "C" EapdAllocator* FUN_00a67cb0() throw(...);                            // 0xa67cb0
 }
 }
 }

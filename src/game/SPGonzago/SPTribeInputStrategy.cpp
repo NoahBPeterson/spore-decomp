@@ -13,9 +13,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 struct IObj;
-extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int);  // 0x00ac80d0
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
 struct VObj;
-extern "C" void* FUN_00ac7880(VObj*);  // 0x00ac7880
+extern "C" void* FUN_00ac7880(VObj*) throw(...);  // 0x00ac7880
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
 };
@@ -372,10 +372,10 @@ cPlanet_s00cd_0aa0* __cdecl SP_GetActivePlanet();           // 0x01021260
 cTerrainCursorBuilder* __cdecl FUN_00b3d240();   // 0x00b3d240
 cPlanetSurface* __cdecl SP_PlanetModel();  // 0x00b3d350
 void* __cdecl FUN_00c9d9e0();                    // 0x00c9d9e0
-extern "C" void* __cdecl FUN_00c0c380(void* pNoun);         // 0x00c0c380
-extern "C" void* __cdecl FUN_00c22df0(void* pOwner);        // 0x00c22df0
+extern "C" void* __cdecl FUN_00c0c380(void* pNoun) throw(...);         // 0x00c0c380
+extern "C" void* __cdecl FUN_00c22df0(void* pOwner) throw(...);        // 0x00c22df0
 int32_t __cdecl FUN_00c22dc0(void* pObject);     // 0x00c22dc0
-extern "C" cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry);        // 0x00c9f000
+extern "C" cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry) throw(...);        // 0x00c9f000
 struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
 extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x00cd3440
 extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags) throw(...);  // 0x00cce9b0

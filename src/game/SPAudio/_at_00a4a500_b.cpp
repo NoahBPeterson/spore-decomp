@@ -171,7 +171,7 @@ void* canvas_realizedollar(void** out, void* env, void* a3, const char* s);
 void* canvas_findtext(int* __restrict out, void* x);
 
 // @ 0x00a4a600
-extern "C" t_symbol* glist_getname(t_symbol* __restrict out, t_glist* g)
+extern "C" t_symbol* glist_getname(t_symbol* __restrict out, t_glist* g) throw(...)
 {
     out->s_name = g->gl_name_a;
     out->s_thing = g->gl_name_b;
@@ -239,7 +239,7 @@ public:
 void canvas_pop(t_glist* g);
 
 // @ 0x00a4ad50
-extern "C" int canvas_isopen(t_glist* g)
+extern "C" int canvas_isopen(t_glist* g) throw(...)
 {
     return *(int*)((char*)g + 0x74) != 0;
 }

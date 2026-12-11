@@ -708,7 +708,7 @@ extern "C" PropChangeNotifier gHoverPropNotifier;  // 0x015215a4
 }
 namespace SP {
 namespace Pollen {
-extern "C" void HelpWFun(float* pX, float* pY);  // 0x00804ed0
+extern "C" void HelpWFun(float* pX, float* pY) throw(...);  // 0x00804ed0
 }
 }
 namespace SP {
@@ -989,7 +989,7 @@ template <class T> struct AutoRef {   // EA::AutoRefCount<T> (AsPPTypeParam is n
     void Assign(T* p);   // operator=(T*): AddRef new, Release old (0xb5f950)
 };
 bool __cdecl CreateXHTMLButton(IWinObj** pOut);    // SP::Pollen::CreateXHTMLButton (0x6230b0)
-extern "C" cSPUIPopupMenuWin_s0062_3f90* __cdecl FUN_00623090(AutoRef<IWinObj>* p);   // 0x623090
+extern "C" cSPUIPopupMenuWin_s0062_3f90* __cdecl FUN_00623090(AutoRef<IWinObj>* p) throw(...);   // 0x623090
 struct WinXHTMLBase {
     bool ShouldCreate(FormControl* pCtl);          // 0x623000
     void CreateFormControlBase(FormControl* pCtl); // 0x994c80  EA::UTFWinExtras::WinXHTML::CreateFormControl

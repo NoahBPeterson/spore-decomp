@@ -114,11 +114,11 @@ extern "C" unsigned int FNVHash(const char* s, unsigned int seed, int dummy); //
 extern void* g_sAppProperties;      // 0x015fd918
 extern "C" float atan2f_(float, float);
 extern "C" void Fill16a(void* begin, int n, void* tmp, const void* value);   // 0x0047cae0
-extern "C" void FUN_00b11580(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
+extern "C" void FUN_00b11580(void* begin, int n, void* tmp, const void* value) throw(...);   // 0x00b11580
 extern "C" void Fill18(void* dst, int n, const void* value, int m);          // 0x00511990
 extern "C" int  DoInsertValue(void* dst, const void* src, int n);            // 0x011e0744
 extern "C" void UninitFillN56(void* dst, int n, const void* value, const void* m);  // 0x0042e680
-extern "C" void FUN_00555b40(void* dst, int n, const void* value, const void* m);  // 0x00555b40
+extern "C" void FUN_00555b40(void* dst, int n, const void* value, const void* m) throw(...);  // 0x00555b40
 extern "C" void FUN_006ad050(int* p) throw(...);                                      // 0x006ad050
 extern "C" void FUN_006ad010(int* p) throw(...);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
@@ -287,6 +287,7 @@ struct Vec10s {
 struct Vec38b {
     void* begin; void* end; void* cap;
     Vec38b* Init(unsigned n, const void* value);
+    void Alloc(unsigned n, const void* value);   // 0x006a4130
 };
 struct VecU32 {
     uint32_t* mpBegin;
@@ -389,6 +390,7 @@ struct String16Local6340 {
         if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin != 0)
             operator delete[](mpBegin);
     }
+    String16Local6340& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
     String16Local6340& operator=(const String16Local6340& x) {
         if (&x != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
         return *this;
@@ -437,6 +439,7 @@ struct VariantLocal {
         mTypeId = 0;
         Set(type, flags, p, size, n);
     }
+    void Destruct(int);                                                            // 0x0093db80
     ~VariantLocal() { if (mFlags & kFlagCleanup) ((EA::Variant*)this)->Destruct(0); }
     bool Set(uint32_t type, int flags, const void* p, uint32_t size, uint32_t n);  // 0x0093dd80
     VariantLocal& operator=(const VariantLocal& x);                                // 0x00542b80
@@ -596,8 +599,11 @@ public:
     uint8_t* GetValueUInt8();             // 0x006a3770
     int16_t* GetValueInt16();             // 0x006a37a0
     uint16_t* GetValueUInt16();           // 0x006a37d0
+    int32_t* GetValueInt32();             // 0x0041e990
+    uint32_t* GetValueUInt32();           // 0x0041ea00
     int64_t* GetValueInt64();             // 0x006a3800
     uint64_t* GetValueUInt64();           // 0x006a3830
+    float* GetValueFloat();               // 0x0041ea70
     double* GetValueDouble();             // 0x006a3860
     String8Local* GetValueString8();      // 0x0060ebf0
     String16Local* GetValueString16();    // 0x0068a4f0
@@ -694,6 +700,7 @@ struct MsgBase {
     long mRefCount;
     MsgData d[5];
     MsgBase() { _InterlockedExchange(&mRefCount, 0); }
+    void Destruct();                                                // 0x00421cf0
 };
 struct PropMsg : MsgBase {
     virtual void m0();
@@ -2257,7 +2264,7 @@ struct PreloadQuery {
     virtual void q3(); virtual void q4(); virtual void q5();
     virtual bool Contains(Key* key, int flags);                        // +0x18
 };
-extern "C" PreloadQuery* __cdecl FUN_006abf00();                               // 0x006abf00
+extern "C" PreloadQuery* __cdecl FUN_006abf00() throw(...);                               // 0x006abf00
 extern "C" const Key* __cdecl DefaultKey() throw(...);                                    // 0x006bb640
 struct PreloadRes {
     virtual void r0();
@@ -2497,11 +2504,11 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     case 0x06: out->sprintf("%d", (unsigned int)*prop->GetValueUInt8()); return;
     case 0x07: out->sprintf("%d", (int)*prop->GetValueInt16()); return;
     case 0x08: out->sprintf("%d", (unsigned int)*prop->GetValueUInt16()); return;
-    case 0x09: out->sprintf("%d", *((EA::Variant*)prop)->GetInt()); return;
-    case 0x0a: out->sprintf("%d", *((EA::Variant*)prop)->GetUint32()); return;
+    case 0x09: out->sprintf("%d", *prop->GetValueInt32()); return;
+    case 0x0a: out->sprintf("%d", *prop->GetValueUInt32()); return;
     case 0x0b: out->sprintf("%d", *prop->GetValueInt64()); return;
     case 0x0c: out->sprintf("%d", *prop->GetValueUInt64()); return;
-    case 0x0d: out->sprintf("%f", (double)*((EA::Variant*)prop)->GetFloat()); return;
+    case 0x0d: out->sprintf("%f", (double)*prop->GetValueFloat()); return;
     case 0x0e: out->sprintf("%f", *prop->GetValueDouble()); return;
     case 0x0f:
     case 0x10:
@@ -2892,6 +2899,8 @@ struct InitStr16 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     InitStr16(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
     ~InitStr16() { if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
+    void Construct(const wchar_t* p);                                  // 0x00579a90
+    void append(const wchar_t* pBegin, const wchar_t* pEnd);           // 0x00429580
 };
 namespace EA {
 InitStr8 ConvertToString8(const InitStr16& s);                         // 0x0093c570
@@ -3530,6 +3539,7 @@ struct W8Inl {
 };
 struct W16Inl {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+    void Init(const wchar_t* p);                                // 0x00579a90 (thiscall)
     W16Inl(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(p); }
     void Append(const wchar_t* first, const wchar_t* last);     // 0x00429580 (thiscall)
     __forceinline void Append(const wchar_t* p)

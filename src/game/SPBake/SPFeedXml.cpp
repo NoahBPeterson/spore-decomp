@@ -45,7 +45,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 
 namespace EA {
 namespace StdC {
-extern "C" unsigned __int64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base);            // 0x0092d710
+extern "C" unsigned __int64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base) throw(...);            // 0x0092d710
 }
 }
 

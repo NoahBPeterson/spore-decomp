@@ -169,7 +169,7 @@ extern "C" int          __cdecl   setjmp3(void* jb, int arg);                   
 // Glue to the bundled libjpeg, called through its public entry points.
 namespace lib_jpeg {
     jpeg_error_mgr* jpeg_std_error(void* errmgr);
-    extern "C" void  FUN_00850370(void* cinfo);
+    extern "C" void  FUN_00850370(void* cinfo) throw(...);
     void  jpeg_CreateDecompress(void* cinfo, int version, u32 structsize);          // 0x00857730
     extern "C" void  FUN_00857820(void* cinfo, int marker, int (*reader)(void*)) throw(...); // 0x00857820
     void  jpeg_stdio_src(void* cinfo, void* io);
@@ -190,7 +190,7 @@ namespace lib_jpeg {
 // Local Gimex JPEG helper functions (address in the comment).
 extern "C" int  ReadGimexApp0Marker(void* cinfo) throw(...);                                   // 0x00863c50
 extern "C" int  ReadCommentMarker(void* cinfo) throw(...);                                 // 0x00863d50
-extern "C" void FUN_00863e40(void* cinfo);                                         // 0x00863e40
+extern "C" void FUN_00863e40(void* cinfo) throw(...);                                         // 0x00863e40
 extern "C" void JpgConvertDecodedRow(u8* dst, u8* src, int width, int pixfmt, int flag); // 0x00863b70
 extern "C" u8*  JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo); // 0x008644f0
 extern "C" int  __stdcall JPG_open(GINSTANCE** out, void* io, int a3, int a4);     // 0x00864000

@@ -665,7 +665,7 @@ void      ThrowHelper(void* self);                                // 0x00a646d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   FUN_00a67ce0();                                  // 0x00a67ce0
+extern "C" void*   FUN_00a67ce0() throw(...);                                  // 0x00a67ce0
 }
 }
 }

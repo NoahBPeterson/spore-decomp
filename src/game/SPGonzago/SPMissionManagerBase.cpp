@@ -115,8 +115,8 @@ struct NameObj {
     virtual void SetName(const wchar_t* s);   // slot 0
     virtual void GetName(const wchar_t* s);   // slot 1
 };
-extern "C" void __cdecl FUN_00ae2ed0(void* ser, void* out);     // 0x00ae2ed0  read triple from stream
-extern "C" void __cdecl FUN_00ae2e40(void* ser, void* node);    // 0x00ae2e40  write triple to stream
+extern "C" void __cdecl FUN_00ae2ed0(void* ser, void* out) throw(...);     // 0x00ae2ed0  read triple from stream
+extern "C" void __cdecl FUN_00ae2e40(void* ser, void* node) throw(...);    // 0x00ae2e40  write triple to stream
 struct VecOps {
     void __thiscall DoInsertValue(void* pos, void* pValue);                          // 0x00aea5d0  vector push_back grow, ret 8
 };
@@ -389,7 +389,7 @@ namespace Simulator {
 bool Valid_00b6f860();                                                 // 0x00b6f860
 }
 namespace Simulator {
-extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);        // 0x00c6c390
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);        // 0x00c6c390
 }
 namespace Simulator {
 bool Read_00b6fb20(ISerializerReadStream* pStream, void* pData);       // 0x00b6fb20
@@ -398,10 +398,10 @@ namespace Simulator {
 bool Write_00b6fc90(ISerializerWriteStream* pStream, void* pData);     // 0x00b6fc90
 }
 namespace Simulator {
-extern "C" bool FUN_00cd36f0();                                                 // 0x00cd36f0
+extern "C" bool FUN_00cd36f0() throw(...);                                                 // 0x00cd36f0
 }
 namespace Simulator {
-extern "C" bool WriteSTLMapT_00cd3920(void* pData, const char* pName, int depth);        // 0x00cd3920
+extern "C" bool WriteSTLMapT_00cd3920(void* pData, const char* pName, int depth) throw(...);        // 0x00cd3920
 }
 namespace Simulator {
 bool Read_00b70290(ISerializerReadStream* pStream, void* pData);       // 0x00b70290
@@ -410,7 +410,7 @@ namespace Simulator {
 bool Write_00b6ffa0(ISerializerWriteStream* pStream, void* pData);     // 0x00b6ffa0
 }
 namespace Simulator {
-extern "C" bool FUN_00b6fd80();                                                 // 0x00b6fd80
+extern "C" bool FUN_00b6fd80() throw(...);                                                 // 0x00b6fd80
 }
 namespace Simulator {
 bool ToXml_00b70410(void* pData, const char* pName, int depth);        // 0x00b70410
@@ -424,7 +424,7 @@ namespace Simulator {
 bool Valid_00b6f550();                                                 // 0x00b6f550
 }
 namespace Simulator {
-extern "C" bool FUN_00b6fa30(ISerializerReadStream* pStream, void* pData);       // 0x00b6fa30
+extern "C" bool FUN_00b6fa30(ISerializerReadStream* pStream, void* pData) throw(...);       // 0x00b6fa30
 }
 namespace Simulator {
 extern Attribute sMissionAttributes[5];    // 0x0156b198  creature / species mission records

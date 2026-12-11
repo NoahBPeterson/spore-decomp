@@ -539,7 +539,7 @@ static inline float Sign1(float v) { return v < 0.0f ? -1.0f : 1.0f; }
 }  // namespace SP
 
 extern "C" SP::cSPEditorHighlight* FUN_005ae5d0(SP::cSPEditorHighlight* first, SP::cSPEditorHighlight* last,
-                                           SP::cSPEditorHighlight* destination);  // 0x005ae5d0
+                                           SP::cSPEditorHighlight* destination) throw(...);  // 0x005ae5d0
 
 struct HighlightVec {
   SP::cSPEditorHighlight* mBegin;  // +0x00 pointer to first 0x3c-stride record

@@ -201,8 +201,8 @@ struct IWindowText_s0060_53a0 {
 struct IBoundsMgr_s0060_53a0 {
   void SetHighlight(void* w, int a, int b);   // 0x0080d710
 };
-extern "C" IWindowText_s0060_53a0* __cdecl FUN_005994b0(IWindow_s0060_4890* w);   // 0x005994b0
-extern "C" IBoundsMgr_s0060_53a0* __cdecl Canvas_0067cad0();                          // 0x0067cad0
+extern "C" IWindowText_s0060_53a0* __cdecl FUN_005994b0(IWindow_s0060_4890* w) throw(...);   // 0x005994b0
+extern "C" IBoundsMgr_s0060_53a0* __cdecl Canvas_0067cad0() throw(...);                          // 0x0067cad0
 extern "C" const float g_f1486110;   // 0x01486110
 extern const float g_1485378;   // 0x01485378
 

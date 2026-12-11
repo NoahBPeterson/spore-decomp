@@ -39,7 +39,7 @@ extern wchar_t gEmptyString16[];                             // 0x01667bac  east
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0 EA::Messaging::RemoveHandler
-extern "C" char  __cdecl FUN_00807690(void* window, int32_t refresh);    // 0x00807690
+extern "C" char  __cdecl FUN_00807690(void* window, int32_t refresh) throw(...);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
 struct cGrid;
@@ -277,7 +277,7 @@ struct cPaletteGrid {
     bool AddPages(u32 count); // 0x00e0a680
 };
 void*  __cdecl FUN_00807600(const wchar_t* name, EA::UTFWin::IWindow** out, int flag);
-extern "C" void   __cdecl FUN_008076f0(void* p);
+extern "C" void   __cdecl FUN_008076f0(void* p) throw(...);
 // ---- items of slice s00e0a4c0 end
 
 // @ 0x00e09b10

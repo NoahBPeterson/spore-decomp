@@ -181,7 +181,7 @@ extern "C" {
 void FUN_006e5bd0(void* p);
 void* FUN_006e57d0();
 void* FUN_006fd280();
-extern "C" void ReadShaderCache(void* stream);
+extern "C" void ReadShaderCache(void* stream) throw(...);
 }
 
 // thiscall stand-ins for the callees of ReadMaterials1184 (ecx = the object, callee pops its arguments)

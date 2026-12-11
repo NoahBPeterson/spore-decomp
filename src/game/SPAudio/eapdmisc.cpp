@@ -34,8 +34,8 @@ using EA::Audio::Eapd::t_symbol;
 void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
                 int size, int flags, int type, ...);
 int class_addmethod(void* c, void* fn, ...);
-extern "C" int FUN_00a47f30(void* c, void* fn);
-extern "C" int FUN_00a47f10(void* c, void* fn);
+extern "C" int FUN_00a47f30(void* c, void* fn) throw(...);
+extern "C" int FUN_00a47f10(void* c, void* fn) throw(...);
 void* outlet_new(void* x, const char* type, void* sel);
 extern "C" void* inlet_new(void* x, void* owner, const char* type, void* sel,
                 const char* type2, void* sel2) throw(...);

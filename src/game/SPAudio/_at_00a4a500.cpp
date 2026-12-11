@@ -175,7 +175,7 @@ t_symbol* glist_getname(t_symbol* __restrict out, t_glist* g);
 int glist_getindex(t_glist* g, void* which);
 
 // @ 0x00a4a640
-extern "C" void linetraverser_start(t_linetraverser* t, t_glist* g)
+extern "C" void linetraverser_start(t_linetraverser* t, t_glist* g) throw(...)
 {
     t->tr_obj = 0;
     t->tr_canvas = g;
@@ -240,7 +240,7 @@ int glist_istoplevel(t_glist* g)
 }
 
 // @ 0x00a4ab90
-extern "C" void* canvas_gettext(t_glist* g)
+extern "C" void* canvas_gettext(t_glist* g) throw(...)
 {
     while (*(void**)((char*)g + 0x74) == 0)
         g = *(t_glist**)((char*)g + 0x2c);

@@ -551,7 +551,7 @@ void __fastcall VectorPushBackU32(void* vec, int unused, const unsigned& v);  //
 
 Vec3f* __cdecl SubV3(Vec3f* out, const Vec3f* a, const Vec3f* b);             // 0x0041db10
 Vec3f* __cdecl AbsV3(Vec3f* out, const Vec3f* in);                            // 0x0050a880
-extern "C" int    __cdecl MaxIndex(const Vec3f* v);                                  // 0x004fddb0
+extern "C" int    __cdecl MaxIndex(const Vec3f* v) throw(...);                                  // 0x004fddb0
 
 cSPVector2& operator+=(cSPVector2& a, const cSPVector2& b);                   // 0x0050e570
 cSPVector2& operator*=(cSPVector2& a, const float& s);                        // 0x0050d020
@@ -1036,7 +1036,7 @@ struct TripleVector {
     TripleVector& operator=(const TripleVector& x);
 };
 
-extern "C" T12* __cdecl FUN_0050eb40(T12* first, T12* last, T12* dest);                  // 0x0050eb40
+extern "C" T12* __cdecl FUN_0050eb40(T12* first, T12* last, T12* dest) throw(...);                  // 0x0050eb40
 inline void DoFree12(T12* p)
 {
     if (p && static_cast<const uint32_t*>(static_cast<const void*>(p))[-1]) {

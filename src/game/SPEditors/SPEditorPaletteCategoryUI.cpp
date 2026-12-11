@@ -556,7 +556,7 @@ namespace SP {
 extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result) throw(...);                // 0x006a11b0
 }
 namespace SP {
-extern "C" bool FUN_006a0a70(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
+extern "C" bool FUN_006a0a70(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors) throw(...);      // 0x006a0a70
 }
 namespace SP {
 uint32_t kPaintPropertyGroup = 0x406a0200;  // 0x01515094
@@ -926,7 +926,7 @@ struct ImageRef {
   void** AsPPType() { return &mpObject; }  // 0xa16f40
 };
 namespace SPUIHelpers {
-extern "C" bool __cdecl FUN_00806230(const void* key, void** image, int a, int b, int c);  // 0x806230
+extern "C" bool __cdecl FUN_00806230(const void* key, void** image, int a, int b, int c) throw(...);  // 0x806230
 }
 namespace SPUIHelpers {
 void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
@@ -1631,7 +1631,7 @@ namespace SP {
 PageUIEntry_s005c_3cb0* uninitialized_copy_ptr(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);     // 0x005c2ef0
 }
 namespace SP {
-extern "C" PageUIEntry_s005c_3cb0* FUN_00f9ae40(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);              // 0x00f9ae40 (cdecl)
+extern "C" PageUIEntry_s005c_3cb0* FUN_00f9ae40(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result) throw(...);              // 0x00f9ae40 (cdecl)
 }
 namespace SP {
 template <typename T>

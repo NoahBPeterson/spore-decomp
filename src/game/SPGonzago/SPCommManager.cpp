@@ -870,7 +870,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-extern "C" bool visit_vec();
+extern "C" bool visit_vec() throw(...);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);
@@ -930,7 +930,7 @@ namespace Simulator {
 
 // ---- items of slice s01313370 begin (verbatim: InitCommAttributes' callbacks and table)
 namespace Simulator {
-extern "C" bool FUN_00ae9dd0(ISerializerReadStream* pStream, void* pData);   // 0x00ae9dd0
+extern "C" bool FUN_00ae9dd0(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ae9dd0
 }
 namespace Simulator {
 bool Read_00aeabe0(ISerializerReadStream* pStream, void* pData);   // 0x00aeabe0

@@ -93,11 +93,11 @@ const wchar_t* GetUfoName(void* ufo);                 // FUN_00fe4230
 const wchar_t* GetObjectName(void* obj);              // virtual +0x28
 const wchar_t* GetBuildingName(void* b);              // virtual +0x74
 const wchar_t* GetNounName(void* noun);               // FUN_00bb9de0
-extern "C" void*    FUN_004aa2a0(void* obj, int kind);          // EA::COM::interface_cast
+extern "C" void*    FUN_004aa2a0(void* obj, int kind) throw(...);          // EA::COM::interface_cast
 int      PlantCargoKind(void* cargo);                 // FUN_00b8f860
 int      SpeciesDietKind(void* species);              // cSpeciesProfile::mHasRoots
 int      CountListElems(void* list);                  // FUN_00acd9d0
-extern "C" int      FUN_00ace2c0(void* mgr);                    // FUN_00ace2c0
+extern "C" int      FUN_00ace2c0(void* mgr) throw(...);                    // FUN_00ace2c0
 void     BuildUnlockList(uint32_t key, void* outVector);// FUN_00b3d3d0 + FUN_0103d110
 void     FormatUnlockLine(cString* out, const wchar_t* fmt, const wchar_t* name);
 bool     MissionTranslateToken(void* mission, uint32_t hash, const wchar_t* token, cString* out);

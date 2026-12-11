@@ -459,7 +459,7 @@ struct AnimalNoun
     ISpatial* spatialC0() { return reinterpret_cast<ISpatial*>(reinterpret_cast<char*>(this) + 0xc0); }
 };
 }
-extern "C" bool  __cdecl LoadModel_00c8a550(void* so, void* modelWorld);     // cSpatialObject::LoadModel
+extern "C" bool  __cdecl LoadModel_00c8a550(void* so, void* modelWorld) throw(...);     // cSpatialObject::LoadModel
 // ---- items of slice s00c6a550 end
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -473,7 +473,7 @@ void  __cdecl FUN_00babb70(void* end, u32 n, void* value); // 0x00babb70 vector:
 void* __cdecl FUN_00e25bd0(void* a, void* b);     // 0x00e25bd0 eastl::vector::erase
 float __cdecl FUN_00c6a180(float x);              // 0x00c6a180 herd-scale helper
 void  __cdecl FUN_00b18400(void* self, int, void*, void*, void*); // 0x00b18400 cGameData::Init
-extern "C" void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
+extern "C" void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out) throw(...); // 0x00b9a750 create-object helper
 void* __cdecl FUN_00401090(u32 a, u32 b);         // 0x00401090 GetSetting9
 void* __cdecl FUN_004e0050(void* self, u32 a);    // 0x004e0050 SpeciesManager::GetSpeciesArchetype
 void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
@@ -714,7 +714,7 @@ namespace Simulator {
 bool Read_00c41210(ISerializerReadStream* pStream, void* pData);  // 0x00c41210
 }
 namespace Simulator {
-extern "C" bool FUN_00c6a080(ISerializerReadStream* pStream, void* pData);  // 0x00c6a080
+extern "C" bool FUN_00c6a080(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00c6a080
 }
 namespace Simulator {
 }
@@ -756,7 +756,7 @@ namespace Simulator {
 bool Write_00c46470(ISerializerWriteStream* pStream, void* pData);  // 0x00c46470
 }
 namespace Simulator {
-extern "C" bool FUN_00c6a0b0(ISerializerWriteStream* pStream, void* pData);  // 0x00c6a0b0
+extern "C" bool FUN_00c6a0b0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00c6a0b0
 }
 namespace Simulator {
 bool Write_00c6adc0(ISerializerWriteStream* pStream, void* pData);  // 0x00c6adc0
@@ -794,7 +794,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ae3310_00ae3310();  // 0x00ae3310
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);  // 0x00ae3310
 }
 namespace Simulator {
 }
@@ -881,7 +881,7 @@ struct Target_s00c6_99a0 {
 struct Manager_s00c6_99a0 {
     Object_s00c6_99a0* GetCurrent();  // 0x00a1ad10
 };
-extern "C" int BuildingTarget(Object_s00c6_99a0* obj);  // 0x00d99500
+extern "C" int BuildingTarget(Object_s00c6_99a0* obj) throw(...);  // 0x00d99500
 extern "C" Manager_s00c6_99a0* DramaManagerInstance() throw(...);          // 0x00d51660
 // ---- items of slice s00c699a0 end
 

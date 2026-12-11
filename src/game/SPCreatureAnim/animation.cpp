@@ -206,7 +206,7 @@ extern const float kTwoPi;          // 0x01446dec (6.2831855f)
 // ---- items of slice s0099d460 end
 
 // ---- items of slice s0099e110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int FUN_00a088e0(int);
+extern "C" int FUN_00a088e0(int) throw(...);
 extern void FUN_11e073e(void*, int, int);
 extern void __stdcall FUN_401930(void*, int, int, void*);
 extern void FUN_0099cf50();
@@ -677,7 +677,7 @@ void AnimWarning(const char* fmt, ...);                                         
 // ---- items of slice s009a1ee0 end
 
 // ---- items of slice s009a2c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  FUN_009a1c20(int, int, int);
+extern "C" int  FUN_009a1c20(int, int, int) throw(...);
 int g_15504e0 = -704643072;
 #pragma inline_depth(0)
 struct S9a1b00 {

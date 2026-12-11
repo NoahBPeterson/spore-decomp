@@ -105,8 +105,8 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 
 // External SPUI / EASTL helpers.
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0
-extern "C" void __cdecl FUN_008052f0(IWindowMethods* win);                               // 0x007fd140
-extern "C" void __cdecl FUN_00805300(IWindowMethods* win);                           // 0x007fcff0
+extern "C" void __cdecl FUN_008052f0(IWindowMethods* win) throw(...);                               // 0x007fd140
+extern "C" void __cdecl FUN_00805300(IWindowMethods* win) throw(...);                           // 0x007fcff0
 extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);                  // 0x00805290
 extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
 extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
@@ -343,11 +343,11 @@ struct SPUIAnimationSequenceImpl {
 extern "C" AnimInfoStorage* __cdecl UninitializedMoveStartAnimInfo(
     AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);                     // 0x007f6ea0
 extern "C" void __cdecl FUN_007f5fa0(
-    AnimInfoStorage* first, AnimInfoStorage* last, void* alloc);                              // 0x007f5fa0
+    AnimInfoStorage* first, AnimInfoStorage* last, void* alloc) throw(...);                              // 0x007f5fa0
 extern "C" AnimInfoStorage* __cdecl UninitializedFillNAnimInfo(
     AnimInfoStorage* dst, uint32_t n, const AnimInfoStorage* value);                          // 0x007f7a30
 extern "C" void __cdecl FUN_007f7db0(
-    AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);                     // 0x007f7db0
+    AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst) throw(...);                     // 0x007f7db0
 extern "C" void __cdecl UninitializedCopyAnimInfoIter(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
     AnimInfoStorage* dst, AnimInfoStorage* src);                                              // 0x007f6e60
@@ -1539,7 +1539,7 @@ extern "C" void __cdecl UninitializedFillNAnimInfoVoid(
     AnimInfoStorage* dst, uint32_t n, const AnimInfoStorage* value); // 0x007f7a30
 extern "C" void __cdecl FUN_007f6e60(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
-    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
+    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag) throw(...); // 0x007f6e60
 
 // @ 0x007f85b0
 void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const AnimInfoStorage* value)

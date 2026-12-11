@@ -52,7 +52,7 @@ struct KeyLess24 {
 };
 
 // @ 0x004c0600
-extern "C" uint32_t* FUN_004c0600(uint32_t* begin, uint32_t* end, uint32_t* key) {
+extern "C" uint32_t* FUN_004c0600(uint32_t* begin, uint32_t* end, uint32_t* key) throw(...) {
     // eastl::lower_bound over 0x18-byte records keyed by their first dword
     int d = (int)((Rec24*)end - (Rec24*)begin);
     while (d > 0) {

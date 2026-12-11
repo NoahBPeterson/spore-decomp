@@ -23,7 +23,7 @@ void __stdcall CallManager3(int a, int b)
 extern "C" void* FUN_00f473a0(unsigned int, const char*, int, int, int, int);        // operator new (EAAllocate)
 
 // @ 0x006e6df0
-extern "C" float* Normalize3(float* out, const float* in)
+extern "C" float* Normalize3(float* out, const float* in) throw(...)
 {
     float inv = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2] + 1e-08f);
     out[0] = in[0] * inv;
@@ -45,7 +45,7 @@ static inline void SetVector3(float* out, const float& x, const float& y, const 
 }
 
 // @ 0x006e6e30
-extern "C" void MaxVector3(float* out, const float* a, const float* b)
+extern "C" void MaxVector3(float* out, const float* a, const float* b) throw(...)
 {
     SetVector3(out, MaxComponent(a[0], b[0]), MaxComponent(a[1], b[1]),
         MaxComponent(a[2], b[2]));

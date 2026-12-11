@@ -940,7 +940,7 @@ void      __cdecl CF_GetPropertyAsKeyInstance(CFPlist* pl, uint32_t id, uint32_t
 extern "C" CFWin*    __cdecl CreateButtonWithDrawable(uint32_t h, int t, int key, CFVec2 pos, CFWin* parent) throw(...);   // 0x00806780
 extern "C" CFWin*    __cdecl SPUIHelpers_SetButtonImages(uint32_t a, int t, int key, CFVec2 pos, CFWin* parent) throw(...);  // 0x00808930
 extern "C" CFWin*    __cdecl CreateImageButton(CFKey* k, int t, int key, CFVec2 pos, CFWin* parent) throw(...);    // 0x00807a50
-extern "C" CFWin*    __cdecl FUN_005c2570(CFWinRef* r);                                    // 0x005c2570
+extern "C" CFWin*    __cdecl FUN_005c2570(CFWinRef* r) throw(...);                                    // 0x005c2570
 extern "C" void*     __cdecl GetDefaultAllocator_009512c0() throw(...);                                            // 0x009512c0
 struct CFTooltip {
     CFTooltip* Ctor(const wchar_t* name, uint32_t id, const wchar_t* text, float* off, int a, const void* b, int c);  // 0x00835e30

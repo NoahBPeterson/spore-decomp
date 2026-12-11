@@ -268,7 +268,7 @@ struct cCreatureBase {
     void  SetStealthed(int a, int b);                        // 0x00c1aed0
     int   FUN_00c0e0c0(int a);                               // 0x00c0e0c0
 };
-extern "C" void* FUN_00ac80d0_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
+extern "C" void* FUN_00ac80d0_00ac80d0(void* obj, void* type) throw(...);                   // 0x00ac80d0
 extern "C" void* CreatureFlags() throw(...);                                        // 0x00d2e340
 extern "C" float FUN_00d38a30(int a, void* b) throw(...);                          // 0x00d38a30
 void* FUN_0067cac0();                                        // 0x0067cac0

@@ -20,7 +20,7 @@ extern "C" char g_1601760[];
 struct VObj;
 void* FUN_00ae3390(VObj*);  // 0x00ae3390
 struct IObj;
-extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int);  // 0x00ac80d0
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
 struct O_00ae6690;
 struct PtrList;
 struct T00a18440 {  // defined in SPAudio/SmallFunctions.cpp
@@ -1260,7 +1260,7 @@ cSPCreatureBase_s00d6_7d30* FUN_00d66400(cSPCreatureBase_s00d6_7d30* c, void* an
 namespace SP {
 }
 namespace SP {
-extern "C" void*      FUN_00ae6740(TargetQuery* q);
+extern "C" void*      FUN_00ae6740(TargetQuery* q) throw(...);
 }
 namespace SP {
 }
@@ -1277,10 +1277,10 @@ namespace SP {
 bool       FUN_00d65fe0(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, TargetObj_s00d6_7d30* t, float minR, float maxR);
 }
 namespace SP {
-extern "C" cLocomotiveObject_s00d6_7d30* FUN_00b33e40(Spatial* s);
+extern "C" cLocomotiveObject_s00d6_7d30* FUN_00b33e40(Spatial* s) throw(...);
 }
 namespace SP {
-extern "C" cLocomotiveObject_s00d6_7d30* FUN_00bfc6c0(TargetObj_s00d6_7d30* t);
+extern "C" cLocomotiveObject_s00d6_7d30* FUN_00bfc6c0(TargetObj_s00d6_7d30* t) throw(...);
 }
 namespace SP {
 static __forceinline bool IsCreatureGame() { return SP::GetCurrentGameMode() == 0x1654c10; }

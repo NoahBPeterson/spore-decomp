@@ -40,7 +40,7 @@ extern char g_vtblDrawableThr;                                         // 0x141a
 extern char g_vtblEditorResource;                                      // 0x13eb938
 extern char g_vtblContentValidation;                                   // 0x13ec458
 
-extern "C" void __cdecl FUN_008304a0(SerInfo *, void *);       // 0x8304a0
+extern "C" void __cdecl FUN_008304a0(SerInfo *, void *) throw(...);       // 0x8304a0
 
 namespace EA { namespace UTFWin {
 struct Point2D_tmp {

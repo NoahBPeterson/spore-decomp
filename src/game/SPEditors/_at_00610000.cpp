@@ -569,8 +569,8 @@ struct Job {
   uint32_t mAffinity;     // +0x18
   void AddRequest(void* req);   // 0x68f9b0
 };
-extern "C" void FUN_0061ecb0();        // job callback used by StartJob
-extern "C" void FUN_0061eca0();        // job callback used by OnPoll
+extern "C" void FUN_0061ecb0() throw(...);        // job callback used by StartJob
+extern "C" void FUN_0061eca0() throw(...);        // job callback used by OnPoll
 typedef void (__thiscall *FReq_V)(void*);
 // ---- items of slice s0061ecf0 end
 
@@ -693,7 +693,7 @@ void WorkFn_61fad0();
 }
 namespace SP {
 namespace Pollen {
-extern "C" void FUN_0061fae0();
+extern "C" void FUN_0061fae0() throw(...);
 }
 }
 namespace SP {
@@ -729,7 +729,7 @@ IPropertyManager* PropertyManager();  // 0x0067de30
 }
 namespace SP {
 namespace Pollen {
-extern "C" bool GetDirString(uint32_t id, void* dst, int flag);
+extern "C" bool GetDirString(uint32_t id, void* dst, int flag) throw(...);
 }
 }
 namespace SP {

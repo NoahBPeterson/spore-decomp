@@ -151,7 +151,7 @@ extern "C" void png_free(png_structp, png_voidp);            // 0x0086d850
 extern "C" void png_set_mem_fn(png_structp, png_voidp, png_malloc_ptr, png_free_ptr);      // 0x0086d7a0
 extern "C" void png_set_error_fn(png_structp, png_voidp, png_error_ptr, png_error_ptr);    // 0x0086b230
 extern "C" void png_set_write_fn(png_structp, png_voidp, png_rw_ptr, png_flush_ptr);       // 0x008773d0
-extern "C" const char* FUN_0086aec0(png_voidp);        // 0x0086aec0
+extern "C" const char* FUN_0086aec0(png_voidp) throw(...);        // 0x0086aec0
 __declspec(noinline) png_voidp png_create_struct_2(int type, png_malloc_ptr malloc_fn, png_voidp mem_ptr);
 __declspec(noinline) void png_destroy_struct(png_voidp struct_ptr);
 

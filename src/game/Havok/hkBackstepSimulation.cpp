@@ -119,7 +119,7 @@ class hkStepInfo_s0109_8e50
 class hkEntity_s0109_8e50;
 class hkWorld_s0109_8e50;
 void hkSweptTransformUtil_backStepMotionState(float time, hkMotionState_s0109_8e50& motionState);   // 0x0120a260
-extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s0109_8e50* entity, void* sibling);                        // 0x010a3890
+extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s0109_8e50* entity, void* sibling) throw(...);                        // 0x010a3890
 void hkWorld_executePendingOperations(hkWorld_s0109_8e50* world);                                    // 0x01082bf0
 struct hkToiEvent
 {

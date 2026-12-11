@@ -336,7 +336,7 @@ extern "C" void* __cdecl FUN_00c0bbd0d(void* p);                // 0x00c0bbd0 cS
 extern "C" int   __cdecl FUN_00bd8160d(void* p);                // 0x00bd8160
 extern "C" void  __cdecl FUN_00bd8140(void* p, int a) throw(...);         // 0x00bd8140
 extern "C" void* __cdecl FUN_00b3d480d(void* p);                // 0x00b3d480
-extern "C" void* __cdecl FUN_00ae33b0(void* p);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
+extern "C" void* __cdecl FUN_00ae33b0(void* p) throw(...);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
 extern "C" void* __cdecl FUN_00c04590d(void* p);                // 0x00c04590 Get()
 extern "C" void* __cdecl FUN_00c4bdc0v(void* out, void* vec, int v);   // 0x00c4bdc0
 extern void* gEmptyA;              // 0x01667bac

@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 struct S_00a47f30;
-extern "C" bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }

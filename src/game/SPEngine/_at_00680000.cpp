@@ -593,6 +593,7 @@ struct S8_s0068_3f80 {
     char* mpEnd;
     char* mpCap;
     S8_s0068_3f80() { mpBegin = g_emptyStr; mpEnd = g_emptyStr; mpCap = g_emptyStr + 1; }
+    void Resize(int n, int ch);                     // 0x047bf30 (thiscall, ret 8)
 };
 struct V20_s0068_3f80 {
     char* mpBegin;
@@ -1084,6 +1085,8 @@ namespace EA {
 namespace Thread {
 struct Mutex_s0068_e670 {
     uint32_t _[12];
+    void Lock(unsigned int nameId);   // ?Lock@Mutex@Thread@EA@@QAEXI@Z   0x09221b0
+    void Unlock();                    // ?Unlock@Mutex@Thread@EA@@QAEXXZ 0x0922270
 };
 }
 }
@@ -1103,6 +1106,7 @@ struct VecU8 {
     void clear() { erase(mpBegin, mpEnd); }
 
     void DoInsertValues(u8* pos, u32 n, const void* value);                  // 0x004c10e0
+    void resize(u32 n);                                                      // 0x004c0410
     void eraseAll();                                                         // 0x00631dc0
 
     void AssignFill(u32 count, const void* pval);
@@ -3528,7 +3532,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         __forceinline ~JobPtr() { if (mpObject) mpObject->Release(); }
     };
     SP::cJob* newJob = (SP::cJob*)job;
-    ((EA::Thread::Mutex*)&mMutex)->Lock((unsigned)g_14036f0);
+    mMutex.Lock((unsigned)g_14036f0);
     JobPtr old((SP::cJob*)mJob);            // keeps the previous job alive until the end
     if (newJob != mJob) {                   // intrusive_ptr::operator=(newJob) on mJob
         SP::cJob* const prev = (SP::cJob*)mJob;
@@ -3536,7 +3540,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         mJob = newJob;
         if (prev) prev->Release();
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    mMutex.Unlock();
     ((SP::cJob*)target)->AddWeakDependency(old.mpObject);
     return true;
 }

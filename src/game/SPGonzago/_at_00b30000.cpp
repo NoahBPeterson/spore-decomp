@@ -225,18 +225,18 @@ extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x9216a0
-extern "C" void __cdecl FUN_00b363b0(void* a, void* b, void* c);   // 0xb363b0
-extern "C" void __cdecl FUN_00b363f0(void* a, void* b, void* c);   // 0xb363f0
+extern "C" void __cdecl FUN_00b363b0(void* a, void* b, void* c) throw(...);   // 0xb363b0
+extern "C" void __cdecl FUN_00b363f0(void* a, void* b, void* c) throw(...);   // 0xb363f0
 extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
 extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
 struct TerrainMgr_s00b3 {
     void* Fn1(int a, bool b);                              // 0x00b1daf0
 };
-extern "C" void* __cdecl FUN_00ad7360(void* a);           // 0xad7360
+extern "C" void* __cdecl FUN_00ad7360(void* a) throw(...);           // 0xad7360
 struct SlotMessage_s00b3 {
 };
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
-extern "C" void* __cdecl FUN_00ad7360(void* a);             // 0xad7360
+extern "C" void* __cdecl FUN_00ad7360(void* a) throw(...);             // 0xad7360
 extern void* g_167ecd0;   // 0x0167ecd0 planet placement manager
 #define VS1(p)  virtual void p##_a();
 #define VS2(p)  VS1(p##0) VS1(p##1)

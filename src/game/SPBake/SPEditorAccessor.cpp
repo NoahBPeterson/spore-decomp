@@ -63,7 +63,7 @@ cSPEditorSpeciesManager* GetSpeciesManagerInstance()
 }
 
 // @ 0x004010a0
-extern "C" INameGenerator* NameGenerator()
+extern "C" INameGenerator* NameGenerator() throw(...)
 {
     return sNameGenerator;
 }

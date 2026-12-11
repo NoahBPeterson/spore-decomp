@@ -116,7 +116,7 @@ struct B_00453770 { char* b; char* c; char* e; int p[2]; int n; char buf[32];
 void B_00453770::FUN_00453770() { n = 0; b = buf; c = b; e = b + 32; }
 
 // @ 0x00458b80
-extern "C" void* FUN_00458b80(IObj* p) { return p ? p->Cast(0x31e56741) : 0; }
+extern "C" void* FUN_00458b80(IObj* p) throw(...) { return p ? p->Cast(0x31e56741) : 0; }
 
 // @ 0x0045d750
 struct R0045d750 { unsigned begin_; unsigned end_; void Fin(); void F(); };
@@ -158,7 +158,7 @@ void B_00472b40::FUN_00472b40() { n = 0; b = buf; c = b; e = b + 3584; }
 // @ 0x00473460
 struct T_00473460 { char d[12]; };
 void* AL_00473460(void* a, unsigned n, unsigned al, unsigned fl);
-extern "C" T_00473460* UninitCopy12_00475ef0(T_00473460* f, T_00473460* l, T_00473460* d);
+extern "C" T_00473460* UninitCopy12_00475ef0(T_00473460* f, T_00473460* l, T_00473460* d) throw(...);
 struct V_00473460 {
   T_00473460 *b, *e, *c; char al;
   V_00473460(const V_00473460& o);
@@ -204,7 +204,7 @@ void* FUN_004aa030(IObjV** pp) {
 }
 
 // @ 0x004aa2a0
-extern "C" void* FUN_004aa2a0(IObjV** pp) {
+extern "C" void* FUN_004aa2a0(IObjV** pp) throw(...) {
     IObjV* a; IObjV* b; IObjV* c; void* e;
     a = *pp;
     if (a) { c = b; c = *pp; e = c->v3(0xefd66f0bu); } else e = 0;
@@ -254,7 +254,7 @@ struct cSPEditorModel_s004a_e000 { char pad[124]; unsigned f; inline unsigned In
 unsigned cSPEditorModel_s004a_e000::GetFileName() { return In(); }
 
 // @ 0x004b0010
-extern "C" void* FUN_004b0010(IObj* p) { return p ? p->Cast(0x3c609f8) : 0; }
+extern "C" void* FUN_004b0010(IObj* p) throw(...) { return p ? p->Cast(0x3c609f8) : 0; }
 
 // @ 0x004c0500
 void* FUN_004c0500(IObj* p) { return p ? p->Cast(0x3e1c247) : 0; }

@@ -239,7 +239,7 @@ struct il2c_vc7 {
 };
 
 struct C_0067caa0 { int FUN_0067caa0(); };
-extern "C" int __stdcall SPUILayoutManager(unsigned int);
+extern "C" int __stdcall SPUILayoutManager(unsigned int) throw(...);
 struct C_00810620 { int FUN_00810620(); };
 
 // @ 0x00edf410

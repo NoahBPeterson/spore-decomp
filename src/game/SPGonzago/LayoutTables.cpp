@@ -13,7 +13,7 @@ extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00bc30b0();                                                        // 0xbc30b0
+extern "C" void* __cdecl FUN_00bc30b0() throw(...);                                                        // 0xbc30b0
 extern "C" extern const float g_zero;           // 0x01485378
 extern "C" extern const float g_one;            // 0x01485720
 extern "C" extern const float g_1470f1c;            // 0x01470f1c
@@ -210,7 +210,7 @@ struct XHashIns
     void __thiscall InsertVal(HIter* out, const void* val, u8 unique);  // 0xaf0e40
 };
 extern "C" void __cdecl RBTreeInsert_009216a0(Node* node, void* parent, void* base, int side) throw(...);       // 0x9216a0
-extern "C" void* __cdecl FUN_00bc30b0();                                                        // 0xbc30b0
+extern "C" void* __cdecl FUN_00bc30b0() throw(...);                                                        // 0xbc30b0
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
 extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* rec, u32 key, int* count, int* data) throw(...);            // 0x6a0990
 extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0

@@ -59,7 +59,7 @@ __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* fi
 struct VariantConstructor {
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
-extern "C" bool FUN_00694bd0(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
+extern "C" bool FUN_00694bd0(EA::IO::IStream* reader, void* dst) throw(...);                                                 // 0x00593840
 extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z) throw(...);                                          // 0x00692720
 extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692740
 extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692760

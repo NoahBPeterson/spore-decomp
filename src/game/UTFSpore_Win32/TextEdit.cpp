@@ -217,6 +217,7 @@ struct Batch2D;
 }  // namespace EA
 
 struct RenderCtxStandIn {
+    EA::UTFWin::Batch2D* Begin2D(EA::UTFWin::IRenderMode* mode);   // 0x0095bc10
 };
 
 namespace eastl {
@@ -360,6 +361,7 @@ struct WindowIface {
     virtual void SetFlag(uint32_t flag, bool value);                                                           // 0x7c
     virtual void SetText(const wchar_t* text);                                                                 // 0x80
     virtual void SetTextStyle(uint32_t styleId);                                                               // 0x84
+    void SetBaseStyle(uint32_t id);                                                                            // 0x0095fa40
     VSLOT2
     virtual void Invalidate();                                                                                 // 0x90
     VSLOT16 VSLOT1
@@ -2939,7 +2941,7 @@ EA::UTFWinControls::Point2 EA::UTFWinControls::WinTextEdit::GetCursorPoint(int i
 // @ 0x0098e690
 void EA::UTFWinControls::WinTextEdit::SetTextStyle(uint32_t id)
 {
-    ((WindowIface_s0095_fa40*)this)->SetBaseStyle(id);
+    SetBaseStyle(id);
     mDirtyFlags |= 5;
     EA::Text::TextStyleMgr* sm = EA::Text::GetStyleManager(true);
     if (sm) {

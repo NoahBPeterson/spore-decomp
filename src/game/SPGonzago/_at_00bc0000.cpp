@@ -429,7 +429,7 @@ struct HeapCompare {
 };
 void  FUN_00bc1940(void* a, void* b, int depth, HeapCompare compare);  // 0x00BC1940
 extern "C" void  insertion_sort_00bbfa30(void* a, void* b) throw(...);                           // 0x00BBFA30
-extern "C" void  insertion_sort_simple(void* a, void* b);                           // 0x00BBFB10
+extern "C" void  insertion_sort_simple(void* a, void* b) throw(...);                           // 0x00BBFB10
 extern "C" void* median_00bbfbf0(void* a, void* b, void* c, HeapCompare compare) throw(...);   // 0x00BBFBF0
 void* FUN_00bbfce0(void* first, void* last, Record12 pivot,
                    HeapCompare compare);                              // 0x00BBFCE0
@@ -708,12 +708,12 @@ struct Elem98_s00bc_4730 : fixed_vector<Quad16, 8> {
 };
 Elem98_s00bc_4730* __stdcall ElemVecAllocN(unsigned n, const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last);   // 0x00bc4d90
 Elem98_s00bc_4730* __cdecl ElemVecFreeN(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);               // 0x00bc3ec0
-extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4060(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);            // 0x00bc4060
+extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4060(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out) throw(...);            // 0x00bc4060
 void    __cdecl ElemVecFillN(Elem98_s00bc_4730* first, unsigned n, const Elem98_s00bc_4730* val);           // 0x00bc4280
 Elem98_s00bc_4730* __cdecl ElemVecCopyConstruct(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);       // 0x00bc4310
 Elem98_s00bc_4730* __cdecl ElemVecInsertCopy(void* out, Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* dst); // 0x00bc4370
-extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc42d0(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);         // 0x00bc42d0
-extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4590(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, const Elem98_s00bc_4730* val);     // 0x00bc4590
+extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc42d0(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out) throw(...);         // 0x00bc42d0
+extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4590(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, const Elem98_s00bc_4730* val) throw(...);     // 0x00bc4590
 struct ElemVecOps : fixed_vector<Elem98_s00bc_4730, 8> {
     void destroyRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last);   // 0x00bc3f10
 };
@@ -1091,7 +1091,7 @@ extern "C" bool GetPropertyAsString16(cPropertyList_s00bc_5730* list, uint32_t i
 bool GetPropertyAsUint32Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector2_s00bc_5730** out) throw(...); // 0x006a0920
 bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector3_s00bc_5730** out); // 0x006a0ae0
-extern "C" bool FUN_006a0760(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out);       // 0x006a0760
+extern "C" bool FUN_006a0760(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out) throw(...);       // 0x006a0760
 struct random_access_iterator_tag {};
 template <typename T> struct is_pod_copy { enum { value = 0 }; };
 template <> struct is_pod_copy<uint32_t> { enum { value = 1 }; };
@@ -1422,13 +1422,13 @@ struct SubVec {
     Sub* Erase(Sub*, Sub*);                        // @ 0x00bc7110
     void Insert(Sub*, uint32_t, const Sub&);       // @ 0x00bc7170
 };
-extern "C" void __cdecl FUN_00bc56b0(Sub** out, Sub* first, Sub* last, Sub* dst, SubVec* self);          // 0x00bc56b0
+extern "C" void __cdecl FUN_00bc56b0(Sub** out, Sub* first, Sub* last, Sub* dst, SubVec* self) throw(...);          // 0x00bc56b0
 Sub* __cdecl CopyRange2(Sub* first, Sub* last, Sub* dst);                                   // 0x00bc56f0
-extern "C" void __cdecl FUN_00bc48c0(Sub* first, Sub* last, Sub* dst);                                // 0x00bc48c0
+extern "C" void __cdecl FUN_00bc48c0(Sub* first, Sub* last, Sub* dst) throw(...);                                // 0x00bc48c0
 void __cdecl FillCopy(Sub* dst, uint32_t n, const Sub& value);                              // 0x00bc6540
-extern "C" void __cdecl FUN_00bc65b0(Sub* dst, Sub* first, Sub* last);                              // 0x00bc65b0
-extern "C" void __cdecl FUN_00bc6f40(Sub* pos, Sub* end, const Sub* value);                          // 0x00bc6f40
-extern "C" Sub* __cdecl FUN_00bc6570(Sub* last, Sub* end, Sub* first);                                    // 0x00bc6570
+extern "C" void __cdecl FUN_00bc65b0(Sub* dst, Sub* first, Sub* last) throw(...);                              // 0x00bc65b0
+extern "C" void __cdecl FUN_00bc6f40(Sub* pos, Sub* end, const Sub* value) throw(...);                          // 0x00bc6f40
+extern "C" Sub* __cdecl FUN_00bc6570(Sub* last, Sub* end, Sub* first) throw(...);                                    // 0x00bc6570
 void __fastcall DestroyVecA(SubVec* p);            // 0x00bc5300
 void __fastcall DestroyVecB(SubVec* p);            // 0x00bc5210
 struct HashNode2 {
@@ -1482,7 +1482,7 @@ struct FixedAlloc_s00bc_6360 {
     void Commit();                                 // 0x00926640
 };
 void __fastcall DestroyList(void* p);              // 0x00bc53f0
-extern "C" void __fastcall FUN_00926640(void* p);              // 0x00926640
+extern "C" void __fastcall FUN_00926640(void* p) throw(...);              // 0x00926640
 // ---- items of slice s00bc6360 end
 
 // ---- items of slice s00bc74d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2119,7 +2119,7 @@ struct cSerializer {
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
-extern "C" void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
+extern "C" void  FUN_00926640(void*) throw(...);                             // 0x00926640 ~FixedAllocatorBase thunk
 extern void (*g_0168B54C)(void*);                      // 0x0168b54c Gonzago class callback (FUN_00bca670)
 extern void (*g_0168B550)(void*);                      // 0x0168b550 Gonzago class callback (FUN_00bca6a0)
 void FUN_00bca670(void* p);                            // 0x00bca670
@@ -2374,7 +2374,7 @@ void* GetChieftain(void* tribe);                                                
 // ---- items of slice s00bcc010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
 extern "C" int   __cdecl GetTutorialToolPrice(void* tool, unsigned id, int def) throw(...);  // 0x004e1c30 cdecl
-extern "C" void  __cdecl FUN_00b1e500();                                 // 0x00b1e500 callback
+extern "C" void  __cdecl FUN_00b1e500() throw(...);                                 // 0x00b1e500 callback
 extern "C" void  __cdecl CreateGameDataVector() throw(...);                                 // 0x00cd7d10 callback
 extern "C" void  __cdecl Fn_00d3d420() throw(...);                                 // 0x00d3d420 callback
 class cGameNounManager_s00bc_c010 {

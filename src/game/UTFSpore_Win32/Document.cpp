@@ -80,7 +80,7 @@ extern char*  GetXHTMLResourceProvider();                                       
 extern "C" void  UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...);                          // 0x00829110
 extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
-extern "C" void  FUN_008e2ae0();                                                           // 0x008e2ae0
+extern "C" void  FUN_008e2ae0() throw(...);                                                           // 0x008e2ae0
 extern "C" void* __fastcall Fn8e42d0(void* elem) throw(...);                                       // 0x008e42d0
 extern "C" char __fastcall  Fn8e42c0(void* p) throw(...);                                                    // 0x008e42c0
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
@@ -907,6 +907,7 @@ struct CSSParserHere {
     uint32_t mG58;
     uint32_t mG5c;
     uint32_t mG60;
+    void  Init(void* sheetBase, wchar_t* a, wchar_t* b); // 0x008f3900
     char  Parse(void* sheet);                            // 0x008f9220
 };
 
@@ -969,7 +970,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         }
 
         CSSParserHere parser;
-        ((EA::XHTML::Style::CSSParser*)&parser)->InitRange((EA::Allocator::cStackAllocator*)(sheet + 8), str.a, str.b);
+        parser.Init((char*)sheet + 8, str.a, str.b);
         parser.mpErrorListener = mpErrorListener;
         if (parser.Parse(sheet)) {
             ((StylesheetQueue*)e)->Fn8e42e0(sheet);

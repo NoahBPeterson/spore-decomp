@@ -54,8 +54,8 @@ uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
 cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
-extern "C" void* FUN_00ae66d0(void* p);                                             // 0x00ae66d0
-extern "C" void* FUN_00efe5a0();                                                    // 0x00efe5a0
+extern "C" void* FUN_00ae66d0(void* p) throw(...);                                             // 0x00ae66d0
+extern "C" void* FUN_00efe5a0() throw(...);                                                    // 0x00efe5a0
 extern float g_defaultColorR;   // 0x15a89c0
 extern float g_defaultColorG;   // 0x15a89c4
 extern float g_defaultColorB;   // 0x15a89c8
@@ -372,9 +372,9 @@ struct CamInfo {
 
 // ---- items of slice s00c8aa60 begin
 extern "C" char g_1695244[];
-extern "C" void __cdecl FUN_00c88d10(void* first, void* last, void* dst);
+extern "C" void __cdecl FUN_00c88d10(void* first, void* last, void* dst) throw(...);
 extern "C" void __cdecl sub_c8a890(void* self);
-extern "C" void __cdecl EraseEffect(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
+extern "C" void __cdecl EraseEffect(void* self) throw(...);          // eastl vector<tEffectInfo>::erase(first, last)
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;

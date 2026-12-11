@@ -19,20 +19,6 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cExprFunction.h"
-namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
-    BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
-struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
-    void push_back(char);  // 0x005306c0
-};
-struct PackStr {  // defined in SPEngine/SPID.cpp
-    void Insert(char*, char const*, char const*);  // 0x0068c9e0
-};
-struct EStr {  // defined in SPEditors/SPPlayModeUI.cpp
-    unsigned int find_last_of(char const*, unsigned int) const;  // 0x0091bec0
-};
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { unsigned int ReadLine(::EA::IO::IStream*, char*, unsigned int); } }  // 0x0093a8b0
 
@@ -56,6 +42,7 @@ int      __cdecl strcmp(const char*, const char*);
 void* __cdecl ByteCopy(void* dst, const void* src, unsigned n);                      // 0x011e0744
 char* __cdecl SearchBytes(const char* first, const char* last,
                           const char* pfirst, const char* plast);                    // 0x00609d90
+int   __cdecl CompareBytes(const char* a, const char* b, unsigned n);                // 0x005f7870
 extern char gTrueLiteral[];                                                          // 0x013fc77c ("true")
 extern char gFalseLiteral[];                                                         // 0x013fc778 ("false")
 }
@@ -79,14 +66,16 @@ static const char kAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 bool     __cdecl String8Equals(const void* a, const void* b);                        // 0x00554fb0
-extern "C" void     __cdecl Sprintf(void* out, const char* fmt, ...);                           // 0x00840c20
+extern "C" void     __cdecl Sprintf(void* out, const char* fmt, ...) throw(...);                           // 0x00840c20
 void     __cdecl Output(void* pOut, const char* fmt, ...);                           // 0x00841000
 bool     __cdecl Text_WildcardMatch(const char* pStr, const char* pPattern, bool bCase); // 0x0093d5d0
-extern "C" void     __cdecl ErrorStringCtor(void* pBuf, const char* fmt, ...);                   // 0x0052df30
+extern "C" void     __cdecl ErrorStringCtor(void* pBuf, const char* fmt, ...) throw(...);                   // 0x0052df30
 __declspec(noreturn) void __cdecl ThrowException(void* pObj, void* pThrowInfo);      // 0x011e0912
+void*    __cdecl EAAllocate(unsigned n, const char* pName, int a, int b,
+                            const char* pFile, int line);                            // 0x00f473a0
 void     __cdecl PoolFree(void* p);                                                  // 0x00f47380
-extern "C" void*    __cdecl PollenWrapper(void* pDst, const char* pSrc);                            // 0x0061dea0
-extern "C" bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
+extern "C" void*    __cdecl PollenWrapper(void* pDst, const char* pSrc) throw(...);                            // 0x0061dea0
+extern "C" bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth) throw(...); // 0x00840ec0
 int      __cdecl Snprintf8(char* pOut, unsigned nSize, const char* pFmt, ...);       // 0x009384e0
 
 inline unsigned CharStrlen(const char* p)
@@ -156,7 +145,7 @@ struct cString8 : public basic_string<char, allocator> {
             n = static_cast<unsigned>(e - b);
         }
         if (n + 1 > 1) {
-            p = static_cast<char*>(operator new[](n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            p = static_cast<char*>(EAAllocate(n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = p + n + 1;
             mpBegin = p;
         } else {
@@ -199,7 +188,7 @@ struct cString8 : public basic_string<char, allocator> {
     __forceinline void AllocateSelfInline(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyStr;
@@ -270,7 +259,7 @@ struct cString8 : public basic_string<char, allocator> {
     void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyStr;
@@ -281,13 +270,16 @@ struct cString8 : public basic_string<char, allocator> {
     void RangeInitialize(unsigned n);                                // 0x00475ab0
     cString8& append(const char* first, const char* last);           // 0x00455d60
     cString8& assign(const char* first, const char* last);           // 0x00454cb0
+    void push_back(char c);                                          // 0x005306c0
     int  compare(unsigned pos, unsigned n, const char* s) const;     // 0x008417c0
     int  compare(const char* s) const;                               // 0x005f79e0
     int  find(const char* p, unsigned pos) const;                    // 0x00841d00
     unsigned find(char c, unsigned pos) const;                       // 0x00607580
+    int  find_last_of(const char* p, unsigned pos) const;            // 0x0091bec0
     void erase(unsigned position, unsigned n);                       // 0x0061e200
     void clearContents();                                            // 0x00478930
     void resize(unsigned n);                                         // 0x00478930
+    void InsertRange(char* pDst, const char* first, const char* last);
     cString8& insert(unsigned pos, const cString8& s);               // 0x00842760
     unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
 
@@ -545,7 +537,7 @@ struct cParserExpression : public cExpression {
     void EvalExpectCharPtr(const char** p, char c);                  // 0x0083d240
 };
 
-extern "C" void MakeCaseInsensitiveChars(const char* s, cString8* out);              // 0x00840cc0
+extern "C" void MakeCaseInsensitiveChars(const char* s, cString8* out) throw(...);              // 0x00840cc0
 
 struct cMacroLine { int offset; int line; };
 
@@ -701,6 +693,7 @@ struct cFlatString8 {
 
     cFlatString8() { mpBegin = gEmptyStr; mpEnd = gEmptyStr; mpCapacity = gEmptyStr + 1; }
     ~cFlatString8() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
+    cFlatString8& assign(const char* first, const char* last);                       // 0x00454cb0
 };
 
 struct PairSS {
@@ -938,7 +931,7 @@ struct MacroHashtable {
         MacroHashNode** b = mpBucketArray + (h % mnBucketCount);
         for (MacroHashNode* n = *b; n; n = n->mpNext) {
             unsigned len = static_cast<unsigned>(key.mpEnd - key.mpBegin);
-            if (n->mValue.first.size() == len && eastl::Compare(n->mValue.first.mpBegin, key.mpBegin, len) == 0)
+            if (n->mValue.first.size() == len && CompareBytes(n->mValue.first.mpBegin, key.mpBegin, len) == 0)
                 return MacroHashIterator(n, b);
         }
         return end();
@@ -1480,7 +1473,7 @@ int cString8::compare(unsigned pos, unsigned n, const char* p) const
     const int n1 = static_cast<int>(mpEnd - mpBegin) - static_cast<int>(pos);
     const int n2 = static_cast<int>(CharStrlenBase(p));
     const int nMin = static_cast<int>(min_alt(static_cast<unsigned>(n1), n));
-    const int r = eastl::Compare(mpBegin + pos, p, static_cast<unsigned>(min_alt(n2, nMin)));
+    const int r = CompareBytes(mpBegin + pos, p, static_cast<unsigned>(min_alt(n2, nMin)));
     return (r != 0) ? r : (nMin < n2 ? -1 : (nMin > n2 ? 1 : 0));
 }
 }  // namespace eastl
@@ -1719,7 +1712,7 @@ StringStringPair::~StringStringPair()
 // @ 0x00842760
 cString8& eastl::cString8::insert(unsigned pos, const cString8& s)
 {
-    ((PackStr*)this)->Insert(mpBegin + pos, s.mpBegin, s.mpEnd);
+    InsertRange(mpBegin + pos, s.mpBegin, s.mpEnd);
     return *this;
 }
 
@@ -1727,7 +1720,7 @@ cString8& eastl::cString8::insert(unsigned pos, const cString8& s)
 void FindParentDir(const char* pPath, cString8* pOut)
 {
     pOut->assign(pPath, pPath + strlen(pPath));
-    int pos = ((EStr*)pOut)->find_last_of("/\\", 0xffffffffu);
+    int pos = pOut->find_last_of("/\\", 0xffffffffu);
     if (pos != -1)
         pOut->erase(static_cast<unsigned>(pos + 1), 0xffffffffu);
     else
@@ -1894,7 +1887,7 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
     }
     cString8 streamName;
     {
-        char* pBuf = static_cast<char*>(operator new[](7, "ArgScript", 0, 0, kAllocFile, 0xd1));
+        char* pBuf = static_cast<char*>(EAAllocate(7, "ArgScript", 0, 0, kAllocFile, 0xd1));
         streamName.mpBegin = pBuf;
         streamName.mpCapacity = pBuf + 7;
         pBuf[0] = 's'; pBuf[1] = 't'; pBuf[2] = 'r';
@@ -2210,7 +2203,7 @@ void eastl::cPtrVector::DoInsertValue(void** pos, void* const& value)
     unsigned nPrev = static_cast<unsigned>(mpEnd - mpBegin);
     unsigned nNew = nPrev > 0 ? nPrev * 2 : 1;
     void** pNew = nNew != 0
-        ? static_cast<void**>(operator new[](nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<void**>(EAAllocate(nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     void** pNewEnd = eastl::uninitialized_copy_trivial(mpBegin, pos, pNew);
     ::new (static_cast<void*>(pNewEnd)) (void*)(value);
@@ -2242,7 +2235,7 @@ void eastl::cFixedBoolVector::DoInsertValue(bool* pPosition, const bool* pValue)
     unsigned nPrev = static_cast<unsigned>(pEnd - mpBegin);
     unsigned nNew = nPrev != 0 ? nPrev * 2 : 1;
     bool* pNew = nNew != 0
-        ? static_cast<bool*>(operator new[](nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<bool*>(EAAllocate(nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     unsigned nHead = static_cast<unsigned>(pPosition - mpBegin);
     bool* pMid = static_cast<bool*>(ByteCopy(pNew, mpBegin, nHead));
@@ -2410,11 +2403,11 @@ void SubstituteParameters(cArguments* params, cArguments* values, cString8* text
             unsigned nameLen = start - amp;
             do {
                 if (text->compare(amp, nameLen, (*params)[i]) == 0) {
-                    if (!brace) ((string_s0053_00d0*)&result)->push_back('(');
+                    if (!brace) result.push_back('(');
                     const char* v = (*values)[i];
                     const char* e = v + CharStrlen(v);
                     result.append(v, e);
-                    if (!brace) ((string_s0053_00d0*)&result)->push_back(')');
+                    if (!brace) result.push_back(')');
                     break;
                 }
                 ++i;
@@ -2695,8 +2688,8 @@ void cParser::StartMetaBlock(cIMetaCommand* c, const char* endTok)
 namespace EA { namespace ArgScript {
 __declspec(noinline) PairSS::PairSS(const cString8& k, const cString8& v)
 {
-    ((BasicString*)&mKey)->assign(k.mpBegin, k.mpEnd);
-    ((BasicString*)&mValue)->assign(v.mpBegin, v.mpEnd);
+    mKey.assign(k.mpBegin, k.mpEnd);
+    mValue.assign(v.mpBegin, v.mpEnd);
 }
 
 // @ 0x00845370
@@ -2887,7 +2880,7 @@ void cParser::SetVariableNoSubstitution(const char* name, const char* value)
     cString8 key(mScope, 0);
     key.append(name, name + strlen(name));
     EA::ArgScript::cFlatString8& slot = mVariables[key];
-    ((BasicString*)&slot)->assign(value, value + strlen(value));
+    slot.assign(value, value + strlen(value));
 }
 
 // @ 0x00846280

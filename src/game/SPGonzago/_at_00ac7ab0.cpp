@@ -36,7 +36,7 @@ struct CVis {
 };
 
 // @ 0x00ac80d0
-extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* p, int id)
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* p, int id) throw(...)
 {
     if (p && p->b20() == id) return p;
     return 0;

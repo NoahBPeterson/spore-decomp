@@ -23,7 +23,7 @@ unsigned char __cdecl class_addmethod(void* cls, void* fn, t_symbol* s, int a1);
 void  __cdecl class_sethelpsymbol(void* cls, int a, int b);        // 0xa47fc0
 t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
 void* __cdecl canvas_getcurrentinstance();                         // 0xa4a450
-extern "C" void* __cdecl GetVoiceManager();                                   // 0xa67d00
+extern "C" void* __cdecl GetVoiceManager() throw(...);                                   // 0xa67d00
 
 }}}  // namespace
 
@@ -78,7 +78,7 @@ __declspec(noinline) void __cdecl FUN_00a52840(char* obj, t_symbol s, int argc, 
 }
 
 // @ 0x00a528b0
-extern "C" void __cdecl FUN_00a528b0(char* obj, t_symbol s, int argc, int* argv)
+extern "C" void __cdecl FUN_00a528b0(char* obj, t_symbol s, int argc, int* argv) throw(...)
 {
   struct t_atom_sym { int type; t_symbol sym; };
   if (argc >= 1 && *argv == 2)

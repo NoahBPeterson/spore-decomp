@@ -27,7 +27,7 @@ int   __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool  __cdecl FUN_00a47f90(void* cls, void* fn);                                // 0x00a47f90
+extern "C" bool  __cdecl FUN_00a47f90(void* cls, void* fn) throw(...);                                // 0x00a47f90
 }
 }
 }

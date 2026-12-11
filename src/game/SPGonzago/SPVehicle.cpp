@@ -833,7 +833,7 @@ struct cCivilization {
 struct cGameNounManager {
     int GetPlayerEmpireOrMinus1();          // 0x00b1f9d0
 };
-extern "C" cCivModeStrategy* CivModeStrategy();     // 0x00cf74c0
+cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0
 // ---- items of slice s00c9de50 end
 
@@ -1188,7 +1188,7 @@ public:
     uint8_t mSpatialFlag;                        // +0xab  (read by 0x00ca31f0)
     uint8_t pad0ac[0xd0 - 0xac];
     // +0xd0: the property-owning sub-object; its +0x90 pointer is handed to
-    // SP::FUN_006a0c30.
+    // SP::GetPropertyAsTransformArray.
     uint8_t pad0d0[0x90];
     uint32_t mPropertyList;                      // +0x160
     uint8_t pad164[0x218 - 0x164];
@@ -1250,7 +1250,7 @@ void FUN_00c9f6c0(cGameData_s00ca_3030* self);                             // 0x
 void TryCivModeTutorial();                                      // 0x00c9e5d0
 void FUN_00c9fb40(cGameData_s00ca_3030* self, float x, float y, float z, float a, float b);  // 0x00c9fb40
 void* FUN_00f3f950(void* a, void* b);                           // 0x00f3f950
-extern "C" bool FUN_006a0c30(uint32_t list, uint32_t name, void* out, uint32_t* count);  // 0x006a0c30
+bool GetPropertyAsTransformArray(uint32_t list, uint32_t name, void* out, uint32_t* count);  // 0x006a0c30
 void Transform_Ctor(void* transform);                           // 0x00409930
 void AssignTransformOps(void* transform, const void* src);      // 0x00537dc0
 void LocalToWorldTransform(const void* self, void* out);        // 0x00c897e0
@@ -1335,7 +1335,7 @@ Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4
 float __cdecl SignedAngle(const Vector3_s00ca_46c0* a, const Vector3_s00ca_46c0* b, const Vector3_s00ca_46c0* axis);   // 0x0069b760
 float __cdecl ApproachAngle(float current, float target, float step);                 // 0x0069b840
 Vector3_s00ca_46c0* __cdecl RotateByQuat(Vector3_s00ca_46c0* out, const Vector3_s00ca_46c0* v, const Quaternion* q);   // 0x0059aed0
-extern "C" Quaternion* __cdecl FUN_007dcb00(Quaternion* out, const Quaternion* a, const Quaternion* b); // 0x007dcb00
+Quaternion* __cdecl QuatMul(Quaternion* out, const Quaternion* a, const Quaternion* b); // 0x007dcb00
 struct ICameraState {
 virtual void s0();
 virtual void s1();
@@ -1398,7 +1398,7 @@ __forceinline void RotateAbout(Quaternion& cur, const Vector3_s00ca_46c0& axis, 
     q.z = s * axis.z;
     q.w = c;
     Quaternion out;
-    cur = *FUN_007dcb00(&out, &cur, &q);
+    cur = *QuatMul(&out, &cur, &q);
 }
 // ---- items of slice s00ca46c0 end
 
@@ -1692,7 +1692,7 @@ struct cCity {
     Vec3_s00ca_6630* __thiscall GetVehicleSpawnPoint(Vec3_s00ca_6630* out, int kind);      // 0xbdca30
 };
 NounManager_s00ca_6630* __cdecl SP_NounManager();                               // 0xb3d300
-extern "C" void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag);  // 0xac9310
+void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag);  // 0xac9310
 struct Timer {
     unsigned __int64 __thiscall GetElapsedTime();        // 0x00bc3190
     void __thiscall Restart();                           // 0x00bc3130
@@ -2401,7 +2401,7 @@ struct CrList {                     // eastl::vector<AutoRefCount<creature>>
     void** mBegin; void** mEnd; void** mCap;
     void DoInsertValue(void** pos, void** const& v);        // 0x00ae6ed0
 };
-extern "C" void** __cdecl FUN_00ae6880(void** first, void** last, void** dest);       // 0x00ae6880
+void** __cdecl CopyPtrRange(void** first, void** last, void** dest);       // 0x00ae6880
 static __forceinline void AddUnique(SpList* v, void* p)
 {
     void** it = v->mBegin;
@@ -2434,8 +2434,8 @@ struct NounMgr {
 };
 extern "C" void __cdecl CreateGameDataVector() throw(...);     // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420() throw(...);     // 0x00d3d420
-extern "C" void __cdecl FUN_00b1e500();     // 0x00b1e500
-extern "C" void __cdecl FUN_00acdff0();     // 0x00acdff0
+void __cdecl fnD();     // 0x00b1e500
+void __cdecl fnE();     // 0x00acdff0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct SimList { void** mBegin; void** mEnd; };
 struct SimSingleton {
@@ -2825,7 +2825,7 @@ struct cCreatureFlyer_s00cb_02f0 {
 };
 Vector3_s00cb_02f0 ProjectToFlightSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);         // 0x00CAE0E0
 Vector3_s00cb_02f0 AvoidSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);                   // 0x00CADB90
-extern "C" Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt); // 0x00CADF50
+Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt); // 0x00CADF50
 bool SweepTest(cLocomotiveObject_s00cb_02f0* pObject, const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, Vector3_s00cb_02f0* pHit, int flags); // 0x00B53BC0
 struct LocoSteerParams {
     Vector3_s00cb_02f0 mVelocity;              // +0x00 (out)
@@ -3188,7 +3188,7 @@ void TryCivModeTutorial()
 {
     if (!((cConfigManager*)SP::ConfigManager())->Slot30((uint32_t)((const uint8_t*)0x04ea96cb)))
         return;
-    cCivModeStrategy* pStrategy = CivModeStrategy();
+    cCivModeStrategy* pStrategy = CivModeStrategyGet();
     if (pStrategy->HasCivTutorialOccurred((uint32_t)((const uint8_t*)0x064e6678)))
         ((Strat*)pStrategy)->DoNext((uint32_t)((const uint8_t*)0x064e6679), 1);
 }
@@ -4979,7 +4979,7 @@ Vector3* cGameDataSub::GetGameDataOwner(Vector3* out)
     uint32_t prop = g.mPropertyList;          // base +0xd0's +0x90
     uint32_t start = 0;
     uint32_t array = 0;
-    if (!FUN_006a0c30(prop, 0xf1fae963, &start, &array))
+    if (!GetPropertyAsTransformArray(prop, 0xf1fae963, &start, &array))
         return GetGameDataOwner2(&g, out);
 
     int elem = *(int*)(g.mPointBegin + g.mPointIndex * 0x10 + 4);
@@ -6516,7 +6516,7 @@ void Agent34::Update()
         range = mSenseRange;
 
     // 1. all other tribes
-    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00ae72d0, FUN_00b1e500, &kTypeTribes)->vec;
+    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, (void (__cdecl*)())&FUN_00ae72d0, fnD, &kTypeTribes)->vec;
     void** it = gv->mBegin;
     void** end = gv->mEnd;
     if (it != end) {
@@ -6554,7 +6554,7 @@ void Agent34::Update()
     if (GetCivStrategy()) {
         float bestDist = 3.40282346e+38f;
         Tribe* best = 0;
-        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, FUN_00acdff0, FUN_00b1e500, &kTypeTribes2)->vec;
+        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, fnE, fnD, &kTypeTribes2)->vec;
         int n = (int)(gv2->mEnd - gv2->mBegin);
         for (int i = 0; i < n; ++i) {
             Tribe* t = (Tribe*)gv2->mBegin[i];
@@ -6618,7 +6618,7 @@ void Agent34::Update()
     {
         void** first = mCreatures.mBegin;
         void** last = mCreatures.mEnd;
-        void** newEnd = FUN_00ae6880(last, mCreatures.mEnd, first);
+        void** newEnd = CopyPtrRange(last, mCreatures.mEnd, first);
         void** cEnd = mCreatures.mEnd;
         for (void** p = newEnd; p < cEnd; ++p)
             if (*p) CrRelease(*p);

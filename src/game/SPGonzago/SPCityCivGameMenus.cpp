@@ -34,7 +34,7 @@ u8    __fastcall FUN_00bf19c0(void* self, void* edx, void* a);     // 0x00bf19c0
 u8    __fastcall FUN_00bdb200(void* self, void* edx, s32 a);       // 0x00bdb200
 u8    __fastcall FUN_00bd7fc0(void* self, void* edx, s32 a);       // 0x00bd7fc0
 s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
-extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self, void* edx);              // 0x00bd7e20
+extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self, void* edx) throw(...);              // 0x00bd7e20
 s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
 u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
 void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr

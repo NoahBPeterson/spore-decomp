@@ -377,7 +377,7 @@ extern EA::Audio::Eapd::t_symbol gAnythingSymbol;                           // 0
 extern EA::Audio::Eapd::t_symbol gHashXSymbol;                              // 0x016758bc
 extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0x016758a4
 char     CheckCreatureCondition(const void* staticData, uint32_t condA, uint32_t condB); // 0x0099c710
-extern "C" AnimEventTrackSpan* FUN_0099d2b0(AnimTrackHeader* header, int idx, int fallback);   // 0x0099d2b0
+extern "C" AnimEventTrackSpan* FUN_0099d2b0(AnimTrackHeader* header, int idx, int fallback) throw(...);   // 0x0099d2b0
 void     pd_list(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);      // 0x00a495b0
 }
 
@@ -429,7 +429,7 @@ static inline checkerlib::vector_3 operator*(float s, const checkerlib::vector_3
     return checkerlib::vector_3(s * v.x, s * v.y, s * v.z);
 }
 
-extern "C" SymbolManager* FUN_00a67cc0();                                                  // 0x00a67cc0
+extern "C" SymbolManager* FUN_00a67cc0() throw(...);                                                  // 0x00a67cc0
 
 // Retail layout view for nSPCreatureAnim::creature_instance_data fields shifted
 // relative to the dev-PDB header (EventCondition4CC at +0x2a8, Effects at +0x17a0).

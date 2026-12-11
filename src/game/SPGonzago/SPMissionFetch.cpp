@@ -566,10 +566,10 @@ CommMgr* __cdecl GetCommManager();                 // 0x00b3d4a0
 extern "C" bool   __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);  // 0x004eb930
 bool   __cdecl KeyNe(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x005f78f0
 Vec3*  __cdecl FindVec3(Vec3* first, Vec3* last, const Vec3* v);  // 0x00c52d30
-extern "C" ArtItem*   __cdecl FUN_00c52220(void* p);               // 0x00c52220
-extern "C" PlantItem* __cdecl FUN_00c52240(void* p);             // 0x00c52240
-extern "C" AnimItem*  __cdecl FUN_00c52260(void* p);            // 0x00c52260
-extern "C" AnimItem*  __cdecl FUN_00c4bbe0(void* p);           // 0x00c4bbe0
+extern "C" ArtItem*   __cdecl FUN_00c52220(void* p) throw(...);               // 0x00c52220
+extern "C" PlantItem* __cdecl FUN_00c52240(void* p) throw(...);             // 0x00c52240
+extern "C" AnimItem*  __cdecl FUN_00c52260(void* p) throw(...);            // 0x00c52260
+extern "C" AnimItem*  __cdecl FUN_00c4bbe0(void* p) throw(...);           // 0x00c4bbe0
 struct SpawnParams {
     uint32_t a; Key_s00c5_4110 pos; uint16_t w; uint8_t b12; uint8_t pad; float f; uint32_t g[4]; uint8_t t28;
 };
@@ -1004,7 +1004,7 @@ bool FindPlayerItem(cVec3Vector* list, cVec3* out)
 }
 
 // @ 0x00c52f80
-extern "C" void SP_SetMissionFlagDefault(void* a, void* b)
+extern "C" void SP_SetMissionFlagDefault(void* a, void* b) throw(...)
 {
     cFlagState state;
     state.mEnabled = false;

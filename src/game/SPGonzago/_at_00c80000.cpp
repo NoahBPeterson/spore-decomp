@@ -765,7 +765,7 @@ extern char g_nounListPlanet[];     // 0x018c43e8
 extern char g_nounListTribe[];      // 0x018c816a
 extern "C" void __cdecl CreateGameDataVector() throw(...);       // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420() throw(...);        // 0x00d3d420
-extern "C" void __cdecl FUN_00b1e500();        // 0x00b1e500
+extern "C" void __cdecl FUN_00b1e500() throw(...);        // 0x00b1e500
 void __cdecl FUN_00b236c0();        // 0x00b236c0
 class cPlanet;
 class cCivData;
@@ -864,7 +864,7 @@ public:
     tEntryVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void DoInsertValue(void** pEnd, void* const& pValue);   // 0x00aea5d0
 };
-extern "C" int32_t __cdecl FUN_00c70420(cPlanet* pPlanet);                    // 0x00c70420
+extern "C" int32_t __cdecl FUN_00c70420(cPlanet* pPlanet) throw(...);                    // 0x00c70420
 void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pDst, int32_t nHint); // 0x00829110
 void    __cdecl FUN_00c8c0f0(void* pEntry, float fRatio, int32_t nMin); // 0x00c8c0f0
 extern "C" void    __cdecl ChangeStarEmpireOwnership(cPlanet* pPlanet, int32_t nEmpire) throw(...);    // 0x00c35240
@@ -953,7 +953,7 @@ void SpatialA::SetValue(float v)
 { f7c = v; f88 = 0.0f; }
 
 // @ 0x00c885b0
-extern "C" VObj174* FUN_00c885b0(VObj174* pObj, uint32_t* pData)
+extern "C" VObj174* FUN_00c885b0(VObj174* pObj, uint32_t* pData) throw(...)
 {
     VObj174* pIo = pObj->v020()->v018();
     EA::IO::WriteUint32(pIo, pData, 3, 0);
@@ -963,7 +963,7 @@ extern "C" VObj174* FUN_00c885b0(VObj174* pObj, uint32_t* pData)
 }
 
 // @ 0x00c88610
-extern "C" VObj174* FUN_00c88610(VObj174* pObj, uint32_t* pData)
+extern "C" VObj174* FUN_00c88610(VObj174* pObj, uint32_t* pData) throw(...)
 {
     VObj174* pIo = pObj->v020()->v018();
     EA::IO::ReadInt32(pIo, pData, 3, 0);

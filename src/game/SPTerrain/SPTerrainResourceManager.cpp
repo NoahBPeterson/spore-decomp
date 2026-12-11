@@ -51,7 +51,7 @@ extern int g_rdata1490158;
 extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-properties cDirectPropertyList*
 extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
 
-extern "C" void* __cdecl FUN_00fa23a0();                    // 0x00fa23a0
+extern "C" void* __cdecl FUN_00fa23a0() throw(...);                    // 0x00fa23a0
 void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 extern "C" void* __cdecl ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020

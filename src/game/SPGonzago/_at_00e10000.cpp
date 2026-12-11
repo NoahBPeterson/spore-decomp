@@ -451,7 +451,7 @@ struct cRefCountedList_e1dc80 {
 };
 extern "C" void  __fastcall FUN_004df400(void*);                    // 0x004df400 (thiscall)
 extern "C" int   __cdecl FUN_00401030();                            // 0x00401030 GetSetting3
-extern "C" void  __cdecl CloneModelAsset();                            // 0x00646370 CloneModelAsset (thiscall, pops 0x18)
+extern "C" void  __cdecl CloneModelAsset() throw(...);                            // 0x00646370 CloneModelAsset (thiscall, pops 0x18)
 extern "C" void  __cdecl FUN_00c30fa0();                            // 0x00c30fa0 (thiscall, pops 4)
 extern "C" void  __cdecl FUN_00ba5650(void* pKey, int nFlags);      // 0x00ba5650
 extern "C" char  g_15a51d8[];                                       // 0x015a51d8 the editor property-list key
@@ -541,7 +541,7 @@ struct PaletteCat {
     uint32_t mPad[0x1b];                                  // +0x0c..+0x73
     uint32_t mE0;                                         // +0x74
 };
-extern "C" void __cdecl NameGenerator(void* out, uint32_t id);          // 0x004010a0
+extern "C" void __cdecl NameGenerator(void* out, uint32_t id) throw(...);          // 0x004010a0
 void __cdecl StringCtor2(void* out, uint32_t id);         // 0x005ecf80
 struct Str16 {
     wchar_t* mpBegin;

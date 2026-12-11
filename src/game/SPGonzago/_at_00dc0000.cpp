@@ -159,7 +159,7 @@ namespace SP {
 int    Fun_cc15b0(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
 }
 namespace SP {
-extern "C" int    FUN_00b67740(void* a);                                    // 0x00b67740: cdecl, 1 arg
+extern "C" int    FUN_00b67740(void* a) throw(...);                                    // 0x00b67740: cdecl, 1 arg
 }
 namespace SP {
 float* Fun_59aed0(void* out, const void* a, const void* b);    // 0x0059aed0: cdecl, 3 args
@@ -645,10 +645,10 @@ struct GroundObj {
 };
 extern "C" void CreateGameDataVector() throw(...);                                 // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                                 // 0x00d3d420
-extern "C" void FUN_00ad48b0();                                 // 0x00ad48b0
-extern "C" void FUN_00b1e500();                                 // 0x00b1e500
+extern "C" void FUN_00ad48b0() throw(...);                                 // 0x00ad48b0
+extern "C" void FUN_00b1e500() throw(...);                                 // 0x00b1e500
 void F_00ad4930();                                 // 0x00ad4930
-extern "C" void FUN_00dc3250();                                 // 0x00dc3250
+extern "C" void FUN_00dc3250() throw(...);                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002bd0

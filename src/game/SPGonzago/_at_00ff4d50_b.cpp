@@ -30,7 +30,7 @@ struct Vector3;
 
 // @ 0x00ff5330
 extern "C" void __cdecl FUN_00ff5330(int param_1, int* param_2, int* param_3,
-                          int* param_4, int* param_5, int* param_6) {    *param_6 = 0;
+                          int* param_4, int* param_5, int* param_6) throw(...) {    *param_6 = 0;
     *param_5 = 0;
     *param_4 = 0;
     *param_3 = 0;

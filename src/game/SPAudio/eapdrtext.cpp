@@ -204,7 +204,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int       canvas_gettext(t_glist* x);                                    // 0xa4ab90
+extern "C" int       canvas_gettext(t_glist* x) throw(...);                                    // 0xa4ab90
 }
 }
 }

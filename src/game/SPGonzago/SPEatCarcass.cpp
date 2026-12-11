@@ -190,7 +190,7 @@ namespace SP {
 struct HandleObj { void FUN_0067c830(); };                        // 0x0067c830 (thiscall)
 }
 namespace SP {
-extern "C" cSPCreatureBase_s00d7_0080* FUN_00d57750(void* p);                // 0x00d57750
+extern "C" cSPCreatureBase_s00d7_0080* FUN_00d57750(void* p) throw(...);                // 0x00d57750
 }
 namespace SP {
 }
