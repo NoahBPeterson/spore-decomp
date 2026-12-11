@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?AimTowardsTarget@cCreatureCameraBase@SP@@QAEX_N@Z  00625e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,0 +1,4 @@
+# 0x005aab00: c2's choices that make cl 15.00 build retail's bytes from SPEditorManipulationCellPinning.cpp (tools/c2force/c2force.py)
+scratch ?Setup@cCellPinning@@QAEXABV?$AutoRef@VcBlock@@@@MMMV?$AutoRef@VcSkinMgrIface@@@@_N2@Z t128 edx
+scratch ?Setup@cCellPinning@@QAEXABV?$AutoRef@VcBlock@@@@MMMV?$AutoRef@VcSkinMgrIface@@@@_N2@Z t297 edx
+order ?Setup@cCellPinning@@QAEXABV?$AutoRef@VcBlock@@@@MMMV?$AutoRef@VcSkinMgrIface@@@@_N2@Z 8 16 < 20

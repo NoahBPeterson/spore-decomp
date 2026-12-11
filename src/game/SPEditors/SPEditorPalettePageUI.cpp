@@ -395,14 +395,15 @@ void cPaletteItemVector::InsertAux(void* pos, void* value)
 
   if (v[1] != v[2]) {
     // ---- room available: shift the [pos, end) range one slot backwards ----
-    uint32_t* src = (vval >= vpos && vval < (uint32_t*)v[1]) ? vval + 1 : vval;
+    uint32_t* src = vval;
+    if (vval >= vpos && vval < (uint32_t*)v[1]) src = vval + 1;
     uint32_t end = v[1];
     if (end != 0) {
       uint32_t cur = *(uint32_t*)(end - 4);
       *(uint32_t*)end = cur;
       if (cur != 0) {
         void* vt = *(void**)(cur + 0xc);
-        (*(void(__thiscall**)(uint32_t))(*(uint32_t*)vt))(cur + 0xc);   // AddRef
+        ((void(__thiscall*)(uint32_t))(*(uint32_t*)vt))(cur + 0xc);   // AddRef
       }
     }
     {
@@ -416,12 +417,12 @@ void cPaletteItemVector::InsertAux(void* pos, void* value)
     if (newv != oldv) {
       if (newv != 0) {
         void* vt = *(void**)(newv + 0xc);
-        (*(void(__thiscall**)(uint32_t))(*(uint32_t*)vt))(newv + 0xc);  // AddRef
+        ((void(__thiscall*)(uint32_t))(*(uint32_t*)vt))(newv + 0xc);  // AddRef
       }
       *vpos = newv;
       if (oldv != 0) {
         void* vt = *(void**)(oldv + 0xc);
-        (*(void(__thiscall**)(uint32_t))(*(uint32_t*)vt + 4))(oldv + 0xc);  // Release
+        ((void(__thiscall*)(uint32_t))(*(uint32_t*)((char*)vt + 4)))(oldv + 0xc);  // Release
       }
     }
     v[1] += 4;
@@ -429,23 +430,24 @@ void cPaletteItemVector::InsertAux(void* pos, void* value)
   }
 
   // ---- full: grow to max(1, 2*size) and rebuild ----
-  int count = (int)(v[1] - v[0]) >> 2;
-  uint32_t newCap = count > 0 ? (uint32_t)count * 2 : 1;
+  uint32_t count = (uint32_t)((int)(v[1] - v[0]) >> 2);
+  uint32_t newCap = count > 0 ? count * 2 : 1;
   uint32_t* buf = newCap ? (uint32_t*)operator new[](newCap * 4, kEditorAllocName, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
 
   uint32_t* begin = (uint32_t*)v[0];
   uint32_t* p = (uint32_t*)vpos;
-  uint32_t* inserted = (uint32_t*)EaBulkMove(buf, begin, (p - begin) * 4);
-  inserted = (uint32_t*)((char*)inserted + (((p - begin) * 4) >> 2) * 4);
+  int headBytes = (int)((char*)p - (char*)begin);
+  uint32_t* inserted = (uint32_t*)EaBulkMove(buf, begin, headBytes);
+  inserted = (uint32_t*)((char*)inserted + (headBytes >> 2) * 4);
   if (inserted != 0) {
     uint32_t nv = *vval;
     *inserted = nv;
     if (nv != 0) {
       void* vt = *(void**)(nv + 0xc);
-      (*(void(__thiscall**)(uint32_t))(*(uint32_t*)vt))(nv + 0xc);     // AddRef
+      ((void(__thiscall*)(uint32_t))(*(uint32_t*)vt))(nv + 0xc);     // AddRef
     }
   }
-  uint32_t tailBytes = v[1] - (uint32_t)p;
+  int tailBytes = (int)(v[1] - (uint32_t)p);
   uint32_t* tail = (uint32_t*)EaBulkMove(inserted + 1, p, tailBytes);
   tail = (uint32_t*)((char*)tail + (tailBytes >> 2) * 4);
 

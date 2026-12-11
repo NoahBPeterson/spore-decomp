@@ -3,7 +3,6 @@
 00625830 182 InitCameraData; complete, original schedules Vector3 ops differently (stores y,z,x; base edi reuse)
 00625a90 199 camera look-at lerp; complete, original uses Vector3 operator temps (different register scheduling)
 00625bf0 546 platform velocity integrator; complete, x87/SSE mix and temp scheduling differ
-00625e70 98 AimTowardsTarget: complete; compiler coalesces the six transient stack slots and schedules the x87 rsqrt differently
 00625f70 608 COMPLETE FUN_00625f70 (distance/theta/pitch exponential damping + quaternion-rotated look vector); x87/SSE interleave and register allocation differ [equiv: FAIL 5/146 float-rounding only, denormal-range cancellation in desiredPosition.x; call trace and esp match]
 006268a0 485 CalculateCameraToWorldMatrix: complete; cTransform field offsets/matrix expression order (x87 vs SSE) differ
 00626b50 414 schedule: SetInitialCameraValues; complete. Our build spills the three float parameters back to stack slots and converts the negated one through x87 (`fld/fstp`, xor on the integer form) where retail keeps them in xmm (`movss xmm0,[esp+0x3c]; xorps xmm0,[signmask]`) and uses movss for the vector stores; frame 0x3c vs retail 0x38. Same cTransform/matrix transcription differences as 00626db0.
