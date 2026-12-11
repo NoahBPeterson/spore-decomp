@@ -7,6 +7,9 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include <intrin.h>
 #include <xmmintrin.h>
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
 
@@ -68,14 +71,13 @@ struct SimpleVec {
     unsigned* begin;
     unsigned* end;
     unsigned* cap;
-    void DoInsertValue(unsigned* pos, const unsigned& v);  // 0x004558A0
     void push_back(const unsigned& v) {
         if (end < cap) {
             unsigned* p = end;
             end = p + 1;
             if (p) *p = v;
         } else {
-            DoInsertValue(end, v);
+            ((SpUIntVector*)this)->DoInsertValue(end, v);
         }
     }
 };

@@ -25,6 +25,8 @@ extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 #include <intrin.h>
 struct ActionBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void Dtor();  // 0x007fb320
+    void* Ctor();  // 0x007fbbc0
+    bool Activate(unsigned char);  // 0x007fb3b0
 };
 
 using EA::Stopwatch;
@@ -73,9 +75,7 @@ struct IObj {
 };
 
 struct BehaviorActionBase {
-    void Ctor();                              // 0x7fbbc0
     bool HandleMessageBase(int, void*);       // 0x7f9b80
-    bool SetEnabled(int);                     // 0x7fb3b0
 };
 
 struct EvBase {
@@ -243,7 +243,7 @@ bool Interp::HandleMessage(int msg, void* arg)
 char Interp::SetEnabled(int v)
 {
     char before = VCallB(this, 0x18);
-    char ok = ((BehaviorActionBase*)this)->SetEnabled(v);
+    char ok = ((ActionBaseObj*)this)->Activate(v);
     if (ok == 0)
         return 0;
     if (mpTimeFunction != 0 && mpOwnerWin != 0) {
@@ -314,7 +314,7 @@ bool State::InitWith(int v)
 // @ 0x007fe070
 State::State()
 {
-    ((BehaviorActionBase*)this)->Ctor();
+    ((ActionBaseObj*)this)->Ctor();
     mpSlot = 0;
     mVtbl0 = (void*)0x1415fe8;
     mVtbl4 = (void*)0x1415fd4;
@@ -461,7 +461,7 @@ void* State::DeletingDtor(unsigned char flags)
 bool State::Activate(int v)
 {
     char before = VCallB(this, 0x18);
-    char ok = ((BehaviorActionBase*)this)->SetEnabled(v);
+    char ok = ((ActionBaseObj*)this)->Activate(v);
     if (ok == 0 || before != 0 || VCallB(this, 0x18) == 0)
         return true;
 
@@ -530,7 +530,7 @@ bool State::Activate(int v)
             break;
         }
     }
-    ((BehaviorActionBase*)this)->SetEnabled(0);
+    ((ActionBaseObj*)this)->Activate(0);
     return true;
 }
 

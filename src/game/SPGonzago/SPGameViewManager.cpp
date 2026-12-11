@@ -102,7 +102,6 @@ struct CAct {                                   // game mode teardown object
 };
 void    __cdecl FUN_00761110(void* p);                                  // 0x00761110
 struct CObj3ba0 {
-    void FUN_007c3ba0();                                                // 0x007c3ba0
 };
 // ---- items of slice s00b34610 end
 
@@ -136,10 +135,8 @@ struct Filter {
 struct Prop {
     char pad[0x12];
     u16 type;
-    float* GetFloat();                                   // 0x41ea70
 };
 struct PropBase {
-    int GetModificationCount();                          // 0x6237a0
 };
 struct PropList {
     VP4 VP4 VP
@@ -147,7 +144,6 @@ struct PropList {
     char pad[0x2c];
     PropBase* parent;                                    // 0x30
     int count;                                           // 0x34
-    int GetIntProperty(u32_s00b3_5300 id);                          // 0x6a2660
 };
 struct Obj;
 struct ObjMgr {
@@ -253,9 +249,6 @@ struct cSPEditorPhysicsWorld {
     char pad[0x174];
     cSPEditorPhysicsWorld();                             // 0x7c3f70
     ~cSPEditorPhysicsWorld();                            // 0x7c4000
-    void Init(int);                                      // 0x7c4dd0
-    void SetMode(int a, int b);                          // 0x7c3ce0
-    void Shutdown();                                     // 0x7c3ba0
 };
 struct SceneA {                                                       // FUN_00b3d470 result
     void EnterSpaceMode();                                            // 0x010363a0
@@ -355,7 +348,7 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
         ((IObjRef*)eff)->v00();
         ((IEffects*)SP::EffectsManager())->v50(0xeb9968);
     }    if (ecx_this->mE8 != 0) {
-        ((CObj3ba0*)ecx_this->mE8)->FUN_007c3ba0();
+        ((SP::cViewer*)ecx_this->mE8)->Shutdown();
         ecx_this->mE8 = 0;
     }
     if (ecx_this->mF0 != 0) {
@@ -412,7 +405,7 @@ void Owner::Setup()
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
-        int pv = g_Props->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
         w->SetInt(0, 0, pv);
         GetViewer()->Add(w->GetLayer(), 12, 4);
         GetViewer()->Add(w->GetLayer(), 13, 0);
@@ -422,25 +415,25 @@ void Owner::Setup()
         GetModelManager()->SetWorld(w);
         PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
         PropList* gp = g_Props;
-        int a = gp->parent ? gp->parent->GetModificationCount() : 0;
+        int a = gp->parent ? ((SP::cPropertyList*)gp->parent)->GetModificationCount() : 0;
         int total = gp->count + a;
         modCount = total;
         if (t) {
-            int b = t->parent ? t->parent->GetModificationCount() : 0;
+            int b = t->parent ? ((SP::cPropertyList*)t->parent)->GetModificationCount() : 0;
             modCount = t->count + total + b;
         }
         float f = 0.0f;
         if (!GetUniverseContext()) {
             Prop* p;
             if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *p->GetFloat();
+                f = *((EA::Variant*)p)->GetFloat();
             if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *p->GetFloat();
+                f = *((EA::Variant*)p)->GetFloat();
         }
         w->SetFloat(f);
     }
     if (w1) {
-        int pv = g_Props->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
         w1->SetInt(0, 0, pv);
         GetViewer()->Add(w1->GetLayer(), 13, 0);
         w1->SetFlag(1);
@@ -497,8 +490,8 @@ void Owner::Setup()
     }
     if (!phys) {
         phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld();
-        phys->Init(0);
-        phys->SetMode(0xf, 0);
+        ((SP::cViewer*)phys)->Init(0);
+        ((SP::cViewer*)phys)->SetRenderType(0xf, 0);
     }
     GetSceneA()->EnterSpaceMode();
     // (scene object released below)
@@ -558,7 +551,7 @@ void Owner::Teardown()
         }
     }
     if (phys) {
-        phys->Shutdown();
+        ((SP::cViewer*)phys)->Shutdown();
         cSPEditorPhysicsWorld* ph = phys;
         if (ph) {
             ph->~cSPEditorPhysicsWorld();

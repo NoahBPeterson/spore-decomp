@@ -23,6 +23,15 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+struct HintConditionVector;
+struct cUIHints {  // defined in Spui/SPHints.cpp
+    bool All(HintConditionVector*);  // 0x0067af10
+};
+namespace EA {
+namespace CallbackSystem {
+struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
+    bool Cancel();  // 0x00929c60
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
@@ -150,7 +159,6 @@ struct Elem {
 };
 struct CbSub_s0067_9630 {
     unsigned int mPad[9];
-    void Cancel();       // 0x00929c60  EA::CallbackSystem::Callback::Cancel
     void Schedule(int a); // 0x0092a7a0  EA::CallbackSystem::Callback::Schedule
 };  // 0x24 bytes
 struct Container {
@@ -214,11 +222,9 @@ struct HM590 {
     char pad1[0x1cc];
     void Start();            // 67a120
     bool Check(Elem134*);    // 67a1b0
-    void Add(Elem134*);      // 679e50
     void possibly(char a, char b);
 };
 struct C_a590_fwd {
-    void possibly(int a, int b);   // 0x0067a590 (same retail method as HM590::possibly)
 };
 struct C_a120_h {
     void f_67a120();
@@ -237,7 +243,6 @@ struct C_af {
     char pad0[0xc];
     Proc** pbegin;   // +0xc
     Proc** pend;     // +0x10
-    bool All(VecU* v);
     bool Any(VecU* v);
     bool Check(void* a);
 };
@@ -256,13 +261,13 @@ bool C_af::Any(VecU* v)
 bool C_af::Check(void* a)
 {
     char* b = (char*)a;
-    if (!All((VecU*)(b + 0xc)))
+    if (!((cUIHints*)this)->All((HintConditionVector*)((VecU*)(b + 0xc))))
         return false;
     if (((*(int*)(b + 0x24) - *(int*)(b + 0x20)) & 0xfffffffc) != 0
         && !Any((VecU*)(b + 0x20)))
         return false;
     if (((*(int*)(b + 0x38) - *(int*)(b + 0x34)) & 0xfffffffc) != 0
-        && All((VecU*)(b + 0x34)))
+        && ((cUIHints*)this)->All((HintConditionVector*)((VecU*)(b + 0x34))))
         return false;
     return true;
 }
@@ -386,7 +391,6 @@ virtual void mb24();
     virtual char IsModal(void* w);    // +0x80
 };
 struct CbSub {
-    void Cancel();   // 0x00929c60 EA::CallbackSystem::Callback::Cancel
 };
 struct HM6e0 {
     char pad0[0xec];
@@ -1042,8 +1046,8 @@ char Container::Process(Elem* elem)
     IRefObj* o10 = elem->mpObj10;
     if (o10) o10->AddRef();
     mByte1a1 = 0;
-    mCb1b4.Cancel();
-    mCb1d8.Cancel();
+    ((EA::CallbackSystem::Callback*)&mCb1b4)->Cancel();
+    ((EA::CallbackSystem::Callback*)&mCb1d8)->Cancel();
     if (elem->mFlag) {
         int n = (int)(elem->mVec.mpEnd - elem->mVec.mpBegin);
         int* begin = elem->mVec.mpBegin;
@@ -1121,7 +1125,7 @@ void __fastcall FUN_0067a120(char* p)
             *(int*)(p + 0x18) = n;
             FUN_00678f70(elem);
         }
-        ((Container*)p)->Process(&local);
+        ((Container*)p)->Process((Elem*)&local);
         FUN_00678f70((char*)&local);
     } while (*(int*)(p + 0x18) != *(int*)(p + 0x28));
 }
@@ -1224,14 +1228,14 @@ void HM590::possibly(char a, char b)
         Elem134 t(sub.begin);
         if (*(int*)((char*)&t + 0xac) != 0) {
             sub.Release();
-            Add(&t);
+            ((Container*)this)->Process((Elem*)&t);
         }
         while (sub.begin != sub.end) {
             if (Check(sub.begin))
                 break;
             Elem134 t2(sub.begin);
             sub.Release();
-            Add(&t2);
+            ((Container*)this)->Process((Elem*)&t2);
             t2.~Elem134();
         }
         t.~Elem134();
@@ -1243,7 +1247,7 @@ void __stdcall cb_67a680(void* unused, void* data)
 {
     C_a590_fwd* r = (C_a590_fwd*)FUN_0067caf0();
     if (r)
-        r->possibly((int)data, 1);
+        ((HM590*)r)->possibly((int)data, 1);
 }
 
 // @ 0x0067a6a0
@@ -1289,8 +1293,8 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
         if (msg->type == 6 || msg->type == 0x287259f6) {
             if (win == p_ec) {
                 b199 = 1;
-                ((C_a590_fwd*)((char*)this - 8))->possibly(0, 0);
-                sub1f4.Cancel();
+                ((HM590*)((char*)this - 8))->possibly(0, 0);
+                ((EA::CallbackSystem::Callback*)&sub1f4)->Cancel();
             }
         }
     }
@@ -1303,7 +1307,7 @@ void __cdecl cb_67a850(void* p)
     C_a590_fwd* o = (C_a590_fwd*)p;
     if (o)
         ((void (__thiscall*)(void*))VT(o)[1])(o);
-    o->possibly(0, 0);
+    ((HM590*)o)->possibly(0, 0);
     if (o)
         ((void (__thiscall*)(void*))VT(o)[2])(o);
 }

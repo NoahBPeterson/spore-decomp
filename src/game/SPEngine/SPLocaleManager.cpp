@@ -12,6 +12,9 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
+    WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
+};
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
@@ -91,7 +94,6 @@ struct WStr {
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
 
-    WStr& assign(const wchar_t* pBegin, const wchar_t* pEnd);      // 0x00423650
     ~WStr() {
         ptrdiff_t byteSpan = (static_cast<const char*>(static_cast<const void*>(mpCapacity)) -
                               static_cast<const char*>(static_cast<const void*>(mpBegin))) & ~1;
@@ -175,7 +177,6 @@ struct KeyListNode { KeyListNode* next; KeyListNode* prev; void* value; };
 struct Head { KeyListNode* next; KeyListNode* prev; };
 struct WStrBuf {
     wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCap; void* mAlloc;
-    WStrBuf* append(const wchar_t* b, const wchar_t* e);           // 0x0042f9d0
 };
 struct KeyList { KeyListNode* next; KeyListNode* prev; void* alloc; unsigned size; };
 void* GetDefaultAllocator();                                       // 0x00925cb0
@@ -753,7 +754,7 @@ bool cLocaleManager::GetDefaultLanguage(const FixedString16& locale)
     wchar_t buf[0x80];
     if (EA::Locale::GetLocaleInfoString(2, 0, buf, 0x80, &locale) <= 0) return false;
 
-    lang.assign(buf, buf + eastl::CharStrlenW(buf));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&lang)->assign(buf, buf + eastl::CharStrlenW(buf));
     ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)lang.mpBegin, (unsigned short const*)lang.mpEnd);
     ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)gPathSep, (unsigned short const*)(gPathSep + eastl::CharStrlenW(gPathSep)));
     return EA::IO::Directory::Exists(path.mpBegin);
@@ -829,9 +830,9 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
                     *full.mBegin = 0;
                     full.mEnd = full.mBegin;
                 }
-                full.append(path.mBegin, path.mBegin + eastl::CharStrlenW(path.mBegin));
+                ((WideFixedBuf*)&full)->append(path.mBegin, path.mBegin + eastl::CharStrlenW(path.mBegin));
             }
-            full.append(cur->mpBegin, cur->mpBegin + eastl::CharStrlenW(cur->mpBegin));
+            ((WideFixedBuf*)&full)->append(cur->mpBegin, cur->mpBegin + eastl::CharStrlenW(cur->mpBegin));
             LocalePackageDB* db = static_cast<LocalePackageDB*>(ZoneObject_new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0));
             if (db) new (db) LocalePackageDB(0, 0);
             if (db) static_cast<LocaleRefSub*>(db)->AddRef();

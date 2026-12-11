@@ -36,6 +36,17 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "eastl/allocator.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
 struct KeyVector;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
@@ -166,7 +177,6 @@ virtual void v44();
 virtual void v48();
 virtual void v4c();
     virtual void v50(void* pTarget);                    // +0x50 (slot 20)
-    float GetStat();                                    // 0x00bfc400 (thiscall)
 };
 class cCity : public IRefCounted {
 public:
@@ -268,7 +278,6 @@ uint32_t __cdecl GetPaletteItemPriority();                          // 0x0064177
 bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
 struct GameNounManagerObj {
-    void* GetPlayerCivilization();                                   // 0x00b25fb0 (thiscall)
 };
 struct CivModeStrategyObj {
     bool IsValid();                                                  // 0x00cf7a90 (thiscall)
@@ -317,7 +326,6 @@ struct eastl_u32vec {
     uint32_t* mpBegin;                                  // +0x00
     uint32_t* mpEnd;                                    // +0x04
     uint32_t* mpCapacity;                               // +0x08
-    void DoInsertValue(uint32_t* pos, const uint32_t& value);   // 0x004558a0
     void push_back(uint32_t v)
     {
         if (mpEnd < mpCapacity) {
@@ -325,7 +333,7 @@ struct eastl_u32vec {
             if (p != 0)
                 *p = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -368,7 +376,6 @@ struct TerrainSphereObj {
     void* Find(uint32_t id);                            // 0x00c756e0 (thiscall, ret 4)
 };
 struct NounObj {
-    void* GetTerrainSphere();                           // 0x00f67d90 (thiscall)
 };
 void* __cdecl GameNounManager_GetAvatar(void* pNoun);                     // 0x00b1fdb0
 void* __cdecl GetStringFromId(void* out, uint32_t id, int flag, void* pString);   // 0x00b6ec50
@@ -480,7 +487,6 @@ public:
     int mnUnits;                                 // +0x10
     float mfCoefficient;                         // +0x14
     Stopwatch_s00dd_9510(int units, bool useCycles);        // 0x0093a560
-    void Restart();                              // 0x00571e80
     long long GetElapsedTimeFloat();  // 0x0093a3a0 (EA::Stopwatch::GetElapsedTimeFloat)
 };
 }
@@ -613,7 +619,6 @@ public:
 
     ObjA* FUN_00dda920();
     void  FUN_00dda9a0();
-    float FUN_00dda160(void* pt3, int z);   // 0x00dda160
 };
 struct CObj {
     char          pad00[0x0c];
@@ -769,7 +774,6 @@ struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
 StrRange g_effectName;                                          // 0x016a109c
 struct Stopwatch                                                       // 0x18 bytes
 {
-    void SetUnits(int u);                                              // 0x0093a1a0 (ret 4)
     uint32_t mStartLo;          // +0x00
     uint32_t mStartHi;          // +0x04
     uint32_t pad08;             // +0x08
@@ -962,8 +966,7 @@ void FUN_013c5f50();                                     // 0x013c5f50 (scratch-
 struct ObjA_s00dd_be40
 {
     void FUN_00ddb790();                                 // 0x00ddb790 (ret 0)
-    void FUN_00dda9a0();                                 // 0x00dda9a0 (ret 0)
-    ~ObjA_s00dd_be40() { FUN_00dda9a0(); }
+    ~ObjA_s00dd_be40() { ((ObjA*)this)->FUN_00dda9a0(); }
     static void operator delete(void* p) { ::operator delete[](p); }
 };
 extern ObjA_s00dd_be40* g_objA;                                     // [0x016a0b08]
@@ -1073,23 +1076,21 @@ struct PtrVecBase {
     void clear() { erase(mpBegin, mpEnd); }
 };
 struct NameVec : PtrVecBase<const char**> {
-    void DoInsertValue(const char*** pos, const char** const& value);   // 0x00b96600
     void push_back(const char** const& value)
     {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) const char**(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)value);
     }
 };
 struct ValueVec : PtrVecBase<uint32_t> {
-    void DoInsertValue(uint32_t* pos, const uint32_t& value);           // 0x004558a0
     void push_back(const uint32_t& value)
     {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) uint32_t(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
     }
 };
 namespace SP {
@@ -1325,7 +1326,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
     if (mpCity->GetCivilization()->v2c())
         return false;
     if (CivModeStrategy()->IsValid()) {
-        void* pPlayerCity = ((GameNounManagerObj*)SP::NounManager())->GetPlayerCivilization();
+        void* pPlayerCity = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
         if (((cCity*)pPlayerCity)->mpSomething_44c == mpCity)
             return false;
     }
@@ -1348,7 +1349,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
                                     + ((double)a.y - b.y) * ((double)a.y - b.y)
                                     + ((double)a.x - b.x) * ((double)a.x - b.x));
                 cCombatant* pCombatant = &pVehicle->mCombatant;
-                if (pCombatant->GetStat() > d)
+                if (((SP::cCombatant*)pCombatant)->GetWeaponRange() > d)
                     pCombatant->v50(pTarget);
             }
             bAnyTarget = true;
@@ -1795,7 +1796,7 @@ bool AssetDiscovery_Data::CollectTerrainKeys(eastl_u32vec* pOut)
 {
     if (mEnumValue == 0x7fffffff) {
         if (mField_08 == 0x2b978c46u) {
-            void* pSphere = ((NounObj*)SP::NounManager())->GetTerrainSphere();
+            void* pSphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
             uint32_t v;
             if ((int)mField_84 >= 1)
                 v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0xa426730bu);
@@ -1877,7 +1878,7 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused)
     float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
     if (10.0f > dist) {
         b->mC8 = 3;
-        ((EA::Stopwatch_s00dd_9510*)&b->mTimer)->Restart();
+        ((EA::Stopwatch*)&b->mTimer)->Restart();
         r = false;
     }
     float f = 0.5f;
@@ -2216,7 +2217,7 @@ void __stdcall FUN_00dda6d0(CObj* param_1)
         local[1] = fy;
         local[2] = *(float*)&z;
         if (35.0f <= sqrt(pf[2] * pf[2] + fx * fx + fy * fy) &&
-            30.0f <= gpGalaxyStarLinks->FUN_00dda160(local, 0))
+            30.0f <= ((Swarm*)gpGalaxyStarLinks)->FUN_00dda160((Vec3 const*)local, 0))
             break;
         n = n + 1;
         if (999 < n)
@@ -2455,7 +2456,7 @@ void Swarm_s00dd_be40::SpawnOne()
             boid->mFC = 0;
             boid->mResB = mpMgr->Create(kB.a, kB.c, 0);
             boid->mResB->mRef++;
-            boid->mWatch.SetUnits(5);
+            ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
             boid->mC8 = 0;
             boid->mD5 = 0;
             boid->mCC = 0;

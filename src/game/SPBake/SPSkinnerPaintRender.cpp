@@ -65,6 +65,9 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct StateBits {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
+    void Set(unsigned char, unsigned char, unsigned char, unsigned char);  // 0x00529280
+};
 void operator delete[](void*);  // 0x00f47380
 struct IRefCounted;
 IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
@@ -784,9 +787,7 @@ struct BrushCacheTable {
 struct FixedTextureVec : eastl::fixed_vector<EA::AutoRefCount<SP::cTextureInstance>, 192, 1> {
     FixedTextureVec* Construct();                                    // 0x0051d0d0
     void Destroy();                                                  // 0x0051d180
-    void EraseRange(EA::AutoRefCount<SP::cTextureInstance>* first,
-                    EA::AutoRefCount<SP::cTextureInstance>* last);   // 0x004259e0
-    inline void Clear() { ScratchSlots<9>(); EraseRange(mpBegin, mpEnd); }
+    inline void Clear() { ScratchSlots<9>(); ((PtrVector*)this)->erase((TextureRefPtr*)mpBegin, (TextureRefPtr*)mpEnd); }
     void PushBack(EA::AutoRefCount<SP::cTextureInstance>* value);    // 0x0051d1e0
     void PushBack(const PreloadTexRef& value);                       // 0x0051d1e0 (same asm)
 };
@@ -1611,13 +1612,10 @@ struct CreatureResourceRetail_3c0 {
 };
 struct RTTBufferOps_3c0 : public cRTTBuffer {
     void BeginDraw_00528e90();                                       // 0x00528e90
-    void WriteMask_00529280(bool r, bool g, bool b, bool a);         // 0x00529280
     unsigned int BeginTriangles_00529520(unsigned int count);        // 0x00529520
     void Vertex_005295b0(const Vec2f_3c0& pos, const Vec2f_3c0& uv, const Vec3f_3c0& norm, uint32_t color); // 0x005295b0
-    void EndTriangles_00529690();                                    // 0x00529690
     void DrawQuad_005296b0(const Vec2f_3c0& a, const Vec2f_3c0& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
-    void Swap_00518b00(RTTBufferOps_3c0* o);                         // 0x00518b00
 };
 static inline void SetParam_3c0(RTTBufferOps_3c0* buf, int idx, const Vec4f_3c0& v)
 {
@@ -1648,7 +1646,7 @@ bool cPaintDilateJob::Render()
 
     if (mStage == 0) {
         buf->BeginDraw_00528e90();
-        buf->WriteMask_00529280(false, false, false, true);
+        ((StateBits*)buf)->Set(false, false, false, true);
         buf->material = 0xf8b396;
         buf->BeginTriangles_00529520(2);
         buf->Vertex_005295b0(Vec2f_3c0(kZero, kZero), zeroUV, zeroNormal, col1);
@@ -1657,7 +1655,7 @@ bool cPaintDilateJob::Render()
         buf->Vertex_005295b0(Vec2f_3c0(kOne,  kOne),  zeroUV, zeroNormal, col1);
         buf->Vertex_005295b0(Vec2f_3c0(kZero, kOne),  zeroUV, zeroNormal, col1);
         buf->Vertex_005295b0(Vec2f_3c0(kZero, kZero), zeroUV, zeroNormal, col1);
-        buf->EndTriangles_00529690();
+        ((nSPSkinner::cRTTBuffer*)buf)->EndTriangles();
 
         cMesh* mesh = PaintMeshOf(PaintSystem());
         SP::cSkinObject* pSkin = GetCreatureSkin(PaintSystem());
@@ -1676,9 +1674,9 @@ bool cPaintDilateJob::Render()
                     zeroNormal, c0);
             }
             remaining -= triGot;
-            buf->EndTriangles_00529690();
+            ((nSPSkinner::cRTTBuffer*)buf)->EndTriangles();
         }
-        buf->WriteMask_00529280(true, true, true, true);
+        ((StateBits*)buf)->Set(true, true, true, true);
         buf->EndDraw_00529bf0();
         mStage = 1;
         return false;
@@ -1696,7 +1694,7 @@ bool cPaintDilateJob::Render()
         SetTex_3c0(target, 0, buf->mTexture);
         target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
         target->EndDraw_00529bf0();
-        target->Swap_00518b00(buf);
+        ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
         ScratchSlots<14>();
     }
     if (buf != srcBuf) {
@@ -1705,7 +1703,7 @@ bool cPaintDilateJob::Render()
         SetTex_3c0(target, 0, buf->mTexture);
         target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
         target->EndDraw_00529bf0();
-        target->Swap_00518b00(buf);
+        ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
         ScratchSlots<14>();
     }
     mStage = mStage + capN;
@@ -1732,7 +1730,6 @@ struct Vec2f {
 };
 struct RTTBufferOps : public cRTTBuffer {
     void BeginDraw_00528e90();                                       // 0x00528e90
-    void WriteMask_00529280(bool r, bool g, bool b, bool a);         // 0x00529280
     void DrawQuad_005296b0(const Vec2f& a, const Vec2f& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
 };
@@ -1745,11 +1742,11 @@ bool cPaintCopyIdentityJob::Render()
         src = static_cast<RTTBufferOps*>(PaintMaterialOf(PaintSystem())->mComponents[1]);
 
         dst->BeginDraw_00528e90();
-        dst->WriteMask_00529280(false, false, false, true);
+        ((StateBits*)dst)->Set(false, false, false, true);
         dst->material = 0x58653eac;
         RTTSetTexture(dst, 0, src->mTexture);
         dst->DrawQuad_005296b0(Vec2f(kZero, kZero), Vec2f(kOne, kOne), 0xffffffffu);
-        dst->WriteMask_00529280(true, true, true, true);
+        ((StateBits*)dst)->Set(true, true, true, true);
         dst->EndDraw_00529bf0();
     }
     return true;
@@ -1866,7 +1863,6 @@ struct RTTBufferOps_f10 {
     rw::graphics::Raster* mTexture;
 
     void BeginDraw_00528e90();                                       // 0x00528e90
-    void WriteMask_00529280(bool r, bool g, bool b, bool a);         // 0x00529280
     void DrawQuad_005296b0(const Vec2f_f10& a, const Vec2f_f10& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
 };
@@ -1973,11 +1969,11 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
         if (i == 0) {
             cur = comp0;
             cur->BeginDraw_00528e90();
-            cur->WriteMask_00529280(true, true, true, false);
+            ((StateBits*)cur)->Set(true, true, true, false);
         } else {
             cur = comp1;
             cur->BeginDraw_00528e90();
-            cur->WriteMask_00529280(true, false, false, false);
+            ((StateBits*)cur)->Set(true, false, false, false);
         }
         cur->material = 0xbc487ecb;
         SetParam4_f10(cur, 0, fParam0, fParam1, kZero, kZero);
@@ -2002,7 +1998,7 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
             cMesh::texture_chart* chart = mesh->mTextureCharts[chartIdx++];
             cur->DrawQuad_005296b0(Vec2f_f10(chart->s_min, chart->t_min), Vec2f_f10(chart->s_max, chart->t_max), 0xffffffffu);
         }
-        cur->WriteMask_00529280(true, true, true, true);
+        ((StateBits*)cur)->Set(true, true, true, true);
         cur->EndDraw_00529bf0();
     }
     return true;

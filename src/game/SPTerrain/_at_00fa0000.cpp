@@ -148,7 +148,6 @@ struct cTerrainSphereDecal {
     cTerrainSphereDecal* Construct();
     void  Uninit();
     bool  DispatchStaticDecal(int index, int param3);
-    void  Reset();              // 00fad000
 };
 static void CopyEntry(DecalEntry* dst, const DecalEntry* src)
 {
@@ -826,7 +825,7 @@ void cTerrainSphereDecal::Uninit()
 {
     if ((m_b8 >> 3 & 1) == 0) {
         if ((m_b8 >> 4 & 1) != 0)
-            Reset();
+            ((DecalHost*)this)->DetachDecal();
     } else {
         if ((u32)(((char*)m_84 - (char*)m_80) / 0x14) != 0) {
             u32 i = 0;

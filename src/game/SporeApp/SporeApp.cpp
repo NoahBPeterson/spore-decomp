@@ -13,6 +13,18 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+namespace EA { namespace Thread { struct MutexParameters; } }
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct MainWin {  // defined in Spui/_at_00810000.cpp
+    void Teardown(int);  // 0x00812d30
+};
+namespace EA {
+namespace Thread {
+struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    bool Init(EA::Thread::MutexParameters const*);  // 0x00922150
+}; } }
 struct IFocusTarget;
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -100,7 +112,6 @@ struct cSporeApp : IHandlerBase, RefCountBase {
     virtual ~cSporeApp();
     bool Shutdown();
     virtual bool HandleMessage(uint32_t messageID, void* pMessage);
-    int ElapsedMS();                   // 0x00f475b0 (matched as Timer::Elapsed)
     char UpdateCheck(void* s, void* out);
     void Update();
 };
@@ -155,10 +166,9 @@ struct WString_s00f4_7ed0 {                                                    /
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        RangeInitialize(p);
+        ((cWString*)this)->RangeInitialize(p);
     }
     ~WString_s00f4_7ed0() { DeallocateSelf(); }
-    void RangeInitialize(const wchar_t* p);                         // 0x00579a90
     int sprintf(const wchar_t* format, ...);                        // 0x0041e050
     void operator+=(const wchar_t* p);                              // 0x00599bb0
     void DeallocateSelf()
@@ -198,11 +208,10 @@ struct Variant {                                                    // EA::Varia
     unsigned short flags;
     unsigned short pad;
     Variant(const WString_s00f4_7ed0* s);                                      // 0x005a74a0
-    void Destruct(int a);                                           // 0x0093db80
     ~Variant()
     {
         if (flags & 4)
-            Destruct(0);
+            ((EA::Variant*)this)->Destruct(0);
     }
 };
 template <class T>
@@ -460,7 +469,6 @@ struct ICheatManager {
     virtual void RunScript(const char* text);  // +0x20
 };
 struct IMainWin {
-    void Update(int ms);                               // 0x00812d30
     void SetMode(int m);                               // 0x0077f010
     virtual void s00();
     virtual void s04();
@@ -498,7 +506,6 @@ struct MainWinRef {
 };
 struct cDirectPropertyList {
     void SetBoolProperty(unsigned id, bool value);                  // 0x006a17e0
-    bool GetBool(unsigned id) const;                                // 0x006a25a0
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void SetProperty(unsigned id, Variant* v);              // +0x14
     char mPad4[0x38];
@@ -598,7 +605,6 @@ struct cSporeApp_s00f4_7ed0 : IAppMessageHandler, AppRefCount {
     virtual bool HandleMessage(uint32_t messageID, void* pMessage);
     bool Init(CommandLine* cmdLine);  // 0x00f47ed0 (cSporeApp::Init)
     void Run();
-    void Shutdown();                        // 0x00f47700
     void SetupShipDirsFromCommandLine();    // 0x00f47d80
     void Fn47550();                         // 0x00f47550
 };
@@ -612,7 +618,6 @@ class Mutex {
  public:
   Mutex(const MutexParameters* params, bool defaultParameters);     // 0x009222a0
   ~Mutex();                                                         // 0x00922130
-  bool Init(const MutexParameters* params);                         // 0x00922150
   int Lock(const unsigned& timeout);                                // 0x009221b0
   int Unlock();                                                     // 0x00922270
   char mData[0x30];
@@ -837,7 +842,7 @@ void cSporeApp::Update()
                 frameMS = elapsed + 3;
             if (elapsed < frameMS - 1) {
                 mAppSystem->Idle(frameMS - elapsed - 1);
-                elapsed = ElapsedMS();
+                elapsed = ((Timer*)this)->Elapsed();
             }
         }
         int sleepMS = frameMS - elapsed;
@@ -845,7 +850,7 @@ void cSporeApp::Update()
             ThreadTime wait;
             wait.mMS = sleepMS;
             ThreadSleep(wait);
-            elapsed = ElapsedMS();
+            elapsed = ((Timer*)this)->Elapsed();
         }
     }
 
@@ -857,7 +862,7 @@ void cSporeApp::Update()
     MessageServer_s00f4_7ed0()->Dispatch();
 
     if (mUIMainWin)
-        mUIMainWin->Update(elapsed);
+        ((MainWin*)mUIMainWin)->Teardown(elapsed);
     if (mEditorSystem)
         mEditorSystem->Update(elapsed);
     if (mTerrainSystem)
@@ -938,7 +943,7 @@ bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
     switch (messageID) {
     case 0x1ee1003: {
         WindowMessage* msg = (WindowMessage*)pMessage;
-        if (msg->mpEvent->mType == 0x22 && sAppProperties->GetBool(0x153c178)) {
+        if (msg->mpEvent->mType == 0x22 && ((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0x153c178)) {
             WindowEvent* e = msg->mpEvent;
             int height = e->mBottom - e->mTop;
             int width = e->mRight - e->mLeft;
@@ -961,7 +966,7 @@ bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
         return true;
     case 0x44edd9c:
     {
-        float elapsed = (float)ElapsedMS();
+        float elapsed = (float)((Timer*)this)->Elapsed();
         float cyclesPerMS = mCyclesPerMS;
         float cycles = cyclesPerMS * elapsed;
         mReferenceCycle += X87RoundToInt64(cycles);
@@ -1127,7 +1132,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     if (cmdLine->FindSwitch(L"automation", 0, 0, 0) == -1)
         ((IConfigManager*)SP::ConfigManager())->Fn20(1);
     if (!mAppSystem.mpObject->Init1c(cmdLine)) {
-        Shutdown();
+        ((cSporeApp*)this)->Shutdown();
         return false;
     }
     IMessageServer* server = MessageServer_s00f4_7ed0();
@@ -1135,7 +1140,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     server->AddListener(this, 0x1ee1003);
     server->AddListener(this, 0x44edd9c);
     if (!mAppSystem.mpObject->Init20(cmdLine, 0)) {
-        Shutdown();
+        ((cSporeApp*)this)->Shutdown();
         return false;
     }
     RegisterE300();
@@ -1242,7 +1247,7 @@ int EAMain(CommandLine* cmdLine) throw()
     EA::Thread::Mutex mutex(0, true);
     if (!multipleInstances) {
         EA::Thread::MutexParameters params(false, "Global\\SporeEditorOrGame");
-        mutex.Init(&params);
+        ((EA::Thread::Mutex_s0092_15c0*)&mutex)->Init(&params);
         if (mutex.Lock(EA::Thread::kTimeoutImmediate) == -2) {
             SP::SporeAlert("Another instance of the game is already running", 1000, 2);
             return -1;
@@ -1263,7 +1268,7 @@ int EAMain(CommandLine* cmdLine) throw()
         app->AddRef();
     if (app->Init(cmdLine)) {
         app->Run();
-        app->Shutdown();
+        ((cSporeApp*)app)->Shutdown();
     }
     int exitCode = app->mExitCode;
     app->Release();

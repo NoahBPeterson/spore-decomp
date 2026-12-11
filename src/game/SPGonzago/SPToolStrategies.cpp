@@ -41,9 +41,33 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct SlotMessage;
+namespace eastl { struct rbtree_node_base; }
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
+    bool RestartTimer(unsigned int);  // 0x00dd6a70
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
+struct cDefaultBeamProjectile {  // defined in SPGonzago/SPWeapons.cpp
+    void FUN_00cb5770(void*, float*);  // 0x00cb5770
+};
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
+}; }
+struct Abducted {  // defined in SPGonzago/SPSpaceGameBehaviorAbducted.cpp
+    void SetState(int);  // 0x01030dd0
+};
 namespace SP { class cEmpire; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
+    SlotMessage* Construct(unsigned int);  // 0x00421c80
 };
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
@@ -69,6 +93,7 @@ struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
 };
 struct cDefaultAoEArea {  // defined in SPGonzago/SPWeapons.cpp
     void FUN_00cb5cf0(void*);  // 0x00cb5cf0
+    void FUN_00cb6090();  // 0x00cb6090
 };
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
@@ -122,7 +147,6 @@ public:
 };
 class cSPTimer {
 public:
-    void Stop();
     uint32_t mPad00[4];
 };
 class cSPUIEventLog {
@@ -130,9 +154,7 @@ public:
     void RemoveAllEventsOfSameType(int type);
     int PostFeedbackEvent(int type, uint32_t feedbackId, int a, int b, int c, int d);
     int GetEventInstanceID(int type, int data);
-    void RestartTimer(int instanceId);
-    void ModifyEventText(int instanceId, int textId);
-    void ModifyData(int instanceId, int data);
+    bool ModifyData(unsigned int, unsigned int);
     void RegisterCloseCallback(int instanceId, void* pCallback);
 };
 cSPUIEventLog* EventLog(int type, ...);
@@ -424,7 +446,6 @@ struct GameObj {
 };
 struct NounMgr {
     void* CreateNoun(u32 key);                    // 0xb20c60
-    void  RemoveNoun(void* noun);                 // 0xb225d0
 };
 struct C8017f0 {
     char Set(void* a);                            // 0x8017f0
@@ -456,16 +477,13 @@ struct Projectile {
     void SetB(int a);                             // 0xcb3ce0
 };
 struct BeamProjectile {
-    void Fire(void* a, void* b);                  // 0xcb5770
 };
 struct AoEArea {
-    void StartArea();                             // 0xcb6090
 };
 struct Noun2 {
     void Cleanup();                               // 0xcb3c70
 };
 struct SubObj2 {
-    void Notify(int a);                           // 0x1030dd0
 };
 struct Simulator {
     void ClearDirty();                            // 0xb78860
@@ -722,7 +740,6 @@ struct cSPCreatureBase {
     u8     mPad04[0x0b20 - 0x04];
     void*  mpField0b20;                 // 0x0b20 (active-planet-ish object)
 
-    void* GetSpeciesRecord();           // 0x00c0bbd0 -> returns species profile
 };
 struct cSpeciesProfile {
     u8    mPad000[0x504];
@@ -1016,7 +1033,6 @@ public:
 class cTerrainEditor {
 public:
     cTerrainEditor* GetCurrentTerrainSphere(); // 0x00f67d90
-    void FUN_00c77bf0(uint32_t id);            // 0x00c77bf0
 };
 class cWalkAround {
 public:
@@ -1063,7 +1079,6 @@ virtual void v1c();
 };
 class ToolHitMessage {
 public:
-    void Construct(int flags);                 // 0x00421c80
     struct Slot {
         const void* mpData;
         uint32_t mType;
@@ -2222,9 +2237,8 @@ struct uint_set {
         mAnchor.mColor = 0;
         mnSize = 0;
     }
-    ~uint_set() { DoNuke((rbtree_node_s0105_93e0*)mAnchor.mpNodeParent); }
+    ~uint_set() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)((rbtree_node_s0105_93e0*)mAnchor.mpNodeParent)); }
     insert_result insert(const uint32_t& value);                    // 0x00a18440
-    void DoNuke(rbtree_node_s0105_93e0* pNode);                                // 0x009a9600
 };
 }
 namespace eastl {
@@ -2294,12 +2308,10 @@ public:
     void SetTargetPlanet(cPlanetRecord_s0105_93e0* planet);                    // 0x00c47180
     void SetBomberCount(int count);                                 // 0x00c5b390
     void SetRallyPoint(Vector3_s0105_93e0 position);                           // 0x00c5b3a0
-    void Accept();                                                  // 0x00c485b0
 };
 cRaidEvent* CastToRaidEvent(void* mission);                         // 0x00b67700
 class cGameDataOwner {
 public:
-    void Notify(int what, int flag);                                // 0x00fe5430
 };
 class cSpaceGame_s0105_93e0 {
 public:
@@ -2550,7 +2562,6 @@ struct Combatant {
     virtual float Slot58();                                           // +0x58
     char pad0[0x38 - 4];
     float f38;                                                        // +0x38
-    void PartialRepair(float amount);                                 // 0x00bfd1a0
 };
 struct FVec8 {
     char pad[0xc];
@@ -2799,13 +2810,13 @@ void ShowScanEventLog(int pData, int a, int b, int pCallback, int nTextId)
     cSPUIEventLog* pLog = EventLog(0x6e000a7a, pData);
     int nEventId = pLog->GetEventInstanceID(0x6e000a7a, pData);
     if (nEventId != 0) {
-        EventLog(nEventId)->RestartTimer(nEventId);
+        ((cSPUIEventLog_s00dd_6a70*)EventLog(nEventId))->RestartTimer(nEventId);
         return;
     }
 
     pLog = EventLog(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
     nEventId = pLog->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    EventLog(nEventId, nTextId)->ModifyEventText(nEventId, nTextId);
+    ((cSPUIEventLog_s00dd_6a70*)EventLog(nEventId, nTextId))->ModifyEventText(nEventId, (wchar_t const*)nTextId);
     EventLog(nEventId, pData)->ModifyData(nEventId, pData);
     if (pCallback != 0)
         EventLog(nEventId, pCallback)->RegisterCloseCallback(nEventId, (void*)pCallback);
@@ -2908,7 +2919,7 @@ int cSPEnergyRepairToolStrategy::AdjustCostPercent(int nBaseCost)
 bool cSPToolStrategy::StopTool(cSPToolStrategy_s0105_6160* pTool)
 {
     pTool->mbActive = 0;
-    pTool->mTimer.Stop();
+    ((SP::cSPTimer*)&pTool->mTimer)->Stop();
     return true;
 }
 
@@ -3288,7 +3299,7 @@ char __stdcall FUN_010541f0(int param_1)
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
             Obj* nounMgr = (Obj*)SP::NounManager();
-            ((NounMgr*)nounMgr)->RemoveNoun(obj);
+            ((SP::cGameNounManager*)nounMgr)->RemoveNoun((SP::cGameData*)obj);
         }
     }
     ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
@@ -3321,7 +3332,7 @@ char __stdcall FUN_010542a0(int param_1)
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
             Obj* nounMgr = (Obj*)SP::NounManager();
-            ((NounMgr*)nounMgr)->RemoveNoun(obj);
+            ((SP::cGameNounManager*)nounMgr)->RemoveNoun((SP::cGameData*)obj);
         }
     }
     ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
@@ -3446,7 +3457,7 @@ char __stdcall FUN_01054ec0(void* param_1, void* param_2)
     void* push = ((VfnP)deed->mpVtbl->mSlots[kV10])(deed);
     ((VfnV)proj->mpVtbl->mSlots[kV48])(proj, push);
 
-    ((BeamProjectile*)proj)->Fire(deed, param_2);
+    ((cDefaultBeamProjectile*)proj)->FUN_00cb5770(deed, (float*)param_2);
 
     Obj* old = tool->mpBeam124;
     if (proj != old) {
@@ -3492,7 +3503,7 @@ char __stdcall FUN_01055040(void* param_1, void* param_2)
     void* push = ((VfnP)deed->mpVtbl->mSlots[kV10])(deed);
     ((VfnV)area->mpVtbl->mSlots[kV48])(area, push);
 
-    ((AoEArea*)area)->StartArea();
+    ((cDefaultAoEArea*)area)->FUN_00cb6090();
 
     Obj* old = tool->mpArea120;
     if (area != old) {
@@ -3513,7 +3524,7 @@ char __stdcall FUN_01055130(void* param_1)
         Obj* o = tool->mpUnk128;
         Obj* sub = (Obj*)((VfnPI)o->mpVtbl->mSlots[kV0C])(o, 0x114242e6);
         if (sub)
-            ((SubObj2*)sub)->Notify(2);
+            ((Abducted*)sub)->SetState(2);
     }
     if (tool->mpBeam124) {
         ((Noun2*)tool->mpBeam124)->Cleanup();
@@ -4363,7 +4374,7 @@ extern "C" u32 __cdecl ScanBuilding(cSPCreatureBase* creature)
     if (creature != 0) {
         if (VT_0C_0(creature, (void*)0xd0036e08) != 0) {
             void* planet = GetActivePlanet();
-            cSpeciesProfile* species = (cSpeciesProfile*)creature->GetSpeciesRecord();
+            cSpeciesProfile* species = (cSpeciesProfile*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile();
             cSpeciesSubRec* sub = (cSpeciesSubRec*)((char*)species + 0x504);
 
             v1 = species->mField508;
@@ -4521,7 +4532,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
     }
 
     if (pTool->GetStrategyKey().mInstanceID == 0xdcf656ba || pTool->GetStrategyKey().mInstanceID == 0xd9e70264) {
-        SpaceGameGet_s0105_93e0()->GetDataOwner()->Notify(0x17, 1);
+        ((SP::cSPBadgeManager*)SpaceGameGet_s0105_93e0()->GetDataOwner())->FUN_00fe5430(0x17, 1);
         MessageServer_s0105_93e0()->MessageSend(0xf46092db, 0, 0);
     }
 
@@ -4667,7 +4678,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
             pRaid->SetBomberCount(((cSPRaidEvent*)pRaid)->GenerateBomberCount());
             pRaid->SetRallyPoint(position);
             pRaid->mbPlayerOwned = false;
-            pRaid->Accept();
+            ((SP::cSPMission*)pRaid)->Accept();
             cPlayer_s0105_93e0* pPlayer = SpaceGameGet_s0105_93e0()->GetPlayer();
             pPlayer->ShowHint(position, 0x638207a);
         }
@@ -4975,7 +4986,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
         if (pEditor->GetCurrentTerrainSphere()) {
             cTerrainEditor* pEditor2 = (cTerrainEditor*)NounManager_s0105_a110();
             pEditor2 = pEditor2->GetCurrentTerrainSphere();
-            pEditor2->FUN_00c77bf0(0x56d1874);
+            ((SP::cPlayer_s00c7_7380*)pEditor2)->HasFlagOrInsert(0x56d1874);
         }
     }
     return true;
@@ -5036,7 +5047,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
         void* pArtifact = FUN_01030e40(pSpatial);
         if (pArtifact) {
             ToolHitMessage msg;
-            msg.Construct(0);
+            ((SlotMessage*)&msg)->Construct(0);
             msg.mData[0].mpData = pArtifact;
             cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
             pServer->MessageSend(0xf46092d3, &msg, 0);
@@ -5046,7 +5057,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
             void* pOther = FUN_00bd8460(pSpatial);
             if (pOther) {
                 ToolHitMessage msg;
-                msg.Construct(0);
+                ((SlotMessage*)&msg)->Construct(0);
                 msg.mData[0].mpData = pOther;
                 cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
                 pServer->MessageSend(0xf46093da, &msg, 0);
@@ -5094,7 +5105,7 @@ bool __stdcall FUN_0105b180(Strategy* self, void* a2, int a3, void* a4)
         float cap = c->f38;
         if (c->Slot58() > cap) {
             float r = c->Slot58() * self->GetRate() * 0.01f;
-            c->PartialRepair(r);
+            ((SP::cCombatant*)c)->PartialRepair(r);
             FVec8* v = (FVec8*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet_s0105_aa50())->f5180(0xc);
             ((SP::cTelemetryItem*)v)->SetDataSize(8);
             v->mData[7] = r;

@@ -48,6 +48,9 @@ extern "C" char g_146c56c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+    void funcA4h();  // 0x00c898f0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -254,7 +257,6 @@ struct cInteractableObject_s00c4_04c0 {
     u8    pad_30[4];
     cSpatialObject_s00c4_04c0 mSpatial;                                  // +0x34
 
-    bool LoadModelChecked(void* model);                       // 0x00c3f890
     bool InitFromDefinition(void* p, i32 a, u32 b);           // 0x00c3fc80 (ret 0xc)
     void FUN_00c3f9a0(void* arg);                             // 0x00c3f9a0
     void Destroy();                                           // 0x00c3fa70
@@ -333,7 +335,6 @@ struct cInteractiveOrnament_s00c4_04c0 : cInteractableObject_s00c4_04c0 {
     void  Update_00c408f0(i32 dt);
     u32   InitFromDefinition_00c40ab0(void* def, i32 a, u32 b);
     void* Cast_00c40cd0(i32 typeID);
-    void  AttachEffect(void* effect);                         // 0x00c3ff10
 };
 // ---- items of slice s00c404c0 end
 
@@ -718,7 +719,6 @@ struct ModelList {
 struct SpatialBody {
     uint8_t      pad000[0xd4];           // +0x000..+0xd3
     ModelList    mModels;                // +0xd4
-    void         Release() const;        // 0x00c898f0 (thiscall, tail-called)
 };
 struct TotemPole {
     uint32_t     pad00[0xd];             // +0x00..+0x33 (cGameData base)
@@ -902,7 +902,7 @@ void cInteractiveOrnament_s00c4_04c0::Dtor_00c40720()
 // @ 0x00c407d0
 bool cInteractiveOrnament_s00c4_04c0::LoadModel_00c407d0(void* model)
 {
-    if (LoadModelChecked(model)) {
+    if (((cInteractableObject*)this)->LoadModelChecked(model)) {
         u32* pFlags = (u32*)((u8*)mpSub_9c + 4);
         *pFlags &= 0xfffffffd;
         return true;
@@ -915,7 +915,7 @@ void cInteractiveOrnament_s00c4_04c0::Attach_00c40800(void* effect)
 {
     FUN_00f21760(this, effect);
     mFlags_238 |= 1;
-    AttachEffect(effect);
+    ((cInteractiveOrnament*)this)->AttachEffect(effect);
 }
 
 // @ 0x00c40830
@@ -1343,7 +1343,7 @@ void __fastcall TP_ResetModels(SpatialBody* pSelf)
         pList->DestroyValues(pW, pList->mEnd);
         pList->mEnd = (MWModel**)((char*)pList->mEnd + ((char*)pB - (char*)pE));
     }
-    pSelf->Release();
+    ((cSO*)pSelf)->funcA4h();
 }
 
 // @ 0x00c8e000

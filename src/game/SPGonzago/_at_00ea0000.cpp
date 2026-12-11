@@ -38,6 +38,7 @@ struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
 }; }
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
+    void Set4(float*);  // 0x00c886d0
 };
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct cSPVector3;
@@ -373,7 +374,6 @@ struct cPlaceableSound {
 
     void ctorGameData();
     void f00c8a020(int a, float v);     // cSpatialObject helper on this
-    void f00eab860(int v);              // 0x00eab860
 
     cPlaceableSound* Construct();
     void CommitAllProperties();
@@ -538,7 +538,6 @@ struct cPlayerCityMusic {
     float*       mp1e0;                          // +0x1e0  note-duration array
 
     cCreatureBase* GetCreature();                // 0x006c0200
-    void        CommitAllProperties();           // 0x00eab900
 
     void        FUN_00eac530();                  // 0x00eac530
     void        SetPosition(float*);             // 0x00eacd50
@@ -591,7 +590,6 @@ struct CityMusicVoice {
     virtual cSPVector3_s00ea_c530*  V5c(cSPVector3_s00ea_c530* out);       // +0x5c
 
     // --- data -------------------------------------------------------------
-    void        func58h(uint32_t id);                // 0x00c886d0
     void        FUN_00eaca50(uint32_t id);           // 0x00eaca50
     char        pad04[0xe0 - 0x04];
     void*       mpE0;                                // +0xe0  pending event object
@@ -907,7 +905,7 @@ void cPlaceableSound::Update()
         }
     }
 
-    f00eab860((isScenario || isTutorial) ? 1 : 0);
+    ((SP::Audio::cNPCCityMusic*)this)->SetGonzagoEnabled((isScenario || isTutorial) ? 1 : 0);
     if (m114 != 0 && wasSelected == 0) {
         PostSoundMessage((uint32_t)m114, 0);
         m114 = 0;
@@ -1036,7 +1034,7 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
 // @ 0x00eaca50
 void CityMusicVoice::FUN_00eaca50(uint32_t id)
 {
-    func58h(id);                                     // 0x00c886d0
+    ((VecThing*)this)->Set4((float*)id);                                     // 0x00c886d0
 
     if (mF7 == 0)
         return;
@@ -1114,6 +1112,6 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         if (m118 == c)
             return;
         m118 = (float)c;
-        owner->CommitAllProperties();                // 0x00eab900
+        ((cPlaceableSound*)owner)->CommitAllProperties();                // 0x00eab900
     }
 }

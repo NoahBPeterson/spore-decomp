@@ -19,6 +19,18 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cExprFunction.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
+    void push_back(char);  // 0x005306c0
+};
+struct PackStr {  // defined in SPEngine/SPID.cpp
+    void Insert(char*, char const*, char const*);  // 0x0068c9e0
+};
+struct EStr {  // defined in SPEditors/SPPlayModeUI.cpp
+    unsigned int find_last_of(char const*, unsigned int) const;  // 0x0091bec0
+};
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { unsigned int ReadLine(::EA::IO::IStream*, char*, unsigned int); } }  // 0x0093a8b0
 
@@ -270,16 +282,13 @@ struct cString8 : public basic_string<char, allocator> {
     void RangeInitialize(unsigned n);                                // 0x00475ab0
     cString8& append(const char* first, const char* last);           // 0x00455d60
     cString8& assign(const char* first, const char* last);           // 0x00454cb0
-    void push_back(char c);                                          // 0x005306c0
     int  compare(unsigned pos, unsigned n, const char* s) const;     // 0x008417c0
     int  compare(const char* s) const;                               // 0x005f79e0
     int  find(const char* p, unsigned pos) const;                    // 0x00841d00
     unsigned find(char c, unsigned pos) const;                       // 0x00607580
-    int  find_last_of(const char* p, unsigned pos) const;            // 0x0091bec0
     void erase(unsigned position, unsigned n);                       // 0x0061e200
     void clearContents();                                            // 0x00478930
     void resize(unsigned n);                                         // 0x00478930
-    void InsertRange(char* pDst, const char* first, const char* last);
     cString8& insert(unsigned pos, const cString8& s);               // 0x00842760
     unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
 
@@ -693,7 +702,6 @@ struct cFlatString8 {
 
     cFlatString8() { mpBegin = gEmptyStr; mpEnd = gEmptyStr; mpCapacity = gEmptyStr + 1; }
     ~cFlatString8() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
-    cFlatString8& assign(const char* first, const char* last);                       // 0x00454cb0
 };
 
 struct PairSS {
@@ -1712,7 +1720,7 @@ StringStringPair::~StringStringPair()
 // @ 0x00842760
 cString8& eastl::cString8::insert(unsigned pos, const cString8& s)
 {
-    InsertRange(mpBegin + pos, s.mpBegin, s.mpEnd);
+    ((PackStr*)this)->Insert(mpBegin + pos, s.mpBegin, s.mpEnd);
     return *this;
 }
 
@@ -1720,7 +1728,7 @@ cString8& eastl::cString8::insert(unsigned pos, const cString8& s)
 void FindParentDir(const char* pPath, cString8* pOut)
 {
     pOut->assign(pPath, pPath + strlen(pPath));
-    int pos = pOut->find_last_of("/\\", 0xffffffffu);
+    int pos = ((EStr*)pOut)->find_last_of("/\\", 0xffffffffu);
     if (pos != -1)
         pOut->erase(static_cast<unsigned>(pos + 1), 0xffffffffu);
     else
@@ -2403,11 +2411,11 @@ void SubstituteParameters(cArguments* params, cArguments* values, cString8* text
             unsigned nameLen = start - amp;
             do {
                 if (text->compare(amp, nameLen, (*params)[i]) == 0) {
-                    if (!brace) result.push_back('(');
+                    if (!brace) ((string_s0053_00d0*)&result)->push_back('(');
                     const char* v = (*values)[i];
                     const char* e = v + CharStrlen(v);
                     result.append(v, e);
-                    if (!brace) result.push_back(')');
+                    if (!brace) ((string_s0053_00d0*)&result)->push_back(')');
                     break;
                 }
                 ++i;
@@ -2688,8 +2696,8 @@ void cParser::StartMetaBlock(cIMetaCommand* c, const char* endTok)
 namespace EA { namespace ArgScript {
 __declspec(noinline) PairSS::PairSS(const cString8& k, const cString8& v)
 {
-    mKey.assign(k.mpBegin, k.mpEnd);
-    mValue.assign(v.mpBegin, v.mpEnd);
+    ((BasicString*)&mKey)->assign(k.mpBegin, k.mpEnd);
+    ((BasicString*)&mValue)->assign(v.mpBegin, v.mpEnd);
 }
 
 // @ 0x00845370
@@ -2880,7 +2888,7 @@ void cParser::SetVariableNoSubstitution(const char* name, const char* value)
     cString8 key(mScope, 0);
     key.append(name, name + strlen(name));
     EA::ArgScript::cFlatString8& slot = mVariables[key];
-    slot.assign(value, value + strlen(value));
+    ((BasicString*)&slot)->assign(value, value + strlen(value));
 }
 
 // @ 0x00846280

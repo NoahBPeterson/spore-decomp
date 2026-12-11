@@ -32,6 +32,16 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+    bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
+struct GrowthState {  // defined in SPGonzago/_at_00fe0000.cpp
+    bool ShouldGrow();  // 0x00fe8990
+};
 void operator delete[](void*);  // 0x00f47380
 struct IPropertyMap;
 bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
@@ -74,7 +84,6 @@ struct Property {
     uint32_t mPad0c;
     uint16_t mFlags;     // +0x10
     uint16_t mType;      // +0x12
-    int* GetInt();       // 0x0041e990
 };
 struct cPropertyList {
     virtual void v00();
@@ -90,7 +99,6 @@ struct cPropertyList {
     uint32_t mPad04[11];       // +0x04..0x30
     int mModificationCount;    // +0x30
     int mDescriptionCount;     // +0x34
-    int GetModificationCount(); // 0x006237a0
 };
 struct IPropertyManager {
     virtual void m00();
@@ -126,7 +134,6 @@ namespace ArgScript {
 struct cArgumentSpec_s00fe_a240 {
     uint8_t mData[0xc8];
     cArgumentSpec_s00fe_a240(bool flag);                              // 0x0083a9f0
-    void Parse(void* args, void* parser);                  // 0x0083b9d0
 };
 }
 }
@@ -179,7 +186,6 @@ public:
     cEmpireGrowthSim();
     void OnTick(uint32_t dtLo, uint32_t dtHi);
     void TakeTurn(uint32_t empireID);                 // 0x00fe9580
-    bool IsPlayerProtected();                         // 0x00fe8990
     uint8_t FillOutBehaviorRules(uint32_t mode, StringVector* list);
 
     Vec mStarColorWeights;            // +0x10
@@ -299,16 +305,12 @@ struct StarMgr {
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
-    bool  __thiscall Rel1(int a, int b);         // 0xd01f20
     bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
-    float __thiscall Rel3(int a, int b, int c);  // 0xd00a10
 };
 RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
-    bool __thiscall Check();                     // 0xc77410
 };
 struct NounMgr {
-    int __thiscall GetPlayerEmpireOrMinus1();    // 0xb1f9d0
     TerrainSphere* __thiscall GetCurrentTerrainSphere();   // 0xf67d90
 };
 struct SimUniverse {
@@ -550,7 +552,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         StarRecord* r = recs.b[i];
         if (r->GetAvatar() == emp) {
             acc[0] += 0.5f;
-        } else if (RelationshipManager()->Rel1(emp, r->GetAvatar())) {
+        } else if (((RelBook*)RelationshipManager())->A1f20(emp, r->GetAvatar())) {
             acc[1] += 0.5f;
         } else if (RelationshipManager()->Rel2(emp, r->GetAvatar())) {
             acc[3] += 0.5f;
@@ -565,7 +567,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
     int owner = item->GetAvatar();
-    int player = ((NounMgr*)SP::NounManager())->GetPlayerEmpireOrMinus1();
+    int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
         f[4] = 0.0f;
@@ -573,8 +575,8 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         f[7] = 0.0f;
     } else {
         f[4] = RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
-        f[5] = RelationshipManager()->Rel1(emp, owner) ? 1.0f : 0.0f;
-        f[7] = RelationshipManager()->Rel3(emp, owner, 0);
+        f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
+        f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
     }
     f[6] = isPlayer ? 1.0f : 0.0f;
     f[8] = p4;
@@ -595,7 +597,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) go = false;
+                if (!((cPlayer*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;
@@ -710,14 +712,14 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 {
     if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
-    if (IsPlayerProtected() && mForcedTurnCount == 0)
+    if (((GrowthState*)this)->ShouldGrow() && mForcedTurnCount == 0)
         return;
 
     cPropertyList* pl = mpPropList;
-    int mod = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+    int mod = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
     int stamp = pl->mDescriptionCount + mod;
     if (stamp != mPropListModCount) {
-        int mod2 = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+        int mod2 = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
         mPropListModCount = pl->mDescriptionCount + mod2;
         TryGetUIntProperty((IPropertyMap*)pl, 0x429d68c, (unsigned int*)&mMinTimeMin);
         TryGetUIntProperty((IPropertyMap*)mpPropList, 0x429d69c, (unsigned int*)&mMaxTimeMin);
@@ -743,7 +745,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
     int ctx = GetUniverseContext();
     uint32_t savedLo = 0;
     uint32_t savedHi = 0;
-    if (!IsPlayerProtected()) {
+    if (!((GrowthState*)this)->ShouldGrow()) {
         if ((mLastContext == 2) == (ctx == 2)) {
             mElapsedTimeSinceLastTick += ((uint64_t)dtHi << 32) | dtLo;
         } else {
@@ -894,7 +896,7 @@ void BehaviorRule::Execute(void* args)
     mPlayer = 0.0f;
     mRelationship = 0.0f;
     mColorName = &sEmptyString;
-    mArgSpec.Parse(args, parser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)args, (EA::ArgScript::cIParser*)parser);
 }
 
 // @ 0x00feab10
@@ -965,16 +967,16 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
     pm->m2c(0x249e8357, 0x2ae0c7e, &mpPropList);
 
-    int mod = (mpPropList->mModificationCount == 0) ? 0 : mpPropList->GetModificationCount();
+    int mod = (mpPropList->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)mpPropList)->GetModificationCount();
     mPropListModCount = mpPropList->mDescriptionCount + mod;
 
     Property* prop = 0;
     if (mpPropList->GetProperty(0x429d68c, &prop) && prop->mType == 9)
-        mMinTimeMin = *prop->GetInt();
+        mMinTimeMin = *((EA::Variant*)prop)->GetInt();
     if (mpPropList->GetProperty(0x429d69c, &prop) && prop->mType == 9)
-        mMaxTimeMin = *prop->GetInt();
+        mMaxTimeMin = *((EA::Variant*)prop)->GetInt();
     if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mType == 9)
-        mInitForcedTurnCount = *prop->GetInt();
+        mInitForcedTurnCount = *((EA::Variant*)prop)->GetInt();
 
     mStarColorWeights.Reserve(3);
     mStarRelationshipModifier.Reserve(9);

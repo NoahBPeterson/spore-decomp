@@ -20,10 +20,21 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct T12;
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void RotateZ(float);  // 0x0095ed60
+};
+struct LayerWinProc {  // defined in Spui/_at_00820000.cpp
+    void SetFloat(float, unsigned int);  // 0x0082e340
+};
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IRenderable; } }
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void AddRenderable(EA::UTFWin::IRenderable*);  // 0x0095bbc0
+    void End2D();  // 0x0095bb20
 };
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
@@ -140,10 +151,8 @@ struct IWin {
     virtual void  vD8(void* child);
 };
 struct cHelper {
-    void Set(float v, int index);                          // 0x0082e340
 };
 struct cObj95 {
-    void Set(float v);                                     // 0x0095ed60
 };
 struct cRefVector {
     u32*  mBegin;
@@ -691,8 +700,6 @@ struct RefSlot {
 struct Layout : IRef1 {
     char pad4[0x14];
     Layout();                                        // 0x810000
-    bool Init(const wchar_t* name, int a, int b, int c);   // 0x812160
-    void SetVisibility(int v);                       // 0x810590
 };
 struct IconTree {
     char hdr[4];
@@ -794,8 +801,6 @@ struct MinimapWin : MinimapVt, IWin_s00e0_df70 {
     void build_edge_offsets();                                        // 0xe840
     bool Init();                                                      // 0xeab0
     bool Initialize();                                                // 0xb1fbf0 UTFWin::Window::Initialize
-    void ProjectCenter(const float* a, const float* b, float* c);        // 0xe0bcb0
-    void ComputeIconPositionFromMinimapCoords(const float* c, IWin_s00e0_df70* w, bool f);   // 0xe0bf40
     void FUN_e0d100(IWin_s00e0_df70* w, float f, const float* p, const float* q);            // 0xe0d100
 };
 struct ImgInfo { virtual void v0(); virtual void GetInfo(int* w, int* h, unsigned char** d); };
@@ -886,7 +891,6 @@ virtual void s19();
 };
 struct RenderContext {
     Target2D* Begin2D(int);             // 0x95bc10
-    void End2D();                       // 0x95bb20
 };
 struct MapSet;
 struct ITerrain {
@@ -1120,7 +1124,6 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     uint32_t OnTick();                                                        // 0x00e0d940
 
     float AngleFromPoint(float x, float y);                                   // 0x00e0a9e0
-    void ComputeIconPositionFromMinimapCoords(const void* pPos, IMinimapIcon* pIcon, int flag);  // 0xe0bf40
     bool ProjectCenter(const Vec3* pPos, Vec2* pOut, int flag);               // 0xe0bcb0
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
@@ -1381,7 +1384,6 @@ public:
     bool mbTradeRoutesDirty;            // +0x364 (byte at +0x364)
 
     void ProjectCenter(const float* pos, const float* out, float* extra);     // 0x00e0bcb0
-    void ComputeIconPositionFromMinimapCoords(const float* c, IWin_s00e1_00e0* w, bool f);   // 0x00e0bf40
     void FUN_e0d100(IWin_s00e1_00e0* w, float f, const float* p);                     // 0x00e0d100
     IWin_s00e1_00e0* SubWin() { return (IWin_s00e1_00e0*)((char*)this + 4); }
     bool AddIcon(uint32_t id, const cIconInfo* info, int parentID, bool flag);  // 0x00e10580 (cSPUIMinimapWin::AddIcon)
@@ -1461,7 +1463,6 @@ struct Vector3Vector {
     Vector3_s00e1_0e30* begin() { return mpBegin; }
     Vector3_s00e1_0e30* end() { return mpEnd; }
     Vector3_s00e1_0e30& operator[](uint32_t i) { return mpBegin[i]; }
-    Vector3_s00e1_0e30* erase(Vector3_s00e1_0e30* first, Vector3_s00e1_0e30* last);          // 0x0050f740
     void DoInsertValue(Vector3_s00e1_0e30* position, const Vector3_s00e1_0e30& value);   // 0x004b5ad0
     void push_back(const Vector3_s00e1_0e30& value)
     {
@@ -1470,7 +1471,7 @@ struct Vector3Vector {
         else
             DoInsertValue(mpEnd, value);
     }
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd); }
 };
 namespace EA {
 namespace UTFWin {
@@ -1513,7 +1514,6 @@ namespace UTFWin {
 class RenderContext_s00e1_0e30 {
 public:
     Draw2D_s00e1_0e30* Begin2D(int unk);                                   // 0x0095bc10
-    void End2D();                                               // 0x0095bb20
 };
 }
 }
@@ -1759,7 +1759,6 @@ struct cRec14_s00e1_00e0__g7 {
     u32     mField00;                   // +0x00
     cRecSub mSub;                       // +0x04
 
-    cRec14_s00e1_00e0__g7* Copy(const cRec14_s00e1_00e0__g7* src);    // 0x00e0c670 (thiscall, this = dst)
 };
 void*   __cdecl CopyRecRange(void* first, void* last, void* dst);        // 0x00e0c710
 void*   __cdecl DestroyRecRange(void* first, void* last, void* dst);     // 0x00e0c780
@@ -1832,7 +1831,6 @@ struct CVec3Store {
     void* mpBegin;
     void* mpEnd;
     void* mpCap;
-    void* erase(void* a, void* b);      // 0x0050f740
 };
 void* __cdecl FUN_00b5f950(void* self, void* p);                // 0x00b5f950
 extern u32 g_modeCityHall;              // 0x01654c04
@@ -1948,7 +1946,7 @@ bool __fastcall FUN_00e0ab30(cPaletteGrid* ecx_this, void* edx, float a, float b
 // @ 0x00e0aba0
 void __fastcall FUN_00e0aba0(cPaletteGrid* ecx_this, void* edx, void* obj)
 {
-    ((cObj95*)obj)->Set(ecx_this->m354);
+    ((Mat4*)obj)->RotateZ(ecx_this->m354);
 }
 
 // @ 0x00e0abc0
@@ -2079,15 +2077,15 @@ void __cdecl FUN_00e0af90(IWin* win)
         h = (cHelper*)parent->v0C(0x5234b49);
 
     const float& xmin = (x0 > x1) ? x1 : x0;
-    h->Set(xmin, 0);
+    ((LayerWinProc*)h)->SetFloat(xmin, 0);
     const float& ymin = (ny0 > ny1) ? ny1 : ny0;
-    h->Set(ymin, 1);
+    ((LayerWinProc*)h)->SetFloat(ymin, 1);
     const float& xmax = (x1 > x0) ? x1 : x0;
-    h->Set(xmax, 2);
+    ((LayerWinProc*)h)->SetFloat(xmax, 2);
     const float& ymax = (ny1 > ny0) ? ny1 : ny0;
-    h->Set(ymax, 3);
-    h->Set((float)fabs(1.0 / (double)(x1 - x0)), 4);
-    h->Set((float)fabs(1.0 / (double)(ny1 - ny0)), 5);
+    ((LayerWinProc*)h)->SetFloat(ymax, 3);
+    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(x1 - x0)), 4);
+    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(ny1 - ny0)), 5);
 }
 
 // @ 0x00e0b230
@@ -2601,7 +2599,7 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     v[2].x = ((p.x - A) + P); v[2].y = Q + (p.y - B);
     v[3].x = ((p.x - A) - P); v[3].y = (p.y - B) - Q;
     tgt->DrawQuads(v, 1, img);
-    ctx->End2D();
+    ((RenderCtx*)ctx)->End2D();
     return true;
 }
 
@@ -2649,7 +2647,7 @@ uint32_t cMinimapOverlay::OnTick()
                     ProjectCenter(&p->mPos, &uv, 0);
                     IMinimapIcon* pFound = mWindow.sf0(key, 1);
                     if (pFound)
-                        ComputeIconPositionFromMinimapCoords(&uv, pFound, 0);
+                        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&uv, pFound, 0);
                 }
             }
         }
@@ -2666,10 +2664,10 @@ uint32_t cMinimapOverlay::OnTick()
                 Vec2 uv;
                 ProjectCenter(&p->mPos, &uv, 0);
                 if (pIcon)
-                    ComputeIconPositionFromMinimapCoords(&uv, pIcon, 0);
+                    ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&uv, pIcon, 0);
                 IMinimapIcon* pFound = mWindow.sf0(key, 1);
                 if (pFound)
-                    ComputeIconPositionFromMinimapCoords(&uv, pFound, 0);
+                    ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&uv, pFound, 0);
             }
         }
     }
@@ -2786,8 +2784,8 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
         n.z = z * inv;
         *(Vector3*)it->vec = n;
         float f = 0.0f;
-        ProjectCenter(it->vec, &n.x, flag ? &f : 0);
-        ComputeIconPositionFromMinimapCoords(&n.x, win, flag);
+        ((cSPUIMinimapWin*)this)->ProjectCenter(it->vec, &n.x, flag ? &f : 0);
+        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&n.x, win, flag);
         if (flag)
             FUN_e0d100(win, f, &n.x, &n.x);
         sub->f36();
@@ -3158,8 +3156,8 @@ bool MinimapWin::Init()
             if (old) old->Release();
         }
     }
-    if (mLayout->Init(g_147fb74, 0x40464100, 1, 0x5b598fa))
-        mLayout->SetVisibility(0);
+    if (((cSPUILayout*)mLayout)->Init(g_147fb74, 0x40464100, 1, 0x5b598fa))
+        ((cSPUILayout*)mLayout)->SetVisibility(0);
     {
         IRef0* nw = GetImageFromLayout(mLayout, 0x5e51b82);
         IRef0* old = mIconImage;
@@ -3309,7 +3307,7 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
         if (pos <= value && value < mpEnd)
             value = value + 1;
         if (mpEnd != 0)
-            mpEnd->Copy(mpEnd - 1);
+            ((cRec14Copy*)mpEnd)->Copy((cRec14 const*)(mpEnd - 1));
         MoveBack(pos, mpEnd - 1, mpEnd);
         pos->mField00 = value->mField00;
         pos->mSub.Assign(&value->mSub);
@@ -3328,7 +3326,7 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
         cRec14_s00e1_00e0__g7* mid = (cRec14_s00e1_00e0__g7*)CopyRecRange(oldBegin, pos, newBuf);
         DestroyRecRange(oldBegin, pos, newBuf);
         if (mid != 0)
-            mid->Copy(value);
+            ((cRec14Copy*)mid)->Copy((cRec14 const*)value);
         cRec14_s00e1_00e0__g7* after = (cRec14_s00e1_00e0__g7*)CopyRecRange(pos, mpEnd, mid + 1);
         DestroyRecRange(pos, mpEnd, mid + 1);
         if (mpBegin != 0)
@@ -3528,7 +3526,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
     local.mZ = n.z;
     float f = 0.0f;
     ProjectCenter(&local.mX, &n.x, flag ? &f : 0);
-    ComputeIconPositionFromMinimapCoords(&n.x, win, false);
+    ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&n.x, win, false);
     if (!parent) {
         mIconInfos.At(id) = local;
         IWin_s00e1_00e0* self = SubWin();
@@ -3568,7 +3566,7 @@ cRec14_s00e1_00e0__g7* VecRec14::insert(cRec14_s00e1_00e0__g7* pos, const cRec14
     if (pos == end && end != mpCap) {
         mpEnd = end + 1;
         if (end != 0)
-            end->Copy(value);
+            ((cRec14Copy*)end)->Copy((cRec14 const*)value);
     } else {
         DoInsertValue(pos, value);
     }
@@ -3600,7 +3598,7 @@ void CMinimapWin::Shutdown()
 
     if (mpRef988 != 0) { IRefcount* p = mpRef988; mpRef988 = 0; p->Release(); }
 
-    ((CVec3Store*)&mVecBegin)->erase(mVecEnd, mVecBegin);
+    ((Vec12*)&mVecBegin)->erase((T12*)((T12*)mVecEnd), (T12*)((T12*)mVecBegin));
 
     {
         void* begin = g_feedbackBegin;
@@ -3784,7 +3782,7 @@ bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30*
                         Math::Rectangle_s00e1_0e30(0.0f, 0.0f, 1.0f, 1.0f));
     }
     draw_trade_routes(*draw);
-    ctx->End2D();
+    ((RenderCtx*)ctx)->End2D();
     cHashable* border = mpBorderRenderable;
     if (border) {
         cDataValue& value = gDataMap.FindOrInsert(border->GetID());

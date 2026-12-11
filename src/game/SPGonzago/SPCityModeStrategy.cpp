@@ -24,6 +24,22 @@ extern "C" void FUN_00d3d420();
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
 #include "SP/GameMode.h"
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+    int DecPauseGate(unsigned int);  // 0x00b32250
+    int IncPauseGate(unsigned int);  // 0x00b32220
+}; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct CE_s00d0_fcc0 {  // defined in SPGonzago/SPCommunityEditor.cpp
+    void Deactivate(int, bool);  // 0x00d100b0
+};
+struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
+    void Activate(char, void const*, char);  // 0x00e3e350
+};
 void operator delete[](void*);  // 0x00f47380
 struct IRefLite;
 struct cNoun;
@@ -56,6 +72,7 @@ struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainC
 };
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
     void FUN_00b25ee0();  // 0x00b25ee0
+    void FUN_00b25fe0();  // 0x00b25fe0
 };
 struct cColorSet {  // defined in SPGonzago/_at_00b60000.cpp
     void LoadNames(wstr*);  // 0x00b6f380
@@ -328,7 +345,6 @@ struct Strat {
     void  __thiscall DoNext(int id, char rerun);       // 0x00cfa990
     void  __thiscall SignalCivEvent(int, float, float, int); // 0x00cfaab0 (ret 0x14)
     void  __thiscall PreGameModeTransition(int oldMode, int newMode); // 0x00cfa610 (ret 8)
-    void* __thiscall GetLaunchMarker(int);             // 0x00cf7d40
 
     // Retail object layout (the dev PDB's cCivModeStrategy is the smaller
     // single-player variant, so names are by role).
@@ -376,14 +392,9 @@ struct City {
 };
 struct Noun {
     Civ*  __thiscall GetPlayerCivilization();        // 0x00b25fb0
-    void  __thiscall RemoveNounsOfType(int);         // 0x00b22650
     void* __thiscall GetCurrentTerrainSphere();      // 0x00f67d90
-    void  __thiscall PostShutdown();                 // 0x00b25fe0
-    void  __thiscall ProcessPending();               // 0x00b22960
 };
 struct GTM {
-    void  __thiscall IncPauseGate(int);              // 0x00b32220
-    void  __thiscall DecPauseGate(int);              // 0x00b32250
 };
 struct Cfg {
 virtual void v00();
@@ -494,11 +505,9 @@ struct ModeSub {
 virtual void m00();
 virtual void m01();
 virtual void m02();
-    void __thiscall Fn0ed0();                          // 0x00cf0ed0
 };
 struct CommunityEditor {
     char __thiscall IsActive();                        // 0x00d09660
-    void __thiscall Deactivate(int, int);              // 0x00d100b0
 };
 struct C20 {
     void __thiscall Clear();                           // 0x007b1950
@@ -510,8 +519,6 @@ struct PM {
     void __thiscall SetPlanet(void*, int, int);        // 0x00b8d8a0
 };
 struct HintTarget {
-    void __thiscall Reset(int);                        // 0x00ce8ee0
-    void __thiscall Prep();                            // 0x00ce97e0
 };
 struct Preload {
     void __thiscall Free();                            // 0x007cfc60
@@ -523,7 +530,6 @@ struct VehicleTree {
     void __thiscall Fn7540();                          // 0x00dc7540
 };
 struct Sub4 {
-    void __thiscall Fn86d0();                          // 0x00cf86d0
 };
 struct InputState {
     void __thiscall OnMouseWheel(int, float, float, int); // 0x00697b40
@@ -583,6 +589,7 @@ struct tVecData {
 struct cGameNounManager {
     tVecData* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
     void*     CreateNoun(void* id);                                            // 0x00b20c60
+    void RemoveNounsOfType(int);  // 0x00b22650
 };
 struct cCivModeStrategy_s00cf_ab90 {
     void* GetNumberedCity(int index);    // 0x00cfb610
@@ -715,7 +722,6 @@ virtual void v48();
     bool HasTool(int tool);                // 0x00bef970
 };
 struct cGameNounManager_s00cf_d3a0 {
-    void* GetCurrentTerrainSphere();       // 0x00f67d90
     cCity_s00cf_d3a0* GetPlayerCity();                // 0x00b25c30
     cCivilization_s00cf_d3a0* GetPlayerCivilization();   // 0x00b25fb0
 };
@@ -794,13 +800,12 @@ virtual void v1c();
 };
 cGameInputManager* GameInputManager_s00cf_d3a0();     // 0x00b3d250
 struct cGameTimeManager {
-    void IncPauseGate(uint32_t reason);    // 0x00b32220
 };
 cGameTimeManager* GameTimeManager_s00cf_d3a0();       // 0x00b3d380
 __forceinline void PauseForHint()
 {
     cGameTimeManager* timeManager = GameTimeManager_s00cf_d3a0();
-    timeManager->IncPauseGate(0x4bf38a7);
+    ((SP::cGameTimeManager*)timeManager)->IncPauseGate(0x4bf38a7);
 }
 struct cPreloadParams {
     uint32_t mTypeID;
@@ -885,7 +890,6 @@ cConfigManager_s00cf_d3a0* ConfigManager();           // 0x0067dd30
 struct cMissionHooks { void FUN_b27170(); };   // 0x00b27170
 cMissionHooks* MissionHooks();             // 0x00b3d340
 struct cTutorialSystem {
-    void StartModeTutorial(int a, uint32_t mode, int b);  // 0x00e3e350
 };
 cTutorialSystem* TutorialSystem();         // 0x00b3d410
 struct cCivUIResult {
@@ -991,6 +995,7 @@ struct cMessage {
 struct cCityInputStrategy {
     uint32_t pad0;
     uint8_t mHandler[4];                   // +0x04 (input handler subobject)
+    void FUN_00cf0ed0();  // 0x00cf0ed0
 };
 struct cCivModeStrategyRaw {
     uint8_t pad0[0xe8];
@@ -1027,14 +1032,10 @@ class cCivModeStrategy_s00cf_d3a0 : public cGonzagoSubsystem_s00cf_d3a0, public 
 
     virtual bool HandleMessage(uint32_t messageID, void* message);  // 0x00cfd3a0 (SP::cCivModeStrategy::HandleMessage)
 
-    void NotifyDataDestroyed(void* p);     // 0x00cf8860
     void FUN_cfd220(void* p);              // 0x00cfd220
     void FinishMaxLoad();                  // 0x00cfb660
-    void SendVehicleToCommodity();         // 0x00cf9ba0
     bool StartTechLevelUpgradeHintIfAppropriate();   // 0x00cfa0c0
     bool FUN_cf78d0();                     // 0x00cf78d0
-    bool CanBuildSeaVehicles();            // 0x00cf75d0
-    void FUN_cf8e00();                     // 0x00cf8e00
     void FUN_cf7520();                     // 0x00cf7520
     void FUN_cfa120();                     // 0x00cfa120
     void ShowIntro();                      // 0x00cf7ad0
@@ -1097,7 +1098,6 @@ virtual void m07();
     virtual void Reg(void*, unsigned);         // slot 8 (0x20)
 };
 struct RandomLCG {
-    unsigned __thiscall RandomUint32Uniform(unsigned range);   // 0x00a68fb0
     float    __thiscall RandomDouble();                        // 0x009360d0
 };
 Strat_s00cf_7dc0*       DAT_0169d2b8;                   // 0x0169d2b8
@@ -1977,7 +1977,7 @@ void __stdcall FUN_00cf8920(float* p)
                 float dy = pos[1] - p[1];
                 float dz = pos[2] - p[2];
                 float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                score += (int)dist + (int)g_cRandomGlobal.RandomUint32Uniform(100);
+                score += (int)dist + (int)((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(100);
                 if (score > bestScore) {
                     bestIndex = i;
                     bestScore = score;
@@ -2081,7 +2081,7 @@ void Strat::CheckEvents()
             this->mbFirstCivEvent_0x148 = 1;
             this->MarkCivEventAsOccurred(0x64e6666);
             GTM* gtm = (GTM*)SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
+            ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x64beb65);
         }
         ((cUIHints*)SP_0067cac0())->TriggerHint(FUN_00cf6e30());
         return;
@@ -2090,7 +2090,7 @@ void Strat::CheckEvents()
         if (!this->HasCivTutorialOccurred(0x64e6671)) {
             this->MarkCivEventAsOccurred(0x64e6671);
             GTM* gtm = (GTM*)SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
+            ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x64beb65);
         }
         ((cUIHints*)SP_0067cac0())->TriggerHint(0x5f011813);
         return;
@@ -2099,7 +2099,7 @@ void Strat::CheckEvents()
         if (!this->HasCivTutorialOccurred(0x64e6674)) {
             this->MarkCivEventAsOccurred(0x64e6674);
             GTM* gtm = (GTM*)SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
+            ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x64beb65);
         }
         ((cUIHints*)SP_0067cac0())->TriggerHint(0xdb5f195a);
         return;
@@ -2108,7 +2108,7 @@ void Strat::CheckEvents()
         if (!this->HasCivTutorialOccurred(0x64e6678)) {
             this->MarkCivEventAsOccurred(0x64e6678);
             GTM* gtm = (GTM*)SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
+            ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x64beb65);
         }
         ((cUIHints*)SP_0067cac0())->TriggerHint(0x90382acc);
         return;
@@ -2116,7 +2116,7 @@ void Strat::CheckEvents()
     if (!this->HasCivTutorialOccurred(0x65cbcb4)) {
         this->MarkCivEventAsOccurred(0x65cbcb4);
         this->mbFirstCivEvent_0x148 = 0;
-        void* marker = this->GetLaunchMarker(0);
+        void* marker = ((cCivModeStrategy*)this)->FindBuildableVehicle(0);
         if (marker == 0)
             return;
         {
@@ -2131,7 +2131,7 @@ void Strat::CheckEvents()
         if (!this->HasCivTutorialOccurred(0x6302c60)) {
             this->MarkCivEventAsOccurred(0x6302c60);
             GTM* gtm = (GTM*)SP_GameTimeManager();
-            gtm->IncPauseGate(0x4bf38a7);
+            ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x4bf38a7);
             V3 v = { *(float*)&DAT_01581b78, *(float*)&DAT_01581b7c, *(float*)&DAT_01581b80 };
             ((UIHints*)SP_0067caf0(v.x, v.y, v.z, &PTR_01581bd4, 0,
                                    -1.0f, -1.0f, 0.0f, 0, 0))->Apply();
@@ -2147,7 +2147,7 @@ void Strat::CheckEvents()
         if (!this->HasCivTutorialOccurred(0x65509c9)) {
             this->MarkCivEventAsOccurred(0x65509c9);
             GTM* gtm = (GTM*)SP_GameTimeManager();
-            gtm->IncPauseGate(0x4bf38a7);
+            ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x4bf38a7);
             V3 v = { *(float*)&DAT_01581b54, *(float*)&DAT_01581b58, *(float*)&DAT_01581b5c };
             ((UIHints*)SP_0067caf0(v.x, v.y, v.z, &PTR_01581bd0, 0,
                                    -1.0f, -1.0f, 0.0f, 0, 0))->Apply();
@@ -2268,7 +2268,7 @@ bool __fastcall FUN_00cfa120(void* self)
 void __cdecl FUN_00cfa360()
 {
     GTM* gtm = (GTM*)SP_GameTimeManager();
-    gtm->DecPauseGate(0x4bf38a7);
+    ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x4bf38a7);
     Cfg* cfg = (Cfg*)SP_ConfigManager();
     if (cfg->GetFlag(0x4ea96cb) != 0) {
         ((Strat*)gCivModeStrategy)->CheckEvents();
@@ -2281,7 +2281,7 @@ void __cdecl FUN_00cfa360()
 void __cdecl FUN_00cfa3b0()
 {
     GTM* gtm = (GTM*)SP_GameTimeManager();
-    gtm->DecPauseGate(0x4bf38a7);
+    ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x4bf38a7);
     Civ* civ = ((Noun*)SP_NounManager())->GetPlayerCivilization();
     City* city = (City*)civ->mpCity_0x44c;
     int spec = city->GetSpecialty();
@@ -2339,7 +2339,7 @@ void __cdecl FUN_00cfa410()
         void* x = SP_00b3d3b0();
         ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, &DAT_01654c04);
         FUN_00ba1c60(&DAT_01654c04);
-        ((Noun*)SP_NounManager())->ProcessPending();
+        ((SP::cGameNounManager*)SP_NounManager())->OnIdle();
         DAT_0169d2bc = 0;
         {
             Msg5 msg;
@@ -2393,14 +2393,14 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     FUN_00cfeac0();
     ((BehaviorMgr*)FUN_00b3d260())->Clear();
     ((VehicleTree*)FUN_00c9efc0())->Fn7540();
-    ((Sub4*)((char*)this - 4))->Fn86d0();
+    ((cSimModeOwner*)((char*)this - 4))->FUN_00cf86d0();
     }
 
     if ((void*)newMode == (void*)0x01654c05) {
         void* cur = SP_GetGameTerrainCursor();
         ((TFnVI)VTFN(cur, 0x58 / 4))(cur, 0);
-        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
-        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
+        ((cGameNounManager*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
+        ((cGameNounManager*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
         void* empire = SP_01021300();
         Civ* civ = ((Noun*)SP_NounManager())->GetPlayerCivilization();
         *(int*)((char*)empire + 0x10) = civ->miField_0x40;
@@ -2417,13 +2417,13 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
             operator delete[](name.mpBegin);
     } else if ((void*)newMode == (void*)0x01654c08 || newMode == -1 ||
                (void*)newMode == (void*)0x02ccd1d2) {
-        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
-        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
-        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c43e8);
+        ((cGameNounManager*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
+        ((cGameNounManager*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
+        ((cGameNounManager*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c43e8);
         void* nm = SP_NounManager();
         ((cGameNounManager_s00b2_5c30*)nm)->FUN_00b25ee0();
         HotSpotsShutdown();
-        ((Noun*)SP_NounManager())->PostShutdown();
+        ((cGameNounManager_s00b2_5c30*)SP_NounManager())->FUN_00b25fe0();
     }
 
     void* editor = this->mpEditor_0xe4;
@@ -2432,19 +2432,19 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
             CommunityEditor* ce = *(CommunityEditor**)((char*)editor + 0x80);
             if (ce != 0 && ce->IsActive() != 0) {
                 this->mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->FUN_00d09670();
-                ce->Deactivate(1, 1);
+                ((CE_s00d0_fcc0*)ce)->Deactivate(1, 1);
             }
-            ((ModeSub*)editor)->Fn0ed0();
+            ((cCityInputStrategy*)editor)->FUN_00cf0ed0();
         } else {
             ((TFnV)VTFN(editor, 8 / 4))(editor);
         }
     }
 
-    ((HintTarget*)this->mpHintTarget_0xe8)->Reset(0);
+    ((Simulator::cCityDisplayStrategy*)this->mpHintTarget_0xe8)->SetVisibility(0);
     if ((void*)newMode != (void*)0x00dbdba1) {
         void* hint = this->mpHintTarget_0xe8;
         if (hint) {
-            ((HintTarget*)hint)->Prep();
+            ((Simulator::cCityDisplayStrategy*)hint)->ShutdownAll();
             if (this->mpHintTarget_0xe8) {
                 void* h = this->mpHintTarget_0xe8;
                 ((TFnVI)VTFN(h, 0))(h, 1);
@@ -2492,31 +2492,31 @@ void Strat::DoNext(int id, char rerun)
     case 0x64e666f: {
         ((cUIHints*)SP_0067cac0())->UnTriggerHint(FUN_00cf6e30(), 1);
         GTM* gtm = (GTM*)SP_GameTimeManager();
-        gtm->DecPauseGate(0x64beb65);
+        ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e6673: {
         ((cUIHints*)SP_0067cac0())->UnTriggerHint(0x5f011813, 1);
         GTM* gtm = (GTM*)SP_GameTimeManager();
-        gtm->DecPauseGate(0x64beb65);
+        ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e6676: {
         ((cUIHints*)SP_0067cac0())->UnTriggerHint(0xdb5f195a, 1);
         GTM* gtm = (GTM*)SP_GameTimeManager();
-        gtm->DecPauseGate(0x64beb65);
+        ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e6679: {
         ((cUIHints*)SP_0067cac0())->UnTriggerHint(0x90382acc, 1);
         GTM* gtm = (GTM*)SP_GameTimeManager();
-        gtm->DecPauseGate(0x64beb65);
+        ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e667d: {
         ((cUIHints*)SP_0067cac0())->UnTriggerHint(0x178f5417, 1);
         GTM* gtm = (GTM*)SP_GameTimeManager();
-        gtm->DecPauseGate(0x64beb65);
+        ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x64beb65);
         ((SubObj_s00cf_9ba0*)FUN_00b3d4f0_1())->Rel(0);
         break;
     }
@@ -2544,7 +2544,7 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
                         if (FUN_00d004b0() != 0) {
                             ((cUIHints*)SP_0067cac0())->UnTriggerHint(0xdb5f195a, 1);
                             GTM* gtm = (GTM*)SP_GameTimeManager();
-                            gtm->DecPauseGate(0x64beb65);
+                            ((SP::cGameTimeManager*)gtm)->DecPauseGate(0x64beb65);
                             s->MarkCivEventAsOccurred(0x64e6676);
                             s->CheckEvents();
                         }
@@ -2617,7 +2617,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
                 FUN_cfd220(p);
                 return false;
             case 4:
-                NotifyDataDestroyed(p);
+                ((Strat_s00cf_7dc0*)this)->NotifyDataDestroyed(p);
                 return false;
             }
         }
@@ -2670,8 +2670,8 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             if (result->mExitReason == 0x98e03c0d) {
                 mEditorResult = result->mbCancelled ? 0 : result;
                 if (!result->mbCancelled) {
-                    ((cTerrainSphereHelper*)NounManager_s00cf_d3a0()->GetCurrentTerrainSphere())->SetSpecies(&result->mSpeciesKey);
-                    TutorialSystem()->StartModeTutorial(1, kGameCivNoTutorial, 1);
+                    ((cTerrainSphereHelper*)((SP::cTerrainEditor*)NounManager_s00cf_d3a0())->GetCurrentTerrainSphere())->SetSpecies(&result->mSpeciesKey);
+                    ((cBigEditorObject_s00e3_dca0*)TutorialSystem())->Activate(1, (void const*)kGameCivNoTutorial, 1);
                     if (mbTutorialPending)
                         mbTutorialRequested = true;
                 }
@@ -2719,7 +2719,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             return true;
         }
         if (id == MessageManager()->GetTransitionID("CVG_SendVehicleToCommodity")) {
-            SendVehicleToCommodity();
+            ((Strat*)this)->CheckEvents();
             return false;
         }
         if (id == MessageManager()->GetTransitionID("CVG_PRE_NewCityAppears")) {
@@ -2742,8 +2742,8 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
                 target->FUN_be88d0(civ->GetFocus(), 0, 0);
             if (StartTechLevelUpgradeHintIfAppropriate() || FUN_cf78d0())
                 return true;
-            if (CanBuildSeaVehicles()) {
-                FUN_cf8e00();
+            if (((cCivModeStrategy*)this)->CanBuildSeaVehicles()) {
+                ((SP::cCivModeStrategy_s00cf_8d70*)this)->ShowOptionWindows();
                 FUN_cf7520();
                 return true;
             }

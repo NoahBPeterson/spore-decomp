@@ -27,6 +27,15 @@
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
+    void FreeNodes(void*);  // 0x004e8a30
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct NodeCursor {  // defined in SPGonzago/_at_00420000.cpp
+    NodeCursor* Advance();  // 0x00422c50
+};
 void operator delete[](void*);  // 0x00f47380
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
@@ -328,8 +337,7 @@ struct ColorAreaMap : public PaintRbTreeBase {
     eastl::allocator mAllocator;
 
     ColorAreaMap(const EmptyAlloc004b3e10& alloc = EmptyAlloc004b3e10());    // 0x004b5980
-    ~ColorAreaMap() { DoNuke(mAnchor.mpNodeParent); }
-    void DoNuke(eastl::rbtree_node_base* node);                             // 0x004e8a30
+    ~ColorAreaMap() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
     iterator begin() { return iterator(mAnchor.mpNodeLeft); }
     iterator end() { return iterator(&mAnchor); }
     iterator find(const ColorVec3& key);                                    // 0x004b5210
@@ -1300,13 +1308,11 @@ struct PaintCountIter {
     eastl::rbtree_node_base* mpNode;
     PaintCountIter(eastl::rbtree_node_base* node);                          // 0x00566c50
     PaintCountPair* Get();                                                  // 0x00564f50
-    PaintCountIter& Next();                                                 // 0x00422c50
 };
 struct PaintCountTree : public PaintRbTreeBase {
     eastl::allocator mAllocator;
     PaintCountTree(const EmptyAlloc004b3e10& alloc = EmptyAlloc004b3e10());  // 0x004b5980
-    ~PaintCountTree() { DoNuke(mAnchor.mpNodeParent); }
-    void DoNuke(eastl::rbtree_node_base* node);                             // 0x004e8a30
+    ~PaintCountTree() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
     PaintCountIter begin() { return PaintCountIter(mAnchor.mpNodeLeft); }
     PaintCountIter end() { return PaintCountIter(&mAnchor); }
     PaintCountIter* find(PaintCountIter* out, const PaintScratch& key);     // 0x00564b50
@@ -1348,7 +1354,7 @@ int SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintFromMapList(SP::tSPEditor
             bestCount = it.Get()->mCount;
             best.Set(reinterpret_cast<const SP::tSPEditorPaint*>(it.Get()));
         }
-        it.Next();
+        ((NodeCursor*)&it)->Advance();
     }
     best.CopyTo(out);
     return bestCount;
@@ -1371,7 +1377,7 @@ bool SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintForRegion(SP::tSPEditorP
             best.Set(candidate.Paint());
             bestCount = n;
         }
-        it.Next();
+        ((NodeCursor*)&it)->Advance();
     }
     if (bestCount > 0) {
         best.CopyTo(out);
@@ -1814,9 +1820,8 @@ struct UInt32Vector20 : public SpVecBase_004b4930<uint32_t> {
         if (mpEnd < mpCap)
             ::new(mpEnd++) uint32_t(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
     }
-    void DoInsertValue(uint32_t* position, const uint32_t& value);          // 0x004558a0
 };
 
 struct PropertyListVec20 : public SpVecBase_004b4930<PropertyListRef> {
@@ -2126,7 +2131,6 @@ struct ModelRefCount {
     void* vptr;
     int mnRefCount;
     int AddRef() { return ++mnRefCount; }
-    int Release();                                                        // 0x00453540
 };
 struct LoadedEditorModel {
     void* vptrNameProvider;                                               // +0x00
@@ -2169,14 +2173,14 @@ bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** ou
                     }
                     result = true;
                     if (model)
-                        model->mRefCount.Release();
+                        ((EA::RefCountTemplate<int>*)&model->mRefCount)->Release();
                     if (stream)
                         stream->Release();
                     return result;
                 }
             }
             if (model)
-                model->mRefCount.Release();
+                ((EA::RefCountTemplate<int>*)&model->mRefCount)->Release();
         }
     }
     result = false;

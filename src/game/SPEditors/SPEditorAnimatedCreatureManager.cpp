@@ -39,6 +39,9 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include "SP/cSPEditorModel.h"
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    int Release();  // 0x00a05270
+};
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Attach(int);  // 0x00a02ab0
     bool QueryA(int);  // 0x00a02b40
@@ -81,7 +84,6 @@ public:
     float mLookAtPosition[3];       // +0x164
     char pad170[0x17c - 0x170];
     int AddRef();                   // 0x00a02c30
-    int Release();                  // 0x00a05270
     bool IsSomething(int a);        // 0x00a02b20
     void FUN_00a047d0(int a);       // 0x00a047d0
 };
@@ -809,7 +811,6 @@ public:
     void SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate);          // 0x0059AC60
     void SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw); // 0x0059B0F0
     void SetTargetAngle(float angle, bool immediate);                        // 0x0059B2F0
-    void SetLookAtEnabled(int enabled);                                      // 0x0059B420
     void SetLastAnimationPlayed(uint32_t animID);                            // 0x007CD950 (folded)
 
     EA::AutoRefCount_s0059_c4c0<cAnimatingCreature_s0059_c4c0> mAnimatingCreature;   // +0x8
@@ -926,7 +927,6 @@ public:
     void Init(void* pModelWorld, bool flag);          // 0x0059c060
     bool HandleAnimatedEvent(void* e);                // 0x0059d300
     void Update(unsigned int msec);                   // 0x0059d610
-    bool IsPlayingAnimation(unsigned int id);         // 0x0059cd20
     char pad_10[0x48 - 0x10];
 };
 }
@@ -1140,7 +1140,7 @@ inline void AssignCreatureReference(Simulator::cAnimatingCreature*& destination,
             p->AddRef();
         destination = p;
         if (old)
-            old->Release();
+            ((cAnimatingCreature_s00a0_4d20*)old)->Release();
     }
 }
 
@@ -1160,7 +1160,7 @@ void Simulator::cAnimatedData::FUN_0059ae60()
     if (mpCreature) {
         Simulator::cAnimatingCreature* p = mpCreature;
         mpCreature = 0;
-        p->Release();
+        ((cAnimatingCreature_s00a0_4d20*)p)->Release();
     }
 }
 
@@ -1525,7 +1525,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureLookAtEnabled(u
 {
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* data = GetCreatureStructure(id);
     if (data)
-        data->SetLookAtEnabled(enabled);
+        ((Simulator::cAnimatedData*)data)->SetLastAnimationPlayed(enabled);
 }
 
 // @ 0x0059d0b0
@@ -1622,7 +1622,7 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_d300::HandleAnimatedEvent(void* 
 
     bool hasAnim = cr->HasAnyAnimation();
     if (!hasAnim && !bForced) {
-        if (IsPlayingAnimation(creatureID)) return false;
+        if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)this)->IsPlayingAnimation(creatureID)) return false;
     }
 
     SP::cSPEditorAnimationManager_s0059_d300* mgr =

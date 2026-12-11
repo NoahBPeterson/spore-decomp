@@ -10,6 +10,7 @@
 #include <string.h>
 #include <new>
 #include "SP/Audio/cMixMode.h"
+struct PHNode;
 
 // ---- items of slice s00a12f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -34,6 +35,7 @@ struct PHTable {
     HashIter erase(HashIter it);           // 0x00d2c9f0
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
+    void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
 };
 struct Group {
     void* mVtbl;             // +0x00
@@ -91,7 +93,6 @@ struct PHTable_s00a1_3fc0 {
     u32      m2c;
     void*    mpInline;         // +0x30
 
-    void FreeBuckets(PHNode** buckets, u32 count);  // 0x00a24480 (PHTable::FreeBuckets)
     AggIterator find(const u32& key) const;         // 0x00645ed0
     AggIterator begin();                            // 0x00594410
     AggInsertResult* Insert(AggInsertResult* out, const AggPair* pair, bool unused);  // 0x00a136f0
@@ -99,7 +100,7 @@ struct PHTable_s00a1_3fc0 {
 };
 PHTable_s00a1_3fc0::~PHTable_s00a1_3fc0()
 {
-    FreeBuckets(mpBuckets, mnBucketCount);
+    ((PHTable*)this)->FreeBuckets(mpBuckets, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1 && mpBuckets != (PHNode**)mpInline) {
         if ((char*)mpBuckets < (char*)mpPoolBegin || (char*)mpPoolEnd <= (char*)mpBuckets)
@@ -503,7 +504,7 @@ bool Group_s00a1_3fc0::Shutdown()
         n = n->next;
         if (!n) { do { n = b[++bi]; } while (!n); }
     }
-    mRegisters.mTable.FreeBuckets(mRegisters.mTable.mpBuckets, mRegisters.mTable.mnBucketCount);
+    ((PHTable*)&mRegisters.mTable)->FreeBuckets(mRegisters.mTable.mpBuckets, mRegisters.mTable.mnBucketCount);
     mRegisters.mTable.mnElementCount = 0;
 
     // 3. release the remaining aggregates
@@ -520,7 +521,7 @@ bool Group_s00a1_3fc0::Shutdown()
         n = n->next;
         if (!n) { do { n = b[++bi]; } while (!n); }
     }
-    mAggregates.mTable.FreeBuckets(mAggregates.mTable.mpBuckets, mAggregates.mTable.mnBucketCount);
+    ((PHTable*)&mAggregates.mTable)->FreeBuckets(mAggregates.mTable.mpBuckets, mAggregates.mTable.mnBucketCount);
     mAggregates.mTable.mnElementCount = 0;
     return true;
 }

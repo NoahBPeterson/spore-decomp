@@ -18,6 +18,13 @@ extern "C" char g_147bdb0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+class cTool;
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
+};
 namespace SP { class cGameData_s00af_9aa0; }
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -125,13 +132,13 @@ struct VT {
     virtual void  q63();                       // +0xfc
 };
 struct FnC22F50  { void*  __thiscall f(); };
-struct FnC14750  { void   __thiscall f(bool); };
+struct FnC14750  { };
 struct FnC232C0  { char   __thiscall f(); };
 struct FnC8E7C0  { char   __thiscall f(); };
 struct FnC9D9E0  { void*  __thiscall f(); };
 struct FnC8E7D0  { void   __thiscall f(int); };
-struct FnC8F6E0  { void*  __thiscall f(int); };
-struct FnD79FD0  { void   __thiscall f(); };
+struct FnC8F6E0  { };
+struct FnD79FD0  { };
 struct FnD7A010  { char   __thiscall f(void* pObj); };
 struct FnABF320  { void   __thiscall f(); };
 struct FnAFBA10  { void   __thiscall f(); };
@@ -797,7 +804,7 @@ void cTribeGameBehaviorParty::PreAction()
         if (((FnC232C0*)pCitizen)->f() != 0) {
             void* pTribe = ((FnC22F50*)pCitizen)->f();
             if (pTribe != 0 && pObj == 0) {
-                ((FnC8F6E0*)pTribe)->f(10);
+                ((cTribe*)pTribe)->GetToolOfType(10);
             }
         }
     }
@@ -879,7 +886,7 @@ cTribeGameBehaviorParty* cTribeGameBehaviorParty::Destroy(U8 flag)
     ((FnAFBAD0*)&mCircle9C)->f();                 // destroy the action circle
     RBTree& tree = mAgentTree;
     ((WorldMapStorage*)&tree)->DoNukeSubtree((eastl::rbtree_node_base*)tree.mAnchor.mpParent);
-    ((FnD79FD0*)this)->f();
+    ((SP::cEditorGameObject*)this)->Destroy();
     if ((flag & 1) != 0) {
         operator delete[](this);
     }
@@ -895,7 +902,7 @@ void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 
     if (pBuf != 0) {
         void* pCitizen = ((VT*)pBuf)->q02(0x4f176642);
         if (pCitizen != 0) {
-            ((FnC14750*)pCitizen)->f(0);
+            ((CreatureBase_s00c1_4350*)pCitizen)->UpdateLocomotion(0);
             FUN_00DA6270(pCitizen, 0xc);
             pKey = (char*)pCitizen + 0x58;
         }
@@ -950,7 +957,7 @@ char cTribeGameBehaviorParty::AddAgent(void* pAgent)
             U32* pSlot = mAgentTree.InsertOrFind(reinterpret_cast<const U32*>(&pKey));
             *pSlot = 0;
             SpatialObject* pSpatial = &((Creature*)pCitizen)->mSpatial;
-            ((FnC14750*)pCitizen)->f(pSpatial->q62() == 0);
+            ((CreatureBase_s00c1_4350*)pCitizen)->UpdateLocomotion(pSpatial->q62() == 0);
             ((VT*)pSpatial)->q59();
         }
     }

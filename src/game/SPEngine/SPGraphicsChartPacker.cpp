@@ -7,6 +7,9 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void FUN_006de530(int, int, int, int);  // 0x006de530
@@ -37,7 +40,6 @@ float gChartPackScale = 0.85f;   // 0x01532da4
 float gChartPackStep = 0.95f;    // 0x01532da0
 
 struct ClusterPtrVec {
-    void VecPushBackSlow(void* end, const void* value);   // 0x6ec4a0
 };
 
 namespace SP {
@@ -167,7 +169,6 @@ struct Elem16Vector {
     void*   mpInline;   // +0x10
     int  Elem16VecEraseRange(int dest, int from);
     void Elem16VecInsert(int position, uint n, Elem16* value);
-    void Resize(uint n);   // 0x006e0e00
 };
 
 struct Elem58 {
@@ -846,7 +847,7 @@ void ClusterMapAdder::AddCluster(int* rect)
             if (slot)
                 *slot = (int)rect;
         } else {
-            ((ClusterPtrVec*)vec)->VecPushBackSlow(slot, &rect);
+            ((S8*)vec)->m4a0((int*)slot, (int*)&rect);
             r = *(int* volatile*)&rect;
         }
         *(float*)((char*)self + 0x230) += *(float*)(r + 2);
@@ -1438,7 +1439,7 @@ void ChartSet::FillVertices(int* list)
     mFlag = true;
     mArea = 0.0f;
     mMeshes.Assign(list);
-    ((Elem16Vector*)&mpVecBegin)->Resize((uint)((list[1] - *list) >> 2));
+    ((Elem16Vector_006e0e00*)&mpVecBegin)->Resize((uint)((list[1] - *list) >> 2));
     int n = (list[1] - *list) >> 2;
     for (int i = 0; i < n; ++i)
     {

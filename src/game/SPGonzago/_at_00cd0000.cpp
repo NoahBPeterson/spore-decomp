@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include "SP/EditorBaseHelpers.h"
+struct cDescNode;
+struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
+    void Free(cDescNode*);  // 0x00e4b990
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -74,8 +78,7 @@ struct MapB_s00cd_18a0 {
     int mnSize;
     int mAllocator;
 
-    ~MapB_s00cd_18a0() { DoNukeSubtree(mpNodeParent); }
-    void DoNukeSubtree(MapNode_s00cd_18a0* node);  // 0x00e4b990
+    ~MapB_s00cd_18a0() { ((cDescTree*)this)->Free((cDescNode*)mpNodeParent); }
 };
 struct Block_s00cd_18a0 {
     void* mpData;  // +0x00

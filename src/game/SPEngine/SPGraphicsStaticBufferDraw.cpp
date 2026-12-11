@@ -136,7 +136,6 @@ struct cStaticBuffer : cStaticBufferRefCount {
   u32         mUnk48;             // +0x48
 
   cStaticBuffer(u32 param_1, u32 param_2);         // 0x007a4380
-  void SetVertexFormat(int fmt);                   // 0x007a3ce0
   ~cStaticBuffer();                                // 0x007a4220
   void Flush();                                    // 0x007a4710
   u32  GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride);  // 0x007a47c0
@@ -219,7 +218,7 @@ cStaticBuffer::cStaticBuffer(u32 param_1, u32 param_2)
 {
   mUnk44 = 0;
   mUnk48 = param_1;
-  SetVertexFormat((int)param_2);
+  ((cStaticBufferDraw*)this)->SetVertexFormat((int)param_2);
 }
 
 // @ 0x007a4420

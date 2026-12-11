@@ -8,6 +8,12 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/Accessor.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
@@ -114,7 +120,6 @@ struct WFixed {
     wchar_t* mpBegin;           // +0
     wchar_t* mpEnd;             // +4
     WFixed* Append(const wchar_t* s);
-    void append(const wchar_t* first, const wchar_t* last);   // 0x042f9d0 (out-of-slice)
 };
 struct VecBuf {
     int* b; int* e; int* c;
@@ -303,15 +308,13 @@ struct RefGuard {
 };
 struct WPath {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
-    WPath(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { RangeInitialize(s); }
+    WPath(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
-    void RangeInitialize(const wchar_t* s);                                     // 0x00579a90
-    void Append(const wchar_t* first, const wchar_t* last);                     // 0x00429580
     WPath& operator+=(const wchar_t* s) {
         const wchar_t* e = s;
         while (*e) ++e;
         int n = (int)(e - s);
-        Append(s, s + n);
+        ((WStr_s0042_92a0*)this)->Append((unsigned short const*)((unsigned short const*)s), (unsigned short const*)((unsigned short const*)(s + n)));
         return *this;
     }
 };
@@ -441,8 +444,6 @@ struct WStrT {
     wchar_t* mEnd;
     wchar_t* mCap;
     void*    mAlloc;
-    void RangeInitialize(const wchar_t* s);                        // 0x00579a90
-    WStrT& Append(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00429580
     ~WStrT() {
         if ((int)(((unsigned)mCap - (unsigned)mBegin) & ~1u) > 2 && mBegin)
             EASTL_dealloc(mBegin);
@@ -527,7 +528,7 @@ WFixed* WFixed::Append(const wchar_t* s)
         const wchar_t* p = s;
         while (*p) ++p;
         int n = (int)(p - s);
-        append(s, s + n);
+        ((WideFixedBuf*)this)->append(s, s + n);
     }
     return this;
 }
@@ -625,7 +626,7 @@ bool OpenPackageRecord(const ResKey* key, void* src, DPFile** pOut, int dflt, bo
     WEmpty name;
     SPNameFromKeyW(key, &name, 0);
     path += kSlash;
-    path.Append(name.mpBegin, name.mpEnd);
+    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)((unsigned short const*)name.mpBegin), (unsigned short const*)((unsigned short const*)name.mpEnd));
     ((void (__thiscall*)(void*, const wchar_t*))VT(dpf)[0x2c / 4])(dpf, path.mpBegin);
     ((void (__thiscall*)(void*, void*))VT(dpf)[0x50 / 4])(dpf, RecStream(rec.p));
     if (((bool (__thiscall*)(void*, int, int, int))VT(dpf)[0x18 / 4])(dpf, 1, 3, 0)) {
@@ -763,12 +764,12 @@ extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag
 
     {
         WStrT t;
-        t.RangeInitialize(L"Locale");
+        ((cWString*)&t)->RangeInitialize(L"Locale");
         vec1.push_back(&t);
     }
     {
         WStrT t;
-        t.RangeInitialize(L"Preload.package");
+        ((cWString*)&t)->RangeInitialize(L"Preload.package");
         vec0.push_back(&t);
     }
 
@@ -781,8 +782,8 @@ extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag
 
     {
         WStrT t;
-        t.RangeInitialize(base);
-        t.Append(L"Preload.package", L"Preload.package" + 15);
+        ((cWString*)&t)->RangeInitialize(base);
+        ((WStr_s0042_92a0*)&t)->Append((unsigned short const*)(L"Preload.package"), (unsigned short const*)(L"Preload.package" + 15));
         FUN_00685770(mgr, t.mBegin, loadLevel);
     }
 

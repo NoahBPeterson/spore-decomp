@@ -113,8 +113,6 @@ struct XGonzago
 };
 struct XSPTimer
 {
-    void __thiscall Restart();
-    void __thiscall Start();
 };
 struct XStopwatch
 {
@@ -273,7 +271,7 @@ void __thiscall TimerOwner::Dtor()
 // @ 0x00af1450
 void __thiscall TimerOwner::Add(const void* wstr)
 {
-    ((XSPTimer*)timer)->Restart();
+    ((SP::cSPTimer*)timer)->Restart();
     ((cStrList*)&head)->DoClear();
     ListHead* h = &head;
     h->next = (ListNode*)h;
@@ -303,7 +301,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
             u64 t = __rdtsc();
             g_stopwatch.hi = (u32)(t >> 32);
             g_stopwatch.lo = (u32)t;
-            ((XSPTimer*)timer)->Start();
+            ((SP::cSPTimer*)timer)->Start();
             return this;
         }
         LI li;
@@ -311,7 +309,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
         g_stopwatch.lo = li.s.lo;
         g_stopwatch.hi = (u32)li.s.hi;
     }
-    ((XSPTimer*)timer)->Start();
+    ((SP::cSPTimer*)timer)->Start();
     return this;
 }
 

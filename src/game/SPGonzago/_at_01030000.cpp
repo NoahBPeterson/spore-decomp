@@ -30,6 +30,9 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
+    void ActivateGraphics(bool);  // 0x00c86c70
+};
 void operator delete[](void*);  // 0x00f47380
 struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
     int GetPlanetType() const;  // 0x00c70880
@@ -269,7 +272,6 @@ struct cSolarSystem {                           // SP::cSolarSystem (partial vie
     void**  mPlanetsBegin;                      // +0x10
     void**  mPlanetsEnd;                        // +0x14
 
-    void ActivateGraphics(int flag);            // 0x00c86c70
     void FUN_c86390(float value);               // 0x00c86390
 };
 struct cStarS {
@@ -506,7 +508,7 @@ void Behavior::FUN_01034b90(void* star)
     if (((cStarS*)star)->FUN_00c8b800()) {
         return;
     }
-    sys->ActivateGraphics(1);
+    ((cSolarSystem_s00c8_6aa0*)sys)->ActivateGraphics(1);
     Vec3 buf;
     for (int i = 0; i < G_PARTICLE_COUNT; i++) {
         ((Gfx94*)self->mIface94)->pv15(G_PARTICLE_RADIUS, G_PARTICLE_RADIUS, &buf);

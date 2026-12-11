@@ -24,6 +24,22 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+public:
+    int DecPauseGate(unsigned int);  // 0x00b32250
+    int IncPauseGate(unsigned int);  // 0x00b32220
+}; }
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace SP {
+struct cSPPalette_s005c_53c0 {  // defined in SPEditors/_at_005c0000.cpp
+    void ShutdownChildren();  // 0x005c5c20
+}; }
+struct LayoutHelper {  // defined in Spui/SPUILayout.cpp
+    void DestroyLayout();  // 0x00811fe0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cGonzagoSubsystem {  // defined in SPGonzago/SPGonzagoSubsystem.cpp
     void PostGameModeTransition(int, int);  // 0x00b5b900
@@ -50,6 +66,7 @@ struct tRecordList {  // defined in SPGonzago/SPUIShared.cpp
 };
 struct VecHolder {  // defined in SPGonzago/_at_00e30000.cpp
     void remove_head(unsigned int);  // 0x00e30a60
+    void remove_off8(unsigned int);  // 0x00e30ae0
 };
 struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp
     bool isStateSpecial();  // 0x01065e20
@@ -176,10 +193,6 @@ void* operator new(unsigned size, const char* pName, int flags, unsigned debugFl
 inline void* operator new(unsigned, void* p) { return p; }
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s00e1_8d40 { public:
-    void* FindWindowByID(int id, int flag);             // 0x008105b0  (ret 8)
-    void  SetVisibility(int v);                         // 0x00810590  (ret 4)
-    bool  IsVisible();                                  // 0x00810070
-    void  Shutdown(int v);                              // 0x00811ad0  (ret 4)
 };
 struct cGameTimeManager {
     bool IncPauseGate(void* k);                         // 0x00b32220
@@ -235,8 +248,6 @@ struct cPanel {
     ~cPanel();                                                      // 0x00e193f0
     void FUN_00e188b0(int hash);                                    // 0x00e188b0
     void* FUN_00e18b10(void* p);                                    // 0x00e18b10
-    void FUN_00e18b50();                                            // 0x00e18b50
-    void FUN_00e18cb0(int id);                                      // 0x00e18cb0
     void FUN_00e18dd0(void* p, int a);                              // 0x00e18dd0
     void FUN_00e19010();                                            // 0x00e19010
     void FUN_00e190c0(void* p);                                     // 0x00e190c0
@@ -363,10 +374,7 @@ public:
 };
 class cSPUILayout_s00e1_d020 {
 public:
-    bool Init(const wchar_t* pszName, uint32_t nStyle, bool bVisible, uint32_t nFlags);  // 0x00812160 (cSPUILayout::Init)
     IWindow* FindWindowByID(uint32_t nWindowID, int32_t nRecursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    void Shutdown(uint32_t nFlags);  // 0x00811ad0 (cSPUILayout::Shutdown)
-    void Destroy();
 
 private:
     uint8_t mPad00[0x18];       // no data members are read by this file
@@ -374,8 +382,6 @@ private:
 void __cdecl SPUIHelpers_BeginModal(IWindow* pWindow, void* pContext, bool bModal);
 class cGameTimeManager_s00e1_d020 {
 public:
-    void IncPauseGate(uint32_t nGate);  // 0x00b32220 (cGameTimeManager::IncPauseGate)
-    void DecPauseGate(uint32_t nGate);
 };
 cGameTimeManager_s00e1_d020* __cdecl GameTimeManager();
 class WString {
@@ -398,7 +404,6 @@ public:
             operator delete[](mpBegin);
     }
 
-    WString& assign(const wchar_t* pFirst, const wchar_t* pLast);    // 0x00423650
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
 bool __cdecl FUN_004f56f0(wchar_t wc);                          // 0x004f56f0
@@ -439,7 +444,6 @@ struct cCaption_e1dc80 {                                            // SP::cStri
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    void RangeInitialize(const wchar_t* pFirst);                    // 0x00579a90 (RangeInitialize)
 };
 struct cRefCountedList_e1dc80 {
     virtual void v00();
@@ -522,7 +526,6 @@ virtual void v10();
 MsgServer* __cdecl GetMessageServer();                    // 0x0067dcc0
 struct Layout {
     IWindow_s00e1_df10* FindWindowByID(uint32_t id, bool recurse);   // 0x008105b0
-    bool IsVisible();                                     // 0x00810070
 };
 struct FeedList {
     void Shutdown();                                      // 0x006628d0
@@ -531,7 +534,6 @@ struct FeedList {
 };
 struct PaletteCat;
 struct Palette {
-    void Shutdown();                                      // 0x005c5c20
     PaletteCat* GetCategory(int i);                       // 0x005c5de0
     bool Init(const void* key, uint32_t type, int a, int b, int c, int d, int e); // 0x005c6340
 };
@@ -548,13 +550,11 @@ struct Str16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    void RangeInitialize(const wchar_t* s);               // 0x00579a90
 };
 bool __cdecl CheckString(Str16* s);                       // 0x00e1de60
 void* __cdecl GetPlayerTribe(void* nm);                   // 0x00bfc5f0
 uint16_t __cdecl TribeNameId(void* tribe);                // 0x00c8e9f0
 struct DlgBase {
-    void reset();                                         // 0x00e18a30
 };
 struct SubObj {
     void init();                                          // 0x00e0a5c0
@@ -800,14 +800,13 @@ void cUIMissionCardPanel::DestroyMembers()
 // @ 0x00e18a30
 struct MissionMsgHub_e18a30 {
     void FUN_00e30a60(void *handler);   // 0x00e30a60
-    void FUN_00e30ae0(u32 msg);         // 0x00e30ae0
 };
 void cUIMissionCardPanel::ShutdownA()
 {
     void *mgr = FUN_00b3d3f0();
     (*(MissionMsgHub_e18a30 **)((u8 *)mgr + 0x5c))->FUN_00e30a60(m_field14);
     void *mgr2 = FUN_00b3d3f0();
-    (*(MissionMsgHub_e18a30 **)((u8 *)mgr2 + 0x5c))->FUN_00e30ae0(0xf45f7d78);
+    ((VecHolder*)(*(MissionMsgHub_e18a30 **)((u8 *)mgr2 + 0x5c)))->remove_off8(0xf45f7d78);
     void *node = m_treeBegin34;
     void *base = &m_treeBegin34;
     while (node != base) {
@@ -996,11 +995,11 @@ void cPanel::FUN_00e18dd0(void* p, int)
     int r = (*(int(__thiscall**)(void*))((char*)Vt(wm) + 0x84))(wm);
     if (r != 0) {
         void* wm2 = SP::WindowManager();
-        void* a = mLayout->FindWindowByID(-1, 1);
+        void* a = ((cSPUILayout*)mLayout)->FindWindowByID(-1, 1);
         int r2 = (*(int(__thiscall**)(void*))((char*)Vt(wm2) + 0x84))(wm2);
         if (a != (void*)r2) return;
     }
-    if (mLayout && mLayout->IsVisible() && p) {
+    if (mLayout && ((cSPUILayout*)mLayout)->IsVisible() && p) {
         if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 0x20))(mScrollRoot);
         FUN_00e190c0(p);
         if (mScrollRoot) {
@@ -1011,9 +1010,9 @@ void cPanel::FUN_00e18dd0(void* p, int)
     if (!mLayout) return;
     if (mWinMgr) {
         if (!((tRecordList*)mWinMgr)->FUN_00e2f3c0(0x6244208))
-            FUN_00e18b50();
+            ((cUIMissionCardPanel*)this)->ShutdownB();
     }
-    mLayout->SetVisibility(1);
+    ((cSPUILayout*)mLayout)->SetVisibility(1);
     void* at = EA_Audio_GetSystemAT();
     void* a = at ? (void*)(*(int(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at) : 0;
     SP_cSPUISpace_KillSetiEffects(0xea8555f2, a);
@@ -1026,7 +1025,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
         char* end = (char*)this + 0x40;
         while (node != end) {
             int* ev = *(int**)((char*)node + 0x14);
-            void* win = mLayout->FindWindowByID(*(int*)((char*)node + 0x10), 1);
+            void* win = ((cSPUILayout*)mLayout)->FindWindowByID(*(int*)((char*)node + 0x10), 1);
             if (win) {
                 unsigned char c = (*(unsigned char(__thiscall**)(int*))((char*)(*(int**)ev) + 0x24))(ev);
                 (*(void(__thiscall**)(void*, int, unsigned char))((char*)Vt(win) + 0x7c))(win, 2, c);
@@ -1049,12 +1048,12 @@ void cPanel::FUN_00e18dd0(void* p, int)
         }
     }
     if (mMode != (int)0x1654c05) {
-        void* win = mLayout->FindWindowByID(-1, 1);
+        void* win = ((cSPUILayout*)mLayout)->FindWindowByID(-1, 1);
         SPUIHelpers_BeginModal(win, 0, 1);
     }
     {
         void* wm = SP::WindowManager();
-        void* win = mLayout->FindWindowByID(-1, 1);
+        void* win = ((cSPUILayout*)mLayout)->FindWindowByID(-1, 1);
         (*(void(__thiscall**)(void*, int, void*))((char*)Vt(wm) + 0x4c))(wm, 0, win);
     }
     cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
@@ -1067,9 +1066,9 @@ void cPanel::FUN_00e18dd0(void* p, int)
 // @ 0x00e19010
 void cPanel::FUN_00e19010()
 {
-    if (!mLayout || !mLayout->IsVisible()) return;
-    FUN_00e18b50();
-    SPUIHelpers::EndModal((EA::UTFWin::IWindow*)(mLayout->FindWindowByID(-1, 1)), 0, 0);
+    if (!mLayout || !((cSPUILayout*)mLayout)->IsVisible()) return;
+    ((cUIMissionCardPanel*)this)->ShutdownB();
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow*)(((cSPUILayout*)mLayout)->FindWindowByID(-1, 1)), 0, 0);
     if (mBlurEffect) {
         (*(void(__thiscall**)(void*, int))((char*)Vt(mBlurEffect) + 0xc))(mBlurEffect, 1);
         if (mBlurEffect) {
@@ -1081,7 +1080,7 @@ void cPanel::FUN_00e19010()
     void* at = EA_Audio_GetSystemAT();
     void* a = at ? (void*)(*(int(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at) : 0;
     SP_cSPUISpace_KillSetiEffects(0x5dc7f7a6, a);
-    mLayout->SetVisibility(0);
+    ((cSPUILayout*)mLayout)->SetVisibility(0);
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 0x20))(mScrollRoot);
     cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
     gt->DecPauseGate((void*)0x4bf38a4);
@@ -1090,7 +1089,7 @@ void cPanel::FUN_00e19010()
 // @ 0x00e190c0
 void cPanel::FUN_00e190c0(void* p)
 {
-    if (mLayout && mLayout->IsVisible() && (p == 0 || FUN_00e18b10(p) == mScrollRoot)) {
+    if (mLayout && ((cSPUILayout*)mLayout)->IsVisible() && (p == 0 || FUN_00e18b10(p) == mScrollRoot)) {
         FUN_00e19010();
         return;
     }
@@ -1171,7 +1170,7 @@ void cPanel::FUN_00e19350(unsigned key, int arg)
 
     if (mWinMgr) {
         if (!((tRecordList*)mWinMgr)->FUN_00e2f3c0(0x6244208))
-            FUN_00e18b50();
+            ((cUIMissionCardPanel*)this)->ShutdownB();
         ((cWinMgr*)mWinMgr)->FUN_00e31030(0x6244208, 0x77e5a05, 0, 0);
     }
     void* ev = *(void**)((char*)it + 0x14);
@@ -1234,8 +1233,8 @@ void cPanel::FUN_00e19590(int id, void* obj)
         (*(void(__thiscall**)(void*))((char*)Vt(obj) + 8))(obj);
     }
     cSPUILayout_s00e1_8d40* layout = mLayout;
-    void* w1 = layout->FindWindowByID(-0xa, 1);
-    void* w2 = layout->FindWindowByID(-4, 1);
+    void* w1 = ((cSPUILayout*)layout)->FindWindowByID(-0xa, 1);
+    void* w2 = ((cSPUILayout*)layout)->FindWindowByID(-4, 1);
     int mode = mMode;
     (*(void(__thiscall**)(void*, int, unsigned, void*, void*))((char*)Vt(obj) + 0x10))(obj, mode, flag, w2, w1);
 }
@@ -1334,7 +1333,7 @@ void cPanel::FUN_00e19780()
     }
     FUN_00e19630();
     if (mLayout) {
-        mLayout->Shutdown(1);
+        ((cSPUILayout*)mLayout)->Shutdown(1);
         if (mLayout) {
             void* old = mLayout;
             mLayout = 0;
@@ -1371,7 +1370,7 @@ bool cPanel::FUN_00e19850(int mode)
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
         }
-        FUN_00e18cb0(-0xf);
+        ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xf);
         break;
     case (int)0x1654c01:
         FUN_00e188b0(0x2a843c80);
@@ -1383,7 +1382,7 @@ bool cPanel::FUN_00e19850(int mode)
             o2 = o2 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o2);
         }
-        FUN_00e18cb0(-0xe);
+        ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
     case (int)0x1654c02:
         FUN_00e188b0(0x71b4193f);
@@ -1398,7 +1397,7 @@ bool cPanel::FUN_00e19850(int mode)
             o3 = o3 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o3);
         }
-        FUN_00e18cb0(-0xe);
+        ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
     case (int)0x1654c04:
         FUN_00e188b0(0x5f7781f5);
@@ -1407,7 +1406,7 @@ bool cPanel::FUN_00e19850(int mode)
             o = o ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o);
         }
-        FUN_00e18cb0(-0xe);
+        ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
     case (int)0x1654c05:
         FUN_00e188b0(0xd9b09d9d);
@@ -1425,7 +1424,7 @@ bool cPanel::FUN_00e19850(int mode)
             o4 = o4 ? FUN_01063360() : 0;
             FUN_00e19590(-0xc, o4);
         }
-        FUN_00e18cb0(-0xe);
+        ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
     default:
         return false;
@@ -1463,7 +1462,7 @@ void cPanel::FUN_00e19c40(int a, int b)
 void cTradeUI::Activate()
 {
     if (!mbInitialized) {
-        mLayout.Init(L"ScenarioNameCaptain", 0x40464100, true, 0x5b598fa);
+        ((cSPUILayout*)&mLayout)->Init(L"ScenarioNameCaptain", 0x40464100, true, 0x5b598fa);
         IWindow* pWindow = mLayout.FindWindowByID(0x7d4c266, 1);
         if (pWindow != nullptr) {
             pWindow->SetMode(1, 1);
@@ -1480,7 +1479,7 @@ void cTradeUI::Activate()
 void cUITradingActivity::Deactivate(uint32_t nReason)
 {
     cGameTimeManager_s00e1_d020* pTime = GameTimeManager();
-    pTime->IncPauseGate(0x4bf38a7);
+    ((SP::cGameTimeManager*)pTime)->IncPauseGate(0x4bf38a7);
 
     // the window-id block is walked as three raw dwords
     cSPUILayout_s00e1_d020* pLayout = &mLayout;
@@ -1502,7 +1501,7 @@ void FUN_00e1dbd0()
             SPUIHelpers::EndModal((EA::UTFWin::IWindow*)pWindow, 0, 1);
         }
         gTradeUI.mbInitialized = false;
-        gTradeUI.mLayout.Shutdown(1);
+        ((cSPUILayout*)&gTradeUI.mLayout)->Shutdown(1);
     }
 }
 
@@ -1511,8 +1510,8 @@ void* cTradeUI::Destroy(uint32_t nFlags)
 {
     mpVtbl0 = (void*)g_1480344;
     mpTraceVtbl = (void*)g_1480338;
-    mLayout.Shutdown(1);
-    mLayout.Destroy();
+    ((cSPUILayout*)&mLayout)->Shutdown(1);
+    ((LayoutHelper*)&mLayout)->DestroyLayout();
     mpVtbl0 = (void*)g_13eb938;
     if ((nFlags & 1) != 0)
         operator delete[](this);
@@ -1529,7 +1528,7 @@ void FUN_00e1dc70()
 // @ 0x00e1dc80
 void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 {
-    GameTimeManager()->DecPauseGate(0x4bf38a7);
+    ((SP::cGameTimeManager*)GameTimeManager())->DecPauseGate(0x4bf38a7);
 
     if (nReason == 1) {
         IWindow* pWindow = mLayout.FindWindowByID(0x7d4c4be, 1);
@@ -1549,7 +1548,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 caption.mpBegin = nullptr;
                 caption.mpEnd = nullptr;
                 caption.mpCapacity = nullptr;
-                caption.RangeInitialize(pCard->GetCaption());
+                ((cWString*)&caption)->RangeInitialize(pCard->GetCaption());
                 FUN_00eebf90(pList, &caption);
                 if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
                     operator delete[](caption.mpBegin);
@@ -1588,7 +1587,7 @@ bool __stdcall FUN_00e1de60(WString* pString)
             ((wstring*)&temp)->push_back(pString->mpBegin[i]);
     }
     if (bChanged && &temp != pString)
-        pString->assign(temp.mpBegin, temp.mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)pString)->assign(temp.mpBegin, temp.mpEnd);
     return bChanged;
 }
 
@@ -1637,7 +1636,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
     s.mpBegin = 0;
     s.mpEnd = 0;
     s.mpCapacity = 0;
-    s.RangeInitialize(text);
+    ((cWString*)&s)->RangeInitialize(text);
     bool ok = CheckString(&s);
     wchar_t* lo = s.mpBegin;
     if (ok)
@@ -1679,7 +1678,7 @@ void SearchDlg::shutdown()
         }
     }
     if (mpPalette) {
-        mpPalette->Shutdown();
+        ((SP::cSPPalette_s005c_53c0*)mpPalette)->ShutdownChildren();
         Palette* p = mpPalette;
         if (p) {
             mpPalette = 0;
@@ -1694,7 +1693,7 @@ void SearchDlg::hideFeed()
 {
     if (mpFeed)
         mpFeed->FUN_00662920(0);
-    ((DlgBase*)this)->reset();
+    ((cUIMissionCardPanel*)this)->ShutdownA();
 }
 
 // @ 0x00e1e210
@@ -1702,7 +1701,7 @@ void SearchDlg::setThing(void* p)
 {
     if (mpFeed) {
         Layout* l = (Layout*)mpAvatar;
-        if (l->IsVisible())
+        if (((cSPUILayout*)l)->IsVisible())
             mpFeed->SetThing(p);
     }
 }

@@ -24,6 +24,14 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+namespace eastl { struct rbtree_node_base; }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 using EA::IO::IStream;
 typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
@@ -59,7 +67,7 @@ struct RBTreeFind {
 // ---- items of slice s007d3930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s007d_3930 { public: double RandomDoubleUniform(); };
+class RandomLinearCongruential_s007d_3930 { };
 }
 }
 extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
@@ -374,8 +382,7 @@ struct RbMap {                                        // eastl::map copy-constru
     unsigned mnSize;                                  // +0x14
     int mAllocator;                                   // +0x18
     RbMap(const RbMap& x);                            // 0x7d0ac0
-    ~RbMap() { DoNuke(mAnchor.mpNodeParent); }
-    void DoNuke(RBNodeBase* root);                    // 0x9a9600
+    ~RbMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent); }
 };
 struct cMapResABase : GmeRefCount {
     int mType;                                        // +8
@@ -557,7 +564,6 @@ struct cSwarmThis {
     IUnknown32* mC4;          // +0xc4
 
     void Sub_7d6c10(int arg);
-    void FindGameModel();   // 0x007d5e60
 };
     void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007d67e0 end
@@ -857,8 +863,6 @@ namespace EA {
 namespace Random {
 class RandomLinearCongruential_s007d_f780 { public:
     unsigned mState;
-    void   SetSeed(unsigned seed);        // 0x00936090
-    double RandomDoubleUniform();         // 0x009360d0
 };
 }
 }
@@ -877,7 +881,6 @@ class cArguments_s007d_f780 { public:
 namespace EA {
 namespace Swarm {
 class cEffectsParser { public:
-    void AddDescription(void* args, const char* name, int type, int flag);   // 0x00a6fc30
     void AddAnonDescription(void* args, int type, void* desc, int flag);     // 0x00a6fd40
 };
 }
@@ -1133,7 +1136,7 @@ uint32_t TestKey(void* unused, const uint32_t* p, uint32_t* out, int n)
 // @ 0x007d45d0
 double __cdecl RandomRange(float a, float b)
 {
-    double r = gRandom.RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&gRandom)->RandomDoubleUniform();
     double lo = (double)a - (double)b;
     double hi = (double)a + (double)b;
     double v = r * (hi - lo) + lo;
@@ -1418,7 +1421,7 @@ void cSwarmThis::Sub_7d6c10(int arg)
         }
     }
     if ((params->mFlags >> 3) & 1)
-        FindGameModel();
+        ((cGameModelEffect*)this)->FindGameModel();
     if (mFlag14 == 0 && mRec.mp != 0) {
         mFlag14 = 1;
         int n = (int)(mB4 - mB0) >> 6;
@@ -1844,19 +1847,19 @@ bool cPackInfoVec::Clear()
 void* cSafeDynamicKernelStorage::CreateRandomKernel()
 {
     EA::Random::RandomLinearCongruential_s007d_f780 rng;
-    rng.SetSeed(0xffffffffu);
+    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffffu);
     int type = mKernelType;
     if (type == 0) {
         const float* a = (const float*)mKernelData;
         const float* b = (const float*)mKernelDataVariation;
         float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
         double r;
-        r = rng.RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = rng.RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = rng.RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[2] + a[2]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[0] + a[0]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[1] + a[1]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[2] + a[2]);
         float inv = 1.0f / sqrtf(x * x + y * y + z * z);
         out[0] = x * inv; out[1] = y * inv; out[2] = z * inv;
-        r = rng.RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
         return out;
     }
     if (type == 1) {
@@ -1864,10 +1867,10 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
         const float* b = (const float*)mKernelDataVariation;
         float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
         double r;
-        r = rng.RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = rng.RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = rng.RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = rng.RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
         return out;
     }
     if (type == 2) {
@@ -1875,15 +1878,15 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
         const float* b = (const float*)mKernelDataVariation;
         float* out = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
         double r;
-        r = rng.RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = rng.RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = rng.RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = rng.RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[3] + a[3]);
-        r = rng.RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[4] + a[4]);
-        r = rng.RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[5] + a[5]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[3] + a[3]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[4] + a[4]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[5] + a[5]);
         float inv = 1.0f / sqrtf(x * x + y * y + z * z);
         out[3] = x * inv; out[4] = y * inv; out[5] = z * inv;
-        r = rng.RandomDoubleUniform(); double v = (r + r - 1.0) * b[6] + a[6]; out[6] = (float)(v * v);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[6] + a[6]; out[6] = (float)(v * v);
         return out;
     }
     return 0;
@@ -1953,7 +1956,7 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
     int count;
     const char** av = args->MainArguments(&count, 0, 1);
     if (count == 1) {
-        ((EA::Swarm::cEffectsParser*)mParser)->AddDescription(args, av[0], 0x29, 0);
+        ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
         return;
     }
     void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);

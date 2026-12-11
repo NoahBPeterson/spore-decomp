@@ -162,7 +162,6 @@ public:
     virtual void* v0();          // +0x00  deleting destructor
     uint16_t m_memSizeAndFlags;  // +0x04
     uint16_t m_referenceCount;   // +0x06
-    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment); // 0x0107db10
 };
 // hkDefaultToiResourceMgr, accessed at +0x24 of the continuous simulation (and of the simulator after it)
 class hkDefaultToiResourceMgr
@@ -486,7 +485,6 @@ class hkThreadMemory_s010f_25f0 { public:
     char* m_stackPrev;        // +0x24
     char* m_stackBase;        // +0x28
     char* m_stackEnd;         // +0x2c
-    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
 
     static __forceinline hkThreadMemory_s010f_25f0& getInstance() { return *(hkThreadMemory_s010f_25f0*)TlsGetValue(g_hkThreadMemoryTls_s010f_25f0); }
 };
@@ -524,7 +522,7 @@ template <typename T> class hkArray_s010f_25f0 { public:
     __forceinline void releaseMemory()
     {
         if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-            hkThreadMemory_s010f_25f0::getInstance().deallocateChunk(m_data, getCapacity() * sizeof(T), HK_MEMORY_CLASS_ARRAY);
+            ((hkThreadMemory*)&hkThreadMemory_s010f_25f0::getInstance())->deallocateChunk(m_data, getCapacity() * sizeof(T), HK_MEMORY_CLASS_ARRAY);
     }
     int getSize() const { return m_size; }
     int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -1962,7 +1960,7 @@ void ContinuousSim::destroy()
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
         int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
-        tm->deallocateChunk(mArrayData, bytes, 0x14);
+        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, bytes, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
 }
@@ -2052,7 +2050,7 @@ void* ContinuousSim::scalarDelete(unsigned int flags)
     }
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        tm->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {

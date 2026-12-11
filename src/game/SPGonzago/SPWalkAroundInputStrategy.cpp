@@ -18,6 +18,15 @@ using SP::cSPPlanetaryArtifact;
 using SP::cInputStrategy;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cGameData; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+namespace SP {
+struct cCreatureModeInputStrategy_s00d3_2330 {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
+    void Update(unsigned int);  // 0x00d32fb0
+}; }
 class cSPSpaceToolData_s0104_e060;
 struct Key;
 namespace SP {
@@ -135,7 +144,6 @@ struct CToolManager
 };
 struct CNounManager
 {
-    void RemoveNoun(CNoun* pNoun);      // 0x00b225d0
 };
 struct CPlanet
 {
@@ -163,7 +171,6 @@ struct cWalkAroundInputStrategy
     /* 11ch */ CNoun*  mField_11c;      // the noun currently tracked
 
     void HandleSimulationUpdate(int nDelta);
-    void FUN_00d32fb0(int nDelta);      // 0x00d32fb0 (thiscall, ret 4)
 };
 Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
@@ -514,7 +521,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                 RemoveArtifact(pPlanet->mField_13c, pos, mField_11c->mField_638);
             }
 
-            GetNounManager()->RemoveNoun(mField_11c);
+            ((SP::cGameNounManager*)GetNounManager())->RemoveNoun((SP::cGameData*)mField_11c);
 
             CNoun* pOld = mField_11c;
             if (pOld != 0)
@@ -525,7 +532,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
         }
     }
 
-    FUN_00d32fb0(nDelta);
+    ((SP::cCreatureModeInputStrategy_s00d3_2330*)this)->Update(nDelta);
 }
 
 // @ 0x0107c4b0

@@ -24,6 +24,12 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+struct MsgRefInit {  // defined in SPGonzago/SPFruitManager.cpp
+    MsgRefInit* Ctor();  // 0x0040fd50
+};
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::UTFWin::IWindow;
@@ -538,7 +544,6 @@ struct WinProcObj {
 
 struct EventBaseIfaceSubobject {
   void* mpVtbl;
-  void RemoveAllPredicates();
   void RemoveAllActions();
   void BaseDtor();
 };
@@ -847,8 +852,6 @@ struct BehaviorMsg {
   };
   uint32_t mReserved44;       // +0x44
 
-  void BaseCtor();
-  void BaseDtor();
   BehaviorMsg();                                      // 0x007fc2a0
   EA::COM::IRefCount* GetUnknown(int index);          // 0x007fa690
   bool SetUnknown(int index, EA::COM::IRefCount* p);  // 0x007fa6d0
@@ -1980,7 +1983,7 @@ void BehaviorMsg::Dtor()
     if (mUnknowns[i] && mBasic.mElems[i].mpUnknown)
       mBasic.mElems[i].mpUnknown->Release();
   }
-  BaseDtor();
+  ((SlotMessage*)this)->Destruct();
 }
 
 void EventBaseObj::EventDtor()
@@ -1990,7 +1993,7 @@ void EventBaseObj::EventDtor()
   mRefCountBase.mpVtbl = &vtblEventBaseDtorC;
   mHandlerBase.mpVtbl = &vtblEventBaseDtorD;
   mBehaviorEventBase.mpVtbl = &vtblEventBaseDtorE;
-  mBehaviorEventBase.RemoveAllPredicates();
+  ((ActionBaseObj*)&mBehaviorEventBase)->RemoveAllPredicates();
   mBehaviorEventBase.RemoveAllActions();
   EA::COM::IRefCount** pv = &mpEventSourceWindow;
   if (*pv)
@@ -2045,7 +2048,7 @@ void* BehaviorMsg::Ctor()
   ScratchSlots<1>();
   BehaviorMsgBasic* p = &mBasic;
   p->mId = 0;
-  BaseCtor();
+  ((MsgRefInit*)this)->Ctor();
   mpVtbl = &vtblBehaviorMsgBaseA;
   mpVtbl = &vtblBehaviorMsgBaseB;
   mRCFlags = 0;

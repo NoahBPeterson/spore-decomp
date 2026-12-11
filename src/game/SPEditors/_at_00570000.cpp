@@ -7,6 +7,13 @@
 #include <new>
 #include <string.h>
 #include <math.h>
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 
 // Preserve unused storage from the original inlined /Od helpers.
 template<int N> inline void ScratchSlots() { uint32_t slots[N]; }
@@ -59,7 +66,6 @@ struct KeyVector {
 
     KeyVector(const Allocator& = Allocator()) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVector();                                                            // 0x5719a0 (frees the buffer)
-    Key12* erase(Key12* first, Key12* last);                                 // 0x50f740; returns first, ret 8
     Key12* insert(Key12* position, const Key12& value);                      // 0x5718f0
 };
 struct InsertResult {
@@ -89,7 +95,6 @@ struct cFeatureVector : KeyVector {
     InsertResult insertValue(const Key12& value);            // 0x571840
 
     // out-of-line callee (0x526430), named from the PDB
-    void GetResourceTypeFromModelType();
 };
 struct WeightPair {
     uint32_t mKey;      // +0x00
@@ -382,7 +387,7 @@ cFeatureVector::cFeatureVector()
 void cFeatureVector::clear()
 {
     ScratchSlots<6>();
-    erase(mpBegin, mpEnd);
+    ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd);
     mfLen = 0.0f;
 }
 
@@ -403,5 +408,5 @@ Key12* cFeatureVector::end()
 // @ 0x00571700
 void cFeatureVector::ResetResourceType()
 {
-    GetResourceTypeFromModelType();
+    ((VectorU32*)this)->empty();
 }

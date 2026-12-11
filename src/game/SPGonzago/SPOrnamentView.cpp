@@ -20,6 +20,12 @@ extern "C" char g_13f6b3c[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct ILink;
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -69,6 +75,8 @@ template <class T> struct AutoRef {
 };
 struct cSPUIMeter : IRefCounted {
     void Shutdown(unsigned int);         // 0xe06940
+    void SetLinkB(ILink*);  // 0x00e06ca0
+    void SetSource(ILink*);  // 0x00e06cf0
 };
 struct cModelKey {
     uint32_t mType;                        // +0x00
@@ -485,9 +493,6 @@ float GetPropertyFloat(void* mgr, u32 key, float def);
 bool ResourceMan_NotEqual(void* key, void* handle);
 struct cSPUIMeter_e8f0 {
   void* Init(unsigned a, unsigned b, unsigned c, const wchar_t* name, unsigned d);  // 0x00e06a10 thiscall, ret 0x14, returns this
-  void  Shutdown(int flag);       // 0x00e06940 SP::cSPUIMeter::Shutdown, thiscall
-  void  Func_e06ca0(unsigned v);  // 0x00e06ca0 thiscall, ret 4
-  void  Func_e06cf0(void* obj);   // 0x00e06cf0 thiscall, ret 4
 };
 struct cMineralView_e8f0 {
   uint32_t pad[3];                // base cSpatialObjectView header up to +0xc
@@ -520,7 +525,6 @@ struct cPlanetModel_s00e8_ffa0 {
     u8*   mpTable;                                    // +0x64 per-cell flag table
     bool  sub_b7e3e0(const Vec3* pos);                // 0x00b7e3e0 (thiscall, ret 4)
     int   GetContinent(const Vec3* pos);              // 0x00b88590 (thiscall, ret 4): cell index
-    void* BuildSurfaceOrientation(void* out, const Vec3* pos);   // 0x00b7f190 (ret 8)
 };
 struct cFxRecord {
     u32   pad0;
@@ -832,13 +836,13 @@ cSPUIMeter_e8f0* cMineralView_e8f0::UpdateLoyaltyBar(cSPUIMeter_e8f0* p, char bS
       } else {
         np = 0;
       }
-      np->Func_e06ca0(v);
-      np->Func_e06cf0(mpObject);
+      ((cSPUIMeter*)np)->SetLinkB((ILink*)v);
+      ((cSPUIMeter*)np)->SetSource((ILink*)mpObject);
       return np;
     }
     return p;
   }
-  if (p) { p->Shutdown(1); p = 0; }
+  if (p) { ((cSPUIMeter*)p)->Shutdown(1); p = 0; }
   return p;
 }
 
@@ -1263,7 +1267,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             XformMsg msg;
             float q[4];
             float tmp[9];
-            float* m = Matrix3FromQuaternion(tmp, PlanetModel()->BuildSurfaceOrientation(q, &pos));
+            float* m = Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
             for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
             msg.pos[0] = pos.x;
             msg.pos[1] = pos.y;

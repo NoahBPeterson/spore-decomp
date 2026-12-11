@@ -24,6 +24,16 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+struct UIMessage;
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool HandleMessage(UIMessage*);  // 0x00950bb0
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 void operator delete[](void*);  // 0x00f47380
 struct IData_s0092_abb0;
 namespace EA { namespace Clipboard { class IData; } }
@@ -473,7 +483,6 @@ struct UIntVector {
     uint32_t* mpCap;                                                                                           // +0x08
     uint32_t mAllocator;                                                                                       // +0x0c
     UIntVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);                                                      // 0x004558a0
     uint32_t* erase(uint32_t* first, uint32_t* last) {
         VectorClear(first, last, (void*)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
@@ -489,7 +498,7 @@ struct UIntVector {
             if (p)
                 *p = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -532,7 +541,6 @@ struct WindowOps {
     void Shutdown();                                                                                           // 0x00961e80
     void SetFlag(unsigned flag, char on);                                                                      // 0x00961760
     void SetCursor(unsigned id);                                                                               // 0x00960020
-    void SerUpdate();                                                                                          // 0x009614a0
 };
 
 struct StopwatchOps {
@@ -755,7 +763,6 @@ public:
     bool GetSelectionBounds(unsigned* start, unsigned* end) { return AsEditIface()->GetSelectionBounds(start, end); }
 
     EA::Text::Typesetter* GetTypesetter();                                                                     // 0x0095fba0
-    bool DoMessageBase(void* msg);                                                                              // 0x00950bb0
     void InitDequeStorage(int capacity);                                                                       // 0x0098b830
 
     void SendErrorMessage(uint32_t errorCode);                                                                 // 0x00989240
@@ -1232,7 +1239,7 @@ bool EA::UTFWinControls::WinTextEdit::DoMessage(void* msg)
 {
     TextMsg* m = static_cast<TextMsg*>(msg);
     if (m->type != 0x8ef0c8dd)
-        return DoMessageBase(msg);
+        return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
     Point2 pt;
     pt.x = mScroll.mScrollbars[0].scrollbar ? static_cast<float>(mScroll.mScrollbars[0].scrollbar->GetValue()) : 0.0f;
     pt.y = mScroll.mScrollbars[1].scrollbar ? static_cast<float>(mScroll.mScrollbars[1].scrollbar->GetValue()) : 0.0f;
@@ -2323,7 +2330,7 @@ void EA::UTFWinControls::WinTextEdit::SerUpdate()
     mDirtyFlags |= 4;
     mDropShadow.SetSize(mDropShadow.mSize);
     mDropShadow.SetStrength(mDropShadow.mStrength);
-    AsWindowOps()->SerUpdate();
+    ((WindowLayout*)AsWindowOps())->SerUpdate();
 }
 
 // @ 0x0098c520

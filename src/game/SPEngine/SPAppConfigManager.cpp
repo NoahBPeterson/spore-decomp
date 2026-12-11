@@ -35,6 +35,12 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct DateTime {  // defined in UTFSpore_Win32/EADateTime.cpp
     unsigned int SetDate(unsigned int, unsigned int, int, int, int, unsigned int);  // 0x0092e200
 };
@@ -239,14 +245,13 @@ struct UIntVec {
             UIntVecPushSlow(this, &v);
         }
     }
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);       // @ 0x004558a0
     void push_back_ref(const uint32_t& v) {
         if (mpEnd < mpCap) {
             uint32_t* p = mpEnd;
             mpEnd = p + 1;
             if (p) *p = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -257,14 +262,13 @@ struct SpUIntVec {
     uint32_t* mpCap;
     SpUIntVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~SpUIntVec() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EA_Free(mpBegin); }
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);       // @ 0x004558a0
     void push_back(const uint32_t& v) {
         if (mpEnd < mpCap) {
             uint32_t* p = mpEnd;
             mpEnd = p + 1;
             if (p) *p = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -274,7 +278,6 @@ struct Str16 {
     char* mpEnd;
     char* mpCap;
     int mAlloc;
-    void assign(const char* b, const char* e);                  // @ 0x00454cb0
     void clear() {
         if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
     }
@@ -286,7 +289,6 @@ struct EaString {
     char* mpCap;
     EaString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCap(gEmptyString + 1) {}
     ~EaString() { if (mpCap - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
-    void assign(const char* b, const char* e);                  // @ 0x00454cb0
     void append(const char* b, const char* e);                  // @ 0x00455d60
 };
 
@@ -308,8 +310,7 @@ struct CfgVariant {
     template <typename T> explicit CfgVariant(const T& x) : flags(0), type(0) { *this = x; }
     template <typename T> CfgVariant& operator=(const T& x);
     void Store(const unsigned* v);
-    void Free(int a);                                           // @ 0x0093db80
-    ~CfgVariant() { if (flags & 4) Free(0); }
+    ~CfgVariant() { if (flags & 4) ((EA::Variant*)this)->Destruct(0); }
     uint32_t GetUInt32() const { return *((flags & 0x30) ? (const uint32_t*)data[0] : &data[0]); }
     void Set(int t, int f, const void* d, int itemSize, int count); // @ 0x0093dd80
     void SetKey(const Key& k) { data[0] = k.mInstance; data[1] = k.mType; data[2] = k.mGroup; type = 0x20; }
@@ -1575,7 +1576,7 @@ void* __cdecl CopyStrings(void* first, void* last, void* dest)
 {
     while (first != last) {
         if (first != dest)
-            ((Str16*)dest)->assign(((Str16*)first)->mpBegin, ((Str16*)first)->mpEnd);
+            ((BasicString*)dest)->assign(((Str16*)first)->mpBegin, ((Str16*)first)->mpEnd);
         first = (char*)first + 0x10;
         dest = (char*)dest + 0x10;
     }
@@ -1692,7 +1693,7 @@ void cCardCommand::Execute(cArguments* args)
     const char* name = a[1];
     if (id == (int)mpState->mCardID) {
         mpState->mFoundCard = true;
-        mpState->mCardName.assign(name, name + strlen(name));
+        ((BasicString*)&mpState->mCardName)->assign(name, name + strlen(name));
         void* flag = mpState->mFoundCard ? (void*)g_13fc77c : (void*)g_13fc778;
         ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_isCardFound, flag);
         ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardName, (void*)name);
@@ -1715,8 +1716,8 @@ void cUnknownCmd::Execute(cArguments* args)
         ConfigStateView* st = mState;
         int id = mpParser->GetUInt((void*)mainArgs[i]);
         if (id == (int)st->mVendorID) {
-            st->mCurrentCardVendor.assign(name, name + strlen(name));
-            mState->mCardVendor.assign(name, name + strlen(name));
+            ((BasicString*)&st->mCurrentCardVendor)->assign(name, name + strlen(name));
+            ((BasicString*)&mState->mCardVendor)->assign(name, name + strlen(name));
             ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardVendor, (void*)name);
         }
     }
@@ -1791,12 +1792,12 @@ void cConfigManager::SetScriptPath(const char* path)
     mFileParser->Begin();
 
     EaString options;
-    options.assign(path, path + strlen(path));
+    ((BasicString*)&options)->assign(path, path + strlen(path));
     options.append("Options.txt", "Options.txt" + 11);
     mFileParser->SetPath(options.mpBegin, 4);
 
     EaString config;
-    config.assign(path, path + strlen(path));
+    ((BasicString*)&config)->assign(path, path + strlen(path));
     config.append("ConfigManager.txt", "ConfigManager.txt" + 17);
     mFileParser->SetPath(config.mpBegin, 5);
 }
@@ -1862,7 +1863,7 @@ bool cConfigManager::GetConfigString(unsigned i, Str16* out)
         _ReadWriteBarrier();
         Str16* p = mState.mConfigStrings + i;
         if (p != out)
-            out->assign(p->mpBegin, p->mpEnd);
+            ((BasicString*)out)->assign(p->mpBegin, p->mpEnd);
         return true;
     }
     return false;
@@ -2116,7 +2117,7 @@ void cConfigManager::Initialize(const char* path)
     mFileParser->Begin();
 
     EaString str;
-    str.assign(path, path + strlen(path));
+    ((BasicString*)&str)->assign(path, path + strlen(path));
     str.append("Options.txt", "Options.txt" + 11);
     mFileParser->SetPath(str.mpBegin, 5);
     if (!mFileParser->Run())

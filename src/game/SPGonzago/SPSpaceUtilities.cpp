@@ -223,7 +223,6 @@ struct MinimapEntry {
 class cSPUIMinimapWin {
 public:
     MinimapEntry* FindEntry(uint32_t uId);              // 0x00e0df30
-    bool              HasIcon(uint32_t uId, const Vec3* pPos, int iFlags);   // 0x00e0df70
     void              RemoveIcon(uint32_t uId, int iFlags, int iUnused);      // 0x00e0f9c0
     void              AddIcon(uint32_t uId, const void* pIcon, int iFlags, int iUnused);  // 0x00e10580
 };
@@ -234,7 +233,6 @@ public:
 class cGameNounManager_s0104_33e0;
 class cGameNounManager_s0104_33e0 {
 public:
-    void RemoveNoun(void* pNoun);                       // 0x00b225d0
 };
 struct FloatVector {
     float* mpBegin;                                     // +0x00
@@ -323,6 +321,7 @@ struct Civilization;
 struct MinimapWin {
     void RemoveIcon(void* icon, int a, int b);
     void AddIcon(void* owner, void* data, int a, int b);
+    bool FindIcon(unsigned int, float const*, bool);  // 0x00e0df70
 };
 struct MinimapIconData {
     uint32_t mColor;      // +0x00
@@ -774,7 +773,7 @@ void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
         if (pIcon) {
             void* pNoun = pIcon->FindNoun(0x01b92b27);
             if (pNoun)
-                ((cGameNounManager_s0104_33e0*)SP::NounManager())->RemoveNoun(pNoun);
+                ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pNoun);
         }
     }
     pWin->RemoveIcon(uId, 1, 0);
@@ -886,7 +885,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
 
     cSPUIMinimapWin* pWin = ((cMinimapHost*)FUN_010666a0())->GetWindow();
     uint32_t uId = pKey->mType;
-    if (!pWin->HasIcon(uId, pPos, 0)) {
+    if (!((MinimapWin*)pWin)->FindIcon(uId, (float const*)pPos, 0)) {
         MinimapIcon icon;
         icon.mPosition = *pPos;
         icon.mu00 = 0;

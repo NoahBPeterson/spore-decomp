@@ -166,7 +166,6 @@ struct cXHTMLControlAppearance31 {
   ref_ptr<ScrollbarDrawable> mpScroll2;   // +0x20
 
   bool Init();                   // 0x622130
-  bool CreateHitMaskFromResource(uint32_t group, const wchar_t* name, HitMask** out);  // 0x621db0
 };
 static inline StdDrawable* NewStd() {
   void* m = AllocAligned(0x7c, 4, "UI/ControlAppearance/StdDrawable", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
@@ -356,7 +355,7 @@ bool cXHTMLControlAppearance31::Init()
   IMG(p->set, L"button-generic-act", 3);
   IMG(p->set, L"button-generic-off", 1);
   ref_ptr<HitMask> mask;
-  if (CreateHitMaskFromResource(0x11c0bde, L"button-generic-hitmask", (HitMask**)&mask))
+  if (((cXHTMLControlAppearance*)this)->CreateHitMaskFromResource((int*)0x11c0bde, (int*)(L"button-generic-hitmask"), (void**)((HitMask**)&mask)))
     p->set.SetHitMask(mask);
   p->set.SetMode(2);
   cd.d = p->GetDrawable(0x6ec581fd);
@@ -375,7 +374,7 @@ bool cXHTMLControlAppearance31::Init()
   IMG(p->set, L"button-chckbox-on-act", 7);
   IMG(p->set, L"button-chckbox-on-off", 5);
   mask.reset();
-  if (CreateHitMaskFromResource(0x11c0bde, L"button-chckbox-hitmask", (HitMask**)&mask))
+  if (((cXHTMLControlAppearance*)this)->CreateHitMaskFromResource((int*)0x11c0bde, (int*)(L"button-chckbox-hitmask"), (void**)((HitMask**)&mask)))
     p->set.SetHitMask(mask);
   p->set.SetMode(1);
   cd.d = p->GetDrawable(0x6ec581fd);
@@ -394,7 +393,7 @@ bool cXHTMLControlAppearance31::Init()
   IMG(p->set, L"radiobox-on-act", 7);
   IMG(p->set, L"radiobox-on-off", 5);
   mask.reset();
-  if (CreateHitMaskFromResource(0x11c0bde, L"radiobox-hitmask", (HitMask**)&mask))
+  if (((cXHTMLControlAppearance*)this)->CreateHitMaskFromResource((int*)0x11c0bde, (int*)(L"radiobox-hitmask"), (void**)((HitMask**)&mask)))
     p->set.SetHitMask(mask);
   p->set.SetMode(1);
   cd.d = p->GetDrawable(0x6ec581fd);

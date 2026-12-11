@@ -6,6 +6,12 @@
 #include "EA/CommandLine.h"
 #include <intrin.h>
 #include <ctype.h>
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 
 // ---- items of slice s0092abb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* HMODULE;
@@ -37,8 +43,6 @@ struct WString {
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
     WString& Erase(unsigned pos, unsigned n);                        // 0x004228e0
-    void AppendRange(const wchar_t* first, const wchar_t* last);     // 0x00429580
-    void PushBackChar(wchar_t c);                                    // 0x004f6510
 };
 extern "C" char g_143e404[] = " \t\n\rGetModuleFileNameW";
 struct WStringVector {
@@ -80,7 +84,6 @@ struct WString_s0092_b840 {
     WString_s0092_b840() : mpBegin(gEmptyString), mpEnd(gEmptyString),
                 mpCapacity(gEmptyStringCapacity) {}
     void Construct(const WString_s0092_b840& other);                     // 0x0056E2D0 copy ctor (placement)
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 do_assign
     void resize(unsigned count);                              // 0x00429520 resize
     void erase(unsigned pos, unsigned count);                 // 0x004228E0 erase(pos,count)
     void make_lower();                                        // 0x005E8E80 make_lower
@@ -148,12 +151,12 @@ void FUN_0092b4d0(WString* cmdline, WString* args)
         }
         if (plain) {
             if (quote)
-                cmdline->PushBackChar(L'"');
-            cmdline->AppendRange(cur->mpBegin, cur->mpEnd);
+                ((wstring*)cmdline)->push_back(L'"');
+            ((WStr_s0042_92a0*)cmdline)->Append((unsigned short const*)cur->mpBegin, (unsigned short const*)cur->mpEnd);
             if (quote)
-                cmdline->PushBackChar(L'"');
+                ((wstring*)cmdline)->push_back(L'"');
             if (i + 1 < count)
-                cmdline->PushBackChar(L' ');
+                ((wstring*)cmdline)->push_back(L' ');
         }
     }
 }
@@ -258,7 +261,7 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
                            ? &cmdline->mEmpty
                            : cmdline->mArgs.mpBegin;
         if (src != &firstArg)
-            firstArg.assign(src->mpBegin, src->mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&firstArg)->assign(src->mpBegin, src->mpEnd);
     }
 
     wchar_t buffer[512];
@@ -282,11 +285,11 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
 
     if (hasArgs) {
         if (appPath.size() == 0)
-            appPath.assign(buffer, buffer + WStrLen(buffer));
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&appPath)->assign(buffer, buffer + WStrLen(buffer));
 
         // Directory portion of the application path, made lower case.
         WString_s0092_b840 exeDir;
-        exeDir.assign(appPath.mpBegin, appPath.mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&exeDir)->assign(appPath.mpBegin, appPath.mpEnd);
         int slash = LastIndexOf(exeDir, L"/");
         if (slash >= 0)
             exeDir.erase(0, (unsigned)slash + 1);
@@ -297,7 +300,7 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
 
         // Directory portion of the first argument, made lower case.
         WString_s0092_b840 argDir;
-        argDir.assign(firstArg.mpBegin, firstArg.mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&argDir)->assign(firstArg.mpBegin, firstArg.mpEnd);
         slash = LastIndexOf(argDir, L"/");
         if (slash >= 0 &&
             ((isalpha((unsigned char)argDir[0]) && argDir[1] == L':') ||
@@ -318,12 +321,12 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
             }
             cmdline->InsertArgument(appPath.mpBegin, 0);
         } else {
-            appPath.assign(buffer, buffer + WStrLen(buffer));
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&appPath)->assign(buffer, buffer + WStrLen(buffer));
             if (appPath.size() != 0)
                 cmdline->InsertArgument(appPath.mpBegin, 0);
         }
     } else {
-        appPath.assign(buffer, buffer + WStrLen(buffer));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&appPath)->assign(buffer, buffer + WStrLen(buffer));
         if (appPath.size() != 0)
             cmdline->InsertArgument(appPath.mpBegin, 0);
     }

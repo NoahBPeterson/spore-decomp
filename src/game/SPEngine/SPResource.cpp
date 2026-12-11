@@ -18,6 +18,9 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+struct Vec4 {  // defined in SPEngine/SPAppConfigManager.cpp
+    void InsertOne(unsigned int*, unsigned int*);  // 0x007c99e0
+};
 void operator delete[](void*);  // 0x00f47380
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 struct Pair8;
@@ -178,7 +181,6 @@ struct RegTableOwner {
 struct IObjVec {
     void* pad0; IObj** mpEnd; IObj** mpCapEnd;
     void PushNull();
-    void DoInsertValue(IObj** pos, IObj** val);   // 0x007c99e0
 };
 struct Elem8 { uint32_t a, b; };
 struct Vec8 {
@@ -202,8 +204,6 @@ extern void* vtbl_14093cc;
 extern void* vtbl_13effb8;
 extern "C" void ea_zone_delete(void*);      // 0x926060
 struct cLRUCache {
-    void Clear();          // FUN_006ad350
-    void Reset();          // FUN_006ad270
     void Do(int);          // FUN_006ada20
     void Destroy(void** base, unsigned count);  // 006ad910
 };
@@ -759,7 +759,7 @@ void IObjVec::PushNull()
         if (p) *p = 0;
     } else {
         IObjTempRef tmp;
-        DoInsertValue(p, &tmp.mp);
+        ((Vec4*)this)->InsertOne((unsigned int*)p, (unsigned int*)&tmp.mp);
     }
 }
 
@@ -880,7 +880,7 @@ void SP::FlushCache(int x)
         void* p = g_pRegistry;
         ((void(__thiscall*)(void*, int))VFN(0x28))(p, 0);
     } else if ((unsigned)(x - 3) <= 0xa) {
-        ((cLRUCache*)(g_caches + (x - 3) * 0x150))->Clear();
+        ((RegList*)(g_caches + (x - 3) * 0x150))->Reset();
     }
 }
 
@@ -894,7 +894,7 @@ void FUN_006ad800(int n)
             ((void(__thiscall*)(void*, IFilter*))VFN(0x28))(p, 0);
             cLRUCache* q = (cLRUCache*)g_caches;
             do {
-                q->Clear();
+                ((RegList*)q)->Reset();
                 q = (cLRUCache*)((char*)q + 0x150);
             } while ((int)q < (int)g_cachesEnd);
         } while (--c);
@@ -908,7 +908,7 @@ void FUN_006ad850(void* p)
     g_pRegistry = 0;
     cLRUCache* q = (cLRUCache*)g_caches;
     do {
-        q->Reset();
+        ((RegList*)q)->ReleaseAll();
         q = (cLRUCache*)((char*)q + 0x150);
     } while ((int)q < (int)g_cachesEnd);
 }

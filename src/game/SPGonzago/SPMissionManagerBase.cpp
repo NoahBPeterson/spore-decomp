@@ -15,10 +15,17 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNounsWithInterface(unsigned int);  // 0x00b227c0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     void Refresh();  // 0x00e17df0
     void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
+    bool RemoveMissionCard(void*);  // 0x00e17fb0
 };
 struct MissionStub {  // defined in SPGonzago/SPCreatureMissions.cpp
     float FUN_00c2e9b0();  // 0x00c2e9b0
@@ -46,7 +53,6 @@ struct MMgr {
     void ClearCard(void* p);        // 0x00b6f820
 };
 struct CardPanel {
-    void RemoveMissionCard(void* card);                                              // 0x00e17fb0 (thiscall)
 };
 struct SmallC {
     void* p0;
@@ -86,7 +92,6 @@ struct WString16 {
     wchar_t* mpBegin;    // +0
     wchar_t* mpEnd;      // +4
     wchar_t* mpCapacity; // +8
-    void RangeInitialize(const wchar_t* s);   // 0x00579a90
     void CopyCtor(const WString16& o);        // 0x0056e2d0
 };
 WString16* __cdecl ConvertToString16(WString16* out, const char* s, int n);  // 0x0093c5a0
@@ -110,7 +115,6 @@ struct StrategyCallee {
 struct TutCallee {
 };
 struct PanelCallee {
-    void RemoveMissionCard(void* card);               // 0x00e17fb0
     bool HasMissionCard(void* card);                  // 0x00e15cd0
 };
 struct MessageServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -120,8 +124,6 @@ virtual void v6();
                        virtual void Send(unsigned a, int b, int c, int d); }; // slot 6 (+0x18)
 struct NounMgr {
     void* __thiscall CreateNoun(unsigned type);   // 0x00b20c60
-    void  __thiscall RemoveNoun(void* noun);      // 0x00b225d0
-    void  __thiscall RemoveNounType(unsigned id); // 0x00b227c0
 };
 struct SimTicker_s00b6_f4f0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -485,7 +487,7 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
     }
     if (best != (MissionStrategy*)mCard6c) {
         if (panel && mCard6c)
-            panel->RemoveMissionCard(mCard6c);
+            ((cUIMissionCardPanel_s00e1_7c10*)panel)->RemoveMissionCard(mCard6c);
         IRefLite* old = mCard6c;
         if ((void*)best != (void*)old) {
             if (best) best->AddRef();
@@ -564,7 +566,7 @@ void __thiscall MMgr::ClearCard(void* p)
     if (p == *(void**)((char*)this + 0x68)) {
         if (FUN_00b3d400()) {
             void* card = *(void**)((char*)this + 0x68);
-            ((CardPanel*)FUN_00b3d400())->RemoveMissionCard(card);
+            ((cUIMissionCardPanel_s00e1_7c10*)FUN_00b3d400())->RemoveMissionCard(card);
         }
         IRefLite* c = *(IRefLite**)((char*)this + 0x68);
         if (c) {
@@ -843,7 +845,7 @@ void __thiscall MissionMgr::Shutdown()
         mCard68 = 0;
         c->Release();
     }
-    ((NounMgr*)SP::NounManager())->RemoveNounType(0x14066ce5);
+    ((cGameNounManager*)SP::NounManager())->RemoveNounsWithInterface(0x14066ce5);
 }
 
 // @ 0x00b700f0
@@ -869,7 +871,7 @@ void __thiscall MissionMgr::OnStrategyGone(unsigned id)
     unsigned key = (unsigned)((char*)nounObj + 0x78);
     ((StratMapErase*)&mStrategyMap)->Erase(&key);
     NounMgr* nm = (NounMgr*)SP::NounManager();
-    nm->RemoveNoun(nounObj);
+    ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)nounObj);
     this->g28(0);
 }
 
@@ -911,7 +913,7 @@ bool __cdecl FUN_00b70410(void* nameObj, unsigned name, HashTripleARC* map)
         if (name)
             ConvertToString16(&ws, (const char*)name, -1);
         else
-            ws.RangeInitialize(0);
+            ((cWString*)&ws)->RangeInitialize(0);
         WString16 copy;
         copy.CopyCtor(ws);
         if ((ws.mpCapacity - ws.mpBegin) > 1 && ws.mpBegin) operator delete[](ws.mpBegin);

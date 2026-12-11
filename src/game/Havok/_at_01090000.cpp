@@ -299,7 +299,6 @@ struct cCurveElem
 class cHeap
 {
 public:
-	void Dealloc(void* p, int nBytes, int tag);   // 0x0107db10
 };
 struct cDeallocator
 {
@@ -857,22 +856,22 @@ void cCurveContainer::Destroy()
 	int flags = this->m_arrays[3].m_capacityAndFlags;
 	if (!(flags & mask)) {
 		cHeap* heap = (cHeap*)getHeap(gAllocator);
-		heap->Dealloc(this->m_arrays[3].m_data,
+		((hkThreadMemory*)heap)->deallocateChunk(this->m_arrays[3].m_data,
 		              (this->m_arrays[3].m_capacityAndFlags & 0x3fffffff) * 4, 0x14);
 	}
 	if (!(this->m_arrays[2].m_capacityAndFlags & mask)) {
 		cHeap* heap = (cHeap*)getHeap(gAllocator);
-		heap->Dealloc(this->m_arrays[2].m_data,
+		((hkThreadMemory*)heap)->deallocateChunk(this->m_arrays[2].m_data,
 		              (this->m_arrays[2].m_capacityAndFlags & 0x3fffffff) * 4, 0x14);
 	}
 	if (!(this->m_arrays[1].m_capacityAndFlags & mask)) {
 		cHeap* heap = (cHeap*)getHeap(gAllocator);
-		heap->Dealloc(this->m_arrays[1].m_data,
+		((hkThreadMemory*)heap)->deallocateChunk(this->m_arrays[1].m_data,
 		              (this->m_arrays[1].m_capacityAndFlags & 0x3fffffff) * 4, 0x14);
 	}
 	if (!(this->m_arrays[0].m_capacityAndFlags & mask)) {
 		cHeap* heap = (cHeap*)getHeap(gAllocator);
-		heap->Dealloc(this->m_arrays[0].m_data,
+		((hkThreadMemory*)heap)->deallocateChunk(this->m_arrays[0].m_data,
 		              (this->m_arrays[0].m_capacityAndFlags & 0x3fffffff) * 4, 0x14);
 	}
 	this->mpVtbl = (void*)&vtbl_013ef094;

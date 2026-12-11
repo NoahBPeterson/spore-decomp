@@ -29,10 +29,24 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct MissionWideString;
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c471c0();  // 0x00c471c0
+    void FUN_00c472e0();  // 0x00c472e0
+}; }
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
+};
+struct cSPMission_s00c4_98e0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c49f90();  // 0x00c49f90
+};
 struct cFillEntry;
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80
     void UnregisterIds_c44bd0();  // 0x00c44bd0
+    unsigned int GetTypeId_c44cb0();  // 0x00c44cb0
 };
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
@@ -113,14 +127,7 @@ struct Mission {
   int     mField1fc;      // +0x1fc
 
   // base helpers (addresses from the shipped binary)
-  void  TriggerUIUpdate();        // 0x00c47d80
   void* GetTargetPlanet();        // 0x00970b30
-  void  FUN_00c49f90();           // 0x00c49f90
-  void  FUN_00c472e0();           // 0x00c472e0
-  void  FUN_00c471c0();           // 0x00c471c0
-  int   FUN_00c44cb0();           // 0x00c44cb0
-  bool  IsActive();               // 0x00c44c80
-  void  GetText(int id, int arg); // 0x00c487d0
   void  SetSerializer();          // 0x00c2e4e0
   bool  Init();                   // 0x00c4ad50
   int   ReadTargetPlanetType();   // 0x00c45b40
@@ -172,7 +179,6 @@ public:
     unsigned short* mpBegin;      // +0x00
     unsigned short* mpEnd;        // +0x04
     unsigned short* mpCapacity;   // +0x08
-    void assign(const unsigned short* first, const unsigned short* last);  // 0x00423650
 };
 struct cPlanet {
 virtual void v000();
@@ -277,7 +283,6 @@ struct cSPMission {
     bool     Init();                                    // 0x00c4ad50
     cPlanet* GetTargetPlanet();                         // 0x00970b30
     bool     GetTagString(unsigned tag, wstring* out);  // 0x00c491c0
-    void     FUN_00c4a0c0();                            // 0x00c4a0c0
 };
 struct cSPMissionStory201 : cSPMission {
     void*    m180;   // +0x180
@@ -300,7 +305,7 @@ static bool TagNameHelper(cPlanet* planet, wstring* out)
 {
     wstring* name = planet->GetName();
     if (name != out)
-        out->assign(name->mpBegin, name->mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)name->mpBegin, (wchar_t const*)name->mpEnd);
     return true;
 }
 // ---- items of slice s00c5f530 end
@@ -417,7 +422,6 @@ struct cSPSimulatorSpaceGame_s00c6_02b0 {
     uint8_t pad44[0x54 - 0x44];
     void* mpAvatar;                         // +0x54
     cPlayerInventory* GetPlayerInventory(); // 0x00a1ad60
-    void* GetAvatar();                      // 0x00b1fdb0
 };
 struct cActionTarget {
     uint8_t mOpaque[0x20];          // +0x00
@@ -554,7 +558,7 @@ void Mission::FUN_00c5ed90(int v)
 {
   if (mField1f0 != v) {
     mField1f0 = v;
-    TriggerUIUpdate();
+    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
   }
 }
 
@@ -595,31 +599,31 @@ void Mission::FUN_00c5ee40()
 // @ 0x00c5eed0
 void Mission::FUN_00c5eed0(int arg)
 {
-  if (!IsActive())
+  if (!((SP::cSPMission*)this)->IsActive())
     return;
 
   switch (mField1f0) {
   case 0:
-    GetText(0xb98c20c5, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xb98c20c5, arg);
     return;
   case 1:
-    GetText(0x2f8f74df, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x2f8f74df, arg);
     return;
   case 2: {
     void* p = FUN_01021370();
     int a = ((HomePlanetObj*)p)->FUN_00b8de30();
     int b = FUN_01021240();
     if (a == b && FUN_01021080() != 2)
-      GetText(0xed4b67a7, arg);
+      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xed4b67a7, arg);
     else
-      GetText(0xd0fbdf85, arg);
+      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xd0fbdf85, arg);
     return;
   }
   case 3:
-    GetText(0xa29d2048, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xa29d2048, arg);
     return;
   case 4:
-    GetText(0x81128ae1, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x81128ae1, arg);
     return;
   }
 }
@@ -627,31 +631,31 @@ void Mission::FUN_00c5eed0(int arg)
 // @ 0x00c5efb0
 void Mission::FUN_00c5efb0(int arg)
 {
-  if (!IsActive())
+  if (!((SP::cSPMission*)this)->IsActive())
     return;
 
   switch (mField1f0) {
   case 0:
-    GetText(0xda9e8dc6, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xda9e8dc6, arg);
     return;
   case 1:
-    GetText(0xc28f4e24, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xc28f4e24, arg);
     return;
   case 2: {
     void* p = FUN_01021370();
     int a = ((HomePlanetObj*)p)->FUN_00b8de30();
     int b = FUN_01021240();
     if (a == b && FUN_01021080() != 2)
-      GetText(0xc404af28, arg);
+      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xc404af28, arg);
     else
-      GetText(0x48cc6b76, arg);
+      ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x48cc6b76, arg);
     return;
   }
   case 3:
-    GetText(0x2dc5caa7, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0x2dc5caa7, arg);
     return;
   case 4:
-    GetText(0xba93258e, arg);
+    ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xba93258e, arg);
     return;
   }
 }
@@ -668,7 +672,7 @@ int Mission::FUN_00c5f090()
     case 4: return 0x11965a4d;
     }
   }
-  return FUN_00c44cb0();
+  return ((MissionGameObject*)this)->GetTypeId_c44cb0();
 }
 
 // @ 0x00c5f0f0
@@ -722,7 +726,7 @@ void Mission::FUN_00c5f250()
     mpField1f4 = 0;
     ((FnVoid)(*(Vtbl**)p)->p[0xc0 / 4])(p);
   }
-  FUN_00c49f90();
+  ((cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 
 // @ 0x00c5f280
@@ -732,10 +736,10 @@ void Mission::FUN_00c5f280()
     ((FnVoid)mpVtable->p[0x6c / 4])(this);
     if (mField1f0 != 4) {
       mField1f0 = 4;
-      TriggerUIUpdate();
+      ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
-    FUN_00c472e0();
-    FUN_00c471c0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
   }
 }
 
@@ -789,10 +793,10 @@ void Mission::FUN_00c5f360()
     ((FnVoid)mpVtable->p[0x6c / 4])(this);
     if (mField1f0 != 4) {
       mField1f0 = 4;
-      TriggerUIUpdate();
+      ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
-    FUN_00c472e0();
-    FUN_00c471c0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
   }
 }
 
@@ -893,7 +897,7 @@ bool cSPMissionStory201::FUN_00c5fcf0()
         return false;
     if (!FUN_00c5f770())
         return false;
-    FUN_00c4a0c0();
+    ((SP::cSPMission*)this)->PickRewards();
     if (m180 != 0) {
         TryGetUIntProperty((IPropertyMap*)m180, 0x637cf275, &m1f8);
         TryGetUIntProperty((IPropertyMap*)m180, 0x637cf276, &m1fc);
@@ -944,7 +948,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
     case kMsgTerraformStep: {
         cPlanet_s00c6_02b0* pMessagePlanet = ((cMessage*)arg)->mpPlanet;
         if (mpScannedPlanet == pMessagePlanet) {
-            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
+            if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
                 int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
@@ -966,7 +970,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
             }
             ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf20(Mission());
         } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
-            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
+            if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
                 int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;

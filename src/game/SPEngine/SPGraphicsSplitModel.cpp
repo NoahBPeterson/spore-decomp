@@ -539,7 +539,6 @@ struct OutVec {
 
 struct Arg23c0 {
     OutVec* vecs;
-    void Resize(uint32_t n);                          // 0x007a1100
 };
 
 struct SrcVec {
@@ -708,7 +707,6 @@ struct KeyTagVecVec {
 
 struct SplitEntryVecVec {
     SplitEntryVec* mpBegin;
-    void resize(int n);                                  // 0x007a1100
 };
 
 struct GatherResult {
@@ -749,7 +747,7 @@ struct MeshBuilder {
         GatherResult r1;
         GatherResult r2;
         int n = (int)(src.mpEnd - src.mpBegin);
-        out->resize(n * 2);
+        ((VecV20*)out)->Resize(n * 2);
         KeyTagVec* sv = src.mpBegin;
         int off = 0;
         for (int i = 0; i < n; ++i, ++sv, off += 2) {
@@ -1513,7 +1511,7 @@ void Builder::F23c0(Arg23c0* arg)
     SrcVec v = {0, 0, 0};
     v.Fill(arg);
     uint32_t n = (uint32_t)(v.e - v.b);
-    arg->Resize(n);
+    ((VecV20*)arg)->Resize(n);
     B tmp;
     if (n != 0) {
         for (uint32_t i = 0; i < n; ++i) {

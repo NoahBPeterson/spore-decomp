@@ -177,6 +177,8 @@ struct Ctx {
 
 struct cEffectsWorld {
     cEffectsWorld* ctor(void* mgr, float* density); // 0x00a70780
+    void SelectEffects(int);  // 0x00a719c0
+    void ResetVisualEffectDescriptions(int);  // 0x00a72010
 };
 
 struct IDrawableCall {
@@ -314,8 +316,6 @@ struct IValue : IRefCounted {
     uint32_t m04[7];                          // +0x04..+0x20
     int      mState;                          // +0x20
 
-    void SelectEffects(int i);                // 0x00a719c0
-    void ResetActiveVisualEffects(int i);     // 0x00a72010
 };
 
 struct IWorld : IRefCounted {
@@ -849,7 +849,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->SelectEffects(i);
+                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             coll->v0c();
@@ -857,7 +857,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             node = HashFirst(bucket);
             end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->ResetActiveVisualEffects(i);
+                ((cEffectsWorld*)node->mValue)->ResetVisualEffectDescriptions(i);
                 HashNext(bucket, node);
             }
         }
@@ -934,7 +934,7 @@ bool cEffectsManager::RemoveCollection(ICollection* p)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->SelectEffects(i);
+                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             p->Release();

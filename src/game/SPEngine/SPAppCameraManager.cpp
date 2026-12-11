@@ -12,6 +12,10 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetRenderType(int, int);  // 0x007c3ce0
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -437,7 +441,6 @@ struct CameraCheatError {                   // SP::cError, built by its printf-s
 };
 struct CameraViewer_s007c_6750 {            // SP::cViewer
     void SetClearColor(const float* rgba);                  // 0x007c3c20
-    void SetRenderType(int type, int flags);                // 0x007c3ce0
 };
 struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
@@ -558,7 +561,7 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
     const char* const* renderType = args->OptionArguments("renderType", 1);
     if (renderType != 0) {
         int type = ((int (__thiscall*)(void*, const char*))(*(void***)mpHost)[0x9c / 4])(mpHost, *renderType);
-        App_007c6750()->Viewer()->SetRenderType(type, 0);
+        ((SP::cViewer*)App_007c6750()->Viewer())->SetRenderType(type, 0);
     }
 }
 

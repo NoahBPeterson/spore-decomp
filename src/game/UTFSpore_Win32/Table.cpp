@@ -17,6 +17,11 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/vector.h"
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 namespace EA { namespace XHTML { namespace Layout {
 struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
@@ -259,7 +264,6 @@ struct ItemList : public eastl::intrusive_list<Item> {
 
 class RenderingContext {
 public:
-    void EndContent();                                                                         // 0x008f0010
     void Reset();                                                                              // 0x008ef6d0
     void SetColor(int color);                                                                  // 0x008ee7a0
     void SetParagraphStyle(const Style::ParagraphStyle& ps);                                   // 0x008ee740
@@ -997,7 +1001,7 @@ void Border::Draw(RenderingContext& rc, const EA::RectT<float>* pRect, unsigned 
 void __stdcall RenderingContext_EndContentThunk(RenderingContext* pCtx, void* pArg)
 {
     (void)pArg;
-    pCtx->EndContent();
+    ((EA::XHTML::Layout::StackingContext*)pCtx)->FlushAllLines();
 }
 
 // @ 0x008ea9e0
@@ -1060,11 +1064,10 @@ void ContainerItem::Render(RenderingContext& ctx)
 // @ 0x008eac20
 // EA/Allocator/StackAllocator.h declares AllocateNewBlock as void (dev), whereas retail (0x00928ba0) returns bool.
 struct TableStackAllocator : EA::Allocator::StackAllocator {
-    bool AllocateNewBlockBool(unsigned int nSize); // 0x00928ba0
     __forceinline void* MallocRetail(unsigned int nSize) {
         nSize = (nSize + 7) & ~7u;
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(nSize) < 0) {
-            if (!AllocateNewBlockBool(nSize))
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(nSize))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;

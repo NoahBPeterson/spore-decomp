@@ -15,6 +15,10 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <stddef.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Bone;
+struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
+    Bone* erase(Bone*, Bone*);  // 0x009c69f0
+};
 void operator delete[](void*);  // 0x00f47380
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
@@ -354,7 +358,6 @@ struct Elem30_717820 { char data[0x30]; };
 struct Vec30 {
     Elem30_717820* mpBegin; Elem30_717820* mpEnd; Elem30_717820* mpCapacity;
     void  insert(Elem30_717820* pos, unsigned n, const void* value);   // masked (0x715470)
-    void  erase(Elem30_717820* first, Elem30_717820* last);              // masked (0x9c69f0)
     void  resize(unsigned n, const void* value);
 };
 struct Vec18 {
@@ -530,7 +533,6 @@ struct MeshBuilder8 {
     void addIndicesSlot6(int count, const int* values, int index, int delta);
     void finish();
     // callees (other slices / TUs), masked
-    void FUN_00718820();
     void FUN_00717ce0();
     void FUN_007173e0();
     void FUN_00718050();
@@ -2021,7 +2023,7 @@ void Vec30::resize(unsigned n, const void* value)
     if (n > (unsigned)(mpEnd - mpBegin))
         insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
     else
-        erase(mpBegin + n, mpEnd);
+        ((BoneVector*)this)->erase((Bone*)(mpBegin + n), (Bone*)mpEnd);
 }
 
 // @ 0x00717890
@@ -2473,7 +2475,7 @@ void MeshBuilder8::finish()
         MeshVec8_719240& v = *(MeshVec8_719240*)((char*)pD0 + n160 * 0xd0 + 0xbc);
         *(int*)((char*)pE8 - 8) = v.size();
     }
-    FUN_00718820();
+    ((MeshBuilderUV*)this)->CompactAttributeVertices();
     FUN_00717ce0();
     FUN_007173e0();
     FUN_00718050();

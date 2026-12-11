@@ -34,6 +34,10 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cSortTriple;
+struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp
+    bool HasKey(cSortTriple const*);  // 0x00ba9f80
+};
 struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     bool SetLocalCursor(unsigned int);  // 0x00801bb0
 };
@@ -336,7 +340,6 @@ namespace SP {
 namespace SP {
 class cDirectPropertyList_s00dd_1280 {
 public:
-    bool GetDescription(uint32_t id);                  // 0x006a25a0
 };
 }
 namespace SP {
@@ -415,7 +418,7 @@ namespace SP {
 class cGameTimeManager {
 public:
     int IncPauseGate(unsigned int);                 // 0x00b32220
-    void DecPauseGate(uint32_t reason);                 // 0x00b3...
+    int DecPauseGate(unsigned int);                 // 0x00b3...
 };
 }
 namespace SP {
@@ -440,7 +443,7 @@ namespace SP {
 struct cEmpire_s00c328c0 { bool FUN_00c328c0(int* pKey); };   // 0x00c328c0
 }
 namespace SP {
-struct cStarPickState_s00ba9f80 { bool FUN_00ba9f80(int* pKey); };   // 0x00ba9f80
+struct cStarPickState_s00ba9f80 { };   // 0x00ba9f80
 }
 namespace SP {
 }
@@ -600,8 +603,6 @@ struct MessageServer_s00e0_94f0 {
 };
 struct MessageServer_s00e0_94f0* GetMessageServer();                    // 0x0067dcc0
 struct cGameTimeManager_s00e0_94f0 {
-    void IncPauseGate(uint32_t gate);                         // 0x00b32220
-    void DecPauseGate(uint32_t gate);                         // 0x00b32250
 };
 struct cGameObject {                                          // the caller's object (slot +0x0c query)
     PV(0) PV(1) PV(2)
@@ -818,7 +819,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
         if (bBanned)
             result = 3;
     }
-    if (((cStarPickState_s00ba9f80*)SP::StarManager())->FUN_00ba9f80(pKey))
+    if (((cStarPickState*)SP::StarManager())->HasKey((cSortTriple const*)pKey))
         return 3;
     return result;
 }
@@ -999,7 +1000,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
     if (!pName || pKey[0] == 0)
         return;
 
-    if (gAppProperties->GetDescription(0x9e076129)) {
+    if (((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x9e076129)) {
         cUIPropertyList list;
         FUN_00644b10(&list);
         list.mPropertyId = 0x578c04fa;
@@ -1203,7 +1204,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
         g_pSpyglassTextWindow->SetFlag(1, 1);
     }
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
-    timeManager->IncPauseGate(0x04bf38a7);
+    ((SP::cGameTimeManager*)timeManager)->IncPauseGate(0x04bf38a7);
     GetMessageServer()->v5(0x0691a1c3, 0, 0);
 }
 
@@ -1220,7 +1221,7 @@ void __cdecl FUN_00e09a50(int8_t refreshCursor)
         g_pSpyglassTextWindow->SetFlag(1, 0);
     }
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
-    timeManager->DecPauseGate(0x04bf38a7);
+    ((SP::cGameTimeManager*)timeManager)->DecPauseGate(0x04bf38a7);
     g_bSpyglassActive = false;
     GetMessageServer()->v5(0x06202731, 0, 0);
 }

@@ -38,6 +38,16 @@ extern "C" char g_14747c0[];
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+};
+struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+    void SetLocalExtents(float*, float);  // 0x00c89160
+};
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
@@ -130,14 +140,12 @@ struct LocExt {                                    // box returned by the spatia
 };
 struct cSPTimer {                                  // 8 bytes (lives at spatial +0xcc / abs 0x100)
     uint8_t pad[8];
-    void Stop();                                   // 0x00bc3110
     void Restart();                                // 0x00bc3130
 };
 struct cGonzagoTimer {                             // 0x20 bytes
     uint8_t pad[0x20];
     void Ctor();                                   // 0x00b63890
     void Dtor();                                   // 0x00b638b0
-    void Restart();                                // 0x00bc3130
 };
 struct cGameData {
     void*    vft0;                                 // +0x00
@@ -146,7 +154,6 @@ struct cGameData {
     void*    mp2c;                                 // +0x2c
     uint8_t  pad30[0x04];
     void Ctor();                                   // 0x00b18660
-    void Dtor();                                   // 0x00b184c0
     bool Write(Stream* s);                         // 0x00b18590
     bool Read(Stream* s);                          // 0x00b18600
     void IsDestroyed(uint32_t p);                  // 0x00bfd0d0
@@ -219,7 +226,6 @@ struct cCombatant {
     void Ctor();                                   // 0x00bfd4e0
     bool Write(Stream* s);                         // 0x00bfc4a0
     bool Read(Stream* s);                          // 0x00bfc540
-    void FUN_00bfc720();                           // 0x00bfc720
     void FUN_00bfcd00();                           // 0x00bfcd00
     void TakeHit(float dmg, int a, uint32_t b, uint32_t c, void* d);   // 0x00bfcdd0, ret 0x14
 };
@@ -257,8 +263,6 @@ struct cTribeTool {
     bool Read(Stream* s);
     void FUN_00c9dd50();
 
-    void FUN_43c0(int p);                          // 0x00c88670
-    void SetLocalExtentsRaw(uint32_t a, float b);  // same body as cSpatialObject::SetLocalExtents
 };
 struct GameNounManager { uint32_t GetPlayerTribe(); };   // 0x00bfc5f0
 // ---- items of slice s00c9d230 end
@@ -274,8 +278,6 @@ struct IRefCounted {
 };
 struct cSPTimer_s00c9_c1b0 {
     uint8_t pad00[0x10];
-    bool  IsRunning();                                                          // 00feba90 0x00feba90
-    unsigned long long GetElapsedTime();                                        // 00bc3190 0x00bc3190
 };
 struct cTribeToolData {
     uint8_t  pad00[0x10];
@@ -432,7 +434,6 @@ struct Property {
     }
     const ResourceKey* GetValueKey();               // inline body below
     const ResourceKey* GetKeyTPTR();                // 00454b10 VariantTypeTraits<Key>::GetTPTR
-    const float* GetFloat();                        // 0041ea70
 };
 const ResourceKey* DefaultResourceKey();            // 006bb640
 inline const ResourceKey* Property::GetValueKey()
@@ -876,8 +877,8 @@ uint32_t cTribeTool_s00c9_c1b0::GetToolIconKey()
 // @ 0x00c9d160
 float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
 {
-    if (mTimer200.IsRunning()) {
-        unsigned long long t = mTimer200.GetElapsedTime();
+    if (((SP::cSPTimer*)&mTimer200)->IsRunning()) {
+        unsigned long long t = ((SP::cSPTimer*)&mTimer200)->GetElapsedTime();
         float f = (float)t;
         return f * g_13f9428;
     }
@@ -887,8 +888,8 @@ float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
 // @ 0x00c9d1c0
 float cTribeTool_s00c9_c1b0::GetTimeSinceLastUse()
 {
-    if (mTimer220.IsRunning()) {
-        unsigned long long t = mTimer220.GetElapsedTime();
+    if (((SP::cSPTimer*)&mTimer220)->IsRunning()) {
+        unsigned long long t = ((SP::cSPTimer*)&mTimer220)->GetElapsedTime();
         float f = (float)t;
         return f * g_13f9428;
     }
@@ -945,7 +946,7 @@ cTribeTool::~cTribeTool()
     combatant.FUN_00bfcd00();
     interact.FUN_00ac0520();
     spatial.FUN_00c8a420();
-    gameData.Dtor();
+    ((SP::cGameData_s00b1_81d0*)&gameData)->DtorBody();
 }
 
 // @ 0x00c9d440
@@ -1005,7 +1006,7 @@ void cTribeTool::FUN_00c9d4d0()
         }
     }
 
-    combatant.FUN_00bfc720();
+    ((SP::cCombatant*)&combatant)->ReleaseSlots();
     interact.FUN_00ac0450();
 
     if (gameData.mp2c) {
@@ -1020,7 +1021,7 @@ void cTribeTool::FUN_00c9d4d0()
 // @ 0x00c9d570
 void cTribeTool::SetLocalExtents(uint32_t a, float b)
 {
-    SetLocalExtentsRaw(a, b);
+    ((cSO*)this)->SetLocalExtents((float*)a, b);
     if (combatant.mDefObj)
         combatant.mDefObj->FUN_00c987b0(combatant.mDefID);
 }
@@ -1029,7 +1030,7 @@ void cTribeTool::SetLocalExtents(uint32_t a, float b)
 void cTribeTool::FUN_00c9d5b0(uint32_t p)
 {
     gameData.IsDestroyed(p);
-    ((cSPTimer*)&combatant.mCc)->Stop();
+    ((SP::cSPTimer*)&combatant.mCc)->Stop();
 
     int st = (int)combatant.mDefID;
     uint32_t tag;
@@ -1079,7 +1080,7 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
             ((DefObj3*)combatant.mpOwner)->vf4c(a, 0x530cf05, 1.0f);
         }
 
-        combatant.timer2.Restart();
+        ((SP::cSPTimer*)&combatant.timer2)->Restart();
 
         long* vec = (long*)combatant.mpOwner->vf90();
         long* beg = (long*)*vec;
@@ -1101,7 +1102,7 @@ bool cTribeTool::GetIsPlayerOwned()
 // @ 0x00c9d9f0
 void cTribeTool::GetCastID(int p)
 {
-    FUN_43c0(p);
+    ((VecThing*)this)->Set3((float*)p);
     if (combatant.mDefObj)
         combatant.mDefObj->FUN_00c987b0(combatant.mDefID);
 }
@@ -1244,7 +1245,7 @@ bool cTribeTool_s00c9_de50::LoadTribeToolData()
                         t->mKey3 = *pList.mpObject->GetProperty(kPropKey3)->GetKeyTPTR();
                     t->mKey3.type = 0xb1b104;
                     if (pList.mpObject->HasProperty(kPropFloat40))
-                        t->mFloat40 = *pList.mpObject->GetProperty(kPropFloat40)->GetFloat();
+                        t->mFloat40 = *((EA::Variant*)pList.mpObject->GetProperty(kPropFloat40))->GetFloat();
                     t->m20 = TribeToolIntProperty(pList.mpObject, kPropField20, 0);
                     t->m28 = *pList.mpObject->GetProperty(kPropM28)->GetValueUInt32();
                     t->m2c = *pList.mpObject->GetProperty(kPropM2c)->GetValueUInt32();

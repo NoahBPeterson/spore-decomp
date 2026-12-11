@@ -10,6 +10,10 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cGameObject;
+struct cSim_s00b4_8110 {  // defined in SPGonzago/_at_00b40000.cpp
+    void Fn_00b48770(cGameObject*, bool);  // 0x00b48770
+};
 class cVObj;
 struct cSPCreatureAnimal;
 namespace SP { class cSpatialObject; }
@@ -80,7 +84,6 @@ struct Engine {
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
     void*  FUN_00c6cf10(void* pos, void* v, int z);  // 0xc6cf10 cHerd::AddEggInNest
     float* FUN_00c6acc0();              // 0xc6acc0 cNearNoun::GetPosition
-    void   FUN_00b48770(void* pObject, int a);   // 0xb48770
     void   FUN_00ae09b0(int key, void* target, int c);  // 0xae09b0 cTriggerMgr::PostAction
     void   FUN_00bd0bcbc8(void* a, int b, int c);  // message-server slot 0x14
     void   FUN_00b5f950(void* p, int ref);         // 0xb5f950
@@ -399,7 +402,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 ((StateNode*)st->mEgg.mpObj)->mFlags84 |= 8;
                 void* nodeSub = (char*)st->mEgg.mpObj + 0x34;
                 ((VFn_vi)VSLOT(nodeSub, 0xa0))(nodeSub, (int)res);
-                ((Engine*)SP::GonzagoPhysics())->FUN_00b48770(st->mEgg.mpObj, 1);
+                ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)st->mEgg.mpObj, 1);
                 void* sub34 = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
                 ((SP::cGonzagoPhysics*)SP::GonzagoPhysics())->DisableCreatureCollisions((SP::cSpatialObject*)sub34);
 

@@ -139,12 +139,8 @@ virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virt
 IGfxService* GetGfxService();                                            // 0x0067dd50
 IGfxDevice*  GetGfxDevice();                                             // 0x0067dda0
 struct cFaceCamera {                                                      // a capture view (thiscall members)
-    void SetFarClip(float f);                                             // 0x007c4bc0
-    void SetTarget(void* raster);                                         // 0x007c3cc0
     void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
     void SetClearColor(const float* rgba);                                // 0x007c3c20
-    void Func7c3ce0(int a, int b);                                        // 0x007c3ce0
-    void Func7c3c50(int mode);                                            // 0x007c3c50
 };
 static inline bool SkipAttrType(uint32_t t)
 {
@@ -418,7 +414,7 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
 
     for (int face = 0; face < 6; face++) {
         cFaceCamera* cam = cameras[face];
-        cam->SetFarClip(farClip);
+        ((SP::cViewer*)cam)->SetFarClip(farClip);
 
         Vec3 d;
         switch (face) {
@@ -466,13 +462,13 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         xf.m[3][2] = pz + d.z * farClip;
 
         ((cViewerOps*)cam)->SetCameraToWorldFromBasis((float*)&xf);
-        cam->SetTarget(raster);
+        ((SP::cViewer*)cam)->SetDepthRaster((rw::graphics::Raster*)raster);
         cam->SetViewportRect(0, 0, surface->w, surface->h);
         ((cViewerOps*)cam)->SetViewWindowArgs(half, half);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
         cam->SetClearColor(clear);
-        cam->Func7c3ce0(p10, 0);
-        cam->Func7c3c50(7);
+        ((SP::cViewer*)cam)->SetRenderType(p10, 0);
+        ((SP::cViewer*)cam)->Clear(7);
 
         Ref<cCaptureMessage> msg(new("Graphics", 0, 0, 0, 0) cCaptureMessage);
         msg->mFace = face;

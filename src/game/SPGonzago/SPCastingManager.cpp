@@ -393,7 +393,6 @@ struct WideFixedStr_s004c_10e0 {
     uint16_t* mpCapacity;
     WideFixedAlloc mAllocator;
 
-    void SetCapacity(uint32_t n);        // 0x004c26d0
     WideFixedStr_s004c_10e0* AppendN(uint32_t n, uint16_t c);
 };
 }
@@ -858,7 +857,7 @@ WideFixedStr_s004c_10e0* WideFixedStr_s004c_10e0::AppendN(uint32_t n, uint16_t c
     if (nCapacity < nSize + n) {
         const uint32_t nRequired = nSize + n;
         const uint32_t nGrowSize = (nCapacity < 9) ? 8 : nCapacity * 2;
-        SetCapacity(nGrowSize < nRequired ? nRequired : nGrowSize);
+        ((eastl::WideFixedStr*)this)->EnsureCapacity(nGrowSize < nRequired ? nRequired : nGrowSize);
     }
     if (n != 0) {
         uint16_t* p = mpEnd + 1;

@@ -44,7 +44,6 @@ struct Mutex_s0092_9a70 {
     ~Mutex_s0092_9a70();                                              // 0x922130
     bool Init(const MutexParameters* p);                   // 0x922150
     int  Lock(unsigned* pTimeout);                         // 0x9221b0
-    int  Unlock();                                         // 0x922270
 };
 }
 }
@@ -258,7 +257,6 @@ struct Win32Clipboard_s0092_abb0 {
     DWORD mnLocale;      // +0x18
     Win32Clipboard_s0092_abb0(Clipboard_s0092_abb0* owner);   // @ 0092afb0 0x0092afb0
     bool WindowProcedure(WString* text); // @ 0092adb0 0x0092adb0
-    bool WriteText(const wchar_t* t, int n);   // 0x92aa20
 };
 bool SetClipboardText(Clipboard_s0092_abb0* clipboard, const wchar_t* s, int len);
 // ---- items of slice s0092abb0 end
@@ -286,14 +284,14 @@ bool Clipboard::GetClipboardData(unsigned type, IData** out)
                 *out = d;
                 d->AddRef();
             }
-            mMutex.Unlock();
+            ((EA::Thread::Mutex*)&mMutex)->Unlock();
             return true;
         }
     }
     if (out) {
         *out = 0;
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return false;
 }
 }}  // namespace EA::Clipboard
@@ -316,7 +314,7 @@ int Clipboard::Clear(unsigned type)
                 p = &mDataInfoArray[n];
             } while (p->mnType != 0);
         }
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return n;
     }
     for (int i = 0; mDataInfoArray[i].mnType != 0; ++i) {
@@ -331,11 +329,11 @@ int Clipboard::Clear(unsigned type)
                     ++i;
                 } while (mDataInfoArray[i - 1].mnType != 0);
             }
-            mMutex.Unlock();
+            ((EA::Thread::Mutex*)&mMutex)->Unlock();
             return n;
         }
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return n;
 }
 }}  // namespace EA::Clipboard
@@ -433,7 +431,7 @@ bool Clipboard_s0092_abb0::SetClipboardData(IData_s0092_abb0* pData, bool b)
             mMutex.Unlock();
             Win32Clipboard_s0092_abb0* os = mpOSData;
             int len = (int)(pData->i5() >> 1) - 1;
-            os->WriteText(pData->i4(), len);
+            ((EA::Clipboard::Win32Clipboard*)os)->WriteText(pData->i4(), len);
             mMutex.Lock((void*)g_143e3a0);
         }
     }

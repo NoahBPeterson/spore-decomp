@@ -7,6 +7,9 @@
 #include <math.h>
 #include <stdarg.h>
 #include <new>
+struct cEltDescRaw {  // defined in SPBake/SPEditorExportUtilities.cpp
+    cEltDescRaw* InitZero();  // 0x0046f1f0
+};
 void operator delete[](void*);  // 0x00f47380
 struct P8;
 P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
@@ -293,8 +296,7 @@ struct StreamDesc {                    // 0x10 bytes (the "Desc" of s0046e450)
     unsigned short mStride;            // +0x8
     unsigned short mStride2;           // +0xa
     IRefObj* mpOwner;                  // +0xc
-    StreamDesc() { init0(); }
-    StreamDesc* init0();                                            // 0x46f1f0
+    StreamDesc() { ((cEltDescRaw*)this)->InitZero(); }
     StreamDesc* init(int count, void* data, IRefObj* owner, int);   // 0x46f140
     StreamDesc* initFromVec(const IndexVec* v, IRefObj* owner, int); // 0x4755a0
 };
@@ -317,7 +319,7 @@ struct StreamElem {                    // 0x20 bytes
             ~Owner() { if (mp) mp->Release(); }
         } mpOwner;
     } mDesc;
-    StreamElem() : mUsage(0), mIndex(0), mType(0), mSlot(14) { ((StreamDesc*)&mDesc)->init0(); }
+    StreamElem() : mUsage(0), mIndex(0), mType(0), mSlot(14) { ((cEltDescRaw*)&mDesc)->InitZero(); }
 };
 struct Vec32 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -342,7 +344,6 @@ struct basic_string_s0047_4bd0 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     basic_string_s0047_4bd0& append_sprintf_va_list(const char* fmt, void* args);
     void RangeInitialize(uint n);
-    void set_capacity(uint n);                         // 0x478930
 };
 }
 // ---- items of slice s00474bd0 end
@@ -676,7 +677,6 @@ struct string {
     string(const string& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
     ~string();                                            // @ 0x00530670
     void AllocateSelf(uint32_t n);                        // @ 0x00475ab0 (RangeInitialize helper)
-    void resize(uint32_t n);                              // @ 0x00478930
     void swap(string& x);                                 // @ 0x0047d570
     void RangeInitialize(const char* pBegin, const char* pEnd);
     void reserve(uint32_t n);
@@ -706,7 +706,6 @@ struct string_s0053_00d0 {
     StrAllocator mAllocator;
     ~string_s0053_00d0();                                                    // @ 0x00530670
     void push_back(char c);                                       // @ 0x005306c0
-    void reserve(uint32_t n);                                     // @ 0x0047c600
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1)
@@ -790,7 +789,7 @@ void Vec16::resize(uint n)
 {
     if (n > (uint)(mpEnd - mpBegin)) {
         StreamElem::Desc tmp;
-        ((StreamDesc*)&tmp)->init0();
+        ((cEltDescRaw*)&tmp)->InitZero();
         Insert(mpEnd, n - (uint)(mpEnd - mpBegin), (StreamDesc&)tmp);
     } else {
         ScratchSlots_s0047_4bd0<11>();
@@ -827,12 +826,12 @@ basic_string_s0047_4bd0& basic_string_s0047_4bd0::append_sprintf_va_list(const c
             uint b = 7;
             uint nCap = (a < 8) ? b : a;     // max(2*size, 8)-1 style growth
             for (; n < 0 && nCap < 1000000; nCap <<= 1) {
-                set_capacity(nCap);
+                ((Str8*)this)->resize(nCap);
                 n = Vsnprintf8(mpBegin + nPrevLength, (nCap + 1) - nPrevLength, fmt, args);
             }
         }
     } else {
-        set_capacity(nPrevLength + n);
+        ((Str8*)this)->resize(nPrevLength + n);
         n = Vsnprintf8(mpBegin + nPrevLength, n + 1, fmt, args);
     }
     if (-1 < n)
@@ -1619,7 +1618,7 @@ void string::set_capacity(uint32_t n)
 {
     if ((n == (uint32_t)-1) || (n <= (uint32_t)(mpEnd - mpBegin))) {
         if (n < (uint32_t)(mpEnd - mpBegin))
-            resize(n);
+            ((Str8*)this)->resize(n);
         string temp(*this);
         swap(temp);
     } else {
@@ -1653,7 +1652,7 @@ void string_s0053_00d0::push_back(char c)
         uint32_t nNeeded = (uint32_t)(mpEnd - mpBegin) + 1;
         uint32_t nCapacity = (uint32_t)(mpCapacity - mpBegin) - 1;
         uint32_t nNewCapacity = (nCapacity > 8) ? nCapacity * 2 : 8;
-        reserve(Max(nNewCapacity, nNeeded));
+        ((string*)this)->reserve(Max(nNewCapacity, nNeeded));
     }
     *mpEnd = c;
     mpEnd = mpEnd + 1;

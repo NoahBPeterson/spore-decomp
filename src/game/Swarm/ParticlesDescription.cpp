@@ -22,6 +22,9 @@ extern "C" void operator_delete__(void* p);             // 0x00f47380, global op
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+struct cSampleRange {  // defined in Swarm/_at_00a90000.cpp
+    void Erase(rw::math::fpu::Vector3Template<float, 0> const&);  // 0x00a93c60
+};
 void operator delete[](void*);  // 0x00f47380
 struct S5 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m9910(float);  // 0x006e9910
@@ -340,8 +343,6 @@ struct GmeRefCount {
 struct cParticleBBox {
     Vec3 mMin;
     Vec3 mMax;
-    void Set(float a, float b, float c);                            // 0x00a9a1c0
-    void From(const Vec3& v);                                       // 0x00a93c60
     inline void Inflate3(float dx, float dy, float dz, float s);
     inline void Inflate2(const Vec2& e, float s, float& dy_ref);
     inline void Translate(const Vec3& __restrict v, float s);
@@ -1269,7 +1270,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             } else if ((a = args.OptionArguments("circle", 1)) != 0) {
                 mState->mDesc.mFlags |= 0x10u;
                 float f = Parser()->ParseFloat(a[0]);
-                box.Set(f, f, 0.0f);
+                ((Float6*)&box)->Shift(f, f, 0.0f);
                 doFrom = false;
             } else if ((a = args.OptionArguments("sphere", 1)) != 0) {
                 mState->mDesc.mFlags |= 0x10u;
@@ -1285,7 +1286,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             } else if ((a = args.OptionArguments("ring", 2)) != 0) {
                 float f = Parser()->ParseFloat(a[0]);
                 mState->mDesc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-                box.Set(f, f, 0.0f);
+                ((Float6*)&box)->Shift(f, f, 0.0f);
                 doFrom = false;
             } else if ((a = args.OptionArguments("torus", 2)) != 0) {
                 Parser()->ParseVector3(&tmp.x, a[0]);
@@ -1296,7 +1297,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             if (doParseV3)
                 Parser()->ParseVector3(&tmp.x, a[0]);
             if (doFrom)
-                box.From(tmp);
+                ((cSampleRange*)&box)->Erase(tmp);
         }
     }
 

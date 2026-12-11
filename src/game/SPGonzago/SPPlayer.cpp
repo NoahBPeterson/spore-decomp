@@ -39,6 +39,11 @@ extern "C" void FUN_00c76300();
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+struct IRef;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -71,7 +76,6 @@ typedef unsigned char u8;
 typedef int i32;
 struct cGameNounManager {
     i32   GetKind();                               // 0x00bb9ae0
-    void* GetAvatar();                             // 0x00b1fdb0
 };
 struct cStarManager {                              // returned by SP::StarManager(avatar)
     void* GetEmpireByID();                         // 0x00ba9370
@@ -116,7 +120,6 @@ public:
 cSPSpaceCombatTuning* __cdecl GetSpaceCombatTuning();   // 0x01029940
 class cRandom {
 public:
-    double RandomDoubleUniform();                   // 0x009360d0
 };
 extern cRandom gRandom;                             // 0x01601760
 template <typename T>
@@ -138,7 +141,6 @@ namespace SP {
 class cPlayer_s00c7_84c0 {
 public:
     bool TestPlayerWarVictory(int32_t nEmpireId);       // 0x00c784c0
-    void NoteWarEndedWithPlayer(cEmpire_s00c7_84c0* pEmpire);      // 0x00c78450
 
 private:
     uint8_t mPad00[0x11f8];         // +0x0000
@@ -170,7 +172,6 @@ public:
     void ConstructKeyed(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);  // 0x00c76b30
     void ConstructMap(uint32_t nBucketCount, uint32_t nArg1, const FixedHashtableAlloc& rAlloc);    // 0x00c76e60
 
-    void DoFreeNodes(uint32_t nBucketCount);        // 0x00c76440
     void DoFreeNodesKeyed(uint32_t nBucketCount);   // 0x00b5d220
     void DoFreeNodesMap(uint32_t nBucketCount);     // 0x00c76610
 
@@ -346,7 +347,6 @@ public:
 class cNounMgr {
 public:
     void** mpVtbl00;                            // +0x00
-    void* GetPlayerTribe();                     // 0x00bfc5f0
 };
 class cTribe {
 public:
@@ -524,7 +524,6 @@ public:
     void* DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value);  // 0x00c7c0c0
     void  resize(uint32_t n);                                                  // 0x00c7c4a0
     void  FUN_00c77ab0(void* first, void* last);                               // 0x00c77ab0
-    void  FUN_00c77a00(uint32_t n);                                            // 0x00c77a00
 };
 struct tUintVec_s00c7_c0c0 {
     uint32_t* mpBegin;                       // +0x00
@@ -572,7 +571,6 @@ public:
     void SetGameDataOwner(int owner);                                    // 0x00c7c6d0
     bool Read(void* stream);                                             // 0x00c7c7c0
     void FUN_00c751e0();                                                 // 0x00c751e0
-    void FUN_00b18550_base(int owner);                                   // 0x00b18550
     bool FUN_00b18600_read(void* stream);                                // 0x00b18600
 };
 static inline cCollectableItems* AllocCollectableItems()
@@ -1110,7 +1108,6 @@ struct cSPTimer {
     U8  mbRunning;      // +0x18
     U8  pad19[3];       // +0x19
     U32 mpFn;           // +0x1c
-    U64 __thiscall GetElapsedTime();                 // 0x00bc3190
     void __thiscall Write(ISerializer* pWriter);     // 0x00b638d0
 };
 struct cTimerPair {
@@ -1605,7 +1602,7 @@ struct cStarRecordRefView {                                                     
     uint32_t mId;                                                                          // +0x70
 };
 struct cAvatarHost { void* GetAvatar(); };                                                 // 0x00b1fdb0
-struct cSPTimerView { uint64_t GetElapsedTime(); };                                       // 0x00bc3190
+struct cSPTimerView { };                                       // 0x00bc3190
 void*    GetSpaceCombatTuning_s00c7_a1f0();                                                          // 0x01029940
 struct cTuningView { int32_t GetCaptureDecayTimeS(); };                                   // 0x01029c80
 void*    StarManager(uint32_t handle);                                                    // 0x00b3d2a0
@@ -1681,7 +1678,7 @@ void SP::cPlayer_s00c7_a1f0::UpdatePlayerCaptureProgressDecay()
     }
     do {
         cSPTimerView* timer = (cSPTimerView*)((char*)begin + 8);
-        uint64_t elapsed = timer->GetElapsedTime();
+        uint64_t elapsed = ((SP::cSPTimer*)timer)->GetElapsedTime();
         cTuningView* tuning = (cTuningView*)GetSpaceCombatTuning_s00c7_a1f0();
         int32_t  decayTime = tuning->GetCaptureDecayTimeS();
         float    seconds = (float)(int64_t)elapsed * 0.001f;
@@ -1906,7 +1903,6 @@ struct cPropertyObject_s00c7_5cc0 {
     int  mProperty1108;                 // +0x1108
     int  mProperty110c;                 // +0x110c
 
-    void Refresh();                     // 0x00c759a0 (thiscall, no args)
     void FUN_00c75cc0(int key, int value);
 };
 // ---- items of slice s00c75cc0 end
@@ -1924,7 +1920,6 @@ struct cPlayerTribe {
 }
 namespace SP {
 struct cSpaceGame {
-    cPlayerTribe* GetPlayerTribe();     // 0x00bfc5f0
 };
 }
 namespace SP {
@@ -2059,7 +2054,6 @@ public:
     cRBNode   mAnchor;                          // +0x04
     unsigned  mnSize;                           // +0x14
 
-    void Destroy(cWarNode_s00c7_aef0* pHead);                                           // 0x00c77b10
     void InsertUnique(cWarInsertResult* pResult, const cWarPair* pValue,
                       cWarInsertTag tag);                                    // 0x00c79810
 };
@@ -2209,7 +2203,7 @@ bool cPlanet::LoadPlanetAsset()
 void __stdcall FUN_00c754e0(cGameNounManager* self)
 {
     if (self->GetKind() == 5) {
-        void* avatar = self->GetAvatar();
+        void* avatar = ((SP::cGameNounManager*)self)->GetAvatar();
         cStarManager* stars = (cStarManager*)FUN_00b3d2a0(avatar);
         cEmpire* empire = (cEmpire*)stars->GetEmpireByID();
         if (empire)
@@ -2453,7 +2447,7 @@ void cPropertyObject_s00c7_5cc0::FUN_00c75cc0(int key, int value)
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-        Refresh();
+        ((cPropertyObject*)this)->Refresh();
 }
 
 // @ 0x00c75d70
@@ -2469,7 +2463,7 @@ bool cPersonalityUnlockTable::TryGet(cEmpire_s00c7_5d70* empire, int* out)
         int count = 0;
         GetPropertyArrayInt(properties, 0x07676535, &count, &values);
 
-        int rank = ((SP::cSPBadgeManager*)SpaceGame()->GetPlayerTribe())->FUN_00fe42a0();
+        int rank = ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGame())->GetPlayerTribe())->FUN_00fe42a0();
         int unlocked = 0;
         while (count > 0) {
             --count;
@@ -2698,7 +2692,7 @@ int __thiscall cPlayer_s00c7_5e70::GetPeacePriceForPlayer(cPlayer_s00c7_5e70* pE
     cWarNode* pNode = (cWarNode*)pFound;
     cPlayer_s00c7_5e70* pMe = (cPlayer_s00c7_5e70*)FUN_01021300();
 
-    U64 nElapsed = pNode->mTimer.GetElapsedTime();
+    U64 nElapsed = ((SP::cSPTimer*)&pNode->mTimer)->GetElapsedTime();
     float fElapsed = (float)nElapsed * g_f0p001;
     int nElapsedPrice = RoundFloat(((IEconTuning*)EconomyTuning())->GetPeacePriceElapsedSecondsFactor() * fElapsed);
 
@@ -2731,7 +2725,7 @@ float __thiscall cPlayer_s00c7_5e70::GetPlayerWarElapsedSeconds(cPlayer_s00c7_5e
     mWars.Find(&pFound, &nEnemyId);
     if (pFound != (cRBNodeBase*)&mWars.mAnchor) {
         cWarNode* pNode = (cWarNode*)pFound;
-        return (float)pNode->mTimer.GetElapsedTime() * g_f0p001;
+        return (float)((SP::cSPTimer*)&pNode->mTimer)->GetElapsedTime() * g_f0p001;
     }
     return 0.0f;
 }
@@ -3564,7 +3558,7 @@ bool SP::cPlayer_s00c7_84c0::TestPlayerWarVictory(int32_t nEmpireId)
     StarVector* pStars = pEmpire->GetStars();
     int32_t nStarCount = (int32_t)(pStars->mpEnd - pStars->mpBegin);
     if (nStarCount == 0) {
-        NoteWarEndedWithPlayer(pEmpire);
+        ((SP::cPlayer_s00c7_7380*)this)->NoteWarEndedWithPlayer(pEmpire);
         return false;
     }
 
@@ -3588,7 +3582,7 @@ bool SP::cPlayer_s00c7_84c0::TestPlayerWarVictory(int32_t nEmpireId)
         GetPropertyT<float>(::StarManager()->FUN_00baf700(pEmpire), 0x682f155, &fChance);
     }
 
-    double fRoll = gRandom.RandomDoubleUniform();
+    double fRoll = ((EA::Random::RandomLinearCongruential*)&gRandom)->RandomDoubleUniform();
     return fChance > fRoll;
 }
 
@@ -3615,7 +3609,7 @@ cResourceKeySet* cResourceKeySet::Construct(uint32_t nArg1, uint32_t nArg2)
 
     uint32_t nWanted = GetRehashBucketCount(mHashtable.mnBucketCount);
     if (mHashtable.mnBucketCapacity < nWanted)
-        mHashtable.DoFreeNodes(nWanted);
+        ((cHashTableA*)&mHashtable)->Rehash(nWanted);
     (void)nArg2;
     return this;
 }
@@ -4022,7 +4016,7 @@ void cPlayer::SetBanModePickPriorities(uint32_t nMode, tUintVec* pVec)
 
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         cNounMgr* pNM = (cNounMgr*)SP::NounManager();
-        cTribe* pTribe = (cTribe*)pNM->GetPlayerTribe();
+        cTribe* pTribe = (cTribe*)((SP::cGameNounManager*)pNM)->GetPlayerTribe();
         if (pTribe != 0) {
             tUintVec* pList = ((tUintVec*(__thiscall*)(void*))pTribe->mpVtbl00[0x90 / 4])(pTribe);
             for (uint32_t* p = pList->mpBegin; p != pList->mpEnd; ++p) {
@@ -4126,9 +4120,9 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
 
     if (SP_SpaceGameGet() != 0) {
         cNounMgr* pSG = (cNounMgr*)SP_SpaceGameGet();
-        if (pSG->GetPlayerTribe() != 0) {
+        if (((SP::cGameNounManager*)pSG)->GetPlayerTribe() != 0) {
             cNounMgr* pSG2 = (cNounMgr*)SP_SpaceGameGet();
-            cTribe* pTribe = (cTribe*)pSG2->GetPlayerTribe();
+            cTribe* pTribe = (cTribe*)((SP::cGameNounManager*)pSG2)->GetPlayerTribe();
             ((SP::cSPBadgeManager*)pTribe)->FUN_00fe5430(2, 1);
         }
     }
@@ -4320,7 +4314,7 @@ void cPlayer_s00c7_a1f0::FUN_00c7ae80(cStarRecordRefView* star)
 // @ 0x00c7aef0
 bool __cdecl Read_00c7aef0(ISerializerReadStream_s00c7_aef0* pStream, cWarMap_s00c7_aef0* pData)
 {
-    pData->Destroy((cWarNode_s00c7_aef0*)pData->mAnchor.mpParent);
+    ((cEmbassyList*)pData)->Destroy((cEmbassyList*)((cWarNode_s00c7_aef0*)pData->mAnchor.mpParent));
 
     pData->mAnchor.mpLeft = &pData->mAnchor;
     pData->mAnchor.mpRight = &pData->mAnchor;
@@ -4680,7 +4674,7 @@ void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
 
     uint32_t count = 0;
     StreamReadInt32(stream, &count);
-    vec->FUN_00c77a00(count);
+    ((cVector_s00c7_7380<cEntry20>*)vec)->Reserve(count);
 
     uint32_t i = 0;
     if (count != 0) {
@@ -4722,7 +4716,7 @@ void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
 // 0x00c7c6d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c7c6d0/s00c7c6d0.cpp
 void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
 {
-    FUN_00b18550_base(owner);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)owner);
     FUN_0091ff50(&mField10F8);
     mBanModeTable.resize(10);
     AssignAutoRef(&mpRef10E8, (cRefObj*)AllocCollectableItems());

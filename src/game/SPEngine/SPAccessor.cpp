@@ -12,6 +12,9 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern void* GetManager();   // 0x0067dcd0
@@ -56,9 +59,8 @@ struct cTranslatorBase {
 };
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
-    WStr(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { RangeInit(s); }
+    WStr(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
-    void RangeInit(const wchar_t* s);                            // 00579a90
     void append(const wchar_t* s);                               // 005c3d90
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }

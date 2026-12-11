@@ -12,6 +12,17 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
+namespace SP {
+class cPlanetModel {  // defined in SPGonzago/SPPlanetModel.cpp
+public:
+    float GetWaterHeight() const;  // 0x00b7e390
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct ObstaclePoint;
 struct cSPVector3;
@@ -113,7 +124,6 @@ struct AutoRef {
 };
 
 struct NounManager {
-    void* GetAvatar();                                                                // 0x00b1fdb0
 };
 
 struct TerrainMapSet {
@@ -211,7 +221,6 @@ struct Prim {
 
     bool Init();                                        // 0x00a16f60
     void BaseUpdate(float dt, u32 id);                  // 0x00a16ed0
-    bool BaseShutdown();                                // 0x00a16e70
     void SetValue(float v);                             // 0x00ea53d0
 
     void* ScalarDeletingDtor(unsigned char flags);      // 0x00ea5350
@@ -264,7 +273,6 @@ struct HandlerSub {
 struct PlanetModel {
     u32   m00[9];                                       // 0x00..0x24
     void* m24;                                          // 0x24
-    float GetWaterHeight();                             // 0x00b7e390
     bool  CheckAbove(float h);                          // 0x00b7e3e0
     float GetWaterDepth(float h, int o);                // 0x00b7e430
     bool  GetIsPlanetLoaded();                          // 0x00b7ec40
@@ -454,7 +462,7 @@ u32 __stdcall GetSurfaceTypeAt(float height)
     }
 
     if (planet->CheckAbove(height)) {
-        float d = VectorLength(height) - planet->GetWaterHeight();
+        float d = VectorLength(height) - ((SP::cPlanetModel*)planet)->GetWaterHeight();
         if (d > 0.5f) {
             if (effect != 0)
                 vt::call0<void>(effect, 0x4);
@@ -636,7 +644,7 @@ void Prim::Update0(float dt, u32 id)
     LivingUniverse* lu = (LivingUniverse*)GetActiveStar();
     if (lu == 0)
         return;
-    void* avatar = lu->mpNounMgr->GetAvatar();
+    void* avatar = ((SP::cGameNounManager*)lu->mpNounMgr)->GetAvatar();
     EmpireObj* empire = (EmpireObj*)GetPlayerEmpire();
     void* owner = empire->mpAvatar;
     bool isOwner = (avatar == owner);
@@ -687,7 +695,7 @@ bool Prim::MsgShutdown()
         ((void (__thiscall*)(void*, void*, u32, u32))vtbl[0x2c / 4])(
             srv, self, (u32)0x1959007, (u32)0xffffd8f1);
     }
-    return this->BaseShutdown();
+    return ((PrimBase*)this)->Shutdown();
 }
 
 // @ 0x00ea56a0
@@ -946,7 +954,7 @@ void Prim::Update10(float dt, u32 id)
     NounManager* nm = (NounManager*)SP::NounManager();
     if (nm == 0)
         return;
-    void* av = nm->GetAvatar();
+    void* av = ((SP::cGameNounManager*)nm)->GetAvatar();
     if (av == 0)
         return;
     struct V3 { float x, y, z; };

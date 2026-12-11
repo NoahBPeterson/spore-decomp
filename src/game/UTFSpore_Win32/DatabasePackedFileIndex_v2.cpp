@@ -18,6 +18,9 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/PFRecordBase.h"
 #include "EA/Allocator/ZoneObject.h"
+struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void* FindRaw(void**, unsigned int*);  // 0x00a057f0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
@@ -76,7 +79,6 @@ extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (se
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 struct RBSet {
-    void  Find(void* out, const void* key);                      // 0xa057f0 ret 8
     void  DoInsertValue(void* a, void* node, void* b, u32 tag);  // 0x6bf8f0 ret 0x10
 };
 struct HoleRec { u32 startLo, startHi, sizeLo, sizeHi; };
@@ -520,7 +522,7 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
     HoleRange start = { a, b };
     HoleRange size  = { c, d };
     HoleNode* root;
-    ((RBSet*)set)->Find(&root, &start);
+    ((RBTreeHead*)set)->FindRaw((void**)&root, (unsigned int*)&start);
     if (root != *(HoleNode**)(set + 4)) {
         HoleNode* prev = (HoleNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)root);
         u32 endLo = prev->rec.startLo + prev->rec.sizeLo;

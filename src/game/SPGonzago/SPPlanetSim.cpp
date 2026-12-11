@@ -27,6 +27,9 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
 void operator delete[](void*);  // 0x00f47380
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d980(bool);  // 0x00b8d980
@@ -124,7 +127,6 @@ struct String16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 struct WStr {
   wchar_t* b; wchar_t* e; wchar_t* c;
   void ctor(const String16* src);                          // 0x0056e2d0
-  void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
   void append(const wchar_t* s);                           // 0x005c3d90
   void range_initialize(const wchar_t* first);             // 0x00579a90
 };
@@ -603,7 +605,6 @@ struct cWString {
     void* mpEnd;                   // 0x04
     void* mpCap;                   // 0x08
 
-    void assign(const void* first, const void* last);   // 0x00423650
 };
 struct cOrnamentDataA {
     float mF00;                    // 0x00
@@ -672,7 +673,6 @@ typedef unsigned short u16;
 struct Float3 { float x, y, z; };
 struct Float4 { float x, y, z, w; };
 struct CityThreatOps {
-    void SetThreatLevel(float f, int arg);  // 0x00ff08b0 (ecx=city data, ret 8)
 };
 struct VecHolder;
 struct CityVehicle;
@@ -701,9 +701,7 @@ struct VectorEC
     void* mEnd;                         // +0x04
     void* mCap;                         // +0x08
     void Erase(void* pFirst, void* pLast);      // 0x00e25bd0 vector::erase(begin,end) (general, ret 8)
-    void EraseBld(void* pFirst, void* pLast);   // 0x00f28dd0 eastl::vector<cBuildingData>::erase (ret 8)
     void EraseOrn(void* pFirst, void* pLast);   // 0x00ff1840 eastl::vector<cOrnamentData>::erase (ret 8)
-    void InsertSlow(void* pos, const void* val);            // 0x00b96600 (ret 8)
     void InsertBld(void* pos, const void* val);             // 0x00ff1650 (ret 8)
     void InsertOrn(void* pos, const void* val);             // 0x00ff18a0 (ret 8)
 };
@@ -749,7 +747,6 @@ struct cOrnamentData2
 };
 struct cCityData_s00ff_21d0
 {
-    void Destroy();                 // 0x00ff13c0 (thiscall dtor)
     void Init();                    // 0x00ff1cb0 (thiscall ctor helper)
     void ReadFrom(void* stream);    // 0x00ff04d0 (thiscall, ret 4)
 
@@ -2011,7 +2008,7 @@ bool BigObj::fn28b80(WStr* out)
   if (!empty) {
     const wchar_t* s =
         (obj->id28 != 0 && obj->id24 != 0) ? obj->cs.GetText() : obj->ws.b;
-    out->assign(s, s + WideTextLength(s));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)s, (wchar_t const*)(s + WideTextLength(s)));
     return true;
   }
   return FUN_00eeea50((AssetRef*)this, (ExtCall*)out);
@@ -2469,14 +2466,14 @@ void HandleVec::reserve(unsigned newCap)
 void cTextHolder::SetText40(const cWString* src)
 {
     if (src != &mText40)
-        mText40.assign(src->mpBegin, src->mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&mText40)->assign((wchar_t const*)src->mpBegin, (wchar_t const*)src->mpEnd);
 }
 
 // @ 0x00ff1510
 void cTextHolder::SetText50(const cWString* src)
 {
     if (src != &mText50)
-        mText50.assign(src->mpBegin, src->mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&mText50)->assign((wchar_t const*)src->mpBegin, (wchar_t const*)src->mpEnd);
 }
 
 // @ 0x00ff1530
@@ -2841,11 +2838,11 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
     ecx_this->u24 = ((city->mVecEnd344 - city->mVecBeg340) >> 2)
                   + ((city->mVecEnd358 - city->mVecBeg354) >> 2);
     ecx_this->u2c = city->Query8b80();
-    ((CityThreatOps*)ecx_this)->SetThreatLevel(city->Query7d00(), arg);
+    ((SP::cCityData_s00fe_ff80*)ecx_this)->SetThreatLevel(city->Query7d00(), (SP::cCityData_s00fe_ff80*)arg);
     ecx_this->u38 = city->u74c;
     ecx_this->f3c = city->f748;
 
-    ecx_this->mBuildings.EraseBld(ecx_this->mBuildings.mBegin, ecx_this->mBuildings.mEnd);
+    ((Vec38_s00f2_8680*)&ecx_this->mBuildings)->erase((E38*)ecx_this->mBuildings.mBegin, (E38*)ecx_this->mBuildings.mEnd);
 
     cActionCircle* circle = (cActionCircle*)((char*)city + 0x3ec);
     for (u32 slot = 0; slot < 0xe; ++slot) {
@@ -2963,7 +2960,7 @@ void cCitySummary::AddRecord(cCityData_s00ff_21d0* rec)
             return;
         }
     } else {
-        v->InsertSlow(pos, &rec);
+        ((S96600*)v)->fn((unsigned int*)pos, (unsigned int*)&rec);
     }
 }
 
@@ -2986,7 +2983,7 @@ void cCitySummary::ResetForward()
     for (int i = 0; i < n; ++i) {
         cCityData_s00ff_21d0* pc = ((cCityData_s00ff_21d0**)mBuildingList.mBegin)[i];
         if (pc != 0) {
-            pc->Destroy();
+            ((Sim_s00ff_13c0*)pc)->Release();
             operator delete[](pc);
         }
     }

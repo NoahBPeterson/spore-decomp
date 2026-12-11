@@ -239,7 +239,6 @@ struct Vec
     int    pad1;     // +0x10
     int8_t mFlag;    // +0x14
 
-    void   assign(Vec* src);            // 0x7348a0 (thiscall; *this = *src)
     void   FUN_007353c0(Vec* other);    // 0x7353c0 (thiscall; swap-or-assign)
     int*   insertL(int* a, int* b);     // 0x735350
     int*   FUN_00734660(int* a, int* b); // 0x734660 (thiscall helper, ecx = this)
@@ -1105,8 +1104,8 @@ void Vec::FUN_007353c0(Vec* other)
     }
     Vec tmp;
     ((SpanHolder*)&tmp)->Init((int const*)this);
-    this->assign(other);
-    other->assign(&tmp);
+    ((Vec3Vec*)this)->AssignInts((Vec3Vec*)other);
+    ((Vec3Vec*)other)->AssignInts((Vec3Vec*)&tmp);
     if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
         operator delete[](tmp.mBegin);
 }

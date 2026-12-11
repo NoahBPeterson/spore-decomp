@@ -27,6 +27,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
+    void FUN_00ac0450();  // 0x00ac0450
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -147,7 +150,7 @@ struct PlanetModelSurface {
 };
 }
 namespace SP {
-struct cSPTimerStub { void Restart(); };
+struct cSPTimerStub { };
 }
 namespace SP {
 class ThisStubs
@@ -859,7 +862,6 @@ struct Object_s00c6_99a0 {
     char pad0c4[0xb20 - 0xc4];
     int mOwnerId;                     // +0xb20
 
-    bool IsActive();  // 0x00c0b770
 };
 struct Target_s00c6_99a0 {
     char pad00[0xa4];
@@ -1005,7 +1007,6 @@ class RefObj_c6a4d0
 class SpatialObject_c6a4d0
 {
   public:
-    void Clear();            // 0x00c8b2e0
 
   private:
     unsigned char mBytes[0xd4];
@@ -1013,7 +1014,6 @@ class SpatialObject_c6a4d0
 class InteractionTarget_c6a4d0
 {
   public:
-    void Clear();            // 0x00ac0450
 
   private:
     unsigned char mBytes[0x18];
@@ -1021,7 +1021,6 @@ class InteractionTarget_c6a4d0
 class Combatant_c6a4d0
 {
   public:
-    void ReleaseSlots();     // 0x00bfc720
 
   private:
     unsigned char mBytes[0xc8];
@@ -1207,7 +1206,7 @@ namespace Simulator {
 // @ 0x00c699a0
 int CanTarget_s00c6_99a0(Object_s00c6_99a0* obj, Target_s00c6_99a0* target)
 {
-    if (IsRegistered_s00c6_99a0(obj) && obj->IsActive() && !obj->mComponent.IsBlocked() &&
+    if (IsRegistered_s00c6_99a0(obj) && ((SP::cSPCreatureBase*)obj)->IsAdult() && !obj->mComponent.IsBlocked() &&
         obj->mOwnerId == target->mOwnerId && GetManager_s00c6_99a0()->GetCurrent() != obj)
         return 1;
     return 0;
@@ -1309,9 +1308,9 @@ void Egg_c6a4d0::Shutdown()
         mpRef2c = 0;
         p->Release();
     }
-    mSpatialObject.Clear();
-    mCombatant.ReleaseSlots();
-    mInteractionTarget.Clear();
+    ((Simulator::cSpatialObject*)&mSpatialObject)->sub_b2e0();
+    ((SP::cCombatant*)&mCombatant)->ReleaseSlots();
+    ((cInteractionTarget*)&mInteractionTarget)->FUN_00ac0450();
 }
 
 // @ 0x00c6a550
@@ -1359,7 +1358,7 @@ void SP::cEgg_s00c6_a550::SetState(SP::cEgg_s00c6_a550::EggState state)
     if (state != kWell)
         FUN_00c6a100(this);
     if (state == kBroken || state == kHatched) {
-        ((cSPTimerStub*)mBrokenTimer)->Restart();
+        ((SP::cSPTimer*)mBrokenTimer)->Restart();
         UnregisterCell((char*)this + 0x34, 0);
     }
     if (state == kBroken)
@@ -1739,7 +1738,7 @@ void SP::cEgg_s00c6_a550::Update(int dt)
     if (mpHerd)
         *(u8*)((char*)mpHerd + 0xfc) = 1;
     FUN_00c6a100(this);
-    ((cSPTimerStub*)mBrokenTimer)->Restart();
+    ((SP::cSPTimer*)mBrokenTimer)->Restart();
     UnregisterCell((char*)this + 0x34, 0);
 
     if (mpToHatch) {

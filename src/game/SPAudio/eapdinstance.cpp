@@ -341,7 +341,6 @@ struct InputHashTableBase {
     __declspec(noinline) InputHashTableBase* Construct(const StlAllocator* nameSlot);                  // 0x00a64f80
     __declspec(noinline) InputHashTableBase* InitNamed(const StlAllocator* nameSlot, const char* name);// 0x00a65180
     __declspec(noinline) void Dispose();                                                               // 0x00a65000
-    void           ResizeBuckets(uint32_t newCount);                                                   // 0x00a64ad0
     void           DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
     InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
@@ -381,7 +380,6 @@ struct GroupHashTableBase {
     void     Resize(uint32_t newCount);                                                                // 0x00a64ad0
     uint32_t Erase(uint32_t* key);                                                                     // 0x00a64be0
     void     FindNode(GroupHashIter* out, const uint32_t* key);                                        // 0x00685f30
-    void     Insert(GroupInsertResult* out, const GroupHashNode* pair, const uint32_t* pKey);          // 0x00a64d70
 };
 
 struct GroupHashTable {
@@ -392,7 +390,6 @@ struct GroupHashTable {
     HashPolicy               mPolicy;       // +0x10
     VirtualStlAllocatorOwned mAlloc;        // +0x1c
 
-    void DisposeArray(GroupHashNode** arr, uint32_t n); // 0x00a64a50
     ~GroupHashTable();                                  // 0x00a64b70
 };
 
@@ -744,7 +741,7 @@ AnyGroup* Instance::CreateGroup(uint32_t* sym, void* a3, void* a4, uint32_t a5)
     pair.mpGroup = group;
     pair.mpNext  = 0;
     GroupInsertResult res;
-    mGroups.Insert(&res, &pair, 0);
+    ((EA::Audio::Eapd::InputHashTableBase*)&mGroups)->Insert((EA::Audio::Eapd::InputInsertResult*)&res, (EA::Audio::Eapd::InputHashNode const*)&pair, 0);
     return group;
 }
 
@@ -1045,7 +1042,7 @@ void GroupHashTableBase::Resize(uint32_t newCount)
 namespace EA { namespace Audio { namespace Eapd {
 GroupHashTable::~GroupHashTable()
 {
-    DisposeArray(mpBucketArray, mnBucketCount);
+    ((EA::Audio::Eapd::GroupHashTableBase*)this)->DisposeArray(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
         mAlloc.Free(mpBucketArray);
@@ -1176,7 +1173,7 @@ InputInsertResult* InputHashTableBase::Insert(InputInsertResult* __restrict out,
     if (check.mbChanged)
     {
         idx = key % check.mnNewCount;
-        ResizeBuckets(check.mnNewCount);
+        ((EA::Audio::Eapd::GroupHashTableBase*)this)->Resize(check.mnNewCount);
     }
 
     fresh->mpNext = mpBucketArray[idx];

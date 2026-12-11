@@ -10,6 +10,17 @@
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
 #include "rw/graphics/ActiveState.h"
+struct string {  // defined in SPGonzago/InteractionAgent.cpp
+    void set_capacity(unsigned int);  // 0x0047d240
+};
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
+struct Vec130 {  // defined in SPEngine/SPGraphicsFragmentVS.cpp
+    void Resize(unsigned int);  // 0x006ff060
+};
 int FUN_00777a10();  // 0x00777a10
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
@@ -259,10 +270,7 @@ struct PSEntry {
 struct PSTable {
   PSEntry* mpBegin;
   PSEntry* mpEnd;
-  void Grow();                               // 0x006fb0e0
-  void erase(PSEntry* first, PSEntry* last); // 0x006fae30
   void reserve(unsigned n);                  // 0x006faae0
-  void resize(unsigned n);                   // 0x006ff060
 };
 
 struct StackAllocView {
@@ -270,11 +278,10 @@ struct StackAllocView {
   char* mpEnd;                               // +0x08
   char* mpCur;                               // +0x0c
   char* mpLast;                              // +0x10
-  bool AllocateNewBlock(unsigned size);      // 0x00928ba0
   void Reset();                              // 0x00928dc0
   void* Alloc(unsigned size) {
     size = (size + 7) & ~7u;
-    if ((int)((mpEnd - mpCur) - size) < 0 && !AllocateNewBlock(size))
+    if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
       return 0;
     char* p = mpCur;
     mpCur = p + size;
@@ -410,7 +417,6 @@ FragDecl* __cdecl DestroyN(FragDecl* first, FragDecl* last, FragDecl* dest);    
 FragDecl* __cdecl UninitFillN(FragDecl* dest, unsigned n, const FragDecl& v, FragDecl* tag);// 0x006faa60
 
 struct String8View : eastl::string8 {
-  void set_capacity(int cap);  // 0x0047d240
 };
 
 static inline void ReadIntoStringField(EA::IO::IStream* io, eastl::string8& str, uint32_t n) {
@@ -891,7 +897,7 @@ extern "C" IPixelShader* __cdecl GetGeneratedPixelShader(void* a, const char* ke
       idx = BinaryFindPixelShader(key, g_psTable.mpBegin, n);
     }
     idx = -1 - idx;
-    g_psTable.Grow();
+    ((PixelFragRecordVec*)&g_psTable)->PushBack();
     if (idx < n)
       memmove(&g_psTable.mpBegin[idx + 1], &g_psTable.mpBegin[idx], (n - idx) * sizeof(PSEntry));
     g_curPS = &g_psTable.mpBegin[idx];
@@ -941,7 +947,7 @@ extern "C" bool __cdecl DispatchCB(void* self)
 // @ 0x006fb920
 extern "C" __declspec(noinline) void UnregisterShaders()
 {
-  g_psTable.erase(g_psTable.mpBegin, g_psTable.mpEnd);
+  ((PixelFragRecordVec*)&g_psTable)->CopyTail(g_psTable.mpBegin, g_psTable.mpEnd);
   g_psTable.reserve(g_psMax ? g_psMax : 0x200);
   g_curPS = 0;
 }
@@ -957,7 +963,7 @@ extern "C" void ClearFragments()
       e->mpPS = 0;
     }
   }
-  g_psTable.erase(g_psTable.mpBegin, g_psTable.mpEnd);
+  ((PixelFragRecordVec*)&g_psTable)->CopyTail(g_psTable.mpBegin, g_psTable.mpEnd);
   g_stackAlloc.Reset();
 }
 
@@ -1125,7 +1131,7 @@ void ReadShaderCache(EA::IO::IStream* s)
   int version, count;
   EA::IO::ReadInt32(s, &version, 1, 0);
   EA::IO::ReadInt32(s, &count, 1, 0);
-  g_psTable.resize((unsigned)count);
+  ((Vec130*)&g_psTable)->Resize((unsigned)count);
   if (g_psMax < count + 0x10)
     g_psMax = count + 0x10;
   ByteVec buf;
@@ -1203,8 +1209,8 @@ void ClearPSFragment(int index)
     off = (unsigned)index * sizeof(cPixelFragmentInfo);
     *(cPixelFragmentInfo*)((char*)g_pixelFragments + off) = tmp;
   }
-  ((String8View*)((char*)g_pixelFragments + off + 4))->set_capacity(0);
-  ((String8View*)((char*)g_pixelFragments + off + 0x14))->set_capacity(0);
+  ((string*)((char*)g_pixelFragments + off + 4))->set_capacity(0);
+  ((string*)((char*)g_pixelFragments + off + 0x14))->set_capacity(0);
   ((FragDeclVector*)((char*)g_pixelFragments + off + 0x24))->set_capacity(0);
 }
 }  // namespace SP

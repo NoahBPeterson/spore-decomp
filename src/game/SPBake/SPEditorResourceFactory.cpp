@@ -193,11 +193,7 @@ struct cEditorModelParser_s004b_bfb0 : EA::Allocator::FixedBufferAllocator_s004b
     int mLength;                // +0x42b0
     int mCursor;                // +0x42b4
 
-    void FUN_004bd9f0(int data);                 // 0x4bd9f0
-    int  FUN_004bdc00(int n);                    // 0x4bdc00
     bool Write(int* buf, int n, int done); // 0x4bdc60
-    bool FUN_004be5d0();                         // 0x4be5d0
-    void FUN_004bdae0();                         // 0x4bdae0
 };
 struct FactoryObject {
     void* vptr;          // +0x0
@@ -287,7 +283,6 @@ public:
     uint32_t mData[8];
     XmlTextWriter_s004b_cc50(int a, int b);                                        // 0x00901a10
     ~XmlTextWriter_s004b_cc50();                                                   // 0x00901a50
-    void SetOutputStream(IStream* stream, int a);                       // 0x00901d30
     void WriteXmlHeader();                                              // 0x00901960
     void BeginElement(const wchar_t* name);                             // 0x00901b30
     bool EndElement(const wchar_t* name);                               // 0x00901b90
@@ -390,9 +385,6 @@ struct ParseData {
 class XmlParseContext {
 public:
     bool Validate();
-    bool ParseFloat(float* out);       // 0x004BE2E0
-    bool ParseUInt(uint32_t* out);     // 0x004BE380
-    void SelectElement(uint32_t index);// 0x004BE420
 
     uint32_t pad0[0x3AA0 / 4];
     ParseData* mpData;      // 0x3AA0
@@ -1159,11 +1151,11 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
     cEditorModelParser_s004b_bfb0 parser;
     parser.mpBufferInfo = 0;
     parser.Create(parser.mBuffer, 15000, 0);
-    parser.FUN_004bd9f0(data);
+    ((cEditorModelParser*)&parser)->FUN_004bd9f0(data);
     bool ok = true;
     bool done = false;
     while (ok && !done) {
-        int n = parser.FUN_004bdc00(0x200);
+        int n = ((cEditorModelParser*)&parser)->FUN_004bdc00(0x200);
         if (n == 0) {
             ok = false;
         } else {
@@ -1174,8 +1166,8 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
         }
     }
     if (ok)
-        ok = parser.FUN_004be5d0();
-    parser.FUN_004bdae0();
+        ok = ((XmlParseContext*)&parser)->Validate();
+    ((cEditorModelParser*)&parser)->FUN_004bdae0();
     if (parser.mpBufferInfo != 0 && (parser.mpBufferInfo[1].mSignature & 0x40000000) != 0)
         parser.destroy_shared();
     parser.mpBufferInfo = 0;
@@ -1303,7 +1295,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
         __declspec(align(4)) FixedWString blockId;
         ScratchSlots<3>();
         __declspec(align(4)) XmlTextWriter_s004b_cc50 xml(1, 0);
-        xml.SetOutputStream(stream, 1);
+        ((EA::XML::XmlTextWriter*)&xml)->SetOutputStream((EA::IO::IStream*)stream, 1);
         xml.WriteXmlHeader();
         xml.BeginElement(L"sporemodel");
         XmlWriteUInt(&xml, L"formatversion", 0x12);
@@ -1695,20 +1687,20 @@ bool ParseBoolAttr(XmlParseContext* ctx, void* out, int size)
 // @ 0x004be8d0
 bool ParseUIntAttr(XmlParseContext* ctx, void* out, int size)
 {
-    return size == 4 && ctx->ParseUInt((uint32_t*)out);
+    return size == 4 && ((cEditorModelParser*)ctx)->ReadULong((unsigned long*)((uint32_t*)out));
 }
 
 // @ 0x004be910
 bool ParseFloatAttr(XmlParseContext* ctx, void* out, int size)
 {
-    return size == 4 && ctx->ParseFloat((float*)out);
+    return size == 4 && ((cEditorModelParser*)ctx)->ReadFloat((float*)out);
 }
 
 // @ 0x004be950
 bool ParseVector3Attr(XmlParseContext* ctx, void* out, int size)
 {
     float* v = (float*)out;
-    return size == 12 && ctx->ParseFloat(v) && ctx->ParseFloat(v + 1) && ctx->ParseFloat(v + 2);
+    return size == 12 && ((cEditorModelParser*)ctx)->ReadFloat(v) && ((cEditorModelParser*)ctx)->ReadFloat(v + 1) && ((cEditorModelParser*)ctx)->ReadFloat(v + 2);
 }
 
 // @ 0x004be9c0
@@ -1717,7 +1709,7 @@ bool ParseKindAndType(XmlParseContext* ctx)
     ParseElem* node = &ctx->mpData->mElems.mpBegin[ctx->mCurrent];
     uint32_t kind = (uint32_t)-1;
     uint32_t type = (uint32_t)-1;
-    if (!ctx->ParseUInt(&kind) || !ctx->ParseUInt(&type))
+    if (!((cEditorModelParser*)ctx)->ReadULong((unsigned long*)&kind) || !((cEditorModelParser*)ctx)->ReadULong((unsigned long*)&type))
         return false;
     node->mKind = FUN_004bd850(kind);
     node->mType = FUN_004bd9c0(type);
@@ -1728,9 +1720,9 @@ bool ParseKindAndType(XmlParseContext* ctx)
 bool ParseChild(XmlParseContext* ctx)
 {
     uint32_t index = (uint32_t)-1;
-    if (!ctx->ParseUInt(&index) || index >= 0x100)
+    if (!((cEditorModelParser*)ctx)->ReadULong((unsigned long*)&index) || index >= 0x100)
         return false;
-    ctx->SelectElement(index);
+    ((ParserBlockOps*)ctx)->AddBlock(index);
     ParseElem* child = &ctx->mpData->mElems.mpBegin[index];
     if (child->mParent != -1)
         return false;
@@ -1744,7 +1736,7 @@ bool ParseValue(XmlParseContext* ctx)
     ParseElem* elem = &ctx->mpData->mElems.mpBegin[ctx->mCurrent];
     if (elem->mNumValues >= 8)
         return false;
-    if (!ctx->ParseFloat(&elem->mValues[elem->mNumValues]))
+    if (!((cEditorModelParser*)ctx)->ReadFloat(&elem->mValues[elem->mNumValues]))
         return false;
     elem->mValueIds[elem->mNumValues] = ctx->mCurrentId;
     elem->mNumValues++;

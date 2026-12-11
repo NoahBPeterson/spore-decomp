@@ -227,7 +227,6 @@ extern cSPVector3_s0105_f2d0 g_vSolarAxisY;          // 0x015b8da8 = (0, 1, 0)
 extern cSPVector3_s0105_f2d0 g_vSolarAxisZ;          // 0x015b8db4 = (0, 0, 1)
 class cUFODockState {                                    // lives at ship + 0x628
 public:
-    void UpdateDockedParent();                           // 0x00bc3170
     uint8_t mnPad000[0x20];
 };
 class cUFOWaypoint {                                     // referenced by +0x75c
@@ -440,10 +439,6 @@ Quaternion_s0106_0df0 QuaternionFromFacingAndUp(const Vector3_s0106_0df0& facing
 namespace SP {
 class cGonzagoTimer_s0106_0df0 {                              // 0x20 bytes
 public:
-    bool             IsRunning();                  // 0x00FEBA90
-    unsigned __int64 GetElapsedTime();             // 0x00BC3190 (ms)
-    void             Stop();                       // 0x00BC3110
-    void             Restart();                    // 0x00BC3130
     uint32_t pad[8];
 };
 }
@@ -1002,7 +997,7 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
 
     if (pShip->mbSolarArrived) {
         pShip->PopToDestination();
-        pShip->mDockState.UpdateDockedParent();
+        ((SP::cSPTimer*)&pShip->mDockState)->Reset();
         pShip->mnWarpGroup = 0;
         return;
     }
@@ -1393,9 +1388,9 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         ClampAltitude(ufo, &ufo->mNextPosition, minAltitude);
 
         bool bRecentCollision = false;
-        if (ufo->mCollisionTimer.IsRunning()) {
+        if (((SP::cSPTimer*)&ufo->mCollisionTimer)->IsRunning()) {
             bRecentCollision = true;
-            if (!((float)ufo->mCollisionTimer.GetElapsedTime() < kRecentCollisionMs))
+            if (!((float)((SP::cSPTimer*)&ufo->mCollisionTimer)->GetElapsedTime() < kRecentCollisionMs))
                 bRecentCollision = false;
         }
 
@@ -1455,7 +1450,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
             ufo->mAtDestination = true;
             ufo->mNextVelocity = Vector3_s0106_0df0::ZERO;
             ufo->mRotateTowardsDestination = true;
-            ufo->mHoverTimer.Restart();
+            ((SP::cSPTimer*)&ufo->mHoverTimer)->Restart();
         }
     } else if ((float)fabs(ufo->mZoomAltitude - ufo->mDestination.Length()) <= kZoomAltitudeTolerance) {
         ufo->mNextPosition = ufo->mDestination;
@@ -1468,7 +1463,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     } else {
         // zoom altitude changed: leave the hover state and snap to the destination
         ufo->mAtDestination = false;
-        ufo->mHoverTimer.Stop();
+        ((SP::cSPTimer*)&ufo->mHoverTimer)->Stop();
         ufo->mNextPosition = ufo->mDestination;
         ufo->SetPosition(ufo->mNextPosition);
         UpdateAltitude(ufo);

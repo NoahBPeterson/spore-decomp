@@ -12,6 +12,11 @@
 void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     bool CloseB();  // 0x0087cff0
+    void DestroyB();  // 0x0087d260
+    char OpenByIdB(int, int);  // 0x0087d2a0
+    char AttachB(void*);  // 0x0087cf60
+    char AttachA(void*);  // 0x0087ce00
+    void DestroyA();  // 0x0087d070
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -58,20 +63,15 @@ struct ImgInfo { int pad[4]; int w; int h; int bpp; };   // +0x10 w, +0x14 h, +0
 struct ImgReader {
     unsigned s[5];
     void   __thiscall ctor();                              // 0x87cde0
-    char   __thiscall Open(void* stream);                  // 0x87ce00
     char   __thiscall Init(unsigned base, void* info);     // 0x87d0b0
     ImgInfo* __thiscall GetImage(int idx);                 // 0x87ced0
     char   __thiscall Copy(ImgInfo* img, void* buf, int n);// 0x87cf00
     void   __thiscall Free(ImgInfo* img);                  // 0x87cef0
-    void   __thiscall Close();                             // 0x87d070
 };
 struct ImgWriter {
     unsigned s[6];
     void   __thiscall ctor();                              // 0x87cf40
-    void   __thiscall Open(void* stream);                  // 0x87cf60
-    char   __thiscall Init(unsigned base, int a);          // 0x87d2a0
     char   __thiscall Write(void* hdr, void* buf, int n);  // 0x87d030
-    void   __thiscall Close();                             // 0x87d260
 };
 struct RWTexResource {
     char pad0[4];
@@ -179,8 +179,8 @@ void RWTexResource::InitTextureResources()
     rd.ctor();
     char ok = 0;
     unsigned base = ((unsigned)VF(mReader, 0x10, int*(__thiscall*)(void*))(mReader)[1]) - 0x2f7d0000;
-    if (!rd.Open(VF(mReader, 0x18, void*(__thiscall*)(void*))(mReader))) {
-        rd.Close();
+    if (!((Stream*)&rd)->AttachA(VF(mReader, 0x18, void*(__thiscall*)(void*))(mReader))) {
+        ((Stream*)&rd)->DestroyA();
         return;
     }
     int info;
@@ -218,7 +218,7 @@ void RWTexResource::InitTextureResources()
         mReader = 0;
         VF(old, 8, void(__thiscall*)(void*))(old);
     }
-    rd.Close();}
+    ((Stream*)&rd)->DestroyA();}
 
 // @ 0x009983d0
 bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * reader, EA::ResourceMan::Resource * container, void * a3, unsigned int a4)
@@ -246,7 +246,7 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
     VF(reader, 0x20, void(__thiscall*)(void*))(reader);
     ImgReader rd;
     rd.ctor();
-    if (rd.Open(VF(reader, 0x18, void*(__thiscall*)(void*))(reader))) {
+    if (((Stream*)&rd)->AttachA(VF(reader, 0x18, void*(__thiscall*)(void*))(reader))) {
         int info[4];
         if (rd.Init(base, info)) {
             ImgInfo* img = rd.GetImage(0);
@@ -266,11 +266,11 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
                 rd.Free(img);
             }
             FUN_00957c20_(t, 1);
-            rd.Close();
+            ((Stream*)&rd)->DestroyA();
             return true;
         }
     }
-    rd.Close();
+    ((Stream*)&rd)->DestroyA();
     (void)keep; (void)a3_v;
     return false;
 }
@@ -301,8 +301,8 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
     hdr.bpp = d->bpp;
     if (d->fmt == 0x15)
         hdr.fmtFlag = 8;
-    wr.Open(VF(stream, 0x18, void*(__thiscall*)(void*))(stream));
-    if (wr.Init(b, 1)) {
+    ((Stream*)&wr)->AttachB(VF(stream, 0x18, void*(__thiscall*)(void*))(stream));
+    if (((Stream*)&wr)->OpenByIdB(b, 1)) {
         int bits = hdr.bpp * hdr.h * hdr.w;
         unsigned size = (unsigned)(bits + ((bits >> 31) & 7)) >> 3;
         void* buf = operator new[](size, "UTFWin/RWTextureFactory", 0, 0, 0, 0);
@@ -314,12 +314,12 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
         ((Stream*)&wr)->CloseB();
         if (closeIt)
             VF(c, 0x14, void(__thiscall*)(void*))(c);
-        wr.Close();
+        ((Stream*)&wr)->DestroyB();
         return r != 0;
     }
     if (closeIt)
         VF(c, 0x14, void(__thiscall*)(void*))(c);
-    wr.Close();
+    ((Stream*)&wr)->DestroyB();
     return false;
 }
 

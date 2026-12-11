@@ -128,7 +128,6 @@ struct CharVector {
   uint16_t* mpEnd;        // +0x04
   uint16_t* mpCapacity;   // +0x08
 
-  void DoInsertValue(uint16_t* pPos, const uint16_t& value);   // 0x008a1900
 };
 }
 }
@@ -698,7 +697,7 @@ void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, c
       if (pNew != 0)
         *pNew = glyphCode;
     } else {
-      mAnalysisGlyphs.DoInsertValue(mAnalysisGlyphs.mpEnd, glyphCode);
+      ((CWordVector*)&mAnalysisGlyphs)->Insert(mAnalysisGlyphs.mpEnd, glyphCode);
     }
 
     SP::CVectorEntry* pAttribute;

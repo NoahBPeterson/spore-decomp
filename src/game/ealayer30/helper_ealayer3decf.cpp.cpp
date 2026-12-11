@@ -15,7 +15,6 @@ namespace audio {
 namespace core {
 class System_s0114_8050 {
 public:
-    void* Alloc(unsigned int size, const char* name, unsigned int align, unsigned int flags);  // 0x0112c820 (rw::audio::core::System::Alloc)
     void  Free(void* p, unsigned int flags);  // 0x0112c850 (rw::audio::core::System::Free)
 };
 }
@@ -88,8 +87,6 @@ namespace audio {
 namespace core {
 class System_s0114_8fd0 {
 public:
-    void* Alloc(unsigned int size, const char* name, unsigned int align, unsigned int flags);  // 0x0112c820 (rw::audio::core::System::Alloc)
-    void  Free(void* p, unsigned int flags);  // 0x0112c850 (rw::audio::core::System::Free)
 };
 }
 }
@@ -203,7 +200,7 @@ int HELPER_CEALayer3DecF::Feed(unsigned char* pData, int numSamples, unsigned in
                 n = n + 1;
             decoderInstanceCount = n;
         }
-        mppResidueArrays = (float**)g_pSystem->Alloc(
+        mppResidueArrays = (float**)((rw::audio::core::System*)g_pSystem)->Alloc(
             mResidueArrayInstances * 0x1b04 + decoderInstanceCount * 500, "CEALayer3DecF-Arrays", 0x10, 0);
         if (mppResidueArrays == 0)
             return -1;
@@ -246,7 +243,7 @@ HELPER_CEALayer3DecF_s0114_8fd0::~HELPER_CEALayer3DecF_s0114_8fd0()
         for (int i = 0; i < decoderInstanceCount; ++i)
             ((HELPER_CEALayer3_s0114_8fd0*)((char*)pDecoderInstanceArray + i * 500))->~HELPER_CEALayer3_s0114_8fd0();
         if (mppResidueArrays != 0)
-            g_pSystem_s0114_8fd0->Free(mppResidueArrays, 0);
+            ((rw::audio::core::System*)g_pSystem_s0114_8fd0)->Free(mppResidueArrays, 0);
     }
 }
 }}}  // namespace rw::audio::core
@@ -298,7 +295,7 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int a2, int a3, int a4, int 
             inst->mRawSamples = (int)((u >> 24) | ((u >> 16) & 0xff00) | ((u >> 8) & 0xff0000) | (u << 24));
             u = *(unsigned int*)(p + 4);
             inst->mRawOffset = (int)((u >> 24) | ((u >> 16) & 0xff00) | ((u >> 8) & 0xff0000) | (u << 24));
-            inst->mpRawIntData = (float*)g_pSystem_s0114_8fd0->Alloc(
+            inst->mpRawIntData = (float*)((rw::audio::core::System*)g_pSystem_s0114_8fd0)->Alloc(
                 (unsigned int)inst->mDecoder.mChannels * inst->mRawSamples * 4,
                 "CEALayer3DecF-rawSamples", 0x10, 0);
             if (inst->mpRawIntData == 0)
@@ -373,7 +370,7 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int a2, int a3, int a4, int 
                 }
                 inst->mRawSamplesConsumed = inst->mRawSamplesConsumed + cnt;
                 if (inst->mRawSamplesConsumed == inst->mRawSamples && inst->mpRawIntData != 0) {
-                    g_pSystem_s0114_8fd0->Free(inst->mpRawIntData, 0);
+                    ((rw::audio::core::System*)g_pSystem_s0114_8fd0)->Free(inst->mpRawIntData, 0);
                     inst->mpRawIntData = 0;
                 }
             }

@@ -14,6 +14,10 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP {
+struct cSPEditorModel_s004a_d550 {  // defined in Swarm/GameEffect.cpp
+    void Update();  // 0x004ae250
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
@@ -81,7 +85,6 @@ struct IRefCounted { virtual void q0(); virtual void Release(); };
 struct cSPEditorTrianglePinningInfo {
     u32 mField0;             // +0
     void* mpRef4;            // +4 (IRefCounted)
-    void Update();           // 0x4ae250
 };
 struct cSPEditorHandle {
 virtual void v0();
@@ -256,7 +259,6 @@ struct RingHandle {
     char pad1c[0xc];
     float mScale;                                           // +0x28
 
-    void GetOrientation(Mat33* out);                        // @ 0x004822d0
     void Update();                                          // @ 0x00480320
 };
 // ---- items of slice s00480320 end
@@ -377,7 +379,7 @@ void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self)
 {
     cSPEditorHandle_Shutdown(self);
     ((cSPEditorHandleDeform_s0047_f520*)self)->mSymmetricHandle = 0;
-    ((cSPEditorHandleDeform_s0047_f520*)self)->mTriangleInfo.Update();
+    ((SP::cSPEditorModel_s004a_d550*)&((cSPEditorHandleDeform_s0047_f520*)self)->mTriangleInfo)->Update();
 }
 
 // @ 0x0047fce0
@@ -489,7 +491,7 @@ void RingHandle::Update()
     PointAt(&mid, 0.0f);
     PointAt(&p30, 1.0f);
     begin = p30 - mid;
-    GetOrientation(&p4);
+    ((RotHandle*)this)->GetOrientation(&p4);
     PointAt(&p18, -1.0f);
     where = mid - begin * 0.1f;
     if (m14) {

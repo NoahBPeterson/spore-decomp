@@ -29,6 +29,7 @@ struct cMeshDrawObj;
 namespace SP {
 struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     void DispatchMesh(cMeshDrawObj*, unsigned int, int, cMeshCtx*);  // 0x0073ede0
+    bool GetMeshes(void*);  // 0x0073eb90
 }; }
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
@@ -47,6 +48,7 @@ struct VecBase {
   void* mpEnd;                        // +0x04
   void* mpCapacity;                   // +0x08
   void* mAllocator;                   // +0x0c
+    void DestroyRange(void**, void**);  // 0x0070f520
 };
 struct Tc {
   // --- 0x14-byte-element vector helpers: original __thiscall (receiver in ecx) ---
@@ -281,7 +283,6 @@ struct SplitInstEntry { int key; char pad[0x3c]; char xform[0x38]; };           
 struct SplitInstList { int nextFree; SplitInstEntry* b; SplitInstEntry* e; int pad[4]; };  // 0x1c bytes
 struct SplitMgrData { char pad[0x40]; SplitInstList* mb; SplitInstList* me; };
 struct ModelInstance {
-    void GetMeshes(MeshList* out);                                   // 0x73eb90
     void SetTransform(const void* xf, int a);                        // 0x73eca0
 };
 struct SplitDrawImpl {
@@ -533,7 +534,6 @@ extern "C" void* FUN_00951bb0(void*, void*, void*);  // 0x00951bb0 uninitialized
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct Layout; struct TextStyle; struct TextRenderWare;
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)
-    void free_0070f520(void* begin, void* end);
 };
 struct GlyphCacheObj {                          // the 0x1a8-byte object the factory allocates
     void init_0088ae10(void* arg);
@@ -738,7 +738,7 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
     ElemList** pVec = &mpBegin;
     if (pVec[0] == pVec[1]) {
         MeshList meshes;
-        model->GetMeshes(&meshes);
+        ((SP::cModelInstanceRetail*)model)->GetMeshes(&meshes);
         mSplitter->Split((int)&meshes, (V12*)pVec);
     }
     g_renderStateDirty |= 0x8000;
@@ -977,7 +977,7 @@ void* TextRenderWare::ScalarDelete(unsigned char flags)
 {
     TextRenderWare* self = this;
     PtrPair* pair = (PtrPair*)((char*)self + 0x190);
-    pair->free_0070f520(*(void**)((char*)self + 0x190), *(void**)((char*)self + 0x194));
+    ((VecBase*)pair)->DestroyRange((void**)(*(void**)((char*)self + 0x190)), (void**)(*(void**)((char*)self + 0x194)));
     void* p = *(void**)((char*)self + 0x190);
     if (p && *(int*)((char*)p - 4) != 0)
         operator delete[](p);

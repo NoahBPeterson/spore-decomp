@@ -359,11 +359,8 @@ class cSPUILayout_s0062_2f20 {
   virtual ~cSPUILayout_s0062_2f20();
   virtual int AddRef();
   virtual int Release();
-  bool SetVisibility(bool b);                                                    // 0x00810590
-  void SetParentWin(EA::UTFWin::IWindow_s0062_2f20* pParent, bool b, uint32_t id);          // 0x008121b0
   bool Init(const ResourceKey& key, int a, uint32_t b);                // 0x008120d0
   EA::UTFWin::IWindow_s0062_2f20* FindWindowByID(uint32_t id, bool recursive);    // 0x008105b0
-  void Shutdown(bool b);                                               // 0x00811ad0
   uint32_t pad[5];
 };
 namespace SP {
@@ -453,7 +450,6 @@ struct DomDocument {
   uint32_t mUnk38;  // +0x38
   uint32_t mUnk3c;  // +0x3c
   DomElement* mpRoot;  // +0x40
-  void DestroyFormControls();  // 0x008e2890
 };
 }
 }
@@ -762,7 +758,6 @@ extern const wchar_t gEmptyCaption[];   // L"" (0x13ec468)
 struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) : x(a), y(b), z(c) {} };
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;   // eastl::basic_string<wchar_t>
-    void assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
 };
 struct LinkNode { LinkNode* mpNext; LinkNode* mpPrev; };
 struct WStringLocal {   // eastl::basic_string<wchar_t> local with an inline default ctor
@@ -979,7 +974,6 @@ struct cSPUILayout_s0062_3f90 {   // 0x810000 ctor ... (24 bytes of state)
     ~cSPUILayout_s0062_3f90();
     bool Init(const unsigned* key, int a, int b);                  // 0x8120d0
     IWinObj* FindWindowByID(int id, int recurse);                  // 0x8105b0
-    void Shutdown(bool b);                                         // 0x811ad0
 };
 template <class T> struct AutoRef {   // EA::AutoRefCount<T> (AsPPTypeParam is not inlined in this build)
     T* mp;
@@ -1055,8 +1049,6 @@ struct cPopupTimer {
     float mNextTime;
     WStrMember mText;     // +0x1c
     bool OnMessage(void* unused, SMessage* m);   // @ 0x00623f90
-    void Refresh();       // 0x623830
-    void Create();        // 0x6239c0
 };
 struct IFontRef { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void* GetFont(); };
 struct IBaseObj { virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3(); virtual void b4(); virtual void b5(); virtual void b6(); virtual unsigned GetHandle(); };
@@ -1138,7 +1130,7 @@ bool CreateXHTMLButton(IWindow_s0062_2f20** ppButton)
       w.mpObject->AddRef();
       ok = true;
     }
-    layout.Shutdown(true);
+    ((cSPUILayout*)&layout)->Shutdown(true);
   }
   return ok;
 }
@@ -1207,7 +1199,7 @@ cXHTMLWin::~cXHTMLWin()
 {
   DomDocument* doc = mpDocument;
   if (doc) {
-    doc->DestroyFormControls();
+    ((EA::XHTML::DOM::Document*)doc)->DestroyFormControls();
     doc->mUnk38 = 0;
     doc->mUnk3c = 0;
   }
@@ -1427,8 +1419,8 @@ void cSPHoverTitle::Load()
     ResourceKey key = ResourceKey::Make(0x16bcc4fd, 0x510a95b, 0x40464100);
     mpLayout.mpObject->Init(key, 1, 0x5b598fa);
   }
-  mpLayout.mpObject->SetVisibility(false);
-  mpLayout.mpObject->SetParentWin(mpParent.mpObject, true, 0x5b598fa);
+  ((cSPUILayout*)mpLayout.mpObject)->SetVisibility(false);
+  ((cSPUILayout*)mpLayout.mpObject)->SetParentWin((EA::UTFWin::IWindow*)mpParent.mpObject, true, 0x5b598fa);
   mpTitleWin = mpLayout.mpObject->FindWindowByID(0x7db2908, true);
   IWindow_s0062_2f20* wt = mpTitleWin.mpObject;
   if (wt) wt->SetFlag(0x10, true);
@@ -1441,7 +1433,7 @@ cSPHoverTitle::~cSPHoverTitle()
 {
   mpTitleWin = 0;
   mpParent = 0;
-  if (mpLayout.mpObject) mpLayout.mpObject->Shutdown(true);
+  if (mpLayout.mpObject) ((cSPUILayout*)mpLayout.mpObject)->Shutdown(true);
   mpLayout = 0;
   mpProps = 0;
 }
@@ -1555,7 +1547,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
                 mpWin->SetFlag(1, 0);
                 mNextTime = FLT_MAX;
             } else {
-                Refresh();
+                ((SP::Pollen::cSPHoverTitle*)this)->Layout();
                 mNextTime = SPUIHelpers::GetElapsedSeconds() + kDelayShort;
             }
         }
@@ -1564,7 +1556,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
     if (m->mId == 0x51a1a2e) {
         if (m->mpData) {
             if (mField10 == 0)
-                Create();
+                ((SP::Pollen::cSPHoverTitle*)this)->Load();
             if (mpWin) {
                 if (mpWin->IsShown() & 1)
                     mpWin->SetFlag(1, 0);
@@ -1686,7 +1678,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                 if (win.mp)
                     popup.Assign(InterfaceCastPopup(&win));
             }
-            layout.Shutdown(true);
+            ((cSPUILayout*)&layout)->Shutdown(true);
             if (popup.mp) {
                 popup.mp->mField8c8 = ((IBaseObj*)((char*)this - 0x208))->GetHandle();
                 LinkNode* pAnchor = &pCtl->mChildren;
@@ -1812,7 +1804,7 @@ void cXHTMLWin_s0062_3f90::GetFormControlValue(FormControl* pCtl, WString* pOut)
                 const wchar_t* e = v;
                 while (*e)
                     ++e;
-                pOut->assign(v, v + (e - v));
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(v, v + (e - v));
                 return;
             }
         }

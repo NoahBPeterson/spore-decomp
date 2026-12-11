@@ -425,8 +425,6 @@ struct SlotMessage {
 namespace SP {
 struct cSPTimer_s00c0_0b00 {
     unsigned char mData[0x20];
-    void Restart();                          // 0x00bc3130
-    u64  GetElapsedTime() const;             // 0x00bc3190
 };
 }
 namespace SP {
@@ -490,7 +488,6 @@ struct cStr16 {
 struct cTimer {
     unsigned char mRaw[0x20];
     void Construct();
-    void Restart();
 };
 struct cCommunity_s00c0_11c0 : cGameData, cISPEditorNameProvider {
     int            mCommunitySize;                           // +0x038
@@ -904,7 +901,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     if (type != kDiplomaticAttack && isSpaceMode) {
         int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP::NounManager());
         if (((int (__thiscall*)(void*))VSLOT(self, 0x4c))(self) == playerCiv) {
-            if (mPlayerWarningTimer.GetElapsedTime() > 15000) {
+            if (((SP::cSPTimer*)&mPlayerWarningTimer)->GetElapsedTime() > 15000) {
                 SP::cCivilization* attacker = SP::NounManager()->GetCivilizationById(attackerId);
                 if (attacker == 0) {
                     attacker = SP::NounManager()->GetPlayerCivilization();
@@ -958,7 +955,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                     }
                 }
             }
-            mPlayerWarningTimer.Restart();
+            ((SP::cSPTimer*)&mPlayerWarningTimer)->Restart();
         }
     }
 
@@ -1114,7 +1111,7 @@ cCommunity_s00c0_11c0::cCommunity_s00c0_11c0()
     mLastAttack[1] = 0;                                      // +0x0a0
     mLastAttack[2] = 0;                                      // +0x0a8
 
-    mPlayerWarningTimer.Restart();                           // +0x0b0
+    ((SP::cSPTimer*)&mPlayerWarningTimer)->Restart();                           // +0x0b0
 }
 
 // @ 0x00c01310

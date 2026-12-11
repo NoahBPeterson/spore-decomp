@@ -30,6 +30,11 @@
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
+};
 void operator delete[](void*);  // 0x00f47380
 void ScreenToWindow(float, float, float*, float*);  // 0x00804f80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -98,8 +103,6 @@ struct cResourceFilter {
 using EA::UTFWin::IWindow;
 class cSPUILayout_s005b_eaf0 {
  public:
-  IWindow* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  void SetParentWin(IWindow* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
   char pad[0xc];
 };
 namespace SP {
@@ -207,7 +210,6 @@ class wstring {
   void RangeInitialize(const wchar_t* p);
   wstring& trim();
   void sprintf(const wchar_t* fmt, ...);
-  wstring& assign(const wchar_t* first, const wchar_t* last);  // WString_Assign (0x00423650)
   const wchar_t* c_str() const { return mpBegin; }
   bool empty() const { return mpEnd == mpBegin; }
 };
@@ -511,14 +513,14 @@ bool cResourceFilter::IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, con
 namespace SP {
 void cSPEditorNaming_s005b_eaf0::SetDisplayText(const wchar_t* text)
 {
-  IWindow* window = mHandler.mLayout->FindWindowByID(0xd0e6d04b, true);
+  IWindow* window = ((cSPUILayout*)mHandler.mLayout)->FindWindowByID(0xd0e6d04b, true);
   if (window) {
     if (wcslen(text) == 0)
       window->SetText(mNamePrompt.mpBegin);
     else
       window->SetText(text);
   }
-  window = mHandler.mLayout->FindWindowByID(0xc7ceb1bd, true);
+  window = ((cSPUILayout*)mHandler.mLayout)->FindWindowByID(0xc7ceb1bd, true);
   if (window)
     window->SetText(text);
 }
@@ -533,7 +535,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
     case 0x14418c3f:
       if (nameMsg->mpProvider == mpDataProvider) {
         const wchar_t* text = nameMsg->mpText;
-        IWindow* window = mLayout->FindWindowByID(0xaddc11ef, true);
+        IWindow* window = ((cSPUILayout*)mLayout)->FindWindowByID(0xaddc11ef, true);
         if (window)
           window->SetText(text);
         return true;
@@ -549,7 +551,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
           pt[0] = px;
           pt[1] = py;
           IWindow* picked = WindowManager()->PickWindow(pt);
-          IWindow* root = (IWindow*)mLayout->FindWindowByID(0x272eb68e, true);
+          IWindow* root = (IWindow*)((cSPUILayout*)mLayout)->FindWindowByID(0x272eb68e, true);
           for (IWindow* w = picked; w != root; w = w->GetParent()) {
             if (!w) {
               ((cSPEditorNaming_s005b_eaf0*)((char*)this - 4))->SetExpanded(false);
@@ -563,7 +565,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
     case 0x73127e6:
       if (nameMsg->mpProvider == mpDataProvider) {
         const wchar_t* text = nameMsg->mpText;
-        IWindow* window = mLayout->FindWindowByID(0x5415e48, true);
+        IWindow* window = ((cSPUILayout*)mLayout)->FindWindowByID(0x5415e48, true);
         if (window)
           window->SetText(text);
         return true;
@@ -584,7 +586,7 @@ bool cSPEditorNaming_s005b_eaf0::Handler::HandleMessage(uint32_t messageID, void
 namespace SP {
 void cSPEditorNaming_s005b_eaf0::ResetParentWin()
 {
-  mHandler.mLayout->SetParentWin(mOriginalParent, true, 0x5b598fa);
+  ((cSPUILayout*)mHandler.mLayout)->SetParentWin(mOriginalParent, true, 0x5b598fa);
 }
 }  // namespace SP
 
@@ -765,7 +767,7 @@ bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, con
 namespace SP {
 void cSPEditorNaming_s005b_fb90::SetPrompt(const wchar_t* prompt)
 {
-  mNamePrompt.assign(prompt, prompt + eastl::CharStrlen(prompt));
+  ((eastl::basic_string<wchar_t, eastl::allocator>*)&mNamePrompt)->assign(prompt, prompt + eastl::CharStrlen(prompt));
   IWindow_s005b_fb90* window = mLayout->FindWindowByID(0xc7ceb1bd, true);
   if (window)
     SetDisplayText(window->GetCaption());

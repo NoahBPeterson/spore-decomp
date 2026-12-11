@@ -6,6 +6,12 @@
 #include "EA/UTFWin/SerTypeInfo.h"
 #include <cstddef>
 #include <math.h>
+struct BehaviorEventOwner {  // defined in Spui/SPUIBehavior.cpp
+    void SerUpdate();  // 0x007fa1d0
+};
+struct EventActivateSubobject {  // defined in Spui/SPUIBehavior.cpp
+    bool Activate(unsigned char);  // 0x007fb480
+};
 namespace EA { namespace COM { class IRefCount; } }
 struct BehaviorMsg {  // defined in Spui/SPUIBehavior.cpp
     bool SetUnknown(int, EA::COM::IRefCount*);  // 0x007fa6d0
@@ -170,7 +176,6 @@ struct WinEvent {
   void BaseCtor();                       // 0x007fbf40
   void BaseDtor();                       // 0x007fc200
   void BaseSetValue(int);                // 0x007f9ae0
-  void BaseSerUpdate();                  // 0x007fa1d0
   void SerUpdateWin();                   // 0x007feb70
   __declspec(noinline) WinEvent* Ctor(unsigned type, unsigned winId, bool broadcast); // 0x007ff400
   void* DeletingDtor(unsigned char flags); // 0x007fea90
@@ -204,7 +209,6 @@ struct BoolStateBehavior : IBehaviorMsg {
     return reinterpret_cast<WinBoolStateEvent*>(reinterpret_cast<char*>(this) - offsetof(WinEvent, mpTarget));
   }
   void Activate(bool on);                // 0x007fe8c0
-  void BaseActivate(bool on);            // 0x007fb480
 };
 
 static int CreateStateFlagMsg(WinEvent* ev, void** out, unsigned kind, BehaviorEventArgs* args) {
@@ -300,7 +304,7 @@ void BoolStateBehavior::Activate(bool on) {
       }
     }
   }
-  BaseActivate(on);
+  ((EventActivateSubobject*)this)->Activate(on);
 }
 
 // @ 0x007fea90
@@ -336,7 +340,7 @@ bool SerReadB(SerItem* out, void* src) {
 
 // @ 0x007feb70
 void WinEvent::SerUpdateWin() {
-  BaseSerUpdate();
+  ((BehaviorEventOwner*)this)->SerUpdate();
   unsigned u = mMessageType;
   IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
   if (s && mbMessageTargetRegistered) {

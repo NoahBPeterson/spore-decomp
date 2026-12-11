@@ -18,6 +18,9 @@ uint8_t g_16046d8 = 0;
 #include "SP/cEditorsTokenTranslator.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ResourceMan/Database.h"
+struct Transform {  // defined in SPBake/SPEditorBaker.cpp
+    void RotateY(float);  // 0x004099b0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -265,7 +268,6 @@ struct WString {                                                  // eastl::basi
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    WString& assign(const wchar_t* first, const wchar_t* last);    // 0x00423650
 };
 struct WVector {                                                  // eastl::vector<wchar_t>
     wchar_t* mpBegin;
@@ -382,7 +384,6 @@ struct cTransform {
     float    scale;
     Matrix3  rot;
     void PreRotateX(float angle);                                   // 0x005a2d90
-    void PreRotateY(float angle);                                   // 0x004099b0
 };
 extern const float        DAT_016062b8_s006b_a2f0;                             // 0x16062b8
 extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
@@ -692,7 +693,7 @@ void __cdecl FUN_006b8f40(void* str)
 
         wchar_t* end = tmp.mpBegin;
         while (*end) ++end;
-        dst.assign(tmp.mpBegin, end);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign(tmp.mpBegin, end);
 
         if (tmp.mpBegin != 0 && *(int*)((char*)tmp.mpBegin - 4) != 0)
             operator delete[](tmp.mpBegin);
@@ -978,7 +979,7 @@ void XForm2::PreRotateY(float angle)
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
     t.scale = DAT_01485720;
     t.rot.Assign(&DAT_016063f8_s006b_a2f0);
-    t.PreRotateY(angle);
+    ((Transform*)&t)->RotateY(angle);
 
     if ((flags & 2) == 0) {
         rot = t.rot;

@@ -28,6 +28,9 @@
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
 void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
@@ -165,7 +168,6 @@ namespace EA {
 namespace Random {
 struct MTOpsShim {
     void Reload();
-    void InitState(uint32_t seed);
 };
 }
 }
@@ -360,7 +362,6 @@ struct WStr {
     wchar_t* mpBegin;     // +0
     wchar_t* mpEnd;       // +4
     wchar_t* mpCapacity;  // +8
-    void AllocateSelf(unsigned int nCount);
     void Append(const wchar_t* pFirst, const wchar_t* pLast);
 };
 }
@@ -1398,7 +1399,7 @@ RandomMersenneTwister_s0093_6090* RandomMersenneTwister_s0093_6090::SetSeed(uint
 {
     mpNext = 0;
     mnCount = 0x270;
-    ((MTOpsShim*)this)->InitState(seed);
+    ((EA::Random::RandomMersenneTwister_s0093_6090*)this)->InitState(seed);
     return this;
 }
 }}  // namespace EA::Random
@@ -1654,7 +1655,7 @@ WStrCtor::WStrCtor(const wchar_t* pFirst, int nCount, int /*nExtra*/)
     mpCapacity = 0;
     const wchar_t* pLast = pFirst + nCount;
     const int n = (int)(pLast - pFirst);
-    AllocateSelf((unsigned int)(n + 1));
+    ((WStr_s0042_92a0*)this)->AllocateSelf((unsigned int)(n + 1));
     wchar_t* pDst = mpBegin;
     _ReadWriteBarrier();
     int nCopy = (int)(pLast - pFirst);

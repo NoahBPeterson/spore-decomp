@@ -10,9 +10,15 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/Record.h"
 #include <string.h>
+namespace eastl_shim { struct RbNode; }
+namespace eastl_shim {
+struct ChangeSet {  // defined in UTFSpore_Win32/Manager.cpp
+    void DoFreeNodes(eastl_shim::RbNode*);  // 0x008de4f0
+}; }
 struct HoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bff10(HoleTable*);  // 0x006bff10
     bool FUN_006bff90(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bff90
+    void FUN_006bfda0(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bfda0
 };
 struct PFHoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bef70(unsigned int, unsigned int);  // 0x006bef70
@@ -87,7 +93,6 @@ struct PFHoleTableV2 {
     ~PFHoleTableV2();                                               // 0x006bef60
     void Init();                                                    // 0x006bf5a0
     int64_t Allocate(uint32 lo, uint32 hi);                         // 0x006bfc50
-    void Free(uint32 posLo, uint32 posHi, uint32 sizeLo, uint32 sizeHi); // 0x006bfda0
 };
 
 struct PFHeader {
@@ -179,10 +184,9 @@ struct RecMap {
         u.field = &mRight;
         return u.node;
     }
-    ~RecMap() { DoFreeNodes(mParent); }
+    ~RecMap() { ((eastl_shim::ChangeSet*)this)->DoFreeNodes((eastl_shim::RbNode*)mParent); }
     RecNode** Find(RecNode** out, const Key* key);                  // 0x00a21dc0
     void Insert(void* access, OpenRecordPair* pair);                // 0x008da3a0
-    void DoFreeNodes(RecNode* root);                                // 0x008de4f0
 };
 
 struct WString16 {
@@ -440,9 +444,9 @@ bool DatabasePackedFile::FreeSpace(uint32 posLo, uint32 posHi, uint32 sizeLo, ui
     if ((posLo | posHi) != 0 && (sizeLo | sizeHi) != 0) {
         bool usePrimary = (mnHoleFlags & 0x10) == 0 || immediate != 0;
         if (usePrimary)
-            mHoleTable0.Free(posLo, posHi, sizeLo, sizeHi);
+            ((HoleTable*)&mHoleTable0)->FUN_006bfda0(posLo, posHi, sizeLo, sizeHi);
         else
-            mHoleTable1.Free(posLo, posHi, sizeLo, sizeHi);
+            ((HoleTable*)&mHoleTable1)->FUN_006bfda0(posLo, posHi, sizeLo, sizeHi);
         mbHoleTableDirty = true;
     }
     return true;
@@ -1144,7 +1148,7 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
         } else if (bAlloc) {
             if ((diskLo | diskHi) != 0) {
                 if (storedSize != 0) {
-                    mHoleTable0.Free(diskLo, diskHi, (uint32)storedSize, (uint32)(storedSize >> 32));
+                    ((HoleTable*)&mHoleTable0)->FUN_006bfda0(diskLo, diskHi, (uint32)storedSize, (uint32)(storedSize >> 32));
                     mbHoleTableDirty = true;
                 }
             }

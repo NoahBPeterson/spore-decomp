@@ -47,6 +47,17 @@ extern "C" char g_14683d0[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct PairVec;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNounsOfType(int);  // 0x00b22650
+};
+struct CityFlatten {  // defined in SPGonzago/SPCity.cpp
+    void Flatten5a4(PairVec*);  // 0x00bdf750
+};
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 namespace SP { class cStarManager; }
@@ -485,7 +496,6 @@ struct cCityFlattenVtbl {
 };
 struct cCityFlatten {
     cCityFlattenVtbl* mpVtbl;   // +0x00
-    void Flatten5a4(cPairVec* pVec);   // 0x00bdf750
 };
 struct cFlattenOuter {
     cCityFlatten* mpFlatten;    // +0x00
@@ -553,8 +563,6 @@ struct IRef {
 struct cSPVector3_s00bd_5ea0 { float x, y, z; };
 struct GameDataVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct cGameNounManager_s00bd_5ea0 {
-  void RemoveNoun(void* noun);                               // 0x00b225d0
-  void RemoveNounsOfType(int type);                          // 0x00b22650
   GameDataVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint tag);  // 0x00b21340
 };
 cGameNounManager_s00bd_5ea0* __cdecl NounManager_s00bd_5ea0();                     // 0x00b3d300
@@ -587,7 +595,6 @@ class cCelestialBody_s00bd_5ea0 : public cGameData {
   cCelestialBody_s00bd_5ea0(eType type);                       // 0x00bd6410
   ~cCelestialBody_s00bd_5ea0();                                // 0x00bd6530
   void WriteTagged(void* s);                        // 0x00bd6230
-  void DtorBody();                                  // 0x00b184c0
   void RemoveOwner();                               // 0x00bd61c0
   void UpdateOrbit();                               // 0x00bd6300
   void UpdatePosition(float dt);                    // 0x00bd6590
@@ -1073,7 +1080,7 @@ void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 
     cCityFlatten* pFlatten =
         (cCityFlatten*)pOuter->mpFlatten->mpVtbl->FillPairs(pOuter->mpFlatten, 0, &vec);
-    pFlatten->Flatten5a4(&vec);
+    ((CityFlatten*)pFlatten)->Flatten5a4((PairVec*)&vec);
 
     int nCount = (int)(vec.mpEnd - vec.mpBegin);
     for (int i = 0; i < nCount; ++i)
@@ -1123,7 +1130,7 @@ void SP::cCelestialBody_s00bd_5ea0::RemoveOwner()
   }
   IRef* noun = mHitSphere;
   if (noun) {
-    NounManager_s00bd_5ea0()->RemoveNoun(noun);
+    ((SP::cGameNounManager*)NounManager_s00bd_5ea0())->RemoveNoun((SP::cGameData*)noun);
     noun = mHitSphere;
     if (noun) {
       mHitSphere = 0;
@@ -1168,7 +1175,7 @@ void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
   int diff = (int)((char*)self->mNameCap - nameBegin);
   if (((diff & ~1) > 2) && nameBegin)
     operator_delete__(nameBegin);
-  self->DtorBody();
+  ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
 // @ 0x00bd6870
@@ -1190,7 +1197,7 @@ void __fastcall FUN_00bd6890(IDirty* self)
 // @ 0x00bd68a0
 void FUN_00bd68a0()
 {
-  NounManager_s00bd_5ea0()->RemoveNounsOfType(0x2a37e35);
+  ((cGameNounManager*)NounManager_s00bd_5ea0())->RemoveNounsOfType(0x2a37e35);
 }
 
 // @ 0x00bd6a60

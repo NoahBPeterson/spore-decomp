@@ -45,6 +45,10 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 struct IStreamB;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -236,7 +240,6 @@ virtual void v28();
 virtual void v29();
 
   cSpatialObject_s00bd_5ea0();                                 // 0x00c89630
-  void DtorBody();                                  // 0x00c8b2e0
   void* AsInterfaceQuery(uint id);                  // 0x00c884f0
   char pad80[0x6c];
   bool mbSpatialFlag;                               // +0x70 (retail)
@@ -328,7 +331,7 @@ class cGonzagoSubsystem_s00bd_5ea0 {
 void SP::cCheatObject::DtorBases()
 {
   ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->DtorBody();
-  ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->DtorBody();
+  ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();
 }
 
 // @ 0x00bd6770

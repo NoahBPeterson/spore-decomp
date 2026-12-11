@@ -11,6 +11,9 @@ extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+struct Vp6Ext {  // defined in SPMovie/_at_00fc0000.cpp
+    Vp6Ext* Ctor3c0();  // 0x00fcd3c0
+};
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -55,7 +58,6 @@ struct StreamerContext
     int32_t mField0c;       // +0x0c
     int32_t mField10;       // +0x10
     uint8_t pad_14[0x34 - 0x14];
-    void Ctor();            // 0x00fcd3c0
 };
 }
 }
@@ -64,10 +66,6 @@ namespace movie {
 class MovieRenderer
 { public:
     MovieRenderer* Ctor(ICoreAllocator* a);   // 0x00fcbc70
-    void SetVideoPositionX(float v);   // 0x00fcbf10
-    void SetVideoPositionY(float v);   // 0x00fcbf50
-    void SetVideoScaleX(float v);      // 0x00fcbf90
-    void SetVideoScaleY(float v);      // 0x00fcbfd0
 };
 }
 }
@@ -86,6 +84,7 @@ class MovieDecoder
 { public:
     MovieDecoder* Ctor(ICoreAllocator* a);   // 0x00fc90e0
     void SetCallback(void* fn);              // 0x00fc91d0
+    public: void SetOverlayStreamTap(void*);  // 0x00fc9210
 };
 }
 }
@@ -400,7 +399,6 @@ class MovieDecoder_s00fc_b210
     void SetSubtitleFilter(void* fn);              // 0x00fc91c0
     void SetVideoStream(Stream_s00fc_b210* s);                // 0x00fc91e0
     void SetAudioStream(Stream_s00fc_b210* s, uint32_t id);   // 0x00fc91f0
-    void VideoDecodeThreadFcn(Stream_s00fc_b210* s);          // 0x00fc9210
     void PrepareDecoder(int a, int b, int c, int d, int e, int f,
                         int g, int h, int i);      // 0x00fc9310
     void Shutdown();                               // 0x00fc96d0
@@ -756,7 +754,7 @@ void ThreadSleep(void* tag);           // 0x00921df0
 // @ 0x00fca720
 rw::movie::MoviePlayer* rw::movie::MoviePlayer::Ctor(rw::movie::ICoreAllocator* allocator)
 {
-    mStreamingContext.Ctor();
+    ((Vp6Ext*)&mStreamingContext)->Ctor3c0();
     mAllocator = allocator;
     mStreamerParseFunc = 0;
     mStreamerVideoFilterFunc = 0;
@@ -1063,7 +1061,7 @@ void rw::movie::MoviePlayer::SetVideoPositionX(float v)
 {
     if (mState <= 4) {
         mVideoPositionX = v;
-        mMovieRenderer->SetVideoPositionX(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionX(v);
     }
 }
 
@@ -1072,7 +1070,7 @@ void rw::movie::MoviePlayer::SetVideoPositionY(float v)
 {
     if (mState <= 4) {
         mVideoPositionY = v;
-        mMovieRenderer->SetVideoPositionY(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionY(v);
     }
 }
 
@@ -1081,7 +1079,7 @@ void rw::movie::MoviePlayer::SetVideoScaleX(float v)
 {
     if (mState <= 4) {
         mVideoScaleX = v;
-        mMovieRenderer->SetVideoScaleX(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleX(v);
     }
 }
 
@@ -1090,7 +1088,7 @@ void rw::movie::MoviePlayer::SetVideoScaleY(float v)
 {
     if (mState <= 4) {
         mVideoScaleY = v;
-        mMovieRenderer->SetVideoScaleY(v);
+        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleY(v);
     }
 }
 
@@ -1487,7 +1485,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         else
         {
             mMovieDecoder->SetSubtitleFilter((void*)mSubtitleFilterCtx);
-            mMovieDecoder->VideoDecodeThreadFcn(mSubtitleStream);
+            ((rw::movie::MovieDecoder*)mMovieDecoder)->SetOverlayStreamTap(mSubtitleStream);
         }
     }
 

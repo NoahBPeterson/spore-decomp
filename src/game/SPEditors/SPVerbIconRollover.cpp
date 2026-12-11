@@ -9,6 +9,10 @@
 #include "cSPUIPropertyLayout.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+struct CPL {  // defined in Spui/_at_00820000.cpp
+    void SetKey(wchar_t const*, int);  // 0x00827fc0
+    void SetFlag(bool);  // 0x00828020
+};
 
 // ---- items of slice s00604890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -109,11 +113,9 @@ class cSPUIPropertyLayout_s0060_4890 : public EA::UTFWin::IWinProc_s0060_4890, p
   bool Init();                                        // 0x828250
   void DestroyBase();                                 // 0x828670 (cSPUIPropertyLayout destructor)
   void Shutdown();                                    // 0x828be0
-  void SetLayoutName(const wchar_t* name, uint32_t group);  // 0x827fc0
   void SetCargoKey(uint32_t a, uint32_t b);           // 0x827fa0
   void SetAutoUpdateInterval(float f);                // 0x828010
   void SetRootWinID(uint32_t id);                     // 0xc87bc0
-  void SetBaseFlag(uint32_t v);                       // 0x828020
 
   cSPUILayout_s0060_4890 mLayout;   // +0x0c
 };
@@ -140,7 +142,7 @@ class cSPVerbIconRollover_s0060_4890 : public cSPUIPropertyLayout_s0060_4890 {
 // @ 0x006051d0
 cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890()
 {
-  SetLayoutName(L"RolloverVerbIcon", 0x40464100u);
+  ((CPL*)this)->SetKey(L"RolloverVerbIcon", 0x40464100u);
   SetRootWinID(0x6bacc30u);
   SetAutoUpdateInterval(0.1f);
 }
@@ -177,7 +179,7 @@ bool cSPVerbIconRollover_s0060_4890::Init()
   if (result) {
     IWindow_s0060_4890* const w = mLayout.FindWindowByID(0x6bacc30u, 1);
     if (w) {
-      SetBaseFlag(0);
+      ((CPL*)this)->SetFlag(0);
       cSPUILayoutManager_s0060_4890* const mgr = (cSPUILayoutManager_s0060_4890*)SPUIHelpers::GetLayoutManager(0x5b598f6u);
       mgr->GetWorldMainWindow()->AddChild(w);
     }

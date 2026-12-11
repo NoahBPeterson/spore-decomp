@@ -9,6 +9,33 @@ extern "C" char g_156ad88[];
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
+class cTool;
+namespace SP { class cGameData; }
+namespace SP { class cTribe; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace eastl { struct rbtree_node_base; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct SimHashOwner {  // defined in SPGonzago/_at_00bb0000.cpp
+    bool FUN_00bbec60(int);  // 0x00bbec60
+};
+struct TribeStrategy_s00cc_8ed0 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
+    void FUN_00cc93b0(int);  // 0x00cc93b0
+};
+namespace SP {
+struct cRelationshipManager {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float CalculateRelationshipAbsolute(unsigned int, unsigned int);  // 0x00d05a20
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
@@ -79,7 +106,6 @@ public:
     cGonzagoTimer(const cGonzagoTimer& x) : cSPTimer(x) {}
     ~cGonzagoTimer();                                    // 0x00b638b0
     void Destroy();                                      // 0x00b638b0
-    void AddTime(int nDelta);                            // 0x00b638c0
     void Write(void* pSerializer);                       // 0x00b638d0
     void Read(void* pSerializer);                        // 0x00b63930
 };
@@ -169,7 +195,6 @@ public:
     cWorldNode*  mpNodeParent;            // +0x0c
     uint8_t      mColor;                  // +0x10
     int32_t      mnSize;                  // +0x14
-    void DoNukeSubtree(cWorldNode* pNode);                    // 0x009a9600
     void reset();
 };
 extern cWorldMap gWorldMap;               // 0x0157ea18
@@ -561,7 +586,6 @@ class cSPEditorSpeciesManager
 {
 public:
     static cSPEditorSpeciesManager* Get();                // 0x00401090
-    void* GetAvatarProfile();                             // 0x004df420
 };
 class cSPVectorKeys
 {
@@ -594,7 +618,6 @@ public:
 class cGameNounManager
 {
 public:
-    void SetGameDataOwner2();                             // 0x00bfc5f0
     cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d,
                                        const char* pszName);   // 0x00b21340
 };
@@ -748,7 +771,7 @@ virtual void t42();
     char pad264[0x2c4 - 0x264];
     float mGrowthParam;                         // +0x2c4
 
-    void* GetToolOfType(int type);              // 0x00c8f6e0 (ret 4)
+    cTool* GetToolOfType(int);              // 0x00c8f6e0 (ret 4)
     uint32_t GetSlot0();                        // 0x00c8e820 (ret 4): [this + 0x18cc]
     bool FUN_00c8e850();                        // 0x00c8e850
     bool FUN_00c8e870();                        // 0x00c8e870
@@ -801,7 +824,6 @@ public:
     GameDataVector* GetGameDataVector(GameDataFn a, GameDataFn b, GameDataFn c, GameDataFn d,
                                       uint32_t type);   // 0x00b21340 (ret 0x14)
     cTribe* GetPlayerTribe();                           // 0x00bfc5f0
-    void RemoveNoun(void* noun);                        // 0x00b225d0 (ret 4)
     cTerrainSphere* GetCurrentTerrainSphere();          // 0x00f67d90
 };
 cGameNounManager_s00cc_5fe0* NounManager_s00cc_5fe0();                        // 0x00b3d300
@@ -809,7 +831,7 @@ class cPropertyList;
 bool GetPropertyAsUint32Array(cPropertyList* l, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006a0840
 float GetPropertyFloat(cPropertyList* l, uint32_t id, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 extern cPropertyList* g_pGameProps;                     // 0x01581288
-struct cSettings { void* GetAvatarProfile(); };         // 0x004df420 (thiscall, no args)
+struct cSettings { };         // 0x004df420 (thiscall, no args)
 cSettings* GetSetting9();                               // 0x00401090
 struct cResourceDB
 {
@@ -900,7 +922,7 @@ virtual void v25();
     virtual struct cTribeUI* GetUI();                   // +0x6c
 };
 cTribeModeStrategy_s00cc_5fe0* TribeModeStrategyInstance();        // 0x00cd40b0
-struct cTribeUI { void SetVisible(bool v); };           // 0x00cc93b0 (ret 4)
+struct cTribeUI { };           // 0x00cc93b0 (ret 4)
 struct cEventLog
 {
     void PostFeedbackEvent(uint32_t a, uint32_t b, const Vec3* pos, int c, int d, int e);   // 0x00dd8640 (ret 0x18)
@@ -923,7 +945,7 @@ struct cSList
     void SetField18(uint32_t v);                        // 0x00fcc200 (ret 4)
 };
 extern cSList* g_pSList;                                // 0x0169b41c
-struct cTerraformingMgr { void Apply(uint32_t id); };   // 0x00bbec60 (ret 4)
+struct cTerraformingMgr { };   // 0x00bbec60 (ret 4)
 cTerraformingMgr* TerraformingManager();                // 0x00b3d430
 struct cPlanetModel_s00cc_5fe0
 {
@@ -947,17 +969,12 @@ public:
 struct cSPTimer_s00cc_5fe0
 {
     char mStorage[0x20];            // +0x00 real cSPTimer is 0x20 bytes
-    bool     IsRunning();           // 0x00feba90 (ret 0)
-    void     Restart();             // 0x00bc3130 (ret 0)
-    void     Start();               // 0x00bc30f0 (ret 0)
-    uint64_t GetElapsedTime();      // 0x00bc3190 (__int64 in edx:eax)
 };
 struct cTerrainSphere { char pad0[0x1100]; uint32_t mHandle; };
 extern const float kDefaultFeedbackTimerLimit = 25.0f;   // 0x013ebc5c
 uint32_t* operator_delete(void* p);             // 0x00f47380
 struct cRelationshipManager
 {
-    float CalculateRelationshipAbsolute(int a, int b);          // 0x00d05a20 (ret 8)
     int   Classify(float f);                                    // 0x00d00780 (ret 4)
     void  RecordEvent(int a, int b, uint32_t id, float f);      // 0x00d06240 (ret 0x10)
 };
@@ -1246,7 +1263,7 @@ void __declspec(noinline) cFeedbackTimerMap::RunEvent(cFeedbackEvent* pEvent)
         pEvent->Release();
 
     if (pNode != mTimers.end())
-        pNode->mValue.mTimer.AddTime(gTimeBonus);
+        ((SP::cGonzagoTimer*)&pNode->mValue.mTimer)->AddTime(gTimeBonus);
 }
 
 // @ 0x00cc5230
@@ -1277,7 +1294,7 @@ void __declspec(noinline) cWorldMapReset()
     cWorldNode* pNode = gWorldMap.mpNodeParent;
     while (pNode)
     {
-        gWorldMap.DoNukeSubtree(pNode->mpNodeRight);
+        ((WorldMapStorage*)&gWorldMap)->DoNukeSubtree((eastl::rbtree_node_base*)pNode->mpNodeRight);
         cWorldNode* pNext = pNode->mpNodeLeft;
         operator delete[](pNode);
         pNode = pNext;
@@ -1480,7 +1497,7 @@ void __declspec(noinline) cNpcTribeController::Reset()
 void __declspec(noinline) cNpcTribeController::CollectResourceKeys(cSPVectorKeys* pOut)
 {
     cSPEditorSpeciesManager* pManager = cSPEditorSpeciesManager::Get();
-    void* pAvatarProfile = pManager->GetAvatarProfile();
+    void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)pManager)->GetAvatarProfile();
 
     uint32_t nCount = (uint32_t)(pOut->mpEnd - pOut->mpBegin)
                     + (uint32_t)(mResourceObjects.mpEnd - mResourceObjects.mpBegin);
@@ -1573,7 +1590,7 @@ __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted**
 // @ 0x00cc5f80
 void __declspec(noinline) ValidateAllTribes()
 {
-    NounManager()->SetGameDataOwner2();
+    ((SP::cGameNounManager*)NounManager())->GetPlayerTribe();
 
     cGameDataVector* pVector = NounManager()->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accbb0,
@@ -1714,7 +1731,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     if (!GetPropertyAsUint32Array(g_pGameProps, mTribePropId, &count, &table) || count < nTribes * 2)
         return;
 
-    GetSetting9()->GetAvatarProfile();
+    ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9())->GetAvatarProfile();
     cTribe* player = NounManager_s00cc_5fe0()->GetPlayerTribe();
     const Vec3* playerPos = player->mSpatial.GetPosition();
 
@@ -1801,13 +1818,13 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
                 FUN_00b3d4d0()->PostAction(0xed4cefb6, ActionTargetArg(tool ? (char*)tool + 0x34 : 0), 0);
                 FUN_00b3d4d0()->PostAction(0xd749c1, ActionTargetArg(model ? (char*)model + 0x34 : 0), 0);
                 FUN_00b3d4d0()->PostAction(0xe44aea33, ActionTargetArg(&tribe->mSpatial), 0);
-                TribeModeStrategyInstance()->GetUI()->SetVisible(false);
+                ((TribeStrategy_s00cc_8ed0*)TribeModeStrategyInstance()->GetUI())->FUN_00cc93b0(false);
                 FUN_00b3d4d0()->PostTrigger("TRG_PRE_FirstTribeAppears", 1, 0, 0, 0, 0);
             }
         }
     }
 
-    TerraformingManager()->Apply(best->mTerraformId);
+    ((SimHashOwner*)TerraformingManager())->FUN_00bbec60(best->mTerraformId);
     const Vec3* tribePos = tribe->mSpatial.GetPosition();
     float radius = tribe->GetRadius();
     float pa = GetPropertyFloat(g_pGameProps, 0x80e984f, 1.0f);
@@ -1821,7 +1838,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     planet->FUN_00b83c40(tribe->GetModel()->mSpatial.GetPosition(), pc, 0x10000000, 0);
 
     cGameNounManager_s00cc_5fe0* nm = NounManager_s00cc_5fe0();
-    nm->RemoveNoun(best);
+    ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)best);
     float radius2 = radius * radius;
     GameDataVector* nears = nm->GetGameDataVector(
         FUN_00cd7d10, FUN_00d3d420, FUN_00accc30, FUN_00b1e500, 0x1be418e);
@@ -1839,7 +1856,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
             float dz = p->z - tribePos->z;
             float d = dz * dz + dy * dy + dx * dx;
             if (radius2 > d)
-                nm->RemoveNoun(n);
+                ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)n);
             else
                 FUN_00cd4770(n, tribe);
         }
@@ -1889,19 +1906,19 @@ goTail:
                 bool b1 = TerrainHasKey(0x11ade9ce);
                 if (b1 || b3)
                 {
-                    if (!mTimer10.IsRunning())
-                        mTimer10.Restart();
+                    if (!((SP::cSPTimer*)&mTimer10)->IsRunning())
+                        ((SP::cSPTimer*)&mTimer10)->Restart();
                     float lim = GetPropertyFloat(g_pGameProps, 0x3d346a77, kDefaultFeedbackTimerLimit);
-                    uint64_t el = mTimer10.GetElapsedTime();
+                    uint64_t el = ((SP::cSPTimer*)&mTimer10)->GetElapsedTime();
                     b1 = ((double)(unsigned __int64)el * 0.001 < (double)lim);
                 }
                 bool b2 = TerrainHasKey(0x14363974);
                 if (b2 || b3)
                 {
-                    if (!mTimer30.IsRunning())
-                        mTimer30.Restart();
+                    if (!((SP::cSPTimer*)&mTimer30)->IsRunning())
+                        ((SP::cSPTimer*)&mTimer30)->Restart();
                     float lim = GetPropertyFloat(g_pGameProps, 0x1a09d79e, kDefaultFeedbackTimerLimit);
-                    uint64_t el = mTimer30.GetElapsedTime();
+                    uint64_t el = ((SP::cSPTimer*)&mTimer30)->GetElapsedTime();
                     b2 = ((double)lim < (double)(unsigned __int64)el * 0.001);
                 }
                 if (b1 || b2)
@@ -1963,7 +1980,7 @@ goTail:
                         int emp = GetPlayerEmpireOrMinus1();
                         obj->GetEmpire(emp);
                         cRelationshipManager* rm = RelationshipManager();
-                        float rel = rm->CalculateRelationshipAbsolute(0, 0);
+                        float rel = ((SP::cRelationshipManager*)rm)->CalculateRelationshipAbsolute(0, 0);
                         (void)rel;
                         int cls = rm->Classify(rel);
                         if (cls == 4)
@@ -1986,7 +2003,7 @@ goTail:
                             }
                             int emp3 = GetPlayerEmpireOrMinus1();
                             obj->GetEmpire(emp3);
-                            float rel3 = RelationshipManager()->CalculateRelationshipAbsolute(0, 0);
+                            float rel3 = ((SP::cRelationshipManager*)RelationshipManager())->CalculateRelationshipAbsolute(0, 0);
                             int cls3 = RelationshipManager()->Classify(rel3);
                             obj->mField2cc = (cls3 > cls2) ? gRelationshipResetValue : 0.0f;
                         }
@@ -2024,13 +2041,13 @@ goTail:
                                 {
                                     child->AddRef();
                                     cSPTimer_s00cc_5fe0* t = mMap60[(void**)&child];
-                                    t->Start();
+                                    ((SP::cSPTimer*)t)->Start();
                                     child->Release();
                                 }
                                 child->AddRef();
                                 cSPTimer_s00cc_5fe0* t2 = mMap60[(void**)&child];
                                 child->Release();
-                                if (t2->IsRunning() && t2->GetElapsedTime() > g_t15812c0)
+                                if (((SP::cSPTimer*)t2)->IsRunning() && ((SP::cSPTimer*)t2)->GetElapsedTime() > g_t15812c0)
                                 {
                                     child->OnDeath();
                                     child->AddRef();

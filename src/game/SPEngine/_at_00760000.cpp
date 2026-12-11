@@ -23,9 +23,13 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+struct V4 {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
+    void insert(unsigned int*, unsigned int, unsigned int const&);  // 0x00766950
+};
 namespace SP {
 struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void Resume();  // 0x006909b0
+    int Release();  // 0x00690120
 }; }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
@@ -447,7 +451,6 @@ struct BitVec {
     uint buf[32];
     BitVec() : a(buf) { e = a.pool; b = e; cap = buf + 32; }
     ~BitVec() { if (b && b != a.pool) KeyVec::Dealloc(b); }
-    void Insert(uint* pos, uint n, const uint& val);            // 0x00766950
     void Erase(uint* first, uint* last) {
         Memmove(first, last, (uint)(e - last) * 4);
         e -= (last - first);
@@ -456,7 +459,7 @@ struct BitVec {
         uint sz = (uint)(e - b);
         if (n > sz) {
             uint v = 0;
-            Insert(e, n - sz, v);
+            ((V4*)this)->insert(e, n - sz, v);
         } else {
             Erase(b + n, e);
         }
@@ -519,7 +522,6 @@ struct CaptureCam76 {
     void CopyTransformOut(cSPTransform_s0076_acd0* xf);   // 0x007c40f0
 };
 struct PhysViewer76 {
-    void SetNearClip(float v);          // 0x007c4ba0
     void SetViewAngleY(float v);        // 0x007c53d0
     bool Copy(const PhysViewer76* src, bool a, bool b);   // 0x007c50b0
 };
@@ -599,10 +601,10 @@ struct D76bRef {
     ID76bRef* mp;
     ~D76bRef() { if (mp) mp->Release(); }
 };
-struct D76bJob { void Release(); };   // 0x690120
+struct D76bJob { };   // 0x690120
 struct D76bJobRef {
     D76bJob* mp;
-    ~D76bJobRef() { if (mp) mp->Release(); }
+    ~D76bJobRef() { if (mp) ((SP::cJob*)mp)->Release(); }
 };
 struct D350Obj : D76bBase0, D76bBase1 {
     int m8;                   // +8
@@ -978,8 +980,6 @@ template <class T> struct ARef {
 struct CapViewer {
     bool Copy(CapViewer* src, int a, int b);               // 0x007c50b0 (ret 0xc)
     void SetRaster(const void* key, int n);                // 0x007c4be0 (ret 8)
-    void FUN_007c3c50(int n);                              // 0x007c3c50 (ret 4)
-    void GetSize(float* w, float* h);                      // 0x007c40c0 (ret 8)
 };
 struct CapTarget { PV2 PV virtual void Process(int a, int b, void* s, uint32_t c); };   // +0x0c
 struct EffectsMgr { PV8 PV8 virtual void SetXY(float a, float b); };                     // +0x40
@@ -1009,7 +1009,6 @@ struct ReadMgr {
 };
 ReadMgr* __cdecl GetReadMgr();                                                          // 0x0067ddb0
 struct JobRelease_s0076_cc00 {
-    void Release();   // 0x00690120
 };
 struct JobObj {
     void (__cdecl* mFn)();   // +0
@@ -1561,7 +1560,7 @@ bool __fastcall RegisterListener(RTTCapture* self, int unused)
         self->mPhysB[i] = o;
         InitPhysics(o, 0, 1);
         ((PhysViewer76*)o)->SetViewAngleY(90.0f);
-        ((PhysViewer76*)o)->SetNearClip(2.0f);
+        ((SP::cViewer*)o)->SetNearClip(2.0f);
     }
     void* app = App6750();
     ((void(__thiscall**)(void*))*(void***)app)[7](app);
@@ -1685,7 +1684,7 @@ void __fastcall ResetRefs76bs(void* self)
     char* s = (char*)self;
     if (*(void**)(s + 0x13c)) {
         void* p = *(void**)(s + 0x13c);
-        if (p) { *(void**)(s + 0x13c) = 0; ((JobRelease_s0076_cc00*)p)->Release(); }
+        if (p) { *(void**)(s + 0x13c) = 0; ((SP::cJob*)p)->Release(); }
     }
     if (*(void**)(s + 0x18)) {
         ((void(__thiscall*)(void*))PhysFini)(*(void**)(s + 0x18));
@@ -2230,12 +2229,12 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 GetRasterMgr()->GetInfo(q[0], q[1], &u1, &v1, &wid1, &hei1);
                 mViewer->SetRaster(q, 1);
                 float fw, fh;
-                mViewer->GetSize(&fw, &fh);
+                ((SP::cViewer*)mViewer)->GetViewWindow(&fw, &fh);
                 fw = fw * g_two;
                 fh = fh * g_two;
                 ((cViewerOps*)mViewer)->SetViewOffsetArgs(-((fw * (float)j) / (float)(mTiles * wid1)),
                                    (fh * (float)i) / (float)(mTiles * hei1));
-                mViewer->FUN_007c3c50(7);
+                ((SP::cViewer*)mViewer)->Clear(7);
                 RENDER_PASS()
                 if (mDirect) {
                     uint32_t pr[2] = { 0xffffffff, 0xffffffff };
@@ -2292,7 +2291,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
             if (mJob) {
                 JobObj* old = mJob;
                 mJob = 0;
-                ((JobRelease_s0076_cc00*)old)->Release();
+                ((SP::cJob*)old)->Release();
             }
             svc->Create(&mJob);
             mJob->mFn = FUN_0075d870;
@@ -2306,7 +2305,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
         operator delete(tile);
     } else {
         mViewer->SetRaster(mRaster, 1);
-        mViewer->FUN_007c3c50(7);
+        ((SP::cViewer*)mViewer)->Clear(7);
         RENDER_PASS()
     }
 }

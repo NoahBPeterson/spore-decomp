@@ -28,7 +28,7 @@ struct SecBase6 {
 };
 struct ObjSec6 { uint32_t pad0; SecBase6 sec; };
 struct Mutex6 { Mutex6(int, int); ~Mutex6(); };
-struct Job6 { void GetStatus(); };
+struct Job6 { };
 struct JobPtr6 { void* p; JobPtr6() : p(0) {} ~JobPtr6(); };
 struct JobHolder6 {
   JobPtr6 job;      // +0x00
@@ -132,7 +132,7 @@ struct Job6B : ERInterface6, BGInterface6 {
 };
 JobPtr6::~JobPtr6() {
   if (p != 0) {
-    ((Job6*)p)->GetStatus();
+    ((SP::cJob*)p)->Release();
   }
 }
 // ---- items of slice s006b37d0 end
@@ -148,7 +148,6 @@ class Mutex_s006b_47a0 {
 public:
     char mData[0x30];
     int Lock(unsigned* pTimeout);   // 0x009221b0
-    int Unlock();                   // 0x00922270
 };  // namespace EA::Thread
 }
 }
@@ -165,11 +164,7 @@ struct cJob {
     void*    mpReturnValue;     // +0x20
     void*    mpCleanupValue;    // +0x24
 
-    int  AddRef();                          // 0x0068f950
-    int  Release();                         // 0x00690120
     void Wait();                            // 0x006926b0
-    void AddWeakDependency(cJob* pOther);   // 0x006913c0
-    void AddDependency(cJob* pOther);       // 0x00691380
     int  GetStatus();                       // 0x006909b0
     void SetResult(void* pValue);           // 0x0068f9b0
 };
@@ -177,7 +172,7 @@ extern cJob* g_saveJob;   // 0x01604b48
 struct MutexScopedLock {
     EA::Thread::Mutex_s006b_47a0* mpMutex;
     MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { m->Lock(&g_lockTimeout); }
-    ~MutexScopedLock() { mpMutex->Unlock(); }
+    ~MutexScopedLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
@@ -361,8 +356,8 @@ struct AsyncSave : JobBaseA, JobBaseB {
 };
 struct AutoRef {
     cJob* mpObject;
-    AutoRef(cJob* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRef() { if (mpObject) mpObject->Release(); }
+    AutoRef(cJob* p) : mpObject(p) { if (mpObject) ((SP::cJob*)mpObject)->AddRef(); }
+    ~AutoRef() { if (mpObject) ((SP::cJob*)mpObject)->Release(); }
 };
 // ---- items of slice s006b47a0 end
 
@@ -483,14 +478,14 @@ void __cdecl FUN_006b47a0(cJob* p)
 {
     if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
-        p->AddWeakDependency(g_saveJob);
+        ((SP::cJob*)p)->AddWeakDependency((SP::cJob*)g_saveJob);
         if (p != g_saveJob) {
             cJob* old = g_saveJob;
             if (p)
-                p->AddRef();
+                ((SP::cJob*)p)->AddRef();
             g_saveJob = p;
             if (old)
-                old->Release();
+                ((SP::cJob*)old)->Release();
         }
     }
 }
@@ -501,7 +496,7 @@ void __cdecl FUN_006b4840()
     if (gSaveJobReady == 1) {
         g_saveMutex.Lock(&g_lockTimeout);
         AutoRef ref(g_saveJob);
-        g_saveMutex.Unlock();
+        ((EA::Thread::Mutex*)&g_saveMutex)->Unlock();
         if (ref.mpObject)
             ref.mpObject->Wait();
     }
@@ -615,7 +610,7 @@ bool JobBaseB::Complete()
     cJob* job1 = 0;
     if (!mgr->BeginJob(&job1)) {
         if (job1)
-            job1->Release();
+            ((SP::cJob*)job1)->Release();
         mgr->Unlock();
         return false;
     }
@@ -631,9 +626,9 @@ bool JobBaseB::Complete()
         cJob* job2 = 0;
         if (!mgr->BeginJob(&job2)) {
             if (job2)
-                job2->Release();
+                ((SP::cJob*)job2)->Release();
             if (job1)
-                job1->Release();
+                ((SP::cJob*)job1)->Release();
             mgr->Unlock();
             return false;
         }
@@ -641,14 +636,14 @@ bool JobBaseB::Complete()
         job2->mpCallback = (void*)&FUN_006b4710;
         job2->mpCallbackData = self;
         job2->SetResult(self);
-        job1->AddDependency(job2);
+        ((SP::cJob*)job1)->AddDependency((SP::cJob*)job2);
         job1->mThreadAffinity = 4;
         job1->mpCallback = (void*)&FUN_006b4720;
         job1->mpCallbackData = self;
         job1->SetResult(self);
         job2->GetStatus();
         if (job2)
-            job2->Release();
+            ((SP::cJob*)job2)->Release();
     } else {
         job1->mThreadAffinity = 4;
         job1->mpCallback = (void*)&FUN_006b4b50;
@@ -658,7 +653,7 @@ bool JobBaseB::Complete()
     FUN_006b47a0(job1);
     job1->GetStatus();
     if (job1)
-        job1->Release();
+        ((SP::cJob*)job1)->Release();
     mgr->Unlock();
     return true;
 }

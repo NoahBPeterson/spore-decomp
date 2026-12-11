@@ -50,8 +50,8 @@ enum {
 struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
 
-struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
-struct WStrAssignStub { void Assign(unsigned short* a, unsigned short* b); };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
+struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); };
+struct WStrAssignStub { };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
   void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
@@ -294,7 +294,7 @@ void cSPUISearchBox::EmptySearch()
 {
   if (mWinSearchBox) {
     const unsigned short* kEmpty = (const unsigned short*)g_13ec468;   // 16-bit empty string literal
-    ((WStrAssignStub*)((char*)this + 0x58))->Assign((unsigned short*)kEmpty, (unsigned short*)kEmpty);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)((char*)this + 0x58))->assign((wchar_t const*)((unsigned short*)kEmpty), (wchar_t const*)((unsigned short*)kEmpty));
     ((FnV1p)((VObj*)mWinSearchBox)->vt[kWindowSetText])(mWinSearchBox, strBegin);   // search box->SetText(mSearchString)
   }
 }
@@ -314,7 +314,7 @@ bool cSPUISearchBox::DoMessage(int unused, int* msg)
   }
   if (msg[2] == 0x18) {
     if (msg[3] == (int)0xd4935a8f) {
-      ((Stopwatch*)((char*)this + 0x18))->Restart();
+      ((EA::Stopwatch*)((char*)this + 0x18))->Restart();
       mSearchMessageSent = false;
       unsigned short* s = (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
       char got = 0;

@@ -18,6 +18,10 @@
 
 #include <intrin.h>
 #include <string.h>
+class RbtNode;
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
 void operator delete[](void*);  // 0x00f47380
 
 #pragma intrinsic(strlen, strcmp)
@@ -70,8 +74,7 @@ struct RTreeU {
     void* mpRoot;
     void find(void** out, const unsigned* key); // 0x00e5c780
     void erase(void* a, void* b);               // 0x00898b20
-    void DoNukeSubtree(void* node);             // 0x00d3b370
-    void NukeRoot() { DoNukeSubtree(mpRoot); }
+    void NukeRoot() { ((RbtreeMap*)this)->DoNukeSubtree((RbtNode*)mpRoot); }
 };
 
 struct FixedMapOps {

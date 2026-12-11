@@ -59,7 +59,6 @@ struct cProperty {
     uint16_t  mType;                                        // +0x12
 
     bool*     GetBool();                                    // 0x0041e920
-    int32_t*  GetInt();                                     // 0x0041e990
 };
 struct cPropertyList {
     virtual void        v00();                              // +0x00
@@ -201,11 +200,9 @@ virtual void v180();
     void           PickGiveOnAcceptItems();                 // 0x00c4a980
     cPlanet*       GetTargetPlanet();                       // 0x00970b30
     void           SetTargetPlanet(void* pPlanet);          // 0x00c47180
-    void           SetInitialized();                        // 0x00c4a0c0
     void           TriggerUIUpdate();                       // 0x00c47d80
     int32_t        Update(void* pArg);                      // 0x00c478b0
     void*          PickPlanet(cPlanetSearch* pSearch);      // 0x00c47e20
-    uint32_t       ReadTargetPlanetType();                  // 0x00c45b40
     cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t nType);   // 0x00c474b0
 };
 struct cSPMissionMultiDelivery : cSPMission {
@@ -298,12 +295,12 @@ bool cMissionBalance::Init()
     if (mpPropertyList) {
         cProperty* pProperty;
         if (mpPropertyList->Find(0xf924ebf8, &pProperty) && pProperty->mType == 9)
-            mpData1f4 = (void*)*pProperty->GetInt();
+            mpData1f4 = (void*)*((EA::Variant*)pProperty)->GetInt();
     }
 
     if (GetTargetPlanet() == 0) {
         if ((mFlags >> 3) & 1) {
-            cPlanetRecord* pRecord = GetPlanetRecordFromTargetType(ReadTargetPlanetType());
+            cPlanetRecord* pRecord = GetPlanetRecordFromTargetType(((SP::cSPMission*)this)->ReadTargetPlanetType());
             if (pRecord) {
                 SetTargetPlanet(pRecord);
             } else {
@@ -325,6 +322,6 @@ bool cMissionBalance::Init()
     }
     if (!CheckTargetValid())
         return false;
-    SetInitialized();
+    ((SP::cSPMission*)this)->PickRewards();
     return true;
 }

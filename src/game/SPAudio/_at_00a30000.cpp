@@ -315,7 +315,6 @@ struct ResponseCurve_s00a3_bc70 {
     ResponseCurve_s00a3_bc70();                               // 0x00a1aa50 thiscall
     ~ResponseCurve_s00a3_bc70() { if (mpBegin != 0 && mpBegin != mpCapacity) FUN_00f47380(mpBegin); }
     bool InitFromConfiguration(IConfiguration_s00a3_bc70* pConfig, uint32_t tag);   // 0x00a1a9d0 thiscall ret 8
-    float GetOutputValue(float x);                 // 0x00a1a110
     void*    mpBegin;                              // +0x00
     void*    mpEnd;                                // +0x04
     uint32_t m08;                                  // +0x08
@@ -375,7 +374,6 @@ App* GetApp();                                     // 0x0067dd10
 MessageServer_s00a3_bc70* GetMessageServer();                 // 0x0067dcc0
 AudioSystem* GetAudioSystem();                     // 0x0067cb00
 struct cViewer {
-    void GetCameraLocationInfo(V3* pos, V3* a, V3* b, V3* c);   // 0x007c3d30
 };
 class cRefCountBase {
 public:
@@ -971,7 +969,7 @@ void cListener::Update(cViewer* viewer)
         p = mListenerOffset;
         camPos = p;
     } else {
-        viewer->GetCameraLocationInfo(&camPos, &vA, &vB, &vC);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&vA, (cSPVector3*)&vB, (cSPVector3*)&vC);
         p = camPos;
         if (!IsFiniteInline(camPos.x) && !IsDenormal(camPos.x)) return;
         if (!IsFiniteInline(camPos.y) && !IsDenormal(camPos.y)) return;
@@ -1005,7 +1003,7 @@ void cListener::Update(cViewer* viewer)
                 float dy = camPos.y - mAnchorPos.y;
                 float dz = camPos.z - mAnchorPos.z;
                 float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-                float t = CurveBoom()->GetOutputValue(dist);
+                float t = ((EA::Audio::ResponseCurve*)CurveBoom())->GetOutputValue(dist);
                 p += dir * t;
                 float lo, hi;
                 ((ResponseCurve*)CurveBoom())->GetMinInput(&lo);
@@ -1015,7 +1013,7 @@ void cListener::Update(cViewer* viewer)
                     if (lo > dist) u = 0.0f;
                     else if (dist > hi) u = kOne;
                     else u = (dist - lo) / (hi - lo);
-                    float w = CurveOffset()->GetOutputValue(u);
+                    float w = ((EA::Audio::ResponseCurve*)CurveOffset())->GetOutputValue(u);
                     float o = mListenerOffset.x;
                     if (o != 0.0f) p += o * vC * w;
                     o = mListenerOffset.y;

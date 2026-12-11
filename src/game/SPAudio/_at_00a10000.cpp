@@ -110,12 +110,10 @@ struct Serializer {
     uint32_t mSize;       // 0x44
     uint32_t mCount;      // 0x48
 
-    void Grow(uint32_t);
-    void WriteBytes(const void*, uint32_t);
     void WriteFloatRaw(int, float); // 0xa10060 (elsewhere)
 
     __forceinline void Ensure(uint32_t n) {
-        if ((uint32_t)(mpBase - mpWrite) + mSize < n) Grow((uint32_t)(mpEnd - mpBase) * 2);
+        if ((uint32_t)(mpBase - mpWrite) + mSize < n) ((CmdQueue*)this)->Grow((uint32_t)(mpEnd - mpBase) * 2);
     }
     __forceinline void W32(uint32_t v) {
         Ensure(4);
@@ -442,7 +440,7 @@ void Serializer::WriteString(int id, const char* s, int n)
     W32((uint32_t)id);
     W32((uint32_t)n);
     W32(3);
-    WriteBytes(s, (uint32_t)n);
+    ((CmdQueue*)this)->Append(s, (uint32_t)n);
     ++mCount;
     *mpCountSlot = mCount;
 }
@@ -453,7 +451,7 @@ void Serializer::WriteBlob(int id, const void* data, int n)
     W32((uint32_t)id);
     W32((uint32_t)n);
     W32(5);
-    WriteBytes(data, (uint32_t)n);
+    ((CmdQueue*)this)->Append(data, (uint32_t)n);
     ++mCount;
     *mpCountSlot = mCount;
 }

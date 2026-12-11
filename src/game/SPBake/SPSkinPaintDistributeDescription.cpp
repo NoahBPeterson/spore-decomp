@@ -34,6 +34,12 @@ class RefCountTemplate<int> {
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/Swarm/cDescription.h"
+struct string {  // defined in SPGonzago/InteractionAgent.cpp
+    void RangeInitialize(char const*, char const*);  // 0x0047d390
+};
+struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
+    void push_back(char);  // 0x005306c0
+};
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBool8(::EA::IO::IStream*, bool*); } }  // 0x0093ac80
@@ -108,9 +114,8 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        RangeInitialize(x.mpBegin, x.mpEnd);
+        ((string*)this)->RangeInitialize(x.mpBegin, x.mpEnd);
     }
-    void RangeInitialize(const char* first, const char* last); // 0x0047d390
     ~EffectString()
     {
         if ((mpCapacity - mpBegin) > 1)
@@ -136,7 +141,6 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
             mpEnd = mpBegin;
         }
     }
-    void push_back(char c);          // 0x005306c0
     void reserve(uint32_t n);        // 0x0047c600
     EffectString& operator=(const EffectString& x)
     {
@@ -694,7 +698,7 @@ IStream* ReadString(IStream* stream, EffectString* str)
     char c;
     ScratchSlots<4>();
     while (stream->Read(&c, 1) == 1 && c != 0)
-        str->push_back(c);
+        ((string_s0053_00d0*)str)->push_back(c);
     return stream;
 }
 

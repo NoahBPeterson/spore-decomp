@@ -158,7 +158,6 @@ public:
     void  FUN_00c14750(int a);                        // 0x00c14750
     void  FUN_00c19940(int a);                        // 0x00c19940
     void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
-    void  FUN_00c0b370(unsigned id);                  // 0x00c0b370
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
     bool  AnimationFinishedHandle(int x) const;                           // 0x00c12400
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
@@ -385,7 +384,6 @@ struct Creature {
     u8  mPadB50[0x08];       // +0xb50
     u32 mFlags;              // +0xb58
 
-    void* GetTribe();                // 0x00c22f50
     bool  Func_c0ba30();             // 0x00c0ba30
     void  Func_c17350(int, int);     // 0x00c17350
     void  Func_c0b970(float);        // 0x00c0b970
@@ -419,8 +417,6 @@ struct Ctx {
     void* m4;                // +0x04
 };
 struct PtrB770 {
-    bool  Func_c0b770();     // 0x00c0b770
-    void* GetTribe();        // 0x00c22f50
 };
 struct Arg1 {
     void* Func_bc9b10();     // 0x00bc9b10
@@ -512,7 +508,6 @@ struct FnC22A70 {
     U32 f();   // 0x00c22a70 thiscall
 };
 struct FnC22F50 {
-    void* f();   // 0x00c22f50 thiscall
 };
 struct FnC22F50B {
     void* f(void* pOut, int unused);   // 0x00c22f50 thiscall
@@ -561,7 +556,7 @@ struct NavigationGoal {
 // @ 0x00d70340
 void FUN_00d70340(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    self->FUN_00c0b370(0xffffffff);
+    ((SP::cSPCreatureBase*)self)->SetForcedIdleAnimation(0xffffffff);
     ((Stimuli*)&self->mpBehaviorTree->mStimuli)->ClearAll(0, 0x40000000);
     void* saved = (void*)st[2];
     void* cur = ((Simulator_cCreatureBase*)self)->ApplyCombatTarget();
@@ -654,7 +649,7 @@ void FUN_00d77360(Creature* self)
 {
     ((void (__thiscall*)(Creature*, int, int, int))self->mVtbl[0x84 / 4])(self, 0, 0, 0);
     self->mFlags &= ~0x10u;
-    void* tribe = self->GetTribe();
+    void* tribe = ((SP::cSPCreatureCitizen*)self)->GetTribe();
     self->Func_c17350(0x9005e011, 0);
     void* pending = ((OrderMgr*)self->mOrderMgr)->FirstPending();
     if (pending != 0 && ((PendingOrder*)pending)->m0 == 0xb)
@@ -666,8 +661,8 @@ void FUN_00d77360(Creature* self)
 bool FUN_00d773c0(void* a1, void* a2)
 {
     void* p = ((Ctx*)a2)->m4;
-    if (((PtrB770*)p)->Func_c0b770()) {
-        if (((PtrB770*)((Arg1*)a1)->Func_bc9b10())->GetTribe() == ((PtrB770*)p)->GetTribe())
+    if (((SP::cSPCreatureBase*)p)->IsAdult()) {
+        if (((SP::cSPCreatureCitizen*)((Arg1*)a1)->Func_bc9b10())->GetTribe() == ((SP::cSPCreatureCitizen*)p)->GetTribe())
             return true;
     }
     return false;
@@ -678,7 +673,7 @@ float FUN_00d77400(Creature* self)
 {
     if (self->mAt34.Func_cee330() == 0) {
         if (!self->Func_c0ba30()) {
-            Tribe* tribe = (Tribe*)self->GetTribe();
+            Tribe* tribe = (Tribe*)((SP::cSPCreatureCitizen*)self)->GetTribe();
             if (tribe->IsAvailableInCurrentPlanet()) {
                 float* a = ((float* (__thiscall*)(VtblObj*))tribe->mPos120.mVtbl[0x2c / 4])(&tribe->mPos120);
                 float* b = ((float* (__thiscall*)(VtblObj*))self->mVec.mVtbl[0x2c / 4])(&self->mVec);
@@ -711,7 +706,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
         if (((FnC22A70*)pCreature)->f() != 0) {
             return 1;
         }
-        void* pTribe = ((FnC22F50*)pCreature)->f();
+        void* pTribe = ((SP::cSPCreatureCitizen*)pCreature)->GetTribe();
         TribeObj* pObj = (TribeObj*)((VT*)pTribe)->q43();
         TribeSub* pSub = &pObj->mSub34;
 

@@ -9,6 +9,9 @@
 #include <new>
 #include "EA/UTFWin/Transform.h"
 #include "SP/GonzagoSystems.h"
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
 struct TraceCache;
 TraceCache* FUN_00cb1210(unsigned int);  // 0x00cb1210
 struct Vec3_s00c289b0;
@@ -135,7 +138,6 @@ struct Obj {                  // spatial object seen through the entity's compon
     void LocalToWorldTransform(Transform* xf);     // 0xc897e0
 };
 struct Creature {
-    bool Check();   // 0xc0c0e0
 };
 struct Flag10c {
     int Check();   // 0xc90460
@@ -557,7 +559,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             case 0x18eb45e:
             case 0x18eb4b7: {
                 Creature* c = (Creature*)FUN_00f19200(other);
-                if (AT(char, c, 0xb5e) != 0 && !c->Check()) continue;
+                if (AT(char, c, 0xb5e) != 0 && !((C_s00c0_bd70*)c)->Flag388()) continue;
                 if (flags & 0x1000) continue;
                 if (flags & 0x4400) {
                     int a = ((FnI0)VT(c)[19])(c);

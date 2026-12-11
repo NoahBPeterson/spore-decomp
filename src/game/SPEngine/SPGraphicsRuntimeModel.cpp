@@ -114,7 +114,7 @@ struct Inst {
     ArenaRes* sub_73d160();                                   // GetArenaResource
     void sub_73ba50(void (*fn)());                            // ret 4
 };
-struct Builder { void sub_775230(void** p); };                // ret 4
+struct Builder { };                // ret 4
 extern Builder g_builder_1630b68;
 void FUN_007740f0();
 int FUN_006ac0a0(int a, void* p);
@@ -657,7 +657,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
             if (!HelperFC20((FC20A*)arena, (FC20B*)rb, (int**)&A)) return 6;
             FUN_0076fc90(arena, A.b, N, M, B.b, C.b, D.b);
             inst->sub_73ba50(FUN_007740f0);
-            g_builder_1630b68.sub_775230(out4);
+            ((RuntimeModelBuilder*)&g_builder_1630b68)->BuildCellArray(out4);
             Obj15_20070(&S);
             FUN_00774110(&S, *out4, FUN_0076fb10(sub), arg8);
         } else {

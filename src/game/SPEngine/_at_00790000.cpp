@@ -379,8 +379,6 @@ struct Out {                                            // clip output builder
     char* vecs;                                         // +0x18: 0x14-byte ushort vectors
     char pad2[0x30 - 0x1c];
     int  cur;                                           // +0x30
-    void AddVert(int stream, int idx);                  // 0x79b4b0
-    void AddLerp(int stream, int i, int j, float t);    // 0x79b520
     UShortVec_s0079_bfa0* IdxVec() { return (UShortVec_s0079_bfa0*)(vecs + cur * 0x14); }
 };
 struct Job {
@@ -491,8 +489,6 @@ struct ClipOut {
   int pad1c[4];
   int pad2c;
   int curSet;                // +0x30
-  void __thiscall Pass(int stream, int v);                          // 0x0079b4b0
-  void __thiscall Edge(int stream, int a, int b, float t);          // 0x0079b520
 };
 struct Sphere {
   float c[3];
@@ -559,9 +555,6 @@ struct SplitCtx_s0079_d190 {
     UShortVecRec_s0079_d190* mpIndexSets;  // +0x18
     int           pad1c[5];
     int           mCurIdx;      // +0x30 current index set
-    void AddVertex(int sub, int i);                       // 0x0079b4b0
-    void AddEdge(int sub, int i, int j, float t);         // 0x0079b520
-    void AddIndex(uint16_t v);                            // 0x0079b590
     int VertexCount() const { return (int)(mVerts.mpEnd - mVerts.mpBegin); }
     void AddIndexInline(uint16_t v) { mpIndexSets[mCurIdx].push_back(v); }
 };
@@ -3090,33 +3083,33 @@ void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* 
                     uint n = (uint)(clip->f8 - clip->f4) & 0xffff;
                     if (bA == 0) {
                         if (bB == 0) {
-                            clip->AddLerp(sIdx, c, a, cyl.Intersect(pC, pA));
-                            clip->AddLerp(sIdx, c, b, cyl.Intersect(pC, pB));
-                            clip->AddVert(sIdx, c);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, c);
                         } else {
-                            clip->AddLerp(sIdx, b, a, cyl.Intersect(pB, pA));
-                            clip->AddVert(sIdx, b);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, b, a, cyl.Intersect(pB, pA));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
                             if (bC == 0) {
-                                clip->AddLerp(sIdx, b, c, cyl.Intersect(pB, pC));
+                                ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
                             } else {
-                                clip->AddVert(sIdx, c);
-                                clip->AddLerp(sIdx, c, a, cyl.Intersect(pC, pA));
+                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
+                                ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
                             }
                         }
                     } else {
-                        clip->AddVert(sIdx, a);
+                        ((SplitCtx*)clip)->AddVertex(sIdx, a);
                         if (bB == 0) {
-                            clip->AddLerp(sIdx, a, b, cyl.Intersect(pA, pB));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, a, b, cyl.Intersect(pA, pB));
                             if (bC != 0) {
-                                clip->AddLerp(sIdx, c, b, cyl.Intersect(pC, pB));
-                                clip->AddVert(sIdx, c);
+                                ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
+                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
                             } else {
-                                clip->AddLerp(sIdx, a, c, cyl.Intersect(pA, pC));
+                                ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
                             }
                         } else {
-                            clip->AddVert(sIdx, b);
-                            clip->AddLerp(sIdx, b, c, cyl.Intersect(pB, pC));
-                            clip->AddLerp(sIdx, a, c, cyl.Intersect(pA, pC));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
                         }
                     }
                     UShortVec_s0079_bfa0* iv = clip->IdxVec();
@@ -3180,33 +3173,33 @@ void __thiscall Clipper::Run(Mesh_s0079_c960* mesh, TriRange* range, UShortVec_s
       int st = range->stream;
       if (n0 == 0) {
         if (n1 == 0) {
-          co->Edge(st, i + 2, i, sphere.RayHit(p2, p0));
-          co->Edge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
-          co->Pass(st, i + 2);
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+          ((SplitCtx*)co)->AddVertex(st, i + 2);
         } else {
-          co->Edge(st, i + 1, i, sphere.RayHit(p1, p0));
-          co->Pass(st, i + 1);
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i, sphere.RayHit(p1, p0));
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
           if (n2 == 0) {
-            co->Edge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+            ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
           } else {
-            co->Pass(st, i + 2);
-            co->Edge(st, i + 2, i, sphere.RayHit(p2, p0));
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
           }
         }
       } else {
-        co->Pass(st, i);
+        ((SplitCtx*)co)->AddVertex(st, i);
         if (n1 == 0) {
-          co->Edge(st, i, i + 1, sphere.RayHit(p0, p1));
+          ((SplitCtx*)co)->AddEdge(st, i, i + 1, sphere.RayHit(p0, p1));
           if (n2 != 0) {
-            co->Edge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
-            co->Pass(st, i + 2);
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
           } else {
-            co->Edge(st, i, i + 2, sphere.RayHit(p0, p2));
+            ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
           }
         } else {
-          co->Pass(st, i + 1);
-          co->Edge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
-          co->Edge(st, i, i + 2, sphere.RayHit(p0, p2));
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+          ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
         }
       }
       UShortVec_s0079_c960* v = &co->indexSets[co->curSet];
@@ -3288,60 +3281,60 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
             int baseA = ctxAbove->VertexCount();
             int baseB = ctxBelow->VertexCount();
             if (s0 != 0) {
-                ctxAbove->AddVertex(rng->mSub, i);
+                ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i);
                 if (s1 != 0) {
                     float t12 = mEq.Intersect(v1, v2);
                     float t02 = mEq.Intersect(v0, v2);
-                    ctxAbove->AddVertex(rng->mSub, i + 1);
-                    ctxAbove->AddEdge(rng->mSub, i + 1, i + 2, t12);
-                    ctxAbove->AddEdge(rng->mSub, i, i + 2, t02);
-                    ctxBelow->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
-                    ctxBelow->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
-                    ctxBelow->AddVertex(rng->mSub, i + 2);
+                    ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 1, i + 2, t12);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i, i + 2, t02);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
+                    ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 2);
                 } else {
                     float t01 = mEq.Intersect(v0, v1);
-                    ctxAbove->AddEdge(rng->mSub, i, i + 1, t01);
-                    ctxBelow->AddEdge(rng->mSub, i + 1, i, 1.0f - t01);
-                    ctxBelow->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i, i + 1, t01);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 1, i, 1.0f - t01);
+                    ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 1);
                     if (s2 != 0) {
                         float t21 = mEq.Intersect(v2, v1);
-                        ctxAbove->AddEdge(rng->mSub, i + 2, i + 1, t21);
-                        ctxAbove->AddVertex(rng->mSub, i + 2);
-                        ctxBelow->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i + 1, t21);
+                        ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
                     } else {
                         float t02 = mEq.Intersect(v0, v2);
-                        ctxAbove->AddEdge(rng->mSub, i, i + 2, t02);
-                        ctxBelow->AddVertex(rng->mSub, i + 2);
-                        ctxBelow->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i, i + 2, t02);
+                        ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
                     }
                 }
             } else {
-                ctxBelow->AddVertex(rng->mSub, i);
+                ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i);
                 if (s1 != 0) {
                     float t10 = mEq.Intersect(v1, v0);
-                    ctxAbove->AddEdge(rng->mSub, i + 1, i, t10);
-                    ctxAbove->AddVertex(rng->mSub, i + 1);
-                    ctxBelow->AddEdge(rng->mSub, i, i + 1, 1.0f - t10);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 1, i, t10);
+                    ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i, i + 1, 1.0f - t10);
                     if (s2 != 0) {
                         float t20 = mEq.Intersect(v2, v0);
-                        ctxAbove->AddVertex(rng->mSub, i + 2);
-                        ctxAbove->AddEdge(rng->mSub, i + 2, i, t20);
-                        ctxBelow->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
+                        ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i, t20);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
                     } else {
                         float t12 = mEq.Intersect(v1, v2);
-                        ctxAbove->AddEdge(rng->mSub, i + 1, i + 2, t12);
-                        ctxBelow->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
-                        ctxBelow->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 1, i + 2, t12);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
+                        ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 2);
                     }
                 } else {
                     float t20 = mEq.Intersect(v2, v0);
                     float t21 = mEq.Intersect(v2, v1);
-                    ctxAbove->AddEdge(rng->mSub, i + 2, i, t20);
-                    ctxAbove->AddEdge(rng->mSub, i + 2, i + 1, t21);
-                    ctxAbove->AddVertex(rng->mSub, i + 2);
-                    ctxBelow->AddVertex(rng->mSub, i + 1);
-                    ctxBelow->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
-                    ctxBelow->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i, t20);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i + 1, t21);
+                    ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 2);
+                    ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
                 }
             }
             ctxAbove->AddIndexInline((uint16_t)baseA);
@@ -3357,9 +3350,9 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
                 base = baseA;
                 quad = ctxAbove;
             }
-            quad->AddIndex((uint16_t)base);
-            quad->AddIndex((uint16_t)(base + 2));
-            quad->AddIndex((uint16_t)(base + 3));
+            ((SplitCtx*)quad)->AddIndex((uint16_t)base);
+            ((SplitCtx*)quad)->AddIndex((uint16_t)(base + 2));
+            ((SplitCtx*)quad)->AddIndex((uint16_t)(base + 3));
             break;
         }
         default:

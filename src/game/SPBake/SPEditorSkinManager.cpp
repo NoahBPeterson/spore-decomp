@@ -26,6 +26,13 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
+struct Elem38;
+struct Elem38Vector {  // defined in SPGonzago/SPSolarSystem.cpp
+    Elem38* erase(Elem38*, Elem38*);  // 0x004238c0
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void resize(unsigned int);  // 0x0041ee90
 };
@@ -159,10 +166,9 @@ struct TransformVectorOps {
     SkinTransform* mpCapacity;
     uint32_t mAlloc[2];
 
-    void erase(SkinTransform* first, SkinTransform* last);  // 0x004238c0
     void DoInsertValue(SkinTransform* pos, const SkinTransform& v);
     void EmplaceBack();                                     // 0x004c5eb0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((Elem38Vector*)this)->erase((Elem38*)mpBegin, (Elem38*)mpEnd); }
     void push_back_default()
     {
         EmplaceBack();
@@ -310,7 +316,6 @@ struct SkinElementVector {
     SkinElement** mpBegin;
     SkinElement** mpEnd;
     SkinElement** mpCapacity;
-    bool empty() const;  // 0x00526430
 };
 
 struct SkinModelElems {
@@ -367,7 +372,6 @@ struct MeshVector {
     MeshVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(AllocTag()) {}
     ~MeshVector();                                                                     // 0x0041eb80
     void erase(EA::AutoRefCount<cMeshData>* first, EA::AutoRefCount<cMeshData>* last);  // 0x00426280
-    bool empty() const;                                                                // 0x00526430
     void clear() { erase(mpBegin, mpEnd); }
     EA::AutoRefCount<cMeshData>& operator[](int n) { return mpBegin[n]; }
 };
@@ -798,7 +802,7 @@ void cSPEditorSkinManager::UpdatePaintedSkin()
         tag = 4;
 
     SkinModelElems* skinModel = static_cast<SkinModelElems*>(completePart->mSkinModel);
-    if (skinModel != 0 && !skinModel->mElems.empty()) {
+    if (skinModel != 0 && !((VectorU32*)&skinModel->mElems)->empty()) {
         SkinElement* elem = skinModel->mElems.mpBegin[0];
         if (elem->mType == 0x210)
             SetPaintValues(static_cast<PaintShaderData*>(elem->mData), tag, paintReq);
@@ -807,7 +811,7 @@ void cSPEditorSkinManager::UpdatePaintedSkin()
     int matCount = static_cast<int>(completePart->mMatEnd - completePart->mMatBegin);
     for (int i = 0; i < matCount; i++) {
         SkinModelElems* info = static_cast<SkinModelElems*>(completePart->mMatBegin[i]);
-        if (info == 0 || info->mElems.empty())
+        if (info == 0 || ((VectorU32*)&info->mElems)->empty())
             continue;
         SkinElement* elem = info->mElems.mpBegin[0];
         if (elem->mType != 0x210)
@@ -840,7 +844,7 @@ void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
                 cMWModel* model = blocks[i]->mModel;
                 meshes.clear();
                 model->mWorld->GetBakedMeshesUnscaled(model, AsMeshes(&meshes));
-                if (!meshes.empty())
+                if (!((VectorU32*)&meshes)->empty())
                     AssignMesh(mCompleteSkin->mBakedParts.mpBegin[i], meshes[0]);
             }
         }

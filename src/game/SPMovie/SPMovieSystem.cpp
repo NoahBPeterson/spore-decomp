@@ -29,11 +29,20 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
+namespace EA {
+namespace Thread {
+struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    int Unlock();  // 0x00922270
+}; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    void Shutdown(bool);  // 0x00811ad0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace rw { namespace movie {
 struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void Decode();  // 0x00fcb490
     void Tick();  // 0x00fcb6e0
+    void TickReverse();  // 0x00fcb710
 }; } }
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
@@ -148,7 +157,6 @@ struct IMovieResource {
 };
 // UI layout node whose child has a direct non-virtual Shutdown(uint) method.
 struct UILayoutChild {
-    void Shutdown(uint32_t);                           // 0x00811ad0 (thiscall)
 };
 struct UILayoutBox {
     virtual void v00() = 0;
@@ -177,7 +185,6 @@ struct IWindowCtl {
 struct EAMutex {
     uint32_t mData[0xc];
     void Lock(void* tag);                              // 0x009221b0 (thiscall)
-    void Unlock();                                     // 0x00922270 (thiscall)
     void Construct(void* params, bool b);              // 0x009222a0 (thiscall)
     void Destruct();                                   // 0x00922130 (thiscall)
 };
@@ -211,7 +218,6 @@ struct MoviePlayer {
     virtual void v3c() = 0;
     bool CanPlay();                                    // 0x00fcb470
     void Render();                                     // 0x00fcb5e0
-    void Stop();                                       // 0x00fcb710
     void Kill();                                       // 0x00fcb740
     void Shutdown();                                   // 0x00fcb860
 
@@ -339,7 +345,6 @@ typedef void  (__thiscall *WAppendFn)(void*, const wchar_t*);
 static inline void** Vt(void* o) { return *(void***)o; }
 struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
     int Lock(void* tag);
-    int Unlock();
 };
 void* GetSaveArea(const char* name);                        // 0x006b1f90
 int   FUN_009309b0(void* buf, int a, int b, int c);         // 0x009309b0
@@ -419,7 +424,6 @@ struct cArgumentSpec {
     char mData[0xc8];
     cArgumentSpec(int respectHelp);                             // 0x0083a9f0
     int  ConstructSpec(const char* name, const char* spec, ...); // 0x0083bcd0
-    void ParseThrowing(int argc, const char** argv);            // 0x0083b9d0
 };
 struct cCommandBase {
     void** vtbl;            // +0x00
@@ -679,7 +683,7 @@ char cMovieSystem::OnMovieMsg(int msg, int)
     case 0x44edd9c: {
         MoviePlayer* pl = (MoviePlayer*)mField2c;
         if (pl != 0 && mField324.mField325) {
-            pl->Stop();
+            ((rw::movie::MoviePlayer_s00fc_b210*)pl)->TickReverse();
             mField324.mField325 = 0;
         }
         return 1;
@@ -738,10 +742,10 @@ int cMovieSystem::RecordFrames(int nFrames)
             } while (--n != 0);
         }
         mField2fc = 0;
-        mx->Unlock();
+        ((EA::Thread::Mutex*)mx)->Unlock();
         return count;
     }
-    mx->Unlock();
+    ((EA::Thread::Mutex*)mx)->Unlock();
     return 0;
 }
 
@@ -789,7 +793,7 @@ bool cMovieSystem::Shutdown()
     if (lb != 0) {
         UILayoutChild* child = (UILayoutChild*)lb->mChild;
         if (child != 0) {
-            child->Shutdown(1);
+            ((cSPUILayout*)child)->Shutdown(1);
             IMovieResource* child2 = (IMovieResource*)lb->mChild;
             if (child2 != 0) {
                 lb->mChild = 0;
@@ -995,13 +999,13 @@ bool cMovieSystem::EndRecording()
             operator delete[](payload);
         }
         mRecording = false;
-        mx->Unlock();
+        ((EA::Thread::Mutex*)mx)->Unlock();
         SP_MessageServer()->PostMsg(0x62ff414, 0, 0);
         mx->Lock(&g_pMutexTag);
-        mx->Unlock();
+        ((EA::Thread::Mutex*)mx)->Unlock();
         return true;
     }
-    mx->Unlock();
+    ((EA::Thread::Mutex*)mx)->Unlock();
     return false;
 }
 
@@ -1020,7 +1024,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
 
     wchar_t name[0x100];
     if (FUN_009309b0(name, (int)pInfo, id, 4) == 0) {
-        ((EAMutex_s00fd_8190*)mx)->Unlock();
+        ((EA::Thread::Mutex*)mx)->Unlock();
         return false;
     }
 
@@ -1037,7 +1041,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     int local;
     ((Fv)Vt(fs)[0x3c / 4])(fs, &local);
     if (!((Fi4)Vt(fs)[0x4c / 4])(fs, 0, 7, 2, 2)) {
-        ((EAMutex_s00fd_8190*)mx)->Unlock();
+        ((EA::Thread::Mutex*)mx)->Unlock();
         return false;
     }
 
@@ -1135,10 +1139,10 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
         ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x1b, 0);
     }
 
-    ((EAMutex_s00fd_8190*)mx)->Unlock();
+    ((EA::Thread::Mutex*)mx)->Unlock();
     ((F3)Vt(SP::MessageServer())[0x14 / 4])(SP::MessageServer(), 0x062ff413, 0, 0);
     ((EAMutex_s00fd_8190*)mx)->Lock((void*)0x01493900);
-    ((EAMutex_s00fd_8190*)mx)->Unlock();
+    ((EA::Thread::Mutex*)mx)->Unlock();
     return true;
 }
 
@@ -1169,7 +1173,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
     } else {
         g_spBindPool->Free((void*)param);
     }
-    mx->Unlock();
+    ((EA::Thread::Mutex*)mx)->Unlock();
 }
 
 // @ 0x00fd87c0
@@ -1266,7 +1270,7 @@ void cMovieCheat::Execute(int argc)
             *(bool*)(p + 0x10d) = *((PropAcc*)prop)->GetBool();
     }
 
-    ((cArgumentSpec*)(p + 0x14))->ParseThrowing(argc, *(const char***)(p + 4));
+    ((EA::ArgScript::cArgumentSpec*)(p + 0x14))->Parse((EA::ArgScript::cArguments*)argc, (EA::ArgScript::cIParser*)(*(const char***)(p + 4)));
 
     unsigned int flags = *(unsigned int*)(p + 0x84);
     *(float*)(p + 0xec) = *(float*)(p + 0xe8);

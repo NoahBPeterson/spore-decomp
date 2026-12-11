@@ -349,7 +349,6 @@ struct RawPtrVec {
 struct cProperty {
     char      pad00[0x12];
     uint16_t  mType;            // 0x12
-    uint32_t* GetUInt();        // 0x0041ea00
     float*    GetFloat();       // 0x0041ea70
 };
 VObj174*     SP_PropertyManager();                       // 0x0067de30
@@ -1083,7 +1082,7 @@ void cSpaceInventoryItem::SetPropList(cPropertyList* pPropList)
         SP::GetPropertyAsText((SP::cPropertyList const*)pPropList, 0x4cad19b, (SP::cString*)&mDetailDescription);
         cProperty* pProp;
         if (pPropList->v024(0x1bfc1dee, &pProp) && pProp->mType == 0xa)
-            mItemPosition = *pProp->GetUInt();
+            mItemPosition = *((EA::Variant*)pProp)->GetUint32();
         ParseProp();
     }
 }

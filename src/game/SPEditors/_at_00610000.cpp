@@ -19,6 +19,11 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+namespace EA {
+namespace CallbackSystem {
+struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
+    bool Cancel();  // 0x00929c60
+}; } }
 void operator delete[](void*);  // 0x00f47380
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
@@ -553,7 +558,6 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   bool Dispatch2(uint32_t, void*);          // 0061fbc0
   void HeaderHandler();                     // 0x61e5b0
   bool CheckA();                            // 0xa9adf0
-  void DoB();                               // 0x929c60
   void SetState(int a);                     // 0x92a7a0
 };
 struct Job {
@@ -562,8 +566,6 @@ struct Job {
   uint32_t mPad08[4];
   uint32_t mAffinity;     // +0x18
   void AddRequest(void* req);   // 0x68f9b0
-  void Submit();                // 0x6909b0
-  void GetStatus();             // 0x690120
 };
 void FUN_0061ecb0();        // job callback used by StartJob
 void FUN_0061eca0();        // job callback used by OnPoll
@@ -642,8 +644,6 @@ struct WorkItem {
     mpFunc = fn;
     mpContext = ctx;
   }
-  void Release();  // 0x00690120
-  void Submit();   // 0x006909b0
 };
 }
 }
@@ -671,13 +671,13 @@ struct WorkItemRef {
   WorkItem* mp;
   WorkItemRef() : mp(0) {}
   ~WorkItemRef() {
-    if (mp) mp->Release();
+    if (mp) ((SP::cJob*)mp)->Release();
   }
   WorkItem*& AsOutParam() {
     if (mp) {
       WorkItem* p = mp;
       mp = 0;
-      p->Release();
+      ((SP::cJob*)p)->Release();
     }
     return mp;
   }
@@ -1374,7 +1374,7 @@ void cFeedManager::OnPoll(void* pFeed)
       ((void(__thiscall*)(void*))Vt(req)[0])(req);
       Job* job = 0;
       void* mgr = JobManager();
-      if (job) { Job* old = job; job = 0; old->GetStatus(); }
+      if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
       bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
       if (ok) {
         job->AddRequest(req);
@@ -1384,13 +1384,13 @@ void cFeedManager::OnPoll(void* pFeed)
           job->mpData = this;
           job->mAffinity = 4;
           FUN_006b47a0((cJob*)job);
-          job->Submit();
-          if (job) job->GetStatus();
+          ((SP::cJob*)job)->Resume();
+          if (job) ((SP::cJob*)job)->Release();
           ((FReq_V)Vt(req)[1])(req);
           return;
         }
       }
-      if (job) job->GetStatus();
+      if (job) ((SP::cJob*)job)->Release();
     }
     char buf[0x104];
     int r = ((FInt_VPV)Vt(pFeed)[18])(pFeed, buf, 0x104);  // +0x48
@@ -1578,7 +1578,7 @@ bool cFeedManager::StartJob()
   if (poll != 0 && *(uint8_t*)((char*)poll + 0xf1) != 0) {
     Job* job = 0;
     void* mgr = JobManager();
-    if (job) { Job* old = job; job = 0; old->GetStatus(); }
+    if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
     bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
     if (ok) {
       mBusy = 1;
@@ -1587,12 +1587,12 @@ bool cFeedManager::StartJob()
       qjob->mpData = this;
       job->mAffinity = 4;
       FUN_006b47a0((cJob*)job);
-      job->Submit();
-      if (job) job->GetStatus();
+      ((SP::cJob*)job)->Resume();
+      if (job) ((SP::cJob*)job)->Release();
       LeaveCriticalSection((char*)this + 0x48);
       return true;
     }
-    if (job) job->GetStatus();
+    if (job) ((SP::cJob*)job)->Release();
   }
   mBusy = 0;
   LeaveCriticalSection((char*)this + 0x48);
@@ -1606,7 +1606,7 @@ void cFeedManager::Init()
   EA::Messaging::IHandler_s0061_ecf0* h = this;
   MsgListener(MessageServer_s0061_ecf0(), h, 0x44db12e, -9999);
   MsgListener(MessageServer_s0061_ecf0(), h, 0x685f4af, -9999);
-  if (CheckA()) DoB();
+  if (CheckA()) ((EA::CallbackSystem::Callback*)this)->Cancel();
   StartJob();
 }
 
@@ -1620,7 +1620,7 @@ bool cFeedManager::HandleMessage(uint32_t messageID, void* pMessage)
   if (messageID == 0x44db12e) {
     if (pMessage == 0) {
       if (CheckA()) {
-        DoB();
+        ((EA::CallbackSystem::Callback*)this)->Cancel();
         return true;
       }
     } else {
@@ -1674,7 +1674,7 @@ bool cPollinatorPoller::Init()
       item.mp->mpContext = this;
       item.mp->mPriority = 4;
       SubmitWorkItem(item.mp);
-      item.mp->Submit();
+      ((SP::cJob*)item.mp)->Resume();
       return true;
     }
   }
@@ -1699,7 +1699,7 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
             item.mp->SetCallback((void*)WorkFn_61fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
-            item.mp->Submit();
+            ((SP::cJob*)item.mp)->Resume();
             return true;
           }
         }
@@ -1727,7 +1727,7 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
             item.mp->SetCallback((void*)WorkFn_61fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
-            item.mp->Submit();
+            ((SP::cJob*)item.mp)->Resume();
             return true;
           }
         }

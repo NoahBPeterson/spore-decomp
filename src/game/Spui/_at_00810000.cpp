@@ -36,6 +36,12 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+namespace EA {
+namespace UTFWinControls {
+class WinButton {  // defined in UTFSpore_Win32/Button.cpp
+public:
+    EA::UTFWinControls::WinButton* Construct();  // 0x00966f90
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
@@ -523,7 +529,6 @@ struct cSPUILayoutR {
     char pad_00[0x18];
     cSPUILayoutR();                                           // 0x00810000
     bool Init(const ResourceKeyW& key, bool b, u32 flags);    // 0x008120d0
-    bool SetParentWin(void* win, bool b, u32 flags);          // 0x008121b0
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
 cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
@@ -617,7 +622,7 @@ extern void Mark1();
 extern void Mark2();
 extern void Mark3();
 #pragma intrinsic(wcslen)
-struct PopupButtonBase { void Construct(); };  // 0x00966f90 UI::WinButton::WinButton
+struct PopupButtonBase { };  // 0x00966f90 UI::WinButton::WinButton
 struct ItemWinCtor {
   char pad[0x888];
   int mChildIndex;
@@ -1048,7 +1053,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
         if (old) Vv0c(old, 0x08);
     }
     ((cSPUILayoutR*)mLayout)->Init(gLayoutKey, false, 0x5b598fa);
-    ((cSPUILayoutR*)mLayout)->SetParentWin(world, true, 0x5b598fa);
+    ((cSPUILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow*)world, true, 0x5b598fa);
     ((cSPUILayoutR*)mLayout)->SetReloadCallback((void (__cdecl*)(void*, void*, bool))FUN_008177e0, this);
     ((MsgBoxD*)this)->rebind();
     Vv2c(mW1, 0x7c, 1, 0);
@@ -1183,7 +1188,7 @@ void PieMenuTimeText::UpdateTimeText()
 // @ 0x0081aa00
 ItemWinCtor* ItemWinCtor::Ctor()
 {
-  ((PopupButtonBase*)this)->Construct();
+  ((EA::UTFWinControls::WinButton*)this)->Construct();
   *(void**)this = (void*)&Mark1;
   *(void**)((char*)this + 4) = (void*)&Mark2;
   *(void**)((char*)this + 0x20c) = (void*)&Mark3;

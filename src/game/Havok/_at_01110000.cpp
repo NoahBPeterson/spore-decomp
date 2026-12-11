@@ -440,6 +440,8 @@ virtual void v2();
     char* m_stackPrev;      // +0x24
     char* m_stackBase;      // +0x28
     char* m_stackEnd;       // +0x2c
+    public: void* allocateChunk(int, int);  // 0x0107daa0
+    public: void deallocateChunk(void*, int, int);  // 0x0107db10
 };
 template <class T> static __forceinline T* hkAllocateStack(int n)
 {
@@ -655,7 +657,6 @@ struct hkMoppAabbCastVirtualMachine_s0111_5400
     void aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector,
                   hkCdPointCollector_s0111_5400* collector2);
 
-    void m_step(const hkVector4_s0111_5400* offset, const uchar* code, hkVector4_s0111_5400* points); // 01114370
 };
 typedef void* (__thiscall* HkVtFunc)(void*);
 __forceinline HkVtFunc Vt(void* obj, int index)
@@ -690,8 +691,6 @@ enum { HK_MEMORY_CLASS_ARRAY = 0x14 };
 class hkThreadMemory_s0111_7840
 {
 public:
-	void* allocateChunk(int nbytes, int memClass);               // 0x0107DAA0
-	void deallocateChunk(void* p, int nbytes, int memClass);     // 0x0107DB10
 	static hkThreadMemory_s0111_7840& getInstance() { return *(hkThreadMemory_s0111_7840*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
 struct hkArrayUtil
@@ -708,7 +707,7 @@ public:
 	int m_capacityAndFlags;
 
 	__forceinline hkArray(int size, const T& fill)
-		: m_data((T*)hkThreadMemory_s0111_7840::getInstance().allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY)),
+		: m_data((T*)((hkThreadMemory*)&hkThreadMemory_s0111_7840::getInstance())->allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY)),
 		  m_size(size), m_capacityAndFlags(size)
 	{
 		for (int i = 0; i < size; i++)
@@ -717,7 +716,7 @@ public:
 	~hkArray()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_7840::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_7840::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -802,7 +801,6 @@ public:
 class hkThreadMemory_s0111_87d0
 {
 public:
-	void deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107DB10
 	static hkThreadMemory_s0111_87d0& getInstance() { return *(hkThreadMemory_s0111_87d0*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
 struct hkArrayUtil_s0111_87d0
@@ -823,7 +821,7 @@ public:
 	~hkArray_s0111_87d0()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_87d0::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_87d0::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -913,7 +911,6 @@ public:
 class hkThreadMemory_s0111_8f50
 {
 public:
-	void deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107DB10
 	static hkThreadMemory_s0111_8f50& getInstance() { return *(hkThreadMemory_s0111_8f50*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
 struct hkArrayUtil_s0111_8f50
@@ -933,7 +930,7 @@ public:
 	~hkArray_s0111_8f50()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_8f50::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_8f50::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -1106,7 +1103,6 @@ public:
 	uint32_t m_pad4[7];
 	Stack m_stack;   // +0x20
 
-	void deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107DB10
 	static hkThreadMemory_s0111_b170& getInstance() { return *(hkThreadMemory_s0111_b170*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 
 	inline void* allocateStack(int nbytesin)
@@ -1142,7 +1138,7 @@ public:
 	~hkArray_s0111_b170()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_b170::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_b170::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -2579,7 +2575,7 @@ void hkMoppAabbCastVirtualMachine_s0111_5400::aabbCast(const hkAabbCastInput& in
 
     (void)shape;
     (void)sum;
-    m_step(&offset, (const uchar*)(const char*)m_mopp_at_0x20, pts);
+    ((hkMoppAabbCastVirtualMachine*)this)->cast((hkMoppXform const*)&offset, (const uchar*)(const char*)m_mopp_at_0x20, (float*)pts);
 }
 
 // @ 0x011155b0

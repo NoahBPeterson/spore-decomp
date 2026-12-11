@@ -390,9 +390,7 @@ struct StackSPUILayout {
     cSPUILayoutObjectCollection* mpObjectCollection;                    // +0x14
     StackSPUILayout();                                                  // 0x00dd1ca0
     ~StackSPUILayout();                                                 // 0x00811fe0
-    bool Init(const Key& k, bool a, u32 b);                             // 0x008120d0
     PieWindow* FindWindowByID(u32 id, bool a) const;                    // 0x008105b0
-    void Shutdown(bool a);                                              // 0x00811ad0
 };
 
 struct RawWindowStorage {
@@ -1194,7 +1192,7 @@ bool cSPUIPieMenuItem::Init(PieWindow* parentWin, const Key* key, bool useImageI
     AssignRef(mpParentWindow, parentWin);
     if (mpLHSWindow && mpRHSWindow) Shutdown();
     StackSPUILayout lay;
-    if (lay.Init(*key, true, 0x5b598fa)) {
+    if (((cSPUILayout*)&lay)->Init(*key, true, 0x5b598fa)) {
         AssignRef(mpLHSWindow, lay.FindWindowByID(0x123ebe3, true));
         AssignRef(mpRHSWindow, lay.FindWindowByID(0x123ebe4, true));
         PieWindow* w = lay.FindWindowByID(0x4332b60, true);
@@ -1203,7 +1201,7 @@ bool cSPUIPieMenuItem::Init(PieWindow* parentWin, const Key* key, bool useImageI
             mRayWidth = r.mRight - r.mLeft;
             AssignRef(mpRayImage, (EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)w, -1));
         }
-        lay.Shutdown(true);
+        ((cSPUILayout*)&lay)->Shutdown(true);
         if (mpRHSWindow && mpLHSWindow) {
             mpRHSWindow->AddProc(mpWinProc);
             mpLHSWindow->AddProc(mpWinProc);

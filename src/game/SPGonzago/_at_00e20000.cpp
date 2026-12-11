@@ -18,6 +18,10 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+    void SetVisibleSlot(int);  // 0x00e18860
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
@@ -476,7 +480,6 @@ struct PanelBase {
 };
 struct TestWin;
 struct TestWinEx : TestWin {
-    void SetVisibleSlot(uint32 v);            // 0x00e18860
     void SetSlotText(const wchar_t* t);       // 0x00e18890
     void UpdateSlot(uint32 v);                // 0x00e20360
 };
@@ -1068,7 +1071,7 @@ bool Panel12::OnMessage(uint32 msg, void* p)
 // @ 0x00e20360
 void TestWinEx::UpdateSlot(uint32 v)
 {
-    SetVisibleSlot(v);
+    ((SP::cUIMissionCardPanel*)this)->SetVisibleSlot(v);
     cString str;
     uint32 m = mode;
     if (m == 0x1654c00) {

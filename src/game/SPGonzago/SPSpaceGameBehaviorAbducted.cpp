@@ -17,6 +17,11 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
@@ -278,7 +283,7 @@ Mgr2*  FUN_00b3d480();
 struct EventLogT { void PostFeedbackEvent(uint id, uint a, int b, int c, int d, int e); };  // ret 0x18
 EventLogT* EventLog();                                       // 0x00b3d3e0
 struct Inventory;
-struct Sim { Inventory* GetPlayerInventory(); };             // 0x00a1ad60
+struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
 extern uint DAT_016df328;
 extern char DAT_016ded38[];
@@ -780,7 +785,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (evB) {
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             void* inv = this->mInventory;
-            if (inv == GetUFOSimulator()->GetPlayerInventory())
+            if (inv == ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())
                 EventLog()->PostFeedbackEvent(evB, 0x131a9f54, 0, 0, 1, 0);
         }
     }

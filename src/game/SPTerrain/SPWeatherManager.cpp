@@ -23,8 +23,14 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
+class cProperty;
+struct cWatcherBase {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
+    bool FUN_00dea730();  // 0x00dea730
+    void FUN_00dea7b0(cProperty*);  // 0x00dea7b0
+};
 struct PropWatcher {  // defined in SPEngine/SPAppSystem.cpp
     bool Check();  // 0x007e66a0
+    void Read(void*);  // 0x007e6720
 };
 
 using EA::Swarm::cBoundingBox;
@@ -143,7 +149,6 @@ struct cWeatherPropInt {
     void*   mPropertyKey;    // +0x08
     int32_t mPropertyID;     // +0x0c
 
-    void Bind(void* pList);  // 0x007e6720
 };
 
 struct cWeatherPropBool {
@@ -153,8 +158,6 @@ struct cWeatherPropBool {
     void*   mPropertyKey;    // +0x08
     int32_t mPropertyID;     // +0x0c
 
-    void Bind(void* pList);  // 0x00dea7b0
-    void Update();           // 0x00dea730
 };
 
 struct cRefObjVCall {
@@ -536,7 +539,7 @@ cWeatherManager* __fastcall ConstructWeatherManager(cWeatherManager* self)
     propLevel->mPropertyKey = reinterpret_cast<void*>(0x3ffad0a);
     propLevel->mPropertyID = 0;
     if (pList != 0)
-        propLevel->Bind(pList);
+        ((PropWatcher*)propLevel)->Read(pList);
 
     pList = gWeatherPropList;
 
@@ -548,7 +551,7 @@ cWeatherManager* __fastcall ConstructWeatherManager(cWeatherManager* self)
     propOn->mPropertyKey = reinterpret_cast<void*>(0x588bf6d);
     propOn->mPropertyID = 0;
     if (pList != 0)
-        propOn->Bind(pList);
+        ((cWatcherBase*)propOn)->FUN_00dea7b0((cProperty*)pList);
 
     const float kStormLevel = kStormCloudLevel;
     const float kZero = 0.0f;
@@ -780,7 +783,7 @@ void cWeatherManager::Update(unsigned int arg)
         flag = false;
 
     cWeatherPropBool* propOn = reinterpret_cast<cWeatherPropBool*>(mWeatherOn);
-    propOn->Update();
+    ((cWatcherBase*)propOn)->FUN_00dea730();
     if (mStateMgr != 0 && mIsInitialized && propOn->mValue != 0) {
         if (reinterpret_cast<WFnI0>(WVT(mSphere)[0x20 / 4])(mSphere) != 4) {
             cTerrainEditor* terrain = TerrainEditor();

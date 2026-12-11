@@ -34,6 +34,23 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+class cInteractable;
+struct IRef;
+struct T12;
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+    void Set4(float*);  // 0x00c886d0
+};
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
+struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
+    void FUN_00b23560(cInteractable*);  // 0x00b23560
+};
 void operator delete[](void*);  // 0x00f47380
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     void UpdateTurretLayout(void*);  // 0x00bd94a0
@@ -227,7 +244,6 @@ struct SpatialBase {                        // cSpatialObject
     void* AsInterface(uint32_t id);         // 0x00c884f0
 };
 struct NounMgr {                            // cGameNounManager
-    void  RemoveNoun(void* noun);           // 0x00b225d0
     void* CreateNoun(void* id);             // 0x00b20c60
 };
 struct PlanetModelT {                       // cPlanetModel
@@ -327,7 +343,6 @@ struct SpVector_s00be_d920 {
     void     resize(int n);                          // 0x00473810  ?resize@?$SpVector@UVector3@@@@QAEXH@Z
     void     FUN_004548d0(int n);                    // 0x004548d0
     Vector3_s00be_d920* FUN_00479330(Vector3_s00be_d920* pos, int n, Vector3_s00be_d920* val);   // 0x00479330 (insert/grow)
-    Vector3_s00be_d920* erase(Vector3_s00be_d920* first, Vector3_s00be_d920* last);   // 0x0050f740  ?erase@?$SpVector@UVector3@@@@QAEPAUVector3@@PAU2@0@Z
 };
 }
 namespace SP {
@@ -387,7 +402,6 @@ struct Variant {
     uint16_t    mType;                               // 0x12
     Variant() : mFlags(0), mType(0) {}               // default ctor only clears the flag word
     bool Construct(uint32_t a, uint32_t b, const void* data, uint32_t elem, uint32_t n);  // 0x0093dd80
-    void Destruct(int flag);                         // 0x0093db80
 };
 }
 namespace SP {
@@ -426,7 +440,7 @@ __forceinline void cPropertyList_s00be_d920::dtor()
     }
     for (PropertyPair* p = mpPropertyMapBegin; p != mpPropertyMapEnd; ++p) {
         if (p->mValue.mFlags & 4) {
-            p->mValue.Destruct(0);
+            ((EA::Variant*)&p->mValue)->Destruct(0);
         }
     }
     if (mpPropertyMapBegin) {
@@ -569,7 +583,6 @@ struct SpVector_s00be_e450 {
     uint32_t mAllocatorPad;
     void DoInsertValue(Vector3_s00be_e450* position, const Vector3_s00be_e450& value);   // 0x004b5ad0
     void resize(int n);                                            // 0x00473810
-    Vector3_s00be_e450* erase(Vector3_s00be_e450* first, Vector3_s00be_e450* last);                 // 0x0050f740
     __forceinline void push_back(const Vector3_s00be_e450& value)
     {
         if (mpEnd < mpCapacity)
@@ -658,9 +671,7 @@ virtual void v54();
     bool LoadModelWalls(int arg);   // 0x00bee450
 };
 struct cCityWalls_s00be_e450 {
-    void FUN_00beccf0();                            // 0x00beccf0
     void FUN_00bee150();                            // 0x00bee150
-    void FUN_00becc80();                            // 0x00becc80
     void FUN_00bee200();                            // 0x00bee200
     Raw3 FUN_00becb10(const Raw3& v);               // 0x00becb10 (ret 8)
 };
@@ -728,8 +739,6 @@ virtual void v28();
     virtual void SetPosition(const Vector3_s00be_eb70* p);                 // 0x38
     virtual void SetOrientation(const Quaternion* q);           // 0x3c
 
-    void SetPositionRaw(const Vector3_s00be_eb70* p);                      // 0x00c88670
-    void SetOrientationRaw(const Quaternion* q);                // 0x00c886d0
     void SetPositionIfChanged(const Vector3_s00be_eb70* p);                // 0x00bef540
     void SetOrientationIfChanged(const Quaternion* q);          // 0x00bef590
 };
@@ -816,11 +825,8 @@ virtual void v5c();
     uint32_t pad344[2];
     int      mSpecialtyArg;         // +0x34c
 
-    void SetGameDataOwner2(cCity_s00be_eb70* city);    // 0x00b18550
     void FUN_00bee150();                    // 0x00bee150
     void FUN_00bee200();                    // 0x00bee200
-    void FUN_00becc80();                    // 0x00becc80
-    void FUN_00beccf0();                    // 0x00beccf0
     Vector3_s00be_eb70 FUN_00becb10(const Vector3_s00be_eb70& src);   // 0x00becb10
 
     void Init(cCity_s00be_eb70* city, int model);      // 0x00beeb70
@@ -932,7 +938,6 @@ void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
 int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
-    void  FUN_00b23560(void* a);                       // 0x00b23560 ret 4
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
 };
 struct TerrainSphereStub {
@@ -1102,7 +1107,7 @@ void cCityWalls::FUN_00bec060()
     }
     void* n = *(void**)(self + 0x10c);
     if (n) {
-        ((NounMgr*)SP::NounManager())->RemoveNoun(n);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n);
         void* q = *(void**)(self + 0x10c);
         if (q) {
             *(void**)(self + 0x10c) = 0;
@@ -1632,7 +1637,7 @@ void __cdecl FUN_00bed920(uint32_t prop, uint32_t value)
         ((GonzagoWorld*)SP::GonzagoModelWorld())->v18(&list, value);
 
         if (var.mFlags & 4) {
-            var.Destruct(0);
+            ((EA::Variant*)&var)->Destruct(0);
         }
         list.dtor();
         if (keys.mpBegin && keys.mpBegin != keys.mpStorage) {
@@ -1838,7 +1843,7 @@ void CityWalls::FUN_00bee200()
             Vector3_s00be_d920 tmp;
             field_1e8.FUN_00479330(field_1e8.mpEnd, n - srcN, &tmp);
         } else {
-            field_1e8.erase((Vector3_s00be_d920*)((char*)field_1e8.mpBegin + n * 0xc), field_1e8.mpEnd);
+            ((Vec12*)&field_1e8)->erase((T12*)((T12*)((Vector3_s00be_d920*)((char*)field_1e8.mpBegin + n * 0xc))), (T12*)((T12*)field_1e8.mpEnd));
         }
         n = (int)((char*)field_1d4.mpEnd - (char*)field_1d4.mpBegin) / 0xc;
         if (n > 0) {
@@ -1877,7 +1882,7 @@ bool Spatial::LoadModelWalls(int arg)
             mModelDocksOffset = v;
 
         cCityWalls_s00be_e450* walls = Walls();
-        walls->FUN_00beccf0();
+        ((S*)walls)->FUN_00beccf0();
 
         if (GetPropertyAsVector3Array(mpModel->mpProps, 0x43c4e1f, &n, &arr)) {
             mTurrets.resize(n);
@@ -1902,13 +1907,13 @@ bool Spatial::LoadModelWalls(int arg)
             *(Raw3*)&mGates.mpBegin[5] = v;
         if (SP::GetPropertyAsVector3((SP::cPropertyList const*)mpModel->mpProps, 0x43c4e95, (cSPVector3*)&v))
             *(Raw3*)&mGates.mpBegin[4] = v;
-        walls->FUN_00becc80();
+        ((S*)walls)->FUN_00becc80();
 
         if (SP::GetPropertyAsVector3((SP::cPropertyList const*)mpModel->mpProps, 0x6284ef8, (cSPVector3*)&v))
             mFirstBoatPos = v;
         mFirstBoatPosT = walls->FUN_00becb10(mFirstBoatPos);
 
-        mBuildings.erase(mBuildings.mpBegin, mBuildings.mpEnd);
+        ((Vec12*)&mBuildings)->erase((T12*)mBuildings.mpBegin, (T12*)mBuildings.mpEnd);
         if (SP::GetPropertyAsVector3((SP::cPropertyList const*)mpModel->mpProps, 0x43c4e97, (cSPVector3*)&v))
             mBuildings.push_back(*(Vector3_s00be_e450*)&v);
         if (GetPropertyAsVector3Array(mpModel->mpProps, 0x43c4e98, &n, &arr)) {
@@ -1916,7 +1921,7 @@ bool Spatial::LoadModelWalls(int arg)
                 mBuildings.push_back(arr[i]);
         }
 
-        mPlazas.erase(mPlazas.mpBegin, mPlazas.mpEnd);
+        ((Vec12*)&mPlazas)->erase((T12*)mPlazas.mpBegin, (T12*)mPlazas.mpEnd);
         if (GetPropertyAsVector3Array(mpModel->mpProps, 0x44041e3, &n, &arr)) {
             for (int i = 0; i < n; ++i)
                 mPlazas.push_back(arr[i]);
@@ -1966,7 +1971,7 @@ void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
         if (old)
             old->Release();
     }
-    SetGameDataOwner2(city);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)city);
     mPos = *city->mLocator.GetPosition();
     mLocator.SetPosition(&mPos);
     mLocator.SetOrientation(city->mLocator.GetOrientation());
@@ -2003,9 +2008,9 @@ void cVehicleLike::RecomputeGameData()
 {
     FUN_00bee150();
     FUN_00bee200();
-    FUN_00becc80();
+    ((S*)this)->FUN_00becc80();
     mV230 = FUN_00becb10(mV224);
-    FUN_00beccf0();
+    ((S*)this)->FUN_00beccf0();
 }
 
 // @ 0x00bef540
@@ -2014,7 +2019,7 @@ void Locator::SetPositionIfChanged(const Vector3_s00be_eb70* p)
     const Vector3_s00be_eb70* cur = GetPosition();
     if (p->x == cur->x && p->y == cur->y && p->z == cur->z)
         return;
-    SetPositionRaw(p);
+    ((VecThing*)this)->Set3((float*)p);
     reinterpret_cast<cVehicleLike*>((char*)this - 0x34)->RecomputeGameData();
 }
 
@@ -2024,7 +2029,7 @@ void Locator::SetOrientationIfChanged(const Quaternion* q)
     const Quaternion* cur = GetOrientation();
     if (q->x == cur->x && q->y == cur->y && q->z == cur->z && q->w == cur->w)
         return;
-    SetOrientationRaw(q);
+    ((VecThing*)this)->Set4((float*)q);
     reinterpret_cast<cVehicleLike*>((char*)this - 0x34)->RecomputeGameData();
 }
 
@@ -2135,7 +2140,7 @@ void CStub::FUN_00befc40(CivObject* src)
     (**(void(__thiscall**)(CStub*, int))(*(void***)this + 0x48 / 4))(this, specialty);
     nm->FUN_00b21410(src);
     if (((FeedbackMgr*)nm)->ClassifyById(specialty) < 5)
-        nm->FUN_00b23560(this);
+        ((cListenerBase*)nm)->FUN_00b23560((cInteractable*)this);
 
     m40 = src->m234;
     int* cr = (int*)FUN_00b6f0c0(src->m234);

@@ -43,6 +43,10 @@ using SP::cSPPlayModeAnimPanelInfo;
 #include "SP/cSPPlayModeAnimLoadInfo.h"
 using SP::cSPPlayModeAnimLoadInfo;
 #include "EA/COM/IRefCount.h"
+struct ResourceKey;
+struct cSPPlayModeAnimation_s0062_e7e0 {  // defined in SPEditors/SPPlayModeAnimation.cpp
+    void LoadPanelInfo(ResourceKey const&);  // 0x0062efb0
+};
 void operator delete[](void*);  // 0x00f47380
 struct UIWin;
 namespace EA { namespace Random {
@@ -75,7 +79,6 @@ struct ControlDrawable {
   void AddRefIfAny() { if (mpDrawable) ((void(__thiscall*)(Drawable*))Vt(mpDrawable)[0])(mpDrawable); }
 };
 struct WinXHTML {
-  void SetFormControlDrawable(uint32_t id, Drawable* p);
   void SetScrollbarDrawable(int which, void* p);
 };
 struct cXHTMLControlAppearance {
@@ -207,7 +210,7 @@ extern const float kNegHalf = -0.5f;   // 0x013ec488  (-0.5)
 static const float kAtTargetEps = 1.5258789e-05f;  // 0x013fe220  (distance under which a point counts as reached)
 typedef void (__thiscall *TF0)(void*);
 struct Vec12 { void* a; void* b; void* c; };
-struct BlockPath { void BlockCircle(float x, float y, float z, int one); };
+struct BlockPath { };
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
 struct RefCountObj {
@@ -441,7 +444,6 @@ class cSPPlayModeAnimation {
   void NextAnimWindowSet();
   void PreviousAnimWindowSet();
   void LoadAllAnimInfo();
-  void LoadPanelInfo(const ResourceKey& key);
   void LoadAnimInfo(cSPPlayModeAnimPanelInfo* panel, ResourceKey* key);
   void Init(void* editorBase, cSPPlayModeUI* ui);
 };
@@ -598,7 +600,7 @@ void cXHTMLControlAppearance::Apply(WinXHTML* w)
   ControlDrawable* p = mpBegin;
   ControlDrawable* e = mpEnd;
   for (; p != e; ++p)
-    w->SetFormControlDrawable(p->mId, p->mpDrawable);
+    ((EA::UTFWinExtras::WinXHTML*)w)->SetFormControlDrawable(p->mId, (EA::UTFWin::IDrawable*)p->mpDrawable);
   w->SetScrollbarDrawable(0, mpScroll2 ? (char*)mpScroll2 + 0xc : 0);
   w->SetScrollbarDrawable(1, mpScroll1 ? (char*)mpScroll1 + 0xc : 0);}
 
@@ -755,7 +757,7 @@ void __fastcall FUN_0062ca80(void* self)
     Placed_s0062_ca80* e = *(Placed_s0062_ca80**)(*(char**)(c + 8) + 0x180);
     Vec3_s0062_ca80 pos = e->mPos;
     float r = *(float*)(c + 0x20) + *(float*)(s + 0x20);
-    ((BlockPath*)*(void**)(s + 0x18))->BlockCircle(pos.x, pos.y, r, 1);
+    ((cSPCasual_Path*)*(void**)(s + 0x18))->BlockCircle(pos.x, pos.y, r, 1);
   }
 }
 
@@ -984,7 +986,7 @@ void cSPPlayModeAnimation::LoadAllAnimInfo()
   rm->GetKeys(&keys, &filter, 0);
   for (ResourceKey* k = keys.mpBegin; k != keys.mpEnd; k++) {
     ResourceKey key = *k;
-    LoadPanelInfo(key);
+    ((cSPPlayModeAnimation_s0062_e7e0*)this)->LoadPanelInfo(key);
   }
 }
 

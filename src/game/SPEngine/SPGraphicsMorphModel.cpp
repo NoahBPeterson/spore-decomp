@@ -8,6 +8,9 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
 void operator delete[](void*);  // 0x00f47380
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
@@ -205,7 +208,6 @@ struct Elem14 {
   void Clear(int);                                 // 0x00758ee0
   int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
   Elem14* OpAssign(Elem14* o);                     // 0x00758a10
-  void DoInsertValue(int* pos, const int* value);  // 0x006ec4a0
 };
 
 struct Elem14d {
@@ -1059,7 +1061,7 @@ void Elem50::Rebuild(void* source)
       if (slot)
         *slot = value;
     } else {
-      c.DoInsertValue(c.end, &value);
+      ((S8*)&c)->m4a0(c.end, &value);
     }
     if (d.end < d.cap) {
       int* slot = d.end;

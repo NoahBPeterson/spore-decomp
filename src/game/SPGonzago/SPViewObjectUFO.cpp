@@ -37,6 +37,14 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+struct cSpatialObjectView_s00e8_7cf0 {  // defined in SPGonzago/SPCityViews.cpp
+    void SetIsVisible(bool);  // 0x00e889f0
+};
 struct Variant;
 struct Vec3;
 struct cSPMission_s00fe_e3d0;
@@ -157,8 +165,6 @@ virtual void M0f0();
 virtual void M0f4();
     virtual bool M0f8();                         // +0xf8
 
-    bool IsActive();                             // 0x00c44c80
-    void* GetTargetPlanet();                     // 0x00970b30
 };
 class cSPMissionFetch {
 public:
@@ -387,7 +393,6 @@ virtual void S1c();
     cSpatialObject* m_pObject;                   // +0x0c
     uint8_t m_pad10[8];                          // +0x10
 
-    void SetIsVisible(bool bVisible);            // 0x00e889f0
 };
 class cSPUFOGfx : public cSpatialObjectView {
 public:
@@ -529,7 +534,6 @@ void __cdecl SP_PlanetModel(void* pOut, const Vector3* pDir);      // 0x00b3d350
 void __cdecl SP_Matrix3FromQuaternion(void* pOut, const void* pQuat);
 class cPlanetModel {
 public:
-    void BuildSurfaceOrientation(void* pQuat, const Vector3* pDir);  // 0x00b7f190
 };
 void __cdecl cSpatialObjectView_Construct();     // 0x00e92af0
 void __cdecl cGonzagoTimer_Construct();          // 0x00b63890
@@ -643,7 +647,6 @@ struct cSpatialObj {                 // creature / flying-saucer spatial object
     void SetFlag(int id, int value); // @0xc389c0
 };
 struct cViewer {                     // SP::cViewer
-    void GetCameraLocationInfo(Vector3_s00e9_98d0* pos, Vector3_s00e9_98d0* dir, int a, int b); // @0x7c3d30
 };
 extern Vector3_s00e9_98d0 g_camDefault;         // @0x16c6350
 extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934
@@ -865,9 +868,8 @@ struct Variant {
     uint16_t mFlags;
     uint16_t mFlags2;
     __forceinline Variant() { mFlags = 0; mFlags2 = 0; }
-    __forceinline ~Variant() { if (mFlags & 4) Destruct(0); }
+    __forceinline ~Variant() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
     void Set(int type, int a, const void* data, int size, int count);    // 0x0093dd80 (ret 0x14)
-    void Destruct(int arg);                                             // 0x0093db80 (ret 4)
     Variant* SetU32(unsigned int const*);                                  // 0x00422eb0 (ret 4)
 };
 class cPropertyList {
@@ -1362,7 +1364,6 @@ virtual void v28();
     virtual cSpatialObject_s00e9_a7c0* v2c();                                       // 0x2c
     virtual void SetModel(cGameModel* model, cModelWorld* world);        // 0x30
 
-    void SetVisible(bool v);                                             // 0x00e98db0 (ret 4)
     void SetUFOModel(ResourceKey* key, bool announce);                   // 0x00e9a940 (ret 8)
     void Init(void* object);                                             // 0x00e9b1a0 (ret 4)
 
@@ -1595,7 +1596,6 @@ public:
     cIVisualEffect_s00e9_b2b0* mEffectBc;                  // +0xbc
     VecUFO mEffects;                            // +0xc0
 
-    void SetVisible(bool visible);              // 0x00E98DB0
     void erase(UFOCollisionEffectInfo* position)
     {
         if (position + 1 < mEffects.mpEnd)
@@ -1900,7 +1900,6 @@ class cSPUFOGfx_s00e9_bb40 : public cSpatialObjectView_s00e9_bb40,
 public:
     virtual ~cSPUFOGfx_s00e9_bb40();                               // 0x00e9c530
     void CreateHitEffects();                            // 0x00e9bb40
-    void ClearEffects();                                // 0x00e9b8e0
     cMessageHandler mHandler;                           // +0x40
     char pad54[4];                                      // +0x54
     cGonzagoTimer_s00e9_bb40 mTimer;                               // +0x58
@@ -2141,7 +2140,6 @@ virtual void* v60();
 virtual void* v61();
     virtual bool IsFlagged();                            // +0xf8
 
-    bool IsActive();                                     // 0x00c44c80
     void* FUN_00c5f3d0();                                // 0x00c5f3d0
     void* FUN_00c5f3b0();                                // 0x00c5f3b0
 };
@@ -2223,11 +2221,11 @@ char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         cMission* pMission = pList->m_pBegin[i];
-        if (!pMission->IsActive())
+        if (!((SP::cSPMission*)pMission)->IsActive())
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != activePlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != activePlanet)
             continue;
         if (pEradicate == 0)
             pEradicate = (cMission*)pMission->M00c(0x2f9998c);
@@ -2257,11 +2255,11 @@ bool FUN_00e98bd0(void* pArg1, void* pArg2)
         if (pFound != nullptr)
             break;
         cMission* pMission = pList->m_pBegin[i];
-        if (!pMission->IsActive())
+        if (!((SP::cSPMission*)pMission)->IsActive())
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != pPlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != pPlanet)
             continue;
         pFound = (cSPMissionFetch*)pMission->M00c(0x3470926);
     }
@@ -2286,11 +2284,11 @@ bool FUN_00e98c80(void* pArg1, void* pArg2)
         if (pFound != nullptr)
             break;
         cMission* pMission = pList->m_pBegin[i];
-        if (!pMission->IsActive())
+        if (!((SP::cSPMission*)pMission)->IsActive())
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != pPlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != pPlanet)
             continue;
         pFound = (cSPMissionFetch*)pMission->M00c(0x2afd27e);
     }
@@ -2327,7 +2325,7 @@ void cSPUFOGfx::SetVisible(bool bVisible)
     else
         pModel = m_pObject->Pb8(0xb033b403);
 
-    SetIsVisible(bVisible);
+    ((cSpatialObjectView_s00e8_7cf0*)this)->SetIsVisible(bVisible);
 
     cRenderInstance* pRender = GetRenderS2c();
     m_bShadowed = bVisible ? 1 : 0;
@@ -2520,7 +2518,7 @@ void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
 
     uint8_t quat[16];
     SP_PlanetModel(quat, &offset);
-    ((cPlanetModel*)quat)->BuildSurfaceOrientation(quat, &offset);
+    ((cPlanetModel_s00b7_ea80*)quat)->BuildSurfaceOrientation((Quat*)quat, (Vec3 const*)&offset);
 
     float matrix[9];
     SP_Matrix3FromQuaternion(matrix, quat);
@@ -2788,7 +2786,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     Vector3_s00e9_98d0 camPos = g_camDefault;
     Vector3_s00e9_98d0 camDir = g_camDefault;
     if (view != 0)
-        view->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
+        ((SP::cViewer*)view)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
 
     cTransformSub* xf = &uni->m_transform;
     Vector3_s00e9_98d0* p0 = xf->GetPosition();
@@ -3294,7 +3292,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
     EnsureEffect(mSelectionEffect, 0x3d6f0d2);
     EnsureEffect(mRolloverEffect, 0x829c3007);
     EnsureEffect(mRadarEffect, 0xdec8dff8);
-    SetVisible(ufo->GetVisible());
+    ((cSPUFOGfx*)this)->SetVisible(ufo->GetVisible());
 
     if (model) {
         if (model->mpPropertyList) {
@@ -3387,7 +3385,7 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
 
     reinterpret_cast<cSpatialObjectView_s00e9_a7c0*>(this)->Init(object);
     SetUFOModel(&key, announce);
-    SetVisible(ufo->GetVisible());
+    ((cSPUFOGfx*)this)->SetVisible(ufo->GetVisible());
 
     const void* cookie = this ? &mListener : 0;
     IMessageServer* server = (IMessageServer*)SP::MessageServer();
@@ -3440,7 +3438,7 @@ void cSPUFOGfx_s00e9_b2b0::UpdateHitEffects()
 // @ 0x00e9b8e0
 void cSPUFOGfx_s00e9_b2b0::ClearEffects()
 {
-    SetVisible(false);
+    ((cSPUFOGfx*)this)->SetVisible(false);
 
     VecUFO& vector = mEffects;
     int count = (int)(vector.mpEnd - vector.mpBegin);
@@ -3493,7 +3491,7 @@ void cSPUFOGfx_s00e9_b2b0::ClearEffects()
 namespace SP {
 cSPUFOGfx_s00e9_bb40::~cSPUFOGfx_s00e9_bb40()
 {
-    ClearEffects();
+    ((cSPUFOGfx_s00e9_b2b0*)this)->ClearEffects();
 }
 }  // namespace SP
 
@@ -3529,7 +3527,7 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
     if (mission) {
         cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);
         if (context) {
-            bActive = context->IsActive();
+            bActive = ((SP::cSPMission*)context)->IsActive();
             if (bActive && context->M0f8())
                 bActive = false;
             if (bActive && GetUniverseContext_s00e9_bb40() != 0)

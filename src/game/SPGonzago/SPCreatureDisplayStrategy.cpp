@@ -26,6 +26,12 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
+struct cSPUIGlobalUI_s00e0_33d0 {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* Construct();  // 0x00e03ab0
+};
+struct cSPUIPosse {  // defined in SPGonzago/SPUIPosse.cpp
+    cSPUIPosse* PosseCtor();  // 0x00e25710
+};
 void operator delete[](void*);  // 0x00f47380
 class cVObj;
 struct PHNode;
@@ -250,11 +256,9 @@ virtual void vbc();
 };
 class cSPUILayout_s00d2_bd00 {
 public:
-    void* FindWindowByID(int32_t nId, int32_t nSearchChildren);   // 0x008105b0
 };
 class cSPUIGlobalUI {
 public:
-    void Construct();                           // 0x00e03ab0
     void SetVisibility(int32_t nVisible);       // 0x00e01350
     void* FindWindowByID(uint32_t nId);         // 0x00e012b0
 };
@@ -409,10 +413,8 @@ struct tCamCtrl {
     void FUN_00d20950(uint32_t nMode);          // 0x00d20950
 };
 struct cCombatantHP {
-    void SetHealthPoints(float fValue);         // 0x00f924e0
 };
 struct cUIPosse15 {
-    cUIPosse15* Construct();                    // 0x00e25710
 };
 void FUN_00d49820(void* pA, int32_t nB);
 void FUN_00d38780(void* pA, int32_t nB);
@@ -532,7 +534,6 @@ struct cRoundedQueuePool {
     long long* mpEnd;                                        // +0x18
     uint32_t   mPad1c;                                       // +0x1c
     long long* mpCapacity;                                   // +0x20
-    void Allocate(void** slot);                              // 0x00d2ca90
 };
 }
 namespace SP {
@@ -791,7 +792,6 @@ virtual void vD4();
     double FUN_00c0b9c0();                            // 0x00c0b9c0  st0 result
     void*  FUN_00c0ee60(unsigned char slot, int flag);   // 0x00c0ee60
     cAvatar_s00d2_dd20* FUN_00c0ee90();                          // 0x00c0ee90  ApplyCombatTarget
-    bool   FUN_00c0b770();                            // 0x00c0b770
     void*  FUN_00c14e70(unsigned int guid);           // 0x00c14e70
 
     unsigned char  mPad04[0xc0 - 0x04];
@@ -1028,14 +1028,14 @@ void cCreatureTimerBar::Update(cAvatar* pAvatar, void* pCreature)
     cUIWindow* pBar;
 
     if (!mbVisible || (!pAvatar->IsDisplayMode() && !mFadeTimer.IsRunning())) {
-        pBar = (cUIWindow*)mpLayout->FindWindowByID(0x738ff863, 1);
+        pBar = (cUIWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x738ff863, 1);
         if ((pBar->IsShown() & 1) != 0) {
             mFadeTimer.Start();
             return;
         }
     }
     else {
-        pBar = (cUIWindow*)mpLayout->FindWindowByID(0x738ff863, 1);
+        pBar = (cUIWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x738ff863, 1);
         pBar->SetVisible(1, 1);
 
         cCreature_s00d2_bd00* pCreatureData = (cCreature_s00d2_bd00*)pCreature;
@@ -1054,7 +1054,7 @@ void cCreatureTimerBar::Update(cAvatar* pAvatar, void* pCreature)
             fFraction = 0.0f;
         }
 
-        cUIWindow* pFill = (cUIWindow*)mpLayout->FindWindowByID(0x938ff6d1, 1);
+        cUIWindow* pFill = (cUIWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x938ff6d1, 1);
 
         cSPFillRect rect;
         rect.x = mafFillRect[0];
@@ -1083,7 +1083,7 @@ void cCreatureTimerBar::Update(cAvatar* pAvatar, void* pCreature)
 // @ 0x00d2beb0
 void cCreatureTimerBar::SetBarPosition(float fValue)
 {
-    cUIWindow* pWindow = (cUIWindow*)mpLayout->FindWindowByID(0x738ff863, 1);
+    cUIWindow* pWindow = (cUIWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x738ff863, 1);
     float* pPosition = pWindow->GetPosition();
     pWindow->SetPosition(pPosition[0], fValue);
 }
@@ -1284,7 +1284,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     if (nMode == 2) {
         void* pApp = App();
         void* pAvatarNoun = GetAvatarNoun(SP::NounManager());
-        ((cCombatantHP*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
+        ((SP::cCombatant*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
         FUN_00c0b950(pAvatarNoun);
         FUN_00d4a570();
         KillSetiEffects(0xb7233c0e);
@@ -1390,7 +1390,7 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
     ReloadTuning();
     FUN_009512c0();
     void* pPosse = FUN_009512d0((void*)"UI/Posse", 0x20c);
-    ((cUIPosse15*)pPosse)->Construct();
+    ((cSPUIPosse*)pPosse)->PosseCtor();
 
     void* pItemId = GetItemID(SP::NounManager());
     void* pValueA = GetTuningValue(((void**)pItemId)[0]);
@@ -1401,7 +1401,7 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
     AddPosseItem(pValueB);
 
     cSPUIGlobalUI* pGlobal = (cSPUIGlobalUI*)operator new[](0x68, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
-    pGlobal->Construct();
+    ((cSPUIGlobalUI_s00e0_33d0*)pGlobal)->Construct();
     mpGlobalUI = pGlobal;
 
     if (nFlags != 0)
@@ -1528,7 +1528,6 @@ struct cFixedTable {
     cFixedTable* Construct(const void* hash, const void* equal);
     cFixedTable* Base(uint32_t bucketCount, const void* hash, const void* h1, const void* h2, const void* equal,
                       const void* extract, cFixedTableAllocator* allocator);   // 0x00d2c3e0
-    void Rehash(uint32_t bucketCount);                       // 0x00d2bf60
 };
 }
 
@@ -1553,7 +1552,7 @@ SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
     mRehashPolicy = policy;
     uint32_t count = policy.GetBucketCount(mnElementCount);
     if (count > mnBucketCount)
-        Rehash(count);
+        ((cBucketTable*)this)->Rebuild(count);
     return this;
 }
 
@@ -1625,7 +1624,7 @@ void cRoundedQueue::Append(float value)
             if (slot)
                 *slot = (long long)v;
         } else {
-            pool->Allocate((void**)&rounded);
+            ((cAllocPool*)pool)->Allocate((void**)&rounded);
         }
     }
 }
@@ -1784,7 +1783,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
             if (cand != 0) {
                 if (!(cand->mFlagsB58.mFlag4 != 0
                       || cand->mFieldB5e != 0
-                      || (cand->mpSpecies == avatar->mpSpecies && !avatar->FUN_00c0b770())))
+                      || (cand->mpSpecies == avatar->mpSpecies && !((SP::cSPCreatureBase*)avatar)->IsAdult())))
                     target = cand;
             }
         }

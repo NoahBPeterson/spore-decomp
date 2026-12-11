@@ -29,6 +29,12 @@ extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 struct PlanetRecord;
 struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
@@ -201,7 +207,7 @@ struct cBiomeSub
 struct cBiomeHolder { virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
                       virtual cBiomeSub* GetSub(); };   // +0x10
 struct cPlanetModel { uint32_t pad[0x24 / 4]; cBiomeHolder* mHolder; };
-struct cSpaceGame { cPlayerInventory* GetPlayerInventory(); cSpaceGame* GetAvatar(); };    // 0x00a1ad60 / 0x00b1fdb0
+struct cSpaceGame { cPlayerInventory* GetPlayerInventory(); };    // 0x00a1ad60 / 0x00b1fdb0
 struct cAvatar { };                                                          // 0x00ff74f0
 struct cUfoState
 {
@@ -526,8 +532,8 @@ void cCommandTerraform::Execute(cArguments* args)
 					((UFO*)ufo)->func3daa0((float)sqrt((double)((target.z * target.z + target.y * target.y) + target.x * target.x)));
 					ufo->SetFlag(false);
 				}
-				if (SpaceGameGet()->GetAvatar())
-					((cSPSimPlanetHighLOD_s00ff_6a50*)SpaceGameGet()->GetAvatar())->Func_00ff74f0();
+				if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar())
+					((cSPSimPlanetHighLOD_s00ff_6a50*)((SP::cGameNounManager*)SpaceGameGet())->GetAvatar())->Func_00ff74f0();
 			}
 		}
 	}

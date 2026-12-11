@@ -4,6 +4,9 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Reset();  // 0x00409c00
+};
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
@@ -147,8 +150,7 @@ struct ThreadedResObj : SimBase {                                        // fina
 };
 template <int N> inline void ScratchSlots() { unsigned s[N]; }
 struct BBox {
-    void Reset();                                         // 0x00409c00
-    __forceinline BBox() { ScratchSlots<6>(); Reset(); }
+    __forceinline BBox() { ScratchSlots<6>(); ((BoundingBox*)this)->Reset(); }
 };
 struct Tag { Tag() {} };
 struct AllocFixed {

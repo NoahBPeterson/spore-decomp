@@ -24,6 +24,18 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+namespace eastl { struct rbtree_node_base; }
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
+    int NumArguments() const;  // 0x00837f30
+}; } }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
@@ -497,7 +509,6 @@ struct Map1 {
     uint32_t mAlloc;                            // +0x18
     Iter1 InsertHint(Iter1 hint, const PairC30& value, TrueTag1);
     Iter1 insert(Iter1 position, const PairC30& value) { return InsertHint(position, value, TrueTag1()); } // 0x06825d0 (below)
-    void InsertUnique(PairOut2* out, const int* key, AllocArg alloc); // 0x06815f0 (out-of-slice)
     ObjC30_s0068_1f10* operator[](const int& key);                // 0x0682af0 (below)
     Iter1 LowerBound(const int& key) {
         Node1* cur = mpRoot;
@@ -539,8 +550,7 @@ struct MapC2_s0068_1f10 {
     void* mpAnchor;                             // +0x04
     void* mpBegin;                              // +0x08
     void* mpRoot;                               // +0x0c
-    ~MapC2_s0068_1f10() { FreeNodes(mpRoot); }
-    void FreeNodes(void* p);                    // 0x0681480 (out-of-slice)
+    ~MapC2_s0068_1f10() { ((MapC2*)this)->FreeNodes((Node1480*)((Node1480*)((Node1480*)mpRoot))); }
 };
 struct Cls60 {
     Buf mVec;                                   // +0x00
@@ -628,8 +638,7 @@ struct MapA {
 struct Map2_s0068_3f80 {
     void* pad0; void* mpAnchor; void* mpBegin; void* mpRoot; uint32_t mColor; uint32_t mnSize;
     Map2_s0068_3f80() { pad0 = 0; mpAnchor = &mpAnchor; mpBegin = &mpAnchor; mpRoot = 0; mColor = 0; mnSize = 0; }
-    void FreeNodes(void* p);                        // 0x0681480 (out-of-slice)
-    ~Map2_s0068_3f80() { FreeNodes(mpRoot); }
+    ~Map2_s0068_3f80() { ((MapC2*)this)->FreeNodes((Node1480*)mpRoot); }
 };
 struct ObjY {
     Buf_s0068_3f80 mVec;                                       // +0x00
@@ -654,8 +663,6 @@ struct NodeB { NodeB* mpRight; NodeB* mpLeft; NodeB* mpParent; uint32_t mColor; 
 struct MapB {
     void* pad0; NodeB* mpAnchor; NodeB* mpBegin; NodeB* mpRoot; uint32_t mColor; uint32_t mnSize; uint32_t mAlloc;
     NodeB* CreateNode(const void* pair);                        // 0x0683480
-    void InsertPair(NodeB** out, NodeB* pos, const void* pair, char flag);   // 0x0683500
-    void InsertUnique(void* pairOut, const void* pair, char flag);           // 0x0683560
     void InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag);  // 0x0684330
     Obj2A10_s0068_3f80* Idx(const int& key);                               // 0x0684610
     void FreeNodes(NodeB* p);                                   // 0x0682800 (out-of-slice)
@@ -663,8 +670,7 @@ struct MapB {
 };
 struct MapC0_s0068_3f80 {
     void* pad0; void* mpAnchor; void* mpBegin; void* mpRoot; uint32_t mColor; uint32_t mnSize; uint32_t mAlloc;
-    void FreeChain2(void* p);                       // 0x0681500 (out-of-slice)
-    ~MapC0_s0068_3f80() { FreeChain2(mpRoot); }
+    ~MapC0_s0068_3f80() { ((MapC0*)this)->FreeChain2((Node15*)mpRoot); }
 };
 struct BufM {
     char* mpBegin;
@@ -698,8 +704,6 @@ struct Factory : GmeEditorResBase {
     // out-of-slice helpers
     void ReadVecU32(V20_s0068_3f80* v, IRd* r);                // 0x0681250
     void LoadEntries(M5a0_s0068_3f80* v, IRd* r);              // 0x06812c0
-    void LoadObj1800(VV12_s0068_3f80* v, IRd* r);              // 0x0683700
-    void WriteMap1700(Map2_s0068_3f80* map, IWrt* w);          // 0x0681f10
 };
 struct CPropList { void* ctor(); };                 // 0x0683e90
 struct FactQuery {
@@ -713,15 +717,8 @@ struct FactStream {
 };
 struct FactSer {
     bool __thiscall ser_6842c0(int* a, int* b, int c, int d);
-    void FUN_006841a0(void* map, void* writer);   // 0x006841a0 Factory::WriteMapC
-    void FUN_00682ca0(void* map, void* writer);   // 0x00682ca0 SerCtx::WriteMap2A10
     void FUN_00680fc0(void* map, void* writer);   // 0x00680fc0
-    void FUN_006823f0(void* vec, void* writer);   // 0x006823f0 SerCtx::WriteVecA
     bool __thiscall ser_684b40(int* a, int* b, int c, int d);
-    void FUN_00684a90(void* map, void* reader);   // 0x00684a90 Factory::ReadMapC
-    void FUN_00684740(void* map, void* reader);   // 0x00684740 Factory::ReadMapB
-    void FUN_00682e90(void* map, void* reader);   // 0x00682e90 SerCtx::LoadMap1
-    void FUN_00683ab0(void* vec, void* reader);   // 0x00683ab0 ObjLoaderT::loadA
 };
 struct Map844 {
     char pad0[4];
@@ -745,14 +742,13 @@ struct VecWStr { void* b; void* e; void* c;
 };
 struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
     uint32_t* p_x();
-    void DoIns(uint32_t* pos, const uint32_t& val); // 0x04558a0
     void Add(const uint32_t* v) {
         uint32_t* p = e;
         if (p < c) {
             e = p + 1;
             if (p) *p = *v;
         } else {
-            DoIns(p, *v);
+            ((SpUIntVector*)this)->DoInsertValue(p, *v);
         }
     }
 };
@@ -804,7 +800,6 @@ struct WStr {
       operator delete[](mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
-  void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
   void push_back(wchar_t c);                       // 0x4f6510
   void AllocateSelf(int n);                        // 0x429760
   void RangeInitialize(const wchar_t* p);          // 0x579a90
@@ -834,7 +829,6 @@ extern EntryVec g_entryVec;                      // 0x15fea00
 namespace EA {
 namespace ArgScript {
 class cArguments_s0068_7c20 { public:
-  int NumArguments();                            // 0x837f30
   char* operator[](int i);                       // 0x837f20
 };
 }
@@ -893,14 +887,12 @@ struct FreeQueue {
     void Drain();
     void Shutdown();
     void Flush();
-    void DrainList();
 };
 struct FreeQueueOps {                                   // FreeList::Push(uint32, uint32) thiscall
-    void Push(uint32 lo, uint32 hi);                    // 0x0068C280
 };
 inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 {
-    ((FreeQueueOps*)self)->Push(lo, hi);
+    ((FreeList*)self)->Push(lo, hi);
 }
 // ---- items of slice s0068c330 end
 
@@ -955,8 +947,7 @@ struct CoderTree {
     u32   mAnchor[3];      // +0x00
     void* mpRoot;          // +0x0c
     u32   mRest[3];        // +0x10
-    void  DoNukeSubtree(void* node);   // 0x009a9600
-    ~CoderTree() { DoNukeSubtree(mpRoot); }
+    ~CoderTree() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mpRoot); }
 };
 struct CoderObj {
     virtual void Slot0();
@@ -1066,8 +1057,6 @@ namespace EA {
 namespace Thread {
 struct Mutex_s0068_e670 {
     uint32_t _[12];
-    void Lock(unsigned int nameId);   // ?Lock@Mutex@Thread@EA@@QAEXI@Z   0x09221b0
-    void Unlock();                    // ?Unlock@Mutex@Thread@EA@@QAEXXZ 0x0922270
 };
 }
 }
@@ -1141,10 +1130,7 @@ struct Coder_s0068_e670 {
     u32 f68;                                                                 // +0x68
     u32 f6c;                                                                 // +0x6c
 
-    void InitMask();                                                         // 0x068ddc0
     char EncodeBit(u8 b);                                                    // 0x068de20
-    void Flush();                                                            // 0x068df00
-    int  Read(void* dst, u32 n);                                             // 0x068e3b0
 
     char ReadHeader(int* out);  // 0x0068e670 (Coder::ReadHeader)
     int  InitBitmap(int width, int height, int bits, u8 flag);  // 0x0068e8f0 (Coder::InitBitmap)
@@ -1165,7 +1151,6 @@ struct GmeRefCount {
     virtual ~GmeRefCount() {}
 };
 struct CJob {
-    int Release();                                                           // 0x0690120
 };
 struct RefObj : GmeRefCount {
     ThreadMutex mMutex;                                                      // +0x08
@@ -1198,7 +1183,7 @@ extern "C" void  __cdecl Elem1800TailDtor(void*);             // 0x0680730
 struct Obj1800CtorT { void ctor(const void* src); };               // 0x0681800
 struct ObjB50AssignT { void assign(const void* src); };            // 0x0681b50
 struct ObjACtorT { void ctor(const void* src); };                  // 0x0681a10 (thiscall)
-struct LoadEntriesT { void load(void* out, IRd* r); };             // 0x06812c0
+struct LoadEntriesT { };             // 0x06812c0
 struct ReadStrKeyT  { void read(void* out, IRd* r); };             // 0x0680560
 struct S8_s0068_2f40 {
     char* mpBegin; char* mpEnd; char* mpCap;
@@ -1219,8 +1204,7 @@ struct S8_s0068_2f40 {
 };
 struct MapC2_s0068_2f40 {
     uint32_t pad0; void* mpAnchor; void* mpBegin; void* mpRoot;
-    ~MapC2_s0068_2f40() { FreeNodes(mpRoot); }
-    void FreeNodes(void* p);            // 0x0681480 (out-of-slice)
+    ~MapC2_s0068_2f40() { ((MapC2*)this)->FreeNodes((Node1480*)((Node1480*)mpRoot)); }
 };
 struct NodeF {
     NodeF* mpRight;     // +0x00
@@ -1697,7 +1681,7 @@ Iter1 Map1::InsertHint(Iter1 hintIt, const PairC30& value, TrueTag1)
     if (pos == 0) {
         PairOut2 pair;
         pair.first = 0;
-        InsertUnique(&pair, key, AllocArg());
+        ((MapV*)this)->InsertUnique((PairOut*)&pair, key, AllocArg());
         return Iter1((Node1*)pair.first);
     }
     side = side || pos == anchor || *key < pos->mKey;
@@ -1873,7 +1857,7 @@ void SerCtx::LoadMap1(Map1* map, IRd* r)
             ((S8_s0068_3f80*)&val->mStr)->Resize(len, 0);
             r->Read(val->mStr.mpBegin, len);
         }
-        ((LoadEntriesT*)this)->load(&val->mVec, r);
+        ((MapC0b*)this)->LoadEntries((ContC*)&val->mVec, (IRd12*)r);
     }}
 
 // Destruction view of Factory (0x00683f80): no own vtable store on entry (novtable). The buffer's erase (0x680b70) and
@@ -2024,7 +2008,7 @@ void ObjLoaderT::load1800(void* vec, IRd* r)
         ReadInt32(r, &elem.i58, 1, 0);
         ReadInt32(r, &elem.i5c, 1, 0);
         ReadInt32(r, &elem.i60, 1, 0);
-        ((LoadEntriesT*)self)->load(&elem.entries, r);
+        ((MapC0b*)self)->LoadEntries((ContC*)&elem.entries, (IRd12*)r);
         int n;
         r->Read(&n, 4);
         for (int j = 0; j < n; ++j) {
@@ -2233,7 +2217,7 @@ void Factory::WriteMapC(MapC* map, IWrt* w)
         w->Write(&key, 4);
         WriteUint32(w, &len, 1, 0);
         if (len) w->Write(tmp.mVec.mpBegin, len);
-        WriteMap1700(&tmp.mMap, w);
+        ((SerCtx*)this)->WriteMap1700((Map2*)&tmp.mMap, w);
     }
 }
 
@@ -2243,10 +2227,10 @@ bool FactSer::ser_6842c0(int* a, int* b, int c, int d)
     (void)c; (void)d;
     int i = a ? ((FactQuery*)a)->Find(0x355d6f5) : 0;
     void* u = ((FactStream*)b)->GetWriter();
-    FUN_006841a0((void*)(i + 0x50), u);
-    FUN_00682ca0((void*)(i + 0x18), u);
+    ((Factory*)this)->WriteMapC((MapC*)((i + 0x50)), (IWrt*)u);
+    ((SerCtx*)this)->WriteMap2A10((Map3*)((i + 0x18)), (IWrt*)u);
     FUN_00680fc0((void*)(i + 0x34), u);
-    FUN_006823f0((void*)(i + 0x6c), u);
+    ((SerCtx*)this)->WriteVecA((VV12*)((i + 0x6c)), (IWrt*)u);
     return true;
 }
 
@@ -2273,7 +2257,7 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
         if (*key <= hint->mKey || next->mKey <= *key) {
             unique = true;
         } else if (hint->mpRight == 0) {
-            InsertPair(out, hint, pair, 0);
+            ((MapY*)this)->InsertPair((NodeY**)out, (NodeY*)hint, (int*)pair, 0);
             return;
         } else {
             NodeB* n = CreateNode(pair);
@@ -2286,7 +2270,7 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
     if (unique) {
         void* p[2];
         p[0] = 0;
-        InsertUnique(p, pair, 0);
+        ((MapY*)this)->InsertUnique((PairOut*)p, (int const*)pair, 0);
         *out = (NodeB*)p[0];
     }
 }
@@ -2397,7 +2381,7 @@ void Factory::ReadMapB(MapB* map, IRd* r)
         ReadInt32(r, &w[2], 1, 0);
         ReadInt32(r, &w[1], 1, 0);
         LoadEntries(&val->mM, r);
-        LoadObj1800(&val->mVec, r);
+        ((ObjLoaderT*)this)->load1800(&val->mVec, r);
     }
 }
 
@@ -2495,10 +2479,10 @@ bool FactSer::ser_684b40(int* a, int* b, int c, int d)
     if (!i || !((FactQuery*)(i + 4))->Find(0x226a1de)) {
         void* u = ((FactStream*)a)->GetWriter();
         int j = b ? ((FactQuery*)b)->Find(0x355d6f5) : 0;
-        FUN_00684a90((void*)(j + 0x50), u);
-        FUN_00684740((void*)(j + 0x18), u);
-        FUN_00682e90((void*)(j + 0x34), u);
-        FUN_00683ab0((void*)(j + 0x6c), u);
+        ((Factory*)this)->ReadMapC((MapC*)((j + 0x50)), (IRd*)u);
+        ((Factory*)this)->ReadMapB((MapB*)((j + 0x18)), (IRd*)u);
+        ((SerCtx*)this)->LoadMap1((Map1*)((j + 0x34)), (IRd*)u);
+        ((ObjLoaderT*)this)->loadA((void*)(j + 0x6c), (IRd*)u);
         result = true;
     }
     return result;
@@ -2530,7 +2514,7 @@ extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
                 v1->e = p + 1;
                 if (p) *p = *(uint32_t*)(e + 4);
             } else {
-                v1->DoIns(p, *(const uint32_t*)(e + 4));
+                ((SpUIntVector*)v1)->DoInsertValue(p, *(const uint32_t*)(e + 4));
             }
         }
         off += 0x28;
@@ -2545,16 +2529,16 @@ void EntrySet(int id, unsigned char b, int a3, const WStrRange* p4, const WStrRa
     g_entryVec.mpBegin[res].b = b;
   g_entryVec.mpBegin[id].a3 = a3;
   if (res == id && p4 != (const WStrRange*)&g_entryVec.mpBegin[res].name)
-    g_entryVec.mpBegin[res].name.Assign(p4->begin, p4->end);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_entryVec.mpBegin[res].name)->assign(p4->begin, p4->end);
   if (p5 != (const WStrRange*)&g_entryVec.mpBegin[id].other)
-    g_entryVec.mpBegin[id].other.Assign(p5->begin, p5->end);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_entryVec.mpBegin[id].other)->assign(p5->begin, p5->end);
 }
 
 // @ 0x00688570
 void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
 {
   if (mpEntries) {
-    int n = args->NumArguments();
+    int n = ((EA::ArgScript::cArguments*)args)->NumArguments();
     if ((unsigned)(n - 4) <= 1) {
       int id = atol(args->operator[](1));
       int capped = FUN_00687bc0(id);
@@ -2678,7 +2662,7 @@ void FreeQueue::Shutdown()
         while (TryPop((void**)&v)) {
         }
     }
-    return DrainList();
+    return ((FreeList*)this)->Drain();
 }
 
 // @ 0x0068c520
@@ -3294,16 +3278,16 @@ char Coder_s0068_e670::ReadHeader(int* out)
     if (mState != 1) return 0;
     if (mData.mpBegin == mData.mpEnd) return 0;
     if ((u32)(mData.mpEnd - mData.mpBegin) != f40) return 0;
-    InitMask();
+    ((Coder*)this)->MaskInit();
     f34 = 0xffffffff;
     mState = 3;
-    if (Read(hdr, 8) == 0) { mState = 1; return 0; }
+    if (((Coder*)this)->Read(hdr, 8) == 0) { mState = 1; return 0; }
     if (hdr[0] != 0x02450d16) {
-        InitMask();
+        ((Coder*)this)->MaskInit();
         f48 = ~f44;
         f34 = 0xffffffff;
         mState = 3;
-        if (Read(hdr, 8) == 0) { mState = 1; return 0; }
+        if (((Coder*)this)->Read(hdr, 8) == 0) { mState = 1; return 0; }
         if (hdr[0] != 0x02450d16) { mState = 1; return 0; }
     }
     f34 = hdr[1];
@@ -3438,8 +3422,8 @@ char Coder_s0068_e670::Finalize(char flag)
     buf[2] = mHashHi;
     char ok = WriteData((u8*)buf, 4);
     if (ok) ok = WriteData((u8*)&buf[1], 8);
-    if (ok && flag) Flush();
-    InitMask();
+    if (ok && flag) ((Coder*)this)->Flush();
+    ((Coder*)this)->MaskInit();
     u32 tail[2];
     tail[0] = 0x02450d16;
     tail[1] = saved;
@@ -3476,7 +3460,7 @@ char Coder_s0068_e670::Begin(char external)
     if (mData.mpBegin == mData.mpEnd) return 0;
     if ((u32)(mData.mpEnd - mData.mpBegin) != f40) return 0;
 
-    InitMask();
+    ((Coder*)this)->MaskInit();
     u32 local[2];
     local[0] = 0x02450d16;
     local[1] = 0xffffffff;
@@ -3500,7 +3484,7 @@ RefObj::RefObj()
 RefObj::~RefObj()
 {
     if (mJob)
-        ((CJob*)mJob)->Release();
+        ((SP::cJob*)mJob)->Release();
 }
 
 // @ 0x0068f0b0
@@ -3513,7 +3497,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         __forceinline ~JobPtr() { if (mpObject) mpObject->Release(); }
     };
     SP::cJob* newJob = (SP::cJob*)job;
-    mMutex.Lock((unsigned)g_14036f0);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((unsigned)g_14036f0);
     JobPtr old((SP::cJob*)mJob);            // keeps the previous job alive until the end
     if (newJob != mJob) {                   // intrusive_ptr::operator=(newJob) on mJob
         SP::cJob* const prev = (SP::cJob*)mJob;
@@ -3521,7 +3505,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         mJob = newJob;
         if (prev) prev->Release();
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     ((SP::cJob*)target)->AddWeakDependency(old.mpObject);
     return true;
 }
@@ -3552,10 +3536,10 @@ struct JlOwnerRef_68f1d0 {
     JlOwnerRef_68f1d0(void* o) : mpObject(o) { if (o) _InterlockedIncrement((volatile long*)((char*)o + 4)); }
     ~JlOwnerRef_68f1d0();
 };
-struct JlJob_68f1d0 { void AddRef(); };       // 0x0068f950
+struct JlJob_68f1d0 { };       // 0x0068f950
 struct JlJobRef_68f1d0 {
     JlJob_68f1d0* mpJob;
-    JlJobRef_68f1d0(void* j) : mpJob((JlJob_68f1d0*)j) { if (mpJob) mpJob->AddRef(); }
+    JlJobRef_68f1d0(void* j) : mpJob((JlJob_68f1d0*)j) { if (mpJob) ((SP::cJob*)mpJob)->AddRef(); }
     ~JlJobRef_68f1d0();
 };
 struct JlRecord_68f1d0 {

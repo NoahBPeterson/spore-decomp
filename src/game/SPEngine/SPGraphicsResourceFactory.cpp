@@ -49,6 +49,22 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+struct Model;
+struct Stream;
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
+};
+struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
+};
+struct Hash262b00 {  // defined in SPEngine/_at_00760000.cpp
+    int findInsert(unsigned int*);  // 0x00762b00
+};
+namespace SP {
+struct cGraphicsResourceFactory_s0076_89a0 {  // defined in SPEngine/_at_00760000.cpp
+    bool WriteResourceGameModel(Model*, Stream*);  // 0x007689a0
+}; }
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
 void* FUN_00761650(int);  // 0x00761650
 void* CreateMesh(int);  // 0x00761840
@@ -287,7 +303,6 @@ struct HashTableView {
     void* buckets;
     unsigned int bucketCount;
     void find(HashIter* out, const void* key);
-    int findInsert(unsigned int* key);                                          // 0x00762b00
 };
 
 class EditorResBase {
@@ -348,7 +363,6 @@ struct EmbeddedStateView {
     void SetRaster(int stage, void* raster);                                    // 0x011ee6b0
 };
 struct RasterThing {
-    void AddUniqueState(unsigned state);                                        // 0x00763c60
 };
 uint32_t __cdecl EmbeddedStateFixup(EmbeddedStateView* hard, RasterThing* raster); // 0x011ed690
 struct ManagedRaster { void* value; uint8_t flags; };
@@ -676,18 +690,14 @@ struct JobView {
     uint8_t mReserved08[0x10];
     uint32_t mFlags;
     void SetCallback(void* f, void* d) { mpCallback = f; mpCallbackData = d; }
-    int AddRef();                                                               // 0x0068f950
-    int Release();                                                              // 0x00690120
-    void Queue();                                                               // 0x006909b0
     void SetOwner(void* o);                                                     // 0x0068f9b0
-    void AddDependency(JobView* other);                                         // 0x00691380
     void AddWeakDependency(JobView* other);                                     // 0x006913c0
 };
 struct JobRef {
     JobView* p;
     JobRef() : p(0) {}
-    ~JobRef() { if (p) p->Release(); }
-    void Reset() { if (p) { JobView* t = p; p = 0; t->Release(); } }
+    ~JobRef() { if (p) ((SP::cJob*)p)->Release(); }
+    void Reset() { if (p) { JobView* t = p; p = 0; ((SP::cJob*)t)->Release(); } }
 };
 struct JobMgrView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -710,7 +720,7 @@ struct ReqState {
     uint32_t state;
     __forceinline IRef2** Init() { state = 2; a = 0; IRef2** pb = &b; *pb = 0; return pb; }
 };
-struct DomNode { JobView* Type(); };
+struct DomNode { };
 struct RecInfo { uint32_t f0, f4; };
 struct IKeyObj {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -935,7 +945,6 @@ struct VPtr {
     uint32_t* mpEnd;
     uint32_t* mpCap;
     void push_back(const uint32_t& v);
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);
     void Reserve(uint32_t n); // 0x00765a10
 };
 struct V4 {
@@ -1352,7 +1361,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1538ff0;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1371,7 +1380,7 @@ void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1539010;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1807,7 +1816,7 @@ uint32_t __cdecl EmbeddedStateTextureFixup(EmbeddedStateView* hard, RasterThing*
             if ((hard->dirtyBits & bit) == 0)
                 return result;
             if (stage > 0) {
-                raster->AddUniqueState(hard->GetTextureStageState(stage));
+                ((UniqVec*)raster)->AddUnique(hard->GetTextureStageState(stage));
                 void* r = 0;
                 if (stage == 1)
                     r = g_texStageRaster0;
@@ -2235,12 +2244,12 @@ bool AsyncReqRaster::Start(JobRef* out)
     a.p->SetCallback((void*)FUN_764700, this);
     a.p->mFlags = 4;
     a.p->SetOwner(this);
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
     b.p->SetCallback((void*)FUN_764710, this);
     b.p->mFlags = 1;
     b.p->SetOwner(this);
-    b.p->AddDependency(a.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
     out->p = b.p;
     b.p = 0;
     return true;
@@ -2348,12 +2357,12 @@ bool AsyncReqArena::Start(JobRef* out)
     a.p->SetCallback((void*)Job7651a0, this);
     a.p->mFlags = 4;
     a.p->SetOwner(this);
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
     b.p->SetCallback((void*)Job7651b0, this);
     b.p->mFlags = 1;
     b.p->SetOwner(this);
-    b.p->AddDependency(a.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
     out->p = b.p;
     b.p = 0;
     return true;
@@ -2383,13 +2392,13 @@ bool AsyncReqRasterArena::Start(JobRef* out)
         void* x = st.a->Query(0x3a212ac);
         if (x) {
             JobView* jp = job.p;
-            jp->AddDependency(((DomNode*)x)->Type());
+            ((SP::cJob*)jp)->AddDependency((SP::cJob*)(((cSPUILayeredObject*)x)->GetWindow()));
         }
     }
     job.p->SetCallback((void*)Job7651c0, this);
     job.p->mFlags = 1;
     job.p->SetOwner(this);
-    job.p->Queue();
+    ((SP::cJob*)job.p)->Resume();
     out->p = job.p;
     job.p = 0;
     return true;
@@ -2668,7 +2677,7 @@ void VPtr::push_back(const uint32_t& v)
             *e = v;
         return;
     }
-    DoInsertValue(e, v);
+    ((FixedVec4*)this)->DoInsertValue(e, v);
 }
 
 // @ 0x00766950
@@ -3225,11 +3234,9 @@ AsyncRequestInit::AsyncRequestInit(IRefB* a, IObjRef* b, int* c, IObjRef* d, int
 
 // @ 0x00769200
 struct FactoryWriteHelper {
-    bool WriteResourceGameModel(void* m, StreamIf* s);
     bool WriteResourceGameMeshes(void* obj, StreamIf* s);
     bool WriteResourceRaster(void* obj, StreamIf* s);
     bool WriteResourceRasterArena(void* obj, StreamIf* s);
-    bool BuildJob(void* obj, void* a, uint32_t flag);
     bool WriteResource(void* obj, void* src, void* u3, void* u4);
 };
 
@@ -3242,16 +3249,16 @@ bool FactoryWriteHelper::WriteResource(void* obj, void* src, void* u3, void* u4)
         uint32_t type = *(uint32_t*)((char*)obj + 0xc);
         switch (type) {
         case 0x46194d0:
-            r = BuildJob(obj, src, 1);
+            r = ((JobOwner*)this)->BuildJob((int*)obj, (int*)src, 1);
             break;
         case 0x1c135da:
             r = WriteResourceGameMeshes(obj, st.p);
             break;
         case 0xe6bce5:
-            r = WriteResourceGameModel(obj, st.p);
+            r = ((SP::cGraphicsResourceFactory_s0076_89a0*)this)->WriteResourceGameModel((Model*)obj, (Stream*)st.p);
             break;
         case 0x65ea4ec:
-            r = BuildJob(obj, src, 0);
+            r = ((JobOwner*)this)->BuildJob((int*)obj, (int*)src, 0);
             break;
         case 0x2f4e681b:
             r = WriteResourceRasterArena(obj, st.p);
@@ -3619,31 +3626,31 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
     j1.p->SetCallback((void*)0x767330, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
-    j1.p->Queue();
+    ((SP::cJob*)j1.p)->Resume();
 
     j2.p->SetCallback((void*)0x767340, self);
     j2.p->mFlags = 0x80000000;
     j2.p->SetOwner(self);
-    j2.p->AddDependency(j1.p);
-    j2.p->Queue();
+    ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
+    ((SP::cJob*)j2.p)->Resume();
 
-    l1.p->AddDependency(j2.p);
-    l1.p->Queue();
+    ((SP::cJob*)l1.p)->AddDependency((SP::cJob*)j2.p);
+    ((SP::cJob*)l1.p)->Resume();
 
     j3.p->SetCallback((void*)0x765190, self);
     j3.p->mFlags = 4;
     j3.p->SetOwner(self);
-    j3.p->AddDependency(l1.p);
-    j3.p->Queue();
+    ((SP::cJob*)j3.p)->AddDependency((SP::cJob*)l1.p);
+    ((SP::cJob*)j3.p)->Resume();
 
     j4.p->SetCallback((void*)0x769d70, self);
     j4.p->mFlags = 1;
     j4.p->SetOwner(self);
-    j4.p->AddDependency(j3.p);
-    j4.p->Queue();
+    ((SP::cJob*)j4.p)->AddDependency((SP::cJob*)j3.p);
+    ((SP::cJob*)j4.p)->Resume();
 
-    l2.p->AddDependency(j4.p);
-    l2.p->Queue();
+    ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
+    ((SP::cJob*)l2.p)->Resume();
 
     *out = j4.p;
     j4.p = 0;
@@ -3741,22 +3748,22 @@ bool __fastcall TryLockChain(void* self, int, void** out)
         return false;
     }
 
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
 
     j1.p->SetCallback((void*)0x765190, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
-    j1.p->AddDependency(a.p);
-    j1.p->Queue();
+    ((SP::cJob*)j1.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)j1.p)->Resume();
 
     j2.p->SetCallback((void*)0x76a3f0, self);
     j2.p->mFlags = 1;
     j2.p->SetOwner(self);
-    j2.p->AddDependency(j1.p);
-    j2.p->Queue();
+    ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
+    ((SP::cJob*)j2.p)->Resume();
 
-    b.p->AddDependency(j2.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
+    ((SP::cJob*)b.p)->Resume();
 
     *out = j2.p;
     j2.p = 0;
@@ -3876,11 +3883,11 @@ bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx*
     JobRef jobcopy;
     jobcopy.p = job.p;
     if (jobcopy.p)
-        jobcopy.p->AddRef();
+        ((SP::cJob*)jobcopy.p)->AddRef();
 
     IRef* req = 0;
     bool ok = ((AsyncResMgr*)mgr)->AllocateRequest(b, &req, &jobcopy);
-    job.p->Queue();
+    ((SP::cJob*)job.p)->Resume();
 
     if (!ok) {
         if (req)

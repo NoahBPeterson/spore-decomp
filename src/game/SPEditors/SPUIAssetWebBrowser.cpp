@@ -12,6 +12,9 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { namespace Pollen {
@@ -108,11 +111,10 @@ class wstring {
 
   wstring& operator=(const wstring& x) {
     if (this != &x)
-      assign(x.mpBegin, x.mpEnd);
+      ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
     return *this;
   }
 
-  void assign(const wchar_t* pBegin, const wchar_t* pEnd);
   unsigned int find(const wchar_t* p, unsigned int position) const;
   unsigned int rfind(wchar_t c, unsigned int position) const;
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
@@ -149,11 +151,7 @@ struct cXHTMLFrameSet {
   char pad[0x60];
   __declspec(nothrow) cXHTMLFrameSet(void* fn);
   __declspec(nothrow) ~cXHTMLFrameSet();
-  void* GetFrame(uint32_t id);
   bool HandleLocationChange(void* win, const wchar_t* url, int a, int b);
-  void FUN_00997140();
-  void SetCursors(unsigned a, unsigned b, unsigned c, unsigned d);   // 0x00996280
-  bool FUN_009979f0(void* w, uint32_t id);  // 0x009979f0 (thiscall, two stack args, bool in al)
 };
 struct ILayoutObj {
 virtual void a0();
@@ -361,8 +359,6 @@ extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsstr(const wchar_t*, const wchar_t*);
 struct cXHTMLFrameSet_s0065_bf20 {
   void* GetFrame(uint32_t id);  // 0x00996d40 (cXHTMLFrameSet::GetFrame)
-  bool HandleLocationChange(void* win, const wchar_t* url, void* a, int b);  // 0x00997730 (cXHTMLFrameSet::HandleLocationChange)
-  bool HandleFormSubmit(void* win, void* form);  // 0x009978b0 (cXHTMLFrameSet::HandleFormSubmit)
   void FUN_00997140();
 };
 class cSPUIFeedEdit {
@@ -397,7 +393,7 @@ bool cSPUIAssetWebBrowser::Shutdown()
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     ms->Unsub((char*)this + 8, 0xd4231540, (int)0xffffd8f1);
   }
-  mFrameSet.FUN_00997140();
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->Reset();
   if (mpLayout) {
     mpLayout->Shutdown(1);
     cSPUILayout* old = mpLayout;
@@ -471,8 +467,8 @@ void cSPUIAssetWebBrowser::FUN_0065b380()
     return;
   ((ILayoutObj*)w)->a65(this);
   SetWindowAreaToParent((UIWindowInterface*)w);
-  if (mFrameSet.FUN_009979f0(w, 0x61c8dc0)) {
-    void* frame = mFrameSet.GetFrame((uint32_t)gWebFrameName);
+  if (((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->Attach((WindowOps*)w, 0x61c8dc0)) {
+    void* frame = ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->GetFrame((wchar_t const*)((uint32_t)gWebFrameName));
     mContentRef.Assign(frame ? (char*)frame + 4 : 0);
   }
   m18 = true;
@@ -483,7 +479,7 @@ void FUN_0065b410(cSPUIAssetWebBrowser* p, int, bool b)
 {
   if (!b) {
     if (p->m18) {
-      p->mFrameSet.FUN_00997140();
+      ((EA::UTFWinExtras::cXHTMLFrameSet*)&p->mFrameSet)->Reset();
       p->m18 = false;
     }
     return;
@@ -699,7 +695,7 @@ cSPUIAssetWebBrowser::~cSPUIAssetWebBrowser()
 // @ 0x0065bac0
 bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
 {
-  mFrameSet.SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
   mMode = (int)content;
   if (!mMode) {
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
@@ -731,9 +727,9 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
     return mpContentWin != 0;
   }
   ((ILayoutObj*)parent)->a65(this);
-  if (!mFrameSet.FUN_009979f0(parent, 0x5406873))
+  if (!((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->Attach((WindowOps*)parent, 0x5406873))
     return false;
-  void* frame = mFrameSet.GetFrame((uint32_t)gWebFrameName);
+  void* frame = ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->GetFrame((wchar_t const*)((uint32_t)gWebFrameName));
   void* p = frame ? (char*)frame + 4 : 0;
   mContentRef.Assign(p);
   return mpContentWin != 0;
@@ -833,7 +829,6 @@ void* FUN_0067de40();                                               // 0x0067de4
 unsigned long long FUN_0092d710(const wchar_t* p, int a, int b);    // 0x0092d710 StrtoU64
 struct FeedEditWStr {                                               // 12-byte eastl wstring
   void* a; void* b; void* c;
-  void DeallocateSelf();                                            // 0x00933960
 };
 struct FeedEditStr8 {                                               // eastl::string at this+0x84
   char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -899,12 +894,12 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
             *(int*)(p + 0xa8) = 2;
             if (!FUN_0065be20(dst, &tmp)) {
               bool r = FUN_00809db0(owner, &g_01526914) != 0;
-              tmp.DeallocateSelf();
+              ((WideStr*)&tmp)->DeallocateSelf();
               return r;
             }
             FeedEditPostFeedPath(str, &tmp);
             FUN_00809db0(owner, &g_0152692c);
-            tmp.DeallocateSelf();
+            ((WideStr*)&tmp)->DeallocateSelf();
             return false;
           }
           wchar_t* a = wcsstr(s + g_15fa2b8, g_1526588);
@@ -924,12 +919,12 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           *(int*)(p + 0xa8) = 1;
           if (!FUN_0065be20(rest, &tmp)) {
             bool r = FUN_00809db0(owner, &g_01526908) != 0;
-            tmp.DeallocateSelf();
+            ((WideStr*)&tmp)->DeallocateSelf();
             return r;
           }
           FeedEditPostFeedPath(str, &tmp);
           bool r = FUN_00809db0(owner, &g_01526920) != 0;
-          tmp.DeallocateSelf();
+          ((WideStr*)&tmp)->DeallocateSelf();
           return r;
         }
       } else if (wcsncmp(s, g_1526594, g_15fa2b4) == 0) {
@@ -964,10 +959,10 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           return false;
         }
       } else {
-        return ((cXHTMLFrameSet_s0065_bf20*)(p + 0x20))->HandleLocationChange((void*)data[0], s, (void*)arg[1], 0);
+        return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleLocationChange((EA::UTFWin::IWindow*)data[0], s, (wchar_t const*)arg[1], 0);
       }
     } else if (kind == 0x3326e8b) {
-      return ((cXHTMLFrameSet_s0065_bf20*)(p + 0x20))->HandleFormSubmit((void*)data[0], (void*)data[6]);
+      return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleFormSubmit((EA::UTFWin::IWindow*)data[0], (EA::XHTML::DOM::Form*)data[6]);
     } else if (kind == 0x43b0aee) {
       FUN_00809db0(0, &g_015268fc);
       return true;

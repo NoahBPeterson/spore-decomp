@@ -22,6 +22,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUILayout.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
+struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
+    void FreeNodes(void*);  // 0x004e8a30
+};
 struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
     void SetImageColor(unsigned int, unsigned int);  // 0x00831170
 };
@@ -384,7 +387,6 @@ class cSPUILayout_s0059_f510 { public:
     cSPUILayout_s0059_f510(const cSPUILayout_s0059_f510& x);      // 0x00810020
     ~cSPUILayout_s0059_f510();                         // 0x00811fe0
     cSPUILayout_s0059_f510& operator=(const cSPUILayout_s0059_f510& x);  // 0x00810050
-    void Shutdown(int flag);                // 0x00811ad0
 };
 struct UILayoutVector {
     cSPUILayout_s0059_f510* mpBegin;
@@ -410,8 +412,7 @@ struct VerbCategoryMap_s0059_f510 {
     uint32_t    mCompare;       // +0
     RBNodeBase  mAnchor;        // +4
     int* Find(const int& key);  // 0x004e88a0
-    void FreeNodes(void* p);    // 0x004e8a30
-    ~VerbCategoryMap_s0059_f510() { FreeNodes(mAnchor.mpNodeParent); }
+    ~VerbCategoryMap_s0059_f510() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
 };
 struct cSPEditorBlockAbilities_s0059_f510 {
     char          pad[0x24];
@@ -833,7 +834,6 @@ struct cSPUILayoutVector {   // eastl::vector<cSPUILayout, sp_vector_allocator>
     cSPUILayout_s005a_0510* mpEnd;
     cSPUILayout_s005a_0510* mpCapacity;
     cSPUILayout_s005a_0510* erase(cSPUILayout_s005a_0510* first, cSPUILayout_s005a_0510* last);           // 0x0059f4a0
-    void resize(unsigned n);                                             // 0x0059f950
     cSPUILayout_s005a_0510& operator[](int i) { return mpBegin[i]; }
 };
 
@@ -890,7 +890,6 @@ struct cSPEditorBlockAbilities_s005a_0510 {
     bool mbUseLevelTextProperty;                 // +0x62
     bool mbHideLockIfSingle;                     // +0x63
 
-    void SortAbilities(cSPEditorVerbIconArray* abilities, VerbCategoryMap* categories);  // 0x0059f7c0
     void LayoutAbilities(IWindow* pParent, bool bUseAltProperties);                      // 0x005a0510
 };  // namespace SP
 }
@@ -1102,7 +1101,6 @@ struct cSPUILayoutVector_s005a_1920 {   // eastl::vector<cSPUILayout, sp_vector_
     cSPUILayout_s005a_1920* mpEnd;
     cSPUILayout_s005a_1920* mpCapacity;
     cSPUILayout_s005a_1920* erase(cSPUILayout_s005a_1920* first, cSPUILayout_s005a_1920* last);           // 0x0059f4a0
-    void resize(unsigned n);                                             // 0x0059f950
     cSPUILayout_s005a_1920& operator[](int i) { return mpBegin[i]; }
 };
 namespace SPUIHelpers {
@@ -1135,7 +1133,6 @@ class cSPEditorBlockAbilities_s005a_1920 { public:
     uint32_t mFullLayoutId;                      // +0x68
     uint32_t mCompactLayoutId;                   // +0x6c
 
-    void SortAbilities(cSPEditorVerbIconArray8* abilities, VerbCategoryMap* categories);  // 0x0059f7c0
     void LayoutAbilities(IWindow_s005a_1920* pParent, bool bUseAltProperties);                       // 0x005a0510
     void LayoutAbilitiesCompact(IWindow_s005a_1920* pParent, bool bUseAltProperties, int* pCount);  // 0x005a1920
 };
@@ -1265,7 +1262,7 @@ void cSPEditorBlockAbilities_s0059_f510::ShutdownLayouts()
         int offset = 0;
         int left = n;
         do {
-            ((cSPUILayout_s0059_f510*)((char*)v->mpBegin + offset))->Shutdown(1);
+            ((cSPUILayout*)((char*)v->mpBegin + offset))->Shutdown(1);
             offset += 0x18;
         } while (--left != 0);
     }
@@ -1362,13 +1359,13 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 }
             }
         }
-        SortAbilities(&abilities, &mVerbCategoryMap);
+        ((cSPEditorBlockAbilities_s0059_f510*)this)->SortAbilities((SP::VerbIconVec*)((SP::VerbIconVec*)&abilities), (VerbCategoryMap_s0059_f510*)((VerbCategoryMap_s0059_f510*)&mVerbCategoryMap));
     }
 
     int count = (int)abilities.size();
     float totalHeight = 0.0f;
     mAbilityLines.erase(mAbilityLines.mpBegin, mAbilityLines.mpEnd);
-    mAbilityLines.resize(count);
+    ((UILayoutVector*)&mAbilityLines)->resize(count);
 
     float maxRowWidth = 0.0f;
     float maxIconWidth = 0.0f;
@@ -1676,7 +1673,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
                 abilities.pop_back();
             }
         }
-        SortAbilities(&abilities, &mVerbCategoryMap);
+        ((cSPEditorBlockAbilities_s0059_f510*)this)->SortAbilities((SP::VerbIconVec*)&abilities, (VerbCategoryMap_s0059_f510*)&mVerbCategoryMap);
     }
 
     unsigned count = abilities.size();
@@ -1693,7 +1690,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
     float xPos = 0.0f;
     cSPUILayoutVector_s005a_1920& lines = mAbilityLines;
     lines.erase(lines.mpBegin, lines.mpEnd);
-    lines.resize(count);
+    ((UILayoutVector*)&lines)->resize(count);
 
     for (unsigned i = 0; i < count; ++i) {
         lines[i].Init(pKey, false, 0x5b598fa);

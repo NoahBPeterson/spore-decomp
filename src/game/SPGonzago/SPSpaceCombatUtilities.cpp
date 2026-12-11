@@ -22,6 +22,19 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct Quat;
+struct Vec3;
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+public:
+    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
+}; }
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
@@ -171,7 +184,6 @@ public:
     char  F_784c0(int);                              // 0x00c784c0 TestPlayerWarVictory
     void* F_b1fdb0();                                // 0x00b1fdb0 GetAvatar
     void  F_81780(void*, void*, float, float);       // 0x00b81780 MakeRandomWorldPosition
-    void* F_7f190(void*, void*);                     // 0x00b7f190 BuildSurfaceOrientation
     void  F_aa40(void*, void*);                      // 0x00c3aa40
     void  F_be70(void*);                             // 0x00c3be70
     void  F_21b0(void*);                             // 0x00c421b0
@@ -180,17 +192,9 @@ public:
     void  F_f950(void*);                             // 0x00b5f950
     void  F_bfc470(int);                             // 0x00bfc470
     float F_06240(int, int, int, float);             // 0x00d06240 RecordEvent
-    float F_2a230(int);                              // 0x0102a230 GetLootCityMinMoneyDrop
-    float F_2a2a0(int);                              // 0x0102a2a0 GetLootCityMaxMoneyDrop
-    float F_29f60(int);                              // 0x01029f60 GetLootMinMoneyDrop
-    float F_29fd0(int);                              // 0x01029fd0 GetLootMaxMoneyDrop
-    int   F_2a360(float, float, float);              // 0x0102a360 GetWeaponLevel
-    uint64_t F_316c0();                              // 0x00b316c0 GameTimeManager::GetGameTime
 };
 class RLC {
 public:
-    uint32_t RandomUint32Uniform(uint32_t n);        // 0x00a68fb0
-    double   RandomDoubleUniform();                  // 0x009360d0
 };
 extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
@@ -237,7 +241,6 @@ struct MsgRC5 {
     uint32_t m30;       // @0x30
     uint32_t m34;       // @0x34
     uint32_t m38;       // @0x38
-    void F_dstruct();   // 0x00421cf0
 };
 // ---- items of slice s0102af80 end
 
@@ -396,7 +399,6 @@ void* GetUFOSimulator();                                    // 0x00ffbe50
 void* GetMissionManager();                                  // 0x00feb9f0
 void* GetUniverseContext();                                 // 0x01021080
 struct GameNounMgr {
-    void* GetAvatar();                                      // 0x00b1fdb0
 };
 void  GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** out);  // 0x006a08b0
 struct TerrainSphere {
@@ -464,7 +466,6 @@ struct PlanetModel {
     char pad[0x24];
     void* mpSphere;                                             // +0x24
     void GetPosition(Vec3* out);                                // 0x00b81720 (ret 4)
-    void* BuildSurfaceOrientation(SurfaceOrientation* out, Vec3* in);  // 0x00b7f190 (ret 8)
 };
 struct IconSource {
     char pad[0x31c];
@@ -861,7 +862,7 @@ bool FUN_0102aa50(Planet* a, Planet* b, bool c)
         if (FUN_01029a60(a, c)) return true;
         if (aType != 8) return false;
         if (GetUniverseContext() != 0) return false;
-        if (((GameNounMgr*)FUN_01021240())->GetAvatar() != (void*)a->base.v4c()) return false;
+        if (((SP::cGameNounManager*)FUN_01021240())->GetAvatar() != (void*)a->base.v4c()) return false;
         return c != 0;
     case 1:
         if (aType != 2 && aType != 4 && aType != 5 && aType != 8) return false;
@@ -938,7 +939,7 @@ void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3)
             scaled.y = tmp.v.y * g_1_1;
             scaled.z = tmp.v.z * g_1_1;
             SurfaceOrientation orient;
-            void* orientPtr = pm->BuildSurfaceOrientation(&orient, &tmp.v);
+            void* orientPtr = ((cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation((Quat*)((Quat*)&orient), (Vec3 const*)((Vec3 const*)&tmp.v));
             d->SetOrientation(&scaled, orientPtr);
         }
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
@@ -1053,7 +1054,7 @@ int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3)
         if (!(iVar1 < local_18)) {
             pi2 = &param_1;
         }
-        result = DAT_1601760.RandomUint32Uniform((*pi2 - iVar1) + 1) + iVar1;
+        result = ((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomUint32Uniform((*pi2 - iVar1) + 1) + iVar1;
     }
     return result;
 }
@@ -1116,7 +1117,7 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
         scaled[0] = pos[0] * DAT_013ef54c;
         scaled[1] = pos[1] * DAT_013ef54c;
         scaled[2] = pos[2] * DAT_013ef54c;
-        void* u2 = planet->F_7f190(buf, pos);
+        void* u2 = ((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)buf, (Vec3 const*)pos);
         ((Obj*)piVar2)->F_aa40(scaled, u2);
         float f = ((float)param_2 / (float)param_3) * DAT_016de6d4 * 0.5f;
         float s = sinf(f);
@@ -1190,7 +1191,7 @@ void __cdecl FUN_0102b4f0(int param_1, void* param_2)
                 scaled[0] = pos[0] * DAT_013ef54c;
                 scaled[1] = pos[1] * DAT_013ef54c;
                 scaled[2] = pos[2] * DAT_013ef54c;
-                void* u = planet->F_7f190(buf, pos);
+                void* u = ((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)buf, (Vec3 const*)pos);
                 ((Obj*)ufo)->F_aa40(scaled, u);
                 float f = (float)(i + 1) * DAT_0147c308;
                 *(float*)((char*)ufo + 0x694) = DAT_016de6e4 * f;
@@ -1243,7 +1244,7 @@ bool __cdecl FUN_0102b690(int param_1, int param_2, uint32_t param_3)
         msg.d8 = param_3;
         void* ms = SP::MessageServer();
         ((void(__thiscall*)(void*, uint32_t, void*, int))VF(ms, 0x14))(ms, 0xf46092da, &msg, 0);
-        msg.F_dstruct();
+        ((SlotMessage*)&msg)->Destruct();
     }
     return bCaptured;
 }
@@ -1289,13 +1290,13 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
     scaled[0] = param_2[0] * DAT_01465160;
     scaled[1] = param_2[1] * DAT_01465160;
     scaled[2] = param_2[2] * DAT_01465160;
-    void* u = planet->F_7f190(buf, param_2);
+    void* u = ((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)buf, (Vec3 const*)param_2);
     ((Obj*)ufo)->F_aa40(scaled, u);
     scaled[0] = param_2[0] * DAT_013f56a4;
     scaled[1] = param_2[1] * DAT_013f56a4;
     scaled[2] = param_2[2] * DAT_013f56a4;
     ((Obj*)ufo)->F_be70(scaled);
-    float ang = (float)(DAT_1601760.RandomDoubleUniform() * 50.0);
+    float ang = (float)(((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomDoubleUniform() * 50.0);
     float clamped = 50.0f;
     if (ang < clamped) {
         clamped = ang;
@@ -1307,7 +1308,7 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
     *(float*)((char*)ufo + 0x694) = DAT_016de6f0 * a + DAT_016de6e4 * DAT_0147c308;
     *(float*)((char*)ufo + 0x698) = DAT_016de6f4 * a + DAT_016de6e8 * DAT_0147c308;
     *(float*)((char*)ufo + 0x69c) = DAT_016de6f8 * a + DAT_016de6ec * DAT_0147c308;
-    float ang2 = (float)(DAT_1601760.RandomDoubleUniform() * 20.0 - 10.0);
+    float ang2 = (float)(((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomDoubleUniform() * 20.0 - 10.0);
     float clamped2 = 10.0f;
     if (ang2 < clamped2) {
         clamped2 = ang2;
@@ -1336,19 +1337,19 @@ void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, 
     }
     if (!have) {
         float* cities = ((Obj*)FUN_01021240())->F_65e0();
-        uVar6 = (uint32_t)DAT_015b7510.F_2a360(cities[0], cities[1], cities[2]);
+        uVar6 = (uint32_t)((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetWeaponLevel(cities[0], cities[1], cities[2]);
     }
     int iVar4b = ((int(__thiscall*)(void*))VF(param_4, 0x38))(param_4);
     float fMin = 0.0f;
     float fMax = 0.0f;
     if (iVar4b == (int)0xb033b403u) {
-        fMin = DAT_015b7510.F_29f60((int)uVar6);
-        fMax = DAT_015b7510.F_29fd0((int)uVar6);
+        fMin = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootMinMoneyDrop((int)uVar6);
+        fMax = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootMaxMoneyDrop((int)uVar6);
     } else if (iVar4b == (int)0xee9b2232u) {
-        fMin = DAT_015b7510.F_2a230((int)uVar6);
-        fMax = DAT_015b7510.F_2a2a0((int)uVar6);
+        fMin = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootCityMinMoneyDrop((int)uVar6);
+        fMax = ((cSPSpaceCombatTuning_s0102_97e0*)&DAT_015b7510)->GetLootCityMaxMoneyDrop((int)uVar6);
     }
-    double rd = DAT_1601760.RandomDoubleUniform();
+    double rd = ((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomDoubleUniform();
     float res = (float)(rd * ((double)fMax - (double)fMin) + (double)fMin);
     float val = fMax;
     if (res < fMax) {
@@ -1367,7 +1368,7 @@ void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, 
         *(uint16_t*)(rbuf + 0x10) = (uint16_t)count;
         *(uint8_t*)(rbuf + 0x12) = 7;
         Obj* gtm = (Obj*)SP::GameTimeManager();
-        uint64_t t = gtm->F_316c0();
+        uint64_t t = ((SP::cGameTimeManager*)gtm)->GetTimeAtStartOfFrame();
         *(uint32_t*)(rbuf + 0x18) = FUN_011e0970((uint32_t)t, (uint32_t)(t >> 32), 1000, 0);
         uint32_t uVar2 = *(uint32_t*)((char*)planetRec + 0x138);
         if (uVar2 < *(uint32_t*)((char*)planetRec + 0x13c)) {

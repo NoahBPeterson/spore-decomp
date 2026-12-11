@@ -19,6 +19,16 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+struct HashStrNode;
+struct HTable {  // defined in SPEngine/SPAppStateManager.cpp
+    void DoFreeNodes(HashStrNode**, unsigned int);  // 0x006a85b0
+};
+struct cFragmentShader {  // defined in SPEngine/SPGraphicsFragmentShader.cpp
+    int Release();  // 0x006fd300
+};
+struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
+    void Remove(void*);  // 0x00714050
+};
 void ReadVSFragments(void*);  // 0x006ff3f0
 namespace SP { void ClearPSFragment(int); }  // 0x006fc6a0
 void FUN_006bb1c0(char const*, unsigned int, unsigned int, char const*);  // 0x006bb1c0
@@ -351,7 +361,7 @@ struct MaterialManagerIdHelper {
     void GetIDsFromMaterials(int n, Mat** mats, unsigned* ids);
 };
 struct RC3c { void AddRef(); void Release(); };
-struct RC3b { void AddRef(); void Release(); };
+struct RC3b { void AddRef(); };
 struct RC14 { int mHead[5]; int mCount; };
 struct AutoRef14 { RC14* mpObject; void WeakRelease(); };
 struct AutoRefA { RC3c* mpObject; void Release(); };
@@ -396,19 +406,18 @@ struct HashNodeB { uint8_t mHead[4]; RC3b* mpRef; HashNodeB* mpNext; };
 
 struct MutexView {
     int Lock(const void* params);                               // 0x009221b0
-    int Unlock();                                               // 0x00922270
     void Construct(int a, int b);                               // 0x009222a0 (EA::Thread::Mutex::Mutex)
     void Destroy();                                             // 0x00922130 (EA::Thread::Mutex::~Mutex)
 };
 struct MutexGuard {
     MutexView* m;
     MutexGuard(MutexView* mu) : m(mu) { m->Lock(kMutexParams); }
-    ~MutexGuard() { m->Unlock(); }
+    ~MutexGuard() { ((EA::Thread::Mutex*)m)->Unlock(); }
 };
 struct MutexLock {
     MutexView* mpMutex;
     MutexLock(MutexView& m, const void* pTimeout) { mpMutex = &m; mpMutex->Lock(pTimeout); }
-    ~MutexLock() { mpMutex->Unlock(); }
+    ~MutexLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
 
 struct RefObj14 {
@@ -619,7 +628,6 @@ struct ArenaHolder { uint8_t mHead[0x18]; Arena* mpArena; };
 struct AutoList {
     AutoList();
     virtual void AddRef();
-    void Add(ResourceRef* r);                                   // 0x00714050
 };
 
 struct MatMap {
@@ -677,7 +685,6 @@ struct MaterialManagerCore {
     bool Update2670();
     void Update();
     void RemoveAllRegistered();
-    void RemoveAllRegisteredMaterials();
     void UnregisterArenaContents(void* arena);
 };
 struct FreeNode24 {
@@ -694,7 +701,6 @@ struct HashStr {
     uint32_t* mpBucketArray;
     uint32_t mnBucketCount;
     uint32_t mnElementCount;
-    void DoFreeNodes(uint32_t* pNodes, uint32_t n);
 };
 struct FreeNodeStr {
     int32_t m00;
@@ -1148,7 +1154,7 @@ void AutoRefA::Release()
 void AutoRefB::Release()
 {
     if (mpObject != 0)
-        mpObject->Release();
+        ((cFragmentShader*)mpObject)->Release();
 }
 
 // @ 0x0070e340
@@ -1185,7 +1191,7 @@ void** AssignCopyB(void** first, void** last, void** dst)
                 ((RC3b*)src)->AddRef();
             *dst = src;
             if (old != 0)
-                ((RC3b*)old)->Release();
+                ((cFragmentShader*)old)->Release();
         }
         ++first;
         ++dst;
@@ -1221,7 +1227,7 @@ void** CopyBackwardB(void** first, void** last, void** dstEnd)
                 ((RC3b*)s)->AddRef();
             *dstEnd = s;
             if (old != 0)
-                ((RC3b*)old)->Release();
+                ((cFragmentShader*)old)->Release();
         }
     }
     return dstEnd;
@@ -1413,7 +1419,7 @@ void FillB(void** first, void** last, void** value)
                 ((RC3b*)s)->AddRef();
             *first = s;
             if (old != 0)
-                ((RC3b*)old)->Release();
+                ((cFragmentShader*)old)->Release();
         }
         ++first;
     }
@@ -1724,7 +1730,7 @@ VecB::~VecB()
     for (; first < last; ++first)
     {
         if (*first != 0)
-            ((RC3b*)*first)->Release();
+            ((cFragmentShader*)*first)->Release();
     }
 }
 
@@ -1833,10 +1839,10 @@ bool __fastcall cMaterialManager_HasMaterial(void* self, int, int key, unsigned 
         if (found[0] != *(int*)(vec[1] + vec[2] * 4))
         {
             char c = *(char*)(found[0] + 4);
-            m->Unlock();
+            ((EA::Thread::Mutex*)m)->Unlock();
             return c != 0;
         }
-        m->Unlock();
+        ((EA::Thread::Mutex*)m)->Unlock();
         found[2] = 0;
     }
     else
@@ -1895,7 +1901,7 @@ void** VecB::Shrink(void** first, void** last)
         do
         {
             if (*cur != 0)
-                ((RC3b*)*cur)->Release();
+                ((cFragmentShader*)*cur)->Release();
             ++cur;
         } while (cur < end);
     }
@@ -1983,7 +1989,7 @@ void __stdcall HashChainDtorB(void** buckets, unsigned n)
             RC3b* ref = p->mpRef;
             node = p->mpNext;
             if (p->mpRef != 0)
-                ref->Release();
+                ((cFragmentShader*)ref)->Release();
             EFree(p);
         }
         buckets[i] = 0;
@@ -2401,7 +2407,7 @@ int32_t MaterialManagerBig::ReadMaterials(Stream* stream, int32_t count, uint32_
                         *pAutoList = l;
                         l->AddRef();
                     }
-                    ((AutoList*)*pAutoList)->Add(res.p);
+                    ((AdapterList*)*pAutoList)->Remove(res.p);
                 }
             }
         }
@@ -2641,7 +2647,7 @@ void __stdcall DoFreeNodes24(FreeNode24** pArray, uint32_t n)
 
 // @ 0x007123a0
 bool MaterialManagerCore::Shutdown()
-{    RemoveAllRegisteredMaterials();
+{    ((MaterialManagerBig*)this)->RemoveAllRegisteredMaterials();
     mFixed.clear();
     if (mpFileParser) {
         mpFileParser->Flush();
@@ -2751,7 +2757,7 @@ bool MaterialManagerCore::Update2670()
     bool ok = false;
 
     if (*(void**)((char*)this + 0x180) != 0) {
-        RemoveAllRegisteredMaterials();
+        ((MaterialManagerBig*)this)->RemoveAllRegisteredMaterials();
         ShutdownShaders();
     }
 
@@ -2832,7 +2838,7 @@ void __stdcall DoFreeNodesStr2(FreeNodeStr** pArray, uint32_t n)
             FreeNodeStr* const pTempNode = pNode;
             pNode = pNode->mpNext;
             HashStr* h = (HashStr*)((char*)pTempNode + 4);
-            h->DoFreeNodes(h->mpBucketArray, h->mnBucketCount);
+            ((HTable*)h)->DoFreeNodes((HashStrNode**)h->mpBucketArray, h->mnBucketCount);
             h->mnElementCount = 0;
             if (h->mnBucketCount > 1)
                 EastlFree(h->mpBucketArray);
@@ -2937,7 +2943,7 @@ uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id
     } else {
         result = found[1];
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return result;
 }
 
@@ -2961,7 +2967,7 @@ void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint3
         EntryRef ref(e);
         mRegistered.push_back(ref);
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 
 // @ 0x00713070
@@ -3002,7 +3008,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     if (!mpResource) {
         if (res)
             res->Release();
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return false;
     }
 
@@ -3014,7 +3020,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     if (!db->GetStream(&key2, &holder, 1, 6, 1, 0)) {
         if (res)
             res->Release();
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return false;
     }
 
@@ -3025,7 +3031,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
         holder->Release();
         if (res)
             res->Release();
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return false;
     }
 
@@ -3073,7 +3079,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     holder->Release();
     if (res)
         res->Release();
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return true;
 }
 

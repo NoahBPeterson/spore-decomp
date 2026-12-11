@@ -18,8 +18,8 @@ extern float g_1488874;   // 0.1f
 
 #include "EA/Stopwatch.h"
 struct S_93a3a0 { long long __thiscall m(); };   // 0x93a3a0
-struct S_571e80 { void   __thiscall m(); };   // 0x571e80
-struct S_93a2e0 { void   __thiscall m(); };   // 0x93a2e0
+struct S_571e80 { };   // 0x571e80
+struct S_93a2e0 { };   // 0x93a2e0
 
 static inline void VCALL0(void* o, int off) {
     ((void (__thiscall*)(void*))(*(void***)o)[off / 4])(o);
@@ -89,14 +89,14 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
                 return 0;
             FB(this_, 0x38) = 0;
         }
-        ((S_571e80*)((uint8_t*)this_ + 0x18))->m();
+        ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Restart();
 
         if ((int)F(this_, 0x30) > 0) {
             void* e = VCALL1P(param_2, 0xd0, 0);
             uint8_t* cur = *(uint8_t**)((uint8_t*)this_ + 0x34);
             if (cur == *(uint8_t**)e) {
                 F(this_, 0x30) = 0;
-                ((S_93a2e0*)((uint8_t*)this_ + 0x18))->m();
+                ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Stop();
                 VCALL0(param_2, 0xa0);
                 return 0;
             }
@@ -112,7 +112,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
         uint8_t* cur = *(uint8_t**)((uint8_t*)this_ + 0x34);
         if (cur == *(uint8_t**)e) {
             F(this_, 0x30) = 0;
-            ((S_93a2e0*)((uint8_t*)this_ + 0x18))->m();
+            ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Stop();
             VCALL0(param_2, 0xa0);
             return 0;
         }
@@ -147,7 +147,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
         }
         F(this_, 0x30) = (uint32_t)sign;
         FB(this_, 0x39) = (uint8_t)t;
-        ((S_571e80*)((uint8_t*)this_ + 0x18))->m();
+        ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Restart();
         VCALL0(param_2, 0x9c);
         return 0;
     }

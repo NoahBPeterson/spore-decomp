@@ -9,6 +9,9 @@
 #include <new>
 #include <math.h>
 #include <intrin.h>
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 void operator delete[](void*);  // 0x00f47380
 
 // ---- 2D geometry helpers ---------------------------------------------------
@@ -66,12 +69,11 @@ class string16_s005d_53e0 {
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   int mAllocator;
-  string16_s005d_53e0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+  string16_s005d_53e0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
   ~string16_s005d_53e0() {
     if (((mpCapacity - mpBegin) > 1) && mpBegin)
       operator delete[](mpBegin);
   }
-  void RangeInitialize(const wchar_t* p);         // 0x00579a90
   string16_s005d_53e0& operator=(const string16_s005d_53e0& x);         // 0x0057cb60
   string16_s005d_53e0& operator=(const wchar_t* p);          // 0x005c3d90
   string16_s005d_53e0& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650

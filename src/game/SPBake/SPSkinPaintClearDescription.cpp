@@ -9,6 +9,9 @@
 #include <stdarg.h>
 #include "rw/math/vpu/Vector3.h"
 #include "EA/IO/StreamAdapter.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 using rw::math::vpu::Vector3;
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
@@ -174,7 +177,6 @@ char gFormatScratch[0x800];
 extern void*   DAT_01667bac;
 int  Vsnprintf8(char* buf, uint32_t n, const char* fmt, ...);          // 0x00938400
 struct EastlString {
-    void Assign(const char* first, const char* last);                  // 0x00454cb0
 };
 // ---- items of slice s0052d460 end
 
@@ -199,7 +201,7 @@ int* ErrorStringCtor(int* out, const char* fmt, ...)
 {    struct LocalStr {
         __forceinline static void Assign(EastlString* self, const char* p) {
             unsigned int scratch[1];
-            self->Assign(p, p + strlen(p));
+            ((BasicString*)self)->assign(p, p + strlen(p));
         }
     };
     out[0] = 0;

@@ -571,7 +571,6 @@ public:
     float mY;                                   // +0x144
     Vector3 mCameraPlanePoint;                  // +0x148 (retail-only field)
 
-    void UpdateHighlight(float x, float y);     // 0x005b5470
 
     // @ 0x005b5a30
     void Reset(float deltaMs);
@@ -1215,6 +1214,6 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         mRotationHandle = mBlock->GetRotationRingHandle(ringIndex);
         mRotationHandle->SetState(2, 0);
     }
-    UpdateHighlight(mX, mY);
+    ((RotationHandle_s005b_5110*)this)->Update(mX, mY);
 }
 }  // namespace SP

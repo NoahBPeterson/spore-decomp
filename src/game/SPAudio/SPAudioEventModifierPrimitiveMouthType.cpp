@@ -8,6 +8,11 @@
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include "SP/Audio/cListener.h"
+namespace SP {
+namespace Audio {
+struct cEventModifierPrimitive_s00a3_9ce0 {  // defined in SPAudio/SPAudioEventModifierPrimitive.cpp
+    void Append(char*, int, char*, bool);  // 0x00a3a4c0
+}; } }
 namespace EA { namespace Audio {
 struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
@@ -148,7 +153,6 @@ struct cEventModifierPrimitive_s00a3_af80 {
     uint32 mKeyGroup;                            // +0x10
     EA::Audio::IConfiguration_s00a3_af80* mConfiguration;   // +0x14
     bool ReadTuningValues(const EA::Audio::ResourceKey* pKey);    // 0x00a3a610
-    void Append(char* pDst, int nCapacity, char* pStr, bool bSep); // 0x00a3a4c0
 };
 }
 }
@@ -174,7 +178,7 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
     if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39fb001u, &v0) && v0 != 0) {
         StrIter it = mTable.find(v0);
         if (it != mTable.end())
-            Append(pDst, nCapacity, it.mpNode->mValue.second.mpBegin, true);
+            ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, it.mpNode->mValue.second.mpBegin, true);
         return;
     }
     uint32 u;
@@ -200,8 +204,8 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
         pName = it.mpNode->mValue.second.mpBegin;
     }
     if (pName == 0) return;
-    Append(pDst, nCapacity, pName, false);
-    Append(pDst, nCapacity, (w < 5) ? gMouthNameA : gMouthNameB, false);
+    ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, pName, false);
+    ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (w < 5) ? gMouthNameA : gMouthNameB, false);
     uint32 b = 1;
     if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x44d63a2u, &b) && b == 0) pDst[0] = 'b';
     uint32 e = 0;

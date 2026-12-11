@@ -12,7 +12,6 @@ struct Variant {
     uint16_t flags;    // 2 = invariant/typed, 4 = needs destruct
     uint16_t type;
 
-    void __thiscall Clear(int full);                                                    // 0x93DB80
     void __thiscall Set(int type, int flags, const void* src, int elemSize, int count); // 0x93DD80
 
     Variant() : flags(0), type(0) {}
@@ -193,11 +192,10 @@ struct Variant_s0054_2980 {
     Variant_s0054_2980() : mFlags(0), mTypeId(0) {}
     ~Variant_s0054_2980() {
         if (mFlags & kFlagAllocated)
-            Destruct(false);  // 0x0093db80 (EA::Variant::Destruct)
+            ((EA::Variant*)this)->Destruct(false);  // 0x0093db80 (EA::Variant::Destruct)
     }
     Variant_s0054_2980& operator=(const Variant_s0054_2980& x);                          // 0x00542b80
     template <typename T> Variant_s0054_2980& operator=(const T& x);        // 0x00422eb0 <int>, 0x00428060 <float>
-    void Destruct(bool bReconstruct);                              // 0x0093db80
     void Construct(const Variant_s0054_2980& x, unsigned short flags);  // 0x0093dd80 (EA::Variant::Construct)
     void Construct(unsigned short typeId, unsigned short flags, const void* pData, unsigned int nSize,
                    unsigned int nCount);                           // 0x0093dd80
@@ -449,7 +447,6 @@ namespace EA {
 namespace ArgScript {
 class cArguments_s00b1_c8d0 {
 public:
-  int NumArguments();                                                 // 0x00837f30
   const char* operator[](int i);                                      // 0x00837f20
   bool HasArgument(const char* p);                                    // 0x00837ee0
   char** OptionArguments(const char* label, int* count, int min, int max);  // 0x00838130
@@ -687,7 +684,7 @@ public:
 Variant* __thiscall Variant::SetInt(const int* v)
 {
     if (flags & kfDestruct)
-        Clear(1);
+        ((EA::Variant*)this)->Destruct(1);
     if (true && (!(flags & kfInvariant) || type == kTypeInt32)) {
         *(int*)this = *v;
         type = kTypeInt32;
@@ -748,7 +745,7 @@ void Variant_s0054_2980::Construct(const Variant_s0054_2980& x, unsigned short f
 // @ 0x00b1cca0
 void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
 {
-  int numArgs = args.NumArguments();
+  int numArgs = ((EA::ArgScript::cArguments*)&args)->NumArguments();
   if (numArgs <= 0) return;
 
   eastl::string command(args[0]);

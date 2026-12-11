@@ -18,6 +18,24 @@ using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct Vec3;
+struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
+    SlotMessage* Construct(unsigned int);  // 0x00421c80
+    void Destruct();  // 0x00421cf0
+};
+struct PlanetWatcher {  // defined in SPGonzago/_at_00b50000.cpp
+    void Update();  // 0x00b515e0
+};
+struct HavokSystem {  // defined in SPGonzago/_at_00b50000.cpp
+    void FUN_00b5a2d0();  // 0x00b5a2d0
+};
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool TraceTo(Vec3 const*, Vec3 const*, Vec3*);  // 0x00c0f2e0
+};
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool Init(bool);  // 0x007c4dd0
+}; }
 void* GetTableValue(void*);  // 0x00b532b0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -50,7 +68,6 @@ struct Filter {
 struct Prop {
     char pad[0x12];
     u16 type;
-    float* GetFloat();                                   // 0x41ea70
 };
 struct PropBase {
     int GetModificationCount();                          // 0x6237a0
@@ -100,7 +117,7 @@ Res* __stdcall GetRes(u32 key);                          // 0xb3d240
 struct RefPtr { RefObj* p; RefPtr& operator=(RefObj* o); };   // 0xb5f950
 static inline RefObj* QueryComp(Comp* c, u32 id) { return c ? c->Query(id) : 0; }
 static inline RefObj* QueryCompP(Comp** pc, u32 id) { Comp* c = *pc; return c ? c->Query(id) : 0; }
-struct Thing2 { bool Fn(Vec3* a, Vec3* b, Vec3* c); };   // 0xc0f2e0
+struct Thing2 { };   // 0xc0f2e0
 struct Thing {
     VP16 VP16 VP4 VP4 VP VP VP
     virtual Handle* GetHandle();                         // 0xac
@@ -204,8 +221,6 @@ struct TerrainMgr_s00b3 {
 extern TerrainMgr_s00b3* __cdecl Gonzago_Fn1();            // 0xb3d320  returns the terrain manager global
 extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
 struct SlotMessage_s00b3 {
-    SlotMessage_s00b3* Construct(unsigned int a);          // 0x00421c80
-    void Destruct();                                       // 0x00421cf0
 };
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
 extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
@@ -669,7 +684,6 @@ struct RasterInfo { u32_s00b3_ac20 handle; u32_s00b3_ac20 pad[2]; u16_s00b3_ac20
 struct cSPEditorPhysicsWorld_s00b3_ac20 {
     char pad[0x174];
     cSPEditorPhysicsWorld_s00b3_ac20();                                // 0x007c3f70
-    void Init(int);                                         // 0x007c4dd0
     RasterInfo* GetRasterInfo();                            // 0x007c3cd0
 };
 struct InitArea {
@@ -823,9 +837,9 @@ struct C101 {
 };
 struct Neigh { bool IsValid(void* e); };          // 0x00c02600
 struct Neigh2 { bool IsValid(void* e); };         // 0x00c03520
-struct FB57  { void f_00b515e0(); void f_00b5a2d0(); };   // thiscall on C101
+struct FB57  { };   // thiscall on C101
 struct PropObj { char pad[0x12]; short mType; };  // has GetFloat()
-struct PropObjF : PropObj { float* GetFloat(); }; // 0x0041ea70
+struct PropObjF : PropObj { }; // 0x0041ea70
 struct C0C { void* f(); };                        // 0x00c0c2f0 (ecx = object)
 struct PropGroup { G8  virtual bool GetProp(unsigned id, PropObjF** out); }; // slot 0x24
 struct PropMgr   { G11 virtual bool GetGroup(unsigned id, PropGroup** out); }; // slot 0x30
@@ -834,7 +848,7 @@ static void ReadFloatProp(PropGroup* pg, unsigned id, float* dst)
     PropObjF* p = 0;
     if (pg->GetProp(id, &p)) {
         if (p && p->mType == 0xd)
-            *dst = *p->GetFloat();
+            *dst = *((EA::Variant*)p)->GetFloat();
     }
 }
 struct S16 { unsigned short lo, hi; };
@@ -1242,7 +1256,7 @@ bool __stdcall PickSegment(Thing* obj, Vec3* a, Vec3* b, Vec3* out)
     if (obj) {
         Thing2* c = obj->GetComp(0xce9f6639);
         if (c)
-            return c->Fn(a, b, out);
+            return ((Simulator_cCreatureBase*)c)->TraceTo(a, b, out);
     }
     World* w = GetGonzagoModelWorld();
     if (w)
@@ -1350,10 +1364,10 @@ float GetEditorFloat()
     float f = 0.0f;
     Prop* p;
     if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
-        f = *p->GetFloat();
+        f = *((EA::Variant*)p)->GetFloat();
     PropList* t = GetSceneB()->Fn2();
     if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
-        f = *p->GetFloat();
+        f = *((EA::Variant*)p)->GetFloat();
     return f;
 }
 
@@ -1588,9 +1602,9 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
-                ((SlotMessage_s00b3*)buf)->Construct(0);
+                ((SlotMessage*)buf)->Construct(0);
                 *(unsigned int*)(buf + 0x20) = 0x3047cb34;
-                ((SlotMessage_s00b3*)buf)->Destruct();
+                ((SlotMessage*)buf)->Destruct();
                 return 0;
             }
         }
@@ -2088,7 +2102,7 @@ void B::Setup()
     ((Lighting*)g_Lighting)->Apply(0x5f848353);
 
     phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld_s00b3_ac20();
-    phys->Init(0);
+    ((SP::cViewer*)phys)->Init(0);
     GetViewerSetup()->Run();
     RasterInfo* ri = phys->GetRasterInfo();
     raster = SP::CreateRaster((u16_s00b3_ac20)ri->w, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
@@ -2345,8 +2359,8 @@ void C101Obj::UnregisterMessages()
 // @ 0x00b3d7a0
 void C101::M_d7a0()
 {
-    ((FB57*)this)->f_00b515e0();
-    ((FB57*)this)->f_00b5a2d0();
+    ((PlanetWatcher*)this)->Update();
+    ((HavokSystem*)this)->FUN_00b5a2d0();
     g_167ece0 = 1;
 }
 

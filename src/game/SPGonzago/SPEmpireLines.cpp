@@ -83,7 +83,6 @@ struct COps_s00fe_b120
     void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
-    void FUN_007c3c10();                   // 0x007c3c10
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bc3110();                   // 0x00bc3110
     void FUN_00bb1080();                   // 0x00bb1080
@@ -434,5 +433,5 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
         }
     }
 
-    MOPS_s00fe_b120(mpViewer)->FUN_007c3c10();
+    ((SP::cViewer*)MOPS_s00fe_b120(mpViewer))->EndUpdate();
 }

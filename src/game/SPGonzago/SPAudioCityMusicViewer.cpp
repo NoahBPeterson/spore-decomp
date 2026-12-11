@@ -21,6 +21,8 @@ namespace SP {
 namespace Audio {
 struct cCityMusicNoteEditor {
     void SetSoundProperty(bool value);                  // 0x00ea3040
+    void LoopMelody();  // 0x00ea3120
+    void Shutdown();  // 0x00ea3ed0
 };
 }
 }
@@ -186,7 +188,6 @@ struct cWindowPulse : IRef4 {
     void SetWindow(IWinNode* pWindow);                              // 0x00e9fe90
 };
 struct cCityMusicNoteEditor_s00ea_4610 {
-    void LoopMelody();                                              // 0x00ea3120
 };
 struct GroupVec {
     u32* mpBegin;   // +0x00
@@ -238,7 +239,6 @@ struct Viewer {
     IFace* mpMusic;     // +0xd4
     char mPadD8[0xdc - 0xd8];
     Player* mpPlayer;   // +0xdc
-    void Refresh();     // 0x00ea4610
     void SetMusic(IFace* p);
 };
 // ---- items of slice s00ea4af0 end
@@ -250,7 +250,6 @@ struct V3 {
     virtual void v2();
 };
 struct Player_s00ea_4b40 {
-    void Clear(); // 0x00ea3ed0
 };
 struct Pair {
     void* mpA; // +0x00
@@ -268,7 +267,6 @@ struct Obj {
     void* mp100;
     void* mp104;
     void* mp108;
-    void Helper(int n); // 0x00ea4330
     void FUN_00ea4b40();
 };
 void Free5(void* a, void* b, void* c, void* d, void* e); // 0x00571db0
@@ -343,7 +341,6 @@ struct Object_s00ea_4bd0 : BaseA_s00ea_4bd0, BaseB_s00ea_4bd0 {
     Membere0_s00ea_4bd0 me0;           // +0xe0
     Block_s00ea_4bd0 mBlock;           // +0xf8
 
-    void Shutdown();  // 0x00ea4b40
     virtual ~Object_s00ea_4bd0();
 };
 // ---- items of slice s00ea4bd0 end
@@ -438,7 +435,7 @@ void cCityMusicEditor::UpdatePulseWindows()
     IWinNode* wThird = mpLayout->FindWindowByID(0x5187ce8, 1);
     wThird->v7c(2, instrCount > 0);
 
-    mpNoteEditor->LoopMelody();
+    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
 
     u32 id = 0x514e691;
     s32 groupCount = mpPlayer->mGroupCounts.size();
@@ -486,13 +483,13 @@ void Viewer::SetMusic(IFace* p)
             old->Release();
     }
     mpPlayer->Set(p);
-    Refresh();
+    ((cCityMusicEditor*)this)->UpdatePulseWindows();
 }
 
 // @ 0x00ea4b40
 void Obj::FUN_00ea4b40()
 {
-    Helper(0);
+    ((SP::Audio::cCityMusicViewer*)this)->SetNoteSounds(0);
     if (mpF8) {
         void* a = mpF8;
         void* b = mpFc;
@@ -503,7 +500,7 @@ void Obj::FUN_00ea4b40()
         Free5(a, b, c, d, e);
     }
     mPair.Both(mPair.mpA, mPair.mpB);
-    mpPlayer->Clear();
+    ((SP::Audio::cCityMusicNoteEditor*)mpPlayer)->Shutdown();
     V3* v = mpD8;
     if (v) {
         mpD8 = 0;
@@ -514,6 +511,6 @@ void Obj::FUN_00ea4b40()
 // @ 0x00ea4bd0
 Object_s00ea_4bd0::~Object_s00ea_4bd0()
 {
-    Shutdown();
+    ((Obj*)this)->FUN_00ea4b40();
 }
 

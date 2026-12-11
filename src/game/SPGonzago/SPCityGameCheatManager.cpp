@@ -12,6 +12,10 @@ extern "C" char g_14781ec[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
+class cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
+public:
+    int Activate(cSPPlanetNoun*, int);  // 0x00be1340
+};
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cICheatManager; }
@@ -165,7 +169,6 @@ struct TradeDataResult {
     TradeDataVector mData;                              // +0x04
 };
 struct TradeRouteMgr {
-    void FUN_00be1340(TradeGameData *obj, u32 flags);   // 0x00be1340
 };
 struct TradeNounManager {
     TradeDataResult *FUN_00b21340(void *a, void *b, void *c, void *d, void *cls);  // 0x00b21340
@@ -186,7 +189,7 @@ void cCommandMakeTradeRoutes::Execute(void *args)
         int count = (int)(v.mpEnd - v.mpBegin);
         for (int i = 0; i < count; ++i) {
             if (!v.mpBegin[i]->mSpatial.IsDestroyed())
-                mgr->FUN_00be1340(v.mpBegin[i], 0);
+                ((cSPPlanetNoun*)mgr)->Activate((cSPPlanetNoun*)v.mpBegin[i], 0);
         }
     }
 }

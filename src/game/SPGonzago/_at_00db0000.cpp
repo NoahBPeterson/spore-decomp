@@ -10,6 +10,9 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
@@ -83,7 +86,6 @@ struct UfoBehaviour {
     char pad6bc[0x718 - 0x6bc];
     float mPos[3];                            // +0x718
     void SetOrigin(const float* p);           // 0x00c3be70 (ret 4)
-    void SetAltitude(float v);                // 0x00c3daa0 (ret 4)
     bool FUN_00c372b0();                      // 0x00c372b0
     uint32_t FUN_00c37260();                  // 0x00c37260
     void FUN_00c37270();                      // 0x00c37270
@@ -133,13 +135,11 @@ struct TriggerMgr {
 };
 struct PlanetModelObj {
     float GetRadiusAt(const float* pos);      // 0x00b7ef70 (ret 4)
-    float GetWaterHeight2();                  // 0x00b7e4d0
 };
 struct PlanetRecord {
     int GetKind();                            // 0x00b8dab0
 };
 struct MissionRecord {
-    void* GetAvatar();                        // 0x00b1fdb0
 };
 struct StarMgrObj {
     Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
@@ -231,7 +231,6 @@ virtual void s5c();
     // 0x00bfc600 -- bounds/validity check on this component (thiscall)
     bool CheckAlive();
     // 0x00bfc490 -- scalar metric of this component (thiscall)
-    float Metric();
 };
 struct EntityRoot {
 virtual void e00();
@@ -285,7 +284,6 @@ struct Behaviour : EntityRoot {
     Component* GetService();                          // 0x00c38b80
     void       SetOrigin(const float* p);             // 0x00c3be70
     void       SetTarget(void* t);                    // 0x00c3b700
-    void       SetAltitude(float v);                  // 0x00c3daa0
 };
 struct BehaviourState {
     float f00;                                        // +0x00  angle accumulator
@@ -428,7 +426,7 @@ float __cdecl FUN_00dbee30()
 // @ 0x00dbee70
 float __cdecl FUN_00dbee70(EmpireRef* obj)
 {
-    void* avatar = GetMissionRecord()->GetAvatar();
+    void* avatar = ((SP::cGameNounManager*)GetMissionRecord())->GetAvatar();
     Empire* a = ((StarMgrObj*)SP::StarManager())->GetEmpireByID((int)avatar);
     int const id = obj->GetEmpireID();
     Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
@@ -465,7 +463,7 @@ bool __cdecl FUN_00dbef60(UfoBehaviour* self)
     self->SetOrigin(&self->mPos[0]);
     self->mField624 = 1;
     float const r = ((PlanetModelObj*)SP::PlanetModel())->GetRadiusAt(&self->mPos[0]) + kUfoAltitudeA;
-    self->SetAltitude(r);
+    ((UFO*)self)->func3daa0(r);
     self->mField6b4 = kUfoScaleA;
     self->mField6b8 = kUfoScaleB;
     return true;
@@ -494,7 +492,7 @@ bool __cdecl FUN_00dbf000(UfoBehaviour* self, int a2, int a3, int a4, int a5, fl
     float const r = (float)sqrt((double)pos[0] * pos[0]
                                 + (double)pos[1] * pos[1]
                                 + (double)pos[2] * pos[2]);
-    self->SetAltitude(r);
+    ((UFO*)self)->func3daa0(r);
     out[1] = kOne;
     out[0] = kThree;
     return true;
@@ -505,8 +503,8 @@ bool __cdecl FUN_00dbf060(UfoBehaviour* self)
 {
     self->SetOrigin(&self->mPos[0]);
     self->mField624 = 1;
-    float const r = ((PlanetModelObj*)SP::PlanetModel())->GetWaterHeight2() + kUfoAltitudeA;
-    self->SetAltitude(r);
+    float const r = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() + kUfoAltitudeA;
+    ((UFO*)self)->func3daa0(r);
     self->mField6b4 = kUfoScaleC;
     self->mField6b8 = kUfoScaleD;
     return true;
@@ -763,7 +761,7 @@ float f_00dbf760(Behaviour* self)
 // @ 0x00dbf7b0
 float f_00dbf7b0(Behaviour* self)
 {
-    return (self->kind != 4 && self->mSelf.Metric() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
+    return (self->kind != 4 && ((SP::cCombatant*)&self->mSelf)->GetHealthPointPercent() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
 }
 
 // @ 0x00dbf810
@@ -855,7 +853,7 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
 
     void* pm = f_00b3d350(p);
     SP::cPlanetModel_s00db_f0c0* model = (SP::cPlanetModel_s00db_f0c0*)pm;
-    self->SetAltitude(model->GetRadiusAt() + kUfoAltitudeA);
+    ((UFO*)self)->func3daa0(model->GetRadiusAt() + kUfoAltitudeA);
 
     switch (self->kind) {
     case 3:

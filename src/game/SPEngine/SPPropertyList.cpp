@@ -21,6 +21,18 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace EA { struct Variant; }
+struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
+    Variant* SetChar(char const*);  // 0x00422e20
+    Variant* SetU32(unsigned int const*);  // 0x00422eb0
+};
+struct CSink {  // defined in SPEngine/_at_006b0000.cpp
+    void FUN_006b4fd0(EA::Variant*);  // 0x006b4fd0
+    void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
@@ -66,8 +78,6 @@ void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
                                   const EA::Variant* src);                    // 0x00542b80
 
 struct VariantSetter {
-  EA::Variant& SetBool(const bool& v);                                        // 0x00422e20
-  EA::Variant& SetInt(const int& v);                                          // 0x00422eb0
   EA::Variant& SetFloat(const float& v);                                      // 0x00428060
 };
 
@@ -93,7 +103,6 @@ struct VariantTemp {
   unsigned int mData[4];
   unsigned short mFlags;
   unsigned short mTypeId;
-  void Destruct(bool);  // 0x0093db80
 };
 
 extern const bool kDefaultBoolValue;  // 0x015d115d
@@ -339,7 +348,6 @@ struct UIntVector {
   unsigned int* mpEnd;
   unsigned int* mpCapacity;
   void resize(unsigned int n);                                                // 0x004cd3c0
-  void DoInsertValue(unsigned int* position, const unsigned int& value);      // 0x004558a0
   void DoInsertValues(unsigned int* position, unsigned int n, const unsigned int& value); // 0x004cea40
 };
 
@@ -390,7 +398,6 @@ struct cStreamWriter {
   bool mbOk;
   cStreamWriter(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
   void Accumulate(bool bResult);                                              // 0x006b4f90
-  void WriteVariant(const EA::Variant* v);                                    // 0x006b4fa0
   ~cStreamWriter();                                                           // 0x006b5000
   void WriteU32(uint32_t v) {
     if (mbOk) Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
@@ -407,7 +414,6 @@ struct cStreamReader {
   uint8_t mReserved[7];
   cStreamReader(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
   void Accumulate(bool bResult);                                              // 0x006b4f90
-  void ReadVariant(EA::Variant* v);                                           // 0x006b4fd0
   ~cStreamReader();                                                           // 0x006b5000
 };
 
@@ -663,7 +669,6 @@ struct cAssetCache {
   AssetMap mMap;
 
   void AddAsset(u64 id, const void* data);                                    // 0x00614280
-  bool LoadAssetData(uint32_t size, cPollenAsset* obj);                       // 0x00613e50
   bool ReadRecord(void* rec, cPollenAsset* obj, uint32_t unused, uint32_t type); // 0x00614560
 };
 
@@ -751,7 +756,7 @@ bool cPropertyListWriter::Write(EA::IO::IStream* pStream, const cPropertyBag* pB
     EA::Variant v;
     v = it->second;
     w.WriteU32(key);
-    w.WriteVariant(&v);
+    ((CSink*)&w)->FUN_006b4fa0(&v);
   }
   return w.mbOk;
 }
@@ -956,7 +961,7 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
     v.mTypeId = 9;
     v.mFlags = 0;
     if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
-    reader.ReadVariant(&v);
+    ((CSink*)&reader)->FUN_006b4fd0(&v);
     if (!reader.mbOk) break;
     pBag->mMap[key] = v;
   }
@@ -972,7 +977,7 @@ bool cAssetCache::ReadRecord(void* rec, cPollenAsset* obj, uint32_t unused, uint
     cPollenAsset* asset = (cPollenAsset*)obj->Cast(0xaaff1cde);
     if (asset) {
       IAssetRecord* r = (IAssetRecord*)rec;
-      if (LoadAssetData(r->GetSize(), asset)) {
+      if (((cPropertyReader*)this)->Read((EA::IO::IStream*)(r->GetSize()), (cPropertyBag*)asset)) {
         obj->mKey = *r->GetKey();
         return true;
       }
@@ -1353,7 +1358,7 @@ bool SP::cDirectPropertyList::BoolProp(unsigned int key) const
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToStr(&it->second);
     const void* p = VariantData(rv, 1, 0x10, &kDefaultBoolValue);
     bool r = *(const bool*)p;
-    if (v.mFlags & 4) v.Destruct(0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;
   }
   return false;
@@ -1369,7 +1374,7 @@ int SP::cDirectPropertyList::GetIntProperty(unsigned int index) const
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToInt(&it->second);
     const void* p = VariantData(rv, 9, 0x10, &kDefaultInt);
     int r = *(const int*)p;
-    if (v.mFlags & 4) v.Destruct(0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;
   }
   return 0;
@@ -1385,7 +1390,7 @@ float SP::cDirectPropertyList::GetFloatProperty(unsigned int index) const
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToFloat(&it->second);
     const void* p = VariantData(rv, 0xd, 0x10, &kDefaultFloat);
     float r = *(const float*)p;
-    if (v.mFlags & 4) v.Destruct(0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;
   }
   return 0.0f;
@@ -1409,10 +1414,10 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
     if (!(mTempDirectVariant.mFlags & 0x10)) {
       if (mTempDirectVariant.mTypeId == 1) {
         bool b = mDirectProps[key] != 0;
-        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetBool(b);
+        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetChar((char const*)b);
       } else if (mTempDirectVariant.mTypeId == 9) {
         int v = mDirectProps[key];
-        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetInt(v);
+        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetU32((unsigned int const*)v);
       } else if (mTempDirectVariant.mTypeId == 0xd) {
         float f = ((float*)mDirectProps)[key];
         ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);
@@ -1584,7 +1589,7 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
         v->mpEnd = e + 1;
         if (e) *e = i;
       } else {
-        v->DoInsertValue(e, i);
+        ((SpUIntVector*)v)->DoInsertValue(e, i);
       }
     }
   }

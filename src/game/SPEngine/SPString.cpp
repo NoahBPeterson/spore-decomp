@@ -34,7 +34,6 @@ struct cString_s0063_7f80 {
 };
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void assign(const wchar_t* b, const wchar_t* e);                    // 0x00423650
     int find(const WStr& needle, int pos);                              // 0x00608340
     int size() const { return (int)(mpEnd - mpBegin); }
 };
@@ -162,7 +161,7 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     const wchar_t* t = title.c_str();
     const wchar_t* te = t;
     while (*te) te++;
-    text.assign(t, t + (te - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(t, t + (te - t));
     IWindow* wa = mApp->mpEditorUI->FindWindowByID(0x5e51108);
     IWindow* wb = mApp->mpEditorUI->FindWindowByID(0x5daa660);
     WStr marker = {0, 0, 0};
@@ -171,15 +170,15 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     WStr after = {0, 0, 0};
     int pos = text.find(marker, 0);
     if (pos != -1) {
-        before.assign(text.mpBegin, text.mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign(text.mpBegin, text.mpEnd);
         ((WString*)&text)->Erase(pos, before.size());
-        after.assign(before.mpBegin, before.mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
         // text now holds the part before the marker, 'before' the full string
         ((WString*)&before)->Erase(0, pos + marker.size());
         if (((text.mpEnd - text.mpBegin) & ~1) == 0) {
-            after.assign(before.mpBegin, before.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
         } else {
-            after.assign(text.mpBegin, text.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(text.mpBegin, text.mpEnd);
             iconFirst = false;
         }
     }

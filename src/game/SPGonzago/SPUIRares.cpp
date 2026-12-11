@@ -10,8 +10,17 @@
 #include "Spui/SPUIHelpers.h"
 #include <math.h>
 #include <intrin.h>
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+    void ShutdownCard();  // 0x00e18810
+}; }
+struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e10000.cpp
+    void DestroyMembers();  // 0x00e18980
+    void* Construct();  // 0x00e18bb0
+};
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_006628d0();  // 0x006628d0
+    void FUN_00662920(bool);  // 0x00662920
 };
 struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00663350(int);  // 0x00663350
@@ -86,7 +95,6 @@ class CFeedList
 {
 public:
     CFeedList* Construct();            // 0x00663040 (cSPUIFeedList::Ctor)
-    void  FUN_00662920(int on);
     void* FUN_00662a20(int a);
     void  FUN_00662c10(void* item);
     unsigned FUN_00664600();
@@ -149,11 +157,8 @@ public:
     CFeedList*  mpFeedList;     // +0xd0
     CFeedItem*  mpSelected;     // +0xd4
 
-    void InitBase_00e18bb0();
     void FUN_00e186d0(void* a, void* b, void* c, void* d);   // 0x00e186d0 (cUIMissionCardPanel::OnNotify)
     void OnWinProcAdd_010829f0(int arg);
-    void BaseDestroy_00e18810();
-    void BaseDestroy2_00e18980();
     void Show_00e18860(int arg);
     void SetText_00e18890(void* text);
 
@@ -271,7 +276,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   void* ww = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00660, true);
   ((cSPUIFeedList*)fl2)->ReloadCallback(ww, 0xee896903, 0, 0);
   ((cSPUIFeedList*)fl2)->FUN_00663350(0);
-  ((CFeedList*)fl2)->FUN_00662920(0);
+  ((FeedList*)fl2)->FUN_00662920(0);
   if (wc != 0) {
     (*(void(__thiscall**)(char*))(*(void***)wc + 1))(wc);
   }
@@ -301,7 +306,7 @@ void cEmpire::Destroy_01064990()
             ((RefObj*)p)->Release();
         }
     }
-    BaseDestroy_00e18810();
+    ((SP::cUIMissionCardPanel*)this)->ShutdownCard();
 }
 
 // @ 0x01064a00
@@ -315,7 +320,7 @@ void cEmpire::OnWinProcAdd_01064a00(int arg)
 // @ 0x01064a30
 cEmpire::cEmpire()
 {
-    InitBase_00e18bb0();
+    ((cUIMissionCardPanel*)this)->Construct();
     mpVtbl0 = gVtbl0_0149c0e8;
     mpVtbl1 = gVtbl1_0149c0cc;
     mpVtbl2 = gVtbl2_0149c0c4;
@@ -356,7 +361,7 @@ cEmpire::~cEmpire()
     if (mpSFV != 0)
         ((RefObj*)mpSFV)->Release();
     ((cGrid*)&m48)->Destroy();
-    BaseDestroy2_00e18980();
+    ((cUIMissionCardPanel*)this)->DestroyMembers();
 }
 
 // @ 0x01064b60

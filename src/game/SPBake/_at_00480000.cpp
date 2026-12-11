@@ -119,7 +119,6 @@ struct RotationBall {
     void BaseConstruct();                               // @ 0x0047d6a0
     void BaseDestroy();                                 // @ 0x0047d870
     void BaseInit(void*, bool, uint32_t, uint32_t);     // @ 0x0047db30
-    void BallCleanup();                                 // @ 0x00483d10
 };
 struct Vec3 {
     float x, y, z;
@@ -855,10 +854,8 @@ class cSPEditorLimbStructure_s0048_9530 { public:
 
     // out-of-line members of this class (original callees, thiscall)
     cSPVector3_s0048_9530 GetLimbOriginalPosition();                                              // @ 0x48c610
-    void Refresh(bool relative);                                                       // @ 0x4890e0
     void MirrorOriginal(cSPEditorLimbJoint_s0048_9530* joint, float f);                           // @ 0x4893f0
     void MirrorCreation(cSPEditorLimbJoint_s0048_9530* joint, float f);                           // @ 0x489490
-    void UpdateSymmetry();                                                             // @ 0x488a50
     void FUN_0048bdd0();                                                               // @ 0x48bdd0
     void FUN_0048bf70(cSPEditorLimbJoint_s0048_9530* joint, int i);                               // @ 0x48bf70
     void FUN_0048bae0(int i);                                                          // @ 0x48bae0
@@ -951,7 +948,6 @@ class cSPEditorLimbJoint_s0048_a4e0 { public:
     cSPEditorLimbJoint_s0048_a4e0* FindInvalidJoint(bool b);            // @ 0x4874c0
     bool UpdateLength(bool b);                               // @ 0x486910
     bool IsValid();                                          // @ 0x486d40
-    bool Fix(cSPEditorLimbJoint_s0048_a4e0* invalid);                   // @ 0x486e70
     float GetLength();                                       // @ 0x4873d0
     void MoveTarget(Vector3T pos);                           // @ 0x486f50
 };
@@ -984,7 +980,6 @@ class cSPEditorLimbStructure_s0048_a4e0 { public:
     void CollectLimbJoints(cSPEditorLimbJoint_s0048_a4e0* joint, vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* out);
     cSPEditorLimbJoint_s0048_a4e0* FindJoint(cSPEditorBlock_s0048_a4e0* block);
     cSPEditorLimbJoint_s0048_a4e0* FindJoint(cSPEditorBlock_s0048_a4e0* block, cSPEditorLimbJoint_s0048_a4e0* joint);
-    cSPEditorLimbJoint_s0048_a4e0* FindInvalidJoint();                  // @ 0x488b30
 };
 }
 // ---- items of slice s0048a4e0 end
@@ -1107,7 +1102,7 @@ void RotationBall::Destroy()
 {
     this->vptr = &g_ballVtbl0;
     this->vptr2 = &g_ballVtbl1;
-    this->BallCleanup();
+    ((RotationRing*)this)->Shutdown();
     this->BaseDestroy();
 }
 
@@ -1633,7 +1628,7 @@ void cSPEditorLimbStructure_s0048_9530::Rebuild(cSPEditorBlock_s0048_9530* block
     uint32_t clearFrame[7];
     mPileList.erase(mPileList.mpBegin, mPileList.mpEnd);
     BuildPileList(mBaseBlock, this, 0);
-    Refresh(true);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)this)->Refresh(true);
 }
 }  // namespace SP
 
@@ -1660,7 +1655,7 @@ void cSPEditorLimbStructure_s0048_9530::FinalizeJoints(cSPEditorLimbJoint_s0048_
     FUN_0048bae0(0);
     RepinJoint(mBaseJoint);
     SetUIStateBlock(joint->mJointBlock);
-    UpdateSymmetry();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)this)->UpdateSymmetry();
 }
 }  // namespace SP
 
@@ -1742,7 +1737,7 @@ bool cSPEditorLimbStructure_s0048_a4e0::FixJoints(vector_s0048_a4e0<cSPEditorLim
     bool changed = false;
     if (joints && !joints->empty()) {
         for (int i = 0, n = joints->size(); i < n; i++) {
-            bool r = (*joints)[i]->Fix((*joints)[i]->FindInvalidJoint(false));
+            bool r = ((SP::cSPEditorLimbJoint_s0048_6910*)(*joints)[i])->Fix((SP::cSPEditorLimbJoint_s0048_6910*)((*joints)[i]->FindInvalidJoint(false)));
             changed = r || changed;
         }
     }
@@ -1756,7 +1751,7 @@ bool cSPEditorLimbStructure_s0048_a4e0::FixJoint(cSPEditorLimbJoint_s0048_a4e0* 
 {
     bool changed = false;
     if (joint) {
-        changed = joint->Fix(joint->FindInvalidJoint(false));
+        changed = ((SP::cSPEditorLimbJoint_s0048_6910*)joint)->Fix((SP::cSPEditorLimbJoint_s0048_6910*)(joint->FindInvalidJoint(false)));
         for (int y = 0, p11 = joint->mLowerJoints.size(); y < p11; y++) {
             bool r = FixJoint(joint->mLowerJoints[y]);
             changed = r || changed;
@@ -1788,7 +1783,7 @@ void cSPEditorLimbStructure_s0048_a4e0::FixZeroLengthJoints(cSPEditorLimbJoint_s
     float len = joint->GetLength();
     if (len != 0.0f) {
         bool valid = joint->IsValid();
-        if (!valid) joint->Fix(FindInvalidJoint());
+        if (!valid) ((SP::cSPEditorLimbJoint_s0048_6910*)joint)->Fix((SP::cSPEditorLimbJoint_s0048_6910*)(((SP::cSPEditorLimbStructure_s0048_8600*)this)->FindInvalidJoint()));
     }
     for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
         FixZeroLengthJoints(joint->mLowerJoints.mpBegin[i]);

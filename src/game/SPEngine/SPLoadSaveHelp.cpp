@@ -19,6 +19,9 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -117,7 +120,6 @@ struct NarrowStringBuf {
   char* begin;
   char* end;
   char* cap;
-  void assign(const char* b, const char* e);
 };
 
 struct CString {
@@ -133,7 +135,6 @@ struct Str16 {
   char* cap;
   void* mAlloc;
   void RangeInitialize(int n);
-  void assign(const char* b, const char* e);
   Str16(const Str16& src);
 };
 
@@ -247,7 +248,6 @@ struct FieldVec {
   FieldEntry* mpBegin;
   FieldEntry* mpEnd;
   FieldEntry* mpCapacity;
-  void reserve(unsigned n);                                                   // 0x00695490
   void push_back(const FieldEntry& e);                                        // 0x006956f0
 };
 
@@ -305,9 +305,8 @@ struct WStr {
       delete[] (char*)mpBegin;
   }
   WStr& sprintf(const wchar_t* fmt, ...);                                     // 0x0041e050
-  WStr& assign(const wchar_t* b, const wchar_t* e);                           // 0x00423650
   WStr& operator=(const WStr& x) {
-    if (&x != this) assign(x.mpBegin, x.mpEnd);
+    if (&x != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
     return *this;
   }
 };
@@ -974,11 +973,11 @@ Obj* Obj::copyAssign(const Obj& src)
   x = src.x;
   if (&src.s1 != &s1) {
     const Str16* p = &src.s1;
-    s1.assign(p->begin, p->end);
+    ((BasicString*)&s1)->assign(p->begin, p->end);
   }
   if (&src.s2 != &s2) {
     const Str16* p = &src.s2;
-    s2.assign(p->begin, p->end);
+    ((BasicString*)&s2)->assign(p->begin, p->end);
   }
   return this;
 }
@@ -1025,11 +1024,11 @@ extern "C" Obj60* CopyBackwardObj60(Obj60* first, Obj60* last, Obj60* out)
     out->x = last->x;
     if (&last->s1 != &out->s1) {
       const Str16* p = &last->s1;
-      out->s1.assign(p->begin, p->end);
+      ((BasicString*)&out->s1)->assign(p->begin, p->end);
     }
     if (&last->s2 != &out->s2) {
       const Str16* p = &last->s2;
-      out->s2.assign(p->begin, p->end);
+      ((BasicString*)&out->s2)->assign(p->begin, p->end);
     }
   }
   return out;
@@ -1149,7 +1148,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
 // @ 0x00694bf0
 extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 {
-  if (src != dst) dst->assign(src->begin, src->end);
+  if (src != dst) ((BasicString*)dst)->assign(src->begin, src->end);
 }
 
 // @ 0x00694c10
@@ -1411,7 +1410,7 @@ int VarListSerializer::Execute(FieldReport* report)
 // @ 0x00695960
 int VarListSerializer::GetFields(FieldVec& out)
 {
-  out.reserve(mSerializableVarCount);
+  ((Vec60*)&out)->reserve(mSerializableVarCount);
   for (int i = 0; i < mSerializableVarCount; ++i) {
     SP::cDataSerializationInfo& info = mDataSerializationInfos[i];
     SP::cDataSerializerGeneric* ser = info.mpSerializer;

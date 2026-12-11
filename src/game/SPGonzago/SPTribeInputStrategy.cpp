@@ -11,6 +11,18 @@
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cDescNode;
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
+    int Resolve(void const*, void*, void*);  // 0x00ba3f90
+};
+struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
+    void Free(cDescNode*);  // 0x00e4b990
+};
 struct IRefLite;
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     char FUN_00c74400(void*);  // 0x00c74400
@@ -46,7 +58,6 @@ static const float gDefaultGatherRadius = 10.0f;               // 0x01473c70
 namespace EA {
 class Variant_s00cd_0aa0 {
 public:
-    void Destruct(bool bRelease);                // 0x0093db80
     void* BuildVectorVariant(const Vector3* pValue);  // 0x00b19970
 
     uint8_t m_pad000[0x0c];                      // +0x00
@@ -275,7 +286,6 @@ class cGameNounManager_s00cd_0aa0 {
 public:
     cTribe_s00cd_0aa0* GetPlayerTribe();                    // 0x00bfc5f0
 
-    class cTerrainSphere_s00cd_0aa0* GetCurrentTerrainSphere();  // 0x00f67d90
 };
 class cTerrainSphere_s00cd_0aa0 {
 public:
@@ -336,13 +346,11 @@ public:
     void SetTribeMode(int32_t nMode, void* pTarget, void* pExtra);  // 0x00cd07c0
 
     // attach the noun whose data the mode reads
-    void SetModeNoun(void* pNoun);               // 0x00cd0830
 
     // switch the space cursor
     void SetSpaceCursor(int32_t nCursor);        // 0x00ccfc20
 
     // place the cursor ring on a terrain position
-    void PlaceCursor(const void* pHit);          // 0x00cd02d0
 
     void Init(cSPUIInputOwner* pOwner);          // 0x00cd0aa0
 
@@ -367,7 +375,7 @@ void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOw
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { void* __thiscall FUN_00c04590(); };   // 0x00c04590
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
-struct S00ba3f90 { int32_t __thiscall FUN_00ba3f90(void* a, void* b, void* c); };  // 0x00ba3f90
+struct S00ba3f90 { };  // 0x00ba3f90
 struct S00b706a0 { };  // 0x00b706a0
 void* __cdecl FUN_00c0c1a0(void* pObject);       // 0x00c0c1a0
 int32_t __cdecl GetRecorderState();              // 0x00435e90
@@ -389,7 +397,7 @@ void   FUN_00ad92d0(void*);                    // 0x00ad92d0  eastl vector dtor
 void   FUN_00ccece0(void*);                    // 0x00ccece0  ShowSelection
 void*  FUN_00c9d9e0(void*);                    // 0x00c9d9e0
 unsigned char FUN_00c8e7c0(void*);             // 0x00c8e7c0
-struct S00bfc490 { float __thiscall FUN_00bfc490(); };  // 0x00bfc490
+struct S00bfc490 { };  // 0x00bfc490
 struct PtrVec {
     void**  mpBegin;    // +0x00
     void**  mpEnd;      // +0x04
@@ -442,7 +450,6 @@ struct cNested1c {
     uint32_t  mPad14;                                        // +0x14
     uint32_t  mPad18;                                        // +0x18
 
-    void Release(void* value);                               // 0x00e4b990
     void Reset(void);                                        // inlined by the caller
 };
 }
@@ -484,7 +491,7 @@ struct cStateMachineHost {
 namespace Simulator {
 inline void cNested1c::Reset(void)
 {
-    Release(mpValue0c);
+    ((cDescTree*)this)->Free((cDescNode*)mpValue0c);
     mRoot.mpNext = &mRoot;
     mRoot.mpPrev = &mRoot;
     mpValue0c = 0;
@@ -524,7 +531,7 @@ int CInput::F_cd0830(void* arg)
     void* sub = (char*)arg + 0x120;
     float f158 = *(float*)((char*)arg + 0x158);
     if (f158 > ((float(__thiscall*)(void*)) (*(void***)sub)[0x58 / 4])(sub)) {
-        if (((S00bfc490*)sub)->FUN_00bfc490() > 0.0f) {
+        if (((SP::cCombatant*)sub)->GetHealthPointPercent() > 0.0f) {
             F_cd07c0((void*)0x18, arg, 0);
             return 1;
         }
@@ -596,7 +603,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
         Vector3 vPosition;
         SP_PlanetModel()->Build(&vPosition, &hit.m_vNormal);
-        PlaceCursor(&vPosition);
+        ((CInput*)this)->F_cd02d0(&vPosition);
         return;
     }
 
@@ -610,7 +617,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0xb:
         SetTribeMode(0xa, pOwner, 0);
-        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9383);
+        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9383);
         return;
 
     case 0xc:
@@ -737,7 +744,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     case 0x18:
     case 0x19:
     case 0x1a:
-        SetModeNoun(FUN_00ac80d0(pNoun, 0x018c8f0c));
+        ((CInput*)this)->F_cd0830(FUN_00ac80d0(pNoun, 0x018c8f0c));
         return;
 
     case 0x1b:
@@ -797,10 +804,10 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         void* pSelection = variant.BuildVectorVariant(&vPosition);
         SetTribeMode(1, 0, pSelection);
         if (variant.m_nFlags & 4)
-            variant.Destruct(false);
+            ((EA::Variant*)&variant)->Destruct(false);
 
         ShowSelection(&vPosition, 0xbadb68ea, 0, 1.0f, 0);
-        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9382);
+        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9382);
         return;
     }
 
@@ -814,12 +821,12 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0x24:
         SetTribeMode(2, FUN_00ac80d0(pNoun, 0x02c9cc91), 0);
-        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9384);
+        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9384);
         return;
 
     case 0x25:
         SetTribeMode(2, FUN_00c22df0(pOwner), 0);
-        ((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9384);
+        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x055e9384);
         return;
 
     case 0x27:
@@ -879,7 +886,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
 
         void* pTameState = FUN_00b3d4c0((uint8_t*)pAnimal + 0xb28, 0, 0);
-        if (((S00ba3f90*)pTameState)->FUN_00ba3f90(0, 0, 0) == 6) {
+        if (((Goal*)pTameState)->Resolve(0, 0, 0) == 6) {
             cTribe_s00cd_0aa0* pTribe = NounManager()->GetPlayerTribe();
             if (!FUN_00db5e80(pAnimal, pTribe))
                 return;

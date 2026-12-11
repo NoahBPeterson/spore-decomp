@@ -42,6 +42,10 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 void operator delete[](void*);  // 0x00f47380
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
@@ -149,9 +153,8 @@ struct AnimObj {                                       // 0x00bfc900 target obje
 #pragma pack(pop)
 struct RcMap    {                                                // 0x009A9600-style thiscall
     void* mRoot;
-    void NukeSubtree(void* key);
     // ~rbtree body: DoNukeSubtree(mAnchor.mpNodeParent), the anchor parent at tree +0x0c.
-    void NukeAll() { NukeSubtree(((void**)this)[3]); }
+    void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)(((void**)this)[3])); }
 };
 struct Combatant {
     void**   vftable;                                           // +0x00
@@ -257,8 +260,6 @@ struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
     float  FUN_0104bdc0();                                          // 0x0104BDC0
-    bool   FUN_00feba90();                                          // 0x00FEBA90 IsRunning
-    unsigned long long FUN_00bc3190() const;                        // 0x00BC3190 GetElapsedTime
     void*  FUN_0108db30();                                          // 0x0108DB30
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
     void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
@@ -742,8 +743,8 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                     ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
                     int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
-                    if (id != -1 && timer->FUN_00feba90()) {
-                        int elapsed = (int)timer->FUN_00bc3190();
+                    if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
+                        int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (id != elapsed && id - elapsed > 0) {
                             void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10

@@ -16,6 +16,12 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Reset();  // 0x00409c00
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 void operator delete[](void*);  // 0x00f47380
 struct RangeFreeVector {  // defined in SPGonzago/_at_00420000.cpp
     void FreeRange();  // 0x004208f0
@@ -375,7 +381,6 @@ struct SpAlloc {
 struct RefObj {
     int vptr;
     int mnRefCount;
-    void Release();                                                           // 0x00453540
 };
 struct ThreadedObject {
     void Release();                                                           // 0x00404f90
@@ -390,7 +395,7 @@ struct TargetPtr {
     RefObj* mp;
     TargetPtr() : mp(0) {}
     TargetPtr(RefObj* p) : mp(0) { Init(p); }
-    ~TargetPtr() { if (mp) mp->Release(); }
+    ~TargetPtr() { if (mp) ((EA::RefCountTemplate<int>*)mp)->Release(); }
     TargetPtr& Init(RefObj* p);                                               // 0x0041ccc0
 };
 struct PartTransform {
@@ -429,7 +434,6 @@ struct RangeSink {
 struct FixedTransformVec {
     cSPTransform* mpBegin;
     cSPTransform* mpEnd;
-    bool empty() const;                                                       // 0x00526430
 };
 template<class T>
 struct HandleVec {
@@ -662,7 +666,6 @@ struct SkinChartPtrVec {
 
     SkinChartPtrVec(const Alloc& a) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(a) {}
     SkinChartPtrVec& operator=(const SkinChartPtrVec& o);                     // 0x0050d4e0
-    bool empty() const;                                                       // 0x00526430
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     SkinChart*& operator[](unsigned int i) { return mpBegin[i]; }
     SkinChart* const& operator[](unsigned int i) const { SkinChart* const* p = mpBegin + i; return *p; }
@@ -712,8 +715,7 @@ inline void FillScratchEntries(ScratchInfo* first, ScratchInfo* last, const Scra
 struct SkinBounds {
     Vec3f mMin;
     Vec3f mMax;
-    SkinBounds() { MakeEmpty(); }
-    void MakeEmpty();                                                         // 0x00409c00 (cSPBoundingBox::MakeEmpty)
+    SkinBounds() { ((BoundingBox*)this)->Reset(); }
 };
 
 struct GmeRefCount {
@@ -1344,7 +1346,7 @@ void EditorHandles::Update(HandleState* st)
             if (res) {
                 int tri0 = model->triCount();
                 unsigned uv0 = model->uvCount();
-                if (bBack == 0 && fixedRef.empty())
+                if (bBack == 0 && ((VectorU32*)&fixedRef)->empty())
                     ApplyResource(res, model, 0);
                 else if (bBack == 0)
                     ApplyResource(res, model, &fixedRef.mpBegin[slot]);
@@ -1915,7 +1917,7 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
     for (unsigned i = 0; i < static_cast<unsigned>(otherV); i++)
         mNonManifoldEdgeIndices.mpBegin[oldVerts + i] = other.mNonManifoldEdgeIndices[i] + startIdx;
 
-    if (!other.mTextureCharts.empty()) {
+    if (!((VectorU32*)&other.mTextureCharts)->empty()) {
         mChartBoundaryIndices.resizeFill(newTotalIdx, -1);
         ScratchSlots<2>();
         mTextureCharts.resize(other.mTextureCharts.size() + cCount);

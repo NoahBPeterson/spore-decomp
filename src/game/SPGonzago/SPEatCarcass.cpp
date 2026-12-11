@@ -13,6 +13,12 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* GetTargetAsCreature();  // 0x00c0ee70
+};
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
 struct Stimulus;
 struct StimulusTarget;
 struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -75,7 +81,6 @@ struct Combatant {
     uint32_t pad04[13];                               // 0x04 .. 0x38
     float    m38;                                     // +0x38 == creature +0x5e0
     void PartialRepair(float);                        // 0x00bfd1a0
-    void FUN_00f924e0(float);                         // 0x00f924e0
 };
 }
 namespace SP {
@@ -86,7 +91,6 @@ struct BehaviorStimuli {
     uint32_t pad[0x1d0 / 4];
     Stimulus* Play(int a, unsigned flags);            // 0x00bc96a0
     void      ClearAll(int a, unsigned flags);        // 0x00bc98f0
-    void      Slot7f0(int a, int b, float f, void* c);// 0x00bc97f0
 };
 }
 namespace SP {
@@ -154,7 +158,6 @@ public:
     void  FUN_00c19940(int a);                        // 0x00c19940
     void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
     void  FUN_00c0b370(unsigned id);                  // 0x00c0b370
-    int   PlayAnimation(unsigned id, int a, int b);                       // 0x00c12190
     int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
     bool  AnimationFinishedHandle(int x) const;                           // 0x00c12400
@@ -267,7 +270,6 @@ public:
 };
 class cSim5a8 {
 public:
-    float NodeRatio();                     // 0x00bfc490
 };
 class cLocomotiveObject {
 public:
@@ -400,7 +402,6 @@ virtual void ve8(int a);
 virtual void vec();
 virtual void vf0();
 
-    void* GetTargetAsCreature();                         // 0x00c0ee70
     void  UpdateLocomotion(int a);                       // 0x00c14750
     bool  AnimationFinished(int anim);                   // 0x00c12400
     int   PlayAnimation(int id, int a, int b);           // 0x00c12190
@@ -411,8 +412,6 @@ virtual void vf0();
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
-    bool  SomeBool();                                    // 0x00c0b770
-    float SomeRatio();                                   // 0x00c0b9c0
     float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
     bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
@@ -503,7 +502,7 @@ bool SP::PUKE_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int,
     SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0, 0x20000000);
     if (stim)
         handle = stim->m0c;
-    st[0] = self->PlayAnimation(0x931fdcda, 1, handle);
+    st[0] = ((CreatureBase*)self)->PlayAnimation(0x931fdcda, 1, handle);
     bool on = ((self->mFlags.raw >> 9) & 1) != 0;
     if (on) {
         SP::HandleObj* h = (SP::HandleObj*)SP::FUN_0067cac0(0xec1190b1);
@@ -524,7 +523,7 @@ void FUN_00d70b10(float dt, SP::cSPCreatureBase_s00d7_0080* self, SP::EatCtx* ct
             float hp = self->mCombatant.GetHealth();
             v = (v > 0.0f) ? v : 0.0f;
             v = (v < hp) ? v : hp;
-            self->mCombatant.FUN_00f924e0(v);
+            ((SP::cCombatant*)&self->mCombatant)->SetHealthPoints(v);
         }
     }
 }
@@ -577,7 +576,7 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
         SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nd, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
         self->MoveToPointAndFacingAtSpeed(2, t->mLoco.GetPosition(), &nd, SP::kThree, SP::kFive);
         if (self->mLoco.IsNearGoal()) {
-            self->PlayAnimation(0x120c5dd9, 1, -1);
+            ((CreatureBase*)self)->PlayAnimation(0x120c5dd9, 1, -1);
             *st = 1;
         }
         break;
@@ -587,20 +586,20 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
             if (t->mpB50) {
                 SP::cSPCreatureBase_s00d7_0080* ia = SP::interface_cast_creature(&t->mpB50);
                 if (ia)
-                    ia->mpBehaviorTree->mStimuli.Slot7f0(0, 1, SP::kFive, self);
+                    ((Stimuli*)&ia->mpBehaviorTree->mStimuli)->Add(0, 1, SP::kFive, (StimulusTarget*)self);
             }
-            self->PlayAnimation(0x120c5dd9, 1, -1);
+            ((CreatureBase*)self)->PlayAnimation(0x120c5dd9, 1, -1);
         }
         break;
     case 2:
         if (self->mLoco.IsNearGoal())
-            self->PlayAnimation(0x520c5dca, 1, -1);
+            ((CreatureBase*)self)->PlayAnimation(0x520c5dca, 1, -1);
         break;
     }
 
     self->MoveToPointAtSpeed(2, t->mLoco.GetPosition(), SP::kFive, SP::kSeven);
     if (self->mLoco.IsNearGoal())
-        self->PlayAnimation(0xd1dce195, 1, -1);
+        ((CreatureBase*)self)->PlayAnimation(0xd1dce195, 1, -1);
     return true;
 }
 
@@ -655,7 +654,7 @@ void FUN_00d70fe0(cSPCreatureBase* self, int, int, int, int, DeactivateCtx* ctx)
         }
     }
     cSPCreatureBase* target2 = ctx->mpTarget;
-    if (target2 == (cSPCreatureBase*)self->GetTargetAsCreature())
+    if (target2 == (cSPCreatureBase*)((Simulator_cCreatureBase*)self)->GetTargetAsCreature())
         self->v84(0, 0, 0);
     Stimuli* stimuli = (Stimuli*)((char*)self->mpStimuliMgr + 8);
     stimuli->ClearAll(0x40000, 0);
@@ -670,7 +669,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
     if (!ctx->mTarget.mp || !ctx->mTarget.mp->mbB5e || !ctx->mTarget.mp->mb135)
         return false;
 
-    cSPCreatureBase* found = (cSPCreatureBase*)self->GetTargetAsCreature();
+    cSPCreatureBase* found = (cSPCreatureBase*)((Simulator_cCreatureBase*)self)->GetTargetAsCreature();
     if (found && found->mbB5e && found->mb135 && found != ctx->mTarget.mp)
     {
         ctx->mState = 0;
@@ -837,12 +836,12 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             FUN_00d70b10(dt, self, ctx);
         ctx->mbField08 = 0;
 
-        float v = self->SomeRatio();
+        float v = ((SP::cSPCreatureBase*)self)->GetHunger();
         bool ready = v >= g_f01687a00 &&
-                     (ctx->mbField09 == 0 || self->mObj5a8.NodeRatio() >= 1.0f);
+                     (ctx->mbField09 == 0 || ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent() >= 1.0f);
         if (ready)
         {
-            if (((self->mFlagsB58 >> 9) & 1) != 0 && !self->SomeBool())
+            if (((self->mFlagsB58 >> 9) & 1) != 0 && !((SP::cSPCreatureBase*)self)->IsAdult())
             {
                 self->ve8(1);
                 if (PosseSim_Instance())

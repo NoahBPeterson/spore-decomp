@@ -15,6 +15,10 @@ extern "C" void __cdecl Output(void*, const char*, ...);                // 0x008
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
+struct NukeNode;
+struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp
+    void Nuke(NukeNode*);  // 0x00e84940
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -44,7 +48,6 @@ struct CheatManager {
     char pad0[0x4c];
     void* setEnd;    // +0x4c
     void* setRoot;   // +0x50
-    void ActivateConsole(unsigned code);   // 0x0067e7f0
 };
 struct Cmd_ecb0 {
     char pad0[0x10];
@@ -157,10 +160,9 @@ struct StrTree {
     NodeHdr** InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* v, int unused4);  // 0x67f790
     NodeHdr** find(NodeHdr** out, const EStr& key) throw();   // 0x923ac0
     void NukeSub(Node* n);                                // 0x67f670
-    void Nuke2(NodeHdr* root);                            // 0xe84940
 };
 struct NamesTree : StrTree { ~NamesTree() { NukeSub((Node*)a.parent); } };
-struct Tree2 : StrTree { ~Tree2() { Nuke2(a.parent); } };
+struct Tree2 : StrTree { ~Tree2() { ((NukeTree*)this)->Nuke((NukeNode*)a.parent); } };
 struct ParserRef {   // EA::AutoRefCount<cIParser>
     void* p;
     ~ParserRef() { if (p) ((void (__thiscall*)(void*))(*(void***)p)[1])(p); }
@@ -248,12 +250,10 @@ struct CheatMgr : B0, B4 {
     void RemoveConsole(IRef* c);                // 0x67f5c0
     int  FindMatches(const char* pat, PtrVec* out);   // 0x67f710
     void RemoveCommand(const char* name);       // 0x67f9b0
-    void AddBuiltInCheats();                    // 0x67e480
     void Print(const char* s);                  // 0x0067e7b0
 };
 struct HelpArgs {
     char** MainArguments(int* argc, int a, int b);   // 0x00838020 EA::ArgScript::cArguments::MainArguments
-    bool HasFlag(const char* name);                  // 0x008380b0 cArguments::HasFlag
 };
 struct Cmd_eae0 {
     char pad0[4];
@@ -803,8 +803,8 @@ void Cmd_eae0::Execute(HelpArgs* args)
     }
     int mode = 0;
     if (n == 1) mode = n;
-    if (args->HasFlag("full")) mode = 1;
-    if (args->HasFlag("html")) mode = 2;
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("full")) mode = 1;
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("html")) mode = 2;
     for (int i = 0; i < count; ++i) {
         void* cmd = TC1(void*, p10, 0x28, const char*, list.b[i]);
         const char* desc = TC1(const char*, cmd, 4, int, mode);
@@ -830,7 +830,7 @@ void Cmd_ec70::Execute(void* args)
     unsigned v = 0x32;
     if ((int)args > 0)
         v = ((unsigned (__thiscall*)(void*, void*))VT(p4)[0x9c / 4])(p4, *(void**)r);
-    p10->ActivateConsole(v);
+    ((cCheatManager*)p10)->ActivateConsole(v);
 }
 
 // @ 0x0067ecb0
@@ -858,7 +858,7 @@ bool CheatMgr::Init()
         if (old) TC0(void, old, 4);
     }
     TC0(void, mParser.p, 8);
-    AddBuiltInCheats();
+    ((cCheatManager*)this)->AddBuiltInCheats();
     AppCheatHandler* h = new("App/CheatManager", 0, 0, 0, 0) AppCheatHandler(this);
     TC1(void, mParser.p, 0xbc, AppCheatHandler*, h);
     TC0(void, mParser.p, 0x30);

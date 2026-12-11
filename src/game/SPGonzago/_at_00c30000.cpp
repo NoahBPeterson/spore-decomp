@@ -70,10 +70,15 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct Big2;
 struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0520();  // 0x00ac0520
+    void FUN_00ac0450();  // 0x00ac0450
 };
 struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
     void* GetFeedback(unsigned int);  // 0x00b20750
@@ -233,7 +238,6 @@ bool     __cdecl FUN_00c364e0(void* a, void* b);          // 0xc364e0
 void*    __stdcall FUN_00c365e0(void* param1, void* param2); // 0xc365e0
 struct BaseGameData {                                   // SP::cGameData at +0
     void  Ctor();                                       // 0xb18660
-    void  Dtor();                                       // 0xb184c0
     void  Write(uint32_t s);                            // 0xb18590
     void  Read(uint32_t s);                             // 0xb18600
     uint32_t WriteAsText(uint32_t s);                   // 0xb18420
@@ -247,7 +251,6 @@ struct BaseSpatial {                                    // SP::cSpatialObject at
 };
 struct BaseInteract {                                   // SP::cInteractionTarget at +0x108
     void  Ctor();                                       // 0xac03d0
-    void  Dtor();                                       // 0xac0450
 };
 struct GroundBase {                                     // embedded at ground +0x34
     void  Ctor();                                       // 0xcee630
@@ -387,7 +390,6 @@ struct WStr {
   u32* mBegin;   // +0x00
   u32* mEnd;     // +0x04
   u32* mCap;     // +0x08
-  void assign(u32* first, u32* last);            // 0x00423650
 };
 WStr* __cdecl PathPick(WStr* out, WStr* prefix, WStr* suffix);   // 0x00688f00
 void  __cdecl WStrFormat(WStr* out, const wchar_t* fmt, void* arg); // 0x0041e050
@@ -524,12 +526,12 @@ void* g_168e568 = 0;    // 0x0168e568
 int g_168e56c = 0;    // 0x0168e56c
 int g_168e570 = 0;    // 0x0168e570
 int g_168e57c = 0;    // 0x0168e57c  (dword guard, tested as byte)
-struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
+struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
 struct FnB18420 { int __thiscall f(void* pData); };            // 0x00b18420 cGameData::WriteAsText
 struct FnA05270 { void __thiscall f(); };                      // 0x00a05270 cAnimatingCreature::Release
 struct FnAbfec0 { void __thiscall f(); };                      // 0x00abfec0
 struct FnBfcd00 { void __thiscall f(); };                      // 0x00bfcd00
-struct FnAc0520 { void __thiscall f(); };                      // 0x00ac0520
+struct FnAc0520 { };                      // 0x00ac0520
 struct CVarListSer {                                           // cVarListSerializer stack object
     uint32_t mPad00[0x14 / 4];
     void ctor(void* pOwner, void* pFields, int nFlags);         // 0x00692f90
@@ -1048,7 +1050,7 @@ void cGameBundle::Dtor()
         ((VObj*)mpField120)->v1();
     ((cInteractionTarget*)mInteract)->FUN_00ac0520();
     ((BaseSpatial*)mSpatial)->Dtor();
-    ((BaseGameData*)this)->Dtor();
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
 }
 
 // @ 0x00c35fe0
@@ -1060,7 +1062,7 @@ void cGameBundle::Reset128And2c()
         mpField128 = 0;
         ((VObj*)p)->v7();
     }
-    ((BaseInteract*)mInteract)->Dtor();
+    ((cInteractionTarget*)mInteract)->FUN_00ac0450();
     if (mpOwner)
     {
         void* p = mpOwner;
@@ -1330,7 +1332,7 @@ u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
     path.mCap = 0;
     WStr* picked = PathPick(&path, &name, &fmt);
     if (picked != &gc->name) {
-      gc->name.assign(picked->mBegin, picked->mEnd);
+      ((eastl::basic_string<wchar_t, eastl::allocator>*)&gc->name)->assign((wchar_t const*)picked->mBegin, (wchar_t const*)picked->mEnd);
     }
     if ((((u32)path.mEnd - (u32)path.mBegin) & ~1u) > 2 && path.mBegin)
       operator delete[](path.mBegin);
@@ -1594,9 +1596,9 @@ void C3e700::f()
     if (p != 0) ((FnA05270*)p)->f();
     ((FnAbfec0*)(self + 0x5e8))->f();
     ((FnBfcd00*)p520)->f();
-    ((FnAc0520*)p504)->f();
+    ((cInteractionTarget*)p504)->FUN_00ac0520();
     ((FnC432e0*)p34)->f();
-    ((FnB184c0*)self)->f();
+    ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
 // @ 0x00c3e800

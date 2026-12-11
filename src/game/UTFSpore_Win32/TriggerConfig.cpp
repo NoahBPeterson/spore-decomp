@@ -11,6 +11,12 @@ extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 #include <new>
 #include <string.h>
 #include <intrin.h>
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
+    void push_back(char);  // 0x005306c0
+};
 
 
 // ---- items of slice s008d4520 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -35,7 +41,6 @@ struct EaString {
     char* mpCapacity;   // +0x08
     char  mBuffer[8];   // +0x0c
 
-    void push_back(char c);   // 0x005306c0 (__thiscall)
 };
 struct TokenReader {
     char*     scanPos;      // 0x00
@@ -219,7 +224,7 @@ uint8 TokenReader::Advance()
             int  c = (int)*p;
             uint u = (uint)c;
             if (u - 0x61 < 0x1a || u - 0x41 < 0x1a || c == 0x5f) {
-                matchText.push_back(*p);
+                ((string_s0053_00d0*)&matchText)->push_back(*p);
                 scanPos = scanPos + 1;
                 MatchWhileIdent(0);
                 for (char* q = matchText.mpBegin; q < matchText.mpEnd; q++)
@@ -248,7 +253,7 @@ uint8 TokenReader::Advance()
         if (p < e) {
             int8 c = *p;
             if ((uint)((int)c - 0x30) < 10) {
-                matchText.push_back(*p);
+                ((string_s0053_00d0*)&matchText)->push_back(*p);
                 scanPos = scanPos + 1;
                 FUN_00895770(this, g_1667a80);
                 mTokenValue = (int)strtoul(matchText.mpBegin, 0, 10);
@@ -262,7 +267,7 @@ uint8 TokenReader::Advance()
             mToken = 0xfffffc19;
             return 0;
         }
-        matchText.push_back((char)b);
+        ((string_s0053_00d0*)&matchText)->push_back((char)b);
         mToken = 4;
         mTokenValue = (int8)b;
         return 1;
@@ -291,21 +296,21 @@ extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
                 c = 0;
             }
             switch (c) {
-            case '0':  t->matchText.push_back(0);     break;
-            case 'b':  t->matchText.push_back(8);     break;
-            case 'f':  t->matchText.push_back(0xc);   break;
-            case 'n':  t->matchText.push_back(0xa);   break;
-            case 'r':  t->matchText.push_back(0xd);   break;
-            case 'v':  t->matchText.push_back(0xb);   break;
+            case '0':  ((string_s0053_00d0*)&t->matchText)->push_back(0);     break;
+            case 'b':  ((string_s0053_00d0*)&t->matchText)->push_back(8);     break;
+            case 'f':  ((string_s0053_00d0*)&t->matchText)->push_back(0xc);   break;
+            case 'n':  ((string_s0053_00d0*)&t->matchText)->push_back(0xa);   break;
+            case 'r':  ((string_s0053_00d0*)&t->matchText)->push_back(0xd);   break;
+            case 'v':  ((string_s0053_00d0*)&t->matchText)->push_back(0xb);   break;
             default:
-                t->matchText.push_back('\\');
-                t->matchText.push_back((char)c);
+                ((string_s0053_00d0*)&t->matchText)->push_back('\\');
+                ((string_s0053_00d0*)&t->matchText)->push_back((char)c);
                 break;
             }
         } else {
             if (e <= p) return 0;
             c = (uint8)*p;
-            t->matchText.push_back((char)c);
+            ((string_s0053_00d0*)&t->matchText)->push_back((char)c);
             t->scanPos = t->scanPos + 1;
         }
     }
@@ -381,13 +386,12 @@ struct UIntVector {
         }
     }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    void DoInsertValue(uint* position, const uint& value);           // 0x004558a0
     void push_back(const uint& value)
     {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) uint(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
     }
     __forceinline uint* erase(uint* first, uint* last)
     {
@@ -428,7 +432,6 @@ class TriggerTokenReader : public CharStream { public:                          
     int mTokenLine;                                                   // +0x2c
 
     TriggerTokenReader(const char* pBegin, const char* pEnd) : CharStream(pBegin, pEnd) { mResult = 0; }
-    void Advance();                                                   // 0x008d4ef0
     bool MatchPunc(char c);                                           // 0x008d5160
     bool MatchString();                                               // 0x008d52f0
 };
@@ -520,7 +523,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
     bool bGroup = false;
     UIntVector group;
 
-    reader.Advance();
+    ((TokenReader*)&reader)->Advance();
     if (reader.mScanPos < reader.mScanEnd) {
       do {
         uint key = 0;
@@ -530,12 +533,12 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
         mLineCount = reader.mTokenLine;
 
         if (reader.mToken == TokenLineBreak) {
-            reader.Advance();
+            ((TokenReader*)&reader)->Advance();
             continue;
         }
         if (reader.mToken == TokenPunc) {
             if (reader.mTokenValue == '[') {
-                reader.Advance();
+                ((TokenReader*)&reader)->Advance();
                 if (reader.mToken == TokenIdent) {
                     bool bMatch = false;
                     for (;;) {
@@ -543,11 +546,11 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                             reader.mMatchText == GetAbbreviatedPlatformName(mpPlatformName) ||
                             reader.mMatchText == "all")
                             bMatch = true;
-                        reader.Advance();
+                        ((TokenReader*)&reader)->Advance();
                         if (reader.mToken != TokenPunc)
                             return false;
                         if (reader.mTokenValue == ',') {
-                            reader.Advance();
+                            ((TokenReader*)&reader)->Advance();
                             if (reader.mToken == TokenIdent)
                                 continue;
                             if (reader.mToken != TokenPunc)
@@ -557,23 +560,23 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                     }
                     if (reader.mTokenValue != ']')
                         return false;
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     if (reader.mToken != TokenLineBreak)
                         return false;
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     bEnabled = bMatch;
                     continue;
                 }
                 key = 0xdb;
             } else if (reader.mTokenValue == '#') {
-                reader.Advance();
+                ((TokenReader*)&reader)->Advance();
                 key = reader.mTokenValue;
                 if (reader.mToken == TokenIdent && reader.mMatchText == "define") {
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     if (reader.mToken != TokenIdent)
                         return false;
                     uint& slot = mSymbols[reader.mMatchText];
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     if (reader.mToken == TokenInteger) {
                         slot = reader.mTokenValue;
                     } else if (reader.mToken == TokenIdent) {
@@ -584,10 +587,10 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                             return false;
                         slot = reader.mTokenValue;
                     }
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     if (reader.mToken != TokenLineBreak)
                         return false;
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     continue;
                 }
             }
@@ -595,12 +598,12 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
 
         if (!bEnabled) {
             reader.SkipLine();
-            reader.Advance();
+            ((TokenReader*)&reader)->Advance();
             continue;
         }
 
         if (reader.mToken == TokenPunc && reader.mTokenValue == '(') {
-            reader.Advance();
+            ((TokenReader*)&reader)->Advance();
             key = reader.mTokenValue;
             for (;;) {
                 if (reader.mToken == TokenInteger || reader.mToken == TokenIdent) {
@@ -615,11 +618,11 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                     group.push_back(v);
                     if (group.size() > 4)
                         return false;
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     if (reader.mToken != TokenPunc)
                         return false;
                     if (reader.mTokenValue == ',') {
-                        reader.Advance();
+                        ((TokenReader*)&reader)->Advance();
                         continue;
                     }
                 } else if (!bGroup) {
@@ -629,7 +632,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                 }
                 if (reader.mTokenValue != ')')
                     return false;
-                reader.Advance();
+                ((TokenReader*)&reader)->Advance();
                 break;
             }
         }
@@ -641,7 +644,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                 KeyRange r = FindKeyDefs(gModifierNames, gModifierNames + 10, name);
                 if (r.first + 1 == r.second) {
                     uint v = r.first->value;
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     if (v != 0) {
                         modLo |= v;
                         modHi |= v >> 16;
@@ -651,7 +654,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                         break;
                 }
                 if (reader.mMatchText == "numpad") {
-                    reader.Advance();
+                    ((TokenReader*)&reader)->Advance();
                     if (!LookupNumpadName(gNumpadNames, reader.mMatchText.mpBegin, &key))
                         return false;
                     bHaveKey = true;
@@ -678,27 +681,27 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                 }
             }
             if (bHaveKey)
-                reader.Advance();
+                ((TokenReader*)&reader)->Advance();
             if (key == 0)
                 return false;
         }
 
         if (!(reader.mToken == TokenPunc && reader.mTokenValue == '='))
             return false;
-        reader.Advance();
+        ((TokenReader*)&reader)->Advance();
         if (reader.mToken == TokenPunc && reader.mTokenValue == '-') {
-            reader.Advance();
+            ((TokenReader*)&reader)->Advance();
             modLo |= 0x800;
         }
         if (reader.mToken == TokenInteger) {
             value = reader.mTokenValue;
-            reader.Advance();
+            ((TokenReader*)&reader)->Advance();
         } else if (reader.mToken == TokenIdent) {
             if (!LookupSymbol(reader.mMatchText, &value))
                 return false;
-            reader.Advance();
+            ((TokenReader*)&reader)->Advance();
         } else if (reader.mToken == TokenPunc && reader.mTokenValue == '"') {
-            reader.Advance();
+            ((TokenReader*)&reader)->Advance();
             if (!reader.MatchString())
                 return false;
             value = reader.mTokenValue;
@@ -729,7 +732,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
         }
         if (reader.mToken != TokenLineBreak)
             return false;
-        reader.Advance();
+        ((TokenReader*)&reader)->Advance();
       } while (reader.mScanPos < reader.mScanEnd);
     }
     return true;

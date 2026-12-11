@@ -9,6 +9,9 @@
 #include <string.h>
 #include <direct.h>
 #include <sys/stat.h>
+struct WStrErase {  // defined in UTFSpore_Win32/DocURL.cpp
+    int* Fn8e3a70(unsigned int, unsigned int);  // 0x008e3a70
+};
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -109,7 +112,6 @@ struct FixedPathString {
     }
     void assign(const wchar_t* b, const wchar_t* e);           // 0x0088c3d0
     void make_lower();                                         // 0x005e8e80
-    void erase(unsigned pos, unsigned n);                      // 0x008e3a70
     void DeallocateSelf() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b && b != mpFixed)
@@ -1018,7 +1020,7 @@ bool __cdecl CheckPathName(const wchar_t* name, int mode)
                     if (p != s2.mpEnd) {
                         unsigned idx = (unsigned)(p - s2.mpBegin);
                         if (idx != (unsigned)-1)
-                            s2.erase(idx, (unsigned)-1);
+                            ((WStrErase*)&s2)->Fn8e3a70(idx, (unsigned)-1);
                     }
                     break;
                 }

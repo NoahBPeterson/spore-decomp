@@ -623,7 +623,6 @@ struct Vec16 {
     Elem16* mpBegin;
     Elem16* mpEnd;
     Elem16* mpCapacity;
-    void Slow(Elem16* pos, const Elem16* v); // 0x00c43cc0
     Elem16* FUN_00c43f20(Elem16* pos, const Elem16* v);
 };
 // ---- items of slice s00c43f20 end
@@ -773,7 +772,6 @@ struct cLocomotiveObject_s00c4_4610 {
 
     float DistanceSquaredToGoal();                           // 0x00c422c0
     bool  HasId(uint32_t id);                                // 0x00c426e0
-    void  RemoveId(uint32_t id);                             // 0x00c42140
     void  InsertUnique(uint32_t id);                         // 0x00c43fe0
     void  UpdateSteeringForMovementStyle();                  // 0x00c44610
 };
@@ -1150,7 +1148,7 @@ Elem16* Vec16::FUN_00c43f20(Elem16* pos, const Elem16* v)
         }
         return mpBegin + index;
     }
-    Slow(pos, v);
+    ((Vec16_s00c4_3cc0*)this)->Insert((Elem16_s00c4_3cc0*)pos, (Elem16_s00c4_3cc0 const*)v);
     return mpBegin + index;
 }
 
@@ -1348,7 +1346,7 @@ void cLocomotiveObject_s00c4_4610::UpdateSteeringForMovementStyle()
     }
 
     if (this->HasId((int)FUN_00b49a50)) {
-        this->RemoveId((int)FUN_00b49a50);
+        ((cRoad*)this)->RemoveInt((int)FUN_00b49a50);
         this->mbGoalFlag = 0;
         this->mGoalPosition = kZeroGoalPosition;
     }

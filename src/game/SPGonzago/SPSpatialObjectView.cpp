@@ -36,6 +36,7 @@ using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct cGameObject;
 struct VObj174;
 float FUN_00c88d90(VObj174*);  // 0x00c88d90
 namespace EA { namespace Swarm { class cIEffectsManager; } }
@@ -51,7 +52,7 @@ using SP::cGonzagoTimer;
 struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
-struct cSim_s00b4_8110 { void Fn_00b48770(void* obj, bool b); };       // 0x00b48770
+struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
 cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
 void* FUN_00ae66d0(void* p);                                             // 0x00ae66d0
 void* FUN_00efe5a0();                                                    // 0x00efe5a0
@@ -317,7 +318,6 @@ virtual VObj174* v0b8(uint32_t id, uint32_t arg);
 virtual bool     v0bc();
 virtual void v0c0();
 virtual void v0c4();
-    void GetCameraLocationInfo(void* pos, void* a, void* b, void* c);   // 0x007c3d30
 };
 struct ToolSub {
     virtual void AddRef();      // 0x00
@@ -573,7 +573,7 @@ float FUN_00c88d90(VObj174* pObj)
     } else {
         VObj174* pViewer = ((VObj174*)SP::App())->v050()->v01c();
         SPVec3 pos;
-        pViewer->GetCameraLocationInfo(&pos, 0, 0, 0);
+        ((SP::cViewer*)pViewer)->GetCameraLocationInfo((cSPVector3*)&pos, 0, 0, 0);
         float* loc = pObj->v02c();
         float dx = loc[0] - pos.x;
         float dy = loc[1] - pos.y;
@@ -1018,7 +1018,7 @@ void cSpatialObjectView::SetModel_926d0(void* model)
     o->SetModel((char*)model + 0x70, o->GetScale());
     cSpatialObject* obj = mpObject;
     void* go = obj ? (void*)VC1(void*, obj, 0xb8, uint32_t, (uint32_t)g_17f243b) : 0;
-    FUN_00b3d310()->Fn_00b48770(go, true);
+    FUN_00b3d310()->Fn_00b48770((cGameObject*)go, true);
 }
 
 // @ 0x00e92740

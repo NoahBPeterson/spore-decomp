@@ -83,7 +83,6 @@ struct FloatVec_s00a1_a590 {
     float* mpCapacity;    // +0x08
     float* mpPoolBegin;   // +0x0c
     char   mPool[0x100];  // +0x10
-    void insert(float* pos, const float& value);   // 0x00a1a1e0 (FloatVec::insert, thiscall)
 };
 struct ResponseCurve_s00a1_a590 {
     ResponseCurveData* mpBegin;    // +0x00
@@ -95,7 +94,6 @@ struct ResponseCurve_s00a1_a590 {
     ResponseCurveData  mBuffer[42];// +0x18
     uint32_t           mCount;     // +0x360
 
-    bool  SetResponseCurveData(const float* pts, int32_t n);  // 0x00a1a590 (ResponseCurve::SetResponseCurveData)
     bool  InitFromConfiguration(void* cfg, uint32_t key);  // 0x00a1a9d0 (ResponseCurve::InitFromConfiguration)
     ResponseCurve_s00a1_a590();
     uint8_t ParseString(char* str, char sep);
@@ -354,7 +352,7 @@ bool ResponseCurve_s00a1_a590::InitFromConfiguration(void* cfg, uint32_t key)
     def[1] = 0.0f;
     def[2] = 1.0f;
     def[3] = 1.0f;
-    SetResponseCurveData(def, 2);
+    ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(def, 2);
 
     if (cfg == 0)
         return false;
@@ -364,7 +362,7 @@ bool ResponseCurve_s00a1_a590::InitFromConfiguration(void* cfg, uint32_t key)
     if (!((RcConfig*)cfg)->GetFloats(key, &count, &pData))
         return false;
 
-    SetResponseCurveData(pData, count >> 1);
+    ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(pData, count >> 1);
     return true;
 }
 
@@ -382,7 +380,7 @@ ResponseCurve_s00a1_a590::ResponseCurve_s00a1_a590()
     def[1] = 0.0f;
     def[2] = 1.0f;
     def[3] = 1.0f;
-    SetResponseCurveData(def, 2);
+    ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(def, 2);
 }
 
 // @ 0x00a1aad0
@@ -434,14 +432,14 @@ uint8_t ResponseCurve_s00a1_a590::ParseString(char* str, char sep)
         if (vec.mpEnd < vec.mpCapacity)
             *vec.mpEnd++ = value;
         else
-            vec.insert(vec.mpEnd, value);
+            ((FloatVec*)&vec)->insert(vec.mpEnd, value);
 
         if (str[i] == '\0')
             break;
         ++i;
     }
 
-    uint8_t ok = SetResponseCurveData(vec.mpBegin, (int32_t)(count / 2));
+    uint8_t ok = ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(vec.mpBegin, (int32_t)(count / 2));
 
     if (vec.mpBegin != 0 && vec.mpBegin != (float*)vec.mPool)
         operator delete[](vec.mpBegin);

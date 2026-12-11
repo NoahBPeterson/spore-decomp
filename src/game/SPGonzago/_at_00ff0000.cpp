@@ -35,6 +35,10 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+struct cCityData_s00ff_21d0;
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -179,7 +183,6 @@ struct VectorEC
     void Erase();                       // 0x00e25bd0 vector::erase(begin,end) (general)
     void EraseBld();                    // 0x00f28dd0 eastl::vector<cBuildingData>::erase
     void EraseOrn();                    // 0x00ff1840 eastl::vector<cOrnamentData>::erase
-    void InsertSlow(void* pos, const void* val);            // 0x00b96600 (ret 8)
     void InsertBld(void* pos, const void* val);             // 0x00ff1650 (ret 8)
     void InsertOrn(void* pos, const void* val);             // 0x00ff18a0 (ret 8)
 };
@@ -198,7 +201,6 @@ struct cCityData
 {
     void Destroy();                 // 0x00ff13c0 (thiscall dtor)
     void Init();                    // 0x00ff1cb0 (thiscall ctor helper)
-    void ReadFrom(void* stream);    // 0x00ff04d0 (thiscall, ret 4)
 
     Float3 mPos;                    // 0x00
     Float4 mOri;                    // 0x0c
@@ -259,6 +261,7 @@ struct cCitySummary
     void ResetForward();
     // 0x00ff2e30 -- release everything plus the three owning vectors.
     void Destroy();
+    void AddRecord(cCityData_s00ff_21d0*);  // 0x00ff2c70
 };
 struct SerHost
 {
@@ -336,7 +339,6 @@ struct CitySummary
     SpVector        mV3C;                         // +0x3c
 
     void ResizeEntries(u32 n);                    // 0x4548d0 (ret 4)
-    void AddRecord(cCityData_s00ff_3190* rec);               // 0x00ff2c70 (ret 4)
 };
 cCityData_s00ff_3190* __fastcall FUN_00ff23b0(cCityData_s00ff_3190* pThis, void* edx, cCity* src);
 struct cCubeImage
@@ -386,7 +388,6 @@ extern void* g_vtbl_cColonySimulator;    // [0x01494ee4]
 struct cGonzagoTimer {
     void __thiscall ctor();                    // 0x00b63890
     void __thiscall dtor();                    // 0x00b638b0
-    void __thiscall Start();                   // 0x00bc30f0
     void __thiscall Restart();                 // 0x00bc3130
     long long __thiscall GetElapsedTime();     // 0x00bc3190
     char pad[0x40];
@@ -402,7 +403,6 @@ struct cColonySimulator {
     void __thiscall OnTick(int a, int b, int c);               // 0x00ff5840
 };
 struct CNounManagerC {
-    void __thiscall RemoveNoun(void* noun);                       // 0x00b225d0
     void* __thiscall GetCurrentTerrainSphere();                   // 0x00f67d90
 };
 struct CObjB8E7D0 {
@@ -476,7 +476,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
         } else {
             rec = 0;
         }
-        rec->ReadFrom(stream);
+        ((SP::cCityData_s00fe_ff80*)rec)->WriteRaw((SP::cOutStream*)stream);
         VectorEC* v = &ecx_this->mBuildingList;
         cCityData** pos = (cCityData**)v->mEnd;
         if (pos < (cCityData**)v->mCap) {
@@ -485,7 +485,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
                 *pos = rec;
             }
         } else {
-            v->InsertSlow(pos, &rec);
+            ((S96600*)v)->fn((unsigned int*)pos, (unsigned int*)&rec);
         }
     }
 
@@ -516,7 +516,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
                 *pos = pv;
             }
         } else {
-            v->InsertSlow(pos, &pv);
+            ((S96600*)v)->fn((unsigned int*)pos, (unsigned int*)&pv);
         }
     }
 
@@ -660,7 +660,7 @@ CitySummary* __fastcall FUN_00ff3360(CitySummary* ecx_this, void* edx, cCity* pC
         if (pNew != 0) {
             pNew = FUN_00ff23b0(pNew, 0, pArr->mBegin[i]);
         }
-        ecx_this->AddRecord(pNew);
+        ((cCitySummary*)ecx_this)->AddRecord((cCityData_s00ff_21d0*)pNew);
     }
     return ecx_this;
 }
@@ -909,14 +909,14 @@ cColonySimulator* __thiscall cColonySimulator::ctor()
     m04 = 0;
     mpVtbl = &g_vtbl_cColonySimulator;
     mTimer.ctor();
-    mTimer.Start();
+    ((SP::cSPTimer*)&mTimer)->Start();
     return this;
 }
 
 // @ 0x00ff5a10
 void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
 {
-    ((CNounManagerC*)SP::NounManager())->RemoveNoun(param_1);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)param_1);
     ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
     if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
         ((SP::cPlayer_s00c7_7380*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);

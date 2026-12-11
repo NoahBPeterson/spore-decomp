@@ -104,7 +104,6 @@ namespace App {
 struct Property {
     char     pad_0[0x12];
     uint16_t mnType;           // +0x12
-    int* GetValueInt32();      // 0x0041E990
 };
 }
 namespace SP {
@@ -132,7 +131,6 @@ virtual void Unk8();
 namespace SP {
 class cDirectPropertyList_s0059_e360 {
 public:
-    bool GetBool(uint32_t propID);   // 0x006A25A0
 };
 }
 namespace SP {
@@ -205,7 +203,7 @@ inline bool GetPropertyInt(cPropertyList_s0059_e360* list, uint32_t propID, int&
 {
     App::Property* prop;
     if (list && list->GetProperty(propID, prop) && prop->mnType == 9) {
-        value = *prop->GetValueInt32();
+        value = *((EA::Variant*)prop)->GetInt();
         return true;
     }
     return false;
@@ -283,7 +281,7 @@ public:
 // @ 0x0059e580
 int SP::cSPEditorAppEconomy_s0059_e360::CanAffordWithReason(const ResourceKey& key, SP::cCantAffordReason* pReason)
 {
-    bool limited = !SP::sAppProperties->GetBool(0x677d3ea);
+    bool limited = !((SP::cDirectPropertyList*)SP::sAppProperties)->BoolProp(0x677d3ea);
     EA::AutoRefCount_s0059_e360<SP::cPropertyList_s0059_e360> propList;
     SP::PropertyManager()->GetPropertyList(key.instanceID, key.groupID, propList.AsPPTypeParam());
 

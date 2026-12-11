@@ -395,7 +395,6 @@ class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject_s005
   virtual eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005a_ad00> > GetPileList();
 
   void RecalculateMouseOffset(float x, float y);
-  void CalculateInflatedMesh();   // 0x005aa7a0
 };
 }
 // ---- items of slice s005aad00 end
@@ -1017,7 +1016,7 @@ eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditor
 // @ 0x005ab220
 void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)
 {
-  CalculateInflatedMesh();
+  ((cCellPinning*)this)->CalculateInflatedMesh();
 }
 
 // @ 0x005ab5c0

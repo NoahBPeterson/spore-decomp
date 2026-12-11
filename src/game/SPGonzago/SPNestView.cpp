@@ -13,6 +13,14 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP {
+struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetPropThemeID();  // 0x0113ae10
+}; }
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void StartEffect(int, int);  // 0x00c88980
+}; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
@@ -105,7 +113,6 @@ public:
 };
 extern void* gVtableEgg;
 struct cToolOwner_s00e8_df50 {
-    int GetCreatureAllowedState();                      // 0x0113ae10
 };
 cToolOwner_s00e8_df50* __cdecl GetToolOwner();          // 0x00d51660
 extern "C" void* __cdecl FUN_00401090();                // 0x00401090 the species manager
@@ -341,7 +348,6 @@ virtual void vb4();
     virtual cSimulatorObject* GetInteractableObject(uint32_t id);    // +0xb8
 
     cEffect* CreateEffect4(uint32_t effectID, void* a, uint32_t b, void* c);   // 0x00c8b040 (ret 16)
-    void StartEffect(uint32_t effectID, int a);                                // 0x00c88980 (ret 8)
     bool mIsSelected;                      // +0x2c? (scene flags live after the vftable)
 };
 struct tEffectParam : IRefCounted {        // EA::Swarm::cResourceOverridesParam
@@ -487,7 +493,7 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
             int nState = 0;
             if (pHerd != nullptr && pHerd->mbFlag84)
-                nState = GetToolOwner()->GetCreatureAllowedState();
+                nState = ((SP::cSPEditorPaintTheme*)GetToolOwner())->GetPropThemeID();
             switch (nState) {
             case 0:
                 key.mType = 0x87b2acc2;
@@ -651,7 +657,7 @@ void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectI
     pParam->mField34 = 0;
     pEffect->AddParam(3, pParam);
     pEffect->SetLooping(true);
-    mpObject->StartEffect(a, 1);
+    ((Simulator::cSpatialObject*)mpObject)->StartEffect(a, 1);
     pParam->Release();
     pEffect->Release();
 }

@@ -7,6 +7,12 @@
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
 #include <intrin.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct TrackVec {  // defined in SPAudio/SPAudioObjectPixie.cpp
+    void DoInsertValue(int*, int*);  // 0x00a3d6e0
+};
 struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
     bool NextToken();  // 0x009013e0
 };
@@ -126,7 +132,6 @@ struct TeString {
     char* mpEnd;       // +0x04
     char* mpCapacity;  // +0x08
     int   mAlloc;      // +0x0c
-    void Assign(char* first, char* last);  // 0x00454cb0
     void RangeInit(int n);                 // 0x00475ab0 (eastl RangeInitialize)
     TeString() {}
     __forceinline TeString(const TeString& s) {
@@ -141,7 +146,7 @@ struct TeString {
         *mpEnd = 0;
     }
     TeString& operator=(const TeString& x) {
-        if (&x != this) Assign(x.mpBegin, x.mpEnd);
+        if (&x != this) ((BasicString*)this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     ~TeString() throw() {
@@ -181,7 +186,6 @@ struct tAtomVec {
     void CopyCtor(const tAtomVec& s);                      // 0x00a3d5b0 (vector<_atom> copy ctor)
     void Assign(const tAtomVec& s);                        // 0x00a6a6a0 (vector<_atom>::operator=)
     _atom* back() { return mpEnd - 1; }
-    void DoInsertValue(_atom* pos, const _atom* value);    // 0x00a3d6e0
     void PushBackDefault() {
         _atom* e = mpEnd;
         if (e < mpCapacity) {
@@ -191,7 +195,7 @@ struct tAtomVec {
         }
         _atom local;
         local.a_type = 0; local.sym[0] = 0; local.sym[1] = 0;
-        DoInsertValue(e, &local);
+        ((TrackVec*)this)->DoInsertValue((int*)e, (int*)&local);
     }
 };
 
@@ -534,7 +538,7 @@ TrackEntry* CopyBackwardTrackEntries(TrackEntry* first, TrackEntry* last, TrackE
             last -= 1;
             dst -= 1;
             if (last != dst)
-                dst->mName.Assign(last->mName.mpBegin, last->mName.mpEnd);
+                ((BasicString*)&dst->mName)->assign(last->mName.mpBegin, last->mName.mpEnd);
             dst->mItems.Assign(last->mItems);
         } while (last != first);
     }
@@ -547,7 +551,7 @@ TrackEntry* CopyForwardTrackEntries(TrackEntry* first, TrackEntry* last, TrackEn
     if (first != last) {
         do {
             if (first != dst)
-                dst->mName.Assign(first->mName.mpBegin, first->mName.mpEnd);
+                ((BasicString*)&dst->mName)->assign(first->mName.mpBegin, first->mName.mpEnd);
             dst->mItems.Assign(first->mItems);
             first += 1;
             dst += 1;
@@ -572,7 +576,7 @@ void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
             ::new (end) TrackEntry(*(end - 1));
         CopyBackwardTrackEntries(pos, end - 1, end);
         if (v != pos)
-            pos->mName.Assign(v->mName.mpBegin, v->mName.mpEnd);
+            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
         pos->mItems.Assign(v->mItems);
         mpEnd = end + 1;
         return;
@@ -683,7 +687,7 @@ Track* CopyBackwardTracks(Track* first, Track* last, Track* dst)
             last -= 1;
             dst -= 1;
             if (last != dst)
-                dst->mName.Assign(last->mName.mpBegin, last->mName.mpEnd);
+                ((BasicString*)&dst->mName)->assign(last->mName.mpBegin, last->mName.mpEnd);
             dst->mShufflers = last->mShufflers;
             dst->mRythms = last->mRythms;
         } while (last != first);
@@ -702,7 +706,7 @@ void VecTrack::DoInsertValue(Track* pos, const Track& value)
             ::new (end) Track(*(end - 1));
         CopyBackwardTracks(pos, end - 1, end);
         if (v != pos)
-            pos->mName.Assign(v->mName.mpBegin, v->mName.mpEnd);
+            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
         pos->mShufflers = v->mShufflers;
         pos->mRythms = v->mRythms;
         mpEnd = end + 1;
@@ -755,7 +759,7 @@ bool Trixie::ReadTrack(XmlReader* r)
     {
         RawStr t;
         ConvertToString8Impl(&t, name, 0xffffffff);
-        tr->mName.Assign(t.b, t.e);
+        ((BasicString*)&tr->mName)->assign(t.b, t.e);
         if (1 < (int)(t.c - t.b) && t.b != 0) operator delete(t.b);
     }
     for (;;) {
@@ -865,7 +869,7 @@ bool Trixie::Read()
     {
         RawStr s;
         ConvertToString8(&s, &name);
-        if (reinterpret_cast<TeString*>(&s) != &mResourceName) mResourceName.Assign(s.b, s.e);
+        if (reinterpret_cast<TeString*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.b, s.e);
         if (1 < (int)(s.c - s.b) && s.b != 0) operator delete(s.b);
     }
     EA::ResourceMan::Database* db = obj->FindDatabase(this);

@@ -46,6 +46,38 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+struct Vec4;
+struct hkPhantom_s0108_3400;
+struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
+    void ReleaseOwner();  // 0x00aef2f0
+    void AddVelocity(Vec4 const*);  // 0x00aef570
+};
+namespace SP {
+struct cHavokLocomotiveController {  // defined in SPGonzago/_at_00ae0000.cpp
+    void FUN_00aefae0();  // 0x00aefae0
+}; }
+struct TableB {  // defined in SPGonzago/_at_00b40000.cpp
+    void rehash(unsigned int);  // 0x00b4fbd0
+};
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
+    void deallocateChunk(void*, int, int);  // 0x0107db10
+};
+struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
+    void removePhantom(hkPhantom_s0108_3400*);  // 0x01083400
+    void addCollisionListener(void*);  // 0x010834f0
+};
+struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
+    void activate();  // 0x01088ae0
+};
+struct D961 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    int* Find(int*, int);  // 0x00496140
+};
+struct V4 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void push_back(void**);  // 0x00c072f0
+};
 void operator delete[](void*);  // 0x00f47380
 unsigned int FUN_00b52230(void*, void*);  // 0x00b52230
 void FUN_010c25a0(void*);  // 0x010c25a0
@@ -218,7 +250,6 @@ struct TerrainMapV {
 struct PlanetModelT {
     char pad[0xf0];
     u8   hasWater;                                              // 0xf0
-    float GetWaterHeight();                                     // 0xb7e390
 };
 struct Plane { float x, y, z, w; };
 struct PlaneList {
@@ -597,7 +628,6 @@ struct PairTimerTable : FixedHashTable<PairTimerNode> {
     PairTimerInsert* M_b52120(PairTimerInsert* out, int* key, int* extra);   // returns `out` in eax (both paths)
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);   // 0x00c763d0
     PairTimerNode*   FUN_00b576d0(void*);   // 0x00b576d0
-    void             FUN_00b4fbd0(u32_s00b5_1b00);   // 0x00b4fbd0
 };
 // Outer object that M_b51d50 and M_b51df0 run on: it embeds a PairTimerTable at +0x1858.
 struct Big {
@@ -710,13 +740,11 @@ virtual void* m44();
     void   setLinearVelocity(const void*);
     void   setTranslation(const void*);
     hkBool_s00b5_37f0 isActive();
-    void   activate();
     void   d1df0(void*, void*);
     void   d3d0(const void*);
     void   d530(const void*, int);
     void   d7e0(const void*);
     int    d2e0();
-    void   d570(const void*);
     void   d8ae0();
 };
 extern HT HT_167ed58, HT_16801a8, HT_1682a48, HT_16852e8, HT_1569cb8;
@@ -748,7 +776,6 @@ struct EditEntity {
     void* mShape;        // +0x1c  fallback collideable shape
     char  _pad20[0x58 - 0x20];
     void* mBodyTransform; // +0x58  body transform (shape at +0x10)
-    int*  Find(int* out, int which);        // 0x00496140
 };
 struct HkPhantomQuery {
 virtual void* q00();
@@ -899,7 +926,6 @@ public:
     uint32_t mArenaEnd;                 // +0x143c
     cPoolHolderB* Init(int a2, int a3);
     void* RegisterPool(void* p, int a2, const int* r1, const int* r2, int v, const int* r3, EastlFixedPool* pool); // 0x00b51a50
-    void Resize(uint32_t n);                            // 0x00b4fbd0
 };
 class cPoolHolderC {
 public:
@@ -916,7 +942,6 @@ public:
     uint32_t mArenaEnd;                 // +0xdc
     cPoolHolderC* Init(int a2, int a3);
     void* RegisterPool(void* p, int a2, const int* r1, const int* r2, int v, const int* r3, EastlFixedPool* pool); // 0x00b51b00
-    void Resize(uint32_t n);                            // 0x00b4fbd0
 };
 struct SPKeyPair { uint32_t lo; uint32_t hi; };
 class cPairMapInner {
@@ -933,7 +958,7 @@ public:
     uint8_t   pad[0x1858];
     cPairMapInner mInner;                       // +0x1858
 };
-struct SPListObj { void Destroy(); };  // 0x00b51ee0 (thiscall, no args)
+struct SPListObj { };  // 0x00b51ee0 (thiscall, no args)
 struct SPListEntry { int32_t mnType; SPListObj* mpObj; };  // 8 bytes
 extern "C" int   __cdecl FUN_00b51040_s00b5_47b0(void* a, float s);       // 0x00b51040
 struct CmdNode {
@@ -1119,7 +1144,6 @@ struct HkRangeSource {
 struct HkRefMap {
     char m_pad00[0x34];
     uint32_t* FindRef(HkValueRange* range);  // 0x00b577d0
-    void Erase(HkValueRange* range);         // 0x00b51c20
 };
 struct HkRefOwner {
     virtual void v00();
@@ -1155,7 +1179,6 @@ struct HkHashTable {
     void* m_empty;           // +0x30
 
     uint32_t* FindRef(HkValueRange* key);                  // 0x00b577d0
-    HkHashIter* Find(HkHashIter* out, HkValueRange* key);   // 0x00b51bb0
     void Erase(HkValueRange* key);                          // 0x00b51c20
     void Begin(HkHashIter* out);                            // 0x00594410
     void DoFreeNodes(void** buckets, uint32_t count);       // 0x00a1b6c0
@@ -1212,7 +1235,6 @@ struct hkWorld_s00b5_a260 {
     void*   field80;                // +0x80
     hkWorld_s00b5_a260* __thiscall CreateWorld(const HKWorldCinfo*, u32);      // 0x010840e0
     void __thiscall setCollisionFilter(void*, hkBool_s00b5_a260, int, int);    // 0x01086f80
-    void __thiscall addCollisionListener(void*);                               // 0x010834f0
 };
 struct hkGroupFilter {
     hkGroupFilter* __thiscall ctor();                    // 0x010c3cb0
@@ -1594,7 +1616,6 @@ struct BodyVector {
     void push_back(hkRigidBody_s00b5_a750* const& value);                               // 0x0062dee0
 };
 struct PhantomVector {
-    void push_back(hkSimpleShapePhantom* const& value);                      // 0x00c072f0
 };
 extern hkWorld_s00b5_a750* sWorld;                  // 0x0167ecd0
 Vector3 sZeroVector;
@@ -1614,7 +1635,7 @@ extern int* g_1686a1c;   // vector end
 int* g_1686a20 = 0;   // vector capacity
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 memmove
 extern int g_1686a24;                                                  // vector allocator
-struct SPVector_00b96600 { void FUN_00b96600(void* pos, const void* key); };  // 0x00B96600
+struct SPVector_00b96600 { };  // 0x00B96600
 struct EastlIntVector
 {
     int* mpBegin;      // +0x00
@@ -1704,15 +1725,14 @@ public:
     u8 pad20[0x58 - 0x20];
     hkMotion_s00b5_2690* m_motion;                                                      // 0x58
     void setPosition(const hkVector4_s00b5_2690& p);                                    // 0x01087820
-    void activate();                                                         // 0x01088ae0
     __forceinline void setLinearVelocity(const hkVector4_s00b5_2690& v)
     {
-        activate();
+        ((hkEntity_s0108_8960*)this)->activate();
         m_motion->setLinearVelocity(v);
     }
     __forceinline void setAngularVelocity(const hkVector4_s00b5_2690& v)
     {
-        activate();
+        ((hkEntity_s0108_8960*)this)->activate();
         m_motion->setAngularVelocity(v);
     }
 };
@@ -1775,7 +1795,6 @@ public:
 class hkWorld_s00b5_2690 {
 public:
     hkPhantom_s00b5_2690* addPhantom(hkPhantom_s00b5_2690* phantom);                               // 0x01083320
-    void removePhantom(hkPhantom_s00b5_2690* phantom);                                  // 0x01083400
 };
 extern hkWorld_s00b5_2690* g_hkWorld_s00b5_2690;                                                   // 0x0167ecd0
 class cSpatialObject {
@@ -1858,15 +1877,12 @@ struct CollectorOps {
     void* Destroy(u8 flags);                                             // 0x00b53790
 };
 struct ObjLike {
-    void dtorA();           // 0x00aef2f0
-    void dtorB();           // 0x00aefae0
 };
 void __cdecl FreeMem(void* p);                                           // 0x00f47380
 void* __cdecl AllocMem(int size, const char* name, int a, int b, const char* file, int line);
 void __cdecl PairCleanup(void* key, void* value);                        // 0x00b4f6d0
 void __cdecl RBTreeInsert(void* node, void* parent, void* header, int right);   // 0x009216a0
 struct HKThreadMemory {
-    void deallocateBlock(void* p, int nbytes, int align);                // 0x0107db10
 };
 extern u32 g_tlsIndex;                                                   // 0x016e4174
 extern void* (__stdcall* g_TlsGetValue)(u32);                            // 0x013cc2bc
@@ -1902,7 +1918,7 @@ public:
         mpVtable = (void*)0x0146144c;
         if (c >= 0) {
             void* tls = g_TlsGetValue(g_tlsIndex);
-            ((HKThreadMemory*)tls)->deallocateBlock(mpBegin, (c & 0x3fffffff) << 4, 0x14);
+            ((hkThreadMemory*)tls)->deallocateChunk(mpBegin, (c & 0x3fffffff) << 4, 0x14);
         }
     }
     void reset()
@@ -2130,13 +2146,13 @@ void TerrainSampler::ProjectPlanes(PlaneList* in, Plane* out)
         float h = heights->GetFloat(&uv) * scale + bias;
         float h2 = h;
         if (planet->hasWater) {
-            float wh = planet->GetWaterHeight();
+            float wh = ((SP::cPlanetModel*)planet)->GetWaterHeight();
             const float* pf = &h;
             if (wh > h) pf = &wh;    // unordered keeps h, as the original's ja
             h2 = *pf;
         }
         Vec3 n;
-        if (!planet->hasWater || !(planet->GetWaterHeight() > h2)) {   // unordered -> normal path (jbe)
+        if (!planet->hasWater || !(((SP::cPlanetModel*)planet)->GetWaterHeight() > h2)) {   // unordered -> normal path (jbe)
             Vec4 v;
             normals->GetVector4(&v, &uv);
             float nx = v.x * 2.0f - g_normalBias.x;
@@ -2847,7 +2863,7 @@ PairTimerInsert* PairTimerTable::M_b52120(PairTimerInsert* out, int* key, int* e
     if (rb.need) {
         unsigned nb = rb.newCount;
         idx = sum % nb;
-        FUN_00b4fbd0(nb);
+        ((TableB*)this)->rehash(nb);
     }
 
     nn->mpNext = buckets[idx];
@@ -3095,7 +3111,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
         body->setLinearVelocity(hkVector4_zero);
         body->setAngularVelocity(hkVector4_zero);
     }
-    ((hkWorld_s00b5_2690*)phantom->m_world)->removePhantom(phantom);
+    ((hkWorld_s0108_3400*)phantom->m_world)->removePhantom((hkPhantom_s0108_3400*)phantom);
 }
 
 // @ 0x00b52e00
@@ -3150,7 +3166,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternion_s00b5_2690* 
         }
     }
     if (phantom)
-        ((hkWorld_s00b5_2690*)*(void**)((char*)phantom + 8))->removePhantom(phantom);
+        ((hkWorld_s0108_3400*)*(void**)((char*)phantom + 8))->removePhantom((hkPhantom_s0108_3400*)phantom);
 }
 
 // @ 0x00b530e0
@@ -3163,7 +3179,7 @@ void UnregisterCell(void* key, int kind)
         void* v = (void*)it.mpNode->mValue;
         ((u8*)v)[0x130] = 1;
         ((HashTable*)0x01682a48)->erase(&it, it);
-        ((hkWorld_s00b5_2690*)*(void**)((char*)v + 8))->removePhantom((hkPhantom_s00b5_2690*)v);
+        ((hkWorld_s0108_3400*)*(void**)((char*)v + 8))->removePhantom((hkPhantom_s0108_3400*)((hkPhantom_s00b5_2690*)v));
     }
 
     ((HashTable*)0x016852e8)->find(&it, (const u32*)&key);
@@ -3171,7 +3187,7 @@ void UnregisterCell(void* key, int kind)
         void* v = (void*)it.mpNode->mValue;
         ((HashTable*)0x016852e8)->erase(&it, it);
         if (v)
-            ((hkWorld_s00b5_2690*)*(void**)((char*)v + 8))->removePhantom((hkPhantom_s00b5_2690*)v);
+            ((hkWorld_s0108_3400*)*(void**)((char*)v + 8))->removePhantom((hkPhantom_s0108_3400*)((hkPhantom_s00b5_2690*)v));
     }
 
     if (kind == 0) {
@@ -3188,8 +3204,8 @@ void UnregisterCell(void* key, int kind)
             void* v = (void*)it.mpNode->mValue;
             ((HashTable*)0x0167ed58)->erase(&it, it);
             if (v) {
-                ((ObjLike*)v)->dtorA();
-                ((ObjLike*)v)->dtorB();
+                ((cDebugBehavior*)v)->ReleaseOwner();
+                ((SP::cHavokLocomotiveController*)v)->FUN_00aefae0();
                 FreeMem(v);
             }
         }
@@ -3200,7 +3216,7 @@ void UnregisterCell(void* key, int kind)
         void* v = (void*)it.mpNode->mValue;
         ((HashTable*)0x016815f8)->erase(&it, it);
         if (v)
-            ((hkWorld_s00b5_2690*)*(void**)((char*)v + 8))->removePhantom((hkPhantom_s00b5_2690*)v);
+            ((hkWorld_s0108_3400*)*(void**)((char*)v + 8))->removePhantom((hkPhantom_s0108_3400*)((hkPhantom_s00b5_2690*)v));
     }
 }
 
@@ -3312,7 +3328,7 @@ void* CollectorOps::Destroy(u8 flags)
     if (((u32)mnCapacity & 0x80000000u) == 0) {
         int cap = (int)((u32)mnCapacity & 0x3fffffffu);
         void* tls = g_TlsGetValue(g_tlsIndex);
-        ((HKThreadMemory*)tls)->deallocateBlock(mpBegin, cap << 4, 0x14);
+        ((hkThreadMemory*)tls)->deallocateChunk(mpBegin, cap << 4, 0x14);
     }
     *(void**)this = (void*)g_13ef534;
     if (flags & 1) {
@@ -3443,7 +3459,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
         float offset[4];                                // +0x20
         offset[0] = 0.0f; offset[1] = 0.0f; offset[2] = 0.0f; offset[3] = 0.0f;
         int fbuf[1];
-        int* found = ent->Find(fbuf, 6);
+        int* found = ((D961*)ent)->Find(fbuf, 6);
         if (*found != 0) {
             float* bb2 = (float*)p->m26();
             offset[0] = (bb2[3] + bb2[0]) * DAT_01471064;
@@ -3573,7 +3589,7 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
         FUN_00b55680(res, (void*)child, 1);
     }
     if (ph != 0)
-        ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->removePhantom(ph);
+        ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->removePhantom((hkPhantom_s0108_3400*)ph);
 }
 
 // @ 0x00b54200
@@ -3623,7 +3639,7 @@ extern "C" void FUN_00b54340(void* p, float* v, char a3)
                     float m = ((CObj*)(*(int*)((char*)e + 0x58)))->getMass();
                     vv.x *= m; vv.y *= m; vv.z *= m; vv.w *= m;
                 }
-                ((CObj*)val)->d570(&vv);
+                ((cDebugBehavior*)val)->AddVelocity((Vec4 const*)&vv);
             }
             return;
         }
@@ -3637,7 +3653,7 @@ extern "C" void FUN_00b54340(void* p, float* v, char a3)
                 float m = ((CObj*)(*(int*)((char*)e + 0x58)))->getMass();
                 vv.x *= m; vv.y *= m; vv.z *= m; vv.w *= m;
             }
-            ((CObj*)e)->activate();
+            ((hkEntity_s0108_8960*)e)->activate();
             ((CObj*)(*(int*)((char*)e + 0x58)))->m24(&vv);
         }
     }
@@ -3796,7 +3812,7 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
     m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
     if (n > mnCapacity)
-        Resize(n);
+        ((TableB*)this)->rehash(n);
     }
     return this;
 }
@@ -3827,7 +3843,7 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
     m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
     if (n > mnCapacity)
-        Resize(n);
+        ((TableB*)this)->rehash(n);
     }
     return this;
 }
@@ -3836,7 +3852,7 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
 uint32_t* cPairMapInner::Lookup(const SPKeyPair* key)
 {    LookupRec it;
     LookupRec local;
-    ((PairTimerTable*)this)->M_b51bb0((void**)&local, (int*)key);
+    ((PairTimerTable*)this)->M_b51bb0((void**)((void**)&local), (int*)((int*)key));
     if (local.m00 == mpTable[mnIndex]) {
         local.m00 = key->lo;
         local.m04 = key->hi;
@@ -3869,7 +3885,7 @@ void FUN_00b54b80(void)
         for (int i = 0; i < n; i++) {
             switch (base[i].mnType) {
             case 1:
-                base[i].mpObj->Destroy();
+                ((Big*)base[i].mpObj)->M_b51ee0();
                 base = gPendingObjectList.mpBegin;
                 break;
             }
@@ -4070,7 +4086,7 @@ void HkSelectOwner::Select(HkPtrPair* pair)
 
     void* endNode = m_table.m_buckets[m_table.m_bucketCount];
     HkHashIter it;
-    m_table.Find(&it, &key);
+    ((PairTimerTable*)&m_table)->M_b51bb0((void**)&it, (int*)&key);
     if (it.m_node != endNode) {
         pair->m_flag = 1;
         return;
@@ -4135,12 +4151,12 @@ void HkRefOwner::Remove(HkRangeSource* range)
     int count = (int)*ref;
     if (count == 0) {
         v14(&key, 0, 0);
-        m_map.Erase(&key);
+        ((PairTimerTable*)&m_map)->M_b51c20((int*)&key);
         return;
     }
     if (count < 0) {
         *ref = 0;
-        m_map.Erase(&key);
+        ((PairTimerTable*)&m_map)->M_b51c20((int*)&key);
     }
 }
 
@@ -4274,7 +4290,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
         ((cPoolHolderC*)((uint8_t*)obj + 0x1858))->Init((int)&buf, (int)&buf);
     }
     DAT_0167ecdc = obj;
-    ((hkWorld_s00b5_a260*)DAT_0167ecd0)->addCollisionListener(obj);
+    ((hkWorld_s0108_3400*)DAT_0167ecd0)->addCollisionListener(obj);
 }
 
 // @ 0x00b5a750
@@ -4524,7 +4540,7 @@ void RebuildStaticCollision()
             sWorld->addPhantom(phantom);
             phantom->removeReference();
             capsule->removeReference();
-            sPlanetPhantoms.push_back(phantom);
+            ((V4*)&sPlanetPhantoms)->push_back((void**)phantom);
         }
     }
 
@@ -4595,7 +4611,7 @@ void FUN_00b5b6f0(int v)
     }
     else
     {
-        ((SPVector_00b96600*)&g_1686a18)->FUN_00b96600(g_1686a1c, &v);
+        ((S96600*)&g_1686a18)->fn((unsigned int*)g_1686a1c, (unsigned int*)&v);
     }}
 
 // @ 0x00b5b730

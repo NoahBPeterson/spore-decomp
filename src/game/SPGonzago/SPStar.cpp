@@ -23,6 +23,19 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cStar_s00c8_5a30;
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+public:
+    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
+}; }
+struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
+    void InitStar(cStar_s00c8_5a30*);  // 0x00c86760
+};
 void operator delete[](void*);  // 0x00f47380
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8de60();  // 0x00b8de60
@@ -94,7 +107,6 @@ struct StarMgrPart {             // argument-less star manager entry point
 };
 StarMgrPart* __cdecl StarManager();                           // 0x00b3d2a0
 struct cBuilding {
-  s32    GetEmpireID();          // 0x00a1ad10
   double GetValue();             // 0x00b7e0a0
 };
 struct cDistrict {
@@ -150,7 +162,6 @@ struct cSim {
 s32 __cdecl GetPlayerEmpireID();                 // 0x01021090
 void __cdecl FUN_00b96f40(cNoun* noun, s32 level);        // 0x00b96f40
 struct GameTimeMgr {
-  unsigned __int64 FUN_00b316c0();               // 0x00b316c0
 };
 struct RandomLCG {
   u32    NextUint32(u32 range);                  // 0x00a68fb0
@@ -185,7 +196,6 @@ struct WString {
   u16* mpEnd_04;
   u16* mpCap_08;
   void append(const wchar_t* text);              // 0x005c3d90
-  void assign(const u16* first, const u16* last);  // 0x00423650
 };
 struct cString {                 // SP::cString (retail size 0x14; stand-in has no destructor so the
   u16* mpBegin_00;               //  caller runs the teardown explicitly, as retail does)
@@ -322,7 +332,6 @@ struct cStar_s00c8_aa60 {
 struct cSolarSystem {
     char pad[0x54];
     cSolarSystem* ctor();            // thiscall, returns this in eax
-    void sub_c86760(void* owner);    // 0x00c86760
 };
 struct Owner40 {
     char pad_00[0x40];
@@ -342,7 +351,6 @@ struct ItemObj {
     u8    pad_00[0x38];
     int   mId;        // +0x38
     float mValue;     // +0x3c
-    int   GetId();            // 0x00a1ad10
     void  SetId(int id);      // 0x00ff03b0
     void  SetValue(float v);  // 0x00ff03c0
     float GetValue();         // 0x00b7e0a0
@@ -514,7 +522,7 @@ void Owner40::sub_b700()
         mpSolar = n;
         if (old) ((void(__thiscall*)(void*))(*(void***)old)[8 / 4])(old);
     }
-    mpSolar->sub_c86760(this);
+    ((cSolarSystem_s00c8_5a30*)mpSolar)->InitStar((cStar_s00c8_5a30*)this);
 }
 
 // @ 0x00c8b790
@@ -582,7 +590,7 @@ void __cdecl c8b820(void* view, int id)
             int n3 = (int)(obj->pItemsEnd - obj->pItems);
             for (int k = 0; k < n3; ++k) {
                 ItemObj* item = obj->pItems[k];
-                if (item->GetId() == id) {
+                if (((SP::cCityData*)item)->GetSize() == id) {
                     item->SetId(-1);
                     item->SetValue(0.0f);
                 }
@@ -605,7 +613,7 @@ bool __cdecl c8b920(void* view, int id)
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
-                    if (item->GetId() != id) return false;
+                    if (((SP::cCityData*)item)->GetSize() != id) return false;
                     if (item->GetValue() < g_13ec4d0) return false;
                 }
             }
@@ -631,8 +639,8 @@ bool __cdecl c8ba00(void* view)
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
                     if (item->GetValue() != g_13ec4d0) return false;
-                    if (first == -1) first = item->GetId();
-                    if (first != item->GetId()) return false;
+                    if (first == -1) first = ((SP::cCityData*)item)->GetSize();
+                    if (first != ((SP::cCityData*)item)->GetSize()) return false;
                 }
             }
             if (node->pObjs != node->pObjsEnd) return true;
@@ -658,7 +666,7 @@ bool FUN_00c8bb00(cSim* sim)
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (building->GetEmpireID() == GetPlayerEmpireID()
+        if (((SP::cCityData*)building)->GetSize() == GetPlayerEmpireID()
             && building->GetValue() > 0.0)
           return true;
       }
@@ -689,7 +697,7 @@ void FUN_00c8bc10(cSim* sim)
   if (!noun)
     return;
 
-  unsigned __int64 stamp = ((GameTimeMgr*)SP::GameTimeManager())->FUN_00b316c0() / 60000;
+  unsigned __int64 stamp = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame() / 60000;
   if (sim->mLastMinute_0c == 0)
     sim->mLastMinute_0c = (u32)stamp;
   s32 elapsed = (s32)((u32)stamp - sim->mLastMinute_0c);
@@ -825,7 +833,7 @@ void SP_GenerateNewStarName(cStar* star)
     cTextRef& r = ref2;
     WString* name = GetNameGenerator()->GetName(&r, 0x7cab064c);
     if (name != &star->mName_60)
-      star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
+      ((eastl::basic_string<wchar_t, eastl::allocator>*)&star->mName_60)->assign((wchar_t const*)name->mpBegin_00, (wchar_t const*)name->mpEnd_04);
     int n = (int)((u32)ref2.mpEnd_08 - (u32)ref2.mpBegin_00);
     if ((n & ~1) > 2 && ref2.mpBegin_00)
       operator delete[](ref2.mpBegin_00);
@@ -835,7 +843,7 @@ void SP_GenerateNewStarName(cStar* star)
     cTextRef& r = ref;
     WString* name = GetNameGenerator()->GetName(&r, 0xdeb2d943);
     if (name != &star->mName_60)
-      star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
+      ((eastl::basic_string<wchar_t, eastl::allocator>*)&star->mName_60)->assign((wchar_t const*)name->mpBegin_00, (wchar_t const*)name->mpEnd_04);
     int n = (int)((u32)ref.mpEnd_08 - (u32)ref.mpBegin_00);
     if ((n & ~1) > 2 && ref.mpBegin_00)
       operator delete[](ref.mpBegin_00);

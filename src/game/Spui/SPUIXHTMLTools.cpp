@@ -12,6 +12,12 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct string {  // defined in SPGonzago/InteractionAgent.cpp
+    void set_capacity(unsigned int);  // 0x0047d240
+};
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };
@@ -112,7 +118,6 @@ struct EaString {
 
     EaString& operator+=(const wchar_t* s);                            // 0x00599bb0
     EaString* AppendChar(uint32_t count, wchar_t c);                   // 0x0042d2e0
-    EaString* AppendRange(const wchar_t* first, const wchar_t* last);  // 0x00429580
     EaString* AllocateSelf(uint32_t n);                                // 0x00429760
     EaString& operator=(const EaString& other);                        // 0x0056e2d0
 
@@ -257,7 +262,6 @@ struct CharString {
     ~CharString() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin);
     }
-    void set_capacity(unsigned n);                       // 0x0047d240
     void append(const char* first, const char* last);    // 0x00455d60
 };
 bool __cdecl Base64DecodeString(int* src, int* dst);     // 0x00941af0
@@ -756,7 +760,7 @@ EaString* __cdecl PackDataIntoURIString(EaString* out, const uint8_t* data, uint
                 temp[3] = L'%';
                 temp[4] = HexDigit((u >> 4) & 0xf);
                 temp[5] = HexDigit(u & 0xf);
-                uri.AppendRange(temp, temp + 6);
+                ((WStr_s0042_92a0*)&uri)->Append((unsigned short const*)temp, (unsigned short const*)(temp + 6));
             }
         }
     } else {
@@ -768,7 +772,7 @@ EaString* __cdecl PackDataIntoURIString(EaString* out, const uint8_t* data, uint
                 temp[0] = L'%';
                 temp[1] = HexDigit(b >> 4);
                 temp[2] = HexDigit(b & 0xf);
-                uri.AppendRange(temp, temp + 3);
+                ((WStr_s0042_92a0*)&uri)->Append((unsigned short const*)temp, (unsigned short const*)(temp + 3));
             }
         }
     }
@@ -819,7 +823,7 @@ bool cDataURI_s0083_7820::GetStream(void** out)
     if (mbBase64) {
         CharString encoded;
         unsigned n = (unsigned)(decoded.mpEnd - decoded.mpBegin) + 1;
-        if (n > 1) encoded.set_capacity(n);
+        if (n > 1) ((string*)&encoded)->set_capacity(n);
         const wchar_t* q = decoded.mpBegin;
         const wchar_t* qe = decoded.mpEnd;
         while (q < qe) {

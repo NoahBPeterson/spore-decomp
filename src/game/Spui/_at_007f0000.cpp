@@ -10,6 +10,10 @@ extern "C" char g_1416460[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+struct Pair8;
+struct Pair8Vector {  // defined in Spui/SPUIBehavior.cpp
+    Pair8* Insert(Pair8*, Pair8*);  // 0x007fcca0
+};
 namespace EA { namespace UTFWin { struct SerInfo; } }
 struct PredicateBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void GetSerializationInfo(EA::UTFWin::SerInfo*);  // 0x007fb250
@@ -62,7 +66,6 @@ struct C53 {
 };
 struct Vec8 {
     void* b; void* e; void* c; void* alloc;
-    void* Insert(void* pos, void* value);
     void* Emplace(void* pos, void* value);
 };
 // A Vec8 used as a sorted map: the lower bound of a key is found with f_5701b0, a missing key is inserted.
@@ -266,7 +269,7 @@ void* Vec8::Emplace(void* pos, void* value)
             *((void**)m + 1) = *((void**)value + 1);
         }
     } else {
-        Insert(pos, value);
+        ((Pair8Vector*)this)->Insert((Pair8*)pos, (Pair8*)value);
     }
     return (char*)*self + idx * 8;
 }

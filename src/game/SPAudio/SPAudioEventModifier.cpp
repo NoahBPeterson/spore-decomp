@@ -13,6 +13,21 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include <ctype.h>
 #include <string.h>
+struct cDescNode;
+namespace eastl { struct rbtree_node_base; }
+namespace EA {
+namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+    bool GetUint32(int, unsigned int*);  // 0x00a0fab0
+    bool GetString8(int, char*, unsigned int*);  // 0x00a0faf0
+    bool SetUint64(int, unsigned int);  // 0x00a0fcf0
+}; } }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
+    void Free(cDescNode*);  // 0x00e4b990
+};
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -77,7 +92,6 @@ struct RbTreeData {
         *(uint8_t*)&mAnchor.mColor = 0;
         mnSize = 0;
     }
-    void DoNukeSubtree(RbNode* node);   // 0x009a9600
 };
 }
 namespace EA {
@@ -122,10 +136,6 @@ class Node { public:
 namespace EA {
 namespace Audio {
 struct Command_s00a3_8e40 : XHTML::DOM::Node {
-    bool GetUint32(uint32_t key, uint32_t* out);          // 0x00a0fab0
-    void SetUint64(uint32_t key, uint32_t value);         // 0x00a0fcf0
-    bool GetString8(uint32_t key, char* out, uint32_t* cap);   // 0x00a0faf0
-    void DeleteParameter(uint32_t key);                   // 0x00a0fd70
 };
 }
 }
@@ -269,9 +279,9 @@ struct PrimVector {
 namespace SP {
 namespace Audio {
 struct UIntMap : RbTreeData {
-    ~UIntMap() { DoNukeSubtree(mAnchor.mpParent); }
+    ~UIntMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)mAnchor.mpParent)); }
     void Clear() {
-        DoNukeSubtree(mAnchor.mpParent);
+        ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)mAnchor.mpParent));
         mAnchor.mpRight = (RbNode*)&mAnchor;
         mAnchor.mpLeft = (RbNode*)&mAnchor;
         mAnchor.mpParent = 0;
@@ -346,7 +356,6 @@ struct RbTreeData_s00a3_9ce0 {
         *(uint8_t*)&mAnchor.mColor = 0;
         mnSize = 0;
     }
-    void DoNukeSubtree(RbNode* node);   // 0x009a9600
 };
 }
 namespace EA {
@@ -354,7 +363,7 @@ struct RbTree : RbTreeData_s00a3_9ce0 {
     ~RbTree() {
         RbNode* n = mAnchor.mpParent;
         while (n) {
-            DoNukeSubtree(n->mpRight);
+            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)n->mpRight);
             RbNode* l = n->mpLeft;
             operator delete(n);
             n = l;
@@ -504,8 +513,7 @@ struct StrNode : RbNode {
 namespace SP {
 namespace Audio {
 struct StrMap : RbTreeData_s00a3_9ce0 {
-    ~StrMap() { DoNukeSubtree(mAnchor.mpParent); }
-    void DoNukeSubtree(RbNode* node);   // 0x00e4b990 (string-valued node nuke)
+    ~StrMap() { ((cDescTree*)this)->Free((cDescNode*)mAnchor.mpParent); }
     StrNode* DoCreateNode(const StrPair& value);   // 0xa3a6d0
     String8& operator[](const uint32_t& key);      // 0xa3a9a0
     RbIter find(const uint32_t& key);
@@ -519,7 +527,7 @@ namespace Audio {
 struct UIntMap_s00a3_9ce0 : RbTreeData_s00a3_9ce0 {
     uint32_t& operator[](const uint32_t& key);   // 0x00a2e060
     void Clear() {
-        DoNukeSubtree(mAnchor.mpParent);
+        ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpParent);
         mAnchor.mpRight = (RbNode*)&mAnchor;
         mAnchor.mpLeft = (RbNode*)&mAnchor;
         mAnchor.mpParent = 0;
@@ -798,9 +806,9 @@ void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t ma
     AutoRefConfig cfg;
     if (sys->GetConfiguration2(key, &cfg)) return;
     uint32_t v1;
-    if (cmd->GetUint32(0x39fb001, &v1) && v1 != 0) return;
+    if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fb001, &v1) && v1 != 0) return;
     uint32_t v2;
-    if (!cmd->GetUint32(0x39f9e01, &v2)) return;
+    if (!((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39f9e01, &v2)) return;
     int len = (int)strlen(name);
     if (name[len - 3] >= 'a' && name[len - 3] <= 'd') name[len - 3] = 'x';
     if (v2 == 1) return;
@@ -810,19 +818,19 @@ void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t ma
     if (sys->GetFloat(0x5ac702f0, &f) && f != 0.0f) {
         char saved[200];
         strcpy(saved, name);
-        cmd->SetUint64(0x39f9e01, 1);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e01, 1);
         ModifyEvent(cmd, m, name, extra);
-        cmd->SetUint64(0x39f9e01, v2);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e01, v2);
     }
     uint32_t key4 = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     if (sys->GetConfiguration2(key4, &cfg)) return;
     uint32_t v4;
-    if (cmd->GetUint32(0x39f9e08, &v4) && v4 >= 5) {
+    if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39f9e08, &v4) && v4 >= 5) {
         char saved2[200];
         strcpy(saved2, name);
-        cmd->SetUint64(0x39f9e08, 0);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e08, 0);
         ModifyEvent(cmd, m, name, extra);
-        cmd->SetUint64(0x39f9e08, v4);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39f9e08, v4);
         uint32_t id = SPIDFromName(name);
         AutoRefConfig cfg2;
         if (!sys->GetConfiguration(id, &cfg2, 0x21407ee) || !cfg2.mp) {
@@ -844,8 +852,8 @@ bool cEventModifier_s00a3_8e40::CommandResolve(Command_s00a3_8e40* cmd)
     AudioSystem* sys = GetSystemAT();
     char buf[200];
     uint32_t cap = 200;
-    if (!cmd->GetString8(0x347537e, buf, &cap)) return false;
-    cmd->DeleteParameter(0x347537e);
+    if (!((EA::Audio::Command_s00a0_f350*)cmd)->GetString8(0x347537e, buf, &cap)) return false;
+    ((EA::Audio::Command*)cmd)->DeleteParameter(0x347537e);
     uint32_t key = sys->HashName(buf);
     RbNode* anchor = (RbNode*)&mModifierMap.mAnchor;
     RbNode* node = mModifierMap.mAnchor.mpParent;
@@ -857,7 +865,7 @@ bool cEventModifier_s00a3_8e40::CommandResolve(Command_s00a3_8e40* cmd)
     uint32_t v = (found == anchor) ? 0 : *(uint32_t*)((char*)found + 0x14);
     ModifyEvent(cmd, v, buf, 200);
     uint32_t k2 = sys->HashName(buf);
-    cmd->SetUint64(0x3475381, k2);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x3475381, k2);
     return true;
 }
 }}  // namespace SP::Audio

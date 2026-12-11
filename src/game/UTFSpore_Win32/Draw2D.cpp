@@ -25,6 +25,10 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+namespace EA { namespace Messaging { namespace Server { struct HandlerInfo; } } }
+struct HandlerStackVector {  // defined in UTFSpore_Win32/EAMessage.cpp
+    void insertAt(EA::Messaging::Server::HandlerInfo*, EA::Messaging::Server::HandlerInfo*);  // 0x00884d90
+};
 void operator delete[](void*);  // 0x00f47380
 struct Rec40;
 Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
@@ -546,7 +550,6 @@ struct Mutex_s0095_2390 {
   ~Mutex_s0095_2390();            // 0x00922130
 };
 struct MemPool_s0095_2390 {
-  void* Alloc(uint32_t size);  // 0x00951d60 (thiscall, ret 4)
 };
 extern MemPool_s0095_2390* g_pMemPool;  // 0x0166aac4
 namespace EA {
@@ -678,7 +681,6 @@ namespace EA {
 namespace UTFWin {
 struct TextSpanVector : FixedVector<Renderable2DTextSpan_s0095_2390, 30> {
   void push_back(const Renderable2DTextSpan_s0095_2390& value);                                // 0x00952ee0
-  void DoInsertValue(Renderable2DTextSpan_s0095_2390* position, const Renderable2DTextSpan_s0095_2390* value); // 0x00884d90
   void clear() {
     const ptrdiff_t n = mpEnd - mpBegin;
     for (ptrdiff_t i = 0; i < n; ++i)
@@ -962,14 +964,13 @@ struct FixedVector_s0095_3430 {
 namespace EA {
 namespace UTFWin {
 struct Vertex2DVector_s0095_3430 : FixedVector_s0095_3430<Vertex2D, 600> {
-  void DoInsertValue(Vertex2D* position, const Vertex2D* value);  // 0x00884d90
   void push_back(const Vertex2D& value) {
     Vertex2D* p = mpEnd;
     if (p < mpCapacity) {
       mpEnd = p + 1;
       if (p) *p = value;
     } else {
-      DoInsertValue(p, &value);
+      ((HandlerStackVector*)this)->insertAt((EA::Messaging::Server::HandlerInfo*)p, (EA::Messaging::Server::HandlerInfo*)&value);
     }
   }
 };
@@ -1776,7 +1777,7 @@ void TextSpanVector::push_back(const Renderable2DTextSpan_s0095_2390& value)
     Renderable2DTextSpan_s0095_2390* p = mpEnd++;
     if (p) *p = value;
   } else {
-    DoInsertValue(mpEnd, &value);
+    ((HandlerStackVector*)this)->insertAt((EA::Messaging::Server::HandlerInfo*)((EA::Messaging::Server::HandlerInfo*)mpEnd), (EA::Messaging::Server::HandlerInfo*)((EA::Messaging::Server::HandlerInfo*)&value));
   }
 }
 }}  // namespace EA::UTFWin
@@ -1842,7 +1843,7 @@ Renderable2D* Renderable2DBuilder_s0095_2390::Build()
   uint32_t total = offGlyphs + (uint32_t)(mGlyphInfos.mpEnd - mGlyphInfos.mpBegin) * 0xc;
 
   Renderable2D* p = g_pRenderable2DPool->AcquireRenderable();
-  char* pBuf = (char*)g_pMemPool->Alloc(total);
+  char* pBuf = (char*)((MemPool*)g_pMemPool)->Alloc(total);
 
   p->mpPartsBegin = (Renderable2DPart_s0095_2390*)pBuf;
   p->mpPartsEnd = (Renderable2DPart_s0095_2390*)FUN_00952750((const Elem0C*)mParts.mpBegin,

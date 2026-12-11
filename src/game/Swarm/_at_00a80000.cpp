@@ -28,6 +28,20 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+    void RotateZ(float);  // 0x007d1ac0
+}; }
+namespace EA {
+namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+namespace EA {
+namespace Swarm {
+struct cEffectsManager {  // defined in Swarm/_at_00a60000.cpp
+    void* FUN_00a6e4b0();  // 0x00a6e4b0
+}; } }
 namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
 namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -60,7 +74,7 @@ struct ExtCallees {
     void* __thiscall insert(void* pos, void** val);    // 0x00a80dd0  (ret 8)
 };
 extern "C" void  FUN_007cdbe0(float* out, float* box);                                 // 0x007cdbe0
-struct RandomLCG { double __thiscall RandomDoubleUniform(); };   // 0x009360d0
+struct RandomLCG { };   // 0x009360d0
 extern RandomLCG g_sRandom;                                      // 0x016778dc
 namespace EA {
 namespace Swarm {
@@ -142,7 +156,7 @@ extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
 struct Xf    { void __thiscall RotateZ(float); void __thiscall PreRotateX(float);
-               void __thiscall RotateY(float); };                           // 0x7d1ac0/0x5a2d90/0x6b9050
+ };                           // 0x7d1ac0/0x5a2d90/0x6b9050
 struct Trn   { void __thiscall PreTransformBy(const void* src); };          // 0x537f40
 struct SpTr  { void* __thiscall Assign(const void* src); };                 // 0x537dc0
 struct Cfg
@@ -255,13 +269,11 @@ struct Tmp84
     void*    p44;        // 0x44
     uint32_t s48, s4c, s50, s54, s58, s5c, s60;
     uint32_t s64, s68, s6c, s70, s74, s78, s7c, s80;
-    void* __thiscall New();
 };
 struct Vec84
 {
     void* begin;         // 0x00
     void* end;           // 0x04
-    void __thiscall Grow(void* e, uint32_t n, void* p);
     void __thiscall Erase(void* a, void* b);
     void __thiscall Reserve(uint32_t n);
 };
@@ -530,7 +542,7 @@ struct cSimulatorWorld {
     virtual void Slot22();
     virtual cIRefObj* GetObjById(uint32 idLo, uint32 idHi); // +0x8c
 };
-struct RandomLCG_s00a8_5c00 { double RandomDoubleUniform(); };
+struct RandomLCG_s00a8_5c00 { };
 extern RandomLCG_s00a8_5c00 sRandom_Swarm;           // 0x016778dc
 extern "C" void FUN_00a85b00_s00a8_5c00(void* s, void* dst);                          // float-curve reader 2
 extern "C" void FUN_00a6c7a0(int owner, int index, int* outCount, uint32** outPtr, int** outCount2);
@@ -703,9 +715,9 @@ void FUN_00a816d0(float* out, float* box)
 {
     float x, y, z;
     do {
-        x = (float)(g_sRandom.RandomDoubleUniform() * 2.0 - 1.0);
-        y = (float)(g_sRandom.RandomDoubleUniform() * 2.0 - 1.0);
-        z = (float)(g_sRandom.RandomDoubleUniform() * 2.0 - 1.0);
+        x = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
+        y = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
+        z = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
     } while (x * x + y * y + z * z > 1.0f);
     out[0] = ((box[3] - box[0]) * x + (box[0] + box[3])) * 0.5f;
     out[1] = ((box[4] - box[1]) * y + (box[1] + box[4])) * 0.5f;
@@ -717,9 +729,9 @@ void FUN_00a817c0(float* out, float* box, float radius)
 {
     float x, y, z, len, t;
     do {
-        x = (float)(g_sRandom.RandomDoubleUniform() * 2.0 - 1.0);
-        y = (float)(g_sRandom.RandomDoubleUniform() * 2.0 - 1.0);
-        z = (float)(g_sRandom.RandomDoubleUniform() * 2.0 - 1.0);
+        x = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
+        y = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
+        z = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
         len = sqrtf(x * x + y * y);
         t = len - 0.5f;
     } while (0.25f - t * t < z * z);
@@ -972,9 +984,9 @@ void __thiscall Vec84::Reserve(uint32_t n)
 {
     if (n > (uint32_t)(((char*)this->end - (char*)this->begin) / 0x84)) {
         Tmp84 tmp;
-        void* p = tmp.New();
-        this->Grow(this->end,
-                   n - (uint32_t)(((char*)this->end - (char*)this->begin) / 0x84), p);
+        void* p = ((EA::Swarm::cEffectsManager*)&tmp)->FUN_00a6e4b0();
+        ((DescRecVec*)this)->Insert((char*)this->end,
+                   n - (uint32_t)(((char*)this->end - (char*)this->begin) / 0x84), (Rec84 const*)p);
         if (tmp.p44 != 0 && *(int32_t*)((char*)tmp.p44 - 4) != 0)
             operator_delete__(tmp.p44);
     } else {
@@ -1211,7 +1223,7 @@ void __thiscall Sim::Build()
 
     c = this->cfg;
     if (c->arr3c != c->e3c)
-        local.RotateY(Curve(c->arr3c, c->e3c, this->f1c) * *(float*)0x1677e14);
+        ((SP::cTransform*)&local)->RotateZ(Curve(c->arr3c, c->e3c, this->f1c) * *(float*)0x1677e14);
 
     c = this->cfg;
     if (c->arr50 != c->e50)
@@ -1619,7 +1631,7 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
     {
         double lo = 1.0 - d->mParam98;
         double hi = 1.0 + d->mParam98;
-        double r = sRandom_Swarm.RandomDoubleUniform();
+        double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
         double v = r * (hi - lo) + lo;
         if (v < hi) {
             if (v < lo) v = lo;
@@ -1631,7 +1643,7 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
     {
         double lo = 1.0 - d->mParam9c;
         double hi = 1.0 + d->mParam9c;
-        double r = sRandom_Swarm.RandomDoubleUniform();
+        double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
         double v = r * (hi - lo) + lo;
         if (v < hi) {
             if (v < lo) v = lo;

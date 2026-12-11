@@ -18,6 +18,13 @@ extern char gStrSurfaceB[];              // 0x141c53c
 #include <ctype.h>
 #include <string.h>
 #include "SP/Audio/cListener.h"
+namespace eastl { struct rbtree_node_base; }
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 namespace EA { namespace Audio {
 struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetFloat(int, float*);  // 0x00a0fa70
@@ -96,12 +103,11 @@ struct RbTreeData {
         *(uint8_t*)&mAnchor.mColor = 0;
         mnSize = 0;
     }
-    void DoNukeSubtree(RbNode* node);   // 0x009a9600
 };
 }
 namespace EA {
 struct RbTreeS : RbTreeData {
-    ~RbTreeS() { DoNukeSubtree(mAnchor.mpParent); }
+    ~RbTreeS() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpParent); }
 };
 }
 namespace EA {
@@ -165,9 +171,8 @@ struct String8 {
         *mpEnd = 0;
     }
     ~String8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
-    void assign(const char* b, const char* e);   // 0x00454cb0
     String8& operator=(const String8& x) {
-        if (this != &x) assign(x.mpBegin, x.mpEnd);
+        if (this != &x) ((BasicString*)this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
 };
@@ -186,7 +191,6 @@ struct Command_s00a3_9ce0 {
 namespace EA {
 namespace Audio {
 struct ResponseCurve_s00a3_9ce0 {
-    float GetOutputValue(float x);  // 0x00a1a110 (EA::Audio::ResponseCurve::GetOutputValue)
 };
 }
 }
@@ -395,7 +399,6 @@ namespace EA {
 namespace Audio {
 struct ResponseCurve_s00a3_af80 {
     unsigned char mData[0x364];           // inline fixed_vector<ResponseCurveData,42>
-    void SetResponseCurveData(float* pData, int nCount);                      // 0x00a1a590
 };
 }
 }
@@ -459,16 +462,16 @@ void cEventModifierPrimitiveFootTypeBase::ModifyEventWithFootName(char* footName
     ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x39fa0c4, &b2);
     ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x39fa0ca, &b3);
     ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x39fa0cf, &b4);
-    float r1 = Curve(0x18)->GetOutputValue((float)speed);
-    float r2 = Curve(0x6e0)->GetOutputValue(b1);
-    float r3 = Curve(0xa44)->GetOutputValue(b2);
-    float r4 = Curve(0x37c)->GetOutputValue(b4);
-    float r5 = Curve(0xda8)->GetOutputValue(b3);
-    float r6 = Curve(0x17d4)->GetOutputValue(b3);
-    float r7 = Curve(0x1b38)->GetOutputValue(b1);
-    float r8 = Curve(0x1e9c)->GetOutputValue(b2);
-    float r9 = Curve(0x110c)->GetOutputValue(b1);
-    float r10 = Curve(0x1470)->GetOutputValue(b2) * r9;
+    float r1 = ((EA::Audio::ResponseCurve*)Curve(0x18))->GetOutputValue((float)speed);
+    float r2 = ((EA::Audio::ResponseCurve*)Curve(0x6e0))->GetOutputValue(b1);
+    float r3 = ((EA::Audio::ResponseCurve*)Curve(0xa44))->GetOutputValue(b2);
+    float r4 = ((EA::Audio::ResponseCurve*)Curve(0x37c))->GetOutputValue(b4);
+    float r5 = ((EA::Audio::ResponseCurve*)Curve(0xda8))->GetOutputValue(b3);
+    float r6 = ((EA::Audio::ResponseCurve*)Curve(0x17d4))->GetOutputValue(b3);
+    float r7 = ((EA::Audio::ResponseCurve*)Curve(0x1b38))->GetOutputValue(b1);
+    float r8 = ((EA::Audio::ResponseCurve*)Curve(0x1e9c))->GetOutputValue(b2);
+    float r9 = ((EA::Audio::ResponseCurve*)Curve(0x110c))->GetOutputValue(b1);
+    float r10 = ((EA::Audio::ResponseCurve*)Curve(0x1470))->GetOutputValue(b2) * r9;
     ((EA::Audio::Command_s00a0_f350*)cmd)->SetFloat(0x25df0108, r5 * r4 * r3 * r2 * r1);
     ((EA::Audio::Command_s00a0_f350*)cmd)->SetFloat(0x71bc3009, r10);
     ((EA::Audio::Command_s00a0_f350*)cmd)->SetFloat(0xa26a765f, r8 * r7 * r6);
@@ -506,25 +509,25 @@ bool SP::Audio::cEventModifierPrimitiveFootTypeBase_s00a3_af80::ReadTuningValues
     if (cEventModifierPrimitive_s00a3_af80::ReadTuningValues(pKey)) {
         float v[2];
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[0])->InitFromConfiguration(mConfiguration, 0x39b853a3u)) mCurves[0].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[0])->InitFromConfiguration(mConfiguration, 0x39b853a3u)) ((EA::Audio::ResponseCurve*)&mCurves[0])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[1])->InitFromConfiguration(mConfiguration, 0x7f30f249u)) mCurves[1].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[1])->InitFromConfiguration(mConfiguration, 0x7f30f249u)) ((EA::Audio::ResponseCurve*)&mCurves[1])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[2])->InitFromConfiguration(mConfiguration, 0x61e3ee74u)) mCurves[2].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[2])->InitFromConfiguration(mConfiguration, 0x61e3ee74u)) ((EA::Audio::ResponseCurve*)&mCurves[2])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[3])->InitFromConfiguration(mConfiguration, 0xa1d9e5f7u)) mCurves[3].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[3])->InitFromConfiguration(mConfiguration, 0xa1d9e5f7u)) ((EA::Audio::ResponseCurve*)&mCurves[3])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[4])->InitFromConfiguration(mConfiguration, 0x04db21b5u)) mCurves[4].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[4])->InitFromConfiguration(mConfiguration, 0x04db21b5u)) ((EA::Audio::ResponseCurve*)&mCurves[4])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[5])->InitFromConfiguration(mConfiguration, 0x0a15b885u)) mCurves[5].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[5])->InitFromConfiguration(mConfiguration, 0x0a15b885u)) ((EA::Audio::ResponseCurve*)&mCurves[5])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[6])->InitFromConfiguration(mConfiguration, 0xd9534bb0u)) mCurves[6].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[6])->InitFromConfiguration(mConfiguration, 0xd9534bb0u)) ((EA::Audio::ResponseCurve*)&mCurves[6])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = 0.0f;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[7])->InitFromConfiguration(mConfiguration, 0xd7e85196u)) mCurves[7].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[7])->InitFromConfiguration(mConfiguration, 0xd7e85196u)) ((EA::Audio::ResponseCurve*)&mCurves[7])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = 0.0f;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[8])->InitFromConfiguration(mConfiguration, 0x917ee1dbu)) mCurves[8].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[8])->InitFromConfiguration(mConfiguration, 0x917ee1dbu)) ((EA::Audio::ResponseCurve*)&mCurves[8])->SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = 0.0f;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[9])->InitFromConfiguration(mConfiguration, 0x6f5b6da8u)) mCurves[9].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[9])->InitFromConfiguration(mConfiguration, 0x6f5b6da8u)) ((EA::Audio::ResponseCurve*)&mCurves[9])->SetResponseCurveData(v, 1);
         bResult = true;
     }
     return bResult;

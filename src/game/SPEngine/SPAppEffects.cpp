@@ -83,7 +83,6 @@ struct GroundCoverProperty {
     char     mValue[0x10];          // 0x00
     uint16_t mFlags;                // 0x10
     uint16_t mType;                 // 0x12 (0xd = float)
-    float*   GetFloat();            // 0x0041ea70
 };
 struct GroundCoverConfig {
     virtual int AddRef();           // slot 0
@@ -135,7 +134,6 @@ struct AnimXform {
     float   mOrigin[3];                        // 0x04
     float   mScale;                            // 0x10
     float   mBasis[3][3];                      // 0x14
-    void TransformPoint(float* v);             // 0x007cdee0 basis, scale, then origin
     void InverseTransformPoint(float* v);      // 0x007cda70 minus origin, 1/scale, then basis
 };
 
@@ -185,12 +183,12 @@ void UpdateFromGroundCoverConfig()
     GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
     if (cfg) {
         if (cfg->GetProperty(0xc5e2ea1b, &prop) && prop->mType == 0xd)
-            kGroundCoverSpawnProb = *prop->GetFloat();
+            kGroundCoverSpawnProb = *((EA::Variant*)prop)->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     if (cfg) {
         if (cfg->GetProperty(0x352f7423, &prop) && prop->mType == 0xd)
-            kGroundCoverRadius = *prop->GetFloat();
+            kGroundCoverRadius = *((EA::Variant*)prop)->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     gGroundCoverConfigStamp = cfg->mBaseCount + (cfg->mpParent ? cfg->mpParent->GetModificationCount() : 0);
@@ -304,11 +302,11 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             else
                 v = SampleUnitSphere();
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            emitter->mXformA.TransformPoint(pos);
+            ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
         } else {
             float* v = SampleSphereWithRadius(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            emitter->mXformA.TransformPoint(pos);
+            ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
         }
         self->mAlpha = 1.0f;
         if (emitter->mHasFilters != 0) {
@@ -332,18 +330,18 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (((sys->mFlags >> 5 & 1) != 0) && emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
                 float e = emitter->mHeightParam;
                 c = (float)(EvalGroundCoverHeight(&e) + (double)c);
-                if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.TransformPoint(&a); else emitter->mXformB.InverseTransformPoint(&a);
+                if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.InverseTransformPoint(&a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
             }
         }
         if (emitter->mColorProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
+            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mColorProvider->Contains(&a)) {
                 emitter->mColorProvider->Sub(&a, &a);
                 self->mGroundNormal[0] = a;
@@ -354,7 +352,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             float d = emitter->mHeightProvider->Get(&a);
             if (d < 0.5f) self->mAlpha = 0.0f;
         }

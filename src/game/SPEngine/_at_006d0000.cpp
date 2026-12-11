@@ -8,6 +8,10 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 struct DrawStats;
 struct Rec16 {  // defined in SPEngine/_at_006c0000.cpp
     Rec16* CopyFrom(Rec16 const*);  // 0x006c2ad0
@@ -423,14 +427,13 @@ struct IntMap
         IntMapNode* pNode = mAnchor.mpNodeParent;
         while (pNode)
         {
-            DoNukeSubtree(pNode->mpNodeRight);
+            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)pNode->mpNodeRight);
             IntMapNode* const pNodeLeft = pNode->mpNodeLeft;
             operator delete[](pNode);
             pNode = pNodeLeft;
         }
     }
 
-    void DoNukeSubtree(IntMapNode* pNode);   // 0x009a9600
     int& operator[](const int& key);         // 0x006d95e0
 
     bool contains(int key) const

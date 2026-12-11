@@ -21,6 +21,23 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace nSPCreatureAnim { struct RetailGaitParams; }
+namespace nSPCreatureAnim {
+struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void UpdateFootOffset(nSPCreatureAnim::RetailGaitParams*);  // 0x009d42b0
+    void UpdateOrbit(nSPCreatureAnim::RetailGaitParams*);  // 0x009d46d0
+    void UpdateSwingOrient(nSPCreatureAnim::RetailGaitParams*, float);  // 0x009d5600
+    void UpdateStanceOrient(nSPCreatureAnim::RetailGaitParams*, float);  // 0x009d5b50
+}; }
+namespace nSPCreatureAnim {
+struct Solver {  // defined in SPCreatureAnim/creature.cpp
+    int FindMinIndex(int*, int*);  // 0x009b57b0
+}; }
+namespace nSPCreatureAnim {
+struct GaitLocomotion {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    float GetTurnFactor(rw::math::fpu::Vector3Template<float, 0>*);  // 0x009d3840
+}; }
 struct PhaseGroup;
 namespace nSPCreatureAnim { struct RetailDynamicsFoot; }
 struct PhaseGroupVec {  // defined in SPCreatureAnim/creature.cpp
@@ -170,7 +187,6 @@ struct AnimDynamicsLayer
     AnimBone** m_end;       // +0x08
     char pad0C[0x38 - 0x0C];
 
-    void destroy();         // 0x009D0B80
 };
 struct AnimPhase
 {
@@ -430,7 +446,6 @@ struct LimbPoint {                 // 0x38 bytes
     uint8_t mActive;               // +0x24
     uint32_t pad25[(0x38 - 0x28) / 4];
     bool Check();                  // 0x9d0c10
-    void Activate();               // 0x9d0280
 };
 struct Limb {                      // 0x104 bytes
     uint32_t mCount;               // +0x00
@@ -446,10 +461,7 @@ struct Limb {                      // 0x104 bytes
     uint32_t padc4[(0xd0 - 0xc4) / 4];
     float mRatio;                  // +0xd0
     uint32_t padd4[(0x104 - 0xd4) / 4];
-    float GetA();                  // 0x9d0c90
-    float GetB();                  // 0x9d0db0
     void Compute(void* item, void* a, void* b, void* c, void* d);   // 0x9d24c0
-    float GetStepTime(float speed);  // 0x9d2700
     float GetStepTime2(Vec3Arg vel); // 0x9d25b0
 };
 struct LimbParams {
@@ -587,9 +599,6 @@ struct AnimDyn {
     float  fDC, fE0, fE4, fE8, fEC, fF0, fF4;       // 0xdc
     float  fF8, fFC;                                // 0xf8
 
-    float  FUN_009d3790(float t);                   // 0x009d3790
-    float  FUN_009d3840(int x);                     // 0x009d3840
-    float  FUN_009d3710(Obj2* p, float a, float b); // 0x009d3710
     float  FUN_009d3950(Obj2* p, float dt, int x);  // 0x009d3950
     float  FUN_009d3a20(Obj2* p, float a, int x, float b);  // 0x009d3a20
     void   FUN_009d3b50(float t);                   // 0x009d3b50
@@ -676,8 +685,6 @@ struct Ent
     float  f100;           // +0x100
     float  f104;           // +0x104
 
-    void  Fn5600(Ent* p, float a);                                        // 0x009d5600
-    void  Fn5b50(Ent* p, float a);                                        // 0x009d5b50
     void  Fn5f10(Ent* p, float a, float b, float c, float d);             // 0x009d5f10
     float Fn62a0(float d);                                                // 0x009d62a0
 
@@ -685,8 +692,6 @@ struct Ent
     void  FnCeec0(float* out, float v);                                   // 0x009ceec0
     void  FnCf080(Ent* p, float a, float b);                              // 0x009cf080
     void  Fn49b0(Ent* p, float a, float b);                               // 0x009d49b0
-    void  Fn42b0(Ent* p);                                                 // 0x009d42b0
-    void  Fn46d0(Ent* p);                                                 // 0x009d46d0
     void  Fn52f0(Ent* p, float a, float b, float c, float d, float e, float f); // 0x009d52f0
 };
 // ---- items of slice s009d5600 end
@@ -767,8 +772,6 @@ struct Anim {
     char  padA8[0x14];
     u32*  pbc;          // +0xbc  (indices into the SA table)
 
-    void  FUN_009d2f50(float* out1, float* out2);   // 0x009d2f50 (ret 8)
-    float FUN_009d62a0(float x);                  // 0x009d62a0 (Ent::DistRadius)
 
     void  m63e0(float dt);                        // 0x009d63e0
     float m65f0(float dt, void* e);               // 0x009d65f0
@@ -822,7 +825,6 @@ struct ItemVec {
     Item* e;
     Item* c;
     u32 alloc;
-    void DoAllocateN(u32 n, void* a);                   // 0x9d6a10
     ItemVec* CopyInit(ItemVec* src);                    // 0x9d86c0
     void DestroyRange(Item* first, Item* last);         // 0x9c15f0
 };
@@ -877,7 +879,6 @@ static inline float Sq2(float dx, float dz) { return dz * dz + dx * dx; }
 static inline void SortA(u32* b, u32* e, EmptyPred pr) { SortRangeA(b, e, MakePred(pr)); }
 static inline void SortB(u32* b, u32* e, EmptyPred pr) { SortRangeB(b, e, MakePred(pr)); }
 struct ItemOps {
-    void Update();                                                            // 0x9d0b10
 };
 // ---- items of slice s009d75b0 end
 
@@ -1024,7 +1025,6 @@ struct ItemVec_s009d_9620 {
                 FreeArr(*p);
         }
     }
-    Item_s009d_9620* Erase(Item_s009d_9620* first, Item_s009d_9620* last);          // 0x9d8e20 erase(first,last), returns first
     void DoInsertValue(Item_s009d_9620* pos, const Item_s009d_9620& v);  // 0x9d8e80
 };
 struct FloatVec_s009d_9620 {
@@ -1104,12 +1104,8 @@ struct Ops {
     void Copy(void* src);        // 0x009d8720  copy-construct this from src
     void Assign(void* src);      // 0x009d9620  assign src to this
     void Ctor();                 // 0x009d75b0  default-construct this
-    void F000(void* p);          // 0x009da000
     void F5b0(void* p);          // 0x009da5b0
     void F84f0();                // 0x009d84f0
-    void F1090(void* p);         // 0x009d1090
-    void F30b0();                // 0x009d30b0
-    void F2dd0(void* p1, void* p2, void* p3);  // 0x009d2dd0
 };
 struct Elem {
     char b[0x104];
@@ -1159,7 +1155,6 @@ struct Bone;
 struct Solver {
     bool Fn3430(Bone* a, Bone* b);   // 0x009b3430
     bool Fn5700(Bone* a, Bone* b);   // 0x009b5700
-    int  Fn57b0(Bone* a, Bone* b);   // 0x009b57b0
 };
 int  FUN_009da170(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da170
 int  FUN_009da2d0(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da2d0
@@ -1199,7 +1194,6 @@ struct Part {               // 0x104
     int* ids_begin;         // +0xbc
     int* ids_end;           // +0xc0
     char pad1[0x40];        // +0xc4
-    float Time();           // 0x009d0db0
 };
 struct Particle {           // 0x108
     char pad0[0xa8];
@@ -1226,7 +1220,6 @@ struct Layout_s009d_b6d0 {
     Seg* seg_begin;         // +0x38
     Seg* seg_end;           // +0x3c
 
-    int Call630(World** ctx, Seg* start, Seg* end, int total);    // 0x009db630
     void Build(float ratio, World** ctx);
 };
 struct Val3 {               // 0x0c -- one interpolated sample
@@ -1501,7 +1494,7 @@ void nSPCreatureAnimDynamics::destroyLayers()
 {
     int n = (int)(m_layersEnd - m_layers);
     for (int i = 0; i < n; i++)
-        m_layers[i].destroy();
+        ((HostH*)&m_layers[i])->FUN_009d0b80();
 }
 
 // @ 0x009d1090
@@ -2346,7 +2339,7 @@ void Locomotion::RefreshPoints()
                 active = 0;
             pt->mActive = (char)active;
             if (pt->mActive)
-                pt->Activate();
+                ((HostR*)pt)->FUN_009d0280();
         }
     }
 }
@@ -2430,7 +2423,7 @@ Limb* Locomotion::FindLimbAboveThreshold(float threshold)
         return 0;
     Limb* limb = mLimbsBegin;
     for (int i = 0; i < (int)n; ++i, ++limb) {
-        float ratio = limb->GetA() / limb->GetB();
+        float ratio = ((nSPCreatureAnimDynamics*)limb)->getMaxBoneValue() / ((nSPCreatureAnimDynamics*)limb)->getMinBoneValue();
         if (threshold < ratio && ratio > 1.0f)
             return limb;
     }
@@ -2440,11 +2433,11 @@ Limb* Locomotion::FindLimbAboveThreshold(float threshold)
 // @ 0x009d34a0
 void Locomotion::ComputeRatios()
 {
-    float base = mLimbsBegin[0].GetB();
+    float base = ((nSPCreatureAnimDynamics*)&mLimbsBegin[0])->getMinBoneValue();
     int n = (int)(mLimbsEnd - mLimbsBegin);
     for (int i = 1; i < n; ++i) {
         Limb* limb = &mLimbsBegin[i];
-        limb->mRatio = base / limb->GetB();
+        limb->mRatio = base / ((nSPCreatureAnimDynamics*)limb)->getMinBoneValue();
         if (g_RoundRatios != 0)
             limb->mRatio = (float)ceil(limb->mRatio);
     }
@@ -2465,11 +2458,11 @@ float Locomotion::GetStepScale(float f)
     float s = Sin(mLimbsBegin->mPhase * kHalfPi) * *(float*)((uint8_t*)mLimbsBegin + 0x64);
     if ((mItemsEnd - mItemsBegin) / 0x108 != 0 && (mWaypointsEnd - mWaypointsBegin) == 0)
     {
-        float r = mLimbsBegin->GetStepTime(mSpeed);
+        float r = ((Layout*)mLimbsBegin)->AngleScale(mSpeed);
         float q = r / s;
         return q * f;
     }
-    float r = mLimbsBegin->GetStepTime(mSpeed);
+    float r = ((Layout*)mLimbsBegin)->AngleScale(mSpeed);
     float q = r * kHalfSpeedTerm;
     q = q / s;
     return q * f;
@@ -2531,9 +2524,9 @@ float AnimDyn::FUN_009d3950(Obj2* p, float dt, int x)
 {
     float r = 0.0f;
     if (f4c * f4c + f50 * f50 + f54 * f54 > DAT_01551258) {
-        float a = FUN_009d3790(dt);
+        float a = ((Locomotion*)this)->GetStepScale2(dt);
         if (1e-06f < a) {
-            float b = FUN_009d3840(x);
+            float b = ((nSPCreatureAnim::GaitLocomotion*)this)->GetTurnFactor((rw::math::fpu::Vector3Template<float, 0>*)x);
             if (p->b2d5 != 0)
                 r = ((f08 / a) * b) * 1.1f;
             else
@@ -2559,7 +2552,7 @@ float AnimDyn::FUN_009d3a20(Obj2* p, float a, int x, float b)
     float d = 1.0f / (q * q);
 
     float r1 = FUN_009d3950(p, a, x);
-    float r2 = FUN_009d3710(p, a, b);
+    float r2 = ((Locomotion*)this)->GetStepRate((MoveObj*)p, a, b);
     float m = eastl_max(r1, r2);
     float n = eastl_max(m, d);
     float v = f80 * n;
@@ -2710,7 +2703,7 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
             if (r > g_1485378) { if (r > g_1485720) r = g_1485720; }
             else r = g_1485378;
             Fn49b0(p, scl, r);
-            Fn5600(p, r);
+            ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateSwingOrient((nSPCreatureAnim::RetailGaitParams*)p, r);
         }
         else
         {
@@ -2719,13 +2712,13 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
             float r2 = g_1485378;
             if (r > g_1485378) { r2 = r; if (r > g_1485720) r2 = g_1485720; }
             Fn52f0(p, scl, r2, q3, q4, q5, q6);
-            Fn5b50(p, r2);
+            ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateStanceOrient((nSPCreatureAnim::RetailGaitParams*)p, r2);
         }
 
         if (left > step || w <= step)
         {
-            if (o5c == 0) Fn46d0(p);
-            else Fn42b0(p);
+            if (o5c == 0) ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateOrbit((nSPCreatureAnim::RetailGaitParams*)p);
+            else ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateFootOffset((nSPCreatureAnim::RetailGaitParams*)p);
             o5d = 1;
         }
 
@@ -2777,8 +2770,8 @@ void Anim::m63e0(float dt)
 
     float f0 = 0.0f;
     float dir[3] = { 0.0f, 0.0f, 0.0f };
-    FUN_009d2f50(&f0, dir);
-    float dist = FUN_009d62a0(f0);
+    ((PathSection*)this)->GetSlotDirection(&f0, dir);
+    float dist = ((Ent*)this)->Fn62a0(f0);
     mid >>= 1;
 
     if (obj[0x260] != 0) {
@@ -3291,7 +3284,7 @@ void __fastcall GaitSorter_SortAll(GaitSorter* self)
             int n = it->v.e - it->v.b;
             float fa, fb, f0, f1, f2, f3;
             ((nSPCreatureAnim::HostBC*)it)->ComputeFootBounds(&fa, &fb, &f0, &f1, &f2, &f3);
-            ((ItemOps*)it)->Update();
+            ((HostG*)it)->FUN_009d0b10();
             switch (n) {
             case 0:
             case 1:
@@ -3334,7 +3327,7 @@ Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
 // @ 0x009d86c0
 ItemVec* ItemVec::CopyInit(ItemVec* src)
 {
-    DoAllocateN(src->e - src->b, &src->alloc);
+    ((Vec38*)this)->DoAllocate(src->e - src->b, &src->alloc);
     UninitCopyOut((Item**)&src, src->b, src->e, b, (u32)src);
     e = (Item*)src;
     return this;
@@ -3770,7 +3763,7 @@ void __cdecl SwapRecords(S_s009d_9620* a, S_s009d_9620* b)
 void S_s009d_9620::FillGroups(void* y)
 {
     int n = idx.e - idx.b;
-    items.Erase(items.b, items.e);
+    ((VectorStep*)&items)->erase((Step*)items.b, (Step*)items.e);
     for (int i = 0; i < n; ++i) {
         char* elem = owner->arr + idx.b[i] * 0x108;
         char* ybase = *(char**)((char*)y + 0x2e4);
@@ -3889,15 +3882,15 @@ void Anim_s009d_a640::A640(void* ctx)
         int count = n;
         do {
             char* p = *(char**)((char*)this + 0x10) + off;
-            ((Ops*)p)->F000(ctx);
+            ((S_s009d_9620*)p)->FillGroups(ctx);
             ((Ops*)p)->F5b0(ctx);
             ((Ops*)p)->F84f0();
-            ((Ops*)p)->F1090((char*)this + 0x24);
+            ((nSPCreatureAnimDynamics*)p)->computeBounds((AnimBone**)(this + 0x24));
             off += 0x104;
             --count;
         } while (count != 0);
     }
-    ((Ops*)this)->F30b0();
+    ((Locomotion*)this)->RefreshPoints();
 }
 
 // @ 0x009da6c0
@@ -4165,7 +4158,7 @@ int Anim_s009d_a640::A590(void* a, void* b, int c)
         }
         r = 2;
     }
-    ((Ops*)e)->F2dd0((char*)this + 0x38, a, b);
+    ((PathSection*)e)->Setup((WaypointList*)(this + 0x38), (Waypoint*)a, (Waypoint*)b);
     return r;
 }
 
@@ -4176,7 +4169,7 @@ int Anim_s009d_a640::A630(Solver** ps, Bone** pa, Bone** pb, int c)
     Bone* a = *pa;
     Bone* b = *pb;
     if (!s->Fn3430(a, b) || s->Fn5700(a, b)) {
-        int i = s->Fn57b0(a, b);
+        int i = ((nSPCreatureAnim::Solver*)s)->FindMinIndex((int*)a, (int*)b);
         pa = pb = (Bone**)(i * 0x30 + *(int*)((char*)this + 0x38));
     }
     unsigned n = (unsigned)((*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) / 0x104);
@@ -4194,7 +4187,7 @@ void Layout_s009d_b6d0::Build(float ratio, World** ctx)
     int total = 0;
 
     if ((*ctx)->f3e0 == 0) {
-        Call630(ctx, seg_begin, seg_begin + count - 1, 0);
+        ((Anim_s009d_a640*)this)->A630((Solver**)ctx, (Bone**)seg_begin, (Bone**)(seg_begin + count - 1), 0);
     } else {
         for (uint32 i = 0; i < count; ++i) {
             Seg* seg = seg_begin + i;
@@ -4205,7 +4198,7 @@ void Layout_s009d_b6d0::Build(float ratio, World** ctx)
                 last = seg;
             }
             if (start != 0 && last != 0 && (!active || i == count - 1)) {
-                total += Call630(ctx, start, last, total);
+                total += ((Anim_s009d_a640*)this)->A630((Solver**)ctx, (Bone**)start, (Bone**)last, total);
                 last = 0;
                 start = 0;
             }
@@ -4216,20 +4209,20 @@ void Layout_s009d_b6d0::Build(float ratio, World** ctx)
 
     uint32 parts = (uint32)(parts_end - parts_begin);
     if (parts > 1) {
-        float first = parts_begin[0].Time();
+        float first = ((nSPCreatureAnimDynamics*)&parts_begin[0])->getMinBoneValue();
         uint32 split = 1;
         while (split < parts) {
-            if (parts_begin[split].Time() / first > ratio)
+            if (((nSPCreatureAnimDynamics*)&parts_begin[split])->getMinBoneValue() / first > ratio)
                 break;
             ++split;
         }
         if (split > 1) {
-            float lastTime = parts_begin[split - 1].Time();
+            float lastTime = ((nSPCreatureAnimDynamics*)&parts_begin[split - 1])->getMinBoneValue();
             uint32 n = split - 1;
             if (n != 0) {
                 Part* part = parts_begin;
                 do {
-                    float scale = part->Time() / lastTime;
+                    float scale = ((nSPCreatureAnimDynamics*)part)->getMinBoneValue() / lastTime;
                     int* ids = part->ids_begin;
                     uint32 used = (uint32)(part->ids_end - part->ids_begin);
                     for (uint32 k = 0; k < used; ++k) {

@@ -54,7 +54,6 @@ struct cNamedObject {
 }
 namespace SP {
 struct cCivTokenTranslator {
-    bool TranslateToken(const wchar_t* token, WString* out);   // 0x00b324f0
 };
 }
 namespace SP {
@@ -81,6 +80,10 @@ extern "C" float gTokenValue;                                                   
 
 // @ 0x00ce6660
 #include "sse_helpers.h"
+struct WStr;
+struct cTokenTranslator {  // defined in SPEngine/SPAccessor.cpp
+    bool Translate(wchar_t const*, WStr*);  // 0x00b324f0
+};
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace SP {
 struct cSpeciesManager { cProfile* GetAvatarProfile(); }; }
@@ -143,6 +146,6 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
         return true;
     }
     default:
-        return ((SP::cCivTokenTranslator*)this)->TranslateToken(token, out);
+        return ((cTokenTranslator*)this)->Translate(token, (WStr*)out);
     }
 }

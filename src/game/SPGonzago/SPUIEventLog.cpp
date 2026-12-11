@@ -353,7 +353,6 @@ struct cSPUILayout_s00dd_6a70 {
     bool     Init(void* key, int a, int b);          // 0x008120d0
 };
 struct cSPUIAnimator_s00dd_6a70 {
-    void RemoveAnimation(void* p, int z);            // 0x007f6210
 };
 struct EventString {                  // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;                 // +0x00
@@ -414,9 +413,7 @@ struct cSPUIEventLog_s00dd_6a70 {
     cSPUIAnimator_s00dd_6a70* mpAnimator;            // +0x68
     void*          mTuningProps;          // +0x6c
 
-    void update_event_ui_state(cFeedbackEvent_s00dd_6a70* ev);       // 0x00dd60c0
     cFeedbackEvent_s00dd_6a70* find_in_history(cFeedbackEvent_s00dd_6a70* ev);  // 0x00dd5dd0
-    void FUN_00dd6570(cFeedbackEvent_s00dd_6a70* ev, int z);         // 0x00dd6570
 
     bool RestartTimer(unsigned id);                   // 0x00dd6a70
     void SetEventDuration(unsigned id, float dur);    // 0x00dd6ac0
@@ -466,9 +463,6 @@ class cSPUILayout_s00dd_4b20 { public:
     virtual int AddRef();                                          // +0x04
     virtual int Release();                                         // +0x08
     cSPUILayout_s00dd_4b20* ctor();                                           // 0x00810000 (returns this)
-    bool Init(const wchar_t* name, int a, bool b, uint32_t c);     // 0x00812160
-    void Shutdown(unsigned int b);                                 // 0x00811ad0
-    void SetVisibility(int b);                                     // 0x00810590
     IWindow_s00dd_4b20* FindWindowByID(uint32_t id, bool recursive);          // 0x008105b0
 };
 extern cSPUILayout_s00dd_4b20** gpLayoutStackBegin;                           // 0x015a2c40
@@ -484,7 +478,6 @@ struct EventNode_s00dd_6da0 {
     unsigned mKey;
 };
 struct cSPUILayout_s00dd_6da0 {
-    void Shutdown(unsigned flags); // 0x00811ad0
 };
 extern cSPUILayout_s00dd_6da0* DAT_016a095c;
 void ShutdownLayoutStack(); // 0x00dd5950
@@ -493,7 +486,6 @@ struct cSPUIEventLog_s00dd_6da0 {
     EventNode_s00dd_6da0* mpNodeRight;
     char pad034[8];
     unsigned mnSize;
-    void remove_event(unsigned id); // 0x00dd6bc0
 };
 struct EventLogShutdownBase {
     char pad000[0x38];
@@ -550,7 +542,6 @@ struct Manager_s00dd_7160 : BaseA_s00dd_7160, BaseB_s00dd_7160 {
 
     virtual ~Manager_s00dd_7160();
     virtual void v00();
-    void Remove(int key);  // 0x00dd6bc0
 };
 // ---- items of slice s00dd7160 end
 
@@ -560,7 +551,7 @@ void ShutdownLayoutStack()
     while (gpLayoutStackBegin != gpLayoutStackEnd) {
         cSPUILayout_s00dd_4b20* layout = gpLayoutStackEnd[-1];
         --gpLayoutStackEnd;
-        layout->Shutdown(1);
+        ((cSPUILayout*)layout)->Shutdown(1);
         layout->Release();
     }
 }
@@ -571,15 +562,15 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
     if (gpLayoutStackBegin != gpLayoutStackEnd) {
         cSPUILayout_s00dd_4b20* layout = gpLayoutStackEnd[-1];
         --gpLayoutStackEnd;
-        layout->SetVisibility(1);
+        ((cSPUILayout*)layout)->SetVisibility(1);
         return layout;
     }
 
     cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)operator new[](0x18, gEventLogLayoutName, 0, 0, 0, 0);
     layout = layout ? layout->ctor() : 0;
     layout->AddRef();
-    layout->Init(gEventLogItemName, 0x40464100, true, 0x3469e7a3);
-    layout->SetVisibility(1);
+    ((cSPUILayout*)layout)->Init(gEventLogItemName, 0x40464100, true, 0x3469e7a3);
+    ((cSPUILayout*)layout)->SetVisibility(1);
     return layout;
 }
 
@@ -1024,7 +1015,7 @@ void cSPUIEventLog_s00dd_6a70::SetEventDuration(unsigned id, float dur)
             if (dur < 0.0f && !((unsigned char)(ev->mFlags >> 0xb) & 1)) {
                 _ReadWriteBarrier();
                 ev->mFlags |= 0x800;
-                this->update_event_ui_state(ev);
+                ((cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
             }
         }
     }
@@ -1055,7 +1046,7 @@ bool cSPUIEventLog_s00dd_6a70::RegisterCloseCallback(unsigned id, int cb)
         cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
         if (ev != 0) {
             ev->mCloseCallback = cb;
-            this->update_event_ui_state(ev);
+            ((cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
             return true;
         }
     }
@@ -1073,7 +1064,7 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
     if ((ev->mFlags >> 9) & 1)
         this->mHistorySize--;
     if (this->mpAnimator != 0)
-        this->mpAnimator->RemoveAnimation(ev, -1);
+        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)ev, -1);
     if (ev->mCallback != 0)
         ev->mCallback(ev->m48, ev->m5c);
 
@@ -1088,7 +1079,7 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
         w->Slot7C(1, 1);
         unsigned wid = w->Slot1C();
         w->Slot5C(wid == 0x4000548 ? 0xffffffffu : 0x00ffffffu);
-        this->mpAnimator->RemoveAnimation(w, -1);
+        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)w, -1);
         w = wins[i];
     }
 
@@ -1133,11 +1124,11 @@ void EventLogShutdownBase::Shutdown()
         reinterpret_cast<char*>(this) - 4);
     if (mnSize != 0) {
         do {
-            log->remove_event(log->mpNodeRight->mKey);
+            ((cSPUIEventLog_s00dd_6a70*)log)->remove_event(log->mpNodeRight->mKey);
         } while (log->mnSize != 0);
     }
     if (DAT_016a095c != 0) {
-        DAT_016a095c->Shutdown(1);
+        ((cSPUILayout*)DAT_016a095c)->Shutdown(1);
         DAT_016a095c = 0;
     }
     ShutdownLayoutStack();
@@ -1162,7 +1153,7 @@ bool cSPUIEventLog_s00dd_6a70::ModifyEventText(unsigned id, const wchar_t* text)
                             ev->mFlags &= ~0x40u;
                             _ReadWriteBarrier();
                             ev->mFlags |= 1;
-                            this->update_event_ui_state(ev);
+                            ((cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
                             cFeedbackEvent_s00dd_6a70* h = this->find_in_history(ev);
                             if (h != 0)
                                 this->remove_event(h->m48);
@@ -1192,15 +1183,15 @@ void cSPUIEventLog_s00dd_6a70::add_to_history(cFeedbackEvent_s00dd_6a70* ev)
     _ReadWriteBarrier();
     ev->mDuration = -1.0f;
     ev->m1c = (int)X87RoundToInt64(DAT_016a0a0c * 255.0f);
-    this->update_event_ui_state(ev);
-    this->FUN_00dd6570(ev, 0);
+    ((cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
+    ((cSPUIEventLog*)this)->show_text((cFeedbackEvent*)ev, 0);
 }
 
 // @ 0x00dd7160
 Manager_s00dd_7160::~Manager_s00dd_7160()
 {
     while (mEntries.mnSize)
-        Remove(mEntries.mpNodeLeft->mKey);
+        ((cSPUIEventLog_s00dd_6a70*)this)->remove_event(mEntries.mpNodeLeft->mKey);
     delete mpOwned;
     mpOwned = 0;
     ShutdownLayoutStack();

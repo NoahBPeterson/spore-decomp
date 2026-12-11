@@ -367,9 +367,8 @@ struct Variant_s0082_8c30 {
   unsigned short mFlags;
   unsigned short mTypeId;
   Variant_s0082_8c30() : mFlags(0) {}               // the original leaves mTypeId unset
-  ~Variant_s0082_8c30() { if (mFlags & 4) Destruct(0); }
+  ~Variant_s0082_8c30() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
   Variant_s0082_8c30& operator=(const Variant_s0082_8c30& o);   // 0x00542b80
-  void Destruct(int);                     // 0x0093db80
 };
 struct VarSlot {
   IRefPtr<IRef> p;

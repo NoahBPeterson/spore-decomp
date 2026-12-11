@@ -93,7 +93,6 @@ struct Ctx_s0113_cea0 {
     void M68c1b0(uint32_t, uint32_t);         // 0x68c1b0
     void M11547e0();                          // 0x11547e0
     void SysFree(void*, int);                 // 0x112c850
-    bool FUN_0113cd80(uint8_t*);              // 0x113cd80
     void FUN_0113ce00();                      // 0x113ce00  Dac::Mix
 
     // slice functions
@@ -190,7 +189,7 @@ bool Ctx_s0113_cea0::FUN_0113d930()
             if (hwnd == 0)
                 hwnd = GetDesktopWindow();
             if ((Slot<int(__stdcall*)(void*, void*, int)>(ds, 6))(ds, hwnd, 2) >= 0) {
-                if (((Ctx_s0113_cea0*)W(this, 0x40))->FUN_0113cd80(local_10 + 8) ||
+                if (((Ctx*)W(this, 0x40))->FUN_0113cd80(local_10 + 8) ||
                     ((Ctx_s0113_cea0*)this)->FUN_0113d7b0()) {
                     uint64_t v = FUN_0113ccf0(local_10 + 8);          // the GUID's last eight bytes
                     ((Ctx_s0113_cea0*)((char*)W(this, 0x40) + 8))->M68c1b0((uint32_t)v, (uint32_t)(v >> 32));

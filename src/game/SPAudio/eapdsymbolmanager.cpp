@@ -303,7 +303,6 @@ public:
     ~Hashtable();                                                     // 0xa672e0
     __declspec(noinline) void ClearBucketsRaw(HashNode** arr, uint32_t n); // 0xa66bf0
     HashIter  find(const uint32_t& key);                              // 0x645ed0
-    HashRange EqualRange(const uint32_t& key);                        // 0x9a6dd0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
     bool      Init(uint32_t a, uint32_t b, uint32_t c);               // 0xa67440
@@ -337,7 +336,6 @@ public:
     __declspec(noinline) void  SendSymbol(uint32_t key, uint32_t b, uint32_t c, uint32_t d); // 0xa67040
     __declspec(noinline) void  BindingsListDispatch(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f);      // 0xa670b0
     __declspec(noinline) void  BindingsTypedmessDispatch(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f); // 0xa67130
-    bool  InitBuffer(uint32_t a, uint32_t b, uint32_t c);                                // 0xa66890
     bool  InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eapd::t_symbol* out); // 0xa674e0
     __declspec(noinline) bool GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbol* out); // 0xa67570
     bool  Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t (*hashFn)(const char*)); // 0xa67670
@@ -1269,7 +1267,7 @@ bool SymbolManager::Unbind(uint32_t key, const char*, void* value)
 {
     Hashtable& h = mBindings;
     HashRange r;
-    r = h.EqualRange(key);
+    r = ((EapdHashTable*)&h)->equal_range(key);
     HashIter it = r.first;
     while (it.mpNode != r.second.mpNode) {
         if (it.mpNode->mValue == value) {
@@ -1288,7 +1286,7 @@ void* SymbolManager::BindX(EA::Audio::Eapd::t_symbol s)
 {
     void* r = 0;
     uint32_t key = s.mHash;
-    HashRange t = mBindings.EqualRange(key);
+    HashRange t = ((EapdHashTable*)&mBindings)->equal_range(key);
     HashNode* node = t.first.mpNode;
     if (node != t.second.mpNode) {
         r = node->mValue;
@@ -1306,7 +1304,7 @@ EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, const char*, EA:
 {
     Hashtable& h = mBindings;
     HashRange t;
-    t = h.EqualRange(key);
+    t = ((EapdHashTable*)&h)->equal_range(key);
     HashNode*  node   = t.first.mpNode;
     HashNode** bucket = t.first.mpBucket;
     HashNode*  end    = t.second.mpNode;
@@ -1327,7 +1325,7 @@ EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, const char*, EA:
 void SymbolManager::SendBang(EA::Audio::Eapd::t_symbol s)
 {
     uint32_t key = s.mHash;
-    HashRange t = mBindings.EqualRange(key);
+    HashRange t = ((EapdHashTable*)&mBindings)->equal_range(key);
     HashNode*  node   = *(HashNode* volatile*)&t.first.mpNode;
     HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
@@ -1343,7 +1341,7 @@ void SymbolManager::SendBang(EA::Audio::Eapd::t_symbol s)
 void SymbolManager::SendFloat(EA::Audio::Eapd::t_symbol s, float f)
 {
     uint32_t key = s.mHash;
-    HashRange t = mBindings.EqualRange(key);
+    HashRange t = ((EapdHashTable*)&mBindings)->equal_range(key);
     HashNode*  node   = *(HashNode* volatile*)&t.first.mpNode;
     HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
@@ -1360,7 +1358,7 @@ void SymbolManager::SendSymbol(uint32_t key, uint32_t, uint32_t c, uint32_t d)
 {
     Hashtable& h = mBindings;
     HashRange t;
-    t = h.EqualRange(key);
+    t = ((EapdHashTable*)&h)->equal_range(key);
     HashNode*  node   = t.first.mpNode;
     HashNode** bucket = t.first.mpBucket;
     HashNode*  end    = t.second.mpNode;
@@ -1383,7 +1381,7 @@ void SymbolManager::BindingsListDispatch(uint32_t a, uint32_t, uint32_t c, uint3
     s.mpName = reinterpret_cast<const char*>(d);
     Hashtable* h = &mBindings;
     HashRange r;
-    r = h->EqualRange(a);
+    r = ((EapdHashTable*)h)->equal_range(a);
     HashIter it = r.first;
     HashNode* end = r.second.mpNode;
     if (it.mpNode != end) {
@@ -1405,7 +1403,7 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
     s.mpName = reinterpret_cast<const char*>(d);
     Hashtable* h = &mBindings;
     HashRange r;
-    r = h->EqualRange(a);
+    r = ((EapdHashTable*)h)->equal_range(a);
     HashIter it = r.first;
     HashNode* end = r.second.mpNode;
     if (it.mpNode != end) {
@@ -1626,7 +1624,7 @@ bool SymbolManager::Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_
 {
     if (hashFn)
         mHashFunction = hashFn;
-    bool r = InitBuffer(c, d, e) & 1;
+    bool r = ((EapdSystemOverflow*)this)->Init(c, d, e) & 1;
     r &= mSymbols.Init(b, d, e);
     r &= mBindings.Init(a, d, e);
     r &= GetSymbolFromName("float", &gFloatSymbol);

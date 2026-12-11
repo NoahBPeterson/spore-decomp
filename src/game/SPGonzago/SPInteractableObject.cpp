@@ -72,6 +72,9 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
+    void FUN_00ac0520();  // 0x00ac0520
+};
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -369,16 +372,16 @@ extern float g_f168df30;         // 0x0168df30
 // ---- items of slice s00c368c0 end
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
+struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
 struct FnBfcd00 { void __thiscall f(); };                      // 0x00bfcd00
-struct FnAc0520 { void __thiscall f(); };                      // 0x00ac0520
+struct FnAc0520 { };                      // 0x00ac0520
 struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
 // ---- items of slice s00c3daa0 end
 
 // @ 0x00c3f250
 void cInteractableObject::Shutdown()
 {
-    ((FnAc0520*)((uint8_t*)this + 0x210))->f();
+    ((cInteractionTarget*)((uint8_t*)this + 0x210))->FUN_00ac0520();
     ((FnBfcd00*)((uint8_t*)this + 0x148))->f();
     *(uint32_t*)((uint8_t*)this + 0x144) = (int)g_1466c14;
     ((FnC8a420*)((uint8_t*)this + 0x70))->f();
@@ -396,7 +399,7 @@ void cInteractableObject::Shutdown()
     IRefCounted* pRef4c = *(IRefCounted**)((uint8_t*)this + 0x4c);
     if (pRef4c != nullptr)
         pRef4c->Release();
-    ((FnB184c0*)this)->f();
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
 }
 
 // @ 0x00c3f850

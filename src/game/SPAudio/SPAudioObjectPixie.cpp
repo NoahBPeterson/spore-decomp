@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -144,7 +147,6 @@ struct WString16 {
     wchar_t* mpCapacity; // +0x08
     int      mAlloc;     // +0x0c
 
-    void DeallocateSelf();      // 0x00933960
 };
 
 struct TrackVec {
@@ -211,7 +213,6 @@ struct VecAtom {
     int   mA1;          // +0x0c
     int   mA2;          // +0x10
 
-    void  DoInsertValue(Atom* pos, const Atom* value);   // 0x00a3d6e0
     Atom* erase(Atom* first, Atom* last);                // 0x009e0480
     void  resize(int n);                                 // 0x00a6f010
     ~VecAtom() throw();                                  // 0x007a41a0
@@ -224,7 +225,7 @@ struct VecAtom {
             return;
         }
         Atom tmp = value;
-        DoInsertValue(e, &tmp);
+        ((TrackVec*)this)->DoInsertValue((int*)e, (int*)&tmp);
     }
 };
 
@@ -723,12 +724,12 @@ bool Pixie::Read()
                 out->Slot9();
             }
             if (out) out->Slot2();
-            s16.DeallocateSelf();
+            ((WideStr*)&s16)->DeallocateSelf();
             return ok;
         }
         if (out) out->Slot2();
     }
-    s16.DeallocateSelf();
+    ((WideStr*)&s16)->DeallocateSelf();
     return false;
 }
 
