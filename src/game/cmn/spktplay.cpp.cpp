@@ -89,7 +89,7 @@ int F_0113f6c0(int index)
 }
 
 // @ 0x0113f720
-extern "C" int F_0113f720(int index) throw(...)
+int F_0113f720(int index)
 {
     if (g_16e7c1c == 0) return -10;
     unsigned* tbl = (unsigned*)0x16e7fcc;

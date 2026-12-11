@@ -1819,7 +1819,7 @@ extern "C" void RemoveWindowCallback(UIWindowInterface* w, int cb) throw(...)
 }
 
 // @ 0x00807600
-extern "C" void* FUN_00807600(void* p1, void* p2, void* p3) throw(...)
+void* FUN_00807600(void* p1, void* p2, void* p3)
 {
     void* rootWin = 0;
     void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);

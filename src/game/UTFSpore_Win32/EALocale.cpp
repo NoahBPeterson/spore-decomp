@@ -1142,7 +1142,7 @@ void __cdecl FormatCurrencyDefault(double value, wchar_t* pBuffer, int bufferCap
 }
 
 // @ 0x00881f00
-extern "C" void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride) throw(...)
+void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
     FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, g_currencyFmtAlt);
 }

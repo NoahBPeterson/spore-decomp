@@ -358,7 +358,7 @@ struct ObjHolder {
 };
 void* FUN_00e823a0(int id, void* out);                 // thunk 0x00e4cc40
 int   FUN_00e57340(int cell);
-extern "C" int   FUN_00e83470(void* a, int b) throw(...);
+int   FUN_00e83470(void* a, int b);
 void  FUN_00e50680(int a, void* b);
 void  FUN_00e504b0(void* w, float v);
 void  FUN_00e50750(float* a, float* b, float* c);
@@ -442,16 +442,16 @@ extern CellGame_s00e5_9640* gspCellGame_s00e5_9640;   // 0x016b3c04  SP::cCellGa
 void  FUN_00e57a10(void* cell, int x);             // 0x00e57a10
 float FUN_00e51720(int a, int b);                   // 0x00e51720
 void  FUN_00e4fac0(void* o);                        // 0x00e4fac0
-extern "C" void  FUN_00e84600(int, int, char, void*, float, char, int, int) throw(...);  // 0x00e84600
+void  FUN_00e84600(int, int, char, void*, float, char, int, int);  // 0x00e84600
 void* __cdecl memset_thunk(void* p, int v, unsigned n);// 0x011e073e
 int   FUN_00e50620(int a, int b);                   // 0x00e50620
-extern "C" int   FUN_00e4cce0(int a) throw(...);                          // 0x00e4cce0
-extern "C" int   FUN_00e823a0_00e823a0(int id, void* out) throw(...);              // 0x00e4cc40
+int   FUN_00e4cce0(int a);                          // 0x00e4cce0
+int   FUN_00e823a0_s00e5_9640(int id, void* out);              // 0x00e4cc40
 void  FUN_00e51a40(int, int, void*, int);           // 0x00e51a40
 float FUN_006994a0(float*, float*, const void*);    // 0x006994a0
 void  FUN_00e56c30(float, float*, int*, int*);      // 0x00e56c30
 struct CellSub { int Level(); };                    // 0x00e51430  thiscall
-extern "C" void  __cdecl FluidParticlesUpdate(void* p, float t) throw(...);// 0x00e4ebe0
+void  __cdecl FluidParticlesUpdate(void* p, float t);// 0x00e4ebe0
 #define GAME_P (*(char**)((char*)gspCellGame_s00e5_9640 + 0x5190))
 struct CbRec {
   char pad0[4];
@@ -786,7 +786,7 @@ namespace SP {
 ILayerManager*    __cdecl LayerManager();                                  // 0x0067cb20
 }
 namespace SP {
-extern "C" ICamera*          __cdecl GetLayerCamera(int layer) throw(...);                       // 0x00e82730
+ICamera*          __cdecl GetLayerCamera(int layer);                       // 0x00e82730
 }
 namespace SP {
 void __cdecl CreateEffectSafe(IEffectsWorld* world, uint32_t effectId, int a, ARC<IRefObj>* out);   // 0x00628450
@@ -1126,7 +1126,7 @@ extern "C" void  FUN_00e65410(int id, int flag);            // 0x00e65410
 extern "C" void* FUN_0067ddd0();                            // 0x0067ddd0  SP::EffectsManager
 extern "C" void* FUN_0067dd60();                            // 0x0067dd60
 extern "C" void  __fastcall FUN_00e619a0(void* p);          // 0x00e619a0  Obj ctor (this = ecx)
-extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c) throw(...);   // 0x005f4e10  eastl copy_impl::do_copy
+extern "C" void* FUN_005f4e10(void* a, void* b, void* c);   // 0x005f4e10  eastl copy_impl::do_copy
 struct AutoRefVec_s00e6_61c0 {
     void DoDestroyValues(void* first, void* last);   // 0x005f3680 (thiscall, ret 8)
 };
@@ -1164,7 +1164,7 @@ extern "C" void  __fastcall FUN_00743b50_s00e6_5ad0(void* ref);        // 0x0074
 extern "C" void  __fastcall FUN_00e82130_s00e6_5ad0(void* ref);        // 0x00e82130
 extern "C" void* CreateEffectSafe_s00e6_5ad0(void* world, u32 id, int flags, void* out); // 0x00628450
 extern "C" u32   FNV1_String8(const char* s, u32 seed, int one); // 0x00932e80
-extern "C" void FUN_00e66280(int a, int b) throw(...);
+void FUN_00e66280(int a, int b);
 void FUN_00e663b0(int map, int key);
 void FUN_00e665c0(int map, int id);
 struct EffEntry { int a, b, type; int pad; };
@@ -1756,7 +1756,7 @@ void CellRescaleEffects();                                          // 0x00e86b6
 float GetCellScaleFactor(int type);                                 // 0x00e4f9d0
 void CellUpdateSpeed(cCell_s00e6_db70* pCell);                                 // 0x00e5a1a0
 void GetCellBounds(cCell_s00e6_db70* pCell, Vector3f* pCenter, float* pRadius); // 0x00e6d790
-extern "C" int FUN_00e868f0(int group, const Vector3f* pCenter, float radius, int handle) throw(...);   // 0x00e868f0
+int CellMoveEffect(int group, const Vector3f* pCenter, float radius, int handle);   // 0x00e868f0
 void MoveObstacle(int grid, int obstacle, const Vector2* pMin, const Vector2* pMax); // 0x00bbc2f0 (thunk to 0x00bbbe60)
 inline const cCellStageInfo* GetCellStage(int stage)
 {
@@ -2192,8 +2192,8 @@ extern cBoundingBox sVisibleBackgroundBBox;   // 0x016b3c88
 void FUN_00e64e10();                                                   // 0x00e64e10
 void LoadEffectMap();                                                  // 0x00e63560
 void FUN_00e55080();                                                   // 0x00e55080
-extern "C" void FUN_00e826b0(int handle, uint32 id, float value) throw(...);           // 0x00e826b0
-extern "C" void FUN_00e82690(uint32 id, float value) throw(...);                 // 0x00e82690
+void SetAudioParameter(int handle, uint32 id, float value);           // 0x00e826b0
+void SetGlobalAudioParameter(uint32 id, float value);                 // 0x00e82690
 float FUN_00e5bfa0();                                                  // 0x00e5bfa0
 float FUN_00e5be80();                                                  // 0x00e5be80
 namespace SP {
@@ -2221,7 +2221,7 @@ void sUpdatePoisonReleaseEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60
                                 bool b, bool nearScale, bool isAvatar);  // 0x00e6bf30
 }
 float GetCellLod(cCell_s00e7_3f60* cell);                                         // 0x00e6d6d0
-extern "C" void FUN_00e833f0(cIVisualEffect_s00e7_3f60* effect, cEffectSet* effects, int a) throw(...);   // 0x00e833f0
+void StartPartEffect(cIVisualEffect_s00e7_3f60* effect, cEffectSet* effects, int a);   // 0x00e833f0
 void UpdatePropulsionEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, const cSPTransform_s00e7_3f60* visualTransform,
                             const cSPTransform_s00e7_3f60* transform, float scale, float strength, uint32 id,
                             const char* name);        // 0x00e639d0
@@ -2237,7 +2237,7 @@ void FUN_00e67510(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, c
 void FUN_00e660e0(cCell_s00e7_3f60* cell, cCellGfxObject* gfx);                  // 0x00e660e0
 void FUN_00e6c330();                                                   // 0x00e6c330
 void FUN_00e63ac0(void* p);                                            // 0x00e63ac0
-extern "C" void FUN_00e831a0(void* p, void* a, void* b) throw(...);                          // 0x00e831a0
+void FUN_00e831a0(void* p, void* a, void* b);                          // 0x00e831a0
 static bool RemoveEffectEntry(cEffectSet* set, uint32 key, int* pValue)
 {
     for (uint32 i = 0; i < set->mCount; i++) {
@@ -2457,7 +2457,7 @@ int      FUN_00e74a20(int a1, float* pos, int a3, int a4, int a5, float a6,
 void     sAttach(int handle, int idx, int obj, cSPTransform_s00e7_6880* xf, int flag); // 0x00e5f450
 float*   Matrix3FromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b440
 float*   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
-extern "C" void     QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
+void     QuaternionFromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b600
 // ---- items of slice s00e76880 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -2893,7 +2893,7 @@ void  FUN_00e5daf0(void);                                       // 0x00e5daf0
 void  FUN_00e56950(void);                                       // 0x00e56950
 void  FUN_00e57d10(int a, int b, int c);                        // 0x00e57d10
 void  sDoEnd(void* self, float dt, int a2, int a3);             // 0x00e7e130
-extern "C" void  sUpdateInteraction(void* self, float dt) throw(...);                 // 0x00e7e6c0
+void  sUpdateInteraction(void* self, float dt);                 // 0x00e7e6c0
 // ---- items of slice s00e7dd90 end
 
 // ---- items of slice s00e7f630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2920,8 +2920,8 @@ typedef unsigned char  uint8_s00e8_0ba0;
 typedef unsigned int   uint32_s00e8_0ba0;
 #define B_s00e8_0ba0(p,o) (*(uint8_s00e8_0ba0*)((char*)(p) + (o)))
 char  FUN_00e7f630(int msg, uint32_s00e8_0ba0 flags);   // 0x00e7f630
-extern "C" char  FUN_00e82cc0(void) throw(...);              // 0x00e82cc0
-extern "C" char  FUN_00e82900(int msg, uint32_s00e8_0ba0 flags) throw(...);   // 0x00e82900
+char  FUN_00e82cc0(void);              // 0x00e82cc0
+char  FUN_00e82900(int msg, uint32_s00e8_0ba0 flags);   // 0x00e82900
 struct LocaleMode {
     char RouteMessage(int msg, uint32_s00e8_0ba0 flags);   // 0x00697a50  (member of gspCellGameMode)
 };
@@ -3142,7 +3142,7 @@ static void FUN_00e51930(char* self)
 }
 
 // @ 0x00e51990
-extern "C" void FUN_00e51990(char* ctx, char* vec) throw(...)
+void FUN_00e51990(char* ctx, char* vec)
 {
   for (int i = 0; i < (*(int*)(vec + 0xb4) - *(int*)(vec + 0xb0)) >> 2; ++i) {
     void* o = *(void**)(*(int*)(vec + 0xb0) + i * 4);
@@ -3979,7 +3979,7 @@ void sDropsWhichParts(unsigned int cellId, bool *const outParts)
   if (*(int*)(p + 0x358) != *pi) {
     char holder2[4];
     ((ObjHolder*)holder2)->Init();
-    char* q = (char*)FUN_00e823a0_00e823a0(*(int*)(p + 0x108), holder2);
+    char* q = (char*)FUN_00e823a0_s00e5_9640(*(int*)(p + 0x108), holder2);
     int s = *(int*)(q + 0xd4);
     if (s != 0) FUN_00e50680(s, outParts);
     ((ObjHolder*)holder2)->Cleanup();
@@ -4832,7 +4832,7 @@ int FUN_00e59d90(int id)
   if (c) {
     char obj[4];
     ((ObjHolder*)obj)->Init();
-    char* r = (char*)FUN_00e823a0_00e823a0(*(int*)(c + 0x108), obj);
+    char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(c + 0x108), obj);
     int v = *(int*)(r + 0xc0);
     if (v != 0) {
       ((ObjHolder*)obj)->Cleanup();
@@ -4947,9 +4947,9 @@ static void FUN_00e5a1a0(char* cell)
       char o1[4];
       char o2[4];
       ((ObjHolder*)o1)->Init();
-      char* r = (char*)FUN_00e823a0_00e823a0(*(int*)(cell + 0x108), o1);
+      char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(cell + 0x108), o1);
       ((ObjHolder*)o2)->Init();
-      FUN_00e823a0_00e823a0(*(int*)r, o2);
+      FUN_00e823a0_s00e5_9640(*(int*)r, o2);
       int state = *(int*)(r + 0xb4);
       if (state != 0 && state != 5) {
         FUN_00e51a40(0x16ae800, *(int*)cell, cell + 0x250, *(int*)(cell + 0x24c));
@@ -5609,7 +5609,7 @@ void FUN_00e660e0(int part, int owner)
 void FUN_00e661c0(int* p)
 {
     int beg = p[0], end = p[1];
-    void* r = copy_refs_005f4e10((void*)end, (void*)end, (void*)beg);
+    void* r = FUN_005f4e10((void*)end, (void*)end, (void*)beg);
     ((AutoRefVec_s00e6_61c0*)p)->DoDestroyValues(r, (void*)p[1]);
     p[1] = p[1] - ((end - beg) >> 2) * 4;
 
@@ -5631,7 +5631,7 @@ void FUN_00e661c0(int* p)
 }
 
 // @ 0x00e66280
-extern "C" void FUN_00e66280(int a, int b) throw(...)
+void FUN_00e66280(int a, int b)
 {
     if ((a | b) == 0)
         return;
@@ -7095,7 +7095,7 @@ void FUN_00e6b370(void* cell)
 }
 
 // @ 0x00e6b500
-extern "C" bool FUN_00e6b500(void* cell) throw(...)
+bool FUN_00e6b500(void* cell)
 {
     int avatar = I(gCellGame, 0x411c);
     if (avatar != 0 && I(cell, 0) != avatar) {
@@ -7742,7 +7742,7 @@ void CellRecenterWorld(const Vector3f& newCenter, float scale)
         Vector3f boundsCenter;
         float boundsRadius;
         GetCellBounds(pCell, &boundsCenter, &boundsRadius);
-        pCell->mEffect = FUN_00e868f0(pCell->mEffectGroup, &boundsCenter, boundsRadius, pCell->mHandle);
+        pCell->mEffect = CellMoveEffect(pCell->mEffectGroup, &boundsCenter, boundsRadius, pCell->mHandle);
         if (pCell->mObstacle != -1) {
             Vector3f c;
             float r;
@@ -8542,7 +8542,7 @@ void sUpdateGfx()
         for (int i = 0; i < 4; i++)
             sum += gspCellGfx_s00e7_3f60->mSpeedParamSampling[i];
         avgSpeed = sum * 0.25f;
-        FUN_00e826b0(gspCellGfx_s00e7_3f60->mAudioHandle, 0xf03e3ddf, SseClamp((avatar->mTransform.mScale - 0.5f) * 0.6666667f, 0.0f, 1.0f));
+        SetAudioParameter(gspCellGfx_s00e7_3f60->mAudioHandle, 0xf03e3ddf, SseClamp((avatar->mTransform.mScale - 0.5f) * 0.6666667f, 0.0f, 1.0f));
 
         IMessageServer* server = EA::Messaging::GetServer();
         if (server) {
@@ -8560,9 +8560,9 @@ void sUpdateGfx()
 
         int anim = CELL_I(avatar, 0x18c);
         if (anim == 7 || anim == 8 || anim == 9 || anim == 10)
-            FUN_00e82690(0xf83dae6e, 0.0f);
+            SetGlobalAudioParameter(0xf83dae6e, 0.0f);
         else
-            FUN_00e82690(0xf83dae6e, FUN_00e5bfa0() + 1.0f);
+            SetGlobalAudioParameter(0xf83dae6e, FUN_00e5bfa0() + 1.0f);
         fluidSpeed = SP::FluidParticlesSampleVelMagnitude(gspCellGame_s00e7_3f60->mpFluidParticles,
                                                           avatar->mTransform.mTranslation);
         health = (float)CELL_I(avatar, 0x244) * 0.16666667f;
@@ -8573,20 +8573,20 @@ void sUpdateGfx()
         health = 0.0f;
         zoomed = 0.0f;
         if (gspCellGame_s00e7_3f60->field_5158 == 4)
-            FUN_00e82690(0xf83dae6e, 0.0f);
+            SetGlobalAudioParameter(0xf83dae6e, 0.0f);
         else
-            FUN_00e82690(0xf83dae6e,
+            SetGlobalAudioParameter(0xf83dae6e,
                 SseSaturate((float)gspCellGame_s00e7_3f60->mpSerializableData->mLevel * 0.001f, 1.0f) + 1.0f);
     }
 
-    FUN_00e82690(0x07632190, SseSaturate(fluidSpeed * 0.1f, 1.0f));
-    FUN_00e82690(0xb0b3caf6, health);
-    FUN_00e82690(0xa807ac16, zoomed);
-    FUN_00e82690(0xe6a63e05, avgSpeed);
+    SetGlobalAudioParameter(0x07632190, SseSaturate(fluidSpeed * 0.1f, 1.0f));
+    SetGlobalAudioParameter(0xb0b3caf6, health);
+    SetGlobalAudioParameter(0xa807ac16, zoomed);
+    SetGlobalAudioParameter(0xe6a63e05, avgSpeed);
     if (gspCellGame_s00e7_3f60->field_51b4 == 3)
-        FUN_00e82690(0x4cd9e37f, FUN_00e5be80());
+        SetGlobalAudioParameter(0x4cd9e37f, FUN_00e5be80());
     else
-        FUN_00e82690(0x4cd9e37f, 0.0f);
+        SetGlobalAudioParameter(0x4cd9e37f, 0.0f);
 
     int it = gspCellGfx_s00e7_3f60->mGfxObjects.Begin();
     for (cCellGfxObject* gfx = NextGfx(&it); gfx;
@@ -8616,7 +8616,7 @@ void sUpdateGfx()
                 world->CreateVisualEffect(effectID, effect.AsPointer());
                 if (effect) {
                     effect->Start(0);
-                    FUN_00e833f0(effect, GetPartEffects(cell), CELL_I(cell, 0x174));
+                    StartPartEffect(effect, GetPartEffects(cell), CELL_I(cell, 0x174));
                 }
             }
         }
@@ -8910,7 +8910,7 @@ void FUN_00e76a80(void* cell, float dt)
 }
 
 // @ 0x00e76af0
-extern "C" int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5) throw(...)
+int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5)
 {
     float facing[3];
     facing[0] = gOrientUp[0];
@@ -8957,7 +8957,7 @@ extern "C" int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int 
     parent.Accumulate(xf);
 
     float quat[4];
-    QuaternionFromFacingAndUp_0069b600(quat, facing, gUp_015a7c40);
+    QuaternionFromFacingAndUp(quat, facing, gUp_015a7c40);
 
     int created = FUN_00e74a20(I(obj, 0x35c), pos, I(obj, 0x80), a4, a3, F(obj, 0x58),
                                0.0f, 1.0f, quat, 0);
@@ -8987,7 +8987,7 @@ int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int 
     }
 
     float q[4];
-    QuaternionFromFacingAndUp_0069b600(q, facing, gUp_015a7c40);
+    QuaternionFromFacingAndUp(q, facing, gUp_015a7c40);
 
     if (flag != 0) {
         double ang = (double)(gUp_015a7c40[0] * 0.0f) + (double)GF(0x015a7c1c);
@@ -11072,7 +11072,7 @@ void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3)
 }
 
 // @ 0x00e7e6c0
-extern "C" void sUpdateInteraction(void* self, float dt) throw(...)
+void sUpdateInteraction(void* self, float dt)
 {
     F(self, 0x1c) = F(self, 0x1c) - dt;
     if (FUN_00e59c10(self, dt) == 0) {

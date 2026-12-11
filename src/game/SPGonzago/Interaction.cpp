@@ -729,7 +729,7 @@ void SlotVector::destroyAgents(int freeMem)
 }
 
 // @ 0x00abece0
-extern "C" bool __cdecl SlotVectorInsert(SlotVector* v, void* value) throw(...)
+bool __cdecl SlotVectorInsert(SlotVector* v, void* value)
 {
   u32 end = v->endIndex();
   u32 begin = v->mBeginIndex;

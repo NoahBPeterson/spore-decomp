@@ -431,6 +431,7 @@ struct hkThreadMemory_s0108_3400 {
     void* mpFreeList;                                         // +0x4c
     char  mPad50[0x90 - 0x50];                                // +0x50
     int   mNumChunks;                                         // +0x90
+    void deallocateChunk(void* p, int bytes, int align);      // 0x0107db10
 };
 extern uint  g_hkThreadMemoryTls;                             // 0x016e4174
 struct hkBroadPhaseEntry {
@@ -756,6 +757,7 @@ class hkWorld_s0108_4cf0 {
 public:
     void updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* phantom, hkUpdateCollectionFilterMode mode);
     void addEntityBatch(hkEntity_s0108_4cf0 const* const* entities, int count, hkEntityActivation_s0108_4cf0 activation);
+    void executePendingOperations();                 // 0x01082bf0
     void updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* entity, hkEntityActivation_s0108_4cf0 activation, u8 collectionMode);   // 0x01084fa0
     hkSimulationIsland_s0108_4cf0* getSimulationIsland();       // 0x010a2810
 
@@ -1188,7 +1190,7 @@ void hkWorld_s0108_3400::activateRegion(const hkAabb_s0108_3400& aabb)
     }
     if (result.mCapacityAndFlags >= 0) {
         hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)pThreadMemory)->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
+        pThreadMemory->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
     }
 }
 
@@ -1232,7 +1234,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* ph
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
         m_blockExecutingPendingOperations == 0)
-        ((hkWorld_s0108_2350*)this)->executePendingOperations();
+        executePendingOperations();
 
     hkTimerEnd(g_hkTimerEndTag);                       // frame boundary
     hkStackRelease(stackBase);
@@ -1327,7 +1329,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
         m_blockExecutingPendingOperations == 0)
-        ((hkWorld_s0108_2350*)this)->executePendingOperations();
+        executePendingOperations();
     hkArrayFree(overlaps.m_data, overlaps.m_capacityAndFlags, 8);
     hkTimerEnd(g_hkTimerEndTag);                       // frame boundary
 }
@@ -1460,7 +1462,7 @@ void hkWorld_s0108_4cf0::addEntityBatch(hkEntity_s0108_4cf0 const* const* entiti
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
         m_blockExecutingPendingOperations == 0)
-        ((hkWorld_s0108_2350*)this)->executePendingOperations();
+        executePendingOperations();
 
     hkTimerEnd(g_hkTimerEndTag);                       // frame boundary
     hkStackRelease(outHandles.m_data);

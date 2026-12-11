@@ -761,7 +761,7 @@ Zoom::Zoom()
 }
 
 // @ 0x00812c90
-extern "C" void __cdecl PostMouseEdgeMsg(void* data) throw(...)
+void __cdecl PostMouseEdgeMsg(void* data)
 {
     Canvas* c = SP_Canvas();
     if (c == 0) return;
