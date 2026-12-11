@@ -371,7 +371,6 @@ float g_1688948 = 0.0f;                                  // 0x1688948  RandomRan
 int g_1465a0c[10] = { 1, 2, 3, 4, 6, 5, 7, 8, 9, 10 };                              // 0x1465a0c  tool type ids
 float g_1465968 = 32.0f;                                  // 0x1465968  20.0f
 void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
-void  __cdecl operator_delete_(void*);                   // 0xf47380
 float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
 char   __cdecl FUN_00b90cb0(float* pos, float r);                        // 0xb90cb0
 struct cSPTransformOps {
@@ -443,7 +442,7 @@ struct CA : VBaseA {
 template <class T> struct Ref {
   T* mp;
   Ref() : mp(0) {}
-  ~Ref() { if (mp && *(int*)((char*)mp - 4) != 0) operator_delete_(mp); }
+  ~Ref() { if (mp && *(int*)((char*)mp - 4) != 0) operator delete[](mp); }
 };
 struct VBaseB {
   virtual ~VBaseB() {}
@@ -3210,7 +3209,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
     bl = 0;
 
   if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
+    operator delete[](arr.begin);
 
   return bl;
 }
@@ -3313,7 +3312,7 @@ bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, 
     result = 0;
 
   if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
+    operator delete[](arr.begin);
 
   return result != 0;
 }

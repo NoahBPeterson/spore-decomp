@@ -16,6 +16,7 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -75,7 +76,6 @@ struct DetokSink {
 // ---- items of slice s00671840 end
 
 // ---- items of slice s00673c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void DeleteObj(void* p);   // 0x00f47380
 struct EStr {
     unsigned short* mpBegin;     // +0x00
     unsigned short* mpEnd;       // +0x04
@@ -120,13 +120,13 @@ struct TWStr {                       // eastl::basic_string<wchar_t, eastl::allo
     void append_n(unsigned n, wchar_t c);             // 0x0042d2e0
 };
 struct TWStrLocal : TWStr {
-    ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) DeleteObj(mpBegin); }
+    ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 struct TCStr {                       // narrow string, begin/end/cap
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
-    ~TCStr() { if ((mpCap - mpBegin) > 1 && mpBegin) DeleteObj(mpBegin); }
+    ~TCStr() { if ((mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 bytes
     wchar_t* mpBegin;
@@ -138,7 +138,7 @@ struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 
     void Construct(const wchar_t* s);                 // 0x006743f0
 };
 struct TFStrLocal : TFStr32 {
-    ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) DeleteObj(mpBegin); }
+    ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) operator delete[](mpBegin); }
 };
 struct TVar;
 struct TVarVec {                     // fixed_vector of TVar (begin/end/cap)
@@ -180,7 +180,7 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     const char** mpEnd;
     const char** mpCap;
     int          mAlloc;
-    ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) DeleteObj(mpBegin); }
+    ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct TPropList { };   // 0x006a25a0
 extern TPropList* g_pAppProperties;                       // [0x015fd918]
@@ -488,7 +488,7 @@ void Detokenizer::token_action_copy(void* a, unsigned short* b)
     while (*e) ++e;
     sink->Assign(local[0], local[0] + (e - local[0]));
     if ((((int)((char*)local[2] - (char*)local[0]) & ~1) > 2) && local[0])
-        DeleteObj(local[0]);
+        operator delete[](local[0]);
 }
 
 // @ 0x00672c30
@@ -631,7 +631,7 @@ EStr* DestroyValues(EStr* first, EStr* last, EStr* dst)
     while (first != last) {
         unsigned short* b = first->mpBegin;
         if ((((char*)first->mpCapacity - (char*)b) & ~1) > 2 && b && b != first->mpInline)
-            DeleteObj(b);
+            operator delete[](b);
         ++first;
         ++dst;
     }

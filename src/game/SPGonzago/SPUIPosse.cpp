@@ -1103,7 +1103,6 @@ extern "C" void* __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*);
 extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::AutoRefCount<EA::Trace::ILogReporter>* first,
     EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-extern "C" void  __cdecl operator_delete__(void*);
 class cSPUIPosseItemTribe_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemTribeBaby_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemCiv : public cSPUIPosseItemBase { public: void* ctor(int a2); };
@@ -3517,7 +3516,7 @@ int cVec15b::f(void* pos, unsigned n, void* src)
     char* mid = p1 + pre;
     UninitCopyRefs_00829110(mid, pos, (void*)n, 0);
     UninitCopyRefs_00829110(mid + n * 4, end, (void*)((char*)end - (char*)pos), 0);
-    if (begin && begin != *(char**)(s + 0x10)) operator_delete__(begin);
+    if (begin && begin != *(char**)(s + 0x10)) operator delete[](begin);
     *(char**)s = nb; *(char**)(s + 4) = mid; *(char**)(s + 8) = nb + newCap * 4;
     return 0;
   }

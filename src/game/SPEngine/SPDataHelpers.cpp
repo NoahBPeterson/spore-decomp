@@ -8,6 +8,7 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x004af210
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
@@ -75,7 +76,6 @@ struct Hashtable {
 };
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EASTL_dealloc(void*);                            // 0x0f47380
 extern const wchar_t kSlash[];   // 0x013fa030 L"/"
 static inline void** VT(void* p) { return *(void***)p; }
 struct WStr {
@@ -126,7 +126,7 @@ struct VecBuf {
     int* b; int* e; int* c;
     uint32_t padc, pad10;                    // allocator (0x14-byte object)
     int* Init(uint32_t n, void* tag);
-    ~VecBuf() { if (b && b[-1]) EASTL_dealloc(b); }
+    ~VecBuf() { if (b && b[-1]) operator delete[](b); }
 };
 void __cdecl SHA1(const void* data, int len, void* md);                            // 0x0117b180
 void* __cdecl FUN_01179f50();                                                      // 0x01179f50 (RSA_new)
@@ -168,7 +168,7 @@ struct KeyFilter {
     }
     ~KeyFilter() {
         vtbl = (void*)0x013eb394;
-        if (begin && begin[-1]) EASTL_dealloc(begin);
+        if (begin && begin[-1]) operator delete[](begin);
     }
 };
 struct WStrL : WStr {
@@ -309,7 +309,7 @@ struct RefGuard {
 struct WPath {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WPath(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
-    ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin); }
     WPath& operator+=(const wchar_t* s) {
         const wchar_t* e = s;
         while (*e) ++e;
@@ -321,7 +321,7 @@ struct WPath {
 struct WEmpty {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
-    ~WEmpty() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~WEmpty() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 void __cdecl SPNameFromKeyW(const ResKey* key, void* outStr, const wchar_t* sfx);   // 0x0068d0d0
 bool ReadPropRecords(void* src, int dflt);   // 0x006866f0
@@ -402,7 +402,7 @@ struct WideFixedBuf {
     }
     ~WideFixedBuf() {
         if ((int)(((unsigned)mCapacity - (unsigned)mBegin) & ~1u) > 2 && mBegin && mBegin != mFixed)
-            EASTL_dealloc(mBegin);
+            operator delete[](mBegin);
     }
     WideFixedBuf& assign(const wchar_t* p) {
         if (mBegin != p) {
@@ -446,7 +446,7 @@ struct WStrT {
     void*    mAlloc;
     ~WStrT() {
         if ((int)(((unsigned)mCap - (unsigned)mBegin) & ~1u) > 2 && mBegin)
-            EASTL_dealloc(mBegin);
+            operator delete[](mBegin);
     }
 };
 struct VecWStrT {
@@ -459,7 +459,7 @@ struct VecWStrT {
     ~VecWStrT() {
         DoDestroyValues(mBegin, mEnd);
         if (mBegin && *(uint32_t*)((char*)mBegin - 4) != 0)
-            EASTL_dealloc(mBegin);
+            operator delete[](mBegin);
     }
     void push_back(const WStrT* v);                                // 0x00553f10
     void DoDestroyValues(WStrT* first, WStrT* last);               // 0x0084aad0
@@ -492,7 +492,7 @@ struct WStrRes {
     WStrRes() { mBegin = g_emptyW; mEnd = g_emptyW; mCap = g_emptyW + 1; }
     ~WStrRes() {
         if ((int)(((unsigned)mCap - (unsigned)mBegin) & ~1u) > 2 && mBegin)
-            EASTL_dealloc(mBegin);
+            operator delete[](mBegin);
     }
 };
 struct ElemRes {
@@ -675,7 +675,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
             pNewEnd = UninitReloc28(position, e, pNewEnd);
             DestroyRange28(position, e, pNewEnd);
             if (b && ((int*)b)[-1] != 0)
-                EASTL_dealloc(b);
+                operator delete[](b);
             b = pNewData;
             e = pNewEnd;
             c = pNewData + nNewSize;

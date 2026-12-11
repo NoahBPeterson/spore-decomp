@@ -197,7 +197,6 @@ extern "C" void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int);  
 struct RBNode;
 char FUN_00acaf80(void*, char const*, void*, void const*);  // 0x00acaf80
 int FUN_00bef920(int);  // 0x00bef920
-void __cdecl FreeBlock(void* p);                        // 0xf47380  operator_delete_array
 struct KeyVec_s00ba_c830 {                                         // eastl::vector<Key, sp_vector_allocator>
     Key* mBegin;                                        // +0x00
     Key* mEnd;                                          // +0x04
@@ -208,7 +207,7 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
         else DoInsertValue(mEnd, v);
     }
     void clear() { ((Vec12*)this)->erase((T12*)mBegin, (T12*)mEnd); }
-    ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) FreeBlock(mBegin); }
+    ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
 };
 struct Species { };            // 0xb8f860 (this = species)
 struct SpeciesManager { Species* FUN_00b90410(const Key& id); };       // 0xb90410
@@ -238,7 +237,7 @@ struct IntVec {                                         // eastl::vector<int, sp
         for (int* p = pos; p + 1 != end; ++p) *p = *(p + 1);
         mEnd = end - 1;
     }
-    ~IntVec() { if (mBegin && ((int*)mBegin)[-1] != 0) FreeBlock(mBegin); }
+    ~IntVec() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
 };
 struct RefCount { virtual void v00(); virtual void Release(); };       // +0x04
 struct PropMgr {
@@ -1834,7 +1833,7 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
 
     if ((int)(ml.mEnd - ml.mBegin) > 0) {
         for (Key* p = ml.mBegin; p != ml.mEnd; ++p) out->push_back(*p);
-        if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) FreeBlock(ml.mBegin);
+        if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) operator delete[](ml.mBegin);
         return;
     }
 
@@ -1875,7 +1874,7 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
             vY.erase(chosen);
         }
     }
-    if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) FreeBlock(ml.mBegin);
+    if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) operator delete[](ml.mBegin);
 }
 
 // @ 0x00bad440

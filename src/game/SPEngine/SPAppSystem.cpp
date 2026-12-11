@@ -34,6 +34,7 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+void operator delete[](void*);  // 0x00f47380
 struct bio_method_st;
 struct bio_st;
 bio_st* BIO_new(bio_method_st*);  // 0x01177470
@@ -124,7 +125,6 @@ __declspec(dllimport) long __cdecl _wtol(const wchar_t*);
 __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, size_t);
 long __cdecl atol(const char*);
 void* __cdecl memcpy(void*, const void*, size_t);
-void operator_delete__(void* p); // 0x00f47380
 }
 
 void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
@@ -493,7 +493,7 @@ struct WStr {
     WStr(const WStr& o);
     void DoFree(wchar_t* p, size_t n) {
         if (p)
-            operator_delete__(p);
+            operator delete[](p);
     }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
@@ -1074,7 +1074,7 @@ void cAppSystem::RunJobs(int timeLimit)
 // @ 0x007e6690
 void PtrDel::del()
 {
-    operator_delete__(p);
+    operator delete[](p);
 }
 
 // @ 0x007e66a0
@@ -1679,7 +1679,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
     }
     size_t after = (char*)mpEnd - (char*)position;
     RCObj** newEnd = (RCObj**)memcpy(newPos + 1, position, after) + (after >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     mpEnd = newEnd;
     mpBegin = p;
     mpCapacity = p + newCap;
@@ -1950,7 +1950,7 @@ struct DumpStringVec {
         for (WStr* p = mpBegin; p != mpEnd; ++p)
             p->DeallocateSelf();
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct DumpU32Vec {
@@ -1960,7 +1960,7 @@ struct DumpU32Vec {
     DumpU32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~DumpU32Vec() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 

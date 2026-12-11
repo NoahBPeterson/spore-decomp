@@ -9,6 +9,7 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -299,7 +300,6 @@ extern const float kSineScale;       // 0x016770d8
 extern const float kSineStep;        // 0x01677160
 extern const float kSineTable[];     // 0x01677840
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
-void operator_delete__(void* p);   // 0xf47380 (operator delete[]-style, plain cdecl)
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}
     int mRef;
@@ -402,7 +402,7 @@ struct ParamVec {
     MaterialParam* mpBegin;
     MaterialParam* mpEnd;
     MaterialParam* mpCapacity;
-    __forceinline ~ParamVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    __forceinline ~ParamVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     void erase(MaterialParam* first, MaterialParam* last) {
         MaterialParam* dst = first;
         for (MaterialParam* src = last; src != mpEnd; ++src, ++dst) *dst = *src;
@@ -1709,7 +1709,7 @@ void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& 
         MaterialParam* pNewEnd = Obj15_20200(mpBegin, position, pNewData);
         UninitFillN(pNewEnd, n, &value, DefaultCopyTag());
         pNewEnd = Obj15_20200(position, mpEnd, pNewEnd + n);
-        if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -1757,7 +1757,7 @@ void MaterialDescription::Clear()
     int count = (int)(mParams.mpEnd - mParams.mpBegin);
     for (int i = 0; i < count; ++i) {
         MaterialParam* p = mParams.mpBegin + i;
-        if (p->mCount != 0) operator_delete__(p->mValue.p);
+        if (p->mCount != 0) operator delete[](p->mValue.p);
     }
     mIdB[0] = 0xffffffff; mIdB[1] = 0xffffffff;
     mParams.erase(mParams.mpBegin, mParams.mpEnd);

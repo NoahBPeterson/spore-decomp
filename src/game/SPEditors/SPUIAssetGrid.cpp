@@ -1556,7 +1556,6 @@ struct cSPUIAssetGrid_s0065_4730 {
 // ---- items of slice s00654730 end
 
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete_0(void* p);                           // 0x00f47380
 extern "C" void* __cdecl copy_705250(const void* first, const void* last, void* dst);  // 0x00705250
 struct cSPUIAssetView_s0065_6310 {
     char  b0[0xc];        // 0x00..0x0b
@@ -4635,5 +4634,5 @@ void cSPUIAssetView_s0065_6310::m56310(void* range)
     copy_705250(oldEnd, *(void**)(base + 4), p);
     int n = (int)((oldEnd - p) >> 4);
     *(char**)(base + 4) += -(n << 4);
-    if (keys.mpBegin && keys.mpBegin != keys.mAllocBuf) operator_delete_0(keys.mpBegin);
+    if (keys.mpBegin && keys.mpBegin != keys.mAllocBuf) operator delete[](keys.mpBegin);
 }

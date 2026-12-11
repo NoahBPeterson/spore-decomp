@@ -38,6 +38,7 @@ extern "C" char g_14747c0[];
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -492,7 +493,6 @@ virtual void v16();
 virtual void v17();
     virtual bool GetPropertyListIDs(uint32_t groupID, UIntVector& result);                      // +0x48
 };
-void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380   // 00f47380
 struct UIntVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -502,7 +502,7 @@ struct UIntVector {
     {
         uint32_t* p = mpBegin;
         if (p) {
-            if (((uint32_t*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); }
+            if (((uint32_t*)p)[-1]) { void* q = p; operator delete[](q); }
         }
     }
 };
@@ -1287,7 +1287,7 @@ void DestroyTribeToolData()
                     delete pAbility;
                 }
             }
-            EASTL_allocator_deallocate(pTool);
+            operator delete[](pTool);
         }
         gTribeTools_s00c9_de50[i] = 0;
     }

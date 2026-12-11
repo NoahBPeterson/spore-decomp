@@ -20,6 +20,7 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cPropertyList; }
@@ -945,7 +946,6 @@ extern "C" void*     __cdecl GetDefaultAllocator_009512c0();                    
 struct CFTooltip {
     CFTooltip* Ctor(const wchar_t* name, uint32_t id, const wchar_t* text, float* off, int a, const void* b, int c);  // 0x00835e30
 };
-void* __cdecl CF_OperatorNew(uint32_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 // ---- items of slice s00661d10 end
 
 // @ 0x0065f810
@@ -1923,7 +1923,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                     if (*(void**)(it) != buckets[nb]) {
                         layout.Assign((CFLayoutRef*)((char*)*(void**)it + 0xc));
                     } else {
-                        CFLayout* nl = (CFLayout*)CF_OperatorNew(0x18, "Sporepedia", 0, 0, 0, 0);
+                        CFLayout* nl = (CFLayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
                         if (nl) nl = nl->Construct();
                         layout.Ctor(nl);
                         layout.p->Init(&k, 1, 0x5b598fa);

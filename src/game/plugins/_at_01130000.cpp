@@ -26,6 +26,7 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
 struct System {  // defined in cmn/system.cpp.cpp
@@ -168,7 +169,6 @@ extern rw::audio::core::System_s0113_88f0* g_pSystem;         // 0x016e61a8
 namespace rw { namespace audio { namespace core { int __cdecl FUN_01139500(void* rec); }}}  // 0x01139500 (stays in the slice: not this object's)
 
 // ---- items of slice s011399e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void operator_delete__(void*);            // 0x00f47380
 namespace rw {
 namespace audio {
 namespace core {
@@ -644,7 +644,7 @@ RevObj* RevObj::F_840(u8 flags)
     void* p = this;
     ((FastFirEngine*)((char*)p + 0x50))->FUN_0114e340();
     *(void**)p = (void*)0x14bc0fc;
-    if (flags & 1) operator_delete__(p);
+    if (flags & 1) operator delete[](p);
     return this;
 }
 }}}  // namespace rw::audio::core

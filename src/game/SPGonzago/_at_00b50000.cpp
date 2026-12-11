@@ -46,6 +46,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void FUN_00b4e1d0(char*, char*);  // 0x00b4e1d0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -490,7 +491,6 @@ struct RehashPolicy {
     void GetRehashRequired(RehashResult* out, u32 buckets, u32 count, u32 add);   // 0x921440
 };
 void* __cdecl operator_new_a(unsigned n, unsigned align, int a, const char* name, int b, int c, const char* file, int line);   // 0xf473d0
-void* __cdecl operator_new_b(unsigned n, const char* name, int a, int b, const char* file, int line);   // 0xf473a0
 struct TblA {
     char pad0[4];
     NodeA** buckets;                                            // 4
@@ -651,7 +651,6 @@ extern "C" int  FUN_00b53940(void*);
 extern "C" void FUN_00b4d8e0(void*, int);
 extern "C" void FUN_00b658c0(void*, void*);
 extern "C" void   FUN_00b55680(void*, void*, int);
-extern "C" void operator_delete(void*);
 extern "C" int  gEmptyString16;
 extern "C" int  eastl_sprintf(void* s, const char* fmt, ...);
 extern int* g_1569c9c;
@@ -2449,7 +2448,7 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
     if (!p) {
         RehashResult rr;
         policy.GetRehashRequired(&rr, bucketCount, count, 1);
-        NodeB* nn = (NodeB*)operator_new_b(0x14, "Simulator", 0, 0, g_ehFile, 0xd1);
+        NodeB* nn = (NodeB*)operator new[](0x14, "Simulator", 0, 0, g_ehFile, 0xd1);
         if (nn) {
             nn->key[0] = key[0];
             nn->key[1] = key[1];
@@ -3420,7 +3419,7 @@ extern "C" void FUN_00b53b20(void)
         buf[2] = (char*)0x01667bad;
         FUN_00b53aa0((int*)(v + 0x10), buf);
         if (1 < buf[2] - buf[0] && buf[0] != 0)
-            operator_delete(buf[0]);
+            operator delete[](buf[0]);
         v = *(int*)(v + 0x90);
         while (v == 0) { it++; v = *it; }
     }

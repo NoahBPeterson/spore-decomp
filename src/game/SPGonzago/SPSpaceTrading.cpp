@@ -35,6 +35,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
@@ -546,7 +547,6 @@ struct cSpaceEconomyTuning {
     int GetTradingMaxSpiceToBuy();                                           // 0x0102fde0
 };
 cSpaceEconomyTuning* SpaceEconomyTuning();                                   // 0x0102f810
-void* operator_new(int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 struct EAArrayBlock { uint32_t mnCapacity; uint32_t mData[]; };
 inline uint32_t& ArrayCapacity(void* data) { return ((EAArrayBlock*)data - 1)->mnCapacity; }
 void  FUN_00a11310(const void* first, const void* last, void* dst);          // 0x00a11310
@@ -1146,7 +1146,6 @@ virtual void m9();
 virtual void m10();
     virtual void Unregister(int id, int key, IUnk** out);   // +0x2c
 };
-void* operator_new(int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 void* PropertyManager();                                                       // 0x0067de30
 void  GetPropertyAsKey(void* list, uint id, void* out);                        // 0x006a1250
 void  GetFloatProperty(void* list, uint id, void* out);                        // 0x0040cf10
@@ -2489,7 +2488,7 @@ bool SP::IsItemARare(uint32_t* pItemID)
 // @ 0x0103a480
 void __stdcall CreateCommodityFromID(void** out, int* id, int count, float cost)
 {
-    Commodity* item = (Commodity*)operator_new(0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
+    Commodity* item = (Commodity*)operator new[](0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
     Commodity* inst = item ? item->ctor_00c87660() : 0;
     IUnk* local = 0;
     PropertyMgr* pm = (PropertyMgr*)PropertyManager();
@@ -2954,7 +2953,7 @@ void FUN_0103b4e0(vector_s0103_b3e0<ResourceKey>* self, uint32_t count)
     if ((uint32_t)self->size() < count) {
         ResourceKey* newBegin = 0;
         if (count != 0)
-            newBegin = (ResourceKey*)operator_new(count * 0xc, "Simulator", 0, 0,
+            newBegin = (ResourceKey*)operator new[](count * 0xc, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
         FUN_00a11310(self->mpBegin, self->mpEnd, newBegin);
@@ -2983,7 +2982,7 @@ void FUN_0103b590(RBAnchorSet* tree, RBNode** pOut, RBNode* parent, RareMapKey* 
         if (less)
             left = 0;
     }
-    RBNode* node = (RBNode*)operator_new(0x20, "Simulator", 0, 0,
+    RBNode* node = (RBNode*)operator new[](0x20, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     if (node != 0) {

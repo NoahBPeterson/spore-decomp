@@ -11,6 +11,7 @@ extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 #include <new>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -320,7 +321,6 @@ extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
 extern "C" char g_1436624[];
 
 
-void EASTL_allocator_deallocate(void* p);                             // 0x00f47380 (operator delete[])
 
 namespace eastl {
 
@@ -349,7 +349,7 @@ struct string {                                                       // eastl::
     ~string()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     __forceinline int comparei(const T* p) const
     {
@@ -382,7 +382,7 @@ struct UIntVector {
     {
         if (mpBegin) {
             if (((int*)mpBegin)[-1] != 0)
-                EASTL_allocator_deallocate(mpBegin);
+                operator delete[](mpBegin);
         }
     }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
@@ -485,7 +485,7 @@ struct SymbolMap {
     uint& operator[](const eastl::string& key);                       // 0x006a8340
     void DoFreeNodes(HashNode** pBuckets, uint nBucketCount);         // 0x006a85b0 (HTable::DoFreeNodes)
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
-    ~SymbolMap() { clear(); if (mnBucketCount > 1) EASTL_allocator_deallocate(mpBucketArray); }
+    ~SymbolMap() { clear(); if (mnBucketCount > 1) operator delete[](mpBucketArray); }
 };
 
 // esi = platform name in the original (register convention)

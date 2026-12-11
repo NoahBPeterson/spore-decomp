@@ -75,6 +75,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int* FUN_00bc4030(unsigned int const*, unsigned int const*, unsigned int*);  // 0x00bc4030
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -875,7 +876,6 @@ static __forceinline void PushEffect(ListAnchor* list, RefObj* obj)
 // ---- items of slice s00c1aad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kLeapMargin;                                     // 0x01582fd8 (3.0)
 extern const float kLeapSpeedDefault;                               // 0x01582fc0 (10.0)
-void operator_delete__(void* p);                                    // 0x00f47380 (cdecl)
 extern const Vec3f kZeroVec;                                      // 0x0168d910
 struct cLocomotionRequest {
     char* mpBegin;
@@ -885,7 +885,7 @@ struct cLocomotionRequest {
     __forceinline ~cLocomotionRequest()
     {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 class Body {
@@ -991,7 +991,7 @@ struct UIntVector {
     ~UIntVector()
     {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct AbilityMask {
@@ -6257,7 +6257,7 @@ void __thiscall V32::insert(E32* pos, E32* val)
     if (r) *r = *val;
     E32* r2 = FUN_00c033a0(pos, mpEnd, r + 1);
     E32* old = mpBegin;
-    if (old != 0 && *(int*)((char*)old - 4) != 0) operator_delete__(old);
+    if (old != 0 && *(int*)((char*)old - 4) != 0) operator delete[](old);
     mpEnd = r2;
     mpBegin = buf;
     mpCapacity = (E32*)((char*)buf + (cap << 5));
@@ -6383,7 +6383,7 @@ void __thiscall CTick::Tick()
             ((cVarListEditor*)this->mp_b4c)->SetListObject((VarSource*)r);
             void* old = *(void**)(self + 0xb0c);
             if (old != 0)
-                operator_delete__(old);
+                operator delete[](old);
             *(void**)(self + 0xb0c) = r;
         }
     }
@@ -12675,7 +12675,7 @@ int cSPCreatureBase_s00c1_8b40::FUN_00c18b40(int arg)
         LocomotionRequest req;
         mBody.Submit(&req);
         if (req.mpBegin && ((int*)req.mpBegin)[-1] != 0)
-            operator_delete__(req.mpBegin);
+            operator delete[](req.mpBegin);
     }
 
     ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave((float)arg);
@@ -12825,7 +12825,7 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a
         LocomotionRequest req;
         mBody.Submit(&req);
         if (req.mpBegin && ((int*)req.mpBegin)[-1] != 0)
-            operator_delete__(req.mpBegin);
+            operator delete[](req.mpBegin);
     }
     return true;
 }
@@ -12954,7 +12954,7 @@ void Vector003c::reserve(uint32 count)
     }
     FUN_00ac2130(mpBegin, mpEnd, p);
     if (mpBegin && ((int*)mpBegin)[-1])
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
     uint32 n = (uint32)(((char*)mpEnd - (char*)mpBegin) / 0x3c);
     mpBegin = p;
     mpEnd = p + n * 0x3c;
@@ -14646,7 +14646,6 @@ public:
 
     void insert(void* position, const uint* first, const uint* last, uint); // 0x00c1f6d0
 };
-extern "C" void* __cdecl operator_new_fun_00f473a0(uint size, const char* name, int a3, int a4, const char* file, int line);
 
 // @ 0x00c1f6d0
 void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uint* last, uint)
@@ -14702,7 +14701,7 @@ void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uin
 
     uint* pNew = 0;
     if (needed != 0) {
-        pNew = (uint*)operator_new_fun_00f473a0(
+        pNew = (uint*)operator new[](
             needed * 4, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
             "UTFKernel\\EASTL\\include\\EASTL/allocator.h",

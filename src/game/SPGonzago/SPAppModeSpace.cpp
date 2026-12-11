@@ -409,7 +409,6 @@ char DAT_01493f2c[] = "SPG_FirstContact_Intercept";               // 0x01493f2c 
 char DAT_0146f110[] = "SPG_FirstAlliancePossible";               // 0x0146f110  "SPG_FirstAlliancePossible"
 struct Filter8 { uint32_t id; uint16_t a; uint16_t b; };
 struct IVec3 { int x, y, z; };
-void __cdecl operator_delete__(void* p);                                                                                         // 0x00f47380
 struct B00 { virtual void a00() {} };
 struct B01 : B00 { virtual void a01() {} };
 struct B02 : B01 { virtual void a02() {} };
@@ -1443,7 +1442,7 @@ struct BoolVec {
     char* e;
     char* cap;
     void __thiscall Construct(const bool* v);   // 0x57cc10
-    void Destroy() { if (cap - b > 1 && b) operator_delete__(b); }
+    void Destroy() { if (cap - b > 1 && b) operator delete[](b); }
 };
 void __cdecl BoolVec_DoInsertValue(void* pos, const void* value, int n);  // 0x11e0744 (vector<bool,fixed_vector_allocator>::DoInsertValue)
 struct IGameInputManager {
@@ -3999,14 +3998,13 @@ void __thiscall cAppModeSpace::Deactivate()
 }  // namespace SP
 
 // @ 0x00fda480
-extern "C" void* __cdecl operator_new(unsigned int nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
 void* __fastcall FUN_00feacd0(void* pObject);       // 0x00feacd0 (ctor)
 void  __fastcall FUN_00b6f4c0(void* pObject);       // 0x00b6f4c0
 void  __cdecl    FUN_00c86640();                    // 0x00c86640
 namespace SP {
 void __thiscall cAppModeSpace::FUN_00fda480()
 {
-    void* pMem = operator_new(0xa28, DAT_013f09b4, 0, 0, 0, 0);
+    void* pMem = operator new[](0xa28, DAT_013f09b4, 0, 0, 0, 0);
     cGonzagoSubsystem_s00fd_9f70* pNew;
     if (pMem != 0)
         pNew = (cGonzagoSubsystem_s00fd_9f70*)FUN_00feacd0(pMem);
@@ -4139,7 +4137,7 @@ void __thiscall cAppModeSpace::FUN_00fda940()
     }
 
     if (mpObj160 == 0) {
-        void* pMem = operator_new(0x168, DAT_013f09b4, 0, 0, 0, 0);
+        void* pMem = operator new[](0x168, DAT_013f09b4, 0, 0, 0, 0);
         void* pNew2;
         if (pMem != 0)
             pNew2 = FUN_0102f710(pMem);
@@ -4600,7 +4598,7 @@ void cAppModeSpace_s00fd_ade0::CompleteTransitionFromEntryToNewGame()
         cListNode* n = (cListNode*)mpList17c;
         while (n != (cListNode*)sentinel) {
             cListNode* next = n->pNext;
-            operator_delete__(n);
+            operator delete[](n);
             n = next;
         }
         mpList17c = sentinel;
@@ -4858,7 +4856,7 @@ extern "C" void UpdateSpaceGrid(cAppModeSpace_s00fd_bd60* pMode, float fRadius, 
     for (int i = 0; i < nRings; ++i)
         DrawGridRing(1);
     if (pOverlay != nullptr)
-        operator_delete__(pOverlay);
+        operator delete[](pOverlay);
     (void)pMode;
 }
 
@@ -4878,7 +4876,7 @@ ListIter KeyList::erase(ListIter it)
     ListNode* node = it.mpNode->mpPrev;
     node->mpPrev->mpNext = node->mpNext;
     node->mpNext->mpPrev = node->mpPrev;
-    operator_delete__(node);
+    operator delete[](node);
     return it;
 }
 
@@ -5058,7 +5056,7 @@ void cAppModeSpace_s00fd_bd60::TransitionToEntry()
         (void)pEntry;
         cPropertyList* pList = (cPropertyList*)pEntry;
         (void)pList;
-        operator_delete__(pEntry);
+        operator delete[](pEntry);
     }
 }
 
@@ -5121,7 +5119,7 @@ cAppModeSpace_s00fd_bd60::~cAppModeSpace_s00fd_bd60()
     void* pNode = mpListHead;
     while (pNode != mpListHead) {
         void* pNext = *(void**)pNode;
-        operator_delete__(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 
@@ -6339,7 +6337,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
             ((IRefCounted*)*p)->Release();
     }
     if (local.begin && ((int*)local.begin)[-1] != 0)
-        operator_delete__(local.begin);
+        operator delete[](local.begin);
     ((V_c0_fe0160*)planet)->VCall();
 }
 

@@ -17,14 +17,13 @@
 #include "SP/cString.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #define PV(n) virtual void pv##n();
 namespace EA {
@@ -89,7 +88,7 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T* begin() { return mpBegin; }

@@ -38,6 +38,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cSPEditorSpeciesManager; }
@@ -582,8 +583,6 @@ struct PtrVec {
 #define FloatVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
 #define RuleVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
 #define PtrVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
-void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
-                         int c, int d);                                       // 0x00f473a0
 struct PushVec {
     void* begin;   // +0
     void* end;     // +4
@@ -712,7 +711,7 @@ bool cPropertyList::Serialize(void* stream)
         ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
     }
     for (int32_t i = 0; i < count; i++) {
-        void* o = EAAllocate(0x50, "Simulator/cCivData", 0, 0, 0, 0);
+        void* o = operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
         void* v = o ? (CIV_CTOR(o), o) : 0;
         CIV_FROM(v, s);
         int* ve = a + 0x15c / 4;
@@ -733,7 +732,7 @@ bool cPropertyList::Serialize(void* stream)
         ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
     }
     for (unsigned i = 0; i < count; i++) {
-        void* o = EAAllocate(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
+        void* o = operator new[](0x18, "Simulator/cTribeData", 0, 0, 0, 0);
         void* v = o ? (TRIBE_CTOR(o), o) : 0;
         TRIBE_FROM(v, s);
         int* ve = a + 0x170 / 4;
@@ -777,7 +776,7 @@ bool cPropertyList::Serialize(void* stream)
         ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
     }
     for (unsigned i = 0; i < count; i++) {
-        void* o = EAAllocate(8, "Simulator/cCommodityNodeData", 0, 0, 0, 0);
+        void* o = operator new[](8, "Simulator/cCommodityNodeData", 0, 0, 0, 0);
         if (o) { ((unsigned*)o)[0] = 0xffffffff; ((unsigned*)o)[1] = 0xffffffff; }
         COMM_FROM(o, s);
         int* ve = a + 0xe4 / 4;
@@ -812,7 +811,6 @@ bool cPropertyList::Serialize(void* stream)
 // ---- items of slice s00b8e180 end
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl EastlDelete(void* p);                                             // 0x00f47380
 extern "C" void  __cdecl FUN_0093b8e0(void* stream, int len);                              // 0x0093b8e0
 extern "C" void* __cdecl EA_ZoneNew(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00926020
 extern "C" int   __cdecl FUN_00693cd0(void* db, int a, int b, int c);                      // 0x00693cd0
@@ -1571,7 +1569,7 @@ char __cdecl FUN_00b8f230(EA::ResourceMan::Record* param, void* a, void* b, void
   FUN_00693900();
   ((void (*)(void*))VFn(odb, 0x1c))(odb);
   ((void (*)(void*))VFn(odb, 0x08))(odb);
-  EastlDelete(0);
+  operator delete[](0);
   ((void (*)(void*))VFn(odb, 0x04))(odb);
   ((void (*)(void*))VFn(dpf, 0x04))(dpf);
   ((void (*)(void*))VFn(mem, 0x08))(mem);
@@ -1614,7 +1612,7 @@ char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c)
   FUN_0093aa70(io, 0, 1, 0);              // WriteUint32(io, &val, 1, 0)
   void* w = VFn(io, 0x18);
   ((void (*)(int, int))VFn(w, 0x38))(iVar2, 0);
-  EastlDelete(0);
+  operator delete[](0);
   ((void (*)(void*))VFn(odb, 0x04))(odb);
   ((void (*)(void*))VFn(dpf, 0x04))(dpf);
   ((void (*)(void*))VFn(mem, 0x08))(mem);
@@ -1904,6 +1902,6 @@ void* S::FUN_00b8ffd0(char del)
   char* p = *(char**)(ecx + 0xc);
   ((void (__thiscall*)(char*, char*))FUN_00b8fd90)(ecx, p);
   ((::cGonzagoSubsystem*)self)->~cGonzagoSubsystem();
-  if (del & 1) EastlDelete(self);
+  if (del & 1) operator delete[](self);
   return self;
 }

@@ -43,7 +43,6 @@ char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
 extern wchar_t kEmptyWideRep[];      // 0x01667bac
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-void __cdecl FreeArray(void* p);                             // 0x00f47380
 
 struct VTableObj {
   void** vt;
@@ -75,7 +74,7 @@ struct HintConditionVector {
   }
   ~HintConditionVector() {
     if (mpBegin) {
-      if (reinterpret_cast<int*>(mpBegin)[-1] != 0) FreeArray(mpBegin);
+      if (reinterpret_cast<int*>(mpBegin)[-1] != 0) operator delete[](mpBegin);
     }
   }
 };
@@ -88,7 +87,7 @@ struct WStr {
   WStr() { mpBegin = kEmptyWideRep; mpEnd = kEmptyWideRep; mpCapacity = kEmptyWideRep + 1; }
   ~WStr() {
     int n = static_cast<int>(reinterpret_cast<char*>(mpCapacity) - reinterpret_cast<char*>(mpBegin)) & ~1;
-    if (n > 2 && mpBegin) FreeArray(mpBegin);
+    if (n > 2 && mpBegin) operator delete[](mpBegin);
   }
   void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
   void AppendSz(const wchar_t* s);                     // 0x005c3d90

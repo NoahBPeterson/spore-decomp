@@ -1288,7 +1288,6 @@ struct cIntrusiveNode {
 
 // ---- items of slice s0106da70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gOneBucket[1];                                // 0x0154df28
-void operator_delete__(void* p);                                          // 0x00f47380
 void EA_Messaging_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00571db0
 struct IRel1 { virtual void v0(); virtual void Release(); };              // Release at +4
 struct IRel2 { virtual void v0(); virtual void v1(); virtual void Release(); };  // Release at +8
@@ -1407,7 +1406,7 @@ struct EaHashTable {
         DoFreeNodes(mpBuckets, mnBuckets);
         mnElements = 0;
         if (mnBuckets > 1)
-            operator_delete__(mpBuckets);
+            operator delete[](mpBuckets);
     }
 };
 struct HashView {
@@ -3994,8 +3993,8 @@ struct Arc1_s0106_f5b0 { IRel1* p; ~Arc1_s0106_f5b0() { if (p) p->Release(); } }
 struct Arc2_s0106_f5b0 { IRel2* p; ~Arc2_s0106_f5b0() { if (p) p->Release(); } };
 struct ArcC0 { IRelC0* p; ~ArcC0() { if (p) p->Release(); } };
 struct ArcRC { RefCounted* p; ~ArcRC() { if (p) p->Release(); } };
-struct SpBlock { void* p; ~SpBlock() { if (p && ((int*)p)[-1] != 0) operator_delete__(p); } };
-struct RawPtr  { void* p; ~RawPtr() { if (p) operator_delete__(p); } };
+struct SpBlock { void* p; ~SpBlock() { if (p && ((int*)p)[-1] != 0) operator delete[](p); } };
+struct RawPtr  { void* p; ~RawPtr() { if (p) operator delete[](p); } };
 struct cString_s0106_f5b0 { uint32_t d[5]; ~cString_s0106_f5b0();                            // 0x006b5240 (out of line)
                  const char* GetText(const void* pKey, int flags); };   // 0x006b55c0
 struct StrVec {                                                        // eastl::vector<cString, sp_vector_allocator> (+ 1 dword)
@@ -4006,23 +4005,23 @@ struct StrVec {                                                        // eastl:
         for (cString_s0106_f5b0* it = mpBegin; it < e; ++it)
             it->~cString_s0106_f5b0();
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct HashWStr {                                   // hashtable<wchar_t const*, ...>   DoFreeNodes at 0x00693230
     uint32_t pad0; void** mpBuckets; uint32_t mnBuckets; uint32_t mnElements;
     void DoFreeNodes(void** b, uint32_t n);
-    ~HashWStr() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; if (mnBuckets > 1) operator_delete__(mpBuckets); }
+    ~HashWStr() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; if (mnBuckets > 1) operator delete[](mpBuckets); }
 };
 struct HashB {                                      // hashtable at +0x2a0, free routine at 0x01068400
     uint32_t pad0; void** mpBuckets; uint32_t mnBuckets; uint32_t mnElements;
     void DoFreeNodes(void** b, uint32_t n);
-    ~HashB() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; if (mnBuckets > 1) operator_delete__(mpBuckets); }
+    ~HashB() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; if (mnBuckets > 1) operator delete[](mpBuckets); }
 };
 struct HashTool {                                   // hashtable<uint, pair<uint, AutoRefCount<cSPToolStrategy>>>   0x00961d60
     uint32_t pad0; void** mpBuckets; uint32_t mnBuckets; uint32_t mnElements;
     void DoFreeNodes(void** b, uint32_t n);
-    ~HashTool() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; if (mnBuckets > 1) operator_delete__(mpBuckets); }
+    ~HashTool() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; if (mnBuckets > 1) operator delete[](mpBuckets); }
 };
 struct ObjE0A400 { uint32_t d[29]; ~ObjE0A400(); };   // 0x00e0a400
 struct Obj4AA120 { uint32_t d[12]; ~Obj4AA120(); };   // 0x004aa120
@@ -4665,7 +4664,7 @@ struct FixedStr16 {
     __forceinline ~FixedStr16() {
         wchar_t* p = mpBegin;
         if (((int)((char*)mpCapacity - (char*)p) & ~1) > 2 && p != 0 && p != mpPool)
-            operator_delete__(p);
+            operator delete[](p);
     }
     void sprintf(const wchar_t* fmt, ...);             // 0x0068d0b0 (variadic, this pushed)
 };
@@ -4870,7 +4869,6 @@ void __cdecl FUN_01077f70(int a, int b, int c, int d);
 void __cdecl FUN_01077f10(int a, int b, int c, int d, int e);
 void __cdecl FUN_01078060(int a, int b, int c);
 void __cdecl FUN_01078d30(int a, int b, int c);
-void __cdecl operator_delete_eastl(int p);                                   // 0x00f47380
 void*    __stdcall FUN_01077ae0(IWin* win);          // 0x01077ae0 (ret 4)
 void     __cdecl FUN_010799d0(void* buf, const char* fmt, uint n);   // 0x010799d0
 void*    __cdecl FUN_010666a0();                    // 0x010666a0
@@ -9706,7 +9704,7 @@ Blk28* Blk28Vec::insert(Blk28* position, u32 n, const Blk28& value)
         Blk28* dst3 = FUN_01068610(position, mpEnd, dst2);
         Blk28_reloc_b(position, mpEnd, dst3);
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newBegin;
         mpEnd = dst3;
         mpCap = newBegin + newCap;
@@ -12551,7 +12549,7 @@ void CellVec::F1079a60(UICell* pos, uint n, const UICell* val)
         UICell* r = (UICell*)FUN_01077fb0((int)endpos, (int)oldend, (int)mid);
         FUN_010779a0((int)endpos, (int)oldend, (int)mid);
         if (begin != 0 && ((AllocHeader*)begin)[-1].mCookie != 0)
-            operator_delete_eastl((int)begin);
+            operator delete[]((void*)(int)begin);
         begin = buf;
         end   = r;
         cap   = buf + room;
@@ -12591,7 +12589,7 @@ INode* UISpace::F1079d10(cSPUILayout_s0107_9260* parent, uint index)
             child->v07c(1, mFlagE9);
             if ((int)(((int)buf.mpCap - (int)buf.mpBegin) & 0xfffffffe) > 2 &&
                 buf.mpBegin != 0 && buf.mpBegin != buf.mpInline)
-                operator_delete_eastl((int)buf.mpBegin);
+                operator delete[]((void*)(int)buf.mpBegin);
         }
     }
     return node;

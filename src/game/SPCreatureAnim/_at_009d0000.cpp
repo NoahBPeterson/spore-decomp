@@ -22,6 +22,7 @@ using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace nSPCreatureAnim { struct RetailGaitParams; }
 namespace nSPCreatureAnim {
 struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
@@ -706,7 +707,6 @@ typedef unsigned int u32;
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define GAIT_NAME "Anim/gait/untagged"
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
-void  __cdecl EastlFree(void* p);                                        // 0x00f47380
 void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);      // 0x011e0744 (game memcpy)
 #define GAIT_ALLOC(n) operator new((n), GAIT_NAME, 0, 0, EASTL_FILE, 0xd1)
 struct SA_s009d_63e0 {
@@ -791,7 +791,7 @@ void* __cdecl memcpy(void* d, const void* s, unsigned int n);   // 0x11e0744
 static inline void FreeArr(void* p)
 {
     if (p && ((int*)p)[-1])
-        EastlFree(p);
+        operator delete[](p);
 }
 struct Item;
 struct ItemVec;
@@ -2836,7 +2836,7 @@ extern "C" void __cdecl FUN_009d6a70(char* first, char* last)
     for (; first != last; first += 0x38) {
         void* q = *(void**)(first + 4);
         if (q != 0 && *(int*)((char*)q - 4) != 0)
-            EastlFree(q);
+            operator delete[](q);
     }
 }
 
@@ -2938,7 +2938,7 @@ void VecU32::DoInsertValue(u32* pos, const u32& v)
         np = (u32*)FUN_011e0744(np, pos, (unsigned)n2);
         np += n2 >> 2;
         if (b && ((int*)b)[-1])
-            EastlFree(b);
+            operator delete[](b);
         b = nb;
         e = np;
         c = nb + n;

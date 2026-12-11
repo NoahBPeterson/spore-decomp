@@ -34,6 +34,8 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void*);  // 0x00f47380
 struct Effect;
 struct VertexSink;
 void WriteParticleQuads(Effect*, VertexSink*, unsigned char const*);  // 0x00a95d30
@@ -586,7 +588,6 @@ inline void WriteVertexUV(char* v, const uint8_t* off, const Vec3& p, uint32_t c
     *(uint32_t*)(v + off[2]) = ((const uint32_t*)uv)[0];
     *(uint32_t*)(v + off[2] + 4) = ((const uint32_t*)uv)[1];
 }
-void* __cdecl AllocMem(unsigned n, const char* name, int a, int b, int c, int d);  // 0xf473a0
 void* __cdecl MemZero(void* p, int v, unsigned n);                                 // 0x011e073e
 struct SwarmNode {
     SwarmNode* mpNext;       // +0x00
@@ -655,7 +656,6 @@ typedef unsigned short u16_s00a9_78d0;
 typedef unsigned char  u8_s00a9_78d0;
 typedef unsigned int   u32_s00a9_78d0;
 struct Vector3_t { float x, y, z; };   // 0xc
-extern void* operator_new(uint size, const char* name, uint, uint, uint, uint); // (0xf473a0)
 extern u16_s00a9_78d0     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern u16_s00a9_78d0     gEmptyString16Cap[];   // (0x1667bad)
 struct Str16                          // eastl::string16-ish (0xc bytes)
@@ -874,7 +874,6 @@ extern "C" Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, 
 
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
-extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
 extern "C" void  __cdecl ClearElements(void* begin, void* end);              // 0x00a87300
 inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
@@ -1008,7 +1007,7 @@ struct RecVec {
 static inline void FreeCounted(void* p) {
     if (p) {
         if (((int*)p)[-1] != 0)
-            operator_delete_arr(p);
+            operator delete[](p);
     }
 }
 void ClearVec::Clear()
@@ -2619,7 +2618,7 @@ void __cdecl WriteParticleQuadsUV(Effect* fx, VertexSink* sink, const uint8_t* o
 // @ 0x00a96b70
 int __cdecl CreateSwarmEffect(int arg)
 {
-    void* p = AllocMem(0x198, "Swarm", 0, 0, 0, 0);
+    void* p = operator new[](0x198, "Swarm", 0, 0, 0, 0);
     if (p) {
         int r = ((SwarmAlloc*)p)->Init(arg);
         if (r)
@@ -2913,7 +2912,7 @@ void FUN_00a97f90(void* stream, int unusedVersion, SwarmDesc* desc)
 void* FUN_00a98480(void* stream, int version)
 {
 	SwarmDesc* obj = 0;
-	SwarmDesc* p = (SwarmDesc*)operator_new(0x34, "Swarm", 0, 0, 0, 0);
+	SwarmDesc* p = (SwarmDesc*)operator new[](0x34, "Swarm", 0, 0, 0, 0);
 	SwarmDesc*& pRef = p;
 	if (pRef != 0) {
 		pRef->mn04 = 0;

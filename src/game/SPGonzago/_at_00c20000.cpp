@@ -374,7 +374,6 @@ typedef unsigned char uchar;
 float* FUN_0059aed0(void* out, void* dat, void* in);                // 0x0059aed0
 extern "C" float* Slerp_005b2500(void* out, void* a, void* b, float t);          // 0x005b2500  Slerp
 extern "C" void*  SlerpWrap(void* out, void* a, void* b, float t);          // 0x005b26f0  SlerpWrap
-void*  operator_delete__(void*);                                    // 0x00f47380
 struct cOrientSub {
     void* vtbl;   // +0x00
 };
@@ -1899,7 +1898,7 @@ int ConstraintTable::remove(uint* keyPtr)
                 ((cNodeSub*)q)->Destroy();
             }
 
-            operator_delete__(node);
+            operator delete[](node);
             count--;
         }
     }
@@ -2871,7 +2870,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
         }
     }
     if (vec.mpBegin && ((int*)vec.mpBegin)[-1] != 0)
-        operator_delete__(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     } else if (path->mode & 2) {
         self->flags &= 0xffffffe4;
     } else {

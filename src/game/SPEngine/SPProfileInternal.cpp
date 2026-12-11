@@ -7,7 +7,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 static const char g_allocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                      // 0x13ebb38 EASTL/allocator.h path
 extern wchar_t* g_regPath;                            // 0x152b344 SOFTWARE\Electronic Arts\... subkey path
@@ -18,13 +17,13 @@ extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
+void operator delete[](void*);  // 0x00f47380
 struct Vec28 {  // defined in SPEngine/SPDataHelpers.cpp
     void Reserve(unsigned int);  // 0x00687ab0
 };
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern wchar_t* g_regPath;                            // 0x152b344 SOFTWARE\Electronic Arts\... subkey path
 extern int g_maxAddonID;                              // 0x152b348
@@ -70,7 +69,7 @@ struct WStr {
   }
   ~WStr() {
     if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
   void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
@@ -95,10 +94,10 @@ struct WStrVec {
   __forceinline ~WStrVec() {
     for (WStr* p = mpBegin; p < mpEnd; ++p) {
       if ((((char*)p->mpCapacity - (char*)p->mpBegin) & ~1) > 2 && p->mpBegin)
-        EASTL_allocator_deallocate(p->mpBegin);
+        operator delete[](p->mpBegin);
     }
     if (mpBegin && ((void**)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
 };
 struct Entry40 {

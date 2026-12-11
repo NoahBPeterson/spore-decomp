@@ -14,10 +14,10 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -27,7 +27,6 @@ extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strin
 
 // ---- items of slice s006087b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -81,7 +80,7 @@ struct basic_string_s0060_87b0 {
       DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   void AllocateSelf(size_type n);  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
@@ -284,7 +283,7 @@ namespace Internet {
 class IRequestResponseFilter_s0060_87b0 : public COM::RefCountTemplate_s0060_87b0<Thread::AtomicInt_s0060_87b0<int> > {
  public:
   virtual void Filter(XHTML::Resource::Request* pRequest) = 0;
-  void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+  void operator delete(void* p) { operator delete[](p); }
 };  // namespace Internet
 }
 }

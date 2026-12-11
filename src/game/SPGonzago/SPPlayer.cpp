@@ -35,6 +35,7 @@ extern "C" void FUN_00c76300();
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace Simulator { bool ToXmlBoolFlag(void*, char const*, int); }  // 0x00595a50
 struct CElemTimer;
 CElemTimer* FUN_00c771e0(CElemTimer const*, CElemTimer const*, CElemTimer*);  // 0x00c771e0
@@ -148,7 +149,6 @@ struct cDepthCounter {
 
 // ---- items of slice s00c784c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
-void __cdecl operator_delete_array(void* pBlock);           // 0x00f47380
 struct StarVector {
     int32_t* mpBegin;           // +0x00
     int32_t* mpEnd;             // +0x04
@@ -273,7 +273,7 @@ public:
     ~WString()
     {
         if (mpEnd - mpBegin > 1 && mpBegin != nullptr)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 
     bool empty() const { return mpBegin == mpEnd; }
@@ -425,7 +425,7 @@ public:
     tWString(const tWString& rOther);                           // 0x0056e2d0
     ~tWString() {
         if (mpCap - mpBegin > 1 && mpBegin != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 // ---- items of slice s00c793e0 end
@@ -1110,7 +1110,6 @@ struct cRBNodeBase {
 struct IRegisterHost {
     void __thiscall Register(void* pValue, PropDesc* pData, const wchar_t* pName);  // 0x00695b40
 };
-void* __cdecl operator_new(U32 size, const char* pName, int a, int b, const char* pAlloc, U32 line); // 0x00f473a0
 extern const char  g_szSimulator_s00c7_5e70[];        // 0x013f09b4 "Simulator"
 extern U32         g_vtblTimerBase;        // 0x01465d54
 extern U32         g_vtblTimer;            // 0x01464450
@@ -1386,8 +1385,6 @@ extern uint8_t g_vtblPlayerPlanetData[];        // 0x01465d64  vtable object
 extern uint8_t g_vtblSpacePlayerWarData[];      // 0x01472cc8  vtable object
 extern wchar_t g_wstrCheatWarning[];            // 0x01472cd8  L"Hey, you just cheated! ..."
 extern wchar_t g_wstrEmpty16[];                 // 0x01667bac  eastl::gEmptyString16
-void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
-                             const char* pFile, int32_t nLine);                 // 0x00f473a0
 void*   __cdecl memcpy(void* pDst, const void* pSrc, uint32_t nBytes);          // 0x011e0744
 void*   __cdecl eastlMoveRange(void* pFirst, void* pLast, void* pDst);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
 void    __cdecl RBTreeErase(void* pNode, void* pAnchor);                        // 0x00921880
@@ -2893,7 +2890,7 @@ CSubList** __cdecl FUN_00c77020(CSubList** ppOut, CSubList* pSrcBegin, CSubList*
             U32 nCount = (U32)(pSrcBegin->mpEnd - pSrcBegin->mpBegin);
             U32* pNew;
             if (nCount != 0)
-                pNew = (U32*)operator_new(nCount * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1u);
+                pNew = (U32*)operator new[](nCount * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1u);
             else
                 pNew = 0;
             pItem->mpBegin = pNew;
@@ -2922,7 +2919,7 @@ void __cdecl FUN_00c770d0(CSubList* pDst, U32 nCount, CSubList* pSrc)
             U32 nSub = (U32)(pSrc->mpEnd - pSrc->mpBegin);
             U32* pNew;
             if (nSub != 0)
-                pNew = (U32*)operator_new(nSub * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1);
+                pNew = (U32*)operator new[](nSub * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1);
             else
                 pNew = 0;
             pDst->mpBegin = pNew;
@@ -3224,7 +3221,7 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
 
     cEntry20* pNew = 0;
     if (nCount != 0)
-        pNew = (cEntry20*)operator_new(nCount * 20, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+        pNew = (cEntry20*)operator new[](nCount * 20, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
     memcpy(pNew, mpBegin, (uint32_t)((uint8_t*)mpEnd - (uint8_t*)mpBegin));
     if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
@@ -3516,7 +3513,7 @@ template <> void cVector_s00c7_7380<cEntry8>::Insert(cEntry8* pPos, const cEntry
     uint32_t nNew = (nOld != 0) ? nOld * 2 : 1;
     cEntry8* pNew = 0;
     if (nNew != 0)
-        pNew = (cEntry8*)operator_new(nNew * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+        pNew = (cEntry8*)operator new[](nNew * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
     cEntry8* pSlot = (cEntry8*)eastlMoveRange(mpBegin, pPos, pNew);
     if (pSlot != 0)
@@ -3831,7 +3828,7 @@ void tRefVec::insert(tAutoRef* pPos, uint32_t n, tAutoRef* pValue)
 
         tAutoRef* pNew = (nCap == 0)
             ? 0
-            : (tAutoRef*)operator_new(nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            : (tAutoRef*)operator new[](nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
         uint32_t nPrefix = (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin);
         tAutoRef* pMid = (tAutoRef*)FUN_00c76740(pNew, mpBegin, nPrefix);
@@ -3842,7 +3839,7 @@ void tRefVec::insert(tAutoRef* pPos, uint32_t n, tAutoRef* pValue)
         tAutoRef* pNewEnd = (tAutoRef*)FUN_00c76740((uint8_t*)pFill + n * 4, pPos, nTail);
 
         if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
 
         mpBegin = pNew;
         mpEnd   = pNewEnd;
@@ -3897,7 +3894,7 @@ uint32_t* tUintVec::insert(uint32_t* pPos, uint32_t n, const uint32_t& rValue)
 
         uint32_t* pNew = (nCap == 0)
             ? 0
-            : (uint32_t*)operator_new(nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            : (uint32_t*)operator new[](nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
         uint32_t nPrefix = (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin);
         uint32_t* pMid = (uint32_t*)FUN_00c76740(pNew, mpBegin, nPrefix);
@@ -3911,7 +3908,7 @@ uint32_t* tUintVec::insert(uint32_t* pPos, uint32_t n, const uint32_t& rValue)
         uint32_t* pNewEnd = (uint32_t*)FUN_00c76740((uint8_t*)pFill + n * 4, pPos, nTail);
 
         if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
 
         mpBegin = pNew;
         mpEnd   = pNewEnd;
@@ -3945,7 +3942,7 @@ void cPlayer::FUN_00c79b60()
         ((cRefObj_s00c7_93e0*)p)->Release();
     }
     if (mAdventuresCompletedBegin != 0 && mAdventuresCompletedBegin != mpBlock12ac)
-        operator_delete_array(mAdventuresCompletedBegin);
+        operator delete[](mAdventuresCompletedBegin);
 
     mSoothingSongTimer.~cGonzagoTimer();
     mRbTree.DoNukeSubtree(mRbTree.mpRoot);
@@ -3953,33 +3950,33 @@ void cPlayer::FUN_00c79b60()
     for (uint32_t i = (uint32_t)mpPairBegin1214; i < (uint32_t)mpPairEnd1218; i += 0x28)
         ((cGonzagoTimer*)(i + 8))->~cGonzagoTimer();
     if (mpPairBegin1214 != 0 && *((int32_t*)mpPairBegin1214 - 1) != 0)
-        operator_delete_array(mpPairBegin1214);
+        operator delete[](mpPairBegin1214);
 
     mList11f8.FUN_00c77b10(mList11f8.mpHead);
     if (mpRef11f4 != 0)
         ((cRefObj_s00c7_93e0*)mpRef11f4)->Release();
 
     if (mpBlock11d8 != 0)
-        operator_delete_array(mpBlock11d8);
+        operator delete[](mpBlock11d8);
     mList11c0.FUN_00c781e0(mList11c0.mpBegin, mList11c0.mpEnd);
     if (mList11c0.mpBegin != 0)
-        operator_delete_array(mList11c0.mpBegin);
+        operator delete[](mList11c0.mpBegin);
 
     if (mVec11ac.mpBegin != 0 && *((int32_t*)mVec11ac.mpBegin - 1) != 0)
-        operator_delete_array(mVec11ac.mpBegin);
+        operator delete[](mVec11ac.mpBegin);
     if (mVec1198.mpBegin != 0 && *((int32_t*)mVec1198.mpBegin - 1) != 0)
-        operator_delete_array(mVec1198.mpBegin);
+        operator delete[](mVec1198.mpBegin);
     if (mVec1184.mpBegin != 0 && *((int32_t*)mVec1184.mpBegin - 1) != 0)
-        operator_delete_array(mVec1184.mpBegin);
+        operator delete[](mVec1184.mpBegin);
 
     mBanModeTable.FUN_00c77ab0(mBanModeTable.mpBegin, mBanModeTable.mpEnd);
     if (mBanModeTable.mpBegin != 0 && *((int32_t*)mBanModeTable.mpBegin - 1) != 0)
-        operator_delete_array(mBanModeTable.mpBegin);
+        operator delete[](mBanModeTable.mpBegin);
 
     mHash1120.DoFreeNodes(mHash1120.mpBuckets, mHash1120.mnCount);
     mHash1120.mnNext = 0;
     if (mHash1120.mnCount > 1)
-        operator_delete_array(mHash1120.mpBuckets);
+        operator delete[](mHash1120.mpBuckets);
     if (mpRef10e8 != 0)
         ((cRefObj_s00c7_93e0*)mpRef10e8)->Release();
 
@@ -3989,7 +3986,7 @@ void cPlayer::FUN_00c79b60()
         mHash69c.mnNext = 0;
         if (mHash69c.mnCount > 1 && p != mHash69c.mpStatic) {
             if (p < mHash69c.mpPoolBegin || mHash69c.mpPoolEnd <= p) {
-                operator_delete_array(p);
+                operator delete[](p);
             } else {
                 *p = (uint32_t)mHash69c.mpFreeHead;
                 mHash69c.mpFreeHead = p;
@@ -4008,7 +4005,7 @@ void cPlayer::FUN_00c79b60()
                 mpVtbl34 = (void*)&g_vtbl_013eb394;
                 return;
             }
-            operator_delete_array(p);
+            operator delete[](p);
         }
     }
     mpVtbl34 = (void*)&g_vtbl_013eb394;

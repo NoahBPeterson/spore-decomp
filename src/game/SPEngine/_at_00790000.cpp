@@ -660,7 +660,6 @@ struct CylinderSlicer {
 // ---- items of slice s0079dce0 end
 
 // ---- items of slice s0079e950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void operator_delete__(void* p);
 struct UShortVec_s0079_e950 {
     ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
     void DoInsert(ushort* pos, const ushort* val);      // 0x6f5bc0
@@ -739,7 +738,7 @@ struct PtrFixedVec64 {
     PtrFixedVec64() { mpBegin = buf; mpEnd = buf; mpCap = buf + 64; fixed = buf; }
     ~PtrFixedVec64() {
         if (mpBegin && mpBegin != fixed)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void DoInsert(void** pos, void* const* val);        // 0x6c1570
 };

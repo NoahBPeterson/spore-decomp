@@ -76,6 +76,7 @@ public:
 using SP::cSPTimer;
 #include "EA/COM/IRefCount.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
@@ -673,7 +674,6 @@ void* __stdcall MakeRequisiteParser(uint32_t id);       // 0x00fef670
 void  __stdcall SetSerializer(void* parser, int zero);  // 0x00c2e4e0
 struct cSerializerParser { void SetSerializer(); };     // 0x00c2e4e0 (thiscall, no args)
 void  operator delete(void* p);                         // 0x00f47380 (scalar deleting dtor helper)
-void* EAAllocate(int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 struct cVarListSerializer_s00fe_d430
 {
     void* mpValue;
@@ -2373,7 +2373,7 @@ void RecentListRead(SP::cIObjectDatabaseIStream* stream, ListAnchor* anchor)
         SP::cVarListSerializer ser(&value, (SP::cDataSerializerGeneric*)&kSerializerStream, 0x1a80d26);
         ser.Serialize(*stream);
 
-        RecentNode* node = (RecentNode*)EAAllocate(
+        RecentNode* node = (RecentNode*)operator new[](
             0x40, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);

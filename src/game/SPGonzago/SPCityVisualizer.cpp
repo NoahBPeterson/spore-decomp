@@ -54,8 +54,6 @@ struct ThisCall {
 struct RefPtr; struct RefPtrVector;   // used by the forward prototype of EraseRefValue (0x00d5aae0) before s00d5a260's stubs
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
-extern "C" void  __cdecl EASTL_allocator_deallocate(void*); // 0x00f47380
 extern char sz_name_13f09b4[]; // 0x013f09b4 "Simulator"
 extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include <string.h>
@@ -101,6 +99,8 @@ using EA::Stopwatch;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void*);  // 0x00f47380
 class IOSource;
 bool FUN_00b98c00(IOSource*);  // 0x00b98c00
 struct StreamAPI;
@@ -243,12 +243,10 @@ extern SP::cDataSerializerGeneric gCastingSerializerList[]; // 0x01565d68
 
 // ---- items of slice s00ac4060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint;
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
-extern "C" void  __cdecl EASTL_allocator_deallocate(void*); // 0x00f47380
 extern char sz_name_13f09b4[]; // 0x013f09b4 "Simulator"
 extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
-#define EA_ALLOC(sz) EASTL_allocator_allocate((sz), sz_name_13f09b4, 0, 0, sz_file_13ebb38, 0xd1)
-#define EA_FREE(p)   EASTL_allocator_deallocate(p)
+#define EA_ALLOC(sz) operator new[]((sz), sz_name_13f09b4, 0, 0, sz_file_13ebb38, 0xd1)
+#define EA_FREE(p)   operator delete[](p)
 struct T3c {
     uint d[15];
     void CopyFrom(const T3c& src);   // 0x00ac1ff0
@@ -1909,7 +1907,7 @@ static void destroyRegVec(RegVec* v)
     for (RegElem* p = v->begin; p != v->end; ++p)
         VTC(p, 0x00, TC_v1)(p, 0);
     if (v->begin)
-        EASTL_allocator_deallocate(v->begin);
+        operator delete[](v->begin);
     v->begin = 0;
     v->end = 0;
     v->cap = 0;
@@ -1922,7 +1920,7 @@ static void destroyTribeEntry(TribeEntry* e)
         if (p->p)
             VTC(p->p, 0x04, TC_v0)(p->p);
     if (e->refs.begin && ((int*)e->refs.begin)[-1] != 0)
-        EASTL_allocator_deallocate(e->refs.begin);
+        operator delete[](e->refs.begin);
 }
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
 void** __fastcall FUN_00d58510(void* self, void* /*edx*/, void* out, void* obj, float* pos);   // defined at 0x00d58510, called earlier in the TU
@@ -3496,7 +3494,7 @@ void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
 
     Elem20* buf = 0;
     if (newcap) {
-        buf = (Elem20*)EASTL_allocator_allocate((uint)newcap * 0x20, "Simulator", 0, 0,
+        buf = (Elem20*)operator new[]((uint)newcap * 0x20, "Simulator", 0, 0,
                                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                     0xd1);
     }
@@ -3513,7 +3511,7 @@ void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
     Elem20* newEnd = FUN_00acbb20(pos, last, mid + 1);
     FUN_00aca2f0(pos, last, mid + 1);
     if (self->begin)
-        EASTL_allocator_deallocate(self->begin);
+        operator delete[](self->begin);
     self->end   = newEnd;
     self->begin = buf;
     self->cap   = buf + newcap;
@@ -4360,7 +4358,6 @@ struct Viz_s00d5_b0c0 {
     void FUN_00d5b9f0();                             // 0x00d5b9f0
 };
 #define CITY F<City_s00d5_b0c0*>(this, 0xaf0)
-void __cdecl operator_delete__(void* p);        // 0x00f47380  operator delete
 struct CityEntry {                              // 0x18-byte entry in the city list
     char  mFlag00;                              // +0x00  skip when set
     char  mPad01[0x0b];                         // +0x01
@@ -4389,7 +4386,7 @@ struct Vec3Vector {                             // eastl vector<Vector3> with th
     ~Vec3Vector()
     {
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator_delete__((void*)mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 };
 struct cActionCircle_s00d5_b0c0 {
@@ -7153,11 +7150,11 @@ int Viz_s00d5_b0c0::FUN_00d5b6c0()
             int pick = found.mBuffer[sMathRandom.RandomUint32Uniform(
                             ((u32)found.mpEnd - (u32)found.mBuffer) >> 2)];
             if (found.mBuffer != 0 && found.mBuffer != (int*)&found)
-                operator_delete__(found.mBuffer);
+                operator delete[](found.mBuffer);
             return pick;
         }
         if (found.mBuffer != 0 && found.mBuffer != (int*)&found)
-            operator_delete__(found.mBuffer);
+            operator delete[](found.mBuffer);
     } else {
         flagWant = 0;
     }
@@ -7239,7 +7236,7 @@ void Vec3Slots::DoInsertValue(unsigned index, const Vec3* value)
         mem.DoInsertGrow(index, value, mAlloc);
         AssignTempGuard(&mem);
         if (mem.m[0] != 0 && mem.m[0] != mem.m[2])
-            operator_delete__(mem.m[0]);
+            operator delete[](mem.m[0]);
         return;
     }
     unsigned endCount = (unsigned)((int)((char*)mpEnd - (char*)mpBegin) / 12);
@@ -7264,7 +7261,7 @@ void SlotRange::Assign(const SlotRange* src)
         void* mem = AllocSlotRange(n, src->mpBegin, src->mpEnd);
         DestroySlotRange(mpBegin, mpEnd);
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpCap = (char*)mem + n * 0x18;
         mpBegin = mem;
         mpEnd = (char*)mem + n * 0x18;
@@ -7401,7 +7398,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
             }
             --curCnt;
         }
-        if (vec.mBegin && ((ArrayHeader*)vec.mBegin)[-1].mAlloc != 0) EASTL_allocator_deallocate(vec.mBegin);
+        if (vec.mBegin && ((ArrayHeader*)vec.mBegin)[-1].mAlloc != 0) operator delete[](vec.mBegin);
     }
     int k = mCity->FUN_00bd8160();
     int cnt3 = (int)(mCitizenEnd - mCitizenBegin);
@@ -7488,7 +7485,7 @@ void cCityVisualizer::FUN_00d5c620(void* vec, int count)
     for (void** it = (void**)tmp.mBegin; it < (void**)out; ++it) {
         if (*it) ((RefCount*)*it)->Release();
     }
-    if (tmp.mBegin && ((ArrayHeader*)tmp.mBegin)[-1].mAlloc != 0) EASTL_allocator_deallocate(tmp.mBegin);
+    if (tmp.mBegin && ((ArrayHeader*)tmp.mBegin)[-1].mAlloc != 0) operator delete[](tmp.mBegin);
 }
 
 // @ 0x00d5c720

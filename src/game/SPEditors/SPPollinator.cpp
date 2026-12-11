@@ -33,6 +33,7 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -771,7 +772,6 @@ extern "C" void FUN_0060dbd0();   // 0x0060dbd0 deque::DoPushBackSlow
 extern "C" void FUN_0060f700();   // 0x0060f700 deque::erase(iterator)
 extern "C" void FUN_0060f4a0();   // 0x0060f4a0 deque::erase(iterator, iterator)
 extern "C" void FUN_00610e90();   // 0x00610e90 deque::PopFront
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 EASTL allocate
 template <class T, int N = 64>
 struct deque_s0061_08a0 {
     typedef DequeIterator_s0061_08a0<T, N> iterator;
@@ -2783,7 +2783,7 @@ void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
 {
     mTransactionQueue.PopFront();
     ((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->PurgePendingAssets();
-    void* const mem = FUN_00f473a0(0xa8, "Pollinator", 0, 0, 0, 0);
+    void* const mem = operator new[](0xa8, "Pollinator", 0, 0, 0, 0);
     cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0;
     if (t) {
         AutoRefCount<cITransaction> ref(t);

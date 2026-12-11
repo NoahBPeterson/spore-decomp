@@ -31,7 +31,6 @@ struct BasicString { char* mpBegin; char* mpEnd; char* mpCapacity;
 // ---- items of slice s00454330 end
 
 // ---- items of slice s004553b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* EASTL_allocator_deallocate(void* p, int n); // 0x00f47380
 extern void* FUN_11e0744_alloc(unsigned int n);
 extern void  FUN_11e0744_copy(void* dst, void* src, int n);
 // ---- items of slice s004553b0 end
@@ -40,18 +39,17 @@ extern void  FUN_11e0744_copy(void* dst, void* src, int n);
 extern "C" unsigned int __cdecl strlen(const char* p);                          // inlined (intrinsic)
 #pragma intrinsic(strlen)
 void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags); // @ 0x0042dee0
-void  EASTL_allocator_deallocate(void* p);                                      // @ 0x00f47380
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 struct sp_vector_allocator {
     uint32_t mDummy;
-    void deallocate(void* p, uint32_t) { void* q = p; EASTL_allocator_deallocate(q); }
+    void deallocate(void* p, uint32_t) { void* q = p; operator delete[](q); }
 };
 struct Counted { void Release(); };                                  // 0x40f360
 struct AutoRefCount {
     Counted* mpObject;
     AutoRefCount() : mpObject(0) {}
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 struct Pair8 { int first; float second; Pair8() {} };                 // 8-byte, empty default ctor
 template<class T> struct ResizeHoles { enum { N = 6 }; };
@@ -168,7 +166,7 @@ inline Elem16Iter uninitialized_copy(Elem16* first, Elem16* last, Elem16* dest)
 struct AutoRefCount_s0047_3e40 {
     IRefCounted* mpObject;
     ~AutoRefCount_s0047_3e40() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 template<> struct ResizeHoles_s0047_3e40<AutoRefCount_s0047_3e40> { enum { N = 15 }; };
 AutoRefCount_s0047_3e40* CopyRange_Ref(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last, AutoRefCount_s0047_3e40* dest);              // @ 0x0042f530
@@ -418,7 +416,6 @@ struct V8 { P8* mpBegin; P8* mpEnd; P8* mpCapacity; uint mAlloc; void Insert8(P8
 void  Construct8 (void* dst, uint n, const void* v);          // @ 0x0047ca70
 extern "C" void* UninitCopy8Destruct(void* first, void* last, void* dest);  // @ 0x004763a0
 void* Copy8Range (const void* first, const void* last, void* dest);  // @ 0x00476290
-void  operator_delete__(void* p);                              // @ 0x00f47380
 void  Construct16(void* dst, uint n, const void* v);          // @ 0x0052c8f0
 void* Copy16Range(const void* first, const void* last, void* dest);
 void  Shift16Range(void* out, void* first, void* last, void* dest);  // @ 0x00541450
@@ -684,7 +681,7 @@ struct string {
 
     char* DoAllocate(uint32_t n) { ScratchSlots<3>(); return (char*)mAllocator.allocate(n); }
     void DoFree(char* p, uint32_t n) { if (p) Deallocate(p, n); }
-    void Deallocate(char* p, uint32_t) { char* q = p; EASTL_allocator_deallocate(q); }
+    void Deallocate(char* p, uint32_t) { char* q = p; operator delete[](q); }
     void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin)); }
     static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
     {
@@ -712,7 +709,7 @@ struct string_s0053_00d0 {
             DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
     }
     void DoFree(char* p, uint32_t n) { if (p) Deallocate(p, n); }
-    void Deallocate(char* p, uint32_t) { char* q = p; EASTL_allocator_deallocate(q); }
+    void Deallocate(char* p, uint32_t) { char* q = p; operator delete[](q); }
 };
 // ---- items of slice s005300d0 end
 
@@ -757,7 +754,7 @@ int* StringAppend(int* self, const char* first, const char* last)
             p[oldSize + n] = 0;
             if (self[2] - self[0] > 1) {
                 if (self[0] != 0)
-                    EASTL_allocator_deallocate((void*)self[0], 0);
+                    operator delete[]((void*)self[0], 0);
             }
             self[0] = (int)p;
             self[1] = (int)(p + oldSize + n);
@@ -902,7 +899,7 @@ void IntVec::IntVectorInsert(int* position, uint n, const int& value)
         int* p = CopyIntRange(mpBegin, position, pNew);
         FillInts(p, n, value);
         int* pNewEnd = CopyIntRange(position, mpEnd, p + n);
-        if (mpBegin) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin) operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -948,7 +945,7 @@ void Vec29c::Elem29Insert(Elem29c* position, uint n, const Elem29c& value)
         Elem29c* p = Copy29Range(mpBegin, position, pNew);
         Construct29Range(p, n, value);
         Elem29c* pNewEnd = Copy29Range(position, mpEnd, p + n);
-        if (mpBegin) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin) operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -983,7 +980,7 @@ void Vec12::Elem12Insert(E12_s0047_8930* position, uint n, const E12_s0047_8930&
         E12_s0047_8930* pNewEnd = (E12_s0047_8930*)Move12Range(position, mpEnd, p + n);
         // eastl's debug header in front of the block gates the release.
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -1033,7 +1030,7 @@ void V8::Insert8(P8* position, uint n, const P8& value)
         Construct8(p, n, &value);
         P8* pNewEnd = (P8*)UninitCopy8Destruct(position, mpEnd, p + n);
         if (mpBegin && ((AllocBlock*)mpBegin)[-1].mHeapFlag != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;

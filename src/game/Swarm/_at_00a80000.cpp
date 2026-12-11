@@ -28,6 +28,7 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
@@ -151,7 +152,6 @@ virtual void v11();
 // ---- items of slice s00a83c00 end
 
 // ---- items of slice s00a84ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  __cdecl operator_delete__(void* p);                            // 0x00f47380
 extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0x00a84d40
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
@@ -335,7 +335,7 @@ struct SimVectorF {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
-    __declspec(nothrow) ~SimVectorF() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+    __declspec(nothrow) ~SimVectorF() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct SimVector58 {
     Elem* mpBegin;
@@ -350,7 +350,7 @@ struct SimVector58 {
     {
         FreeRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct Sim_s00a8_6b30 {
@@ -988,7 +988,7 @@ void __thiscall Vec84::Reserve(uint32_t n)
         ((DescRecVec*)this)->Insert((char*)this->end,
                    n - (uint32_t)(((char*)this->end - (char*)this->begin) / 0x84), (Rec84 const*)p);
         if (tmp.p44 != 0 && *(int32_t*)((char*)tmp.p44 - 4) != 0)
-            operator_delete__(tmp.p44);
+            operator delete[](tmp.p44);
     } else {
         this->Erase((char*)this->begin + n * 0x84, this->end);
     }
@@ -1015,19 +1015,19 @@ extern "C" void FUN_00a84da0(EA::IO::IStream* s, void* unused, int32_t* d)
 void __fastcall Cfg::Release()
 {
     if (this->arr8c != 0 && *(int32_t*)((char*)this->arr8c - 4) != 0)
-        operator_delete__(this->arr8c);
+        operator delete[](this->arr8c);
     if (this->arr78 != 0 && *(int32_t*)((char*)this->arr78 - 4) != 0)
-        operator_delete__(this->arr78);
+        operator delete[](this->arr78);
     if (this->arr64 != 0 && *(int32_t*)((char*)this->arr64 - 4) != 0)
-        operator_delete__(this->arr64);
+        operator delete[](this->arr64);
     if (this->arr50 != 0 && *(int32_t*)((char*)this->arr50 - 4) != 0)
-        operator_delete__(this->arr50);
+        operator delete[](this->arr50);
     if (this->arr3c != 0 && *(int32_t*)((char*)this->arr3c - 4) != 0)
-        operator_delete__(this->arr3c);
+        operator delete[](this->arr3c);
     if (this->arr28 != 0 && *(int32_t*)((char*)this->arr28 - 4) != 0)
-        operator_delete__(this->arr28);
+        operator delete[](this->arr28);
     if (this->arr14 != 0 && *(int32_t*)((char*)this->arr14 - 4) != 0)
-        operator_delete__(this->arr14);
+        operator delete[](this->arr14);
     *(void**)this = (void*)g_13ef094;
 }
 
@@ -1358,15 +1358,15 @@ extern "C" EA::IO::IStream* FUN_00a85b00(EA::IO::IStream* s, cCurveKeyIO* d)
 void __fastcall Heap5::Release()
 {
     if (this->p84 != 0 && *(int32_t*)((char*)this->p84 - 4) != 0)
-        operator_delete__(this->p84);
+        operator delete[](this->p84);
     if (this->p70 != 0 && *(int32_t*)((char*)this->p70 - 4) != 0)
-        operator_delete__(this->p70);
+        operator delete[](this->p70);
     if (this->p5c != 0 && *(int32_t*)((char*)this->p5c - 4) != 0)
-        operator_delete__(this->p5c);
+        operator delete[](this->p5c);
     if (this->p48 != 0 && *(int32_t*)((char*)this->p48 - 4) != 0)
-        operator_delete__(this->p48);
+        operator delete[](this->p48);
     if (this->p34 != 0 && *(int32_t*)((char*)this->p34 - 4) != 0)
-        operator_delete__(this->p34);
+        operator delete[](this->p34);
     *(void**)this = (void*)g_13ef094;
 }
 
@@ -1613,7 +1613,7 @@ void* cDistributeSimulator::Destroy(uint32 flags)
     mVtbl00 = (int)g_13f21d4;
     mVtbl04 = (int)g_13ef094;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1936,7 +1936,7 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
         }
         void* tb = (void*)tmp.tail.a;
         if (tb && ((int*)tb)[-1] != 0)
-            operator_delete__(tb);
+            operator delete[](tb);
         }
     } else {
         unsigned size = (unsigned)(mpEnd - mpBegin);
@@ -1958,7 +1958,7 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
         Elem* newEnd = FUN_00a87380(pos, oldEnd, fillEnd);
         FUN_00a87240(pos, oldEnd, fillEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newMem;
         mpEnd = newEnd;
         mpCapacity = newMem + newCap;
@@ -1976,7 +1976,7 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
         Elem* nb = AllocCopyRange(srcCount, src->mpBegin, src->mpEnd);
         FreeRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = nb + srcCount;
         mpBegin = nb;
         mpCapacity = nb + srcCount;

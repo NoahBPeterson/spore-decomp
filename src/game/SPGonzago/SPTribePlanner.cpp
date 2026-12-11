@@ -20,6 +20,8 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void NoOp();  // 0x00c2e4e0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
@@ -543,7 +545,6 @@ namespace SP {
 extern uint32_t g_defaultUInt;              // 0x015d1164
 float g_closestWaterZero[3];      // 0x0169b3d8
 extern "C" void __cdecl memmove(void* pDst, const void* pSrc, unsigned nCount);
-extern "C" void __cdecl operator_delete_array(void* pMemory);
 struct IInterface_s00ce_2330 {                                     // EA::COM::IUnknown32-lookalike
     VSLOT(0) VSLOT(1) VSLOT(2)
     virtual void* AsInterface(uint32_t uType);          // +0x0c
@@ -908,7 +909,6 @@ public:
     PlannerGroup_s00ce_3eb0* mpGroupBegin;     // 0x24
     PlannerGroup_s00ce_3eb0* mpGroupEnd;       // 0x28
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* GetSimulatorContext();
 void* GetActiveContext();
 cTribePlanConfiguration_s00ce_3eb0* GetTribePlanConfiguration(uint32_t tribeId);
@@ -933,7 +933,6 @@ int GetToolOrderSlot(void* pTool);
 
 // ---- items of slice s00ce4e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kEastlAllocatorFile[];                       // allocator.h source path
-void* operator_new(size_t nSize, const char* pName, int a, int b, const void* pFile, int nLine);
 void* FUN_00ce29c0(void** ppResult, void* pFirst, void* pLast, void* pDest, void* pOwner);
 void* FUN_00ce2b30(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce0e00(void* pFirst, void* pLast);                 // vector<PlannerGroup>::DoDestroyValues
@@ -1424,7 +1423,7 @@ int FUN_00ce0d90(char* pBegin, char* pEnd, char* pOut)
         }
         void* pBlock = pData->mWorkers.mpBegin;
         if (pBlock && *(int*)((char*)pBlock - 4) != 0)
-            operator_delete_array(pBlock);
+            operator delete[](pBlock);
     }
     return (int)pOut;
 }
@@ -1441,7 +1440,7 @@ void __stdcall FUN_00ce0e00(char* pBegin, char* pEnd)
         }
         void* pBlock = pData->mWorkers.mpBegin;
         if (pBlock && *(int*)((char*)pBlock - 4) != 0)
-            operator_delete_array(pBlock);
+            operator delete[](pBlock);
     }
 }
 
@@ -2180,7 +2179,7 @@ PlannerGroup* FUN_00ce2c10(PlannerGroup* pFirst, PlannerGroup* pLast, PlannerGro
         pFirst->mSteps.DoDestroyValues(pFirst->mSteps.mpBegin, pFirst->mSteps.mpEnd);
         cTribePlanData_s00ce_2330* pBegin = pFirst->mSteps.mpBegin;
         if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator_delete_array(pBegin);
+            operator delete[](pBegin);
         ++pFirst;
         ++pDest;
     }
@@ -2194,7 +2193,7 @@ void __stdcall FUN_00ce2c70(PlannerGroup* pFirst, PlannerGroup* pLast)
         pFirst->mSteps.DoDestroyValues(pFirst->mSteps.mpBegin, pFirst->mSteps.mpEnd);
         cTribePlanData_s00ce_2330* pBegin = pFirst->mSteps.mpBegin;
         if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator_delete_array(pBegin);
+            operator delete[](pBegin);
         ++pFirst;
     }
 }
@@ -2247,7 +2246,7 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
         if (pValue != 0)
             (*(void (__thiscall**)(void*))(*(int*)pValue + 4))(pValue);
         if (pArrayBegin != 0 && ((int32_t*)pArrayBegin)[-1] != 0)
-            operator_delete_array(pArrayBegin);
+            operator delete[](pArrayBegin);
     }
 
     PlanConfigNode* pNode = (PlanConfigNode*)g_planCfgBuckets[uTribeId % g_planCfgBucketCount];
@@ -2852,7 +2851,7 @@ extern "C" PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* p
             int nSteps = (int)(pFirst->mpStepsEnd - pFirst->mpStepsBegin);
             PlannerStep* pCopy = nullptr;
             if (nSteps != 0)
-                pCopy = (PlannerStep*)operator_new(nSteps * 0x58, "Simulator", 0, 0,
+                pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
                                                    "EASTL/allocator.h", 0xd1);
             pCurrent->mpStepsBegin = pCopy;
             pCurrent->mpStepsEnd = pCopy;
@@ -2874,7 +2873,7 @@ extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, Pl
         int nSteps = (int)(pSrc->mpStepsEnd - pSrc->mpStepsBegin);
         PlannerStep* pCopy = nullptr;
         if (nSteps != 0)
-            pCopy = (PlannerStep*)operator_new(nSteps * 0x58, "Simulator", 0, 0,
+            pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
                                                "EASTL/allocator.h", 0xd1);
         pDest->mpStepsCap = pCopy + nSteps;
         pDest->mpStepsBegin = pCopy;
@@ -2902,7 +2901,7 @@ void* FUN_00ce4e10(void* pFirst, void* pLast, void* pDest)
             int32_t nCount = (int32_t)((char*)pSrc->mpStepsEnd - (char*)pSrc->mpStepsBegin) / 0x58;
             PlannerStepData* pNew = nullptr;
             if (nCount != 0)
-                pNew = (PlannerStepData*)operator_new(nCount * 0x58, "Simulator", 0, 0,
+                pNew = (PlannerStepData*)operator new[](nCount * 0x58, "Simulator", 0, 0,
                                                       kEastlAllocatorFile, 0xd1);
             pOut->mpStepsCapacity = (PlannerStepData*)((char*)pNew + nCount * 0x58);
             pOut->mpStepsBegin = pNew;
@@ -2926,7 +2925,7 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
     typedef void (__thiscall* DoDestroyThunk)(void* pVector, PlannerGroup* pFirst, PlannerGroup* pLast);
     if (mpBehaviorTreeData) {
         ((BtReleaseThunk)FUN_00bcae90)(mpBehaviorTreeData);
-        operator_delete_array(mpBehaviorTreeData);
+        operator delete[](mpBehaviorTreeData);
     }
     if (mpTribe) {
         ITracerBase* pTribe = (ITracerBase*)mpTribe;
@@ -2935,12 +2934,12 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
     PlannerGroup_s00ce_4e10* pTimesBegin = (PlannerGroup_s00ce_4e10*)mTimeBetweenPlanExecutionByType.mpBegin;
     if (pTimesBegin) {
         if (((int32_t*)pTimesBegin)[-1] != 0)
-            operator_delete_array(pTimesBegin);
+            operator delete[](pTimesBegin);
     }
     ((DoDestroyThunk)FUN_00ce2c70)(&mpPlansBegin, (PlannerGroup*)mpPlansBegin, (PlannerGroup*)mpPlansEnd);
     PlannerGroup_s00ce_4e10* pPlansBegin = mpPlansBegin;
     if (pPlansBegin)
-        operator_delete_array(pPlansBegin);
+        operator delete[](pPlansBegin);
 }
 
 // @ 0x00ce5050
@@ -2960,7 +2959,7 @@ PlannerGroupVector* PlannerGroupVector::FUN_00ce5050(const PlannerGroupVector* p
         FUN_00ce0e00(pVec->mpBegin, pVec->mpEnd);
         if (pVec->mpBegin) {
             if (((int32_t*)pVec->mpBegin)[-1] != 0)
-                operator_delete_array(pVec->mpBegin);
+                operator delete[](pVec->mpBegin);
         }
         pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pNew + nSource * 0x18);
         pVec->mpBegin = pNew;
@@ -3117,7 +3116,7 @@ void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, con
         nRequired = nNewCapacity;
     PlannerStepData* pNew = nullptr;
     if (nRequired != 0)
-        pNew = (PlannerStepData*)operator_new(nRequired * 0x58, "Simulator", 0, 0,
+        pNew = (PlannerStepData*)operator new[](nRequired * 0x58, "Simulator", 0, 0,
                                               kEastlAllocatorFile, 0xd1);
     PlannerStepData* pOldBegin = pVec->mpBegin;
     PlannerStepData* pOldEnd = pVec->mpEnd;
@@ -3130,7 +3129,7 @@ void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, con
     FUN_00ce0d90(pPos, pOldEnd, pAfterNew);
     if (pOldBegin) {
         if (((int32_t*)pOldBegin)[-1] != 0)
-            operator_delete_array(pOldBegin);
+            operator delete[](pOldBegin);
     }
     (void)pTest;
     pVec->mpEnd = (PlannerStepData*)pTail;
@@ -3204,7 +3203,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
         FUN_00ce0e00((PlannerGroup_s00ce_4e10*)value.mpStepsBegin, (void*)value.mpStepsCapacity);
         if (value.mpStepsBegin) {
             if (((int32_t*)value.mpStepsBegin)[-1] != 0)
-                operator_delete_array(value.mpStepsBegin);
+                operator delete[](value.mpStepsBegin);
         }
         return;
     }
@@ -3218,7 +3217,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
         nRequired = nNewCapacity;
     PlannerGroup_s00ce_4e10* pNew = nullptr;
     if (nRequired != 0)
-        pNew = (PlannerGroup_s00ce_4e10*)operator_new(nRequired * 0x18, "Simulator", 0, 0,
+        pNew = (PlannerGroup_s00ce_4e10*)operator new[](nRequired * 0x18, "Simulator", 0, 0,
                                            kEastlAllocatorFile, 0xd1);
     PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
     PlannerGroup_s00ce_4e10* pOldEnd = pVec->mpEnd;
@@ -3230,7 +3229,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
     void* pTail = FUN_00ce4e10(pPos, pOldEnd, pAfterNew);
     FUN_00ce2c10(pPos, pOldEnd, pAfterNew);
     if (pOldBegin)
-        operator_delete_array(pOldBegin);
+        operator delete[](pOldBegin);
     (void)pResult;
     pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
     pVec->mpBegin = pNew;
@@ -3266,7 +3265,7 @@ void PlannerGroupVector::FUN_00ce5e90(PlannerGroup_s00ce_4e10* pPos, PlannerGrou
         nNewCapacity *= 2;
     }
     if (nNewCapacity != 0)
-        pNew = (PlannerGroup_s00ce_4e10*)operator_new(nNewCapacity * 0x18, "Simulator", 0, 0,
+        pNew = (PlannerGroup_s00ce_4e10*)operator new[](nNewCapacity * 0x18, "Simulator", 0, 0,
                                            kEastlAllocatorFile, 0xd1);
     PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
     PlannerGroup_s00ce_4e10* pMid = (PlannerGroup_s00ce_4e10*)FUN_00ce4e10(pOldBegin, pPos, pNew);
@@ -3280,7 +3279,7 @@ void PlannerGroupVector::FUN_00ce5e90(PlannerGroup_s00ce_4e10* pPos, PlannerGrou
     void* pTail = FUN_00ce4e10(pPos, pOldEnd, pMid + 1);
     FUN_00ce2c10(pPos, pOldEnd, pMid + 1);
     if (pVec->mpBegin)
-        operator_delete_array(pVec->mpBegin);
+        operator delete[](pVec->mpBegin);
     pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
     pVec->mpBegin = pNew;
     pVec->mpCapacity = (PlannerGroup_s00ce_4e10*)((char*)pNew + nNewCapacity * 0x18);

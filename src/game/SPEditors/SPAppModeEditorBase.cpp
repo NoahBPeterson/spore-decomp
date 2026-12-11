@@ -2237,7 +2237,6 @@ extern char vtbl_RefObj[];           // 0x013ef094 ??_7RefObj@@6B@
 extern char vtbl_13f585c[], vtbl_13f5858[], g_01667bac[], g_01667bae[];
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
-void operator_delete__(void* p);                  // 0x00f47380
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA)
 struct Bits128 {
     unsigned w[4];
@@ -2435,14 +2434,14 @@ extern unsigned g_d48;                           // 0x015daa48
 extern unsigned g_d4c;                           // 0x015daa4c
 #define F(T, off) (*(T**)((char*)this + (off)))
 #define REL(off, slot) { V* p_ = F(V, off); if (p_) p_->s##slot(); }
-#define ARRDEL(off) { void* a_ = F(void, off); if (a_ && ((int*)a_)[-1]) operator_delete__(a_); }
+#define ARRDEL(off) { void* a_ = F(void, off); if (a_ && ((int*)a_)[-1]) operator delete[](a_); }
 #define RCDEC(off) { RcObj* p_ = F(RcObj, off); if (p_) { int n_ = p_->rc - 1; p_->rc = n_; if (n_ == 0) { p_->rc = 1; p_->Destroy(1); } } }
 #define RCDEC8(off) { char* b_ = F(char, off); if (b_) { RcObj* q_ = (RcObj*)(b_ + 4); int n_ = ((int*)q_)[1] - 1; ((int*)q_)[1] = n_; if (n_ == 0) { ((int*)q_)[1] = 1; q_->Destroy(1); } } }
 #define TAGDEC(off) { TagObj* t_ = F(TagObj, off); if (t_) { if (t_->cnt < 2) t_->mgr->Free(t_, (t_->f4 >> 31) & 1); else t_->cnt--; } }
 #define ATOMDEC(off) { char* b_ = F(char, off); if (b_) { volatile long* r_ = (volatile long*)(b_ + 8); \
     _InterlockedExchangeAdd(r_, -1); long v_ = _InterlockedExchangeAdd(r_, 0); \
     if (v_ < 1) _InterlockedExchangeAdd(r_, 1); else _InterlockedExchangeAdd(r_, 0); } }
-#define STRDEL(boff, eoff) { char* b_ = F(char, boff); int d_ = (int)((char*)F(char, eoff) - b_) & ~1; if (d_ > 2 && b_) operator_delete__(b_); }
+#define STRDEL(boff, eoff) { char* b_ = F(char, boff); int d_ = (int)((char*)F(char, eoff) - b_) & ~1; if (d_ > 2 && b_) operator delete[](b_); }
 #define HANDLER(off) { int h_ = *(int*)((char*)this + (off)); if (h_) { int a_ = *(int*)((char*)this + (off) + 4); int b_ = *(int*)((char*)this + (off) + 8); \
     int c_ = *(int*)((char*)this + (off) + 12); int d_ = *(int*)((char*)this + (off) + 16); *(int*)((char*)this + (off)) = 0; RemoveHandler(h_, a_, b_, c_, d_); } }
 struct __declspec(novtable) CheatBase2 {   // RefObj base at +4
@@ -10120,7 +10119,7 @@ SP::cAppModeEditorBase::~cAppModeEditorBase()
         do {
             void* a = *(void**)(e - 0x14);
             e -= 0x14;
-            if (a && ((int*)a)[-1]) operator_delete__(a);
+            if (a && ((int*)a)[-1]) operator delete[](a);
             i--;
         } while (i >= 0);
     }

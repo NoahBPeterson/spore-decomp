@@ -12,6 +12,7 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -38,7 +39,6 @@ extern char g_eastlTag[];
 
 // ---- items of slice s00836910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
-void  __cdecl operator_delete__(void*);                                    // 0x00f47380
 void  __cdecl VectorBool_DoInsertValue(void*, const void*, uint32_t);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 void  __cdecl memmove_1(void*, const void*, uint32_t);                     // 0x013cc480 msvcr90!memmove
@@ -90,7 +90,7 @@ struct FixedString : RawFixed {
     ~FixedString() {
         if ((((int)((char*)mCapacity - (char*)mBegin) & -2) > 2) && mBegin &&
             mBegin != mBuffer) {
-            operator_delete__(mBegin);
+            operator delete[](mBegin);
         }
     }
 };
@@ -123,7 +123,7 @@ struct EaString {
 
     ~EaString() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CharStr {
@@ -134,7 +134,7 @@ struct CharStr {
 
 
     ~CharStr() {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin);
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
     }
 };
 static inline bool Unreserved(uint8_t c) {
@@ -242,7 +242,7 @@ struct WideString256 {
     }
     ~WideString256() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpBuffer)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void set_capacity(unsigned n);                       // 0x004c29c0
     void append(unsigned n, wchar_t c);                  // 0x004c1ff0
@@ -260,7 +260,7 @@ struct CharString {
         mAllocator = 0;
     }
     ~CharString() {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin);
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
     }
     void append(const char* first, const char* last);    // 0x00455d60
 };
@@ -284,10 +284,10 @@ struct cDataURI_s0083_7820 {
     ~cDataURI_s0083_7820() {
         if ((((int)((char*)mValue.mpCapacity - (char*)mValue.mpBegin) & -2) > 2) &&
             mValue.mpBegin && mValue.mpBegin != mValue.mpBuffer)
-            operator_delete__(mValue.mpBegin);
+            operator delete[](mValue.mpBegin);
         if ((((int)((char*)mScheme.mpCapacity - (char*)mScheme.mpBegin) & -2) > 2) &&
             mScheme.mpBegin && mScheme.mpBegin != mScheme.mpBuffer)
-            operator_delete__(mScheme.mpBegin);
+            operator delete[](mScheme.mpBegin);
     }
     bool GetStream(void** out);  // 0x00836990 (cDataURI::GetStream)
 };
@@ -315,7 +315,7 @@ struct CharFixed32 {
         *p = 0;
     }
     ~CharFixed32() {
-        if ((c - a) > 1 && a && a != e) operator_delete__(a);
+        if ((c - a) > 1 && a && a != e) operator delete[](a);
     }
     void Reserve2(unsigned n);                            // 0x00837230
     CharFixed32* AppendN(unsigned count, unsigned char ch); // 0x00837270
@@ -332,7 +332,7 @@ struct EStr {
     unsigned find(const wchar_t* needle, unsigned pos);   // 0x00608340
     ~EStr() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpInline)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CharAssignString {
@@ -414,7 +414,7 @@ uint32_t ResFinder::FindByExt(wchar_t* name)
                 if (strstr_s0083_56e0(node->mKey, ext.mpBegin)) {
                     uint32_t v = node->mValue;
                     if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
-                        operator_delete__(ext.mpBegin);
+                        operator delete[](ext.mpBegin);
                     return v;
                 }
                 node = node->mpNext;
@@ -425,7 +425,7 @@ uint32_t ResFinder::FindByExt(wchar_t* name)
             } while (node != map->mpBuckets[map->mBucketCount]);
         }
         if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
-            operator_delete__(ext.mpBegin);
+            operator delete[](ext.mpBegin);
     }
     return 0;
 }
@@ -522,7 +522,7 @@ void RawFixed::Swap(RawFixed& other)
     uint8_t* pTmpBegin = tmp.mBegin;
     if (&tmp != &other) other.Assign((void*)pTmpBegin, (void*)tmp.mEnd);
     if (((tmp.mCapacity - pTmpBegin) > 1) && pTmpBegin && pTmpBegin != tmp.mBuffer)
-        operator_delete__((void*)pTmpBegin);
+        operator delete[]((void*)pTmpBegin);
 }
 
 // @ 0x00836d50
@@ -606,7 +606,7 @@ void RawFixed::Reserve(uint32_t n)
         VectorBool_DoInsertValue(m, (void*)mBegin, size);
         m[size] = 0;
         uint8_t* old = mBegin;
-        if ((((mCapacity - old) > 1) && old) && old != mBuffer) operator_delete__((void*)old);
+        if ((((mCapacity - old) > 1) && old) && old != mBuffer) operator delete[]((void*)old);
         mBegin = m;
         mEnd = m + size;
         mCapacity = m + n;
@@ -619,7 +619,7 @@ void RawFixed::Reserve(uint32_t n)
     tmp.Init(*this);
     Swap(tmp);
     if ((((tmp.mCapacity - tmp.mBegin) > 1) && tmp.mBegin) && tmp.mBegin != tmp.mBuffer)
-        operator_delete__((void*)tmp.mBegin);
+        operator delete[]((void*)tmp.mBegin);
 }
 
 // @ 0x008371e0

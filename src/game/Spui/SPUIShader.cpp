@@ -110,7 +110,6 @@ extern float g_1485720;                // 0x01485720 (1.0f)
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
-extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
 extern "C" SPRenderer2* __cdecl Canvas_0067cad0();                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
@@ -1187,7 +1186,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         {
             Str16 t;
             ((RawFixed*)&fs)->AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
-            if (t.c - t.b > 1 && t.b) operator_delete__(t.b);
+            if (t.c - t.b > 1 && t.b) operator delete[](t.b);
             if (count > 1)
             {
                 PropertyListPtr list; list.p = 0;
@@ -1281,7 +1280,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         if (StrEqual(*nameStr, g_defaultMaterialName)) self->mMaterialID = 0;
         else self->mMaterialID = EA::Hash::FNV1_String16(nameStr->b, 0x811c9dc5, 1);
     }
-    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator_delete__(fs.b);
-    if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);
+    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator delete[](fs.b);
+    if (s8.c - s8.b > 1 && s8.b) operator delete[](s8.b);
     return true;
 }

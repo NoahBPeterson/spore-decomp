@@ -12,7 +12,6 @@
 #include "SP/cString.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "SP/eLayoutJustification.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
@@ -21,6 +20,7 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "cSPUILayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
+void operator delete[](void*);  // 0x00f47380
 namespace Math { struct Rectangle; }
 namespace SP {
 struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
@@ -52,7 +52,6 @@ struct Rectangle {
   float Height() const { return y2 - y1; }
 };  // namespace Math
 }
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 namespace eastl {
 union EmptyString {
   uint32_t mUint32;
@@ -101,7 +100,7 @@ class wstring {
   }
   void DoFree(wchar_t* p) {
     if (p)
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 }
@@ -731,7 +730,6 @@ struct IconVector : IconVectorBase_s005e_7400 {
 };
 }
 namespace SP {
-void EASTL_allocator_deallocate(void* p);              // 0xf47380
 }
 namespace SP {
 void IconCopy(AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>** out, AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>* first,
@@ -1371,7 +1369,7 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
   const int tailBytes = (int)((char*)mpEnd - (char*)pos);
   T* const newEnd = (T*)FUN_011e0744(tailDst, pos, tailBytes) + (tailBytes >> 2);
   if (mpBegin && ((int*)mpBegin)[-1] != 0)
-    EASTL_allocator_deallocate(mpBegin);
+    operator delete[](mpBegin);
   mpBegin = buf;
   mpEnd = newEnd;
   mpCapacity = buf + cap;
@@ -1409,7 +1407,7 @@ void cSPEditorVerbIconTray_s005e_7830::Shutdown()
     }
   }
   if (mAbilityArray) {
-    EASTL_allocator_deallocate(mAbilityArray);
+    operator delete[](mAbilityArray);
     mAbilityArray = 0;
   }
   mVerbIcons.erase(mVerbIcons.mpBegin, mVerbIcons.mpEnd);
@@ -1621,7 +1619,7 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
         p->mpObject->Release();
     }
     if (temp.mpBegin != 0 && ((uint32_t*)temp.mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(temp.mpBegin);
+      operator delete[](temp.mpBegin);
   }
 
   AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>& slot = mVerbIcons.mpBegin[index];

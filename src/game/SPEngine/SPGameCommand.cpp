@@ -45,7 +45,6 @@ typedef wchar_t wch;
 extern "C" {
 int __cdecl atexit(void(__cdecl*)());
 void* MemcpyT(void* dst, const void* src, unsigned n);
-void EASTL_dealloc(void* p);
 void* EASTL_alloc6(unsigned sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 void RBTreeErase(void* node, void* anchor);
 int MakeLocaleAvailable(void* a, void* b);
@@ -217,7 +216,7 @@ struct WStr {
     }
     ~WStr() {
         if (((int)((char*)mpEndCap - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -291,7 +290,7 @@ struct VMap {
             VariantView* pv = &p->mValue;
             if (pv->mFlags & 4)
                 ((EA::Variant*)pv)->Destruct(0);
-            EASTL_dealloc(p);
+            operator delete[](p);
             p = next;
         }
     }
@@ -375,7 +374,7 @@ struct GenStringVec {
     ~GenStringVec() {
         DestroyValues(mpBegin, mpEnd);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct IGenEmptySet { virtual void Slot0(); virtual void Release(); };
@@ -462,7 +461,7 @@ struct WVec16L {
     ~WVec16L() {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -1028,7 +1027,7 @@ void CommandParamSet::AdjustParameterCount(u32 n)
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
             ((EA::Variant*)pv)->Destruct(0);
-        EASTL_dealloc(node);
+        operator delete[](node);
     }
 }
 
@@ -1050,7 +1049,7 @@ void CommandParamSet::RemoveParameter(u32 id)
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
             ((EA::Variant*)pv)->Destruct(0);
-        EASTL_dealloc(node);
+        operator delete[](node);
     }
 }
 
@@ -1135,7 +1134,7 @@ bool CommandServerView::UnregisterCommandGenerator(void* gen)
         RBTreeErase(node, &set->aRight);
         if (node->mValue)
             ((void(__thiscall*)(void*))VFN(node->mValue, 4))(node->mValue);
-        EASTL_dealloc(node);
+        operator delete[](node);
     }
     if (gen)
         ((void(__thiscall*)(void*))VFN(gen, 4))(gen);
@@ -1150,11 +1149,11 @@ int CommandServerView::ExecuteCommandFormatted(const wch* fmt, ...)
     if (s.mpBegin != s.mpEnd) {
         int r = ((int(__thiscall*)(CommandServerView*, WStr*))VFN(this, 0x50))(this, &s);
         if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-            EASTL_dealloc(s.mpBegin);
+            operator delete[](s.mpBegin);
         return r;
     }
     if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-        EASTL_dealloc(s.mpBegin);
+        operator delete[](s.mpBegin);
     return 2;
 }
 

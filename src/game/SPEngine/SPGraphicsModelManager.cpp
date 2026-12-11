@@ -25,6 +25,7 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Model;
 unsigned int Getb20(Model*);  // 0x00743b20
 struct RBNode;
@@ -450,8 +451,6 @@ typedef bool (__cdecl *cOccluderCompare)(const cOccluder6&, const cOccluder6&);
 // (no user copy constructor: retail copies the pair as two dwords)
 struct FloatKeyLess { bool operator()(const Pair8& a, const Pair8& b) const { return a.key < b.key; } };
 struct FloatKeyGreater { bool operator()(const Pair8& a, const Pair8& b) const { return a.key > b.key; } };
-void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int align,
-                                       const char* file, int line);   // 0x00f473a0
 extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f162ec38, g_f1485720; // 0x0162eb0c
 extern float g_f1537ab0, g_f1537ab4, g_f1537ab8, g_f13eb1bc, g_f140d674;
 extern float g_m162ec4c;                                             // 0x0162ec4c
@@ -902,7 +901,6 @@ struct FilterArg {
 // ---- items of slice s00749370 end
 
 // ---- hand-kept items of s0074a290 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
-extern "C" void __cdecl eastl_dealloc(void* p);
 static inline void** VT(void* p) { return *(void***)p; }
 struct cSPTransform_s0074_a290 {
     uint16_t f0;
@@ -1200,7 +1198,6 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
 
 // ---- items of slice s0074c260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove_(void* dst, const void* src, unsigned size);
-extern "C" void __cdecl OpDeleteArr(void* p);   // 0xf47380
 extern char g_fn743910[];
 extern char g_fn74d080[];   // 0x74d080
 extern "C" void __cdecl operator_delete_arr(void* p);
@@ -2642,7 +2639,6 @@ struct cSPTransform_s0074_7920 {
     Vec3 mTranslation; float mScale; float mRotation[9];
     void FUN_004ff6d0(Vec3* p);   // 0x004ff6d0 BackTransformPoint
 };
-void* operator_new(uint32_t n, const char* name, int a, int b, const char* file, int line);
 struct CullModel_s0074_7920 {
     unsigned char pad0[0x0c];
     uint32_t mFlags;         // +0x0c
@@ -2677,7 +2673,6 @@ struct PickSrc {
 extern float g_162eb0c, g_162eb10, g_162eb14, g_1485720;
 extern char g_162ec4c[];
 extern void __cdecl PropGetTransforms(void* list, unsigned key, int* count, void* out);  // 0x6a0c30
-extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
 extern void __cdecl Sub7340(void* obj);                              // 0x747340
 extern "C" float __cdecl sqrtf(float);
 extern "C" void* __cdecl EffectsManager();     // 0x67ddd0
@@ -4305,7 +4300,7 @@ struct Node18ValueCopy {
 // @ 0x00745c20
 Node18* __stdcall CreateNode18(const uint32_t* value)
 {
-    Node18* p = (Node18*)EASTL_allocator_allocate(0x18, "Graphics", 0, 0,
+    Node18* p = (Node18*)operator new[](0x18, "Graphics", 0, 0,
                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     ::new (&p->mKey) Node18ValueCopy(*(const Node18ValueCopy*)value);
     return p;
@@ -5278,7 +5273,7 @@ void FUN_00747980(int* d, int* entry)
     if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
     if (d[1] <= (int)((unsigned)(d[9] - *d) >> 2) + 1)
         DequeInsert(d, 0, 1, 1);
-    void* blk = operator_new(0xe0, "Graphics", 0, 0,
+    void* blk = operator new[](0xe0, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     *(void**)(d[9] + 4) = blk;
     int* slot = (int*)d[6];
@@ -5977,7 +5972,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SubA490(void* model, void* outp)
     char* base = model ? (char*)model - 8 : 0;
     uint32_t* p = *(uint32_t**)outp;
     if (p == 0) {
-        p = (uint32_t*)GfxAlloc(0x28, "Graphics", 0, 0, 0, 0);
+        p = (uint32_t*)operator new[](0x28, "Graphics", 0, 0, 0, 0);
         if (p) {
             p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0; p[4] = 0;
             p[5] = 0; p[6] = 0; p[7] = 0; p[8] = 0; p[9] = 0;
@@ -5989,7 +5984,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SubA490(void* model, void* outp)
         p[7] = p[2];
         uint32_t n = p[2];
         p[0] = 0xc;
-        p[4] = (uint32_t)GfxAlloc(n * 0xc, "Graphics", 0, 0, 0, 0);
+        p[4] = (uint32_t)operator new[](n * 0xc, "Graphics", 0, 0, 0, 0);
         *(uint32_t**)outp = p;
     } else {
         ((void(__thiscall*)(void*, void*, void*))VT(this)[0x17c / 4])(this, model, p);
@@ -6028,11 +6023,11 @@ void SP::cModelWorld_s0074_a290_s0074_a290::ReleaseTransformedHull(void** pp)
 {
     TransformedHull* h = (TransformedHull*)*pp;
     if (h) {
-        eastl_dealloc(h->p10);
+        operator delete[](h->p10);
         HullVtbl* p = h->p18;
         if (p)
             p->slot1();
-        eastl_dealloc(h);
+        operator delete[](h);
     }
 }
 
@@ -6270,7 +6265,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
         if (*(int*)((char*)this + 0x1cc) != 0) {
             if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list, 0x49fc837, &n, (float**)&first)) {
                 unsigned size = n * 4 + 0x14;
-                int* p = (int*)GfxAlloc(size, "Graphics", 0, 0, 0, 0);
+                int* p = (int*)operator new[](size, "Graphics", 0, 0, 0, 0);
                 memset(p, 0, size);
                 p[0] = n;
                 for (int k = 0; k < n; k++) p[5 + k] = -1;
@@ -6299,7 +6294,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::FreeTransformedBuffer()
 {
     void* p = *(void**)((char*)this + 0x44);
     if (p && p != *(void**)((char*)this + 0x54))
-        eastl_dealloc(p);
+        operator delete[](p);
 }
 
 SlotEntry_s0074_b170::SlotEntry_s0074_b170()
@@ -6649,7 +6644,7 @@ void Vec8Ins::Insert(void* pos_, void* val_)
         Pair8_s0074_b170* pEnd = (Pair8_s0074_b170*)FUN_0099efa0((char*)pos_, (char*)end, (char*)(p + 1));
         Pair8_s0074_b170* begin0 = *(Pair8_s0074_b170**)self;
         if (begin0 && begin0 != *(Pair8_s0074_b170**)(self + 0x10))
-            eastl_dealloc(begin0);
+            operator delete[](begin0);
         *(Pair8_s0074_b170**)self = pNew;
         *(Pair8_s0074_b170**)(self + 4) = pEnd;
         *(Pair8_s0074_b170**)(self + 8) = pNew + nNew;
@@ -6718,12 +6713,12 @@ bool SP::cModelWorld::ModelIsResidentInMemory(SP::cPropertyList * model)
             if (v.b != v.e) {
                 DestructRange(&v, 0, v.b, v.e);
                 if (v.b != 0 && v.b[-1] != 0)
-                    OpDeleteArr(v.b);
+                    operator delete[](v.b);
                 return false;
             }
             DestructRange(&v, 0, v.b, v.e);
             if (v.b != 0 && v.b[-1] != 0)
-                OpDeleteArr(v.b);
+                operator delete[](v.b);
         }
         ++i;
     } while (i < 4);
@@ -6837,7 +6832,7 @@ bool LoadJob::Step(cJobW* cj)
             }
             DestructRange(&v, 0, v.b, v.e);
             if (v.b != 0 && v.b[-1] != 0)
-                OpDeleteArr(v.b);
+                operator delete[](v.b);
         }
         ++state;
     }

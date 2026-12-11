@@ -31,6 +31,7 @@
 #include "EA/Swarm/cDistributeEffect.h"
 #include "EA/RefCountTemplate.h"
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double RandomRange(float, float);  // 0x007d45d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
@@ -107,7 +108,6 @@ static const float kRingAngleOffset6 = 6.0f;                        // 0x0147b9f
 extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
-extern "C" void  __cdecl OperatorDelete(void* p);                                                               // 0x00f47380
 extern "C" void* __cdecl MemMove(void* dst, const void* src, unsigned n);                                       // 0x011e0744
 
 static const char* const kEASTLFile = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -120,7 +120,7 @@ struct AllocHeader {
 static inline void FreeBlock(void* p)
 {
     if (p != 0 && static_cast<AllocHeader*>(p)[-1].mOwnsBlock != 0)
-        OperatorDelete(p);
+        operator delete[](p);
 }
 
 static __forceinline double RandRange(double lo, double hi)

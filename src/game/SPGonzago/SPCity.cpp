@@ -4781,7 +4781,6 @@ struct InfoRec_s00be_6f90 {                                     // 0x20 bytes
 InfoRec_s00be_6f90* __cdecl CopyInfoRecs(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);     // 0x00be0dd0
 InfoRec_s00be_6f90* __cdecl CopyInfoRecsBwd(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);  // 0x00be0ed0
 void* __cdecl MoveInfoRecs(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);        // 0x00bda890
-void  __cdecl EFree(void* p);                                                    // 0x00f47380
 extern char kEastlFile_s00be_6f90[];                            // 0x013ebb38 "...EASTL/allocator.h"
 struct InfoRecVec {
     InfoRec_s00be_6f90* mpBegin;                                // +0
@@ -10297,7 +10296,7 @@ void __thiscall City::Fn6f90()
                 if (j == m)
                     noun->Fn38(&target);
                 if (slots.mpBegin != 0 && ((int*)slots.mpBegin)[-1] != 0)
-                    EFree(slots.mpBegin);
+                    operator delete[](slots.mpBegin);
             }
         }
 
@@ -10314,7 +10313,7 @@ void __thiscall City::Fn6f90()
             (*p)->FnC0();
     }
     if (candidates.mpBegin != 0 && ((int*)candidates.mpBegin)[-1] != 0)
-        EFree(candidates.mpBegin);
+        operator delete[](candidates.mpBegin);
 }
 
 // @ 0x00be7370
@@ -10494,7 +10493,7 @@ void __thiscall InfoRecVec::Insert(InfoRec_s00be_6f90* pos, InfoRec_s00be_6f90* 
     MoveInfoRecs(pos, last, dst);
     InfoRec_s00be_6f90* old = mpBegin;
     if (old != 0 && ((int*)old)[-1] != 0)
-        EFree(old);
+        operator delete[](old);
     mpBegin = nd;
     mpEnd = ni;
     mpCap = (InfoRec_s00be_6f90*)((char*)nd + (n << 5));

@@ -66,6 +66,7 @@ using SP::cSPUIAssetBrowserCallback;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSPVector3;
 class cSPUIPopupMenuItemWin;
 struct Key;
@@ -345,7 +346,6 @@ extern "C" int* __cdecl EA_Audio_GetSystemAT();       // 0x00a206f0
 struct Obj; extern "C" Obj* __cdecl SP_App();                     // 0x0067dd10
 extern "C" int* __cdecl SP_AppSystem();               // 0x0067dd00
 extern "C" void* __cdecl SP_PropertyManager();         // 0x0067de30
-extern "C" void  __cdecl op_del_array(void* p);        // 0x00f47380
 extern "C" void* __cdecl FUN_00b3d410();                        // 0x00b3d410
 extern "C" void  __cdecl SPUIHelpers_GetMainWindowArea(void* area); // 0x00805ea0
 extern "C" void  __cdecl FUN_00881720(int a, int b, int c, wchar_t* buf, int d, int e); // 0x00881720
@@ -603,7 +603,6 @@ struct RecBC {
     VecHeader c;            // +0x20
     char      rest[0xbc - 0x30];
 };
-void operator_delete_array(void* p);
 struct Str16 {
     wchar_t* begin;     // +0
     wchar_t* end;       // +4
@@ -632,7 +631,7 @@ inline void FreeHeader(VecHeader& v)
 {
     int n = v.end - v.begin;
     if ((n & ~1) > 2 && v.begin != 0)
-        operator_delete_array((void*)v.begin);
+        operator delete[]((void*)v.begin);
 }
 struct cAchievements {
     bool FUN_00675e80(void);    // 0x00675e80 (hash-map lookup)
@@ -1610,7 +1609,6 @@ public:
     virtual void Prepare();                                           // +0x10
     virtual void Show();                                              // +0x18
 };
-void* __cdecl EAAllocate(uint32_t size, const char* pFile, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_0067dcc0();                          // 0x0067dcc0 -> cMessageServer*
 void* __cdecl FUN_0067cb10();                          // 0x0067cb10 -> cMovieSystem*
 void* __cdecl FUN_0067de20();                          // 0x0067de20 -> CheatManager*
@@ -3268,7 +3266,6 @@ struct GGE {                                        // kGUI_PanelIDs
     void Fn53d0(int);                               // 0x00de53d0
 };
 extern GGE* kGUI_PanelIDs_s00df_2d80;                          // 0x016a1344
-void* __cdecl operator_new(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
 struct Key_s00df_2d80 { int a; int b; int c; };
 struct Hashtable_s00df_2d80 {
     unsigned   m00;              // +0x00
@@ -4019,7 +4016,6 @@ extern "C" void* __cdecl sub_dff2b0(void* src, void* srcEnd, void* dst);
 extern "C" void* __cdecl sub_dff2f0(void* src, void* srcEnd, void* dst);
 extern "C" void* __cdecl sub_dff4a0(void** slot, void* src, void* srcEnd, void* dst, void* extra);
 extern "C" void* __cdecl sub_dff4e0(void** slot, void* src, void* srcEnd, void* dst, void* extra);
-extern "C" void  __cdecl sub_f47380(void* p);                // operator delete
 struct EC { char sub_ec4320(); };
 struct GObj { char pad_00[0x108]; int field108; char pad_10c[0x270 - 0x10c]; u8 b270; void sub_de52d0(); };
 struct VBase {
@@ -4265,7 +4261,6 @@ struct RectF {
 
 // ---- items of slice s00ddcdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);   // CRT memcpy (0x011e0744)
-extern "C" void* __cdecl G7New(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 extern "C" void* __fastcall FUN_00dda920(void* mem);                                             // 0x00dda920
 extern "C" int   __stdcall  FUN_00b3d230(int v);                                                 // 0x00b3d230
 extern "C" void  __fastcall FUN_00b5e9a0(int v);                                                 // 0x00b5e9a0
@@ -4455,7 +4450,6 @@ struct LayoutOps {
 
 // ---- items of slice s00de1710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int* sAppPreferences;                // 0x015fd91c  SP::_sAppPreferences
-extern "C" void __cdecl operator_delete(void*);              // 0x00f47380  ??3@YAXPAX@Z
 extern int* kGUI_PanelIDs_s00de_1710;                  // 0x016a1344  the GUI panel base pointer
 struct Layout_s00de_1710 {
     int* FindWindowByID(int id, int flag);          // 0x008105b0  __thiscall
@@ -5432,12 +5426,11 @@ struct CDe1d8Block {
     unsigned int mCap;          // +0x08
     void Destroy();             // 0x4b5440
 };
-void __cdecl EA_OperatorDelete(void* p);      // 0xf47380
 void __cdecl EA_Messaging_RemoveHandler(void* handler, void* a, void* b, void* c, void* d); // 0x571db0
 __forceinline void FreeStringBuffer(wchar_t* begin, wchar_t* cap) {
     long bytes = (long)((char*)cap - (char*)begin);
     if (((bytes & ~1L) > 2) && begin != 0)
-        EA_OperatorDelete(begin);
+        operator delete[](begin);
 }
 struct CGGEUserData {
     void*           mpVtbl00;      // +0x000
@@ -5561,7 +5554,6 @@ uint32_t gNewGameFlowPropListID = 0x288cfa78;                     // 0x015a2df8
 bool gbFlag16a0d60 = false;                                  // 0x016a0d60
 extern const wchar_t kWStr_0x08d[] = L"0x%08d";                          // 0x0147e784 L"0x%08d"
 extern const wchar_t kWStr_starLs[] = L"* %ls";                         // 0x0147e794 L"* %ls"
-void FreeNode(void* p);              // 0x00f47380
 namespace eastl {
 class allocator_s00df_10d0 { public:
     allocator_s00df_10d0() {}
@@ -5580,7 +5572,7 @@ template <typename T> struct basic_string_s00df_10d0 {
     ~basic_string_s00df_10d0()
     {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            FreeNode(mpBegin);
+            operator delete[](mpBegin);
     }
     const T* c_str() const { return mpBegin; }
 };
@@ -5599,7 +5591,7 @@ template <typename T> class vector_s00df_10d0 { public:
     ~vector_s00df_10d0()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            FreeNode(mpBegin);
+            operator delete[](mpBegin);
     }
 
     void DoInsertValue(T* position, const T& value);   // 0x004558a0 (vector<uint32_t>)
@@ -5954,7 +5946,6 @@ struct cGalaxyGameEntryUIHost {
 
 // ---- items of slice s00df6db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyWStr[];   // 0x1667bac
-extern "C" void    __cdecl operator_delete_arr(void* p);        // 0xf47380
 float g_PlanetScale = 0.0f;   // 0x16a0da0
 extern char g_PlanetKey[];    // 0x16a0dd0
 extern float g_ColorK;        // 0x1485720
@@ -6260,9 +6251,6 @@ public:
 // ---- items of slice s00df6db0 end
 
 // ---- items of slice s00dfb5b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EA_Allocate(uint32_t size, const char* name, int a, int b,
-                                     const char* file, int line);        // 0xf473a0
-extern "C" void  __cdecl EA_Free(void* p);                                // 0xf47380
 extern "C" void  __cdecl MemThunk(void* dst, const void* src, uint32_t n); // 0x11e0744
 extern "C" void  __cdecl FUN_00e00630();
 extern "C" void  __cdecl FUN_00810000(void*);
@@ -6290,7 +6278,7 @@ extern "C" char*   g_16c7aa4;      // 0x16c7aa4
 extern "C" float g_scale_1485720;     // 0x1485720
 extern "C" float g_depth_147eeac = -800.0f;     // 0x147eeac
 static __declspec(noinline) void* AllocSizeD(uint32_t elements) {
-  return EA_Allocate(elements * 0x44, "Simulator", 0, 0,
+  return operator new[](elements * 0x44, "Simulator", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
 }
 struct SubVec38 {                                  // 12-byte eastl vector at TypeB+0x1c
@@ -6457,7 +6445,7 @@ static void DestroyVec44(char* v) {
   char* b = *(char**)(v);
   for (char* q = b; q < e; q += 0x44) ((TypeC*)(q + 4))->dtor_f280f0();
   b = *(char**)(v);
-  if (b && *(int*)(b - 4) != 0) EA_Free(b);
+  if (b && *(int*)(b - 4) != 0) operator delete[](b);
 }
 CString* CString::Assign(const CString* src) {
   a0 = src->a0; a4 = src->a4; a8 = src->a8; ac = src->ac; b0 = src->b0;
@@ -6493,7 +6481,7 @@ TypeA* TypeA::CopyCtor(const TypeA* o) {
   return this;
 }
 void TypeA::Dtor() {
-  if ((char*)s.cap - (char*)s.begin > 2 && s.begin) EA_Free(s.begin);
+  if ((char*)s.cap - (char*)s.begin > 2 && s.begin) operator delete[](s.begin);
 }
 TypeD* TypeD::CopyCtor(const TypeD* o) {
   f0 = o->f0;
@@ -6784,7 +6772,6 @@ struct Huge_s00df_c5b0 {
 unsigned g_16a1058 = 0;                       // 0x016a1058 mission-field id
 unsigned g_147ebe0[3] = { 0x7d0cd43, 0x7d0cd44, 0x7d0cd45 };                    // 0x0147ebe0 slot window ids
 unsigned g_147ebec[3] = { 0x7c683f0, 0x7c683f1, 0x7c683f2 };                    // 0x0147ebec slot label ids
-void  operator_delete_(void* p);            // 0x00f47380
 struct Lay   { void* FindWindowByID(int id, int a); };  // 0x008105b0 thiscall ret8
 void  FUN_d3a0(void* self, void* p);        // 0x00dfd3a0 (__thiscall ret4, see TFun2)
 void  FUN_e0e0(void* self, void* p);        // 0x00dfdfe0 (__thiscall ret4, see TFun2)
@@ -6805,7 +6792,7 @@ void __fastcall Vec34_assign_dfcee0(void* self, void* d, const void* src);  // 0
 void __fastcall PtrVecBase_4aa350(void* self, void* d, unsigned n, const void* allocTag); // 0x004aa350 ret8
 static inline void freeQuery(void* p) {
     if (p != 0 && ((int*)p)[-1] != 0)
-        operator_delete_(p);
+        operator delete[](p);
 }
 extern void*    g_16a1344_s00df_d5b0;                       // 0x016a1344 kGUI_PanelIDs
 namespace SP {
@@ -6862,7 +6849,7 @@ namespace FunctionalMatch {
 inline void CVec::destroy() {
     DoDestroyValues(mpBegin, mpEnd);
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-        operator_delete_(mpBegin);
+        operator delete[](mpBegin);
 }
 }
 }
@@ -7201,11 +7188,11 @@ struct cUISpaceRes {
 };
 static inline void OwnedFree(void* p) {
     if (p && ((int*)p)[-1] != 0)
-        EA_Free(p);
+        operator delete[](p);
 }
 static inline void RawFree(void* p) {
     if (p)
-        EA_Free(p);
+        operator delete[](p);
 }
 struct V238 {
     void* mpBegin; void* mpEnd; void* mpCapacity;
@@ -7589,7 +7576,6 @@ cPollenEntry* CopyConstructEntries(cPollenEntry* first, cPollenEntry* last,
                                    cPollenEntry* dest);                   // 0x00de6070
 void* __cdecl MessageAllocate(unsigned int size, const char* name, int flags,
                               int align, const char* file, int line);      // 0x00f473a0
-void __cdecl MessageFree(void* p);                                        // 0x00f47380
 bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 {
     if (mpForwardHandler)
@@ -8587,7 +8573,6 @@ inline void UpdateMouse(cGalaxyGameEntryScreen_s00df_8730* self)
 }
 struct cBaseCtor { void Construct(); };                    // 0x00810000
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-void GameFree(void* p);                                    // 0x00f47380
 namespace SP {
 struct cString_s00df_8730 {
     uint32_t mData[5];                                          // 0x14 bytes (retail)
@@ -8716,7 +8701,6 @@ extern char g_d1654c10[];        // 0x01654c10
 extern void* g_appPrefs;         // 0x015fd91c
 extern char vtbl_147dc04, vtbl_149bad8, vtbl_13ec458, LAB_ad0e52;
 void  WString_Assign(void* a, void* b);     // 0x00423650
-void* operator_new(unsigned int n, const char* cat, int a, int b, const char* file, int line); // 0x00f473a0
 void  FUN_00dfa3c0(void* a, void* b, void* c, void* d, int e); // 0x00dfa3c0
 struct Swarm;
 void   __fastcall FUN_00ddb760(Swarm* a);   // 0x00ddb760
@@ -9008,7 +8992,7 @@ int RectF::Contains(float x, float y)
 // @ 0x00ddd970
 void FUN_00ddd970()
 {
-    void* mem = G7New(0x74, gSimulatorName, 0, 0, 0, 0);
+    void* mem = operator new[](0x74, gSimulatorName, 0, 0, 0, 0);
     cModelSetup* s;
     if (mem)
         s = (cModelSetup*)FUN_00dda920(mem);
@@ -9089,7 +9073,7 @@ void __stdcall FUN_00dddbd0(float a1, float a2)
 // @ 0x00dddc30
 char __fastcall FUN_00dddc30(cGUIHandler* self)
 {
-    void* mem = G7New(0x2080, gPatchMgrName, 0, 0, 0, 0);
+    void* mem = operator new[](0x2080, gPatchMgrName, 0, 0, 0, 0);
     void* np;
     if (mem)
         np = FUN_00e20780(mem);
@@ -9187,7 +9171,7 @@ char PropFetch(void* self, uint32_t a, uint32_t b)
 // @ 0x00ddde80
 void RegisterSmall(void* param)
 {
-    SmallReg* o = (SmallReg*)EA_Allocate(0x10, "App", 0, 0, 0, 0);
+    SmallReg* o = (SmallReg*)operator new[](0x10, "App", 0, 0, 0, 0);
     if (o != 0) {
         o->vt1 = (void*)g_13ec458;
         o->a = 0;
@@ -9231,7 +9215,7 @@ void ArgCmd::Parse(void* arg)
 char cGalaxyGameEntryAppMode::Init(void* mode)
 {
     (void)mode;
-    SimObject* sim = (SimObject*)EA_Allocate(0x274, kSimulatorAllocName, 0, 0, 0, 0);
+    SimObject* sim = (SimObject*)operator new[](0x274, kSimulatorAllocName, 0, 0, 0, 0);
     if (sim != 0)
         sim = sim->ctor();
     else
@@ -9276,7 +9260,7 @@ char cGalaxyGameEntryAppMode::Init(void* mode)
         if (GetPropertyAsString16(out, 0xab444460, &str))
             ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_galaxyProp5)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)str.mpBegin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)str.mpEnd)));
         if ((int)(((uint32_t)str.mpEndCap - (uint32_t)str.mpBegin) & ~1u) > 2 && str.mpBegin != 0)
-            EA_Free(str.mpBegin);
+            operator delete[](str.mpBegin);
     }
 
     ((Ctl*)g_16a1344_s00dd_dd20)->Ctor();
@@ -9292,7 +9276,7 @@ char cGalaxyGameEntryAppMode::Init(void* mode)
     // Register the level-cheat console command once per process.
     void* cheat = SP_CheatManager();
     if (cheat != 0 && g_16a0c80 == 0) {
-        LevelCheats* cheats = (LevelCheats*)EA_Allocate(0xdc, kSimulatorAllocName, 0, 0, 0, 0);
+        LevelCheats* cheats = (LevelCheats*)operator new[](0xdc, kSimulatorAllocName, 0, 0, 0, 0);
         if (cheats != 0)
             cheats->Construct(this);
         else
@@ -10094,7 +10078,7 @@ extern "C" void __stdcall FUN_00de2350(int* ppBuckets, unsigned nBuckets)
             int nNode = nNext;
             nNext = *(int*)(nNode + 0x18);
             SP_cString_dtor((void*)(nNode + 4));
-            operator_delete((void*)nNode);
+            operator delete[]((void*)nNode);
         }
         ppBuckets[nBucket] = 0;
     }
@@ -10557,10 +10541,10 @@ void GameEntry::Dtor_de35d0()
     *(u32*)&gpUISingleton = 0;
     u32 p = mStr30.mpBegin;
     if ((s32)((mStr30.mpCap - p) & 0xfffffffe) > 2 && p != 0)
-        op_del_array((void*)p);
+        operator delete[]((void*)p);
     p = mStr20.mpBegin;
     if ((s32)((mStr20.mpCap - p) & 0xfffffffe) > 2 && p != 0)
-        op_del_array((void*)p);
+        operator delete[]((void*)p);
     mpVtbl = (void*)g_147dba8;
 }
 
@@ -10827,7 +10811,7 @@ void __cdecl FUN_00de3e40(u32 arg)
             ((Fn1)(*(void***)app)[0x5c / 4])(app, ws.mpBegin);
         }
         if ((s32)((ws.mpCap - ws.mpBegin) & 0xfffffffe) > 2 && ws.mpBegin != 0)
-            op_del_array((void*)ws.mpBegin);
+            operator delete[]((void*)ws.mpBegin);
     }
     if (prop != 0)
         ((FnV)(*(void***)prop)[4 / 4])(prop);
@@ -11818,7 +11802,7 @@ void __fastcall FUN_00de6170(CGGEUserData* p)
     ((WorldMapStorage*)&p->mTree124)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)p->mTree124.mpRoot));
 
     if (p->mpHeap110 != 0 && ((CHeapCookie*)p->mpHeap110)[-1].mCookie != 0)
-        EA_OperatorDelete(p->mpHeap110);
+        operator delete[](p->mpHeap110);
 
     // The path buffer is only owned when at least two wide characters were
     // allocated past the shared empty string.
@@ -11831,7 +11815,7 @@ void __fastcall FUN_00de6170(CGGEUserData* p)
     ((WorldMapStorage*)&p->mTree3c)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)p->mTree3c.mpRoot));
 
     if (p->mpHeap24 != 0 && ((CHeapCookie*)p->mpHeap24)[-1].mCookie != 0)
-        EA_OperatorDelete(p->mpHeap24);
+        operator delete[](p->mpHeap24);
 
     if (p->mpHandler != 0) {
         void* handler = p->mpHandler;
@@ -11938,7 +11922,7 @@ void cEntryVector::insert(cPollenEntry* position, unsigned int count, const cPol
         if (oldSize)
             memmove(newData, mpBegin, oldSize * sizeof(cPollenEntry));
         if (mpBegin != 0 && *((unsigned int*)mpBegin - 1) != 0)
-            MessageFree(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newData;
         mpEnd = newData + oldSize;
         mpCapacity = newData + newSize;
@@ -12126,7 +12110,7 @@ void __cdecl FUN_00de9ec0()
 
     games.FUN_00de5ee0(pBegin, games.mpEnd);
     if (pBegin != 0 && *(int32_t*)(pBegin - 4) != 0)
-        operator_delete_array(pBegin);
+        operator delete[](pBegin);
 }
 
 // @ 0x00de9fc0
@@ -12169,10 +12153,10 @@ void cRecordMap::FUN_00de9fc0()
     ((CFeedbackStore*)this)->FUN_00de7010();
 
     if (keys.mpBegin != 0 && *(int32_t*)((uint8_t*)keys.mpBegin - 4) != 0)
-        operator_delete_array(keys.mpBegin);
+        operator delete[](keys.mpBegin);
     list.DoDestroyValues(list.mpBegin, list.mpEnd);
     if (list.mpBegin != 0 && *(int32_t*)((uint8_t*)list.mpBegin - 4) != 0)
-        operator_delete_array(list.mpBegin);
+        operator delete[](list.mpBegin);
 }
 
 // @ 0x00dea200
@@ -12643,7 +12627,7 @@ void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
     if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying() && oldState == 6) {
         if (!self->mb11) {
             if (FUN_0060b3c0() == 0) {
-                DBCheck* p = (DBCheck*)EAAllocate(0x18, "UI/DBCheck", 0, 0, 0, 0);
+                DBCheck* p = (DBCheck*)operator new[](0x18, "UI/DBCheck", 0, 0, 0, 0);
                 if (p != 0)
                     p->DBCheck::DBCheck();
                 p->Prepare();
@@ -12689,7 +12673,7 @@ void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
     if (FUN_00e01380())
         ((GlobalUI*)g_kPanelIDs->mpGlobalUI)->SetVisibility(false);
 
-    cSPUILayout_s00de_a870* pNew = (cSPUILayout_s00de_a870*)EAAllocate(0x18, "UI/SporeTitleSeq", 0, 0, 0, 0);
+    cSPUILayout_s00de_a870* pNew = (cSPUILayout_s00de_a870*)operator new[](0x18, "UI/SporeTitleSeq", 0, 0, 0, 0);
     if (pNew != 0)
         pNew = (cSPUILayout_s00de_a870*)FUN_00810000_s00de_a870(pNew);
     cSPUILayout_s00de_a870* pOld = self->mp14;
@@ -14618,28 +14602,28 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def690()
 
     void* p = *(void**)(self + 0x74);
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        op_del_array(p);
+        operator delete[](p);
     p = *(void**)(self + 0x60);
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        op_del_array(p);
+        operator delete[](p);
 
     HashTable_s00de_f400* h = (HashTable_s00de_f400*)(self + 0x40);
     ((SP::Pollen::AssetIdSetFreeTable*)h)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)h->mpBuckets, h->mnCount);
     h->mnZero = 0;
     if (h->mnCount > 1)
-        op_del_array(h->mpBuckets);
+        operator delete[](h->mpBuckets);
 
     h = (HashTable_s00de_f400*)(self + 0x20);
     ((SP::Pollen::AssetIdSetFreeTable*)h)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)h->mpBuckets, h->mnCount);
     h->mnZero = 0;
     if (h->mnCount > 1)
-        op_del_array(h->mpBuckets);
+        operator delete[](h->mpBuckets);
 
     h = (HashTable_s00de_f400*)self;
     ((SP::Pollen::AssetIdSetFreeTable*)h)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)h->mpBuckets, h->mnCount);
     h->mnZero = 0;
     if (h->mnCount > 1)
-        op_del_array(h->mpBuckets);
+        operator delete[](h->mpBuckets);
 }
 }  // namespace SP
 
@@ -14698,7 +14682,7 @@ struct NameString_s00df_fc80 {
     ~NameString_s00df_fc80()
     {
         if ((s32)((mpCap - mpBegin) & 0xfffffffe) > 2 && mpBegin != 0)
-            op_del_array((void*)mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 };
 
@@ -14718,7 +14702,7 @@ NameString_s00df_fc80 __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_
         if (found != (EaString16*)&out)
             ((eastl::basic_string<wchar_t, eastl::allocator>*)&out)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)((wchar_t const*)found->mpBegin))), (wchar_t const*)((wchar_t const*)((wchar_t const*)((wchar_t const*)found->mpEnd))));
         if ((s32)((key.mpCap - key.mpBegin) & 0xfffffffe) > 2 && key.mpBegin != 0)
-            op_del_array((void*)key.mpBegin);
+            operator delete[]((void*)key.mpBegin);
     text = out.mpBegin;
     } while (FUN_00def400(text));
     return out;
@@ -14957,9 +14941,9 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::GetRandomKey(KeyVec* pKeys)
     }
 
     if (matches.mpBegin != nullptr)
-        operator_delete_array(matches.mpBegin);
+        operator delete[](matches.mpBegin);
     if (filtered.mpBegin != nullptr)
-        operator_delete_array(filtered.mpBegin);
+        operator delete[](filtered.mpBegin);
 }
 
 // @ 0x00df21d0
@@ -15284,7 +15268,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomByMode(int32_t nPe
     }
 
     if (keys.mpBegin != nullptr)
-        operator_delete_array(keys.mpBegin);
+        operator delete[](keys.mpBegin);
 }
 
 // @ 0x00df2bb0
@@ -15332,7 +15316,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomCreature()
     }
 
     if (keys.mpBegin != nullptr)
-        operator_delete_array(keys.mpBegin);
+        operator delete[](keys.mpBegin);
 }
 
 // @ 0x00df2d60
@@ -15500,7 +15484,7 @@ void StateMachine::Init(int flowId)
 // @ 0x00df3a70
 void __fastcall FUN_00df3a70(Holder* h)
 {
-    Sim* o = (Sim*)operator_new(0x630, "Simulator", 0, 0, 0, 0);
+    Sim* o = (Sim*)operator new[](0x630, "Simulator", 0, 0, 0, 0);
     if (o)
         o = o->Ctor();
     else
@@ -16612,7 +16596,7 @@ bool cGameUIData::SetUIState(int newState)
     }
     if (img) img->Release();
     if ((int)((str.mpCapacity - str.mpBegin) * 2 & ~1) > 2 && str.mpBegin)
-      operator_delete_arr(str.mpBegin);
+      operator delete[](str.mpBegin);
     mUIState = newState;
     return true;
   }
@@ -16817,7 +16801,7 @@ void __fastcall FUN_00df82d0(Dtor_s00df_82d0* self)
     char* begin = (char*)self->mpBegin38;
     char* end = (char*)self->mpEnd40;
     if ((int)((unsigned)(end - begin) & ~1u) > 2 && begin != 0 && begin != (char*)self->mpCap48)
-        op_del_array(begin);
+        operator delete[](begin);
 
     if (self->mpObject34 != 0)
         (*(void(__thiscall**)(void*))((char*)*(void**)self->mpObject34 + 4))(self->mpObject34);
@@ -16998,7 +16982,7 @@ void FUN_00df9190(cGameUIDataBlock* self)
         w->SetSomething(0x37ac490, 0);
     ((cSPUILayout*)self)->Shutdown(1);
     ((cGameUIDataBlockOps*)self)->Destroy();
-    GameFree(self);
+    operator delete[](self);
 }
 
 // @ 0x00df9230
@@ -17532,7 +17516,7 @@ void GGUI::FUN_00dfa460(int* pPosition, unsigned char bFlag)
     LD2 d;
     d.Fn4b10();
     d.m04 = this;
-    Summ13* a = (Summ13*)operator_new(0x14, "Sporepedia", 0, 0, 0, 0);
+    Summ13* a = (Summ13*)operator new[](0x14, "Sporepedia", 0, 0, 0, 0);
     if (a == 0) {
         a = 0;
     } else {
@@ -17582,7 +17566,7 @@ void UI_s00df_a5c0::FUN_a5c0(int a)
     LaunchInfo data;
     ((LaunchInfoOps*)&data)->Ctor();
     data.self = this;
-    void* obj = operator_new(0x14, "Sporepedia", 0, 0, 0, 0);
+    void* obj = operator new[](0x14, "Sporepedia", 0, 0, 0, 0);
     if (obj) {
         RefCountBase* b = (RefCountBase*)((char*)obj + 4);
         *(void* volatile*)&b->vtbl = &vtbl_13ec458;
@@ -17742,7 +17726,7 @@ int F_dfa40(int a, int b, int c)
         do {
             int p = *(int*)(a + 0x10);
             if ((2 < (int)(*(int*)(a + 0x18) - p & 0xfffffffeU)) && p != 0)
-                operator_delete_((void*)p);
+                operator delete[]((void*)p);
             a += 0x24;
             c += 0x24;
         } while (a != b);
@@ -17928,7 +17912,7 @@ void UI_s00df_a5c0::FUN_af80()
     if (src != &mDisplayText)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&mDisplayText)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)src->begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)src->end)));
     if ((2 < ((int)((char*)buf.mpCapacity - (char*)buf.mpBegin) & (int)0xfffffffe)) && buf.mpBegin != 0)
-        operator_delete_(buf.mpBegin);
+        operator delete[](buf.mpBegin);
     void* w = mLayout.FindWindowByID(0x5400fa5, 1);
     if (w != 0) {
         void* t = ((void*(__thiscall*)(void*, int))(*(void***)w)[0xc / 4])(w, 0xcf428691);
@@ -18007,7 +17991,7 @@ TypeC_s00df_a5c0* __stdcall Vec38_AllocCopy(int n, const void* first, const void
 {
     TypeC_s00df_a5c0* buf;
     if (n != 0)
-        buf = (TypeC_s00df_a5c0*)operator_new((unsigned int)n * 0x38, (const char*)0x13f09b4, 0, 0,
+        buf = (TypeC_s00df_a5c0*)operator new[]((unsigned int)n * 0x38, (const char*)0x13f09b4, 0, 0,
                                   (const char*)0x13ebb38, 0xd1);
     else
         buf = 0;
@@ -18022,7 +18006,7 @@ void __stdcall F_dfb240(unsigned int a, unsigned int b)
     for (; a < b; a += 0x24) {
         int p = *(int*)(a + 0x10);
         if ((2 < (int)(*(int*)(a + 0x18) - p & 0xfffffffeU)) && p != 0)
-            operator_delete_((void*)p);
+            operator delete[]((void*)p);
     }
 }
 
@@ -18058,7 +18042,7 @@ void Vec44_s00df_a5c0::Dtor()
         ((F28*)(p + 4))->M();
     unsigned int b = *v;
     if (b != 0 && *(int*)(b - 4) != 0)
-        operator_delete_((void*)b);
+        operator delete[]((void*)b);
 }
 
 // @ 0x00dfb3c0
@@ -18176,7 +18160,7 @@ Vec38* Vec38::Assign(const Vec38& x)
     uint32_t n = (uint32_t)((x.e - x.b) / 0x38);
     if ((uint32_t)((c - b) / 0x38) < n) {
       void* nb = Vec38_AllocCopy(this, (int)n, (void*)x.b, (void*)x.e);
-      if (b && *(int*)(b - 4) != 0) EA_Free((void*)b);
+      if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
       b = (uint32_t)nb;
       c = (uint32_t)((char*)nb + n * 0x38);
     } else {
@@ -18292,7 +18276,7 @@ void Big::Init()
 void Big::Destroy()
 {
   wchar_t* p = mDisplayText.begin;
-  if (2 < (int)(((int)mDisplayText.cap - (int)mDisplayText.begin) & 0xfffffffeU) && p) EA_Free(p);
+  if (2 < (int)(((int)mDisplayText.cap - (int)mDisplayText.begin) & 0xfffffffeU) && p) operator delete[](p);
   void* q = mpOverlayB;
   if (q) ((void(__thiscall*)(void*))Vt(q)[1])(q);
   q = mpOverlayA;
@@ -18300,7 +18284,7 @@ void Big::Destroy()
   ((void(__thiscall*)(void*))FUN_00811fe0)(&mLayout);
   {
     wchar_t* a = mTitle.begin;
-    if (2 < (int)(((int)mTitle.cap - (int)mTitle.begin) & 0xfffffffeU) && a) EA_Free(a);
+    if (2 < (int)(((int)mTitle.cap - (int)mTitle.begin) & 0xfffffffeU) && a) operator delete[](a);
   }
   {
     void** vec = &mpEntriesBegin;
@@ -18308,7 +18292,7 @@ void Big::Destroy()
     char* e0 = (char*)mpEntriesEnd;
     ((void(__thiscall*)(void*, char*, char*))F_dfb240)(vec, b0, e0);
     b0 = (char*)mpEntriesBegin;
-    if (b0 && *(int*)(b0 - 4) != 0) EA_Free(b0);
+    if (b0 && *(int*)(b0 - 4) != 0) operator delete[](b0);
   }
   mpVtable = (void*)g_147dba8;
 }
@@ -18320,7 +18304,7 @@ void Big::DestroyVec18()
   char* e = mpItemsEnd;
   for (char* p = b; p < e; p += 0x44) ((TypeC*)(p + 4))->dtor_f280f0();
   b = mpItemsBegin;
-  if (b && *(int*)(b - 4) != 0) EA_Free(b);
+  if (b && *(int*)(b - 4) != 0) operator delete[](b);
 }
 
 // @ 0x00dfbba0
@@ -18328,7 +18312,7 @@ void Huge::Destroy()
 {
   char* self = (char*)this;
   void* p = *(void**)(self + 0x4cc);
-  if (p && *(int*)((char*)p - 4) != 0) EA_Free(p);
+  if (p && *(int*)((char*)p - 4) != 0) operator delete[](p);
   ((TypeC*)(self + 0x448))->dtor_f280f0();
   DestroyVec44(self + 0x2dc);
   DestroyVec44(self + 0x170);
@@ -18461,7 +18445,7 @@ void VecA::Insert(TypeA* position, const TypeA* value)
   int cap = (n == 0) ? 1 : n * 2;
   void* buf = 0;
   if (cap != 0)
-    buf = EA_Allocate(cap * 0x24, "Simulator", 0, 0,
+    buf = operator new[](cap * 0x24, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   char* oldb = *(char**)s;
   char* o = (char*)buf;
@@ -18471,7 +18455,7 @@ void VecA::Insert(TypeA* position, const TypeA* value)
     o += 0x24;
   }
   if (position == (TypeA*)end) ((TypeA*)o)->CopyCtor(val);
-  if (oldb && *(int*)(oldb - 4) != 0) EA_Free(oldb);
+  if (oldb && *(int*)(oldb - 4) != 0) operator delete[](oldb);
   *(void**)s = buf;
   *(void**)(s + 4) = (char*)buf + (n + 1) * 0x24;
   *(void**)(s + 8) = (char*)buf + cap * 0x24;
@@ -18598,18 +18582,18 @@ char Big::Check()
     }
     if (res && &tmp != src) ((eastl::basic_string<wchar_t, eastl::allocator>*)src)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)tmp.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)tmp.end)));
   }
-  if ((char*)tmp.cap - (char*)tmp.begin > 2 && tmp.begin) EA_Free(tmp.begin);
+  if ((char*)tmp.cap - (char*)tmp.begin > 2 && tmp.begin) operator delete[](tmp.begin);
   return res;
 }
 
 // @ 0x00dfc5b0
 void Blob5b0::dtor()
 {
-    if (mp20c && *(int*)((char*)mp20c - 4) != 0) operator_delete(mp20c);
+    if (mp20c && *(int*)((char*)mp20c - 4) != 0) operator delete[](mp20c);
     Sub28Vec* v = (Sub28Vec*)((char*)this + 0x28);
     v->sub_dfb850(*(void**)v, ((void**)v)[1]);
     void* b = *(void**)v;
-    if (b && *(int*)((char*)b - 4) != 0) operator_delete(b);
+    if (b && *(int*)((char*)b - 4) != 0) operator delete[](b);
 }
 
 // @ 0x00dfc600
@@ -18622,7 +18606,7 @@ void EffectVec::EraseRange(u32 first, u32 last)
             ((Elem44*)(e + 4))->sub_f280f0();
         }
         int p = *(int*)(first + 0x18);
-        if (p && *(int*)(p - 4) != 0) operator_delete((void*)p);
+        if (p && *(int*)(p - 4) != 0) operator delete[]((void*)p);
         first += 0x188;
     } while (first < last);
 }
@@ -18689,7 +18673,7 @@ void BlobAC0::dtor()
     u32 end = mpEnd;
     for (u32 e = mpBegin; e < end; e += 0x4e0) ((Elem4e0*)e)->sub_dfbba0();
     u32 v = mpBegin;
-    if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
+    if (v && *(int*)(v - 4) != 0) operator delete[]((void*)v);
 }
 
 // @ 0x00dfcb00
@@ -18703,7 +18687,7 @@ Vec44& Vec44::assignFrom(const Vec44& o)
         void* p = FUN_00dfc1e0(this, 0, n, o.mpBegin, o.mpEnd);
         FUN_00dfaaf0(this, 0, mpBegin, mpEnd);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = p;
         mpCap   = (char*)p + n * 0x44;
     } else {
@@ -18728,11 +18712,11 @@ void BlobC40::dtor()
     bool skip = (((unsigned)mField00 >> 31) & 1) != 0;
     if (skip) return;
     int a = mField210;
-    if (a && *(int*)(a - 4) != 0) operator_delete((void*)a);
+    if (a && *(int*)(a - 4) != 0) operator delete[]((void*)a);
     Sub28Vec* v = (Sub28Vec*)((char*)this + 0x2c);
     v->sub_dfb850(*(void**)v, ((void**)v)[1]);
     int b = *(int*)v;
-    if (b && *(int*)(b - 4) != 0) operator_delete((void*)b);
+    if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
 }
 
 // @ 0x00dfcc90
@@ -18779,7 +18763,7 @@ BigRec& BigRec::ctorr(const BigRec& o)
 void BlobE40::dtor()
 {
     ((EffectVec*)((char*)this + 0x84))->EraseRange((u32)mp84, (u32)mp88);
-    if (mp84 && *(int*)((char*)mp84 - 4) != 0) operator_delete(mp84);
+    if (mp84 && *(int*)((char*)mp84 - 4) != 0) operator delete[](mp84);
     m3c.sub_f280f0();
     ((Elem3c*)this)->sub_f280f0();
 }
@@ -18791,7 +18775,7 @@ void BlobE90::dtor()
     u32 end = mpEnd74;
     for (u32 e = mpBegin70; e < end; e += 0x4e0) ((Elem4e0*)e)->sub_dfbba0();
     u32 v = mpBegin70;
-    if (v && *(int*)(v - 4) != 0) operator_delete((void*)v);
+    if (v && *(int*)(v - 4) != 0) operator delete[]((void*)v);
 }
 
 // @ 0x00dfcee0
@@ -18807,7 +18791,7 @@ Vec34& Vec34::assignFrom(const Vec34& o)
         void* p = FUN_00dfc690(t, 0, n, s->mpBegin, s->mpEnd);
         FUN_00dfb850(t, 0, t->mpBegin, t->mpEnd);
         if (t->mpBegin && *(int*)((char*)t->mpBegin - 4) != 0)
-            operator_delete(t->mpBegin);
+            operator delete[](t->mpBegin);
         t->mpEnd   = (char*)p + n * 0x34;
         t->mpBegin = p;
         t->mpCap   = (char*)p + n * 0x34;
@@ -18909,14 +18893,14 @@ void __stdcall d300(int* first, int* last)
         bool negative = (((u32)*first) >> 31) & 1;
         if (!negative) {
             int x = *pi;
-            if (x && *(int*)(x - 4) != 0) operator_delete((void*)x);
+            if (x && *(int*)(x - 4) != 0) operator delete[]((void*)x);
             u32 e1 = (u32)pi[-0x78];
             for (u32 u = (u32)pi[-0x79]; u < e1; u += 0x34) {
                 int y = *(int*)(u + 0x1c);
-                if (y && *(int*)(y - 4) != 0) operator_delete((void*)y);
+                if (y && *(int*)(y - 4) != 0) operator delete[]((void*)y);
             }
             int z = pi[-0x79];
-            if (z && *(int*)(z - 4) != 0) operator_delete((void*)z);
+            if (z && *(int*)(z - 4) != 0) operator delete[]((void*)z);
         }
         first += 0x8e;
         pi += 0x8e;
@@ -19189,7 +19173,7 @@ void __stdcall F_df10(unsigned int a, unsigned int b)
         ((EffectVec*)(a + 0x84))->EraseRange(*(unsigned*)(a + 0x84), *(unsigned*)(a + 0x88));
         int p = *(int*)(a + 0x84);
         if (p != 0 && *(int*)(p - 4) != 0)
-            operator_delete_((void*)p);
+            operator delete[]((void*)p);
         ((F28*)(a + 0x3c))->M();
         ((F28*)a)->M();
     }
@@ -19205,7 +19189,7 @@ void __stdcall F_df70(unsigned int a, unsigned int b)
             ((Huge*)p)->Destroy();
         int q = *(int*)(a + 0x70);
         if (q != 0 && *(int*)(q - 4) != 0)
-            operator_delete_((void*)q);
+            operator delete[]((void*)q);
     }
 }
 
@@ -19248,11 +19232,11 @@ void* UI2::F_e170(int* p)
     if ((*p < 0) && (-1 < *(int*)this)) {
         int v = *(int*)((char*)this + 0x210);
         if (v != 0 && *(int*)(v - 4) != 0)
-            operator_delete_((void*)v);
+            operator delete[]((void*)v);
         ((VecB*)((char*)this + 0x2c))->F_b850(*(unsigned*)((char*)this + 0x2c), *(unsigned*)((char*)this + 0x30));
         int w = *(int*)((char*)this + 0x2c);
         if (w != 0 && *(int*)(w - 4) != 0) {
-            operator_delete_((void*)w);
+            operator delete[]((void*)w);
             *(int*)this = *p;
             return this;
         }
@@ -19495,7 +19479,7 @@ Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
         void* p = *(void**)((char*)first + 0x78);
         result = (Elem27e8*)p;
         if (p != 0 && *((int*)p - 1) != 0) {
-            EA_Free(p);
+            operator delete[](p);
         }
         first = (Elem27e8*)((char*)first + 0x27e8);
     }
@@ -19535,7 +19519,7 @@ V188* V188::Assign(V188* other)
         Destroy(mpBegin, mpEnd);
         char* p = mpBegin;
         if (p != 0 && *(int*)(p - 4) != 0) {
-            EA_Free(p);
+            operator delete[](p);
         }
         mpEnd = pSelfBegin + nOtherCount * 0x188;
         mpBegin = pSelfBegin;
@@ -19571,7 +19555,7 @@ V4e0* V4e0::Assign(V4e0* other)
         Destroy(mpBegin, mpEnd);
         char* p = mpBegin;
         if (p != 0 && *(int*)(p - 4) != 0)
-            EA_Free(p);
+            operator delete[](p);
         mpBegin = pNew;
         mpCapacity = pNew + nOther * 0x4e0;
     } else {
@@ -19740,7 +19724,7 @@ V238* V238::Assign(V238* other)
         char* p = (char*)Alloc(nOther, oBeg, oEnd);
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = p;
         mpCapacity = p + nOther * 0x238;
     } else {
@@ -19789,7 +19773,7 @@ V534* V534::Assign(V534* other)
         char* p = (char*)Alloc(nOther, oBeg, oEnd);
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = p;
         mpCapacity = p + nOther * 0x534;
     } else {
@@ -19818,7 +19802,7 @@ Vec27e0& Vec27e0::sub_dff790(const Vec27e0& x)
             void* p = sub_dff590(n, x.begin, x.end);
             sub_dfdf70(begin, end);
             if (begin != 0 && *(int*)((char*)begin - 4) != 0)
-                sub_f47380(begin);
+                operator delete[](begin);
             begin = p;
             end = (char*)p + n * 0x27e0;
             cap = (char*)p + n * 0x27e0;
@@ -19848,7 +19832,7 @@ Vec27e8& Vec27e8::sub_dff8e0(const Vec27e8& x)
             void* p = sub_dff5f0(n, x.begin, x.end);
             sub_dfe910(begin, end);
             if (begin != 0)
-                sub_f47380(begin);
+                operator delete[](begin);
             begin = p;
             end = (char*)p + n * 0x27e8;
             cap = (char*)p + n * 0x27e8;
@@ -20203,7 +20187,7 @@ void __cdecl e005b0()
     scope.Init();
     if (SP::GetCurrentGameMode() == SP::kMainMenuMode) {
         scope.mb24 = 0;
-        int* q = (int*)operator_new(0x14, k_szSporepedia, 0, 0, 0, 0);
+        int* q = (int*)operator new[](0x14, k_szSporepedia, 0, 0, 0, 0);
         if (q) {
             int* g = *(int**)&g_16a1344;
             *(volatile int*)(q + 1) = (int)&vtbl_13ec458;
@@ -20285,12 +20269,12 @@ void CtxObj::ShowContextSporepedia(void* info)
         launch.f20 = *(uint32_t*)((char*)info + 0x20);
         if (((uint8_t*)info)[0x44] != 0) {
             launch.f24 = 0;
-            void* mem = EA_Allocate(0x14, (const char*)0x13fa29c, 0, 0, 0, 0);
+            void* mem = operator new[](0x14, (const char*)0x13fa29c, 0, 0, 0, 0);
             launch.mpObj = mem ? ((AllocObj*)mem)->FUN_00de0a90(g_16a1344_s00e0_0760, 0) : 0;
         } else {
             launch.f13 = (uint8_t)(bMatch == 0);
             launch.f24 = 1;
-            void* mem = EA_Allocate(0x14, (const char*)0x13fa29c, 0, 0, 0, 0);
+            void* mem = operator new[](0x14, (const char*)0x13fa29c, 0, 0, 0, 0);
             launch.mpObj = mem ? ((AllocObj*)mem)->FUN_00de0a90(g_16a1344_s00e0_0760, flag) : 0;
         }
         FUN_00e02040(&launch);
@@ -20331,12 +20315,12 @@ void MgrObj::Dtor()
     mRefs90.FUN_004b5440();
     void* p = mBuf54.mpBegin;
     if (p != 0 && *((int*)p - 1) != 0) {
-        EA_Free(p);
+        operator delete[](p);
     }
     mRefs08.FUN_00de5ee0(mRefs08.mpBegin, mRefs08.mpEnd);
     p = mRefs08.mpBegin;
     if (p != 0 && *((int*)p - 1) != 0) {
-        EA_Free(p);
+        operator delete[](p);
     }
     mpVtbl = (void*)0x147dba8;
 }

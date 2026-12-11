@@ -625,7 +625,6 @@ static inline const int& MinInt(const int& a, const int& b)
 // ---- items of slice s00cd6680 end
 
 // ---- items of slice s00cd75f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void GameDataVectorBaseCtor();                    // 0x00b1e540
 namespace Simulator {
 struct tGameDataVectorT {
@@ -6240,7 +6239,7 @@ bool cTribeModeStrategy_s00cd75f0::OnInput(int key, int modifiers)
 // @ 0x00cd7d10
 Simulator::tGameDataVectorT* __cdecl CreateGameDataVector()
 {
-    Simulator::tGameDataVectorT* p = (Simulator::tGameDataVectorT*)operator_new(
+    Simulator::tGameDataVectorT* p = (Simulator::tGameDataVectorT*)operator new[](
         0x18, "Simulator/tGameDataVectorT", 0, 0, 0, 0);
     if (p) {
         ((void (__thiscall*)(void*))GameDataVectorBaseCtor)(p);

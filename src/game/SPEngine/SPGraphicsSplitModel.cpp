@@ -22,7 +22,6 @@ typedef unsigned int uint;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
-extern "C" void operator_delete__(void* p);
 extern "C" void* operator_new(unsigned int size, const char* area, int a, int b,
                               const char* allocatorPath, int line);                              // 0x00f473a0
 extern "C" const char g_allocatorFile[];                                                         // 0x013ebb38
@@ -701,7 +700,7 @@ struct KeyTagVecVec {
     ~KeyTagVecVec() {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -1077,7 +1076,7 @@ RefVec& RefVec::Assign(const RefVec& rhs)
             RefElem* np = DoAllocateCopy(n, rb, re);
             DestroyRange(mpBegin, mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1])
-                operator_delete__(mpBegin);
+                operator delete[](mpBegin);
             mpCap = np + n;
             mpEnd = np + n;
             mpBegin = np;

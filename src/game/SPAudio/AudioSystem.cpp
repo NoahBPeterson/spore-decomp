@@ -66,6 +66,7 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct WorkerCtx;
 int WorkerThread(WorkerCtx*);  // 0x00a228d0
@@ -517,7 +518,6 @@ extern AudioCoreSystem_s00a2_1220* g_16e61a8;     // 0x016e61a8
 extern const char g_lockName[];   // 0x01452970
 #define EA_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 void* operator new(unsigned int, const char*, int, int, const char*, int);
-void  operator_delete__(void*);              // 0x00f47380
 template<class R> static inline R vc(void* o, int off)
 { return ((R (__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
 template<class R, class A1> static inline R vc(void* o, int off, A1 a1)
@@ -828,7 +828,7 @@ struct PropList : PropBase {
 struct Str16 {
     wchar_t* b; wchar_t* e; wchar_t* cap; int alloc;
     const wchar_t* c_str() const { return b; }
-    ~Str16() { if ((int)(((char*)cap - (char*)b) & ~1) > 2 && b) operator_delete__(b); }
+    ~Str16() { if ((int)(((char*)cap - (char*)b) & ~1) > 2 && b) operator delete[](b); }
 };
 Str16 ConvertToString16(const char* s, int n);   // 0x0093c5a0
 struct StrOut { int a, b, c; };
@@ -1108,7 +1108,6 @@ struct System_s00a2_4e10 : ISystem0, IHandlerRC {
 
     bool Init();                           // 00a252b0
 };
-    void operator_delete__(...); // 0x00f47380
 // ---- items of slice s00a24e10 end
 
 // ---- items of slice s00a2a020 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1409,7 +1408,6 @@ extern "C" AudioLock_d790* DAT_016e61a8;
 
 // ---- items of slice s00a2e650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl ObjectError();  // 0x008de1a0
-void* __cdecl EaNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 struct MapUU {
     __declspec(noalias) int& operator[](const uint32_t& key);  // 0x00a2e060
 };
@@ -1901,7 +1899,7 @@ template<int I> static inline void PoolTail(uint32_t* d)
     d[I + 2] = 0;
     if (d[I + 1] > 1 && p != (uint32_t*)d[I + 0xb]) {
         if (p < (uint32_t*)d[I + 8] || (uint32_t*)d[I + 9] <= p)
-            operator_delete__(p);
+            operator delete[](p);
         else {
             *p = d[I + 6];
             d[I + 6] = (uint32_t)p;
@@ -1912,19 +1910,19 @@ template<int I> static inline void NoPoolTail(uint32_t* d)
 {
     d[I + 2] = 0;
     if (d[I + 1] > 1)
-        operator_delete__((void*)d[I]);
+        operator delete[]((void*)d[I]);
 }
 template<int I> static inline void FixedBuf(uint32_t* d)       // fixed_vector buffer, I+4 = inline buffer
 {
     uint32_t p = d[I];
     if (p != 0 && p != d[I + 4])
-        operator_delete__((void*)p);
+        operator delete[]((void*)p);
 }
 template<int I> static inline void CountedBuf(uint32_t* d)     // new[] with count cookie
 {
     uint32_t p = d[I];
     if (p != 0 && *(uint32_t*)(p - 4) != 0)
-        operator_delete__((void*)p);
+        operator delete[]((void*)p);
 }
 struct SystemDtor {
     void Destroy();
@@ -3979,7 +3977,7 @@ struct WString {
     ~WString()
     {
         if ((((char*)e - (char*)b) & ~1) > 2 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct StrList {
@@ -6110,7 +6108,7 @@ int PHTable::Erase(const int* pkey)
             *pb = p->next;
             if (p != (PHNode*)mpInline) {
                 if ((void*)p < mpPoolBegin || (void*)p >= mpPoolEnd) {
-                    operator_delete__(p);
+                    operator delete[](p);
                 } else {
                     p->key = (int)mpFreeList;
                     mpFreeList = p;
@@ -6148,7 +6146,7 @@ PHNode** PHTable::EraseNode(PHNode** out, PHNode* n, PHNode** pb)
             mnElementCount -= 1;
             return out;
         }
-        operator_delete__(n);
+        operator delete[](n);
     }
     mnElementCount -= 1;
     return out;
@@ -6224,7 +6222,7 @@ void PHTable::FreeBuckets(PHNode** buckets, u32 count)
                 vc<void>(val, 4);
             if (c != (FNode*)mpInline) {
                 if ((void*)c < mpPoolBegin || (void*)c >= mpPoolEnd) {
-                    operator_delete__(c);
+                    operator delete[](c);
                 } else {
                     c->freeLink = (u32)mpFreeList;
                     mpFreeList = (PHNode*)c;
@@ -6502,7 +6500,7 @@ void RcMap::Release(unsigned key)
             t->size += -1;
             RBTreeIncrement(node);
             RBTreeErase(node, (char*)t + 4);
-            operator_delete__(node); // 0x00f47380
+            operator delete[](node); // 0x00f47380
         }
     }
 }
@@ -8610,7 +8608,7 @@ void SmallStubs::Dtor()
     h->mnElements = 0;
     if (h->mnBuckets > 1 && p != h->mpInline) {
         if (p < h->mpPoolBegin || p >= h->mpPoolEnd) {
-            operator_delete__(p);
+            operator delete[](p);
         } else {
             *(void**)p = h->mpFreeList;
             h->mpFreeList = p;
@@ -8727,13 +8725,13 @@ void SmallStubs::DestroyBuckets(int param_2, u32 param_3)
             while (puVar3) {
                 stub->DoNukeSubtree(*(void**)puVar3);
                 void* next = *(void**)((char*)puVar3 + 4);
-                operator_delete__(puVar3);
+                operator delete[](puVar3);
                 puVar3 = next;
             }
             if (puVar1 != *(void**)((char*)this + 0x30)) {
                 if (puVar1 < *(void**)((char*)this + 0x24) ||
                     puVar1 >= *(void**)((char*)this + 0x28)) {
-                    operator_delete__(puVar1);
+                    operator delete[](puVar1);
                 } else {
                     *(void**)puVar1 = *(void**)((char*)this + 0x1c);
                     *(void**)((char*)this + 0x1c) = puVar1;
@@ -10257,7 +10255,7 @@ HNodeV* NodePool_s00a2_e650::Alloc(const SrcPair* src)
 {
     HNodeV* n = (HNodeV*)mpHead;
     if (n == 0)
-        n = (HNodeV*)EaNew(mnNodeSize, "EASTL", 0, 0,
+        n = (HNodeV*)operator new[](mnNodeSize, "EASTL", 0, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                            0xd1);
     else
@@ -11259,7 +11257,7 @@ uint32_t* OuterMap::operator_index(uint32_t* key)
     t[3] = 0;
     if (t[2] > 1 && b != (uint32_t*)t[0xc]) {
         if (b < (uint32_t*)t[9] || (uint32_t*)t[10] <= b)
-            operator_delete__(b);
+            operator delete[](b);
         else {
             *b = t[7];
             t[7] = (uint32_t)b;

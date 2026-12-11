@@ -42,6 +42,8 @@ extern "C" char g_148be14[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void FUN_00eadb10(void**, int);  // 0x00eadb10
 namespace SP { class cSPUIAssetBrowser; }
@@ -260,7 +262,6 @@ extern "C" void FUN_00efcae0();                       // ScenarioTutorials_Close
 extern "C" void __fastcall FUN_00d37b60(void*);       // base dtor
 extern "C" void FUN_00571db0(void*, void*, void*, u32, u32); // EA::Messaging::RemoveHandler
 extern "C" void __cdecl SetWindowAreaToParent(IWin* win);    // 0x00806bf0
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int, int, int, int); // 0x00f473a0
 struct QI {
     u32 FUN_00f12090(u32 id);
 };
@@ -284,7 +285,6 @@ extern "C" CursorTable* FUN_0067cab0();
 extern "C" MsgServer* FUN_00883860();
 extern "C" void FUN_00571db0(void*, void*, void*, u32, u32); // EA::Messaging::RemoveHandler
 extern "C" void __cdecl SetWindowAreaToParent(IWin* win);    // 0x00806bf0
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int, int, int, int); // 0x00f473a0
 
 // ---- items of slice s00f12340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char vtbl_148c034[], vtbl_148c018[], vtbl_148c008[];
@@ -571,7 +571,6 @@ struct EdObj {
 
 // ---- items of slice s00f13330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pMagic;                 // 0x016c7aa4
-extern "C" void  operator_delete(void*);   // 0x00f47380
 extern "C" void  EA_Messaging_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
 extern "C" void* __fastcall FUN_00e0a390(void*);  // 0x00e0a390  ctor helper on obj+8 (thiscall)
 extern "C" void  __fastcall FUN_00e0a400(void*);  // 0x00e0a400  dtor helper on obj+8 (thiscall)
@@ -665,7 +664,6 @@ struct ScreenListener {
 // ---- items of slice s00f13330 end
 
 // ---- items of slice s00f145a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EADelete(void* p);                                                        // 0x00f47380
 extern "C" void* memcpy_(void* dst, const void* src, uint32_t n);                          // 0x011e0744
 extern "C" void* do_copy(void* first, void* last, void* result);                           // 0x0062ffd0
 extern "C" void* uninit_copy(void* out, void* first, void* last, void* dst, void* extra);  // 0x01022c60
@@ -968,7 +966,6 @@ cString_s00f1_5890* __cdecl FormatString(cString_s00f1_5890* out, const wchar_t*
 // ---- items of slice s00f15890 end
 
 // ---- items of slice s00f16580 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void operator_delete_array(void* p);       // 0x00f47380 (operator delete[])
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {
 class allocator_s00f1_6580 { public: allocator_s00f1_6580() {} };
@@ -997,7 +994,7 @@ struct string16_s00f1_6580
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 }
@@ -1059,7 +1056,7 @@ struct fixed_vector_int64_32
     ~fixed_vector_int64_32()
     {
         if (mpBegin && mpBegin != mAllocator.mpPoolBegin)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 
     int64_t* data() { return mpBegin; }
@@ -2457,7 +2454,6 @@ void  FUN_00f1dcc0(void* vec, void* first, void* last);    // string16 vector as
 void  StringVec__resize(void* vec, unsigned n);     // 0x00553be0
 void  FUN_006a0b50(void* obj, int key, int* count, void** data);   // 0x006a0b50
 uint*  SP_GetPropertyAsUInt(void* p);               // 0x0041ea00
-void*  Alloc(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 int   FUN_00ca6db0(void*);                          // 0x00ca6db0
 void* FUN_00989360(void*);                          // 0x00989360
 void* FUN_00c04590(void*);                          // 0x00c04590
@@ -3120,7 +3116,7 @@ struct string16_s00f1_c690
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 }
@@ -3673,7 +3669,7 @@ void cScenarioUnlockItemUI::Init(void* a, void* b, void* c, cSPPaletteItem* d)
 
     mpItem = d;
 
-    cSPUILayout_s00f1_14a0* alloc = (cSPUILayout_s00f1_14a0*)EAAllocate(0x18, "Simulator", 0, 0, 0, 0);
+    cSPUILayout_s00f1_14a0* alloc = (cSPUILayout_s00f1_14a0*)operator new[](0x18, "Simulator", 0, 0, 0, 0);
     cSPUILayout_s00f1_14a0* layout = alloc ? (cSPUILayout_s00f1_14a0*)alloc->ctor() : 0;
     mpLayout = layout;
 
@@ -3716,7 +3712,7 @@ void cScenarioUnlockItemUI::Shutdown()
 IWin* __stdcall FUN_00f122e0(u32, u32)
 {
     cScenarioUnlockItemUI* p =
-        (cScenarioUnlockItemUI*)EAAllocate(0x34, "cScenarioUnlockItemUI", 0, 0, 0, 0);
+        (cScenarioUnlockItemUI*)operator new[](0x34, "cScenarioUnlockItemUI", 0, 0, 0, 0);
     if (p) {
         p->cSPPaletteItemUI::cSPPaletteItemUI();
         *(void**)p = (void*)&vtbl_148c034;
@@ -3824,7 +3820,7 @@ void Host::FUN_00f126d0()
 // @ 0x00f12700
 void Host::FUN_00f12700(void* parent)
 {
-    void* obj = EAAllocate(0x18, "Simulator", 0, 0, 0, 0);
+    void* obj = operator new[](0x18, "Simulator", 0, 0, 0, 0);
     if (obj)
         obj = ((ConnDialog*)obj)->ctor();
     else
@@ -3858,7 +3854,7 @@ void Host::FUN_00f12700(void* parent)
         s[2] = cat;
         s[3] = 0;
         SubUI2* o2 = mSub;
-        void* raw2 = EAAllocate(0x8c, "Simulator", 0, 0, 0, 0);
+        void* raw2 = operator new[](0x8c, "Simulator", 0, 0, 0, 0);
         if (raw2)
             raw2 = ((ConnObj*)raw2)->Init();
         SubUI2* n2 = (SubUI2*)raw2;
@@ -3871,7 +3867,7 @@ void Host::FUN_00f12700(void* parent)
         }
         n2->Update(&s);
         SubUI* o1 = mSel;
-        void* raw1 = EAAllocate(0x150, "Simulator", 0, 0, 0, 0);
+        void* raw1 = operator new[](0x150, "Simulator", 0, 0, 0, 0);
         if (raw1)
             raw1 = ((ConnObj2*)raw1)->Init();
         SubUI* n1 = (SubUI*)raw1;
@@ -4182,7 +4178,7 @@ bool Host::FUN_00f12fc0(void* unused, void* msg)
             EObj* o = src->GetByType(0x7f1fe63);
             EObj* p = o ? ((EObj*)((char*)o - 0xc)) : 0;
             ((EUI*)SP::SwatchManager())->GetPropertyLayout();
-            void* ed = EAAllocate(100, "Editor", 0, 0, 0, 0);
+            void* ed = operator new[](100, "Editor", 0, 0, 0, 0);
             void* ev;
             if (!ed) {
                 ev = 0;
@@ -4277,7 +4273,7 @@ extern "C" ScreenListener* __fastcall FUN_00f13370(ScreenListener* self, int, ui
     self->mpVtbl04 = vtbl_13ec458;
     self->mpVtbl = vtbl_13eb938;
     if (freeFlag & 1)
-        operator_delete(self);
+        operator delete[](self);
     return self;
 }
 
@@ -4725,7 +4721,7 @@ extern "C" void* __fastcall FUN_00f140c0(void* self, int, uint8_t freeFlag)
     FUN_00e0a400(s + 8);
     *(void**)(s + 0x00) = (void*)&vtbl_13ec458;
     if (freeFlag & 1)
-        operator_delete(s);
+        operator delete[](s);
     return self;
 }
 
@@ -4769,7 +4765,7 @@ void fixed_vector_int64_32::DoInsertValue(int64_t* position, const int64_t& valu
         char* r = (char*)::DoInsertValue(at + 1, position, n2);
         int64_t* old = mpBegin;
         if (old != 0 && old != (int64_t*)mAllocator.mpPoolBegin)
-            operator_delete(old);
+            operator delete[](old);
         mpBegin = (int64_t*)dst;
         mpEnd = (int64_t*)(r + n2);
         mpCapacity = (int64_t*)(dst + newCap * 8);
@@ -4815,7 +4811,7 @@ void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_,
         char* r = (char*)DoInsertValue(at, pos, n2);
         uint32_t* old = *(uint32_t**)self;
         if (old != 0 && old != *(uint32_t**)(self + 0x10))
-            operator_delete(old);
+            operator delete[](old);
         *(char**)(self + 4) = r + (n2 >> 3) * 8;
         *(char**)self = dst;
         *(char**)(self + 8) = dst + grow * 8;
@@ -4851,7 +4847,7 @@ Vec12* Vec12::assign(const Vec12* src)
         void* pNew = DoAllocate(n, src->mpBegin, src->mpEnd);
         DoDestroy(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EADelete(mpBegin);
+            operator delete[](mpBegin);
         mpCapacity = (char*)pNew + n * 4;
         mpEnd = (char*)pNew + n * 4;
         mpBegin = pNew;
@@ -4978,7 +4974,7 @@ void Owner::Setup(const wchar_t* text, int flag, uint32_t id)
 
     void* layout = sub->At(sub->Count() - 1);
 
-    TextZoomName* zoom = (TextZoomName*)EAAllocate(0x78, "Simulator", 0, 0, 0, 0);
+    TextZoomName* zoom = (TextZoomName*)operator new[](0x78, "Simulator", 0, 0, 0, 0);
     if (zoom)
         zoom = zoom->Init();
     else
@@ -7342,7 +7338,7 @@ void PB_s00f1_ae10::PlaySound(int, int b)
         Audio40(au, 0x3475385, v);
         Audio58(au);
     }
-    char* m = (char*)EAAllocate(0x40, "App", 0, 0, 0, 0);
+    char* m = (char*)operator new[](0x40, "App", 0, 0, 0, 0);
     if (m) {
         *(int*)(m + 0x30) = 0;
         *(int*)m = 0x13eb90c;
@@ -7765,12 +7761,12 @@ int cSPEditorVerbTray::FindPair(int a, int b, char c, int* out1, int* out2)
         if (*p)
             ((FnV)(*(void***)*p)[0x4 / 4])(*p);
     if (v2.mpBegin && ((int*)v2.mpBegin)[-1] != 0)
-        operator_delete(v2.mpBegin);
+        operator delete[](v2.mpBegin);
     for (void** p = v1.mpBegin; p < v1.mpEnd; ++p)
         if (*p)
             ((FnV)(*(void***)*p)[0x4 / 4])(*p);
     if (v1.mpBegin && ((int*)v1.mpBegin)[-1] != 0)
-        operator_delete(v1.mpBegin);
+        operator delete[](v1.mpBegin);
     return 0;
 }
 
@@ -8589,7 +8585,7 @@ void GoalVec::Insert(Goal* pos, const Goal& val)
     int cap = (n == 0) ? 1 : n * 2;
     void* mem = 0;
     if (cap != 0)
-        mem = Alloc(cap * 0x1ac, "Simulator", 0, 0,
+        mem = operator new[](cap * 0x1ac, "Simulator", 0, 0,
                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                     0xd1);
     Goal* raw = (Goal*)mem;

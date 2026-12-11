@@ -38,7 +38,6 @@ extern "C" char*    __cdecl setlocale(int, const char*);
 extern "C" int      __cdecl _setmbcp(int);
 extern "C" void*            RBTreeIncrement(void*);                                   // 0x00921580
 extern void*                RBTreeDecrement(void*);                                   // 0x009215c0
-extern void                 operator_delete__(void*);                                 // 0x00f47380
 
 extern const wchar_t* g_localeEnUS[];        // 0x01548c20
 extern const wchar_t* g_localeCht[];         // 0x01548ec8
@@ -101,7 +100,7 @@ struct FixedWString {
     {
         int byteCap = (int)((char*)mpCapacity - (char*)mpBegin);
         if ((byteCap & -2) > 2 && mpBegin != 0 && mpBegin != mpInline)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -1008,7 +1007,7 @@ void LocaleTree::Clear(RbtNode* n)
         RbtNode* next = n->mpRight;
         n->val.Release();
         n->key.Release();
-        operator_delete__(n);
+        operator delete[](n);
         n = next;
     }
 }

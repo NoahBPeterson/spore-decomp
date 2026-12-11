@@ -27,6 +27,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
@@ -1010,7 +1011,6 @@ struct cSPSimulatorPlayerUFO_s00ff_c230 {
 // after `mov eax, [edx+0x18]`.
 
 // ---- items of slice s010021a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void operator_delete__(void* p);   // 0x00f47380
 extern "C" void FUN_01041c50(const char* s, uint32_t id, int z);
 extern "C" void FUN_01017000(void* p);
 float DAT_013fec70 = 1500.0f;                          // 1460.0f
@@ -1301,7 +1301,7 @@ inline UIntSet::~UIntSet()
     while (n) {
         DoNukeSubtree(n->right);
         SetNode* l = n->left;
-        operator_delete__(n);
+        operator delete[](n);
         n = l;
     }
 }

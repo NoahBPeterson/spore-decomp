@@ -17,7 +17,6 @@
 
 static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 
-extern "C" void operator_delete__(void* p);             // 0x00f47380, global operator delete
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 
@@ -223,7 +222,7 @@ struct SimpleVectorF {
 SimpleVectorF::~SimpleVectorF()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 void SimpleVectorF::push_back(float value)
@@ -255,7 +254,7 @@ struct SimpleVectorV3 {
 SimpleVectorV3::~SimpleVectorV3()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 void SimpleVectorV3::push_back(const Vec3& value)
@@ -281,7 +280,7 @@ struct SimpleVectorW : ::cElemVec {
 SimpleVectorW::~SimpleVectorW()
 {
     if (m_begin && reinterpret_cast<int*>(m_begin)[-1] != 0)
-        operator_delete__(m_begin);
+        operator delete[](m_begin);
 }
 
 struct cSurfaceVector {
@@ -313,7 +312,7 @@ cSurfaceVector::~cSurfaceVector()
 {
     FreeRange(mpBegin, mpEnd);
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 struct SimpleVectorTail {
@@ -330,7 +329,7 @@ struct SimpleVectorTail {
 SimpleVectorTail::~SimpleVectorTail()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 struct GmeRefCount {
@@ -2289,7 +2288,7 @@ void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
     mState->mDesc.mFlags |= 0x1000u;
 
     if (opts.offsetX != 0 && opts.offsetX[-1] != 0)
-        operator_delete__(opts.offsetX);
+        operator delete[](opts.offsetX);
 }
 
 // @ 0x00aa7a80

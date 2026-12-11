@@ -26,7 +26,6 @@ extern "C" char g_15aa9e8[];
 #include "SP/cSPGameDataUFO.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete__(void* p);                                                   // 0x00f47380
 extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
 extern "C" void  UninitCopyRefs_00829110(void* dest, void* first, void* last, void* a, void* b);          // 0x00829110
 extern "C" void* FUN_00b93c60(void* self, int n, void* alloc);                                 // 0x00b93c60
@@ -61,6 +60,8 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void*);  // 0x00f47380
 void f_47410(void*, void*);  // 0x00f47410
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
@@ -409,7 +410,7 @@ struct HeapCompare {
         while (node) {
             DoNukeSubtree(*(void**)node);
             void* next = *(void**)((char*)node + 4);
-            operator_delete__(node);
+            operator delete[](node);
             node = next;
         }
     }
@@ -535,7 +536,7 @@ extern void* vt014667ec[];
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char* const kSimulator = "Simulator";
-static inline void freeBuf(void* p) { if (p && ((int*)p)[-1] != 0) operator_delete__(p); }
+static inline void freeBuf(void* p) { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
 struct V3 {
     float x, y, z;
     V3() {}
@@ -976,7 +977,6 @@ void ElemVecOps::destroyRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last)
 // ---- items of slice s00bc4730 end
 
 // ---- items of slice s00bc5730 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl operator_delete_arr(void* p);              // 0x00f47380 (operator delete[])
 extern const float kAngleScale;                    // 0x0168ab34 (runtime-initialised)
 typedef unsigned short char16;
 extern const char16 gEmptyString16[1];                              // 0x01667bac
@@ -992,7 +992,7 @@ struct string16 {
     ~string16() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator_delete_arr(mpBegin);
+                operator delete[](mpBegin);
         }
     }
 };
@@ -1004,7 +1004,7 @@ struct string8 {
     ~string8() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator_delete_arr(mpBegin);
+                operator delete[](mpBegin);
         }
     }
     const char* c_str() const { return mpBegin; }
@@ -1476,14 +1476,12 @@ void __fastcall CommitAlloc(void* p);              // 0x00926640
 // ---- items of slice s00bc6360 end
 
 // ---- items of slice s00bc74d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl op_new(int size, const char* name, int, int, const char* file, int line);
 extern "C" void  __cdecl op_delete_(void* p);
 extern "C" void* __cdecl FUN_00bc4630();
 extern "C" void  __cdecl FUN_00bc4730();
 extern "C" void  __cdecl FUN_00bc5730(int a, int b, int c);
 extern "C" int*  __cdecl FUN_00bc79f0(void* last, void* first, void* dst);
 extern "C" int*  __cdecl FUN_00bc7a30(void* first, void* last, void* dst);
-extern "C" void    __cdecl FUN_00f47380(void* p);   // 0x00f47380 operator delete
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
 float DAT_0168ab70 = 0.0f;
 float DAT_0168ab74 = 0.0f;
@@ -2127,7 +2125,6 @@ bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj);         // 0x00bcacb0
 // ---- items of slice s00bca040 end
 
 // ---- items of slice s00bcb0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete(void* p);                                  // 0x00f47380
 extern "C" void* __cdecl operator_new__(void* dst, int count, unsigned size);       // 0x011e073e
 extern void* vtbl_cAnimalTrap[1];                                               // 0x01466b40
 extern void* vtbl_cAnimalTrapRef[1];                                            // 0x01466b2c
@@ -2146,7 +2143,7 @@ struct string16_s00bc_b0b0 {
     string16_s00bc_b0b0(const string16_s00bc_b0b0& o);
     ~string16_s00bc_b0b0() {
         if ((mpCapacity - mpBegin) > 1) {
-            if (mpBegin) operator_delete(mpBegin);
+            if (mpBegin) operator delete[](mpBegin);
         }
     }
     const char16* c_str() const { return mpBegin; }
@@ -2453,7 +2450,7 @@ void FUN_00bc0000(void* planet)
             ((Entry*)*p)->v04();
     }
     if (buf != 0 && buf[-1] != 0)
-        operator_delete__(buf);
+        operator delete[](buf);
 }
 
 // @ 0x00bc0180
@@ -2490,7 +2487,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
                 (*p)->v04();
         }
         if (buf != 0 && buf[-1] != 0)
-            operator_delete__(buf);
+            operator delete[](buf);
     }
 
     SP::PropertyManager();
@@ -2640,7 +2637,7 @@ void FUN_00bc1700(void* first, void* last)
     while (node != 0) {
         DoNukeSubtree(*(void**)node);
         void* next = *(void**)((char*)node + 4);
-        operator_delete__(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -2663,7 +2660,7 @@ void FUN_00bc17a0(void* first, void* last, int, int, int, void* root)
     while (root != 0) {
         DoNukeSubtree(*(void**)root);
         void* next = *(void**)((char*)root + 4);
-        operator_delete__(root);
+        operator delete[](root);
         root = next;
     }
 }
@@ -2743,7 +2740,7 @@ void FUN_00bc1a50(void* first, void* last)
             while (node != 0) {
                 DoNukeSubtree(*(void**)node);
                 void* next = *(void**)((char*)node + 4);
-                operator_delete__(node);
+                operator delete[](node);
                 node = next;
             }
             return;
@@ -2754,7 +2751,7 @@ void FUN_00bc1a50(void* first, void* last)
     while (node != 0) {
         DoNukeSubtree(*(void**)node);
         void* next = *(void**)((char*)node + 4);
-        operator_delete__(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -2845,11 +2842,11 @@ extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community)
 
     FUN_00bbf2b0(community);
     if (refreshed.mpBegin != 0 && *(uint32_t*)((char*)refreshed.mpBegin - 4) != 0)
-        operator_delete__((char*)refreshed.mpBegin - 4);
+        operator delete[]((char*)refreshed.mpBegin - 4);
     if (refreshed.mpEnd != 0 && *(uint32_t*)((char*)refreshed.mpEnd - 4) != 0)
-        operator_delete__((char*)refreshed.mpEnd - 4);
+        operator delete[]((char*)refreshed.mpEnd - 4);
     if (missing.mpBegin != 0 && *(uint32_t*)((char*)missing.mpBegin - 4) != 0)
-        operator_delete__((char*)missing.mpBegin - 4);
+        operator delete[]((char*)missing.mpBegin - 4);
 }
 
 // @ 0x00bc2070
@@ -3431,7 +3428,7 @@ void PropRecord::destroy()
 {
     char* begin = mName.mpBegin;
     if ((mName.mpCapacity - begin) > 1 && begin != 0 && begin != mName.mpBuffer)
-        operator_delete__(begin);
+        operator delete[](begin);
 
     ElemVecOps* lv = (ElemVecOps*)&mLists;
     lv->destroyRange(lv->mpBegin, lv->mpEnd);
@@ -4277,7 +4274,7 @@ void HashMap::ClearBuckets(void** bucketArray, uint32_t n)
                 ++p;
             }
             freeBuf(cur->begin);
-            operator_delete__(cur);
+            operator delete[](cur);
         }
         bucketArray[i] = 0;
         ++i;
@@ -4301,7 +4298,7 @@ void SimClass::Destroy()
     m->ClearBuckets((void**)m->buckets, m->bucketCount);
     m->size = 0;
     if (m->bucketCount > 1)
-        operator_delete__(m->buckets);
+        operator delete[](m->buckets);
     ListHead* l = &list;
     DestroyList(l);
     CommitAlloc(&l->alloc);
@@ -4344,7 +4341,7 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
         Sub* end2 = CopyRange2(pos, e, mid2);
         DestroyRange2(pos, e, mid2);
         if (b && ((int*)b)[-1] != 0)
-            operator_delete__((void*)b);
+            operator delete[]((void*)b);
         b = nb;
         e = end2;
         c = nb + newCap;
@@ -4451,7 +4448,7 @@ void __cdecl FUN_00bc7570(int propId, WE* self)
             FUN_00bc5730(list.begin[i], propId, (int)((char*)self->begin + i * 0x7b4));
     }
     if (list.begin != 0 && list.begin[-1] != 0)
-        FUN_00f47380(list.begin);
+        operator delete[](list.begin);
 }
 
 // @ 0x00bc7610
@@ -4690,7 +4687,7 @@ void WE::FUN_00bc7b70(uint newCap)
         if (newCap == 0) {
             newBuf = 0;
         } else {
-            newBuf = (int)op_new(newCap * 0x3c, "Simulator", 0, 0,
+            newBuf = (int)operator new[](newCap * 0x3c, "Simulator", 0, 0,
                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         }
         oldBegin = (int)begin;
@@ -4744,7 +4741,7 @@ void WE::FUN_00bc7ca0(Rec_s00bc_74d0* param_2, int* param_3)
         local_4 = local_4 * 2;
     }
     if (local_4 != 0) {
-        local_8 = (int)op_new(local_4 * 0x3c, "Simulator", 0, 0,
+        local_8 = (int)operator new[](local_4 * 0x3c, "Simulator", 0, 0,
                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     Rec_s00bc_74d0* iVar1 = begin;
@@ -4833,7 +4830,7 @@ uint WE::FUN_00bc7e80(int src)
 // @ 0x00bc7f80
 WE** __fastcall FUN_00bc7f80(WE** ppOut)
 {
-    WE* events = (WE*)op_new(0xa0, "Simulator/cWorldEventsData", 0, 0, 0, 0);
+    WE* events = (WE*)operator new[](0xa0, "Simulator/cWorldEventsData", 0, 0, 0, 0);
     if (events != 0) {
         events->begin = 0;
         events->end = 0;
@@ -6600,7 +6597,7 @@ cAgentOrderManager::~cAgentOrderManager()
     char* arr = mArrayBegin;
     char* arrEnd = mArrayEnd;
     if (arrEnd - arr > 1 && arr != 0) {
-        FUN_00f47380(arr);
+        operator delete[](arr);
     }
 
     {
@@ -6622,7 +6619,7 @@ cAgentOrderManager::~cAgentOrderManager()
     }
     char* ap = (char*)mArray;
     if (ap != 0 && *(int*)(ap - 4) != 0) {
-        FUN_00f47380(ap);
+        operator delete[](ap);
     }
 
     char* p = (char*)this + 0x1f4;
@@ -6928,7 +6925,7 @@ void cVarListEditor::SetListObject(VarSource* item)
 struct OwnedVarList : RawList
 {
     ~OwnedVarList() { Clear(); }
-    static void operator delete(void* p) { operator_delete(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 
 // @ 0x00bcb700
@@ -7052,7 +7049,7 @@ cAnimalTrap* cAnimalTrap::ScalarDeletingDtor(unsigned flags)
     ((CSpatialOps*)&mSpatial)->DtorBody();
     ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -7166,7 +7163,7 @@ void cAnimalTrap::Update()
             ((void (__thiscall*)(void*))(*(void***)obj)[0xc0 / 4])(obj);
     }
     if (vec.mpBegin && *(uint32_t*)(vec.mpBegin - 1))
-        operator_delete(vec.mpBegin);
+        operator delete[](vec.mpBegin);
 }
 
 // @ 0x00bcc010

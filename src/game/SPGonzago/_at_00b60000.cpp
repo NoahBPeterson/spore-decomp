@@ -40,6 +40,8 @@ using SP::cSpeciesProfile;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void*);  // 0x00f47380
 namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -181,7 +183,6 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue_s00b6_4470(unsigned
 #define PV2 PV_s00b6_4470 PV_s00b6_4470
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-void operator_delete__(void* p);   // 0x00f47380
 struct __declspec(align(16)) Vector3 {
     float x, y, z;
     Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
@@ -337,7 +338,7 @@ struct RefVec3 {
     {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct IntVec3 {
@@ -347,7 +348,7 @@ struct IntVec3 {
     ~IntVec3()
     {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct VertexRec {                 // 0x20 bytes
@@ -936,7 +937,6 @@ extern const wchar_t kRolloverInvulnName[] = L"Rollover_ScenarioInvulnerableImag
 extern float kProbeLimit;                // 0x013eb1bc
 extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate_00b687d0)
 extern float __cdecl FUN_00b685e0(int* value);         // 0x00b685e0
-extern void* __cdecl operator_new(unsigned n, const char* file, int a, int b, int c, int d);  // FUN_00f473a0
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
 extern int   __cdecl TribeModeStrategyInstance();       // 0x00cd40b0 SP::cTribeModeStrategy::Instance
 extern const wchar_t kLayout_TribeTool[] = L"Rollover_TribeTool";               // L"Rollover_TribeTool"          0x01464b2c
@@ -1096,7 +1096,6 @@ struct Label {
     IV*     pA8;      // +0xa8
     IV*     pAc;      // +0xac
 };
-void* __cdecl operator_new(uint32_t size, const char* name, int, int, int, int);   // 0x00f473a0
 void  __fastcall FUN_00743b50(void** p);                                           // 0x00743b50
 void* __cdecl GetMainWindowArea(float* out);                                        // 0x00805ea0
 bool  __cdecl FUN_00b6a200(Obj_s00b6_a420* o, float* p2);                                     // 0x00b6a200
@@ -1366,7 +1365,6 @@ cLivingUniverse*  SP_GetActivePlanet();                 // 0x01021260
 extern const wchar_t gEmptyStr[];       // 0x013EC468 (L"")
 extern void* gEmptyRep;                 // 0x01667BAC (shared empty string rep)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
-void  EAFree(void* p);                                                    // 0x00F47380
 struct cVar {
     uint32_t mData[0x58 / 4];
     cVar(const wchar_t* psz);            // 0x006743F0
@@ -1382,7 +1380,7 @@ struct Str12 {
     }
     ~Str12() {
         if ((((int)((char*)mpCapacityEnd - (char*)mpBegin)) & -2) > 2 && mpBegin)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 class cString_s00b6_baf0 {
@@ -1790,7 +1788,6 @@ struct Obj_s00b6_d3c0 {                                                    // th
     PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
     virtual bool IsLabelAlive();                                // +0x2c
 };
-void __cdecl EA_Free(void* p);                                    // 0x00f47380 (operator delete[])
 struct WString_s00b6_d3c0 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -1799,7 +1796,7 @@ struct WString_s00b6_d3c0 {
     wchar_t  mBuffer[36];
     ~WString_s00b6_d3c0() {
         if ((int)(((unsigned)mpCapacity - (unsigned)mpBegin) & 0xfffffffe) > 2 && mpBegin && mpBegin != mBuffer)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct cEmpire { Vec3 GetColor(); };                            // 0x00c32cd0 (sret, ret 4)
@@ -1935,7 +1932,6 @@ extern unsigned int g_x1687968;  // @ 0x1687968
 extern unsigned int g_x156b018;  // @ 0x156b018
 extern bool g_used[12];          // @ 0x168795c
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void __cdecl EASTLFree(void* p);  // @ 0xF47380 operator delete[]
 struct Vec3F {
   float x, y, z;
   Vec3F() {}
@@ -1950,7 +1946,7 @@ struct wstr {
   int mAlloc;
   wstr() : mpBegin(kEmptyW), mpEnd(kEmptyW), mpCapacity(kEmptyW + 1) {}
   ~wstr() {
-    if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) EASTLFree(mpBegin);
+    if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
   wstr& append(const wchar_t* p);                    // @ 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
@@ -4036,7 +4032,7 @@ extern "C" int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
     rec->m30 = param_3;
     rec->m28 = param_3;
 
-    int* nw = (int*)operator_new(0x18, "Simulator/HealthBar", 0, 0, 0, 0);
+    int* nw = (int*)operator new[](0x18, "Simulator/HealthBar", 0, 0, 0, 0);
     int* win = 0;
     if (nw != 0)
         win = (int*)SPUIHelpers_CenterWindowInRect(nw);
@@ -4651,7 +4647,7 @@ bool FUN_00b6a420(Obj_s00b6_a420* obj, float* p2, float* p3)
 // @ 0x00b6a530
 void FUN_00b6a530(void)
 {
-    Mgr* mem = (Mgr*)operator_new(0x58, "Simulator", 0, 0, 0, 0);
+    Mgr* mem = (Mgr*)operator new[](0x58, "Simulator", 0, 0, 0, 0);
     Mgr* p;
     if (mem) {
         FUN_00743b50((void**)mem);

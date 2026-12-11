@@ -41,6 +41,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -325,7 +326,6 @@ extern "C" int  g_specialtyTable[];  // 0x01469298  int[?][3]
 typedef unsigned char byte;
 typedef unsigned int  uint;
 struct IntVec { int* begin; int* end; int* cap; };
-void* __cdecl EAAllocate(uint size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
 void  __cdecl RBTreeInsert(void* node, void* anchor, void* header, int side); // 0x009216a0
 int   __cdecl FUN_00555e80(int begin, IntVec* vec);          // 0x00555e80
 struct StarNode
@@ -570,7 +570,6 @@ extern "C" void* vtbl_0146937c[];   // 0x0146937c
 extern "C" void* vtbl_01469360[];   // 0x01469360
 extern "C" void* vtbl_013eb394[];   // 0x013eb394
 void* __cdecl    do_copy(void* first, void* last, void* dst);                  // 0x006782c0
-void* __cdecl    EAAllocate(uint size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
 void* __cdecl    FUN_01021260_s00bf_2ce0();                                               // 0x01021260
 int   __cdecl    FUN_00b26930();                                               // 0x00b26930
 void  __fastcall FUN_00bf1b60(void* self);                                     // 0x00bf1b60
@@ -2153,7 +2152,7 @@ void** StarTreeOps::MapInsert4(void** outIt, void* anchor, int* value, char hint
     else
         side = 0;
 
-    void* node = EAAllocate(0x20, "Simulator", 0, 0,
+    void* node = operator new[](0x20, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     int* slot = (int*)((char*)node + 0x10);
     if (slot != 0)
@@ -2409,7 +2408,7 @@ done:
     int cityCount = (int)((mListEnd - mListBegin) >> 2);
     if (DAT_0167a60c == 0)
     {
-        int obj = (int)EAAllocate(200, DAT_0145f924, 0, 0, 0, 0);
+        int obj = (int)operator new[](200, DAT_0145f924, 0, 0, 0, 0);
         if (obj != 0)
         {
             SimSingleton_ctor((void*)obj);
@@ -2803,7 +2802,7 @@ void __fastcall FUN_00bf3180(int* self)
 	{
 		if (DAT_0167a60c == 0)
 		{
-			int p = (int)EAAllocate(0xc8, DAT_0145f924, 0, 0, 0, 0);
+			int p = (int)operator new[](0xc8, DAT_0145f924, 0, 0, 0, 0);
 			if (p != 0)
 			{
 				SimSingleton_ctor((void*)p);
@@ -3979,7 +3978,7 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
             void* planetData = ((void* (__thiscall*)(void*, void*))FUN_00c71040)
                                    (planet, id);
             if (planetData != 0) {
-                void* recorder = EAAllocate(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+                void* recorder = operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
                 void* snapshot = 0;
                 if (recorder != 0)
                     snapshot = ((void* (__thiscall*)(void*, void*))FUN_00ff0db0)

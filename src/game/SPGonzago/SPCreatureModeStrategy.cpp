@@ -53,6 +53,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void NoOp();  // 0x00c2e4e0
 namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
@@ -80,7 +81,6 @@ using SP::cGameNounManager;
 #pragma warning(default: 4035)
 
 // ---- items of slice s00b8c330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl operator_delete__(void* p);                  // 0xf47380 (operator delete[])
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -118,7 +118,7 @@ struct sp_vector_allocator {
     sp_vector_allocator() {}
     void deallocate(void* p) {
         if (((uint32_t*)p)[-1])
-            operator_delete__(p);
+            operator delete[](p);
     }
 };
 template <class T> struct SpVector {
@@ -2457,7 +2457,6 @@ struct cAppInterface {
 void*       SP_App();                           // 0x0067dd10
 void*       GetMessagingServer();               // 0x00883860
 void        FUN_00d2a600();                     // 0x00d2a600 message handler
-void*       operator_new(u32 size, const char* tag, i32 a, i32 b, i32 c, i32 d); // 0x00f473a0
 struct cCreatureModeStrategy_s00d4_7630 {
     u8   pad_00[0x200];                         // layout opaque in this slice
     u32 Init();                                                         // 0x00d47960
@@ -7636,12 +7635,12 @@ u32 cCreatureModeStrategy_s00d4_7630::Init()
     (void)GetMessagingServer();
 
     // six possible scenarios pushed into mPossibleScenarios (sizes and vtables)
-    operator_new(0x38,   "Simulator", 0, 0, 0, 0);
-    operator_new(8,      "Simulator", 0, 0, 0, 0);
-    operator_new(0x65cc, "Simulator", 0, 0, 0, 0);
-    operator_new(0x18,   "Simulator", 0, 0, 0, 0);
-    operator_new(8,      "Simulator", 0, 0, 0, 0);
-    operator_new(8,      "Simulator", 0, 0, 0, 0);
+    operator new[](0x38,   "Simulator", 0, 0, 0, 0);
+    operator new[](8,      "Simulator", 0, 0, 0, 0);
+    operator new[](0x65cc, "Simulator", 0, 0, 0, 0);
+    operator new[](0x18,   "Simulator", 0, 0, 0, 0);
+    operator new[](8,      "Simulator", 0, 0, 0, 0);
+    operator new[](8,      "Simulator", 0, 0, 0, 0);
 
     // AppProperties (0x015fd918) slot 0x24 with property 0x64a44a8, followed by
     // cProperty::GetBool (0x0041e920) and GetPropertyAsKeyArray().

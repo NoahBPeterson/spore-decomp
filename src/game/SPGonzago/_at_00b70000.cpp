@@ -1804,7 +1804,6 @@ extern "C" bool __cdecl sub_41dd30(const void* a, const void* b);   // 0x0041dd3
 extern "C" bool __cdecl sub_41dd90(const void* a, const void* b);   // 0x0041dd90
 extern "C" bool __cdecl sub_b78880(void* a, void* b, void* c, int d); // 0x00b78880
 extern "C" void __cdecl sub_5f4e10(void* src, void* end, void* dst); // 0x005f4e10
-extern "C" void __cdecl FUN_f47380(void* p);                        // 0x00f47380 operator delete
 extern "C" void __cdecl sub_b75240(void* a, void* b, int c);        // 0x00b75240
 extern "C" int g_01687af0;      // 0x01687af0
 extern "C" int g_01687af4;      // 0x01687af4
@@ -1956,7 +1955,7 @@ extern "C" u32_s00b7_bd50 g_0156b430;      // 0x0156b430 = 0x40842000
 static inline void FreeValueBuffer(MenuItemValue* v) {
     void* p = v->mpVecBegin;
     if (p) {
-        if (((int*)p)[-1] != 0) FUN_f47380(p);
+        if (((int*)p)[-1] != 0) operator delete[](p);
     }
 }
 struct PieItem;

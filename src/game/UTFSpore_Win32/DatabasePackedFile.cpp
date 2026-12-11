@@ -23,6 +23,7 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
@@ -330,7 +331,6 @@ struct DatabasePackedFile : DBase1 {
 // ---- items of slice s008d91e0 end
 
 // ---- items of slice s008da140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_delete__(void* p);                              // 0xf47380
 extern "C" void* __cdecl RBTreeErase(void* node, void* header);                   // 0x921880
 extern "C" void* __cdecl ZoneObject_operator_new(unsigned size, void* alloc, const char* name);
 extern "C" void* __fastcall DatabasePackedFile_ctor(void* mem, int unused, const wchar_t* path, void* alloc);   // 0x008d9f80
@@ -502,8 +502,6 @@ typedef void  (__thiscall *TFv1p)(void*, void*);
 // ---- items of slice s008da140 end
 
 // ---- items of slice s008daff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b,
-                                      const char* file, int line);                      // 0xf473a0
 extern "C" void* __cdecl RBTreeDecrement(void* node);                                   // 0x9215c0
 extern "C" void* __cdecl RBTreeInsert(void* node, void* parent, void* header, int lazy); // 0x9216a0
 extern "C" void* __cdecl DoNukeSubtree(void* node);                                     // 0x9a9600
@@ -2094,7 +2092,7 @@ bool EA::ResourceMan::DatabasePackedFile::ReadIndexRecord()
         }
     }
     if (pBuf != 0 && ((int*)pBuf)[-1] != 0)
-        operator_delete__(pBuf);
+        operator delete[](pBuf);
     return bResult;
 }
 
@@ -2266,7 +2264,7 @@ void HoleSet_s008d_a140::Erase(void** ppOut, void* pNode)
     --*(int*)((char*)this + 0x14);
     void* pNext = (RbNode*)RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, (char*)this + 4);
-    operator_delete__(pNode);
+    operator delete[](pNode);
     *ppOut = pNext;
 }
 
@@ -2545,7 +2543,7 @@ int* RBTree::insertUnique(int* out, int* parent, int* value, char flag)
         lazy = 1;
     else
         lazy = 0;
-    int node = (int)operator_new(
+    int node = (int)operator new[](
         0x18, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
@@ -2936,7 +2934,7 @@ HoleNode* HoleSet_s008d_aff0::AllocAt(int size)
             --mnSize;
             RBTreeIncrement((RBNode*)best);
             RBTreeErase(best, (char*)this + 8);
-            operator_delete__(best);
+            operator delete[](best);
             unsigned rest = holeSize - (unsigned)size;
             if (rest != 0) {
                 unsigned newPos = pos + (unsigned)size;
@@ -2980,7 +2978,7 @@ void HoleSet_s008d_aff0::Release(unsigned pos, int size)
             base = pp;
             RBTreeIncrement((RBNode*)prev);
             RBTreeErase(prev, (char*)this + 8);
-            operator_delete__(prev);
+            operator delete[](prev);
         }
     }
     if (slot == anchor) {
@@ -2994,7 +2992,7 @@ void HoleSet_s008d_aff0::Release(unsigned pos, int size)
         --mnSize;
         RBTreeIncrement((RBNode*)slot);
         RBTreeErase(slot, (char*)this + 8);
-        operator_delete__(slot);
+        operator delete[](slot);
         slot = next;
     }
     unsigned pair[2];
@@ -3015,7 +3013,7 @@ void HoleSet_s008d_aff0::MergeFrom(HoleSet_s008d_aff0* other)
     while (q != 0) {
         ((WorldMapStorage*)b)->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)q));
         HoleNode* n = *(HoleNode**)((char*)q + 4);
-        operator_delete__(q);
+        operator delete[](q);
         q = n;
     }
     void* p = b + 4;

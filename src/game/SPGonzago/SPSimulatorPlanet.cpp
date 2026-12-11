@@ -1775,7 +1775,6 @@ public:
 
 // ---- items of slice s00ff6a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
-extern "C" void __cdecl operator_delete_arr(void* p);              // 0x00f47380 (operator delete[])
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned short char16;
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -1801,7 +1800,7 @@ struct string16 {
     ~string16() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator_delete_arr(mpBegin);
+                operator delete[](mpBegin);
         }
     }
     bool empty() const { return mpBegin == mpEnd; }

@@ -78,7 +78,6 @@ namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
 extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
@@ -94,7 +93,6 @@ extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 
 // ---- items of slice s00d00ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
 extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
@@ -184,7 +182,7 @@ struct String {
         e = d + n;
         *d = 0;
     }
-    ~String() { if ((c - b) > 1 && b) EaFree(b); }
+    ~String() { if ((c - b) > 1 && b) operator delete[](b); }
     String& sprintf(const char* fmt, ...);        // 0x00472fe0 (cdecl, this pushed)
     void RangeInitialize(unsigned n);             // 0x00475ab0
 };

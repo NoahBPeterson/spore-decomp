@@ -65,7 +65,6 @@ public:
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool g_ColorLocalized = false;
-void __cdecl EA_Free(void* p);
 void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
 extern "C" void* __cdecl StatusDisplay();   // returns resource manager (global 0x15fd8f8)
 namespace SP {
@@ -285,8 +284,8 @@ cString::~cString()
         eastl::string16* s = mpLocalString;
         wchar_t* p = s->mpBegin;
         if ((((int)(size_t)s->mpCapacity - (int)(size_t)p) & -2) > 2 && p != 0)
-            EA_Free(p);
-        EA_Free(s);
+            operator delete[](p);
+        operator delete[](s);
         mpLocalString = 0;
     }
     if (mPlaceholderId != 0) {
@@ -338,8 +337,8 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
         wchar_t* p = mpLocalString->mpBegin;
         int n = ((int)(size_t)mpLocalString->mpCapacity - (int)(size_t)p) & 0xfffffffe;
         if (n > 2 && p != 0)
-            EA_Free(p);
-        EA_Free(mpLocalString);
+            operator delete[](p);
+        operator delete[](mpLocalString);
     }
     EA::ResourceMan::Resource* t = mpTableResource.mpObject;
     mpLocalString = 0;

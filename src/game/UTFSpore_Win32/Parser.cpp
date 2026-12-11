@@ -19,6 +19,7 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cExprFunction.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { unsigned int ReadLine(::EA::IO::IStream*, char*, unsigned int); } }  // 0x0093a8b0
@@ -72,7 +73,6 @@ void     __cdecl Output(void* pOut, const char* fmt, ...);                      
 bool     __cdecl Text_WildcardMatch(const char* pStr, const char* pPattern, bool bCase); // 0x0093d5d0
 extern "C" void     __cdecl ErrorStringCtor(void* pBuf, const char* fmt, ...);                   // 0x0052df30
 __declspec(noreturn) void __cdecl ThrowException(void* pObj, void* pThrowInfo);      // 0x011e0912
-void     __cdecl PoolFree(void* p);                                                  // 0x00f47380
 extern "C" void*    __cdecl PollenWrapper(void* pDst, const char* pSrc);                            // 0x0061dea0
 extern "C" bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
 int      __cdecl Snprintf8(char* pOut, unsigned nSize, const char* pFmt, ...);       // 0x009384e0
@@ -508,7 +508,7 @@ struct cHashtableBase {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         if (mnBucketCount > 1)
-            PoolFree(mpBucketArray);
+            operator delete[](mpBucketArray);
     }
 
     void DoFreeNodes(void** pBucketArray, unsigned nBucketCount);
@@ -2936,7 +2936,7 @@ void MacroHashtable::DoFreeNodes(MacroHashNode** pBucketArray, unsigned nBucketC
             MacroHashNode* pTemp = pNode;
             pNode = pNode->mpNext;
             pTemp->mValue.~MacroPair();
-            PoolFree(pTemp);
+            operator delete[](pTemp);
         }
         pBucketArray[i] = 0;
     }
@@ -3084,7 +3084,7 @@ MacroHashIterator MacroHashtable::erase(MacroHashIterator i)
         pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
     pNode->mValue.~MacroPair();
-    PoolFree(pNode);
+    operator delete[](pNode);
     --mnElementCount;
     return iNext;
 }

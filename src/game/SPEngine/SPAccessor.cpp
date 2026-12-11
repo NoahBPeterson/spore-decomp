@@ -12,6 +12,7 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -51,7 +52,6 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr(const wchar_t*, wchar_t
 #pragma intrinsic(_ReadWriteBarrier)
 #define VT(p) (*(void***)(p))
 #define VFN(p, off, T) ((T)(VT(p)[(off) / 4]))
-void  __cdecl operator_delete__(void* p);                    // 00f47380
 struct IRef { virtual void r0(); virtual void Release(); };
 struct cTranslatorBase {
     int mBase4;
@@ -62,7 +62,7 @@ struct cTranslatorBase {
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WStr(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
-    ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
+    ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
     void append(const wchar_t* s);                               // 005c3d90
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
@@ -70,7 +70,7 @@ struct WStr {
 struct WStrEmpty {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
-    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
+    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 void* __cdecl SP_StringDetokenizer();                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30

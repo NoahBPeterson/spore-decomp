@@ -56,7 +56,6 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);        // 0x011e0744 (memcpy thunk)
-extern "C" void EASTL_dealloc(void* p);                                  // 0x0f47380 EASTL_allocator_deallocate
 extern "C" char g_allocTag[];                                            // 0x013ebc58 "App"
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
@@ -71,7 +70,6 @@ extern "C" void  __cdecl CtorN_420(void** pv, void* first, void* last, void* des
 // ---- items of slice s00680c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);        // 0x011e0744 (memcpy thunk)
-extern "C" void EASTL_dealloc(void* p);                                  // 0x0f47380 EASTL_allocator_deallocate
 extern "C" char g_allocTag[];                                            // 0x013ebc58 "App"
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
@@ -89,7 +87,7 @@ struct S8 {
     void Init(int n);                       // 0x00475ab0 RangeInitialize
     ~S8() {
         if ((int)(mpEndCap - mpBegin) > 1 && mpBegin)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
     __forceinline S8(const S8& x) {
         mpBegin = 0;
@@ -115,7 +113,7 @@ struct SStrA {
     char* mpEndCap;
     ~SStrA() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct SStrB {
@@ -124,7 +122,7 @@ struct SStrB {
     char* mpEndCap;
     ~SStrB() {
         if ((int)(mpEndCap - mpBegin) > 1 && mpBegin)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct NC0 { void Fix(NC0* prev); };        // 0x006800c0
@@ -387,14 +385,14 @@ struct S8_s0068_1f10 {
         mpEnd = mpBegin - xBegin + xEnd;
         *mpEnd = 0;
     }
-    ~S8_s0068_1f10() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~S8_s0068_1f10() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct V20 {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
     void* mAlloc[2];
-    ~V20() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_dealloc(mpBegin); }
+    ~V20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct M5a0_s0068_1f10 {
     char* mpBegin;
@@ -546,7 +544,7 @@ struct Buf {
     char* mpEnd;
     char* mpCap;
     uint32_t mAlloc;
-    ~Buf() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~Buf() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct MapC2_s0068_1f10 {
     uint32_t pad0;                              // +0x00
@@ -615,7 +613,7 @@ struct Buf_s0068_3f80 {
     char* mpCap;
     uint32_t mAlloc;
     Buf_s0068_3f80() { mpBegin = g_emptyStr; mpEnd = g_emptyStr; mpCap = g_emptyStr + 1; mAlloc = 0; }
-    ~Buf_s0068_3f80() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~Buf_s0068_3f80() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct Obj1700_s0068_3f80 {
     S8_s0068_3f80 mStr;                                        // +0x00
@@ -688,7 +686,7 @@ struct BufM {
     void Erase(void* begin, void* end);             // 0x0680b70 (thiscall, ret 8)
     ~BufM() {
         Erase(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_dealloc(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
 };
 struct GmeEditorResBase {
@@ -1228,7 +1226,7 @@ struct S8_s0068_2f40 {
         mpEnd = p - xBegin + xEnd;
         *mpEnd = 0;
     }
-    ~S8_s0068_2f40() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~S8_s0068_2f40() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct MapC2_s0068_2f40 {
     uint32_t pad0; void* mpAnchor; void* mpBegin; void* mpRoot;
@@ -1372,7 +1370,7 @@ void V48::insert(N48* pos, const N48& x)
         N48* pMid2 = (N48*)CopyN_1a0(pos, end, pNew + 1);
         CopyN_230(pos, end, pNew + 1);
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = pMid2;
         mpBegin = pNew;
         mpEndCap = pNew + nNew;
@@ -1390,7 +1388,7 @@ V48& V48::operator=(const V48* other)
             N48* begin = mpBegin;
             Destroy3f0(begin, mpEnd);
             if (begin && ((int*)begin)[-1])
-                EASTL_dealloc(begin);
+                operator delete[](begin);
             mpEndCap = pNew + n;
             mpBegin = pNew;
             mpEnd = pNew + n;
@@ -1428,7 +1426,7 @@ void Save_00680fc0(WF80* wthis, MapV* map, IWrt14* w)
         Thing t;
         wthis->Make5c0(&t, w);
         if ((int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin) > 1 && tmp.mStr.mpBegin)
-            EASTL_dealloc(tmp.mStr.mpBegin);
+            operator delete[](tmp.mStr.mpBegin);
     }
 }
 
@@ -1491,7 +1489,7 @@ void MapC2::FreeNodes(Node1480* p)
         p->m38.~SStrA();
         p->m24.~SStrA();
         p->m14.~SStrB();
-        EASTL_dealloc(p);
+        operator delete[](p);
         p = next;
     }
 }
@@ -1510,7 +1508,7 @@ void MapC0::FreeChain2(Node15* p)
         FreeChain2(p->mpDown);
         Node15* next = (Node15*)p->mpNext;
         ((NodeVal15View*)&p->m14)->~NodeVal15View();
-        EASTL_dealloc(p);
+        operator delete[](p);
         p = next;
     }
 }
@@ -1738,7 +1736,7 @@ void Map3::FreeNodes(Node3* p)
         FreeNodes(p->mpRight);
         Node3* next = p->mpLeft;
         p->mVal.~Obj2A10();
-        EASTL_dealloc(p);
+        operator delete[](p);
         p = next;
     }
 }
@@ -1942,7 +1940,7 @@ void Vec1800::insert(Obj1800_s0068_2f40* pos, const Obj1800_s0068_2f40& x)
     char* newEnd = (char*)MoveBackN1800(pos, oldEnd, mid + 0xc4);
     Destroy1800(pos, oldEnd, mid + 0xc4);
     if (oldBegin && ((int*)oldBegin)[-1])
-        EASTL_dealloc(oldBegin);
+        operator delete[](oldBegin);
     this->begin = (Obj1800_s0068_2f40*)buf;
     this->end = (Obj1800_s0068_2f40*)newEnd;
     this->cap = (Obj1800_s0068_2f40*)(buf + cap * 0xc4);
@@ -1955,7 +1953,7 @@ void ClsF::FreeChain(NodeF* p)
         FreeChain(p->mpRight);
         NodeF* next = p->mpNext;
         p->mInner.~Inner();
-        EASTL_dealloc(p);
+        operator delete[](p);
         p = next;
     }
 }

@@ -47,6 +47,7 @@ extern "C" char g_14683d0[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct PairVec;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -452,7 +453,6 @@ extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);    
 extern "C" int  __fastcall GetWeaponryLevel(void* pThis, void* pEdx);               // 0x00c317a0
 extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
 extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);           // 0x00c3f160
-extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 struct cTurretRotator {
     void*  mpVtbl0;    // +0x00
     void*  mpVtbl1;    // +0x04
@@ -512,7 +512,6 @@ extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
 extern u32   gBehaviorId;    // 0x0169ebbc
 extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);        // 0x00ba9370
 extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
-extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gVarTable_B[];        // 0x0156df10
@@ -1022,7 +1021,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
 
     {
         cTurretRotator* pRotator =
-            (cTurretRotator*)NewObj(0x24, "Simulator/cTurretRotatorLocomotion", 0, 0, 0, 0);
+            (cTurretRotator*)operator new[](0x24, "Simulator/cTurretRotatorLocomotion", 0, 0, 0, 0);
         if (pRotator != 0)
         {
             pRotator->mpVtbl2 = (void*)&cTurretVtableVtbl8;

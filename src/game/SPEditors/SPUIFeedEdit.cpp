@@ -289,7 +289,6 @@ virtual void fb26();
 // ---- items of slice s0065bf20 end
 
 // ---- items of slice s0065d050 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* operator_new_ea(unsigned int size, const char* tag, int, int, int, int);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** end, int base);
 uint32_t kFeedLayoutGroupID = 0x41464100;     // group of the feed layout resource keys
@@ -464,7 +463,7 @@ struct FEHashTab {  // eastl::hashtable<uint64> after the allocator word
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
-      EASTL_allocator_deallocate(mpBucketArray);
+      operator delete[](mpBucketArray);
   }
 };
 struct FEI { virtual void a0(); virtual void Release(); };
@@ -509,7 +508,7 @@ struct FEStr {
   }
   ~FEStr() {
     if (((char*)c - (char*)b) > 1 && b)
-      EASTL_allocator_deallocate(b);
+      operator delete[](b);
   }
 };
 struct FEFrameSet {
@@ -946,14 +945,14 @@ struct Cons {                      // SP::FunctionalMatch::Constraint, 0x24 byte
     ~Cons() {
         Cons* e = ce;
         for (Cons* c = cb; c < e; ++c) c->DestroyChild();
-        if (cb && ((int*)cb)[-1] != 0) EASTL_allocator_deallocate(cb);
+        if (cb && ((int*)cb)[-1] != 0) operator delete[](cb);
     }
 };
 struct FKey { int a, b, c; };
 struct FKeyVec {
     FKey* b; FKey* e; FKey* c;
     FKeyVec() : b(0), e(0), c(0) {}
-    ~FKeyVec() { if (b && ((int*)b)[-1] != 0) EASTL_allocator_deallocate(b); }
+    ~FKeyVec() { if (b && ((int*)b)[-1] != 0) operator delete[](b); }
 };
 struct TplDB {
 virtual void tp0();
@@ -2826,7 +2825,7 @@ int* HashtableU64::erase(int* out, int* node, int* bucket)
   link = *bucket;
   if (link == (int)node) {
     *bucket = *(int*)(link + 8);
-    EASTL_allocator_deallocate(node);
+    operator delete[](node);
     count = count - 1;
     return out;
   }
@@ -2836,7 +2835,7 @@ int* HashtableU64::erase(int* out, int* node, int* bucket)
     nextLink = *(int*)(nextLink + 8);
   }
   *(int*)(link + 8) = *(int*)(nextLink + 8);
-  EASTL_allocator_deallocate((void*)node);
+  operator delete[]((void*)node);
   count = count - 1;
   return out;
 }
@@ -2999,7 +2998,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
   (*(void(__thiscall*)(void*, void*, const wchar_t*, void*, void*, int, int))Vslot(rp, 4))(
       rp, res, url.b, (void*)&AssetRequestCallBack, obj, 0, 0);
   if (((int)((char*)url.c - (char*)url.b) & ~1) > 2 && url.b)
-    EASTL_allocator_deallocate(url.b);
+    operator delete[](url.b);
 }
 
 // @ 0x0065ded0
@@ -3058,7 +3057,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
         }
         AssetInfo_s0065_df30* p2 = (AssetInfo_s0065_df30*)FUN_0065cdc0((AssetInfo*)position, (AssetInfo*)end, (AssetInfo*)(p + 1));
         AssignRange(position, end, p + 1);
-        if (begin && (begin[-1].mnAssetID != 0)) EASTL_allocator_deallocate(begin);
+        if (begin && (begin[-1].mnAssetID != 0)) operator delete[](begin);
         begin = buf;
         end = p2;
         cap = buf + nc;

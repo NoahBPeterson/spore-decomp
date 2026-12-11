@@ -663,7 +663,6 @@ public:
     virtual void SetOwner(void* pOwner);        // +0x104
     virtual void OnActivate(void* pOwner);      // +0x108
 };
-void __cdecl operator_delete_array(void* pBlock);               // 0x00f47380
 class WString {
 public:
     wchar_t* mpBegin;           // +0x00
@@ -680,7 +679,7 @@ public:
     ~WString()
     {
         if (mpEnd - mpBegin > 1 && mpBegin != nullptr)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 
     void push_back(wchar_t wc);                                     // 0x004f6510

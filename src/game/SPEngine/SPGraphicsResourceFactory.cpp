@@ -49,6 +49,7 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 int FUN_763df0(void*, void*);  // 0x00763df0
 struct EmbeddedStateView;
 struct RasterThing;
@@ -128,7 +129,6 @@ extern char g_file[];
 extern unsigned char DAT_015d07a8[];        // 0x15d07a8
 
 extern "C" {
-void __cdecl operator_delete_(void* p);                                           // 0x00f47380
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
 extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
@@ -1323,7 +1323,7 @@ int GraphicsHandleMap::erase(unsigned int* key)
         while (*slot != 0 && *key == **(unsigned int**)slot) {
             unsigned int* cur = (unsigned int*)*slot;
             *slot = cur[4];
-            operator_delete_(cur);
+            operator delete[](cur);
             count--;
         }
     }

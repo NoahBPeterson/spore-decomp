@@ -30,6 +30,7 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -284,7 +285,6 @@ struct IWindow_s0063_6320;
 struct IOther;
 struct IControl;
 struct cSPEditorUI;
-extern "C" void __cdecl FUN_00f47380(void* p);   // operator delete
 namespace eastl {
 extern wchar_t gEmptyString16[2];   // 0x01667BAC
 }
@@ -303,7 +303,7 @@ template <> struct EmptyStr<char>    { static char*    Get() { return gEmptyStri
 namespace eastl {
 template <typename T>
 struct allocator_s0063_6320 {
-    void deallocate(void* p) { FUN_00f47380(p); }
+    void deallocate(void* p) { operator delete[](p); }
 };
 }
 namespace eastl {
@@ -558,7 +558,7 @@ template <> struct EmptyStr_s0063_73e0<char>    { static char*    Get() { return
 namespace eastl {
 template <typename T>
 struct allocator_s0063_73e0 {
-    void deallocate(void* p) { FUN_00f47380(p); }
+    void deallocate(void* p) { operator delete[](p); }
 };
 }
 namespace eastl {
@@ -2065,7 +2065,7 @@ struct EmailStr_s0063_75e0 {
     int mAllocator;
     EmailStr_s0063_75e0() : mpBegin(eastl::gEmptyString8), mpEnd(eastl::gEmptyString8), mpCapacity(eastl::gEmptyString8 + 1) {}
     EmailStr_s0063_75e0(const EmailStr_s0063_75e0& x);                      // 0x0057CB10
-    ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
     int sprintf(const char* fmt, ...);                                      // 0x00472FE0
 };
 
@@ -2154,7 +2154,7 @@ struct WStr_s0063_7860 {
     wchar_t* mpCapacity;
     int mAllocator;
     WStr_s0063_7860(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
-    ~WStr_s0063_7860() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    ~WStr_s0063_7860() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
     void RangeInitialize(const wchar_t* p);   // 0x00579A90
     const wchar_t* c_str() const { return mpBegin; }
 };

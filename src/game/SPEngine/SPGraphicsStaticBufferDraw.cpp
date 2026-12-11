@@ -20,6 +20,7 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cViewer.h"
 #include <math.h>
 #include <stdlib.h>
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 void operator delete[](void*);  // 0x00f47380
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
@@ -76,7 +77,6 @@ extern "C" void* Obj15_20200(...);
 extern "C" void  DestroyIndexBufferEntry(...);
 extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
-extern "C" void* EXT_f473a0(...);
 
 struct VertexBufferRaw {
     void Unlock();   // 0x011f36a0 (thiscall)
@@ -226,7 +226,7 @@ void cStaticBufferDraw_s007a_41c0::Ctor(u32 param_1, u32 param_2, u32 param_3, u
 {
   buffer.mUnk04 = (u32)(((int)count < 1) ? 0 : count);
   cStaticBuffer* p =
-      (cStaticBuffer*)EXT_f473a0(0x4c, "Graphics/StaticBufferDraw", 0, 0, 0, 0);
+      (cStaticBuffer*)operator new[](0x4c, "Graphics/StaticBufferDraw", 0, 0, 0, 0);
   if (p != 0) {
     new (p) cStaticBuffer(param_2, param_3);
   }
@@ -271,7 +271,7 @@ void MeshVector::grow(MeshElement* at, MeshElement* src)
     }
   }
   MeshElement* const fresh =
-      (MeshElement*)EXT_f473a0(count * 0x18, "Graphics", 0, 0,
+      (MeshElement*)operator new[](count * 0x18, "Graphics", 0, 0,
                                "EASTL/allocator.h", 0xd1);
   MeshElement* ins = (MeshElement*)Obj15_20200(fresh, at, mpEnd);
   if (ins != 0) {

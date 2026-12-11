@@ -35,6 +35,7 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -93,7 +94,7 @@ struct DateTime_s0092_e3d0 {
     void Set(int utc);                                                             // 0x0092e3d0 (DateTime::Set)
     void Add(int unit, int amount);                                                // 0x0092e470 (AddTime)
 };
-void __cdecl EA_Free(void* p) throw();                                          // @ 0x00f47380
+void __cdecl operator delete[](void* p) throw();                                          // @ 0x00f47380
 struct IParser;
 struct IFileParser;
 struct IResAreaMgr;
@@ -178,7 +179,7 @@ struct AutoRefVecBase {
     IAutoRef** mpCap;       // +0x08
     char mOverflowAlloc[4]; // +0x0c
     void* mInline[4];       // +0x10
-    ~AutoRefVecBase() { if (mpBegin != 0 && mpBegin != mInline[0]) EA_Free(mpBegin); }
+    ~AutoRefVecBase() { if (mpBegin != 0 && mpBegin != mInline[0]) operator delete[](mpBegin); }
 };
 
 struct AutoRefVec : AutoRefVecBase {
@@ -261,7 +262,7 @@ struct SpUIntVec {
     uint32_t* mpEnd;
     uint32_t* mpCap;
     SpUIntVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~SpUIntVec() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EA_Free(mpBegin); }
+    ~SpUIntVec() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     void push_back(const uint32_t& v) {
         if (mpEnd < mpCap) {
             uint32_t* p = mpEnd;
@@ -288,7 +289,7 @@ struct EaString {
     char* mpEnd;
     char* mpCap;
     EaString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCap(gEmptyString + 1) {}
-    ~EaString() { if (mpCap - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    ~EaString() { if (mpCap - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
     void append(const char* b, const char* e);                  // @ 0x00455d60
 };
 
@@ -497,7 +498,7 @@ struct EastlVector : EastlVectorBase<T, A> {
         if (n == 0) return 0;
         return (T*)operator new[]((unsigned int)(n * sizeof(T)), "App", 0, 0, 0, 0xd1);
     }
-    void DoFree(T* p, size_type) { if (p) EA_Free(p); }
+    void DoFree(T* p, size_type) { if (p) operator delete[](p); }
     T* DoRealloc(size_type n, const T* first, const T* last) {
         T* p = DoAllocate(n);
         EastlUninitCopyPtr(first, last, p);
@@ -1039,10 +1040,10 @@ DispMode D3D9GetDesktopDisplayMode();                           // @ 0x011f8270
 // The strings EA::ConvertToString16/8 return. eastl/string.h (hand-maintained) gives basic_string no destructor;
 // retail frees each returned temporary after use (eastl DeallocateSelf: when the capacity holds more than the 0).
 struct ConvertedString16 : eastl::basic_string<wchar_t, eastl::allocator> {
-    ~ConvertedString16() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    ~ConvertedString16() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct ConvertedString8 : EaString8 {
-    ~ConvertedString8() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    ~ConvertedString8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 namespace EA {
 ConvertedString16 ConvertToString16(const EaString8& s);        // @ 0x0093c6d0
@@ -1085,7 +1086,7 @@ struct VVecStorage {
     VPair* mpBegin;
     VPair* mpEnd;
     VPair* mpEndCap;
-    ~VVecStorage() { if (mpBegin) EA_Free(mpBegin); }
+    ~VVecStorage() { if (mpBegin) operator delete[](mpBegin); }
 };
 struct VVec : VVecStorage {
     ~VVec();
@@ -1098,7 +1099,7 @@ struct VecCommon {
     void destructRange(void* first, void* last) throw();       // @ 0x007cefd0
     void destroy();                                             // @ 0x007cef60
 };
-struct Big2Block { void* p; ~Big2Block() { if (p) EA_Free(p); } };
+struct Big2Block { void* p; ~Big2Block() { if (p) operator delete[](p); } };
 struct Big2Vec {
     void* mpBegin;
     void* mpEnd;
@@ -1106,7 +1107,7 @@ struct Big2Vec {
     ~Big2Vec() {
         ((VecCommon*)this)->destructRange(mpBegin, mpEnd);
         if (mpBegin)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct Vec64 { void dtor(); };                                  // @ 0x004b5440
@@ -2028,7 +2029,7 @@ void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
         AutoRef* nb = (AutoRef*)VecAllocGrow(n, first, last);
         VecDestroyRange16(b, mpEnd);
         if (b != 0 && b != mInline)
-            EA_Free(b);
+            operator delete[](b);
         mpBegin = nb;
         mpEnd = nb + n;
         mpCap = nb + n;
@@ -2054,7 +2055,7 @@ PairVec& PairVec::operator=(const PairVec& x)
         if (n > (unsigned)(mpCap - mpBegin)) {
             Pair16* nb = (Pair16*)Reserve(n, x.mpBegin, x.mpEnd);
             DestroyRange(mpBegin, mpEnd);
-            if (mpBegin) EA_Free(mpBegin);
+            if (mpBegin) operator delete[](mpBegin);
             mpBegin = nb;
             mpEnd = nb + n;
             mpCap = nb + n;
@@ -2456,16 +2457,16 @@ struct CssStrVecDtor {
     void DestroyRange(void* first, void* last);                 // @ 0x006a4950
     ~CssStrVecDtor() {
         DestroyRange(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1]) EA_Free(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
 };
 struct CssNumbersDtor {
     float* mpBegin; float* mpEnd; float* mpCapacity;
-    ~CssNumbersDtor() { if (mpBegin && ((int*)mpBegin)[-1]) EA_Free(mpBegin); }
+    ~CssNumbersDtor() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct CssStrDtor {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
-    ~CssStrDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    ~CssStrDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct CssBaseDtor {
     char mPad00[0x10];

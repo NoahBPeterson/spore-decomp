@@ -424,7 +424,6 @@ struct Arg1 {
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
 extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
 static const float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
 static const float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
@@ -749,7 +748,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
         ((FnC0CFF0*)pCreature)->f(2);
         *pState = 1;
         if (goal.mpBuffer != 0 && ((U32*)goal.mpBuffer)[-1] != 0) {
-            FUN_00F47380(goal.mpBuffer);
+            operator delete[](goal.mpBuffer);
         }
         return 1;
     }
