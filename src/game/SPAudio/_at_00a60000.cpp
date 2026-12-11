@@ -439,7 +439,7 @@ struct RbTreeView { void* find(void* out, const void* key); };     // 0x00e5c780
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct RbMapView  { }; // 0x00d4b450
+struct RbMapView  { void  equal_range(void* out, const void* key); }; // 0x00d4b450
 }
 }
 }
@@ -1555,7 +1555,7 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
         }
         RbMapView* fields = (RbMapView*)((char*)this + 0x10);
         void* f2;
-        ((RBTree*)fields)->equal_range((RBNode**)&f2, (unsigned int*)(&entry[-1]));
+        fields->equal_range(&f2, &entry[-1]);
         char* sentinel = (char*)this + 0x14;
         if (sentinel != f2) {
             --*(uint32_t*)((char*)this + 0x24);

@@ -3080,7 +3080,7 @@ char cSPToolStrategy::CanUseToolAtLocation(int nToolId, int nTarget, int a3)
     (void)a3;
     bool bResult = CanUseToolAt(nToolId, nTarget, 0);
 
-    if (SpaceGameGet() == nullptr)
+    if (GetActiveSpaceGame() == nullptr)
         return bResult;
 
     if (bResult) {

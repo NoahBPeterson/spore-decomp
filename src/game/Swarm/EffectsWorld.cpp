@@ -174,6 +174,7 @@ struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec
 
 
 struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocator> {
+    void Dtor();                                                                // 0xae6970
     void erase(cVisualEffect** first, cVisualEffect** last);        // 0xe25bd0
     void clear() { erase(mpBegin, mpEnd); }
     void Add(cVisualEffect* const& v)
@@ -638,7 +639,7 @@ cEffectsWorld::~cEffectsWorld()
         if (p != 0 && *(p - 1) != 0)
             operator delete[](p);
     }
-    ((C_00ae6970*)&mVE)->Run();
+    mVE.Dtor();
     if (mpRenderer != 0)
         mpRenderer->Release();
     *(int*)((char*)this + 4) = (int)&gGmeRefCountVtbl;

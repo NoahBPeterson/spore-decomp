@@ -303,7 +303,7 @@ public:
 }
 }
 
-extern "C" float* ParseVector2_006930d0(float* out, cArgParser* eval, const char*** p, int count) throw(...);
+float* ParseVector2(float* out, cArgParser* eval, const char*** p, int count);
 
 struct EffectParams {
     uint32_t m00[2];
@@ -1038,14 +1038,14 @@ void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, EffectParams& o
     const char* const* q = args->OptionArguments("delay", &count, 1, 0x7fffffff);
     if (q != 0) {
         float vec[2];
-        float* v = ParseVector2_006930d0(vec, &eval, (const char***)&q, count);
+        float* v = ParseVector2(vec, &eval, (const char***)&q, count);
         out.m_delayX = v[0];
         out.m_delayY = v[1];
     }
     q = args->OptionArguments("trigger", &count, 1, 0x7fffffff);
     if (q != 0) {
         float vec[2];
-        float* v = ParseVector2_006930d0(vec, &eval, (const char***)&q, count);
+        float* v = ParseVector2(vec, &eval, (const char***)&q, count);
         out.m_triggerX = v[0];
         out.m_triggerY = v[1];
     }

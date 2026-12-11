@@ -10670,7 +10670,7 @@ int __cdecl FUN_00a30790(void)
 }
 
 // @ 0x00a30940
-void EA::Audio::System::PreloadConfigurations()
+__declspec(noinline) void EA::Audio::System::PreloadConfigurations()
 {
     // fixed_map<Key,AutoRefCount<ResourceConfiguration>,20000,1,...> local at
     // the base of the frame; enumerates every ResourceMan record that exposes
@@ -11251,7 +11251,7 @@ uint32_t* OuterMap::operator_index(uint32_t* key)
     void* pt = ((OMTmp*)t)->Make(&cmp, &cmp);
     struct { uint32_t key; char val[0x1dc - 4]; } node;     // value_type(k, t)
     node.key = *key;
-    ((AudioSystem*)&node.val)->Ctor(pt);
+    ((OMNodeCtor*)&node.val)->Ctor(pt);
     ((OMInsert*)this)->Insert(it, &node, it[0] & 0xffffff00);   // by-value true_type: low byte 0
     uint32_t* r = (uint32_t*)(it[0] + 4);
     ((SmallStubs*)&node)->Dtor();

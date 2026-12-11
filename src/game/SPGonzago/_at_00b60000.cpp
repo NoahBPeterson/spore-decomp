@@ -2335,7 +2335,7 @@ void __cdecl FUN_00b64040()
 {}
 
 // @ 0x00b64390
-void __cdecl FUN_00b64390(void* a, int* b, int* c)
+__declspec(noinline) void __cdecl FUN_00b64390(void* a, int* b, int* c)
 { (void)a; *b = 0; *c = 0; }
 
 // @ 0x00b647e0
@@ -3233,7 +3233,7 @@ int __cdecl FUN_00b674d0(u32 mode)
 }
 
 // @ 0x00b67530
-int __cdecl FUN_00b67530(u32 mode, char flag)
+__declspec(noinline) int __cdecl FUN_00b67530(u32 mode, char flag)
 {
     if (flag != 0)
         return 7;

@@ -67,7 +67,7 @@ extern "C" void  EASTL_allocator_deallocate(void* p) throw(); // 0x00f47380
 extern "C" void* EAlloc6(int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  EAllocAndZero(void* dst, int zero, unsigned size);  // 0x011e073e
 extern "C" void* memcpyE(void* dst, const void* src, size_t n);       // 0x011e0744
-extern "C" void* copy_705250(void* out, void* f, void* l, void* d, void* a) throw(...); // 0x0076ffd0
+extern "C" void* eastl_copy(void* out, void* f, void* l, void* d, void* a); // 0x0076ffd0
 extern "C" void* AutoRefGrow_007e25a0(unsigned n, void* a, void* b);  // 0x007e25a0
 extern "C" void  AutoRefDestroy_007e1a50(void* a, void* b);           // 0x007e1a50
 extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e30f0
@@ -852,7 +852,7 @@ cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
     int n = (*(int*)(src + 0x2c) - *(int*)(src + 0x28)) >> 3;
     ((::V_006a40a0*)dstVec)->init(n, (int)(src + 0x34));
     void* pEnd = 0;
-    copy_705250(&pEnd, src + 0x28, src + 0x2c, dstVec->mpBegin, src);
+    eastl_copy(&pEnd, src + 0x28, src + 0x2c, dstVec->mpBegin, src);
     dstVec->mpEnd = (char*)pEnd;
     RawStr* dstStr = (RawStr*)((char*)this + 0x3c);
     dstStr->mpBegin = 0;

@@ -716,7 +716,7 @@ void hkLs_toiActivateEntitiesAndCheckConstraints(hkProcessCollisionInput_s010f_2
 void hkLs_backstepAndFreezeEntireIsland(hkReal time, hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags,
                                         hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entitiesOut);                                  // 0x010F17F0
 void hkLs_restoreTransformOnBodiesWithUpdatedTransform(hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags);   // 0x010F18D0
-extern "C" void hkLs_copyVelocitiesToAccumulators(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew) throw(...);   // 0x010F0610
+void hkLs_sortSchemasOfFixedEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew);   // 0x010F0610
 void hkLs_sortSchemasOfFrozenEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema,
                                            hkFixedArray_s010f_25f0<unsigned char>& flags);                            // 0x010F06D0
 void hkLs_copyVelocitiesToAccumulators(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entities);      // 0x010F0790
@@ -2194,7 +2194,7 @@ void hkLs_localizedSolveToi(const hkToiResources& toiResources, hkConstraintSolv
                             activeEntities.pushBackUnchecked(newEntities[k]);
                     }
 
-                    hkLs_copyVelocitiesToAccumulators(schemas, firstNonActiveSchema, newConstraints.getSize());
+                    hkLs_sortSchemasOfFixedEntitiesFirst(schemas, firstNonActiveSchema, newConstraints.getSize());
                     hkLs_sortSchemasOfFrozenEntitiesFirst(schemas, firstNonActiveSchema, entityState);
                     hkConstraintSolverSetup::resetSolverBuffers(solverResources, 1);
 

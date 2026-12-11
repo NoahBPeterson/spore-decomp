@@ -4976,7 +4976,7 @@ bool cAppModeSpace_s00fd_bd60::OnMouseDown(int nButton, int nX, int nY, int nFla
 
     if (nButton == 1000) {
         if (mnPlanetContext == 2) {
-            cSPSimulatorPlayerUFO* pUFO = (cSPSimulatorPlayerUFO*)SpaceGameGet();
+            cSPSimulatorPlayerUFO* pUFO = (cSPSimulatorPlayerUFO*)FUN_00ffbe50();
             void* pRecord = pUFO->GetStarRecordUnderMouse();
             if (pRecord != nullptr) {
                 void* pAvatar = ((cSelf*)pRecord)->FUN_00b1fdb0();

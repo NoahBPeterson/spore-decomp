@@ -1220,7 +1220,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (c->FUN_00c22a70() == effect) {
             ((Mgr*)FUN_00b3d440())->PlaceIndexed((Scatter*)st->mpResource, st->mSpotIndex, 0);
             char* res = (char*)st->mpResource;
-            int n = (int)(float)(int)((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)(*(unsigned*)(res + 0x58))) - 1;
+            int n = (int)(float)(int)*((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)(res + 0x58)) - 1;
             unsigned long long mask = *(unsigned long long*)(res + 0x48);
             unsigned lim = (unsigned)(mask >> 32);
             unsigned i = 0;
@@ -1246,7 +1246,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             unsigned t;
             if (c->WaitForAnimEventOrEnd(0xbf775c1f, &t, -1, 0, 1)) {
                 st->mFlag1c = true;
-                float cnt = (float)(int)((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)(*(unsigned*)((char*)st->mpResource + 0x58)));
+                float cnt = (float)(int)*((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)((char*)st->mpResource + 0x58));
                 float prop = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x98fbef73, 2.0f);
                 Spatial* bundle = BundleOf(c);
                 float cap = bundle->GetBundleValue(1);

@@ -49,7 +49,7 @@ extern "C" void __fastcall StrDtor(void* s);                          // 0x00530
 extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
 
 extern "C" const char* __cdecl HeaderFieldToFieldString(int field) throw(...);
-extern "C" __int64 __cdecl ParseInt64_00692fd0(const char* s, int, int) throw(...);
+__int64 __cdecl ParseInt64(const char* s, int, int);
 
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -1105,7 +1105,7 @@ __int64 HTTPClientImpl::ReadChunkedResponseData(RetailWorkerThreadInfo* wti)
             break;
         }
         mpReadBuffer[i] = 0;
-        __int64 chunk = ParseInt64_00692fd0(mpReadBuffer, 0, 16);
+        __int64 chunk = ParseInt64(mpReadBuffer, 0, 16);
         if (n == static_cast<__int64>(static_cast<int>(mnReadBufferSize))) {
             while (mpReadBuffer[mnReadBufferSize - 1] != '\n') {
                 __int64 r = ReadResponseLine(wti, mpReadBuffer, mnReadBufferSize, 0);
@@ -1171,7 +1171,7 @@ bool HTTPClientImpl::ReadResponseBody(RetailWorkerThreadInfo* wti)
     const char* outptr[2];
     HeaderVector* hdr = &resp->mResponseHeaders;
     const char* f = HeaderFieldToFieldString(0x26);
-    if (!hdr->FindHeader(f, outptr, 0) || (len = ParseInt64_00692fd0(outptr[0], 0, 10), len != 0)) {
+    if (!hdr->FindHeader(f, outptr, 0) || (len = ParseInt64(outptr[0], 0, 10), len != 0)) {
         const char* f2 = HeaderFieldToFieldString(5);
         if (hdr->FindHeader(f2, outptr, 0)) {
             const char* a = outptr[0];
