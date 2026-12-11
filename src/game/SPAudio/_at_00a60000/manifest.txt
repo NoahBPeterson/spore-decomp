@@ -44,4 +44,3 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?EapdHashString@@YAIPBD@Z  00a66970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?ClearBuckets@Hashtable@@QAEXPAPAUHashNode@@I@Z  00a660e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?FindEventSample@EapdMapBase@Eapd@Audio@EA@@QAE_NUSymKeyPair@234@UEventSampleKey_00a63900@234@PAI2@Z  00a63900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a60000.cpp  ?fx_array_set_from_args@@YAXPAUFXTableBase@@IIHPAUAtomWords@Eapd@@@Z  00a62050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
