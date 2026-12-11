@@ -329,6 +329,15 @@ void input_bang(XInput* x)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// @ 0x00a62f40
+namespace EA { namespace Audio { namespace Eapd {
+void* input_new_float_local(void* a, void* b)
+{
+    EapdInstance* inst = (EapdInstance*)EA::Audio::Eapd::canvas_getcurrentinstance();
+    return x_input_new_reg(inst->GetInputIface(), 0, gFloatSymbol, a, b);
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a62f80
 namespace EA { namespace Audio { namespace Eapd {
 void* input_new_symbol(void* a, void* b)

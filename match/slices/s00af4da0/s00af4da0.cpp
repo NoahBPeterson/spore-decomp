@@ -81,6 +81,7 @@ struct SPShape {
     Vec3        contact;   // 0xbc
     f32         depth;     // 0xc8
     SPShape* __thiscall InitDefault();   // 0x00af4da0
+    SPShape* __thiscall InitDefault2();  // 0x00af6be0 wrapper (push esi/mov esi,ecx/call InitDefault/mov eax,esi/pop/ret)
 };
 typedef char spshape_size_check[(sizeof(SPShape) == 0xcc) ? 1 : -1];
 
@@ -118,6 +119,14 @@ SPShape* __thiscall SPShape::InitDefault()
     self->xf.scale = DAT_01485720;
     self->xf.basis.Assign(DAT_0167ae54);
     memset(&self->orient, 0, sizeof(self->orient));
+    return self;
+}
+
+// @ 0x00af6be0
+SPShape* __thiscall SPShape::InitDefault2()
+{
+    SPShape* self = this;
+    self->InitDefault();
     return self;
 }
 

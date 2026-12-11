@@ -1,0 +1,2 @@
+slices/s0085f060/s0085f060.cpp  ?FUN_0085f060@@YAXPAUJpegCommon@@@Z  0085f060  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast
+
