@@ -167,11 +167,11 @@ struct cGameState {
     int mValueD0;
 };
 
-extern "C" { KeyModeMap sMessageModes1; }        // 0x016c7144
-extern "C" { KeyModeMap sMessageModes2; }        // 0x016c715c
-extern "C" { KeyModeMap sMessageModes3; }        // 0x016c7174
+KeyModeMap sMessageModes1;        // 0x016c7144
+KeyModeMap sMessageModes2;        // 0x016c715c
+KeyModeMap sMessageModes3;        // 0x016c7174
 extern cGameState* gGameState;           // 0x016c7aa4
-extern "C" const uint32_t kHandlerIds[0x35]; // 0x01488108
+extern const uint32_t kHandlerIds[0x35]; // 0x01488108
 
 } // namespace Audio
 

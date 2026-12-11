@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char kEastlAllocFile[];  // 0x013ebb38
+extern "C" char g_13ebb38[];
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -51,7 +51,7 @@ using SP::cIGonzagoSubsystem;
 // ---- items of slice s00b6f4f0 end
 
 // ---- items of slice s00b70820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const uint32_t g_TerrainPropIDs[];                // 0x01464f04
+extern const uint32_t g_TerrainPropIDs[];                // 0x01464f04
 struct Property {
     uint32_t pad0[4];
     uint16_t pad10;
@@ -467,7 +467,7 @@ bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
 
 // ---- items of slice s00b72b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_one;    // 0x01485720 = 1.0f
-extern "C" const float g_eps_13ebca0;    // 0x013ec4b8 = 1e-8
+extern const float g_eps;    // 0x013ec4b8 = 1e-8
 extern const float g_fb4;    // 0x0156b3b4
 extern const float g_fb8;    // 0x0156b3b8
 extern const float g_fbc;    // 0x0156b3bc
@@ -710,7 +710,7 @@ struct Iter2 {
 // ---- items of slice s00b75f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kObstacleYawRotation = -0.349066f;
 extern char g_1601760;                                          // +0x1601760 RNG global object
-extern "C" int DAT_013f6254;  // 0x013f6254
+extern int g_13f6254;
 float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value into the code, and retail loads it
 struct Vec3_s00b7_5f70 {
     float x, y, z;
@@ -931,8 +931,8 @@ struct ResSink {
 // ---- items of slice s00b75f70 end
 
 // ---- items of slice s00b76f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float g_13f0620;    // 0x013f0620
-extern const float g_01470f1c;     // 0x01470f1c
+extern const float g_TableMaxLoadFactor;    // 0x013f0620
+extern const float g_TableGrowthFactor;     // 0x01470f1c
 #pragma intrinsic(sqrt)
 typedef uint32_t u32;
 typedef uint64_t u64;
@@ -1567,8 +1567,8 @@ struct cSpawner {
 // ---- items of slice s00b7b070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  DAT_01485720;                                   // 1.0f
 extern float  DAT_013ec4b8;                                   // 1e-08f
-extern float  gk_13f9428;                                   // 0.001f seconds-per-millisecond  // 0x013f9428
-extern "C" char   DAT_0156b478[];                                 // cVarListSerializer name 0x0156b478
+extern float  DAT_013f9428;                                   // 0.001f seconds-per-millisecond
+extern char   DAT_0156b478[];                                 // cVarListSerializer name
 extern char   DAT_013eb394[];                                 // base vtable
 extern char   DAT_014650cc[], DAT_014650e8[], DAT_014650c8[]; // manager vtables
 #pragma pack(push, 1)
@@ -2460,7 +2460,7 @@ struct cFootprint {
     eastl::vector_s00b7_8880<Vector3> mHull;         // +0x4c
 };
 extern const Vector3 kZeroVector;         // 0x01687ad4
-extern "C" const Vector3 kFootprintAxis;      // 0x016880e0
+extern const Vector3 kFootprintAxis;      // 0x016880e0
 void AddPlanetEdgePoint(HullVertex* outside, HullVertex* inside, eastl::vector_s00b7_8880<Vector3>* points,
                         cSPTransform_s00b7_8880* transform);
 void BuildHull(eastl::vector_s00b7_8880<Vector3>* points, eastl::vector_s00b7_8880<Vector3>* hull);
@@ -3230,7 +3230,7 @@ bool __cdecl Fn_00b72890(const float* pA0, float fA1, const float* pDirA, const 
 uint Sim::FUN_00b72b60(ObstaclePoint* a, ObstaclePoint* b, float c, Op* obj, char flag, float* outDist, bool* outFlag)
 {
     int   n    = obj->mType;
-    float len  = sqrtf(obj->x * obj->x + obj->y * obj->y + obj->z * obj->z) + g_eps_13ebca0;
+    float len  = sqrtf(obj->x * obj->x + obj->y * obj->y + obj->z * obj->z) + g_eps;
     float ninv = 1.0f / len;
     ObstaclePoint    nrm;                               // normalized obstacle position
     nrm.x = obj->x * ninv;
@@ -3238,7 +3238,7 @@ uint Sim::FUN_00b72b60(ObstaclePoint* a, ObstaclePoint* b, float c, Op* obj, cha
     nrm.z = obj->z * ninv;
 
     float bl   = sqrtf(b->x * b->x + b->y * b->y + b->z * b->z);
-    float binv = 1.0f / (bl + g_eps_13ebca0);
+    float binv = 1.0f / (bl + g_eps);
     ObstaclePoint    dir;                               // normalized query direction
     dir.x = b->x * binv;
     dir.y = b->y * binv;
@@ -4022,7 +4022,7 @@ void* Simulator_cObstacle::AllocNode3(int* src)
         mpFreeNode = (void*)node->f0;
     } else {
         const int nodeSize = mNodeSize;
-        node = (Node3View*)EAAllocate(nodeSize, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+        node = (Node3View*)EAAllocate(nodeSize, "Simulator", 0, 0, g_13ebb38, 0xd1);
     }
     if (node != 0) {
         node->f0 = src[0];
@@ -4045,7 +4045,7 @@ void* Simulator_cObstacle::AllocNode2(int* src)
         mpFreeNode = (void*)node->f0;
     } else {
         uint32_t nodeSize = mNodeSize;
-        node = (Node2View*)EAAllocate(nodeSize, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+        node = (Node2View*)EAAllocate(nodeSize, "Simulator", 0, 0, g_13ebb38, 0xd1);
     }
     if (node != 0) {
         node->f0 = src[0];
@@ -4622,7 +4622,7 @@ void E18Vector::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
     unsigned size = cap2 != 0 ? cap2 : 0;
 
     E18_s00b7_4f80* nb = size != 0
-        ? (E18_s00b7_4f80*)EAAllocate(size * 0x18, "Simulator", 0, 0, kEastlAllocFile, 0xd1)
+        ? (E18_s00b7_4f80*)EAAllocate(size * 0x18, "Simulator", 0, 0, g_13ebb38, 0xd1)
         : 0;
 
     E18_s00b7_4f80* mid = (E18_s00b7_4f80*)FUN_00b73780((char*)mBegin, (char*)pos, (char*)nb);
@@ -4730,7 +4730,7 @@ void E16Vector::Insert(char* at, unsigned n, const void* value)
         unsigned cap2 = n0 != 0 ? n0 * 2 : 1;
         unsigned size = (n0 + n < cap2) ? cap2 : (n0 + n);
         char* nb = size != 0
-            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, kEastlAllocFile, 0xd1)
+            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, g_13ebb38, 0xd1)
             : 0;
         char* mid = FUN_00b739f0(mBegin, at, nb);
         FUN_00b738e0(mid, n, value);
@@ -5033,7 +5033,7 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
         while (*bucket == 0) ++bucket;
         node = (ResTableNode*)*bucket;
     }
-    const void* text = (s.begin == s.end) ? (const void*)&DAT_013f6254 : (const void*)s.begin;
+    const void* text = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
     ((ResSink*)sink)->v00(text);
     ResTableNode* end = (ResTableNode*)buckets[table->mnBucketCount];
     while (node != end) {
@@ -5041,7 +5041,7 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
         node = node->mpNext;
         while (node == 0) { ++bucket; node = (ResTableNode*)*bucket; }
     }
-    const void* text2 = (s.begin == s.end) ? (const void*)&DAT_013f6254 : (const void*)s.begin;
+    const void* text2 = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
     ((ResSink*)sink)->v04(text2);
     if (s.begin != 0 && (((int)((char*)s.cap - (char*)s.begin)) & 0xfffffffe) > 2)
         operator delete[](s.begin);
@@ -5053,7 +5053,7 @@ void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)
 {
     int n = (int)((char*)last - (char*)first) / 0xc;
     if (n > 1) {
-        char* buf = (char*)EAAllocate(n * 0xc, "Simulator", 0, 0, (int)kEastlAllocFile, 0xd1);
+        char* buf = (char*)EAAllocate(n * 0xc, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
         char uninit[12];
         FUN_00b74c20(buf, buf + n * 0xc, uninit);
         FUN_00b75c60(first, last, buf, a4);
@@ -5400,8 +5400,8 @@ SpawnTable::SpawnTable(const void* pHasher, const void* pEqual)
     }
 
     PrimeRehashPolicy policy;
-    policy.mMaxLoadFactor = g_13f0620;
-    policy.mGrowthFactor  = g_01470f1c;
+    policy.mMaxLoadFactor = g_TableMaxLoadFactor;
+    policy.mGrowthFactor  = g_TableGrowthFactor;
     policy.mNextResize    = 0;
     mMaxLoadFactor = policy.mMaxLoadFactor;
     mGrowthFactor  = policy.mGrowthFactor;
@@ -6825,7 +6825,7 @@ void Mgr::UpdatePooled(int a, int b)
     HtNode_s00b7_b070**  slot;
 
     (void)b;
-    loc.sec = (float)(uint32)a * gk_13f9428;
+    loc.sec = (float)(uint32)a * DAT_013f9428;
 
     ((Ext*)&spawn)->FUN_00b77780(&dummy, &dummy);
     loc.mgr = (Mgr*)((char*)this - 4);
@@ -7653,17 +7653,3 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     }
     }
 }
-
-// globals this file uses, with the values the game starts with
-float g_13eb960 = 0.01f;  // 0x013eb960
-float g_1485720 = 1.0f;  // 0x01485720
-float gTune_0156b390 = 1.0f;  // 0x0156b390
-float gTune_0156b394 = 0.25f;  // 0x0156b394
-float gTune_0156b398 = 0.3f;  // 0x0156b398
-float gTune_0156b39c = 0.95f;  // 0x0156b39c
-float gTune_0156b3a0 = 0.25f;  // 0x0156b3a0
-float gTune_0156b3a4 = 150.0f;  // 0x0156b3a4
-float gTune_0156b3a8 = 5.0f;  // 0x0156b3a8
-uint8 DAT_01687ad0;  // 0x01687ad0
-DescBlock g_desc;  // 0x01688114
-u8_s00b7_bd50 g_bPieMenuVisible;  // 0x01688154

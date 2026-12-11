@@ -100,8 +100,8 @@ inline Vector3 operator*(const Vector3& v, const Matrix3& r)
                    v.x * r.m[0][1] + v.y * r.m[1][1] + v.z * r.m[2][1],
                    v.x * r.m[0][2] + v.y * r.m[1][2] + v.z * r.m[2][2]);
 }
-extern "C" const Vector3 kVector3Zero_1676c5c;                             // 0x01676c5c
-extern "C" const Matrix3 kMatrix3Identity_16d6db0;                         // 0x01676d08
+extern const Vector3 kVector3Zero;                             // 0x01676c5c
+extern const Matrix3 kMatrix3Identity;                         // 0x01676d08
 struct Transform {
     enum { kScale = 1, kRotation = 2, kOffset = 4 };
     short mnFlags;                 // +0x00
@@ -659,7 +659,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
     mEffectName = 0;
     mModel = kDebug;
     mTexture = kDebug;
-    mPosition = kVector3Zero_1676c5c;
+    mPosition = kVector3Zero;
     mID = 0;
     mWorldName = 0;
     mOverrideSet = -1;
@@ -713,7 +713,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
     }
 
     if (Flag(kHasScale) && mTestEffects[mID]) {
-        Transform t(kVector3Zero_1676c5c, 1.0f, kMatrix3Identity_16d6db0);
+        Transform t(kVector3Zero, 1.0f, kMatrix3Identity);
         float scale = mScale;
         t.SetScale(scale);
         Vector3 offset = (mPosition - (mPosition * scale) * t.mRotation) + t.mOffset;

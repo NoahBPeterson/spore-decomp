@@ -447,8 +447,8 @@ struct PropWatcher32Obj {
     PropWatcher32Obj(void* list, void* owner, uint32_t value);
 };
 void* gAllocator_13ebc58;
-extern "C" { void* vtbl_UI_BehaviorMessage; }
-extern "C" { void* vtbl_SlotMessage; }
+void* gVtbl_13eb90c;
+void* gVtbl_13eb844;
 struct MsgObj {
     void* vt;      // +0
     int   ref;     // +4
@@ -558,7 +558,7 @@ struct RCVec {
 
 uint32_t gJobPriority = 0;       // 0x0163939c
 uint8_t gMultiCoreFlag = 1;     // 0x0154c478
-extern "C" uint32_t gAppPropertiesSlot; // 0x01639470
+extern uint32_t gAppPropertiesSlot; // 0x01639470
 
 struct IRefObj {
     virtual void AddRef();
@@ -754,7 +754,7 @@ typedef unsigned short ushort;
 typedef unsigned int uint;
 typedef unsigned long ulong;
 
-extern "C" const u32 g_des_sp[8][64]; // 0x014f1aa8
+extern const u32 g_des_sp[8][64]; // 0x014f1aa8
 #define ROR32(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
 struct DES_key_schedule { u32 ks[32]; };
 #define DES_ROUND(dst, src, k)                                                 \
@@ -823,9 +823,9 @@ struct BN_MOD_METHOD {
 };
 
 extern const char* s_OpenSSL_default_name;
-extern "C" const void* s_openssl_ui_methods;  // 0x015cf840
+extern const void* s_openssl_ui_methods;
 extern const char* s_WIN32_name;
-extern "C" const void* s_win32_ui_methods;  // 0x015cfa40
+extern const void* s_win32_ui_methods;
 
 extern "C" {
 void BN_CTX_start(BN_CTX* ctx);
@@ -1376,9 +1376,9 @@ void QuitCheat::Execute(cArguments* args)
     MsgObj* m = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
     if (m) {
         m->f30 = 0;
-        m->vt = &vtbl_UI_BehaviorMessage;
+        m->vt = &gVtbl_13eb90c;
         m->ref = 0;
-        m->vt = &vtbl_SlotMessage;
+        m->vt = &gVtbl_13eb844;
         m->f38 = 0;
     }
     m->val = (int)v;
@@ -2549,4 +2549,3 @@ int pem_header_measure(uchar* table, uchar* name, int* out)
     *out = len;
     return 1;
 }
-extern "C" uint32_t gAppPropertiesSlot = 0;  // 0x01639470

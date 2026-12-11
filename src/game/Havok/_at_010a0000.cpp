@@ -1465,7 +1465,7 @@ struct hkJacobian {
     void* m_typeCursor;            // +4
 };
 extern hkReal HK_REAL_EPSILON;     // 0x014a23a4 (FLT_EPSILON)
-extern "C" hkReal DAT_01485720;         // 0x01485720 (1.0f)
+extern hkReal HK_REAL_ONE;         // 0x01485720 (1.0f)
 // ---- items of slice s010aa5f0 end
 
 // ---- items of slice s010ab2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1892,7 +1892,7 @@ struct hkWorldCallbackUtil_s0109_f870
 	static void fireIslandActivated(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* i);    // 0x0109F300
 	static void fireIslandDeactivated(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* i);  // 0x0109F450
 };
-extern "C" { hkVector4_s0109_f870 hkVector4_zero; }                                              // 0x016E42D0 (static zero vector, set up elsewhere)
+hkVector4_s0109_f870 g_hkVector4Zero;                                              // 0x016E42D0 (static zero vector, set up elsewhere)
 struct hkWorldOperationUtil
 {
 	static hkConstraintInstance_s0109_f870* addConstraintImmediately(hkWorld_s0109_f870* world, hkConstraintInstance_s0109_f870* constraint, int fireCallbacks);   // 0x0109F930
@@ -1948,8 +1948,8 @@ void hkWorldOperationUtil::internalDeactivateIsland(hkWorld_s0109_f870* world, h
 	{
 		hkEntity_s0109_f870* e = island->m_entitiesData[i];
 		hkSweptTransformUtil::freezeMotionState(HK_ISLAND_TIME(island), e->m_motion->m_motionState);
-		e->m_motion->setLinearVelocity(hkVector4_zero);
-		e->m_motion->setAngularVelocity(hkVector4_zero);
+		e->m_motion->setLinearVelocity(g_hkVector4Zero);
+		e->m_motion->setAngularVelocity(g_hkVector4Zero);
 	}
 	hkWorldCallbackUtil_s0109_f870::fireIslandDeactivated(world, island);
 }
@@ -4115,7 +4115,7 @@ extern "C" void FUN_010aab50(hkReal* a, hkConstraintCore* c, hkJacobian* out)
         ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON);
 
     dst[11] = invMass;
-    dst[7]  = DAT_01485720 / invMass;
+    dst[7]  = HK_REAL_ONE / invMass;
 
     dst[3] = ((a[6] - a[2]) * a[10] +
               ((a[5] - a[1]) * a[9] + (a[4] - a[0]) * a[8])) * tau;
@@ -4257,7 +4257,7 @@ extern "C" void FUN_010ab0e0(hkReal* a, hkConstraintCore* c, hkJacobian* out)
         dst[7] = -a[3];
     }
 
-    dst[3] = DAT_01485720 /
+    dst[3] = HK_REAL_ONE /
         (((((dst[6] * dst[6]) * bodyB->m_invInertia[2] +
             (dst[2] * dst[2]) * bodyA->m_invInertia[2]) +
            ((dst[4] * dst[4]) * bodyB->m_invInertia[0] +
@@ -4755,7 +4755,3 @@ void _hkPoweredChain_ScanAndDisableMotors(const unsigned char* chain, int* outCo
     *outMotor = bestMotor;
     (void)outValue;
 }
-
-// globals this file uses, with the values the game starts with
-float kP1 = 0.0f;  // 0x01485378
-float kP3 = 1.0f;  // 0x01485720

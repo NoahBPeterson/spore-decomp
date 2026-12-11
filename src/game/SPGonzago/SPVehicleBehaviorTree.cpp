@@ -16,7 +16,7 @@ extern "C" char g_147c4d8[];
 #include "SP/cLocomotiveObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float   kFloat100;   // 0x013ec4d0
+extern float   DAT_013ec4d0;   // 0x013ec4d0
 float DAT_01473c70 = 10.0f;   // 0x01473c70
 float DAT_0169fa68 = 0.0f;   // 0x0169fa68
 float DAT_0169fa6c = 0.0f;   // 0x0169fa6c
@@ -130,7 +130,7 @@ using SP::cCombatant;
 extern float   DAT_013eb1bc;   // 0x013eb1bc
 extern float   DAT_013ec4b8;   // 0x013ec4b8
 float DAT_013eecd8 = 20.0f;   // 0x013eecd8
-extern float   g_1470f1c;   // 0x01470f1c
+extern float   DAT_01470f1c;   // 0x01470f1c
 float DAT_014763b0 = 16.0f;   // 0x014763b0
 float DAT_0147c368 = 4.0f;   // 0x0147c368
 float DAT_0147c36c = 8.0f;   // 0x0147c36c
@@ -537,9 +537,9 @@ SPVector<AutoRefCount> gLocomotiveList;         // 0x016a0058
 // ---- items of slice s00dcb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sqrtf(float);
 extern uint8_t  DAT_01654c10;              // current-game-mode marker
-extern "C" void*    gVehicleTicker;            // 0x01699ab8
+extern void*    gVehicleTicker;            // 0x01699ab8
 extern uint32_t gVehicleServiceTable708;   // 0x0147c708
-extern "C" uint32_t gVehicleServiceTable714;   // 0x0147c714
+extern uint32_t gVehicleServiceTable714;   // 0x0147c714
 typedef int    (__thiscall* FnI)(void*);
 typedef float* (__thiscall* FnFP)(void*);
 typedef void*  (__thiscall* FnVP)(void*, int);
@@ -762,7 +762,7 @@ extern "C" void  __cdecl FUN_00dcd590(void*);
 extern "C" void  __cdecl FUN_00dcec60(void*, void*, void*);
 extern "C" void* __cdecl FUN_00dcd6e0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
-extern "C" const char kEastlAllocFile[];                                        // 0x013ebb38 eastl allocator tag
+extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
 extern "C" void  __cdecl FUN_00cd7d10();
 extern "C" void  __cdecl FUN_00d3d420();
 extern "C" void  __cdecl FUN_00ace0f0();
@@ -1202,8 +1202,8 @@ static __forceinline cSpatialSub* ObjectSpatial(cSpatialObject_s00dc_2720* o)
 
 // ---- items of slice s00dc3940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  g_mode_1654c10;                      // 0x01654c10
-extern "C" char* g_sounds_45a0[1];                    // 0x0147c3a8
-extern "C" char* g_sounds_4610[1];                    // 0x0147c3b4
+extern char* g_sounds_45a0[1];                    // 0x0147c3a8
+extern char* g_sounds_4610[1];                    // 0x0147c3b4
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0(p, off)     ((int(__thiscall*)(void*))VFN(p, off))(p)
 #define D(p, off) (*(int*)((char*)(p) + (off)))
@@ -1667,7 +1667,7 @@ class RandomLinearCongruential_s00dc_a100 { public:
 }
 }
 extern EA::Random::RandomLinearCongruential_s00dc_a100 sMathRandom;           // 0x01601760
-extern "C" { cScoreTable g_Rel; }                                   // 0x0169c254
+cScoreTable g_ScoreTable;                                   // 0x0169c254
 extern cGameNounManager_s00dc_a100*  __cdecl NounManager_s00dc_a100();                   // 0x00b3d300
 extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        // 0x00b3d2c0
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240
@@ -2608,7 +2608,7 @@ char IsValidFireTarget(Obj* ctx, Obj* target)
     unsigned int hv = ((VfnR)h->mSub108.mpVtbl->mSlots[kVt10])(&h->mSub108);
     if (hv == (unsigned int)-1)
         return 0;
-    if (h->mF224 >= kFloat100)
+    if (h->mF224 >= DAT_013ec4d0)
         return 0;
     return 1;
 }
@@ -2731,7 +2731,7 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
             dir[0] = q[0];
             dir[1] = q[1];
             dir[2] = q[2];
-            step -= g_1470f1c;
+            step -= DAT_01470f1c;
             pm = (PlanetModel*)SP_PlanetModel(dir);
             if (pm->Cb7e3e0(dir))
                 break;
@@ -3685,7 +3685,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
 
                     cCivNoun* civNoun2 = NounManager_s00dc_a100()->Fb25f40(gd->GetNounID());
                     RelationshipManager()->Fd00d60(city->GetCivilization(), civNoun2, 1);
-                    float score = g_Rel.Fceee30(city, civNoun2);
+                    float score = g_ScoreTable.Fceee30(city, civNoun2);
 
                     if ((bA && bC) || (bB && (double)score > sMathRandom.RandomDoubleUniform()) || bSame) {
                         PlayEffectAt(0xd5475761, loco->GetPosition());
@@ -4695,7 +4695,7 @@ void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
     }
     void* buf = 0;
     if (cap2 != 0) {
-        buf = operator new[](cap2 * 0x178, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+        buf = operator new[](cap2 * 0x178, "Simulator", 0, 0, g_alloc_13ebb38, 0xd1);
     }
     uint32_t first = v[0];
     uint32_t iVar3 = (uint32_t)FUN_00dcd6e0((void*)first, param_2, buf);
@@ -5083,9 +5083,3 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
     pVehicle->Flush();
     return false;
 }
-
-// globals this file uses, with the values the game starts with
-float DAT_013eb1bc = -1.0f;  // 0x013eb1bc
-uint32_t gVehicleServiceTable708 = 0x4ebddc49u;  // 0x0147c708
-extern "C" uint32_t gVehicleServiceTable714 = 0x87ca684fu;  // 0x0147c714
-extern "C" float DAT_013f1164 = 24.0f;  // 0x013f1164

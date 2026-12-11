@@ -1679,9 +1679,9 @@ struct cSPEditorBlock_s0044_1080 {
 // ---- items of slice s00441080 end
 
 // ---- items of slice s00441440 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const bool kDefaultBoolValue;    // 0x015d115d
-extern "C" const float kDefaultFloatValue;  // 0x015d1168
-extern "C" const uint32_t kEditorModelGroupID;  // 0x015d22e8
+extern const bool kDefaultBoolValue;    // 0x015d115d
+extern const float kDefaultFloatValue;  // 0x015d1168
+extern const uint32_t kEditorModelGroupID;  // 0x015d22e8
 #pragma intrinsic(fabs)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);
@@ -1708,7 +1708,7 @@ Vector3_s0044_1440 operator+(const Vector3_s0044_1440& a, const Vector3_s0044_14
 float VectorLength(const Vector3_s0044_1440& v);                          // 0x0040ae50
 Matrix33 Matrix33FromEulerXYZ(const Vector3_s0044_1440& eulerRadians);    // 0x00453920
 extern const Vector3_s0044_1440 kVector3Zero;      // 0x015d255c
-extern "C" const Matrix3_s0044_1440 kMatrix3Identity_15d2428;  // 0x015d2428
+extern const Matrix3_s0044_1440 kMatrix3Identity;  // 0x015d2428
 inline float Abs(float x) { return (float)fabs(x); }
 inline float Clamp_s0044_1440(float x, float lo, float hi)
 {
@@ -2706,7 +2706,7 @@ struct Matrix3Obj : M3 {
     Matrix3Obj(const M3& o);                               // 0x0041cb40
 };
 extern const M3 kIdentity;                                 // 0x015d2428
-extern "C" const V3 kZeroVec_166eae0;                                  // 0x015d255c
+extern const V3 kZeroVec;                                  // 0x015d255c
 struct BBox {
     V3u mMin, mMax;
     BBox() {}
@@ -6891,7 +6891,7 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
 
     mModelDefaultMouseOffset = kVector3Zero;
     GetPropertyAsVector3(propList, 0x0520f199, mModelDefaultMouseOffset);  // modelDefaultMouseOffset
-    mModelEditorInitialRotation = kMatrix3Identity_15d2428;
+    mModelEditorInitialRotation = kMatrix3Identity;
     if (propList->HasProperty(0x05aee941)) {  // modelEditorInitialRotation
         Vector3_s0044_1440 initialRotation;
         GetPropertyAsVector3(propList, 0x05aee941, initialRotation);
@@ -7906,7 +7906,7 @@ BBox Blk_s0044_9ed0::A4aaa0(int mode)
     if (mModel.get() && mModelWorld.get())
         mModelWorld->GetBounds(mModel.get(), &box);
     if (box.mMin.x > box.mMax.x || box.mMin.x == -FLT_MAX || box.mMax.x == FLT_MAX)
-        box.SetCenterRadius(&kZeroVec_166eae0, 0.01f);
+        box.SetCenterRadius(&kZeroVec, 0.01f);
     switch (mode) {
     case 1:
         box.Scale(mUniformScale);
@@ -9169,6 +9169,3 @@ void cSPEditorBlock_s0045_1ef0::RebuildPhysicsShape()
     if (mWorld != 0)
         FUN_00451ef0(BuildNewPhysicsShape());
 }
-
-// globals this file uses, with the values the game starts with
-V3Q g_defaultCenter;  // 0x015d255c

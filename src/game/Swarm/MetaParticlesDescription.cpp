@@ -18,7 +18,7 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 using EA::ArgScript::cArguments;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" char g_145b38c[]; extern "C" char g_145b380[]; extern "C" char vtbl_SlotMessage[]; extern "C" char vtbl_UI_BehaviorMessage[]; extern "C" char g_13eb938[];   // vtables retail relocates here 0x013eb844
+extern "C" char g_145b38c[], g_145b380[], g_13eb844[], g_13eb90c[], g_13eb938[];   // vtables retail relocates here
 extern const float g_1471064;             // 0x1471064
 extern const float g_140f7ac;             // 0x140f7ac
 extern const float g_1485720;             // 0x1485720
@@ -91,10 +91,10 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     unsigned int* m = (unsigned int*)operator new(0x40, "Simulator", 0, 0, 0, 0);
     if (m != 0) {
         m[0xc] = 0;
-        *(unsigned int volatile*)m = (unsigned int)vtbl_UI_BehaviorMessage;
+        *(unsigned int volatile*)m = (unsigned int)g_13eb90c;
         m[1] = 0;
         m[0xe] = 0;
-        *m = (unsigned int)vtbl_SlotMessage;
+        *m = (unsigned int)g_13eb844;
         VFN(m, 4, TC_v0)(m);
     } else {
         m = 0;

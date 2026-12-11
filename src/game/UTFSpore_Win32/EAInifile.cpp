@@ -2,7 +2,7 @@
 // Object file: UTFSpore_Win32/EAInifile.obj.
 
 extern "C" char g_143e7d8[];
-extern "C" char kEastlAllocFile[];  // 0x013ebb38
+extern "C" char g_13ebb38[];
 extern "C" char g_13f2150[];
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -47,7 +47,7 @@ extern "C" void* RbtreeFind(void* tree, const void* key);
 extern void* IniFile_vtable;                                     // 0x0143e7d8
 extern wchar_t gEmptyWString[];                                  // 0x01667bac
 extern char gEmptyString16;
-extern "C" char g_1667bae;  // 0x01667bae
+extern char gEmptyString16B;
 
 typedef unsigned short char16_t;
 
@@ -517,7 +517,7 @@ struct WideStrPOD {
     WideStrPOD() {
         mpBegin = reinterpret_cast<wchar_t*>(&gEmptyString16);
         mpEnd = reinterpret_cast<wchar_t*>(&gEmptyString16);
-        mpCapacity = reinterpret_cast<wchar_t*>(&g_1667bae);
+        mpCapacity = reinterpret_cast<wchar_t*>(&gEmptyString16B);
     }
 };
 
@@ -548,7 +548,7 @@ int IniFileImpl::ReadEntry(void* a, void* b, WideStr* c)
 {
     (void)c;
     void* loc[3];
-    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &g_1667bae;
+    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &gEmptyString16B;
     int r = 0;
     int rv = reinterpret_cast<int(__fastcall*)(void*, void*, void*)>(V(0x24))(this, a, loc);
     if (rv != 0) {
@@ -577,7 +577,7 @@ bool IniFileImpl::GetFileLine(WideStr* out)
         return reinterpret_cast<bool(__fastcall*)(void*, WideStr*)>(V(0x58))(this, out) != 0;
     }
     void* loc[3];
-    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &g_1667bae;
+    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &gEmptyString16B;
     char ok = static_cast<char>(reinterpret_cast<int(__fastcall*)(void*, void*)>(V(0x54))(this, loc));
     if (ok) {
         EA_Text_ConvertEncoding8(loc[0], static_cast<int>(static_cast<char*>(loc[1]) - static_cast<char*>(loc[0])), 8, out);
@@ -728,7 +728,7 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
         side = kRight;
 
     node_type* const node = static_cast<node_type*>(
-        operator new[](sizeof(node_type), g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
+        operator new[](sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
     ::new (&node->mValue) PairPos(value);
     LinkRBTreeNode_009216a0(node, parent, &mAnchor, side);
     ++mnSize;

@@ -535,11 +535,11 @@ struct CAnim {
 extern "C" void* FUN_006bb5d0(void);                          // 0x6bb5d0
 extern int DAT_0164dc58;
 extern float DAT_0167a390, DAT_0167a394, DAT_0167a398;
-extern "C" int   DAT_01565ce0; extern int DAT_01565ce4; extern int DAT_01565ce8;  // 0x01565ce0
+extern int   DAT_01565ce0, DAT_01565ce4, DAT_01565ce8;
 extern int   DAT_01565cec, DAT_01565cf0, DAT_01565cf8;
-extern int   DAT_01565d54; extern int DAT_01565d58; extern "C" int DAT_01565d5c; extern "C" int DAT_01565d60;  // 0x01565d5c
-extern int   DAT_01565d00, DAT_01565d04, g_1565d08;  // 0x01565d08
-extern "C" int   DAT_015d9c6c_s00d8_f7a0; extern "C" int g_defaultInt;  // 0x015d9c68
+extern int   DAT_01565d54, DAT_01565d58, DAT_01565d5c, DAT_01565d60;
+extern int   DAT_01565d00, DAT_01565d04, DAT_01565d08;
+extern int   DAT_015d9c6c, DAT_015d9c68;
 struct Vec;
 struct Vec3;
 struct NearestObjectTag { bool mValue; };
@@ -627,7 +627,7 @@ static int FUN_00ac98e0_readfloat(int* p, int id, int def)
     if (!p) return def;
     if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, id, (void**)&p)) return def;
     short t = *(short*)((char*)p + 0x12);
-    if (t != 0xd && t != 0x10) { v = DAT_015d9c6c_s00d8_f7a0; return v; }
+    if (t != 0xd && t != 0x10) { v = DAT_015d9c6c; return v; }
     if (*(byte*)((char*)p + 0x10) & 0x30) return *(int*)*(int*)p;
     return *(int*)((t != 0 ? -1 : 0) & (int)p);
 }
@@ -1090,10 +1090,6 @@ void __fastcall FUN_00ac0270(int self, void* str)
         cur -= 0x10;
     }
 }
-
-// @ 0x00ac0320
-struct C_00ac0320 { void* F(unsigned t); };
-void* C_00ac0320::F(unsigned t) { return t == 0x102a041au ? this : 0; }
 
 // @ 0x00ac0570
 void ThiscallStub::Object_Cast(int* entity)
@@ -1907,7 +1903,7 @@ void FUN_00ac98e0(int* p)
         else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x5c8390d, (void**)&p)) v = 100;
         else {
             short t = *(short*)((char*)p + 0x12);
-            if (t != 9 && t != 0x10) v = g_defaultInt;
+            if (t != 9 && t != 0x10) v = DAT_015d9c68;
             else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
             else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
         }
@@ -1919,7 +1915,7 @@ void FUN_00ac98e0(int* p)
         else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x68dc104, (void**)&p)) v = 10;
         else {
             short t = *(short*)((char*)p + 0x12);
-            if (t != 9 && t != 0x10) v = g_defaultInt;
+            if (t != 9 && t != 0x10) v = DAT_015d9c68;
             else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
             else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
         }
@@ -1935,7 +1931,7 @@ void FUN_00ac98e0(int* p)
             else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
             else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
         }
-        g_1565d08 = v;
+        DAT_01565d08 = v;
     }
 }
 
@@ -3291,16 +3287,3 @@ void FUN_00accd70(int arr, uint n)
         *(int*)(arr + i * 4) = 0;
     }
 }
-
-// globals this file uses, with the values the game starts with
-int DAT_01565ce4 = 1101004800;  // 0x01565ce4
-int DAT_01565ce8 = 1106247680;  // 0x01565ce8
-int DAT_01565cec = 1120403456;  // 0x01565cec
-int DAT_01565cf0 = 5;  // 0x01565cf0
-int DAT_01565cf8 = 1106247680;  // 0x01565cf8
-int DAT_01565d00 = 100;  // 0x01565d00
-int DAT_01565d04 = 10;  // 0x01565d04
-int DAT_01565d54 = 0;  // 0x01565d54
-int DAT_01565d58 = 1056964608;  // 0x01565d58
-float DAT_0167a394 = 0.0f;  // 0x0167a394
-float DAT_0167a398 = 0.0f;  // 0x0167a398

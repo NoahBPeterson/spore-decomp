@@ -160,10 +160,10 @@ public:
 	                                                              const ClosestPointTriangleCache& cache,
 	                                                              ClosestPointTriangleResult& result);           // 0x01106010
 };
-extern "C" hkReal hkVector4_zero;             // 0x016e42d0
-extern "C" { hkReal kDefaultPointY; }             // 0x016e42d4
-extern "C" { hkReal kDefaultPointZ; }             // 0x016e42d8
-extern "C" { hkReal kDefaultPointW; }             // 0x016e42dc
+extern hkReal g_triBaryLimit0;             // 0x016e42d0
+hkReal g_triBaryLimit1;             // 0x016e42d4
+hkReal g_triBaryLimit2;             // 0x016e42d8
+hkReal g_triBaryLimit3;             // 0x016e42dc
 // ---- items of slice s01105630 end
 
 // ---- items of slice s0110cec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -389,10 +389,10 @@ hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTr
 	hkReal b1 = (1.001f - b0) - b2;
 	b0 = b0 + 0.001f;
 
-	unsigned int region = ((kDefaultPointZ < b0) << 1) |
-	                      ((kDefaultPointY < b1) << 2) |
-	                      (((hkVector4_zero < b2 + 0.001f) ? 8u : 0u) & 0xe) |
-	                      (kDefaultPointW < 0.001f ? 1u : 0u);
+	unsigned int region = ((g_triBaryLimit2 < b0) << 1) |
+	                      ((g_triBaryLimit1 < b1) << 2) |
+	                      (((g_triBaryLimit0 < b2 + 0.001f) ? 8u : 0u) & 0xe) |
+	                      (g_triBaryLimit3 < 0.001f ? 1u : 0u);
 	region &= 0xe;
 
 	if (region == 0xe) {
