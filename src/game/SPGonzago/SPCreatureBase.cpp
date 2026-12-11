@@ -53,6 +53,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "SP/cCameraManager.h"
 #include "SP/cCivilization.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
 #include "SP/cSPCreatureAnimal.h"
 #include "SP/GameMode.h"
 #include "SP/EditorBaseHelpers.h"
@@ -93,8 +94,6 @@ typedef Vec3f Vec3_s00c1_bad0;
 extern float  gF_1687a10, gF_1572040;
 extern uint8_t g_169e37c;
 void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
-SP::cGameNounManager* __cdecl SP_NounManager();         // 0xb3d300
-void* __cdecl SP_PlanetModel();                        // 0xb3d350
 void* __cdecl FUN_00401090();                          // 0x401090
 void  __cdecl FUN_00ef1930(void*, float);              // 0xef1930
 struct cSim {
@@ -104,7 +103,6 @@ int   __cdecl FUN_00ebfd50(int, int);                  // 0xebfd50
 bool  __cdecl FUN_00c0b1c0(void*, void*, int);         // 0xc0b1c0
 bool  __cdecl FUN_00c0b220(void*, void*);              // 0xc0b220
 void* __cdecl FUN_00d2e340();                          // 0xd2e340
-void* __cdecl FUN_00b3d320();                          // 0xb3d320
 void* __cdecl FUN_00c0c320(void*);                     // 0xc0c320
 struct cVarListSerializer {
   uint32_t mData[0xa14 / 4];
@@ -276,8 +274,6 @@ struct CCommunityStub { void __thiscall func60h(int,int); };
 
 // ---- items of slice s00c0ce80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_00c03260(void*, int);                   // 0x00c03260
-int   __cdecl FUN_00b3d230();                             // 0x00b3d230
-void* __cdecl SP_GameTimeManager();                       // 0x00b3d380
 void  __cdecl FUN_00bc86e0(double, void*, void*, void*, int, int); // 0x00bc86e0
 struct F_ce30   { int   __thiscall f(int, int); };        // 0x00c0ce30
 struct F_f31500 { float __thiscall f(); };                // 0x00f31500
@@ -298,12 +294,6 @@ struct F_d9030 {
 };
 void* __cdecl FUN_00b3d320(SP::eGameMode);                         // 0x00b3d320
 float* __cdecl FUN_0099c1a0(void*, void*, void*);          // 0x0099c1a0
-struct F_timer {
-    bool      __thiscall IsRunning();                     // 0x00feba90
-    long long __thiscall GetElapsedTime();                // 0x00bc3190
-    void      __thiscall Stop();                          // 0x00bc3110
-    void      __thiscall Restart();                       // 0x00bc3130
-};
 #define G32(a)  (*(uint32_t*)(a))
 #define GF(a)   (*(float*)(a))
 struct CCB_s00c0_ce80 : SP::cSPCreatureBase {
@@ -636,7 +626,6 @@ struct CManager {
 CManager* FUN_00b3d240();                                    // 0x00b3d240 (cdecl)
 struct StateObj { uint8_t pad[0x2c]; int mState; };
 StateObj* FUN_00b3d4d0();                                    // 0x00b3d4d0 (cdecl)
-void* StarManager();                                         // 0x00b3d2a0 (cdecl)
 bool FUN_00ba6650(uint32_t id);                              // 0x00ba6650 (cdecl)
 int FUN_00ac80d0(CBase* b, uint32_t id);                     // 0x00ac80d0 (cdecl)
 void Vector3_Normalize(Vec3f* out, const Vec3f* in);     // 0x00436ce0 (cdecl)
@@ -2219,7 +2208,6 @@ virtual void* SlotB8(u32);
 virtual void  SlotBc();
   virtual void  SlotC0();
 };
-void*  __cdecl FUN_00b3d310();                        // 0xb3d310
 int    __fastcall FUN_00c06000_tc(void* thisptr);      // 0xc06000 (ecx=arg)
 u8     __fastcall FUN_00c15150_tc(void* thisobj, int dummy, void* a1, u32 a2); // 0xc15150
 void   __cdecl FUN_00c0ca00(Vec3f*, Vec3f*, float, void*, void*); // 0xc0ca00
@@ -3937,13 +3925,11 @@ void* __cdecl FUN_00f3c0e0(void*);                             // 0x00f3c0e0
 void  __cdecl FUN_00d9a290(void*, void*, void*);               // 0x00d9a290
 struct BaseCtor   { void __thiscall ctor(); };                 // 0x00c1f8d0
 struct Gonzago    { void __thiscall ctor(); };                 // 0x00b63890
-struct SPTimer    { void __thiscall Restart(); };              // 0x00bc3130
 struct Fnbc9c10   { void __thiscall ctor(); };                 // 0x00bc9c10
 struct Fn1fe80    { void __thiscall f(); };                    // 0x00c1fe80
 struct Fn9de0     { void __thiscall f(int); };                 // 0x00bc9de0
 struct Fn05ee0    { void __thiscall f(); };                    // 0x00c05ee0
 struct Fn1c9f0    { void __thiscall f(int); };                 // 0x00c1c9f0
-struct Fn3170     { void __thiscall f(); };                    // 0x00bc3170
 struct Fnbfc470   { void __thiscall f(uint8_t); };             // 0x00bfc470
 struct Fnbfc460   { void __thiscall f(int); };                 // 0x00bfc460
 struct Fn8e7f80   { int  __thiscall f(); };                    // 0x008e7f80
@@ -4459,9 +4445,7 @@ template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) 
 // ---- items of slice s00c080b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 cVector3 gCreatureDefaultOrientation;                                // 0x0168d844 default orientation x, y, z
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-SP::cGameNounManager* SP_NounManager();                     // 0x00b3d300
 void* SP_PosseSimulator();                                  // 0x00d539d0
-void* SP_BehaviorManager();                                 // 0x00b3d260
 void  FUN_011e0744(void* first, void* last, int value);     // 0x011e0744 eastl::vector<bool>::DoInsertValue
 void  remove_1st(void* vec, void* value);                   // 0x00acca00 spstl::remove_1st<...>
 struct AllocHeader { int mOwner; };
@@ -4570,10 +4554,6 @@ struct cGameData_s00c0_80b0
 // ---- items of slice s00c080b0 end
 
 // ---- items of slice s00c09410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00b3d300();                 // SP::NounManager
-extern "C" void* FUN_00b3d380();                 // SP::GameTimeManager
-extern "C" void* FUN_00b3d260();                 // SP::BehaviorManager
-extern "C" void* FUN_00b3d350();                 // SP::PlanetModel
 extern "C" void* FUN_00b3d480();                 // cCityVisualizer accessor
 extern "C" void* FUN_0067cb40();                 // SP::ObjectTemplateDB
 extern "C" void* FUN_0067cb30(int, void*);       // resource key lookup
@@ -5070,12 +5050,6 @@ struct VisualEffectRef {
     void** AsPPTypeParam();                          // 0x00a16f40
 };
 cEffectsManager* EffectsManager_s00c1_2640();                   // 0x0067ddd0
-struct cPlanetModel_s00c1_2640 {
-    float GetGravity();                              // 0x00b7e490
-};
-namespace SP {
- cPlanetModel_s00c1_2640* PlanetModel();   // 0x00b3d350
-}
 namespace nSPCreatureAnim {
 struct creature_instance_data_s00c1_2640 {
     void HitBody(int a, const Vector3Ops* impulse, int b, int c, float d);   // 0x009bb680
@@ -6037,10 +6011,10 @@ void CB_s00c0_53b0::func6500()
     SP::GetCurrentGameMode();
     *(uint32_t*)((char*)self + 0x2b0) = 0;
     char* body = (char*)self + 0xc0;
-    void* v = (void*)FUN_00c06000_tc(FUN_00b3d310());
+    void* v = (void*)FUN_00c06000_tc(SP::GonzagoPhysics());
     ((Fn421b0*)body)->f(v);
     ((Fn44040*)body)->f();
-    int* m = (int*)FUN_00b3d310();
+    int* m = (int*)SP::GonzagoPhysics();
     switch (m[0x20 / 4]) {
     case 0:
     case 2:
@@ -6204,7 +6178,7 @@ void __thiscall CCAnimal::Ctor()
     this->m_1698 = 0;
     this->mf_169c = 0.0f;
     this->m_2b0 = 0;
-    void* eax = FUN_00b3d310();
+    void* eax = SP::GonzagoPhysics();
     void* v = FUN_00c06000();
     ((Fn421b0*)(self + 0xc0))->f(v);
     (void)eax;
@@ -6213,7 +6187,7 @@ void __thiscall CCAnimal::Ctor()
     else mem = 0;
     FUN_00d7ca90(self);
     *(void**)(self + 0x1624) = mem;
-    ((SPTimer*)(self + 0xfc0))->Restart();
+    ((cSPTimer*)(self + 0xfc0))->Restart();
 }
 
 // @ 0x00c06bf0
@@ -6443,8 +6417,8 @@ void __thiscall CCCh::funcCCh(int a)
     char* self = (char*)this;
     ((Fn1c9f0*)self)->f(a);
     this->mb_e38 = 0;
-    ((SPTimer*)(self + 0xfc0))->Restart();
-    ((Fn3170*)(self + 0xfe0))->f();
+    ((cSPTimer*)(self + 0xfc0))->Restart();
+    ((cSPTimer*)(self + 0xfe0))->Reset();
     this->mf_1000 = 0.0f;
     _ReadWriteBarrier();
     {
@@ -6780,8 +6754,8 @@ void cCreatureBase_s00c0_80b0::func8Ch()
     mpAttackState->FUN_00bc9de0(-1);
     FUN_00c17350(0x2c4bf1c, 0);
 
-    if (FUN_00b3d310() != 0)
-        ((cGlobalManager*)FUN_00b3d310())->FUN_00b45410(&agentC0);
+    if (SP::GonzagoPhysics() != 0)
+        ((cGlobalManager*)SP::GonzagoPhysics())->FUN_00b45410(&agentC0);
 }
 
 // @ 0x00c08270
@@ -6790,13 +6764,13 @@ void cGameData_s00c0_80b0::RemoveOwner()
     FUN_00c0d3a0(this);
     mpAttackState->FUN_00bc9de0(-1);
 
-    if (this == (cGameData_s00c0_80b0*)SP_NounManager()->GetAvatar())
-        SP_NounManager()->SetAvatar(0);
+    if (this == (cGameData_s00c0_80b0*)SP::NounManager()->GetAvatar())
+        SP::NounManager()->SetAvatar(0);
 
     if (*(uint32_t*)&flagsB58 & 0x100)
         ((cPosseSimulator_s00c0_80b0*)SP_PosseSimulator())->RemovePosseMember(this, 0, 1);
 
-    cBehaviorManager* bm = (cBehaviorManager*)SP_BehaviorManager();
+    cBehaviorManager* bm = (cBehaviorManager*)SP::BehaviorManager();
     ((void (__thiscall*)(void*, void*))VTC(bm, 0x3c))(bm, &agent58);
 
     ((void (__thiscall*)(void*, int, int, int))VTC(this, 0x84))(this, 0, 0, 0);
@@ -6826,7 +6800,7 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 	if (*(int*)(*(int*)(self + 0xb4c)) == 0)
 		return;
 
-	void* nounMgr = FUN_00b3d300();
+	void* nounMgr = SP::NounManager();
 	int* avatar = (int*)((M*)nounMgr)->FUN_00b1fdb0();
 
 	int greetDirect = 0;
@@ -6977,7 +6951,7 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 		int slot2 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(2, 1, 0, 0);
 		void* creature = (void*)(*(int*)(self + 0xb4c) + 8);
 		void* stimulusHandle = ((M*)creature)->FUN_00bc9980((float)timeArg);
-		void* gtMgr = FUN_00b3d380();
+		void* gtMgr = SP::GameTimeManager();
 		long long rawGameTime = ((M*)gtMgr)->FUN_00b316c0();
 		double dTime = (double)(rawGameTime & 0x7fffffffffffffffLL) * 0.0010000000474974513;
 		int* pOrderCtx = *(int**)(self + 0xb4c);
@@ -7011,7 +6985,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	}
 	if (useFallback)
 	{
-		void* nounMgr = FUN_00b3d300();
+		void* nounMgr = SP::NounManager();
 		int* p = (int*)((M*)nounMgr)->FUN_00b20c60(0x18eb45e);
 		if (p == 0)
 			pObject = 0;
@@ -7047,7 +7021,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	}
 	if (flagA != 0)
 	{
-		SP_NounManager()->SetAvatar(pObject);
+		SP::NounManager()->SetAvatar(pObject);
 		void* setting = FUN_00401090();
 		if (profile != (int*)avatarProfile)
 			((M*)setting)->FUN_004df3e0(profile);
@@ -7056,7 +7030,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	char loadOk = ((M*)pObject)->FUN_00c037c0(profile, (void*)flagA, 0);
 	if (loadOk == 0)
 	{
-		SP_NounManager()->RemoveNoun(pObject);
+		SP::NounManager()->RemoveNoun(pObject);
 		return 0;
 	}
 
@@ -7197,7 +7171,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	float rotX = ((float*)pRotated)[0];
 	float rotY = ((float*)pRotated)[1];
 	float rotZ = ((float*)pRotated)[2];
-	void* planetModel = FUN_00b3d350();
+	void* planetModel = SP::PlanetModel();
 	float outTransform[6];
 	((M*)planetModel)->FUN_00b7f250(outTransform, (void*)a1, &rotX);
 	vv1((char*)pObject + 0xc0, 0x3c, outTransform);
@@ -7207,7 +7181,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	((M*)pObject)->FUN_00c042e0();
 	vv0(pObject, 0x54);
 	*(int*)((char*)pObject + 0x2b0) = 0;
-	void* behaviorMgr = FUN_00b3d260();
+	void* behaviorMgr = SP::BehaviorManager();
 	vv1(behaviorMgr, 0x38, (char*)pObject + 0x58);
 
 	if (flagA != 0)
@@ -7708,11 +7682,11 @@ void __thiscall C_s00c0_bd70::C0bf10(int a,int b,int c,int d,float e,int f,int g
   if ((f != 0 || g != 0) && changed) {
     bs->Set((void*)f, (uint32_t)g, kCreatureFloatMax, 0);
     if ((mGeneralFlags >> 9) & 1) {
-      void* p = FUN_00b3d320();
+      void* p = SP::GameModeManager();
       if (((DatabasePackedFile*)p)->GetLocation() == (void*)0x1654c01) {
         g_169e37c = 0;
       } else {
-        void* q = FUN_00b3d320();
+        void* q = SP::GameModeManager();
         if (((DatabasePackedFile*)q)->GetLocation() == (void*)0x1654c10) g_169e37c = 0;
       }
     }
@@ -7806,7 +7780,7 @@ int __thiscall C_s00c0_bd70::C0c250_()
   void* p = FUN_00b3d4c0();
   if (p) {
     b = ((CreatureBaseMgr*)p)->FUN_00ba3f90(
-            &mSpeciesKey, ((GameNounManager_s00c0_bd70*)SP_NounManager())->GetAvatar(), this) == 6;
+            &mSpeciesKey, ((GameNounManager_s00c0_bd70*)SP::NounManager())->GetAvatar(), this) == 6;
   }
   if ((bool)((mGeneralFlags >> 7) & 1) || b ||
       ((*(bool(__thiscall*)(void*))((*(void***)this)[0xd0/4]))(this) &&
@@ -7976,7 +7950,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
 // @ 0x00c0ca00
 bool __cdecl FUN_00c0ca00(float* p1, float* p2, float t, float* out, float* vel)
 {
-  PlanetModelObj* pm = (PlanetModelObj*)SP_PlanetModel();
+  PlanetModelObj* pm = (PlanetModelObj*)SP::PlanetModel();
   float g = pm->FUN_00b7e490();
   float dx = p2[0] - p1[0];
   float dy = p2[1] - p1[1];
@@ -8281,9 +8255,9 @@ void CreatureBundleOwnerView::OnAddItem(CreatureBundleView* bundle)
 void __cdecl FUN_00c0d3a0(int creature)
 {
     if (*(void**)(creature + 0xb4c) != 0 && **(int**)(creature + 0xb4c) != 0) {
-        if (FUN_00b3d230() != 0) {
-            if (SP_GameTimeManager() != 0) {
-                void* g = SP_GameTimeManager();
+        if (SP::GonzagoSystem() != 0) {
+            if (SP::GameTimeManager() != 0) {
+                void* g = SP::GameTimeManager();
                 unsigned long long u = (unsigned long long)((F_b316c0*)g)->f();
                 void* pu = *(void**)(creature + 0xb4c);
                 double d = 0.0;
@@ -8301,7 +8275,7 @@ void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
     if (!(*(char(__thiscall**)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) return;
     if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) return;
     if (SP::GetCurrentGameMode() == 0x1654c10) return;
-    F_timer* pcVar1 = (F_timer*)((char*)this + 0xb90);
+    cSPTimer* pcVar1 = (cSPTimer*)((char*)this + 0xb90);
     float hunger = 0.0f;
     bool setHunger = true;
     bool holdTimer = false;
@@ -8863,7 +8837,7 @@ int __thiscall CCM_s00c0_ddb0::e6a0()
     char* pi = (char*)(*(void*(__thiscall**)(void*, int))((*(void***)this)[0xc / 4]))(this, 0x4f176642);
     if (pi == 0) return 0;
     if (!((F_c232c0*)pi)->f()) return 0;
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     void* gd = ((F_bfc5f0*)nm)->f();
     void* a = (*(void*(__thiscall**)(void*, int))(*(void**)((char*)gd + 0x4c)))(gd, 1);
     void* b = (*(void*(__thiscall**)(void*, void*))(*(void**)((char*)pi + 0x4c)))(pi, a);
@@ -10115,8 +10089,8 @@ bool CreatureBase::CreateBodyEffect(int partIdx, void* effect, void* obj, uint32
     }
     if (source) {
         rec->mpCallback = FUN_00c111b0;
-        if (FUN_00b3d310())
-            ((M*)FUN_00b3d310())->FUN_00b45410(obj);
+        if (SP::GonzagoPhysics())
+            ((M*)SP::GonzagoPhysics())->FUN_00b45410(obj);
     }
     return true;
 }
@@ -10140,8 +10114,8 @@ void __stdcall DetachBodyEffect(cCreatureEffect* rec, bool release)
         r->mFlag70 = 1;
         r->mFlag71 = 0;
         if (r->mFlag75) {
-            if (FUN_00b3d310()) {
-                ((M*)FUN_00b3d310())->FUN_00b453a0(r);
+            if (SP::GonzagoPhysics()) {
+                ((M*)SP::GonzagoPhysics())->FUN_00b453a0(r);
                 FUN_00b54200(r);
             }
         }
@@ -10327,7 +10301,7 @@ void cCreatureBase_s00c1_2640::UpdateRangedAttacks(float deltaTime)
     if (!mInUseRangedAttackBits.any())
         return;
     float rangeScale = GetAttackRangeScale(0, this);
-    float gravity = SP::PlanetModel()->GetGravity();
+    float gravity = SP::PlanetModel()->GetGravityConstant();
     bitset88 pending = mInUseRangedAttackBits;
 
     cRangedAttack* attack = &mRangedAttacks[0];
@@ -10789,7 +10763,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
             ((PropData*)prop)->mFlags50 |= 8;
             prop->Set(world);
             int key = (int)prop->Find(0x116dd1b);
-            ((M*)FUN_00b3d310())->FUN_00b5a260(prop, (void*)key);
+            ((M*)SP::GonzagoPhysics())->FUN_00b5a260(prop, (void*)key);
             if (world)
                 ((IModelWorld*)world)->Release();
         }
@@ -10814,7 +10788,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
         IKeyed* sub = (IKeyed*)prop->Find(0x017f243b);
         if (sub) {
             void* noun = sub->Slot20(((KeyedData*)sub)->mKey28);
-            void* hit = ((M*)FUN_00b3d300())->FUN_00b21000(noun);
+            void* hit = ((M*)SP::NounManager())->FUN_00b21000(noun);
             if (hit && FUN_0064f350(*(int*)((char*)hit + 0xc), (int)0x670f1af, 0)) {
                 float* f = (float*)offsets;
                 f[6] = 0.0f;
@@ -11610,7 +11584,7 @@ void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, RefCnt* a3, u8 a4)
 float cSPCreatureBase_s00c1_5310::FUN_00c15920()
 {
   s32 saved = (s32)(u32)(this->mpRefA_4cc);
-  s32 cur = FUN_00c06000_tc(FUN_00b3d310());
+  s32 cur = FUN_00c06000_tc(SP::GonzagoPhysics());
   if (saved != cur)
     return kCreatureFloatMax;
   bool bBit = ((this->mFlags_ee4 >> 5) & 1) != 0;
@@ -11623,7 +11597,7 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15920()
 float cSPCreatureBase_s00c1_5310::FUN_00c15970()
 {
   s32 saved = (s32)(u32)(this->mpRefA_4cc);
-  s32 cur = FUN_00c06000_tc(FUN_00b3d310());
+  s32 cur = FUN_00c06000_tc(SP::GonzagoPhysics());
   if (saved != cur)
     return kCreatureFloatMax;
   bool bBit = ((this->mFlags_ee4 >> 5) & 1) != 0;
@@ -11696,8 +11670,8 @@ void* cSPCreatureBase_s00c1_5310::FUN_00c15bd0(u32 a2, u8 a3, u32 a4)
         ((u8*)pSaved)[0x70] = 1;
         ((u8*)pSaved)[0x71] = 0;
         if (((u8*)pSaved)[0x75] != 0) {
-          if (FUN_00b3d310() != 0) {
-            ((M*)FUN_00b3d310())->FUN_00b453a0(pSaved);
+          if (SP::GonzagoPhysics() != 0) {
+            ((M*)SP::GonzagoPhysics())->FUN_00b453a0(pSaved);
             FUN_00b54200(pSaved);
           }
         }
@@ -11884,7 +11858,7 @@ u8 __cdecl FUN_00c16100_impl(void* a1)
 float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
 {
   SP::eGameMode gm = SP::GetCurrentGameMode();
-  void* mgr = FUN_00b3d320();
+  void* mgr = SP::GameModeManager();
   PropsMgrVtbl* pm = (PropsMgrVtbl*)((M*)mgr)->FUN_00b1daf0(gm, 1);
 
   float f1 = 0.5f;   // local to [esp+4]
@@ -12972,7 +12946,7 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        StarManager();
+        SP::StarManager();
         if (FUN_00ba6650(attackerPID) && (base->mpOverride == 0 || base->mpOverride[0x388] == 0))
             damage = 10000.0f;
     }
@@ -15111,7 +15085,7 @@ void cSPCreatureBase_s00c2_2010::FUN_00c22240()
     this->mSub58.vIdx13();
     float fScale = this->vIdx32(0);
     this->lo40(fScale);
-    ((cLocoWrapper*)FUN_00b3d310())->FUN_00b48770(this, 1);
+    ((cLocoWrapper*)SP::GonzagoPhysics())->FUN_00b48770(this, 1);
     float f = this->GetMaxHealth() * fRatio;
     this->SetHealth(f);
     this->mb0x89 = 1;
