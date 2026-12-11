@@ -535,6 +535,7 @@ void RegFF0001() {
 }
 
 // @ 0x007c5760 (start not in the index; body lives in RegFF0001's range)
+// claim: mauselol (OpenCode controller + subagent worktree wt-007c5760)
 int ResolveFF0002(void* obj, int unused, ResMgr1* mgr) {
     *(void**)((char*)obj + 4) = (void*)&SerializeArray;
     int a = *(int*)((char*)obj + 8);
