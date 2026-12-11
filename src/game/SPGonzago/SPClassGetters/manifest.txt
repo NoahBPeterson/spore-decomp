@@ -37,3 +37,8 @@
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetEmpireMoney@cEmpire@SP@@QBEHXZ  00bddd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetIsHighlighting@cCombatant@SP@@QBE_NXZ  00bfc5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetMuzzleEffectID@cSPSpaceToolData@SP@@QBEIXZ  0104bf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetAngerLevel@cCulturalTarget@SP@@QBEHXZ  00b8dab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetPaintMap@cSPEditorBlock@SP@@QAEABV?$map@HUtSPEditorPaint@SP@@U?$less@H@eastl@@Vallocator@4@@eastl@@XZ  00bd7f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetOrientation@cActionCircle@SP@@QBEABUcSPQuaternion@@XZ  00b7e380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetConfigPtr@cTerrainSphere@SP@@QAEPAUcTerrainSphereConfig@2@XZ  00a09f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetHeaders@HTTPRequest@Internet@EA@@QAEAAVHTTPHeaders@23@XZ  00644a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -10,6 +10,12 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Text/Typesetter.h"
+#include "SP/cTurret.h"
+#include "SP/cActionCircle.h"
+#include "SP/cTerrainSphere.h"
+#include "SP/cHerd.h"
+#include "SP/cSPPlanetaryArtifact.h"
+#include "EA/Internet/HTTPRequest.h"
 #include "SP/cCulturalTarget.h"
 #include "cSPUILayeredObject.h"
 #include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
@@ -262,4 +268,42 @@ unsigned int SP::cSPSpaceToolData::GetMuzzleEffectID() const
 {
     return mMuzzleEffectID;
 }
+
+
+// @ 0x00b8dab0
+int SP::cCulturalTarget::GetAngerLevel() const
+{
+    return mAngerLevel;
+}
+
+
+// @ 0x00bd7f40
+eastl::map<int, SP::tSPEditorPaint, eastl::less<int>, eastl::allocator> const & SP::cSPEditorBlock::GetPaintMap()
+{
+    return mPaintMap;
+}
+
+// @ 0x00b7e380
+cSPQuaternion const & SP::cActionCircle::GetOrientation() const
+{
+    return mOrientation;
+}
+
+// @ 0x00a09f50
+SP::cTerrainSphereConfig * SP::cTerrainSphere::GetConfigPtr()
+{
+    return &mConfig;
+}
+
+
+
+
+// @ 0x00644a70
+EA::Internet::HTTPHeaders & EA::Internet::HTTPRequest::GetHeaders()
+{
+    return mRequestHeaders;
+}
+
+
+
 
