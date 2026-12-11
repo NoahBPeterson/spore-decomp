@@ -6,6 +6,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 using EA::IO::FileStream;
 
 // unnamed retail callees and globals (address in the comment)
@@ -137,11 +138,10 @@ struct DWARF2File : B, FileStream {
 // ---- items of slice s009186e0 end
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#pragma intrinsic(_ReadWriteBarrier)
-__declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-void __cdecl EA_free(void* p);                                                          // 0x00f47380 operator delete[]
 extern "C" void* __cdecl memcpy_thunk(void* dst, const void* src, unsigned n);        // 0x011e0744
 struct StrAlloc885fa0 { void Allocate(unsigned int n); };                              // 0x00885fa0 (basic_string: allocate; sets begin, end, capacity)
+#pragma intrinsic(_ReadWriteBarrier)
+__declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 struct StrBase {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator; char* mpPoolBegin;
     StrBase() {}
@@ -159,7 +159,7 @@ struct StrBase {
     void DeallocateSelf()                            // 0x00919a40
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
-            EA_free(mpBegin);
+            operator delete[](mpBegin);
     }
     ~StrBase() { DeallocateSelf(); }
     __declspec(noinline) StrBase& assign(const char* first, const char* last)  // 0x009199c0
@@ -821,7 +821,7 @@ void FixedString::swap(FixedString& o)
     if (&temp != &ro)
         ro.assign(tb, temp.mpEnd);
     if ((temp.mpCapacity - tb) > 1 && tb != 0 && tb != temp.mpPoolBegin)
-        EA_free(tb);
+        operator delete[](tb);
 }
 
 // @ 0x00919b20
