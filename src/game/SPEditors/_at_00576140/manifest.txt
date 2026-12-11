@@ -1,0 +1,6 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00576140.cpp  ??1cOwnedObjectPtr@@QAE@XZ  005765e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00576140.cpp  ??1cAtomicRefPtr@@QAE@XZ  00576620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00576140.cpp  ??4cAtomicRefPtr@@QAEAAU0@PAUcAtomicRefObject@@@Z  00576650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00576140.cpp  ?Reset@cRefCountedModelPtr@@QAEAAU1@XZ  005766b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00576140.cpp  ??4cRefCountedPtr@@QAEAAU0@ABU0@@Z  005766e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

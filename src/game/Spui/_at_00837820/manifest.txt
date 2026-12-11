@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/Spui/_at_00837820.cpp  ?Advance@cArguments@@QAEXXZ  00837ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00837820.cpp  ?HasArgument@cArguments@@QAE_NPBD@Z  00837ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

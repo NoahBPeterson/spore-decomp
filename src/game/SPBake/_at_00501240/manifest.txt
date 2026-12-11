@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00501240.cpp  ?erase@?$vector@UE30@@@@QAEPAUE30@@PAU2@0@Z  00501d70  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00501240.cpp  ?Destroy@Holder501e20@@QAEXXZ  00501e20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

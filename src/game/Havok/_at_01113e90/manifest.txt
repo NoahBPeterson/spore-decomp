@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_01113e90.cpp  ?assign@hkCollisionContact@@QAEPAU1@PBU1@@Z  01114310  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
