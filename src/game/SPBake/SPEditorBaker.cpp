@@ -33,6 +33,7 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include <math.h>
 #include "SP/cSPEditorBlock.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 #include <new>
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
@@ -5191,28 +5192,6 @@ struct Modifier {
     void PreRotateY(float angle);         // 0x006baa70
     void AssignFrom(const Modifier& o);   // 0x00537dc0  (cSPTransform::operator=)
 };
-class Property_s0040_aeb0 {
-public:
-    bool*  GetBool();         // 0x0041e920
-    int*   GetUIntValue();    // 0x0041ea00 (PDB: GetUInt)
-    float* GetFloat();        // 0x0041ea70
-
-    uint16_t pad[9];          // +0x00
-    uint16_t mnType;          // +0x12  (1 = bool, 0xa = int, 0xd = float)
-};
-class PropertyList_s0040_aeb0 {
-public:
-    virtual int  AddRef();                                    // +0x00 0x00432be0
-    virtual int  Release();                                   // +0x04
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-    virtual bool GetProperty(uint32_t propertyID, Property_s0040_aeb0*& result);  // +0x24
-};
 struct EditorRefSlot {               // { object pointer, released via its vtable or 0x453540 }
     void* mpObject;                  // +0x00
     void* GetRaw();                  // 0x0041d900
@@ -5439,7 +5418,7 @@ struct PartModel {
     uint32_t   mPad00[2];
     Modifier   mTransform;                     // +0x08  (0x38 bytes)
     uint8_t    mPad40[0x90 - 0x40];
-    PropertyList_s0040_aeb0* mpProperties;                // +0x90
+    SP::cPropertyList* mpProperties;                // +0x90
 };
 struct Editor_s0040_aeb0;
 struct EditorArg {
@@ -5500,10 +5479,9 @@ void  __fastcall FUN_00472540(void* self);                            // 0x00472
 void  __fastcall FUN_004a9b10(void* self);                            // 0x004a9b10 (thiscall, ret)
 void  __fastcall FUN_0041cc20(void* self, int, void* value);          // 0x0041cc20 (thiscall, ret 4)
 void  __fastcall FUN_0041ccc0(void* self, int, void* value);          // 0x0041ccc0 (thiscall, ret 4)
-bool  __cdecl FUN_006a0ae0(PropertyList_s0040_aeb0* props, uint32_t id, int* count, void** base);
-bool  __cdecl FUN_006a0c30(PropertyList_s0040_aeb0* props, uint32_t id, int* count, void** base);
-bool  __cdecl FUN_006a1250(PropertyList_s0040_aeb0* props, uint32_t id, float* out); // 0x006a1250
-bool  __cdecl FUN_0040cf10(PropertyList_s0040_aeb0* props, uint32_t id, float* out); // 0x0040cf10
+bool  __cdecl FUN_006a0ae0(SP::cPropertyList* props, uint32_t id, int* count, void** base);
+bool  __cdecl FUN_006a0c30(SP::cPropertyList* props, uint32_t id, int* count, void** base);
+bool  __cdecl FUN_006a1250(SP::cPropertyList* props, uint32_t id, float* out); // 0x006a1250
 void  __fastcall FUN_0041eb80(void* self);                            // 0x0041eb80 (thiscall, ret)
 void  __cdecl FUN_00732270(void* src, void* out);                     // 0x00732270
 Modifier* __cdecl FUN_0043d220(EditorPart* part);                     // 0x0043d220
@@ -8111,11 +8089,11 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     // "disabled" property (bool, id 0x065fc9ab) on the part's model
     // ------------------------------------------------------------------
     bool enabled = true;
-    PropertyList_s0040_aeb0* props = model->mpProperties;
+    SP::cPropertyList* props = model->mpProperties;
     if (props != 0) {
-        Property_s0040_aeb0* prop = 0;
-        Property_s0040_aeb0* check = 0;
-        if (props != 0 && props->GetProperty(0x065fc9ab, check) && check->mnType == 1) {
+        const EA::Variant* prop = 0;
+        const EA::Variant* check = 0;
+        if (props != 0 && props->GetProperty(0x065fc9ab, &check) && check->mTypeId == EA::Variant::kTypeBool) {
             prop = check;
         }
         if (prop != 0) {
@@ -8569,13 +8547,13 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
 
         float thresholdValue = 0.0f;
         int haveInt = 0;
-        Property_s0040_aeb0* p = 0;
-        if (props != 0 && props->GetProperty(0x46d0560, p) && p->mnType == 0xa) {
-            thresholdValue = (float)*p->GetUIntValue();
+        const EA::Variant* p = 0;
+        if (props != 0 && props->GetProperty(0x46d0560, &p) && p->mTypeId == EA::Variant::kTypeUint32) {
+            thresholdValue = (float)(int)*p->GetUint32();
             haveInt = 1;
         }
         float scaled = 0.0f;
-        if (haveInt && FUN_0040cf10(props, 0x46d0572, &scaled)) {
+        if (haveInt && SP::GetFloatProperty(props, 0x46d0572, scaled)) {
             float s = scaled * part->mScale;
             if (mScaleLimit <= s && s != mScaleLimit) {
                 mThreshold = (int)thresholdValue;
