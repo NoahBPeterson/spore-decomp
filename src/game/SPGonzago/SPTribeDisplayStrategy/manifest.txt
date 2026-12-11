@@ -6,7 +6,7 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc8830@@YAPAXPAUEntityRef_s00cc_7fa0@@@Z  00cc8830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc88e0@TribeStrategy@@QAEII@Z  00cc88e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc8940@TribeStrategy@@QAEX_N@Z  00cc8940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc8990@@YAPAXXZ  00cc8990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  _FUN_00cc8990  00cc8990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc89f0@TribeStrategy@@QAEI_N@Z  00cc89f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc8aa0@TribeStrategy@@QAEX_N@Z  00cc8aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Call@TribeStrategy@@QAEXXZ  00cc8ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
