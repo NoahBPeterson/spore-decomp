@@ -5698,7 +5698,7 @@ void FUN_00b6dbd0(float dt)
 }
 
 // @ 0x00b6e050
-extern "C" void FUN_00b6e050() throw(...)
+void FUN_00b6e050()
 {
     uint32_t cur = g_slot01687968;
     if (cur < 0x53dbcf3)

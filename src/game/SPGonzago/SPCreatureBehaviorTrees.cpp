@@ -3071,7 +3071,7 @@ bool SOCIAL_BAND_REACT_Tick(void * self, double a2, unsigned int a3, unsigned in
 }  // namespace SP
 
 // @ 0x00d9f530
-extern "C" int* Fd9f530(unsigned int id) throw(...)
+int* Fd9f530(unsigned int id)
 {
     int* begin = g_SocialBandPool.mpBegin;
     int* end = g_SocialBandPool.mpEnd;
