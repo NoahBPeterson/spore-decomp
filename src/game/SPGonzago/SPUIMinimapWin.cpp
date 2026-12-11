@@ -3429,6 +3429,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                     FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
                 }
             } else if (fl & 0x20) {
+                SP::GetCurrentGameMode();
                 if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                     void* win = (*(void* (__thiscall**)(void*, u32, int))(*(u32*)((char*)self + 4) + 0xf0))((char*)self + 4, key10, 1);
                     if (win) {
