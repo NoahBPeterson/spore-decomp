@@ -53,17 +53,6 @@ extern "C" void FUN_00bc30b0() {
 
 // ---------------------------------------------------------------------------------------------------------
 // Vector helpers.
-struct I_00b48e40 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); };
-struct P_00b48e40 { I_00b48e40* p; };
-P_00b48e40* X_00b48e40(P_00b48e40*, P_00b48e40*, P_00b48e40*);
-struct V_00b48e40 { int a; P_00b48e40* e; void f(P_00b48e40*, P_00b48e40*); };
-// @ 0x00b48e40
-void V_00b48e40::f(P_00b48e40* first, P_00b48e40* last) {
-  P_00b48e40* p = X_00b48e40(last, e, first);
-  P_00b48e40* end = e;
-  for (P_00b48e40* i = p; i < end; ++i) if (i->p) i->p->v48();
-  e = (P_00b48e40*)((char*)e - ((char*)last - (char*)first)); }
-
 extern const char s_013ebb38[];
 struct V_00b93c60 { char* b; char* e; char* c;
   V_00b93c60* init(size_t n, int a);

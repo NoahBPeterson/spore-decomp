@@ -3,7 +3,6 @@
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetItemID@cNounManager@@QAEPAXXZ  00b1f9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b25ca0  00b25ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b26930  00b26930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  ?f@V_00b48e40@@QAEXPAUP_00b48e40@@0@Z  00b48e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?FUN_00b5ca60@@YIDPAH@Z  00b5ca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetPos@cModelObj@@QAEPAUcVec3@@XZ  00b8d8e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?IsHidden@cPlanetInfo@@QAE_NXZ  00b8d970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
