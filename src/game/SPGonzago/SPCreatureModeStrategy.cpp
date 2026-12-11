@@ -7940,6 +7940,10 @@ void* GetCreatureGUIWindow(uint32_t windowID)
     return layout->FindWindowByID(windowID, 1);
 }
 
+// 0x00b1fbf0: AlwaysValid<T> (return true); the linker folds every instance to one body
+template<typename T> bool AlwaysValid();
+extern "C" char g_169e370[];
+
 // @ 0x01364b20
 void init_15833f0()
 {
@@ -7954,7 +7958,7 @@ void init_15833f0()
     a.mpFn28   = (void*)&FUN_00ac8780;
     a.mpFn2c   = (void*)&ParseULong;
     a.mpFn30   = (void*)&FormatBool8;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn34   = (void*)(bool (*)())&AlwaysValid<bool>;
     a.mpFn38   = (void*)&FUN_0057ce00;
     a.mLocation = 0xdc;
     g_creatureEditorAttributes[0] = a;
@@ -7970,7 +7974,7 @@ void init_15833f0()
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d38b50;
     a.mpFn38   = 0;
-    a.mLocation = 0x0169e370;
+    a.mLocation = (uint32_t)&g_169e370;
     g_creatureEditorAttributes[1] = a;
 
     a.mpName   = "mAllPartsUnlockedColumn";
@@ -7982,7 +7986,7 @@ void init_15833f0()
     a.mpFn28   = (void*)&FUN_00572840;
     a.mpFn2c   = (void*)&ParseLong;
     a.mpFn30   = (void*)&FormatUInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn34   = (void*)(bool (*)())&AlwaysValid<uint32_t>;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0xe0;
     g_creatureEditorAttributes[2] = a;
