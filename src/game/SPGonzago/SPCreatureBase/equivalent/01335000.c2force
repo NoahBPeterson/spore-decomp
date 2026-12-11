@@ -1,0 +1,3 @@
+# 0x01335000: c2's choices that make cl 15.00 build retail's bytes from SPCreatureBase.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?InitCreatureBaseAttributes@Simulator@@YAXXZ imm0#7 ebp
