@@ -527,7 +527,7 @@ extern void* sSkinnerMeshVtbl;                                                //
 extern void* sGmeRefCountVtbl;                                                // 0x013ef094
 extern const signed char gCode3[3];                                           // 0x013f18d0
 extern const signed char gOff3[3];                                            // 0x013f18d8
-extern const float kFloatMax;                                                 // 0x013f18c4
+static const float kFloatMax = 3.402823466e+38f;                                                 // 0x013f18c4
 
 void __fastcall VecRelease4(void* member);                                    // 0x00425990
 void __fastcall VecRelease8(void* member);                                    // 0x0045daf0

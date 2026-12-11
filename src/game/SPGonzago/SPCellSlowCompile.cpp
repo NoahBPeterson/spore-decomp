@@ -684,7 +684,6 @@ void __cdecl FUN_00e82d30()
 
 // @ 0x00e82d50
 namespace SP {
-extern float f_013eb1bc;                                // 0x013eb1bc (-1.0f)
 void* __cdecl FUN_0067caf0();                           // 0x0067caf0
 struct cPlacementManager {
     void Build(cVec3 key, int a, int b, float ox, float oy, float oz, int c, int d);   // 0x0067aaf0 (ret 0x28)
@@ -692,7 +691,7 @@ struct cPlacementManager {
 void __cdecl FUN_00e82d50(cVec3* pKey, int worldId)
 {
     ((cPlacementManager*)FUN_0067caf0())->Build(*pKey, worldId, 0,
-        (float)(double)f_013eb1bc, (float)(double)f_013eb1bc, 0.0f, 0, 0);
+        (float)(double)(-1.0f), (float)(double)(-1.0f), 0.0f, 0, 0);
 }
 }  // namespace SP
 

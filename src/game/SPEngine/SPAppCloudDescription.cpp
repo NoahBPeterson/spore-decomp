@@ -46,7 +46,7 @@ extern const float kDefaultAxisX;      // 0x016c9234
 extern const float kDefaultAxisY;      // 0x016c9238
 extern const float kDefaultAxisZ;      // 0x016c923c
 extern float g_fUnset;                 // 0x015b0be8
-extern float g_fEpsilon;               // 0x013ec4b8
+static const float g_fEpsilon = 1e-08f;               // 0x013ec4b8
 extern Vector3 g_cloudDir;             // 0x016c9234
 extern const char* kCloudCommandName;  // 0x015b0af4  ("cloud")
 extern uint16_t    gEmptyString16[];   // 0x01667bac

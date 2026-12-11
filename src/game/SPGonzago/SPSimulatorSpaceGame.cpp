@@ -5226,3 +5226,11 @@ void PropTableInit_d420()
     d.offset = 0xdcu;
     g_props_d420[5] = d;
 }
+
+namespace SP { void* SpaceGameGet(); }
+
+// @ 0x01002bd0
+void* SP::SpaceGameGet()
+{
+    return gSimulatorSpaceGameInstance;
+}

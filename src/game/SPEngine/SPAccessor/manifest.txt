@@ -16,3 +16,15 @@
 ../src/game/SPEngine/SPAccessor.cpp  ?EffectsManager@SP@@YAPAVcIEffectsManager@Swarm@EA@@XZ  0067ddd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?CheatManager@SP@@YAPAVcICheatManager@1@XZ  0067de20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?PropertyManager@SP@@YAPAVcIPropertyManager@1@XZ  0067de30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?Canvas@SP@@YAPAXXZ  0067cad0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?CursorManager@SP@@YAPAXXZ  0067caf0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?ShadowWorld@SP@@YAPAXXZ  0067cb20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?Pollinator@SP@@YAPAVcPollinator@1@XZ  0067cb30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?ObjectTemplateDB@SP@@YAPAXXZ  0067cb40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?Renderer@SP@@YAPAXXZ  0067dd50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?GraphicsSystem@SP@@YAPAVcIGraphicsSystem@1@XZ  0067dda0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?TextureManager@SP@@YAPAXXZ  0067ddc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?EffectsRenderer@SP@@YAPAVcIEffectsRenderer@1@XZ  0067de00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?StatusDisplay@SP@@YAPAXXZ  0067de40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?IDGenerator@SP@@YAPAXXZ  0067de60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?OnlineSystem@SP@@YAPAXXZ  0067de90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

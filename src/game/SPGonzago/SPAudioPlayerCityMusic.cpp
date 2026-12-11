@@ -3355,17 +3355,61 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
     return false;
 }
 
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Shared0_00acbbc0();
+void Shared1_00b1fbf0();
+void Row0_00694c10();
+void Row0_00694c80();
+void Row0_00ac87f0();
+void Row0_00ac87c0();
+void Row1_00694c10();
+void Row1_00694c80();
+void Row1_00ac87f0();
+void Row1_00ac87c0();
+void Row2_0103c3a0();
+void Row2_00b1fbf0();
+void Shared2_00692fb0();
+void Shared3_00c2e4e0();
+void Row2_00f26ca0();
+void Row2_00eae8a0();
+void Row3_00eafcf0();
+void Row3_00c31ca0();
+void Row3_00c332a0();
+void Row3_00c33820();
+void Row4_00675ca0();
+void Row4_00b1fbf0();
+void Row4_00694f00();
+void Row4_00693090();
+void Row4_00572840();
+void Row4_00572810();
+void Row5_00675ca0();
+void Row5_00b1fbf0();
+void Row5_00694f00();
+void Row5_00693090();
+void Row5_00572840();
+void Row5_00572810();
+void Row6_00eafe40();
+void Row6_00b1fbf0();
+void Row6_00c761c0();
+void Row6_00eae9b0();
+void Row7_0103c3a0();
+void Row7_00b1fbf0();
+void Row7_00f26ca0();
+void Row7_00eaea80();
+
 // @ 0x01387660
 namespace Simulator {
 void InitMusicDataAttributes()
 {
-    ADD_MUSIC(0, "mName", 0x511dfb9, 0x178, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, AlwaysValid<int>, ToXml_00acbbc0)
-    ADD_MUSIC(1, "mDescription", 0x511dfc3, 0x188, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, AlwaysValid<int>, ToXml_00acbbc0)
-    ADD_MUSIC(2, "mVolumes", 0x4d81cfe, 0x198, Read_00eae8a0, Write_00f26ca0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_0103c3a0)
-    ADD_MUSIC(3, "mAmbienceHistory", 0x4226180, 0x1b8, Read_00c33820, Write_00c332a0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00c31ca0, ToXml_00eafcf0)
-    ADD_MUSIC(4, "mRhythm", 0x4226186, 0x1c4, INT_ATTR)
-    ADD_MUSIC(5, "mInstrument", 0x4226189, 0x1c8, INT_ATTR)
-    ADD_MUSIC(6, "mNotePitches", 0x4e551ee, 0x1cc, Read_00eae9b0, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00eafe40)
-    ADD_MUSIC(7, "mNoteDurations", 0x4f7c02d, 0x1e0, Read_00eaea80, Write_00f26ca0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_0103c3a0)
+    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&Row0_00ac87c0, (Simulator::WriteFunction_t)&Row0_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[0] = a; }
+    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&Row1_00ac87c0, (Simulator::WriteFunction_t)&Row1_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&Row1_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[1] = a; }
+    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&Row2_00eae8a0, (Simulator::WriteFunction_t)&Row2_00f26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
+    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&Row3_00c33820, (Simulator::WriteFunction_t)&Row3_00c332a0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row3_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
+    { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Row4_00572810, (Simulator::WriteFunction_t)&Row4_00572840, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&Row4_00694f00, (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Row4_00675ca0); *(Attribute*)&cMusicData_sAttributes[4] = a; }
+    { Attribute a("mInstrument", 0x4226189, 0x1c8, (Simulator::ReadFunction_t)&Row5_00572810, (Simulator::WriteFunction_t)&Row5_00572840, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&Row5_00694f00, (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Row5_00675ca0); *(Attribute*)&cMusicData_sAttributes[5] = a; }
+    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&Row6_00eae9b0, (Simulator::WriteFunction_t)&Row6_00c761c0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00eafe40); *(Attribute*)&cMusicData_sAttributes[6] = a; }
+    { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&Row7_00eaea80, (Simulator::WriteFunction_t)&Row7_00f26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
 }
 }  // namespace Simulator

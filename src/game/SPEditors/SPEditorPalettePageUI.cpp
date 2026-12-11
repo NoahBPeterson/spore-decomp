@@ -7,7 +7,7 @@
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_one;  // 0x01485720
+static const float g_one = 1.0f;  // 0x01485720
 #include <new>
 #include "SP/cSPPalettePageUI.h"
 #include "EA/UTFWin/IWindow.h"

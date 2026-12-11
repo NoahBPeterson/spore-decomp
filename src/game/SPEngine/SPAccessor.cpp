@@ -302,3 +302,114 @@ SP::cIPropertyManager* SP::PropertyManager()
 {
     return gpPropertyManager;
 }
+
+void* gCanvas;  // 0x015fcc58
+namespace SP { void* Canvas(); }
+
+// @ 0x0067cad0
+void* SP::Canvas()
+{
+    return gCanvas;
+}
+
+void* gCursorManager;  // 0x015fcc60
+namespace SP { void* CursorManager(); }
+
+// @ 0x0067caf0
+void* SP::CursorManager()
+{
+    return gCursorManager;
+}
+
+void* gShadowWorld;  // 0x015fcc6c
+namespace SP { void* ShadowWorld(); }
+
+// @ 0x0067cb20
+void* SP::ShadowWorld()
+{
+    return gShadowWorld;
+}
+
+namespace SP { class cPollinator; }
+SP::cPollinator* gPollinator;  // 0x015fcc70
+namespace SP { SP::cPollinator* Pollinator(); }
+
+// @ 0x0067cb30
+SP::cPollinator* SP::Pollinator()
+{
+    return gPollinator;
+}
+
+void* gObjectTemplateDB;  // 0x015fcc74
+namespace SP { void* ObjectTemplateDB(); }
+
+// @ 0x0067cb40
+void* SP::ObjectTemplateDB()
+{
+    return gObjectTemplateDB;
+}
+
+void* gRenderer;  // 0x015fd8c0
+namespace SP { void* Renderer(); }
+
+// @ 0x0067dd50
+void* SP::Renderer()
+{
+    return gRenderer;
+}
+
+namespace SP { class cIGraphicsSystem; }
+SP::cIGraphicsSystem* gGraphicsSystem;  // 0x015fd8d4
+namespace SP { SP::cIGraphicsSystem* GraphicsSystem(); }
+
+// @ 0x0067dda0
+SP::cIGraphicsSystem* SP::GraphicsSystem()
+{
+    return gGraphicsSystem;
+}
+
+void* gTextureManager;  // 0x015fd8dc
+namespace SP { void* TextureManager(); }
+
+// @ 0x0067ddc0
+void* SP::TextureManager()
+{
+    return gTextureManager;
+}
+
+namespace SP { class cIEffectsRenderer; }
+SP::cIEffectsRenderer* gEffectsRenderer;  // 0x015fd8f4
+namespace SP { SP::cIEffectsRenderer* EffectsRenderer(); }
+
+// @ 0x0067de00
+SP::cIEffectsRenderer* SP::EffectsRenderer()
+{
+    return gEffectsRenderer;
+}
+
+void* gStatusDisplay;  // 0x015fd8f8
+namespace SP { void* StatusDisplay(); }
+
+// @ 0x0067de40
+void* SP::StatusDisplay()
+{
+    return gStatusDisplay;
+}
+
+void* gIDGenerator;  // 0x015fd900
+namespace SP { void* IDGenerator(); }
+
+// @ 0x0067de60
+void* SP::IDGenerator()
+{
+    return gIDGenerator;
+}
+
+void* gOnlineSystem;  // 0x015fd910
+namespace SP { void* OnlineSystem(); }
+
+// @ 0x0067de90
+void* SP::OnlineSystem()
+{
+    return gOnlineSystem;
+}

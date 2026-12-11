@@ -50,7 +50,7 @@ typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s0059acb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gAnimB0 = -10.0f;       // 0x013f561c
-extern float gAnimB1;       // 0x01485720
+static const float gAnimB1 = 1.0f;       // 0x01485720
 namespace Simulator {
 class cAnimatingCreature {
 public:
@@ -1020,13 +1020,13 @@ namespace SP {
 extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190
 }
 namespace SP {
-extern float kFOne;       // 0x01485720
+static const float kFOne = 1.0f;       // 0x01485720
 }
 namespace SP {
 float kFSlow = 0.667f;      // 0x013f5698
 }
 namespace SP {
-extern float kFNegOne_;   // 0x013eb1bc
+static const float kFNegOne_ = -1.0f;   // 0x013eb1bc
 }
 namespace SP {
 extern float kF2Pi;       // 0x0150dff4

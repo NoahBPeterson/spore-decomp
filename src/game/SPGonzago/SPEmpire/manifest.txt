@@ -49,3 +49,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?SetSpecies@cEmpire_s00c3_2980@SP@@QAEXPAX@Z  00c33690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c322c0@@YIEPAX0I@Z  00c322c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?AddAdventure_33cc0@cEmpire_s00c3_3ab0@SP@@QAEHPAXH@Z  00c33cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?InitEmpireAttributes@Simulator@@YAXXZ  01336df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

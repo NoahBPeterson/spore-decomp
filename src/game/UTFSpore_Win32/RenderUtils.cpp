@@ -18,7 +18,7 @@ using EA::UTFWin::IRenderable;
 typedef EA::UTFWin::DisplayListEntry::RenderData RenderData;
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_1471064, g_1485720, g_1470f1c, g_13eb1bc_f;
+extern const float g_1471064, g_1470f1c, g_13eb1bc_f;
 
 // ---- items of slice s0095b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint8_t u8;
@@ -160,7 +160,7 @@ struct RenderCtx {
     // @ 0x95bd60
     void __thiscall RenderList(Node* lst, const RectF* r);
 };
-extern const float g_1471064, g_1485720, g_1470f1c, g_13eb1bc_f;
+extern const float g_1471064, g_1470f1c, g_13eb1bc_f;
 // ---- items of slice s0095b310 end
 
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -310,7 +310,7 @@ void __cdecl DrawClippedRect(IRenderer* obj, const RectF* a, const RectF* c, con
     float x0 = a->x0;
     RectF R;
     if (x0 >= b->x0 && b->x1 >= a->x1 && a->y0 >= b->y0 && b->y1 >= a->y1) {
-        R.x0 = 0.0f; R.y0 = 0.0f; R.x1 = g_1485720; R.y1 = g_1485720;   // full-texture uv
+        R.x0 = 0.0f; R.y0 = 0.0f; R.x1 = 1.0f; R.y1 = 1.0f;   // full-texture uv
         obj->DrawRect(a, c, &R);
         return;
     }
@@ -319,14 +319,14 @@ void __cdecl DrawClippedRect(IRenderer* obj, const RectF* a, const RectF* c, con
     float y0 = a->y0;
     float w = x1 - x0;
     float h = y1 - y0;
-    if (g_1485720 > w || g_1485720 > h)
+    if (1.0f > w || 1.0f > h)
         return;
     R.x0 = x0; R.y0 = y0; R.x1 = x1; R.y1 = y1;
     R.Intersect(*a, *b);
     if (R.x0 == R.x1 || R.y0 == R.y1)
         return;
-    float sx = g_1485720 / w;
-    float sy = g_1485720 / h;
+    float sx = 1.0f / w;
+    float sy = 1.0f / h;
     RectF uv;
     uv.x0 = (R.x0 - x0) * sx;
     uv.y0 = (R.y0 - a->y0) * sy;

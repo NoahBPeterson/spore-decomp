@@ -15,11 +15,6 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/fpu/VectorTemplates.h"
-struct cSPVector3;
-cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
-class cSPCreatureBase;
-struct cStimulusContext;
-cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 
@@ -163,6 +158,7 @@ namespace SP {
 struct LayoutMgr { bool LookupA(); };                 // 0x00af0af0 (thiscall, no stack args)
 }
 namespace SP {
+cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 0x00d99980
 }
 namespace SP {
 cSPCreatureBase_s00d7_0080* FUN_00d99500(void* p);                           // 0x00d99500
@@ -171,7 +167,7 @@ namespace SP {
 void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
 }
 namespace SP {
-extern const float kA_13ec4b4;     // 0x13ec4b4
+static const float kA_13ec4b4 = 0.9f;     // 0x13ec4b4
 }
 namespace SP {
 extern const float kA_169edd0;     // 0x169edd0
@@ -183,13 +179,13 @@ namespace SP {
 extern const float kA_169edd8;     // 0x169edd8
 }
 namespace SP {
-extern const float kA_147bcd8;     // 0x147bcd8
+static const float kA_147bcd8 = 3.402823466e+38f;     // 0x147bcd8
 }
 namespace SP {
-extern const float kOne;           // 0x1485720
+static const float kOne = 1.0f;           // 0x1485720
 }
 namespace SP {
-extern const float kTwo;           // 0x1470f1c
+static const float kTwo = 2.0f;           // 0x1470f1c
 }
 namespace SP {
 struct SlotDCArg {
@@ -418,8 +414,10 @@ struct Arg1 {
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gFloat_147B9F0;      // 0x147b9f0
-extern float gFloat_1470F1C;      // 0x1470f1c  (2.0f)
+extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
+extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
+static const float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
+static const float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
 extern float gFloat_1572070;      // 0x1572070
 typedef unsigned char    U8;
 typedef unsigned int     U32;
@@ -565,7 +563,7 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
 {
     SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0, 0x80);
     if (stim) {
-        SP::cSPCreatureBase_s00d7_0080* a = (cSPCreatureBase_s00d7_0080*)GetAnimalFromStimulus((cStimulusContext*)stim);
+        SP::cSPCreatureBase_s00d7_0080* a = SP::GetAnimalFromStimulus(stim);
         SP::cSPCreatureBase_s00d7_0080* c = SP::FUN_00d99500(a);
         if (c) {
             self->AssignInteractor(&c->mCombatant, 1, 0);
@@ -732,7 +730,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
         dir.mY = src.mY - d.mY;
         dir.mZ = src.mZ - d.mZ;
         Vector3_s00d7_8ad0 norm;
-        Vector3_Normalize((cSPVector3*)&norm, (cSPVector3 const*)&dir);
+        FUN_00436CE0(&norm, &dir);
 
         NavigationGoal goal;
         goal.mpBuffer = 0;
@@ -742,7 +740,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
         ((FnC0CFF0*)pCreature)->f(2);
         *pState = 1;
         if (goal.mpBuffer != 0 && ((U32*)goal.mpBuffer)[-1] != 0) {
-            operator delete[](goal.mpBuffer);
+            FUN_00F47380(goal.mpBuffer);
         }
         return 1;
     }

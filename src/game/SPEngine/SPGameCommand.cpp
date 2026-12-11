@@ -1690,3 +1690,11 @@ CommandServerCtor_0068c040::CommandServerCtor_0068c040()
   mbAutoBasic(false)
 {
 }
+
+namespace SP { void* GetCommandServer(); }
+
+// @ 0x006895b0
+void* SP::GetCommandServer()
+{
+    return gpCommandServer;
+}

@@ -548,10 +548,10 @@ extern const int   k3eb0_lim_a;                   // 0x0159d580
 extern const float k3e10_lim_b;                   // 0x01485378
 extern const int   k3eb0_lim_c;                   // 0x0159d584
 extern const int   k43a0_lim_d;                   // 0x0159d588
-extern const float k3f10_near;                    // 0x01469358
+static const float k3f10_near = 999999.0f;                    // 0x01469358
 extern const float k4460_r;                       // 0x0159d5dc
 extern const float k3c20_n;                       // 0x0159d58c
-extern const float k40a0_max;                     // 0x0147c300
+static const float k40a0_max = 3.402823466e+38f;                     // 0x0147c300
 extern const int   k43a0_tool;                    // 0x0169f754
 extern char  g_1601760;                           // 0x01601760 sMathRandom
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
