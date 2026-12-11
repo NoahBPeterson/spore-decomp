@@ -49,7 +49,7 @@ extern "C" float g_1470f1c;                              // 2.0f
 extern "C" float g_13ec4b8;                              // kVectorEpsilon
 
 // @ 0x00d93e20
-bool __cdecl FUN_00d93e20(Creature* pCreature, int, int, int, State* pState)
+bool __cdecl FUN_00d93e20(Creature* pCreature, int, int, int, int, State* pState)
 {
     if (pState)
         pState->mCircle = -1;
