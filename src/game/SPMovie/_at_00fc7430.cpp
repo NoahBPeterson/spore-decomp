@@ -28,7 +28,6 @@ struct DatabasePackedFile {
 
 typedef void (__cdecl* FnCB5)(int, int, int, int, int);
 
-bool FUN_00fc80f0(uint32_t** src, uint32_t* remaining, uint32_t* dst);
 
 // @ 0x00fc8380
 void* StreamF::Get()
