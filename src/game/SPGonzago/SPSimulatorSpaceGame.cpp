@@ -5343,10 +5343,10 @@ void PropTableInit_d420()
     g_props_d420[5] = d;
 }
 
-namespace SP { void* SpaceGameGet(); }
+namespace SP { extern "C" void* SpaceGameGet() throw(...); }
 
 // @ 0x01002bd0
-void* SP::SpaceGameGet()
+void* SP::SpaceGameGet() throw(...)
 {
     return gSimulatorSpaceGameInstance;
 }
