@@ -1661,7 +1661,7 @@ typedef int* (__thiscall *PFN_Get)(void*);
 typedef int  (__thiscall *PFN_Slot)(void*, int, int, int, int, int);
 struct Swarm_s00f7_b520 {
     int  FUN_00f7b520(int id, float* p, int n);  // 0x00f7b520 (Swarm::FUN_00f7b520)
-    void GenerateCurveParticles(float dt);  // 0x00f7ba80 (Swarm::GenerateCurveParticles)
+    void FUN_00f7ba80(float dt);  // 0x00f7ba80 (Swarm::FUN_00f7ba80)
     void FUN_00f7bd70();  // 0x00f7bd70 (Swarm::FUN_00f7bd70)
     void FUN_00f7bef0(int param_2);  // 0x00f7bef0 (Swarm::FUN_00f7bef0)
 };
@@ -4087,7 +4087,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
 }
 
 // @ 0x00f7ba80
-void Swarm_s00f7_b520::GenerateCurveParticles(float param_2)
+void Swarm_s00f7_b520::FUN_00f7ba80(float param_2)
 {
     char* s = (char*)this;
     float f9, f2, f3, f4, f10, f11, f12;
