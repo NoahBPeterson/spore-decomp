@@ -1457,11 +1457,6 @@ void R004e1bf0::F() {
   Fin();
 }
 
-// @ 0x005725a0
-extern char g_013ec458[];
-struct S_005725a0 { int v; void f(); };
-void S_005725a0::f() { v = (int)g_013ec458; }
-
 // @ 0x00572620
 struct O_00572620 { void** vt; };
 struct P_00572620 { O_00572620* p; P_00572620& assign(O_00572620* q); };

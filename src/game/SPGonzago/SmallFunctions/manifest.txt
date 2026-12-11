@@ -1,7 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00473810@V_00473810@@QAEXI@Z  00473810  /Od /Ob1 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?F@R004e1bf0@@QAEXXZ  004e1bf0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?f@S_005725a0@@QAEXXZ  005725a0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?assign@P_00572620@@QAEAAU1@PAUO_00572620@@@Z  00572620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00572730@@YAPAXPAUVObj@@@Z  00572730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00572770@@YAPAXABQAUVObj@@@Z  00572770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
