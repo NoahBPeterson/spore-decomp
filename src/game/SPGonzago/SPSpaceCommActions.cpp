@@ -256,8 +256,8 @@ void* ResolveNoun(void* pNoun);
 void* GetMissionManager(void* pA);
 void* GetActivePlanet();
 void* GetPlayerEmpire();
-void* GetSpaceRelationshipTuning();
-void* __stdcall GetLayout(uint32_t nId);
+extern "C" void* GetSpaceRelationshipTuning() throw(...);
+extern "C" void* __stdcall FUN_00dd1ca0(uint32_t nId) throw(...);
 void* MissionResultLookup(void* pA, void* pB);
 char CheckMissionAllowed(void* pOwner, void* pMission);
 char TestAchievement(uint32_t nId, int nA);
@@ -369,7 +369,7 @@ void Fn_0102c9e0(int arg, Planet* p, int x);
 void Fn_0102cc30(int arg, Planet* p);
 void Fn_0102daa0(Obj* x);
 void Fn_0102d0b0(int arg, Obj* x);
-int Fn_0102b690(Obj* avatar, uint pid, int count);
+extern "C" int FUN_0102b690(Obj* avatar, uint pid, int count) throw(...);
 extern "C" void FUN_00c8c9d0(Obj* x) throw(...);
 extern "C" void FUN_00c8d000(Obj* x, uint pid) throw(...);
 extern "C" char c8b920(int empId, uint pid) throw(...);
@@ -547,12 +547,12 @@ StarMgr* StarManager_s0102_cd90();                    // 0x00b3d2a0
 Obj_s0102_cd90* RelationshipManager_s0102_cd90();                // 0x00b3d2c0
 Obj_s0102_cd90* SpaceGameGet_s0102_cd90();                       // 0x01002bd0
 Obj_s0102_cd90* GetUFOSimulator_s0102_cd90();                    // 0x00ffbe50
-Tuning* Fn_0102f810_s0102_cd90();                     // SP::GetSpaceEconomyTuning
+extern "C" Tuning* GetSpaceEconomyTuning() throw(...);                     // SP::GetSpaceEconomyTuning
 Obj_s0102_cd90* Fn_00b3d4a0_s0102_cd90();                        // CommManager
 Obj_s0102_cd90* Fn_00b3d4d0_s0102_cd90();                        // GetTriggerMgr
 extern "C" Obj_s0102_cd90* GetController_00675250() throw(...);                        // Achievements::Controller::Get
 void Fn_00c705c0(Obj_s0102_cd90* p, int v);
-void Fn_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, float r1, int zero);
+extern "C" void FUN_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, float r1, int zero) throw(...);
 void Fn_00e39ab0(int key, Obj_s0102_cd90* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
 void  __cdecl StrCopy(void* dst, const void* src, uint n);                     // 0x011e0744 (memcpy)
 RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshipTuning
@@ -869,8 +869,8 @@ void ResumeSpaceGame()
 // @ 0x0102cd40
 void CloseCommScreenToSpace()
 {
-    ((cCommScreen*)GetLayout((int)gCommSpeakerText))->SetSpeakerText();
-    ((cCommScreen*)GetLayout(0))->SetResponseCount();
+    ((cCommScreen*)FUN_00dd1ca0((int)gCommSpeakerText))->SetSpeakerText();
+    ((cCommScreen*)FUN_00dd1ca0(0))->SetResponseCount();
     ((cRewardReceiver*)GetRewardReceiver(0x2710))->Apply();
 
     cSpaceGame* pGame = (cSpaceGame*)SpaceGameGet();
@@ -928,18 +928,18 @@ void TryPeaceOffer(int empireId, int price)
     int basePrice = ((cPlayer_s00c7_5e70*)((TerrainPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))->GetPeacePriceForPlayer((cPlayer_s00c7_5e70*)empire);
     int commKey = 0x1273c3f6;
     uint eventKey = 0x5661a77;
-    bool good = (price == ((cSPSpaceEconomyTuning*)Fn_0102f810_s0102_cd90())->GetPeaceOfferPrice(4, (SP::cEmpire*)((SP::cEmpire*)empire)));
+    bool good = (price == ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceOfferPrice(4, (SP::cEmpire*)((SP::cEmpire*)empire)));
     if (good)
         commKey = 0x6c5f070e;
     int delta = price - basePrice;
-    if (delta > ((cSPSpaceEconomyTuning*)Fn_0102f810_s0102_cd90())->GetPeaceGoodOfferDelta((SP::cEmpire*)empire)) {
+    if (delta > ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceGoodOfferDelta((SP::cEmpire*)empire)) {
         commKey = 0x38c512e1;
         good = true;
-    } else if (delta > ((cSPSpaceEconomyTuning*)Fn_0102f810_s0102_cd90())->GetPeaceBadOfferDelta((SP::cEmpire*)empire)) {
+    } else if (delta > ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceBadOfferDelta((SP::cEmpire*)empire)) {
         commKey = 0x6c5f070e;
         good = true;
     } else if (!good) {
-        int v = ((cSPSpaceEconomyTuning*)Fn_0102f810_s0102_cd90())->GetPeaceVeryBadOfferDelta((SP::cEmpire*)empire);
+        int v = ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceVeryBadOfferDelta((SP::cEmpire*)empire);
         commKey = ((delta <= v) - 1 & 0xa612289f) + 0x1273c3f6;
     }
     Obj_s0102_cd90* player = GetPlayerEmpire_s0102_cd90();
@@ -1002,19 +1002,19 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
     int basePrice = sort->m_bba990();
     uint key = 0x92a95b57;
     bool exact = false;
-    if (price == ((cSPSpaceEconomyTuning*)Fn_0102f810_s0102_cd90())->GetTradeCaptureOfferPrice(4)) {
+    if (price == ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetTradeCaptureOfferPrice(4)) {
         key = 0x57c98667;
         exact = true;
     }
     int delta = price - basePrice;
     bool capture = true;
-    if (delta > Fn_0102f810_s0102_cd90()->m_102ffc0()) {
+    if (delta > GetSpaceEconomyTuning()->m_102ffc0()) {
         RelationshipManager_s0102_cd90()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x55901b3, 1.0f);
         key = 0xe8a568ec;
-    } else if (delta > Fn_0102f810_s0102_cd90()->m_102ff40()) {
+    } else if (delta > GetSpaceEconomyTuning()->m_102ff40()) {
         key = 0x57c98667;
     } else if (!exact) {
-        if (delta > Fn_0102f810_s0102_cd90()->m_102ff80()) {
+        if (delta > GetSpaceEconomyTuning()->m_102ff80()) {
             key = 0x81034ee0;
         } else {
             RelationshipManager_s0102_cd90()->m_d06240(arg, SP::GetPlayerEmpireID(), 0x5590199, 1.0f);
@@ -1027,8 +1027,8 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         Obj_s0102_cd90* emp = ((Obj_s0102_cd90*)((::cStarManager_s00ba_8830*)StarManager_s0102_cd90())->GetEmpireByID(arg));
         Z3_s0102_cd90 a, b, c, d;
         Fn_00e39ab0(0xfdd30461, emp, &d, &c, (int)nounField_s0102_cd90(sort, 0x70), 0, &b, &a);
-        Fn_00c8ce40(sort, Fn_0102f810_s0102_cd90()->m_1030560(), 1, Fn_0102f810_s0102_cd90()->m_10305b0(), 1,
-                    Fn_0102f810_s0102_cd90()->m_1030600(), 0);
+        FUN_00c8ce40(sort, GetSpaceEconomyTuning()->m_1030560(), 1, GetSpaceEconomyTuning()->m_10305b0(), 1,
+                    GetSpaceEconomyTuning()->m_1030600(), 0);
         ((cSpaceTradeRouteManager*)StarManager_s0102_cd90()->m_ba6490())->RemoveAllTradeRoutesFromSystem(sort);
         int count = *(unsigned char*)((char*)sort + 0xac);
         for (int i = 0; i < count; i++) {
@@ -1452,7 +1452,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         int n = lst->e - lst->b;
         for (int i = 0; i < n; i++)
             if (((SimCivObject_c7_s00b8_dab0*)lst->b[i])->GetRecordType() == 5) count++;
-        char ok = (char)Fn_0102b690(avatar, SP::GetPlayerEmpireID(), count);
+        char ok = (char)FUN_0102b690(avatar, SP::GetPlayerEmpireID(), count);
         ((SP::cAchievementsController*)Fn_00675250())->AutoTest(0xd3f14a26, 1);
         if (ok) return;
         Fn_00b3d4a0()->m_aea210();
