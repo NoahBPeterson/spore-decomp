@@ -79,7 +79,7 @@ struct CubeMapBuffer {  // defined in SPTerrain/SPTerrainMap.cpp
     void SetSize(int, int);  // 0x00f921d0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned int TerraDistClass(float, float);  // 0x00fc2080
+extern "C" unsigned int TerraDistClass(float, float) throw(...);  // 0x00fc2080
 using SP::cPropertyList;
 #pragma warning(disable: 4100)
 
@@ -472,7 +472,7 @@ bool CityLessBuildings(void* a, void* b)
 }
 
 // @ 0x00bbc700
-void** RecordMinSelect(void** first, void** last, RecordKeyLess less)
+extern "C" void** RecordMinSelect(void** first, void** last, RecordKeyLess less) throw(...)
 {
     if (first != last) {
         void** best = first;
@@ -1679,7 +1679,7 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
 }
 
 // @ 0x00bbfa30
-void insertion_sort(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
+extern "C" void insertion_sort_00bbfa30(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup) throw(...)
 {
     if (first != last) {
         for (Elem12* i = first + 1; i != last; ++i) {
@@ -1738,7 +1738,7 @@ extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern int
 }
 
 // @ 0x00bbfbf0
-Elem12* median(Elem12* a, Elem12* b, Elem12* c, KeyIntern intern, AllocNode* cleanup)
+extern "C" Elem12* median_00bbfbf0(Elem12* a, Elem12* b, Elem12* c, KeyIntern intern, AllocNode* cleanup) throw(...)
 {
     if (*((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)a)) > *((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)b))) {
         if (*((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)b)) > *((int*)((::RBTree*)&intern)->FUN_0103de50((unsigned int*)c))) {

@@ -3672,7 +3672,7 @@ extern "C" bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandl
 }
 
 // @ 0x009ffa00
-bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* g)
+extern "C" bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* g) throw(...)
 {
     while ((uint32_t)g->mChildCount < 8) {
         int key = g->mChildren[g->mChildCount * 3];
