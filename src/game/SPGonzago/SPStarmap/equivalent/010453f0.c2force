@@ -1,2 +1,0 @@
-# 0x010453f0: c2's choices that make cl 15.00 build retail's bytes from SPStarmap.cpp (tools/c2force/c2force.py)
-reg ?FUN_010453f0@@YAXPAVSeqReader@@PAU?$Deque64@PAVcStarRecord@@@@@Z d esi

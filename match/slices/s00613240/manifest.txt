@@ -14,3 +14,4 @@ slices/s00613240/s00613240.cpp  ?DoInsertValue@Elem16Vector@@QAEXPAUElem16@@ABU2
 slices/s00613240/s00613240.cpp  ?LookupByKey@cPollinatorLookup@@QAE_NPBUResourceKey@@PAPAUIRefObj@@_N@Z  006138b0  /O2 /MD /Gy /TP /GS-
 slices/s00613240/s00613240.cpp  ?contains@cListenerSet@@QAE_NI@Z  00613860  /O2 /MD /Gy /TP /GS-
 slices/s00613240/s00613240.cpp  ?erase@Elem16Vector@@QAEIAB_K@Z  00613b10  /O2 /MD /Gy /TP /GS-
+slices/s00613240/s00613240_lift.cpp  @FUN_00613240@16  00613240  /O2 /MD /Gy /TP /GS-

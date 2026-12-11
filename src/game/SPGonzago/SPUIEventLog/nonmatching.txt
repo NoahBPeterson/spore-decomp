@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00dd5a30 263 complete; FAIL equiv (5 valid inputs, ours faults on a garbage-vtable path) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00dd5e90 304 complete; UNSUPPORTED equiv (import:iswctype) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00dd6570 266 complete; UNSUPPORTED equiv (0/400 valid inputs) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00dd6bc0 258 complete SP::cSPUIEventLog::remove_event - find the event, decrement mHistorySize when the +0x0c bit9 flag is set, cancel its animation, fire the +0x64 callback(m48,m5c), then hide/reset the four UI windows found by FindWindowByID (0x35ee914 / 0x2b7a911 / 0x47d4388 / 0x4000548) via vfn(+0x7c)(1,1) / vfn(+0x1c) / vfn(+0x5c), cancel their animations, erase the rbtree node (RBTreeIncrement 0x921580 + RBTreeErase 0x921880), release the AutoRefCount and operator_delete_array it; our /O2 build lays the window loop and the find iterator out differently (313 vs 325 bytes); 270 diff bytes; equiv WEAK (390 valid inputs, 14.8% coverage, no mismatch). flags /O2 /MD /Gy /TP /arch:SSE /GS-

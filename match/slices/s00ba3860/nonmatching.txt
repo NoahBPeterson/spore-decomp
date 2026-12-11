@@ -5,4 +5,3 @@
 00ba3f90 776 goal-state resolver; large multi-branch fn, register pressure and branch layout diverge
 00ba43b0 110 vector lower_bound+insert; WKeyLess inlined twice vs shared, induction var differs
 00ba4430 167 PlayerPlanetData assign; same inlining/order issues as copy ctor
-00ba3a80 93 hashtable find-or-insert at Goal+0x40; real bucket+0x04/count+0x08 layout, 8-byte pair insert; equivalence-WEAK (inline-call tolerance)

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-01129290  109  hkPhysicsData dtor: refcount loop and hkArray free schedule differ
 011293c0  91   hkPairwiseCollisionFilter::entityRemovedCallback: compaction loop shape differs
 01129640  159  hkMotorAction ctor: base-ctor chain and x87 normalize schedule differ
 01128b30  1374 hkReorientAction::applyAction; equiv FAIL (import call #0: ours calls _CIacos, original does not; x87 extended-vs-float precision divergence); 1460 vs 1407 bytes
