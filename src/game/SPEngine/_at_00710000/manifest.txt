@@ -4,7 +4,7 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?SetNameAndCall@ResourceAdapter@@QAEXPBX0@Z  00714350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?SetFlag@ResourceAdapter@@QAEXH@Z  007143a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?Copy24@@YAXPAI0PBI@Z  007144b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00710000.cpp  ?InsertionSortA@@YAXPAI0URecordCmp@@@Z  00714780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ??$insertion_sort@HURecordCmp@@@eastl@@YAXPAH0URecordCmp@@@Z  00714780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?MinOfThree@@YAPAIPAI00URecordCmp@@@Z  00714880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?DestroyRes50@@YAPAXPAX0PAD@Z  00714a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?HeapSiftUp@@YAXPAIHHIURecordCmp@@@Z  00714ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -14,7 +14,7 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?Reserve@Vec4@@QAEXI@Z  00714cd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??0AdapterCtor@@QAE@XZ  00714e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _f714f20@8  00714f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00710000.cpp  ?f714fa0@@YAPAHPAH0HUCmp4@@@Z  00714fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?f714fa0@@YAPAHPAH0HURecordCmp@@@Z  00714fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f715010@@YAPAHPAH0000PAPAH@Z  00715010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushV8@MeshBuilder@@QAEXABUVec3@@@Z  00716700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?pushV1c@MeshBuilder@@QAEXABUVec3@@@Z  00716740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -37,7 +37,7 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?resize@Vec18@@QAEXI@Z  00717890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?finish@MeshBuilder8@@QAEXXZ  00719240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _assignFwd50  00718520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00710000.cpp  ?InsertionSortB@@YAXPAI0URecordCmp@@@Z  007147e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ??$insertion_sort_simple@HURecordCmp@@@eastl@@YAXPAH0URecordCmp@@@Z  007147e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _CopyPairs_00714bc0  00714bc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f715090@@YAXPAH0H@Z  00715090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?relocateRange@MeshVecD0@@QAEPAEPAE0@Z  00719330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -48,3 +48,4 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?resize@Vec30@@QAEXIPBX@Z  00717820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$copy@UAppEditor@@@eastl@@YAPAUAppEditor@@PAU1@00@Z  00717a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$copy_backward@UAppEditor@@@eastl@@YAPAUAppEditor@@PAU1@00@Z  00717b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ??$sort@HURecordCmp@@@eastl@@YAXPAH0URecordCmp@@@Z  00717960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
