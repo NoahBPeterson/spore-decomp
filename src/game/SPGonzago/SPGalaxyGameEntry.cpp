@@ -9523,13 +9523,13 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
 
     *(int*)(param_1 + 0x38) = 0;
     ((SG*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x198))->FUN_00de0670(1, 0);
-    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
-    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5260();
+    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
+    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5260();
     piVar4 = SP_MovieSystem();
     if (piVar4 != 0) {
         ((void(__thiscall*)(void*, int))((void**)(*(int**)piVar4))[0x40 / 4])(piVar4, 1);
     }
-    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
+    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
     *(int*)(param_1 + 0xa8) = 0;
     *(char*)(param_1 + 0x21) = 0;
     *(char*)(param_1 + 0xd0) = 0;
@@ -10420,7 +10420,7 @@ GameEntry* GameEntry::Ctor_de3370()
 // @ 0x00de33e0
 void GameEntry::OnModalWindowEnd(u32 a2, u32 a3)
 {
-    ((cGalaxyGameEntryImpl*)*(u32*)0x16a1344)->FUN_00de53d0(0);
+    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(0);
     if (mp48 == 0)
         return ((GameEntry*)*(u32*)0x16a1344)->FUN_de86d0(2, 0);
 
@@ -10562,7 +10562,7 @@ void __cdecl FUN_00de3930()
     void* movie = MovieSystem();
     if (movie != 0)
         ((Fn1)(*(void***)movie)[0x40 / 4])(movie, 1);
-    ((cGalaxyGameEntryImpl*)*(u32*)0x16a1344)->FUN_00de53d0(1);
+    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(1);
     for (void** p = (void**)(*(GameEntry**)0x16a1344)->mp1D8;
          p != (void**)(*(GameEntry**)0x16a1344)->mn1DC; ++p) {
         void* e = *p;
@@ -10608,7 +10608,7 @@ void __cdecl FUN_00de3ae0()
 {
     void* ms = MessageServer();
     ((Fn3)(*(void***)ms)[0x14 / 4])(ms, 0x695d2f5, 0, 0);
-    ((cGalaxyGameEntryImpl*)*(u32*)0x16a1344)->FUN_00de53d0(0);
+    ((GameEntry*)*(u32*)0x16a1344)->FUN_de53d0(0);
     GameEntry* g = *(GameEntry**)0x16a1344;
     for (void** p = (void**)g->mp1D8; p != (void**)g->mn1DC; ++p) {
         void* e = *p;
@@ -17494,7 +17494,7 @@ void GGUI::FUN_00dfa460(int* pPosition, unsigned char bFlag)
 void UI_s00df_a5c0::FUN_a5c0(int a)
 {
     mSelectedSlot = a;
-    ((cGalaxyGameEntryImpl*)g_panels)->FUN_00de53d0(0);
+    ((Obj_s00df_a5c0*)g_panels)->M_de53d0(0);
     void* out = 0;
     F_6447c0(0, &out);
     unsigned int* pQuad = (unsigned int*)((char*)out + 0x24);
@@ -17885,7 +17885,7 @@ void UI_s00df_a5c0::FUN_b040(int key, int nUnused)
         KillSetiEffects2((void*)0xebadb118, r);
         ((Obj_s00df_a5c0*)g_panels->mpState198)->M_de0890();
         ((Obj_s00df_a5c0*)g_panels)->M_de86d0(2, 0);
-        ((cGalaxyGameEntryImpl*)g_panels)->FUN_00de5330(1);
+        ((Obj_s00df_a5c0*)g_panels)->M_de5330(1);
     } else {
         FUN_9ad0();
         mState = 0;
