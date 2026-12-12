@@ -4,3 +4,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Resize@cIntVec@@QAEXI@Z  00584160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HasSameMask@cAppModeEditorBase_s0057_94b0@SP@@QAE_NXZ  00579a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00585c10@cEditorCleanup_585c10@@QAEXXZ  00585c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CanUseModel@cEditor@@QAE_NPBUResourceKeyRec@@@Z  00573070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

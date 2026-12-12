@@ -8548,21 +8548,21 @@ bool cEditor::CanUseModel(const ResourceKeyRec* rec)
     bool bypass = false;
     if (mpLimits && mpLimits->mbCheckLimits && sAppProperties->GetBool(0x677d3ea) && IsKeyDown(0x10, 0x3ff)) {
         const uint32_t group = rec->mGroupC;
-        const uint32_t current = mGroup;
-        bool same = (group == current);
-        if (current == 0x476a98c7 && group == 0x24682294)
+        bool same = (group == mGroup);
+        if (mGroup == 0x476a98c7 && group == 0x24682294)
             same = true;
-        else if (current == 0x24682294 && group == 0x476a98c7)
+        else if (mGroup == 0x24682294 && group == 0x476a98c7)
             same = true;
         if (!mbLimitsDisabled && same)
             bypass = true;
     }
-    if (!bypass && result)
-        return result;
-    bool special = IsSpecialKey(&mpModel->mKey) || IsSpecialKey(&rec->mKey8);
-    if (special)
-        return true;
-    return false;
+    if (bypass || !result) {
+        if (IsSpecialKey(&mpModel->mKey) || IsSpecialKey(&rec->mKey8))
+            result = true;
+        else
+            result = false;
+    }
+    return result;
 }
 
 // @ 0x005732f0
