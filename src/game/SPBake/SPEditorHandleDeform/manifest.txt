@@ -5,3 +5,6 @@
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?GetPropListKey@cSPEditorHandleDeform@@QAEPAVKey@ResourceMan@EA@@PAV234@@Z  00480280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?Update@RingHandle@@QAEXXZ  00480320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?SetData@cSPEditorHandleDeform@@QAEXPBUcModelDeformationHandle@@_N@Z  0047fd30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?UpdateDirection@cSPEditorHandleDeform@@QAEX_N@Z  0047fe20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?GetHandlePos@RotHandle@@UAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@M@Z  00481fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?Update@RotHandle@@QAEXXZ  004823b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

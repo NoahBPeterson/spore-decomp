@@ -116,3 +116,5 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?CellRange@BoundsSampler@@QAEPAUIntPair@@PAU2@HHMPAM@Z  00415230  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Initialize@cBaker@@UAE_NXZ  00403af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??4BakeEntry@@QAEAAU0@ABU0@@Z  00405440  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?OnUpdate@EditorHost@@QAE_NH@Z  00410dd0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Activate@EditorPanel@@QAE_NPAUResourceKey_s0041_6180@@H@Z  004165a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include

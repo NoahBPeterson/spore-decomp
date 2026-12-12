@@ -39,3 +39,4 @@
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005dfb30@EditorFrame2@@QAEXHH@Z  005dfb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?DoSaveAndExit@EditorUI2@@QAEXXZ  005dfb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005de9e0@EditorUI@@QAEXXZ  005de9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005def30@EUI@@QAEXI@Z  005def30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

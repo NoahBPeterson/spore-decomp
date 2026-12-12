@@ -2689,31 +2689,62 @@ SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)
 // @ 0x0051d300
 void RCPtrVec::DoInsertValue(TextureRefPtr* pos, const TextureRefPtr* value)
 {
+    struct H {
+        static __forceinline TextureRefPtr* MovePod(const TextureRefPtr* f, const TextureRefPtr* l, TextureRefPtr* dst)
+        {
+            return (TextureRefPtr*)memcpy(dst, f, (char*)l - (char*)f) + (l - f);
+        }
+        static __forceinline TextureRefPtr* Move(const TextureRefPtr* f, const TextureRefPtr* l, TextureRefPtr* dst)
+        {
+            bool d;
+            bool c = true;
+            (void)c;
+            TextureRefPtr* a = MovePod(f, l, dst);
+            d = true;
+            (void)d;
+            return a;
+        }
+        static __forceinline TextureRefPtr* CopyBack(TextureRefPtr* f, TextureRefPtr* l, TextureRefPtr* e)
+        {
+            char za;
+            char zb;
+            zb = 0;
+            za = 0;
+            (void)zb; (void)za;
+            return CopyBackwardRef(f, l, e);
+        }
+        static __forceinline void Dealloc(void* q)
+        {
+            void* r = q;
+            operator delete[](r);
+        }
+        static __forceinline void DoFree(RCPtrVec* self, TextureRefPtr* p, unsigned n)
+        {
+            (void)n;
+            if (p && p != self->mFixedBuf)
+                Dealloc(p);
+        }
+    };
     if (mEnd != mCap) {
         const TextureRefPtr* v = value;
         if (v >= pos && v < mEnd)
             ++v;
         new (mEnd) TextureRefPtr(*(mEnd - 1));
-        CopyBackwardRef(pos, mEnd - 1, mEnd);
+        copy_backward_ref(pos, mEnd - 1, mEnd);
         *pos = v->mp;
         mEnd = mEnd + 1;
     } else {
-        int prev = mEnd - mBegin;
-        int nNew = prev ? prev * 2 : 1;
-        TextureRefPtr* newBegin = nNew ? static_cast<TextureRefPtr*>(PoolAlloc(&mAllocator, nNew * 4, 4, 0)) : 0;
-        size_t headCount = pos - mBegin;
-        memcpy(newBegin, mBegin, headCount * sizeof(TextureRefPtr));
-        TextureRefPtr* ins = newBegin + headCount;
-        new (ins) TextureRefPtr(*value);
-        ++ins;
-        size_t tailCount = mEnd - pos;
-        memcpy(ins, pos, tailCount * sizeof(TextureRefPtr));
-        TextureRefPtr* tail = ins + tailCount;
-        if (mBegin && mBegin != mFixedBuf)
-            operator delete[](mBegin);
-        mBegin = newBegin;
-        mEnd = tail;
-        mCap = newBegin + nNew;
+        const unsigned nPrevSize = mEnd - mBegin;
+        const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        TextureRefPtr* pNewData = nNewSize ? static_cast<TextureRefPtr*>(PoolAlloc(&mAllocator, nNewSize * 4, 4, 0)) : 0;
+        TextureRefPtr* pNewEnd = H::Move(mBegin, pos, pNewData);
+        new (pNewEnd) TextureRefPtr(*value);
+        ++pNewEnd;
+        pNewEnd = H::Move(pos, mEnd, pNewEnd);
+        H::DoFree(this, mBegin, mCap - mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCap = pNewData + nNewSize;
     }
 }
 

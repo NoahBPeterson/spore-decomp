@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00481fa0  74   GetHandlePos: transform/vector helper shapes and /Od slots differ
-004823b0  660  Update: full body (virtual GetHandlePos slot 19, cSPTransform copy/Invert/TransformPoint, model+overdraw transform sync); /Od frame slots differ (0x7c vs 0xe8); flags /Od /Ob1 /MD /Gy /TP /arch:SSE [equiv PASS 72% cov]

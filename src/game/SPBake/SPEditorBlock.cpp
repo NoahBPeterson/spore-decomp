@@ -3737,21 +3737,7 @@ struct Block2 {
     char     pad340[0x378 - 0x340];
     Tracker* mTracker;    // +0x378
     char     pad37c[0xdc8 - 0x37c];
-    unsigned int mFlags[2]; // +0xdc8
-
-    bool GetFlag(unsigned int n) const {
-        unsigned int tmp;
-        bool t14;
-        if (n < 60u) {
-            tmp = mFlags[n / 32];
-            t14 = (tmp & (1u << (n % 32))) != 0;
-        } else {
-            t14 = false;
-        }
-        return t14;
-    }
-    void SetBit(unsigned int n) { unsigned int w = n / 32; mFlags[w] |= (1u << (n % 32)); }
-    void ClearBit(unsigned int n) { unsigned int w = n / 32; mFlags[w] &= ~(1u << (n % 32)); }
+    bitset<60> mFlags;      // +0xdc8
 
     int    GetA();                        // 0x004511f0
     int    GetB();                        // 0x00451210
@@ -5505,9 +5491,12 @@ void SP::cSPEditorBlock_s0043_bbc0::F_43bd50(cSPVector3_s0043_bbc0 v, float s)
 // @ 0x0043bd80
 bool SP::cSPEditorBlock_s0043_bbc0::F_43bd80(cSPMatrix3_s0043_bbc0 m, float s)
 {
+    struct H {
+        static __forceinline cSPMatrix3_s0043_bbc0 Cp(const cSPMatrix3_s0043_bbc0& o) { return cSPMatrix3_s0043_bbc0(o); }
+    };
     cSPMatrix3_s0043_bbc0 p15(m);
     cSPVector3_s0043_bbc0 tmp(mPosition);
-    cSPMatrix3_s0043_bbc0 n25 = MatA(this, m);
+    cSPMatrix3_s0043_bbc0 n25 = MatA(this, H::Cp(m));
     cSPMatrix3_s0043_bbc0 u = MatB(this);
     int v32 = 0;
     if (fabsf(u.r[0][0]) > 0.0) v32 = 0;
@@ -8242,31 +8231,24 @@ void Blk_s0044_bcf0::C480(int v)
 // @ 0x0044c4d0
 bool Blk_s0044_bcf0::C4d0(int selection)
 {
-    SP::cPropertyList* props = mpPropList;
-    SP::cPropertyList* a3;
-    SP::cPropertyList* a2;
-    SP::cPropertyList* a1;
-    if (props != 0) {
+    struct ARC {
+        SP::cPropertyList* mpObject;
+        __forceinline SP::cPropertyList* operator->() const { return mpObject; }
+        __forceinline operator SP::cPropertyList*() const { return mpObject; }
+    };
+    if ((SP::cPropertyList*)((ARC&)mpPropList) != 0) {
         if (selection == -1) {
-            SP::cPropertyList* p = a1;
-            p = mpPropList;
-            if (p->HasProperty(0xf48eb09))
+            if (((ARC&)mpPropList)->HasProperty(0xf48eb09))
                 return true;
             else
                 return false;
-        }
-        if (selection == 1) {
-            SP::cPropertyList* p = a2;
-            p = mpPropList;
-            if (p->HasProperty(0xf48eb09))
+        } else if (selection == 1) {
+            if (((ARC&)mpPropList)->HasProperty(0xf48eb09))
                 return true;
             else
                 return false;
-        }
-        if (selection == 0) {
-            SP::cPropertyList* p = a3;
-            p = mpPropList;
-            if (p->HasProperty(0x3a3b9d21))
+        } else if (selection == 0) {
+            if (((ARC&)mpPropList)->HasProperty(0x3a3b9d21))
                 return true;
             else
                 return false;
@@ -8933,20 +8915,25 @@ cSPEditorBlock_s0044_f7c0* cSPEditorBlock_s0044_f7c0::CloneBlock(int type, cSPEd
 // @ 0x00450f70
 unsigned char Block2::Rebuild(int a, int b, float c, char d, unsigned char e)
 {
-    bool f12 = GetFlag(0xc);
-    bool f39 = GetFlag(0x39);
-    mFlags[0] = 0;
-    mFlags[1] = 0;
-    if (f12) SetBit(0xc); else ClearBit(0xc);
-    if (f39) SetBit(0x39); else ClearBit(0x39);
-    unsigned char r = BuildBlock(mInstance, mGroup, a, b, c, d, e, 1);
+    struct H {
+        static __forceinline void Reset(bitset<60>* self) {
+            self->mWord[0] = 0;
+            self->mWord[1] = 0;
+        }
+    };
+    bool f12 = mFlags.test(0xc);
+    bool f39 = mFlags.test(0x39);
+    H::Reset(&mFlags);
+    mFlags.set(0xc, f12);
+    mFlags.set(0x39, f39);
+    unsigned char res = BuildBlock(mInstance, mGroup, a, b, c, d, e, 1);
     FUN_00440520(mField1d8, 0, 1);
     mField1dc = mField1d8;
-    if (d != 0)
+    if ((unsigned char)d != 0)
         FUN_00449ed0();
     FUN_00448e90((char*)this + 0x48, 0);
     FUN_00449420((char*)this + 0xa8, 0);
-    return r;
+    return res;
 }
 
 // @ 0x004511f0

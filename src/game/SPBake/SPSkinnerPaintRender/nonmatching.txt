@@ -5,4 +5,3 @@
 00517430 3088 nSPSkinner::cPaintRenderJob::RenderInternal: complete (all stages, batches, switches, draw); /Od frame layout and inline vector helper slots differ
 005182f0 133 cPaintRenderJob::Render: complete (stage dispatch + spin loop); this/app slot order differs
 0051c470 306 /Od MI vtable stores + EASTL member-init schedule differ; complete PaintSystem ctor. equiv PASS after: the Graphics::BakeSprites ctor (0x007b00f0) is a plain thiscall (this in ecx, no stack args) via BakeSprites::Construct(); the smart-pointer AddRef/Release call vtable[0]/vtable[1] directly; retail does not zero +0x48. flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-0051d300 554 complete fixed_vector<intrusive_ptr>::DoInsertValue; original inlines the move/uninitialized-copy helpers with extra flag locals (frame 0x84 vs mine) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
