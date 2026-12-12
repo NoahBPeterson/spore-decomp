@@ -457,14 +457,125 @@ struct MapIdxA {
     void* insert(const uint32& key);
 };
 
+// eastl::rbtree pieces for MapIdxB's insert path (map<uint32, void*>; node key@0x10, value@0x14).
+struct RBNodeB;
+struct RBNodeBaseB {
+    RBNodeB* right;      // +0   mpNodeRight
+    RBNodeB* left;       // +4   mpNodeLeft
+    RBNodeB* parent;     // +8   mpNodeParent
+    char color;          // +0xc
+};
+struct RBNodeB : RBNodeBaseB {
+    uint32 key;          // +0x10
+    void* value;         // +0x14
+};
+struct RBIterB {                    // iterator, passed and returned by value
+    RBNodeB* p;
+    explicit RBIterB(RBNodeB* n) : p(n) {}
+    RBIterB(const RBIterB& o) : p(o.p) {}
+    bool operator==(const RBIterB& o) const { return p == o.p; }
+};
+struct RBTagB {};                   // eastl::true_type
+struct RBValueB {                   // value_type: key and mapped pointer
+    uint32 key;
+    void* value;
+    RBValueB(uint32 k, void* v) : key(k), value(v) {}
+};
+RBNodeB* RBTreeIncrementB(RBNodeB* node);                                        // 0x00921580
+RBNodeB* RBTreeDecrementB(RBNodeB* node);                                        // 0x009215c0
+void RBTreeInsertB(RBNodeB* node, RBNodeB* parent, RBNodeB* anchor, int side);  // 0x009216a0
+
 struct MapIdxB {
     void* f0;            // +0
-    void* anchor0;       // +4
-    void* anchor4;       // +8
-    void* root;          // +0xc
-    void* f10;           // +0x10
+    union {
+        struct {
+            void* anchor0;       // +4
+            void* anchor4;       // +8
+            void* root;          // +0xc
+            void* f10;           // +0x10
+        };
+        RBNodeBaseB mAnchor;     // +4
+    };
+    RBNodeB* anchor() { return static_cast<RBNodeB*>(&mAnchor); }
     uint32 size;         // +0x14
     void* insert(const uint32& key);
+
+    // The three insert functions are matched in match/synth (0x009fc530, 0x009fc820, 0x009fd300). Their bodies
+    // are repeated here, as in the other eastl::map operator[] sources, because insert is only byte-exact when
+    // compiled with the whole insert path visible.
+    struct InsertResult {
+        RBIterB first;
+        bool second;
+        InsertResult(const RBIterB& a, bool b) : first(a), second(b) {}
+    };
+    __declspec(noinline) RBIterB DoInsertValueImpl(RBNodeB* pParent, const RBValueB& value, bool bForceToLeft)  // 0x009fc530
+    {
+        int side;
+        if (bForceToLeft || pParent == anchor() || value.key < pParent->key)
+            side = 0;
+        else
+            side = 1;
+        RBNodeB* node = static_cast<RBNodeB*>(EAAllocate(sizeof(RBNodeB), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1));
+        node->key = value.key;
+        node->value = value.value;
+        RBTreeInsertB(node, pParent, anchor(), side);
+        size++;
+        return RBIterB(node);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const RBValueB& value, RBTagB)  // 0x009fc820
+    {
+        RBNodeB* pCurrent = mAnchor.parent;
+        RBNodeB* pLowerBound = anchor();
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.key < pCurrent->key;
+            pLowerBound = pCurrent;
+            pCurrent = bValueLessThanNode ? pCurrent->left : pCurrent->right;
+        }
+        RBNodeB* pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound == mAnchor.left)
+                return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+            pLowerBound = RBTreeDecrementB(pLowerBound);
+        }
+        if (pLowerBound->key < value.key)
+            return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+        return InsertResult(RBIterB(pLowerBound), false);
+    }
+    __declspec(noinline) RBIterB DoInsertValue(RBIterB position, const RBValueB& value, RBTagB)  // 0x009fd300
+    {
+        if (position.p != mAnchor.right && position.p != anchor()) {
+            RBIterB itNext(position);
+            itNext.p = RBTreeIncrementB(itNext.p);
+            if (position.p->key < value.key && value.key < itNext.p->key) {
+                if (position.p->right)
+                    return DoInsertValueImpl(itNext.p, value, true);
+                return DoInsertValueImpl(position.p, value, false);
+            }
+            return DoInsertValue(value, RBTagB()).first;
+        }
+        if (size && mAnchor.right->key < value.key)
+            return DoInsertValueImpl(mAnchor.right, value, false);
+        return DoInsertValue(value, RBTagB()).first;
+    }
+    RBIterB insert_hint(RBIterB position, const RBValueB& value)  // eastl insert(position, value)
+    {
+        return DoInsertValue(position, value, RBTagB());
+    }
+    RBIterB end() { return RBIterB(anchor()); }
+    RBIterB lower_bound(const uint32& key)
+    {
+        RBNodeB* pCurrent = mAnchor.parent;
+        RBNodeB* pRangeEnd = anchor();
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else
+                pCurrent = pCurrent->right;
+        }
+        return RBIterB(pRangeEnd);
+    }
 };
 
 // @ 0x009fd950
@@ -496,23 +607,8 @@ void* MapIdxA::insert(const uint32& key)
 // @ 0x009fd9e0
 void* MapIdxB::insert(const uint32& key)
 {
-    const uint32* keyp = &key;
-    const uint32 k = *keyp;
-    char* root = (char*)this->root;
-    char* result = (char*)this + 4;
-    char* anchor = (char*)this + 4;
-    while (root) {
-        if (*(uint32*)(root + 0x10) < k)
-            root = *(char**)root;
-        else {
-            result = root;
-            root = *(char**)(root + 4);
-        }
-    }
-    if (result != anchor && *(uint32*)(result + 0x10) <= k)
-        return result + 0x14;
-    uint32 value[3] = { k, 0, 0 };
-    uint32 flag = (uint32)keyp & 0xffffff00u;
-    ((TreeInsertB_t*)this)->insert((void**)&keyp, result, value, flag);
-    return (char*)keyp + 0x14;
+    RBIterB itLower(lower_bound(key));
+    if ((itLower == end()) || key < itLower.p->key)
+        itLower = insert_hint(itLower, RBValueB(key, 0));
+    return &itLower.p->value;
 }

@@ -3472,6 +3472,111 @@ struct TreeMap {                                                     // rbtree<u
     uint   count;                                                    // +0x14
     void* insert(void** out, void* hint, void* key, char flag);      // 0x00a0ad10 (thiscall, ret 0x10)
     void* findOrInsert(uint* key);                                   // 0x00a0d2d0
+
+    // eastl::rbtree pieces for findOrInsert (map<uint, JobRef>::operator[]). The insert path (0x00a09cf0,
+    // 0x00a09d80, 0x00a0ad10, matched elsewhere) is repeated here as noinline bodies, as in the other
+    // eastl::map operator[] sources: findOrInsert is only byte-exact when compiled with it visible.
+    struct Node {                      // rbtree_node<pair<uint, JobRef>>
+        Node* right;                   // +0x00
+        Node* left;                    // +0x04
+        Node* parent;                  // +0x08
+        uint  color;                   // +0x0c
+        uint  key;                     // +0x10
+        void* value;                   // +0x14
+    };
+    struct Iter {                      // iterator, passed and returned by value
+        Node* p;
+        explicit Iter(Node* n) : p(n) {}
+        Iter(const Iter& o) : p(o.p) {}
+        bool operator==(const Iter& o) const { return p == o.p; }
+    };
+    struct Tag {};                     // eastl::true_type
+    struct Value {                     // value_type: key and JobRef
+        uint  key;
+        void* value;
+        Value(uint k, void* v) : key(k), value(v) {}
+    };
+    struct InsertResult {
+        Iter first;
+        bool second;
+        InsertResult(const Iter& a, bool b) : first(a), second(b) {}
+    };
+    Node* anchorNode() { return reinterpret_cast<Node*>(&anchor); }
+    __declspec(noinline) Iter DoInsertValueImpl(Node* parent, const Value& value, bool bForceToLeft)  // 0x00a09cf0
+    {
+        int side;
+        if (bForceToLeft || parent == anchorNode() || value.key < parent->key)
+            side = 0;
+        else
+            side = 1;
+        Node* node = static_cast<Node*>(operator new[](sizeof(Node), EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1));
+        node->key = value.key;
+        node->value = value.value;
+        if (value.value)
+            ((void (__fastcall *)(void*))FUN_0068f950)(value.value);  // JobRef copy AddRefs
+        RBTreeInsert_009216a0(node, parent, anchorNode(), side);
+        count++;
+        return Iter(node);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const Value& value, Tag)  // 0x00a09d80
+    {
+        Node* pCurrent = (Node*)root;
+        Node* pLowerBound = anchorNode();
+        Node* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.key < pCurrent->key;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode)
+                pCurrent = pCurrent->left;
+            else
+                pCurrent = pCurrent->right;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (Node*)endNode)
+                pLowerBound = (Node*)RBTreeDecrement(pLowerBound);
+            else
+                return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+        }
+        if (pLowerBound->key < value.key)
+            return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+        return InsertResult(Iter(pLowerBound), false);
+    }
+    __declspec(noinline) Iter DoInsertValue(Iter position, const Value& value, Tag)  // 0x00a0ad10
+    {
+        if (position.p != (Node*)anchor && position.p != anchorNode()) {
+            Iter itNext(position);
+            itNext.p = (Node*)RBTreeIncrement((RBNode*)itNext.p);
+            if (position.p->key < value.key && value.key < itNext.p->key) {
+                if (position.p->right)
+                    return DoInsertValueImpl(itNext.p, value, true);
+                return DoInsertValueImpl(position.p, value, false);
+            }
+            return DoInsertValue(value, Tag()).first;
+        }
+        if (count && ((Node*)anchor)->key < value.key)
+            return DoInsertValueImpl((Node*)anchor, value, false);
+        return DoInsertValue(value, Tag()).first;
+    }
+    Iter insert(Iter position, const Value& value)
+    {
+        return DoInsertValue(position, value, Tag());
+    }
+    Iter end() { return Iter(anchorNode()); }
+    Iter lower_bound(const uint& key)
+    {
+        Node* pCurrent = (Node*)root;
+        Node* pRangeEnd = anchorNode();
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else
+                pCurrent = pCurrent->right;
+        }
+        return Iter(pRangeEnd);
+    }
     void* find(void** out, const void* key);                         // 0x00e5c780
 };
 struct AnimNode_s00a0_d2d0 {                                                    // anim-data tree node
@@ -8861,28 +8966,11 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
 // @ 0x00a0d2d0
 void* TreeMap::findOrInsert(uint* key)
 {
-    void* e  = root;
-    void* lb = (char*)this + 4;
-    if (e != 0) {
-        do {
-            uint nk = *(uint*)((char*)e + 0x10);
-            if (nk < *key) {
-                e = *(void**)e;
-            } else {
-                lb = e;
-                e = *(void**)((char*)e + 4);
-            }
-        } while (e != 0);
-    }
-    if (lb != (char*)this + 4 && *(uint*)((char*)lb + 0x10) <= *key)
-        return (char*)lb + 0x14;
-
-    uint k[2];
-    k[0] = *key;
-    k[1] = 0;
-    void* out;
-    insert(&out, lb, k, 0);
-    return (char*)out + 0x14;
+    const uint& k = *key;
+    Iter itLower(lower_bound(k));
+    if ((itLower == end()) || k < itLower.p->key)
+        itLower = insert(itLower, Value(k, 0));
+    return &itLower.p->value;
 }
 
 // @ 0x00a0d350

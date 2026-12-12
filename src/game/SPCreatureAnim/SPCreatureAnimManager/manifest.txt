@@ -105,3 +105,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsOrientIdleAnim@cAnimatingCreature@SP@@QAE_NI@Z  00a027a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??$uninitialized_copy_ptr@URec@@@eastl@@YAPAURec@@PAU1@00@Z  00a095f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Reset@AnimGoal_s009f_fa00@@QAEXXZ  00a00490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?findOrInsert@TreeMap@@QAEPAXPAI@Z  00a0d2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
