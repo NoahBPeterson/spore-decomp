@@ -3,3 +3,4 @@
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?MergeThisBIdx@GoalState@@QAEXI@Z  009e6750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?IkCreatureClear@@YAXPAUIkCreature@@@Z  009e6c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/ik_solver.cpp  ?MergeChild@GoalState@@QAEXII@Z  009e67c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/ik_solver.cpp  ?FollowBodyRig@IKContext@@QAEXPAUBody@@@Z  009f16a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

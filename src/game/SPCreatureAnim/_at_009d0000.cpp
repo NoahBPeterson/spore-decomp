@@ -3817,12 +3817,12 @@ void S_s009d_9620::FillGroups(void* y)
 }
 
 // @ 0x009da170
-extern "C" void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int hole, S_s009d_9620 value) throw(...)
+extern "C" void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int hole, S_pushheap value) throw(...)
 {
-    LessIdx_s009d_9620 predI;
+    LessIdx_s009d_9620* predI = (LessIdx_s009d_9620*)(&value + 1);
     int child = hole * 2 + 2;
     while (child < len) {
-        if (predI(first[child], first[child - 1]))
+        if ((*predI)(first[child], first[child - 1]))
             --child;
         first[hole] = first[child];
         hole = child;
@@ -3832,7 +3832,7 @@ extern "C" void __cdecl AdjustHeapIdx(S_s009d_9620* first, int top, int len, int
         first[hole] = first[child - 1];
         hole = child - 1;
     }
-    PushHeapIdx((S_pushheap*)first, top, hole, *(S_pushheap*)&value, LessIdx_pushheap());
+    PushHeapIdx((S_pushheap*)first, top, hole, value, *(LessIdx_pushheap*)predI);
 }
 
 // @ 0x009da2d0
@@ -3859,7 +3859,7 @@ void __cdecl PopHeapIdx(S_s009d_9620* first, S_s009d_9620* last)
 {
     S_s009d_9620 val(last[-1]);
     last[-1] = *first;
-    AdjustHeapIdx(first, 0, (int)(last - first) - 1, 0, val);
+    AdjustHeapIdx(first, 0, (int)(last - first) - 1, 0, *(S_pushheap*)&val);
 }
 
 // @ 0x009da4f0

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-009dbf10 147 complete; Curve::Eval keyframe scan plus interpolation; cl puts i in eax and idx in edx where retail has the reverse, and schedules the push edi/test and the fallback block differently (196 vs 179); CurveOut models the dword at +4 with a union because retail overwrites its low byte with the exact flag; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv PASS (400 valid, 100% cov)
 009dbfd0 84 Assign (Rec44): complete, base offsets read from src+0x34 (115 vs 117); difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 009dc050 112 Assign (Rec58): complete, base offsets read from src+0x48 (145 vs 147); difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 009dc5b0 242 SampleAt: destination is the first stack argument (callee-pop, __stdcall), left/right path copies match; difftest PASS 363 valid inputs 100% coverage (size 263 vs 236) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

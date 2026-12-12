@@ -30,3 +30,5 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcDeltaRootPosition@RetailDynamicsFoot@nSPCreatureAnim@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV3456@PAXV3456@@Z  009cfa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SmoothStep5@@YAMMMMMM@Z  009cdbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A4d0@GaitAnim@nSPCreatureAnim@@QAEXM@Z  009db4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UnguardedInsertionSortFeet@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@0@Z  009ceab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?InsertionSortFeet@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@0@Z  009cea00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

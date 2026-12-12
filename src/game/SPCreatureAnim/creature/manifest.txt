@@ -36,3 +36,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?GoalStateInit@nSPCreatureAnim@@YAXPAUcreature_instance_data_s009b_a4c0@1@PAUgoal_state@1@D@Z  009ba7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Release@creature_static_data_s009c_1f60@nSPCreatureAnim@@QAEHXZ  009c26a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??$uninitialized_copy_ptr@UBody2bc@@@eastl@@YAPAUBody2bc@@PAU1@00@Z  009bf580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?workspace_origin_for@Creature@CA@@QAEPAUVec3@2@PAU32@PBU32@@Z  009b62c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
