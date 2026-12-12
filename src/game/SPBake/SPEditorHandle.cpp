@@ -7,6 +7,7 @@
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+#include "SP/ScratchSlots.h"
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
@@ -418,12 +419,12 @@ void cSPEditorHandle::Shutdown()
 float cSPEditorHandle_s0047_e4b0::GetHandleAlphaForState(int state)
 {
     float result = g_const_one;
-    if (this->mPropList) {
+    if (((ModelRef*)&this->mPropList)->get()) {
         switch (state) {
-        case 0: GetFloatProperty_s0047_e4b0(this->mPropList, 0x050fc1d4, &result); break;
         case 1: result = g_const_zero; break;
-        case 2: GetFloatProperty_s0047_e4b0(this->mPropList, 0x050fc1d2, &result); break;
-        case 3: GetFloatProperty_s0047_e4b0(this->mPropList, 0x050fc1d0, &result); break;
+        case 3: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d0, &result); ScratchSlots<1>(); break;
+        case 2: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d2, &result); ScratchSlots<1>(); break;
+        case 0: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d4, &result); ScratchSlots<1>(); break;
         }
     }
     return result;
@@ -433,12 +434,12 @@ float cSPEditorHandle_s0047_e4b0::GetHandleAlphaForState(int state)
 float cSPEditorHandle_s0047_e4b0::GetOverdrawHandleAlphaForState(int state)
 {
     float result = g_const_one;
-    if (this->mPropList) {
+    if (((ModelRef*)&this->mPropList)->get()) {
         switch (state) {
-        case 0: GetFloatProperty_s0047_e4b0(this->mPropList, 0x050fc1d5, &result); break;
         case 1: result = g_const_zero; break;
-        case 2: GetFloatProperty_s0047_e4b0(this->mPropList, 0x050fc1d3, &result); break;
-        case 3: GetFloatProperty_s0047_e4b0(this->mPropList, 0x050fc1d1, &result); break;
+        case 3: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d1, &result); ScratchSlots<1>(); break;
+        case 2: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d3, &result); ScratchSlots<1>(); break;
+        case 0: GetFloatProperty_s0047_e4b0((cPropertyList*)((ModelRef*)&this->mPropList)->get(), 0x050fc1d5, &result); ScratchSlots<1>(); break;
         }
     }
     return result;
@@ -451,12 +452,12 @@ void* cSPEditorHandle_s0047_e4b0::GetHandleColorForState(void* out, int state)
     color.x = g_defaultHandleColor.x;
     color.y = g_defaultHandleColor.y;
     color.z = g_defaultHandleColor.z;
-    if (this->mPropList) {
+    if (((ModelRef*)&this->mPropList)->get()) {
         switch (state) {
-        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18b, (cSPColorRGB*)&color); break;
-        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc187, (cSPColorRGB*)&color); break;
-        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc189, (cSPColorRGB*)&color); break;
-        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc187, (cSPColorRGB*)&color); break;
+        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc187, (cSPColorRGB*)&color); break;
+        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc187, (cSPColorRGB*)&color); break;
+        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc189, (cSPColorRGB*)&color); break;
+        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc18b, (cSPColorRGB*)&color); break;
         }
     }
     ((float*)out)[0] = color.x;

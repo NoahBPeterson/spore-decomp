@@ -10,7 +10,6 @@
 0043a9e0 251 F9e0 selection-state update - /Od slot layout differs; equiv PASS after swapping the F_0043cfc0 args to F_0043cfc0(0, b) (retail symbol is QAEXHD) flags: /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]
 0043ab90 109 Fb90 state setter - Vector4 temp + /Od frame differ flags: /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0043ac40 1072 F3AC40 state-application switch - /Od accessor slots/inlined BitField::Set artifacts differ
-0043bd80 282 complete; original spills outgoing-arg esp to a stack slot before copy-constructing the by-value Matrix3 arg (one extra slot shifts later offsets); otherwise instruction-identical
 0043ce40 240 F3ce40 - reset all slot states; /Od frame + inlined accessor slots differ
 0043d420  -  frame: F3d420 complete (GetNumBones, GetBoneTransforms, BoneTransformToTransform, Accumulate, AccumulateScaled, scale=1, assign into +0x284, fixed_vector dtor); 598 vs 622 bytes; same calls and branches, retail puts the Transform below the bone array (frame order) and has extra unused slots
 0043e0f0  -  frame: F3e0f0 complete (slot 0x68 anim count, slot 0x6c anim ids, scan of the handle vector for a missing anim id); same calls and branches, 399 vs 437 bytes, /Od slot order and inline temps differ
@@ -28,7 +27,6 @@
 0044aaa0 335 Blk::A4aaa0 (GetBounds by value) complete; inline bool helpers / switch layout differ flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy
 0044ae00 1442 complete GetBBox; /Od hole/slot layout differs (frame 0x108 vs 0x168), instruction shapes otherwise close
 0044ba20 567 complete recursive visibility/flags update; /Od named-local slot order and inline-set this temps differ; difftest FAIL is a checker artifact: the generated vtable slot m3ec->vtbl[0x30] holds 0x44bc01 (a jump target inside the original Ba20, harvested from its immediates), so both sides jump into the middle of the original body, which reads the original's own frame slots; seed 2 gives PASS (324 valid, 69.8% coverage)
-0044c4d0  -  frame: C4d0 complete (property list +0xc HasProperty by selection id); same calls and branches, 204 vs 208 bytes; local slot order differs
 0044c5a0  -  frame: C5a0 complete (HasProperty by selection id, no null check); same calls and branches; local slot order differs
 0044d9e0 1707 complete; original Clamp uses maxss/minss (inline-asm only) and /Od slot hash fits for 7+18 locals unmatched flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy
 0044e720 160 GetBounds: inlined Bounds construct/destroy and snap-axis (0x234 base, stride 0x20) handling not reproduced flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
@@ -36,5 +34,4 @@
 0044ea80 461 RefreshLinkedFlag: AutoRefCount reset/assign chains (vtable+4 AddRef, vtable+8 Release) now modelled; the flag test reads mpSocketConnector, not this. Equivalence PASS (317 valid, 90.6% coverage). Not byte-exact: the twice-inlined reset chain and /Od frames differ. flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0044f420 582 Split: /Od local frames, inlined eastl::vector<> ctor/dtor and the refcount socket handling not reproduced
 0044f7c0 4633 CloneBlock (flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-): complete; instruction stream matches except /Od slot layout (frame 0x2d8 vs 0x320), inner fixed_vector dtor inlined in original, Matrix3 by-value arg temp order
-00450f70 493 Rebuild: inlined bit-array set/clear and the 9-arg BuildBlock wrapper not reproduced
 00451ef0 187 SetPhysicsObject: addEntity/hkWorld wiring, inlined Vec3/Matrix3 temporaries and /Od frames not reproduced

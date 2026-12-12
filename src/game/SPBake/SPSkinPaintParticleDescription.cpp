@@ -456,32 +456,41 @@ void cSPSkinPaintParticlecurveCommand::Execute(EA::ArgScript::cArguments& args)
 // @ 0x005391c0
 void cSPSkinPaintParticlealignCommand::Execute(EA::ArgScript::cArguments& args)
 {
+    struct H {
+        static __forceinline void Pad() { unsigned int s[2]; }
+        static __forceinline void SetUp(cSPVector3* d) {
+            d->x = 0.0f;
+            d->y = 1.0f;
+            d->z = 0.0f;
+        }
+        static __forceinline void Copy(cSPVector3* d, const cSPVector3* s) {
+            d->x = s->x;
+            d->y = s->y;
+            d->z = s->z;
+        }
+    };
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
     const char* const* argv = args.MainArguments(&count, 1, 1);
     if (_stricmp(argv[0], "inherit") == 0) {
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetUnspecified;
-    } else if (_stricmp(argv[0], "move") == 0) {
-        brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetMotion;
-    } else if (_stricmp(argv[0], "dir") == 0) {
+    } else if (_stricmp(argv[0], "move") == 0 || _stricmp(argv[0], "dir") == 0) {
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetMotion;
     } else if (_stricmp(argv[0], "attract") == 0) {
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetAttractor;
     } else if (_stricmp(argv[0], "aroundbone") == 0) {
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetBoneAround;
     } else if (_stricmp(argv[0], "alongbone") == 0) {
-        brush->mAlignTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        H::SetUp(&brush->mAlignTarget);
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
     } else if (_stricmp(argv[0], "aroundspine") == 0) {
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetSpineAround;
     } else if (_stricmp(argv[0], "alongspine") == 0) {
-        brush->mAlignTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        H::SetUp(&brush->mAlignTarget);
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetSpineRelative;
     } else {
-        cSPVector3 v = mParser->ParseVector3(argv[0]);
-        cSPVector3 n;
-        normalized_00539440(&n, v);
-        brush->mAlignTarget = n;
+        H::Pad();
+        H::Copy(&brush->mAlignTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
         if (args.HasFlag("bone"))
             brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else

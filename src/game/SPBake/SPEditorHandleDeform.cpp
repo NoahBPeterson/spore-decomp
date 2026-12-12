@@ -287,9 +287,14 @@ struct cMWModel_s0048_1f00 {
     char pad0[0x08];
     cSPTransform_s0048_1f00 mTransform;      // +0x08
 };
+template<class T> struct AutoRefCount_s0048_1f00 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
 struct cSPEditorBlock_s0048_1f00 {
     char pad0[0x10];
-    cMWModel_s0048_1f00* mModel;              // +0x10
+    AutoRefCount_s0048_1f00<cMWModel_s0048_1f00> mModel;          // +0x10
 };
 #define RH_VIRT(n) virtual void vpad##n();
 struct RotHandle {
@@ -300,8 +305,8 @@ struct RotHandle {
 
     uint32_t pad04[3];             // +0x04 (RefCountVTemplate vptr/refcount)
     cSPEditorBlock_s0048_1f00* mBlock;        // +0x10
-    cMWModel_s0048_1f00* mModel;              // +0x14 (AutoRefCount<cMWModel>)
-    cMWModel_s0048_1f00* mOverdrawModel;      // +0x18 (AutoRefCount<cMWModel>)
+    AutoRefCount_s0048_1f00<cMWModel_s0048_1f00> mModel;          // +0x14
+    AutoRefCount_s0048_1f00<cMWModel_s0048_1f00> mOverdrawModel;  // +0x18
     char pad1c[0x74];              // +0x1c .. +0x8f
     Vector3 mP0;                   // +0x90
     Vector3 mP1;                   // +0x9c
@@ -418,21 +423,41 @@ cModelDeformationHandle* cModelDeformationHandle::Copy(const cModelDeformationHa
 // @ 0x0047fe20
 void cSPEditorHandleDeform::UpdateDirection(bool flag)
 {
+    struct H {
+        static __forceinline void* Mdl(cSPEditorBlock* b) { return b->mp10; }
+        static __forceinline void Pad() { unsigned slots[12]; }
+    };
+    struct MCopy {
+        Mat3 v;
+        __forceinline void Set(const Mat3& o) { v = o; }
+    };
     if (!flag) {
-        float d = mData.mFloat58;
-        if (d < 0.0f || 1.0f < d)
-            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(0.0f);
+        if (mData.mFloat58 >= 0.0f && 1.0f >= mData.mFloat58)
+            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(mData.mFloat58);
         else
-            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(d);
+            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(0.0f);
     }
-    Vec3 dir;
-    Vec3 tmp = *Vec3_Sub(&dir, &mData.mVec4c, &mData.mVec40);
-    char xf[0x24];
-    Mat3 m = *Matrix3_Transposed(xf, (char*)mBlock->mp10 + 0x1c);
-    tmp = *Mat3_TransformDir(&dir, &m, &tmp);
-    Vec3 nrm;
-    Vec3* n = Vec3_Normalize(&nrm, &tmp);
-    mVec12c = *n;
+    Vec3_s0048_0320 tmp;
+    {
+        Vec3 diff;
+        tmp = *(Vec3_s0048_0320*)Vec3_Sub(&diff, &mData.mVec4c, &mData.mVec40);
+        {
+            MCopy m;
+            {
+                Mat3 xf;
+                m.Set(*Matrix3_Transposed(&xf, (char*)H::Mdl(mBlock) + 0x1c));
+                {
+                    Vec3 dir;
+                    *(Vec3POD*)&tmp = *(Vec3POD*)Mat3_TransformDir(&dir, &m.v, (Vec3*)&tmp);
+                    {
+                        Vec3 nrm;
+                        mVec12c = *Vec3_Normalize(&nrm, (Vec3*)&tmp);
+                    }
+                }
+            }
+        }
+    }
+    H::Pad();
     PlaceHandle();
 }
 
@@ -513,11 +538,17 @@ void RingHandle::Update()
 // @ 0x00481fa0
 Vector3* RotHandle::GetHandlePos(Vector3* out, float t)
 {
+    struct H {
+        static __forceinline void PadA() { unsigned slots[11]; }
+        static __forceinline void PadB() { unsigned slots[4]; }
+    };
     if (t == -1.0f)
         t = this->mRadius;
     Vector3 local;
     ComputeVector(&local, &this->mP0, &this->mP1, t);
-    ((::cSPTransform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint((*(cSPVector3*)(&local)));
+    H::PadA();
+    ((::cSPTransform*)&this->mBlock->mModel->mTransform)->TransformPoint((*(cSPVector3*)(&local)));
+    H::PadB();
     out->x = local.x;
     out->y = local.y;
     out->z = local.z;
@@ -592,19 +623,23 @@ void* RotHandle::GetOrientation(void* out)
 // @ 0x004823b0
 void RotHandle::Update()
 {
+    struct H {
+        static __forceinline void Pad() { unsigned slots[20]; }
+    };
     if (!mDoNotPlaceHandle) {
         Vector3 pos;
         mTriangleRelativeDirection = *GetHandlePos(&pos, mRadius);
 
-        cSPTransform_s0048_1f00 xform(mBlock->mModel->mTransform);
-        ((PartTransform*)&xform)->Invert();
+        cSPTransform_s0048_1f00 xf(mBlock->mModel->mTransform);
+        ((PartTransform*)&xf)->Invert();
 
         mBasePositionOffset = mTriangleRelativeDirection;
-        ((::cSPTransform*)&xform)->TransformPoint((*(cSPVector3*)&(mBasePositionOffset)));
+        ((::cSPTransform*)&xf)->TransformPoint((*(cSPVector3*)&(mBasePositionOffset)));
 
         Mat3_s0048_1f00 basis;
         GetOrientation(&basis);
 
+        H::Pad();
         if (mModel) {
             mModel->mTransform.SetTranslation(mTriangleRelativeDirection);
             mModel->mTransform.SetRotation(basis);

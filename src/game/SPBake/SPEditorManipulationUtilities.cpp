@@ -8589,14 +8589,16 @@ void FUN_00498230(int p, char flag)
 bool FUN_004982b0(X982* p, char a, float b, char c)
 {
     Vector3_s0049_74e0 v(p->mPosition);
-    Matrix3_s0049_74e0 m1(p->mMatrixA8);
-    Matrix3_s0049_74e0 m2(p->mMatrixF0);
-    bool r = FUN_00498470(p, &v, &m1, &m2, a, b, c, 1);
-    if (r) {
-        p->SetUserOrientation(m2);
-        RepinBlockToTorso(p, v, m1, 0);
+    Matrix3_s0049_74e0 result(p->mMatrixA8);
+    Matrix3_s0049_74e0 list(p->mMatrixF0);
+    bool ok = FUN_00498470(p, &v, &result, &list, a, b, c, 1);
+    if (ok) {
+        ScratchSlots<28>();
+        p->SetUserOrientation(list);
+        ScratchSlots<10>();
+        RepinBlockToTorso(p, v, result, 0);
     }
-    return r;
+    return ok;
 }
 
 // @ 0x004983d0

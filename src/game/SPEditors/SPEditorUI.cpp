@@ -2558,8 +2558,6 @@ bool HandlerSub::HandleMessage(uint32_t msg, int data)
 // @ 0x005def30
 void EUI::FUN_005def30(uint32_t param)
 {
-    void* volatile self = this;
-    (void)self;
     AudioSys* au = GetSystemAT();
     uint32_t v = au ? au->GetValue() : 0;
     au = GetSystemAT();
@@ -2613,7 +2611,7 @@ void EUI::FUN_005def30(uint32_t param)
     case 0xb129f37e:
     case 0xf207647f:
         if (param == 0x5107b1a)
-            ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(mcc, me5);
+            ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(mcc, (bool&)me5);
         return;
     case 0x3a5ea067:
     case 0x5cd172a9:
@@ -2627,49 +2625,59 @@ void EUI::FUN_005def30(uint32_t param)
         FUN_005dec10(mcc);
         return;
     case 0xa2509b6a:
-        if (param == 0x5107b19) {
+        switch (param) {
+        case 0x5107b19:
             mcc = 0;
-        } else if (param == 0x5107b1a) {
+            break;
+        case 0x5107b1a:
             ((SP::cAppModeEditorBase_s0057_3520*)app)->OnEnter();
+            break;
         }
         return;
     case 0x811778da:
-        if (param == 0x5107b19) {
+        switch (param) {
+        case 0x5107b19:
             if (me4) {
                 mc8 = FUN_005dd860(msaved);
                 me5 = 1;
             } else {
                 ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(mcc, 1);
             }
-        } else if (param == 0x5107b1a) {
+            break;
+        case 0x5107b1a:
             if (me4) {
                 mc8 = FUN_005dd860(msaved);
                 me5 = 0;
             } else {
                 ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(mcc, 0);
             }
+            break;
         }
         return;
     case 0x12b8ba66:
     case 0x8bf4d3f2:
     case 0x9d533cda:
     case 0xbe186a9a:
-        if (param == 0x5107b17) {
+        switch (param) {
+        case 0x5107b17:
             FUN_005dec10(mcc);
-        } else if (param == 0x5107b19) {
+            break;
+        case 0x5107b19:
             if (me4) {
                 mc8 = FUN_005dd860(msaved);
                 me5 = 1;
             } else {
                 ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(mcc, 1);
             }
-        } else if (param == 0x5107b1a) {
+            break;
+        case 0x5107b1a:
             if (me4) {
                 mc8 = FUN_005dd860(msaved);
                 me5 = 0;
             } else {
                 ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(mcc, 0);
             }
+            break;
         }
         return;
     case 0x48ee60f0:
@@ -2680,18 +2688,21 @@ void EUI::FUN_005def30(uint32_t param)
     case 0xcf4c3d25:
     case 0xeb3bc709:
     case 0xebdc80d5: {
-        uint8_t flag = 0;
+        bool flag = false;
         if (mc8 == 0xebdc80d5 || mc8 == 0xc2b30789 || mc8 == 0xcf4c3d25 || mc8 == 0xeb3bc709)
-            flag = 1;
-        if (param == 0x5107b17) {
+            flag = true;
+        switch (param) {
+        case 0x5107b17:
             FUN_005dec10(mcc);
-        } else if (param == 0x5107b1a) {
+            break;
+        case 0x5107b1a:
             if (me4) {
                 mc8 = FUN_005dd860(msaved);
                 me5 = flag;
             } else {
                 ((SP::cSPEditorUI_s005d_bd20*)this)->OpenDialog(mcc, flag);
             }
+            break;
         }
         return;
     }

@@ -12878,10 +12878,8 @@ void cEditorModeKeys_5855b0::SetModeModifiers()
     if (g_15fd918->FUN_006a25a0(0x68df418))
         b0 = (mKeys2 >> 9) & 1;
 
-    unsigned char cl = 0;
-    uint32_t keys2 = mKeys2 >> 1;
-    if ((keys2 & 1) && mbBudget0 != 0 && mbBudget1 != 0)
-        cl = 1;
+    unsigned char keys2 = (unsigned char)(mKeys2 >> 1);
+    unsigned char cl = ((keys2 & 1) && mbBudget0 != 0 && mbBudget1 != 0) ? 1 : 0;
 
     if (k9 != 0) {
         mpTrayStates[0xe] = true;
@@ -12911,26 +12909,29 @@ void cEditorModeKeys_5855b0::SetModeModifiers()
         }
     }
 
-    if (mQueuedAnim == 1 && mpPaintCategoriesUI != 0 && mpPaintCategoriesUI->FUN_005ca920()) {
-        if (k18 != 0) {
-            mModeFlags += 0x10;
-            switch (mPaintMode) {
-            case 0: mModeFlags += 0x60; break;
-            case 1: mModeFlags += 0x20; break;
-            case 2: mModeFlags += 0x40; break;
-            }
-        } else if (k17 != 0) {
-            switch (mEyeDropperMode) {
-            case 0: mModeFlags += 8; break;
-            case 1: mModeFlags += 4; break;
+    if (mQueuedAnim == 1) {
+        if (mpPaintCategoriesUI != 0 && mpPaintCategoriesUI->FUN_005ca920()) {
+            if (k18 != 0) {
+                mModeFlags += 0x10;
+                switch (mPaintMode) {
+                case 0: mModeFlags += 0x60; break;
+                case 1: mModeFlags += 0x20; break;
+                case 2: mModeFlags += 0x40; break;
+                }
+            } else {
+                if (k17 != 0) {
+                    switch (mEyeDropperMode) {
+                    case 0: mModeFlags += 8; break;
+                    case 1: mModeFlags += 4; break;
+                    }
+                }
+                if (k16 != 0)
+                    mModeFlags += 2;
             }
         }
-        if (k16 != 0)
-            mModeFlags += 2;
+        if (old != mModeFlags)
+            ((cAppModeEditorBase_5820a0*)this)->FUN_005820a0();
     }
-
-    if (old != mModeFlags)
-        ((cAppModeEditorBase_5820a0*)this)->FUN_005820a0();
 }
 
 // @ 0x005857c0

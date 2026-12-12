@@ -9032,31 +9032,34 @@ BakeJobDtor::~BakeJobDtor()
 bool EditorHost::OnUpdate(int)
 {
     if (mFlags & 4) {
-        int arg;
-        int h;
-        uint16_t x;
-        uint16_t y;
-        SlotInfo* info;
-        uint32_t key[2];
-        uint32_t handle[7];
-        Request_s0041_0d70* req;
-        key[0] = 0xffffffff;
-        key[1] = 0xffffffff;
-        GetCursorSource()->GetCurrent(key);
-        info = GraphicsSystem_0067dda0()->Lookup(key[0], key[1]);
-        y = info->mY;
-        x = info->mX;
-        req = CreateRequest(x, y, 1, 0x208, 0x15);
-        if (req->Open(2, 0, handle)) {
-            h = req->GetHandle(0);
-            ((SlotRef*)info)->Bind(handle[0], h, 0);
-            req->Close(handle);
+        SlotTable_s0041_0d70* gfxSysB;
+        int hRes_;
+        int argX;
+        uint32_t spare[13];
+        Request_s0041_0d70* pReq8;
+        SlotInfo* pInfo3;
+        struct XY { uint16_t x, y; } ptOut;
+        uint32_t keyY[2];
+        int pad2A;
+        uint32_t handle3[7];
+        keyY[0] = 0xffffffff;
+        keyY[1] = 0xffffffff;
+        GetCursorSource()->GetCurrent(keyY);
+        gfxSysB = GraphicsSystem_0067dda0();
+        pInfo3 = gfxSysB->Lookup(keyY[0], keyY[1]);
+        ptOut.y = pInfo3->mY;
+        ptOut.x = pInfo3->mX;
+        pReq8 = CreateRequest(ptOut.x, ptOut.y, 1, 0x208, 0x15);
+        if (pReq8->Open(2, 0, handle3)) {
+            hRes_ = pReq8->GetHandle(0);
+            ((SlotRef*)pInfo3)->Bind(handle3[0], hRes_, 0);
+            pReq8->Close(handle3);
         }
         if (!((FlagCheck*)mCallbackObj)->IsSet()) {
-            arg = mCallbackArg;
-            SubmitCallback(*(Callback*)mCallbackObj, req, arg);
+            argX = mCallbackArg;
+            SubmitCallback(*(Callback*)mCallbackObj, pReq8, argX);
         }
-        DestroyRequest(req);
+        DestroyRequest(pReq8);
     }
     if (mbPending) {
         SP::MessageServer()->MessageSend(0x3fc3f13, 0, 0);
@@ -10038,8 +10041,7 @@ bool EditorPanel::HasHandlerNormalized(ResourceKey_s0041_6180* k)
 bool EditorPanel::Activate(ResourceKey_s0041_6180* k, int id)
 {
     if (flagB || flagA) {
-        Entry_s0041_6180* e = (Entry_s0041_6180*)&activeKey;
-        if (e->KeyEquals(*k) && activeId == id) {
+        if (((Entry_s0041_6180*)&activeKey)->KeyEquals(*k) && activeId == id) {
             if (flagB) {
                 CommitAndReset(1);
                 return true;
@@ -10056,8 +10058,7 @@ bool EditorPanel::Activate(ResourceKey_s0041_6180* k, int id)
     entries.Begin(&it);
     entries.End(&end);
     while (it != end) {
-        Entry_s0041_6180* e = it.operator->();
-        if (e->KeyEquals(*k) && it->id == id) {
+        if (it->KeyEquals(*k) && it->id == id) {
             EditorMessage* msg = new ("Editor", 0, 0, 0, 0) EditorMessage(0x695e243);
             msg->SetField(0, it->key.instance);
             msg->SetField(1, it->key.group);
