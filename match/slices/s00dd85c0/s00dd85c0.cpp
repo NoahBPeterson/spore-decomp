@@ -10,6 +10,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (UI module, no /EHsc).
 #include <string.h>
 #include <math.h>
+#include <new>
 #include "types.h"
 
 #pragma pack(push, 4)
@@ -208,6 +209,8 @@ struct ListRef {
 };
 struct EventSlot {                // AutoRefCount<cFeedbackEvent> stored in the map
     cFeedbackEvent* mpObject;
+    EventSlot() : mpObject(0) {}
+    EventSlot(const EventSlot& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     void Assign(cFeedbackEvent* p)
     {
         cFeedbackEvent* old = mpObject;
@@ -231,11 +234,27 @@ struct EventNode : rbtree_node_base {
     EventSlot mValue;       // +0x14
 };
 rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);
+rbtree_node_base* RBTreeDecrement_009215c0(const rbtree_node_base* pNode);
+void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);
 
 struct EventPair {                // pair<const uint32_t, AutoRefCount<cFeedbackEvent>>
     uint32_t first;
     EventSlot second;
+    EventPair() {}
+    EventPair(const uint32_t& k, const EventSlot& v) : first(k), second(v) {}
 };
+
+// eastl::rbtree pieces for EventMap's insert path (map<uint32_t, AutoRefCount<cFeedbackEvent>>)
+struct EventPairNode : rbtree_node_base {
+    EventPair mValue;       // +0x10
+};
+struct EventIter {                // rbtree_iterator, passed and returned by value
+    EventPairNode* mpNode;
+    explicit EventIter(EventPairNode* p) : mpNode(p) {}
+    EventIter(const EventIter& x) : mpNode(x.mpNode) {}
+    bool operator==(const EventIter& x) const { return mpNode == x.mpNode; }
+};
+struct EventTag {};               // eastl::true_type
 
 struct EventMap {
     uint32_t mCompare;
@@ -246,6 +265,93 @@ struct EventMap {
     // insert with hint: writes the new (or existing) node to *pOut and returns pOut (ret 0x10); the last
     // argument is the caller's dead stack slot (low byte cleared)
     EventNode** FUN_00dd6f50(EventNode** pOut, rbtree_node_base* pHint, const EventPair* pValue, bool bFlag);  // 0x00dd6f50
+
+    // The insert path (0x00d4b4f0 in match/slices/s00d4b4f0, 0x00dd6740 and 0x00dd6f50 in match/synth) is repeated
+    // here: GetOrInsert is only byte-exact when compiled with the whole insert path visible.
+    struct InsertResult {
+        EventIter first;
+        bool second;
+        InsertResult(const EventIter& a, bool b) : first(a), second(b) {}
+    };
+    EventPairNode* DoCreateNode(const EventPair& value)
+    {
+        EventPairNode* const pNode = static_cast<EventPairNode*>(operator new(sizeof(EventPairNode), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1));
+        ::new (&pNode->mValue) EventPair(value);
+        return pNode;
+    }
+    __declspec(noinline) EventIter DoInsertValueImpl(rbtree_node_base* pNodeParent, const EventPair& value, bool bForceToLeft)  // 0x00d4b4f0
+    {
+        int side;
+        if (bForceToLeft || pNodeParent == &mAnchor || value.first < static_cast<EventPairNode*>(pNodeParent)->mValue.first)
+            side = 0;
+        else
+            side = 1;
+        EventPairNode* const pNodeNew = DoCreateNode(value);
+        RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+        ++mnSize;
+        return EventIter(pNodeNew);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const EventPair& value, EventTag)  // 0x00dd6740
+    {
+        EventPairNode* pCurrent = (EventPairNode*)mAnchor.mpNodeParent;
+        EventPairNode* pLowerBound = (EventPairNode*)&mAnchor;
+        EventPairNode* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.first < pCurrent->mValue.first;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode)
+                pCurrent = (EventPairNode*)pCurrent->mpNodeLeft;
+            else
+                pCurrent = (EventPairNode*)pCurrent->mpNodeRight;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (EventPairNode*)mAnchor.mpNodeLeft)
+                pLowerBound = (EventPairNode*)RBTreeDecrement_009215c0(pLowerBound);
+            else
+                return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+        }
+        if (pLowerBound->mValue.first < value.first)
+            return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+        return InsertResult(EventIter(pLowerBound), false);
+    }
+    __declspec(noinline) EventIter DoInsertValue(EventIter position, const EventPair& value, EventTag)  // 0x00dd6f50
+    {
+        if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+            EventIter itNext(position);
+            itNext.mpNode = (EventPairNode*)RBTreeIncrement_00921580(itNext.mpNode);
+            if (position.mpNode->mValue.first < value.first && value.first < itNext.mpNode->mValue.first) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+            return DoInsertValue(value, EventTag()).first;
+        }
+        if (mnSize && ((EventPairNode*)mAnchor.mpNodeRight)->mValue.first < value.first)
+            return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+        return DoInsertValue(value, EventTag()).first;
+    }
+    EventIter insert(EventIter position, const EventPair& value)
+    {
+        return DoInsertValue(position, value, EventTag());
+    }
+    EventIter end() { return EventIter((EventPairNode*)&mAnchor); }
+    EventIter lower_bound(const uint32_t& key)
+    {
+        EventPairNode* pCurrent = (EventPairNode*)mAnchor.mpNodeParent;
+        rbtree_node_base* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (EventPairNode*)pCurrent->mpNodeLeft;
+            } else
+                pCurrent = (EventPairNode*)pCurrent->mpNodeRight;
+        }
+        return EventIter((EventPairNode*)pRangeEnd);
+    }
 };
 
 struct EASystemAT {
@@ -554,25 +660,10 @@ uint32_t cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t groupID,
 // @ 0x00dd85c0
 EventSlot& EventMap::GetOrInsert(const uint32_t& key)
 {
-    EventNode* y = (EventNode*)&mAnchor;
-    rbtree_node_base* x = mAnchor.mpNodeParent;
-    while (x != 0) {
-        EventNode* node = (EventNode*)x;
-        if (node->mKey < key) {
-            x = node->mpNodeRight;
-        } else {
-            y = node;
-            x = node->mpNodeLeft;
-        }
-    }
-    if (y != (EventNode*)&mAnchor && !(key < y->mKey))
-        return y->mValue;
-    EventPair value;
-    value.first = key;
-    value.second.mpObject = 0;
-    EventNode* inserted;
-    FUN_00dd6f50(&inserted, y, &value, false);
-    return inserted->mValue;
+    EventIter itLower(lower_bound(key));
+    if ((itLower == end()) || key < itLower.mpNode->mValue.first)
+        itLower = insert(itLower, EventPair(key, EventSlot()));
+    return itLower.mpNode->mValue.second;
 }
 
 // ---------------------------------------------------------------- cSPUIEventLog

@@ -12,6 +12,7 @@
 
 #include "types.h"
 #include <math.h>
+#include <new>
 
 // ---------------------------------------------------------------------------
 // Shared external helpers / tiny stub object types (calls are thiscall unless noted).
@@ -23,6 +24,15 @@ struct Obj99c980 { void FUN_0099c980(); };   // 0x99c980
 struct Obj9b3450 { void FUN_009b3450(); };   // 0x9b3450
 
 void operator_delete(void* p);               // 0xf47380
+
+// Tree A's insert path (in AnimTree below) calls these.
+namespace nSPCreatureAnim { struct AnimNode; }
+extern "C" nSPCreatureAnim::AnimNode* __cdecl FUN_00921580(nSPCreatureAnim::AnimNode* node);  // 0x921580 eastl::RBTreeIncrement
+extern "C" nSPCreatureAnim::AnimNode* __cdecl FUN_009215c0(nSPCreatureAnim::AnimNode* node);  // 0x9215c0 eastl::RBTreeDecrement
+extern "C" void __cdecl FUN_009216a0(nSPCreatureAnim::AnimNode* node, nSPCreatureAnim::AnimNode* parent,
+                                     nSPCreatureAnim::AnimNode* anchor, int side);             // 0x9216a0
+extern "C" void* __cdecl operator_new(unsigned size, const char* name,
+                                      int a, int b, const char* file, int line); // 0xf473a0
 
 namespace nSPCreatureAnim {
 
@@ -69,6 +79,30 @@ struct InsertRetB {
     bool       mbInserted;
 };
 
+// Tree A's eastl::rbtree insert path (map<unsigned, AutoRefCount<animation_static_data> >): the pieces
+// AnimTree::FUN_009a4310 (operator[]) uses.
+struct animation_static_data;
+struct AnimRefA {                 // AutoRefCount<animation_static_data>
+    void* mpObject;
+    AnimRefA() : mpObject(0) {}
+    inline AnimRefA(const AnimRefA& x);   // AddRefs through animation_static_data::AddRef (0x99c660)
+};
+struct AnimPairA {                // pair<const unsigned, AutoRefCount<animation_static_data> >
+    unsigned first;
+    AnimRefA second;
+    AnimPairA(const unsigned& k, const AnimRefA& v) : first(k), second(v) {}
+};
+struct AnimPairNodeA : AnimNode {
+    AnimPairA mValue;         // +0x10
+};
+struct AnimIterA {                // rbtree_iterator, passed and returned by value
+    AnimPairNodeA* mpNode;
+    explicit AnimIterA(AnimPairNodeA* p) : mpNode(p) {}
+    AnimIterA(const AnimIterA& x) : mpNode(x.mpNode) {}
+    bool operator==(const AnimIterA& x) const { return mpNode == x.mpNode; }
+};
+struct AnimTagA {};               // eastl::true_type
+
 // Empty one-byte "unique keys" tag argument (only its byte is initialised, so the
 // generated argument push mirrors the original's byte-store-then-dword-push).
 struct UniqueKeys { char mPad; UniqueKeys() : mPad(0) {} };
@@ -87,6 +121,93 @@ struct AnimTree {
     InsertRetB FUN_009a3da0(AnimNodeB* position, const AnimValueB* value, UniqueKeys unique); // 0x9a3da0
     static void FUN_009a4190(int param);                      // 0x9a4190
     void** FUN_009a4310(unsigned* key);                        // 0x9a4310
+
+    // Tree A's insert path (0x009a3980 in match/slices/s009a3980, 0x009a3a80 and 0x009a3cd0 in match/synth) is
+    // repeated here: FUN_009a4310 is only byte-exact when compiled with the whole insert path visible.
+    struct InsertResultA {
+        AnimIterA first;
+        bool second;
+        InsertResultA(const AnimIterA& a, bool b) : first(a), second(b) {}
+    };
+    AnimPairNodeA* DoCreateNodeA(const AnimPairA& value)
+    {
+        AnimPairNodeA* const pNode = static_cast<AnimPairNodeA*>(operator_new(sizeof(AnimPairNodeA), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1));
+        ::new (&pNode->mValue) AnimPairA(value);
+        return pNode;
+    }
+    __declspec(noinline) AnimIterA DoInsertValueImplA(AnimNode* pNodeParent, const AnimPairA& value, bool bForceToLeft)  // 0x009a3980
+    {
+        int side;
+        if (bForceToLeft || pNodeParent == &mAnchor || value.first < static_cast<AnimPairNodeA*>(pNodeParent)->mValue.first)
+            side = 0;
+        else
+            side = 1;
+        AnimPairNodeA* const pNodeNew = DoCreateNodeA(value);
+        FUN_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+        ++mnSize;
+        return AnimIterA(pNodeNew);
+    }
+    __declspec(noinline) InsertResultA DoInsertValueA(const AnimPairA& value, AnimTagA)  // 0x009a3a80
+    {
+        AnimPairNodeA* pCurrent = (AnimPairNodeA*)mAnchor.mpNodeParent;
+        AnimPairNodeA* pLowerBound = (AnimPairNodeA*)&mAnchor;
+        AnimPairNodeA* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.first < pCurrent->mValue.first;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode)
+                pCurrent = (AnimPairNodeA*)pCurrent->mpNodeLeft;
+            else
+                pCurrent = (AnimPairNodeA*)pCurrent->mpNodeRight;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (AnimPairNodeA*)mAnchor.mpNodeLeft)
+                pLowerBound = (AnimPairNodeA*)FUN_009215c0(pLowerBound);
+            else
+                return InsertResultA(DoInsertValueImplA(pLowerBound, value, false), true);
+        }
+        if (pLowerBound->mValue.first < value.first)
+            return InsertResultA(DoInsertValueImplA(pParent, value, false), true);
+        return InsertResultA(AnimIterA(pLowerBound), false);
+    }
+    __declspec(noinline) AnimIterA DoInsertValueA(AnimIterA position, const AnimPairA& value, AnimTagA)  // 0x009a3cd0
+    {
+        if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+            AnimIterA itNext(position);
+            itNext.mpNode = (AnimPairNodeA*)FUN_00921580(itNext.mpNode);
+            if (position.mpNode->mValue.first < value.first && value.first < itNext.mpNode->mValue.first) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImplA(itNext.mpNode, value, true);
+                return DoInsertValueImplA(position.mpNode, value, false);
+            }
+            return DoInsertValueA(value, AnimTagA()).first;
+        }
+        if (mnSize && ((AnimPairNodeA*)mAnchor.mpNodeRight)->mValue.first < value.first)
+            return DoInsertValueImplA(mAnchor.mpNodeRight, value, false);
+        return DoInsertValueA(value, AnimTagA()).first;
+    }
+    AnimIterA insertA(AnimIterA position, const AnimPairA& value)
+    {
+        return DoInsertValueA(position, value, AnimTagA());
+    }
+    AnimIterA endA() { return AnimIterA((AnimPairNodeA*)&mAnchor); }
+    AnimIterA lower_boundA(const unsigned& key)
+    {
+        AnimPairNodeA* pCurrent = (AnimPairNodeA*)mAnchor.mpNodeParent;
+        AnimNode* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (AnimPairNodeA*)pCurrent->mpNodeLeft;
+            } else
+                pCurrent = (AnimPairNodeA*)pCurrent->mpNodeRight;
+        }
+        return AnimIterA((AnimPairNodeA*)pRangeEnd);
+    }
     void** FUN_009a4390(AnimKeyB* key);                        // 0x9a4390
 
     // Inlined cache-node-list clear helpers (used by FUN_009a3ef0).
@@ -139,6 +260,12 @@ struct animation_static_data {
     void AddRef();             // 0x99c660 (increments this+0x114)
     void Release();            // 0x99d060
 };
+
+inline AnimRefA::AnimRefA(const AnimRefA& x) : mpObject(x.mpObject)
+{
+    if (mpObject)
+        ((animation_static_data*)mpObject)->AddRef();
+}
 
 // Reference-counted animation bind record stored in the B cache.
 struct animation_bind_record {
@@ -703,25 +830,11 @@ void nSPCreatureAnim::AnimTree::FUN_009a4190(int param)
 // @ 0x009a4310
 void** nSPCreatureAnim::AnimTree::FUN_009a4310(unsigned* key)
 {
-    AnimNodeA* const head = (AnimNodeA*)&mAnchor;
-    unsigned const k = *key;
-    AnimNodeA* lowerBound = head;
-    AnimNodeA* current = (AnimNodeA*)mAnchor.mpNodeParent;
-    while (current != 0) {
-        if (current->mKey < k) {
-            current = (AnimNodeA*)current->mpNodeRight;
-        } else {
-            lowerBound = current;
-            current = (AnimNodeA*)current->mpNodeLeft;
-        }
-    }
-    if ((lowerBound != head) && (lowerBound->mKey <= k))
-        return &lowerBound->mpValue;
-
-    AnimValueA value;
-    value.mKey = k;
-    value.mpValue = 0;
-    return &((AnimTreeInserterA*)this)->Insert(lowerBound, &value, UniqueKeys()).mpNode->mpValue;
+    const unsigned& k = *key;
+    AnimIterA itLower(lower_boundA(k));
+    if ((itLower == endA()) || k < itLower.mpNode->mValue.first)
+        itLower = insertA(itLower, AnimPairA(k, AnimRefA()));
+    return &itLower.mpNode->mValue.second.mpObject;
 }
 
 // ---------------------------------------------------------------------------
