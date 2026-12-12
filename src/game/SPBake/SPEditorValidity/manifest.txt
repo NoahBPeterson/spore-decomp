@@ -24,3 +24,4 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004f21e0@@YA_NHH@Z  004f21e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FindLowestPriority  004f68f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?TestSize@@YA_NPAUcEditorModel_s004f_01f0@@PAUValidityBits_s004f_01f0@@@Z  004f01f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ea780@@YAXHHPAUVSet@@H@Z  004ea780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

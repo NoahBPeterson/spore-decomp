@@ -3078,17 +3078,23 @@ bool Spine::FUN_005d3010(unsigned key, int, int, int, int, int, int)
         dirty = 0;
     }
     unsigned k = key;
-    key = k;
-    RbNode* endN = (RbNode*)((char*)this + 0xd0);
-    RbNode* it = vertebrae.LowerFind(k);
-    if (it != endN && vertebrae.Index(&key)) {
-        FUN_005d2740(k);
-        if (action) {
-            world->removeAction(action);
-            action->release();
-            action = 0;
+    {
+        unsigned kk = key;
+        bool found;
+        {
+            RbNode* endN = (RbNode*)((char*)this + 0xd0);
+            RbNode* it = vertebrae.LowerFind(k);
+            found = (it != endN);
         }
-        return true;
+        if (found && vertebrae.Index(&kk)) {
+            FUN_005d2740(k);
+            if (action) {
+                world->removeAction(action);
+                action->release();
+                action = 0;
+            }
+            return true;
+        }
     }
     return false;
 }

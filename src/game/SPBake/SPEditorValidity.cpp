@@ -1990,13 +1990,25 @@ FlagWord FUN_004ea720(int p1, int p2)
 // @ 0x004ea780
 void FUN_004ea780(int id, int tag, VSet* out, int param4)
 {
+    struct H {
+        static __forceinline void Rel(Iface_s004e_a310*& p) { p->Release(); }
+        static __forceinline void Swap(Iface_s004e_a310* p21, int& r) {
+            r = 0;
+            p21->Release();
+        }
+        static __forceinline bool Get(SP::cPropertyList const* t33, int& tag, int& p20) {
+            return SP::GetPropertyAsKey_006a1250(t33, tag, (EA::ResourceMan::Key*)&p20);
+        }
+        static __forceinline void Pad() { int pad[2]; }
+        static __forceinline int* Clr(int& r) {
+            if (r)
+                Swap((Iface_s004e_a310*)r, r);
+            return &r;
+        }
+    };
     int v22;
     int v14;
     int v3, v1, p20;
-    int idx;
-    int t33;
-    int t28, n36;
-    void* n32;
     switch (id) {
     case 0x4178b8e8: FUN_004ea780(0x65672ade, tag, out, param4); break;
     case 0x65672ade: FUN_004ea780(0xccc35c46, tag, out, param4); break;
@@ -2009,20 +2021,17 @@ void FUN_004ea780(int id, int tag, VSet* out, int param4)
     v22 = SP::Editor::GetConfigFromModelType(id);
     if (param4 != 0)
         v22 = param4;
-    n32 = PropertyManager_s004e_a310();
-    if (v14)
-        ((Iface_s004e_a310*)v14)->Release();
-    ((PaletteMgr*)n32)->GetConfig(v22, gEditorConfigGroup, &v14);
+    ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(v22, gEditorConfigGroup, H::Clr(v14));
     if (v14) {
         p20 = 0;
         v1 = 0;
         v3 = 0;
-        t33 = v14;
-        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)t33, tag, (EA::ResourceMan::Key*)&p20))
+        if (H::Get((SP::cPropertyList const*)v14, tag, p20))
             ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(*(DeclareParam*)&p20)));
     }
     if (v14)
-        ((Iface_s004e_a310*)v14)->Release();
+        H::Rel(*(Iface_s004e_a310**)&v14);
+    H::Pad();
 }
 
 // @ 0x004ea920
