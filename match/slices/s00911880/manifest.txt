@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00911880/s00911880.cpp  ?little2_contentTok@@YAHPBUencoding@@PBD1PAPBD@Z  00911880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

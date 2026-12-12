@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+
+slices/s00888240/s00888240.cpp  ?GetNextCharBreak@CharacterBreakIterator@Text@EA@@QAEIXZ  00888240  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
