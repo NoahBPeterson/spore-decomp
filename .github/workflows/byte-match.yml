@@ -508,6 +508,21 @@ jobs:
             exit 1
           fi
 
+      # A class a generated header defines has that one definition (decision 2026-12-12, tools/ci/no_copies.txt): a
+      # pull request may not add a copy of it to a src/game file. No override label: fix the header instead.
+      - name: No new copies of header classes
+        if: always() && steps.refs.outcome == 'success'
+        run: |
+          if python3 tools/ci/copy_check.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" > "$RUNNER_TEMP/copies.txt"; then
+            echo "No copies of header classes added." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            { echo "This pull request defines classes that a generated header already defines (tools/ci/no_copies.txt):"
+              sed 's/^/    /' "$RUNNER_TEMP/copies.txt"
+              echo "Include the header instead of defining the class. If the header lacks a member you need, add it"
+              echo "to the header with its src/game/include/overrides entry (AGENTS.md, Everything else is fair game)."; } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
       # No goto (decision 2026-11-28, "the closest thing to a red line"): a function the pull request adds or changes
       # must come out goto-free, however it was written (a lifter's output included); no override label.
       - name: No new goto
