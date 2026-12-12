@@ -131,6 +131,8 @@ struct EconomyPtr {                        // AddRef inline, Release out of line
         }
         return *this;
     }
+    operator cSPEditorEconomy*() const { return mpObject; }
+    cSPEditorEconomy* operator->() const { return mpObject; }
 };
 struct WinList {
     void Add(ARCv<IWinX>* p);   // 0x004b54b0 (thiscall, ret 4)
@@ -157,6 +159,7 @@ struct cSPEditorBudget {
 
     void* AsInterface(unsigned int id);   // 0x00457950
     void  Shutdown();                     // 0x004581d0
+    bool  HandleMessage(int msg, int* data);   // 0x004579a0 (thiscall, ret 8; /Oi: x87 fabs)
     void  Init(const void* key, cSPEditorEconomy* economy, unsigned short currency, IWinX* parent, const wchar_t* tooltipText);   // 0x00457af0
 };
 struct MessageServer {
@@ -199,29 +202,47 @@ void * SP::cSPEditorBudget::AsInterface(EA::COM::InterfaceId id)
 }
 
 // @ 0x004579a0
-char __fastcall FUN_004579a0(int* self, int, int msg, int* data)
+bool cSPEditorBudget::HandleMessage(int msg, int* data)
 {
+    struct H {
+        static __forceinline int* At(cSPEditorBudget* s, int i)
+        {
+            int* r = (int*)(i * 4 + (unsigned)*(char**)((char*)s + 0x58));
+            return r;
+        }
+        static __forceinline int Get(int* d, int i)
+        {
+            return *(int*)((char*)(d, d) + i * 8);
+        }
+    };
     switch (msg) {
-    case 0x3150c27:
-        if (data[4] == *(int*)((char*)self + 0x38)) {
-            void* o = (void*)self[0xe];
-            int r = (*(int(__thiscall**)(void*, int))((*(char**)o) + 4))(o, 0);
-            *(int*)((char*)self + 0x18) = r;
-            float d = (float)(*(int*)((char*)self + 0x58) - r);
-            *(float*)((char*)self + 0x10) = fabsf(d) / kOne;
+    case 0x3150c27: {
+        int* d4 = data;
+        if (d4[4] == (int)(cSPEditorEconomy*)mEconomy) {
+            mActualWealth = mEconomy->GetWealth(0);
+            float diff = fabs((float)(*H::At(this, 0) - mActualWealth));
+            *(float*)((char*)this + 0x10) = diff / kOne;
         }
         return 1;
+        break;
+    }
     case 0x522f9cd: {
-        int r = FUN_00458b80(*data);
-        if (r != 0) {
-            void* o = (void*)self[0xe];
-            int q = (*(int(__thiscall**)(void*, int*, int))((*(char**)o) + 0x10))(o, (int*)(r + 0x40), 0);
-            *((unsigned char*)self + 0x70) = (q == 2) ? 1 : 0;
+        int* ent = data;
+        int id = H::Get(ent, 0);
+        int found = FUN_00458b80(id);
+        if (found != 0) {
+            const EA::ResourceMan::Key* kp = (const EA::ResourceMan::Key*)(found + 0x40);
+            int q = mEconomy->CanAffordWithReason(*kp, 0);
+            if (q == 2)
+                *((unsigned char*)this + 0x70) = 1;
+            else
+                *((unsigned char*)this + 0x70) = 0;
         }
         return 1;
+        break;
     }
     case 0x522f9ce:
-        *((unsigned char*)self + 0x70) = 0;
+        *((unsigned char*)this + 0x70) = 0;
         return 1;
     }
     return 0;

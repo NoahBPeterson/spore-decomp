@@ -131,3 +131,5 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004973f0@@YADPAUX973@@PAXMD@Z  004973f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00497f20@@YA_NUVector3_s0049_74e0@@PAUVec3O_s0049_74e0@@M@Z  00497f20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004982b0@@YA_NPAUX982@@DMD@Z  004982b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a3920@@YA?AUEaVector_s004a_3760@@PAUcSPEditorModel_s004a_3760@@_N@Z  004a3920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1a70@@YAXPAXPAUcSPEditorBlock_s004a_1a70@@@Z  004a1a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

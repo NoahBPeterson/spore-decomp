@@ -26,13 +26,14 @@ struct CapabilityManager {
 extern "C" uint32_t g_keys[];                       // 0x13ec608
 extern float    g_defaultWeight;                // 0x1485378
 struct IRefCounted {
-    virtual void v0() = 0;
+    virtual void AddRef() = 0;                  // +0x00
     virtual void Release() = 0;                 // +0x04
 };
 struct PropData {
     void*    data;        // +0x00
     uint32_t pad4;        // +0x04
     int      count;       // +0x08
+    uint32_t padc;        // +0x0c
     uint16_t flags;       // +0x10
     uint16_t inlineCount; // +0x12
 };
@@ -62,11 +63,19 @@ struct IModelIface {
     virtual void d16() = 0; virtual void d17() = 0; virtual void d18() = 0; virtual void d19() = 0;
     virtual void d20() = 0; virtual void d21() = 0; virtual void d22() = 0; virtual void d23() = 0;
     virtual void d24() = 0; virtual void d25() = 0; virtual void d26() = 0; virtual void d27() = 0;
-    virtual void Begin(int model, int value, int type, int unused) = 0;   // +0x70
+    virtual void Begin(int model, int value, int type, float weight, int unused) = 0;   // +0x70
     virtual void Set(int model, int value, float v, int unused) = 0;      // +0x74
     virtual void End(int model, int value, float v, int unused) = 0;      // +0x78
     virtual void d31() = 0;                                               // +0x7c
     virtual void Range(int model, int value, float* lo, float* hi, int unused) = 0; // +0x80
+};
+template <class T> struct AutoRefCount_s0045_8f60 {   // EA AutoRefCount: inline AddRef/Release, AsOutParam (row flags /arch:SSE /fp:fast)
+    T* mpObject;
+    AutoRefCount_s0045_8f60(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s0045_8f60() { if (mpObject) mpObject->Release(); }
+    T** AsOutParam() { if (mpObject) { T* const pTemp = mpObject; mpObject = 0; pTemp->Release(); } return &mpObject; }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
 };
 static void ReleaseList(PropertyList*& p)
 {
@@ -80,94 +89,55 @@ static void ReleaseList(PropertyList*& p)
 // @ 0x00458f60
 extern "C" void InitNonDeformAnimations(int model, IModelIface* iface, uint32_t propGroup, uint32_t unused, uint32_t propName, char flag) throw(...)
 {
-    if (model == 0 || iface == 0) {
-        return;
-    }
+    if (model != 0 && iface != 0) {
+    AutoRefCount_s0045_8f60<PropertyList> list;
+    if (((PropertyManager*)SP::PropertyManager())->GetList(propGroup, propName, list.AsOutParam())) {
+        int n = 0x5f;
+        for (int i = 0; i < n; i = i + 1) {
+            if (list->Has(g_keys[i])) {
+                AutoRefCount_s0045_8f60<PropertyList> sub;
+                if (((PropertyManager*)SP::PropertyManager())->GetList(g_keys[i], 0x047bf35f, sub.AsOutParam())) {
+                struct Acc {
+                    __forceinline static unsigned int Count(PropData* o) {
+                        if ((o->flags & 0x30) != 0) {
+                            return o->count;
+                        } else if (o->inlineCount != 0) {
+                            return 1;
+                        }
+                        return 0;
+                    }
+                    __forceinline static char* Ptr(PropData* o) {
+                        if ((o->flags & 0x30) != 0) {
+                            return (char*)o->data;
+                        } else if (o->inlineCount != 0) {
+                            return (char*)o;
+                        }
+                        return 0;
+                    }
+                };
+                PropData* posProp = sub->GetData(0x047be908);
+                int posCount = Acc::Count(posProp);
+                char* posData = Acc::Ptr(posProp);
+                PropData* pScaleProp = sub->GetData(0x047be96f);
+                int numScales = Acc::Count(pScaleProp);
+                float* scale = (float*)Acc::Ptr(pScaleProp);
+                PropData* fallProp = sub->GetData(0x684d16c);
+                int nWeights = Acc::Count(fallProp);
+                float* pWeightData = (float*)Acc::Ptr(fallProp);
+                float vmin;
+                float vmax;
 
-    PropertyList* list = 0;
-    PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
-    if (!pm->GetList(propGroup, propName, &list)) {
-        ReleaseList(list);
-        return;
-    }
-
-    for (int i = 0; i < 0x5f; i = i + 1) {
-        uint32_t key = g_keys[i];
-        if (!list->Has(key)) {
-            continue;
-        }
-
-        PropertyList* sub = 0;
-        pm = (PropertyManager*)SP::PropertyManager();
-        if (!pm->GetList(key, 0x047bf35f, &sub)) {
-            ReleaseList(sub);
-            continue;
-        }
-
-        // ---- position array (Vector3, stride 12) ----
-        PropData* posObj = sub->GetData(0x047be908);
-        int posCount;
-        char* pos;
-        if ((posObj->flags & 0x30) != 0) {
-            posCount = posObj->count;
-            pos = (char*)posObj->data;
-        } else if (posObj->inlineCount != 0) {
-            posCount = 1;
-            pos = (char*)posObj;
-        } else {
-            posCount = 0;
-            pos = 0;
-        }
-
-        // ---- scale array (float) ----
-        PropData* scaleObj = sub->GetData(0x047be96f);
-        int scaleCount;
-        float* scale;
-        if ((scaleObj->flags & 0x30) != 0) {
-            scaleCount = scaleObj->count;
-            scale = (float*)scaleObj->data;
-        } else if (scaleObj->inlineCount != 0) {
-            scaleCount = 1;
-            scale = (float*)scaleObj;
-        } else {
-            scaleCount = 0;
-            scale = 0;
-        }
-
-        // ---- fallback weight array (float) ----
-        PropData* fallObj = sub->GetData(0x684d16c);
-        float* fallback;
-        if ((fallObj->flags & 0x30) != 0) {
-            fallback = (float*)fallObj->data;
-        } else if (fallObj->inlineCount != 0) {
-            fallback = (float*)fallObj;
-        } else {
-            fallback = 0;
-        }
-
-        for (int j = 0; j < posCount; j = j + 1) {
-            int value = ((int*)pos)[j * 3];
-            iface->Begin(model, value, 3, 0);
-
-            float lo;
-            float hi;
-            iface->Range(model, value, &lo, &hi, 0);
-
-            iface->Set(model, value, (hi - lo) * scale[j] + lo, 0);
-
-            float v;
-            if (flag != 0) {
-                v = g_defaultWeight;
-            } else {
-                v = fallback[j];
+                for (int j = 0; j < posCount; j = j + 1) {
+                    iface->Begin(model, *(int*)(posData + j * 12), 3, 0.0f, 0);
+                    iface->Range(model, *(int*)(posData + j * 12), &vmin, &vmax, 0);
+                    iface->Set(model, *(int*)(posData + j * 12), (vmax - vmin) * scale[j] + vmin, 0);
+                    iface->End(model, *(int*)(posData + j * 12), (unsigned char)flag ? g_defaultWeight : pWeightData[j], 0);
+                }
+                }
             }
-            iface->End(model, value, v, 0);
         }
-
-        ReleaseList(sub);
     }
-
-    ReleaseList(list);
+    }
     return;
 }
 
