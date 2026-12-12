@@ -412,17 +412,46 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
   if (mChangedObject) {
     if (mOriginalParent) {
       if (mBlock.mpObject->mpParent)
-        PostEvent(0xda95baa5);
+        {
+          cSPEditorAnimatedEventInfo_s005b_c0f0* ev = new (operator new[](0x30, kEditorAllocName, 0, 0, 0, 0)) cSPEditorAnimatedEventInfo_s005b_c0f0();
+          if (ev)
+            ev->AddRef();
+          cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
+          cSPEditorModel_s005b_c0f0* model = block == 0 ? 0 : block->mpModel;
+          ev->MessagePost(0xda95baa5, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+          if (ev)
+            ev->Release();
+        }
       else
-        PostEvent(0x428e920);
+        {
+          cSPEditorAnimatedEventInfo_s005b_c0f0* ev = new (operator new[](0x30, kEditorAllocName, 0, 0, 0, 0)) cSPEditorAnimatedEventInfo_s005b_c0f0();
+          if (ev)
+            ev->AddRef();
+          cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
+          cSPEditorModel_s005b_c0f0* model = block == 0 ? 0 : block->mpModel;
+          ev->MessagePost(0x428e920, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+          if (ev)
+            ev->Release();
+        }
     } else if (mBlock.mpObject->mpParent) {
-      PostEvent(0x8e04ce1a);
+      {
+        cSPEditorAnimatedEventInfo_s005b_c0f0* ev = new (operator new[](0x30, kEditorAllocName, 0, 0, 0, 0)) cSPEditorAnimatedEventInfo_s005b_c0f0();
+        if (ev)
+          ev->AddRef();
+        cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
+        cSPEditorModel_s005b_c0f0* model = block == 0 ? 0 : block->mpModel;
+        ev->MessagePost(0x8e04ce1a, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+        if (ev)
+          ev->Release();
+      }
     }
   }
 
-  int count = (int)(mEffectList.mpEnd - mEffectList.mpBegin);
-  for (int i = 0; i < count; ++i)
-    mEffectList.mpBegin[i]->Update(0);
+  if (mEffectList.mpBegin != mEffectList.mpEnd) {
+    int count = mEffectList.size();
+    for (int i = 0; i < count; ++i)
+      mEffectList[i]->Update(0);
+  }
 
   DeleteInvalidBlocks_s005b_c0f0(mBlock.mpObject, &mPileList);
   if (mBlock.mpObject->NeedPostUpdate())
