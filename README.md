@@ -24,9 +24,13 @@ ignores, and must not be distributed.
 
 ## Contribute in five minutes
 
-Over 23,000 functions already have complete C++ source whose compiled bytes still differ from the original, about
-500 of them by only one to four bytes. Pick one, change the source until its bytes are identical, and open a pull
-request.
+About 13,000 functions already have complete C++ source whose compiled bytes still differ from the original, over 300
+of them by 16 bytes or fewer (`task.py --list --by diff` lists those first). Pick one, change the source until its bytes
+are identical, and open a pull request. A function that will not match can still count once `prove.py` shows it behaves
+exactly like the original (proven equivalent, `AGENTS.md` step 6). About 1,600 more functions have no source yet.
+
+Matched code can also be made to read like the original: real classes, members and names instead of stand-in types and
+byte offsets. `task.py --phase2` lists that work (`docs/phase2.md`).
 
 You need Python 3.10+, Wine and `msitools` (macOS or Linux; on Windows, use WSL), and your own copy of Spore (Steam or GOG).
 
@@ -50,24 +54,31 @@ few) per pull request, using the template.
   invented globals: the check rejects these. A maintainer can approve a short helper when you ask for it with an
   `asm-override: <why>` line in the pull request body (AGENTS.md, Rules).
 - Before trying new source shapes, look up the difference in [`docs/codegen.md`](docs/codegen.md). After six to eight
-  levers without a match, move on. Code changes are merged only when they add a new byte-exact function; what you
-  tried can go in as a notes-only pull request (the function's `nonmatching.txt` line).
+  levers without a match, move on. Code changes are merged only when they add a new byte-exact or proven-equivalent
+  function (or, for phase 2, make matched code more readable without breaking any match); what you tried can go in
+  as a notes-only pull request (the function's `nonmatching.txt` line).
+- No `goto`: the check fails any function a pull request adds or changes that still has one.
 - Once a pull request is marked ready, do not add commits to it; put new work in a new pull request.
 
 Every pull request runs the **Byte-match check**. It compiles every function your change can affect and compares
 it with the retail fingerprints, and it fails if anything that matched before stops matching. You can run the same
 check locally:
-`.venv/bin/python tools/ci/gate.py <manifest.txt ...> --known tools/ci/known_failures.txt`.
+`.venv/bin/python tools/ci/gate.py <manifest.txt> [<equivalent.txt>] --known tools/ci/known_failures.txt` for each
+file you changed (the `equivalent.txt` beside a manifest holds its proven-equivalent rows, which the check rebuilds
+too).
 
 ## Layout
 - `src/game/`: the rebuilt game, one source file per original object file, plus generated class headers in
   `src/game/include/`
 - `match/slices/`: functions still being decompiled or not yet moved into `src/game/`
+- `match/synth/`: generated source for functions that only a pattern template matches so far; real source replaces it
 - `tools/contrib/`: the contributor tools (`task.py`, `check.py`, `make_image.py`); `tools/ci/`: the pull-request check
 - `docs/codegen.md`: how the 2008 and 2003 compilers turn source into the shapes you see in a diff
 - `src/resource/`: portable C++17 reimplementation of the file formats (DBPF, RefPack, name hash)
 - `tests/`: unit tests, plus corpus tests over your installed `Data/` when `SPORE_DATA` is set
 - `tools/difftest/`: Unicorn harness that calls original functions by address
+- `tools/contrib/prove.py`, `tools/equiv/`: equivalence proofs for functions whose bytes still differ
+- `tools/link/`: links every function into one `SporeApp.exe` with Microsoft's linker (`tools/link/README.md`)
 - `tools/ghidra/`: PyGhidra scripts (discovery, naming, decompile, xrefs)
 - `symbols/names.txt`: recovered names with provenance
 
