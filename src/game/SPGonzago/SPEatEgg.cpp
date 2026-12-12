@@ -18,10 +18,7 @@ struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
-namespace SP {
-struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
-    float GetHealthPointPercent() const;  // 0x00bfc490
-}; }
+#include "SP/cCombatant.h"
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
