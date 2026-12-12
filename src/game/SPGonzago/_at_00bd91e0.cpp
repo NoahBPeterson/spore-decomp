@@ -1,12 +1,9 @@
 // Functions near 0x00bd91e0 whose own source file is not known yet.
 #include "types.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vector3 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-};
 
 struct Vector4 {
     float x;                                                // +0x00

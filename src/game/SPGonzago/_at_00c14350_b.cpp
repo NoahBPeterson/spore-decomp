@@ -1,6 +1,8 @@
 // Functions near 0x00c14350 whose own source file is not known yet.
 #include "types.h"
 #include <stdlib.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -9,9 +11,6 @@
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 
-struct Vector3 {
-    float x, y, z;
-};
 struct Quaternion {
     float x, y, z, w;
 };

@@ -1,13 +1,9 @@
 // Functions near 0x004fb880 whose own source file is not known yet.
 #include "types.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3& operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
 
 static float AbsFloat(float v)
 {

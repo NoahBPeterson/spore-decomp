@@ -1,11 +1,8 @@
 // Functions near 0x00433800 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Matrix3 {
     float m[9];
     Matrix3() {}

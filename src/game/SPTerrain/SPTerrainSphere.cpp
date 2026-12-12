@@ -44,6 +44,8 @@ using SP::cViewer;
 using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
 #include "eastl/memory.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 using EA::Audio::Allocator;
 using EA::Variant;
@@ -546,7 +548,6 @@ extern int g_16f9480;                             // 0x16f9480
 extern int g_15b1200;                             // 0x15b1200
 extern int g_15b1208;                             // 0x15b1208
 extern int g_15b1210;                             // 0x15b1210
-struct Vector3 { float x, y, z; };
 struct Vector2 { float x, y; };
 struct ResKey { uint32_t instance, type, group; };
 struct Transform {

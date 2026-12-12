@@ -1,12 +1,11 @@
 // Functions near 0x00d990a0 whose own source file is not known yet.
 #include "types.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define VSLOT(n) virtual void _v##n();
 
-struct Vector3 {
-    float x, y, z;
-};
 
 template <class T>
 class AutoRefCount {

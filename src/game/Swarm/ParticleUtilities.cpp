@@ -16,6 +16,8 @@ extern "C" char g_14582ec[];
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
     void TransformVectorByMatrix(float*);  // 0x007cdee0
@@ -224,7 +226,6 @@ extern const char* kPath_01554b18;
 extern const char* kPath_01554b1c;
 extern const char* kPath_01554b20;
 extern const char* kPath_01554b24;
-struct Vector3 { float x, y, z; };
 inline Vector3 operator-(const Vector3& a, const Vector3& b) {
     Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
 }

@@ -5,6 +5,8 @@
 #include <ctype.h>
 #include <intrin.h>
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #pragma intrinsic(sqrt)
 static inline float InlineSqrt(float x) { return (float)sqrt((double)x); }
@@ -238,12 +240,6 @@ namespace EA { namespace Hash { uint32_t FNV1_String16(const wchar_t* s, uint32_
 
 uint32_t __cdecl IDFromName16(const wchar_t* name);
 
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Point3 { float x, y, z; };
 
 struct CollisionFilter {

@@ -1,7 +1,8 @@
 // Functions near 0x00454330 whose own source file is not known yet.
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vector3 { float x, y, z; };
 
 struct RbNode;
 struct RbNodeBase {                    // rbtree node header

@@ -1,5 +1,7 @@
 // Functions near 0x00bb4f30 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 typedef unsigned int size_t;
 inline void* operator new(size_t, void* p) { return p; }
@@ -7,7 +9,6 @@ void* operator new(size_t size, const char* name, int flags, unsigned debugFlags
                    const char* file, int line);                          // 0x00f473a0
 void operator delete[](void* p);                                         // 0x00f47380
 
-struct Vector3 { float x, y, z; };
 
 struct RefObj {
     virtual int AddRef();       // 0x00

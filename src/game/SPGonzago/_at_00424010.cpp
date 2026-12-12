@@ -1,5 +1,7 @@
 // Functions near 0x00424010 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 #pragma intrinsic(_InterlockedIncrement)
@@ -11,7 +13,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 struct Alloc { int unused; };
 void* __cdecl AllocatorAllocate(Alloc* a, unsigned size, unsigned align, unsigned off);   // 0x0042dee0
 
-struct Vector3 { float x, y, z; Vector3(const Vector3& o); };                     // 0x004098a0
 struct Elem24 {
     Vector3 a, b;
     Elem24(const Elem24& o);                                                       // 0x00511140

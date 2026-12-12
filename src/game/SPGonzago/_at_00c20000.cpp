@@ -37,6 +37,7 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Vec3f;
 struct cSPCreatureBase_s00c0_b750 {  // defined in SPGonzago/SmallFunctions.cpp
     int FUN_00c0b750();  // 0x00c0b750
@@ -476,7 +477,6 @@ struct Ht                      // global instance at 0x01572460
 // ---- items of slice s00c2d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t g_169e381, g_169e37e, g_169e37f;
 extern float g_169e384, g_169e388, g_169e38c, gFlockZ;  // 0x0169e390
-struct Vector3 { float x, y, z; };
 inline bool TestBit(unsigned v, unsigned n) { return ((v >> n) & 1) != 0; }
 #define LO ((Loco*)((char*)c + 0xc0))
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
