@@ -208,6 +208,10 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   line) is the main place to do this: give it the real class, members and names, or make the hand-written version of
   the same function match and delete the lifted file. For a cleanup
   the counter cannot see (a rename, a wrong type), say so in the description and a maintainer adds `cleanup-approved`.
+- A class a generated header defines has one definition, that header: never define it again in a source file.
+  `tools/ci/no_copies.txt` lists them, and the check fails a pull request that adds a copy of one to `src/game`
+  (`tools/ci/copy_check.py`). Include the header; if it lacks a member you need, add the member to the header (with
+  its `overrides` entry, below).
 - A function's note goes in `nonmatching.txt` only when its body is a real decompilation of the whole function. A
   placeholder (`{}`, `{ return a; }`, a stub that skips calls the original makes) goes in `partial.txt`: it needs
   source, not codegen levers. `check.py` prints `STUB:` when it sees one.

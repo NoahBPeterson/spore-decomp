@@ -119,6 +119,8 @@ def top_level(s):
     """the records a (comment-stripped) header defines at namespace scope, not nested in a class or a function"""
     stack, out = [], set()
     for m in _SCOPE.finditer(s):
+        if m.group(1) and s[:m.start()].rstrip()[-1:] in ("<", ","):
+            continue                            # a template parameter (`template <class T> struct Foo {`), not a record
         if m.group(1):
             if m.group(1) != "namespace" and all(k == "namespace" for k in stack):
                 out.add(m.group(2))
