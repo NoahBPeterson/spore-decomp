@@ -44,7 +44,7 @@ namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x004
 using SP::cSPEditorVerbIconData;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl Func4e8850(void* self);                          // 0x4e8850
+// 0x004e8850 is TreeHead::Reset() (defined below; manifest ?Reset@TreeHead@@QAEXXZ), a thiscall on the map
 extern "C" char  __cdecl NameCompare(void* key, void* cfg);                     // 0x4bafc0
 extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float rate); // 0x4e87f0
 extern "C" void  __cdecl Emit7da0(int res, int* host);                          // 0x4e7da0
@@ -95,9 +95,6 @@ virtual void v8();
 virtual void v9();
 virtual void v10();
     virtual void GetPropertyList(uint32_t id, uint32_t req, void** out);   // +0x2c
-};
-struct VerbHost5180 {
-    int* FindOrInsert(const int* key);                 // 0x004e88a0 (RBTree, ret 4)
 };
 struct RefList3 {
     uint32_t w[3];
@@ -531,75 +528,64 @@ Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
 }
 
 // @ 0x004e5180
-extern "C" bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType) throw(...)
+extern "C" bool ComputeCategoryRankImageMap(RBTree* self, int modelType) throw(...)
 {
+    struct H {
+        static __forceinline PropertyList* Get(AutoRefCount<PropertyList>& r) { return r.mp; }
+        static __forceinline void Pad6() { unsigned slots[6]; }
+    };
+    struct K3z {
+        uint32_t w[3];
+        __forceinline K3z() { w[0] = 0; w[1] = 0; w[2] = 0; }
+    };
+    struct Rec {
+        int rank;
+        K3z k;
+        __forceinline Rec() : rank(0) {}
+    };
     Key3 key;
     GetVerbIconKeyForModelType(&key, modelType);
-    if (key.w[0] == 0)
-        return false;
-    Func4e8850(self);
-    AutoRef list;
-    list.mp = 0;
-    PropList* mgr = (PropList*)SP::PropertyManager();
-    if (list.mp != 0) {
-        void* tmp = list.mp;
-        list.mp = 0;
-        ((RefCounted*)tmp)->Release();
-    }
-    mgr->GetPropertyList(key.w[0], key.w[2], (void**)&list.mp);
-
-    int count = 0;
-    char ok = 0;
-    PtrVector* models = 0;
-    ok = (char)ReserveAutoRef(list.mp, 0x4aa3838, &count, (void**)&models);
-    if (count > 0 && ok) {
-        int rank = 0;
-        for (int i = 0; i < count; ++i) {
-            AutoRef inner;
-            inner.mp = 0;
-            PropList* mgr2 = (PropList*)SP::PropertyManager();
-            if (inner.mp != 0) {
-                void* tmp = inner.mp;
-                inner.mp = 0;
-                ((RefCounted*)tmp)->Release();
+    if (key.w[0] != 0) {
+        ((TreeHead*)self)->Reset();
+        AutoRefCount<PropertyList> configProps;
+        ((PropList*)SP::PropertyManager())->GetPropertyList(key.w[0], key.w[2], (void**)configProps.AsPPVoidParam());
+        int numModels = 0;
+        unsigned char ok = 0;
+        Key3* modelArray;
+        ok = (unsigned char)ReserveAutoRef(H::Get(configProps), 0x4aa3838, &numModels, (void**)&modelArray);
+        if (numModels > 0 && ok) {
+            int rank = 0;
+            for (int i = 0; i < numModels; ++i) {
+                AutoRefCount<PropertyList> pList;
+                ((PropList*)SP::PropertyManager())->GetPropertyList(modelArray[i].w[0], 0xaf028f41, (void**)pList.AsPPVoidParam());
+                unsigned int imgKey;
+                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)pList.mp, 0x6286814, &imgKey);
+                Key3 categoryKey;
+                categoryKey.w[0] = 0;
+                categoryKey.w[1] = 0;
+                categoryKey.w[2] = 0;
+                GetPropertyAsKey_006a1250(pList.mp, 0x4a20fe7, &categoryKey);
+                categoryKey.w[2] = 0x40464100;
+                categoryKey.w[1] = 0x510a95b;
+                int nAbilities = 0;
+                Key3* abilityKeys;
+                ReserveAutoRef(pList.mp, 0x4a20feb, &nAbilities, (void**)&abilityKeys);
+                for (int j = 0; j < nAbilities; ++j) {
+                    Rec rec;
+                    rec.rank = rank;
+                    rec.k.w[0] = categoryKey.w[0];
+                    rec.k.w[1] = categoryKey.w[1];
+                    rec.k.w[2] = categoryKey.w[2];
+                    int entry = abilityKeys[j].w[0];
+                    H::Pad6();
+                    *(Rec*)self->FindOrInsert(&entry) = rec;
+                    ++rank;
+                }
             }
-            mgr2->GetPropertyList(models->mpBegin[i * 3], 0xaf028f41, (void**)&inner.mp);
-
-            Key3 iconKey;
-            SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)inner.mp, 0x6286814, (unsigned int*)&iconKey);
-
-            Key3 outKey;
-            outKey.w[0] = 0;
-            outKey.w[1] = 0;
-            outKey.w[2] = 0;
-            GetPropertyAsKey_006a1250(inner.mp, 0x4a20fe7, &outKey);
-            outKey.w[2] = 0x40464100;
-            outKey.w[1] = 0x510a95b;
-
-            int subCount = 0;
-            PtrVector* subVec = 0;
-            ReserveAutoRef(inner.mp, 0x4a20feb, &subCount, (void**)&subVec);
-            for (int j = 0; j < subCount; ++j) {
-                int rec[4];
-                rec[0] = rank;
-                rec[1] = outKey.w[0];
-                rec[2] = outKey.w[1];
-                rec[3] = outKey.w[2];
-                void* entry = (void*)subVec->mpBegin[j * 3];
-                int* slot = self->FindOrInsert((const int*)&entry);
-                slot[0] = rec[0];
-                slot[1] = rec[1];
-                slot[2] = rec[2];
-                slot[3] = rec[3];
-                ++rank;
-            }
-            if (inner.mp != 0)
-                ((RefCounted*)inner.mp)->Release();
         }
+        return true;
     }
-    if (list.mp != 0)
-        ((RefCounted*)list.mp)->Release();
-    return true;
+    return false;
 }
 
 // @ 0x004e5410
@@ -986,7 +972,8 @@ void TreeHead::Reset()
 }
 
 // @ 0x004e88a0
-int RBTree::FindOrInsert(const int* key)
+// inline: retail 0x004e5180 calls this out of line but keeps its 0x3c-byte local frame (an /Ob1 inline it declined)
+inline int RBTree::FindOrInsert(const int* key)
 {
     RBSink lb;   // lower_bound result
     RBSink end;  // end() handle

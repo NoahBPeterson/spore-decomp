@@ -889,16 +889,30 @@ struct BlockList_s0049_6300 {
 // ---- items of slice s00496300 end
 
 // ---- items of slice s00496d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Matrix3_s0049_6d30 {
-    float m[9];
-    Matrix3_s0049_6d30() {}
-    Matrix3_s0049_6d30(const Matrix3_s0049_6d30& src);   // copy ctor, 0x41cb40
+struct Vector3T_s0049_6d30 {                       // rw::math::fpu::Vector3Template<float,0>
+    float x, y, z;
+    Vector3T_s0049_6d30() {}
+    Vector3T_s0049_6d30(const Vector3T_s0049_6d30& v) { x = v.x; y = v.y; z = v.z; }
 };
-char BlockBlocked(void* p);
+struct Matrix33T_s0049_6d30 {                      // rw::math::fpu::Matrix33Template<float,0>
+    Vector3T_s0049_6d30 row0, row1, row2;
+    Matrix33T_s0049_6d30() {}
+    // 0x0041cb40: inline, but cl declines to inline it (callers call it and keep its 0x30-byte frame as a dead region)
+    Matrix33T_s0049_6d30(const Matrix33T_s0049_6d30& m) {
+        row0 = Vector3T_s0049_6d30(m.row0);
+        row1 = Vector3T_s0049_6d30(m.row1);
+        row2 = Vector3T_s0049_6d30(m.row2);
+    }
+};
+struct Matrix3_s0049_6d30 : Matrix33T_s0049_6d30 {  // cSPMatrix3
+    Matrix3_s0049_6d30() {}
+    Matrix3_s0049_6d30(const Matrix3_s0049_6d30& o) : Matrix33T_s0049_6d30(o) {}
+};
+bool BlockBlocked(void* p);                        // 0x004a7e60
 struct X973 {
     char pad[0xdc8];
     uint32_t flags;                       // 0xdc8
-    char F_43bd80(Matrix3_s0049_6d30 m, float f);   // 0x0043bd80 (thiscall, matrix then float)
+    bool F_43bd80(Matrix3_s0049_6d30 m, float f);   // 0x0043bd80 (thiscall, matrix then float)
 };
 struct W {                                         // rw::math::fpu::Vector3Template<float,0>
     float x, y, z;
@@ -945,16 +959,25 @@ struct Matrix3_s0049_74e0 {
     Matrix3_s0049_74e0(const Matrix3_s0049_74e0& src) { Assign(&src); }
     void Assign(const Matrix3_s0049_74e0* src);      // 0x0041cb40
 };
-struct Vector3_s0049_74e0 {
+struct Vector3T_s0049_74e0 {                       // rw::math::fpu::Vector3Template<float,0>
     float x, y, z;
+};
+struct Vector3Value_s0049_74e0 : Vector3T_s0049_74e0 {    // rw::math::fpu::Vector3Value (SPGonzago/VectorOperators.h)
+    Vector3Value_s0049_74e0() {}
+    Vector3Value_s0049_74e0(float px, float py, float pz) { x = px; y = py; z = pz; }
+    Vector3Value_s0049_74e0(const Vector3Value_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct Vector3_s0049_74e0 : Vector3T_s0049_74e0 {         // cSPVector3
     Vector3_s0049_74e0() {}
-    Vector3_s0049_74e0(const Vector3_s0049_74e0& o) : x(o.x), y(o.y), z(o.z) {}
-    Vector3_s0049_74e0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s0049_74e0(const Vector3_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
+    Vector3_s0049_74e0(const Vector3T_s0049_74e0& o) { x = o.x; y = o.y; z = o.z; }
+    Vector3_s0049_74e0(float a, float b, float c) { x = a; y = b; z = c; }
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Vec3O_s0049_74e0 {
     float v[3];
     Vec3O_s0049_74e0(const Vec3O_s0049_74e0& o); // 0x004098a0
+    Vec3O_s0049_74e0& operator=(const Vector3T_s0049_74e0& o);   // 0x004098a0 (the copy constructor's code, folded)
     float& operator[](int i) { return v[i]; }
 };
 struct FlagOwner {
@@ -990,17 +1013,18 @@ struct DirVector {                         // vector<Vector3>: 12-byte elements
     Vector3_s0049_74e0* mpBegin;
     Vector3_s0049_74e0* mpEnd;
     Vector3_s0049_74e0* mpCapacity;
-    char mAllocator[4];
-    DirVector() : mpBegin(0), mpEnd(0), mpCapacity(0) { char alloc; Init(&alloc); }
+    SPAlloc mAllocator;                    // +0xc, 8 bytes
+    DirVector(const EditorAllocTag& t = EditorAllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(t) {}
     ~DirVector();                          // 0x00540520
-    void Init(const void* alloc);          // 0x00429360 (ret 4)
     void push_back(const Vector3_s0049_74e0& v);      // 0x004739d0
     int size() const { return (int)(mpEnd - mpBegin); }
+    Vector3_s0049_74e0& operator[](int i) { return mpBegin[i]; }
 };
 struct EString {                           // eastl::basic_string<char>, empty
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
+    struct Allocator { Allocator() {} } mAllocator;   // +0xc (empty allocator, padded to 0x10)
     EString() : mpBegin(0), mpEnd(0), mpCapacity(0) {
         mpBegin = gEmpty;
         mpEnd = mpBegin;
@@ -1019,6 +1043,9 @@ Vector3_s0049_74e0* Vec_Negate(Vector3_s0049_74e0* out, Vector3_s0049_74e0* in);
 Vector3_s0049_74e0* Vec_NegateO(Vector3_s0049_74e0* out, Vec3O_s0049_74e0* in);                       // 0x00422020
 Vector3_s0049_74e0 Vec_Normalize(const Vector3_s0049_74e0& in);                            // 0x00436ce0
 float VectorLength(Vector3_s0049_74e0* v);                                      // 0x0040ae50
+float VectorLength(const Vector3_s0049_74e0& v);                                // 0x0040ae50
+Vector3Value_s0049_74e0 operator-(const Vector3T_s0049_74e0& a, const Vector3T_s0049_74e0& b);   // 0x0041db10
+Vector3_s0049_74e0 operator*(const Vector3T_s0049_74e0& a, const float& s);                      // 0x0041dca0
 Vec3O_s0049_74e0 Vec_Normalize2(const Vec3O_s0049_74e0& in);                               // 0x00436ce0
 bool BlockBlocked(X982* p);
 int PickBlocks(BlockVector_s0049_74e0* blocks, Vector3_s0049_74e0 a, Vector3_s0049_74e0 b, Vector3_s0049_74e0* hitPos, Vector3_s0049_74e0* hitNormal,
@@ -8376,6 +8403,15 @@ void FUN_00496d30(EditorBlockRay* self, V3_s0049_6d30 A, V3_s0049_6d30 B, V3_s00
 // @ 0x004973f0
 char FUN_004973f0(X973* p, void* mat, float f, char flag)
 {
+    struct H {
+        static __forceinline bool Test(X973* p, unsigned i) {
+            if (i < 0x3c) {
+                unsigned w = (&p->flags)[i >> 5];
+                return (w & (1u << (i % 32))) != 0;
+            }
+            return false;
+        }
+    };
     char result = 0;
     if (p != 0) {
         Matrix3_s0049_6d30 m;
@@ -8384,12 +8420,12 @@ char FUN_004973f0(X973* p, void* mat, float f, char flag)
         else
             m = *(const Matrix3_s0049_6d30*)((char*)p + 0xf0);
         result = 0;
-        if (p->F_43bd80(m, f)) {
-            if ((p->flags & 1) == 0) {
-                result = 1;
-            } else {
-                if (BlockBlocked(p) || flag)
+        if (bool ok = p->F_43bd80(m, f)) {
+            if (H::Test(p, 0)) {
+                if (BlockBlocked(p) || (unsigned char)flag)
                     result = 1;
+            } else {
+                result = 1;
             }
         }
     }
@@ -8504,34 +8540,33 @@ bool FUN_004974e0(X982* p, Vec3O_s0049_74e0 v, Vec3O_s0049_74e0* outHit, bool* o
 // @ 0x00497f20
 bool FUN_00497f20(Vector3_s0049_74e0 v, Vec3O_s0049_74e0* out, float step)
 {
+    struct Pad {
+        static __forceinline void Slots13() { unsigned slots[13]; }
+        static __forceinline void Slots1() { unsigned slot[1]; }
+    };
     DirVector dirs;
     EString name;
     for (float x = -1.0f; x <= 1.0f; x = x + step) {
         for (float y = -1.0f; y <= 1.0f; y = y + step) {
             for (float z = -1.0f; z <= 1.0f; z = z + step) {
-                if ((x != 0.0f || y != 0.0f || z != 0.0f) && (x != 1.0f || y != 1.0f || z != 1.0f)) {
-                    Vector3_s0049_74e0 t(x, y, z);
-                    dirs.push_back(Vec_Normalize(t));
-                }
+                if ((x != 0.0f || y != 0.0f || z != 0.0f) && (x != 1.0f || y != 1.0f || z != 1.0f))
+                    dirs.push_back(Vec_Normalize(Vector3_s0049_74e0(x, y, z)));
             }
         }
     }
-    const float threshold = 0.1f;
-    const float vlen = VectorLength(&v);
+    float limit = 0.1f;
+    float vlen = VectorLength(&v);
     Vector3_s0049_74e0 nv = Vec_Normalize(v);
-    float best = 10.0f;
-    const int n = dirs.size();
-    for (int i = 0; i < n; ++i) {
-        Vector3_s0049_74e0 subTmp;
-        Vector3_s0049_74e0 dv = *Vec_Sub(&subTmp, &nv, &dirs.mpBegin[i]);
-        float dlen = VectorLength(&dv);
-        if (dlen < threshold) {
-            Vector3_s0049_74e0 mulTmp;
-            const float vl = vlen;
-            new (out) Vec3O_s0049_74e0(*(Vec3O_s0049_74e0*)Vec_Mul(&mulTmp, (Vec3O_s0049_74e0*)&dirs.mpBegin[i], &vl));
+    float minDist = 10.0f;
+    for (int i = 0, n = dirs.size(); i < n; ++i) {
+        Pad::Slots13();
+        float dlen = VectorLength(nv - dirs[i]);
+        Pad::Slots1();
+        if (dlen < limit) {
+            *out = dirs[i] * vlen;
             return true;
         }
-        if (dlen < best) best = dlen;
+        if (dlen < minDist) minDist = dlen;
     }
     return false;
 }

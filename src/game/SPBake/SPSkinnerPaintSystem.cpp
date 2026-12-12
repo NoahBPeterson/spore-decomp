@@ -571,7 +571,8 @@ void ReportBlockError(cRetailCreatureBlock* block, const char* msg);         // 
 void RefCounted_Release(void* p);                                            // 0x00453540
 void TextureInstance_Release(void* p);                                       // 0x00402420
 void PaintMaterial_Create(nSPSkinner::cPaintMaterial* mat, unsigned size);   // 0x00506590
-void PaintMaterial_Clear(nSPSkinner::cPaintMaterial* mat);                   // 0x005066d0
+// 0x005066d0 is nSPSkinner::cPaintMaterial::Clear() (cPaintMaterial.h), called as thiscall; it deletes the three
+// mComponents buffers (+0x10). s00505850 matched it under the stand-in name cCreatureAbility_Cleanup.
 void PaintList_TransferVertices(nSPSkinner::cPaintList* src, nSPSkinner::cPaintList* dst); // 0x00526070
 void PaintList_TransferBatches(void* src, void* dst);                        // 0x00526230
 void PaintRenderer_Init(nSPSkinner::cPaintRenderer* r, nSPSkinner::cPaintList* list, int, int,
@@ -590,7 +591,15 @@ void UIntVector_Free(void* vec);                                             // 
 void UIntVector_ResizeFill(void* vec, uint32_t n, const uint32_t& val);      // 0x004746c0
 void UIntVector_Resize(void* vec, uint32_t n);                               // 0x004cd3c0
 void UIntVector_Erase(void* vec, uint32_t* first, uint32_t* last);           // 0x004769b0
-void TextureCache_Erase(void* cache, void* first, void* last);               // 0x00507230
+// eastl::hashtable inside cPaintMaterial::mTextureCache (+0x3c); retail inlines clear() in Abort (0x00523690)
+struct TextureCacheTable {
+    uint32_t mHeader;                                                        // +0x00
+    void** mpBucketArray;                                                    // +0x04
+    uint32_t mnBucketCount;                                                  // +0x08
+    uint32_t mnElementCount;                                                 // +0x0c
+    void DoFreeNodes(void** pNodeArray, uint32_t n);                         // 0x00507230
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
 bool PaintList_IsEmpty(nSPSkinner::cPaintList* list);                        // 0x00526430
 bool JobIsActive(SP::cJob* job) { return ((1 << (int)job->GetStatus()) & 0x3c) != 0; }
 bool Variant_GetBool(EA::Variant* v);                                        // 0x0041e920
@@ -1674,32 +1683,37 @@ float ChainWeight::operator()(int bone)
 // @ 0x00523690
 void nSPSkinner::cPaintSystem::Abort()
 {
-    if (mParticleTickJob.mpObject && JobIsActive(mParticleTickJob.mpObject))
+    struct H {
+        static __forceinline void Pad4() { unsigned slots[4]; }
+        static __forceinline void Pad3() { unsigned slots[3]; }
+        static __forceinline void ClearQueue(ScriptQueueVec* q) { q->erase(q->mpBegin, q->mpEnd); }
+        static __forceinline void ClearParticles(ParticleVector* p) { p->erase(p->mpBegin, p->mpEnd); }
+    };
+    if (mParticleTickJob && mParticleTickJob->IsActive())
         mParticleTickJob->Cancel(true);
-    if (mBuildMeshJob.mpObject && JobIsActive(mBuildMeshJob.mpObject))
+    if (mBuildMeshJob && mBuildMeshJob->IsActive())
         mBuildMeshJob->Cancel(true);
     if (mIsRendering) {
-        mpRenderer.mpObject->Shutdown();
+        mpRenderer->Shutdown();
         mIsRendering = false;
     }
-    if (mpCurrentEffect.mpObject) {
+    if (mpCurrentEffect) {
         mpCurrentEffect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
-        EA::Swarm::cIVisualEffect* old = mpCurrentEffect.mpObject;
-        mpCurrentEffect.mpObject = 0;
-        old->Release();
+        mpCurrentEffect = 0;
     }
-    ((ScriptQueueVec*)&mScriptQueue)->erase(mScriptQueue.mpBegin, mScriptQueue.mpEnd);
+    H::Pad4();
+    H::ClearQueue((ScriptQueueVec*)&mScriptQueue);
     mScriptIndex = 0;
-    ParticleVector* particles = (ParticleVector*)&mParticles;
-    particles->erase(particles->mpBegin, particles->mpEnd);
+    H::Pad3();
+    H::ClearParticles((ParticleVector*)&mParticles);
     mTickPosition = 0;
     mLeftoverMS = 0;
     gVarBlockAllocator.Shutdown();
     gVarBlockAllocator.Init(0x50, 0, 0xc8, 0, 0, &VarBlockCoreAlloc, &VarBlockCoreFree, 0);
     mpMaterial->mpPaintList->Clear();
     mpMaterial->mpPaintListRender->Clear();
-    TextureCache_Erase(mpMaterial->mTextureCache, 0, 0);
-    PaintMaterial_Clear(mpMaterial.mpObject);
+    static_cast<TextureCacheTable*>(static_cast<void*>(mpMaterial->mTextureCache))->clear();
+    mpMaterial->Clear();
     mNeedsRender = false;
     mNeedsFinalRender = false;
     mTimeSinceLastProgressive = 0;

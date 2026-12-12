@@ -504,7 +504,20 @@ extern "C" cSPVector3* normalized_00539440(cSPVector3* out, const cSPVector3& in
 
 // @ 0x005394e0
 void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments& args)
-{
+{    struct H {
+        static __forceinline void Pad() { unsigned int s[2]; }
+        static __forceinline void SetUp(cSPVector3* d) {
+            d->x = 0.0f;
+            d->y = 1.0f;
+            d->z = 0.0f;
+        }
+        static __forceinline void Copy(cSPVector3* d, const cSPVector3* s) {
+            d->x = s->x;
+            d->y = s->y;
+            d->z = s->z;
+        }
+    };
+
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
     const char* const* argv = args.MainArguments(&count, 1, 1);
@@ -515,18 +528,16 @@ void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments& args
     } else if (_stricmp(argv[0], "aroundbone") == 0) {
         brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetBoneAround;
     } else if (_stricmp(argv[0], "alongbone") == 0) {
-        brush->mInitialDirTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        H::SetUp(&brush->mInitialDirTarget);
         brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
     } else if (_stricmp(argv[0], "aroundspine") == 0) {
         brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetSpineAround;
     } else if (_stricmp(argv[0], "alongspine") == 0) {
-        brush->mInitialDirTarget = cSPVector3(0.0f, 1.0f, 0.0f);
+        H::SetUp(&brush->mInitialDirTarget);
         brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetSpineRelative;
     } else {
-        cSPVector3 v = mParser->ParseVector3(argv[0]);
-        cSPVector3 n;
-        normalized_00539440(&n, v);
-        brush->mInitialDirTarget = n;
+        H::Pad();
+        H::Copy(&brush->mInitialDirTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
         if (args.HasFlag("bone"))
             brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
