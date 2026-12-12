@@ -22,11 +22,6 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-#include "SP/SlotMessage.h"
-#include "SP/cPlayerViews.h"
-#include "SP/cSPMissionManager.h"
-using SP::cSPMissionManager;
-using SP::cStarManager;
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -61,6 +56,9 @@ public:
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
 };
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
@@ -83,6 +81,9 @@ namespace SP {
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     void DoPlayerWarVictory(unsigned int);  // 0x00c75520
 }; }
+struct cPlayerPropertySource {  // defined in SPGonzago/SPPlayer.cpp
+    float GetPropertyComponent(unsigned int);  // 0x00c75c30
+};
 struct cPlayer_s00c7_5e70 {  // defined in SPGonzago/SPPlayer.cpp
     void AddWarCaptureIncrement(unsigned int, unsigned int);  // 0x00c76790
 };
@@ -410,6 +411,8 @@ struct cSPGameDataUFO {
     void SetOrientation(void* scaledNormal, void* orientation);  // 0x00c3aa40 (ret 8)
 };
 struct MissionVec { Obj4c** begin; Obj4c** end; Obj4c** cap; };
+struct cSPMissionManager {
+};
 void* GetUFOSimulator();                                    // 0x00ffbe50
 void* GetMissionManager();                                  // 0x00feb9f0
 void* GetUniverseContext();                                 // 0x01021080
@@ -424,6 +427,9 @@ struct NounMgrObj {
 cPropertyList* g_15b7518 = 0;   // 0x015b7518
 template<class T> inline const T& tmin(const T& a, const T& b) { return a < b ? a : b; }
 template<class T> inline const T& tmax(const T& a, const T& b) { return a < b ? b : a; }
+struct cStarManager {
+    Obj4c* GetEmpireByID(int id);            // 0x00ba9370
+};
 struct Inventory;
 struct SpaceGame {
     Inventory* GetPlayerInventory();   // 0x00a1ad60

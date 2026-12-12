@@ -13,8 +13,6 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
-#include "SP/Audio/cCityMusicNoteEditor.h"
-typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
@@ -142,6 +140,7 @@ void __fastcall ClearPathList(void* self);  // 0x0062cb90 (stays in the slice: n
 // ---- items of slice s0062da00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
 void* memcpy(void*, const void*, unsigned int); // 0x011e0744
+struct Vec2 { float x, y; };
 struct PathNode {
   Vec2 mPosition;            // +0x00
   PathNode* mLinks[8];       // +0x08

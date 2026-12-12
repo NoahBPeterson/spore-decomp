@@ -25,7 +25,6 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
-using EA::Variant;
 using SP::cString;
 using EA::UTFWin::IWinProc;
 
@@ -689,6 +688,13 @@ struct WString_s00e4_7520 {                             // eastl::basic_string<w
     const wchar_t* mEnd;                     // +0x04
     const wchar_t* mCapacity;                // +0x08
     void RangeInitialize(const wchar_t* s);  // 0x579a90
+};
+struct Variant {                             // EA::Variant
+    char          mPad[0x10];                // +0x00..+0x0f
+    unsigned char mFlags;                    // +0x10
+    char          mPad2[3];                  // +0x11..+0x13
+    Variant(const WString_s00e4_7520& src);             // 0x5a74a0
+    void Destruct(bool free);                // 0x93db80
 };
 struct A8Inner {                             // descriptor reached through +0xa8
     int   m00;                               // +0x00

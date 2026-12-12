@@ -16,12 +16,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-#include "SP/DirtyState.h"
-#include "SPGonzago/SPMissionTypes.h"
-using SP::cAudioSystem;
-#include "SP/cSPSimulatorSpaceGame.h"
-using SP::cSPSimulatorSpaceGame;
 struct DirtyStateKey;
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
 struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
     void* GetShipList();  // 0x0108db30
 };
@@ -226,6 +224,18 @@ struct tShipListNode {                                             // intrusive 
 };
 class cUFOViewer {
 public:
+};
+class cAudioSystem {
+public:
+virtual void v00();
+virtual void v01();
+virtual void v02();
+virtual void v03();
+virtual void v04();
+virtual void v05();
+virtual void v06();
+virtual void v07();
+    virtual void* GetState();                                        // +0x20
 };
 class cEffectInstance {
 public:
@@ -606,6 +616,15 @@ struct UFOState {
     char mPad740[0x74c - 0x740];
     uchar mIgnoreAvoidance;                         // +0x74c
     char mPad74d[0x13];
+};
+struct cSPSimulatorSpaceGame {
+    char mPad00[0x34];
+    int mCurrentStarType;                           // +0x34
+    char mPad38[8];
+    PlayerInventory* mpPlayerState;                 // +0x40
+    __declspec(noinline) PlayerInventory* GetPlayerInventory();
+    __declspec(noinline) bool IsGalaxyView();
+    __declspec(noinline) int GetCurrentStarType();
 };
 struct cStarManager_s0105_e6d0 {
     void* GetCurrentPlanet();

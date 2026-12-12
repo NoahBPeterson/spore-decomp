@@ -36,8 +36,6 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
-#include "SP/cPlayModeTokenTranslator.h"
-using SP::cPlayModeTokenTranslator;
 struct cSPVector3_s0059_c4c0;
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
@@ -430,6 +428,12 @@ static inline void Release2(void* p) { if (p) ((void(__thiscall*)(void*))Vt(p)[2
 struct Vec3;
 struct PathT;
 struct PlayModeCreature;
+struct cPlayModeTokenTranslator {                // 0x006345b0 (ctor), global scope as in _at_00630000.cpp
+  cPlayModeTokenTranslator();
+  virtual void slot0();
+  virtual int AddRef();
+  virtual int Release();
+};
 struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global scope as in SPPlayModeUI.cpp
   cSPPlayModeUI_s0063_4490();
   virtual int AddRef();

@@ -30,9 +30,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
-typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
-#include "SP/cSPSimulatorSpaceGame.h"
-using SP::cSPSimulatorSpaceGame;
 struct cUFOKinestheticsTuning_s007d_bd40 {  // defined in SPEngine/MoreSmallFunctions.cpp
     float GetNoseTiltRate();  // 0x007dbd40
 };
@@ -88,6 +85,10 @@ struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlan
 using rw::math::vpu::Quaternion;
 using SP::cSPTimer;
 using SP::cCivData;
+struct Vector2 {
+    float x, y;
+    Vector2(float ax, float ay) : x(ax), y(ay) {}
+};
 
 // ---- items of slice s0105e6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
@@ -180,6 +181,15 @@ struct UFOState {
     char mPad740[0x74c - 0x740];
     uchar mIgnoreAvoidance;                         // +0x74c
     char mPad74d[0x13];
+};
+struct cSPSimulatorSpaceGame {
+    char mPad00[0x34];
+    int mCurrentStarType;                           // +0x34
+    char mPad38[8];
+    PlayerInventory* mpPlayerState;                 // +0x40
+    __declspec(noinline) PlayerInventory* GetPlayerInventory();
+    __declspec(noinline) bool IsGalaxyView();
+    __declspec(noinline) int GetCurrentStarType();
 };
 extern cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();
 extern Obstacle* __cdecl GetActivePlanet();

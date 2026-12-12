@@ -6,10 +6,6 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 #include "SP/Accessor.h"
-#include "SP/EditorPropertyListTypes.h"
-using Editor::cPropertyList;
-#include "SP/Audio/cCityMusicNoteEditor.h"
-typedef SP::Audio::cCityMusicNoteEditor::cPlayerCityMusicConfig cPlayerCityMusicConfig;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 
@@ -64,6 +60,24 @@ public:
     uint8_t  mPad011;                                           // 0x011
     uint16_t mnType;                                            // 0x012
 };
+class cPropertyList {
+public:
+    __forceinline cPropertyList()
+    {
+        _InterlockedExchange(&mnRefCount, 0);
+        mnField08 = 0;
+        mnField0C = 0;
+        mnField10 = 0;
+    }
+    virtual void p00(); virtual void p04(); virtual void p08();
+    virtual void* GetProperty(uint32_t nKey);                   // 0x00c
+    virtual void* GetPropertyValue(uint32_t nKey, void** ppValue);  // 0x024
+
+    volatile long mnRefCount;                                   // 0x004
+    uint32_t mnField08;                                         // 0x008
+    uint32_t mnField0C;                                         // 0x00c
+    uint32_t mnField10;                                         // 0x010
+};
 
 class cAutoRefCount {
 public:
@@ -80,6 +94,38 @@ public:
     }
 
     void* mpObject;                                             // 0x000
+};
+class cPlayerCityMusicConfig {
+public:
+    cPlayerCityMusicConfig();
+    bool Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKeyC); // 0x00eb14c0
+
+    uint32_t mNumAmbiences;                                     // 0x000
+    uint32_t mNumRhythms;                                       // 0x004
+    uint32_t mNumInstruments;                                   // 0x008
+    uint32_t mMaxAmbienceLayers;                                // 0x00c
+    uint32_t mMinNotes;                                         // 0x010
+    uint32_t mMaxNotes;                                         // 0x014
+    float*   mpNumNoteDistribution;                             // 0x018
+    float    mfBeatIncrement;                                   // 0x01c
+    float    mfMaxBeats;                                        // 0x020
+    uint32_t mMouseWheelIncrement;                              // 0x024
+    uint32_t* mpBeatDistSizesBegin;                             // 0x028
+    uint32_t* mpBeatDistSizesEnd;                               // 0x02c
+    uint32_t* mpBeatDistributionsBegin;                         // 0x030
+    uint32_t* mpBeatDistributionsEnd;                           // 0x034
+    uint32_t* mpBeatDistributionsCap;                           // 0x038
+    uint8_t  mPad03C[0x1c];                                     // 0x03c
+    uint32_t mDegreeTransitions[4];                             // 0x058
+    float*   mpDegreeNotes[7];                                  // 0x068
+    uint32_t* mpDegreeSuggestions[7];                           // 0x084
+    uint32_t mMouseWheelUndoTimeMs;                             // 0x0a0
+    uint32_t mIcons[3];                                         // 0x0a4
+    void*    mpConfig;                                          // 0x0b0
+    void*    mpBeatConfig;                                      // 0x0b4
+    uint8_t  mPad0B8[0x08];                                     // 0x0b8
+    cAutoRefCount mTribeSource;                                 // 0x0c0
+    cAutoRefCount mBeatSource;                                  // 0x0c4
 };
 // ---- items of slice s00eb0ea0 end
 

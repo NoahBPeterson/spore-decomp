@@ -7,7 +7,9 @@
 #include "rw/audio/core/TimerHandle.h"
 #include <string.h>
 #include "rw/audio/core/Collection.h"
-using rw::audio::core::Collection;
+struct Collection {  // defined in cmn/collection.cpp.cpp
+    bool FUN_01133bd0(void*);  // 0x01133bd0
+};
 
 // ---- items of slice s0112ce20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
