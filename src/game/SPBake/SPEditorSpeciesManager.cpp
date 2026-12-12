@@ -5130,9 +5130,13 @@ bool __stdcall GetBoolParams(const EA::ResourceMan::Key& key, eastl::sp_vector_s
     for (int i = 0; i < count; i++) {
       uint32_t id = ids[i];
       Property_s005b_eaf0* prop = list->GetPropertyObject(id);
-      int d = prop->mType - 1;
-      if (d == 0)
-        params.push_back(SP::FunctionalMatch::DeclareParam(id, static_cast<int>(prop->mBool != d)));
+      switch (prop->mType) {
+      case kPropBool: {
+        int d = prop->mType - 1;
+        params.push_back(SP::FunctionalMatch::DeclareParam(id, prop->mBool != d));
+        break;
+      }
+      }
     }
   }
   return true;

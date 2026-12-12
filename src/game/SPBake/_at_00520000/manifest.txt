@@ -22,3 +22,4 @@
 ../src/game/SPBake/_at_00520000.cpp  ?DoInsertValue@VectorElem38@@QAEXPAUElem38_s0052_66f0@@ABU2@@Z  005267c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0Elem40_s0052_7a70@@QAE@ABU0@@Z  00528610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Normalize@BoneWeightList@@QAEXM@Z  0052b170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?Accum@BoneWeightList@@QAEXHM@Z  0052b060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

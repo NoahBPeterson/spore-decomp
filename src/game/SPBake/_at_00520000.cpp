@@ -1411,17 +1411,18 @@ void BoneWeightList::Accum(int param_2, float param_3)
     for (int i = 0; i < 4; i++) {
         if (g_zero0 >= *(float*)(param_2 + 4 + i * 4))
             break;
-        int j = 0;
-        while (j < mCount &&
-               *(unsigned char*)((char*)mpBegin + j * 8) != *(unsigned char*)(param_2 + i))
-            j++;
-        if (j < mCount) {
-            float* pf = (float*)((char*)mpBegin + 4 + j * 8);
-            *pf = *(float*)(param_2 + 4 + i * 4) * param_3 + *pf;
-        } else {
+        int j;
+        for (j = 0; j < mCount; j++) {
+            if (mpBegin[j].bone == *(unsigned char*)(param_2 + i))
+                break;
+        }
+        if (j >= mCount) {
             *(unsigned char*)((char*)mpBegin + mCount * 8) = *(unsigned char*)(param_2 + i);
-            *(float*)((char*)mpBegin + 4 + mCount * 8) = *(float*)(param_2 + 4 + i * 4) * param_3;
+            *(float*)((char*)mpBegin + mCount * 8 + 4) = *(float*)(param_2 + 4 + i * 4) * param_3;
             mCount = mCount + 1;
+        } else {
+            struct H { static __forceinline float& Wt(BoneWeightList* l, int i) { return l->mpBegin[i].weight; } };
+            H::Wt(this, j) += *(float*)(param_2 + 4 + i * 4) * param_3;
         }
     }
 }

@@ -106,3 +106,6 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?C4d0@Blk_s0044_bcf0@@QAE_NH@Z  0044c4d0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F_43bd80@cSPEditorBlock_s0043_bbc0@SP@@QAE_NUcSPMatrix3_s0043_bbc0@@M@Z  0043bd80  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?Rebuild@Block2@@QAEEHHMDE@Z  00450f70  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?A49ed0@Blk_s0044_9ed0@@QAEXXZ  00449ed0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetBlockType@cSPEditorBlock@@QAEHI@Z  0044e830  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetBounds@cSPEditorBlock@@QAEPAUBounds_s0044_e460@@PAU2@MMMM@Z  0044e720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

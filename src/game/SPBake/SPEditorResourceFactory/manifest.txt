@@ -43,3 +43,6 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?ExportMeshEnd@cExportHelper@@QAEXXZ  00501200  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Init8@EditorBlock@@QAEPAU1@XZ  004b0040  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?WriteResourceToStream@cSPEditorResourceFactory_s004b_cc50@SP@@SA_NPAUIStream@@HH@Z  004bcc50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bfb20@@YA_NPAUStreamWriter@@H@Z  004bfb20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?WriteResource@cSPEditorResourceFactory@@QAE_NPAUStreamObject_s004b_bfb0@@IIH@Z  004bc620  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004be100  004be100  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
