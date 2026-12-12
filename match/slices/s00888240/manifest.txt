@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 
 slices/s00888240/s00888240.cpp  ?GetNextCharBreak@CharacterBreakIterator@Text@EA@@QAEIXZ  00888240  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s00888240/s00888240.cpp  ?IsCharCategory@Text@EA@@YA_N_WH@Z  00888090  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s00888240/s00888240.cpp  ??DTextRunIterator@Text@EA@@QBE_WXZ  008880c0  /O2 /MT /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc

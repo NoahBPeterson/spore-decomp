@@ -52,3 +52,4 @@ slices/s01193740/oss_ssl_cert.cpp  _ssl_verify_cert_chain  01194d60  /O2 /arch:S
 slices/s01193740/oss_ssl_ciph.cpp  _ssl_cipher_process_rulestr  01193740  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01193740/oss_ssl_ciph.cpp  _ssl_create_cipher_list  01193a90  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01193740/oss_ssl_ciph.cpp  _ssl3_comp_find  01193cd0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01193740/oss_x_name.cpp  _sk_internal_free  01195080  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

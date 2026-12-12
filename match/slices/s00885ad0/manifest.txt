@@ -1,5 +1,4 @@
 # source  symbol  va  flags
-
 slices/s00885ad0/s00885ad0.cpp  ?GetDefaultLayout@Text@EA@@YAPBVLayout@12@_N@Z  00885ad0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s00885ad0/s00885ad0.cpp  ?SetFontServer@Text@EA@@YAPAVFontServer@12@PAV312@@Z  00885b00  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s00885ad0/s00885ad0.cpp  ??1FontServerDestroyer@Text@EA@@QAE@XZ  00885b70  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
@@ -27,3 +26,4 @@ slices/s00885ad0/s00885ad0.cpp  ??1BmpTextureInfo@Text@EA@@UAE@XZ  008867e0  /O2
 slices/s00885ad0/s00885ad0.cpp  ?GetGlyphMetrics@RBmpFont@RT@@  00886850  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s00885ad0/s00885ad0.cpp  ?RenderGlyphBitmap@RBmpFont@RT@@  008868b0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
 slices/s00885ad0/s00885ad0.cpp  ??0RBmpTexInfo@RT@@  00886ad0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
+slices/s00885ad0/s00885ad0.cpp  ??A?$hash_map@GTPolygonGlyphPtr@Text@EA@@U?$hash@I@eastl@@U?$equal_to@G@5@V?$CoreAllocatorAdapter@VICoreAllocator@Allocator@EA@@@Allocator@3@$0A@@eastl@@QAEAATPolygonGlyphPtr@Text@EA@@ABG@Z  00893170  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc
