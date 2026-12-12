@@ -353,3 +353,17 @@
 013cb870  # inside 0x013cb860's extent, referenced from outside it (address taken at 0x013b7921)
 013cb880  # inside 0x013cb860's extent, referenced from outside it (address taken at 0x013b7931)
 008646a0  # JPG_write, after the 32-byte jpeg error handler at 0x00864680 (ends in a longjmp call, no ret, no padding; #1059)
+004b8ab0  # 0x004b8a70 (size 64): gap after it, after ret n; referenced by ptr@013ef808
+004bec80  # 0x004bec30 (size 80): gap after it, after ret; referenced by ptr@0124524d
+004c0100  # 0x004c0020 (size 224): gap after it, after ret; referenced by ptr@0150c514
+0052e560  # 0x0052e520 (size 64): gap after it, after ret n; referenced by ptr@00525b73
+0077af70  # 0x0077a160 (size 3600): gap after it, after ret; referenced by ptr@0077ec2f
+007fbe80  # 0x007fbe70 (size 16): gap after it, after ret; referenced by ptr@014155b4, ptr@014157bc, ptr@014159f0
+00aad240  # 0x00aabc20 (size 5664): gap after it, after ret; referenced by ptr@00aae8f5
+00ab86d0  # 0x00ab7720 (size 4016): gap after it, after ret; referenced by ptr@00ab925c
+00b63eb0  # 0x00b63e30 (size 128): gap after it, after ret; referenced by ptr@00b6480f
+00c78d50  # 0x00c78bd0 (size 384): gap after it, after ret; referenced by ptr@013514c4
+011fbbf0  # 0x011fba40 (size 432): gap after it, after ret; referenced by ptr@011f4e33
+013bca70  # 0x013bca50 (size 32): gap after it, after ret; referenced by ptr@0122c3be
+013bcd50  # 0x013bcd30 (size 32): gap after it, after ret; referenced by ptr@0125db2e
+013c0320  # 0x013c0300 (size 32): gap after it, after ret; referenced by ptr@012f6d61
