@@ -44,7 +44,12 @@ def update():
                 p = os.path.join(dp, f)
                 for name in BD.count_blob(open(p, errors="replace").read(), True).get("top", ()):
                     seen[name].append(os.path.relpath(p, os.path.join(ROOT, INC)))
-    keep = sorted((n, h[0]) for n, h in seen.items() if len(h) == 1 and len(n) >= 5 and n not in GENERIC)
+    keep = dict((n, h[0]) for n, h in seen.items() if len(h) == 1 and len(n) >= 5 and n not in GENERIC)
+    # the 12-byte math types the game's code uses are the fpu templates' typedefs (tools/migrate/replace_copies.py),
+    # not the 16-byte SIMD rw::math::vpu classes the first header by name would give
+    for n in ("Vector2", "Vector3", "Vector4", "Quaternion", "Matrix33", "Matrix44"):
+        keep[n] = "rw/math/fpu/VectorTemplates.h"
+    keep = sorted(keep.items())
     with open(LIST, "w") as f:
         f.write("# Classes that only their generated header defines (tools/ci/copy_check.py --update writes this file).\n"
                 "# A src/game file that defines one of these at namespace scope fails the byte-match check: include the\n"

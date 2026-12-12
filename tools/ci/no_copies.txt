@@ -444,8 +444,10 @@ MapIter	SP/cGameTimeManager.h
 MassReaction_memory_block	SP/CitizenTree/MassReaction_memory_block.h
 Mat3B	SP/cSPEditorBlockRepin.h
 Mat3Id	SP/cSPEditorBlockRepin.h
+Matrix33	rw/math/fpu/VectorTemplates.h
 Matrix33T_s0049_fbd0	SP/cSPEditorBlockRepin.h
 Matrix3_s0043_64a0	SP/DirectionController.h
+Matrix44	rw/math/fpu/VectorTemplates.h
 Matrix44Affine	rw/math/vpu/Matrix44Affine.h
 MemoryPool	SP/MemoryPool.h
 MemoryStream	EA/IO/MemoryStream.h
@@ -585,7 +587,7 @@ PropertyList_s005b_eaf0	SP/EditorPropertyListTypes.h
 Property_s004d_92b0	SP/CreatureAbilityStandIns.h
 Property_s005b_eaf0	SP/EditorPropertyListTypes.h
 Protest_memory_block	SP/CitizenTree/Protest_memory_block.h
-Quaternion	rw/math/vpu/Quaternion.h
+Quaternion	rw/math/fpu/VectorTemplates.h
 RWTextureFactory	EA/UTFWinTools/RWTextureFactory.h
 RWTextureResource	EA/UTFWinTools/RWTextureResource.h
 RandomLC	SPGonzago/SPMissionTypes.h
@@ -792,8 +794,8 @@ VecFloat	rw/math/vpu/VecFloat.h
 VecFloatRef	rw/math/vpu/VecFloatRef.h
 VecHeader	SPGonzago/SPMissionTypes.h
 VecInt	SP/MeshDataFunctions.h
-Vector2	rw/math/vpu/Vector2.h
-Vector3	rw/math/vpu/Vector3.h
+Vector2	rw/math/fpu/VectorTemplates.h
+Vector3	rw/math/fpu/VectorTemplates.h
 Vector3T_s0049_fbd0	SP/cSPEditorBlockRepin.h
 Vector3T_s004a_0b70	SP/cSPEditorBlockLimb.h
 Vector3T_s004a_5970	SP/cSPEditorBlockSpine.h
@@ -801,7 +803,7 @@ Vector3T_s004a_b690	SP/cSPEditorModelBlocks.h
 Vector3Value	SPGonzago/VectorOperators.h
 Vector3_s0043_64a0	SP/DirectionController.h
 Vector3_s0049_9410	SP/SPEditorGeometry.h
-Vector4	rw/math/vpu/Vector4.h
+Vector4	rw/math/fpu/VectorTemplates.h
 VectorAlloc	SP/EditorUtils/ExportContainers.h
 VectorAllocator	SP/EastlStandIns.h
 VectorBase	eastl/vector.h
