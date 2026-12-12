@@ -46,6 +46,6 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?CopyBackward8C@@YAPAUObj8C@@PAU1@00@Z  00719890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?Assign@FixedIdVector6@@QAEPAU1@ABU1@@Z  00719170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?resize@Vec30@@QAEXIPBX@Z  00717820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00710000.cpp  ??$copy@UAppEditor@@@eastl@@YAPAUAppEditor@@PAU1@00@Z  00717a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00710000.cpp  ??$copy_backward@UAppEditor@@@eastl@@YAPAUAppEditor@@PAU1@00@Z  00717b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ??$sort@HURecordCmp@@@eastl@@YAXPAH0URecordCmp@@@Z  00717960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ??$do_copy@UAppEditor@@@copy_impl@eastl@@SAPAUAppEditor@@PAU2@00@Z  00717a90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ??$do_copy@UAppEditor@@@copy_backward_impl@eastl@@SAPAUAppEditor@@PAU2@00@Z  00717b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

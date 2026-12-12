@@ -4642,4 +4642,4 @@ template Item* eastl::uninitialized_copy_ptr<Item>(Item*, Item*, Item*);
 template Gait* eastl::uninitialized_copy_ptr<Gait>(Gait*, Gait*, Gait*);
 
 // @ 0x009d9d20
-template S_s009d_9620* eastl::copy_backward<S_s009d_9620>(S_s009d_9620*, S_s009d_9620*, S_s009d_9620*);
+template S_s009d_9620* eastl::copy_backward_impl::do_copy<S_s009d_9620>(S_s009d_9620*, S_s009d_9620*, S_s009d_9620*);

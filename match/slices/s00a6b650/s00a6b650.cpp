@@ -494,4 +494,4 @@ unsigned EffectDb::AppendEffect(const BigRec& value)
 #include "../../../src/game/include/eastl/memory.h"
 
 // @ 0x00a6bbf0
-template BigRec* eastl::copy<BigRec>(BigRec*, BigRec*, BigRec*);
+template BigRec* eastl::copy_impl::do_copy<BigRec>(BigRec*, BigRec*, BigRec*);

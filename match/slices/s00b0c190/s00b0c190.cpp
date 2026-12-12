@@ -567,32 +567,7 @@ int CountSlots(cKeySlot* pBegin, cKeySlot* pEnd)
     return nRuns;
 }
 
-// @ 0x00b0d050
-cKeySlot& cKeySlot::operator=(const cKeySlot& rhs)
-{
-    bool bRhsEmpty = (rhs.mFlags >> 31) & 1;
-    if (bRhsEmpty) {
-        bool bEmpty = ((mFlags >> 31) & 1) != 0;
-        if (!bEmpty && mpValue.mpObject != 0) {
-            mpValue.mpObject->Release();
-            mFlags = rhs.mFlags;
-            return *this;
-        }
-    } else if (!bRhsEmpty && ((mFlags >> 31) & 1) != 0) {
-        if (&mpValue != 0) {
-            mpValue.mpObject = rhs.mpValue.mpObject;
-            if (mpValue.mpObject != 0) {
-                mpValue.mpObject->AddRef();
-                mFlags = rhs.mFlags;
-                return *this;
-            }
-        }
-    } else {
-        mpValue.Assign(rhs.mpValue);
-    }
-    mFlags = rhs.mFlags;
-    return *this;
-}
+// @ 0x00b0d050  (source in match/slices/s00b0d050/s00b0d050.cpp, proven equivalent there)
 
 // @ 0x00b0ce40
 void CopySlotObjects(cSlotObject** ppDst, uint nCount, cSlotObject* const* ppSrc)

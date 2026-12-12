@@ -2824,4 +2824,4 @@ extern "C" char g_13fc77c[212] = { 49, 0, 0, 0, 95, 37, 100, 0, 44, 32, 48, 120,
 template cOptionRetail* eastl::uninitialized_copy_ptr<cOptionRetail>(cOptionRetail*, cOptionRetail*, cOptionRetail*);
 
 // @ 0x007cc6b0
-template SP::cOption* eastl::copy_backward<SP::cOption>(SP::cOption*, SP::cOption*, SP::cOption*);
+template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOption*, SP::cOption*, SP::cOption*);

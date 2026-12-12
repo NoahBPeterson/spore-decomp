@@ -44,4 +44,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac80d0@@YAPAUIObj_00ac80d0@@PAU1@H@Z  00ac80d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  _FUN_00acdff0  00acdff0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  _FUN_00ad48b0  00ad48b0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ??$copy_backward@UcActionCircle_s00d5_ccf0@@@eastl@@YAPAUcActionCircle_s00d5_ccf0@@PAU1@00@Z  00d5d570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ??$do_copy@UcActionCircle_s00d5_ccf0@@@copy_backward_impl@eastl@@SAPAUcActionCircle_s00d5_ccf0@@PAU2@00@Z  00d5d570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

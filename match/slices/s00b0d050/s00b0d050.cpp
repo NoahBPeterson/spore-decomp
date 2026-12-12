@@ -44,7 +44,7 @@ cKeySlot& cKeySlot::operator=(const cKeySlot& rhs)
 #include "../../../src/game/include/eastl/memory.h"
 
 // @ 0x00b0d210
-template cKeySlot* eastl::copy_backward<cKeySlot>(cKeySlot*, cKeySlot*, cKeySlot*);
+template cKeySlot* eastl::copy_backward_impl::do_copy<cKeySlot>(cKeySlot*, cKeySlot*, cKeySlot*);
 
 // @ 0x00b0d1d0
-template cKeySlot* eastl::copy<cKeySlot>(cKeySlot*, cKeySlot*, cKeySlot*);
+template cKeySlot* eastl::copy_impl::do_copy<cKeySlot>(cKeySlot*, cKeySlot*, cKeySlot*);

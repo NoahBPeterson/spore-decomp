@@ -4391,9 +4391,7 @@ bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
 #include "eastl/memory.h"
 
 // @ 0x0073f400
-template cSkinBinding* eastl::copy_backward<cSkinBinding>(cSkinBinding*, cSkinBinding*, cSkinBinding*);
-
-#include "eastl/memory.h"
+template cSkinBinding* eastl::copy_backward_impl::do_copy<cSkinBinding>(cSkinBinding*, cSkinBinding*, cSkinBinding*);
 
 // @ 0x0073f3c0
 template PartTransform* eastl::uninitialized_copy_ptr<PartTransform>(PartTransform*, PartTransform*, PartTransform*);

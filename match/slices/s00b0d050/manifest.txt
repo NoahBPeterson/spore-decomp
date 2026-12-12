@@ -1,2 +1,2 @@
-slices/s00b0d050/s00b0d050.cpp  ??$copy_backward@UcKeySlot@@@eastl@@YAPAUcKeySlot@@PAU1@00@Z  00b0d210  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00b0d050/s00b0d050.cpp  ??$copy@UcKeySlot@@@eastl@@YAPAUcKeySlot@@PAU1@00@Z  00b0d1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b0d050/s00b0d050.cpp  ??$do_copy@UcKeySlot@@@copy_impl@eastl@@SAPAUcKeySlot@@PAU2@00@Z  00b0d1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b0d050/s00b0d050.cpp  ??$do_copy@UcKeySlot@@@copy_backward_impl@eastl@@SAPAUcKeySlot@@PAU2@00@Z  00b0d210  /O2 /MD /Gy /TP /arch:SSE /fp:fast

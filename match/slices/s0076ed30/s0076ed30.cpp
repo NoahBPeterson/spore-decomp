@@ -561,7 +561,7 @@ template JobRecordF* eastl::uninitialized_copy_ptr<JobRecordF>(JobRecordF*, JobR
 template eastl::generic_iterator<JobRecordF> eastl::uninitialized_copy<JobRecordF>(eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>);
 
 // @ 0x0076fa30
-template JobRecordI* eastl::copy<JobRecordI>(JobRecordI*, JobRecordI*, JobRecordI*);
+template JobRecordI* eastl::copy_impl::do_copy<JobRecordI>(JobRecordI*, JobRecordI*, JobRecordI*);
 
 // @ 0x0076fad0
-template JobRecordI* eastl::copy_backward<JobRecordI>(JobRecordI*, JobRecordI*, JobRecordI*);
+template JobRecordI* eastl::copy_backward_impl::do_copy<JobRecordI>(JobRecordI*, JobRecordI*, JobRecordI*);

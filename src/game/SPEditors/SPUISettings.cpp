@@ -3692,4 +3692,4 @@ uint32_t g_151d5b4[93] = { 0x461709eu, 0x461709fu, 0x46170a0u, 0x46170a3u, 0x461
 #include "eastl/memory.h"
 
 // @ 0x00601d40
-template SettingsRecord* eastl::copy_backward<SettingsRecord>(SettingsRecord*, SettingsRecord*, SettingsRecord*);
+template SettingsRecord* eastl::copy_backward_impl::do_copy<SettingsRecord>(SettingsRecord*, SettingsRecord*, SettingsRecord*);

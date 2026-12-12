@@ -10871,7 +10871,7 @@ void DecalHost::AttachDecal()
 }
 
 // @ 0x00fb65b0
-template Blob110* eastl::copy<Blob110>(Blob110*, Blob110*, Blob110*);
+template Blob110* eastl::copy_impl::do_copy<Blob110>(Blob110*, Blob110*, Blob110*);
 
 // @ 0x00fb65f0
-template Blob110* eastl::copy_backward<Blob110>(Blob110*, Blob110*, Blob110*);
+template Blob110* eastl::copy_backward_impl::do_copy<Blob110>(Blob110*, Blob110*, Blob110*);

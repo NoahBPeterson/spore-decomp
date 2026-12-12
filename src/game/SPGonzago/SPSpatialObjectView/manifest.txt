@@ -23,4 +23,4 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?push_back_default@SpatialEffectVector@Simulator@@QAEXXZ  00c8add0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?FUN_00c88d90@@YAMPAUVObj174@@@Z  00c88d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??$uninitialized_copy_ptr@UToolData@@@eastl@@YAPAUToolData@@PAU1@00@Z  00c88cd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPSpatialObjectView.cpp  ??$copy_backward@UtEffectInfo@Simulator@@@eastl@@YAPAUtEffectInfo@Simulator@@PAU12@00@Z  00c88d50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ??$do_copy@UtEffectInfo@Simulator@@@copy_backward_impl@eastl@@SAPAUtEffectInfo@Simulator@@PAU23@00@Z  00c88d50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

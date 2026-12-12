@@ -53,4 +53,4 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GatherInformation@cConfigScriptState@SP@@QAEXXZ  007cb590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?push_back@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXXZ  007cc9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??$uninitialized_copy_ptr@UcOptionRetail@@@eastl@@YAPAUcOptionRetail@@PAU1@00@Z  007cc760  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ??$copy_backward@UcOption@SP@@@eastl@@YAPAUcOption@SP@@PAU12@00@Z  007cc6b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ??$do_copy@UcOption@SP@@@copy_backward_impl@eastl@@SAPAUcOption@SP@@PAU23@00@Z  007cc6b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
