@@ -1807,48 +1807,35 @@ void RetailDynamicsFoot::CopyFrom(const RetailDynamicsFoot* src)
 // @ 0x009cea00
 void __cdecl InsertionSortFeet(RetailDynamicsFoot* begin, RetailDynamicsFoot* end)
 {
+    SAGreater compare;
     if (begin == end)
         return;
     for (RetailDynamicsFoot* p = begin + 1; p != end; ++p) {
-        RetailDynamicsFoot key;
-        p->CopyFrom(&key);
+        RetailDynamicsFoot key(*p);
         RetailDynamicsFoot* j = p;
         if (p != begin) {
             do {
-                RetailDynamicsFoot* q = j - 1;
-                RetailDynamicsFoot pv;
-                RetailDynamicsFoot kc;
-                q->CopyFrom(&pv);
-                key.CopyFrom(&kc);
-                if (kc.f_ac <= pv.f_ac)
+                if (!compare(key, j[-1]))
                     break;
-                j->CopyFrom(q);
-                j = q;
+                *j = j[-1];
+                --j;
             } while (j != begin);
         }
-        j->CopyFrom(&key);
+        *j = key;
     }
 }
 
 // @ 0x009ceab0
 void __cdecl UnguardedInsertionSortFeet(RetailDynamicsFoot* begin, RetailDynamicsFoot* end)
 {
+    SAGreater compare;
     for (RetailDynamicsFoot* p = begin; p != end; ++p) {
-        RetailDynamicsFoot key;
-        p->CopyFrom(&key);
         RetailDynamicsFoot* j = p;
-        for (;;) {
-            RetailDynamicsFoot* q = j - 1;
-            RetailDynamicsFoot pv;
-            RetailDynamicsFoot kc;
-            q->CopyFrom(&pv);
-            key.CopyFrom(&kc);
-            if (kc.f_ac <= pv.f_ac)
-                break;
-            j->CopyFrom(q);
-            j = q;
-        }
-        j->CopyFrom(&key);
+        RetailDynamicsFoot key(*p);
+        RetailDynamicsFoot* prev = p - 1;
+        for (; compare(key, *prev); --j, --prev)
+            *j = *prev;
+        *j = key;
     }
 }
 

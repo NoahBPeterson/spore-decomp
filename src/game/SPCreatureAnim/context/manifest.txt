@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPCreatureAnim/context.cpp  ?MirrorSagittalContextTarget@nSPCreatureAnim@@YAXPAI0@Z  009b0280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -836,25 +836,25 @@ Rec1C* Rec1C::Ctor(const Rec1C* src)
 // @ 0x009dbf10
 void StepLengthCurve::Eval(float t, CurveOut* out)
 {
+    struct VD {
+        float v;
+        float d;
+    };
     int n = count;
-    int i = 0;
     int idx = 0;
-    if (n != 0) {
-        for (; i != n; ++i) {
-            if (!(t >= samples[i].t))
-                break;
-            idx = i;
-        }
-        if (i != 0 && i != n) {
-            const CurveSample& a = samples[idx];
-            const CurveSample& b = samples[i];
-            out->v = (t - a.t) / (b.t - a.t) * (b.v - a.v) + a.v;
-            out->exact = (t == a.t);
-            return;
-        }
+    int i = 0;
+    for (; i != n;) {
+        if (!(t >= samples[i].t))
+            break;
+        idx = i++;
     }
-    out->v = samples[idx].v;
-    out->d = samples[idx].d;
+    if (i != 0 && i != n) {
+        const CurveSample& a = samples[idx];
+        const CurveSample& b = samples[i];
+        out->v = (t - a.t) / (b.t - a.t) * (b.v - a.v) + a.v;
+    } else {
+        *(VD*)out = *(const VD*)&samples[idx].v;
+    }
     out->exact = (t == samples[idx].t);
 }
 

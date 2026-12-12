@@ -1,2 +1,1 @@
 009ffa00 many LoadGoalChildren: complete; register allocation/loop shape differ
-00a00490 82 AnimGoal::Reset: complete; compiler groups the 8 child-slot stores differently

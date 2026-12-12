@@ -1247,13 +1247,10 @@ void __stdcall IKRigidFollow(IKContext* ctx, Body* self)
 // @ 0x009f16a0
 void IKContext::FollowBodyRig(Body* node)
 {
-    uint32_t count = node->static_data->num_children;
-    if (count == 0)
-        return;
     uint32_t start = node->static_data->first_child_bidx;
-    Body* bodies = creature->bodies;
+    uint32_t count = node->static_data->num_children;
     for (uint32_t i = 0; i < count; ++i) {
-        Body* body = &bodies[start + i];
+        Body* body = &creature->bodies[start + i];
         if ((body->goal_mode & 7) == 4)
             continue;
         if ((node->goal_mode & 7) == 1)

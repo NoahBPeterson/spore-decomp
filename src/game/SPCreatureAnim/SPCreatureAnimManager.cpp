@@ -3904,11 +3904,36 @@ void AnimGoal_s009f_fa00::Reset()
     }
     // children 0..7: {obj, -1.0f, 1.0f}
     ChildSlot* cs = (ChildSlot*)mChildren;
-    for (int i = 0; i < 8; ++i) {
-        cs[i].id = 0;
-        cs[i].b = 1.0f;
-        cs[i].a = -1.0f;
-    }
+    cs[0].id = 0;
+    cs[1].id = 0;
+    cs[0].b = 1.0f;
+    cs[0].a = -1.0f;
+    cs[1].b = 1.0f;
+    cs[1].a = -1.0f;
+    _ReadWriteBarrier();
+    cs[2].id = 0;
+    cs[2].b = 1.0f;
+    cs[2].a = -1.0f;
+    _ReadWriteBarrier();
+    cs[3].id = 0;
+    cs[3].b = 1.0f;
+    cs[3].a = -1.0f;
+    _ReadWriteBarrier();
+    cs[4].id = 0;
+    cs[4].b = 1.0f;
+    cs[4].a = -1.0f;
+    _ReadWriteBarrier();
+    cs[5].id = 0;
+    cs[5].b = 1.0f;
+    cs[5].a = -1.0f;
+    _ReadWriteBarrier();
+    cs[6].id = 0;
+    cs[6].b = 1.0f;
+    cs[6].a = -1.0f;
+    _ReadWriteBarrier();
+    cs[7].id = 0;
+    cs[7].b = 1.0f;
+    cs[7].a = -1.0f;
     mChildCount = 0;
     field_6c = 0;
     field_d8 = 0;

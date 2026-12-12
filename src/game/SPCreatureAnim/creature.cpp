@@ -4291,7 +4291,7 @@ CA::Vec3* CA::Creature::workspace_origin_for(CA::Vec3* out, const CA::Vec3* v)
   if (src && src->mUseOrigin) {
     if (v->x * v->x + v->y * v->y + v->z * v->z > CA::kWorkspaceMinSq) {
       CA::Vec3Value tmp;
-      *(CA::Vec3Value*)out = *(CA::Vec3Value*)src->rotateInto((CA::Vec3*)&tmp, v, 0);
+      *(CA::Vec3Value*)out = *(CA::Vec3Value*)NormalizeVec3((float*)&tmp, (const float*)v, 0);
     }
   }
   return out;
