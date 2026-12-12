@@ -3,6 +3,9 @@
     "add_methods": [
       "float GetMinAltitude() const; // 0x00b7e4d0"
     ],
-    "evidence": "retail 0x00b7e4d0 is a byte-exact thiscall member that reads cPlanetModel fields; the development build's class has no such method"
+    "retype": [
+      {"name": "mPlanetName", "type": "arr:3:4:ptr:prim:wchar_t", "size": 12}
+    ],
+    "evidence": "retail 0x00b7e4d0 is a byte-exact thiscall member that reads cPlanetModel fields; the development build's class has no such method. mPlanetName is 0xc bytes in retail, not the re-laid 0x10: mWaterFraction (+0x2c, exact) and the 12-byte mPlanetKey (+0x30) are confirmed, and the byte-exact view s00b7daf0 and the class's own module (SPGonzago/SPPlanetModel.cpp: mbRegistered +0x48, mContinentMap +0x4c, mContinentAboveWater +0x64, the obstacle bitmap +0x7c, the political zones +0x80, the zone index map +0x94, the ribbon gfx +0xa8, the trade routes +0xac/+0xc0/+0xd4, the dirty flags +0xe8..+0xea) put every later member 4 bytes below the re-laid offsets"
   }
 }

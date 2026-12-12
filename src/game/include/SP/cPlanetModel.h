@@ -23,7 +23,7 @@ namespace SP { class cCity; class cCivilization; class cIObjectDatabaseIStream; 
 
 namespace SP {
 
-// dev size 0x131ec -> retail size 0x13208 (4 members exact-backed, 5 conflicts, 0 retail-only, 20 unverified)
+// dev size 0x131ec -> retail size 0x13204 (4 members exact-backed, 5 conflicts, 0 retail-only, 20 unverified)
 // evidence: view s00b7daf0 is the evidence: 4 of 5 shared members agree with the re-laid offsets, 7 byte-exact users, shifts [-4, 0], declared size 0x80
 // evidence: conflict: mContinentMap re-laid 0x50, view has 0x4c
 // evidence: conflict: view member mKey0 at 0x30 overlaps a re-laid member
@@ -222,28 +222,28 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
   SP::cTerrainEditorEffectSurface* mpEffectSurface;            // 0x028 exact:s00b7daf0
   float mWaterFraction;                                        // 0x02c exact:s00b7daf0
   EA::ResourceMan::Key mPlanetKey;                             // 0x030 relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mPlanetName;   // 0x03c relaid
-  bool mMessageRegistered;                                     // 0x04c relaid
-  unsigned int* mContinentMap;                                 // 0x050 relaid!view:s00b7daf0 has 0x4c
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mContinentAreas; // 0x054 relaid
-  eastl::vector<bool,eastl::sp_vector_allocator> mContinentAboveWater; // 0x068 (dev 0x064) relaid
-  bool mContinentMapDirty;                                     // 0x07c (dev 0x074) relaid
-  unsigned char* mObstacleBitMap;                              // 0x080 (dev 0x078) relaid
-  eastl::vector<SP::cPoliticalZone,eastl::sp_vector_allocator> mPoliticalZones; // 0x084 (dev 0x07c) relaid
-  eastl::vector<signed char,eastl::sp_vector_allocator> mPoliticalZoneIdxMap; // 0x098 (dev 0x08c) relaid
-  SP::cPlanetRibbonGfx* mPlanetRibbonGfx;                      // 0x0ac (dev 0x09c) relaid
-  eastl::vector<eastl::pair<SP::cCity *,SP::cCity *>,eastl::sp_vector_allocator> mSeaTradeRoutes; // 0x0b0 (dev 0x0a0) relaid
-  eastl::vector<eastl::pair<SP::cCity *,SP::cCity *>,eastl::sp_vector_allocator> mAirTradeRoutes; // 0x0c4 (dev 0x0b0) relaid
-  eastl::vector<SP::cPlanetModel::cLandTradeRoute,eastl::sp_vector_allocator> mLandTradeRoutes; // 0x0d8 (dev 0x0c0) relaid
-  bool mSeaTradeRoutesDirty;                                   // 0x0ec (dev 0x0d0) relaid
-  bool mAirTradeRoutesDirty;                                   // 0x0ed (dev 0x0d1) relaid
-  bool mLandTradeRoutesDirty;                                  // 0x0ee (dev 0x0d2) relaid
-  SP::eGameMode mModeInitialized;                              // 0x0f0 (dev 0x0d4) relaid
-  unsigned char mPoliticalBoundaryPoints[0x13060] /* eastl::fixed_hash_map<SP::cCubeMapIndex,SP::cPlanetModel::cBoundaryPointInfo,2048,512,1,SP::cPlanetModel::cCubeCornerHash,SP::cPlanetModel::cCubeMapIndexEqual,0>: no hand template for eastl::fixed_hash_map */; // 0x0f4 (dev 0x0d8) relaid
-  SP::cCubeMapIndex mPoliticalBoundaryStartCorner[15];         // 0x13154 (dev 0x13138) relaid
+  wchar_t* mPlanetName[3];                                     // 0x03c retail 0xc (override)
+  bool mMessageRegistered;                                     // 0x048 relaid
+  unsigned int* mContinentMap;                                 // 0x04c relaid (view s00b7daf0 agrees)
+  eastl::vector<unsigned int,eastl::sp_vector_allocator> mContinentAreas; // 0x050 relaid
+  eastl::vector<bool,eastl::sp_vector_allocator> mContinentAboveWater; // 0x064 (dev 0x064) relaid
+  bool mContinentMapDirty;                                     // 0x078 (dev 0x074) relaid
+  unsigned char* mObstacleBitMap;                              // 0x07c (dev 0x078) relaid
+  eastl::vector<SP::cPoliticalZone,eastl::sp_vector_allocator> mPoliticalZones; // 0x080 (dev 0x07c) relaid
+  eastl::vector<signed char,eastl::sp_vector_allocator> mPoliticalZoneIdxMap; // 0x094 (dev 0x08c) relaid
+  SP::cPlanetRibbonGfx* mPlanetRibbonGfx;                      // 0x0a8 (dev 0x09c) relaid
+  eastl::vector<eastl::pair<SP::cCity *,SP::cCity *>,eastl::sp_vector_allocator> mSeaTradeRoutes; // 0x0ac (dev 0x0a0) relaid
+  eastl::vector<eastl::pair<SP::cCity *,SP::cCity *>,eastl::sp_vector_allocator> mAirTradeRoutes; // 0x0c0 (dev 0x0b0) relaid
+  eastl::vector<SP::cPlanetModel::cLandTradeRoute,eastl::sp_vector_allocator> mLandTradeRoutes; // 0x0d4 (dev 0x0c0) relaid
+  bool mSeaTradeRoutesDirty;                                   // 0x0e8 (dev 0x0d0) relaid
+  bool mAirTradeRoutesDirty;                                   // 0x0e9 (dev 0x0d1) relaid
+  bool mLandTradeRoutesDirty;                                  // 0x0ea (dev 0x0d2) relaid
+  SP::eGameMode mModeInitialized;                              // 0x0ec (dev 0x0d4) relaid
+  unsigned char mPoliticalBoundaryPoints[0x13060] /* eastl::fixed_hash_map<SP::cCubeMapIndex,SP::cPlanetModel::cBoundaryPointInfo,2048,512,1,SP::cPlanetModel::cCubeCornerHash,SP::cPlanetModel::cCubeMapIndexEqual,0>: no hand template for eastl::fixed_hash_map */; // 0x0f0 (dev 0x0d8) relaid
+  SP::cCubeMapIndex mPoliticalBoundaryStartCorner[15];         // 0x13150 (dev 0x13138) relaid
 };
 #pragma pack(pop)
-// sizeof(cPlanetModel) expected 0x13208 (unverified)
+// sizeof(cPlanetModel) expected 0x13204 (unverified)
 
 }  // namespace SP
 
