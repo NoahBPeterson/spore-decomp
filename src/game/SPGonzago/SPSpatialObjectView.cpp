@@ -36,6 +36,7 @@ using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameObject;
 struct VObj174;
 float FUN_00c88d90(VObj174*);  // 0x00c88d90
@@ -49,7 +50,6 @@ using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;
 
 // ---- items of slice s00e91ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
@@ -83,24 +83,23 @@ public:
     uint32_t mType;                          // +0x4
     uint32_t mGroup;                         // +0x8
 };
-struct Vec3 { float x, y, z; };
 struct XformMsg_s00e9_2ca0 {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02
-    Vec3     mTranslation;                   // +0x04
+    Vector3     mTranslation;                   // +0x04
     float    mScale;                         // +0x10
     Matrix33 mRotation;                      // +0x14
     XformMsg_s00e9_2ca0();                              // 0x00434040
-    void SetPosition(const Vec3* p);         // 0x00571d40
+    void SetPosition(const Vector3* p);         // 0x00571d40
 };
 struct XformMsg {
     uint16_t mFlags;                         // +0x00  bit 2 translation, bit 1 rotation
     uint16_t mModCount;                      // +0x02
-    Vec3     mTranslation;                   // +0x04
+    Vector3     mTranslation;                   // +0x04
     float    mScale;                         // +0x10
     Matrix33 mRotation;                      // +0x14
     XformMsg();                              // 0x00434040
-    void SetPosition(const Vec3* p);         // 0x00571d40
+    void SetPosition(const Vector3* p);         // 0x00571d40
 };
 struct EffectInfo {
     int32_t mId;                             // +0x00
@@ -190,7 +189,7 @@ virtual void v24();
     void*           mpObjectCombatant;                   // +0x10
     uint8_t mField14;                                    // +0x14
     char    pad_15[3];
-    Vec3    mColor;                                      // +0x18
+    Vector3    mColor;                                      // +0x18
     uint32_t mField24;                                   // +0x24
     uint32_t mField28;                                   // +0x28
     uint32_t mField2c;                                   // +0x2c
@@ -1063,11 +1062,11 @@ void cSpatialObjectView::MakeView_740(void* a, void* b, void* c, void* d)
 
     if (doSet) {
         if (mField14) {
-            *(V3*)((char*)this + 0x18) = *(V3*)((char*)sub + 0x4c);
+            *(Vector3*)((char*)this + 0x18) = *(Vector3*)((char*)sub + 0x4c);
         }
         else {
-            *(V3*)((char*)this + 0x18) = *(V3*)c;
-            *(V3*)((char*)sub + 0x4c) = *(V3*)c;
+            *(Vector3*)((char*)this + 0x18) = *(Vector3*)c;
+            *(Vector3*)((char*)sub + 0x4c) = *(Vector3*)c;
         }
         void* oldc = *(void**)((char*)sub + 0x64);
         if (a != oldc) {
@@ -1245,9 +1244,9 @@ cSpatialObjectView* cSpatialObjectView::MakeView_92b50(void* gamedata)
             v->mField14 = 1;
             if (VC0(bool, obj, 0x90)) {
                 void* pos = (void*)VC0(void*, obj, 0x98);
-                V3 p = *(V3*)pos;
+                Vector3 p = *(Vector3*)pos;
                 void* world = SP::GonzagoModelWorld();
-                VC4(void, v, 0x28, void*, gamedata, void*, world, V3*, &p, void*, &mColor);
+                VC4(void, v, 0x28, void*, gamedata, void*, world, Vector3*, &p, void*, &mColor);
                 return v;
             }
             VC1(void, v, 0x24, void*, gamedata);

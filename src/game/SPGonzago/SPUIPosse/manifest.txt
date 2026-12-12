@@ -37,7 +37,7 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?GetWindowImageRange@cSPUIPosse_s00e2_2860@@QAEXPAH@Z  00e23680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?ClearToolWindow@cSPUIPosse_s00e2_2860@@QAEXHH@Z  00e236a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?ClearToolWindowOne@cSPUIPosse_s00e2_2860@@QAEXH@Z  00e236b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIPosse.cpp  ?SetWindowRect@cSPUIPosse_s00e2_2860@@QAEXPBUcVec3@@H@Z  00e236c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?SetWindowRect@cSPUIPosse_s00e2_2860@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@H@Z  00e236c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e23870@@YGXPAX0@Z  00e23870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e238b0@@YAXPAXI0@Z  00e238b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e23900@@YAPAXPAX00@Z  00e23900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

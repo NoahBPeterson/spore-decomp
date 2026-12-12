@@ -35,6 +35,8 @@ using SP::cRelationshipManager;
 #include "SP/SpeciesTuningStandIns.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "Spui/cUIHints.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cGameNounManager;
 struct ContextInfo;
 struct ListEntry;
@@ -1298,7 +1300,6 @@ struct SocialProposeState {
 
 // ---- items of slice s00da5900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3_s00da_5900 { float x, y, z; Vec3_s00da_5900() {} Vec3_s00da_5900(float a, float b, float c) : x(a), y(b), z(c) {} };
-struct Quat { float x, y, z, w; };
 void* __cdecl FUN_00d994c0(void* block);           // 0x00d994c0
 struct cTribe;
 struct cSPCreatureCitizen;
@@ -1349,7 +1350,7 @@ virtual void s10();
     virtual void s12();                            // +0x30
     virtual void s13();                            // +0x34
     virtual void SetFacing(Vec3_s00da_5900* v);               // +0x38
-    virtual void SetOrientation(Quat* q);          // +0x3c
+    virtual void SetOrientation(Quaternion* q);          // +0x3c
 };
 struct SpatialPos {
 virtual void p00();
@@ -1509,7 +1510,7 @@ uint32_t g_vtxInit[3];    // 0x0169f32c
 extern const float kBehaviorFloatMax;                          // 0x0147c190
 extern const float kSmallEpsilon;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
-Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0
+Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quaternion* q);    // 0x0059aed0
 struct IRef { virtual void AddRef(); virtual void Release(); };
 struct PosSub {
 virtual void s0();
@@ -3686,7 +3687,7 @@ void CommunityApproach::Start(Community* comm, Object2* o2, Entity* ent, Entity*
     v[4].y = mTarget.y - mDir.y * len2;
 
     Vec3 rot;
-    Quat q;
+    Quaternion q;
     float s, c;
     {
         float qi = 1.0f / sqrtf(mTarget.x * mTarget.x + mTarget.y * mTarget.y + mTarget.z * mTarget.z + 1e-8f);

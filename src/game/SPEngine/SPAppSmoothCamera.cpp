@@ -28,6 +28,8 @@
 #include "SP/cString.h"
 #include "cSPVector3.h"
 #include "EA/COM/IUnknown32.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     float GetFovH();  // 0x007c4050
     void SetBasisPtr(void*);  // 0x007c4d00
@@ -50,13 +52,12 @@ static const float kLerpFactor = 0.1f;          // literal at 0x01412ad4
 static const float kRadToDeg = 57.29578f;       // literal at 0x01412aa4
 static const float kDegToRad = 0.017453292f;
 
-struct Quat { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
 };
-Quat* __cdecl FUN_00472b80(Quat* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
+Quaternion* __cdecl FUN_00472b80(Quaternion* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
-extern "C" Quat g_kQuatIdent;               // 0x016389f8
+extern "C" Quaternion g_kQuatIdent;               // 0x016389f8
 Matrix3 g_kMatrix3Identity;      // 0x01638b1c
 
 static inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -77,7 +78,7 @@ struct tLerpScalar { float mCurrent; float mTarget; unsigned int mSteps; float m
     }
 };
 struct tLerpVector3 { cSPVector3 mCurrent; cSPVector3 mTarget; unsigned int mSteps; float mMinChange; };
-struct tLerpQuaternion { Quat mCurrent; Quat mTarget; unsigned int mSteps; float mMinChange; };
+struct tLerpQuaternion { Quaternion mCurrent; Quaternion mTarget; unsigned int mSteps; float mMinChange; };
 struct tSavedCameraPosition {
     bool mValid;
     int mCurrentZoomLevel;
@@ -168,8 +169,8 @@ struct AutoRefCountPL {
 
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
 // carry these addresses/layouts yet)
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);                         // 0x0059c190 (cdecl)
-extern "C" Quat* Slerp_005b2500(Quat* out, const Quat* a, const Quat* b, float t) throw(...);                       // 0x005b2500 (cdecl)
+Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);                         // 0x0059c190 (cdecl)
+extern "C" Quaternion* Slerp_005b2500(Quaternion* out, const Quaternion* a, const Quaternion* b, float t) throw(...);                       // 0x005b2500 (cdecl)
 struct Transform {
     short mnFlags;                      // +0x00
     short mnTransformCount;             // +0x02
@@ -271,10 +272,10 @@ struct cSmoothCameraController : cICameraControllerBase, cRefCountBase {
                                                                float* t, float distance) const;   // 0xd0
     virtual float ConstrainDistanceAlongCurve(float distance) const;          // 0xd4
     virtual void ConstrainSubjectHeight();                                    // 0xd8
-    virtual void ViewerPositionAndOrientationFromDistanceAlongCurve(cSPVector3* position, Quat* orientation,
+    virtual void ViewerPositionAndOrientationFromDistanceAlongCurve(cSPVector3* position, Quaternion* orientation,
                                                                     float distance, bool flag) const;   // 0xdc
     virtual void ViewerOrientationFromPositionAndLookAt(const cSPVector3& position, const cSPVector3& lookAt,
-                                                        const Matrix3& up, Quat* orientation) const;     // 0xe0
+                                                        const Matrix3& up, Quaternion* orientation) const;     // 0xe0
 
     AutoRefCountPL mConfig;                          // +0x10
     FloatVec mEdgeConstraints;                       // +0x14
@@ -637,7 +638,7 @@ cSmoothCameraController::~cSmoothCameraController()
 }
 
 // @ 0x007dc7b0
-void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVector3& position, const cSPVector3& lookAt, const Matrix3& up, Quat* orientation) const
+void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVector3& position, const cSPVector3& lookAt, const Matrix3& up, Quaternion* orientation) const
 {
     float dx = lookAt.x - position.x;
     float dy = lookAt.y - position.y;
@@ -660,8 +661,8 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
     float i3 = 1.0f / sqrtf(v3.z * v3.z + v3.y * v3.y + v3.x * v3.x + g_13ec4b8);
     axes[6] = v3.x * i3; axes[7] = v3.y * i3; axes[8] = v3.z * i3;
 
-    Quat tmp;
-    Quat* q = FUN_00472b80(&tmp, (const Matrix3*)axes, 0.0f);
+    Quaternion tmp;
+    Quaternion* q = FUN_00472b80(&tmp, (const Matrix3*)axes, 0.0f);
     *orientation = *q;
 }
 
@@ -700,7 +701,7 @@ extern "C" void FUN_007dcb00(float* out, const float* a, const float* b) throw(.
 }
 
 // @ 0x007dcc30
-void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve(cSPVector3* position, Quat* orientation, float distance, bool flag) const
+void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve(cSPVector3* position, Quaternion* orientation, float distance, bool flag) const
 {
     float slope = mViewSlope;
     if (mAdjustablePitch && mMinPitches.mpBegin != mMinPitches.mpEnd) {
@@ -744,10 +745,10 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
     m.m[7] = rz * fx - fz * rx;
     m.m[8] = fy * rx - ry * fx;
 
-    Quat tmp;
-    const Quat* q = FUN_00472b80(&tmp, &m, 0.0f);
-    const Quat& r = mRelativeOrientation.mCurrent;
-    Quat out;
+    Quaternion tmp;
+    const Quaternion* q = FUN_00472b80(&tmp, &m, 0.0f);
+    const Quaternion& r = mRelativeOrientation.mCurrent;
+    Quaternion out;
     out.x = (q->x * r.w + q->w * r.x) + (r.y * q->z - r.z * q->y);
     out.y = (q->y * r.w + r.y * q->w) + (r.z * q->x - q->z * r.x);
     out.z = (q->z * r.w + r.z * q->w) + (q->y * r.x - r.y * q->x);
@@ -948,15 +949,15 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
     mBufferedFOV.Step();
 
     {
-        Quat out;
-        Quat tmp = *Slerp_005b2500(&out, &mRelativeOrientation.mCurrent, &mRelativeOrientation.mTarget, kLerpFactor);
+        Quaternion out;
+        Quaternion tmp = *Slerp_005b2500(&out, &mRelativeOrientation.mCurrent, &mRelativeOrientation.mTarget, kLerpFactor);
         mRelativeOrientation.mCurrent = tmp;
     }
 
     if (viewer)
     {
         cSPVector3 pos(g_kVec3Zero3.x, g_kVec3Zero3.y, g_kVec3Zero3.z);
-        Quat rot = g_kQuatIdent;
+        Quaternion rot = g_kQuatIdent;
         ViewerPositionAndOrientationFromDistanceAlongCurve(&pos, &rot, mBufferedDistanceAlongCurve.mCurrent, true);
 
         Transform t;

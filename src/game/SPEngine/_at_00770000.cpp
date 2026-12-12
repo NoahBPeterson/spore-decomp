@@ -25,6 +25,8 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cViewer;
 struct TextureRefPtr;
 struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
@@ -1212,14 +1214,13 @@ struct WireObj {
     WireElem  elems[6];          // +4, stride 0x10
     WireObj* CopyWire(const WireObj* src);
 };
-struct Vec4 { float x, y, z, w; };
 struct Vec4Vector {
-    Vec4* begin;        // +0
-    Vec4* end;          // +4
-    Vec4* cap;          // +8
+    Vector4* begin;        // +0
+    Vector4* end;          // +4
+    Vector4* cap;          // +8
     unsigned pad0;      // +0xc
-    Vec4* fixedBuf;     // +0x10
-    void DoInsertValues(Vec4* pos, unsigned n, const Vec4* value);
+    Vector4* fixedBuf;     // +0x10
+    void DoInsertValues(Vector4* pos, unsigned n, const Vector4* value);
 };
 struct DescObj {
     unsigned       field0;   // +0
@@ -3196,22 +3197,22 @@ WireObj* WireObj::CopyWire(const WireObj* src)
 }
 
 // @ 0x0077d510
-void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
+void Vec4Vector::DoInsertValues(Vector4* pos, unsigned n, const Vector4* value)
 {
-    Vec4* end = this->end;
+    Vector4* end = this->end;
     unsigned freeSlots = (unsigned)((char*)this->cap - (char*)end) >> 4;
     if (n > freeSlots) {
-        Vec4* begin = this->begin;
+        Vector4* begin = this->begin;
         unsigned oldCount = (unsigned)((char*)end - (char*)begin) >> 4;
         unsigned newCap = oldCount * 2;
         if (oldCount == 0)
             newCap = 1;
         if (newCap <= oldCount + n)
             newCap = oldCount + n;
-        Vec4* buf = newCap ? (Vec4*)operator new[](newCap * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
-        Vec4* mid = (Vec4*)FUN_0047c1c0(begin, pos, buf);
+        Vector4* buf = newCap ? (Vector4*)operator new[](newCap * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
+        Vector4* mid = (Vector4*)FUN_0047c1c0(begin, pos, buf);
         FUN_0047cae0(mid, n, value, pos);
-        Vec4* newEnd = (Vec4*)FUN_0047c1c0(pos, end, mid + n);
+        Vector4* newEnd = (Vector4*)FUN_0047c1c0(pos, end, mid + n);
         if (begin && begin != this->fixedBuf)
             operator delete[](begin);
         this->begin = buf;
@@ -3221,19 +3222,19 @@ void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
     }
     if (n == 0)
         return;
-    Vec4 tmp = *value;
+    Vector4 tmp = *value;
     unsigned after = (unsigned)((char*)end - (char*)pos) >> 4;
     if (n >= after) {
         unsigned extra = n - after;
         FUN_0047cae0(end, extra, &tmp, pos);
-        Vec4* oldEnd = end;
+        Vector4* oldEnd = end;
         this->end = end + extra;
         void* scratch;
         FUN_0047a500(&scratch, pos, oldEnd, this->end, pos);
         this->end += after;
         FUN_00898580(pos, oldEnd, &tmp);
     } else {
-        Vec4* split = end - n;
+        Vector4* split = end - n;
         void* scratch;
         FUN_0047a500(&scratch, split, end, end, pos);
         this->end = end + n;

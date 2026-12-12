@@ -40,6 +40,8 @@ extern float g_f1569648;   // 0x01569648
 #include <stddef.h>
 #include "SP/GameMode.h"
 #include "SP/cObstacleManager.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -1507,7 +1509,6 @@ struct SteerVec {
     void push_back();                                            // 0x00b48e00
     void DoInsertValue(SteerNode* pWhere, SteerNode* pValue);    // 0x00b47600
 };
-struct Quat { float x, y, z, w; };
 struct Waypoint { float f[15]; };                                 // 0x3c bytes
 struct cLocomotionRequest {
     Waypoint* mpBegin;                                           // +0x00
@@ -1548,10 +1549,10 @@ virtual void v08();
 virtual void v09();
 virtual void v0a();
     virtual const Vec3* GetPosition();                           // +0x2c
-    virtual Quat* GetOrientation();                              // +0x30
+    virtual Quaternion* GetOrientation();                              // +0x30
 virtual void v0d();
 virtual void v0e();
-    virtual void SetOrientation(const Quat* pQ);                 // +0x3c
+    virtual void SetOrientation(const Quaternion* pQ);                 // +0x3c
 virtual void v10();
 virtual void v11();
 virtual void v12();
@@ -1609,12 +1610,12 @@ struct cSteerState {
     cSteerLoco* mpObject;                                        // +0x14
 };
 struct cPlanetModel_s00b4_8110 {
-    Quat* BuildSurfaceOrientation2(Quat* pOut, const Vec3* pPos, const Vec3* pUp);  // 0x00b7f250 ret 0xc
+    Quaternion* BuildSurfaceOrientation2(Quaternion* pOut, const Vec3* pPos, const Vec3* pUp);  // 0x00b7f250 ret 0xc
     Vec3* DirectionToSurfacePosition(Vec3* pOut, const Vec3* pDir);                 // 0x00b815a0 ret 8
 };
 extern cPlanetModel_s00b4_8110* __cdecl PlanetModel_s00b4_8110();                      // 0x00b3d350
 extern Vec3* __cdecl NormalizedSafe(Vec3* pOut, const Vec3* pIn);// 0x00449c20
-extern Quat __cdecl Slerp(const Quat& a, const Quat& b, float t); // 0x005b2500
+extern Quaternion __cdecl Slerp(const Quaternion& a, const Quaternion& b, float t); // 0x005b2500
 extern float __stdcall Fn_00b46df0(cSteerLoco* pObj, const Vec3* pTarget, float dt, float fSpeed, float fTurn);  // 0x00b46df0
 struct Steering {
     void Update(cSteerState* pState);                            // 0x00b48110 (ret 4)
@@ -4687,7 +4688,7 @@ void Steering::Update(cSteerState* pState)
         const Vec3* pPos = pState->mpObject->GetPosition();
         Vec3 vGround;
         pState->mpObject->GetDirection(&vGround);
-        Quat q;
+        Quaternion q;
         pPlanet->BuildSurfaceOrientation2(&q, pPos, &vGround);
         q = Slerp(*pState->mpObject->GetOrientation(), q, pState->mDt);
         pState->mpObject->SetOrientation(&q);

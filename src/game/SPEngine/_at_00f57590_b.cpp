@@ -1,7 +1,8 @@
 // Functions near 0x00f57590 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vec3 { float x, y, z; };
 
 namespace SP {
 template <class T> struct SimpleVector {                       // eastl::vector<T, sp_vector_allocator>
@@ -36,7 +37,7 @@ class cIParser { public:
     PV(36) PV(37)
     virtual float GetFloat(const char* text);                   // +0x98
     PV(39) PV(40) PV(41) PV(42) PV(43)
-    virtual Vec3 GetVector2(const char* text);                  // +0xb0
+    virtual Vector3 GetVector2(const char* text);                  // +0xb0
 };
 #undef PV
 

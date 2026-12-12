@@ -13,6 +13,8 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
@@ -399,17 +401,16 @@ public:
 // ---- items of slice s00e07bb0 end
 
 // ---- items of slice s00e07540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
 #define VT(obj, slot) (*(void***)(obj))[(slot) / 4]
 struct UILayout {
     void* FindWindowByID(unsigned int nID, int nFlag);
 };
 void  GetMainWindowArea(float* pOut);                     // 0x00805ea0
 struct Viewer {
-    void ProjectToScreen(Vec3* pOut, const Vec3* pIn) const;  // 0x007c4180
+    void ProjectToScreen(Vector3* pOut, const Vector3* pIn) const;  // 0x007c4180
 };
 struct SpatialObj {
-    Vec3* GetPosition();                                  // 0x005c65e0
+    Vector3* GetPosition();                                  // 0x005c65e0
 };
 struct SimObj {
     char* GetAvatar();                                    // 0x00b1fdb0
@@ -841,7 +842,7 @@ void Meter::Draw()
 
         void* app = SP::App();
         void* viewer = ((void* (__thiscall*)(void*))VT(app, 0x58))(app);
-        Vec3 v;
+        Vector3 v;
         ((Viewer*)viewer)->ProjectToScreen(&v, ((SpatialObj*)mp2c)->GetPosition());
 
         float area[4];

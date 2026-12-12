@@ -2399,7 +2399,6 @@ extern const float kInvalidPos;                                  // 0x0169f3b8
 extern "C" const char  kEastlAllocFile[];                                 // 0x013ebb38
 extern "C" const char  g_simulatorName_13f09b4[];                                  // 0x013f09b4
 #define PV_s00db_2fd0(n) virtual void pv##n();
-struct Vector3f { float x, y, z; };
 class cPropSet;
 enum { kPoolSlotStride = 0x250 };                                // bytes per pool slot
 class IWin_s00db_2fd0 {
@@ -11261,15 +11260,15 @@ char FUN_00db2fd0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
             float t = (float)loco->pv28();
             t = t + (float)sub->pv28();
 
-            Vector3f probe;
+            Vector3 probe;
             float* dir = (float*)loco->pv23(&probe.x);
-            Vector3f off;
+            Vector3 off;
             off.x = dir[0] * t;
             off.y = dir[1] * t;
             off.z = dir[2] * t;
 
             float* base = (float*)loco->pv11();
-            Vector3f vec;
+            Vector3 vec;
             vec.x = off.x + base[0];
             vec.y = off.y + base[1];
             vec.z = off.z + base[2];
@@ -11368,19 +11367,19 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
         float range = (float)(FUN_00b3d350()->FUN_00b7e4d0() * v2 * kSpeedScale);
         cPlanetModel* pm = FUN_00b3d350();
 
-        Vector3f probe;
-        Vector3f dest;
-        Vector3f hit;
+        Vector3 probe;
+        Vector3 dest;
+        Vector3 hit;
 
         float* pos = (float*)loco->pv11(v1, &probe.x, 1.0f, 1, (int)range);
         if (pm->RayCast(pos))
         {
             if (pm->RayCast(&dest.x))
             {
-                Vector3f normal;
+                Vector3 normal;
                 if (!pm->FUN_00b88f60(v2, &hit.x, &normal.x))
                 {
-                    Vector3f delta;
+                    Vector3 delta;
                     delta.x = hit.x - dest.x;
                     delta.y = hit.y - dest.y;
                     delta.z = hit.z - dest.z;
@@ -11390,7 +11389,7 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
                     normal.z = n[2];
                 }
 
-                Vector3f back;
+                Vector3 back;
                 back.x = -normal.x;
                 back.y = -normal.y;
                 back.z = -normal.z;

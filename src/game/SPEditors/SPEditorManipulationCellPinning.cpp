@@ -15,6 +15,8 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock; }
 namespace SP { class cSPEditorBlock_s004a_c610; }
 namespace SP {
@@ -47,14 +49,13 @@ public:
     cSkinManager* mSkinManager;   // +0xe0
     void Update(int deltaTime);
 };
-struct Vec3 { float x, y, z; };
 struct Mat3 {
     float m[9];
     Mat3(const Mat3& o);   // out-of-line copy ctor (Matrix3::Assign at 0x0041cb40)
     Mat3() {}
 };
-extern Vec3 g_up2;           // 0x015e88dc
-class cCamObj { public: char pad[0xc]; Vec3 pos; };
+extern Vector3 g_up2;           // 0x015e88dc
+class cCamObj { public: char pad[0xc]; Vector3 pos; };
 class cBlockInfo {
 public:
     bool F4adc40();            // 0x004adc40 (thiscall)
@@ -67,9 +68,9 @@ public:
     char pad[0x28 - 4];
     cBlockInfo* mInfo;         // +0x28
     char pad2[0x48 - 0x2c];
-    Vec3 pos;                  // +0x48
+    Vector3 pos;                  // +0x48
     char pad3[0x78 - 0x54];
-    Vec3 up2;                  // +0x78
+    Vector3 up2;                  // +0x78
     char pad4[0x3f0 - 0x84];
     cCamObj* mCam;             // +0x3f0
     bool F43bc40(float f);     // 0x0043bc40
@@ -113,7 +114,7 @@ public:
 class cBlockEntry {
 public:
     char pad0[0x48];
-    Vec3 pos;                    // +0x48
+    Vector3 pos;                    // +0x48
     char pad1[0xdc8 - 0x54];
     uint32_t mFlags;             // +0xdc8
 };
@@ -125,20 +126,20 @@ public:
 class cMeshData {
 public:
     char pad0[8];
-    Vec3* mPositions;      // +8
+    Vector3* mPositions;      // +8
     char pad1[0x1c - 0xc];
-    Vec3* mNormals;        // +0x1c
-    void F490(Vec3 v, Vec3* out);   // 0x0050c490, thiscall ret 0x10
-    void F5a0(Vec3 v, Vec3* out);   // 0x0050c5a0, thiscall ret 0x10
+    Vector3* mNormals;        // +0x1c
+    void F490(Vector3 v, Vector3* out);   // 0x0050c490, thiscall ret 0x10
+    void F5a0(Vector3 v, Vector3* out);   // 0x0050c5a0, thiscall ret 0x10
 };
 class cSkin { public: char pad[0x34]; cMeshData* mMesh; };
 class cSkinMgr { public: cSkin* GetSkin(int idx); };   // SP::cSPEditorSkinManager::GetSkin 0x004c49e0
 class cEdgeObj {
 public:
     char pad0[8];
-    Vec3* mVerts;          // +8
-    Vec3* mVertsEnd;       // +0xc
-    bool F50bd90(const Vec3* a, const Vec3* b, int one, float* p5, float* p4, float* p3, float* p2, float* p1);   // 0x0050bd90 thiscall ret 0x20
+    Vector3* mVerts;          // +8
+    Vector3* mVertsEnd;       // +0xc
+    bool F50bd90(const Vector3* a, const Vector3* b, int one, float* p5, float* p4, float* p3, float* p2, float* p1);   // 0x0050bd90 thiscall ret 0x20
 };
 class cPosObj { public: char pad[0x48]; float x, y; };      // helper objects with pos
 class cPosHolder {
@@ -163,13 +164,13 @@ public:
     char pad11c[0x124 - 0x11c];
     bool m124;
     char pad125[0x128 - 0x125];
-    Vec3 mV1;                             // +0x128
-    Vec3 mV2;                             // +0x134
+    Vector3 mV1;                             // +0x128
+    Vector3 mV2;                             // +0x134
     float m140, m144;
     bool m148;
     cCellPinning();
     void CalculateInflatedMesh();
-    bool GetPlacement(Vec3 a, Vec3 b, Vec3* o7, Mat3* o8, Vec3* o9);
+    bool GetPlacement(Vector3 a, Vector3 b, Vector3* o7, Mat3* o8, Vector3* o9);
     void Setup(const AutoRef<cBlock>& blk, float x, float y, float unused, AutoRef<cSkinMgrIface> skin, bool b1, bool b2);
 };
 // ---- items of slice s005a9d40 end
@@ -852,9 +853,9 @@ void cPinning::Update(int)
 }
 
 // @ 0x005aa5d0
-void __stdcall ClampToPinned(Vec3* out, float a, float y, float z, cBlockSet* set)
+void __stdcall ClampToPinned(Vector3* out, float a, float y, float z, cBlockSet* set)
 {
-    Vec3 lo, hi;
+    Vector3 lo, hi;
     lo.x = 0.0f; lo.y = g_lowInit; lo.z = 0.0f;
     hi.x = 0.0f; hi.y = g_highInit; hi.z = 0.0f;
     int i = 0;
@@ -864,8 +865,8 @@ void __stdcall ClampToPinned(Vec3* out, float a, float y, float z, cBlockSet* se
         unsigned char fl = (unsigned char)(((cBlockEntry*)((SP::cSPEditorModel*)set)->GetBlock(i))->mFlags >> 7);
         if (fl & 1) {
             cBlockEntry* e = ((cBlockEntry*)((SP::cSPEditorModel*)set)->GetBlock(i));
-            Vec3 p;
-            const Vec3* pp = &e->pos;
+            Vector3 p;
+            const Vector3* pp = &e->pos;
             p.x = pp->x;
             p.y = pp->y;
             p.z = pp->z;
@@ -899,7 +900,7 @@ extern "C" AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBl
 // @ 0x005aa7a0
 void cCellPinning::CalculateInflatedMesh()
 {
-    void BuildOrientation(Mat3* out, const Vec3* dir, const Vec3* up);
+    void BuildOrientation(Mat3* out, const Vector3* dir, const Vector3* up);
     cSkinMgr* skinMgr = (cSkinMgr*)mSkinRef.p;
     cMeshData* mesh = skinMgr->GetSkin(0)->mMesh;
     cEdgeObj* eo = mEdges;
@@ -908,9 +909,9 @@ void cCellPinning::CalculateInflatedMesh()
         if (n > 0) {
             int off = 0;
             do {
-                Vec3 nrm = *(Vec3*)((char*)mesh->mNormals + off);
-                Vec3 pos = *(Vec3*)((char*)mesh->mPositions + off);
-                Vec3 negN;
+                Vector3 nrm = *(Vector3*)((char*)mesh->mNormals + off);
+                Vector3 pos = *(Vector3*)((char*)mesh->mPositions + off);
+                Vector3 negN;
                 negN.x = -nrm.x;
                 negN.y = -nrm.y;
                 negN.z = -nrm.z;
@@ -925,7 +926,7 @@ void cCellPinning::CalculateInflatedMesh()
                 float a = mOffX * f;
                 float b = mOffY * f;
                 float c = mOffZ * f;
-                Vec3* dst = (Vec3*)((char*)mEdges->mVerts + off);
+                Vector3* dst = (Vector3*)((char*)mEdges->mVerts + off);
                 dst->x = ((m.m[6] * c + m.m[3] * b) + m.m[0] * a) + pos.x;
                 dst->y = ((m.m[1] * a + m.m[4] * b) + m.m[7] * c) + pos.y;
                 dst->z = ((m.m[8] * c + m.m[5] * b) + m.m[2] * a) + pos.z;
@@ -937,18 +938,18 @@ void cCellPinning::CalculateInflatedMesh()
 }
 
 // @ 0x005aa9c0
-bool cCellPinning::GetPlacement(Vec3 a, Vec3 b, Vec3* o7, Mat3* o8, Vec3* o9)
+bool cCellPinning::GetPlacement(Vector3 a, Vector3 b, Vector3* o7, Mat3* o8, Vector3* o9)
 {
-    void BuildOrientation(Mat3* out, const Vec3* dir, const Vec3* up);
+    void BuildOrientation(Mat3* out, const Vector3* dir, const Vector3* up);
     float buf[20];
     bool ok = mEdges->F50bd90(&a, &b, 1, &buf[1], &buf[0], &buf[2], &buf[5], &buf[15]);
     cSkin* skin = ((cSkinMgr*)mSkinRef.p)->GetSkin(0);
     cMeshData* mesh = skin->mMesh;
     if (!ok || !mesh)
         return false;
-    *o9 = *(Vec3*)&buf[5];
-    Vec3 A = *(Vec3*)&buf[1];
-    Vec3 out1, out2;
+    *o9 = *(Vector3*)&buf[5];
+    Vector3 A = *(Vector3*)&buf[1];
+    Vector3 out1, out2;
     mesh->F490(A, &out1);
     mesh->F5a0(A, &out2);
     Mat3 m;
@@ -1053,4 +1054,4 @@ bool cSPEditorManipulationInterpenetration::DoOnMouseDown(int button, float x, f
 }  // namespace SP
 
 // globals this file uses, with the values the game starts with
-Vec3 g_up2;  // 0x015e88dc
+Vector3 g_up2;  // 0x015e88dc

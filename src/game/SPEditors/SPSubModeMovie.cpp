@@ -58,6 +58,8 @@ using EA::Stopwatch;
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::LimitStopwatch;
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
@@ -1711,7 +1713,6 @@ struct Effect
 
 // ---- items of slice s00df5670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-struct Vec4 { float x, y, z, w; };
 struct Obj;
 struct cSPUILayout_s00df_5670;
 struct cSPUILayout_s00df_5670 {
@@ -1734,8 +1735,8 @@ virtual void  v24();
 virtual void  v28();
 virtual void  v2c();
 virtual void  v30();
-virtual Vec4* v34();
-    virtual Vec4* v38();
+virtual Vector4* v34();
+    virtual Vector4* v38();
 virtual void  v3c();
 virtual void  v40();
 virtual void  v44();

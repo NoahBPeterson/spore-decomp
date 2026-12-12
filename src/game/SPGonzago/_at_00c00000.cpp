@@ -12,6 +12,8 @@
 #include "SPGonzago/NodePool.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 bool FUN_00c0be70(int);  // 0x00c0be70
 bool FUN_00c0bea0(int);  // 0x00c0bea0
 void* GetTableValue(void*);  // 0x00b532b0
@@ -110,7 +112,6 @@ struct ThingMgrStub { int GetThing(); };
 void* __cdecl SP_PlanetModel();                         // 0xb3d350
 void  __cdecl FUN_00c042e0(void*);                      // 0xc042e0
 struct LocomotionRequest { void* mpData; char pad[0x48]; };
-struct Vec3 { float x, y, z; };
 static __forceinline bool GetBit(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
 // 0xc0c0e0 is C_s00c0_bd70::Flag388 (defined in SPGonzago/SPCreatureBase.cpp); retail calls it out of line.
 struct C_s00c0_bd70 { bool __thiscall Flag388(); };
@@ -125,7 +126,7 @@ struct AnimGUIDHolder { unsigned GetCurrentAnimationGUID(); };  // 0xc0e040
 template <typename T> struct AutoRef { T* mpObject; };
 struct SpeciesProfile {
   char pad000[0x554];
-  Vec3 aabb_extents;        // +0x554
+  Vector3 aabb_extents;        // +0x554
   char pad560[0x6d4-0x560];
   struct AbilityList {
     int* mBegin;
@@ -161,15 +162,15 @@ struct XformMsg_s00c0_45a0 {
   unsigned short mSeq;      // +0x2
   XformMsg_s00c0_45a0();
   void SetMatrix(Matrix33T const&);
-  void SetPosition(Vec3 const&);
+  void SetPosition(Vector3 const&);
   float mPos[3];            // +0x4  (filled after the notify)
   Matrix33T mMat;           // +0x10
 };
 void* __cdecl SP_EffectsManagerI();                     // 0x67ddd0
 Matrix33T& __cdecl Matrix3FromQuaternion(Matrix33T&, Quaternion const&); // 0x59c190
 struct PlanetModelStub {
-  Quaternion& BuildSurfaceOrientation(Quaternion& q, Vec3 const& v);  // 0xb7f190
-  void SnapA(Vec3& out, unsigned flags, Vec3 const& in);              // 0xb82b40
+  Quaternion& BuildSurfaceOrientation(Quaternion& q, Vector3 const& v);  // 0xb7f190
+  void SnapA(Vector3& out, unsigned flags, Vector3 const& in);              // 0xb82b40
 };
 void  __cdecl FUN_013c34a0();                           // 0x13c34a0 (atexit fn)
 // ---- items of slice s00c045a0 end
@@ -629,8 +630,8 @@ void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
   FUN_00c14cb0(this);
   if (*(int*)((char*)this + 0x310) != 0 && (b || c)) {
     char* loco = (char*)this + 0xc0;
-    Vec3* vp = (Vec3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
-    Vec3 d;
+    Vector3* vp = (Vector3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
+    Vector3 d;
     d.x = *(float*)((char*)this + 0x2c8) - vp->x;
     d.y = *(float*)((char*)this + 0x2cc) - vp->y;
     d.z = *(float*)((char*)this + 0x2d0) - vp->z;
@@ -659,8 +660,8 @@ void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()
     FUN_00c14e10(this);
   if (*(int*)((char*)this + 0x310) != 0 && (b || c)) {
     char* loco = (char*)this + 0xc0;
-    Vec3* vp = (Vec3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
-    Vec3 d;
+    Vector3* vp = (Vector3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
+    Vector3 d;
     d.x = *(float*)((char*)this + 0x2c8) - vp->x;
     d.y = *(float*)((char*)this + 0x2cc) - vp->y;
     d.z = *(float*)((char*)this + 0x2d0) - vp->z;
@@ -775,10 +776,10 @@ void CreatureBase_s00c0_45a0::Sub50b0()
     return;
 
   char* loco = (char*)this + 0xc0;
-  Vec3* p = (Vec3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
-  Vec3 a;
+  Vector3* p = (Vector3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
+  Vector3 a;
   a.x = p->x; a.y = p->y; a.z = p->z;
-  Vec3 b;
+  Vector3 b;
   ((PlanetModelStub*)SP_PlanetModel())->SnapA(b, 0, a);
   bool far = 49.0f < (a.z - b.z) * (a.z - b.z) + (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x);
 

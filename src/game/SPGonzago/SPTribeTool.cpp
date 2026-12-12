@@ -38,6 +38,8 @@ extern "C" char g_14747c0[];
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
@@ -77,7 +79,6 @@ void* __fastcall ResolveIntValue(int v);    // 0x004e41c0
 
 // ---- items of slice s00c9d230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
 struct DefObj {                        // object stored at combatant +0xa4 / +0xd8
     virtual void vf0();                // +0x00 (AddRef)
     virtual void Release();            // +0x04
@@ -577,7 +578,6 @@ class cTribeTool_s00c9_de50 { public:
     static bool LoadTribeToolData();  // 0x00c9de50 (SP::cTribeTool::LoadTribeToolData)
 };
 }
-struct Float3 { float x, y, z; };
 struct Vt05 {
 virtual void v00();
 virtual void v04();
@@ -727,7 +727,7 @@ virtual void v58();
     uint8_t  padB94[0xbce - 0xb94];         // +0xb94
     uint8_t  mFieldBCE;                     // +0xbce
     uint8_t  padBcf[0xc3c - 0xbcf];         // +0xbcf
-    Float3   mVecC3c;                       // +0xc3c
+    Vector3   mVecC3c;                       // +0xc3c
     float    mFieldC48;                     // +0xc48
     float    mFieldC4C;                     // +0xc4c
     uint32_t padC50[(0xd04 - 0xc50) / 4];   // +0xc50
@@ -746,7 +746,7 @@ virtual void v58();
     void WriteAsText(void* ar);             // 0x00c9e760
     bool RemoveOwner(int owner);            // 0x00c9e790
     float GetHealthFraction();              // 0x00c9e7c0
-    void GetC3C(Float3* out, float* a, float* b);   // 0x00c9e8a0
+    void GetC3C(Vector3* out, float* a, float* b);   // 0x00c9e8a0
     float GetFraction();                    // 0x00c9ec00
     bool CanOccupyTerrain(int data);        // 0x00c9e960
     bool Write(cArchive* ar);               // 0x00c9e9e0
@@ -1212,7 +1212,7 @@ void cTribeTool::FUN_00c9dd50()
     uint8_t t[0x40];
     ((void**)t)[0] = 0;
 
-    const Vec3* p = (const Vec3*)((cSpatialObjectV*)&spatial)->vf2c();
+    const Vector3* p = (const Vector3*)((cSpatialObjectV*)&spatial)->vf2c();
     (void)p;
 
     LocExt* cc = ((cSpatialObjectV*)&spatial)->vfac();

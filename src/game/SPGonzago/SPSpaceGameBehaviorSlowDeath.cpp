@@ -16,6 +16,8 @@ extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V3_;
 struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetStimulusTarget(V3_ const&);  // 0x00c41d60
@@ -47,13 +49,12 @@ extern "C" char g_1499800[];
 extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
 #define G_STR_16DF2F8    ((void*)g_16df2f8)
 #define G_STR_SIMULATOR  ((void*)g_13f09b4)
 #define G_VT_BEHAVIOUR_A ((uint32_t)g_1499810)
 #define G_VT_BEHAVIOUR_B ((uint32_t)g_1499800)
 struct PlanetModel {
-    Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* pos);            // 0x00b815a0
+    Vector3* DirectionToSurfacePosition(Vector3* out, const Vector3* pos);            // 0x00b815a0
 };
 struct Iface {                                  // reference-counted interface (+0x00 vtable)
     PV(0)
@@ -76,9 +77,9 @@ struct TuningSource {                           // object pointed at by +0x13c
 };
 struct Loco {                                   // locomotion sub-object
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual Vec3* pv11();                       // +0x2c  GetPosition
+    virtual Vector3* pv11();                       // +0x2c  GetPosition
     PV(12) PV(13)
-    virtual void pv14(const Vec3* pos);         // +0x38
+    virtual void pv14(const Vector3* pos);         // +0x38
 };
 struct Queryable {                              // object returned by the behaviour's vt+0x58 slot
     PV(0) PV(1)
@@ -136,9 +137,9 @@ struct RemoveArgs {                             // 0x18-byte argument block of c
 };
 struct DeathLoco {                              // locomotion sub-object embedded at creature+0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual Vec3* pv11(int arg);                // +0x2c  GetPosition (the argument is unused)
+    virtual Vector3* pv11(int arg);                // +0x2c  GetPosition (the argument is unused)
     PV(12) PV(13)
-    virtual Vec3* pv14(float a, float b);       // +0x38  surface position (used by SetDeathType)
+    virtual Vector3* pv14(float a, float b);       // +0x38  surface position (used by SetDeathType)
 };
 struct AnimTimer {                              // creature->mNoAttackTimer (+0x5a8)
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
@@ -254,7 +255,7 @@ bool Behavior::FUN_01033ea0(int value)
         if (agent != 0) {
             agent->pv21();
             Loco* loco = &agent->mLoco;
-            Vec3 point;
+            Vector3 point;
             loco->pv14(((PlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&point, loco->pv11()));
             agent->mFlag130 = 0;
             ((::cCreaturePart_s00c4_1d60*)loco)->SetStimulusTarget((*(V3_ const*)(G_STR_16DF2F8)));
@@ -282,7 +283,7 @@ int Behavior::FUN_01033f50()
     if (!((CCM_s00c0_ddb0*)c)->e420() && ((cAnimatingCreature_s00a0_3da0*)c->mB54)->FUN_00a049f0(self->m98) < 1.0f) {
         return 1;
     }
-    Vec3 buf;
+    Vector3 buf;
     switch (self->m74) {
     case 1:
         c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 6, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));

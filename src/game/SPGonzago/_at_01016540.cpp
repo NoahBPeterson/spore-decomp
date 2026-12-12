@@ -1,11 +1,12 @@
 // Functions near 0x01016540 whose own source file is not known yet.
 #include "sse_helpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 typedef unsigned int   u32;
 
 typedef unsigned char  u8;
 
-struct Vec3 { float x, y, z; };
 
 static inline char* vpt(void* o) { return *(char**)o; }
 
@@ -14,8 +15,8 @@ struct Blk64 { u32 w[16]; };
 struct cSPCameraControllerSolarSystem {
     // vtable-using base (cDefaultCameraController) occupies 0x00..0x67
     u8  pad_00[0x68];
-    Vec3 mVec_68;                                      // +0x68 (saved/desired)
-    Vec3 mVec_74;                                      // +0x74 (current)
+    Vector3 mVec_68;                                      // +0x68 (saved/desired)
+    Vector3 mVec_74;                                      // +0x74 (current)
     u8   pad_80[4];                                    // 0x80..0x83
     void* mpProperty_84;                               // +0x84 (property manager)
     u8   pad_88[8];                                    // 0x88..0x8f

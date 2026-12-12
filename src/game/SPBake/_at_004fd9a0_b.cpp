@@ -1,6 +1,7 @@
 // Functions near 0x004fd9a0 whose own source file is not known yet.
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 
 
@@ -29,12 +30,11 @@ extern "C" int MaxIndex(const float* p) throw(...)
 
 Vector2* AddVec2(Vector2* out, const Vector2* a, const Vector2* b);
 
-struct Vec3 { float x, y, z; };
 
 struct Mat33 {
     float m[9];
     Mat33() {}
     Mat33(const Mat33& other);                                                            // 0x0041cb40
 };
-Vec3 __cdecl operator*(const Vec3& v, const Mat33& m);                                    // 0x0041daf0
+Vector3 __cdecl operator*(const Vector3& v, const Mat33& m);                                    // 0x0041daf0
 

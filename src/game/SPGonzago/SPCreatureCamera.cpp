@@ -22,6 +22,8 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameInputManager; class cIApp; }
@@ -35,7 +37,6 @@ using SP::cGameNounManager;
 using SP::cLocalInputState;
 
 // ---- items of slice s00d20620 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct tVec3 { float x, y, z; };
 struct tVec4 { float x, y, z, w; };
 typedef long double float10;
 struct tCamCtrl {
@@ -81,9 +82,9 @@ struct tCamCtrl {
     char  pad_18c[0x194 - 0x18c];
     float m194;                // +0x194
     char  pad_198[0x1ac - 0x198];
-    tVec3 m1ac;                // +0x1ac
+    Vector3 m1ac;                // +0x1ac
     tVec4 m1b8;                // +0x1b8
-    tVec3 m1c8;                // +0x1c8
+    Vector3 m1c8;                // +0x1c8
     tVec4 m1d4;                // +0x1d4
     char  pad_1e4[0x1e8 - 0x1e4];
     unsigned m1e8;             // +0x1e8
@@ -98,7 +99,7 @@ struct tCamCtrl {
 
     float10 FUN_00d20620(float p);                       // 0x00d20620
     float10 FUN_00d20700(float a, float b);              // 0x00d20700 (ret 8)
-    void   FUN_00d20880(const tVec3& a, const tVec4& b); // 0x00d20880
+    void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
     void   FUN_00d20910(float f);                       // 0x00d20910
     void   FUN_00d20950(unsigned n);                    // 0x00d20950
 };
@@ -122,7 +123,6 @@ extern const char  gModeCreatureB;  // 0x01654c01  creature-mode sentinel
 extern const char  gModeCreatureA;  // 0x01654c10
 extern unsigned char gUsePitchArg;  // 0x0169de80  GetPitch mode flag
 extern unsigned char gUsePitchRefine;  // 0x0169de81
-struct Vec3 { float x, y, z; };
 extern bool  gSwayEnabled;  // 0x01582784
 extern bool  gSwayMovesAnchor;  // 0x01582785
 extern float gSwayDistanceMin;  // 0x01582788
@@ -135,19 +135,17 @@ extern float gSwayPitchLimitScale;  // 0x015827a0
 extern float gGroundClearance;  // 0x015827f0
 extern bool  gRayCastCollision;  // 0x0158275d
 float kAvatarHideRatio = 0.99607843f;   // not const: cl would fold the value into the code, and retail loads it
-extern Vec3  gCameraZeroVec;  // 0x0169deb0
-extern Vec3  gCameraForwardAxis;  // 0x0169df44
-extern Vec3  gCameraRightAxis;  // 0x0169df50
-extern Vec3  gStartCameraParams;  // 0x0169de90
-extern Vec3  gLastClearCameraParams;  // 0x0169de9c
-struct Quat { float x, y, z, w; };
-struct Vec4 { float x, y, z, w; };
+extern Vector3  gCameraZeroVec;  // 0x0169deb0
+extern Vector3  gCameraForwardAxis;  // 0x0169df44
+extern Vector3  gCameraRightAxis;  // 0x0169df50
+extern Vector3  gStartCameraParams;  // 0x0169de90
+extern Vector3  gLastClearCameraParams;  // 0x0169de9c
 struct Matrix44 {
-    Vec4 xAxis, yAxis, zAxis, wAxis;
+    Vector4 xAxis, yAxis, zAxis, wAxis;
     void FUN_007c3da0(float* dst);                          // 0x007c3da0 (3x3 copy)
 };
 extern const Vec2  kInputConst;   // 0x0169dea8
-extern const Vec3  kZeroVec;      // 0x0169deb0  (0,0,0)
+extern const Vector3  kZeroVec;      // 0x0169deb0  (0,0,0)
 struct cGameNounManager;
 struct cPlanetModel;
 struct cApp;
@@ -157,7 +155,7 @@ cApp*  App();                                          // 0x0067dd10
 void* FUN_0067cab0();                                 // 0x0067cab0
 float* normalized_safe(float* out, const float* v);    // 0x00449c20
 float* Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
-Vec3*  FUN_0059aed0(Vec3* out, const Vec3* v, const Quat* q);  // 0x0059aed0
+Vector3*  FUN_0059aed0(Vector3* out, const Vector3* v, const Quaternion* q);  // 0x0059aed0
 float  Acos(float x);                                  // 0x011e08c8
 struct cCameraMathView {
     float RefinePitch(float v);                        // 0x00d20620  ret 4
@@ -237,7 +235,7 @@ virtual void pv07();
 virtual void pv08();
 virtual void pv09();
 virtual void pv0a();
-    virtual Vec3* vf2c();                              // +0x2c  position
+    virtual Vector3* vf2c();                              // +0x2c  position
 virtual void pv0c();
 virtual void pv0d();
 virtual void pv0e();
@@ -249,7 +247,7 @@ virtual void pv13();
 virtual void pv14();
 virtual void pv15();
 virtual void pv16();
-    virtual Vec3* vf5c(Vec3* out);                     // +0x5c  anchor position
+    virtual Vector3* vf5c(Vector3* out);                     // +0x5c  anchor position
 virtual void pv18();
 virtual void pv19();
     virtual cLocoAnimState* vf68();                    // +0x68
@@ -259,12 +257,12 @@ struct cAvatar {
     cLoco mLoco;                                       // +0xc0
 };
 struct cPlanetModel {
-    Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in);  // 0x00b815a0
-    Vec3* FUN_00b81630(Vec3* out, const Vec3* in);                // 0x00b81630
+    Vector3* DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
+    Vector3* FUN_00b81630(Vector3* out, const Vector3* in);                // 0x00b81630
 };
 struct cViewer {
     Matrix44 mCameraToWorldTransform;   // +0x00
-    void GetCameraLocationInfo(Vec3* pos, Vec3* dir, Vec3* up, Vec3* right);  // 0x007c3d30
+    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, Vector3* up, Vector3* right);  // 0x007c3d30
 };
 struct ICamBase { void* mVptr; };
 struct IGB1 { void* mVptr; };
@@ -297,7 +295,7 @@ class cCreatureCamera : public ICamBase, public IGB1, public RefCountV {
 public:
     bool OnMouseDown(unsigned int id, float x, float y, unsigned int flags);  // 0x00d217e0
     float GetPitch(float a, float b);                        // 0x00d21810
-    Vec3* GetAudioAnchorPosition(Vec3* out);                 // 0x00d21c50
+    Vector3* GetAudioAnchorPosition(Vector3* out);                 // 0x00d21c50
     void UpdateCamera_Free();                                // 0x00d21d90
     void SetCameraUI(bool on);                               // 0x00d20430
     void FUN_00d21b10(float x, float y, float z);            // 0x00d21b10
@@ -307,34 +305,34 @@ public:
     bool mbSkipInit;                          // +0x11
     Vec2 mInputConst;                         // +0x14
     float mDt, mOscillationTime, mBreathOffset;            // +0x1c
-    Vec3 mShakeOffset;                                     // +0x28
+    Vector3 mShakeOffset;                                     // +0x28
     float mRoll;                                           // +0x34
-    Vec3 mReferenceHeading;                                // +0x38
+    Vector3 mReferenceHeading;                                // +0x38
     float mWantInterpolationTimer;                         // +0x44
-    Vec3 mV48;                                             // +0x48
-    Vec3 mV54;                                             // +0x54
-    Quat mQ60;                                             // +0x60
-    Vec3 mV70, mV7c, mV88, mV94, mVa0, mVac, mVb8, mVc4;   // +0x70 ..
-    Vec3 mBoundsMin;                                       // +0xd0
-    Vec3 mBoundsMax;                                       // +0xdc
+    Vector3 mV48;                                             // +0x48
+    Vector3 mV54;                                             // +0x54
+    Quaternion mQ60;                                             // +0x60
+    Vector3 mV70, mV7c, mV88, mV94, mVa0, mVac, mVb8, mVc4;   // +0x70 ..
+    Vector3 mBoundsMin;                                       // +0xd0
+    Vector3 mBoundsMax;                                       // +0xdc
     bool mbE8, mbE9;                                       // +0xe8
     float mFieldEC, mFieldF0, mFieldF4, mFieldF8, mFieldFC; // +0xec
     float mField100;                                       // +0x100
     bool mb104, mb105;                                     // +0x104
-    Vec3 mV108, mV114, mV120;                              // +0x108
+    Vector3 mV108, mV114, mV120;                              // +0x108
     float mF12C, mF130, mF134, mF138;                       // +0x12c
-    Vec3 mV13C, mV148;                                     // +0x13c
-    Quat mQ154;                                            // +0x154
+    Vector3 mV13C, mV148;                                     // +0x13c
+    Quaternion mQ154;                                            // +0x154
     bool mb164;                                            // +0x164
-    Vec3 mV168;                                            // +0x168
+    Vector3 mV168;                                            // +0x168
     float mF174, mF178, mF17C;                             // +0x174
     float mF180, mF184, mF188, mF18C, mF190, mF194, mF198; // +0x180
     bool mb19C, mb19D;                                     // +0x19c
     float mF1A0, mF1A4, mF1A8;                             // +0x1a0
-    Vec3 mV1AC;                                            // +0x1ac
-    Quat mQ1B8;                                            // +0x1b8
-    Vec3 mAudioAnchor;                                     // +0x1c8
-    Quat mQ1D4;                                            // +0x1d4
+    Vector3 mV1AC;                                            // +0x1ac
+    Quaternion mQ1B8;                                            // +0x1b8
+    Vector3 mAudioAnchor;                                     // +0x1c8
+    Quaternion mQ1D4;                                            // +0x1d4
     float mF1E4;                                           // +0x1e4
     unsigned int mI1E8, mI1EC, mI1F0;                      // +0x1e8
     bool mb1F4;                                            // +0x1f4
@@ -638,24 +636,24 @@ struct cCamView {
     u8      mGap08[0x14];
     float   mF1c;              // +0x01c
     u8      mGap20[0x18];
-    Vec3    mF38;              // +0x038
+    Vector3    mF38;              // +0x038
     u8      mGap44[0x04];
-    Vec3    mA48;              // +0x048
+    Vector3    mA48;              // +0x048
     u8      mGap54[0x0c];
-    Vec4    mB60;              // +0x060
-    Vec3    mC70;              // +0x070
-    Vec3    mD7c;              // +0x07c
-    Vec3    mE88;              // +0x088
-    Vec3    mF94;              // +0x094
+    Vector4    mB60;              // +0x060
+    Vector3    mC70;              // +0x070
+    Vector3    mD7c;              // +0x07c
+    Vector3    mE88;              // +0x088
+    Vector3    mF94;              // +0x094
     u8      mGapA0[0x58];
     float   mFf8;              // +0x0f8
     float   mFfc;              // +0x0fc
     float   mF100;             // +0x100
     u8      mGap104[0x04];
-    Vec3    mF108;             // +0x108  direction (3 floats)
-    Vec3    mF114;             // +0x114
+    Vector3    mF108;             // +0x108  direction (3 floats)
+    Vector3    mF114;             // +0x114
     u8      mGap120[0x34];
-    Vec4    mF154;             // +0x154
+    Vector4    mF154;             // +0x154
     u8      mGap164[0x10];
     float   mF174;             // +0x174
     float   mF178;             // +0x178
@@ -665,10 +663,10 @@ struct cCamView {
     float   mF190;             // +0x190
     float   mF194;             // +0x194
     u8      mGap198[0x14];
-    Vec3    mF1ac;             // +0x1ac
-    Vec4    mF1b8;             // +0x1b8
-    Vec3    mF1c8;             // +0x1c8
-    Vec4    mF1d4;             // +0x1d4
+    Vector3    mF1ac;             // +0x1ac
+    Vector4    mF1b8;             // +0x1b8
+    Vector3    mF1c8;             // +0x1c8
+    Vector4    mF1d4;             // +0x1d4
     u8      mGap1e4[0x08];
     u32     mW1ec;             // +0x1ec
     u8      mGap1f0[0x18];
@@ -702,9 +700,9 @@ struct cCamView {
     void FUN_00d26790();
     void FUN_00d26bb0();
     void FUN_00d26c90();
-    void FUN_00d26ed0(const Vec3* pA, const Vec4* pB, float c, float d, float e);
-    void FUN_00d270a0(Vec3* pOut);
-    void FUN_00d271d0(Vec3* pOut);
+    void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
+    void FUN_00d270a0(Vector3* pOut);
+    void FUN_00d271d0(Vector3* pOut);
     void FUN_00d272e0();
 };
 // ---- items of slice s00d26790 end
@@ -754,7 +752,7 @@ IModelManager* __cdecl ModelManager();                              // 0x0067dd8
 struct cPlanetModel_s00d2_7a70 {
     Vec3_s00d2_7a70* DirectionToSurfacePosition(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* in);    // 0x00b815a0
     Vec3_s00d2_7a70* SnapToSurface(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* in, int flag);       // 0x00b82b40
-    Quat* SurfaceOrientation(Quat* out, const Vec3_s00d2_7a70* in, const Quat* prev);   // 0x00b7f1f0
+    Quaternion* SurfaceOrientation(Quaternion* out, const Vec3_s00d2_7a70* in, const Quaternion* prev);   // 0x00b7f1f0
 };
 cPlanetModel_s00d2_7a70* __cdecl PlanetModel_s00d2_7a70();                                // 0x00b3d350
 struct cSpatialQuery {
@@ -817,8 +815,8 @@ public:
 }
 extern Vec3_s00d2_7a70  gDefaultDir;     // 0x0169deb0
 bool __cdecl IsGameRunning();                                         // 0x00805180
-Quat* __cdecl QuatMultiply(Quat* out, const Quat* a, const Quat* b);  // 0x007dcb00
-Vec3_s00d2_7a70* __cdecl QuatRotate(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* v, const Quat* q);    // 0x0059aed0
+Quaternion* __cdecl QuatMultiply(Quaternion* out, const Quaternion* a, const Quaternion* b);  // 0x007dcb00
+Vec3_s00d2_7a70* __cdecl QuatRotate(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* v, const Quaternion* q);    // 0x0059aed0
 struct cGameInputManager_s00d2_7a70 {
     PV4 PV2
     virtual bool IsKeyDown(int key);                                  // 0x18
@@ -843,9 +841,9 @@ public:
     float mDistance2;            // +0x194
     char  pad198[0x1ac - 0x198];
     Vec3_s00d2_7a70  mPos;                  // +0x1ac
-    Quat  mOrient;               // +0x1b8
+    Quaternion  mOrient;               // +0x1b8
     Vec3_s00d2_7a70  mAnchor;               // +0x1c8
-    Quat  mRot;                  // +0x1d4
+    Quaternion  mRot;                  // +0x1d4
     char  pad1e4[0x208 - 0x1e4];
     float mMinPitch, mMaxPitch, mMinDistance;   // +0x208, +0x20c, +0x210
     char  pad214[0x254 - 0x214];
@@ -892,7 +890,7 @@ extern Matrix3 gIdentityRotation;  // 0x0169df20
 struct cTransform_s00d2_5ac0 {
     uint16_t mFlags;              // +0x00
     uint16_t mModificationCount;  // +0x02
-    Vec3     mTranslation;        // +0x04
+    Vector3     mTranslation;        // +0x04
     float    mScale;              // +0x10
     Matrix3  mRotation;           // +0x14
 };
@@ -916,9 +914,9 @@ cPlanetModel_s00d2_5ac0* __cdecl PlanetModel_s00d2_5ac0();                      
 struct cPlanetModel_s00d2_5ac0 {
     uint8_t pad00[0x24];
     IPlanetTerrain* mpISphere;                               // +0x24
-    float GetRadiusAt(const Vec3* v);                        // 0x00b7ef70
+    float GetRadiusAt(const Vector3* v);                        // 0x00b7ef70
     float GetWaterHeight();                                  // 0x00b7e390
-    float SurfaceDistance(const Vec3* a, const Vec3* b);     // 0x00b82e80
+    float SurfaceDistance(const Vector3* a, const Vector3* b);     // 0x00b82e80
     void* FUN_00b82060(const void* a, const void* b, const void* c); // 0x00b82060
     void* BuildSurfaceOrientation_2(void* dst, const void* a, const void* b);   // 0x00b7f1f0 (ret 0xc)
 };
@@ -1011,19 +1009,19 @@ public:
     bool    mbEnableInput;              // +0x10
     Vec2    mInputConst;               // +0x14
     uint8_t pad1c[0x38 - 0x1c];
-    Vec3    mReferenceHeading;         // +0x38
+    Vector3    mReferenceHeading;         // +0x38
     uint8_t pad44[0x48 - 0x44];
-    Vec3    mV48;                      // +0x48
-    Vec3    mV54;                      // +0x54
-    Vec4    mV60;                      // +0x60
-    Vec3    mV70;                      // +0x70
-    Vec3    mV7c;                      // +0x7c
-    Vec3    mV88;                      // +0x88
-    Vec3    mV94;                      // +0x94
-    Vec3    mVa0;                      // +0xa0
-    Vec3    mVac;                      // +0xac
-    Vec3    mVb8;                      // +0xb8
-    Vec3    mVc4;                      // +0xc4
+    Vector3    mV48;                      // +0x48
+    Vector3    mV54;                      // +0x54
+    Vector4    mV60;                      // +0x60
+    Vector3    mV70;                      // +0x70
+    Vector3    mV7c;                      // +0x7c
+    Vector3    mV88;                      // +0x88
+    Vector3    mV94;                      // +0x94
+    Vector3    mVa0;                      // +0xa0
+    Vector3    mVac;                      // +0xac
+    Vector3    mVb8;                      // +0xb8
+    Vector3    mVc4;                      // +0xc4
     uint8_t padD0[0xec - 0xd0];
     float   mFieldEC;                  // +0xec
     uint8_t padF0[0xf8 - 0xf0];
@@ -1031,13 +1029,13 @@ public:
     float   mFieldFC;                  // +0xfc
     float   mField100;                 // +0x100
     uint8_t pad104[0x108 - 0x104];
-    Vec3    mV108;                     // +0x108
-    Vec3    mV114;                     // +0x114
-    Vec3    mV120;                     // +0x120
+    Vector3    mV108;                     // +0x108
+    Vector3    mV114;                     // +0x114
+    Vector3    mV120;                     // +0x120
     uint8_t pad12c[0x13c - 0x12c];
-    Vec3    mV13C;                     // +0x13c
-    Vec3    mV148;                     // +0x148
-    Vec4    mV154;                     // +0x154
+    Vector3    mV13C;                     // +0x13c
+    Vector3    mV148;                     // +0x148
+    Vector4    mV154;                     // +0x154
     uint8_t pad164[0x174 - 0x164];
     float   mF174;                     // +0x174
     float   mF178;                     // +0x178
@@ -1048,8 +1046,8 @@ public:
     uint8_t pad18c[0x19c - 0x18c];
     bool    mb19C;                     // +0x19c
     uint8_t pad19d[0x1c8 - 0x19d];
-    Vec3    mV1C8;                     // +0x1c8
-    Vec4    mV1D4;                     // +0x1d4
+    Vector3    mV1C8;                     // +0x1c8
+    Vector4    mV1D4;                     // +0x1d4
     float   mF1E4;                     // +0x1e4
     int     mI1E8;                     // +0x1e8
     int     mI1EC;                     // +0x1ec
@@ -1498,7 +1496,7 @@ float10 tCamCtrl::FUN_00d20700(float a, float b)
 }
 
 // @ 0x00d20880
-void tCamCtrl::FUN_00d20880(const tVec3& a, const tVec4& b)
+void tCamCtrl::FUN_00d20880(const Vector3& a, const tVec4& b)
 {
     m1ac = a;
     m1c8 = a;
@@ -1700,28 +1698,28 @@ float cCreatureCamera::GetPitch(float a, float b)
     cAvatar* avatar = (cAvatar*)NounManager()->GetAvatar();
     if (avatar) {
         if (PlanetModel()) {
-            Vec3 pos = *avatar->mLoco.vf2c();
+            Vector3 pos = *avatar->mLoco.vf2c();
             float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
             float inv = 1.0f / sqrtf(mV48.x * mV48.x + mV48.y * mV48.y + mV48.z * mV48.z + 1e-8f);
-            Vec3 scaled;
+            Vector3 scaled;
             scaled.x = (mV48.x * inv) * len;
             scaled.y = (mV48.y * inv) * len;
             scaled.z = (mV48.z * inv) * len;
 
-            Vec3 target;
+            Vector3 target;
             ((cPlanetModel*)PlanetModel())->FUN_00b81630(&target, &mV48);
 
-            Vec3 d;
+            Vector3 d;
             d.x = scaled.x - pos.x;
             d.y = scaled.y - pos.y;
             d.z = scaled.z - pos.z;
             float invD = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f);
-            Vec3 u;
+            Vector3 u;
             u.x = d.x * invD;
             u.y = d.y * invD;
             u.z = d.z * invD;
 
-            Vec3 w;
+            Vector3 w;
             w.x = target.x - pos.x;
             w.y = target.y - pos.y;
             w.z = target.z - pos.z;
@@ -1770,7 +1768,7 @@ void cCreatureCamera::FUN_00d21bc0(float x, float y, float z)
 }
 
 // @ 0x00d21c50
-Vec3* cCreatureCamera::GetAudioAnchorPosition(Vec3* out)
+Vector3* cCreatureCamera::GetAudioAnchorPosition(Vector3* out)
 {
     cPlanetModel* planet = (cPlanetModel*)PlanetModel();
     if (planet) {
@@ -1784,7 +1782,7 @@ Vec3* cCreatureCamera::GetAudioAnchorPosition(Vec3* out)
 }
 
 // @ 0x00d21ca0
-int FUN_00d21ca0(const Vec3* a, const Vec3* b, float tolerance)
+int FUN_00d21ca0(const Vector3* a, const Vector3* b, float tolerance)
 {
     if (AbsValue(a->x - b->x) <= tolerance) {
         if (AbsValue(a->y - b->y) <= tolerance) {
@@ -1796,12 +1794,12 @@ int FUN_00d21ca0(const Vec3* a, const Vec3* b, float tolerance)
 }
 
 // @ 0x00d21d10
-Vec3* FUN_00d21d10(Vec3* out, const Vec3* v, const Vec3* axis, float angle)
+Vector3* FUN_00d21d10(Vector3* out, const Vector3* v, const Vector3* axis, float angle)
 {
     float half = angle * 0.5f;
     float s = sinf(half);
     float c = cosf(half);
-    Quat q;
+    Quaternion q;
     q.x = axis->x;
     q.y = axis->y;
     q.z = axis->z;
@@ -1809,8 +1807,8 @@ Vec3* FUN_00d21d10(Vec3* out, const Vec3* v, const Vec3* axis, float angle)
     q.y = q.y * s;
     q.z = q.z * s;
     q.w = c;
-    Vec3 tmp;
-    Vec3* r = FUN_0059aed0(&tmp, v, &q);
+    Vector3 tmp;
+    Vector3* r = FUN_0059aed0(&tmp, v, &q);
     out->x = r->x;
     out->y = r->y;
     out->z = r->z;
@@ -1825,13 +1823,13 @@ void cCreatureCamera::UpdateCamera_Free()
     if (avatar && viewer) {
         cLoco* loco = &avatar->mLoco;
 
-        Vec3 anchor;
-        Vec3* anchorPos = loco->vf5c(&anchor);
+        Vector3 anchor;
+        Vector3* anchorPos = loco->vf5c(&anchor);
         mVb8.x = anchorPos->x;
         mVb8.y = anchorPos->y;
         mVb8.z = anchorPos->z;
 
-        Vec3* velocity = loco->vf2c();
+        Vector3* velocity = loco->vf2c();
         float inv = 1.0f / sqrtf(velocity->x * velocity->x + velocity->y * velocity->y
                                  + velocity->z * velocity->z + 1e-8f);
         mVc4.x = velocity->x * inv;
@@ -1839,11 +1837,11 @@ void cCreatureCamera::UpdateCamera_Free()
         mVc4.z = velocity->z * inv;
 
         float scale = loco->vf68()->mf14;
-        Vec3 offset;
+        Vector3 offset;
         offset.x = mVc4.x * scale;
         offset.y = mVc4.y * scale;
         offset.z = mVc4.z * scale;
-        Vec3* position = loco->vf2c();
+        Vector3* position = loco->vf2c();
         mVa0.x = position->x + offset.x;
         mVa0.y = position->y + offset.y;
         mVa0.z = position->z + offset.z;
@@ -1853,7 +1851,7 @@ void cCreatureCamera::UpdateCamera_Free()
         mAudioAnchor = mVa0;
 
         if (!mbSkipInit) {
-            Vec3 camPos, camDir, camUp, camRight;
+            Vector3 camPos, camDir, camUp, camRight;
             viewer->GetCameraLocationInfo(&camPos, &camDir, &camUp, &camRight);
 
             float mat9[9];
@@ -1862,7 +1860,7 @@ void cCreatureCamera::UpdateCamera_Free()
             mV48 = camPos;
             mV13C = camPos;
 
-            Quat q;
+            Quaternion q;
             Matrix33ToQuaternion(&q.x, mat9);
             mQ60 = q;
             mQ154 = q;
@@ -1878,15 +1876,15 @@ void cCreatureCamera::UpdateCamera_Free()
             if (dist > mMaxCameraPhi)
                 dist = mMaxCameraPhi;
 
-            Vec3 normal;
+            Vector3 normal;
             normalized_safe(&normal.x, &mV48.x);
             float d1 = (normal.x * camDir.x + normal.z * camDir.z) + normal.y * camDir.y;
-            Vec3 projected;
+            Vector3 projected;
             projected.x = camDir.x - normal.x * d1;
             projected.y = camDir.y - normal.y * d1;
             projected.z = camDir.z - normal.z * d1;
 
-            Vec3 up;
+            Vector3 up;
             normalized_safe(&up.x, &projected.x);
             float d2 = (up.x * camDir.x + up.y * camDir.y) + up.z * camDir.z;
             if (d2 < -1.0f)
@@ -2392,19 +2390,19 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d26030()
 
     float d = mInitialDistance;
 
-    Vec3 a;
+    Vector3 a;
     a.x = d * gCameraForwardAxis.x + xv;
     a.y = d * gCameraForwardAxis.y + yv;
     a.z = d * gCameraForwardAxis.z + zv;
 
     float t = (float)tanf(mInterpolateAnchorMultiplier) * d;
 
-    Vec3 b;
+    Vector3 b;
     b.x = kx * t + a.x;
     b.y = ky * t + a.y;
     b.z = kz * t + a.z;
 
-    Vec3 c;
+    Vector3 c;
     c.x = a.x - kx * t;
     c.y = a.y - ky * t;
     c.z = a.z - kz * t;
@@ -2427,14 +2425,14 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d26030()
 
     float t2 = (float)tanf(mField25C) * d + *p3 + gGroundClearance;
 
-    Vec3 delta;
+    Vector3 delta;
     delta.x = xv - mV114.x;
     delta.y = yv - mV114.y;
     delta.z = zv - mV114.z;
 
     float mag2 = zv * zv + yv * yv + xv * xv;
 
-    Vec3 res;
+    Vector3 res;
     planet->FUN_00b82060(&res, &mV114, &delta);
 
     if (mag2 >= t2 * t2) {
@@ -2553,7 +2551,7 @@ void rotateTransform(cSPTransformOps* out, int axis, float angle)
 }
 
 // @ 0x00d266c0
-void BuildTransformFromTranslation(cSPTransformOps* out, const Vec3* translation)
+void BuildTransformFromTranslation(cSPTransformOps* out, const Vector3* translation)
 {
     cTransform_s00d2_5ac0 xf;
     xf.mFlags = 0;
@@ -2579,11 +2577,11 @@ void BuildTransformFromTranslation(cSPTransformOps* out, const Vec3* translation
 }
 
 // @ 0x00d270a0
-void cCamView::FUN_00d270a0(Vec3* pOut)
+void cCamView::FUN_00d270a0(Vector3* pOut)
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    Vec3 t;
+    Vector3 t;
     t.x = gCameraZeroVec.x;
     t.y = gCameraZeroVec.y;
     t.z = gCameraZeroVec.z;
@@ -2601,7 +2599,7 @@ void cCamView::FUN_00d270a0(Vec3* pOut)
 }
 
 // @ 0x00d271d0
-void cCamView::FUN_00d271d0(Vec3* pOut)
+void cCamView::FUN_00d271d0(Vector3* pOut)
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
@@ -2775,7 +2773,7 @@ void cFreeCamera::Update(float dt)
             Vec3_s00d2_7a70 d = pos - mAnchor;
             float s = mSpeed * mDistance2;
             Vec3_s00d2_7a70 d2 = d;
-            Quat buf;
+            Quaternion buf;
             Vec3_s00d2_7a70* n = normalized_safe((Vec3_s00d2_7a70*)&buf, &d);
             Vec3_s00d2_7a70 step;
             step.x = n->x * s; step.y = n->y * s; step.z = n->z * s;
@@ -2790,7 +2788,7 @@ void cFreeCamera::Update(float dt)
             }
             Vec3_s00d2_7a70* p = pm->SnapToSurface((Vec3_s00d2_7a70*)&buf, &d, 0);
             mPos = *p;
-            Quat* q = pm->SurfaceOrientation(&buf, &d, &mOrient);
+            Quaternion* q = pm->SurfaceOrientation(&buf, &d, &mOrient);
             mOrient = *q;
         }
     }
@@ -2817,19 +2815,19 @@ void cFreeCamera::Update(float dt)
     if (c != 0.0f || b != 0.0f) {
         float half = mRollAngle * 0.5f;
         float sn = (float)sin((double)half);
-        Quat q;
+        Quaternion q;
         q.x = sn * gRotAxisX;
         q.y = sn * gRotAxisY;
         q.z = sn * gRotAxisZ;
         q.w = (float)cos((double)half);
-        Quat qm;
+        Quaternion qm;
         Vec3_s00d2_7a70 dir;
         dir.x = c; dir.y = b; dir.z = 0.0f;
         Vec3_s00d2_7a70 rot;
         Vec3_s00d2_7a70* rp = QuatRotate(&rot, &dir, QuatMultiply(&qm, &mRot, &q));
         Vec3_s00d2_7a70 rv = *rp;
         float s2 = mSpeed * mDistance2;
-        Quat tmpq;
+        Quaternion tmpq;
         Vec3_s00d2_7a70* n = normalized_safe((Vec3_s00d2_7a70*)&tmpq, &rv);
         float nx = n->x * s2, ny = n->y * s2, nz = n->z * s2;
         mPos.x = mAnchor.x - nx;
@@ -2837,7 +2835,7 @@ void cFreeCamera::Update(float dt)
         mPos.z = mAnchor.z - nz;
         Vec3_s00d2_7a70* p = pm->SnapToSurface((Vec3_s00d2_7a70*)&tmpq, &mPos, 0);
         mPos = *p;
-        Quat* qo = pm->SurfaceOrientation(&tmpq, &mPos, &mOrient);
+        Quaternion* qo = pm->SurfaceOrientation(&tmpq, &mPos, &mOrient);
         mOrient = *qo;
     }
 }
@@ -3165,9 +3163,9 @@ float gSwayAmplitudeFar = 0.5f;
 float gSwayPitchLimitScale = 0.05f;
 float gGroundClearance = 1.0f;
 bool  gRayCastCollision = true;
-Vec3  gCameraZeroVec;
-Vec3  gCameraForwardAxis;
-Vec3  gCameraRightAxis;
-Vec3  gStartCameraParams;
-Vec3  gLastClearCameraParams;
+Vector3  gCameraZeroVec;
+Vector3  gCameraForwardAxis;
+Vector3  gCameraRightAxis;
+Vector3  gStartCameraParams;
+Vector3  gLastClearCameraParams;
 Matrix3 gIdentityRotation;

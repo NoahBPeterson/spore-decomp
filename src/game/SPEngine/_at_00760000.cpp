@@ -23,6 +23,7 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
@@ -513,11 +514,10 @@ extern "C" extern char vtbl_140e254[];
 extern "C" extern char vtbl_140e244[];
 extern "C" extern char vtbl_140e278[];
 extern "C" extern char vtbl_140e268[];
-struct Vec3 { float x, y, z; };
 struct cSPTransform_s0076_acd0 {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
-    Vec3 mTranslation;                  // +0x04
+    Vector3 mTranslation;                  // +0x04
     float mScale;                       // +0x10
     float mRotation[9];                 // +0x14
 };
@@ -862,12 +862,12 @@ struct E28Vec {
 
     void insert(E28_s0076_cc00* position, const E28_s0076_cc00* value);   // @ 0x0076cc00
 };
-Vec3 gCaptureTranslation;   // zero translation of the capture transform
+Vector3 gCaptureTranslation;   // zero translation of the capture transform
 rw::math::fpu::Matrix33Template<float, 0> gCaptureRotation;
 struct cSPTransform_s0076_cc00 {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
-    Vec3           mTranslation;        // +0x04
+    Vector3           mTranslation;        // +0x04
     float          mScale;              // +0x10
     rw::math::fpu::Matrix33Template<float, 0> mRotation;      // +0x14
 };
@@ -1801,13 +1801,13 @@ E28* __cdecl CopyRange28(E28* first, E28* last, E28* dest)
 }
 
 // @ 0x0076ba30
-void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, Vec3* center, int a4, int a5, char orient, char a7, unsigned char a8, int a9, unsigned char a10, Vec3* dir, int a12)
+void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, Vector3* center, int a4, int a5, char orient, char a7, unsigned char a8, int a9, unsigned char a10, Vector3* dir, int a12)
 {
     (void)unused; (void)a4; (void)a5;
     self->mBasis[0] = 0.0f;
     self->mBasis[1] = 0.0f;
     self->mBasis[2] = 0.0f;
-    Vec3 from = {0.0f, 0.0f, 0.0f};
+    Vector3 from = {0.0f, 0.0f, 0.0f};
     if (center)
         from = *center;
     if (dir) {

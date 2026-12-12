@@ -35,6 +35,8 @@
 #include "SP/DirtyState.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct WString;
 struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
     void F();  // 0x0045d750
@@ -163,10 +165,9 @@ inline uint16_t* UninitializedCopy16(const uint16_t* first, const uint16_t* last
 }
 
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
-struct Vec3 { float x, y, z; };
 struct VecPair {
-    Vec3 mA;
-    Vec3 mB;
+    Vector3 mA;
+    Vector3 mB;
     VecPair& operator=(const VecPair& o);
 };
 

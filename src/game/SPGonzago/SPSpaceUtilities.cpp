@@ -23,6 +23,9 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "cRefObject.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace SP {
@@ -61,16 +64,14 @@ namespace SP {
 // ---- items of slice s010433e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float   kEps;              // 0x013ec4b8  1e-8f
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
     Matrix3() {}
     Matrix3(const Matrix3& src);                       // 0x0041cb40
 };
-Matrix3& Matrix3FromQuaternion(Matrix3& result, const Quat& q);   // 0x0059c190
+Matrix3& Matrix3FromQuaternion(Matrix3& result, const Quaternion& q);   // 0x0059c190
 extern const Matrix3 kIdentityMatrix;   // 0x016e00a4  identity basis
-extern "C" const Vec3    kZeroPosition;     // 0x016e00c8  (0,0,0)
+extern "C" const Vector3    kZeroPosition;     // 0x016e00c8  (0,0,0)
 struct PathData {
     float*   mpData;     // +0x00  PathSample[] (16-byte stride)
     uint32_t mu04;       // +0x04
@@ -90,7 +91,7 @@ class cEffectsManager;
 struct EffectTransform {
     uint16_t mFlags;        // +0x00  |4 = position, |2 = orientation
     int16_t  mCount;        // +0x02  number of valid blocks
-    Vec3     mPosition;     // +0x04
+    Vector3     mPosition;     // +0x04
     float    mScale;        // +0x10
     Matrix3  mOrientation;  // +0x14
     EffectTransform() : mFlags(0), mCount(0), mPosition(kZeroPosition), mScale(kOne),
@@ -131,8 +132,8 @@ public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
     virtual bool IsTargetable();                        // +0x24
     PV(10)
-    virtual const Vec3* GetPosition();                  // +0x2c
-    virtual const Quat* GetOrientation();               // +0x30
+    virtual const Vector3* GetPosition();                  // +0x2c
+    virtual const Quaternion* GetOrientation();               // +0x30
     virtual float GetScale();                           // +0x34
     PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
     virtual bool IsSelected();                          // +0x50
@@ -145,7 +146,7 @@ public:
 class cSpatialObject_s0104_33e0 {
 public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-    virtual const Vec3* GetPosition();                  // +0x2c
+    virtual const Vector3* GetPosition();                  // +0x2c
 };
 class cPlayerInventory {
 public:
@@ -184,7 +185,7 @@ struct ResourceKey {
 };
 struct ZooMarker {
     uint32_t    mu00;       // +0x00
-    Vec3        mPosition;  // +0x04
+    Vector3        mPosition;  // +0x04
     uint16_t    mu10;       // +0x10
     uint8_t     mu12;       // +0x12
     uint8_t     mu13;       // +0x13
@@ -303,10 +304,10 @@ class cSpeciesManager {
 public:
 };
 cSpeciesManager* GetSetting9(const ResourceKey& key);          // 0x00401090
-void*       FUN_00b3d480(cSpeciesProfile_s0104_33e0* pProfile, const Vec3* pPos);   // 0x00b3d480
+void*       FUN_00b3d480(cSpeciesProfile_s0104_33e0* pProfile, const Vector3* pPos);   // 0x00b3d480
 cCreature*  FUN_00ad0510(void* pObject, cSpeciesProfile_s0104_33e0* pProfile);      // 0x00ad0510
-void        FUN_00c6aab0(cRefObject* pNest, const Vec3* pPos);           // 0x00c6aab0 (MoveNest)
-cRefObject* FUN_00b20e40(cGameNounManager_s0104_33e0* pManager, const Vec3* pPos);  // 0x00b20e40
+void        FUN_00c6aab0(cRefObject* pNest, const Vector3* pPos);           // 0x00c6aab0 (MoveNest)
+cRefObject* FUN_00b20e40(cGameNounManager_s0104_33e0* pManager, const Vector3* pPos);  // 0x00b20e40
 uint32_t*   FUN_00b21340(cGameNounManager_s0104_33e0* pManager, void* a1, void* a2, void* a3, void* a4,
                          uint32_t uId);                     // 0x00b21340 GetGameDataVector
 struct NounArray {
@@ -316,7 +317,7 @@ struct NounArray {
 };
 struct MinimapIcon {
     uint32_t mu00;                                      // +0x00
-    Vec3     mPosition;                                 // +0x04
+    Vector3     mPosition;                                 // +0x04
     uint32_t mu10;                                      // +0x10
     uint32_t mColor;                                    // +0x14
     AutoRefCount<cRefObject> mpEffect;                  // +0x18
@@ -334,7 +335,6 @@ struct VtblTable { void* mSlots[0x100]; };
 typedef void* (__thiscall *VfnP)(void*);
 typedef int   (__thiscall *VfnI)(void*);
 typedef void  (__thiscall *VfnV)(void*);
-struct Vec3f { float x, y, z; };
 struct Color4f { float r, g, b, a; };
 struct Civilization;
 struct MinimapWin {
@@ -344,7 +344,7 @@ struct MinimapWin {
 };
 struct MinimapIconData {
     uint32_t mColor;      // +0x00
-    Vec3f    mPos;        // +0x04
+    Vector3    mPos;        // +0x04
     uint32_t mType;       // +0x10
     void*    mpRef;       // +0x14
     float    mF18;        // +0x18
@@ -352,9 +352,9 @@ struct MinimapIconData {
     uint32_t mField20;    // +0x20
 };
 struct SpatialSub { VtblTable* mpVtbl; };
-inline const Vec3f* GetSpatialPosition(SpatialSub* s)
+inline const Vector3* GetSpatialPosition(SpatialSub* s)
 {
-    return (const Vec3f*)((VfnP)s->mpVtbl->mSlots[0x2c / 4])(s);
+    return (const Vector3*)((VfnP)s->mpVtbl->mSlots[0x2c / 4])(s);
 }
 inline void RefAdd(void* o) { ((VfnV)(*(void***)o)[0])(o); }
 inline void RefRelease(void* o) { ((VfnV)(*(void***)o)[1])(o); }
@@ -678,8 +678,8 @@ extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
     if (!bForce && pTarget->IsSelected()) {
         bool bHostile = pTarget->IsHostile();
         cPlayerInventory* pInventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-        const Vec3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
-        const Vec3* pTargetPos = pTarget->GetPosition();
+        const Vector3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
+        const Vector3* pTargetPos = pTarget->GetPosition();
         float fDx = pTargetPos->x - pPlayerPos->x;
         float fDy = pTargetPos->y - pPlayerPos->y;
         float fDz = pTargetPos->z - pPlayerPos->z;
@@ -731,8 +731,8 @@ extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
         bool bHostile = pTarget->IsHostile();
         bool bArmed = bHostile || (pSpace && pSpace->mnState == 3);
         cPlayerInventory* pInventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-        const Vec3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
-        const Vec3* pTargetPos = pTarget->GetPosition();
+        const Vector3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
+        const Vector3* pTargetPos = pTarget->GetPosition();
         float fDx = pTargetPos->x - pPlayerPos->x;
         float fDy = pTargetPos->y - pPlayerPos->y;
         float fDz = pTargetPos->z - pPlayerPos->z;
@@ -835,7 +835,7 @@ extern "C" void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector*
 
 // @ 0x01043fd0
 namespace SP {
-void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos, cSpaceNoun* pNoun)
+void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vector3* pPos, cSpaceNoun* pNoun)
 {
     ResourceKey* pEnd = pMgr->mKeys.mpEnd;
     if ((ResourceKey*)FUN_00ac0d80((int*)pMgr->mKeys.mpBegin, (int*)pEnd, (int*)pKey) == pEnd)

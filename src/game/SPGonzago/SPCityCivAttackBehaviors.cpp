@@ -28,6 +28,8 @@ extern float gsSpaceHelixStep;                                  // 0x0169ebf0
 using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using eastl::sp_vector_allocator;
 using EA::Random::RandomLinearCongruential;
 
@@ -203,8 +205,7 @@ public:
 
 // ---- items of slice s00d53b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
-typedef Vec3 Vector3;
+typedef Vector3 Vector3;
 namespace SP {
 struct RefCounted
 {

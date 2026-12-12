@@ -10,6 +10,8 @@
 float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
     void FUN_00a6f010(unsigned int);  // 0x00a6f010
 };
@@ -39,7 +41,6 @@ typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
 inline void* operator new(unsigned int, void* p) { return p; }
-struct Vec3 { float x, y, z; };
 using EA::ArgScript::cArguments;
 struct FVec {
     float* b; float* e; float* c;
@@ -58,7 +59,7 @@ struct LodVec {
 struct cTransform {
     u16 flags;
     u16 count;
-    Vec3 pos;                                            // +0xc in the record
+    Vector3 pos;                                            // +0xc in the record
     float scale;                                         // +0x18
     void PreRotateX(float a);                            // 0x5a2d90 ret 4
 };
@@ -245,7 +246,7 @@ template <class R> inline R PV2(void* o, int off, int a, int b)
 struct cTransform_s00a6_f110__g7 {
     u16  flags;                                          // +0x00
     u16  count;                                          // +0x02
-    Vec3 pos;                                            // +0x04
+    Vector3 pos;                                            // +0x04
     float scale;                                         // +0x10
 };
 struct FVec_s00a6_f110__g7 {
@@ -449,8 +450,8 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 {
     const char* const* p = args->OptionArguments("offset", 1);
     if (p) {
-        Vec3 tmp;
-        Vec3* v = (Vec3*)PV1<Vec3*>(mParser, 0xa8, &tmp, p[0]);
+        Vector3 tmp;
+        Vector3* v = (Vector3*)PV1<Vector3*>(mParser, 0xa8, &tmp, p[0]);
         float vy = v->y, vz = v->z, vx = v->x;
         rec->xf.pos.y = vy + rec->xf.pos.y;
         rec->xf.pos.z = vz + rec->xf.pos.z;

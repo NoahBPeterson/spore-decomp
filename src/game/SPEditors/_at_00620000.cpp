@@ -215,7 +215,6 @@ typedef void (__thiscall *TF0)(void*);
 struct Vec12 { void* a; void* b; void* c; };
 struct BlockPath { };
 struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
 struct RefCountObj {
   virtual void slot0();
   virtual int AddRef();
@@ -247,7 +246,7 @@ template <class T> struct ARC {
   }
 };
 struct PlayModeCreature;
-struct AnimCreature { char pad0[4]; Vec3 mPosition; Quat mRotation; };
+struct AnimCreature { char pad0[4]; Vec3 mPosition; Quaternion mRotation; };
 struct AnimData {
   char pad0[0x2c];                 // +0x00
   Vec3 mTargetPosition;            // +0x2c

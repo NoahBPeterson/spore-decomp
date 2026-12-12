@@ -18,6 +18,8 @@ float g_defB = 0.0f;            // 0x016c5a68
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cEmpire; }
@@ -49,7 +51,6 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 extern float g_k13f6a30;        // 0x013f6a30
 float g_k13f9428 = 0.001f;        // 0x013f9428
 float g_k13f26dc = 0.33333334f;        // 0x013f26dc
-struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 struct PlanetModelOps {
     void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)
@@ -58,7 +59,7 @@ struct GameTimeOps {
 };
 extern "C" void* __cdecl AppModeSpace() throw(...);                                       // 0x00fd9c60
 struct EmpireOps {
-    V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
+    Vector3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
 };
 struct ViewerOps {
 };
@@ -79,7 +80,7 @@ struct cModel {
     uint8_t  pad_1c[0x24];
     uint32_t mRefCount;    // +0x40
     uint8_t  pad_44[0x08];
-    V3       mColor;       // +0x4c
+    Vector3       mColor;       // +0x4c
     float    mField58;     // +0x58
     uint8_t  pad_5c[0x30];
     float    mField8c;     // +0x8c
@@ -145,7 +146,7 @@ public:
     void*    mpObjectCombatant;                 // +0x10
     uint8_t  mField14;                          // +0x14
     char     pad_15[3];
-    V3       mColor;                            // +0x18
+    Vector3       mColor;                            // +0x18
 };
 class cSubView1 : public cSpatialObjectView { };
 class cSubView2 : public cSpatialObjectView { };
@@ -178,7 +179,6 @@ inline void cSpatialObjectView::BaseInit()
 extern "C" char g_14869f0[];
 typedef unsigned char      u8;
 typedef unsigned int       u32;
-struct Vec3 { float x, y, z; };
 namespace SP {
 class cSpatialObjectView_s00e8_ffa0 {
 public:
@@ -189,7 +189,7 @@ public:
     void*  mpObjectCombatant;          // +0x10
     u8     mField14;                   // +0x14
     u8     mPad15[3];
-    Vec3   mColor;                     // +0x18
+    Vector3   mColor;                     // +0x18
     u32    mKeyType;                   // +0x24
     u32    mKeyGroup;                  // +0x28
     u32    mKeyInstance;               // +0x2c
@@ -214,13 +214,13 @@ using SP::cPlanetaryArtifact;
 // ---- items of slice s00e8ffa0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def);  // 0x00e91410 (stays in the slice: not this object's)
+Vector3* __cdecl GetPropertyV3a(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def);  // 0x00e91410 (stays in the slice: not this object's)
 
 // @ 0x00e90d80
 SP::cPlanetaryArtifact::cPlanetaryArtifact()
 : cSpatialObjectView_s00e8_ffa0()
 {
-    Vec3 c = { 1.0f, 1.0f, 1.0f };
+    Vector3 c = { 1.0f, 1.0f, 1.0f };
     mVTable = (void**)g_14869f0;
     mColor = c;
 }
@@ -256,10 +256,10 @@ void cSpatialObjectView::Update_90e00(int a, int b)
         void* g = SP::App();
         void* q = ((void*(__thiscall*)(void*))VF(g, 0x50))(g);
         void* r = ((void*(__thiscall*)(void*))VF(q, 0x1c))(q);
-        V3 pv;
+        Vector3 pv;
         if (r != 0)
             ((SP::cViewer*)r)->GetCameraLocationInfo((cSPVector3*)&pv, 0, 0, 0);
-        V3 w;
+        Vector3 w;
         w.x = pv.x;
         w.y = pv.y;
         w.z = pv.z;
@@ -306,7 +306,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
     cSubView1* v = (cSubView1*)operator new[](0x34, "Simulator/cView1", 0, 0, 0, 0);
     if (v != 0) {
         v->BaseInit();
-        V3 c;
+        Vector3 c;
         c.x = DAT_01485720;
         c.y = DAT_01485720;
         c.z = DAT_01485720;
@@ -324,7 +324,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
 
     void* sub = (char*)o + 0x34;
     void* pos = ((void*(__thiscall*)(void*))VF(sub, 0x98))(sub);
-    V3 p;
+    Vector3 p;
     p.x = ((float*)pos)[0];
     p.y = ((float*)pos)[1];
     p.z = ((float*)pos)[2];
@@ -339,7 +339,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
         m->mField0a++;
         m->mField18 = DAT_01485720;
         m->mFlags |= 4;
-        V3 col = ((EmpireOps*)SP::GetPlayerEmpire())->GetColor();
+        Vector3 col = ((EmpireOps*)SP::GetPlayerEmpire())->GetColor();
         m->mColor.x = col.x;
         m->mColor.y = col.y;
         m->mColor.z = col.z;
@@ -372,7 +372,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     cSubView2* v = (cSubView2*)operator new[](0x34, "Simulator/cView2", 0, 0, 0, 0);
     if (v != 0) {
         v->BaseInit();
-        V3 c;
+        Vector3 c;
         c.x = DAT_01485720;
         c.y = DAT_01485720;
         c.z = DAT_01485720;
@@ -390,7 +390,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
 
     void* sub = (char*)o + 0x34;
     void* pos = ((void*(__thiscall*)(void*))VF(sub, 0x98))(sub);
-    V3 p;
+    Vector3 p;
     p.x = ((float*)pos)[0];
     p.y = ((float*)pos)[1];
     p.z = ((float*)pos)[2];
@@ -407,7 +407,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
         m->mFlags |= 2;
     }
     if (m != 0) {
-        V3 c;
+        Vector3 c;
         c.x = g_defR;
         c.y = g_defG;
         c.z = g_defB;

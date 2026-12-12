@@ -22,6 +22,8 @@ using EA::UTFWin::RenderContext;
 #include "SP/Audio/cCityMusicNoteEditor.h"
 typedef SP::Audio::cCityMusicNoteEditor::Msg Msg;
 #include "SP/SPEditorManipulationUtilities.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef D961::Value Value;
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
     void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
@@ -739,7 +741,6 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
   virtual ~BiStateEffect_();
 };
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
-struct V3 { float x, y, z; };
 struct Mat {
 };
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
@@ -1247,7 +1248,7 @@ void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
     case 0: ((Mat4*)pMat)->RotateX(a); return;
     case 1: ((Mat4*)pMat)->RotateY(a); return;
     case 2: ((Mat4*)pMat)->RotateZ(a); return;
-    case 3: ((::CM*)pMat)->SetRotationAtLeast2((float*)&(*(V3*)&mRotAxisX), a); return;
+    case 3: ((::CM*)pMat)->SetRotationAtLeast2((float*)&(*(Vector3*)&mRotAxisX), a); return;
   }
 }
 

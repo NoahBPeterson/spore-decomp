@@ -16,7 +16,7 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37a30@@YIXPAUUfo@@PAXH@Z  00c37a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c38b10@UFOThing@@QAEXXZ  00c38b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c38b90@UFOThing@@QAEXXZ  00c38b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetPos@OffsetHolder@@QAE?AUVec3@@XZ  00c38c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetPos@OffsetHolder@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00c38c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ??0PaintSystemExt@@QAE@XZ  00c38c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ??1PaintSystemExt@@UAE@XZ  00c38c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ReadProps@cUFOKinestheticsTuning@@QAEXXZ  00c38d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

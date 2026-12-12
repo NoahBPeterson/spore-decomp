@@ -24,7 +24,7 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?InsertPos@PosTree@@QAEPAPAUPosNode@@PAPAU2@PBH@Z  00d0a630  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?AssignFrom@CopyValue@@QAEPAU1@PBU1@@Z  00d0a670  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetRotationRingVisibility@cCommunityEditor_s00d0_a160@@QAEXE@Z  00d0b010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?IsPositionInsideCommunityBounds@cCommunityEditor_s00d0_b090@@QAE_NUV3@@@Z  00d0b4d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?IsPositionInsideCommunityBounds@cCommunityEditor_s00d0_b090@@QAE_NV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d0b4d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetSelectedObject@cCommunityEditor_s00d0_b090@@QAEXPAVcSpatialObject_s00d0_b090@@@Z  00d0bcf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?PostEditorBehaviorMessage1@@YGXII@Z  00d0bdd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?PostEditorBehaviorMessage2@@YGXII@Z  00d0be60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

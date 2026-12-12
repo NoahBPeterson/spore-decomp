@@ -113,6 +113,7 @@ using EA::Stopwatch;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cViewer;
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 void __fastcall FUN_00afdfe0(void*, float);  // 0x00afdfe0
@@ -150,10 +151,9 @@ struct T3c {
     void CopyFrom(const T3c& src);   // 0x00ac1ff0
 };
 extern "C" T3c* __cdecl FUN_00ac2130(T3c* first, T3c* last, T3c* dst) throw(...); // 0x00ac2130
-struct Vec3f { float x, y, z; };
 struct Vec12 {
-    Vec3f* mpBegin; Vec3f* mpEnd; Vec3f* mpCapacity; int mAlloc; Vec3f* mpPool;
-    void DoAssignValues(Vec3f* position, const Vec3f& value);
+    Vector3* mpBegin; Vector3* mpEnd; Vector3* mpCapacity; int mAlloc; Vector3* mpPool;
+    void DoAssignValues(Vector3* position, const Vector3& value);
 };
 // ---- items of slice s00ac4060 end
 
@@ -492,7 +492,6 @@ typedef void* (__thiscall *TC_p1)(void*, void*);
 typedef void  (__thiscall *TC_v5)(void*, void*, void*, void*, void*);
 #define VTC(obj, off, type) ((type)(*(void***)(obj))[((off) >> 2)])
 extern void* g_15fd918_s00ad_20e0;   // 0x015fd918  (property-list pointer)
-struct Vec3 { float x, y, z; };
 struct Element14 {            // 0x14-byte element of the +0x20 vector
     float x, y, z;
     float s1, s2;
@@ -517,7 +516,7 @@ virtual void  d7();
     virtual void* v8();       // +0x20
 };
 struct ElemObj { int get(); };   // 0x00c0b760 (ecx = element)
-struct cViewer2 { void GetCameraLocationInfo(Vec3*, int, int, int); }; // 0x007c3d30
+struct cViewer2 { void GetCameraLocationInfo(Vector3*, int, int, int); }; // 0x007c3d30
 struct VMsg   { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3();
 virtual void d4();
 virtual void d5();
@@ -898,15 +897,14 @@ struct VecBuilder {                                          // 0x00b93c60 (this
 // ---- items of slice s00d5bfa0 end
 
 // ---- items of slice s00d5ccf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct tVec3 { float x, y, z; };
 struct tQuat { float x, y, z, w; };
 struct VecAgents { char m[0x14]; VecAgents& operator=(const VecAgents& o); };
 struct VecSlots  { char m[0x14]; VecSlots&  operator=(const VecSlots&  o); };   // an eastl::vector with its allocator, as VecAgents
 struct cActionCircle_s00d5_ccf0 {
-    tVec3 mFacing;        // +0x00
+    Vector3 mFacing;        // +0x00
     float mRadius;        // +0x0c
     float mSlotRadius;    // +0x10
-    tVec3 mCenter;        // +0x14
+    Vector3 mCenter;        // +0x14
     float mAltitude;      // +0x20
     int   mPacking;       // +0x24
     bool  mbRelative;     // +0x28
@@ -1220,7 +1218,7 @@ extern SpaceGame* SP_SpaceGameGet();        // 0x1002bd0
 extern GameTimeMgr* SP_GameTimeManager();   // 0xb3d380
 extern void* FUN_00b3d480_s00d5_fb60();
 extern Profile* FUN_00401090_s00d5_fb60();
-extern void FUN_00d57800(void* effect, Viz* viz, void* profile, int civ, int idx, Vec3* pos, float a, float b, float c);
+extern void FUN_00d57800(void* effect, Viz* viz, void* profile, int civ, int idx, Vector3* pos, float a, float b, float c);
 // ---- items of slice s00d5fb60 end
 
 // ---- items of slice s00ac7ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1455,7 +1453,6 @@ extern const float DAT_01471064;             // 0x01471064
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
-struct Quat4 { float x, y, z, w; };
 struct Sphere { float x, y, z, r2a, r2b; };   // 0x14 bytes
 #define VSLOT(n) virtual void s##n();
 struct Ref {   // refcounted noun handle
@@ -1466,12 +1463,12 @@ struct Ref {   // refcounted noun handle
 };
 struct Placement {   // returned by FUN_00ad7360; slot 11 = position, slot 12 = rotation
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
-    virtual const Vec3* GetPosition();
-    virtual const Quat4* GetRotation();
+    virtual const Vector3* GetPosition();
+    virtual const Quaternion* GetRotation();
 };
 struct SubLock {     // embedded at +0xC0 of the type-2 objects
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
-    virtual const Vec3* GetPosition();   // 0x2c
+    virtual const Vector3* GetPosition();   // 0x2c
     VSLOT(12) VSLOT(13) VSLOT(14) VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21)
     virtual bool IsLocked();             // 0x58
 };
@@ -1491,7 +1488,7 @@ struct NounObj1 {      // type 0x36be27e
     char pad04[0x84 - 4]; uint32_t mFlags;
     char pad88[0xa9 - 0x88]; uint8_t mbSpawned;
     char padaa[0x10c - 0xaa]; uint32_t mTypeID; uint32_t mField110;
-    char pad114[0x1a4 - 0x114]; Ref* mpNoun; Vec3 mPos; Quat4 mRot; uint8_t mbDone;
+    char pad114[0x1a4 - 0x114]; Ref* mpNoun; Vector3 mPos; Quaternion mRot; uint8_t mbDone;
 };
 struct NounObj2 {      // type 0x18eb45e
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
@@ -1518,7 +1515,7 @@ struct NounObj3 {      // type 0x1be418e
     char pad129[0x160 - 0x129]; LodHelper* mpHelper;
     bool Func_c6a020();
     void Func_c6ace0(bool b);
-    const Vec3* Func_c6acc0();
+    const Vector3* Func_c6acc0();
     bool Func_c6a030();
     void Func_c6b540();
     void UpdateFromArchetype(void* pArchetype, int b);   // 0x00c6e200
@@ -1551,7 +1548,7 @@ void F_b1e500();
 void F_ace070();
 void F_ace0f0();
 void F_accc30();
-extern "C" { Vec3 gPlanetFocusX; }        // 0x0167ea30
+extern "C" { Vector3 gPlanetFocusX; }        // 0x0167ea30
 class NounVisibility {
 public:
     char pad00[0x20];
@@ -1559,8 +1556,8 @@ public:
     Sphere* mpSpheresEnd;        // 0x24
     char pad28[0xe0 - 0x28];
     HTable mTable;               // 0xe0
-    bool Func_ac8d80(const Vec3* p);   // 0x00ac8d80
-    bool Func_ac8df0(const Vec3* p);   // 0x00ac8df0
+    bool Func_ac8d80(const Vector3* p);   // 0x00ac8d80
+    bool Func_ac8df0(const Vector3* p);   // 0x00ac8df0
     void Update(int unused, uint32_t dt);
 };
 static inline void ReleaseNoun(Ref*& r)
@@ -1607,7 +1604,7 @@ struct EntryOps { cTribeEntry* FUN_00aca970(cTribeEntry* src); };   // 0xaca970
 void* __cdecl operator_new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
 struct TileNode_s00ac_e5a0 {                     // value starts at +0x04
     uint32_t mKey;                    // +0x00
-    Vec3     mPos;                    // +0x04
+    Vector3     mPos;                    // +0x04
     float    mDist;                   // +0x10
 };
 struct HFind { void* mpNode; void* mpBucket; };
@@ -1625,8 +1622,8 @@ struct CellMap {                      // 0x20 bytes
 };
 struct PlanetModel {
     float    GetWaterHeight();                          // 0x00b7e390
-    float    GetRadiusAt(const Vec3* dir);              // 0x00b7ef70
-    Vec3*    SnapToSurface(Vec3* out, const Vec3* dir); // 0x00b81630
+    float    GetRadiusAt(const Vector3* dir);              // 0x00b7ef70
+    Vector3*    SnapToSurface(Vector3* out, const Vector3* dir); // 0x00b81630
 };
 PlanetModel* SP_PlanetModel_s00ac_e5a0();          // 0x00b3d350
 void*        GetActivePlanet_s00ac_e5a0();         // 0x01021260
@@ -1637,7 +1634,7 @@ struct SpeciesManager_s00ac_e5a0 {
     void*              GetProfile(const ResourceKey* key);                 // 0x004df550
 };
 SpeciesManager_s00ac_e5a0* FUN_00401090_s00ac_e5a0();         // 0x00401090 (cdecl, returns the editor species manager)
-struct cPollOwner { void UpdateProperty(uint32_t id, const Vec3* key); };   // 0x0060d860
+struct cPollOwner { void UpdateProperty(uint32_t id, const Vector3* key); };   // 0x0060d860
 cPollOwner* GetPollinator();                                                // 0x0067cb30
 struct Publication { StimulusTarget* mpObj; };
 void __fastcall FUN_00e1c7f0(void* pVector, void* unused, StimulusTarget** ppRef);   // 0x00e1c7f0 (thiscall ret 4)
@@ -1776,7 +1773,7 @@ public:
     cCastingManager* Construct();                                  // 0x00acf230
     void  InsertTribe(cTribeEntry* pos, const cTribeEntry& value);  // (unused helper slot)
     void  CastNoun(NounObj3* pNoun, char bFlag);                   // 0x00acebd0
-    void  SpawnHerdFromProfile(Vec3* pPos, void* pMgr);            // 0x00acf3e0
+    void  SpawnHerdFromProfile(Vector3* pPos, void* pMgr);            // 0x00acf3e0
     void* findEntry(int a, int b);          // 0x00ad20e0
     void  init100();                        // 0x00ad2200
     void  f_23c0(void* tag, int a, int b);  // 0x00ad23c0
@@ -1866,15 +1863,15 @@ void __stdcall FUN_00d595d0(void* begin, void* end);   // defined at 0x00d595d0,
 int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue);   // defined at 0x00d5aae0, called earlier in the TU
 
 // @ 0x00ac4720
-void Vec12::DoAssignValues(Vec3f* position, const Vec3f& value)
+void Vec12::DoAssignValues(Vector3* position, const Vector3& value)
 {
     if (mpEnd != mpCapacity) {
-        const Vec3f* pv = &value;
+        const Vector3* pv = &value;
         if (pv >= position && pv < mpEnd)
             ++pv;
         if (mpEnd)
             *mpEnd = *(mpEnd - 1);
-        Vec3f* p = mpEnd - 1;
+        Vector3* p = mpEnd - 1;
         while (p != position) {
             *p = *(p - 1);
             --p;
@@ -1885,14 +1882,14 @@ void Vec12::DoAssignValues(Vec3f* position, const Vec3f& value)
     }
     uint oldSize = (uint)(mpEnd - mpBegin);
     uint cap = (oldSize == 0) ? 1 : oldSize * 2;
-    Vec3f* nb;
+    Vector3* nb;
     if (cap == 0) nb = 0;
-    else nb = (Vec3f*)EA_ALLOC(cap * sizeof(Vec3f));
-    Vec3f* p = (Vec3f*)FUN_00ac2130((T3c*)mpBegin, (T3c*)position, (T3c*)nb);
+    else nb = (Vector3*)EA_ALLOC(cap * sizeof(Vector3));
+    Vector3* p = (Vector3*)FUN_00ac2130((T3c*)mpBegin, (T3c*)position, (T3c*)nb);
     if (p)
         *p = value;
     ++p;
-    p = (Vec3f*)FUN_00ac2130((T3c*)position, (T3c*)mpEnd, (T3c*)p);
+    p = (Vector3*)FUN_00ac2130((T3c*)position, (T3c*)mpEnd, (T3c*)p);
     if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
         EA_FREE(mpBegin);
     mpBegin = nb;
@@ -2813,7 +2810,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
                 continue;
             if (p->mbSpawned != 0) {
                 Placement* pPlace = FindPlacement(ppNoun);
-                const Vec3* pPos;
+                const Vector3* pPos;
                 if (pPlace)
                     pPos = pPlace->GetPosition();
                 else
@@ -2821,9 +2818,9 @@ void NounVisibility::Update(int unused, uint32_t dt)
                 if (((cCastingManager*)this)->FUN_00ac8d80((float*)pPos)) {
                     if (*ppNoun) {
                         if (pPlace) {
-                            const Vec3* v = pPlace->GetPosition();
+                            const Vector3* v = pPlace->GetPosition();
                             p->mPos = *v;
-                            const Quat4* q = pPlace->GetRotation();
+                            const Quaternion* q = pPlace->GetRotation();
                             p->mRot = *q;
                         }
                         pMgr->RemoveNoun(*ppNoun);
@@ -2894,7 +2891,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
             if (p->Func_c6a020()) {
                 bool bInside = false;
                 if (p->mbFlag84 == 0) {
-                    const Vec3* pPos = p->Func_c6acc0();
+                    const Vector3* pPos = p->Func_c6acc0();
                     for (Sphere* s = mpSpheresBegin; s != mpSpheresEnd; ++s) {
                         float dx = pPos->x - s->x, dy = pPos->y - s->y, dz = pPos->z - s->z;
                         if (s->r2b > dz * dz + dy * dy + dx * dx) { bInside = true; break; }
@@ -2905,7 +2902,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
                 if (!bInside) {
                     p->Func_c6ace0(false);
                 } else {
-                    const Vec3* pPos = p->Func_c6acc0();
+                    const Vector3* pPos = p->Func_c6acc0();
                     float dx = pPos->x - gPlanetFocusX.x, dy = pPos->y - gPlanetFocusX.y, dz = pPos->z - gPlanetFocusX.z;
                     bool bNear = 400.0f > dz * dz + dy * dy + dx * dx;
                     if (p->mpHelper)
@@ -2916,7 +2913,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
                 if (p->mbFlag84 != 0) {
                     bActivate = true;
                 } else if (nCount < gMaxPerTick) {
-                    const Vec3* pPos = p->Func_c6acc0();
+                    const Vector3* pPos = p->Func_c6acc0();
                     for (Sphere* s = mpSpheresBegin; s != mpSpheresEnd; ++s) {
                         float dx = pPos->x - s->x, dy = pPos->y - s->y, dz = pPos->z - s->z;
                         if (s->r2a >= dz * dz + dy * dy + dx * dx) {
@@ -2945,7 +2942,7 @@ void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
     if (pModel == 0)
         return;
 
-    const Vec3* p = pNoun->Func_c6acc0();
+    const Vector3* p = pNoun->Func_c6acc0();
     float nx = p->x;
     float ny = p->y;
     float nz = p->z;
@@ -3003,7 +3000,7 @@ void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
         dir[ax3[1]] = len * v;
         dir[ax3[2]] = sl;
 
-        float rad = pModel2->GetRadiusAt((Vec3*)dir);
+        float rad = pModel2->GetRadiusAt((Vector3*)dir);
         float r = rad > water ? rad : water;
 
         float u2 = (fcU * kQuarter) * kTwo - kOne;
@@ -3018,7 +3015,7 @@ void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
         dir2[ax3[2]] = sl2;
 
         float other[3];
-        pModel2->SnapToSurface((Vec3*)other, (Vec3*)dir2);
+        pModel2->SnapToSurface((Vector3*)other, (Vector3*)dir2);
 
         pNode->mPos.x = dir[0] * r;
         pNode->mPos.y = dir[1] * r;
@@ -3172,7 +3169,7 @@ cCastingManager* cCastingManager::Construct()
 }
 
 // @ 0x00acf3e0
-void cCastingManager::SpawnHerdFromProfile(Vec3* pPos, void* pMgr)
+void cCastingManager::SpawnHerdFromProfile(Vector3* pPos, void* pMgr)
 {
     GetActivePlanet_s00ac_e5a0();
     cSpeciesArchetype* pArch = FUN_00401090_s00ac_e5a0()->GetSpeciesArchetype(0x2615134d, 0);
@@ -4250,7 +4247,7 @@ extern const float g_zero_13eb1bc;        // 0x013eb1bc (0.0f)
 extern const float g_acos_one;            // 0x0169ec80 quaternion/axis constant fed to FUN_0059aed0
 struct QuatPair {
     float q[4];      // +0x00
-    Vec3  v;         // +0x10
+    Vector3  v;         // +0x10
 };
 struct cSteerObj {
 virtual void v00();
@@ -4275,7 +4272,7 @@ virtual void v4c();
 virtual void v50();
 virtual void v54();
 virtual void v58();
-    virtual const Vec3* GetDirection(Vec3* out);       // +0x5c
+    virtual const Vector3* GetDirection(Vector3* out);       // +0x5c
 };
 struct IntrusivePtr {
     StimulusTarget* mpPtr;
@@ -4296,13 +4293,13 @@ struct IntrusivePtr {
     }
 };
 void* __stdcall FUN_00d58510(QuatPair* pOut, void* pA, void* pB);      // 0x00d58510  (ret 0xc)
-Vec3* __cdecl FUN_0059aed0(Vec3* out, const float* q, const Vec3* v);  // 0x0059aed0  rotate vector by quat
+Vector3* __cdecl FUN_0059aed0(Vector3* out, const float* q, const Vector3* v);  // 0x0059aed0  rotate vector by quat
 QuatPair __cdecl FUN_005b2500(const QuatPair* a, const QuatPair* b, float t); // 0x005b2500 Slerp
 bool  __cdecl FUN_00b3d550(const QuatPair* q);                         // 0x00b3d550
 void  __cdecl FUN_00b2af00(void* pA, void* pB);                        // 0x00b2af00
-void  __cdecl FUN_00d597b0(int* first, int* last, Vec3 origin);        // 0x00d597b0 make_heap
-void  __cdecl FUN_00d592e0(int* first, void* comp, int len, int hole, IntrusivePtr value, Vec3 origin); // 0x00d592e0 adjust_heap
-void  __cdecl FUN_00d59820(int* first, int* last, Vec3 origin);        // 0x00d59820 sort_heap
+void  __cdecl FUN_00d597b0(int* first, int* last, Vector3 origin);        // 0x00d597b0 make_heap
+void  __cdecl FUN_00d592e0(int* first, void* comp, int len, int hole, IntrusivePtr value, Vector3 origin); // 0x00d592e0 adjust_heap
+void  __cdecl FUN_00d59820(int* first, int* last, Vector3 origin);        // 0x00d59820 sort_heap
 void  __cdecl FUN_00edba80(void* first, void* last, void* dst);        // 0x00edba80 copy_backward (ret 0xc)
 void* __cdecl FUN_00d577b0(void* first, void* last, void* dst);        // 0x00d577b0 16-byte copy loop
 struct Elem8;
@@ -4329,7 +4326,7 @@ struct Elem16_s00d5_9b00 {
     float  d;      // +0x0c
 };
 struct OriginCompare {
-    Vec3 mPosition;        // +0x00 (ECX points at the origin)
+    Vector3 mPosition;        // +0x00 (ECX points at the origin)
     bool __thiscall Compare(void* pA, void* pB);   // 0x00ac0730 (ret 8)
 };
 static inline void* PosOf(const int* pSlot)
@@ -4385,7 +4382,7 @@ struct City_s00d5_b0c0 {
     bool  FUN_00c004c0(int);                         // 0x00c004c0
     bool  FUN_00bd8f30();                            // 0x00bd8f30
     void* FUN_00bd8d60(int i);                       // 0x00bd8d60
-    void* FUN_00bd9480(Vec3* out);                   // 0x00bd9480 (ret 4)
+    void* FUN_00bd9480(Vector3* out);                   // 0x00bd9480 (ret 4)
     void  FUN_00c00510(int);                         // 0x00c00510
     struct Vec* GetMembers();                        // 0x00c8e810
     CityEntryList* FUN_00bd7f40();                   // 0x00bd7f40  patrol entry list
@@ -4436,7 +4433,7 @@ void __cdecl operator_delete__(void* p);        // 0x00f47380  operator delete
 struct CityEntry {                              // 0x18-byte entry in the city list
     char  mFlag00;                              // +0x00  skip when set
     char  mPad01[0x0b];                         // +0x01
-    Vec3  mPosition;                            // +0x0c
+    Vector3  mPosition;                            // +0x0c
 };
 struct CityEntryList {                          // returned by cCity::FUN_00bd7f40
     char        mPad00[0x50];                   // +0x00
@@ -4444,12 +4441,12 @@ struct CityEntryList {                          // returned by cCity::FUN_00bd7f
     CityEntry*  mpEnd;                          // +0x54
 };
 struct Vec3Vector {                             // eastl vector<Vector3> with the sp allocator
-    Vec3* mpBegin;                              // +0x00
-    Vec3* mpEnd;                                // +0x04
-    Vec3* mpCap;                                // +0x08
+    Vector3* mpBegin;                              // +0x00
+    Vector3* mpEnd;                                // +0x04
+    Vector3* mpCap;                                // +0x08
     Vec3Vector() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void DoInsertValue(Vec3* pos, const Vec3& value);       // 0x004b5ad0
-    void push_back(const Vec3& value)
+    void DoInsertValue(Vector3* pos, const Vector3& value);       // 0x004b5ad0
+    void push_back(const Vector3& value)
     {
         if (mpEnd < mpCap) {
             *mpEnd = value;
@@ -4465,7 +4462,7 @@ struct Vec3Vector {                             // eastl vector<Vector3> with th
     }
 };
 struct cActionCircle_s00d5_b0c0 {
-    void SetAtCenter(void* which, Vec3* center, float radius, void* info);   // 0x00af9cf0
+    void SetAtCenter(void* which, Vector3* center, float radius, void* info);   // 0x00af9cf0
     void EmitCopy(void* points, float scale);                                // 0x00afec00
 };
 struct RefObj_s00d5_b0c0 {                                  // reference-counted object
@@ -4527,20 +4524,20 @@ void* AskCopySlots(void* dst, void* first, void* last);                 // 0x00a
 void  __stdcall DestroySlotRange(void* first, void* end);                         // 0x00afa150
 void  SlotCopyCtorWrap(void* result, void* srcEnd, void* dstEnd);       // 0x00c266c0
 struct Vec3Slots {
-    Vec3* mpBegin;                               // +0x00
-    Vec3* mpEnd;                                 // +0x04
-    Vec3* mpCap;                                 // +0x08
+    Vector3* mpBegin;                               // +0x00
+    Vector3* mpEnd;                                 // +0x04
+    Vector3* mpCap;                                 // +0x08
     char  mAlloc[0x10];                          // +0x0c
-    void DoInsertValue(unsigned index, const Vec3* value);   // 0x00d5bc30
+    void DoInsertValue(unsigned index, const Vector3* value);   // 0x00d5bc30
     void  AssignTempGuard(void* result);                     // 0x00d5acc0 (swap)
-    void* EraseVec3(Vec3* first, Vec3* last);                // 0x009e0480
+    void* EraseVec3(Vector3* first, Vector3* last);                // 0x009e0480
 };
 struct Vec3SlotsTemp {                           // the grown copy DoInsertGrow builds in place
     void* m[4];
-    void* DoInsertGrow(unsigned n, const Vec3* value, void* alloc);     // 0x00d596a0
+    void* DoInsertGrow(unsigned n, const Vector3* value, void* alloc);     // 0x00d596a0
 };
-void  FillVec3Range(void* first, void* last, const Vec3* value);        // 0x00a177f0
-void  CopyVec3Range(void* dst, unsigned n, const Vec3* value);          // 0x00cca0e0
+void  FillVec3Range(void* first, void* last, const Vector3* value);        // 0x00a177f0
+void  CopyVec3Range(void* dst, unsigned n, const Vector3* value);          // 0x00cca0e0
 // ---- items of slice s00d5b0c0 end
 
 // ---- items of slice s00d5a260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4557,10 +4554,10 @@ struct LocRequest {
     Waypoint* mpBegin;                                     // +0x00 waypoint vector
     Waypoint* mpEnd;                                       // +0x04
     char      pad08[0x14 - 0x08];
-    Vec3      mDst;                                        // +0x14 (start of the current 0x3c-byte waypoint)
+    Vector3      mDst;                                        // +0x14 (start of the current 0x3c-byte waypoint)
     float     mGoalStopDistance;                           // +0x20
     char      pad24[0x50 - 0x24];
-    Vec3      mField50;                                    // +0x50 (reference direction)
+    Vector3      mField50;                                    // +0x50 (reference direction)
     int       mType;                                       // +0x5c (0 none, 1/3 follow, 2 hold)
     float     mAcceptableStopDistance;                     // +0x60
     float     mField64;                                    // +0x64 (alignment threshold)
@@ -4589,7 +4586,7 @@ virtual void v07();
 virtual void v08();
 virtual void v09();
 virtual void v0a();
-    virtual const Vec3* GetPosition();                     // 0x2c
+    virtual const Vector3* GetPosition();                     // 0x2c
 virtual void v0c();
 virtual void v0d();
 virtual void v0e();
@@ -4601,7 +4598,7 @@ virtual void v13();
 virtual void v14();
 virtual void v15();
 virtual void v16();
-    virtual const Vec3* GetDirection(Vec3* out);           // 0x5c
+    virtual const Vector3* GetDirection(Vector3* out);           // 0x5c
 virtual void v18();
 virtual void v19();
 virtual void v1a();
@@ -4637,8 +4634,8 @@ virtual void v36();
 
     char pad04[0x1e8 - 4];
     float mTurnRate;                                       // +0x1e8
-    Vec3* GetVelocity();                                   // 0x00d20610 (lea eax,[ecx+0x1c8])
-    void  GetSteerDirection(Vec3* out);                    // 0x00c44080
+    Vector3* GetVelocity();                                   // 0x00d20610 (lea eax,[ecx+0x1c8])
+    void  GetSteerDirection(Vector3* out);                    // 0x00c44080
     LocRequest* GetRequest();                              // 0x00c41ec0 (lea eax,[ecx+0x1f4])
 };
 struct cWalkerInfo { char pad[0x698]; unsigned mState; };
@@ -4650,12 +4647,12 @@ struct cCreature {
     void InterruptAnimation(unsigned id, int a, int b);    // 0x00c12310
 };
 struct cPlanetModel_s00d5_a260 {
-    Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* dir);   // 0x00b815a0
+    Vector3* DirectionToSurfacePosition(Vector3* out, const Vector3* dir);   // 0x00b815a0
 };
 cPlanetModel_s00d5_a260* __cdecl PlanetModel();                       // 0x00b3d350
-Vec3* __cdecl NormalizedSafe(Vec3* out, const Vec3* in);   // 0x00449c20
+Vector3* __cdecl NormalizedSafe(Vector3* out, const Vector3* in);   // 0x00449c20
 struct cSteerCtx {
-    Vec3  out;                                             // +0x00 steering velocity written here
+    Vector3  out;                                             // +0x00 steering velocity written here
     char  pad0c[4];
     float dt;                                              // +0x10
     cLocoObj* obj;                                         // +0x14
@@ -4664,7 +4661,7 @@ struct cFollowBehavior {
     char pad0[0x10];
     cCreature* mpCreature;                                 // +0x10
     bool mbRun;                                            // +0x14
-    float Approach(cLocoObj* obj, const Vec3* target, float dt, float speed, float turn);  // 0x00d59b00
+    float Approach(cLocoObj* obj, const Vector3* target, float dt, float speed, float turn);  // 0x00d59b00
     void Update(cSteerCtx* ctx);                           // 0x00d5a260
 };
 void __cdecl operator delete(void* p);                     // 0x00f47380
@@ -4703,11 +4700,11 @@ struct RefPtrVector
 int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue);
 struct Vec3AllocVector
 {
-    Vec3* mpBegin;                                         // +0x00
-    Vec3* mpEnd;                                           // +0x04
-    Vec3* mpCapacity;                                      // +0x08
+    Vector3* mpBegin;                                         // +0x00
+    Vector3* mpEnd;                                           // +0x04
+    Vector3* mpCapacity;                                      // +0x08
     uint32_t mAllocTag;                                    // +0x0c
-    Vec3* mpInlineBuffer;                                  // +0x10
+    Vector3* mpInlineBuffer;                                  // +0x10
     uint32_t mAllocField14;                                // +0x14
 
     void CopyConstruct(const Vec3AllocVector& src);        // 0x00d59750
@@ -4777,7 +4774,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual Vec3* GetPosition();                           // +0x2c
+    virtual Vector3* GetPosition();                           // +0x2c
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -4814,17 +4811,17 @@ struct TribeObject
 };
 struct Vec3TrailVector
 {
-    Vec3* mpBegin;                                         // +0x00
-    Vec3* mpEnd;                                           // +0x04
-    Vec3* mpCapacity;                                      // +0x08
+    Vector3* mpBegin;                                         // +0x00
+    Vector3* mpEnd;                                           // +0x04
+    Vector3* mpCapacity;                                      // +0x08
     uint32_t mAllocTag;                                    // +0x0c
-    Vec3* mpInlineBuffer;                                  // +0x10
+    Vector3* mpInlineBuffer;                                  // +0x10
 
-    void erase(Vec3* first, Vec3* last);                   // 0x0050f740
-    void DoInsertValue(Vec3* pos, const Vec3* value);      // 0x004b5ad0
-    void push_back(const Vec3& value)
+    void erase(Vector3* first, Vector3* last);                   // 0x0050f740
+    void DoInsertValue(Vector3* pos, const Vector3* value);      // 0x004b5ad0
+    void push_back(const Vector3& value)
     {
-        Vec3* end = mpEnd;
+        Vector3* end = mpEnd;
         if (end < mpCapacity)
         {
             mpEnd = end + 1;
@@ -4844,9 +4841,9 @@ struct Vec3TrailVector
 struct TribeTrailOwner
 {
     char mPad00[0x138];                                    // +0x000
-    Vec3 mCurrentPosition;                                 // +0x138
+    Vector3 mCurrentPosition;                                 // +0x138
     Vec3TrailVector mTrail;                                // +0x144
-    Vec3 mPreviousPosition;                                // +0x158
+    Vector3 mPreviousPosition;                                // +0x158
     char mPad164[0xaf0 - 0x164];                           // +0x164
     TribeObject* mpTribe;                                  // +0xaf0
 
@@ -4922,8 +4919,8 @@ struct City_s00d6_0ce0 {
     u32   GetMembers();             // 0x00c8e810 (as cTribe)
     u32   FUN_00bd8130();           // 0x00bd8130
     struct Layout* FUN_00bd7f40();  // 0x00bd7f40 (returns this+0x3ec)
-    Vec3f* FUN_00bd9480(Vec3f* out);// 0x00bd9480 (ret 4)
-    void  FUN_00bd7f70(Vec3f* a, Vec3f* b);  // 0x00bd7f70 (ret 8)
+    Vector3* FUN_00bd9480(Vector3* out);// 0x00bd9480 (ret 4)
+    void  FUN_00bd7f70(Vector3* a, Vector3* b);  // 0x00bd7f70 (ret 8)
 };
 struct Circle {
     char pad0[0x3c];
@@ -5036,8 +5033,8 @@ struct ACircle {
     void ctor();                                                 // 0x00afba10
     void dtor();                                                 // 0x00afbad0
     void FUN_00afd6d0(float a, float b, int c);                  // 0x00afd6d0
-    void SetAtCenter(const Vec3f* center, float radius,
-                     const Vec3f* facing, float altitude);       // 0x00af9cf0 (ret 0x10)
+    void SetAtCenter(const Vector3* center, float radius,
+                     const Vector3* facing, float altitude);       // 0x00af9cf0 (ret 0x10)
 };
 struct CircleVec {
     ACircle* mpBegin;
@@ -5185,7 +5182,7 @@ void cCastingManager::f_23c0(void* tag, int a, int b)
     void* app = SP::App();
     void* x = VTC(app, 0x50, TC_p0)(app);
     void* viewer = VTC(x, 0x1c, TC_p0)(x);
-    Vec3 cam;
+    Vector3 cam;
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&cam, 0, 0, 0);
 
     float f1 = DAT_01565d5c;
@@ -6562,11 +6559,11 @@ float __stdcall cFollowBehavior_Approach(void* pThis, const void* pTarget, float
     QuatPair target;
     FUN_00d58510(&target, pThis, (void*)pTarget);
 
-    Vec3 dir;
+    Vector3 dir;
     ((cSteerObj*)pThis)->GetDirection(&dir);
 
-    Vec3 rotated;
-    FUN_0059aed0(&rotated, &g_acos_one, (const Vec3*)&target);
+    Vector3 rotated;
+    FUN_0059aed0(&rotated, &g_acos_one, (const Vector3*)&target);
 
     float dot = dir.x * rotated.x + dir.y * rotated.y + dir.z * rotated.z;
     if (dot > DAT_01485720)
@@ -6623,7 +6620,7 @@ int* __cdecl FUN_00d59d00(int* first, int* last, IntrusivePtr pOwner, OriginComp
 }
 
 // @ 0x00d59da0
-void __cdecl FUN_00d59da0(int* begin, int* middle, int* last, Vec3 pos)
+void __cdecl FUN_00d59da0(int* begin, int* middle, int* last, Vector3 pos)
 {
     FUN_00d597b0(begin, middle, pos);
     for (int* p = middle; p < last; ++p)
@@ -6784,7 +6781,7 @@ void cFollowBehavior::Update(cSteerCtx* ctx)
     cLocoObj* obj = ctx->obj;
     obj->funcD0h();
     obj->GetVelocity();
-    Vec3 dir;
+    Vector3 dir;
     obj->GetSteerDirection(&dir);
     float dirLen = (float)sqrt(dir.y * dir.y + dir.z * dir.z + dir.x * dir.x);
     if (1.52587890625e-05f <= dirLen) {
@@ -6793,19 +6790,19 @@ void cFollowBehavior::Update(cSteerCtx* ctx)
         dir.y = dir.y * inv;
         dir.z = dir.z * inv;
     } else {
-        Vec3 tmp;
-        const Vec3* d = obj->GetDirection(&tmp);
+        Vector3 tmp;
+        const Vector3* d = obj->GetDirection(&tmp);
         dir.x = d->x * 0.1f;
         dir.y = d->y * 0.1f;
         dir.z = d->z * 0.1f;
     }
 
-    const Vec3* pp = obj->GetPosition();
-    Vec3 pos;
+    const Vector3* pp = obj->GetPosition();
+    Vector3 pos;
     pos.x = pp->x;
     pos.y = pp->y;
     pos.z = pp->z;
-    Vec3 fwd;
+    Vector3 fwd;
     obj->GetDirection(&fwd);
     float speed = obj->GetDesiredSpeed();
     float turn = obj->mTurnRate;
@@ -6867,7 +6864,7 @@ void cFollowBehavior::Update(cSteerCtx* ctx)
         }
     }
 
-    Vec3 target;
+    Vector3 target;
     target.z = pos.z + dir.z;
     target.x = pos.x + dir.x;
     target.y = pos.y + dir.y;
@@ -6889,16 +6886,16 @@ void cFollowBehavior::Update(cSteerCtx* ctx)
             if (3.0f > dist) mbRun = false;
         }
         float dt = ctx->dt;
-        Vec3 next;
+        Vector3 next;
         next.x = dt * ctx->out.x + pos.x;
         next.y = dt * ctx->out.y + pos.y;
         next.z = dt * ctx->out.z + pos.z;
-        Vec3 ground;
+        Vector3 ground;
         PlanetModel()->DirectionToSurfacePosition(&ground, &next);
         float h = (float)sqrt(next.x * next.x + next.z * next.z + next.y * next.y) -
                   (float)sqrt(ground.x * ground.x + ground.y * ground.y + ground.z * ground.z);
-        Vec3 nbuf;
-        const Vec3* nd;
+        Vector3 nbuf;
+        const Vector3* nd;
         float amount;
         if (!mbRun) {
             if (0.0f <= h) {
@@ -6941,8 +6938,8 @@ void cFollowBehavior::Update(cSteerCtx* ctx)
     }
 
     if (!notHold3) {
-        Vec3 q2;
-        const Vec3* q = obj->GetDirection(&q2);
+        Vector3 q2;
+        const Vector3* q = obj->GetDirection(&q2);
         float d = q->z * req->mField50.z + q->y * req->mField50.y + q->x * req->mField50.x;
         notHold3 = true;
         if (!(d > req->mField64))
@@ -7025,19 +7022,19 @@ void Vec3AllocVector::swap(Vec3AllocVector& other)
 {
     if (&mAllocTag == &other.mAllocTag)
     {
-        Vec3* ob = other.mpBegin;
-        Vec3* tb = mpBegin;
+        Vector3* ob = other.mpBegin;
+        Vector3* tb = mpBegin;
         mpBegin = ob;
         other.mpBegin = tb;
         _ReadWriteBarrier();
-        Vec3* te = mpEnd;
+        Vector3* te = mpEnd;
         _ReadWriteBarrier();
-        Vec3* oe = other.mpEnd;
+        Vector3* oe = other.mpEnd;
         mpEnd = oe;
         other.mpEnd = te;
         _ReadWriteBarrier();
-        Vec3* oc = other.mpCapacity;
-        Vec3* tc = mpCapacity;
+        Vector3* oc = other.mpCapacity;
+        Vector3* tc = mpCapacity;
         mpCapacity = oc;
         other.mpCapacity = tc;
         return;
@@ -7114,7 +7111,7 @@ void TribeTrailOwner::UpdateTrail()
 
         mTrail.erase(mTrail.mpBegin, mTrail.mpEnd);
 
-        Vec3 ground;
+        Vector3 ground;
         PlanetModel()->DirectionToSurfacePosition(&ground, &mCurrentPosition);
 
         TribeMemberList* members = mpTribe->GetMembers();
@@ -7122,7 +7119,7 @@ void TribeTrailOwner::UpdateTrail()
         {
             TribeCreature* creature = (*members)[i];
             float speed = creature->mVirtual.GetSpeed();
-            const Vec3* pos = creature->mVirtual.GetPosition();
+            const Vector3* pos = creature->mVirtual.GetPosition();
 
             float mdz = pos->z - ground.z;
             float mdy = pos->y - ground.y;
@@ -7133,14 +7130,14 @@ void TribeTrailOwner::UpdateTrail()
             float vy = (mdy * inv) * speed;
             float vz = (mdz * inv) * speed;
 
-            const Vec3* pos2 = creature->mVirtual.GetPosition();
-            Vec3 target;
+            const Vector3* pos2 = creature->mVirtual.GetPosition();
+            Vector3 target;
             target.x = pos2->x + vx;
             target.y = pos2->y + vy;
             target.z = pos2->z + vz;
 
-            Vec3 tmp;
-            Vec3 surface = *PlanetModel()->DirectionToSurfacePosition(&tmp, &target);
+            Vector3 tmp;
+            Vector3 surface = *PlanetModel()->DirectionToSurfacePosition(&tmp, &target);
             mTrail.push_back(surface);
         }
     }
@@ -7153,8 +7150,8 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
 
     int  noise = 1;
     bool haveVec = false;
-    Vec3 v = { 0.0f, 0.0f, 0.0f };
-    Vec3 tmp;
+    Vector3 v = { 0.0f, 0.0f, 0.0f };
+    Vector3 tmp;
 
     if (CITY->FUN_00bd7df0()) noise = 2;
     if (CITY->FUN_00bd7d00() > F<float>(this, 0xb18)) noise = 3;
@@ -7202,7 +7199,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
             haveVec = true;
         }
         if (haveVec) {
-            Vec3* p = VC0_s00d5_b0c0<Vec3*>((char*)c2 + 0x100, 0x2c / 4);
+            Vector3* p = VC0_s00d5_b0c0<Vector3*>((char*)c2 + 0x100, 0x2c / 4);
             ((u32*)&v)[0] = ((u32*)p)[0]; ((u32*)&v)[1] = ((u32*)p)[1]; ((u32*)&v)[2] = ((u32*)p)[2];
         }
     } else {
@@ -7260,9 +7257,9 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         if (hv->begin != hv->end)
             StopSounds(hv);
         if (noise != 0) {
-            Vec3* pos;
+            Vector3* pos;
             if (haveVec) pos = &v;
-            else pos = VC1_s00d5_b0c0<Vec3*, Vec3*>(CITY, 0x58 / 4, &tmp);
+            else pos = VC1_s00d5_b0c0<Vector3*, Vector3*>(CITY, 0x58 / 4, &tmp);
             ((Creature_s00d5_b0c0*)F<void*>(F<void*>(this, 0xa64), 0))->StartIndependentSound(g_tab01583e6c[noise], pos, hv);
         }
     }
@@ -7302,7 +7299,7 @@ int Viz_s00d5_b0c0::FUN_00d5b6c0()
     City_s00d5_b0c0* city = CITY;
     float dist = city->FUN_00bd7d00();
     int specialty = city->GetVehicleSpecialty() + 1;
-    Vec3 pos;
+    Vector3 pos;
     void* tod = city->FUN_00bd9480(&pos);
     int time = FUN_00bc30b0((int)tod)->FUN_00bc2b80();
     int tierWant = (time != 0) + 1;
@@ -7392,10 +7389,10 @@ void Viz_s00d5_b0c0::FUN_00d5b9f0()
     void* cityInfo = VC0<void*>(CITY, 0x6c / 4);
     float radius = *(float*)((char*)cityInfo + 0x258);
 
-    Vec3 center1, center2;
+    Vector3 center1, center2;
     void* sub = (char*)CITY + 0x120;
-    typedef void* (__thiscall* SubGet)(void*, Vec3*, float);
-    typedef void* (__thiscall* CityGet)(void*, Vec3*, float, void*);
+    typedef void* (__thiscall* SubGet)(void*, Vector3*, float);
+    typedef void* (__thiscall* CityGet)(void*, Vector3*, float, void*);
     void* r1 = ((SubGet)(*(void***)sub)[0x5c / 4])(sub, &center1, 0.0f);
     void* r2 = ((CityGet)(*(void***)CITY)[0x58 / 4])(CITY, &center2, radius, r1);
 
@@ -7404,7 +7401,7 @@ void Viz_s00d5_b0c0::FUN_00d5b9f0()
 }
 
 // @ 0x00d5bc30
-void Vec3Slots::DoInsertValue(unsigned index, const Vec3* value)
+void Vec3Slots::DoInsertValue(unsigned index, const Vector3* value)
 {
     Vec3SlotsTemp mem;
     unsigned capCount = (unsigned)((int)((char*)mpCap - (char*)mpBegin) / 12);
@@ -7420,11 +7417,11 @@ void Vec3Slots::DoInsertValue(unsigned index, const Vec3* value)
         FillVec3Range(mpBegin, mpEnd, value);
         int have = (int)((char*)mpEnd - (char*)mpBegin) / 12;
         CopyVec12(mpEnd, index - have, value);
-        mpEnd = (Vec3*)((char*)mpEnd + (index - have) * 12);
+        mpEnd = (Vector3*)((char*)mpEnd + (index - have) * 12);
         return;
     }
     CopyVec3Range(mpBegin, index, value);
-    EraseVec3((Vec3*)((char*)mpBegin + index * 12), mpEnd);
+    EraseVec3((Vector3*)((char*)mpBegin + index * 12), mpEnd);
 }
 
 // @ 0x00d5bdb0
@@ -7473,7 +7470,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
             float f2 = g_c0x13ec480;
             float f3 = g_c0x1485548;
             FUN_00d588a0(prof, &f1, &f2, &f3);
-            Vec3 range; Vec3 pos;
+            Vector3 range; Vector3 pos;
             mCity->FUN_00bd7f70(&range, &pos);
             void** members = (void**)mCity->GetMembers();
             for (int i = 0; i < mag; ++i) {
@@ -7489,7 +7486,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
                     float* v = VC0<float*>(&((SubObj*)((char*)members[k] + 0x34))->mVtbl, 11);
                     sx = v[0]; sy = v[1]; sz = v[2];
                 }
-                Vec3 vpos;
+                Vector3 vpos;
                 vpos.x = sx; vpos.y = sy; vpos.z = sz;
                 RefCount* rc = (RefCount*)vin;
                 if (rc) rc->AddRef();
@@ -7705,7 +7702,7 @@ void cCityVisualizer::FUN_00d5c720()
 // @ 0x00d5c8c0
 void cCityVisualizer::FUN_00d5c8c0()
 {
-    Vec3 hall; float r;
+    Vector3 hall; float r;
     mCity->FUN_00bd7f70(&hall, &r);
     void* ch = mCity->GetCityHall();
     float* hp = VC0<float*>(ch, 35);                       // vtable slot 0x8c
@@ -7751,9 +7748,9 @@ void cCityVisualizer::FUN_00d5c8c0()
 
     void* ch2 = mCity->GetCityHall();
     if (ch2 != 0) {
-        Vec3 q;
+        Vector3 q;
         VC1<void, void*>(&((SubObj*)((char*)ch2 + 0x34))->mVtbl, 23, &q);      // slot 0x5c
-        Vec3 n;
+        Vector3 n;
         n.x = -q.x;
         n.y = -q.y;
         n.z = -q.z;
@@ -8277,11 +8274,11 @@ void Viz::Update(u64 t)
         F<int>(this, 0xa3c) = 0;
     }
 
-    Vec3 pos;
+    Vector3 pos;
     float speed;
     void* owner = F<void*>(F<void*>(this, 0xaf0), 0x298);
     if (owner) {
-        Vec3* pp = VC0<Vec3*>(owner, 11);
+        Vector3* pp = VC0<Vector3*>(owner, 11);
         pos.x = pp->x; pos.y = pp->y; pos.z = pp->z;
         owner = F<void*>(F<void*>(this, 0xaf0), 0x298);
         F<float>(this, 0xa24) = VC0<float>(owner, 29);
@@ -8321,8 +8318,8 @@ void Viz::Update(u64 t)
                 void* c1 = F<void*>(this, 0xaf0);
                 int m = (F<int>(c1, 0x2a8) - F<int>(c1, 0x2a4)) / 20;
                 void* sub = (char*)cr + 0xc0;
-                Vec3* sp = VC0<Vec3*>(sub, 11);
-                Vec3 q;
+                Vector3* sp = VC0<Vector3*>(sub, 11);
+                Vector3 q;
                 q.x = sp->x; q.y = sp->y; q.z = sp->z;
                 for (int j = 0; j < m; j++) {
                     float* it = (float*)(F<char*>(F<void*>(this, 0xaf0), 0x2a4) + j * 20);
@@ -8354,7 +8351,7 @@ void Viz::Update(u64 t)
                     void* head = SP_SpaceGameGet()->GetAvatar()->FUN_00ff5b80();
                     for (float** node = *(float***)head; node != (float**)head; node = (float**)*node) {
                         void* rp = (char*)F<void*>(this, 0xaf0) + 0x120;
-                        Vec3* r = VC0<Vec3*>(rp, 11);
+                        Vector3* r = VC0<Vector3*>(rp, 11);
                         float dx = ((float*)node)[3] - r->x;
                         float dz = ((float*)node)[5] - r->z;
                         float dy = ((float*)node)[4] - r->y;
@@ -8457,8 +8454,8 @@ void Viz::Update(u64 t)
         float s1 = 1.0f, s2 = 0.2f, s3 = 1.5f;
         SP_SetUpCitizenBodyScaleRanges(profile, &s1, &s2, &s3);
         void* rp = (char*)F<void*>(this, 0xaf0) + 0x120;
-        Vec3* rv = VC0<Vec3*>(rp, 11);
-        Vec3 rpos;
+        Vector3* rv = VC0<Vector3*>(rp, 11);
+        Vector3 rpos;
         rpos.x = rv->x; rpos.y = rv->y; rpos.z = rv->z;
 
         char* gate = (char*)this + 0x39c;
@@ -8566,7 +8563,7 @@ void Viz_s00d6_0ce0::UpdateSlotCircles()
         }
 
         float* pv = (float*)((char*)F<void*>(lay, 0x50) + i * 0x18 + 0xc);
-        Vec3f pos;
+        Vector3 pos;
         pos.x = pv[0];
         pos.y = pv[1];
         pos.z = pv[2];
@@ -8582,13 +8579,13 @@ void Viz_s00d6_0ce0::UpdateSlotCircles()
             tmp.dtor();
         }
 
-        Vec3f outv;
-        Vec3f* ctr = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd9480(&outv);
+        Vector3 outv;
+        Vector3* ctr = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd9480(&outv);
         float dy = ctr->y - pos.y;
         float dz = ctr->z - pos.z;
         float dx = ctr->x - pos.x;
         float inv = 1.0f / sqrtf(dy * dy + dz * dz + dx * dx + g_eps_13ec4b8);
-        Vec3f dir;
+        Vector3 dir;
         dir.x = inv * dx;
         dir.y = inv * dy;
         dir.z = inv * dz;
@@ -8866,14 +8863,14 @@ void Viz_s00d6_0ce0::LayoutChanged()
 
     char* obj = F<char*>(this, 0x38c);
     if (obj) {
-        Vec3f tmp;
-        Vec3f* p = VC1<Vec3f*, Vec3f*>(obj, 23, &tmp);
-        Vec3f neg;
+        Vector3 tmp;
+        Vector3* p = VC1<Vector3*, Vector3*>(obj, 23, &tmp);
+        Vector3 neg;
         neg.x = -p->x;
         neg.y = -p->y;
         neg.z = -p->z;
-        float r = VC1<float, Vec3f*>(obj, 29, &neg) + 1.0f;
-        Vec3f* ctr = VC1<Vec3f*, float>(obj, 11, r);
+        float r = VC1<float, Vector3*>(obj, 29, &neg) + 1.0f;
+        Vector3* ctr = VC1<Vector3*, float>(obj, 11, r);
         ACircle* circ = (ACircle*)((char*)this + 0x1bc);
         circ->SetAtCenter(ctr, r, &neg, 0.0f);
         circ->FUN_00afd6d0(g_c1470f1c, g_c1471064, flag);
@@ -8883,7 +8880,7 @@ void Viz_s00d6_0ce0::LayoutChanged()
     ((PtrVec_s00d6_0ce0*)((char*)this + 0x378))->Assign(others);
     SetupVignetteSpots(1);
 
-    Vec3f a, b;
+    Vector3 a, b;
     F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd7f70(&a, &b);
     float dx = F<float>(this, 0x20) - a.x;
     float dy = F<float>(this, 0x24) - b.z;

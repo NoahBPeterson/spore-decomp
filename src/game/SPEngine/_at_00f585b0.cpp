@@ -2,11 +2,10 @@
 typedef unsigned char byte;
 #include <math.h>
 #include "EA/Swarm/SwarmMath.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Swarm::cRWState;
 
-struct Vec3 {
-    float x, y, z;
-};
 
 struct KeyDesc;
 
@@ -86,8 +85,8 @@ struct cSwarmField {
     char            m_pad14e[0x168 - 0x14e];
     float           m_168;             // 0x168
     char            m_pad16c[0x180 - 0x16c];
-    Vec3*           m_vecBegin;        // 0x180
-    Vec3*           m_vecEnd;          // 0x184
+    Vector3*           m_vecBegin;        // 0x180
+    Vector3*           m_vecEnd;          // 0x184
     char            m_pad188[0x194 - 0x188];
     float*          m_fltBegin;        // 0x194
     float*          m_fltEnd;          // 0x198

@@ -26,6 +26,7 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cObjectPool.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SPEditors/EditorHelpers.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V3_;
 namespace EA { namespace ResourceMan { class Key_s005f_7da0; } }
 namespace SP {
@@ -527,8 +528,7 @@ struct CombatList {
 extern "C" float DAT_01485720;  // 0x01485720
 float gScale = 0.6f;
 extern const char gKeyName[];
-struct Vec3 { float x, y, z; };
-Vec3 gOrigin;
+Vector3 gOrigin;
 struct Key { Key(const char*); uint32_t pad[9]; };
 struct Msg {
   uint16_t id;
@@ -2139,9 +2139,9 @@ extern "C" void fn24b30(EffectRoot* root, unsigned mode) throw(...)
       if (rec) {
         unsigned t = *(unsigned*)((char*)rec + 4);
         if (t == 0xf || t == 6 || t == 0xa || t == 0xd) {
-          Vec3 p1 = *(Vec3*)comp->GetPosProvider()->GetPos();
-          Vec3* p2 = (Vec3*)o->GetPosProvider()->GetPos();
-          Vec3 delta;
+          Vector3 p1 = *(Vector3*)comp->GetPosProvider()->GetPos();
+          Vector3* p2 = (Vector3*)o->GetPosProvider()->GetPos();
+          Vector3 delta;
           delta.z = p2->z - p1.z;
           delta.x = p2->x - p1.x;
           delta.y = p2->y - p1.y;

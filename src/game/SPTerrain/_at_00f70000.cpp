@@ -108,19 +108,16 @@ struct CubeOwner
 static const float DAT_01485720 = 1.0f;    // 1.0f
 extern float DAT_013ec4b8;    // 1e-08f
 extern const float DAT_016c9a20;
-struct V4 {
-    float x, y, z, w;
-};
 void  Matrix33Assign(void* out, const void* src);         // 0x0041cb40
-void  GetCameraLocationInfo(void* viewer, V4* out, int, int, int); // 0x007c3d30
-void  GetCameraDirInfo(void* viewer, V4* out);            // 0x00fb8db0
+void  GetCameraLocationInfo(void* viewer, Vector4* out, int, int, int); // 0x007c3d30
+void  GetCameraDirInfo(void* viewer, Vector4* out);            // 0x00fb8db0
 struct IEff {
     void** mpVtbl;
 };
 inline void*  EffGet(void* mgr, unsigned int key, void* p) { return ((void*(*)(void*,unsigned int,void*))(((void**)mgr)[0x8c/4]))(mgr, key, p); }
 inline void   EffAddRef(IEff* e)                           { ((void(*)(IEff*))(e->mpVtbl[0]))(e); }
 inline void   EffRelease(IEff* e)                          { ((void(*)(IEff*))(e->mpVtbl[1]))(e); }
-inline float  EffCall20(IEff* e, const V4* dir)            { return ((float(*)(IEff*,const V4*))(e->mpVtbl[0x20/4]))(e, dir); }
+inline float  EffCall20(IEff* e, const Vector4* dir)            { return ((float(*)(IEff*,const Vector4*))(e->mpVtbl[0x20/4]))(e, dir); }
 float SqrtF(float f);         // 0x006be790 (linker-resolved CRT sqrt helper)
 struct CCubeQuery {
     char pad0[0x0c];
@@ -129,15 +126,15 @@ struct CCubeQuery {
     struct Viewer* mpViewer;   // +0x14
     void* mpSlot;              // +0x18
     // member functions
-    float QueryA(const V4* dir);       // 0x00f708d0
-    float QueryB(const V4* dir);       // 0x00f70c30
-    float QueryC(const V4* dir);       // 0x00f70fa0
-    float QueryD(const V4* dir);       // 0x00f71220
-    V4*   GetCubeUV();                 // 0x00f713c0
-    V4*   DirToTerrainColor(V4* out, const V4* dir);  // 0x00f713e0
-    V4*   GetColorA(V4* out, const V4* unused);  // 0x00f715d0
-    V4    GetColorB(const V4* unused);           // 0x00f71610
-    V4*   GetScaledColor(V4* out, const V4* unused);  // 0x00f716b0
+    float QueryA(const Vector4* dir);       // 0x00f708d0
+    float QueryB(const Vector4* dir);       // 0x00f70c30
+    float QueryC(const Vector4* dir);       // 0x00f70fa0
+    float QueryD(const Vector4* dir);       // 0x00f71220
+    Vector4*   GetCubeUV();                 // 0x00f713c0
+    Vector4*   DirToTerrainColor(Vector4* out, const Vector4* dir);  // 0x00f713e0
+    Vector4*   GetColorA(Vector4* out, const Vector4* unused);  // 0x00f715d0
+    Vector4    GetColorB(const Vector4* unused);           // 0x00f71610
+    Vector4*   GetScaledColor(Vector4* out, const Vector4* unused);  // 0x00f716b0
 };
 struct Ctx {
     char pad0[8];
@@ -2838,11 +2835,11 @@ int CubeOwner::CountSubsEffect()
 }
 
 // @ 0x00f71220
-float CCubeQuery::QueryD(const V4* dir)
+float CCubeQuery::QueryD(const Vector4* dir)
 {
     float m[9];
-    V4 camLoc;
-    V4 camDir;
+    Vector4 camLoc;
+    Vector4 camDir;
 
     Matrix33Assign(m, &DAT_016c9a20);
     GetCameraLocationInfo(mpViewer, &camLoc, 0, 0, 0);
@@ -2871,19 +2868,19 @@ float CCubeQuery::QueryD(const V4* dir)
 }
 
 // @ 0x00f713c0
-V4* CCubeQuery::GetCubeUV()
+Vector4* CCubeQuery::GetCubeUV()
 {
     void* p = mpCtx->mpUV;
     if (p)
-        return *(V4**)((char*)p + 0x0c);
+        return *(Vector4**)((char*)p + 0x0c);
     return 0;
 }
 
 // @ 0x00f715d0
-V4* CCubeQuery::GetColorA(V4* out, const V4* unused)
+Vector4* CCubeQuery::GetColorA(Vector4* out, const Vector4* unused)
 {    const float* p = (const float*)((char*)mpTerrain + 0x42c);
     float a = DAT_01485720;
-    V4* __restrict dst = out;
+    Vector4* __restrict dst = out;
     dst->x = p[0];
     dst->y = p[1];
     dst->z = p[2];
@@ -2892,10 +2889,10 @@ V4* CCubeQuery::GetColorA(V4* out, const V4* unused)
     return dst;}
 
 // @ 0x00f71610
-V4 CCubeQuery::GetColorB(const V4* unused)
+Vector4 CCubeQuery::GetColorB(const Vector4* unused)
 {
     const TerrainBody& b = mpTerrain->body;
-    V4 out;
+    Vector4 out;
     out.x = b.colorB_r;
     out.y = b.colorB_g;
     out.z = b.colorB_b;
@@ -2918,7 +2915,7 @@ int QueryScaleA()
 }
 
 // @ 0x00f716b0
-V4* CCubeQuery::GetScaledColor(V4* out, const V4* unused)
+Vector4* CCubeQuery::GetScaledColor(Vector4* out, const Vector4* unused)
 {
     IEff* eff = (IEff*)EffGet(SP::EffectsManager(), 0x107ae878, 0);
     if (eff)

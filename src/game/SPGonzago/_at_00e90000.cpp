@@ -14,6 +14,8 @@ extern "C" char g_14869bc[];
 #include <new>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 class cCity;
 struct cSPVector3_s00b2_5c30;
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
@@ -27,7 +29,6 @@ namespace SP { class cIModelWorld; }
 // ---- items of slice s00e8ffa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
 typedef unsigned int       u32;
-struct Vec3 { float x, y, z; };
 struct cGameNounManager_s00e8_ffa0 {
     char* GetObject(int id);                          // 0x00b25f40 (thiscall, ret 4)
 };
@@ -41,7 +42,7 @@ public:
     void*  mpObjectCombatant;          // +0x10
     u8     mField14;                   // +0x14
     u8     mPad15[3];
-    Vec3   mColor;                     // +0x18
+    Vector3   mColor;                     // +0x18
     u32    mKeyType;                   // +0x24
     u32    mKeyGroup;                  // +0x28
     u32    mKeyInstance;               // +0x2c
@@ -183,7 +184,7 @@ struct ColonyCursorKey_e90b50 {
 __declspec(noinline) void* SP::cPlaceholderColonyEditorCursorAttachment::Construct()
 {
     BaseCtor();
-    Vec3 c = { 0.0f, 1.0f, 0.0f };
+    Vector3 c = { 0.0f, 1.0f, 0.0f };
     mColor = c;
     mVTable = (void**)g_1486934;
     *(ColonyCursorKey_e90b50*)&mKeyType = ColonyCursorKey_e90b50(0x5c4fce4c, 0xd749c1, 0);
@@ -223,7 +224,7 @@ void SP::cPlaceholderColonyEditorCursorAttachment::HandleSimulationUpdate_c40(in
     cGameNounManager_s00e8_ffa0* mgr = (cGameNounManager_s00e8_ffa0*)SP::NounManager();
     cPlaceholderModel* model = (cPlaceholderModel*)VCall0(this, 0x2c);
     void* noun = ((::cGameNounManager_s00b2_5c30*)mgr)->GetPlayerCityAtPosition((*(cSPVector3_s00b2_5c30 const*)(&model->mKey)));
-    Vec3 c;
+    Vector3 c;
     if (noun) {
         c.x = 0.0f;
         c.y = 0.1f;
@@ -240,7 +241,7 @@ void SP::cPlaceholderColonyEditorCursorAttachment::HandleSimulationUpdate_c40(in
 SP::cToolObject::cToolObject()
     : cSpatialObjectView()
 {
-    Vec3 c = { 1.0f, 1.0f, 1.0f };
+    Vector3 c = { 1.0f, 1.0f, 1.0f };
     mVTable = (void**)g_14869bc;
     mColor = c;
 }

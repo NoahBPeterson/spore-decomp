@@ -74,6 +74,7 @@ using SP::cSPUIAssetBrowserCallback;
 #include "SPEditors/EditorHelpers.h"
 using SP::cSpeciesProfile;
 #include "Spui/cUIHints.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace UTFWin { class Image; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -2259,9 +2260,6 @@ struct Key {
     uint32_t mnB;                                               // 0x004
     uint32_t mnC;                                               // 0x008
 };
-struct Vec3 {
-    float x, y, z;
-};
 class cUIWindow {
 public:
 virtual void w00();
@@ -2333,7 +2331,7 @@ public:
 };
 class cUICommHost {
 public:
-    void BindSlot(void* pKey, uint32_t nID, Vec3* pPos, uint32_t a, uint32_t b,
+    void BindSlot(void* pKey, uint32_t nID, Vector3* pPos, uint32_t a, uint32_t b,
                   cUIWindow* pWindow);                          // 0x00ae8d00
     void Flush(uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00ae7e10
 };
@@ -3446,7 +3444,6 @@ extern char vtbl_UI_cDownloadDialog_C[];   // 0x0147ea70
 extern char vtbl_UI_cDownloadDialog_D[];   // 0x0147ea54
 extern char vtbl_Resource_Async[];         // 0x013fa72c
 typedef unsigned int uint;
-struct Vec4 { float x, y, z, w; };
 struct Obj;
 struct cSPUILayout_s00df_5670;
 struct cSPUILayout_s00df_5670 {
@@ -3470,8 +3467,8 @@ virtual void  v24();
 virtual void  v28();
 virtual void  v2c();
 virtual void  v30();
-virtual Vec4* v34();
-    virtual Vec4* v38();
+virtual Vector4* v34();
+    virtual Vector4* v38();
 virtual void  v3c();
 virtual void  v40();
 virtual void  v44();
@@ -3545,7 +3542,7 @@ virtual void  a1c();
     virtual void  a20();
 };
 void  __cdecl SPUIHelpers_EndModal(void* p, int a, int b);              // 0x00809c50 (cdecl)
-void* __cdecl SPUIHelpers_GetMainWindowArea_s00df_5670(Vec4* out);                 // 0x00805ea0 (ret 4)
+void* __cdecl SPUIHelpers_GetMainWindowArea_s00df_5670(Vector4* out);                 // 0x00805ea0 (ret 4)
 Obj*  __cdecl SP_App();                                                 // 0x0067dd10
 Obj*  __cdecl SP_StarManager();                                         // 0x00b3d2a0
 void  __cdecl FUN_00de3c70(void* p, float* a, float* b);                // 0x00de3c70 (ret 0xc)
@@ -3743,7 +3740,7 @@ struct Stopwatch_s00df_6700 {
 };
 struct GObj_s00df_6700 {                         // object behind FUN_00b3d360()
     char FUN_00b7d4f0(void* p);
-    void FUN_00b7d440(Vec3 v, void*, void*, void*, void*, void*, void*);
+    void FUN_00b7d440(Vector3 v, void*, void*, void*, void*, void*, void*);
 };
 struct Banner2 {                      // banner-list holder (panel manager entry)
     char      pad000[0x7c];
@@ -3754,7 +3751,7 @@ struct Banner2 {                      // banner-list holder (panel manager entry
     uint8_t   bAC;                    // +0xac
     Banner2*  GetStarRecord();         // 0x00de4610
     Banner2*  FUN_00bbaa60(int idx);  // 0x00bbaa60
-    Vec3*     FUN_00b8d8e0();         // 0x00b8d8e0
+    Vector3*     FUN_00b8d8e0();         // 0x00b8d8e0
 };
 struct GfxPoint {                     // 0x14-byte display point handed to a window
     uint16_t m00;                     // +0x00
@@ -8705,7 +8702,7 @@ struct CamCtl {
     float f30, f34, f38, f3c;
     float f40, f44, f48, f4c;
     float f50, f54, f58, f5c, f60, f64, f68;
-    void init(void* pOwner, const Vec3* v);
+    void init(void* pOwner, const Vector3* v);
     void Integrate(float dt);
     void Update(int dt, int unused);
     char Set2(int a, float v1, float v2, int unused);
@@ -8859,7 +8856,7 @@ char VecUpdate(void* self, void* prop)
         return 0;
     }
     PropVal* pv = (PropVal*)out;
-    Vec3 v;
+    Vector3 v;
     uint16_t t = pv->type12;
     if (t == 0x31 || t == 0x10) {
         if ((pv->flags10 & 0x30) != 0) {
@@ -9067,12 +9064,12 @@ void __stdcall CamCtl_SetFlag(uint8_t v)
 // @ 0x00dde9e0
 void CamCtl_PresetReset()
 {
-    Vec3 v;
+    Vector3 v;
     v.x = 0.0f;
     v.y = 0.0f;
     v.z = *(float*)g_147da94;
-    *(Vec3*)&g_cct0 = v;
-    *(Vec3*)&g_cc0 = v;
+    *(Vector3*)&g_cct0 = v;
+    *(Vector3*)&g_cc0 = v;
     gpCamCtlObserver = (void*)g_15a30b4;
 }
 
@@ -13289,7 +13286,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::FUN_00ded030()
         return;
 
     cUIWindow* pWindow = mLayout.FindWindowByID(0x657ce07, 1);
-    Vec3 one = {kRealOne, kRealOne, kRealOne};
+    Vector3 one = {kRealOne, kRealOne, kRealOne};
     GetUiCtl()->BindSlot(&mpModel->mKey4C, 0x4d594c50, &one, 0, 0, pWindow);
     GetUiCtl()->Flush(0, 0, 0, 0);
 }
@@ -15755,7 +15752,7 @@ bool cDownloadDialog::FUN_00df59c0(void* p)
         w->v104(this);
         IWinNode* w2 = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x5d68ee8, 1);
         if (w2) {
-            Vec4* r = w2->v34();
+            Vector4* r = w2->v34();
             m_r34 = r->x;
             m_r38 = r->y;
             m_r3c = r->z;
@@ -15877,11 +15874,11 @@ bool cDownloadDialog::FUN_00df6140(Obj* a, float x, float y)
     cSPUILayout_s00df_5670* lay = *(cSPUILayout_s00df_5670**)((char*)a + 0xb8);
     IWinNode* w = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x2e5a4a8, 0);
     if (w) {
-        Vec4 area;
+        Vector4 area;
         SPUIHelpers_GetMainWindowArea_s00df_5670(&area);
-        Vec4* r1 = w->v38();
+        Vector4* r1 = w->v38();
         float a0 = r1->x, a1 = r1->y, a2 = r1->z, a3 = r1->w;
-        Vec4* r2 = w->v34();
+        Vector4* r2 = w->v34();
         float p0 = r2->x, p1 = r2->y;
         x = x - (a2 - a0) * DAT_01471064;
         y = y - (a3 - a1) * DAT_01471064;
@@ -16001,7 +15998,7 @@ void cDownloadDialog::FUN_00df65e0(void* a, void* b, float c)
     IWinNode* w = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x2e5a4a8, 1);
     if (w == 0)
         return;
-    Vec4* rect = w->v38();
+    Vector4* rect = w->v38();
     float v2[4];
     v2[0] = *(float*)&a;
     v2[1] = *(float*)&b;
@@ -16037,7 +16034,7 @@ void WinA::FUN_00df6740()
     if (mp8c == 0) return;
     if (((Banner2*)m20.mp10)->GetStarRecord()->bAC == 0) return;
 
-    Vec3 v3 = *((Banner2*)m20.mp10)->GetStarRecord()->FUN_00bbaa60(0)->FUN_00b8d8e0();
+    Vector3 v3 = *((Banner2*)m20.mp10)->GetStarRecord()->FUN_00bbaa60(0)->FUN_00b8d8e0();
     int local18[6] = { 0, 0, 0, 0, 0, 0 };
     FUN_0080ea50(mp8c);
     if (FUN_00b3d360_s00df_6700()->FUN_00b7d4f0(&v3) != 0) {

@@ -8,6 +8,8 @@
 #include <math.h>
 #include <new>
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct FixedIdVector6 {  // defined in SPEngine/_at_00710000.cpp
     FixedIdVector6* Assign(FixedIdVector6 const&);  // 0x00719170
@@ -42,7 +44,6 @@ void operator delete(void* p);                                                  
 
 #define MOVE(d, s, n) memmove_thunk_11e0744((d), (s), (n))
 
-struct Vec4 { float x, y, z, w; };
 
 static inline void DoFree(void* p)
 {
@@ -1004,7 +1005,7 @@ void FUN_007994d0(int mode, float weight, const Vec2* srcA, const Vec2* srcB, Ve
 }
 
 // @ 0x00799640
-void FUN_00799640(int mode, float weight, const Vec4* srcA, const Vec4* srcB, Vec4* dst)
+void FUN_00799640(int mode, float weight, const Vector4* srcA, const Vector4* srcB, Vector4* dst)
 {
     switch (mode) {
     case 1: {
@@ -1017,12 +1018,12 @@ void FUN_00799640(int mode, float weight, const Vec4* srcA, const Vec4* srcB, Ve
     }
     case 2: {
         float invWeight = 1.0f - weight;
-        Vec4 blended;
+        Vector4 blended;
         blended.x = srcB->x * weight + srcA->x * invWeight;
         blended.y = srcB->y * weight + srcA->y * invWeight;
         blended.z = srcB->z * weight + srcA->z * invWeight;
         blended.w = srcB->w * weight + srcA->w * invWeight;
-        Vec4 normalized;
+        Vector4 normalized;
         FUN_00799320(&normalized.x, &blended.x);
         *dst = normalized;
         return;

@@ -33,6 +33,8 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
 struct PlanetRecord;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
@@ -367,9 +369,6 @@ typedef unsigned char u8;
 struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
-struct Vec3 {
-    float x, y, z;
-};
 struct tAllocHeader {                // element count stored in front of every sp_vector block
     u32 mCount;
 };
@@ -426,7 +425,7 @@ struct cHerdPtrVector {
     void    Erase(cHerd** first, cHerd** last);              // 0x00e25bd0
 };
 struct cLocomotive : VPad<11, IEmpty> {
-    virtual const Vec3* GetPosition();                       // 0x2c
+    virtual const Vector3* GetPosition();                       // 0x2c
 };
 class cCreatureBase {
   public:
@@ -448,10 +447,10 @@ struct cHerd {
     cCreatureBase** mpMembersEnd_44;                         // +0x44
 };
 struct Vec3Vector {
-    Vec3* mpBegin;                                           // +0x00
-    Vec3* mpEnd;                                             // +0x04
-    Vec3* mpCapacity;                                        // +0x08
-    void  DoInsertValue(Vec3* insertPos, const Vec3* value);  // 0x004b5ad0
+    Vector3* mpBegin;                                           // +0x00
+    Vector3* mpEnd;                                             // +0x04
+    Vector3* mpCapacity;                                        // +0x08
+    void  DoInsertValue(Vector3* insertPos, const Vector3* value);  // 0x004b5ad0
 };
 struct cSpeciesProfile {                                     // the descriptor stored at mission+0x16c
     u8 pad000[0x504];
@@ -478,11 +477,11 @@ struct cSpaceGame {
 };
 struct cPlanetEco {                                          // object stored at planet+0x13c
     u8     pad000[0xbc];
-    Vec3*  mpVecA_bc;                                        // +0xbc
-    Vec3*  mpVecAEnd_c0;                                     // +0xc0
+    Vector3*  mpVecA_bc;                                        // +0xbc
+    Vector3*  mpVecAEnd_c0;                                     // +0xc0
     u8     padC4[0xd0 - 0xc4];
-    Vec3*  mpVecB_d0;                                        // +0xd0
-    Vec3*  mpVecBEnd_d4;                                     // +0xd4
+    Vector3*  mpVecB_d0;                                        // +0xd0
+    Vector3*  mpVecBEnd_d4;                                     // +0xd4
 };
 class cSimPlanetLowLOD {
   public:
@@ -538,7 +537,7 @@ class cSPMissionBiosphere_s00c4_cb90 : public cSPMission_s00c4_cb90 {
     u8             pad244[0x248 - 0x244];                    // +0x244
     cHerdPtrVector mHerds_248;                               // +0x248
 
-    char FindClosestDiseasedAnimal(void* outHerd, Vec3* outPos);   // 0x00c4cb90 (ret 8)
+    char FindClosestDiseasedAnimal(void* outHerd, Vector3* outPos);   // 0x00c4cb90 (ret 8)
     int  FailCurrentPhase();                                       // 0x00c4ccd0
     void OnPlanetDeactivate();                                     // 0x00c4d050
     int  UpdateStateMachine(int delta);                            // 0x00c4d150 (ret 4)
@@ -904,23 +903,23 @@ void __fastcall FUN_00c4c910(cSPMissionBase_s00c4_bc00* this_, int unused)
 }  // namespace SP
 
 // @ 0x00c4cb90
-char cSPMissionBiosphere_s00c4_cb90::FindClosestDiseasedAnimal(void* outHerd, Vec3* outPos)
+char cSPMissionBiosphere_s00c4_cb90::FindClosestDiseasedAnimal(void* outHerd, Vector3* outPos)
 {
     int count = mHerds_248.mpEnd - mHerds_248.mpBegin;
     Vec3Vector out;
     out.mpBegin = 0;
     out.mpEnd = 0;
     out.mpCapacity = 0;
-    Vec3 tmp;
+    Vector3 tmp;
     for (int i = 0; i < count; i++) {
         cHerd* herd = mHerds_248.mpBegin[i];
         int n = herd->mpMembersEnd_44 - herd->mpMembers_40;
         for (int j = 0; j < n; j++) {
             cCreatureBase* a = herd->mpMembers_40[j];
             if (a->mbFlag_b62 && !a->mbFlag_b5e) {
-                const Vec3* pos = a->mLoco_c0.GetPosition();
+                const Vector3* pos = a->mLoco_c0.GetPosition();
                 if (out.mpEnd != out.mpCapacity) {
-                    Vec3* slot = out.mpEnd;
+                    Vector3* slot = out.mpEnd;
                     out.mpEnd++;
                     if (slot)
                         *slot = *pos;
@@ -932,7 +931,7 @@ char cSPMissionBiosphere_s00c4_cb90::FindClosestDiseasedAnimal(void* outHerd, Ve
     }
     char found = (out.mpBegin != out.mpEnd);
     if (found) {
-        Vec3* r = (Vec3*)FUN_00c4bdc0(&tmp, &out, outHerd);
+        Vector3* r = (Vector3*)FUN_00c4bdc0(&tmp, &out, outHerd);
         *outPos = *r;
     }
     if (out.mpBegin && ((tAllocHeader*)out.mpBegin - 1)->mCount != 0)

@@ -24,7 +24,6 @@ struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
 };
 
 // ---- items of slice s00a7b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
 struct FloatVec {          // eastl::vector<float> (begin, end, capacity)
     float* mpBegin;
     float* mpEnd;
@@ -40,10 +39,10 @@ struct FloatVec {          // eastl::vector<float> (begin, end, capacity)
         }
     }
 };
-struct Vec3Vec { Vec3* mpBegin; Vec3* mpEnd; Vec3* mpCapacity; };
+struct Vec3Vec { Vector3* mpBegin; Vector3* mpEnd; Vector3* mpCapacity; };
 struct Vertex {            // 0x1c bytes: position, direction, parameter
-    Vec3 pos;
-    Vec3 dir;
+    Vector3 pos;
+    Vector3 dir;
     float param;
 };
 struct VertexVec {
@@ -53,7 +52,7 @@ struct VertexVec {
     void PushSlow(Vertex* pEnd, const Vertex* v);   // 0x00a7a9d0
     Vertex* erase(Vertex* first, Vertex* last);    // 0x00d73090 (thiscall, ret 8)
 };
-extern "C" const Vec3 kDefaultDir_16770dc;                      // 0x016770dc
+extern "C" const Vector3 kDefaultDir_16770dc;                      // 0x016770dc
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 struct PathBuilder {
@@ -71,7 +70,7 @@ struct PathBuilder {
     VertexVec* mpOut;         // +0x90
     void Build(bool skip);    // 0x00a7b370
 };
-static inline float SegLen(const Vec3& a, const Vec3& b)
+static inline float SegLen(const Vector3& a, const Vector3& b)
 {
     float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
     return sqrtf(dx * dx + dy * dy + dz * dz);
@@ -79,18 +78,18 @@ static inline float SegLen(const Vec3& a, const Vec3& b)
 // ---- items of slice s00a7b370 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" const Vec3 kDefaultDir_16770dc;                      // 0x016770dc
+extern "C" const Vector3 kDefaultDir_16770dc;                      // 0x016770dc
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(fabs)
 #pragma intrinsic(sqrt)
 struct Xform {                                                    // 0x38
     unsigned flags;              // +0x00
-    Vec3     translation;        // +0x04
+    Vector3     translation;        // +0x04
     float    scale;              // +0x10
     float    m[9];               // +0x14
-    void InverseTransformDir(Vec3* v) const;
-    void TransformDir(Vec3* v) const;
+    void InverseTransformDir(Vector3* v) const;
+    void TransformDir(Vector3* v) const;
 };
 // ---- items of slice s00a78ce0 end
 
@@ -522,12 +521,12 @@ extern const float gDirDef_016770e4;
 // ---- items of slice s00a7a580 end
 
 // @ 0x00a797f0
-void Xform::TransformDir(Vec3* v) const
+void Xform::TransformDir(Vector3* v) const
 {    if (flags & 2) {
         float z = v->z;
         float y = v->y;
         float x = v->x;
-        Vec3 t;
+        Vector3 t;
         t.x = (m[6] * z + m[3] * y) + m[0] * x;
         t.y = (m[1] * x + m[4] * y) + m[7] * z;
         t.z = (m[2] * x + m[5] * y) + m[8] * z;
@@ -671,7 +670,7 @@ bool SnapParticleToPath(HState* s, float dt, HKeyVec* keys, V3* defPos, V3* defT
         s->vel.y = ((dn * ppy + dp * py) + d2 * pty) + d1 * ty;
         s->vel.z = ((dn * ppz + dp * pz) + d2 * ptz) + d1 * tz;
         ((GroundCoverTransform*)xf)->TransformVectorByMatrix((float*)&s->pos);
-        ((Xform*)xf)->TransformDir((Vec3*)&s->vel);
+        ((Xform*)xf)->TransformDir((Vector3*)&s->vel);
     }
     return true;
 }
@@ -1013,7 +1012,7 @@ void PathBuilder::Build(bool skip)
             mParams.push_back(zero);
             float acc = 0.0f;
             for (int i = 1; i < n; ++i) {
-                Vec3 d;
+                Vector3 d;
                 d.x = mPoints.mpBegin[i].x - mPoints.mpBegin[i - 1].x;
                 d.y = mPoints.mpBegin[i].y - mPoints.mpBegin[i - 1].y;
                 d.z = mPoints.mpBegin[i].z - mPoints.mpBegin[i - 1].z;
@@ -1063,7 +1062,7 @@ void PathBuilder::Build(bool skip)
             float w = (nWidth > 1) ? mWidths.mpBegin[i] : mWidths.mpBegin[0];
             int ia = Max(i - 1, 0);
             int ib = Min(i + 1, n - 1);
-            Vec3 d;
+            Vector3 d;
             d.x = mPoints.mpBegin[ib].x - mPoints.mpBegin[ia].x;
             d.y = mPoints.mpBegin[ib].y - mPoints.mpBegin[ia].y;
             d.z = mPoints.mpBegin[ib].z - mPoints.mpBegin[ia].z;
@@ -1077,7 +1076,7 @@ void PathBuilder::Build(bool skip)
                 v.dir = kDefaultDir_16770dc;
             }
         } else if (nTan > 0) {
-            const Vec3& t = (nTan > 1) ? mTangents.mpBegin[i] : mTangents.mpBegin[0];
+            const Vector3& t = (nTan > 1) ? mTangents.mpBegin[i] : mTangents.mpBegin[0];
             v.dir = t;
         }
         VertexVec* out = mpOut;

@@ -7,11 +7,12 @@
 using SP::cMWModel;
 #include "SP/cSPEditorHandle.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPEditorHandle;
 
 // ---- items of slice s0047f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint32_t u32;
-struct Vec3 { float x, y, z; };
 struct ModelManagerIface {
 virtual void v0();
 virtual void v1();

@@ -3,6 +3,8 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 struct ISphereHost;
 namespace SP {
@@ -120,14 +122,13 @@ bool __cdecl FUN_00ac1610(const float* a, const float* b, int unused, float dist
 #pragma optimize("", on)
 
 // @ 0x00ac1ff0   0x3c-byte record (a point/plane record: mostly floats)
-struct Vec3f { float x, y, z; };
 struct Rec3C {
   float f0, f1, f2, f3;
   int i4;
   float f5, f6, f7, f8, f9, f10, f11, f12, f13;
   uint8_t b;
   Rec3C(const Rec3C& o);   // 0x00ac1ff0
-  Rec3C(const Vec3f& v);   // 0x00ac21d0
+  Rec3C(const Vector3& v);   // 0x00ac21d0
 };
 Rec3C::Rec3C(const Rec3C& o) {
   f0 = o.f0;

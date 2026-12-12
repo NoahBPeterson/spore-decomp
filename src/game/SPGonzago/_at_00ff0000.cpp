@@ -36,6 +36,8 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetPanel();  // 0x01067e60
 };
@@ -174,7 +176,6 @@ typedef unsigned int  u32;
 typedef unsigned char u8;
 typedef unsigned short u16;
 struct Float3 { float x, y, z; };
-struct Float4 { float x, y, z, w; };
 extern u32  g_16dad08;   // 0x016dad08  (float bits)
 extern u32  g_16dad0c;   // 0x016dad0c
 extern u32  g_16dad10;   // 0x016dad10
@@ -217,7 +218,7 @@ struct cCityData
     void Init();                    // 0x00ff1cb0 (thiscall ctor helper)
 
     Float3 mPos;                    // 0x00
-    Float4 mOri;                    // 0x0c
+    Vector4 mOri;                    // 0x0c
     float f1c;                      // 0x1c
     u32   u20;                      // 0x20
     u32   u24;                      // 0x24

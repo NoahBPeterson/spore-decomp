@@ -42,6 +42,7 @@ using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 float FUN_00cdb8b0();  // 0x00cdb8b0
 unsigned int GetGameModeHash();  // 0x00e36c80
@@ -736,7 +737,6 @@ AnimRaw_s00e3_8ce0*     __cdecl SPUICreateWindowAnimationTargetPosition(AnimRaw_
 void         __cdecl FUN_00571e80(void* stopwatch);            // 0x00571e80
 s32   __cdecl Time_Current();        // 0x00e5c520
 float __cdecl Time_SourceLevel();    // 0x00e5c530
-struct Vec3 { float x, y, z; };
 struct Vec4_s00e3_8ce0 { float x, y, z, w; };
 struct AnimRaw_s00e3_8ce0 { u32 w[0x1a]; };
 struct Wnd {
@@ -1150,10 +1150,9 @@ unsigned int  gModeHintKeys[12] = { 0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c
 extern "C" unsigned int  PTR_PTR_015a59b4;                   // 0x015a59b4
 extern "C" unsigned int  DAT_013eb844;                       // 0x013eb844  vtable
 struct U3 { u32 x, y, z; };                                 // 12-byte uint triple (by value)
-struct V3 { float x, y, z; };                               // 12-byte float triple (by value)
 struct cSPHintMgr                                          // object returned by the argless getter
 {
-    void FUN_0067aaf0(U3 col, void* p, int a, V3 v, int b, int c);  // 0x0067aaf0 (__thiscall, ret 0x28)
+    void FUN_0067aaf0(U3 col, void* p, int a, Vector3 v, int b, int c);  // 0x0067aaf0 (__thiscall, ret 0x28)
 };
 void* FUN_0067caf0();                                       // 0x0067caf0 (argless getter; args belong to FUN_0067aaf0)
 void  FUN_00677360(int);                                    // 0x00677360
@@ -4154,7 +4153,7 @@ s32 __fastcall FUN_00e393b0(Timeline_s00e3_8ce0* self, void* dummy)
 }
 
 // @ 0x00e393e0
-void FUN_00e393e0(void* node, s32 idx, Vec3* v)
+void FUN_00e393e0(void* node, s32 idx, Vector3* v)
 {
   if (node == 0) return;
   ((IVec*)node)->data[idx]     = *(u32*)&v->y;
@@ -4163,7 +4162,7 @@ void FUN_00e393e0(void* node, s32 idx, Vec3* v)
 }
 
 // @ 0x00e39420
-void FUN_00e39420(void* node, s32 idx, Vec3* v)
+void FUN_00e39420(void* node, s32 idx, Vector3* v)
 {
   if (node == 0) return;
   *(u32*)&v->y = ((IVec*)node)->data[idx];
@@ -4190,7 +4189,7 @@ void FUN_00e39450(void* node, void* key1, void* key2)
 }
 
 // @ 0x00e394f0
-IVec* FUN_00e394f0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
+IVec* FUN_00e394f0(u32 id, Vector3* p2, Vector3* p3, Vector3* p4, Vector3* p5)
 {
   IVec* first = 0;
   u8 b1 = (SP::GetCurrentGameMode() == SP::kCellMode) ||
@@ -4238,7 +4237,7 @@ IVec* FUN_00e394f0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
 }
 
 // @ 0x00e39710
-IVec* FUN_00e39710(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
+IVec* FUN_00e39710(u32 id, Vector3* p2, Vector3* p3, Vector3* p4, Vector3* p5)
 {
   IVec* first = 0;
   u8 b1 = (SP::GetCurrentGameMode() == SP::kCreatureMode) ||
@@ -4286,7 +4285,7 @@ IVec* FUN_00e39710(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
 }
 
 // @ 0x00e398e0
-IVec* FUN_00e398e0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, u32 v1, u32 v2, u32 v3)
+IVec* FUN_00e398e0(u32 id, Vector3* p2, Vector3* p3, Vector3* p4, u32 v1, u32 v2, u32 v3)
 {
   IVec* first = 0;
   u8 b1 = (SP::GetCurrentGameMode() == SP::kTribeMode) ||
@@ -4818,7 +4817,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
             }
             if (showHint)
             {
-                V3 v3;
+                Vector3 v3;
                 v3.x = -1.0f; v3.y = -1.0f; v3.z = 0.0f;
                 ((cSPHintMgr*)FUN_0067caf0())->FUN_0067aaf0(col, &PTR_PTR_015a59b4, 0, v3, 0, 0);
                 MEM(char, 0x27c) = 1;

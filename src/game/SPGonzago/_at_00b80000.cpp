@@ -41,6 +41,8 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <stddef.h>
 using SP::cPlanet;
 #include "SP/cTerrainEditor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTerrainEditor;
 struct RefObj;
 struct cSPMission_s00fe_d430;
@@ -71,9 +73,6 @@ using SP::cCity;
 // ---- items of slice s00b8bb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
-struct SVector3 {
-    float x, y, z;
-};
 class RCSub {
 public:
     virtual void Del(int);
@@ -343,7 +342,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual const SVector3* GetPosition();     // +0x2c
+    virtual const Vector3* GetPosition();     // +0x2c
 };
 struct GraphNodeValue {
     uint32_t mValue[3];
@@ -401,15 +400,15 @@ public:
     bool            mbLandRoutesDirty;         // +0xe9
     bool            mbPathRoutesDirty;         // +0xea
 
-    bool RayCast(const SVector3* pOrigin, float fDirection, SVector3* pOut,
+    bool RayCast(const Vector3* pOrigin, float fDirection, Vector3* pOut,
                  float fRadius, bool bLayer, uint32_t nMask);          // 0x00b88770
-    bool FindClosestWater(const SVector3* pOrigin, float fDirection,
-                          SVector3* pOut);                             // 0x00b8bb70
+    bool FindClosestWater(const Vector3* pOrigin, float fDirection,
+                          Vector3* pOut);                             // 0x00b8bb70
     void Reset();                                                      // 0x00b87bb0
-    int  AddNode(const SVector3* pValue, bool bResourceNode);          // 0x00b86500
+    int  AddNode(const Vector3* pValue, bool bResourceNode);          // 0x00b86500
     void SetNodeFlag(int nIndex, bool bValue);                         // 0x00b7ea30
     void SetNodeID(int nIndex, int nValue);                            // 0x00b841a0
-    int  GetContinent(const SVector3* pPosition);                      // 0x00b88590
+    int  GetContinent(const Vector3* pPosition);                      // 0x00b88590
     void BuildPoliticalZoneMap();                                      // 0x00b8aea0
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0

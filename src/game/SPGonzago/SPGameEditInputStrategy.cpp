@@ -34,6 +34,7 @@ extern "C" char g_1667bae[];
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int GetGameplayMarkerClassId(unsigned int);  // 0x00d15b30
 char* FUN_00b21490(int);  // 0x00b21490
@@ -82,17 +83,6 @@ extern "C" __declspec(dllimport) int __cdecl wcscmp(const wchar_t* pA, const wch
 extern "C" __declspec(dllimport) double __cdecl wide_to_double(const wchar_t* pText, wchar_t** ppEnd);   // msvcr90!wcstod
 #pragma intrinsic(wcscmp)
 extern const char* kTemplateName;                           // 0x015825e4
-struct cVec3 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-};
-struct cVec4 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
-};
 struct cSpatial {
     virtual void  p000();                                   // +0x00
     virtual void  p004();                                   // +0x04
@@ -273,7 +263,7 @@ struct cCameraCtl {
     virtual void  v034();                                   // +0x34
     virtual void  v038();                                   // +0x38
 
-    void  GetForward(cVec3* pForward);                      // 0x00b13a10
+    void  GetForward(Vector3* pForward);                      // 0x00b13a10
     void  BlendTo(const void* pBlend, int32_t nFlag);       // 0x00b12dd0
     void  LookAt(float x, float y, float z);                // 0x00b10760
 };
@@ -305,8 +295,8 @@ struct cCommandGameplayMarker_s00d1_4460 {
     int32_t        mID;                                     // +0x120
     int32_t        mDefinitionID;                           // +0x124
     int32_t        mGroupID;                                // +0x128
-    cVec3          mPosition;                               // +0x12c
-    cVec4          mOrientation;                            // +0x138
+    Vector3          mPosition;                               // +0x12c
+    Vector4          mOrientation;                            // +0x138
     cNoun*         mpGameplayMarker;                        // +0x148
 
     void* Init();                                           // 0x00d14e50
@@ -319,12 +309,12 @@ struct cCommandGameplayMarker_s00d1_4460 {
     static void* ParseTypeEnum(const char* pName);          // 0x00d14600
 };
 struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker_s00d1_4460 {
-    cVec3  mAlphaVector;                                    // +0x14c
-    cVec3  mBetaVector;                                     // +0x158
+    Vector3  mAlphaVector;                                    // +0x14c
+    Vector3  mBetaVector;                                     // +0x158
     float  mAlpha;                                          // +0x164
     float  mBeta;                                           // +0x168
 
-    void* Init(const cVec3* pAlpha, const cVec3* pBeta);    // 0x00d14f70
+    void* Init(const Vector3* pAlpha, const Vector3* pBeta);    // 0x00d14f70
     bool  Parse(const wchar_t** ppArguments);               // 0x00d14690
     void  UpdateMarker(cArguments* pArguments);             // 0x00d14a60
 };
@@ -337,7 +327,6 @@ extern "C" void* SP_cPlanetModel_BuildSurfaceOrientation(void* pModel, void* pOu
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct Vec3 { float x, y, z; };
 struct Obj;
 #define VTSLOT(obj, off) ((*(void***)(obj))[(off) / 4])
 typedef void  (__thiscall *Fn_v_p)(void*);
@@ -368,7 +357,7 @@ extern "C" float DAT_013eecd8 = 20.0f;             // 0x013eecd8  combo box heig
 extern "C" float kComboBoxAdvanceY = 270.0f;            // 0x01479c0c  combo box y advance
 struct Obj {
     void* m_slot30();                       // vftable slot 0x30
-    Vec3* m_position();                     // vftable slot 0x2c
+    Vector3* m_position();                     // vftable slot 0x2c
 };
 struct cSPUILayout_s00d1_5440 {
     u8    mPad00[0x24];
@@ -403,13 +392,13 @@ struct cGameEditInputStrategy_s00d1_5440 {
     void* mpFieldA4;                 // +0x0a4
     void* mpFieldA8;                 // +0x0a8  slot 0xd8 marker-list owner
     u8    mPadAc[0xc4 - 0xac];
-    Vec3  mVecC4;                    // +0x0c4
+    Vector3  mVecC4;                    // +0x0c4
     float mQuatD0[4];                // +0x0d0
     cSPUILayout_s00d1_5440 mLayout;             // +0x0e0
     void* mpHandler;                 // +0x104
     void* mHandlerArgs[6];           // +0x108
 
-    void  FUN_00d15440(Vec3* pTarget);
+    void  FUN_00d15440(Vector3* pTarget);
     void  FUN_00d15550();
     void  FUN_00d15600();  // 0x00d15600 (SP::cGameEditInputStrategy::FUN_00d15600)
     void  FUN_00d15630(void* a1, float* pX, float* pY);
@@ -1554,7 +1543,7 @@ IResourceManager_s00d1_8df0* GetManager_s00d1_8df0();                           
 IRecordDB* FindRecordDB(ResKey* key);                         // 0x00685d40 (cdecl)
 struct IMarkerPart {                                          // sub-object at marker +0x34
     PV8 PV2 PV
-    virtual const Vec3* GetPosition();                        // +0x2c
+    virtual const Vector3* GetPosition();                        // +0x2c
     PV4 PV4
     virtual bool IsPlaced();                                  // +0x50
 };
@@ -2410,21 +2399,21 @@ void __stdcall FUN_00d15100(int32_t nA, int32_t nB)
 }
 
 // @ 0x00d15160
-void __stdcall FUN_00d15160(const cVec3* pAlpha, int32_t nUnused)
+void __stdcall FUN_00d15160(const Vector3* pAlpha, int32_t nUnused)
 {
     (void)nUnused;
     cCameraCtl* pCamera = GetCameraCtl();
     if (!pCamera)
         return;
 
-    cVec3 vForward;
+    Vector3 vForward;
     pCamera->GetForward(&vForward);
     if (!SP_ResourceManager())
         return;
 
     int32_t nHandle = 0;
     struct StreamRequest {
-        const cVec3* mpSeed;                                // +0x00
+        const Vector3* mpSeed;                                // +0x00
         uint32_t     mGroupID;                              // +0x04
         uint32_t     mTypeID;                               // +0x08
     } request;
@@ -2499,14 +2488,14 @@ void FUN_00d15350(cNoun* pNoun, int32_t nIndex, int32_t nType, const wchar_t* pV
 }
 
 // @ 0x00d15440
-void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15440(Vec3* pTarget)
+void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15440(Vector3* pTarget)
 {
     void* o = ((Fn_p_p)VTSLOT(mpNoun, 0x58))(mpNoun);
     if (o == 0)
         return;
 
     void* o2 = ((Fn_p_p)VTSLOT(mpNoun, 0x58))(mpNoun);
-    Vec3* p = ((Obj*)o2)->m_position();
+    Vector3* p = ((Obj*)o2)->m_position();
     float dx = pTarget->x - p->x;
     float dy = pTarget->y - p->y;
     float dz = pTarget->z - p->z;
@@ -3427,7 +3416,7 @@ void SP::cGameEditInputStrategy_s00d1_8df0::DoSaveSelectedFile(eastl::string16_s
         if (*it) {
             cGameplayMarkerCmd* pMarker = (*it)->Cast(0x36be278);
             if (pMarker && pMarker->part.IsPlaced()) {
-                const Vec3* pPos = pMarker->part.GetPosition();
+                const Vector3* pPos = pMarker->part.GetPosition();
                 sum.x = pPos->x + sum.x;
                 sum.y = pPos->y + sum.y;
                 sum.z = pPos->z + sum.z;
@@ -3454,7 +3443,7 @@ void SP::cGameEditInputStrategy_s00d1_8df0::DoSaveSelectedFile(eastl::string16_s
     float d = n.x * u.x + n.y * u.y + n.z * u.z;
     u -= Scale(n, d);
     Vec3c t(Scale(u, 1.0f / sqrtf(u.x * u.x + u.y * u.y + u.z * u.z + 1e-8f)));
-    Vec3 b;
+    Vector3 b;
     b.x = t.y * n.z - t.z * n.y;
     b.y = t.z * n.x - n.z * t.x;
     b.z = n.y * t.x - t.y * n.x;
@@ -3485,7 +3474,7 @@ void SP::cGameEditInputStrategy_s00d1_8df0::DoSaveSelectedFile(eastl::string16_s
                     line.append_sprintf(" %f %f\n", 0.0, 0.0);
                 } else {
                     pMarker->part.GetPosition();
-                    const Vec3* pPos = pMarker->part.GetPosition();
+                    const Vector3* pPos = pMarker->part.GetPosition();
                     float dx = pPos->x - centroid.x;
                     float dy = pPos->y - centroid.y;
                     float dz = pPos->z - centroid.z;

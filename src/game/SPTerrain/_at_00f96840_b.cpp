@@ -17,6 +17,8 @@ extern "C" char g_16ca0d8[];
 #include <xmmintrin.h>
 #include <stddef.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define DAT_015b117c (*(int*)((int)g_15b117c))
 #define DAT_015b1180 (*(int*)((int)g_15b1180))
@@ -53,8 +55,7 @@ void* __fastcall FUN_00f92a50(void* self);                               // 0x00
 void  __fastcall FUN_00f92be0(void* self, int index, void* map);         // 0x00f92be0
 void  __fastcall SetSerializer(void* self);                              // 0x00c2e4e0
 
-struct Vec3 { float x, y, z; };
-bool __cdecl TerrainRayCast(void* map, float, float, Vec3*, Vec3*, Vec3*);  // 0x00f8e6c0
+bool __cdecl TerrainRayCast(void* map, float, float, Vector3*, Vector3*, Vector3*);  // 0x00f8e6c0
 
 namespace SP {
 
@@ -109,7 +110,7 @@ class cTerrainSphere
     void  m00f96d40();
     void  m00f96f90();
     void  m00f97130();
-    Vec3* m00f974d0(Vec3* out, Vec3* p1, Vec3* p2);
+    Vector3* m00f974d0(Vector3* out, Vector3* p1, Vector3* p2);
     void  m00f97530(int idx, const float* bounds);
     bool  m00f975d0(int value);
     void  m00f97660();

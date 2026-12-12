@@ -321,7 +321,6 @@ extern PlanetGlob* g_planetGlob;   // 0x0168df68
 
 // ---- items of slice s00c389f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
 struct RefObj {                            // looked-up object: vtable + counters
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual bool vf2c();                   // +0x2c (slot 11, vptr at +0)
@@ -377,7 +376,7 @@ struct PaintSystemExt : Skinner::PaintSystem {   // own vtbl 0x146bb78
     virtual ~PaintSystemExt();             // 0x00c38c90
 };
 struct OffsetHolder {
-    Vec3 GetPos();                         // 0x00c38c20 (returned through the hidden result pointer)
+    Vector3 GetPos();                         // 0x00c38c20 (returned through the hidden result pointer)
 };
 // ---- items of slice s00c389f0 end
 
@@ -2594,10 +2593,10 @@ void UFOThing::FUN_00c38b90()
 }
 
 // @ 0x00c38c20
-Vec3 OffsetHolder::GetPos()
+Vector3 OffsetHolder::GetPos()
 {
-    Vec3* p = (Vec3*)((float*)this - 0x134);   // 0x134 floats == 0x4d0 bytes
-    Vec3 out;
+    Vector3* p = (Vector3*)((float*)this - 0x134);   // 0x134 floats == 0x4d0 bytes
+    Vector3 out;
     out.x = p->x;
     out.y = p->y;
     out.z = p->z;

@@ -39,6 +39,8 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cStarManager;
 using SP::cTerrainSphere;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -537,7 +539,6 @@ virtual VObj174* c0b8(uint32_t a, uint32_t b);
 // ---- items of slice s00c87be0 end
 
 // ---- items of slice s00c88e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
 struct Transform;
 struct cSPVector3_s00c8_8e30 {
     float x, y, z;
@@ -545,8 +546,7 @@ struct cSPVector3_s00c8_8e30 {
     cSPVector3_s00c8_8e30(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; }
     cSPVector3_s00c8_8e30& operator=(const cSPVector3_s00c8_8e30& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-struct Quat { float x, y, z, w; };
-struct BBox { Vec3 mn; Vec3 mx; };
+struct BBox { Vector3 mn; Vector3 mx; };
 extern cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern cSPVector3_s00c8_8e30 g_vec16952a0;   // 0x016952a0
 void*         FUN_0059aed0(void* out, void* key, void* owner);  // 0x0059aed0
@@ -555,8 +555,8 @@ struct cSO;
 #define VT(slot) (*(void***)this)[(slot) / 4]
 struct cSO {
     void**   vt;            // +0x00
-    Vec3     mPosition;     // +0x04
-    Quat     mOrientation;  // +0x10
+    Vector3     mPosition;     // +0x04
+    Quaternion     mOrientation;  // +0x10
     BBox     mLocalExtents; // +0x20
     BBox     mWorldExtents; // +0x38
     uint32_t mFlags;        // +0x50

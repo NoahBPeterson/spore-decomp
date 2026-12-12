@@ -748,9 +748,6 @@ extern "C" void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap) throw(...);   
 
 // ---- items of slice s00b8bb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
-struct SVector3 {
-    float x, y, z;
-};
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 class RCSub {
 public:
@@ -951,7 +948,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual const SVector3* GetPosition();     // +0x2c
+    virtual const Vector3* GetPosition();     // +0x2c
 };
 class cCity {
 public:
@@ -1088,15 +1085,15 @@ public:
     bool            mbLandRoutesDirty;         // +0xe9
     bool            mbPathRoutesDirty;         // +0xea
 
-    bool RayCast(const SVector3* pOrigin, float fDirection, SVector3* pOut,
+    bool RayCast(const Vector3* pOrigin, float fDirection, Vector3* pOut,
                  float fRadius, bool bLayer, uint32_t nMask);          // 0x00b88770
-    bool FindClosestWater(const SVector3* pOrigin, float fDirection,
-                          SVector3* pOut);                             // 0x00b8bb70
+    bool FindClosestWater(const Vector3* pOrigin, float fDirection,
+                          Vector3* pOut);                             // 0x00b8bb70
     void Reset();                                                      // 0x00b87bb0
-    int  AddNode(const SVector3* pValue, bool bResourceNode);          // 0x00b86500
+    int  AddNode(const Vector3* pValue, bool bResourceNode);          // 0x00b86500
     void SetNodeFlag(int nIndex, bool bValue);                         // 0x00b7ea30
     void SetNodeID(int nIndex, int nValue, int nFlag);                          // 0x00b841a0
-    int  GetContinent(const SVector3* pPosition);                      // 0x00b88590
+    int  GetContinent(const Vector3* pPosition);                      // 0x00b88590
     void BuildPoliticalZoneMap();                                      // 0x00b8aea0
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0
@@ -1123,15 +1120,10 @@ extern const float g_ElemX;        // 0x0169ba50
 extern const float g_ElemY;        // 0x0169ba54
 extern const float g_ElemZ;        // 0x0169ba58
 static const float g_ElemScale = 1.0f;    // 0x01485720
-struct Vec3 {
-    float x;
-    float y;
-    float z;
-};
 struct Basis {
-    Vec3 m0;
-    Vec3 m1;
-    Vec3 m2;
+    Vector3 m0;
+    Vector3 m1;
+    Vector3 m2;
     Basis(const Basis& other) throw();
     Basis& operator=(const Basis& other) throw();
 };
@@ -1282,7 +1274,7 @@ void cPlanetModel_s00b8_bb70::AddResourceNodes()
     for (int i = 0; i < nCities; ++i) {
         cCity* pCity = cityList.mpBegin[i];
         if (pCity != 0 && ((cCivilization*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization()) != 0) {
-            const SVector3* pPos = pCity->mPosition.GetPosition();
+            const Vector3* pPos = pCity->mPosition.GetPosition();
             float ax = fabsf(pPos->x);
             float ay = fabsf(pPos->y);
             float az = fabsf(pPos->z);

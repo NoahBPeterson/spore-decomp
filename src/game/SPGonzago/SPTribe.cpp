@@ -742,7 +742,6 @@ typedef unsigned int   u32;
 typedef int            s32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
-struct Quat { float x, y, z, w; };
 struct Matrix33 { float m[9]; };
 struct Elem14 {
   float mX, mY, mZ, mW;                  // 0x00
@@ -768,7 +767,7 @@ struct cSpatial {
   virtual void  v24();                   // 0x24
   virtual void  v28();                   // 0x28
   virtual Vec3* GetPosition();           // 0x2c
-  virtual Quat* GetRotation();           // 0x30
+  virtual Quaternion* GetRotation();           // 0x30
   virtual void  v34();                   // 0x34
   virtual void  SetPosition(Vec3* p);    // 0x38
   virtual void  v3c();                   // 0x3c
@@ -974,8 +973,8 @@ struct cGameData {
 extern "C" void*  __cdecl NounManager_s00c9_0b40();                     // 0x00b3d300
 extern "C" s32    __cdecl GetTutorialToolPrice(u32 tbl, u32 key, s32 idx);  // 0x004e1c30
 extern "C" void*  __cdecl FUN_00c6f770(void* self, u32 key, s32 a, s32 b);  // 0x00c6f770
-extern "C" void*  __cdecl Matrix3FromQuaternion(void* out, const Quat* q);  // 0x0059c190
-extern "C" void*  __cdecl FUN_0059aed0(void* out, const void* m, const Quat* q); // 0x0059aed0
+extern "C" void*  __cdecl Matrix3FromQuaternion(void* out, const Quaternion* q);  // 0x0059c190
+extern "C" void*  __cdecl FUN_0059aed0(void* out, const void* m, const Quaternion* q); // 0x0059aed0
 extern "C" Vec3*  __cdecl DirectionToSurfacePosition(cPlanetModel* model, Vec3* out,
 Vec3* dir);            // 0x00b815a0
 extern "C" u8     __cdecl GetPropertyAsVector3(void* obj, u32 key, Vec3* out); // 0x00b81d50
@@ -5420,7 +5419,7 @@ void cTribe_s00c9_0b40::UpdateToolPositions()
 
   Vec3 social;
   if (GetPropertyAsVector3(mToolSlots_2dc, 0x5777f17, &social) != 0) {
-    Quat* q = GetRotation();
+    Quaternion* q = GetRotation();
     float qx = q->x, qy = q->y, qz = q->z, qw = q->w;
     float sx = social.x, sy = social.y, sz = social.z;
     float tx = (qz * qx - qw * qy) * sx;
@@ -5465,7 +5464,7 @@ void cTribe_s00c9_0b40::RefreshAreaEffect()
   t.mFlags_00 |= 4;
   t.mStamp_02++;
 
-  Quat* rot = mSpatial_120.GetRotation();
+  Quaternion* rot = mSpatial_120.GetRotation();
   float* src = (float*)Matrix3FromQuaternion(&t.mRot_14, rot);
   for (s32 i = 0; i < 9; i++)
     t.mRot_14.m[i] = src[i];

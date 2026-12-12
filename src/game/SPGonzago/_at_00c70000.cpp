@@ -24,6 +24,8 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     void FUN_00c70aa0(float);  // 0x00c70aa0
@@ -158,8 +160,7 @@ struct ArtifactResObj { void* GetKey(int mode); };
 // ---- items of slice s00c73cb0 end
 
 // ---- items of slice s00c7c0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
-Vec3 gDefaultRockPosition;
+Vector3 gDefaultRockPosition;
 class  cRock;
 class  cSpatialObject;
 class  cSpatialObjectF;
@@ -195,7 +196,7 @@ public:
 class cPlanetModel {
 public:
     void FUN_00b83c40(void* model);                                     // 0x00b83c40
-    void FUN_00b83c40(const Vec3* pos, float radius, uint32_t flags, int z); // 0x00b83c40
+    void FUN_00b83c40(const Vector3* pos, float radius, uint32_t flags, int z); // 0x00b83c40
 };
 struct cSpatialObject {
 virtual void s00();
@@ -209,7 +210,7 @@ virtual void s1c();
 virtual void s20();
 virtual void s24();
 virtual void s28();
-    virtual Vec3* GetPosition();                                        // +0x2c
+    virtual Vector3* GetPosition();                                        // +0x2c
 virtual void s30();
 virtual void s34();
 virtual void s38();
@@ -288,7 +289,7 @@ public:
     uint8_t  mPad8C[0xa5 - 0x8c];            // +0x008c
     bool     mBoolA5;                        // +0x00a5
     uint8_t  mPadA6[0x130 - 0xa6];           // +0x00a6
-    Vec3     mOriginalPosition;              // +0x0130
+    Vector3     mOriginalPosition;              // +0x0130
     void*    mp13C;                          // +0x013c
     uint32_t mField140;                      // +0x0140
 
@@ -639,7 +640,7 @@ void SpatialDerived::FUN_00c74880(int a, float* b)
 bool cRock::InitFromDefinition(int a, int b, int c)
 {
     if (FUN_00c3fc80(a, 0, 0)) {
-        Vec3* p = ((cSpatialObject*)&mSpatial)->GetPosition();
+        Vector3* p = ((cSpatialObject*)&mSpatial)->GetPosition();
         mOriginalPosition = *p;
         return true;
     }
@@ -681,7 +682,7 @@ void cRock::UpdateModel()
         return;
 
     cSpatialObject* sp = (cSpatialObject*)&mSpatial;
-    Vec3* pos = sp->GetPosition();
+    Vector3* pos = sp->GetPosition();
     float r = sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z) * 0.00390625f;
     ((cPlanetModel*)SP::PlanetModel())->FUN_00b83c40(
         sp->GetPosition(),

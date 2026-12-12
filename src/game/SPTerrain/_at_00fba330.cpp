@@ -5,6 +5,7 @@ extern "C" char g_16d6d70[];
 #include "types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
@@ -18,23 +19,20 @@ struct IRef {
     virtual void Release();                 // +0x04
 };
 
-struct Vec3 {
-    float x, y, z;
-};
 
 
 
 struct TerrainMgr {
     char        pad00[0x34];
-    Vec3        mPos34;                     // +0x34
+    Vector3        mPos34;                     // +0x34
     Matrix33    mBasis40;                   // +0x40
     char        pad64[0x1f4 - 0x64];
     IRef*       mpRef1f4;                   // +0x1f4
     char        pad1f8[0x5c0 - 0x1f8];
     uint32_t    mSel5c0;                    // +0x5c0
     int         mSel5c4;                    // +0x5c4
-    void SetPosition(const Vec3& p);        // 0x00fbacb0
-    void SetFromQuaternion(const Vec3& dir, const Quaternion& q);  // 0x00fbad70
+    void SetPosition(const Vector3& p);        // 0x00fbacb0
+    void SetFromQuaternion(const Vector3& dir, const Quaternion& q);  // 0x00fbad70
     void Select5c0(int idx);                // 0x00fbaf10
     void Select5c4(int idx);                // 0x00fbaf50
 };

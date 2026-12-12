@@ -2177,7 +2177,6 @@ struct CVec {
     void clear();                // 0x005810a0 (cBoolVec::EraseAll)
     bool RemoveKey(void*);   // 0x00ef6ea0 (equiv t2)
 };
-struct Vec3f { float x, y, z; };
 struct CScenarioTutorialsChecklistUI {
     void* mpVtbl0;                          // +0x00
     void* mpVtbl1;                          // +0x04
@@ -6601,11 +6600,11 @@ void __cdecl FUN_00ef73c0()
         ((FN1_i)((*(void***)gt)[0x10]))(gt, 0x4bf38a7);
         // four oriented marker units: position row from the 4x3 table, bookend column
         // (-1,-1,0), and for the last one the placement object instead of the bookend
-        typedef void  (__thiscall *FN_MatInit)(void*, Vec3f, void*, int, Vec3f, int, int);
+        typedef void  (__thiscall *FN_MatInit)(void*, Vector3, void*, int, Vector3, int, int);
         const float kNegOne = *(float*)0x013eb1bc;      // -1.0f
         for (int i = 0; i < 4; ++i) {
-            const Vec3f pos = *(const Vec3f*)(0x015ad21c + i * 0xc);
-            const Vec3f dir = { kNegOne, kNegOne, 0.0f };
+            const Vector3 pos = *(const Vector3*)(0x015ad21c + i * 0xc);
+            const Vector3 dir = { kNegOne, kNegOne, 0.0f };
             void* obj;
             if (i == 3) obj = (void*)g_16c7b80;
             else        obj = (void*)0;

@@ -28,6 +28,9 @@ extern "C" char g_13f09b4[];
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTribe;
 struct cEapdMessage_s00fc_c210 {  // defined in SPMovie/SmallFunctions.cpp
     int GetType();  // 0x00fcc210
@@ -713,8 +716,6 @@ extern "C" void* __cdecl memcpy(void* d, const void* s, unsigned n);
 #pragma warning(disable : 4100)
 typedef unsigned int  u32;
 typedef unsigned short u16;
-struct Float3 { float x, y, z; };
-struct Float4 { float x, y, z, w; };
 struct CityThreatOps {
 };
 struct VecHolder;
@@ -764,8 +765,8 @@ struct VecOrn
 };
 struct cBuildingData
 {
-    Float3 mPos;                               // 0x00..0x0c
-    Float4 mOri;                               // 0x0c..0x1c
+    Vector3 mPos;                               // 0x00..0x0c
+    Vector4 mOri;                               // 0x0c..0x1c
     float f1c;                                 // 0x1c
     u32   u20;                                 // 0x20
     u8    b24;                                 // 0x24
@@ -779,8 +780,8 @@ struct cBuildingData
 };
 struct cOrnamentData2
 {
-    Float3 mPos;                               // 0x00..0x0c
-    Float4 mOri;                               // 0x0c..0x1c
+    Vector3 mPos;                               // 0x00..0x0c
+    Vector4 mOri;                               // 0x0c..0x1c
     float f1c;                                 // 0x1c
     u32   u20;                                 // 0x20
     u32   u24;                                 // 0x24
@@ -793,8 +794,8 @@ struct cCityData_s00ff_21d0
     void Init();                    // 0x00ff1cb0 (thiscall ctor helper)
     void ReadFrom(void* stream);    // 0x00ff04d0 (thiscall, ret 4)
 
-    Float3 mPos;                    // 0x00
-    Float4 mOri;                    // 0x0c
+    Vector3 mPos;                    // 0x00
+    Vector4 mOri;                    // 0x0c
     float f1c;                      // 0x1c
     u32   u20;                      // 0x20
     u32   u24;                      // 0x24
@@ -858,8 +859,8 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    Float3* GetPosition();                                  // +0x2c
-    Float4* GetOrientation();                               // +0x30
+    Vector3* GetPosition();                                  // +0x2c
+    Vector4* GetOrientation();                               // +0x30
 };
 struct cCity
 {
@@ -966,8 +967,8 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    Float3* GetPosition();          // +0x2c
-    Float4* GetOrientation();       // +0x30
+    Vector3* GetPosition();          // +0x2c
+    Vector4* GetOrientation();       // +0x30
 };
 struct FileSlot
 {

@@ -2332,7 +2332,6 @@ struct cGonzagoTimer_s00bc_b0b0 {
     cGonzagoTimer_s00bc_b0b0();                                                            // 0x00b63890
     ~cGonzagoTimer_s00bc_b0b0();                                                           // 0x00b638b0
 };
-struct Vector3f { float x, y, z; };
 struct RefPtr {                 // refcounted payload holder (released by its dtor)
     void* mp;                   // +0x00
     RefPtr() : mp(0) {}
@@ -2343,7 +2342,7 @@ struct ListRecord {             // 0x90 bytes
     uint32_t m04;               // +0x04  (left untouched)
     cGonzagoTimer_s00bc_b0b0 mTimer;       // +0x08
     RefPtr mRef;                // +0x28
-    Vector3f mVec;              // +0x2c
+    Vector3 mVec;              // +0x2c
     uint8_t m38;                // +0x38
     Variant mV0;                // +0x39
     Variant mV1;                // +0x4d
@@ -2352,18 +2351,18 @@ struct ListRecord {             // 0x90 bytes
     uint8_t mPad89[0x90 - 0x89];// +0x89
     ListRecord() : mIndex(-1), m38(0) {}
 };
-extern Vector3f g_readVecSeed;                                                  // 0x0168b580
+extern Vector3 g_readVecSeed;                                                  // 0x0168b580
 struct Matrix3 { float m[9]; };
 struct PtrVec { void** mpBegin; void** mpEnd; void** mpCap; };
 struct EffectParams {           // 0x14 bytes
     uint16_t mFlags;            // +0x00
     uint16_t mRefCount;         // +0x02
-    Vector3f mPos;              // +0x04
+    Vector3 mPos;              // +0x04
     float mScale;               // +0x10
 };
-Vector3f g_vecZero;                                                      // 0x0168b5f0
+Vector3 g_vecZero;                                                      // 0x0168b5f0
 void Matrix3Assign(Matrix3* self, const void* src);                             // 0x0041cb40
-Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
+Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* up, const Vector3* facing); // 0x0069b440
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0
 extern "C" void* SpeciesArchetypes() throw(...);                                                           // 0x00d1e660
 void* GetPlayerTribe(void* mgr);                                                // 0x00bfc5f0
@@ -7076,17 +7075,17 @@ void cAnimalTrap::Update()
     Matrix3Assign(&mtx, &g_matrixSeed);
 
     void* spatial = &mSpatial;
-    ep.mPos = *(const Vector3f*)((void* (__thiscall*)(void*))(*(void***)spatial)[0x2c / 4])
+    ep.mPos = *(const Vector3*)((void* (__thiscall*)(void*))(*(void***)spatial)[0x2c / 4])
                   (spatial);
     ep.mFlags |= 4;
     ep.mRefCount++;
 
-    Vector3f up;
-    ((void (__thiscall*)(void*, Vector3f*))(*(void***)spatial)[0x5c / 4])(spatial, &up);
+    Vector3 up;
+    ((void (__thiscall*)(void*, Vector3*))(*(void***)spatial)[0x5c / 4])(spatial, &up);
 
-    const Vector3f* pos = (const Vector3f*)((void* (__thiscall*)(void*))
+    const Vector3* pos = (const Vector3*)((void* (__thiscall*)(void*))
                             (*(void***)spatial)[0x2c / 4])(spatial);
-    Vector3f facing;
+    Vector3 facing;
     float inv = 1.0f / sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z + g_eps0);
     facing.x = pos->x * inv;
     facing.y = pos->y * inv;
@@ -7155,7 +7154,7 @@ void cAnimalTrap::Update()
             void* chiefTool = chief ? (void*)((char*)chief + 0x5a8) : 0;
             SP::NounManager();
             int empire = GetPlayerEmpireOrMinus1();
-            ((void (__thiscall*)(void*, float, int, int, const Vector3f*, void*))
+            ((void (__thiscall*)(void*, float, int, int, const Vector3*, void*))
                 (*(void***)tool)[6])(tool, g_bigDistance, empire, 0x11, &up, chiefTool);
         }
     }

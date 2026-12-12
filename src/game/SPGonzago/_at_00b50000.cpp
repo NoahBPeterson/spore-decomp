@@ -124,23 +124,22 @@ struct Obj50170 {
 };
 struct S24 { float a, b, c, d; int e; float f; };
 struct Obj501A0 { float a, b, c, d; int e; float f; S24& operator=(const S24& src); };
-struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
 struct FaceUV { float u, v; int face; };
 extern const float kOne;       // 0x01485720 = 1.0f
 extern const float kHalf;      // 0x01471064 = 0.5f
 extern const float kMilli;     // 0x013f9428 = 0.001f
 extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
-extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
+extern const Vector3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 struct TerrainMapU16 {
     float GetFloat(FaceUV* uv);                        // 0x00f8d620
 };
 struct PlanetModel {
-    Vec3* GetNormalAt(Vec3* out, const Vec3* at);                        // 0x00b7e3b0
-    Vec3* __thiscall FUN_00b82060(const Vec3* b, const Vec3* a, const Vec3* dir);     // 0x00b82060
-    Vec3* __thiscall FUN_00b82110(const FaceUV* uv, const Vec3* a, const Vec3* dir);  // 0x00b82110
+    Vector3* GetNormalAt(Vector3* out, const Vector3* at);                        // 0x00b7e3b0
+    Vector3* __thiscall FUN_00b82060(const Vector3* b, const Vector3* a, const Vector3* dir);     // 0x00b82060
+    Vector3* __thiscall FUN_00b82110(const FaceUV* uv, const Vector3* a, const Vector3* dir);  // 0x00b82110
 };
-static __forceinline void DirToCubeInto(FaceUV& r, const Vec3& v)
+static __forceinline void DirToCubeInto(FaceUV& r, const Vector3& v)
 {
     float ax = fabsf(v.x);
     float ay = fabsf(v.y);
@@ -235,7 +234,7 @@ struct Obj50820 {
 // ---- items of slice s00b4fd80 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
+extern const Vector3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 
 // ---- items of slice s00b509b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_bodyF = 0.1f;                                           // 0x1488874
@@ -281,7 +280,7 @@ struct TerrainSampler {
 
     void ProjectPlanes(PlaneList* in, Plane* out);              // 0xb509b0
 };
-extern "C" Vec3 g_normalBias;                                       // 0x1569b1c
+extern "C" Vector3 g_normalBias;                                       // 0x1569b1c
 typedef short s16;
 class hkMemory { public:
     VP4
@@ -2001,15 +2000,15 @@ S24& __thiscall Obj501A0::operator=(const S24& src)
 // @ 0x00b501d0
 void __thiscall Obj501D0::F(const Vec4* seg, unsigned id, char checkHeight, float margin, RayHitSink* sink)
 {
-    Vec3 a;
+    Vector3 a;
     a.x = seg[0].x;
     a.y = seg[0].y;
     a.z = seg[0].z;
-    Vec3 b;
+    Vector3 b;
     b.x = seg[1].x;
     b.y = seg[1].y;
     b.z = seg[1].z;
-    Vec3 delta;
+    Vector3 delta;
     delta.x = b.x - a.x;
     delta.y = b.y - a.y;
     delta.z = b.z - a.z;
@@ -2020,7 +2019,7 @@ void __thiscall Obj501D0::F(const Vec4* seg, unsigned id, char checkHeight, floa
     DirToCubeInto(uv, b);
     mMap->GetFloat(&uv);
 
-    Vec3 hit;
+    Vector3 hit;
     hit = kZeroVec;
     float lenA = sqrtf(a.z * a.z + (a.y * a.y + a.x * a.x));
     float t;
@@ -2039,7 +2038,7 @@ void __thiscall Obj501D0::F(const Vec4* seg, unsigned id, char checkHeight, floa
             delta.x *= inv;
             delta.y *= inv;
             delta.z *= inv;
-            Vec3* r;
+            Vector3* r;
             if (*(char*)((char*)mPlanet + 0xf0) == 0)
                 r = mPlanet->FUN_00b82060(&b, &a, &delta);
             else
@@ -2057,7 +2056,7 @@ void __thiscall Obj501D0::F(const Vec4* seg, unsigned id, char checkHeight, floa
         if ((*(const unsigned*)&t & 0x7fffffffu) > 0x7f800000u) return;  // NaN: original's jbe takes
     }
     if (t < sink->mMaxT) {
-        Vec3 normal;
+        Vector3 normal;
         mPlanet->GetNormalAt(&normal, &hit);
         Vec4 n;
         n.x = normal.x;
@@ -2164,7 +2163,7 @@ void TerrainSampler::ProjectPlanes(PlaneList* in, Plane* out)
             if (wh > h) pf = &wh;    // unordered keeps h, as the original's ja
             h2 = *pf;
         }
-        Vec3 n;
+        Vector3 n;
         if (!planet->hasWater || !(((SP::cPlanetModel*)planet)->GetWaterHeight() > h2)) {   // unordered -> normal path (jbe)
             Vec4 v;
             normals->GetVector4(&v, &uv);

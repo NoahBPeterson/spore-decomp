@@ -80,7 +80,6 @@ bool FUN_00b673c0(void*);  // 0x00b673c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
 extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
@@ -108,7 +107,7 @@ struct VtObj {
     bool NodePresent();                                // 0x00bfc3a0
     bool NodePresentArg(int unused);                   // 0x00bfc3d0
     bool GateCheck(VtObj* other);                      // 0x00bfc7a0
-    void GameDataCenter(Vec3* out);                    // 0x00bfc8a0
+    void GameDataCenter(Vector3* out);                    // 0x00bfc8a0
     bool TrikeCheck(int arg);                          // 0x00bfc900
 };
 struct Sim {
@@ -135,7 +134,7 @@ struct Sim {
     unsigned int m_0b8;                                // +0x0b8
     void* arr_bc[3];                                   // +0x0bc
     double SimValue();                                 // 0x00bfcb10
-    bool TakeDefaultPoint(Vec3* out);                  // 0x00bfcb90
+    bool TakeDefaultPoint(Vector3* out);                  // 0x00bfcb90
 };
 struct Node0x14 {
     void** vt;                                         // +0x000
@@ -482,8 +481,8 @@ bool VtObj::GateCheck(VtObj* other)
     if (reach != -1.0f) {
         VtObj* mine = ((VtObj* (__thiscall*)(void*))this->vt[2])(this);
         VtObj* theirs = ((VtObj* (__thiscall*)(void*))other->vt[2])(other);
-        Vec3* pa = ((Vec3* (__thiscall*)(void*))mine->vt[11])(mine);
-        Vec3* pb = ((Vec3* (__thiscall*)(void*))theirs->vt[11])(theirs);
+        Vector3* pa = ((Vector3* (__thiscall*)(void*))mine->vt[11])(mine);
+        Vector3* pb = ((Vector3* (__thiscall*)(void*))theirs->vt[11])(theirs);
         float dx = pb->x - pa->x;
         float dy = pb->y - pa->y;
         float dz = pb->z - pa->z;
@@ -495,7 +494,7 @@ bool VtObj::GateCheck(VtObj* other)
 }
 
 // @ 0x00bfc8a0
-void VtObj::GameDataCenter(Vec3* out)
+void VtObj::GameDataCenter(Vector3* out)
 {
     float bounds[6];
     VtObj* owner = ((VtObj* (__thiscall*)(void*))this->vt[2])(this);
@@ -621,12 +620,12 @@ double Sim::SimValue()
 }
 
 // @ 0x00bfcb90
-bool Sim::TakeDefaultPoint(Vec3* out)
+bool Sim::TakeDefaultPoint(Vector3* out)
 {
     bool differ = this->m_074 != g_defPoint[0] || this->m_078 != g_defPoint[1] || this->m_07c != g_defPoint[2];
     if (differ) {
-        *out = *reinterpret_cast<const Vec3*>(&this->m_074);
-        *reinterpret_cast<Vec3*>(&this->m_074) = *reinterpret_cast<const Vec3*>(g_defPoint);
+        *out = *reinterpret_cast<const Vector3*>(&this->m_074);
+        *reinterpret_cast<Vector3*>(&this->m_074) = *reinterpret_cast<const Vector3*>(g_defPoint);
         return true;
     }
     return false;

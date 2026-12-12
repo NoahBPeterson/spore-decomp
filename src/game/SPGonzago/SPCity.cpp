@@ -316,7 +316,6 @@ extern void* g_1601760;         // 0x01601760  (math random state)
 // ---- items of slice s00bd8140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-struct Float3 { float x, y, z; };
 struct cCity;
 extern "C" extern double sqrt(double);
 extern "C" void  __fastcall FUN_00b638b0(void* ecx_this);              // 0x00b638b0 cGonzagoTimer dtor
@@ -391,7 +390,7 @@ struct IObj
     virtual void  v20();                                 // +0x20
     virtual void  v24();                                 // +0x24
     virtual void  v28();                                 // +0x28
-    virtual Float3* GetPosition();                       // +0x2c
+    virtual Vector3* GetPosition();                       // +0x2c
     virtual void* v30();                                 // +0x30
     virtual void  v34();                                 // +0x34
     virtual u32   GetTypeId();                           // +0x38
@@ -402,8 +401,8 @@ struct IObj
     virtual u32   Slot4c(u32 a, float b);                // +0x4c
     virtual void  v50();                                 // +0x50
     virtual u32   Slot54();                              // +0x54
-    virtual u32   Slot58(Float3* out);                   // +0x58
-    virtual u32   Slot5c(Float3* out, u32 a);            // +0x5c
+    virtual u32   Slot58(Vector3* out);                   // +0x58
+    virtual u32   Slot5c(Vector3* out, u32 a);            // +0x5c
     virtual void  v60();                                 // +0x60
     virtual void  v64();                                 // +0x64
     virtual void  v68();                                 // +0x68
@@ -462,8 +461,8 @@ struct cPlanetModel
     void Despawn(void* b);                               // 0x00b8d420
     void Spawn(void* a, void* b);                        // 0x00b86650
     void SpawnAlt(void* a, void* b);                     // 0x00b866f0
-    char Probe(void* target, float a, Float3* out);      // 0x00b88f60
-    Float3* Sample(Float3* out);                         // 0x00b81720
+    char Probe(void* target, float a, Vector3* out);      // 0x00b88f60
+    Vector3* Sample(Vector3* out);                         // 0x00b81720
 };
 struct cTarget55c
 {
@@ -659,7 +658,7 @@ virtual void v3c();
     char  InVisitEffectWindow();                        // 0x00bd8630
     IObj* PickSlot();                                   // 0x00bd8660
     void* NearestCombatant(IObj* carrier);              // 0x00bd8d70
-    float* DirToThing(Float3* out, Float3* target);     // 0x00bd8750 (free-ish)
+    float* DirToThing(Vector3* out, Vector3* target);     // 0x00bd8750 (free-ish)
     int   CountTypeId();                                // 0x00bd8960
     int   NumBig();                                     // 0x00bd89c0
     int   NumBig2();                                    // 0x00bd8a00
@@ -1477,11 +1476,6 @@ extern const float kRepairFraction;                         // 0x01470f1c
 extern const float kGrowFraction;                           // 0x01485544
 extern "C" const float DAT_01485720;                                    // 0x01485720
 extern const float kNegOne;                                 // 0x013eb1bc
-struct cVec3 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-};
 struct cQuat {
     float x;                                                // +0x00
     float y;                                                // +0x04
@@ -1515,10 +1509,10 @@ virtual void v01c();
 virtual void v020();
 virtual void v024();
 virtual void v028();
-    virtual cVec3* GetPosition();                           // +0x2c
+    virtual Vector3* GetPosition();                           // +0x2c
 virtual void v030();
 virtual void v034();
-    virtual void SetPosition(const cVec3* pPosition);       // +0x38
+    virtual void SetPosition(const Vector3* pPosition);       // +0x38
     virtual void SetOrientation(const cQuat* pOrientation);      // +0x3c
 virtual void v040();
 virtual void v044();
@@ -1555,7 +1549,7 @@ virtual void v01c();
 virtual void v020();
 virtual void v024();
 virtual void v028();
-    virtual cVec3* GetPosition();                           // +0x2c
+    virtual Vector3* GetPosition();                           // +0x2c
 virtual void v030();
 virtual void v034();
 virtual void v038();
@@ -1643,7 +1637,7 @@ struct cSlotMgr {
     uint8_t  mPad00[0x64];                                  // +0x00 .. +0x63
 
     void  RemoveAgent(void* pAgent);                        // 0x00afae50
-    cLayoutSlot* FindSlot(const cVec3* pPosition);          // 0x00afad70
+    cLayoutSlot* FindSlot(const Vector3* pPosition);          // 0x00afad70
     cLayoutSlot* SlotAt(uint32_t nSlot);                    // 0x00af9ff0
 };
 struct cSPTimer_s00be_30e0 {
@@ -1651,7 +1645,7 @@ struct cSPTimer_s00be_30e0 {
 
 };
 struct cPlanetModel_s00be_30e0 {
-    cQuat* BuildSurfaceOrientation2(cQuat* pOut, const cVec3* pPosition, const cVec3* pDirection);   // 0x00b7f250
+    cQuat* BuildSurfaceOrientation2(cQuat* pOut, const Vector3* pPosition, const Vector3* pDirection);   // 0x00b7f250
 };
 struct cEffectEmitter {
 virtual void v000();
@@ -1722,7 +1716,7 @@ struct cAgentAction {
     virtual void v04c();
     virtual void v050();
     virtual void v054();
-    virtual cVec3* v058(cVec3* pOut);                       // +0x58 (world position)
+    virtual Vector3* v058(Vector3* pOut);                       // +0x58 (world position)
 
     uint8_t      mPad004[0x64];                             // +0x004 .. +0x06b (align pad + 0x60)
     uint8_t      mField6c;                                  // +0x06c
@@ -4597,7 +4591,6 @@ struct ModelHolder { char pad[0xc4]; Vector3 pos; Key* __thiscall GetModelTypeKe
 struct Q {
     void __thiscall A(Node* n);                      // 0xa110b0
 };
-struct Vec3f { float x, y, z; };
 struct Ctx {
 virtual void s0();
 virtual void s1();
@@ -4610,7 +4603,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
 virtual void s10();
-    virtual Vec3f* GetPosition();                    // +0x2c
+    virtual Vector3* GetPosition();                    // +0x2c
 virtual void s12();
 virtual void s13();
     virtual void Fn38(void* v);                      // +0x38
@@ -4622,7 +4615,7 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
 virtual void s22();
-    virtual Vec3f* Fn5C(Vec3f* out);                 // +0x5c
+    virtual Vector3* Fn5C(Vector3* out);                 // +0x5c
 virtual void s24();
 virtual void s25();
 virtual void s26();
@@ -4649,7 +4642,7 @@ virtual void s45();
     virtual void s47();
     virtual void FnC0();                             // +0xc0
     void FnBD0000();                                 // 0x00bd0000
-    bool __thiscall CanOccupy(const Vec3f* pos);     // 0x00c9e940 (ret 4)
+    bool __thiscall CanOccupy(const Vector3* pos);     // 0x00c9e940 (ret 4)
 };
 struct Thing2F0 {
     void Fn(void* owner, u32 v);                     // 0x00ff2810 (ret 8)
@@ -4839,14 +4832,14 @@ class cActionCircle_s00be_6f90 {
         char _pad0[3];
         void* mpReserving;                           // +0x4
         u32   mReservingId;                          // +0x8
-        Vec3f mPos;                                  // +0xc
+        Vector3 mPos;                                  // +0xc
         void __thiscall Reserve(Ctx* noun);          // 0x00afa030
     };
     struct RawVec { void* b; void* e; void* c; int a[2]; };
-    Vec3f mFacing;                                   // +0x0
+    Vector3 mFacing;                                   // +0x0
     float mRadius;                                   // +0xc
     float mSlotRadius;                               // +0x10
-    Vec3f mCenter;                                   // +0x14
+    Vector3 mCenter;                                   // +0x14
     float mAltitude;                                 // +0x20
     int   mPacking;                                  // +0x24
     bool  mbRelative;                                // +0x28
@@ -4857,8 +4850,8 @@ class cActionCircle_s00be_6f90 {
 
     cActionCircle_s00be_6f90();                                 // 0x00afba10
     ~cActionCircle_s00be_6f90();                                // 0x00afbad0
-    void __thiscall SetAtCenter(const Vec3f* center, float radius,
-                                const Vec3f* facing, float altitude);   // 0x00af9cf0
+    void __thiscall SetAtCenter(const Vector3* center, float radius,
+                                const Vector3* facing, float altitude);   // 0x00af9cf0
     tSlot* __thiscall SlotAt(u32 index);             // 0x00af9ff0
 };
 struct AgentMgr {
@@ -4880,7 +4873,7 @@ virtual void s14();
 virtual void s15();
 virtual void s16();
 virtual void s17();
-    virtual void __thiscall FindAgents(const Vec3f* center, float radius,
+    virtual void __thiscall FindAgents(const Vector3* center, float radius,
                                        CtxVec* out, int a, int b, int c);   // +0x48
 };
 AgentMgr* __cdecl FnB3d240();                        // 0x00b3d240
@@ -5330,7 +5323,7 @@ void __cdecl FUN_00bd8200()
 // @ 0x00bd8210
 void __fastcall GetContinent(IObj* ecx_this, void* edx)
 {
-    Float3 buf;
+    Vector3 buf;
     ((cPlanetModel*)SP::PlanetModel())->GetContinent(ecx_this->Slot58(&buf));
 }
 
@@ -5531,13 +5524,13 @@ IObj* __fastcall FUN_00bd8660(cCity* ecx_this, void* edx)
 }
 
 // @ 0x00bd8750
-void __cdecl FUN_00bd8750(Float3* out, Float3* target)
+void __cdecl FUN_00bd8750(Vector3* out, Vector3* target)
 {
     cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
-    Float3 a;
-    Float3 b;
+    Vector3 a;
+    Vector3 b;
     if (pm->Probe(target, kPlanetProbeRange, &a) == 0) {
-        Float3* p = pm->Sample(&b);
+        Vector3* p = pm->Sample(&b);
         a.x = p->x - target->x;
         a.y = p->y - target->y;
         a.z = p->z - target->z;
@@ -5794,7 +5787,7 @@ void* __fastcall FUN_00bd8d70(cCity* ecx_this, void* edx, cCombatCarrier* carrie
         stop = 4;
     }
     float best = kCityFloatMax;
-    Float3* pf = carrier->mObj34.GetPosition();
+    Vector3* pf = carrier->mObj34.GetPosition();
     float fx = pf->x, fy = pf->y, fz = pf->z;
     void* target = carrier->mObj508.Slot10();
     void* chosen = 0;
@@ -5823,7 +5816,7 @@ void* __fastcall FUN_00bd8d70(cCity* ecx_this, void* edx, cCombatCarrier* carrie
                 chosen = e;
                 break;
             }
-            Float3* q = e->mRegion38.mObj100.GetPosition();
+            Vector3* q = e->mRegion38.mObj100.GetPosition();
             float dz = fz - q->z;
             float dy = fy - q->y;
             float dx = fx - q->x;
@@ -5943,7 +5936,7 @@ void __fastcall FUN_00bd9140(cCity* ecx_this, void* edx, IObj* other)
             void* mgr = FUN_00b3d240();
             IObj* o = &e->mObj34;
             u32 a = other->Slot4c(0xffffffff, 1.0f);
-            Float3 tmp;
+            Vector3 tmp;
             u32 b = o->Slot5c(&tmp, a);
             u32 c = (u32)(*(void*(__fastcall**)(IObj*, u32))(*(int*)o + 0x2c))(o, b);
             (*(void(__fastcall**)(void*, u32, u32))(*(int*)mgr + 0x5c))(mgr, 0x5f4d3ce, c);
@@ -8577,20 +8570,20 @@ bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, 
         }
     }
     if (slot != -1 && candidates.mpBegin != candidates.mpEnd) {
-        cVec3* pEntityPosition = entity->mSpatial.GetPosition();
-        cVec3 base;
+        Vector3* pEntityPosition = entity->mSpatial.GetPosition();
+        Vector3 base;
         base.x = pEntityPosition->x;
         base.y = pEntityPosition->y;
         base.z = pEntityPosition->z;
         uint32_t n = (uint32_t)(candidates.mpEnd - candidates.mpBegin);
         uint32_t idx = ((EA::Random::RandomLinearCongruential*)&g_1601760_s00be_6310)->RandomUint32Uniform(n);
         cNoun* pChosen = (cNoun*)candidates.mpBegin[idx];
-        cVec3* q = pChosen->mSpatial.GetPosition();
+        Vector3* q = pChosen->mSpatial.GetPosition();
         float dx = q->x - base.x;
         float dy = q->y - base.y;
         float dz = q->z - base.z;
         float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + kZeroEpsilon);
-        cVec3 dir;
+        Vector3 dir;
         dir.x = inv * dx;
         dir.y = dy * inv;
         dir.z = dz * inv;
@@ -9411,27 +9404,27 @@ bool cAgentAction::SpawnAgent(cNoun* pNoun, bool bNotify)
 
     pSlot->Reserve((cGameData*)pNoun);
 
-    cVec3 position;
+    Vector3 position;
     position.x = pSlot->mPosition.x;
     position.y = pSlot->mPosition.y;
     position.z = pSlot->mPosition.z;
     pNoun->mSpatial.SetPosition(&position);
 
     cQuat scratch;
-    cVec3 first;
-    cVec3 second;
+    Vector3 first;
+    Vector3 second;
     cQuat* pResult;
     if (pNoun->GetDefinitionID() == 0x18ea1eb) {
         pResult = PlanetModel_s00be_30e0()->BuildSurfaceOrientation2(&scratch, &position,
-                                                                     (cVec3*)mComponent120.v05c(&first));
+                                                                     (Vector3*)mComponent120.v05c(&first));
     } else if (mField7f4 == 1) {
-        cVec3* pOrigin = mComponent120.GetPosition();
-        cVec3 toOrigin;
+        Vector3* pOrigin = mComponent120.GetPosition();
+        Vector3 toOrigin;
         toOrigin.x = pOrigin->x - position.x;
         toOrigin.y = pOrigin->y - position.y;
         toOrigin.z = pOrigin->z - position.z;
         pResult = PlanetModel_s00be_30e0()->BuildSurfaceOrientation2(&scratch, &position,
-                                                                     (cVec3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&second, (rw::math::fpu::Vector3Template<float, 0> const*)&toOrigin));
+                                                                     (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&second, (rw::math::fpu::Vector3Template<float, 0> const*)&toOrigin));
     } else {
         if (mField7f4 == 2) {
             mComponent120.v05c(&first);
@@ -9440,7 +9433,7 @@ bool cAgentAction::SpawnAgent(cNoun* pNoun, bool bNotify)
             PlanetModel_s00be_30e0()->BuildSurfaceOrientation2(&scratch, &position, &first);
         }
         pResult = PlanetModel_s00be_30e0()->BuildSurfaceOrientation2(&scratch, &position,
-                                                                     (cVec3*)mComponent120.v05c(&second));
+                                                                     (Vector3*)mComponent120.v05c(&second));
     }
     cQuat orientation = *pResult;
     pNoun->mSpatial.SetOrientation(&orientation);
@@ -9495,21 +9488,21 @@ bool cAgentAction::FaceTarget()
 
     cNoun* pData = MakeNoun();
     pSlot->Reserve((cGameData*)pData);
-    cVec3 position;
+    Vector3 position;
     position.x = pSlot->mPosition.x;
     position.y = pSlot->mPosition.y;
     position.z = pSlot->mPosition.z;
     pData->mSpatial.SetPosition(&position);
 
-    cVec3 origin;
-    cVec3* pRef = v058(&origin);
-    cVec3 normal;
+    Vector3 origin;
+    Vector3* pRef = v058(&origin);
+    Vector3 normal;
     normal.x = position.x - pRef->x;
     normal.y = position.y - pRef->y;
     normal.z = position.z - pRef->z;
     float fInv = 1.0f / sqrtf(normal.x * normal.x + normal.y * normal.y
                               + normal.z * normal.z + kZeroEpsilon);
-    cVec3 dir;
+    Vector3 dir;
     dir.x = normal.x * fInv;
     dir.y = normal.y * fInv;
     dir.z = normal.z * fInv;
@@ -9529,21 +9522,21 @@ bool cAgentAction::FaceSlot(uint32_t nSlot)
 
     cNoun* pData = MakeNoun();
     pSlot->Reserve((cGameData*)pData);
-    cVec3 position;
+    Vector3 position;
     position.x = pSlot->mPosition.x;
     position.y = pSlot->mPosition.y;
     position.z = pSlot->mPosition.z;
     pData->mSpatial.SetPosition(&position);
 
-    cVec3 origin;
-    cVec3* pRef = v058(&origin);
-    cVec3 normal;
+    Vector3 origin;
+    Vector3* pRef = v058(&origin);
+    Vector3 normal;
     normal.x = position.x - pRef->x;
     normal.y = position.y - pRef->y;
     normal.z = position.z - pRef->z;
     float fInv = 1.0f / sqrtf(normal.x * normal.x + normal.y * normal.y
                               + normal.z * normal.z + kZeroEpsilon);
-    cVec3 dir;
+    Vector3 dir;
     dir.x = normal.x * fInv;
     dir.y = normal.y * fInv;
     dir.z = normal.z * fInv;
@@ -9574,8 +9567,8 @@ void cAgentAction::UpdateRepair()
             ((SP::cCombatant*)&pNoun->mCombatant)->PartialRepair(kRepairFraction);
             if (mField7f0 != 0)
                 continue;
-            cVec3* pOrigin = pNoun->mSpatial.GetPosition();
-            cVec3 normal;
+            Vector3* pOrigin = pNoun->mSpatial.GetPosition();
+            Vector3 normal;
             normal.x = pOrigin->x;
             normal.y = pOrigin->y;
             normal.z = pOrigin->z;
@@ -9608,7 +9601,7 @@ void cAgentAction::UpdateRepair()
                 continue;
             cEffectEmitter* pEmitter = (cEffectEmitter*)FUN_00b3d240();
             ResourceKey exclusions;
-            cVec3* pOrigin = pNoun->mSpatial.GetPosition();
+            Vector3* pOrigin = pNoun->mSpatial.GetPosition();
             void* pArg = pNoun->mSpatial.v05c(&exclusions);
             pEmitter->v060(0x3704925, pOrigin, pArg);
         }
@@ -10285,10 +10278,10 @@ void __thiscall City::Fn6f90()
     CtxVec candidates = { 0, 0, 0 };
     float radius = f324->f25c + 16.0f;
     Ctx* ctx = &f324->ctx;
-    Vec3f center = *ctx->GetPosition();
+    Vector3 center = *ctx->GetPosition();
     {
         cActionCircle_s00be_6f90 circle;
-        Vec3f facingOut;
+        Vector3 facingOut;
         circle.SetAtCenter(&center, radius, ctx->Fn5C(&facingOut), 0.0f);
         ((cSurfaceDecal*)&circle)->Emit(1, 8.0f);
 
@@ -10300,9 +10293,9 @@ void __thiscall City::Fn6f90()
             Ctx* noun = candidates.mpBegin[i];
             Ctx* id;
             if (noun != 0 && (id = noun->FnB8(0x137e8e0)) != 0) {
-                Vec3f target;
+                Vector3 target;
                 SlotVec slots = { 0, 0, 0 };
-                Vec3f* pos = noun->GetPosition();
+                Vector3* pos = noun->GetPosition();
                 float dx = pos->x - center.x;
                 float dy = pos->y - center.y;
                 float dz = pos->z - center.z;

@@ -65,6 +65,8 @@ using rw::core::filesys::DeviceDriver;
 using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -4607,11 +4609,6 @@ struct Submix_s00a2_f660 : IMixable, SecondaryBase, RefCountTemplate
 // ---- items of slice s00a2f660 end
 
 // ---- items of slice s00e22860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cVec3 {
-    float x;                       // 0x00
-    float y;                       // 0x04
-    float z;                       // 0x08
-};
 struct cSPUIWindow;
 
 struct cSPUIAnimator_s00e2_2860 {
@@ -4637,7 +4634,7 @@ struct cSPUIPosse {
     int           mField60;                // 0x60
     u8            mPad0064[0x6c - 0x64];
     int           mField6c;                // 0x6c
-    cVec3         mRect70;                 // 0x70
+    Vector3         mRect70;                 // 0x70
     cSPUILayout   mLayout7c;               // 0x7c
     u8            mPad0094[0xa4 - 0x94];
     cAudioEntry*  mpAudioBeginA4;          // 0xa4
@@ -4672,7 +4669,7 @@ struct cSPUIPosse {
     void  GetWindowImageRange(int* out);   // 0x00e23680
     void  ClearToolWindow(int a, int b);   // 0x00e236a0
     void  ClearToolWindowOne(int a);       // 0x00e236b0
-    void  SetWindowRect(const cVec3* rect, int unused);   // 0x00e236c0
+    void  SetWindowRect(const Vector3* rect, int unused);   // 0x00e236c0
 };
 // ---- items of slice s00e22860 end
 

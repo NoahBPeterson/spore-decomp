@@ -58,6 +58,7 @@ using SP::cPropertyList;
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
 void* FUN_01021370();  // 0x01021370
@@ -1421,7 +1422,6 @@ struct B42 : B41 { virtual void a42() {} };
 struct B43 : B42 { virtual void a43() {} };
 struct B44 : B43 { virtual void a44() {} };
 struct B45 : B44 { virtual void a45() {} };
-struct cVec3 { float x, y, z; };
 enum
 {
     TAG_CREATURE_TARGET = 0x0ce9f6639,
@@ -1449,7 +1449,7 @@ struct cSelf
 
     // creature actions
     void    FUN_00c12310(int a, int b, void* c);
-    void    FUN_00c1c5c0(int a, cVec3* pPoint, cVec3* pFacing, float fNear, float fFar);   // 0x00c1c5c0
+    void    FUN_00c1c5c0(int a, Vector3* pPoint, Vector3* pFacing, float fNear, float fFar);   // 0x00c1c5c0
     uint8_t FUN_00c0e0c0(int a);
     void    FUN_00c12190(int a, int b, int c);
     uint8_t FUN_00c42e20();
@@ -1552,13 +1552,13 @@ struct cTargetInfo
 };
 struct cVtV08  : B01 { virtual cSlotObj* v08() { return 0; } };                       // +0x08
 struct cVtV0c  : B02 { virtual void* v0c() { return 0; } };                           // +0x0c
-struct cVtV2cP : B10 { virtual cVec3* v2c() { return 0; } };                          // +0x2c (0 args)
+struct cVtV2cP : B10 { virtual Vector3* v2c() { return 0; } };                          // +0x2c (0 args)
 struct cVtV2c1 : B10 { virtual int v2c(float a) { (void)a; return 0; } };             // +0x2c (1 arg)
-struct cVtV2c3 : B10 { virtual cVec3* v2c(cVec3* a, float b, float c)
+struct cVtV2c3 : B10 { virtual Vector3* v2c(Vector3* a, float b, float c)
                        { (void)a; (void)b; (void)c; return 0; } };                    // +0x2c (3 args)
 struct cVtV2cB : B10 { virtual uint8_t v2c() { return 0; } };                         // +0x2c (bool)
 struct cVtV5c  : B22 { virtual cGameObj* v5c(int a) { (void)a; return 0; } };         // +0x5c (id)
-struct cVtV5cV : B22 { virtual cVec3* v5c(cVec3* a) { (void)a; return 0; } };         // +0x5c (vec)
+struct cVtV5cV : B22 { virtual Vector3* v5c(Vector3* a) { (void)a; return 0; } };         // +0x5c (vec)
 struct cVtV74I : B28 { virtual float v74(int a) { (void)a; return 0.0f; } };          // +0x74 (1 arg)
 struct cVtV74B : B28 { virtual float v74(void* a, float b)
                        { (void)a; (void)b; return 0.0f; } };                          // +0x74 (2 args)
@@ -1952,7 +1952,6 @@ extern float g_LoDefault;                             // 0x01486110
 typedef unsigned int   u32;
 typedef int            s32;
 typedef unsigned char  u8;
-struct Quat { float x, y, z, w; };
 struct cNearNoun_s00d8_1940;
 struct cSPCreatureBase_s00d8_1940;
 struct cLocomotiveObject_s00d8_1940;
@@ -2043,7 +2042,7 @@ struct cPlanetModel_s00d8_1940 {
   Vec3Pod* FUN_00b81630(Vec3Pod* out, const Vec3Pod* in);                       // 0x00b81630
   void  FindClosestWater(Vec3Pod* pos, float maxDist, Vec3Pod* out);          // 0x00b8bb70
   void  MakeRandomWorldPosition(Vec3Pod* out, Vec3Pod* center, float r0, float r1); // 0x00b81780
-  Quat* BuildSurfaceOrientation(Quat* out, const Vec3Pod* pos);            // 0x00b7f190
+  Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vec3Pod* pos);            // 0x00b7f190
   void  RayCast(Vec3Pod* a, float dist, Vec3Pod* b, float c, int d, int e);  // 0x00b88770
 };
 struct VignetteDef {
@@ -2088,7 +2087,7 @@ VignetteList* FUN_00bc9b00();                         // 0x00bc9b00
 LayoutMgr_s00d8_1940*    CreateLayoutManager_s00d8_1940();                  // 0x00af13b0
 SpeciesMgr*   FUN_00401090_s00d8_1940();                         // 0x00401090
 bool          FUN_00d7b290(void* a, void* b);         // 0x00d7b290
-void          FUN_0059aed0(Vec3Pod* out, const Quat* a, const Quat* b); // 0x0059aed0
+void          FUN_0059aed0(Vec3Pod* out, const Quaternion* a, const Quaternion* b); // 0x0059aed0
 extern Vec3Pod  g_DefaultSurf;                           // 0x0169f03c
 typedef void  (__thiscall* VoidSlot)(void*);
 typedef float (__thiscall* FloatSlot)(void*);
@@ -6058,7 +6057,7 @@ struct cFruitObj2 {                                   // record of the second li
 struct cFruitRec2 { uint32_t pad00; uint8_t mEnabled; uint8_t pad05[3]; uint32_t pad08; cFruitObj2* mpObj; };   // +0x04 / +0x0c
 struct cPlanetModel_s00d8_bd30 {
     Vec3Pod* DirectionToSurfacePosition(Vec3Pod* out, const Vec3Pod* dir);   // 00b815a0 (ret 8) 0x00b815a0
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3Pod* pos);            // 00b7f190 (ret 8)
+    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vec3Pod* pos);            // 00b7f190 (ret 8)
 };
 struct cStim { uint32_t pad00[3]; int mIndex; };      // +0x0c
 struct cStimSet {                                     // behavior stimuli at creature+0xb4c -> +8
@@ -6106,7 +6105,7 @@ struct cCreature_s00d8_bd30 {
 };
 cTarget* FUN_00d998d0_s00d8_bd30(void* idle, uint32_t id);        // 00d998d0 (cdecl cast)
 cPlanetModel_s00d8_bd30* PlanetModel_s00d8_bd30();                           // 00b3d350
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);   // 0059c190
+Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);   // 0059c190
 cGrid* FUN_00b3d440();                                 // 00b3d440
 static inline cStimSet* Stim(cCreature_s00d8_bd30* c) { return (cStimSet*)((char*)c->mpBehavior + 8); }
 struct cAICreature;
@@ -9537,14 +9536,14 @@ float FUN_00d7e340(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
             if (slot != 0)
             {
                 float radius2 = DAT_01582ec0 * DAT_01582ec0;
-                cVec3* ref = (cVec3*)((cSelf*)((cSelf*)av)->FUN_00c04590())->FUN_00c6acc0();
+                Vector3* ref = (Vector3*)((cSelf*)((cSelf*)av)->FUN_00c04590())->FUN_00c6acc0();
 
-                cVec3* p1 = ((cVtV2cP*)&a1->mC0)->v2c();
+                Vector3* p1 = ((cVtV2cP*)&a1->mC0)->v2c();
                 float d1x = p1->x - ref->x;
                 float d1y = p1->y - ref->y;
                 float d1z = p1->z - ref->z;
 
-                cVec3* p2 = ((cVtV2cP*)&av->mC0)->v2c();
+                Vector3* p2 = ((cVtV2cP*)&av->mC0)->v2c();
                 float d2x = p2->x - ref->x;
                 float d2y = p2->y - ref->y;
                 float d2z = p2->z - ref->z;
@@ -9617,7 +9616,7 @@ float FUN_00d7e580(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
         }
         else
         {
-            cVec3 local;
+            Vector3 local;
             void* q = ((cVtV2cP*)((cVtV08*)found)->v08())->v2c();
             goal = ((cSelf*)FUN_00b3d350())->FUN_00b81630(&local, q);
         }
@@ -9652,26 +9651,26 @@ bool FUN_00d7e6e0(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8
     {
         cSlotObj* node = ((cVtV08*)found)->v08();
 
-        cVec3* pa = ((cVtV2cP*)&a1->mC0)->v2c();
-        cVec3* pb = ((cVtV2cP*)node)->v2c();
+        Vector3* pa = ((cVtV2cP*)&a1->mC0)->v2c();
+        Vector3* pb = ((cVtV2cP*)node)->v2c();
 
-        cVec3 dif;
+        Vector3 dif;
         dif.x = pb->x - pa->x;
         dif.y = pb->y - pa->y;
         dif.z = pb->z - pa->z;
 
         float inv = 1.0f / sqrtf(dif.x * dif.x + dif.y * dif.y + dif.z * dif.z + DAT_013ec4b8);
 
-        cVec3 nrm;
+        Vector3 nrm;
         nrm.x = dif.x * inv;
         nrm.y = dif.y * inv;
         nrm.z = dif.z * inv;
 
-        cVec3* fwd = ((cVtV5cV*)&a1->mC0)->v5c(&dif);
+        Vector3* fwd = ((cVtV5cV*)&a1->mC0)->v5c(&dif);
         if (fwd->x * nrm.x + fwd->y * nrm.y + fwd->z * nrm.z < 0.0f)
         {
             ((cSelf*)a1)->FUN_00c12310(TAG_INTERRUPT_ANIM, -1, 0);
-            cVec3* pt = ((cVtV2cP*)&a1->mC0)->v2c();
+            Vector3* pt = ((cVtV2cP*)&a1->mC0)->v2c();
             ((cSelf*)a1)->FUN_00c1c5c0(2, pt, &nrm, 1.0f, DAT_01470f1c);
         }
     }
@@ -10615,9 +10614,9 @@ void __cdecl SP_LOUNGE_VIGNETTE_Activate(cSPCreatureBase_s00d8_1940* c, u32, u32
     Vec3Pod pos = *posPtr;
     Vec3Pod surf = g_DefaultSurf;
     if (noun->mpField_160 == 0) {
-      Quat q;
+      Quaternion q;
       PlanetModel_s00d8_1940()->BuildSurfaceOrientation(&q, &pos);
-      FUN_0059aed0(&surf, (const Quat*)0x169f0e0, &q);
+      FUN_0059aed0(&surf, (const Quaternion*)0x169f0e0, &q);
     } else {
       void* obj = (char*)noun->mpField_160 + 0x34;
       VSLOT(Vec3OutSlot, obj, 0x5c)(obj, &surf);
@@ -14186,8 +14185,8 @@ float __cdecl Decide(cCreature_s00d8_bd30* c, int p2, int p3, uint32_t flags)
                 t.mTranslation = surf;
                 t.mFlags = 4;
                 t.mModificationCount = 1;
-                Quat qtmp;
-                Quat* qp = pm->BuildSurfaceOrientation(&qtmp, &t.mTranslation);
+                Quaternion qtmp;
+                Quaternion* qp = pm->BuildSurfaceOrientation(&qtmp, &t.mTranslation);
                 Matrix3 mtmp;
                 t.mRotation = *Matrix3FromQuaternion(&mtmp, qp);
                 t.mFlags |= 2;

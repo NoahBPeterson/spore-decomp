@@ -14,6 +14,8 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cCursorMgr_s0080_13c0 {  // defined in Spui/SmallFunctions.cpp
     int GetCursor();  // 0x008013c0
 };
@@ -188,7 +190,6 @@ extern float g_169b264, g_169b268, g_169b26c;                     // 0x0169b264.
 extern char  g_169b240[];                                         // 0x0169b240
 #pragma intrinsic(_InterlockedExchange)
 #define VSLOT(n) virtual void vslot##n()
-struct Vec3 { float x, y, z; };
 struct Mat33 {
     float m[9];
     void Ctor(const void* src);                                   // 0x0041cb40
@@ -224,11 +225,11 @@ VSLOT(10);
     virtual char CreateCursor(u32 id, int z, SelCursor** out);    // +0x2c
 };
 struct IPlanetModel {
-    void  F_00b81630(Vec3* out, void* a);                         // 0x00b81630
+    void  F_00b81630(Vector3* out, void* a);                         // 0x00b81630
 };
 IPlanetModel* PlanetModel();                                      // 0x00b3d350
-void F_006985b0(Vec3* up, const Vec3* facing);                    // 0x006985b0
-void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
+void F_006985b0(Vector3* up, const Vector3* facing);                    // 0x006985b0
+void F_0069b440(float* mat, const Vector3* up, const Vector3* facing);  // 0x0069b440
 // ---- items of slice s00ccece0 end
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -427,7 +428,7 @@ extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
     }
     if (em->CreateCursor(id, arg3, &L))
     {
-        Vec3 vec;
+        Vector3 vec;
         PlanetModel()->F_00b81630(&vec, pArg1);
 
         SelRecord rec;
@@ -444,7 +445,7 @@ extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
         rec.y = vec.y;
         rec.z = vec.z;
 
-        Vec3 facing;
+        Vector3 facing;
         if (flag == 0)
         {
             double sum = (double)vec.x * vec.x + (double)vec.y * vec.y + (double)vec.z * vec.z + 1e-8f;
@@ -455,14 +456,14 @@ extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
         }
         else
         {
-            Vec3 tmp;
-            Vec3* r = ((Vec3*)((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&tmp), (unsigned int)(&vec)));
+            Vector3 tmp;
+            Vector3* r = ((Vector3*)((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&tmp), (unsigned int)(&vec)));
             facing.x = r->x;
             facing.y = r->y;
             facing.z = r->z;
         }
 
-        Vec3 up;
+        Vector3 up;
         Mat33 m;
         F_006985b0(&up, &facing);
         F_0069b440(m.m, &up, &facing);

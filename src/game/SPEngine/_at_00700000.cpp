@@ -16,6 +16,8 @@ extern "C" char g_13ebcdc[];
 #include <float.h>
 #include <new>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -81,9 +83,6 @@ struct Vec3p {
     void* begin;   // +0x00
     void* end;     // +0x04
     void* cap;     // +0x08
-};
-struct Vec3f {
-    float x, y, z;
 };
 class IObject {
 public:
@@ -155,8 +154,8 @@ struct cCellList {
     int            pad100[2]; // 0x100
     Vec3p          v108;      // 0x108  (0x7c-byte elements)
     int            pad114[2]; // 0x114
-    Vec3f          mMin;      // 0x11c
-    Vec3f          mMax;      // 0x128
+    Vector3          mMin;      // 0x11c
+    Vector3          mMax;      // 0x128
     float          f134;
     IObject*       f138;
     IObject*       f13c;
@@ -260,12 +259,12 @@ cCellList* cCellList::Construct()
     v108.end = 0;
     v108.cap = 0;
 
-    Vec3f mn;
+    Vector3 mn;
     mn.x = FLT_MAX;
     mn.y = FLT_MAX;
     mn.z = FLT_MAX;
     mMin = mn;
-    Vec3f mx;
+    Vector3 mx;
     mx.x = -FLT_MAX;
     mx.y = -FLT_MAX;
     mx.z = -FLT_MAX;
@@ -345,11 +344,11 @@ void cCellList::Clear()
         v108.end = (char*)(stop - (last - (CellRec7c*)v108.begin));
     }
 
-    Vec3f mn;
+    Vector3 mn;
     mn.x = FLT_MAX;
     mn.y = FLT_MAX;
     mn.z = FLT_MAX;
-    Vec3f mx;
+    Vector3 mx;
     mx.x = -FLT_MAX;
     mx.y = -FLT_MAX;
     mx.z = -FLT_MAX;
@@ -402,8 +401,8 @@ struct cCellListObj : cCellListBase {
     cCellListPtrVec  v0e0;                          // 0x0e0
     cCellListRecVecA v0f4;                          // 0x0f4
     cCellListRecVecB v108;                          // 0x108
-    Vec3f            mMin;                          // 0x11c
-    Vec3f            mMax;                          // 0x128
+    Vector3            mMin;                          // 0x11c
+    Vector3            mMax;                          // 0x128
     float            f134;
     cCellListRef     f138;
     cCellListRef     f13c;

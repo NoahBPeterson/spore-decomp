@@ -15,6 +15,9 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 class cSPMission;
 namespace EA { namespace ResourceMan { class Key; } }
 struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
@@ -287,8 +290,6 @@ extern char g_key_016de7e4[];
 extern int g_TargetPlanetIndex;             // 0x15b751c
 static const char k_Military_Planet[] = "SPG_SystemSurrender_Military_Planet";      // 0x0149963c "SPG_SystemSurrender_Military_Planet"
 typedef unsigned int uint;
-struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
 struct Obj;
 struct PtrVec { Obj** b; Obj** e; Obj** c; };
 struct Obj {
@@ -300,12 +301,12 @@ struct Obj {
     // empire / planet
     int m_ce6950();                       // empire id style getter ([this+0x184])
     Obj* m_b8de30();
-    Vec3* m_5c65e0();                     // cCivData::GetCities
+    Vector3* m_5c65e0();                     // cCivData::GetCities
     Obj* m_c31730();                      // cEmpire::GetHomePlanet
     int m_c30c60();
     void m_c30bb0();
     void m_c31a00(int amount);
-    int m_c313d0(Vec3 v);
+    int m_c313d0(Vector3 v);
     // managers
     Obj* m_ba9370(int id);                // cStarManager::GetEmpireByID
     Obj* m_ba6dc0(Obj* p);
@@ -347,7 +348,7 @@ struct EvtData {
     char pad[0x1c];
     float f1c;
     float f20;
-    void m_ad79d0(const Vec3* p, const Quat* q);   // 0x00ad79d0 (constructor)
+    void m_ad79d0(const Vector3* p, const Quaternion* q);   // 0x00ad79d0 (constructor)
 };
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
@@ -1418,22 +1419,22 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
             PtrVec* list = (PtrVec*)((char*)sys + 0x10);
             Obj* best = 0;
             Obj* inv = ((Obj*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-            Vec3* pp = vc0<Vec3*>((char*)inv + 0x34, 0x2c);
-            Vec3 P = *pp;
+            Vector3* pp = vc0<Vector3*>((char*)inv + 0x34, 0x2c);
+            Vector3 P = *pp;
             int n = list->e - list->b;
             for (int i = 0; i < n; i++) {
                 Obj* it = list->b[i];
                 if (c8b920((int)nounField(it, 0x13c), SP::GetPlayerEmpireID())) {
-                    Vec3* q = vc0<Vec3*>(it, 0x2c);
+                    Vector3* q = vc0<Vector3*>(it, 0x2c);
                     float dx = P.x - q->x, dy = P.y - q->y, dz = P.z - q->z;
                     if (dz * dz + dy * dy + dx * dx < 3.40282346e+38f) best = it;
                 }
             }
             if (best) {
-                Vec3* q = vc0<Vec3*>(best, 0x2c);
+                Vector3* q = vc0<Vector3*>(best, 0x2c);
                 P = *q;
-                Quat* o = vc0<Quat*>(best, 0x30);
-                Quat Q = *o;
+                Quaternion* o = vc0<Quaternion*>(best, 0x30);
+                Quaternion Q = *o;
                 EvtData ev;
                 ev.m_ad79d0(&P, &Q);
                 ev.f20 = vc0<float>(best, 0x70);

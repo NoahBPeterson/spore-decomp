@@ -29,6 +29,8 @@ char gLanePayloadVarList[0xb8];
 #include <float.h>
 #include "SP/GameMode.h"
 #include "SP/EditorBaseHelpers.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -140,9 +142,8 @@ struct Elem20 {
 // ---- items of slice s00bffad0 end
 
 // ---- items of slice s00c015e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3 { float x, y, z; };
 struct PointVec {
-    Vec3* mpBegin; Vec3* mpEnd; Vec3* mpCap;
+    Vector3* mpBegin; Vector3* mpEnd; Vector3* mpCap;
     PointVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
     ~PointVec() { if (mpBegin) free(mpBegin); }
 };
@@ -256,9 +257,9 @@ struct EmptyBubbleVec {
 };
 struct LanePayload;
 struct LaneRec {
-    Vec3 mPos;                 // +0x00
+    Vector3 mPos;                 // +0x00
     union {
-        Vec3      mDir;        // +0x0c  lane point
+        Vector3      mDir;        // +0x0c  lane point
         IntIdxVec mNext;       // +0x0c  lane-graph node
     };
     float mRadius;             // +0x18
@@ -270,7 +271,7 @@ struct AllocBlockHeader {
     uint32_t mRefCount;
 };
 struct LanePayload {
-    Vec3          mPos;        // +0x00  written by the serializer
+    Vector3          mPos;        // +0x00  written by the serializer
     IRefCounted*  mpData;      // +0x0c
     uint32_t      mPad10[2];   // +0x10
     uint32_t      mPad18[2];   // +0x18
@@ -291,7 +292,7 @@ struct PtrVec {
     void** mpCap;
 };
 struct ILaneZone {
-    bool Contains(const Vec3* point);                     // 0x00bec0f0
+    bool Contains(const Vector3* point);                     // 0x00bec0f0
 };
 struct ILaneSource {
 virtual void s00();
@@ -305,7 +306,7 @@ virtual void s07();
 virtual void s08();
 virtual void s09();
 virtual void s10();
-    virtual Vec3* GetPosition();                          // slot 11 (+0x2c)
+    virtual Vector3* GetPosition();                          // slot 11 (+0x2c)
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -317,7 +318,7 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
 virtual void s22();
-    virtual Vec3* GetFacing(Vec3* out);                   // slot 23 (+0x5c)
+    virtual Vector3* GetFacing(Vector3* out);                   // slot 23 (+0x5c)
 virtual void s24();
 virtual void s25();
 virtual void s26();
@@ -326,22 +327,22 @@ virtual void s27();
     virtual float GetRadius();                            // slot 29 (+0x74)
 };
 struct cCityHall {
-    void UpdateFromSubobject(const Vec3* pos, float* value);   // 0x00bcdd00
+    void UpdateFromSubobject(const Vector3* pos, float* value);   // 0x00bcdd00
 };
 struct cCity {
     cCityHall* GetCityHall();                                  // 0x00bd9b40
-    cCityHall* GetCityHall(Vec3* pos, float* radius);          // 0x00bd9b40
+    cCityHall* GetCityHall(Vector3* pos, float* radius);          // 0x00bd9b40
 };
 struct CircleSpoke {
     uint32_t mPad[3];
-    Vec3     mDir;              // +0x0c
+    Vector3     mDir;              // +0x0c
 };
 struct cActionCircle {
     uint32_t pad00[(0x50) / 4];
     CircleSpoke* mpSpokes;      // +0x50
     cActionCircle();                                           // 0x00afba10
     ~cActionCircle();                                          // 0x00afbad0
-    void SetAtCenter(const Vec3* center, float radius, const Vec3* facing,
+    void SetAtCenter(const Vector3* center, float radius, const Vector3* facing,
                      float altitude);                          // 0x00af9cf0
 };
 static const float kLaneLinkDistance = 6.0f;
@@ -368,7 +369,7 @@ virtual void v18();
 virtual void v19();
 virtual void v20();
 virtual void v21();
-    virtual Vec3* GetPosition(Vec3* out);                      // slot 22 (+0x58)
+    virtual Vector3* GetPosition(Vector3* out);                      // slot 22 (+0x58)
 virtual void v23();
 virtual void v24();
 virtual void v25();
@@ -1245,7 +1246,7 @@ void cCommunity::UpdateLanes()
             }
             entry->mPos = *source->GetPosition();
             entry->mRadius = source->GetRadius();
-            Vec3 facing;
+            Vector3 facing;
             source->GetFacing(&facing);
             entry->mDir = facing;
             entry->mIndex = index;
@@ -1256,7 +1257,7 @@ void cCommunity::UpdateLanes()
 
     cCity* city = (cCity*)Cast(0xee9b2232);
     if (city != 0 && city->GetCityHall() != 0) {
-        Vec3 hallPos;
+        Vector3 hallPos;
         float hallRadius;
         cCityHall* hall = city->GetCityHall(&hallPos, &hallRadius);
         hall->UpdateFromSubobject(&hallPos, &hallRadius);
@@ -1272,7 +1273,7 @@ void cCommunity::UpdateLanes()
         entry->mPos = hallPos;
         entry->mRadius = hallRadius;
 
-        Vec3 self;
+        Vector3 self;
         GetPosition(&self);
         float dx = hallPos.x - self.x;
         float dy = hallPos.y - self.y;
@@ -1327,7 +1328,7 @@ void cCommunity::UpdateLanes()
         int a = 0;
         do {
             LaneRec* pa = mOut.mpBegin + a;
-            Vec3 posA = pa->mPos;
+            Vector3 posA = pa->mPos;
             int b = a + window;
             if (b < nodeCount) {
                 do {

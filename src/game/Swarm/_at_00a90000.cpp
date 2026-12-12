@@ -38,6 +38,7 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -463,7 +464,6 @@ struct Vec3 {
     Vec3() {}
     Vec3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
 };
-struct Vec4 { float x, y, z, w; };
 struct FloatCurve {          // eastl::vector<float> (20 bytes in this build)
     float* mpBegin;
     float* mpEnd;
@@ -560,10 +560,10 @@ inline uint32_t ToByte_s00a9_5d30(float x)
     v = _mm_min_ss(v, _mm_load_ss(&k255));
     return (uint8_t)_mm_cvtss_si32(v);
 }
-inline void WriteVertex(char* v, const uint8_t* off, const Vec4& p, const Vec4& q, uint32_t color, uint32_t uvw)
+inline void WriteVertex(char* v, const uint8_t* off, const Vector4& p, const Vector4& q, uint32_t color, uint32_t uvw)
 {
-    *(Vec4*)(v + off[0]) = p;
-    *(Vec4*)(v + off[1]) = q;
+    *(Vector4*)(v + off[0]) = p;
+    *(Vector4*)(v + off[1]) = q;
     *(uint32_t*)(v + off[2]) = color;
     *(uint32_t*)(v + off[3]) = uvw;
 }
@@ -1234,9 +1234,6 @@ public:
 extern const float kMaxStep;                            // 0x01458c2c
 extern const float kTwo;                                // 0x01470f1c
 extern const float kOne;                                // 0x01485720
-struct Quat {
-  float x, y, z, w;
-};
 template <typename T>
 struct CurveVector {
   T* mpBegin;
@@ -1308,7 +1305,7 @@ struct cParticle_s00a9_ce00 {
   EA::Swarm::cRWState mState4c;                         // +0x4c
   EA::Swarm::cRWState mState64;                         // +0x64
   uint32_t pad7c;                                       // +0x7c
-  Quat mOrientation;                                    // +0x80
+  Quaternion mOrientation;                                    // +0x80
   uint32_t pad90[1];
   float mRotZVary;                                      // +0x94
   float mRotXVary;                                      // +0x98
@@ -1472,7 +1469,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
 virtual void s10();
-    virtual Vec4* Sample(Vec4* out, Vec3_s00a9_ddd0* p);       // +0x2c
+    virtual Vector4* Sample(Vector4* out, Vec3_s00a9_ddd0* p);       // +0x2c
 };
 struct HitObj {              // SpawnRec::a
 virtual void h0();
@@ -2519,11 +2516,11 @@ void __cdecl WriteParticleQuads(Effect* fx, VertexSink* sink, const uint8_t* off
             if (fx->mFlags & 2)
                 a = fx->mat.Mul(a);
             float s = fx->scale;
-            Vec4 pos = { fx->origin[0] + a.x * s, fx->origin[1] + a.y * s, fx->origin[2] + a.z * s, t };
+            Vector4 pos = { fx->origin[0] + a.x * s, fx->origin[1] + a.y * s, fx->origin[2] + a.z * s, t };
 
             if (fx->mFlags & 2)
                 b = fx->mat.Mul(b);
-            Vec4 att = { b.x * fx->scale, b.y * fx->scale, b.z * fx->scale, fx->scale * sz };
+            Vector4 att = { b.x * fx->scale, b.y * fx->scale, b.z * fx->scale, fx->scale * sz };
 
             uint32_t r = ToByte_s00a9_5d30(cr);
             uint32_t g = ToByte_s00a9_5d30(cg);
@@ -3916,7 +3913,7 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
     Vec3_s00a9_ddd0 dir;
     float spd;
     float nx, ny, nz;
-    Vec4 col;
+    Vector4 col;
     Vec3_s00a9_ddd0 hit;
 
     p->age = 0.0f;
