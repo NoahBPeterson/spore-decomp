@@ -110,3 +110,4 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??A?$hash_map_s004e_01d0@IUPartLayout@@U?$hash_s004e_01d0@I@eastl@@Vfixed_hashtable_allocator@3@@eastl@@QAEAAUPartLayout@@ABI@Z  004e0400  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0?$hash_map_s004e_01d0@IUPartLayout@@U?$hash_s004e_01d0@I@eastl@@Vfixed_hashtable_allocator@3@@eastl@@QAE@IABU?$hash_s004e_01d0@I@1@ABU?$equal_to_s004e_01d0@I@1@ABVfixed_hashtable_allocator@1@@Z  004e0700  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?AddToIntProperty@@YAHPAVPropertyList_s005b_eaf0@App@@IH@Z  005bf470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetBoolParams@@YG_NABVKey@ResourceMan@EA@@AAV?$sp_vector_s005b_eaf0@UDeclareParam@FunctionalMatch@SP@@@eastl@@@Z  005bf500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

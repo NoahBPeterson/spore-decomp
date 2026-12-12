@@ -1,1 +1,0 @@
-004b3b20  220  closest-region scan; full logic present, local layout and loop shape differ [equiv: WEAK 833 valid inputs, 47.5% coverage]

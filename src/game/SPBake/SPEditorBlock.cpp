@@ -3341,6 +3341,8 @@ struct Blk_s0044_d4f0 {
 extern bool PropertyGetBool(void* prop);            // 0x0041e920
 struct Vec3_s0044_e460 {
     float x, y, z;
+    Vec3_s0044_e460() {}
+    Vec3_s0044_e460(const Vec3_s0044_e460& o) { x = o.x; y = o.y; z = o.z; }
     const float& operator[](int i) const { return ((const float*)this)[i]; }
 };
 struct Vec4_s0044_e460 {
@@ -7760,20 +7762,22 @@ void cSPEditorBlock_s0044_8fa0::A49d40(cSPBoundingBox_s0044_8fa0* bbox)
 // @ 0x00449ed0
 void Blk_s0044_9ed0::A49ed0()
 {
+    struct ARC {
+        HandleStub* mpObject;
+        __forceinline HandleStub* operator->() const { return mpObject; }
+        __forceinline operator HandleStub*() const { return mpObject; }
+    };
     if (mEditorModel) {
         float dt = (mEditorModel->GetScale() != 0.0f) ? mEditorModel->GetScale() * 0.5f : 1.0f;
-        int n = mDeformHandles.size();
-        for (int i = 0; i < n; ++i) {
-            HandleStub* h = mDeformHandles[i];
-            if (h)
-                h->Update(dt);
+        for (int i = 0, num = mDeformHandles.size(); i < num; ++i) {
+            if ((HandleStub*)(ARC&)mDeformHandles[i])
+                ((ARC&)mDeformHandles[i])->Update(dt);
         }
-        if (mBallHandle)
-            mBallHandle->Update(dt * 0.16666f);
+        if ((HandleStub*)(ARC&)mBallHandle)
+            ((ARC&)mBallHandle)->Update(dt * 0.16666f);
         for (int j = 0; j < 3; ++j) {
-            HandleStub* h = (HandleStub*)mArr[j];
-            if (h)
-                h->Update(dt * 0.5f);
+            if ((HandleStub*)(ARC&)mArr[j])
+                ((ARC&)mArr[j])->Update(dt * 0.5f);
         }
     }
 }
@@ -8475,40 +8479,42 @@ bool IntersectRayPlane(const Vec3_s0044_e460* origin, const Vec3_s0044_e460* dir
 // @ 0x0044e720
 Bounds_s0044_e460* cSPEditorBlock::GetBounds(Bounds_s0044_e460* out, float x, float y, float z, float w)
 {
-    Vec3_s0044_e460 v;
-    v.x = x; v.y = y; v.z = z;
-    int idx = FindSnapAxis(v, w);
-    int i = idx;
-    if (i >= 0) {
-        void* p = (void*)((char*)mpSnapAxesBase + (i << 5));
-        out->Set(p);
+    int idx = FindSnapAxis(*(Vec3_s0044_e460*)&x, w);
+    ScratchSlots_s0044_d4f0<4>();
+    if (idx >= 0) {
+        out->Set((char*)mpSnapAxesBase + (idx << 5));
         return out;
     }
-    Bounds_s0044_e460 b;
-    out->Set(&b);
-    b.~Bounds_s0044_e460();
+    {
+        Bounds_s0044_e460 b;
+        out->Set(&b);
+    }
     return out;
 }
 
 // @ 0x0044e830
 int cSPEditorBlock::GetBlockType(unsigned int key)
 {
-    cPropertyList* p = mpPropList;
-    if (p->HasProperty(0x3a3b9d21)) {
+    struct ARC {
+        cPropertyList* mpObject;
+        __forceinline cPropertyList* operator->() const { return mpObject; }
+        __forceinline operator cPropertyList*() const { return mpObject; }
+    };
+    if (((ARC&)mpPropList)->HasProperty(0x3a3b9d21)) {
         unsigned int k[3] = {0, 0, 0};
-        SP_GetPropertyAsKey(p, 0x3a3b9d21, k);
+        SP_GetPropertyAsKey((cPropertyList*)(ARC&)mpPropList, 0x3a3b9d21, k);
         if (key == k[0])
             return 0;
     }
-    if (p->HasProperty(0xf48eb09)) {
+    if (((ARC&)mpPropList)->HasProperty(0xf48eb09)) {
         unsigned int k[3] = {0, 0, 0};
-        SP_GetPropertyAsKey(p, 0xf48eb09, k);
+        SP_GetPropertyAsKey((cPropertyList*)(ARC&)mpPropList, 0xf48eb09, k);
         if (key == k[0])
             return 1;
     }
-    if (p->HasProperty(0x18c1dbe0)) {
+    if (((ARC&)mpPropList)->HasProperty(0x18c1dbe0)) {
         unsigned int k[3] = {0, 0, 0};
-        SP_GetPropertyAsKey(p, 0x18c1dbe0, k);
+        SP_GetPropertyAsKey((cPropertyList*)(ARC&)mpPropList, 0x18c1dbe0, k);
         if (key == k[0])
             return -1;
     }

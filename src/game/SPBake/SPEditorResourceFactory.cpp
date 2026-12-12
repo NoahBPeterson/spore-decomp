@@ -1121,23 +1121,22 @@ bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uin
 // @ 0x004bc620
 bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, uint32_t param_1, uint32_t param_2, int typeHash)
 {
-    (void)param_2;
-    WriteTarget* target = (WriteTarget*)(uint32_t)param_1;
+    struct StreamRecord {
+        virtual void w0() {}
+        virtual void w4() {}
+        virtual void w8() {}
+        virtual void wC() {}
+        virtual void w10() {}
+        virtual void w14() {}
+        virtual int v18() { return 0; }   // +0x18
+    };
     if (typeHash == 0xf43029a) {
-        int handle = (int)FUN_004c0500((IObj*)((uint32_t)stream));
-        bool ok = false;
-        if (handle != 0) {
-            int data = target->v18(handle);
-            if (FUN_004bf770((int*)data, handle))
-                ok = true;
-        }
-        return ok;
+        int handle = (int)FUN_004c0500((IObj*)stream);
+        return handle != 0 && FUN_004bf770((int*)((StreamRecord*)param_1)->v18(), handle);
     }
-    bool bakeable = IsBakeableType((uint32_t)typeHash, 0);
-    if (!bakeable && typeHash != 0x1a99b06b)
-        return false;
-    int data = target->v18((int)stream, typeHash);
-    return WriteResourceToStream((int*)data, (int)stream, typeHash) != 0;
+    if (IsBakeableType((uint32_t)typeHash, 0) || typeHash == 0x1a99b06b)
+        return WriteResourceToStream((int*)((StreamRecord*)param_1)->v18(), (int)stream, typeHash);
+    return false;
 }
 
 // @ 0x004bc6d0
@@ -1559,28 +1558,30 @@ extern "C" void FUN_004be070(void* self, const void* src, int n) throw(...)
 // @ 0x004be100
 extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...)
 {
+    struct OrderTag {
+        unsigned char flags;
+    };
+    bool result;
+    int obj;
+    EditorModelElem* entry;
     cEditorModelParser* self = (cEditorModelParser*)userData;
     uint32_t hash = EA::Hash::FNV1_String16((wchar_t const*)name, 0x811c9dc5, 0);
-
     EditorModelElem* data = g_editorModelElems;
-    EditorModelElem* end  = data + 36;
-    bool ordered = false;
-    bool ok;
-    int  target;
-    EditorModelElem* item = FUN_004c0600(data, end, &hash, ordered);
-
-    for (; item != end && item->mHash == hash; ++item) {
-        if (wcscmp(item->mpName, name) == 0) {
-            target = 0;
-            if (item->mKind == 0) {
+    EditorModelElem* end = data + 36;
+    OrderTag order = {};
+    entry = FUN_004c0600(data, end, &hash, order.flags);
+    for (; entry != end && entry->mHash == hash; ++entry) {
+        if (wcscmp(entry->mpName, name) == 0) {
+            obj = 0;
+            if (entry->mKind == 0) {
                 if (self->m3aa4 == -1)
-                    target = self->m3aa0 + 0x18;
+                    obj = self->m3aa0 + 0x18;
             } else {
                 if (self->m3aa4 != -1)
-                    target = self->m3aa4 * 0x1d8 + *(int*)(self->m3aa0 + 0x98);
+                    obj = *(int*)(self->m3aa0 + 0x98) + self->m3aa4 * 0x1d8;
             }
-            ok = (target != 0) && (item->mpFn(self, (char*)target + item->mOffset, item->mpArg) != 0);
-            if (!ok) {
+            result = (obj != 0) && (entry->mpFn(self, (char*)obj + entry->mOffset, entry->mpArg) != 0);
+            if (!result) {
                 XmlSetParsingState((char*)self->mpXMLParser, 0);
                 return;
             }
@@ -2063,23 +2064,27 @@ bool FUN_004bf9f0(StreamReader* r, int data)
 // @ 0x004bfb20
 bool FUN_004bfb20(StreamWriter* w, int data)
 {
+    struct EditorModelDataX {
+        uint32_t mPad00[6];
+        uint8_t mPayload[0x80];
+        SpVector<EditorBlock> mBlocks;
+    };
     int buf = FUN_004b0010(data);
-    if (buf != 0) {
-        int header[2];
-        header[0] = 0x48657ed3;
-        header[1] = 5;
-        int local_c[2];
-        local_c[0] = (*(int*)(buf + 0x9c) - *(int*)(buf + 0x98)) / 0x1d8;
-        local_c[1] = 0;
-        if (w->v38(header, 8) && w->v38(local_c, 8)) {
-            if (!WriteRLE((IStream_s004b_e5d0*)w, (unsigned char const*)(buf + 0x18), 0x80))
-                return false;
-            if (!WriteRLE((IStream_s004b_e5d0*)w, (unsigned char const*)(*(int*)(buf + 0x98)), local_c[0] * 0x1d8))
-                return false;
-            return true;
-        }
-    }
-    return false;
+    if (buf == 0)
+        return false;
+    int header[2];
+    header[0] = 0x48657ed3;
+    header[1] = 5;
+    int count[2];
+    count[0] = ((EditorModelDataX*)buf)->mBlocks.size();
+    count[1] = 0;
+    if (!(w->v38(header, 8) && w->v38(count, 8)))
+        return false;
+    if (!WriteRLE((IStream_s004b_e5d0*)w, (unsigned char const*)((EditorModelDataX*)buf)->mPayload, 0x80))
+        return false;
+    if (!WriteRLE((IStream_s004b_e5d0*)w, (unsigned char const*)((EditorModelDataX*)buf)->mBlocks.begin(), count[0] * 0x1d8))
+        return false;
+    return true;
 }
 
 // 0x004bfc10: not byte-exact; the byte-exact version is the lifted one in match/slices/s004bfc10/s004bfc10.cpp

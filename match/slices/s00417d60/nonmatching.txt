@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (compile with /Od /Ob1 /MD /Gy /TP /arch:SSE)
 00417d60 57 ToolState::ToolState: instruction stream identical except frame size (orig 0x50, ours 0x4c: one unexplained unused /Od slot) and shifted local slots
 00418120 216 SubState::SubState: identical stream; orig frame 0x4c has ~15 unused temp slots (PhantomTemps hack gets 2-3 bytes but local order still differs)
-00418500 383 Loader::LoadAll: identical stream/size (435 bytes); orig frame 0x50 vs 0x40 with 4 unused temp slots, slot order differs

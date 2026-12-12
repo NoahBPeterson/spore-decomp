@@ -1515,29 +1515,41 @@ bool SP::cSPEditorPaintThemeRetail::GetBestPaint(SP::tSPEditorPaint* out, int re
 // @ 0x004b3b20
 bool SP::cSPEditorPaintThemeRetail::GetClosestRegions(int regionKey, int* outCount, const int** outPtr)
 {
-    if (outCount == 0 || outPtr == 0 || regionKey < 0)
-        return false;
-    *outCount = 0;
-    int groupIndex = 0;
-    const int* start = mClosestRegions.mpBegin;
-    int total = static_cast<int>(mClosestRegions.mpEnd - start);
-    int i = 0;
-    while (i < total && groupIndex != regionKey) {
-        if (start[i] == -1)
-            groupIndex++;
-        i++;
+    if (outCount != 0 && outPtr != 0 && regionKey >= 0) {
+        *outCount = 0;
+        const int* start;
+        {
+            int groupIndex = 0;
+            start = mClosestRegions.mpBegin;
+            {
+                int val;
+                {
+                    int i;
+                    {
+                        int total = static_cast<int>(mClosestRegions.size());
+                        i = 0;
+                        while (i < total && groupIndex != regionKey) {
+                            val = start[i];
+                            if (val == -1)
+                                groupIndex++;
+                            i++;
+                        }
+                        if (i == total)
+                            return false;
+                        *outPtr = &start[i];
+                        do {
+                            val = start[i];
+                            if (val != -1)
+                                *outCount = *outCount + 1;
+                            i++;
+                        } while (val != -1 && i != total);
+                        return true;
+                    }
+                }
+            }
+        }
     }
-    if (i == total)
-        return false;
-    *outPtr = &start[i];
-    do {
-        int val = start[i];
-        i++;
-        if (val == -1)
-            break;
-        *outCount = *outCount + 1;
-    } while (i != total);
-    return true;
+    return false;
 }
 
 // @ 0x004b3c20
@@ -1999,13 +2011,17 @@ uint32_t* PaintRbTreeOps::FindOrInsert28(const uint32_t* key)
     LowerBound(&found, key);
     PaintRbIter end;
     end.Assign(&mAnchor);
-    if (found.mpNode == end.mpNode || *key < *found.Value()) {
-        PaintTransNodeVal value;
-        value.mKey = 0;
-        PaintRbIter out;
-        InsertVal28(&out, found, &value);
-        found = out;
+    if (found == end || ((UIntTree0*)this)->mCompare(*key, (const uint32_t&)(*found).first)) {
+        struct Pair28 {
+            PaintPayload28 first;
+            uint32_t second;
+            __forceinline Pair28(const PaintPayload28& k, const uint32_t& s) : first(k), second(s) {}
+        };
+        uint32_t zero = 0;
+        Pair28 value(*(const PaintPayload28*)key, zero);
+        found = *InsertVal28(&static_cast<PaintRbIter&>(PaintRbIter()), found, &value.first);
     }
+    ScratchSlots<4>();
     return found.Value() + 7;
 }
 

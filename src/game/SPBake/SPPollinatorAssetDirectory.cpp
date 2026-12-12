@@ -972,17 +972,15 @@ bool PollinatorAssetDirectory::GetAuthorFlag(uint32_t id)
 // @ 0x0054eb10
 bool SP::Pollen::PollinatorAssetDirectory::PurgeAssetByKey(const Key& key, bool removeFromOTDB)
 {
-    bool result = false;
     cAutoLock lock(mMutex);
     if (mbInited) {
         ServerIdMap::iterator serverIt = mServerId.find(key);
         if (serverIt != mServerId.end()) {
-            uint64_t serverId = serverIt.mpNode->mValue.second;
-            LocalKeyMap::iterator localIt = mLocalKey.find(serverId);
+            LocalKeyMap::iterator localIt = mLocalKey.find(serverIt.mpNode->mValue.second);
             if (localIt != mLocalKey.end()) {
                 mLocalKey.erase(localIt);
                 mServerId.erase(serverIt);
-                mPendingAssets2.erase(serverId);
+                mPendingAssets2.erase(serverIt.mpNode->mValue.second);
                 if (removeFromOTDB) {
                     ObjectTemplateDB()->RemoveAsset(key, 0);
                 } else {
@@ -990,10 +988,10 @@ bool SP::Pollen::PollinatorAssetDirectory::PurgeAssetByKey(const Key& key, bool 
                 }
                 ++mnAssetWriteCount;
             }
-            result = true;
+            return true;
         }
     }
-    return result;
+    return false;
 }
 
 // @ 0x0054ed50

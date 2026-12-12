@@ -10174,6 +10174,9 @@ bool EditorPanel_s0041_6990::GetActiveKey(ResourceKey_s0041_6990* out)
 // @ 0x00417010
 void EditorPanel_s0041_6990::CollectAll(EntrySink* out)
 {
+    // Frame filler: the original reserves an unused dword pair after the Entry temporaries and
+    // another one after the loop (above the homed this pointer).
+    ScratchSlots<2>();
     if (flagA || flagB) {
         out->Add(&Entry_s0041_6990(active.key, active.val));
     }
@@ -10182,6 +10185,7 @@ void EditorPanel_s0041_6990::CollectAll(EntrySink* out)
     for (; it != entries.EndCV(); it.Next()) {
         out->Add(&Entry_s0041_6990(it->key, it->val));
     }
+    ScratchSlots<2>();
 }
 
 // 0x00417150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00417150/s00417150.cpp
@@ -10385,27 +10389,31 @@ bool CheckMatchingProps(PropList_s0041_7d60* list)
 // @ 0x00418500
 void Loader::LoadAll(int a, int b)
 {
-    intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60> obj;
-    Manager1* mgr = GetManager1();
-    obj.Reset();
-    if (mgr->Load(a, b, &obj.mpObject)) {
+    // Reset() hands back the address of the released slot, so the out argument is evaluated
+    // after the manager accessor, as retail does. Frame filler: the original reserves an unused
+    // dword pair before the loop and another one after it.
+    struct OutParam {
+        static __forceinline RefCounted_s0041_7d60** Reset(intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60>& ref)
         {
-            intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60> ref(obj.get());
-            mRefs.push_back(ref);
+            ref.Reset();
+            return &ref.mpObject;
         }
+    };
+    intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60> obj;
+    if (GetManager1()->Load(a, b, OutParam::Reset(obj))) {
+        mRefs.push_back(intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60>(obj.get()));
+        ScratchSlots<2>();
         for (int i = 0; i < 4; ++i) {
             PropKey key;
             key.a = 0; key.b = 0; key.c = 0;
             if (GetPropKey(obj.get(), i + 0xf9efbb, &key)) {
                 intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60> found;
-                Manager2* mgr2 = GetManager2();
-                found.Reset();
-                if (mgr2->Find(&key, &found.mpObject)) {
-                    intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60> ref2(found.get());
-                    mRefs.push_back(ref2);
+                if (GetManager2()->Find(&key, OutParam::Reset(found))) {
+                    mRefs.push_back(intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60>(found.get()));
                 }
             }
         }
+        ScratchSlots<2>();
     }
 }
 
