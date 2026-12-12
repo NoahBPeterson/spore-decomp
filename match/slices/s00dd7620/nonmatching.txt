@@ -1,0 +1,1 @@
+00dd7620 323 /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-: regalloc: complete logic (collect keys of matching entries into a 32-slot fixed vector, then remove_event or clear flag bit 2 and weight); retail keeps this in edi and ownerId in ebx, ours uses ebx for this and ebp/edi for args, 4 bytes longer

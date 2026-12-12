@@ -1,0 +1,1 @@
+011e70f0 12 /O2 /MD /Gy /EHsc /TP: regalloc: complete tail-call thunk calling FUN_011e6fc0(this->+0x14); retail passes the argument in eax (usercall callee), which a C++ __cdecl declaration cannot express, so it stores to the stack slot and uses ecx.

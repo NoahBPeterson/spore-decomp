@@ -1,0 +1,1 @@
+00892f60 346 /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE: schedule: complete constructor (base ctor 0x88b5b0, vtable, scalar defaults, two empty hash-map headers at +0x130/+0x154, list anchor at +0x178); stores are all present but cl orders them differently and reloads the float constants (11 relocations vs retail 6); prove.py UNKNOWN

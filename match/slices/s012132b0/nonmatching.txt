@@ -1,0 +1,1 @@
+012132b0 66 /O2 /MD /Gy /EHsc /TP: other: no source: compiler-generated SEH unwind funclets (ebp-relative lea/mov ecx, tail-jmp to a destructor, ending in mov eax,<FuncInfo>; jmp __CxxFrameHandler thunk) belonging to a parent function's unwind map; not expressible as standalone C++ without inline asm

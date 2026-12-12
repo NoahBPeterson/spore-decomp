@@ -1,0 +1,1 @@
+00898230 141 /O2 /MD /Gy /EHsc /TP: regalloc: Typesetter::GetScheduleLocationFromCharIndex complete; same shape, retail keeps count in eax, i/start in edi/esi and re-reads mLinesBegin after zeroing; ours puts count in esi (140 vs 141 bytes).

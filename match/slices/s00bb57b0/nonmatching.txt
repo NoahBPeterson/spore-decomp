@@ -1,0 +1,1 @@
+00bb57b0 379 /O2 /MD /Gy /EHsc /TP: other: logic complete (refresh group, bail if a member inactive, pick random variants, set 0x1000/0x2000 flags from velocity length vs two table thresholds); calling conventions of 0xbb4af0/0xbafae0 (callee-cleaned, retail pushes an uninitialised ebp as a second argument) and member accessors unresolved, ours is 430 bytes

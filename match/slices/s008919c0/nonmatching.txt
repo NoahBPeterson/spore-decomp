@@ -1,0 +1,1 @@
+008919c0 294 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast: schedule: complete OutlineFont ctor (Font::Font, vtable, float/int defaults, OTF ctor and SetAllocator); same calls and stores; c2 hoists the -1/0xff000000/word stores and the [this+8] load earlier than retail, and retail keeps one xor-zero register for all zero stores

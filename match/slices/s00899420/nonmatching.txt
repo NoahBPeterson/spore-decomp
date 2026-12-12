@@ -1,0 +1,1 @@
+00899420 84 /O2 /MD /Gy /EHsc /TP: regalloc: Vec32::Erase(dst, first) copies [first,end) 32-byte elements to dst then end -= first-dst, returns dst; complete. Retail advances ebx as the dest pointer and reloads the original from its stack slot; ours keeps the pointer in other registers (35 vs 34 instructions).

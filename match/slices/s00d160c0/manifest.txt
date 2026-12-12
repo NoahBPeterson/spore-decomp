@@ -3,3 +3,4 @@ slices/s00d160c0/s00d160c0.cpp  ?SetPlanet@cGameEditInputStrategy@@QAEXPBUcVec3i
 slices/s00d160c0/s00d160c0.cpp  ?SortInsertBounded@@YAXPAI0UcStrCmp@@@Z  00d16c30  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00d160c0/s00d160c0.cpp  ?SortInsert@@YAXPAI0UcStrCmp@@@Z  00d16cc0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00d160c0/s00d160c0.cpp  ?SiftUp@@YAXPAIHHIUcStrCmp@@@Z  00d16eb0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00d160c0/hotload.cpp  ?HotloadLevelEditorProp@cGameEditInputStrategy@SP@@QAEXXZ  00d160c0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-

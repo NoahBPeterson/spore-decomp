@@ -1,0 +1,1 @@
+00e750c0 655 /O2 /MD /Gy /TP /arch:SSE /fp:fast: regalloc: complete source for SP::sCreatePlayerCell (same shape as retail); only the registers in the second effect arm and the shared tail virtual call differ (retail eax/ecx/edx order vs ours ecx/edx/eax), 1 byte jump shift

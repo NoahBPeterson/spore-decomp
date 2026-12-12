@@ -1,0 +1,1 @@
+00bb4ba0 910 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast: schedule: complete source (player UFO time refresh, planet-list erase, log record + manager var-list serialization); 912 vs 910 bytes: only difference is an extra 'jmp' after the planet-list find loop (c2 threads the it==end exit; tried while/for/forceinline find/copy lever); prove.py UNKNOWN (tail jmp edx)

@@ -1,0 +1,1 @@
+00c41b00 331 /O2 /MD /Gy /EHsc /TP: other: logic complete (convert name to wstring, copy it, call sink vfuncs around a loop calling FUN_00acadb0 per 12-byte entry, ok = ok && result); retail has no SEH/EH frame and hand-ordered temporaries destruction flags (bl bits), ours is 311 bytes with an EH frame

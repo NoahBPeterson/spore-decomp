@@ -1,0 +1,1 @@
+0088c600 133 /O2 /MD /Gy /EHsc /TP: other: eastl hashtable find_as complete (FNV hash, bucket mod, DoFindNode stdcall, end iterator); retail copies a stack-local iterator to the hidden return slot and sub esp,8, ours returns directly (126 vs 133 bytes).

@@ -1,0 +1,1 @@
+00897ae0 88 /O2 /MD /Gy /EHsc /TP: schedule: complete (two inlined bounds-checked reads of an int array with a fallback short-pointer difference, stored through two out pointers); retail loads end-begin first and reloads begin per use, ours keeps begin in a register and pushes esi (prove.py REFUTED on the leftover eax register only).

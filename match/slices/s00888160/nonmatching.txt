@@ -1,0 +1,1 @@
+00888160 118 /O2 /MD /Gy /EHsc /TP: regalloc: complete logic (segmented-array iterator operator++ returning *this; emulator finds no mismatch, angr timed out so not proven); retail keeps the skip-empty-segment loop pointer in ebx separate from mpSeg and pushes ebx at entry, ours reuses ecx and pushes ebx late (115 vs 118 bytes)

@@ -1,0 +1,1 @@
+00c78a50 384 /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: frame: complete serializer WriteValue for a hash set (name conversion with inlined empty-wstring fallback, bucket walk, per-node WriteTypedValue 0x00675990); frame is 0x2c vs retail 0x38 and registers differ (370 vs 384 bytes), retail keeps one more wstring-sized temporary

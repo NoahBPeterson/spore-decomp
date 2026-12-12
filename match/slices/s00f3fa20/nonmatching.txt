@@ -1,0 +1,1 @@
+00f3fa20 162 /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast: other: complete source, but retail takes the action record in eax and the world item in esi (custom register convention, as for a /GL-optimised static); as cdecl the argument loads, prologue and register choices differ (173 vs 162 bytes)
