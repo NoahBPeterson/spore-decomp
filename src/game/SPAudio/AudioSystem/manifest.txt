@@ -136,3 +136,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?RemovePrimitiveFromUpdate@AudioSystem_s00a2_5c40@@QAEIPAX@Z  00a26040  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?ParseResman@@YA_NPBDPAE@Z  00a24850  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@Rec24Vector@@QAEXPAURec24@@PBU2@@Z  00a27a40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a2e060@AudioSystem@@QAEAAIABI@Z  00a2e060  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

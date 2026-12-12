@@ -11,3 +11,4 @@
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?HighlightDeleteBlockers@cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAE_NPAVcSPEditorBlock_s005b_85d0@2@@Z  005b8f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?Update@cSPEditorManipulationSpineResize_s005b_85d0@SP@@UAEXM@Z  005b9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?GetPileList@cSPEditorManipulationSpineResize_s005b_ccc0@SP@@QAE?AUcSPEditorPileList@@XZ  005bdc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?FindOrCreate@BlockLimbMap_s005b_85d0@eastl@@QAEPAV?$AutoRefCount_s005b_85d0@VcSPEditorSkinPart_s005b_85d0@SP@@@EA@@ABQAVcSPEditorBlock_s005b_85d0@SP@@@Z  005b88d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

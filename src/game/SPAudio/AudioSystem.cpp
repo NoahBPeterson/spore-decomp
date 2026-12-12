@@ -9849,28 +9849,113 @@ void AudioSystem::FUN_00a2dfe0(void* p)
         ((SmallStubs*)this)->VecIntInsert((int*)v->mpEnd, (int*)p);
 }
 
+// eastl::map<uint, uint> pieces for FUN_00a2e060 (the map is the AudioSystem object itself: comparator +0,
+// anchor +4, root +0xc, node count +0x14 = mAnchor.key).
+struct UIntMapIter {              // iterator, passed and returned by value
+    RBNode* p;
+    explicit UIntMapIter(RBNode* n) : p(n) {}
+    UIntMapIter(const UIntMapIter& o) : p(o.p) {}
+    bool operator==(const UIntMapIter& o) const { return p == o.p; }
+};
+struct UIntMapTag {};             // eastl::true_type
+struct UIntMapValue {             // value_type: key and mapped value
+    uint key;
+    uint value;
+    UIntMapValue(uint k, uint v) : key(k), value(v) {}
+};
+RBNode* RBTreeDecrement(RBNode* n);                                       // 0x009215c0
+void RBTreeInsert(RBNode* node, RBNode* parent, RBNode* anchor, int side);  // 0x009216a0
+
+struct UIntMap {
+    int mCompare;                   // +0x00
+    RBNode mAnchor;                 // +0x04 (mAnchor.parent at +0xc is root; mAnchor.key at +0x14 is the node count)
+
+    // The three insert functions are matched in match/synth (0x00a24640, 0x00a246c0, 0x00a27cc0). Their bodies
+    // are repeated here, as in the other eastl::map operator[] sources, because operator[] is only byte-exact when
+    // compiled with the whole insert path visible.
+    struct InsertResult {
+        UIntMapIter first;
+        bool second;
+        InsertResult(const UIntMapIter& a, bool b) : first(a), second(b) {}
+    };
+    __declspec(noinline) UIntMapIter DoInsertValueImpl(RBNode* parent, const UIntMapValue& value, bool bForceToLeft)  // 0x00a24640
+    {
+        int side;
+        if (bForceToLeft || parent == &mAnchor || value.key < parent->key)
+            side = 0;
+        else
+            side = 1;
+        RBNode* node = static_cast<RBNode*>(operator new[](sizeof(RBNode), "EASTL", 0, 0, EASTL_FILE, 0xd1));
+        node->key = value.key;
+        node->value = value.value;
+        RBTreeInsert(node, parent, &mAnchor, side);
+        mAnchor.key++;
+        return UIntMapIter(node);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const UIntMapValue& value, UIntMapTag)  // 0x00a246c0
+    {
+        RBNode* pCurrent = mAnchor.parent;
+        RBNode* pLowerBound = &mAnchor;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.key < pCurrent->key;
+            pLowerBound = pCurrent;
+            pCurrent = bValueLessThanNode ? pCurrent->left : pCurrent->right;
+        }
+        RBNode* pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound == mAnchor.left)
+                return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+            pLowerBound = RBTreeDecrement(pLowerBound);
+        }
+        if (pLowerBound->key < value.key)
+            return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+        return InsertResult(UIntMapIter(pLowerBound), false);
+    }
+    __declspec(noinline) UIntMapIter DoInsertValue(UIntMapIter position, const UIntMapValue& value, UIntMapTag)  // 0x00a27cc0
+    {
+        if (position.p != mAnchor.right && position.p != &mAnchor) {
+            UIntMapIter itNext(position);
+            itNext.p = RBTreeIncrement(itNext.p);
+            if (position.p->key < value.key && value.key < itNext.p->key) {
+                if (position.p->right)
+                    return DoInsertValueImpl(itNext.p, value, true);
+                return DoInsertValueImpl(position.p, value, false);
+            }
+            return DoInsertValue(value, UIntMapTag()).first;
+        }
+        if (mAnchor.key && mAnchor.right->key < value.key)
+            return DoInsertValueImpl(mAnchor.right, value, false);
+        return DoInsertValue(value, UIntMapTag()).first;
+    }
+    UIntMapIter insert(UIntMapIter position, const UIntMapValue& value)
+    {
+        return DoInsertValue(position, value, UIntMapTag());
+    }
+    UIntMapIter end() { return UIntMapIter(&mAnchor); }
+    UIntMapIter lower_bound(const uint& key)
+    {
+        RBNode* pCurrent = mAnchor.parent;
+        RBNode* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else
+                pCurrent = pCurrent->right;
+        }
+        return UIntMapIter(pRangeEnd);
+    }
+};
+
 // @ 0x00a2e060
 uint& AudioSystem::FUN_00a2e060(const uint& k)
 {
-    struct Node { Node* left; Node* right; Node* parent; int color; uint key; uint value; };
-    Node* header = (Node*)((uchar*)this + 4);
-    Node* node = header->parent;
-    Node* cand = header;
-    while (node) {
-        if (node->key < k) node = node->left;
-        else { cand = node; node = node->right; }
-    }
-    if (cand != header && k <= cand->key) return cand->value;
-    // insert (approximation of rbtree DoInsertValue)
-    Node* n = (Node*)operator new[](0x18, "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/rbtree.h", 0x2d1);
-    n->left = n->right = n->parent = 0; n->color = 1; n->key = k; n->value = 0;
-    // link as child of cand
-    n->parent = cand;
-    if (cand == header) header->parent = n;
-    else if (k < cand->key) cand->left = n;
-    else cand->right = n;
-    return n->value;
+    UIntMap* map = reinterpret_cast<UIntMap*>(this);  // eastl::map<uint, uint>::operator[] on *this
+    UIntMapIter itLower(map->lower_bound(k));
+    if ((itLower == map->end()) || k < itLower.p->key)
+        itLower = map->insert(itLower, UIntMapValue(k, 0));
+    return itLower.p->value;
 }
 
 struct E0Sub_s00a2_e0e0 { void* sub; E0Sub_s00a2_e0e0* next; };
