@@ -128,3 +128,5 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??_0SP@@YAAAV?$Vector3Template@M$0A@@fpu@math@rw@@AAV1234@ABM@Z  004a9d20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RefreshSkins@EditorUtils@SP@@YAXPAUcSPEditorBlock_s004a_5970@2@0@Z  004a6520  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ComputeBoundingRadius@RotationRing@@QAEMXZ  00485eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004973f0@@YADPAUX973@@PAXMD@Z  004973f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00497f20@@YA_NUVector3_s0049_74e0@@PAUVec3O_s0049_74e0@@M@Z  00497f20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

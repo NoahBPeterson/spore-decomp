@@ -1745,6 +1745,7 @@ public:
     virtual ~DefaultRefCounted_s0040_5000();
 
     int AddRef() {
+        ScratchSlots<2>();
         int count = mnRefCount + 1;
         mnRefCount = mnRefCount + 1;
         return count;
@@ -7528,7 +7529,9 @@ void Baker_s0040_5000::CancelAll()
 
 // @ 0x00405440 ??4BakeEntry@@QAEAAU0@ABU0@@Z
 void AssignBakeEntry(BakeEntry& dst, const BakeEntry& src)
-{ dst = src; }
+{
+    dst = src;
+}
 
 // @ 0x004055b0
 void Baker_s0040_5000::Shutdown()

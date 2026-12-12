@@ -7754,12 +7754,15 @@ void cSPEditorBlock_s0044_8fa0::FUN_00449ce0()
 void cSPEditorBlock_s0044_8fa0::A49d40(cSPBoundingBox_s0044_8fa0* bbox)
 {
     bool ok;
+    bool ok2;
     if (bbox)
         bbox->Reset();
-    if (!mFlags.test(10) || mFlags.test(7)) {
+    if (mFlags.test(10) && !mFlags.test(7)) {
+    } else {
+        float pad[9];
         ok = mModelWorld->v67(mModel, bbox);
         if (mPropList && mPropList->HasProperty(0xf9efc0)) {
-            bool ok2 = mModelWorld->v68(mModel, bbox);
+            ok2 = mModelWorld->v68(mModel, bbox);
             ok = (ok && ok2) ? 1 : 0;
         }
     }
