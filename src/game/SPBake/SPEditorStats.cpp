@@ -591,6 +591,25 @@ extern "C" bool ComputeCategoryRankImageMap(RBTree* self, int modelType) throw(.
 // @ 0x004e5410
 extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate) throw(...)
 {
+    struct LocalRef;
+    struct H {
+        static __forceinline ResMan* GetRM() { return (ResMan*)SP::ResourceManager(); }
+        static __forceinline void* ResetRef(void* p) { return ((OwnPtrV1*)p)->Reset(); }
+    };
+    struct LocalRef {
+        void* mp;
+        __forceinline LocalRef() { mp = 0; }
+        __forceinline ~LocalRef() { if (mp != 0) ((RefCounted*)mp)->Release(); }
+        __forceinline void** Prepare()
+        {
+            if (mp != 0) {
+                void* tmp = mp;
+                mp = 0;
+                ((RefCounted*)tmp)->Release();
+            }
+            return &mp;
+        }
+    };
     switch ((int)verbId) {
     // --- named-icon path: match the config name, then build by id -------------
     case 0x4178b8e8:
@@ -599,20 +618,13 @@ extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float 
     case (int)0x9ea3031a:
     case (int)0xccc35c46:
     {
-        AutoRef cfg;
-        cfg.mp = 0;
-        void* cfgPtr = ((OwnPtrV1*)&cfg)->Reset();
-        char same = NameCompare(&key, cfgPtr);
-        if (same) {
+        LocalRef cfg;
+        if ((unsigned char)NameCompare(&key, H::ResetRef(&cfg))) {
             int param = GetEditorConfigValue((int)verbId);
             BuildNamedIcon(cfg.mp, host, param, rate);
-            if (cfg.mp != 0)
-                ((RefCounted*)cfg.mp)->Release();
             return 1;
         }
-        if (cfg.mp != 0)
-            ((RefCounted*)cfg.mp)->Release();
-        return 0;
+        break;
     }
     // --- resource path (Emit7da0), most verb ids ------------------------------
     case 0x1a4e0708:
@@ -629,60 +641,38 @@ extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float 
     case (int)0xc15695da:
     case (int)0xf670aa43:
     {
-        AutoRef res;
-        res.mp = 0;
-        ResMan* rm = (ResMan*)SP::ResourceManager();
-        if (res.mp != 0) {
-            void* tmp = res.mp;
-            res.mp = 0;
-            ((RefCounted*)tmp)->Release();
-        }
-        if (!rm->GetResource(&key, &res.mp, 0, 0, 0, 0)) {
-            if (res.mp != 0)
-                ((RefCounted*)res.mp)->Release();
+        LocalRef res;
+        if (!(unsigned char)H::GetRM()->GetResource(&key, res.Prepare(), 0, 0, 0, 0)) {
             return 0;
         }
-        int editor = InterfaceCastEditor(&res.mp);
-        if (editor == 0) {
-            if (res.mp != 0)
-                ((RefCounted*)res.mp)->Release();
+        int iface = InterfaceCastEditor(&res.mp);
+        if (iface == 0) {
             return 0;
         }
-        Emit7da0(editor, host);
-        if (res.mp != 0)
-            ((RefCounted*)res.mp)->Release();
+        Emit7da0(iface, host);
         return 1;
+        break;
     }
     // --- resource path (Emit6c10) --------------------------------------------
     case (int)0xdfad9f51:
     {
-        AutoRef res;
-        res.mp = 0;
-        ResMan* rm = (ResMan*)SP::ResourceManager();
-        if (res.mp != 0) {
-            void* tmp = res.mp;
-            res.mp = 0;
-            ((RefCounted*)tmp)->Release();
-        }
-        if (!rm->GetResource(&key, &res.mp, 0, 0, 0, 0)) {
-            if (res.mp != 0)
-                ((RefCounted*)res.mp)->Release();
+        LocalRef res;
+        if (!(unsigned char)H::GetRM()->GetResource(&key, res.Prepare(), 0, 0, 0, 0)) {
             return 0;
         }
-        int editor = InterfaceCastEditor(&res.mp);
-        if (editor == 0) {
-            if (res.mp != 0)
-                ((RefCounted*)res.mp)->Release();
+        int iface = InterfaceCastEditor(&res.mp);
+        if (iface == 0) {
             return 0;
         }
-        Emit6c10(editor, host);
-        if (res.mp != 0)
-            ((RefCounted*)res.mp)->Release();
+        Emit6c10(iface, host);
+        ScratchSlots<5>();
         return 1;
+        break;
     }
     // --- default: emit a plain {id,0,0} record --------------------------------
     default:
     {
+        uint32_t slack[2];
         RefList3 rec;
         rec.w[0] = 0;
         rec.w[1] = 0;
@@ -690,9 +680,10 @@ extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float 
         FillRefVec18((RefVec_s004e_7990*)&rec, (int)verbId);
         ((IconSink*)host)->AcceptIconRecord(&rec);
         rec.Free();
-        return 0;
+        break;
     }
     }
+    return 0;
 }
 
 // @ 0x004e57f0

@@ -4,3 +4,4 @@
 ../src/game/SPEditors/SPEditorManipulationTranslateCreature.cpp  ??1cSPEditorManipulationTranslateCreature@SP@@UAE@XZ  005bdad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationTranslateCreature.cpp  ?fn5de60@cSPEditorManipulationTranslateCreature_s005b_dca0@@QAEXXZ  005bde60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationTranslateCreature.cpp  ?DoInsertValueImpl@PosMap@SP@@QAE?AUIter@12@PAXABUValue@12@_N@Z  005bdb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationTranslateCreature.cpp  ?fn5ded0@cSPEditorManipulationTranslateCreature_s005b_dca0@@QAEPAMPAM@Z  005bded0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -198,6 +198,8 @@ struct PosMapAnchor {
     uint32_t right, left, parent, color;
 };
 }
+extern "C" void* RBTreeIncrement_00921580(void* node);   // 0x00921580 eastl::RBTreeIncrement
+extern "C" void* RBTreeDecrement_009215c0(void* node);   // 0x009215c0 eastl::RBTreeDecrement
 namespace SP {
 struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbtree at +0
     uint32_t pad0;
@@ -205,9 +207,64 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
     uint32_t mnSize;                   // +0x14
     char pad18[0x1c - 0x18];
     ~PosMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.parent); }
-    struct Value { cSPEditorBlock* key; Vec3C v; Value() {} };
-    struct Iter { void* node; Iter(void* n) : node(n) {} Iter(const Iter& o) : node(o.node) {} };
+    struct Value { cSPEditorBlock* key; Vec3C v; Value() {} Value(cSPEditorBlock* const& k, const Vec3C& x) : key(k), v(x) {} };
+    struct Iter { void* node; Iter(void* n) : node(n) {} Iter(const Iter& o) : node(o.node) {}
+                  Iter& operator++() { node = RBTreeIncrement_00921580(node); return *this; } };
+    struct true_type {};
+    struct InsertResult { Iter first; bool second; InsertResult(const Iter& a, bool b) : first(a), second(b) {} };
+    static cSPEditorBlock* Key(const void* node) { return *(cSPEditorBlock* const*)((const char*)node + 0x10); }
     Iter DoInsertValueImpl(void* hint, const Value& v, bool bForceToLeft);   // 0x005bdb60
+    // eastl::rbtree::DoInsertValue(const value_type&, true_type) (0x005bdbf0, matched in synth): visible so that
+    // cl schedules the value_type copy in operator[] (0x005bded0) as retail does
+    __declspec(noinline) InsertResult DoInsertValue(const Value& value, true_type)
+    {
+        void* pCurrent = (void*)anchor.parent;
+        void* pLowerBound = &anchor;
+        void* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.key < Key(pCurrent);
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode)
+                pCurrent = *(void**)((char*)pCurrent + 4);
+            else
+                pCurrent = *(void**)pCurrent;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (void*)anchor.left)
+                pLowerBound = RBTreeDecrement_009215c0(pLowerBound);
+            else {
+                const Iter itResult(DoInsertValueImpl(pLowerBound, value, false));
+                return InsertResult(itResult, true);
+            }
+        }
+        if (Key(pLowerBound) < value.key) {
+            const Iter itResult(DoInsertValueImpl(pParent, value, false));
+            return InsertResult(itResult, true);
+        }
+        return InsertResult(Iter(pLowerBound), false);
+    }
+    // eastl::rbtree::DoInsertValue(iterator, const value_type&, true_type) (0x005bdd90, matched in synth)
+    __declspec(noinline) Iter DoInsertValue(Iter position, const Value& value, true_type)
+    {
+        if ((position.node != (void*)anchor.right) && (position.node != &anchor)) {
+            Iter itNext(position);
+            ++itNext;
+            if (Key(position.node) < value.key) {
+                if (value.key < Key(itNext.node)) {
+                    if (*(void**)position.node)
+                        return DoInsertValueImpl(itNext.node, value, true);
+                    return DoInsertValueImpl(position.node, value, false);
+                }
+            }
+            { InsertResult r = DoInsertValue(value, true_type()); return r.first; }
+        }
+        if (mnSize && (Key((void*)anchor.right) < value.key))
+            return DoInsertValueImpl((void*)anchor.right, value, false);
+        { InsertResult r = DoInsertValue(value, true_type()); return r.first; }
+    }
+    Iter insert(Iter position, const Value& value) { return DoInsertValue(position, value, true_type()); }
 };
 }
 namespace SP {
@@ -674,23 +731,20 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::fn5de60()
 // @ 0x005bded0
 float* cSPEditorManipulationTranslateCreature_s005b_dca0::fn5ded0(float* key)
 {
-  char* header = (char*)this + 0x04;
-  char* parent = header;
-  char* node = *(char**)((char*)this + 0x0c);
-  while (node != 0) {
-    if (*(float*)(node + 0x10) < *key) {
-      node = *(char**)(node + 0x00);
-    } else {
-      parent = node;
-      node = *(char**)(node + 0x04);
-    }
+  SP::PosMap* m = (SP::PosMap*)this;
+  char* pCurrent = (char*)m->anchor.parent;
+  char* pRangeEnd = (char*)&m->anchor;
+  while (pCurrent) {
+    if (!(*(unsigned*)(pCurrent + 0x10) < *(unsigned*)key)) {
+      pRangeEnd = pCurrent;
+      pCurrent = *(char**)(pCurrent + 4);
+    } else
+      pCurrent = *(char**)pCurrent;
   }
-  if (parent != header && *key >= *(float*)(parent + 0x10))
-    return (float*)(parent + 0x14);
-  float k = *key;
-  void* out = 0;
-  FUN_005bdd90(key, parent, &k, 0);
-  return (float*)((char*)out + 0x14);
+  SP::PosMap::Iter itLower(pRangeEnd);
+  if (itLower.node == &m->anchor || *(unsigned*)key < *(unsigned*)((char*)itLower.node + 0x10))
+    itLower = m->insert(itLower, SP::PosMap::Value(*(cSPEditorBlock**)key, Vec3C()));
+  return (float*)((char*)itLower.node + 0x14);
 }
 
 // @ 0x005bdf70

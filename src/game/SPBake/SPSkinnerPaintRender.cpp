@@ -1121,43 +1121,105 @@ char** __cdecl FillCharRange(char** out, char* first, unsigned count, char* valu
 // @ 0x005151b0
 void ByteVec::Insert(uint8_t* position, uint32_t n, const uint8_t& value)
 {
-    const uint32_t count = mpEnd - mpBegin;
-    if (n > count) {
-        const uint32_t newCap = count ? count * 2 : 1;
-        const uint32_t newCount = (count + n < newCap) ? newCap : (count + n);
-        uint8_t* newBegin = newCount ? static_cast<uint8_t*>(EASTL_Allocate(&mAlloc, newCount, 1, 0)) : 0;
-        uint8_t* newPos = CopyRange(newBegin, mpBegin, position);
-        memset(newPos, value, n);
-        uint8_t* newEnd = CopyRange(newPos + n, position, mpEnd);
-        if (mpBegin) {
-            uint32_t* allocHeader = static_cast<uint32_t*>(static_cast<void*>(mpBegin)) - 1;
-            if (*allocHeader)
-                operator delete[](mpBegin);
+    int* __cdecl FUN_004c6b30(int*, void*, void*, void*);   // 0x004c6b30
+    struct H {
+        static __forceinline void Cp2(int* po, uint8_t* f, uint8_t* l, uint8_t* d)
+        {
+            uint8_t* c = d;
+            uint8_t* b = l;
+            uint8_t* a = f;
+            bool x = true;
+            bool y = true;
+            (void)x; (void)y;
+            FUN_004c6b30(po, a, b, c);
         }
-        mpBegin = newBegin;
-        mpEnd = newEnd;
-        mpCap = newBegin + newCount;
-        return;
-    }
-    if (n == 0)
-        return;
-
-    const uint8_t valueSaved = value;
-    const uint32_t nAfter = mpEnd - position;
-    uint8_t* pOldEnd = mpEnd;
-    if (n < nAfter) {
-        uint8_t* p = pOldEnd - n;
-        CopyRange(pOldEnd, p, pOldEnd);
-        mpEnd = pOldEnd + n;
-        memmove(position + n, position, p - position);
-        memset(position, valueSaved, n);
+        static __forceinline void Cp1(uint8_t* volatile f, uint8_t* volatile l, uint8_t* volatile d)
+        {
+            int x;
+            uint32_t n;
+            uint8_t* b = d;
+            uint8_t* s2 = l;
+            uint8_t* o = f;
+            (void)n;
+            Cp2(&x, o, s2, b);
+        }
+        static __forceinline void MoveBack(uint8_t* f, uint8_t* l, uint8_t* e)
+        {
+            bool b = false;
+            bool a = false;
+            bool c = true;
+            (void)a; (void)b; (void)c;
+            memmove(e - (l - f), f, l - f);
+        }
+        static __forceinline void Fl2(uint8_t* p, uint32_t cnt, const uint8_t& v)
+        {
+            uint8_t* pbeg = p;
+            char* aa;
+            FillCharRange(&aa, (char*)pbeg, cnt, (char*)&v);
+        }
+        static __forceinline void Fl1(uint8_t* volatile p, uint32_t cnt, const uint8_t& v)
+        {
+            uint32_t res;
+            uint8_t* ret = p;
+            (void)res;
+            Fl2(ret, cnt, v);
+        }
+        static __forceinline uint8_t* MovePod(const uint8_t* f, const uint8_t* l, uint8_t* dst)
+        {
+            return (uint8_t*)memcpy(dst, f, l - f) + (l - f);
+        }
+        static __forceinline uint8_t* Move(const uint8_t* f, const uint8_t* l, uint8_t* dst)
+        {
+            bool d;
+            bool c = true;
+            (void)c;
+            uint8_t* a = MovePod(f, l, dst);
+            d = true;
+            (void)d;
+            return a;
+        }
+        static __forceinline void Dealloc(void* q)
+        {
+            void* r = q;
+            operator delete[](r);
+        }
+        static __forceinline void DoFree(uint8_t* p, uint32_t n)
+        {
+            (void)n;
+            if (p && ((uint32_t*)p)[-1])
+                Dealloc(p);
+        }
+    };
+    if (n <= (uint32_t)(mpCap - mpEnd)) {
+        if (n > 0) {
+            const char vSaved = value;
+            const uint32_t nTail = mpEnd - position;
+            uint8_t* pPrevEnd = mpEnd;
+            if (n < nTail) {
+                H::Cp1(mpEnd - n, mpEnd, mpEnd);
+                mpEnd = mpEnd + n;
+                H::MoveBack(position, pPrevEnd - n, pPrevEnd);
+                memset(position, vSaved, (position + n) - position);
+            } else {
+                H::Fl1(mpEnd, n - nTail, *(const uint8_t*)&vSaved);
+                mpEnd += n - nTail;
+                H::Cp1(position, pPrevEnd, mpEnd);
+                mpEnd += nTail;
+                memset(position, vSaved, pPrevEnd - position);
+            }
+        }
     } else {
-        const uint32_t nExtra = n - nAfter;
-        memset(mpEnd, valueSaved, nExtra);
-        mpEnd += nExtra;
-        CopyRange(mpEnd, position, pOldEnd);
-        mpEnd = pOldEnd + n;
-        memset(position, valueSaved, pOldEnd - position);
+        uint32_t nPrevSize;
+        uint32_t nNewCap = (nPrevSize = mpEnd - mpBegin) ? nPrevSize * 2 : 1;
+        uint32_t nNewSize = nNewCap > nPrevSize + n ? nNewCap : nPrevSize + n;
+        uint8_t* pNewData = nNewSize ? static_cast<uint8_t*>(EASTL_Allocate(&mAlloc, nNewSize, 1, 0)) : 0;
+        uint8_t* pNewEnd = H::Move(mpBegin, position, pNewData);
+        H::Fl1(pNewEnd, n, value);
+        pNewEnd = H::Move(position, mpEnd, pNewEnd + n);
+        H::DoFree(mpBegin, mpCap - mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
     }
 }
 

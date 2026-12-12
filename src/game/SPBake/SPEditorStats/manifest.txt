@@ -11,3 +11,4 @@
 ../src/game/SPBake/SPEditorStats.cpp  _IsCreatureVerbEnabled  004e57f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  ?GetVerbIconKeyForModelType@@YAPAUKey3@@PAU1@H@Z  004e5050  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorStats.cpp  _ComputeCategoryRankImageMap  004e5180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorStats.cpp  _ComputeVerbIconData  004e5410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

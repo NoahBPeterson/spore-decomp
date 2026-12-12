@@ -3626,6 +3626,7 @@ struct BlockVector_s004a_3760 : VectorStorage_s004a_3760 {
     {
         for (cSPEditorBlock_s004a_3760** it = mpBegin; it < mpEnd; ++it) { }
         Deallocate();
+        ScratchSlots<3>();      // VectorBase::DeallocateSelf frame
     }
 };
 template<class T> struct AutoRefCount_s004a_3760 {
@@ -10341,46 +10342,46 @@ bool FUN_4a18b0(cSPEditorBlock_s004a_0b70* a, cSPEditorBlock_s004a_0b70* b, floa
 // @ 0x004a1a70
 void FUN_4a1a70(void* unused, cSPEditorBlock_s004a_1a70* block)
 {
+    struct H {
+        static __forceinline cSPEditorBlock_s004a_1a70* Pin(const BlockRef_s004a_1a70& r) { return r; }
+    };
     if (block) {
-        if (!block->GetBooleanAttribute(0x2a)) {
+        if (!block->mFlags.test(0x2a)) {
             void* ctx = SP::EditorTactilityManager();
             if (ctx) {
                 rwVec3 v(*(rwVec3*)&block->mField144);
-                Alloc_s004a_1a70 al;
-                BlockVec_s004a_1a70 vec(al);
-                {
-                    BlockRef_s004a_1a70 r(block);
-                    vec.push_back(r);
-                }
+                struct V : BlockVec_s004a_1a70 {
+                    int pad;
+                    __forceinline V(const Alloc_s004a_1a70& a) : BlockVec_s004a_1a70(a) { uint32_t slots[2]; }
+                    __forceinline ~V() { uint32_t slots[2]; }
+                };
+                V vec((Alloc_s004a_1a70()));
+                vec.push_back(BlockRef_s004a_1a70(block));
                 BuildPileList(block, &vec, 0);
-                for (int i = 0, n = vec.size(); i < n; i++) {
+                for (int i = 0, size = (int)(vec.mpEnd - vec.mpBegin); i < size; i++) {
                     cSPEditorBlock_s004a_1a70* b = vec[i];
                     b->FUN_4a1d60((const cSPVector3_s004a_1a70*)&v);
                     b->SetBooleanAttribute(0x2a, true);
                     b->FUN_44ba20(0, 0);
-                    if (b->mPinTarget) {
-                        cSPEditorBlock_s004a_1a70* pin = b->mPinTarget;
-                        pin->SetBooleanAttribute(0x2a, true);
-                    }
+                    ScratchSlots<5>();
+                    if (b->mPinTarget)
+                        b->mPinTarget->SetBooleanAttribute(0x2a, true);
                 }
                 if (block->mPinTarget) {
-                    cSPEditorBlock_s004a_1a70* pin0 = block->mPinTarget;
+                    cSPEditorBlock_s004a_1a70* pin0 = H::Pin(block->mPinTarget);
                     v = *(rwVec3*)&pin0->mField144;
                     vec.DoDestroy(vec.mpBegin, vec.mpEnd);
-                    {
-                        BlockRef_s004a_1a70 r(pin0);
-                        vec.push_back(r);
-                    }
+                    vec.push_back(BlockRef_s004a_1a70(pin0));
                     BuildPileList(pin0, &vec, 0);
-                    for (int i = 0, n = vec.size(); i < n; i++) {
+                    ScratchSlots<2>();
+                    for (int i = 0, size = (int)(vec.mpEnd - vec.mpBegin); i < size; i++) {
                         cSPEditorBlock_s004a_1a70* b = vec[i];
                         b->FUN_4a1d60((const cSPVector3_s004a_1a70*)&v);
                         b->SetBooleanAttribute(0x2a, true);
                         b->FUN_44ba20(0, 0);
-                        if (b->mPinTarget) {
-                            cSPEditorBlock_s004a_1a70* pin = b->mPinTarget;
-                            pin->SetBooleanAttribute(0x2a, true);
-                        }
+                        ScratchSlots<5>();
+                        if (b->mPinTarget)
+                            b->mPinTarget->SetBooleanAttribute(0x2a, true);
                     }
                 }
             }
@@ -10759,10 +10760,24 @@ void FUN_4a37f0(cSPEditorBlock_s004a_3760* block)
 // @ 0x004a3920
 EaVector_s004a_3760 FUN_4a3920(cSPEditorModel_s004a_3760* model, bool symmetric)
 {
-    EditorAllocTag resultTag;
-    EditorAllocTag symTag;
-    BlockVector_s004a_3760 result(resultTag);
-    BlockVector_s004a_3760 symList(symTag);
+    struct H {
+        static __forceinline cSPEditorBlock_s004a_3760** Find(cSPEditorBlock_s004a_3760** first, cSPEditorBlock_s004a_3760** last, cSPEditorBlock_s004a_3760* const& v)
+        {
+            while (first != last && *first != v)
+                ++first;
+            return first;
+        }
+        static __forceinline cSPEditorBlock_s004a_3760** Begin(VectorStorage_s004a_3760* v)
+        {
+            return v->mpBegin;
+        }
+        static __forceinline cSPEditorBlock_s004a_3760** End(VectorStorage_s004a_3760* v)
+        {
+            return v->mpEnd;
+        }
+    };
+    BlockVector_s004a_3760 found((EditorAllocTag()));
+    BlockVector_s004a_3760 symList((EditorAllocTag()));
     if (model) {
         if (symmetric && !model->UsingSymmetry())
             symmetric = false;
@@ -10770,29 +10785,26 @@ EaVector_s004a_3760 FUN_4a3920(cSPEditorModel_s004a_3760* model, bool symmetric)
         int n = (int)model->GetBlockCount();
         for (; i < n; i++) {
             cSPEditorBlock_s004a_3760* block = model->GetBlock((unsigned int)i);
-            cSPEditorBlock_s004a_3760** end = symList.mpEnd;
-            cSPEditorBlock_s004a_3760** it = symList.mpBegin;
-            while (it != end && *it != block)
-                ++it;
-            if (it != symList.mpEnd)
-                continue;
-            if (!block->mParentBlock)
-                continue;
-            if (!block->mParentBlock->mFlags.test(11))
-                continue;
-            if (block->mParentBlock->mFlags.test(7))
-                continue;
-            if (!(block->mFlags.test(0x14) || block->mFlags.test(0x2d) ||
-                  block->mFlags.test(0x2c)))
-                continue;
-            result.push_back(block);
-            if (symmetric && block->mPinTarget) {
-                cSPEditorBlock_s004a_3760* sym = block->mPinTarget;
-                symList.push_back(sym);
+            if (H::Find(H::Begin(&symList), H::End(&symList), block) == H::End(&symList)) {
+                if (block->mParentBlock) {
+                    if (block->mParentBlock->mFlags.test(11)) {
+                        if (!block->mParentBlock->mFlags.test(7)) {
+                            if (block->mFlags.test(0x14) || block->mFlags.test(0x2d) ||
+                                block->mFlags.test(0x2c)) {
+                                found.push_back(block);
+                                ScratchSlots<2>();
+                                if (symmetric && block->mPinTarget) {
+                                    symList.push_back(block->mPinTarget);
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
-    return result;
+    ScratchSlots<2>();
+    return found;
 }
 
 // 0x004a3c70: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a3c70/s004a3c70.cpp

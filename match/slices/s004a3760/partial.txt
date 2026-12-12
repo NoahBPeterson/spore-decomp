@@ -1,1 +1,0 @@
-004a3920  -  stub: placeholder body (ours 5 bytes, retail 847 bytes); needs real source; match/slices/s004a3760/s004a3760.cpp mentions this address and may hold an earlier draft. Was noted as complete: complete; /Od stack-slot layout and bitset/loop temporary ordering differ (size 826 vs 847); difftest WEAK (21.6% coverage, 343 valid inputs)
