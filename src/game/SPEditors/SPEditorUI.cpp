@@ -1327,6 +1327,7 @@ struct AppBase {
     bool FUN_00574d60();
     void SetCurrentConfig(uint32_t cfg, Key12 key);   // 0x579720
     void LoadModelKey(const Key12* k, Key16 k16, int f);   // 0x58cee0
+    void FUN_005721b0(eastl::bitset<128> a, eastl::bitset<128> b);   // HandleRects; callers load ecx = app
 };
 ResMgr* __cdecl GetManager();   // 0x67dcd0
 MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
@@ -2829,6 +2830,16 @@ void EditorFrame::FUN_005df8d0()
 // @ 0x005df8f0
 bool EUI::FUN_005df8f0(Key12 key)
 {
+    struct Z : eastl::bitset<128> {
+        Z& set(size_t i, bool value = true) {
+            if (i < 128) {
+                if (value) mWord[i >> 5] |= (uint32_t)1 << (i & 31);
+                else mWord[i >> 5] &= ~((uint32_t)1 << (i & 31));
+            }
+            return *this;
+        }
+    };
+    struct Mk { static eastl::bitset<128> Make() { Z b; b.set(26); return b; } };
     ResMgr* mgr = GetManager();
     Res* res = 0;
     md0 = 1;
@@ -2842,19 +2853,19 @@ bool EUI::FUN_005df8f0(Key12 key)
             ((EditorResOps*)er)->FUN_004bac30(&out, *k, 1);
             k = app->FUN_00572160(&tmp);
             if (!FUN_004f3d60(out, *k)) {
-                eastl::bitset<128> z;
-                z.set(26);
-                HandleRects(z, z);
+                app->FUN_005721b0(Z().set(26), Mk::Make());
                 if (res) { res->Release(); }
                 return false;
             }
             SP::Editor::GetConfigFromModelType(er->mType); // 0x00432f10
-            if (!((cEditor*)app)->CanUseModel((ResourceKeyRec const*)er)) {
+            if (((cEditor*)app)->CanUseModel((ResourceKeyRec const*)er)) {
+                if (!((cEditor*)app)->IsLimitAllowed()) {
+                    ((cUIHints*)FUN_0067cac0())->TriggerHint(0xffc453c6);
+                    if (res) res->Release();
+                    return false;
+                }
+            } else {
                 md0 = 0;
-            } else if (!((cEditor*)app)->IsLimitAllowed()) {
-                ((cUIHints*)FUN_0067cac0())->TriggerHint(0xffc453c6);
-                if (res) res->Release();
-                return false;
             }
             mkey = key;
             mcc = 0x100;
@@ -2863,9 +2874,7 @@ bool EUI::FUN_005df8f0(Key12 key)
             return true;
         }
     }
-    eastl::bitset<128> z;
-    z.set(26);
-    HandleRects(z, z);
+    app->FUN_005721b0(Z().set(26), Mk::Make());
     if (res) res->Release();
     return false;
 }

@@ -154,10 +154,10 @@ void cExportHelper::ExportSkeleton()
             else
                 sprintf(q55, "joint_connbone_%d", v27->bidx);
             break;
-        case 2:
+        case 3:
             sprintf(q55, "joint_eenode_%d", v27->nidx);
             break;
-        case 3:
+        case 2:
             sprintf(q55, "joint_fakenode_%d", v27->nidx);
             break;
         case 4:
@@ -165,12 +165,21 @@ void cExportHelper::ExportSkeleton()
             break;
         }
         fprintf(t2, "\t<BONE ID=\"%d\" NAME=\"%s\" NUMCHILDS=\"%d\">\n", i, q55, v27->child_jidxs.size());
-        fprintf(t2, "\t\t<TRANSLATION>%f %f %f</TRANSLATION>\n", v27->rel_p[0], v27->rel_p[1], v27->rel_p[2]);
-        cSPQuaternion_s0050_02d0 p18(QuaternionFromMatrix33(&v27->rel_R, 0.0f));
+        struct H {
+            static __forceinline cSPQuaternion_s0050_02d0 Q(const rwQuaternion& r) { return cSPQuaternion_s0050_02d0(r); }
+            static __forceinline cSPQuaternion_s0050_02d0 QF(FILE* f, export_joint* j) {
+                return Q((fprintf(f, "\t\t<TRANSLATION>%f %f %f</TRANSLATION>\n", j->rel_p[0], j->rel_p[1], j->rel_p[2]), QuaternionFromMatrix33(&j->rel_R, 0.0f)));
+            }
+            static __forceinline cSPVector3_s0050_02d0 UQ(const cSPVector3_s0050_02d0& p, const cSPMatrix3_s0050_02d0& m) {
+                return cSPVector3_s0050_02d0(Unchecked_idl0(&p, &m));
+            }
+            static __forceinline void P5() { unsigned slots[5]; }
+            static __forceinline void P3() { unsigned slots[3]; }
+        };
+        cSPQuaternion_s0050_02d0 p18 = H::QF(t2, v27);
         fprintf(t2, "\t\t<ROTATION>%f %f %f %f</ROTATION>\n", p18[0], p18[1], p18[2], -p18[3]);
-        cSPMatrix3_s0050_02d0 v20(Matrix3_Transposed(&v27->abs_R));
-        cSPVector3_s0050_02d0 m41(Unchecked_idl0(&v27->abs_p, &v20));
-        cSPVector3_s0050_02d0 n16(Vector3_Negate(&m41));
+        cSPVector3_s0050_02d0 n16(Vector3_Negate(&H::UQ(v27->abs_p, cSPMatrix3_s0050_02d0(Matrix3_Transposed(&v27->abs_R)))));
+        H::P5();
         fprintf(t2, "\t\t<LOCALTRANSLATION>%f %f %f</LOCALTRANSLATION>\n", n16[0], n16[1], n16[2]);
         cSPQuaternion_s0050_02d0 p30 = QuatFromAbsMatrix(&v27->abs_R);
         fprintf(t2, "\t\t<LOCALROTATION>%f %f %f %f</LOCALROTATION>\n", p30[0], p30[1], p30[2], p30[3]);
@@ -178,6 +187,7 @@ void cExportHelper::ExportSkeleton()
         uint p14;
         for (p14 = 0; p14 < v27->child_jidxs.size(); ++p14)
             fprintf(t2, "\t\t<CHILDID>%d</CHILDID>\n", v27->child_jidxs[p14]);
+        H::P3();
         fprintf(t2, "\t</BONE>\n");
     }
     fprintf(t2, "</SKELETON>\n");
