@@ -120,3 +120,4 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?Activate@EditorPanel@@QAE_NPAUResourceKey_s0041_6180@@H@Z  004165a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CollectAll@EditorPanel_s0041_6990@@QAEXPAUEntrySink@@@Z  00417010  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?LoadAll@Loader@@QAEXHH@Z  00418500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Refresh@NearbyObjectList@@QAEXPAX@Z  0040ac70  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include

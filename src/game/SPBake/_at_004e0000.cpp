@@ -96,7 +96,7 @@ struct IdVec {
     int* mpEnd;
     int* mpCap;
     sp_vector_allocator mAlloc;
-    IdVec() : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(AllocTag()) {}
+    IdVec(const AllocTag& tag = AllocTag()) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(tag) {}
     int* begin() { return mpBegin; }
     int* end() { return mpEnd; }
     ~IdVec() { DoDestroy(mpBegin, mpEnd); DoFree(); }
@@ -409,26 +409,35 @@ uint32_t GetPropIDForAbilityHash(uint32_t id)
 // @ 0x004e6a10
 void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 {
+    // Frame storage retail reserved for inline callees it ended up calling out of line.
+    struct Frame {
+        static __forceinline void Push() { unsigned slots[4]; }
+        static __forceinline void Free() { unsigned slots[3]; }
+    };
+
     if (owner != 0) {
-        VerbFlags flags;
-        IdVec seen;
-        int i = 0;
-        int n = owner->mEntries.size();
-        for (; i < n; ++i) {
-            if (find(seen.begin(), seen.end(), i) == seen.end()) {
-                VerbEntry* e = &owner->mEntries[i];
-                AutoRefCount<PropertyList> pl;
-                GetPropertyManager()->GetPropertyList(e->mPropID, e->mGroupID, pl.AsPPVoidParam());
-                AccumulateVerbIconData((VerbObject2*)pl.mp, (int*)out, (unsigned int*)&flags);
-                seen.push_back(i);
-                if (e->mAltIndex != -1) {
-                    int alt = e->mAltIndex;
-                    seen.push_back(alt);
-                }
+        uint32_t scratch[1];
+        VerbFlags capsMask;
+        IdVec counted;
+        int entry = 0;
+        int size = owner->mEntries.size();
+        for (; entry < size; ++entry) {
+            if (find(counted.begin(), counted.end(), entry) != counted.end()) {
+                continue;
+            }
+            VerbEntry* e = &owner->mEntries[entry];
+            AutoRefCount<PropertyList> plist;
+            GetPropertyManager()->GetPropertyList(e->mPropID, e->mGroupID, plist.AsPPVoidParam());
+            AccumulateVerbIconData((VerbObject2*)plist.mp, (int*)out, (unsigned int*)&capsMask);
+            Frame::Push();
+            counted.push_back(entry);
+            if (e->mAltIndex != -1) {
+                counted.push_back((unsigned)e->mAltIndex);
             }
         }
-        BuildVerbCapabilities(out, &flags);
+        BuildVerbCapabilities(out, &capsMask);
     }
+    Frame::Free();
 }
 
 // @ 0x004e6bc0

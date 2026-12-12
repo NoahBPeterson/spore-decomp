@@ -73,7 +73,7 @@ struct cSPEditorHandle {
     float  mDefaultScale;         // +0x4c
 
     void* GetPosition(void* out);             // 0x0047e600
-    uint32_t SetScale(float s);               // 0x0047f3e0
+    void SetScale(float s);                   // 0x0047f3e0
     void SetStateFlags();                     // 0x0047f3b0
     void BaseConstruct();                     // 0x0047d6a0
     cSPEditorHandle* ConstructDerived();      // 0x0047f4b0
@@ -171,25 +171,26 @@ void cSPEditorHandle::SetStateFlags()
 }
 
 // @ 0x0047f3e0
-uint32_t cSPEditorHandle::SetScale(float s)
+void cSPEditorHandle::SetScale(float s)
 {
     cMWModel* m1 = this->mModel;
-    cMWModel* m2 = this->mOverdrawModel;
     if (m1) {
-        cSPTransform_s0047_e4b0& xform = m1->mTransform;
-        xform.mScale = s * this->mDefaultScale;
-        ++xform.mModificationCount;
+        cMWModel* pModel = this->mModel;
+        float newScale = s * this->mDefaultScale;
+        cSPTransform_s0047_e4b0& xf = pModel->mTransform;
+        xf.mScale = newScale;
+        ++xf.mModificationCount;
     }
-    if (m2) {
-        cSPTransform_s0047_e4b0& xform = m2->mTransform;
-        xform.mScale = s * this->mDefaultScale;
-        ++xform.mModificationCount;
+    {
+        cMWModel* m2 = this->mOverdrawModel;
+        if (m2) {
+            cMWModel* pModel = this->mOverdrawModel;
+            float newScale = s * this->mDefaultScale;
+            cSPTransform_s0047_e4b0& xf = pModel->mTransform;
+            xf.mScale = newScale;
+            ++xf.mModificationCount;
+        }
     }
-    if (m2)
-        return ((uint32_t)(uintptr_t)((char*)m2 + 8) & 0xFFFF0000u) | (uint16_t)m2->mTransform.mModificationCount;
-    if (m1)
-        return (uint32_t)(uintptr_t)((char*)m1 + 8);
-    return (uint32_t)(uintptr_t)this;
 }
 
 // @ 0x0047f4b0

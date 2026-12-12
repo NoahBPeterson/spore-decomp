@@ -1,4 +1,2 @@
 0052a400 300 nSPSkinner::CreatePlaceholderTextures; complete but /Od layout differs
 0052a700 1651 LoadSkinnerMesh; complete; /Od layout/helper inlining differs; equiv: WEAK (268 valid, 0 mismatched, 19.7% cov — deeper path behind a faked external call)
-0052aeb0 383 SkinBoneWeights; complete but /Od layout differs
-0052b220 253 CopyTopBoneWeights; complete but /Od layout differs; equiv: WEAK (ecx fixed; 56.1% coverage)

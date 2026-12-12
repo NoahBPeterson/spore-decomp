@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
 0047e4b0  305  SetModelFlags: bitset div-based set and /Od local slots differ; equiv PASS (297 valid, 100% cov) now returns hidden eax (this with low byte = highlight when a model exists)
-0047eaa0  284  GetOverdrawHandleColorForState: switch body layout and /Od local slots differ
 0047f290  286  IsFlagSet: bitset test and local slots differ
-0047f3e0  179  SetScale: reference-local product ordering and /Od slots differ; equiv PASS (279 valid, 100% cov) now returns hidden eax (overdraw+8 upper | modcount, else model+8, else this)
 0047ec40  643  SetState: complete (guard, alpha+colour transitions for model and overdraw model, animate vs direct); /Od local slot layout differs (holes after SetFlag pairs)

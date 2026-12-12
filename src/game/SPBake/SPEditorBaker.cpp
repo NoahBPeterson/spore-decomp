@@ -8025,35 +8025,41 @@ bool KeyCopier::Copy(const ResourceKey_s0040_a9c0* src, const ResourceKey_s0040_
 // @ 0x0040ac70
 void NearbyObjectList::Refresh(void* listener)
 {
-    World* world = m_world;
-    uint32_t unusedA = m_unk228;       // dead copies kept by the original
+    struct Sub {
+        static __forceinline Vector3_s0040_a9c0 Get(const Vector3_s0040_a9c0& a, const Vector3_s0040_a9c0& b)
+        {
+            return Vector3_s0040_a9c0(VectorSub(a, b));
+        }
+    };
+    World* wWorld = m_world;
+    uint32_t unusedA = m_unk228;
     uint32_t unusedB = m_unk230;
-    Vector3_s0040_a9c0 center;
-    GetWorldCenter(&center, world);
-    SetWorldCenter(world, center, 0);
-    UpdateWorld(world);
+    Vector3_s0040_a9c0 centerPos;
+    GetWorldCenter(&centerPos, wWorld);
+    SetWorldCenter(wWorld, centerPos, 0);
+    UpdateWorld(wWorld);
 
-    int* pCount = &m_count;
-    *pCount = world->GetObjectCount();
-    ObjectVector* list = &m_objects;
-    list->Resize(*pCount);
+    int* pNum = &m_count;
+    *pNum = wWorld->GetObjectCount();
+    ObjectVector* objects = &m_objects;
+    objects->Resize(*pNum);
 
-    float maxDist = m_maxDistance;
-    for (int i = 0; i < *pCount; i++) {
-        WorldObject* obj = world->GetObject(i);
+    float maxRange = m_maxDistance;
+    for (int i = 0; i < *pNum; i++) {
+        WorldObject* obj = wWorld->GetObject(i);
         if (obj) {
-            int flag = obj->GetFlag();
-            Vector3_s0040_a9c0 objPos;
-            obj->GetPosition(&objPos, 1, 0, 0);
+            uint32_t flag0 = obj->GetFlag();
+            Vector3_s0040_a9c0 objectPos;
+            obj->GetPosition(&objectPos, 1, 0, 0);
             Vector3_s0040_a9c0 origin;
-            Vector3_s0040_a9c0 delta = VectorSub(origin, objPos);
-            float dist = VectorLength(&delta);
-            if (flag && dist >= maxDist)
-                list->Remove(&obj);
+            float dist = VectorLength(&Sub::Get(origin, objectPos));
+            if (flag0 && dist >= maxRange)
+                objects->Remove(&obj);
         }
     }
-    *pCount = list->Size();
+    *pNum = objects->Size();
     m_dirty = 0;
+    ScratchSlots<3>();
     ((Notifier_s0040_a9c0*)listener)->Notify(this);
 }
 

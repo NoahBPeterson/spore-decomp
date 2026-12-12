@@ -473,12 +473,12 @@ void* cSPEditorHandle_s0047_e4b0::GetOverdrawHandleColorForState(void* out, int 
     color.x = g_defaultHandleColor.x;
     color.y = g_defaultHandleColor.y;
     color.z = g_defaultHandleColor.z;
-    if (this->mPropList) {
+    if (((ModelRef*)&this->mPropList)->get()) {
         switch (state) {
-        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18c, (cSPColorRGB*)&color); break;
-        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc188, (cSPColorRGB*)&color); break;
-        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18a, (cSPColorRGB*)&color); break;
-        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc188, (cSPColorRGB*)&color); break;
+        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc188, (cSPColorRGB*)&color); break;
+        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc188, (cSPColorRGB*)&color); break;
+        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc18a, (cSPColorRGB*)&color); break;
+        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)((ModelRef*)&this->mPropList)->get(), 0x050fc18c, (cSPColorRGB*)&color); break;
         }
     }
     ((float*)out)[0] = color.x;
