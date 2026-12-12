@@ -1079,7 +1079,7 @@ struct Creature_s00c2_c7b0 {
 };
 struct ICastable {
     PAD(0) PAD(1) PAD(2)
-    virtual void* Cast(int id);                   // +0x0c (0x01186577 = position component)
+    virtual void* Cast(int id);                   // +0x0c (id cSpatialObject::TYPE, the position component)
 };
 struct IPosition {
     PAD(0) PAD(1) PAD(2) PAD(3) PAD(4) PAD(5) PAD(6) PAD(7) PAD(8) PAD(9) PAD(10)

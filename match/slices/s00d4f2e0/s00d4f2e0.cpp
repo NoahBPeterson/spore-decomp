@@ -103,7 +103,7 @@ struct AnchorPath {
 // cGameNounManager.
 struct cGameNounManager {
     void* GetAvatar();          // 0x00b1fdb0
-    void* GetPlayerTribe();     // 0x00b1fe90
+    void* GetPlayerTribe();     // 0x00bfc5f0
     void* GetPlayerTribeOwner();  // 0x00bfc5f0 (thiscall on the manager: reads [this + 0x70])
     void  RemoveNoun(void* n);  // 0x00b225d0
 };
