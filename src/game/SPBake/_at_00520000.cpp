@@ -1380,26 +1380,41 @@ void PairVec::resize(uint32_t n, const PairIF& value)
 // @ 0x0052aeb0
 void SkinBoneWeights(int out1, int out2, int param_3, int param_4, float param_5)
 {
-    int iVar1 = *(int*)(param_4 + 0xc);
-    int iVar2 = *(int*)(param_4 + 8);
-    for (int b = 0; b < (iVar1 - iVar2) / 0xc; b++) {
+    struct H {
+        struct Tri { int a, b, c; };
+        struct TriVec { Tri* first; Tri* last; };
+        struct V3 { float x, y, z; };
+        static __forceinline int Count(TriVec* const& v) { return v->last - v->first; }
+        static __forceinline void Corners(const unsigned& r, unsigned cur, unsigned& a, unsigned& c) {
+            a = DAT_013f18d0[r] + cur;
+            c = DAT_013f18d8[r] + cur;
+        }
+        static __forceinline float Add3(float x, float y, float z) { return (x + y) + z; }
+        static __forceinline float Dot(const V3* const& a, const V3* const& b) {
+            return Add3(a->x * b->x, a->y * b->y, a->z * b->z);
+        }
+    };
+    unsigned count = H::Count((H::TriVec*)(param_4 + 8));
+    for (unsigned b = 0; b < count; b++) {
         *(uint32_t*)(param_3 + 0x14) = 0;
-        uint32_t uVar3 = *(uint32_t*)(*(int*)(param_4 + 0xa8) + b * 4);
-        uint32_t local_10 = uVar3;
-        uint32_t uVar5;
+        unsigned y = ((unsigned*)*(int*)(param_4 + 0xa8))[b];
+        unsigned it = y;
         do {
-            uVar5 = (int)DAT_013f18d8[local_10 % 3] + local_10;
-            int iVar4 = *(int*)(*(int*)(param_4 + 0x58) + ((int)DAT_013f18d0[local_10 % 3] + local_10) * 4);
-            float* pfVar7 = (float*)(b * 0xc + *(int*)(param_4 + 0x1c));
-            float* pfVar6 = (float*)(iVar4 * 0xc + *(int*)(param_4 + 0x1c));
-            float dp = pfVar6[0] * pfVar7[0] + pfVar6[1] * pfVar7[1] + pfVar6[2] * pfVar7[2];
-            if (_DAT_0150cb00 < dp)
-                ((BoneWeightList*)(iVar4 * 0x14 + out1))->Accum(iVar4, dp * dp);
-            local_10 = *(uint32_t*)(*(int*)(param_4 + 0x94) + uVar5 * 4);
-        } while (local_10 != uVar5 && local_10 != uVar3);
-        ((BoneWeightList*)(b * 0x14 + out1))->Normalize(param_5);
-        ((BoneWeightList*)(b * 0x14 + out1))->Accum(b, 1.0f - param_5);
-        ((BoneWeightList*)(b * 0x14 + out2))->CopyTop(b);
+            unsigned f, chunk;
+            H::Corners(it - it / 3 * 3, it, f, chunk);
+            int p1 = ((int*)*(int*)(param_4 + 0x58))[f];
+            float offset = H::Dot((const H::V3*)(p1 * 0xc + *(int*)(param_4 + 0x1c)),
+                                  (const H::V3*)(b * 0xc + *(int*)(param_4 + 0x1c)));
+            if (_DAT_0150cb00 < offset)
+                ((BoneWeightList*)param_3)->Accum(p1 * 0x14 + out1, offset * offset);
+            it = ((unsigned*)*(int*)(param_4 + 0x94))[chunk];
+            if (it == chunk)
+                break;
+        } while (it != y);
+        ((BoneWeightList*)param_3)->Normalize(param_5);
+        ((BoneWeightList*)param_3)->Accum(b * 0x14 + out1, 1.0f - param_5);
+        ((BoneWeightList*)param_3)->CopyTop(b * 0x14 + out2);
+        ScratchSlots<9>();
     }
 }
 
@@ -1444,24 +1459,35 @@ void BoneWeightList::Normalize(float param_2)
 // @ 0x0052b220
 void BoneWeightList::CopyTop(int param_2)
 {
-    int* this_ = (int*)this;
-    char tmp;
-    FUN_00533680((void*)*this_, (void*)this_[1], tmp);
-    float total = 0.0f;
-    for (int i = 0; i < 4; i++) {
-        if (i < this_[5]) {
-            *(uint8_t*)(param_2 + i) = *(uint8_t*)(*this_ + i * 8);
-            float f = *(float*)(*this_ + 4 + i * 8);
-            *(float*)(param_2 + 4 + i * 4) = f;
-            total = total + f;
-        } else {
-            *(uint32_t*)(param_2 + 4 + i * 4) = 0;
+    struct H {
+        static __forceinline void Run(void* const& first, void* const& last, volatile char compare) {
+            FUN_00533680((void*)first, (void*)last, (char)compare);
         }
-    }
-    if (0.0f < total) {
+        static __forceinline void Sort(void* const& first, void* const& last, const uninit_copy_od::true_type_od& compare) {
+            Run(first, last, *(char*)&compare);
+        }
+        static __forceinline float& Wt(int row, int k) { return *(float*)(row + 4 + k * 4); }
+    };
+    int maxBones;
+    H::Sort(mpBegin, (void*)mUnused04, uninit_copy_od::true_type_od());
+    {
+        float total = 0.0f;
+        maxBones = 4;
+        (void)maxBones;
         for (int i = 0; i < 4; i++) {
-            float* pf = (float*)(param_2 + 4 + i * 4);
-            *pf = *pf / total;
+            if (i >= mCount) {
+                *(float*)(param_2 + 4 + i * 4) = g_zero0;
+            } else {
+                *(uint8_t*)(param_2 + i) = *(uint8_t*)((char*)mpBegin + i * 8);
+                float f = *(float*)((char*)mpBegin + 4 + i * 8);
+                *(float*)(param_2 + 4 + i * 4) = f;
+                total = total + f;
+            }
+        }
+        if (0.0f < total) {
+            for (int k = 0; k < 4; k++) {
+                H::Wt(param_2, k) /= total;
+            }
         }
     }
 }

@@ -7,7 +7,6 @@
 00407280 1880 9755-byte /Od function (property-list builder); behaviorally approximate reconstruction, not byte-exact, not attempted past source stage
 0040a590 622 EditorList::HandleKey; /Od inlined key-tag helpers and message struct init not reproduced (ours 760B vs 1072B orig)
 0040a9c0 317 KeyCopier::Copy: /Od frame layout and virtual-call operand order (ecx-first) not reproduced; structure otherwise equivalent flags: /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE
-0040ac70 333 NearbyObjectList::Refresh: /Od local slot assignment and Vector3 temp copies differ (frame 0x64 vs 0x84) flags: /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE
 0040aeb0 5382 7667-byte /Od function; complete behaviour port (4229 bytes): every branch and callee of the original is present, inline EASTL/resource helpers are modelled through named stubs so no byte-exact attempt was made; equiv UNSUPPORTED: 0/400 inputs valid (faults reading/writing unmodelled editor/model state) flags: /Od /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0040d2d0 2668 4824-byte /Od function; equivalent source (3309 bytes), original inlines property-variant helpers not reproduced; no byte-exact attempt beyond first compile; equiv UNSUPPORTED: only 0/930 inputs valid (faults reading/writing unmodelled memory) flags: /Od /MD /Gy /TP /GS- /arch:SSE /fp:fast
 0040e5b0 47 Obj::OnA: same size (592); stack-slot order of inlined Query() params/id const and the 0x60-byte local gap differ

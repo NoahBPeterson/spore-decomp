@@ -23,3 +23,5 @@
 ../src/game/SPBake/_at_00520000.cpp  ??0Elem40_s0052_7a70@@QAE@ABU0@@Z  00528610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Normalize@BoneWeightList@@QAEXM@Z  0052b170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Accum@BoneWeightList@@QAEXHM@Z  0052b060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?CopyTop@BoneWeightList@@QAEXH@Z  0052b220  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?SkinBoneWeights@@YAXHHHHM@Z  0052aeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
