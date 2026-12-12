@@ -681,13 +681,108 @@ struct RBNode {
   void* value;
 };
 
+// eastl::rbtree pieces for RBTree's insert path (map<uint32, void*>).
+struct RBIter {                    // iterator, passed and returned by value
+  RBNode* p;
+  explicit RBIter(RBNode* n) : p(n) {}
+  RBIter(const RBIter& o) : p(o.p) {}
+  bool operator==(const RBIter& o) const { return p == o.p; }
+};
+struct RBTag {};                   // eastl::true_type
+struct RBValue {                   // value_type: key and mapped pointer
+  uint32 key;
+  void* value;
+  RBValue(uint32 k, void* v) : key(k), value(v) {}
+};
+RBNode* RBTreeIncrement(RBNode* node);                                     // 0x00921580
+RBNode* RBTreeDecrement(RBNode* node);                                     // 0x009215c0
+void RBTreeInsert(RBNode* node, RBNode* parent, RBNode* anchor, int side);  // 0x009216a0
+
 struct RBTree {
   int f00;           // +0x00
-  RBNode mAnchor;    // +0x04 (mAnchor.par at +0x0c is root)
+  RBNode mAnchor;    // +0x04 (mAnchor.par at +0x0c is root; mAnchor.key at +0x14 is the node count)
 
   void** find_or_insert(volatile const uint32* key);  // 0x009e17d0
   void FindNode(RBNode** keyOut, const uint32* key);  // 0x00e5c780
-  void Insert(RBNode** outNode, RBNode* parent, const uint32* key, int flag);  // 0x009e0c00
+
+  // The three insert functions are matched in match/synth (eastl_rbtree_insert_*). Their bodies are repeated
+  // here, as in the other eastl::map operator[] sources, because find_or_insert is only byte-exact when compiled
+  // with the whole insert path visible.
+  struct InsertResult {
+    RBIter first;
+    bool second;
+    InsertResult(const RBIter& a, bool b) : first(a), second(b) {}
+  };
+  __declspec(noinline) RBIter DoInsertValueImpl(RBNode* parent, const RBValue& value, bool bForceToLeft)  // 0x009dfae0
+  {
+    int side;
+    if (bForceToLeft || parent == &mAnchor || value.key < parent->key)
+      side = 0;
+    else
+      side = 1;
+    RBNode* node = static_cast<RBNode*>(operator new(sizeof(RBNode), "Anim/gait/untagged", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1));
+    node->key = value.key;
+    node->value = value.value;
+    RBTreeInsert(node, parent, &mAnchor, side);
+    mAnchor.key++;
+    return RBIter(node);
+  }
+  __declspec(noinline) InsertResult DoInsertValue(const RBValue& value, RBTag)  // 0x009dfb60
+  {
+    RBNode* pCurrent = mAnchor.par;
+    RBNode* pLowerBound = &mAnchor;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+      bValueLessThanNode = value.key < pCurrent->key;
+      pLowerBound = pCurrent;
+      pCurrent = bValueLessThanNode ? pCurrent->c4 : pCurrent->c0;
+    }
+    RBNode* pParent = pLowerBound;
+    if (bValueLessThanNode) {
+      if (pLowerBound == mAnchor.c4)
+        return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+      pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (pLowerBound->key < value.key)
+      return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+    return InsertResult(RBIter(pLowerBound), false);
+  }
+  __declspec(noinline) RBIter DoInsertValue(RBIter position, const RBValue& value, RBTag)  // 0x009e0c00
+  {
+    if (position.p != mAnchor.c0 && position.p != &mAnchor) {
+      RBIter itNext(position);
+      itNext.p = RBTreeIncrement(itNext.p);
+      if (position.p->key < value.key && value.key < itNext.p->key) {
+        if (position.p->c0)
+          return DoInsertValueImpl(itNext.p, value, true);
+        return DoInsertValueImpl(position.p, value, false);
+      }
+      return DoInsertValue(value, RBTag()).first;
+    }
+    if (mAnchor.key && mAnchor.c0->key < value.key)
+      return DoInsertValueImpl(mAnchor.c0, value, false);
+    return DoInsertValue(value, RBTag()).first;
+  }
+  RBIter insert(RBIter position, const RBValue& value)
+  {
+    return DoInsertValue(position, value, RBTag());
+  }
+  RBIter end() { return RBIter(&mAnchor); }
+  RBIter lower_bound(const uint32& key)
+  {
+    RBNode* pCurrent = mAnchor.par;
+    RBNode* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+      if (!(pCurrent->key < key)) {
+        pRangeEnd = pCurrent;
+        pCurrent = pCurrent->c4;
+      } else
+        pCurrent = pCurrent->c0;
+    }
+    return RBIter(pRangeEnd);
+  }
 };
 
 // Static helpers
@@ -1712,27 +1807,11 @@ void StepLengthArray::Build(const BinaryGaitHeader* src)
 // @ 0x009e17d0
 void** RBTree::find_or_insert(volatile const uint32* key)
 {
-    RBNode* sentinel = &mAnchor;
-    RBNode* x = mAnchor.par;
-    RBNode* y = sentinel;
-    uint32 k = *key;
-    while (x) {
-        if (x->key >= k) {
-            y = x;
-            x = x->c4;
-        } else {
-            x = x->c0;
-        }
-    }
-    if (y != sentinel && y->key <= k)
-        return &y->value;
-
-    RBNode* n = y;
-    RBNode* saved = y;
-    uint32 kc[2] = { k, 0 };
-    const volatile uint32* kp = key;
-    Insert(&n, saved, kc, (int)(size_t)kp);
-    return &n->value;
+    const uint32& k = *const_cast<const uint32*>(key);  // plain reads: the volatile is only in the recorded name
+    RBIter itLower(lower_bound(k));
+    if ((itLower == end()) || k < itLower.p->key)
+        itLower = insert(itLower, RBValue(k, 0));
+    return &itLower.p->value;
 }
 
 // @ 0x009e1850
