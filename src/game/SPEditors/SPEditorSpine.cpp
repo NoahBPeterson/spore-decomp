@@ -2182,7 +2182,7 @@ float g_15180c0 = 15.0f;   // 0x015180c0
 float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
 float g_15ba104 = 0.05f;   // 0x015ba104
 float g_13f893c = 0.01f;   // 0x013f893c
-extern "C" void* g_15180ac;   // 0x015180ac
+static void* g_15180ac = (void*)0x40626000;   // 0x015180ac (3.537109375f; file-local, so cl hoists its load as retail does)
 extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
 extern char g_13f89a4[];  // 0x013f89a4
 class cHavokMemory {
@@ -2215,9 +2215,13 @@ struct hkReferencedSpine {
       Delete(1);
   }
 };
+struct hkBoolSpine {
+  char m_bool;
+  hkBoolSpine(bool b) { m_bool = (char)b; }
+};
 struct hkWorldSpine : hkReferencedSpine {
   hkWorldSpine(void* cinfo, int size);                        // 0x010840e0
-  void setCollisionFilter(void* filter, int a, int b, int c); // 0x01086f80
+  void setCollisionFilter(void* filter, hkBoolSpine runUpdate, int b, int c); // 0x01086f80
   void* addEntity(void* body, int activation);                // 0x01082ee0
 };
 struct hkBoxShapeSpine : hkReferencedSpine {
@@ -2239,8 +2243,8 @@ cSpine76* cSpine76::Construct()
   char* base = (char*)this;
   *(int*)(base + 0x04) = 0;
   *(char**)(base + 0x08) = g_13f1ab0;
-  *(float*)(base + 0x40) = g_1485720;
-  *(float*)(base + 0x44) = g_1485720;
+  *(float*)(base + 0x40) = 1.0f;
+  *(float*)(base + 0x44) = 1.0f;
   *(float*)(base + 0xc8) = 0.0f;
   float halfWidth = g_15180d0;
   *(char**)(base) = vtbl_13f89d4;
@@ -2251,8 +2255,8 @@ cSpine76* cSpine76::Construct()
   *(int*)(base + 0x38) = 0;
   *(int*)(base + 0x3c) = 0;
   *(char*)(base + 0xc5) = 0;
-  *(int*)(base + 0xd4) = 0;
-  *(int*)(base + 0xd8) = 0;
+  *(volatile int*)(base + 0xd4) = 0;
+  *(volatile int*)(base + 0xd8) = 0;
   *(int*)(base + 0xdc) = 0;
   *(int*)(base + 0xd8) = 0;
   *(char*)(base + 0xdc) = 0;
@@ -2284,23 +2288,25 @@ cSpine76* cSpine76::Construct()
   *(float*)(worldInfo.data + 0x18) = 0.0f;
   *(float*)(worldInfo.data + 0x1c) = 0.0f;
   worldInfo.setBroadPhaseWorldSize(broadPhaseSize);
+  int b54 = *(int*)(base + 0x54);
   *(float*)(worldInfo.data + 0x6c) = *(float*)(base + 0x58);
-  *(char*)(worldInfo.data + 0x95) = *(char*)(base + 0x54);
+  *(char*)(worldInfo.data + 0x95) = (char)b54;
   *(float*)(worldInfo.data + 0x70) = *(float*)(base + 0x5c);
   *(int*)(worldInfo.data + 0x74) = *(int*)(base + 0x50);
   *(char*)(worldInfo.data + 0x68) = 2;
-  *(float*)(worldInfo.data + 0x50) = g_13f893c;
+  *(float*)(worldInfo.data + 0x50) = 0.01f;
 
   void* worldMemory = g_16e4178->Allocate(0x2f0, 0x2c);
   ((hkReferencedSpine*)worldMemory)->mMemSize = 0x2f0;
   hkWorldSpine* world = new (worldMemory) hkWorldSpine(&worldInfo, 0x765c);
   *(hkWorldSpine**)(base + 0x14) = world;
-  FUN_010c25a0(*(void**)((char*)world + 0x80));
+  void* disp = *(void**)((char*)world + 0x80);
+  FUN_010c25a0(disp);
 
   void* filterMemory = g_16e4178->Allocate(0x9c, 0x24);
   ((hkReferencedSpine*)filterMemory)->mMemSize = 0x9c;
   SPSpineCollisionFilter* filter = new (filterMemory) SPSpineCollisionFilter();
-  world->setCollisionFilter(filter, 1, 0, 1);
+  (*(hkWorldSpine**)(base + 0x14))->setCollisionFilter(filter, 1, 0, 1);
   *(int*)((char*)filter + 0x18) += 1;
   *(int*)(base + 0x34) = *(int*)((char*)filter + 0x18);
   filter->disableCollisionsUsingBitfield(-2, -2);
@@ -2316,8 +2322,9 @@ cSpine76* cSpine76::Construct()
   *(void**)(base + 0x18) = wrapper;
 
   hkRigidBodyCinfoSpineAligned bodyInfo;
-  float extent = g_15180c0 * g_13f893c;
-  float extentW = g_15180c0 * g_1485378;
+  float e = g_15180c0;
+  float extent = e * 0.01f;
+  float extentW = e * 0.0f;
   float halfExtents[4];
   halfExtents[0] = extent;
   halfExtents[1] = extent;
@@ -2339,8 +2346,8 @@ cSpine76* cSpine76::Construct()
   hkRigidBodySpine* body = new (bodyMemory) hkRigidBodySpine(&bodyInfo);
   *(hkRigidBodySpine**)(base + 0x1c) = body;
   box->Release();
-  *(int*)((char*)body + 0x38) = 3;
-  world->addEntity(body, 1);
+  *(int*)((char*)(*(hkRigidBodySpine**)(base + 0x1c)) + 0x38) = 3;
+  (*(hkWorldSpine**)(base + 0x14))->addEntity(*(hkRigidBodySpine**)(base + 0x1c), 1);
 
   *(int*)(base + 0x100) = 0;
   *(int*)(base + 0xfc) = (int)0xd05c53a3;

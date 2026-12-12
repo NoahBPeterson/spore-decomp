@@ -22,4 +22,3 @@
 005d1ba0  9  regalloc: same calls, stores and branches as retail (hinge strength per vertebra pair from the clamped scale ratio); the two inlined map lookups share registers differently (ours 398 bytes, retail 407)
 005d1d40  12  other: retail compiles this one with x87 floats (fld/fistp) while the rest of the file is SSE; same calls and stores otherwise (ours 280 bytes, retail 292)
 005d1640  18  schedule: same calls, stores and branches as retail (nearest spine parameter for every child block); the bit-7 flag test (shr/test cl,1 vs test byte) and loop-top alignment differ (ours 288 bytes vs retail 315)
-005d0ea0  11  other: same stores and calls as retail except the repeated zero stores to +d4/+d8 retail keeps and the order of the world/body setup (ours 920 bytes, retail 909); struct sizes of the two Havok cinfo locals taken from the frame
