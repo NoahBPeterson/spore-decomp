@@ -187,7 +187,8 @@ class cSPPaletteUI {
   IWindow_s005c_a070* mLeftBackground;                              // +0x14
   IWindow_s005c_a070* mRightBackground;                             // +0x18
   IWindow_s005c_a070* mFullBackground;                              // +0x1c
-  struct SelBg { IWindow_s005c_a070* AsWindow() { return (IWindow_s005c_a070*)((char*)this + 4); } };
+  struct SelBgBase0 { virtual void sb0(); };
+  struct SelBg : SelBgBase0, IWindow_s005c_a070 { IWindow_s005c_a070* AsWindow() { return (IWindow_s005c_a070*)((char*)this + 4); } };
   SelBg* mWinSelectedCategoryBackground;                 // +0x20 (IWindow is a secondary base at +4)
   char pad24[0x34 - 0x24];
   eastl::sp_vector<cSPPaletteCategoryUI*> mCategories;   // +0x34
@@ -201,7 +202,7 @@ class cSPPaletteUI {
   __declspec(noinline) int FindCategoryIndex();          // 0x005ca9c0
   __forceinline bool ShowChunkButtons() {
     if (((unsigned int)((char*)mVec48.mpEnd - (char*)mVec48.mpBegin) >> 2) != 0) {
-      for (unsigned int i = 0; i < (unsigned int)(mVec48.mpEnd - mVec48.mpBegin); i++) {
+      for (unsigned int i = 0; i < (unsigned int)mVec48.size(); i++) {
         if (i / 9 != (unsigned int)mVisibleChunk)
           mVec48.mpBegin[i]->ToWindow()->SetFlag(1, false);
         else
@@ -214,7 +215,7 @@ class cSPPaletteUI {
     return false;
   }
   __forceinline int FindCategoryIndexInline() {          // same body, inlined at the first use
-    int count = (int)(mCategories.mpEnd - mCategories.mpBegin);
+    int count = mCategories.size();
     for (int i = 0; i < count; i++) {
       if (mCategories.mpBegin[i] == mSelectedCategory)
         return i;
@@ -238,7 +239,7 @@ struct Pt2 {
 struct Vector2_s005c_a070 {
   float x, y;
   Vector2_s005c_a070(float x_, float y_) : x(x_), y(y_) {}
-  Vector2_s005c_a070(const Vector2_s005c_a070& v) : x(v.x), y(v.y) {}
+  Vector2_s005c_a070(const Vector2_s005c_a070& v) { float a = v.x; float b = v.y; x = a; y = b; }
   Vector2_s005c_a070(const Pt2& v) : x(v.x), y(v.y) {}
 };
 namespace eastl {
@@ -736,6 +737,7 @@ int cSPPaletteUI::FindCategoryIndex()
 // @ 0x005ca9f0
 void cSPPaletteUI::UpdateNavigationVisiblity()
 {
+  struct H { static __forceinline Vector2_s005c_a070 Cp(Vector2_s005c_a070 v) { return v; } };
   if (!ShowChunkButtons()) {
     if (mFullBackground)
       mFullBackground->SetFlag(1, true);
@@ -744,36 +746,38 @@ void cSPPaletteUI::UpdateNavigationVisiblity()
     if (mRightBackground)
       mRightBackground->SetFlag(1, false);
     if (mWinSelectedCategoryBackground)
-      mWinSelectedCategoryBackground->AsWindow()->SetFlag(1, false);
+      mWinSelectedCategoryBackground->SetFlag(1, false);
     if (mSelectedCategory)
       ((SP::cSPPaletteCategoryUI_s005c_2d30*)mSelectedCategory)->SetPackPaneVisible(false);
   } else {
     if (mFullBackground)
       mFullBackground->SetFlag(1, false);
     if (mLeftBackground && mRightBackground && mWinSelectedCategoryBackground) {
-      mWinSelectedCategoryBackground->AsWindow()->SetFlag(1, true);
+      mWinSelectedCategoryBackground->SetFlag(1, true);
       mLeftBackground->SetFlag(1, true);
       mRightBackground->SetFlag(1, true);
       IWindow_s005c_a070* catWin = mVec48.mpBegin[FindCategoryIndex()]->ToWindow();
-      const Rect* catArea = &catWin->GetRealArea();
-      float width = (catArea->mRight - catArea->mLeft) + 3.0f;
+      Rect catArea = catWin->GetRealArea();
+      Vector2_s005c_a070 p2((catArea.mRight - catArea.mLeft) + 3.0f, 0.0f);
       IWindow_s005c_a070* leftWin = mLeftBackground->GetSlot4();
       const Rect* leftArea = &leftWin->GetRealArea();
-      float x1 = leftWin->TransformB(catWin->TransformA(Vector2_s005c_a070(-3.0f, 0.0f))).x;
-      float x2 = leftWin->TransformB(catWin->TransformA(Vector2_s005c_a070(width, 0.0f))).x;
+      Vector2_s005c_a070 p1(-3.0f, 0.0f);
+      p1 = H::Cp(Vector2_s005c_a070(catWin->TransformA(p1)));
+      p1.x = leftWin->TransformB(p1).x;
+      p2 = H::Cp(Vector2_s005c_a070(catWin->TransformA(p2)));
+      p2.x = leftWin->TransformB(p2).x;
       Rect r1 = mLeftBackground->GetArea();
       r1.mLeft = 0.0f;
-      r1.mRight = x1;
+      r1.mRight = p1.x;
       mLeftBackground->SetArea(r1);
       Rect r2 = mRightBackground->GetArea();
-      r2.mLeft = x2;
+      r2.mLeft = p2.x;
       r2.mRight = leftArea->mRight - leftArea->mLeft;
       mRightBackground->SetArea(r2);
-      IWindow_s005c_a070* selWin = mWinSelectedCategoryBackground->AsWindow();
-      Rect r3 = selWin->GetArea();
-      r3.mLeft = x1;
-      r3.mRight = x2;
-      selWin->SetArea(r3);
+      Rect r3 = mWinSelectedCategoryBackground->GetArea();
+      r3.mLeft = p1.x;
+      r3.mRight = p2.x;
+      mWinSelectedCategoryBackground->SetArea(r3);
     }
     if (mSelectedCategory)
       ((SP::cSPPaletteCategoryUI_s005c_2d30*)mSelectedCategory)->SetPackPaneVisible(true);

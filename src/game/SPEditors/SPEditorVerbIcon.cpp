@@ -467,6 +467,15 @@ class AutoRefCount {
   AutoRefCount(T* p) : mpObject(p) { if (p) p->AddRef(); }
   AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
   ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+  AutoRefCount& operator=(T* p) {
+    if (p != mpObject) {
+      T* old = mpObject;
+      if (p) p->AddRef();
+      mpObject = p;
+      if (old) old->Release();
+    }
+    return *this;
+  }
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
 };
@@ -493,15 +502,12 @@ class vector {
   T* begin() { return mpBegin; }
   T* end() { return mpEnd; }
   T* erase(T* first, T* last);  // 0x005c2170
-  void grow(T* pos, const T* value);  // 0x005c8480
+  __declspec(noalias) void grow(T* pos, const T* value);  // 0x005c8480 (noalias: the caller's element stays unexposed)
   void push_back(const T& value) {
-    if (mpEnd < mpCapacity) {
-      T* slot = mpEnd++;
-      slot->mpObject = value.mpObject;
-      if (slot->mpObject) slot->mpObject->AddRef();
-    } else {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) T(value);  // <new>'s throw() placement new: retail tests the slot for null
+    else
       grow(mpEnd, &value);
-    }
   }
 };
 }
@@ -569,6 +575,7 @@ class cWStr {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  uint32_t mAllocator;  // +0x0c: eastl::string16 is 16 bytes
   cWStr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
   ~cWStr() {
     if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[]((void*)mpBegin);
@@ -1056,37 +1063,40 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
   dialog->SetParentWin(window, true, 0x5b598fa);
 
   IWindow* row = dialog->FindWindowByID(0x4c01bd5, true);
-  UIRectangle rowArea = row->GetArea();
-  float height = rowArea.y2 - rowArea.y1;
+  UIRectangle area = row->GetArea();
+  float height = area.y2 - area.y1;
   const UIRectangle& windowArea = window->GetArea();
-  row->SetSize(windowArea.x2 - windowArea.x1, height);
+  float width = windowArea.x2 - windowArea.x1;
+  row->SetSize(width, height);
 
   if (value != 0) {
     IWindow* holder = dialog->FindWindowByID(0x4c01bbe, true);
-    IWindow* subWindow = 0;
+    AutoRefCount<IWindow> subWindow;
     if (subKey->mInstance != 0) {
       cSPUILayout sub;
       sub.Init(*subKey, true, 0x5b598fa);
       subWindow = sub.FindWindowByID(0x902d3163, true);
-      if (subWindow) subWindow->AddRef();
     }
     if (subWindow) {
       holder->AddWindow(subWindow);
       UIRectangle pollArea = holder->GetArea();
-      pollArea.x2 -= pollArea.x1;
-      pollArea.y2 -= pollArea.y1;
+      float w = pollArea.x2 - pollArea.x1;
+      float h = pollArea.y2 - pollArea.y1;
       pollArea.x1 = 0.0f;
       pollArea.y1 = 0.0f;
+      pollArea.x2 = w;
+      pollArea.y2 = h;
       Pollinator(subWindow, &pollArea);
       IWindow* button = subWindow->FindWindowByID(0x6283c92, false);
       if (!button) button = subWindow->FindWindowByID(0x4976e19, false);
       if (button) {
         button->SetFlag(0x10, true);
-        SetImageA(button, GetImageFromLayout(value), 0);
+        void* image = GetImageFromLayout(value);
+        SetImageA(button, image, 0);
       }
-      subWindow->Release();
     } else if (holder) {
-      SetImageB(holder, GetImageFromLayout(value), 0);
+      void* image = GetImageFromLayout(value);
+      SetImageB(holder, image, 0);
     }
   }
 
@@ -1107,21 +1117,20 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
 
   IWindow* numberWindow = dialog->FindWindowByID(0x4c01bca, true);
   if (numberWindow) {
-    if (number == -1.0f) {
-      numberWindow->SetText(L"");
-    } else {
+    if (number != -1.0f) {
       cWStr str;
       WStr_Format(&str, L"%d", (int)number);
       numberWindow->SetText(str.mpBegin);
+    } else {
+      numberWindow->SetText(L"");
     }
   }
 
-  UIRectangle layoutArea;
-  layoutArea.x1 = 0.0f;
-  layoutArea.x2 = windowArea.x2 - windowArea.x1;
-  layoutArea.y1 = startY;
-  layoutArea.y2 = startY + height;
-  row->SetLayoutArea(layoutArea);
+  area.x1 = 0.0f;
+  area.x2 = width;
+  area.y1 = startY;
+  area.y2 = startY + height;
+  row->SetLayoutArea(area);
 
   mPages.push_back(dialog);
   return height;

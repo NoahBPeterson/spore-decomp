@@ -3722,26 +3722,34 @@ float cPathShape::FindNextIntersection(const Vector2& point, bool clockwise, Pat
 // @ 0x005d5630
 extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result) throw(...)
 {
-  float x2 = p2.x - center.x;
-  float x1 = p1.x - center.x;
-  float y2 = p2.y - center.y;
-  float y1 = p1.y - center.y;
-  float dy = y2 - y1;
+  float x1 = p1.x;
+  float x2 = p2.x;
+  float y1 = p1.y;
+  float y2 = p2.y;
+  x1 -= center.x;
+  y1 -= center.y;
+  x2 -= center.x;
+  y2 -= center.y;
   float dx = x2 - x1;
+  float dy = y2 - y1;
   float dr = (float)sqrt(dx * dx + dy * dy);
   float det = y2 * x1 - y1 * x2;
   float sign = dy < 0.0f ? -1.0f : 1.0f;
   float dr2 = dr * dr;
   float disc = dr2 * radius * radius - det * det;
   float root = (float)sqrt(disc);
-  float absTerm = (float)(fabs(dy) * root);
   float signTerm = root * sign * dx;
+  float absTerm = (float)(fabs(dy) * root);
+  float* r = result + 2;
+  float* s = result + 1;
   result[2] = (det * dy - signTerm) / (dr * dr);
-  result[0] = (det * dy + signTerm) / (dr * dr) + center.x;
-  result[1] = (absTerm - det * dx) / (dr * dr) + center.y;
-  result[3] = (-(det * dx) - absTerm) / (dr * dr);
-  result[2] = result[2] + center.x;
-  result[3] = center.y + result[3];
+  s[2] = (-(det * dx) - absTerm) / (dr * dr);
+  s[-1] = (det * dy + signTerm) / (dr * dr) + center.x;
+  s[0] = (absTerm - det * dx) / (dr * dr) + center.y;
+  float t2 = r[0];
+  float t3 = r[1];
+  r[0] = t2 + center.x;
+  r[1] = center.y + t3;
   if (disc < 0.0f)
     return 0;
   return disc == 0.0f ? 1 : 2;
