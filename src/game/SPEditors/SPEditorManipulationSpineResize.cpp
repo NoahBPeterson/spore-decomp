@@ -526,6 +526,7 @@ struct rbtree_node_base_s005b_85d0 {
 }
 namespace eastl {
 rbtree_node_base_s005b_85d0* RBTreeIncrement(const rbtree_node_base_s005b_85d0* pNode);
+rbtree_node_base_s005b_85d0* RBTreeDecrement(const rbtree_node_base_s005b_85d0* pNode);
 }
 namespace eastl {
 template <typename K, typename V>
@@ -708,11 +709,75 @@ class BlockLimbMap_s005b_85d0 {
     ::new (&pNode->mValue) BlockLimbPair_s005b_85d0(value);
     return pNode;
   }
-  rbtree_iterator_s005b_85d0 DoInsertValueImpl(rbtree_node_base_s005b_85d0* pNodeParent, const BlockLimbPair_s005b_85d0& value, bool bForceToLeft);
+  // The insert path below (0x005b8070's algorithm, 0x005b8110 and 0x005b8340, matched elsewhere) is repeated
+  // here as noinline bodies: FindOrCreate is only byte-exact when compiled with the whole insert path visible.
+  struct insert_return_type {
+    rbtree_iterator_s005b_85d0 first;
+    bool second;
+    insert_return_type(const rbtree_iterator_s005b_85d0& a, bool b) : first(a), second(b) {}
+  };
+  __declspec(noinline) rbtree_iterator_s005b_85d0 DoInsertValueImpl(rbtree_node_base_s005b_85d0* pNodeParent, const BlockLimbPair_s005b_85d0& value, bool bForceToLeft) {
+    int side;
+    if (bForceToLeft || (pNodeParent == &mAnchor) || (value.first < ((rbtree_node_s005b_85d0*)pNodeParent)->mValue.first))
+      side = 0;
+    else
+      side = 1;
+    rbtree_node_s005b_85d0* const pNodeNew = DoCreateNode(value);
+    RBTreeInsert_009216a0((rbtree_node_base_s005b_7460*)pNodeNew, (rbtree_node_base_s005b_7460*)pNodeParent,
+                          (rbtree_node_base_s005b_7460*)&mAnchor, side);
+    mnSize++;
+    return rbtree_iterator_s005b_85d0(pNodeNew);
+  }
+  __declspec(noinline) insert_return_type DoInsertValue(const BlockLimbPair_s005b_85d0& value, true_type) {  // 0x005b8110
+    rbtree_node_s005b_85d0* pCurrent = (rbtree_node_s005b_85d0*)mAnchor.mpNodeParent;
+    rbtree_node_s005b_85d0* pLowerBound = (rbtree_node_s005b_85d0*)&mAnchor;
+    rbtree_node_s005b_85d0* pParent;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+      bValueLessThanNode = value.first < pCurrent->mValue.first;
+      pLowerBound = pCurrent;
+      if (bValueLessThanNode)
+        pCurrent = (rbtree_node_s005b_85d0*)pCurrent->mpNodeLeft;
+      else
+        pCurrent = (rbtree_node_s005b_85d0*)pCurrent->mpNodeRight;
+    }
+    pParent = pLowerBound;
+    if (bValueLessThanNode) {
+      if (pLowerBound != (rbtree_node_s005b_85d0*)mAnchor.mpNodeLeft)
+        pLowerBound = (rbtree_node_s005b_85d0*)RBTreeDecrement(pLowerBound);
+      else {
+        const rbtree_iterator_s005b_85d0 itResult(DoInsertValueImpl(pLowerBound, value, false));
+        return insert_return_type(itResult, true);
+      }
+    }
+    if (pLowerBound->mValue.first < value.first) {
+      const rbtree_iterator_s005b_85d0 itResult(DoInsertValueImpl(pParent, value, false));
+      return insert_return_type(itResult, true);
+    }
+    return insert_return_type(rbtree_iterator_s005b_85d0(pLowerBound), false);
+  }
   // The hinted insert FindOrCreate actually calls: it re-validates the hint against the root
   // and the anchor and then forwards to DoInsertValueImpl with the side it computed.  Its third
   // argument is the eastl::true_type tag (an empty object), which it never reads.
-  rbtree_iterator_s005b_85d0 DoInsertValue(rbtree_iterator_s005b_85d0 position, const BlockLimbPair_s005b_85d0& value, true_type);  // 0x005b8340
+  __declspec(noinline) rbtree_iterator_s005b_85d0 DoInsertValue(rbtree_iterator_s005b_85d0 position, const BlockLimbPair_s005b_85d0& value, true_type) {  // 0x005b8340
+    if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+      rbtree_iterator_s005b_85d0 itNext(position);
+      itNext.mpNode = (rbtree_node_s005b_85d0*)RBTreeIncrement(itNext.mpNode);
+      const bool bPositionLessThanValue = position.mpNode->mValue.first < value.first;
+      if (bPositionLessThanValue) {
+        const bool bValueLessThanNext = value.first < itNext.mpNode->mValue.first;
+        if (bValueLessThanNext) {
+          if (position.mpNode->mpNodeRight)
+            return DoInsertValueImpl(itNext.mpNode, value, true);
+          return DoInsertValueImpl(position.mpNode, value, false);
+        }
+      }
+      return DoInsertValue(value, true_type()).first;
+    }
+    if (mnSize && (((rbtree_node_s005b_85d0*)mAnchor.mpNodeRight)->mValue.first < value.first))
+      return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+    return DoInsertValue(value, true_type()).first;
+  }
   void DoNukeSubtree(rbtree_node_s005b_85d0* pNode);
   EA::AutoRefCount_s005b_85d0<cSPEditorSkinPart_s005b_85d0>* FindOrCreate(cSPEditorBlock_s005b_85d0* const& key);
 };
