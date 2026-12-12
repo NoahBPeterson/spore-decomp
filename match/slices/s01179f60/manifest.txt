@@ -51,3 +51,4 @@ slices/s01179f60/oss_ssl_lib.cpp  _ssl_update_cache  0117c0a0  /O2 /arch:SSE /MD
 slices/s01179f60/oss_ssl_lib.cpp  _SSL_set_ssl_method  0117c190  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01179f60/oss_ssl_lib.cpp  _ssl_clear_cipher_ctx  0117c280  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01179f60/oss_ssl_lib.cpp  _SSL_clear  0117c440  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01179f60/oss_ssl_lib.cpp  _SSL_SESSION_cmp_LHASH_COMP  0117ba00  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

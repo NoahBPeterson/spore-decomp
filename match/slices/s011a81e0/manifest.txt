@@ -36,3 +36,4 @@ slices/s011a81e0/oss_o_names.cpp  _obj_name_hash  011a9170  /O2 /arch:SSE /MD /G
 slices/s011a81e0/oss_o_names.cpp  _OBJ_NAME_init  011a91d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011a81e0/oss_o_names.cpp  _OBJ_NAME_get  011a9210  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011a81e0/oss_o_names.cpp  _OBJ_NAME_add  011a92c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s011a81e0/oss_e_rc2.cpp  _rc2_cfb64_cipher  011a9430  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
