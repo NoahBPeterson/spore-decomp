@@ -5118,4 +5118,4 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
 #include "eastl/memory.h"
 
 // @ 0x00dcec20
-template SP::cMovingFormation* eastl::copy<SP::cMovingFormation>(SP::cMovingFormation*, SP::cMovingFormation*, SP::cMovingFormation*);
+template SP::cMovingFormation* eastl::copy_impl::do_copy<SP::cMovingFormation>(SP::cMovingFormation*, SP::cMovingFormation*, SP::cMovingFormation*);

@@ -45,5 +45,5 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?PickLine@cModelInstanceRetail@SP@@QAE_NPBMMPBUcTransformData@@_N@Z  0073f540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?RayCast@cModelInstanceRetail@SP@@QAE_NPBUcVec3@@0PAUcSPTransform_s0073_e410@@PAMPAU3@3PAH4@Z  0073e410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?AbilityMethodE@cModelAnim@@QAE_NPAM@Z  0073cbc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??$copy_backward@UcSkinBinding@@@eastl@@YAPAUcSkinBinding@@PAU1@00@Z  0073f400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??$do_copy@UcSkinBinding@@@copy_backward_impl@eastl@@SAPAUcSkinBinding@@PAU2@00@Z  0073f400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??$uninitialized_copy_ptr@UPartTransform@@@eastl@@YAPAUPartTransform@@PAU1@00@Z  0073f3c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

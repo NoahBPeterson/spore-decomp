@@ -14,20 +14,38 @@ T* uninitialized_copy_ptr(T* first, T* last, T* dest)
     return dest;
 }
 
-template <typename T>
-T* copy(T* first, T* last, T* dest)
-{
-    for (; first != last; ++first, ++dest)
-        *dest = *first;
-    return dest;
-}
+// eastl::copy is an inline call of copy_impl::do_copy, the loop retail keeps out of line (as EASTL writes it)
+struct copy_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        for (; first != last; ++first, ++dest)
+            *dest = *first;
+        return dest;
+    }
+};
 
 template <typename T>
-T* copy_backward(T* first, T* last, T* dest)
+inline T* copy(T* first, T* last, T* dest)
 {
-    while (last != first)
-        *--dest = *--last;
-    return dest;
+    return copy_impl::do_copy(first, last, dest);
+}
+
+// eastl::copy_backward is an inline call of copy_backward_impl::do_copy, likewise
+struct copy_backward_impl {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+
+template <typename T>
+inline T* copy_backward(T* first, T* last, T* dest)
+{
+    return copy_backward_impl::do_copy(first, last, dest);
 }
 
 // a pointer wrapped as an iterator: the copies that take their ranges by value as iterators use it

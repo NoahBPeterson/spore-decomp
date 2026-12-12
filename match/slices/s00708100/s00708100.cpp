@@ -497,7 +497,7 @@ void (Vec16::*volatile g_pResize16)(uint32_t) = &Vec16::resize;
 #include "../../../src/game/include/eastl/memory.h"
 
 // @ 0x00708f00
-template cLightingConfig* eastl::copy_backward<cLightingConfig>(cLightingConfig*, cLightingConfig*, cLightingConfig*);
+template cLightingConfig* eastl::copy_backward_impl::do_copy<cLightingConfig>(cLightingConfig*, cLightingConfig*, cLightingConfig*);
 
 // @ 0x00708ec0
-template cLightingConfig* eastl::copy<cLightingConfig>(cLightingConfig*, cLightingConfig*, cLightingConfig*);
+template cLightingConfig* eastl::copy_impl::do_copy<cLightingConfig>(cLightingConfig*, cLightingConfig*, cLightingConfig*);

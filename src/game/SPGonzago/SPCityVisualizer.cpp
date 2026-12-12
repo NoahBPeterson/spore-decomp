@@ -8917,4 +8917,4 @@ extern "C" { char g_167a3d0[572]; }  // 0x0167a3d0
 #include "eastl/memory.h"
 
 // @ 0x00d5d570
-template cActionCircle_s00d5_ccf0* eastl::copy_backward<cActionCircle_s00d5_ccf0>(cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*);
+template cActionCircle_s00d5_ccf0* eastl::copy_backward_impl::do_copy<cActionCircle_s00d5_ccf0>(cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*);

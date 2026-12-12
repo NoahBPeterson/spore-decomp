@@ -3108,10 +3108,10 @@ void VecInt::resize(unsigned n)
 u32 gUVMask = 252;  // 0x015366b8
 
 // @ 0x00717a90
-template AppEditor* eastl::copy<AppEditor>(AppEditor*, AppEditor*, AppEditor*);
+template AppEditor* eastl::copy_impl::do_copy<AppEditor>(AppEditor*, AppEditor*, AppEditor*);
 
 // @ 0x00717b30
-template AppEditor* eastl::copy_backward<AppEditor>(AppEditor*, AppEditor*, AppEditor*);
+template AppEditor* eastl::copy_backward_impl::do_copy<AppEditor>(AppEditor*, AppEditor*, AppEditor*);
 
 // @ 0x00717960
 template void eastl::sort<int, RecordCmp>(int*, int*, RecordCmp);

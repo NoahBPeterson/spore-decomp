@@ -1347,4 +1347,4 @@ inline void* operator new(unsigned int, void* p) { return p; }   // placement ne
 template ToolData* eastl::uninitialized_copy_ptr<ToolData>(ToolData*, ToolData*, ToolData*);
 
 // @ 0x00c88d50
-template Simulator::tEffectInfo* eastl::copy_backward<Simulator::tEffectInfo>(Simulator::tEffectInfo*, Simulator::tEffectInfo*, Simulator::tEffectInfo*);
+template Simulator::tEffectInfo* eastl::copy_backward_impl::do_copy<Simulator::tEffectInfo>(Simulator::tEffectInfo*, Simulator::tEffectInfo*, Simulator::tEffectInfo*);

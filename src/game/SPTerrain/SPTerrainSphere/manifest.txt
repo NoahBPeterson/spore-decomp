@@ -56,5 +56,5 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9a760@cTerrainSphere141@@QAEXHM@Z  00f9a760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa42e0@cTerrainSphere_s00fa_3860@@QAEXPAX@Z  00fa42e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa4360@cTerrainSphere_s00fa_3860@@QAEXPAX@Z  00fa4360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ??$copy@UBlob110@@@eastl@@YAPAUBlob110@@PAU1@00@Z  00fb65b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ??$copy_backward@UBlob110@@@eastl@@YAPAUBlob110@@PAU1@00@Z  00fb65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ??$do_copy@UBlob110@@@copy_impl@eastl@@SAPAUBlob110@@PAU2@00@Z  00fb65b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ??$do_copy@UBlob110@@@copy_backward_impl@eastl@@SAPAUBlob110@@PAU2@00@Z  00fb65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

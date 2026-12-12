@@ -3454,7 +3454,7 @@ void QuadricVectorResize(void* self, uint32_t n)
 template ChartRec* eastl::uninitialized_copy_ptr<ChartRec>(ChartRec*, ChartRec*, ChartRec*);
 
 // @ 0x00723cb0
-template ChartRec* eastl::copy_backward<ChartRec>(ChartRec*, ChartRec*, ChartRec*);
+template ChartRec* eastl::copy_backward_impl::do_copy<ChartRec>(ChartRec*, ChartRec*, ChartRec*);
 
 // @ 0x00721f50
 template SP::cClusterInfo* eastl::uninitialized_copy_ptr<SP::cClusterInfo>(SP::cClusterInfo*, SP::cClusterInfo*, SP::cClusterInfo*);

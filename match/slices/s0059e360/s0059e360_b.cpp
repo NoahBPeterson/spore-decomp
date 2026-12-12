@@ -130,16 +130,9 @@ vector<T>::~vector()
         mAllocator.deallocate(mpBegin, (char*)mpCapacity - (char*)mpBegin);
 }
 
-struct copy_impl {
-    template <typename T>
-    static T* do_copy(T* first, T* last, T* result);   // 0x0059EDE0 (cSPUILayout instance)
-};
-
-template <typename T>
-inline T* copy(T* first, T* last, T* result)
-{
-    return copy_impl::do_copy(first, last, result);
-}
+}  // namespace eastl
+#include "../../../src/game/include/eastl/memory.h"
+namespace eastl {
 
 template <typename T>
 T* vector<T>::erase(T* first, T* last)
@@ -262,3 +255,9 @@ void CopyConstructVerbIconData(void* p, const cSPEditorVerbIconData& src)
 
 // @ 0x0059f4a0
 template cSPUILayout* eastl::vector<cSPUILayout>::erase(cSPUILayout*, cSPUILayout*);
+
+// @ 0x0059f700
+template SP::cSPEditorVerbIconData* eastl::uninitialized_copy_ptr<SP::cSPEditorVerbIconData>(SP::cSPEditorVerbIconData*, SP::cSPEditorVerbIconData*, SP::cSPEditorVerbIconData*);
+
+// @ 0x0059f780
+template SP::cSPEditorVerbIconData* eastl::copy_backward_impl::do_copy<SP::cSPEditorVerbIconData>(SP::cSPEditorVerbIconData*, SP::cSPEditorVerbIconData*, SP::cSPEditorVerbIconData*);

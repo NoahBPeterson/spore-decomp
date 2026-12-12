@@ -3,4 +3,4 @@ slices/s00a6b650/s00a6b650.cpp  ??4BigRec@@QAEAAU0@ABU0@@Z  00a6bb80  /O2 /MD /G
 slices/s00a6b650/s00a6b650.cpp  ?AppendEffect@EffectDb@@UAEIABUBigRec@@@Z  00a6c150  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a6b650/s00a6b650_lift.cpp  @FUN_00a6b650@8  00a6b650  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00a6b650/s00a6b650.cpp  ?resize@Rec58Vec@@QAEXI@Z  00a6c030  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00a6b650/s00a6b650.cpp  ??$copy@UBigRec@@@eastl@@YAPAUBigRec@@PAU1@00@Z  00a6bbf0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00a6b650/s00a6b650.cpp  ??$do_copy@UBigRec@@@copy_impl@eastl@@SAPAUBigRec@@PAU2@00@Z  00a6bbf0  /O2 /MD /Gy /EHsc /TP /arch:SSE

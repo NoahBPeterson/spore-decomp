@@ -2,5 +2,5 @@
 slices/s00708100/s00708100.cpp  ?CopyConstructRange@@YAPAUcLightingConfig@@PBU1@0PAU1@@Z  00708500  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00708100/s00708100.cpp  ??1cLightingManager@@UAE@XZ  00708900  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00708100/s00708100.cpp  ??4cLightingConfig@@QAEAAU0@ABU0@@Z  007089a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00708100/s00708100.cpp  ??$copy_backward@UcLightingConfig@@@eastl@@YAPAUcLightingConfig@@PAU1@00@Z  00708f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s00708100/s00708100.cpp  ??$copy@UcLightingConfig@@@eastl@@YAPAUcLightingConfig@@PAU1@00@Z  00708ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00708100/s00708100.cpp  ??$do_copy@UcLightingConfig@@@copy_impl@eastl@@SAPAUcLightingConfig@@PAU2@00@Z  00708ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00708100/s00708100.cpp  ??$do_copy@UcLightingConfig@@@copy_backward_impl@eastl@@SAPAUcLightingConfig@@PAU2@00@Z  00708f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
