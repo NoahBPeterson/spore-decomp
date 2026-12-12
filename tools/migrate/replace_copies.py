@@ -10,7 +10,12 @@ and logged with the reason: a layout or namespace disagreement between the copy 
 (the copy may know a member the header lacks).
 
     tools/migrate/replace_copies.py src/game/SPTerrain [more dirs or .cpp files] [--jobs 4] [--dry-run] [--log FILE]
-        [--names Vector3 Quaternion ...]
+        [--names Vector3 Quaternion ...] [--alias "Vec3=Vector3:float x, y, z"]
+
+--alias OLD=NEW:FIELDS also replaces stand-ins written under another name: a top-level `struct OLD { FIELDS };` whose
+data members are exactly FIELDS (same types, names and order, no methods, no base) is deleted, NEW's header is
+included, and every use of OLD in the file's code (not comments or strings) is renamed to NEW. Rows renamed by the
+new spelling pair as above, with OLD and NEW counted as the same class.
 
 Only .cpp files with a manifest are touched (local .h files are included by several units; files without matched rows
 have nothing the gate can check). The result is plain edits in the working tree: review, then commit.
@@ -36,6 +41,21 @@ _DEF = re.compile(r"^(?:struct|class|union)[ \t]+(?:__declspec\([^)]*\)[ \t]*)?(
 _INCL = re.compile(r"^[ \t]*#[ \t]*include[^\n]*\n", re.M)
 _MARK = re.compile(r"^[ \t]*//[ \t]*@[ \t]*0x[0-9a-fA-F]{6,8}\b", re.M)
 VENV = sys.executable
+ALIAS = {}      # stand-in name -> (real class name in headers(), [(type, member), ..] its body must declare exactly)
+
+
+def fields(body):
+    """[(type, name), ..] of a body that only declares data members (`float x, y, z;`), else None"""
+    out = []
+    for d in body.split(";"):
+        d = " ".join(d.split())
+        if not d:
+            continue
+        m = re.match(r"^([A-Za-z_][\w:]*(?: [A-Za-z_][\w:]*)*?) ([A-Za-z_]\w*(?: ?, ?[A-Za-z_]\w*)*)$", d)
+        if not m or "(" in d or "{" in d or m.group(1) in ("public:", "private:", "protected:"):
+            return None
+        out += [(m.group(1), n.strip()) for n in m.group(2).split(",")]
+    return out
 
 
 def mask(text):
@@ -94,8 +114,10 @@ def copies(text, hdr):
     out = []
     for m in _DEF.finditer(m_):
         name = m.group(1)
-        if name not in hdr:
+        if name not in hdr and not (name in ALIAS and ALIAS[name][0] in hdr):
             continue
+        if name in ALIAS and ":" in m_[m.start():m.end()]:
+            continue                                        # `struct Vec3 : Base {`: not a plain stand-in
         before = m_[:m.start()]
         if before.count("{") != before.count("}"):        # nested in a namespace, class or function: leave it
             continue
@@ -113,6 +135,8 @@ def copies(text, hdr):
             j += 1
         if j >= len(m_) or m_[j] != ";":                   # `} gVar;` or a typedef: a declaration too, leave it
             continue
+        if name in ALIAS and fields(m_[m.end():i]) != ALIAS[name][1]:
+            continue                                        # a stand-in with other members or methods: not this class
         end = m_.find("\n", j)
         out.append((name, m.start(), len(text) if end < 0 else end + 1))
     return out
@@ -122,8 +146,13 @@ def apply(text, picks, hdr):
     """the text with these copies removed and their headers included"""
     for _n, s, e in sorted(picks, key=lambda p: -p[1]):
         text = text[:s] + text[e:]
+    for old in {n for n, _s, _e in picks if n in ALIAS}:
+        m_, new = mask(text), ALIAS[old][0]
+        for m in reversed(list(re.finditer(r"\b%s\b" % re.escape(old), m_))):
+            text = text[:m.start()] + new + text[m.end():]
     need = []
     for n, _s, _e in picks:
+        n = ALIAS[n][0] if n in ALIAS else n
         for line in ('#include "%s"' % hdr[n][0], hdr[n][1]):
             if line and line not in text and line not in need:
                 need.append(line)
@@ -155,6 +184,8 @@ def normal(und, names):
     of the replaced classes removed (rw::math::fpu::Vector3Template<float,0> is the local Vector3)"""
     und = re.sub(r"\b(?:struct|class|union|enum) ", "", und)
     und = re.sub(r"\brw::math::fpu::(\w+)Template<float,0>", r"\1", und)
+    for old, (new, _f) in ALIAS.items():
+        und = re.sub(r"\b%s\b" % re.escape(old), new, und)
     for n in names:
         und = re.sub(r"(?:\b\w+::)+(?=%s\b)" % re.escape(n), "", und)
     return und
@@ -262,7 +293,7 @@ def one_file(path, hdr, jobs, dry, log):
             if ok1:
                 kept.append(c)
             else:
-                log({"file": path, "kept_copy": c[0], "header": hdr[c[0]][0], "why": why1})
+                log({"file": path, "kept_copy": c[0], "header": hdr[ALIAS[c[0]][0] if c[0] in ALIAS else c[0]][0], "why": why1})
         if kept and not trial(kept)[0]:
             good = []
             for c in kept:
@@ -286,11 +317,19 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--names", nargs="*", help="replace only copies of these classes")
+    ap.add_argument("--alias", action="append", default=[], metavar="OLD=NEW:FIELDS",
+                    help="also replace stand-ins named OLD whose members are exactly FIELDS with the class NEW")
     ap.add_argument("--log", default=os.path.join(ROOT, "work", "replace_copies.jsonl"))
     a = ap.parse_args()
     hdr = headers()
     if a.names:
         hdr = {n: v for n, v in hdr.items() if n in a.names}
+    for al in a.alias:
+        old, rest = al.split("=", 1)
+        new, fl = rest.split(":", 1)
+        ALIAS[old] = (new, fields(fl))
+        if new not in hdr:
+            hdr[new] = headers()[new]
     files = []
     for p in a.paths:
         p = os.path.relpath(os.path.abspath(p), ROOT)
