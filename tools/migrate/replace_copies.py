@@ -293,7 +293,7 @@ def one_file(path, hdr, jobs, dry, log):
             if ok1:
                 kept.append(c)
             else:
-                log({"file": path, "kept_copy": c[0], "header": hdr[c[0]][0], "why": why1})
+                log({"file": path, "kept_copy": c[0], "header": hdr[ALIAS[c[0]][0] if c[0] in ALIAS else c[0]][0], "why": why1})
         if kept and not trial(kept)[0]:
             good = []
             for c in kept:
