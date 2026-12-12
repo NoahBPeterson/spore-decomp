@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00934260x/s00934260x.cpp  ?DoInsertValue@?$rbtree@V?$basic_string@_WVallocator@eastl@@@eastl@@V12@U?$less@V?$basic_string@_WVallocator@eastl@@@eastl@@@2@U?$use_self@V?$basic_string@_WVallocator@eastl@@@eastl@@@2@@eastl@@QAE?AU?$pair@U?$rbtree_iterator@V?$basic_string@_WVallocator@eastl@@@eastl@@@eastl@@_N@2@ABV?$basic_string@_WVallocator@eastl@@@2@Utrue_type@2@@Z  00934260  /O2 /MD /Gy /TP /arch:SSE /fp:fast

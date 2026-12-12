@@ -1,0 +1,1 @@
+00e4e340 124 /O2 /MD /Gy /EHsc /TP: other: logic complete (position->cell index->neighbours->two output arrays); retail uses a custom convention (table in ebx, position in esi), source takes explicit params so prologue/arg loads differ (123 vs 124 bytes).

@@ -1,0 +1,1 @@
+008880e0 118 /O2 /MD /Gy /EHsc /TP: regalloc: complete (segment cursor seek over (data,count) pairs, sets current segment, element pointer and remaining count); retail keeps this in eax (mov eax,ecx first) and offset in ecx, ours keeps this in ecx; same shape, 8 bytes shorter; prove.py UNKNOWN (angr timeout).

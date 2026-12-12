@@ -1,0 +1,1 @@
+0088aa50 107 /O2 /MD /Gy /EHsc /TP: regalloc: complete (hash-bucket erase: iterator advance to next non-empty bucket, unlink from chain, free through allocator vtable slot 3, decrement count); only 3 bytes differ: retail reloads [ecx+0x1c] from the head node in the cur==node arm while ours hoists the load above the compare; prove.py UNKNOWN (angr timeout).

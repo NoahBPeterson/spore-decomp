@@ -1,0 +1,1 @@
+00e4e3c0 449 /O2 /MD /Gy /EHsc /TP: other: logic complete (bilinear blend of four Vector3 cells from fluid+0x1c210 using FUN_00e4dd20 and FUN_00e4e170 twice); FUN_00e4dd20 takes its output pointer in EAX (static register convention, not expressible in C++), plus retail zero-initialises the weight locals differently; ours is 378 bytes

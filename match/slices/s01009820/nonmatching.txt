@@ -1,0 +1,1 @@
+01009820 518 /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-: regalloc: complete SP::cSPSimulatorSpaceGame::Shutdown (source in s01009820_shutdown.cpp); c2 puts the zero in edi and the singleton pointer in ebx where retail has zero in ebx and the pointer in edi (both pushed/popped in the same places); 513 vs 518 bytes, prove.py UNKNOWN (switch-table jump).

@@ -1,0 +1,1 @@
+00672db0 93 /O2 /MD /Gy /EHsc /TP: regalloc: complete copy-construct loop over 0x58-byte records (matches stores and calls); cl keeps cap pointer (esi+0x40) in ebp and spills last, retail recomputes it and keeps last in ebp; prover timed out (UNKNOWN).

@@ -1,0 +1,1 @@
+00a72f70 329 /O2 /MD /Gy /TP /arch:SSE /fp:fast: regalloc: complete (eastl string from char*, rfind ':', substr+assign+erase, OpenEffectsFile 0x00a72cd0, dtors); 325 vs 329 bytes, retail keeps ebx/edi/ebp differently across the strlen loop and pushes callee-saved registers later

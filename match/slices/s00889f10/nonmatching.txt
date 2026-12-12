@@ -1,0 +1,1 @@
+00889f10 149 /O2 /MD /Gy /EHsc /TP: regalloc: EAText::TextureInfo ctor complete (vptr, zero fields, two memsets); retail stores +0x40 as float from xmm0 (xorps) and +8..+0x2c from a second zero register eax, ours folds all to ebx and drops the movss.

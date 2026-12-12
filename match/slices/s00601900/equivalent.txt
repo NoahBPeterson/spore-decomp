@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00601900/s00601900.cpp  @FUN_00601900@4  00601900  /O2 /MD /Gy /EHsc /TP

@@ -1,0 +1,1 @@
+01213930 68 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast: other: compiler-generated EH cleanup funclets (chained unwind thunks that jmp to destructors, no standalone source); the enclosing function is outside this slice, so no placeholder-free source exists

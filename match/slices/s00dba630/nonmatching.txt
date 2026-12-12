@@ -1,0 +1,1 @@
+00dba630 1039 /O2 /MD /Gy /TP /arch:SSE /fp:fast: schedule: complete source (region lookup, move-to-point, tool-slot reservation and action-circle approach); same calls/branches as retail, 1001 vs 1039 bytes; differs in SSE operand/register order of the distance sums and the final dir/pos vector arithmetic (retail loads all three components before storing).
