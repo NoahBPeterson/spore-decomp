@@ -944,9 +944,12 @@ void SP::cSPEditorPaintThemeRetail::Shutdown()
 // @ 0x004b2800
 bool SP::cSPEditorPaintThemeRetail::ExtractFromModel(SP::cSPEditorModel* model)
 {
+    struct EditorModelOps_004b2800 {
+        static __forceinline SP::eModelType GetModelTypeInline(SP::cSPEditorModel* m) { return m->mModelType; }
+    };
     Clear();
     if (model != 0) {
-        uint32_t modelKind = FUN_004bb860(model->mModelType);
+        uint32_t modelKind = FUN_004bb860(EditorModelOps_004b2800::GetModelTypeInline(model));
         if (SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind)) {
             if (!SP::cSPEditorPaintTheme::IsSkinPaintType(mResourceType))
                 return false;
@@ -957,15 +960,18 @@ bool SP::cSPEditorPaintThemeRetail::ExtractFromModel(SP::cSPEditorModel* model)
                 mSkinEffectSeeds[i] = model->GetSkinEffectSeed(i);
             }
             return true;
-        }
-        if (SP::cSPEditorPaintTheme::IsRegionPaintType(modelKind)) {
+        } else if (SP::cSPEditorPaintTheme::IsRegionPaintType(modelKind)) {
             if (!SP::cSPEditorPaintTheme::IsRegionPaintType(mResourceType))
                 return false;
             mSourceType = modelKind;
-            uint32_t blockCount = model->GetBlockCount();
-            for (uint32_t i = 0; i < blockCount; i++)
-                AddBlock(model->GetBlock(i));
-            InitClosestRegions(mResourceType, mSourceType);
+            int blockCount;
+            {
+                int i = 0;
+                blockCount = model->GetBlockCount();
+                for (; i < blockCount; i++)
+                    AddBlock(model->GetBlock(i));
+            }
+            InitClosestRegions(mSourceType, mResourceType);
             return true;
         }
     }

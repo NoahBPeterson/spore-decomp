@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-004b2800 312 ReadFromAsset; many inlined-helper frames/register choices differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 004b31d0 379 Apply; many inlined-helper frames/register choices differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 004b4470 - inline: full body (skin paint set extraction, FUN_4b4470 is ExtractSkinPaintData-shaped) written from retail; ours 1119 vs retail 1205 bytes; one call is indirect in ours where retail is direct (ref/vector helper inlining)
 004badd0 - inline: full body (editor model load from resource key) written from retail; ours 454 bytes vs retail 490, same shape; ref-count/Release inlining differs

@@ -1034,22 +1034,29 @@ bool SP::Pollen::PollinatorAssetDirectory::PurgeAllAssets()
     return mbInited;
 }
 
+extern "C" char g_15e3188[];  // 0x015e3188: the object retail stores as the job's callback data (0054f174)
+
 // @ 0x0054f0f0
 bool SP::Pollen::PollinatorAssetDirectory::SaveMappings()
 {
-    SP::cJob* job = 0;
-    SP::cIJobManager* jobMgr = SP::GetJobManager();
-    if (!jobMgr->CreateJob(&job)) {
-        if (job)
-            job->Release();
+    struct H {
+        static __forceinline void SetThreadAffinity(SP::cJob* j, unsigned int affinity)
+        {
+            j->mThreadAffinity = affinity;
+        }
+        static __forceinline void SetCallback(SP::cJob* j, void (*callback)(), void* data)
+        {
+            j->mpCallback = callback;
+            j->mpCallbackData = data;
+        }
+    };
+    EA::AutoRefCount<SP::cJob> job;
+    if (!SP::GetJobManager()->CreateJob(job.AsPPTypeParam())) {
         return false;
     }
-    job->mThreadAffinity = 4;
-    job->mpCallback = &SP::SaveMappingsJobCallback;
-    job->mpCallbackData = this;
+    H::SetThreadAffinity(job, 4);
+    H::SetCallback(job, &SP::SaveMappingsJobCallback, g_15e3188);
     job->Resume();
-    if (job)
-        job->Release();
     return true;
 }
 
