@@ -3981,8 +3981,9 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     key.mInstance = 0x40464100;
     mLayout->Init(key, false, 0x5b598fa);
 
-    cSPUILayout_s00f0_4140* lay = layout;
-    ((cSPUILayout*)lay)->SetParentWin((EA::UTFWin::IWindow*)(lay->FindWindowByID(0xffffffff, true)), true, 0x5b598fa);
+    cSPUILayout_s00f0_4140* lay = (cSPUILayout_s00f0_4140*)arg;
+    cSPUILayout* ml = (cSPUILayout*)mLayout;
+    ml->SetParentWin((EA::UTFWin::IWindow*)(lay->FindWindowByID(0xffffffff, true)), true, 0x5b598fa);
 
     IWindow_s00f0_4140* w = lay->FindWindowByID(0x7916468, true);
     IWindow_s00f0_4140* old38 = mpWin38;
@@ -3994,7 +3995,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     mpWin38->AddProc(this);
     mLayout->FindWindowByID(0xffffffff, true)->AddProc(this);
 
-    w = mLayout->FindWindowByID(0x78ec978, true);
+    w = lay->FindWindowByID(0x78ec978, true);
     IWindow_s00f0_4140* old30 = mpWin30;
     if (w != old30) {
         if (w) w->AddRef();
@@ -4002,7 +4003,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
         if (old30) old30->Release();
     }
 
-    w = mLayout->FindWindowByID(0x78d57d0, true);
+    w = lay->FindWindowByID(0x78d57d0, true);
     IWindow_s00f0_4140* old34 = mpWin34;
     if (w != old34) {
         if (w) w->AddRef();
@@ -4033,11 +4034,10 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     FUN_00f040e0(&mStr8c);
     FUN_00f04140(&mStr9c);
 
-    bool bPrompt = GetYTPrompt();
+    bool bPrompt = !GetYTPrompt();
     IWindow_s00f0_4140* hint = mLayout->FindWindowByID(0x5665f58, true);
     IControl_s00f0_4140* ctl = hint ? (IControl_s00f0_4140*)hint->GetControl(0x8ed27e7a) : 0;
-    if (ctl)
-        ctl->SetFlag(4, !bPrompt);
+    ctl->SetFlag(4, bPrompt);
 
     if (((IMovieSystem_s00f0_4140*)SP::MovieSystem())->IsPlaying())
         FUN_00f04bd0();

@@ -5447,18 +5447,16 @@ void __thiscall SpuEd::Select(void* win)
 {
     u8 x = (FindPlanetSlot((u32)((XW2*)win)->x07(), 0, 0) != -1);
     void* cur = WindowManager_s00ee_7990()->w18(1);
-    u8 b;
-    if (win == cur) b = 1;
-    else b = ((XWin*)win)->w62((int)cur);
+    bool b = (win == cur) || ((XWin*)win)->w62((int)cur);
     u8 y = b;
     XWin* wa = (XWin*)((XWin*)win)->w60(0x73272b0, 0);
-    if (wa) wa->w31(1, y);
-    if (b) y = x ? 1 : 0; else y = 0;
+    if (wa) wa->w31(1, *(int*)&y);
+    y = b && x;
     XWin* wb = (XWin*)((XWin*)win)->w60(0x4a1cb6d, 0);
-    if (wb) wb->w31(1, y);
-    if (b) x = y ? 1 : 0; else x = 0;
+    if (wb) wb->w31(1, *(int*)&y);
+    x = b && x;
     XWin* wc = (XWin*)((XWin*)win)->w60(0x7b6b2cd, 0);
-    if (wc) wc->w31(1, x);
+    if (wc) wc->w31(1, *(int*)&x);
 }
 
 // @ 0x00ee8570
@@ -5927,26 +5925,34 @@ void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg)
 {
     void* planet = GetActivePlanet();
     PlanetRecord* rec = (PlanetRecord*)GetActivePlanetRecord();
-    int a, b;
-    int idx = FindPlanetSlot(e->Fn1c(), &a, &b);
+    int a;
+    int idx = FindPlanetSlot(e->Fn1c(), &a, (int*)&e);
+    uint32_t& b = (uint32_t&)e;
 
     Space* space = (Space*)GetSpacePtr();
     space->F33BF0();
 
-    if (idx == -1) {
-        rec->mBc.push_back(*arg);
-        if (rec->mF8.mEnd < rec->mF8.mCap) {
-            *rec->mF8.mEnd++ = b;
-        } else {
-            rec->mF8.DoInsertValue(rec->mF8.mEnd, b);
-        }
-        if (rec->m110.mEnd < rec->m110.mCap) {
-            *rec->m110.mEnd++ = 1.0f;
-        } else {
-            rec->m110.DoInsertValue(rec->m110.mEnd, 1.0f);
-        }
-    } else {
+    if (idx != -1) {
         rec->mBc.mBegin[idx] = *arg;
+    } else {
+        rec->mBc.push_back(*arg);
+        VecU32& v8 = rec->mF8;
+        if (v8.mEnd < v8.mCap) {
+            uint32_t* p = v8.mEnd;
+            v8.mEnd = p + 1;
+            if (p) *p = b;
+        } else {
+            v8.DoInsertValue(v8.mEnd, b);
+        }
+        VecF32& v110 = rec->m110;
+        float one = 1.0f;
+        if (v110.mEnd < v110.mCap) {
+            float* q = v110.mEnd;
+            v110.mEnd = q + 1;
+            if (q) *q = one;
+        } else {
+            v110.DoInsertValue(v110.mEnd, one);
+        }
     }
     ((EAThunk*)((EAThunk*)planet)->Fn414c0())->FnC2f80();
     ((EAThunk*)SP::GamePlantManager())->Fn2bbe0();

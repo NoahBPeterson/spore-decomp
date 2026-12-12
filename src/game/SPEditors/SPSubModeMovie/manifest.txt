@@ -56,3 +56,4 @@
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?ShowUploadProgressDialog@cSPPlayModeSubModeMovie_s00f0_5ee0@SP@@QAEXXZ  00f065d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?ShowSendVideoURLDialog@cSPPlayModeSubModeMovie_s00f0_5ee0@SP@@QAEXXZ  00f06660  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?Update@cConnectingDialog_s0063_ba50@@QAE_NPAX@Z  0063bf80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSubModeMovie.cpp  ?FUN_00f04d10@cScenarioYouTube@Simulator@@QAEXH@Z  00f04d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

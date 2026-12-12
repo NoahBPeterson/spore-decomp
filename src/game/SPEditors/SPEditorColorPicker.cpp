@@ -1128,19 +1128,20 @@ void cSPEditorColorPicker_s005a_4250::SetColor(const cSPColorRGB_s005a_4250& col
         Property_s005a_4250* prop;
         mColorPickerConfig->GetProperty(0xd29675eb, prop);
     }
-    int n = (int)(mSwatches.mpEnd - mSwatches.mpBegin);
+    int n = (int)mSwatches.size();
     for (int i = 0; i < n; i++) {
-        cSPColorSwatch_s005a_4250* s = mSwatches.mpBegin[i];
-        float dz = s->mDisplayColor.b - color.b;
-        float dy = s->mDisplayColor.g - color.g;
-        float dx = s->mDisplayColor.r - color.r;
-        if (sqrtf(dx * dx + (dy * dy + dz * dz)) < 0.01f) {
-            mSelectedSwatch = s;
+        cSPColorRGB_s005a_4250 c = mSwatches.mpBegin[i]->mDisplayColor;
+        cSPColorRGB_s005a_4250 d;
+        d.r = c.r - color.r;
+        d.g = c.g - color.g;
+        d.b = c.b - color.b;
+        if (sqrtf(d.r * d.r + (d.g * d.g + d.b * d.b)) < 0.01f) {
+            mSelectedSwatch = mSwatches.mpBegin[i];
             return;
         }
     }
     int i = mUnknown28;
-    if (i > 0 && i < n) {
+    if (i > 0 && i < (int)mSwatches.size()) {
         mSelectedSwatch = mSwatches.mpBegin[i];
         cSPColorSwatch_s005a_4250* s = mSelectedSwatch;
         s->mDisplayColor = mSelectedColor;

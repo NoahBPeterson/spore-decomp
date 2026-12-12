@@ -4810,68 +4810,69 @@ bool PrepareBuildCreature(cRetailSkinPart* ed, cBuildCreatureObj* obj)
     if (!ed->GetSkinMesh() || ed->mSkinWeights.size() != ed->GetSkinMesh()->mVertices.size())
         return false;
 
-    int totalVerts = 0;
-    int totalIndices = 0;
+    int numVerts = 0;
+    int indexCount1 = 0;
     for (int i = 0, n = (int)ed->GetSkinMesh()->mTextureCharts.size(); i < n; i++) {
         nSPSkinner::cMesh::texture_chart* chart = ed->GetSkinMesh()->mTextureCharts[i];
-        totalVerts += chart->vbuffer_vertices.size();
-        totalIndices += chart->vbuffer_tvidxs.size();
+        numVerts += chart->vbuffer_vertices.size();
+        indexCount1 += chart->vbuffer_tvidxs.size();
     }
-    OUT->mIndices.reserve(totalIndices);
-    OUT->mPositions.reserve(totalVerts);
-    OUT->mNormals.reserve(totalVerts);
-    OUT->mTexCoords.reserve(totalVerts);
-    OUT->mTangents.reserve(totalVerts);
-    OUT->mBoneIndices.reserve(totalVerts);
-    OUT->mBoneWeights.reserve(totalVerts);
+    OUT->mIndices.reserve(indexCount1);
+    OUT->mPositions.reserve(numVerts);
+    OUT->mNormals.reserve(numVerts);
+    OUT->mTexCoords.reserve(numVerts);
+    OUT->mTangents.reserve(numVerts);
+    OUT->mBoneIndices.reserve(numVerts);
+    OUT->mBoneWeights.reserve(numVerts);
 
     cSPVector3* positions = ed->GetSkinMesh()->mVertices.mpBegin;
-    cSPVector3* normals = ed->GetSkinMesh()->mNormals.mpBegin;
-    cSPVector2* uvs = ed->GetSkinMesh()->mTextureCoordinates.mpBegin;
-    eastl::pair<cSPVector3, cSPVector3>* tangents = ed->GetSkinMesh()->mTangents_TC.mpBegin;
-    nSPSkinner::cVertexWeights* weights = ed->mSkinWeights.mpBegin;
-    cSkinBoneEntry* parts = ed->GetSkinData()->mBones.mpBegin;
-    int numParts = (int)ed->GetSkinData()->mBones.size();
+    cSPVector3* norms = ed->GetSkinMesh()->mNormals.mpBegin;
+    cSPVector2* coords = ed->GetSkinMesh()->mTextureCoordinates.mpBegin;
+    eastl::pair<cSPVector3, cSPVector3>* tans1 = ed->GetSkinMesh()->mTangents_TC.mpBegin;
+    nSPSkinner::cVertexWeights* skinWeights = ed->mSkinWeights.mpBegin;
+    int count = (int)ed->GetSkinData()->mBones.size();
+    cSkinBoneEntry* bones1 = ed->GetSkinData()->mBones.mpBegin;
 
     for (int i = 0, n = (int)ed->GetSkinMesh()->mTextureCharts.size(); i < n; i++) {
         nSPSkinner::cMesh::texture_chart* chart = ed->GetSkinMesh()->mTextureCharts[i];
-        nSPSkinner::cMesh::texture_chart::vbuffer_idxvertex* vertex = chart->vbuffer_vertices.mpBegin;
-        unsigned int* index = chart->vbuffer_tvidxs.mpBegin;
-        int base = OUT->mPositions.size();
-        for (int left = (int)chart->vbuffer_vertices.size(); left > 0; left--, vertex++) {
-            OUT->mPositions.push_back(*(const Vec3Copy*)&positions[vertex->vidx]);
-            OUT->mNormals.push_back(*(const Vec3Copy*)&normals[vertex->nidx]);
-            OUT->mTexCoords.push_back(*(const Vec2Copy*)&uvs[vertex->tcidx]);
-            OUT->mTangents.push_back(*(const Vec3Copy*)&tangents[vertex->tcidx]);
-            nSPSkinner::cVertexWeights* w = &weights[vertex->vidx];
-            PreparedUint16x4 bones;
-            bones.mWords[0] = w->mBones[0] * 3;
-            bones.mWords[1] = w->mBones[1] * 3;
-            bones.mWords[2] = w->mBones[2] * 3;
-            bones.mWords[3] = w->mBones[3] * 3;
-            OUT->mBoneIndices.push_back(bones);
-            OUT->mBoneWeights.push_back(*(const PreparedUint32x4*)&w->mWeights);
+        nSPSkinner::cMesh::texture_chart::vbuffer_idxvertex* vtx = chart->vbuffer_vertices.mpBegin;
+        unsigned int* ip = chart->vbuffer_tvidxs.mpBegin;
+        int baseIndex = OUT->mPositions.size();
+        for (int left = (int)chart->vbuffer_vertices.size(); left > 0; left--, vtx++) {
+            OUT->mPositions.push_back(*(const Vec3Copy*)&positions[vtx->vidx]);
+            OUT->mNormals.push_back(*(const Vec3Copy*)&norms[vtx->nidx]);
+            OUT->mTexCoords.push_back(*(const Vec2Copy*)&coords[vtx->tcidx]);
+            OUT->mTangents.push_back(*(const Vec3Copy*)&tans1[vtx->tcidx]);
+            nSPSkinner::cVertexWeights* wt = &skinWeights[vtx->vidx];
+            PreparedUint16x4 bi;
+            bi.mWords[0] = wt->mBones[0] * 3;
+            bi.mWords[1] = wt->mBones[1] * 3;
+            bi.mWords[2] = wt->mBones[2] * 3;
+            bi.mWords[3] = wt->mBones[3] * 3;
+            OUT->mBoneIndices.push_back(bi);
+            OUT->mBoneWeights.push_back(*(const PreparedUint32x4*)&wt->mWeights);
         }
-        for (int left = (int)chart->vbuffer_tvidxs.size(); left > 0; left--, index++) {
-            unsigned int value = *index + base;
-            OUT->mIndices.push_back(value);
+        ScratchSlots<12>();
+        for (int left = (int)chart->vbuffer_tvidxs.size(); left > 0; left--, ip++) {
+            OUT->mIndices.push_back(*ip + baseIndex);
         }
     }
 
-    OUT->mBoneKinds.resize(numParts);
-    for (int j = 0; j < numParts; j++) {
-        if (parts[j].mType == 5)
-            OUT->mBoneKinds[j] = 1;
-        else if (parts[j].mType == 3 && (parts[j].mFlags & 1))
-            OUT->mBoneKinds[j] = 2;
-        else if (parts[j].mType == 3 && !(parts[j].mFlags & 1))
-            OUT->mBoneKinds[j] = 3;
-        else if (parts[j].mType == 4)
-            OUT->mBoneKinds[j] = 3;
-        else if (!(parts[j].mFlags & 8))
-            OUT->mBoneKinds[j] = 4;
+    ScratchSlots<5>();
+    OUT->mBoneKinds.resize(count);
+    for (int k = 0; k < count; k++) {
+        if (bones1[k].mType == 5)
+            OUT->mBoneKinds[k] = 1;
+        else if (bones1[k].mType == 3 && (bones1[k].mFlags & 1))
+            OUT->mBoneKinds[k] = 2;
+        else if (bones1[k].mType == 3 && !(bones1[k].mFlags & 1))
+            OUT->mBoneKinds[k] = 3;
+        else if (bones1[k].mType == 4)
+            OUT->mBoneKinds[k] = 3;
+        else if (!(bones1[k].mFlags & 8))
+            OUT->mBoneKinds[k] = 4;
         else
-            OUT->mBoneKinds[j] = 5;
+            OUT->mBoneKinds[k] = 5;
     }
     return true;
 }

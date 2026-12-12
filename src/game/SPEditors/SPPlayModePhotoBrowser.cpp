@@ -950,20 +950,20 @@ void __fastcall FUN_00630930(void* self)
 {
   char* a = (char*)self;
   *(void**)a = (void*)&gVt13fe528;
-  char* p = a + 0xea4;
+  void** p = (void**)(a + 0xea4);
   for (int i = 4; i >= 0; --i) {
-    void* o = *(void**)(p - 4);
-    p -= 4;
+    void* o = *--p;
     ReleaseObj(o);
   }
   FreeArray(*(void**)(a + 0xe78));
-  char* q = a + 0xe70;
+  typedef void* Elem[9];
+  Elem* q = (Elem*)(a + 0xe70);
   for (int i = 0x62; i >= 0; --i) {
-    void* o = *(void**)(q - 0x24);
-    q -= 0x24;
+    void* o = (*--q)[0];
     FreeArray(o);
   }
-  FUN_009a9600(a + 0x68, 0, *(void**)(a + 0x74));
+  WorldMapStorage* w = (WorldMapStorage*)(a + 0x68);
+  w->DoNukeSubtree((eastl::rbtree_node_base*)*(void**)((char*)w + 0xc));
   FreeArray(*(void**)(a + 0x28));
   FUN_005c7f10(a + 4);
   *(void**)a = (void*)&gVt13eb394;

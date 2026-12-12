@@ -2299,6 +2299,7 @@ bool cTextureClassifier_s0056_d2b0::DescribeTraits(Creature_s0056_d2b0* c, float
     if (c) {
         result = true;
         if (c->mType == 0x2b978c46) {
+            ScratchSlots<1>();
             DescSrc d;
             ScratchSlots<32>();
             cID id;

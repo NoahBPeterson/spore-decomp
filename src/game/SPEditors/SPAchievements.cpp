@@ -979,11 +979,12 @@ Elem* Elem::CopyFrom(Elem* other)
     mKeyB = other->mKeyB;
     mKeyC = other->mKeyC;
     mpObj10 = other->mpObj10;
-    mVec.mpInline = mVec.mInlineBuf;
-    mVec.mpEnd = mVec.mInlineBuf;
-    mVec.mpBegin = mVec.mInlineBuf;
-    mVec.mpCapacity = mVec.mInlineBuf + 0x20;
-    mVec.Assign(other->mVec.mpBegin, other->mVec.mpEnd, other);
+    RefVec* pv = &mVec;
+    pv->mpInline = pv->mInlineBuf;
+    pv->mpEnd = pv->mInlineBuf;
+    pv->mpBegin = pv->mInlineBuf;
+    pv->mpCapacity = pv->mpBegin + 0x20;
+    pv->Assign(other->mVec.mpBegin, other->mVec.mpEnd, *(Elem* volatile*)&other);
     mpRef0 = other->mpRef0;
     if (mpRef0) mpRef0->AddRef();
     mpRef1 = other->mpRef1;
@@ -999,12 +1000,13 @@ Elem* Elem::CopyFrom(Elem* other)
     mF3 = other->mF3;
     mF4 = other->mF4;
     mF5 = other->mF5;
-    mStr.mpInline = mStr.mInlineBuf;
-    mStr.mpCapacity = mStr.mInlineBuf + 0x20;
-    mStr.mpEnd = mStr.mInlineBuf;
-    mStr.mpBegin = mStr.mInlineBuf;
-    *mStr.mpBegin = 0;
-    mStr.Assign(other->mStr.mpBegin, other->mStr.mpEnd);
+    Str16* ps = &mStr;
+    ps->mpInline = ps->mInlineBuf;
+    *(unsigned short* volatile*)&ps->mpCapacity = ps->mpInline + 0x20;
+    ps->mpEnd = ps->mInlineBuf;
+    ps->mpBegin = ps->mInlineBuf;
+    *ps->mpBegin = 0;
+    ps->Assign(other->mStr.mpBegin, other->mStr.mpEnd);
     mByte12c = other->mByte12c;
     mByte12d = other->mByte12d;
     mpFunc130 = other->mpFunc130;
@@ -1019,10 +1021,11 @@ Elem* Elem::AssignFrom(Elem* other)
     mKeyB = other->mKeyB;
     mKeyC = other->mKeyC;
     mpObj10 = other->mpObj10;
-    if (&mVec != &other->mVec) {
-        mVec.Erase(mVec.mpBegin, mVec.mpEnd);
-        RefVec* pv = &mVec;
-        pv->Assign(other->mVec.mpBegin, other->mVec.mpEnd, other);
+    RefVec* po = &other->mVec;
+    RefVec* pv = &mVec;
+    if (pv != po) {
+        pv->Erase(pv->mpBegin, pv->mpEnd);
+        pv->Assign(po->mpBegin, po->mpEnd, *(Elem* volatile*)&other);
     }
     IRefObj* src0 = other->mpRef0;
     IRefObj* old0 = mpRef0;
@@ -1031,22 +1034,22 @@ Elem* Elem::AssignFrom(Elem* other)
         mpRef0 = src0;
         if (old0) old0->Release();
     }
-    IRefObj* old1 = mpRef1;
     IRefObj* src1 = other->mpRef1;
+    IRefObj* old1 = mpRef1;
     if (src1 != old1) {
         if (src1) src1->AddRef();
         mpRef1 = src1;
         if (old1) old1->Release();
     }
-    IRefObj* old2 = mpRef2;
     IRefObj* src2 = other->mpRef2;
+    IRefObj* old2 = mpRef2;
     if (src2 != old2) {
         if (src2) src2->AddRef();
         mpRef2 = src2;
         if (old2) old2->Release();
     }
-    IRefObj* old3 = mpRef3;
     IRefObj* src3 = other->mpRef3;
+    IRefObj* old3 = mpRef3;
     if (src3 != old3) {
         if (src3) src3->AddRef();
         mpRef3 = src3;
@@ -1059,12 +1062,14 @@ Elem* Elem::AssignFrom(Elem* other)
     mF3 = other->mF3;
     mF4 = other->mF4;
     mF5 = other->mF5;
-    if (&mStr != &other->mStr) {
-        if (mStr.mpBegin != mStr.mpEnd) {
-            *mStr.mpBegin = 0;
-            mStr.mpEnd = mStr.mpBegin;
+    Str16* pq = &other->mStr;
+    Str16* ps = &mStr;
+    if (ps != pq) {
+        if (ps->mpBegin != ps->mpEnd) {
+            *ps->mpBegin = 0;
+            ps->mpEnd = ps->mpBegin;
         }
-        mStr.Assign(other->mStr.mpBegin, other->mStr.mpEnd);
+        ps->Assign(pq->mpBegin, pq->mpEnd);
     }
     mByte12c = other->mByte12c;
     mByte12d = other->mByte12d;

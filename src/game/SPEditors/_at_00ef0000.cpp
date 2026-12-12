@@ -4807,8 +4807,7 @@ void cSim::FUN_00ef1e00(void)
     }
     SP::LoadCreatureGameplayTuning(G_15acc2c, 0x2980610e);
     FUN_00ebf160();
-    void* mgr2 = FUN_00b3d230_s00ef_16a0();
-    ((PluginObj*)mgr2)->FUN_00b5cde0(0);
+    ((PluginObj*)FUN_00b3d230_s00ef_16a0())->FUN_00b5cde0(0);
     FUN_00f09580();
     SETREF(*(void**)(base + 0x6c), 0x308, "Simulator", FUN_00f0fef0_c, 0x38, 0, 4);
     SETREF(*(void**)(base + 0x68), 0x120, "Simulator", FUN_00f11b60_c, 0x3c, 4, 8);
@@ -8094,12 +8093,10 @@ void CUI::f_efbe40(int param_2, int param_3)
     (void)param_3;
     int* table;
     if (param_3 == 0)
-        table = (int*)((char*)0x0148b450 + param_2 * 0x10);
+        table = (int*)((char*)g_catTableA + param_2 * 0x10);
     else if (param_3 == 1)
-        table = (int*)((char*)0x0148b510 + param_2 * 0x10);
-    else
-        table = 0;
-    if (table != 0) {
+        table = (int*)((char*)g_catTableB + param_2 * 0x10);
+    {
         int lo = table[0];
         int hi = table[1];
         for (int i = lo; i <= hi; i++) {
