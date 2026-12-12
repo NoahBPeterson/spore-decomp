@@ -1853,3 +1853,11 @@ tArgSpecError cArgumentSpec::ConstructSpec(const char* name, ...)
     }
     return result;
 }
+
+#include "eastl/memory.h"
+
+// @ 0x00838c40
+template EA::ArgScript::cArgInfo* eastl::uninitialized_copy_ptr<EA::ArgScript::cArgInfo>(EA::ArgScript::cArgInfo*, EA::ArgScript::cArgInfo*, EA::ArgScript::cArgInfo*);
+
+// @ 0x00839ef0
+template OptionsSpecCopy* eastl::uninitialized_copy_ptr<OptionsSpecCopy>(OptionsSpecCopy*, OptionsSpecCopy*, OptionsSpecCopy*);

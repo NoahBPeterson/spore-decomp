@@ -786,3 +786,8 @@ void __cdecl FUN_00f355b0(cScriptTarget* target)
     if (vecs.mBegin && *(u32*)((char*)vecs.mBegin - 4) != 0)
         FreeBlock(vecs.mBegin);
 }
+
+#include "../../../src/game/include/eastl/memory.h"
+
+// @ 0x00cd7080
+template eastl::generic_iterator<SpVectorV> eastl::uninitialized_copy<SpVectorV>(eastl::generic_iterator<SpVectorV>, eastl::generic_iterator<SpVectorV>, eastl::generic_iterator<SpVectorV>);

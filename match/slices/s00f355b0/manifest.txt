@@ -3,3 +3,4 @@ slices/s00f355b0/s00f355b0.cpp  ?FUN_00f359f0@cEditor@@QAEXABUKey@@PAUcSPTransfo
 slices/s00f355b0/s00f355b0.cpp  ?FUN_00f36380@cEditor@@QAEXXZ  00f36380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f355b0/s00f355b0.cpp  ?FUN_00f35be0@cEditor@@QAEXI@Z  00f35be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f355b0/s00f355b0.cpp  ?FUN_00f363c0@cEditor@@QAEXXZ  00f363c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f355b0/s00f355b0.cpp  ??$uninitialized_copy@USpVectorV@@@eastl@@YA?AU?$generic_iterator@USpVectorV@@@0@U10@00@Z  00cd7080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
