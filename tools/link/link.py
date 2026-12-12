@@ -286,6 +286,11 @@ def main():
             notes[src] = {i: next(iter(a)) for i, a in c.items() if len(a) == 1}
         return notes[src]
 
+    def placeable(a):
+        """an address a name may be given: a function start we know, or data. Not the middle of a function, a `ret`
+        or padding (0x00b1fe90 and 0x01186577 were given call sites that way and became stubs)"""
+        return a in ems or a in fpva or lo <= a < hi
+
     def learn(name, src):
         """a retail address for a name emit.py could not place, or None"""
         key = os.path.basename(src)
@@ -293,7 +298,7 @@ def main():
             learned["library name"] += 1
             return libva[name]
         c = bysrc.get((key, name))
-        if c:
+        if c and placeable(c.most_common(1)[0][0]):
             learned["same file"] += 1
             return c.most_common(1)[0][0]
         if not name.startswith("??"):
@@ -310,15 +315,15 @@ def main():
             learned["comment"] += 1
             return a
         c = byall.get(name)
-        if c and (len(c) == 1 or c.most_common(1)[0][1] > 0.7 * sum(c.values())):
+        if c and (len(c) == 1 or c.most_common(1)[0][1] > 0.7 * sum(c.values())) and placeable(c.most_common(1)[0][0]):
             learned["other file"] += 1
             return c.most_common(1)[0][0]
         a = aligned.get(key + " " + name)
-        if a:
+        if a and placeable(int(a, 16)):
             learned["call order"] += 1
             return int(a, 16)
         q = byqual.get(qual(name))
-        if q and len(q) == 1:
+        if q and len(q) == 1 and placeable(next(iter(q))):
             learned["same class and name"] += 1
             return next(iter(q))
         return None
