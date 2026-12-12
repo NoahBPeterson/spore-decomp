@@ -7138,6 +7138,7 @@ void BlockLoader::Update()
                         PostMessage(9, result);
                         mResults.push_back(result);
                     }
+                    ScratchSlots<2>();
                     mSlots[i] = 0;
                 }
             }
@@ -7146,6 +7147,7 @@ void BlockLoader::Update()
                 mRequests.pop_back();
                 intrusive_ptr_s0040_2cc0<Result> result;
                 GetFactory()->Create(&request, mSlots[i].AsOutParam(), result.AsOutParam(), 0, 0, 0, 0, 0);
+                ScratchSlots<2>();
                 if (result) {
                     PostMessage(9, result);
                     mResults.push_back(result);

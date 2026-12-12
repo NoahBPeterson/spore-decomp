@@ -3145,9 +3145,11 @@ void InputStrategy::FUN_00eda130()
     ((FnII)(*(void***)in)[0x38 / 4])(in, (int)si, 1);
     void** gim = (void**)SP::GameInputManager();
     ((FnPIII)(*(void***)gim)[0x10 / 4])(gim, (int)"TriggerConfigScenarioEdit", 0, 1);
-    void* fr = ((FnPI)(*(void***)gim)[0x14 / 4])(gim, 0x13f9b6c);   // L"fr-fr"
-    void* found = Hashtable_DoFindNode(fr, (const void*)0x13f9b6c);
-    void* name = found ? (void*)0x148a394 : (void*)0x1477770;
+    extern const wchar_t g_1403c98[];
+    typedef void* (__thiscall *FnVP0)(void*);
+    void** sd = (void**)StatusDisplay();
+    bool found = ((bool(*)(void*, const void*))Hashtable_DoFindNode)(((FnVP0)(*(void***)sd)[0x14 / 4])(sd), g_1403c98);
+    const char* name = found ? "TriggerConfigWASDScenarioEdit_fr-fr" : "TriggerConfigWASD";
     ((FnPIII)(*(void***)gim)[0x10 / 4])(gim, (int)name, 0, 0);
     ((FnPI)(*(void***)gim)[0x3c / 4])(gim, (int)"UIMachineScenarioEdit");
     void* cm = CursorManager();
@@ -3168,11 +3170,12 @@ void InputStrategy::FUN_00eda130()
     *(uint32_t*)(self + 0x64) = 0;
     if (srv && handler) {
         for (unsigned off = 0; off < 0x7c; off += 4)
-            ((FnII)(*(void***)srv)[0x24 / 4])(srv, (int)handler, (int)g_msgTable[off / 4]);
+            ((FnII)(*(void***)srv)[0x24 / 4])(srv, (int)handler, (int)*(uint32_t*)((char*)g_msgTable + off));
     }
 
+    uint32_t local[5];
+    local[0] = 0; local[1] = 0; local[2] = 0;
     void** b = (void**)SP::GameViewManager();
-    uint32_t local[3] = {0, 0, 0};
     ((FnII)(*(void***)b)[0x2c / 4])(b, (int)local, 1);
     if (local[0] != 0 && *(uint32_t*)(local[0] - 4) != 0)
         operator delete[]((void*)local[0]);

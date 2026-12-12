@@ -2137,26 +2137,32 @@ void PL_s00f0_31a0::f03440()
 // @ 0x00f036f0
 bool PL_s00f0_31a0::f036f0()
 {
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->fC);
-    GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)MGR_s00f0_31a0->fC);
+    bool result = false;
+    void* fc = MGR_s00f0_31a0->fC;
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(fc);
+    void* fc2 = MGR_s00f0_31a0->fC;
+    GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)fc2);
     uint8_t b6e = g->b6e;
-    if (b6e)
-        FUN_00efcec0(MGR_s00f0_31a0->fC, g);
+    if (b6e) {
+        void* fc3 = MGR_s00f0_31a0->fC;
+        FUN_00efcec0(fc3, g);
+    }
 
     bool bb = (b6 != 0) || (b7 != 0);
-    bool result = false;
-    bool finished = false;   // the paths that skip the main load below
+    bool finished = false;
     if (b6e) {
-        if (bb) {
+        if (!bb) {
+            if (!MGR_s00f0_31a0->fA4) {
+                f031d0();
+                finished = true;
+            }
+        } else {
             ((::ScenarioObj*)pGame)->f_42a00((int)(o));
             pGame->f414b0();
             pGame->KillThing();
             (*(void (__thiscall**)(PL_s00f0_31a0*, int))((char*)vtable + 0x20))(this, 0);
             ((::Obj4e90*)*(void**)((char*)g_Simulator + 0x14))->f();
             result = true;
-            finished = true;
-        } else if (!MGR_s00f0_31a0->fA4) {
-            f031d0();
             finished = true;
         }
     }
@@ -2193,8 +2199,8 @@ bool PL_s00f0_31a0::f036f0()
         }
     }
 
-    if (MGR_s00f0_31a0->fC) {
-        void* y = MGR_s00f0_31a0->fC;
+    void* y = MGR_s00f0_31a0->fC;
+    if (y) {
         MGR_s00f0_31a0->fC = 0;
         (*(void (__thiscall**)(void*))((char*)*(void**)y + 4))(y);
     }
@@ -2204,8 +2210,18 @@ bool PL_s00f0_31a0::f036f0()
 // @ 0x00f03890
 int PL_s00f0_31a0::f03890(int msg, int, float c)
 {
+    struct VS {
+        virtual void s0() {}
+        virtual void s1() {}
+        virtual void s2() {}
+        virtual void s3() {}
+        virtual void s4() {}
+        virtual void s5() {}
+        virtual void s6(int) {}
+    };
+    int m = msg;
     void* f4 = MGR_s00f0_31a0->f4;
-    switch (msg) {
+    switch (m) {
     case 1:
         if (!b4)
             return 0;
@@ -2228,10 +2244,10 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
             MGR_s00f0_31a0->f68 = 0;
             b6 = 0;
             b7 = 0;
-            (*(void (__thiscall**)(PL_s00f0_31a0*, int))((char*)vtable + 0x18))(this, 0);
+            ((VS*)this)->s6(0);
             if (b)
                 return 2;
-            return 1;
+            break;
         }
     case 6:
         f00610(f4, c);
@@ -2241,8 +2257,9 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
             return 0;
         return (int)(unsigned char)((UI*)this)->ApplyPlacementEx(f4);
     default:
-        return 1;
+        break;
     }
+    return 1;
 }
 
 // @ 0x00f039a0

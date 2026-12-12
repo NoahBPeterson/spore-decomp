@@ -71,3 +71,5 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee1630@@YAXH@Z  00ee1630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?UpdateCategory@SpuEd@@QAEXI@Z  00ee82c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?FindPlanetSlot@@YAHIPAH0@Z  00ee7cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?Select@SpuEd@@QAEXPAX@Z  00ee8460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?SetEntry@OBJ174@@QAEXPAULayoutRecord@@PAVKey@ResourceMan@EA@@@Z  00ee9690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

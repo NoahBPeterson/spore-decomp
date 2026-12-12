@@ -9612,10 +9612,14 @@ void WriteBoolVector(cSerializer* s, const BoolVector& v)
 bool ReadIntArray6(cSerializer* s, int32_t* values)
 {
     int32_t count;
-    EA::IO::ReadInt32(s->GetProvider()->GetStream(), &count, 1, 0);
+    EA::IO::IStream_s0057_6140* st = s->GetProvider()->GetStream();
+    EA::IO::ReadInt32(st, &count, 1, 0);
     int n = eastl::min(count, 6);
-    for (int i = 0; i < n; i++)
-        EA::IO::ReadInt32(s->GetProvider()->GetStream(), &values[i], 1, 0);
+    int32_t* p = values;
+    for (int i = 0; i < n; i++, p++) {
+        st = s->GetProvider()->GetStream();
+        EA::IO::ReadInt32(st, p, 1, 0);
+    }
     return true;
 }
 

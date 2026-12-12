@@ -2389,30 +2389,34 @@ bool FUN_004eda30(char* res, int need, Flags128* flags)
         break;
     }
     if (isSingleType) {
-        int good = 0;
+        int cnt = 0;
         EntryVec* p15 = (EntryVec*)(res + 0x98);
         int iEntry = 0;
         int size = (int)(p15->mpEnd - p15->mpBegin) / 0x1d8;
         for (; iEntry < size; iEntry++) {
+            ScratchSlots<1>();
             ResEntry entry(*(ResEntry*)(p15->mpBegin + iEntry * 0x1d8));
-            ResPtr p(0);
-            ((PropMgr*)SP::PropertyManager())->GetResource(entry.b, entry.a, &p);
-            if (!p.mp) {
+            bool ok;
+            ResPtr pp(0);
+            ((PropMgr*)SP::PropertyManager())->GetResource(entry.b, entry.a, &pp);
+            if (!pp.mp) {
                 if (flags) flags->set(2, true);
                 return false;
             }
-            bool b = false;
-            if (p.mp) GetBoolProperty(p.mp, 0xafff3a14, &b);
-            if (b) good++;
+            ScratchSlots<3>();
+            ok = false;
+            if (pp.mp) GetBoolProperty(pp.mp, 0xafff3a14, &ok);
+            if (ok) cnt++;
         }
-        if (good < 2) {
+        if (cnt < 2) {
             if (flags) flags->set(2, true);
             return false;
+        } else {
+            return true;
         }
-        return true;
     }
-    EntryVec* v2 = (EntryVec*)(res + 0x98);
-    if ((int)(v2->mpEnd - v2->mpBegin) / 0x1d8 < need) {
+    struct H { static __forceinline int Count(EntryVec* v) { return (int)(v->mpEnd - v->mpBegin) / 0x1d8; } };
+    if (H::Count((EntryVec*)(res + 0x98)) < need) {
         if (flags) flags->set(2, true);
         return false;
     }

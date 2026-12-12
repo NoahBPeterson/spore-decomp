@@ -3513,9 +3513,8 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
                 }
             } else {
                 uint32_t* sid = ((uint32_t*)((S_005507a0*)mpAssetMetadata)->f());
-                uint32_t lo = sid[0];
-                uint32_t hi = sid[1];
-                mpAssetDir->AddMapping(lo, hi, &mKey);
+                u64 id = *(u64*)sid;
+                mpAssetDir->AddMapping((uint32_t)id, (uint32_t)(id >> 32), &mKey);
                 mbDone = result;
                 sUploadMsg m;
                 m.ok = result;

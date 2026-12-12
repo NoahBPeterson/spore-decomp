@@ -369,7 +369,8 @@ void __cdecl ReloadCallback(cSPUIAssetVerbs* self, void* layout, bool reload)
             self->mVec[0] = r[0];
             self->mVec[1] = r[1];
             self->mVec[2] = r[2];
-            self->mVec[3] = r[3];
+            float* __restrict v3 = &self->mVec[3];
+            *v3 = r[3];
             vc1(self->mWinParent, 0xdc, (int)self->mWin7);
             vc1(self->mWinRoot, 0xd8, (int)self->mWin7);
         }

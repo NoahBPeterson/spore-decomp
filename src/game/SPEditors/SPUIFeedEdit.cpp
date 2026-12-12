@@ -2659,16 +2659,18 @@ void cSPUIFeedEdit_s0065_d050::UpdateGrid()
   unsigned int assetCount = mAssetList.e - mAssetList.b;
   int per = mViewList.e - mViewList.b;
   unsigned int index = per * mnCurPage;
-  cSPUIFeedEditAssetView_s0065_d050** it = mViewList.b;
-  cSPUIFeedEditAssetView_s0065_d050** end = mViewList.e;
+  typedef cSPUIFeedEditAssetView_s0065_d050* VP;
+  VP* it = *(VP* volatile*)&mViewList.b;
+  VP* end = *(VP* volatile*)&mViewList.e;
   if (it == end)
     return;
   do {
     cSPUIFeedEditAssetView_s0065_d050* view = *it;
     if (index < assetCount) {
       SP::cSPUIFeedEdit::AssetInfo* e = mAssetList.b + index;
-      if (view->mnAssetID != e->mnAssetID)
-        ((cSPUIFeedEditAssetView*)this)->FUN_0065cf30((int)e->mnAssetID, (int)(e->mnAssetID >> 32), e->mnType, (int*)e->mpImage.mpObject);
+      unsigned long long id = e->mnAssetID;
+      if (view->mnAssetID != id)
+        ((cSPUIFeedEditAssetView*)view)->FUN_0065cf30((int)id, (int)(id >> 32), e->mnType, (int*)e->mpImage.mpObject);
       if (index == mnSelectedAsset) {
         view->mfBlinkStart = 0.0f;
         view->mpAssetWin->SetFlag(1, true);
@@ -2760,38 +2762,40 @@ bool cSPUIFeedEdit_s0065_d050::ShowAsset(int a, int b)
 {
   int idx = GetAssetIndex(a, b);
   unsigned int count = mAssetList.e - mAssetList.b;
-  if ((unsigned int)idx >= count)
-    return false;
-  mnSelectedAsset = -1;
-  unsigned int per = mViewList.e - mViewList.b;
-  SetPage((unsigned int)idx / per);
-  UpdateGrid();
-  cSPUIFeedEditAssetView_s0065_d050** it = mViewList.b;
-  cSPUIFeedEditAssetView_s0065_d050** end = mViewList.e;
-  if (it != end) {
-    do {
-      cSPUIFeedEditAssetView_s0065_d050* view = *it;
-      if (view->mnAssetLo == a && view->mnAssetHi == b)
-        break;
-      ++it;
-    } while (it != end);
+  if ((unsigned int)idx < count) {
+    mnSelectedAsset = -1;
+    _ReadWriteBarrier();
+    unsigned int per = mViewList.e - mViewList.b;
+    SetPage((unsigned int)idx / per);
+    UpdateGrid();
+    cSPUIFeedEditAssetView_s0065_d050** it = mViewList.b;
+    cSPUIFeedEditAssetView_s0065_d050** end = mViewList.e;
     if (it != end) {
-      cSPUIFeedEditAssetView_s0065_d050* view = *it;
-      view->mfBlinkStart = (float)(int)((void* (__cdecl *)(void))GetElapsedSeconds)();
-      view->mpAssetWin->SetFlag(1, true);
-      view->mpBackdropWin->SetFlag(1, true);
-      view->mpGlowWin->SetFlag(1, true);
-      view->mpEmptyWin->SetFlag(1, false);
-      view->mpButtonWin->SetFlag(1, false);
-      if (view->mpRootWin && view->mTickMask == 0) {
-        view->mTickMask = 2;
-        view->mpRootWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(view));
+      do {
+        cSPUIFeedEditAssetView_s0065_d050* v = *it;
+        if (*(volatile int*)&v->mnAssetLo == a && *(volatile int*)&v->mnAssetHi == b)
+          break;
+        ++it;
+      } while (it != end);
+      if (it != end) {
+        cSPUIFeedEditAssetView_s0065_d050* view = *it;
+        view->mfBlinkStart = ((float (__cdecl *)(void))GetElapsedSeconds)();
+        view->mpAssetWin->SetFlag(1, true);
+        view->mpBackdropWin->SetFlag(1, true);
+        view->mpGlowWin->SetFlag(1, true);
+        view->mpEmptyWin->SetFlag(1, false);
+        view->mpButtonWin->SetFlag(1, false);
+        if (view->mpRootWin && view->mTickMask == 0) {
+          view->mTickMask = 2;
+          view->mpRootWin->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(view));
+        }
+        view->mpRootWin->Invalidate();
+        view->mnMode = 2;
       }
-      view->mpRootWin->Invalidate();
-      view->mnMode = 2;
     }
+    return true;
   }
-  return true;
+  return false;
 }
 
 // @ 0x0065d6a0

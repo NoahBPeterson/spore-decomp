@@ -895,21 +895,24 @@ void AssetView::SetWindowArea(char animate)
     char* s = (char*)this;
     if (!*(void**)(s + 0x4c) || !*(void**)(s + 0x50))
         return;
+    int an = *(int*)&animate;
     {
         void* w = *(void**)(s + 0x4c);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, animate);
+        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, an);
     }
     {
         void* w = *(void**)(s + 0x50);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, animate);
+        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, an);
     }
-    ((cSPUIAssetView*)this)->SetFirstUpdate(s[0x15]);
+    ((cSPUIAssetView*)this)->SetFirstUpdate((unsigned char)s[0x15]);
     if (!*(void**)(s + 0x28) || !*(void**)(s + 0x24) || !s[0xfc])
         return;
     void* target = *(void**)(s + 0x24);
     float* r = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)target + 0x38))(target);
-    float x0 = r[0], y0 = r[1], x1 = r[2], y1 = r[3];
-    if (!animate) {
+    float rc[4];
+    rc[0] = r[0]; rc[1] = r[1]; rc[2] = r[2]; rc[3] = r[3];
+    float x0 = rc[0], y0 = rc[1], x1 = rc[2], y1 = rc[3];
+    if (!(char)an) {
         void* src = *(void**)(s + 0x4c);
         float* r2 = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)src + 0x34))(src);
         y1 = (r2[3] - r2[1]) + y1;

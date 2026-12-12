@@ -7234,8 +7234,8 @@ extern "C" IdTable_s0056_3370 g_15e4444;   // 0x015e4444 (the function's static 
 // @ 0x00563370
 int LookupDB70::FUN_00563370(unsigned id)
 {
-    unsigned i, n;
-    int result;
+    unsigned i, len;
+    int res;
     if (!(g_15e4444.mGuard & 1)) {
         g_15e4444.mGuard |= 1;
         g_15e4444.mIds[0] = g_15e3ffc;
@@ -7256,10 +7256,10 @@ int LookupDB70::FUN_00563370(unsigned id)
         b.bits.SetByte1(0xc2);
         g_15e4444.mIds[6] = b.value;
     }
-    result = 0;
-    for (i = 0, n = 7; i < n && !result; i++)
-        result = (id == g_15e4444.mIds[i]) ? (int)g_13f4b10[i] : 0;
-    return result;
+    res = 0;
+    for (i = 0, len = 7; i < len && !res; i++)
+        res = (id == g_15e4444.mIds[i]) ? (int)g_13f4b10[i] : 0;
+    return res;
 }
 }  // namespace SP
 

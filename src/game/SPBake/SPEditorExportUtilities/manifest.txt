@@ -59,3 +59,4 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?ComputeEditorResourceBounds@@YAPAUcSPBoundingBox@@PAU1@PAVcEditorResource@SP@@PAM@Z  00471ec0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildEditorCreature@@YAXPAUcRetailSkinPart@@PAVKey@ResourceMan@EA@@HIIPAVcJob@SP@@@Z  00469bb0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?BuildRuntimeCreature@@YAXPAUcRetailSkinPart@@PAX_NPAPAUcThreadedRefObj@@@Z  0046aac0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?PrepareBuildCreature@@YA_NPAUcRetailSkinPart@@PAUcBuildCreatureObj@@@Z  0046de70  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

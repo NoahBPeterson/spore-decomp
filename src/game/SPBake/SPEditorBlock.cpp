@@ -7956,20 +7956,42 @@ void BBox::Scale(float s)
 // @ 0x0044ae00
 BBox_s0044_ae00 Blk_s0044_ae00::GetBBox(int type, bool a, bool b)
 {
+    struct Cp {
+        static __forceinline void Copy(V3Q* d, const V3Q* o) { *d = *o; }
+        static __forceinline void Take(BBox_s0044_ae00& d, BBox_s0044_ae00* r) {
+            d.mx = r->mx;
+            d.mn = r->mn;
+        }
+        static __forceinline void Pad() { char b[0x50]; }
+        static __forceinline void Pad2() { char b[4]; }
+        static __forceinline int Cnt(int v) { return v; }
+        static __forceinline float* Beg(float* p) { return p; }
+    };
+    struct XfL {
+        unsigned short flags;
+        unsigned short count;
+        V3Q pos;
+        __forceinline void SetPosition(const V3Q& p) { pos = p; flags |= 4; ++count; }
+    };
     BBox_s0044_ae00 box;
     if (a && GetFlag(10) && (GetFlag(11) || GetFlag(7))) {
         if (GetFlag(11)) {
-            float h0 = FUN_0043eed0();
-            float h1 = FUN_0043f3f0();
-            float avg = (h0 + h1) * 0.5f;
-            float depth = (float)fabs(m40c[1]);
-            float e = avg * 0.06f;
-            box.mn.x = -e;
-            box.mn.y = -depth;
-            box.mn.z = -e;
-            box.mx.x = e;
-            box.mx.y = 0.0f;
-            box.mx.z = e;
+            float depth;
+            {
+            float avg = (FUN_0043eed0() + FUN_0043f3f0()) * 0.5f;
+            depth = (float)fabs(m40c[1]);
+            struct H {
+                static __forceinline void Fill(BBox_s0044_ae00& bx, float e, float d) {
+                    bx.mn.x = -e;
+                    bx.mn.y = -d;
+                    bx.mn.z = -e;
+                    bx.mx.x = e;
+                    bx.mx.y = 0.0f;
+                    bx.mx.z = e;
+                }
+            };
+            H::Fill(box, avg * 0.06f, depth);
+            }
         } else {
             box.mn.x = -0.19f;
             box.mn.y = -0.07f;
@@ -7982,38 +8004,38 @@ BBox_s0044_ae00 Blk_s0044_ae00::GetBBox(int type, bool a, bool b)
         if (GetFlag(21)) {
             mWorld->Vfne4(mModel, &box);
         } else {
-            BBox_s0044_ae00* r = mWorld->GetBounds(mModel);
-            box.mx = r->mx;
-            box.mn = r->mn;
+            Cp::Take(box, mWorld->GetBounds(mModel));
         }
     } else {
-        Sizer* s = GetSizer();
-        int cnt = m704.size();
-        float* beg = m704.mpBegin;
-        s->Vfn54(mInstance, mGroup, beg, cnt, &box.mn, &box.mx);
+        GetSizer()->Vfn54(mInstance, mGroup, Cp::Beg(m704.mpBegin), Cp::Cnt(m704.size()), &box.mn, &box.mx);
     }
+    Cp::Pad();
     if (box.IsInverted() || box.IsInfinite())
         box.SetCenterRadius(&g_defaultCenter, 0.01f);
     switch (type) {
+    case 1:
+        box.Scale(mScaleY);
+        break;
     case 0: {
         Xf xf;
-        xf.SetPosition(mPosition);
+        ((XfL*)&xf)->SetPosition(*(const V3Q*)&mPosition);
         xf.SetOrientation(mOrient);
         xf.SetScale(mScaleY);
         box.Transform(&xf);
         break;
     }
-    case 1:
-        box.Scale(mScaleY);
-        break;
     }
     float scale = (type == 2) ? 1.0f : mScaleY;
     if (b) {
-        int n = mChildren.size();
+        int n;
         int i;
-        for (i = 0; i < n; i++)
-            box.Merge(mChildren[i]->GetBBox(type, a, b));
+        for (i = 0, n = mChildren.size(); i < n; i++) {
+            BBox_s0044_ae00 child = mChildren[i]->GetBBox(type, a, b);
+            box.Merge(child);
+        }
     }
+    Cp::Pad2();
+    Cp::Pad2();
     return box;
 }
 
@@ -8126,23 +8148,32 @@ void Blk_s0044_ae00::B7b0(unsigned ms)
 // @ 0x0044ba20
 void Blk_s0044_ae00::Ba20(bool a, bool b)
 {
-    int n;
+    struct B {
+        unsigned v;
+        __forceinline unsigned& G(unsigned p) { return v; }
+        __forceinline void set(unsigned p, bool val) {
+            if (p < 32) {
+                if (val)
+                    G(p) |= (1u << (p % 32));
+                else
+                    G(p) &= ~(1u << (p % 32));
+            }
+        }
+    };
     int i;
+    int n;
     if (mModel) {
         if (FUN_0044c030()) {
             SetBooleanAttribute(9, true);
-            Obj* o = mModel.p;
-            o->flags.set(0, false);
+            ((B*)&mModel->flags)->set(0, false);
             if (m3ec)
                 m3ec->Vfn30(1, 0);
             if (m3f0 && !GetFlag(5)) {
-                Obj* o2 = m3f0.p;
-                o2->flags.set(0, false);
+                ((B*)&m3f0->flags)->set(0, false);
             }
             m34 = false;
         }
-        n = mChildren.size();
-        for (i = 0; i < n; i++) {
+        for (i = 0, n = mChildren.size(); i < n; i++) {
             if (!FUN_004a7e60(this) && mChildren[i]->IsSymmetryLocked()) {
                 mChildren[i]->Ba20(a, true);
             } else if (b) {

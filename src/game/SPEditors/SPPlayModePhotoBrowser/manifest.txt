@@ -39,3 +39,4 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ??_GcPlayModePhoto@SP@@UAEPAXI@Z  006308d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?MoveOne@cSPPlayModePhotoBrowser_s0063_2780@@QAEXXZ  00632ce0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?DeleteOne@cSPPlayModePhotoBrowser_s0063_2780@@QAEXXZ  00632c60  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00630930@@YIXPAX@Z  00630930  /O2 /MD /Gy /TP /GS- /Isrc/game/include
