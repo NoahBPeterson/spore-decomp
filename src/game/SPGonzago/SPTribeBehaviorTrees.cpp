@@ -41,6 +41,8 @@ using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct DirtyStateKey;
 struct ListEntry;
 struct P;
@@ -2112,7 +2114,6 @@ extern "C" cTribeModeStrategy* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd4
 class IWin;
 extern IWin*      g_pPropertyMgr; // 0x0158128c
 extern "C" double GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70 cdecl
-struct Vector3 { float x, y, z; };
 class IWin {
  public:
     PV_s00da_f820(0)                                      // +0x00 AddRef

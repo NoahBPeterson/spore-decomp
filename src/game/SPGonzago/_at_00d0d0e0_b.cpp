@@ -1,5 +1,7 @@
 // Functions near 0x00d0d0e0 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -15,7 +17,6 @@ struct RefObj {
     virtual void Slot20(void* p);          // +0x20  (refcount release stub)
 };
 
-struct Vector3 { float x, y, z; };
 
 struct RCObj {
     virtual void AddRef();                 // +0x00

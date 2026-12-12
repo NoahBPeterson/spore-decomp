@@ -3,8 +3,9 @@ typedef unsigned int uint32_t;
 
 #include <intrin.h>
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vector3 { float x, y, z; };
 
 struct cInner {
     char pad0[0x68];
