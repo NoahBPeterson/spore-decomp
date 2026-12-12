@@ -229,6 +229,15 @@ class Emitter:
                 data[o:o + 4] = b"\0\0\0\0"
         return bytes(data)
 
+    def startable(self, a):
+        """an address a resolved name may be given: data, or a function start we know. A source comment can name the
+        middle of a function, a `ret` byte or padding (`GetPlayerTribe(); // 0x00b1fe90`, or `Cast(int id); // +0x0c
+        (0x01186577 = ...)`, a type id), and every call through that name then went to a stub; left unresolved, the
+        name goes to link.py's learn() instead"""
+        img = self.context()["img"]
+        t = img.section(".text")
+        return not (t and t[0] <= a < t[0] + t[1]) or a in self.fps or a in img.start_set
+
     def pack(self, va, c, fs, addr, local, fp, kind, src):
         """One function: its sections, each with relocations against ('S', section), ('V', va, name), ('N', name),
         ('A', absolute value)"""
@@ -259,7 +268,7 @@ class Emitter:
                     field = int.from_bytes(bytes(mb[o + k] for k in range(4)), "little")
                     a = (field - ours) & 0xFFFFFFFF if typ != REL_REL32 else (va + o + 4 + field - ours) & 0xFFFFFFFF
                     tgt = ("V", a, s.name)
-                elif si in addr:
+                elif si in addr and self.startable(addr[si]):
                     tgt = ("V", addr[si], s.name)
                 elif s.defined:
                     tgt = ("S", s.secno - 1, s.value) + ((s.name,) if s.name.startswith("??_7") else ())
