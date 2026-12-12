@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00572cf0 416 EditorGroundSampler: normalize done fully in x87 (orig x87 sqrt + SSE scale), creature-path layout differs
-00573070 9 CanUseModel: mpModel lands in eax instead of reusing ebp (this); one extra jmp in group-pair test
 00573520 16 ShowBlockAbilities: one bbox-center add has swapped operands (max.x+min.x)
 00573a10 11 GetSelectableBlock: rollover-handle null path laid out inverted
 00573a60 212 IsMousedOverModel: xmm register assignment in dir normalize and shared return-true block differ (frame/stack layout matches)
