@@ -154,11 +154,15 @@ def main():
         for e in pickle.load(open(f, "rb")):
             ems.setdefault(e["va"], e)
     print("functions with code: %d" % len(ems))
+    absval = set()                              # numbers in .text that name no function, linked as absolute symbols
     used = collections.defaultdict(set)         # trap / import / unresolved symbol -> functions that use it
     imports, crtused, odd = set(), set(), collections.Counter()
     thunks = {}
     img = bytes(pe.get_memory_mapped_image())
     fpva = {int(json.loads(l)["va"], 16) for l in open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl"))}
+    pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_BASERELOC"]])
+    pointed = {struct.unpack_from("<I", img, r.rva)[0] for b in getattr(pe, "DIRECTORY_ENTRY_BASERELOC", [])
+               for r in b.entries if r.type == 3}    # every address a retail pointer holds
 
     def imp(n):
         imports.add(n)
@@ -187,7 +191,7 @@ def main():
         v = struct.unpack_from("<I", b, 2)[0] if b[:2] == b"\xff\x25" else 0
         return v if lo <= v < hi else None
 
-    def target(t, va, src=""):
+    def target(t, va, src="", typ=None):
         """(symbol, addend to add) for an emit.py target"""
         if t[0] in "NV" and not (t[0] == "V" and text[1] <= t[1] < hi):
             n = t[-2] if t[0] == "N" else t[2]
@@ -219,6 +223,12 @@ def main():
                 if jump_data(x):
                     thunks[x] = jump_data(x)
                     return "f_%08x" % x, 0
+                if typ == DIR32 and x not in fpva and x not in pointed:
+                    # an address no retail pointer holds is a number that happens to lie in .text (a type id the
+                    # lifter wrote as `&FUN_01186577`): retail's bytes hold the number, and so do ours. A call to
+                    # it still gets a stub, so a bad call target still shows
+                    absval.add(x)
+                    return "v_%08x" % x, 0
                 used["f_%08x" % x].add(va)
                 return "f_%08x" % x, 0
             if name in crt:
@@ -390,7 +400,7 @@ def main():
                     struct.pack_into("<I", buf, off, (cur + t[2]) & 0xFFFFFFFF)
                     rl.append((off, out.ext("_tls_img"), typ))
                 else:
-                    s, add = target(t, va, e["src"])
+                    s, add = target(t, va, e["src"], typ)
                     if typ == REL32 and not add and off and buf[off - 1] == 0xE8 and e["kind"] == "other" \
                             and re.fullmatch("f_[0-9a-f]{8}", s):
                         name_ = t[2] if t[0] == "V" else t[1]
@@ -526,6 +536,8 @@ def main():
         o.secs[ts - 1][3].extend((off, nsym if w == "names" else o.ext("_link_" + w if w in ("trap", "skip") else w), ty) for off, w, ty, _x in crel)
         for k, off in stubs:
             o.define(k, ts, off)
+    for x in sorted(absval):
+        o.define("v_%08x" % x, -1, x)          # IMAGE_SYM_ABSOLUTE: the value itself, no base relocation
     un = sorted(k for k in used if k.startswith("ud_"))
     if un:
         us, _ = o.section(".data", 0xC0000040, bytearray(0x1000 * len(un)), [])
