@@ -42,6 +42,8 @@ extern "C" char g_13ebb38[];
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cTerrainSphere.h"
+using SP::cTerrainSphere;
 class PieWindow;
 class cListIterator;
 class cListNode;
@@ -171,7 +173,6 @@ virtual void v10();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList*& out);  // +0x2c
 };
 cPropertyManager* PropertyManager();                     // 0x0067de30
-struct cTerrainSphere { int GetIndex(); };               // 0x00c75420
 struct cNounManager { cTerrainSphere* GetCurrentTerrainSphere(); };  // 0x00f67d90
 cNounManager* NounManager();                             // 0x00b3d300
 PropertyList* g_TuningList = 0;                       // 0x016879f8 (intrusive_ptr<PropertyList>)

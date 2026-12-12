@@ -12,14 +12,11 @@
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "nSPBehaviorTree/Stimuli.h"
 struct VObj;
 extern "C" void* FUN_00ae66f0(VObj*) throw(...);  // 0x00ae66f0
 struct Stimulus;
 struct StimulusTarget;
-struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
-    void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
-};
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool Flag388();  // 0x00c0c0e0
 };

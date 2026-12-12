@@ -4,6 +4,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+#include "SP/EditorPropertyListTypes.h"
 struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
@@ -144,11 +145,6 @@ uint16_t FUN_00b7e680(float v);
 
 // @ 0x00b7e220  (cube-map face/tile walker)
 
-struct ListNode {
-  ListNode* next;      // +0x00
-  ListNode* prev;      // +0x04
-  void*     obj;       // +0x08
-};
 
 struct ListHead {
   ListNode* next;      // +0x00

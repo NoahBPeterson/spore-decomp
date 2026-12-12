@@ -142,6 +142,14 @@ using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+#include "cSPUILayoutManager.h"
+#include "Spui/cUIHints.h"
+#include "Spui/cSPUICursorManager.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::RefElem RefElem;
+#include "rw/platform/sink/Sink.h"
+using rw::platform::sink::Sink;
 extern "C" void FUN_00563de0() throw(...);  // 0x00563de0
 struct VObj;
 void* FUN_00572730(VObj*);  // 0x00572730
@@ -302,10 +310,6 @@ struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
 }; }
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    void SetWorldVisibility(unsigned int, bool);  // 0x00810660
-    bool GetWorldVisibility(unsigned int);  // 0x00810760
-};
 namespace SP {
 struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
     bool F_43c450(SP::cSPEditorHandleDeform_s0043_bbc0*, float, float*, bool);  // 0x0043c450
@@ -390,18 +394,8 @@ struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
 struct PM {  // defined in SPEditors/SPPlayMode.cpp
     void FUN_0062bf10(int);  // 0x0062bf10
 };
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    int SetEnabled(char, int);  // 0x0067c420
-    void TriggerHint(unsigned int);  // 0x0067c830
-};
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
-};
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void FUN_00a04550(int, float const*);  // 0x00a04550
@@ -3758,11 +3752,6 @@ template <class T> T* uninitialized_copy_ool(T* first, T* last, T* dest);      /
 namespace eastl {
 template <> Rec18* vector_s0057_e480<Rec18>::DoRealloc(uint32_t n, const Rec18* first, const Rec18* last);   // 0x0050E750
 }
-struct RefElem {                                 // intrusive pointer, AddRef at vtbl+4, Release at vtbl+8
-    RC1* p;
-    RefElem(const RefElem& o) : p(o.p) { if (p) p->AddRef(); }
-    ~RefElem() { if (p) p->Release(); }
-};
 void* __cdecl MoveMem(void* dst, const void* src, uint32_t n);                  // 0x011E0744
 namespace eastl {
 template <class T> void fill_ool(T* first, T* last, const T& v);               // 0x00657F20
@@ -5008,7 +4997,6 @@ struct FVec { FVec& operator=(const FVec& o); };   // 0x0050D4E0
 struct Flagged_s0058_6b00 {
     void SetFlag(int flag);   // 0x0059AEA0
 };
-struct Sink { };   // 0x00A04550
 struct SPModel {   // cSPEditorModel
     char pad[0x8];
     int mRefCount;     // +8

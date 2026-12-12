@@ -7,9 +7,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/Editor/EditorLauncher.h"
 #include <math.h>
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
-};
+#include "Spui/cSPUICursorManager.h"
 
 // ---- items of slice s00432f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Settings { uint32_t pad[15]; int* flags; bool Has(int i) { return flags[i] != 0; } };

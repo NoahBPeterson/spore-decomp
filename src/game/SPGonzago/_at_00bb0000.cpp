@@ -14,6 +14,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SPUILayoutHelpers.h"
 struct Vec3;
 namespace SP { class cSPPaletteItem; }
 namespace SP {
@@ -53,9 +54,6 @@ struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     int GetNumTurrets() const;  // 0x00ff0760
     int GetNumBuildings() const;  // 0x00ff0870
 }; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct CS {  // defined in SPGonzago/SPSimPlanetLowLOD.cpp
     void FUN_00c7ead0(int*);  // 0x00c7ead0
 };

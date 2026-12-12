@@ -61,6 +61,8 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+using SP::cCommunity;
+#include "nSPBehaviorTree/Stimuli.h"
 class cNounEntity;
 struct IP_00bab900;
 struct cGameObject;
@@ -437,17 +439,6 @@ struct cRefObj {
     virtual void Vbc();                                            // +0xbc
     virtual void Vc0();                                            // +0xc0
 };
-struct cCommunity {
-    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f)
-    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(1a) PV(1b) PV(1c) PV(1d) PV(1e) PV(1f)
-    PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(2a) PV(2b) PV(2c) PV(2d) PV(2e) PV(2f)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(3a) PV(3b) PV(3c) PV(3d) PV(3e) PV(3f)
-    PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(4a) PV(4b) PV(4c) PV(4d) PV(4e) PV(4f)
-    PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59) PV(5a) PV(5b) PV(5c) PV(5d) PV(5e) PV(5f)
-    PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66) PV(67) PV(68) PV(69) PV(6a) PV(6b) PV(6c) PV(6d) PV(6e) PV(6f)
-    PV(70) PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77) PV(78)
-    virtual void Release();                                        // +0x64 (heuristic - shared with cRefObj family)
-};
 struct cNounManager {
     void* GetEmpire(uint32_t id);                                  // 0x00b25f40
 };
@@ -657,9 +648,6 @@ struct Locomotive {
   virtual void v00();         // +0x00 (vptr lives here)
 
   bool IsNearGoal();          // 0x00c42e20
-};
-struct Stimuli {
-  void ClearAll(unsigned int, unsigned int);   // 0x00bc98f0
 };
 struct VectorErase {
   void* mpBegin;              // +0x00

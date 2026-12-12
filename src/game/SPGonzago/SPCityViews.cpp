@@ -32,6 +32,10 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "SP/DirtyState.h"
+using SP::cSpatialObject;
+#include "SP/cGameTimeManager.h"
+#include "SPEditors/EditorHelpers.h"
 struct DirtyStateKey;
 struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCivilization();  // 0x00bd9bf0
@@ -42,9 +46,6 @@ struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
 }; }
 struct cSPSpaceColonyTuning_s0102_9870 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     int GetRingSamplePointCount();  // 0x01029870
-};
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
 };
 struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
     bool FUN_00ac8d60(int);  // 0x00ac8d60
@@ -254,9 +255,6 @@ virtual void v24();
     u8    mbDamageState;                // +0x31
     u8    mbField32;                    // +0x32
     char  pad_33[1];
-};
-struct cSpatialObject {
-    void DestroyAllEffects(int flag);   // 0x00c8b0a0
 };
 struct cCityTerritory : cSpatialObjectView_s00e8_8c30 {
     void* deleting_dtor(char flag);
@@ -651,7 +649,6 @@ public:
 cPlanetModel_s00e8_99b0* __cdecl PlanetModel_s00e8_99b0();      // 0x00b3d350
 Matrix3* __cdecl Matrix3FromQuaternion(Matrix3* dst, void* q);      // 0x0059c190
 void __cdecl RecordEvent4(u32 a, u32 b, float c, u32 d);            // 0x00435f40
-struct MapIter { void* mpNode; void* mpBucket; };
 struct MapIter_00e89eb0 {
     void* mpNode;
     void* mpBucket;
@@ -1613,10 +1610,6 @@ class cNounMgr {
 public:
     void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
     void* FUN_00b25f40(u32 id);                                       // 0x00b25f40
-};
-class cNoun {
-public:
-    char pad00[0xc4];
 };
 struct cPtrVec {                // returned by cNounMgr::FUN_00b21340
     char   pad00[4];

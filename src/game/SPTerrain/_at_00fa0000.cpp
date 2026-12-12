@@ -18,6 +18,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 namespace rw { namespace graphics { class Raster; } }
 namespace SP {
 struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
@@ -82,9 +83,6 @@ extern "C" void* FUN_00fad040(void* first, void* last, void* dst);
 extern "C" void  FUN_00fad0f0(void* dst, void* first, void* last);
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct Matrix33 {
-    float m[9];
-};
 struct DecalEntry {
     int     m_index;    // +0x00
     Vector4 m_box;      // +0x04

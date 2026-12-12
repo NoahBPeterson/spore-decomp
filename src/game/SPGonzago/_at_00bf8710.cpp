@@ -1,13 +1,14 @@
 // Functions near 0x00bf8710 whose own source file is not known yet.
 #include "types.h"
 #include <math.h>
+#include "SP/cSPTimer.h"
+using SP::cSPTimer;
 
 typedef unsigned int  uint;
 typedef unsigned char uchar;
 
 struct Vec3 { float x, y, z; };
 
-struct cSPTimer { void Restart(); };
 struct cGameNounManager;
 struct cPlanetModel;
 struct cCommunity;

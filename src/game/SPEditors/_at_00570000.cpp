@@ -7,6 +7,8 @@
 #include <new>
 #include <string.h>
 #include <math.h>
+#include "SP/cObstacleManager.h"
+typedef ObstacleMultimap::InsertResult InsertResult;
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
@@ -67,11 +69,6 @@ struct KeyVector {
     KeyVector(const Allocator& = Allocator()) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVector();                                                            // 0x5719a0 (frees the buffer)
     Key12* insert(Key12* position, const Key12& value);                      // 0x5718f0
-};
-struct InsertResult {
-    Key12* position;      // +0x0
-    bool inserted;        // +0x4
-    InsertResult(Key12* p, bool b) { position = p; inserted = b; }
 };
 struct cFeatureVector : KeyVector {
     char pad10[4];                 // +0x10 .. +0x13

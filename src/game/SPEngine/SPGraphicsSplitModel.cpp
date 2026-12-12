@@ -7,6 +7,8 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct FixedIdVector6 {  // defined in SPEngine/_at_00710000.cpp
     FixedIdVector6* Assign(FixedIdVector6 const&);  // 0x00719170
 };
@@ -40,7 +42,6 @@ void operator delete(void* p);                                                  
 
 #define MOVE(d, s, n) memmove_thunk_11e0744((d), (s), (n))
 
-struct Vec2 { float x, y; };
 struct Vec4 { float x, y, z, w; };
 
 static inline void DoFree(void* p)

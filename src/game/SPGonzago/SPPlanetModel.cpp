@@ -31,6 +31,8 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "eastl/allocator.h"
+#include "SP/EastlStandIns.h"
+using eastl::random_access_iterator_tag;
 void operator delete[](void*);  // 0x00f47380
 void FUN_00761cf0(int);  // 0x00761cf0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -1007,7 +1009,6 @@ struct Vector3_s00b8_aea0 {
     Vector3_s00b8_aea0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3_s00b8_aea0(const Vector3_s00b8_aea0& v) { x = v.x; y = v.y; z = v.z; }
 };
-struct random_access_iterator_tag {};
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 static const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";

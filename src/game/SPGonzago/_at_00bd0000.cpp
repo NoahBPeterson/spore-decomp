@@ -47,6 +47,7 @@ extern "C" char g_14683d0[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct PairVec;
 namespace SP {
@@ -165,13 +166,6 @@ void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c4
 void* __fastcall Fn_00bebe10(void* pThis, void* pEdx);                 // 0x00bebe10
 void  __fastcall Fn_00bd15a0(void* pThis, void* pEdx, int n);          // 0x00bd15a0
 extern "C" void _ReadWriteBarrier(void);
-struct cWString {
-    wchar_t* mpBegin;    // +0x00
-    wchar_t* mpEnd;      // +0x04
-    wchar_t* mpCapacity; // +0x08
-    void*    mpPool;     // +0x0c
-    cWString& assign(const wchar_t* pFirst, const wchar_t* pLast);  // 0x00423650
-};
 struct cStr8 {
     char* mpBegin;       // +0x00
     char* mpEnd;         // +0x04

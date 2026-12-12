@@ -8,6 +8,7 @@ extern "C" char g_1494378[];
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
 class tU32Tree;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
@@ -25,9 +26,6 @@ struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
 }; }
 struct EVec;
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     void* GetByFieldID();  // 0x00ba93b0
 };

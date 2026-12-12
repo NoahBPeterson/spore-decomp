@@ -14,6 +14,7 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include <math.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/MissionMgr.h"
 class cSPMission;
 namespace EA { namespace ResourceMan { class Key; } }
 struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
@@ -522,9 +523,6 @@ struct LaunchData {
     uint32_t f090;                                     // +0x90
     Obj_s0102_cd90*     p094;                                     // +0x94
     void m_5a9080();                                   // cEditorLaunchData::cEditorLaunchData
-};
-struct MissionMgr {
-    Obj_s0102_cd90* m_fec590(uint id, int param, Obj_s0102_cd90* empire, int zero);  // CreateMissionFromID
 };
 struct RelTuning {
 };

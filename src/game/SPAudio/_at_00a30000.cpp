@@ -22,6 +22,7 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
+using SP::cViewer;
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     bool GetMaxInput(float*);  // 0x00a1a1a0
     bool GetMinInput(float*);  // 0x00a1a1c0
@@ -373,8 +374,6 @@ struct App {
 App* GetApp();                                     // 0x0067dd10
 MessageServer_s00a3_bc70* GetMessageServer();                 // 0x0067dcc0
 AudioSystem* GetAudioSystem();                     // 0x0067cb00
-struct cViewer {
-};
 class cRefCountBase {
 public:
     virtual void Release();

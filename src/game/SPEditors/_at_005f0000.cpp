@@ -24,9 +24,7 @@
 #include <new>
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/ResourceMan/Key.h"
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool Remove(unsigned int);  // 0x008024e0
-};
+#include "Spui/cSPUICursorManager.h"
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580

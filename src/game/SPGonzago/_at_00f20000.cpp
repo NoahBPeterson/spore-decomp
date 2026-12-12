@@ -23,6 +23,9 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cObjectPool.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SPEditors/EditorHelpers.h"
 struct V3_;
 namespace EA { namespace ResourceMan { class Key_s005f_7da0; } }
 namespace SP {
@@ -52,23 +55,12 @@ void operator delete[](void*);  // 0x00f47380
 class cCombatant;
 struct ObjHdr;
 namespace eastl { struct rbtree_node_base; }
-struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
-    void Reset();  // 0x00b72110
-    unsigned int Alloc();  // 0x00b72160
-    void Free(unsigned int);  // 0x00b72260
-    void Init(int, int);  // 0x00b72080
-    void* At(unsigned int);  // 0x00b72210
-    void* Next(int*);  // 0x00b72230
-};
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     bool HasEffect(int);  // 0x00c88910
     void StartEffect(int, int);  // 0x00c88980
     void CreateEffect1(void*);  // 0x00c8b080
 }; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     unsigned int GetDefinition();  // 0x00b18530
@@ -764,7 +756,6 @@ extern float g_1488874;   // 0x01488874  0.1f
 #ifndef PV
 #endif
 typedef unsigned int uint_s00f2_4b30;
-struct Vec3i { int x, y, z; };
 struct Obj;
 enum : uint_s00f2_4b30 {
   kType24682294 = 0x24682294,

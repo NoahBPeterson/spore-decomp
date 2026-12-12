@@ -10,10 +10,8 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 #include <stdarg.h>
 #include <math.h>
 #include <new>
+#include "SP/StrWriter.h"
 void operator delete[](void*);  // 0x00f47380
-struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
-    void Free();  // 0x004c0b80
-};
 struct IRefCounted;
 extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0

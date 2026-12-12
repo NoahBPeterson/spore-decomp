@@ -66,6 +66,8 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "EA/Swarm/SwarmMath.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
+using SP::cGameNounManager;
 struct Owner;
 struct Src;
 void FUN_00ae72d0(Owner*, Src*);  // 0x00ae72d0
@@ -147,9 +149,6 @@ struct IUnknown_s00a0_3da0;
 namespace SP { struct cInt3; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
     void clear();  // 0x00996460
@@ -830,9 +829,6 @@ struct cPlanetModel {
 struct cCivilization {
     uint32_t pad00[(0x430) / 4];            // +0x000
     uint8_t  mField430;                     // +0x430
-};
-struct cGameNounManager {
-    int GetPlayerEmpireOrMinus1();          // 0x00b1f9d0
 };
 cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0

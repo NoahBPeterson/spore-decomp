@@ -30,6 +30,12 @@ using SP::cTribe;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cRelationshipManager.h"
+using SP::cRelationshipManager;
+#include "SP/SpeciesTuningStandIns.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "Spui/cUIHints.h"
+using SP::cGameNounManager;
 struct ContextInfo;
 struct ListEntry;
 struct SocialGoalRuntime;
@@ -50,9 +56,6 @@ struct cSPCreatureCitizen_s00c0_b970 {  // defined in SPGonzago/SmallFunctions.c
 struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
     ContextInfo* GetContext();  // 0x00c41ec0
 };
-struct cRelationshipManager {  // defined in SPGonzago/_at_00cffd50.cpp
-    int Classify(float);  // 0x00d00780
-};
 struct SocialGoalContext_s00d2_ba50 {  // defined in SPGonzago/SmallFunctions.cpp
     SocialGoalRuntime* GetRuntime();  // 0x00d2ba50
 };
@@ -68,9 +71,6 @@ struct SocialGoalRuntime_s00e3_1b20 {  // defined in SPGonzago/SmallFunctions.cp
 struct cEapdMessage_s00fc_c210 {  // defined in SPMovie/SmallFunctions.cpp
     int GetType();  // 0x00fcc210
 };
-struct TuningObj {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    unsigned int GetAt(unsigned int);  // 0x004d3cd0
-};
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -79,9 +79,6 @@ struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
 };
 struct RawList {  // defined in SPGonzago/_at_00bc0000.cpp
     ListEntry* Insert(char const*, unsigned int, int, int);  // 0x00bcb0b0
-};
-struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
-    float func4140(int);  // 0x00c04140
 };
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* GetTargetAsCreature();  // 0x00c0ee70
@@ -120,9 +117,6 @@ struct cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
 }; }
 struct SpeciesDB {  // defined in SPBake/SPEditorSpeciesManager.cpp
     unsigned int FindField10(int);  // 0x004d4750
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void TriggerHint(unsigned int);  // 0x0067c830
 };
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool QueryB(int);  // 0x00a02b70
@@ -525,9 +519,6 @@ struct cSPCreatureBase : ICreatureMisc {
     void*                  PlayAnimationWithTarget(u32 id, void* target, int a, int b);           // 0x00c14940
     void*                  PlayAnimationWithTargetPos(u32 id, const Vec3* p, int a);              // 0x00c14910
     void*                  FindSlotByCombatant(int slot, u32* out);                                // 0x00c0fa10
-};
-struct cGameNounManager {
-    cSPCreatureBase* GetAvatar();                        // 0x00b1fdb0
 };
 struct cNounManager {
     void* GetItemID();                                   // 0x00b1f9c0

@@ -1,5 +1,7 @@
 // Functions near 0x00ac4060 whose own source file is not known yet.
 #include <string.h>
+#include "EA/Text/GlyphInfo.h"
+using EA::Text::GlyphInfo;
 
 typedef unsigned int  uint;
 typedef unsigned char uchar;
@@ -11,7 +13,6 @@ template<class T> inline const T& mx_4060(const T& a, const T& b) { return (a < 
 
 struct E14 { uint d[5]; };
 
-struct GlyphInfo { uint a, b; };
 
 struct GVec { GlyphInfo* b; GlyphInfo* e; GlyphInfo* c; void erase(GlyphInfo* first, GlyphInfo* last); // 0x00d018d0
 };

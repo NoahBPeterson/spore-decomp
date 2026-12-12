@@ -31,6 +31,7 @@
 #include <intrin.h>
 #include <new>
 #include "SP/Accessor.h"
+#include "SP/SlotMessage.h"
 struct Node00810df0;
 struct Tree00810df0 {  // defined in Spui/MoreSmallFunctions.cpp
     void Erase(Node00810df0*);  // 0x00810df0
@@ -49,9 +50,6 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { ::eastl::rbtree_node_base* RBTreeDecrement(::eastl::rbtree_node_base const*); }  // 0x009215c0
 void FUN_006adc60(int, int);  // 0x006adc60

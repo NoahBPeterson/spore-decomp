@@ -15,12 +15,10 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 using EA::UTFWin::IWindow;
 

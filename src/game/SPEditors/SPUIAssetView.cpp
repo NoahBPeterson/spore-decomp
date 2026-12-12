@@ -12,6 +12,7 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+#include "cSPUIAnimator.h"
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
 };
@@ -19,10 +20,6 @@ void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IRefCount; } }
 struct cIntVec {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void Resize(unsigned int);  // 0x00584160
-};
-struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
-    void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210
-    bool HasAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f62c0
 };
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0

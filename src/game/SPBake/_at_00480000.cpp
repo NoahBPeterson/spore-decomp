@@ -16,6 +16,8 @@
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorModel.h"
 #include <float.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Transform;
 struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
     void TransformBy(Transform const&);  // 0x00409dd0
@@ -40,12 +42,6 @@ extern void* g_ballVtbl1;
 
 // ---- items of slice s00482670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _v##n();
-struct Vector3 { float x, y, z;                  // rw::math::fpu::Vector3Template<float,0>
-    Vector3() {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
 struct cSPVector3_s0048_2670 : Vector3 {                       // cSPVector3 (12 bytes)
     cSPVector3_s0048_2670() {}
     cSPVector3_s0048_2670(const Vector3& v) : Vector3(v) {}

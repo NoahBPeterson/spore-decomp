@@ -17,15 +17,13 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Spui/cSPUICursorManager.h"
+using SP::cVehicle;
 class cGameData_s00b2_5c30;
 class cISPUICursorAttachment;
 class cSPUIRolloverCivCityHall;
 struct IGameObject;
 struct cCommunity_s00fe_2ec0;
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetCursorAttachment(cISPUICursorAttachment*);  // 0x008017f0
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
-};
 struct ISimTicker_s0080_1400 {  // defined in Spui/SmallFunctions.cpp
     bool SmoothTickToggle();  // 0x00801400
 };
@@ -44,9 +42,6 @@ struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.
 };
 struct cCity_s00bd_de70 {  // defined in SPGonzago/SPCity.cpp
     void UpdateCityHallRollover(cSPUIRolloverCivCityHall*);  // 0x00bdde70
-};
-struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
-    bool CanOccupyTerrain(int);  // 0x00c9e960
 };
 struct Meter_s00e0_77d0 {  // defined in SPGonzago/SPUIHealthBar.cpp
     void SetObject(IGameObject*);  // 0x00e077d0

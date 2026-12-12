@@ -32,6 +32,7 @@ extern "C" char g_13ef094[];
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
 #include "eastl/memory.h"
+#include "SP/MeshDataFunctions.h"
 void operator delete[](void*);  // 0x00f47380
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
@@ -5295,21 +5296,6 @@ void S8::me90(int n, int* a, int* b)
 
 extern "C" int g_1533cd0[10];   // 0x01533cd0 effect-resource ids (first list)
 extern "C" int g_1533ca8[10];   // 0x01533ca8 effect-resource ids (second list)
-struct VecInt {
-    int* b;
-    int* e;
-    int* cap;
-    void DoInsertValue(int* pos, const int& v);   // 0x6ec4a0
-    void push_back(const int& v) {
-        if (e < cap) {
-            int* p = e;
-            e = p + 1;
-            if (p) *p = v;
-        } else {
-            DoInsertValue(e, v);
-        }
-    }
-};
 // @ 0x006ecf10
 void S8::mf10(int)
 {

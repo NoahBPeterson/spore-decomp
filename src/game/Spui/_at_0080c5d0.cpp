@@ -1,3 +1,4 @@
+#include "cSPUILayout.h"
 // Functions near 0x0080c5d0 whose own source file is not known yet.
 typedef unsigned char  u8;
 
@@ -16,14 +17,6 @@ static inline void** VT(void* o) { return *(void***)o; }
 
 struct cSPUIInfoLine;
 
-class cSPUILayout { public:
-    virtual void v00();
-    virtual void AddRef();
-    virtual void Release();
-    void* __thiscall FindWindowByID(u32 id, int flag);   // 0x8105b0
-    u8    __thiscall Init(const u32* key, int a, u32 b); // 0x8120d0
-    void  __thiscall Shutdown(int a);                    // 0x811ad0
-};
 
 struct WinRef {
     virtual void v00();

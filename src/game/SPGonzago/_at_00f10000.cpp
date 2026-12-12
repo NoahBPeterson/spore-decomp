@@ -42,6 +42,8 @@ extern "C" char g_148be14[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 int GetRecorderState();  // 0x00435e90
 namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
 void FUN_00ef73c0();  // 0x00ef73c0
@@ -93,7 +95,6 @@ typedef unsigned char u8;
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
-struct Vec2 { float x, y; };
 struct CObj {
     PV
     virtual int AddRef();       // +0x04

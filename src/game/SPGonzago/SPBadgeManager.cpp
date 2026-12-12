@@ -12,6 +12,7 @@
 #include "EA/Variant.h"
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+#include "SP/SPUILayoutHelpers.h"
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -63,9 +64,6 @@ namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct PaintSystem {  // defined in SPGonzago/SPUIMissions.cpp
     void FUN_00e17470(int);  // 0x00e17470
 };

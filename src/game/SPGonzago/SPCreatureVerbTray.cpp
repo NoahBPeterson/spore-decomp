@@ -5,15 +5,13 @@
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GameMode.h"
+#include "cSPUILayout.h"
+using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
 struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
     unsigned int FUN_00ef0dc0();  // 0x00ef0dc0
 };
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
-    bool Init(EA::ResourceMan::Key const&, bool, unsigned int);  // 0x008120d0
-};
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
 };
@@ -57,8 +55,6 @@ struct GUIWidget {
 };
 extern "C" GUIWidget* GetCreatureGUIWindow(const char* name) throw(...);        // 0x00d48b50
 struct Avatar;
-struct cGameNounManager {
-};
 extern "C" cGameNounManager* SP_NounManager(void);          // 0x00b3d300
 struct Avatar {
     PV8 PV8 PV8 PV4 PV4 PV8 PV4

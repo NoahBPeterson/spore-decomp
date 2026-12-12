@@ -2,12 +2,13 @@
 #include "types.h"
 #include "sse_helpers.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 
 inline int RoundToInt_s00fc_3e30(float f) { return SseRoundToInt(f); }
 inline int TruncToInt_s00fc_3e30(float f) { return SseTruncToInt(f); }
 
 struct Vec3    { float x, y, z; };
-struct Vector4 { float x, y, z, w; };
 struct ColorRGB_s00fc_3e30 { float r, g, b; };
 
 struct MapUV_s00fc_3e30 { int x, y, face; };

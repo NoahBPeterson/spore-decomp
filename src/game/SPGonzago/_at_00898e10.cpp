@@ -1,5 +1,6 @@
 // Functions near 0x00898e10 whose own source file is not known yet.
 #include "game/types.h"
+#include "SPCreatureAnim/GaitRecord.h"
 
 struct AllocObj {
     virtual void* f0();                             // +0x00
@@ -7,7 +8,6 @@ struct AllocObj {
     virtual void* allocate(unsigned size, int align, void* tag);   // +0x08
 };
 
-struct UninitTag {};
 struct UninitIter { void* p; UninitIter(void* q) : p(q) {} };
 UninitIter __cdecl FUN_00c04920(void* first, void* last, void* dest, UninitTag tag);
 

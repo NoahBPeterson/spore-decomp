@@ -22,6 +22,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+using SP::cGameNounManager;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -206,9 +207,6 @@ public:
     bool Read(void* pData);
     bool Write(void* pData);
     bool InitFromDefinition(void* pData, int a, int b);
-};
-class cGameNounManager {
-public:
 };
 bool QueryProperty(void* pDefinition, int key, void* pOut);
 bool ReadInteractableSubobject(void* pData);

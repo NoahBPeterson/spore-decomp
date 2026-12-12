@@ -22,6 +22,7 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Spui/cUIHints.h"
 struct P8;
 struct cSPPlayerInventory;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
@@ -57,9 +58,6 @@ void operator delete[](void*);  // 0x00f47380
 struct ParticleSelectEntry;
 struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void UnTriggerHint(unsigned int, bool);  // 0x0067c8c0
 };
 struct Obj48 {  // defined in SPGonzago/SPStar.cpp
     bool CanHavePlanets() const;  // 0x00c8b800

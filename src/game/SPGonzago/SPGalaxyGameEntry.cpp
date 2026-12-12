@@ -66,6 +66,14 @@ using SP::cSPUIAssetBrowserCallback;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "Spui/cSPUILayerManager.h"
+#include "SP/SlotMessage.h"
+#include "SP/EditorBaseHelpers.h"
+#include "Spui/cSPUICursorManager.h"
+#include "cSPUILayoutManager.h"
+#include "SPEditors/EditorHelpers.h"
+using SP::cSpeciesProfile;
+#include "Spui/cUIHints.h"
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace UTFWin { class Image; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -141,10 +149,6 @@ class cSPUIPopupMenuItemWin;
 struct Key;
 namespace EA { namespace UTFWin { class Image; } }
 namespace eastl { struct rbtree_node_base; }
-struct cSPUILayerManager {  // defined in Spui/SPUILayers.cpp
-    unsigned int GetLightingState();  // 0x0080dc90
-    void SetLightingState(unsigned int);  // 0x0080dc50
-};
 class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
 public:
     void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
@@ -153,9 +157,6 @@ public:
 struct CFeedbackStore {  // defined in SPGonzago/_at_00de0000.cpp
     void FUN_00de6f20(unsigned int*, unsigned int*);  // 0x00de6f20
     void FUN_00de7010();  // 0x00de7010
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
 };
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
@@ -168,17 +169,8 @@ namespace Pollen {
 struct AssetIdSetFreeTable {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     void DoFreeNodes(eastl::hash_node<unsigned __int64>**, unsigned int);  // 0x005687d0
 }; } }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct cSPUIAssetBrowser_s0064_9f60 {  // defined in SPEditors/SPUIAssetBrowser.cpp
     void Update();  // 0x0064ab20
-};
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
-};
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    void SetWorldVisibility(unsigned int, bool);  // 0x00810660
 };
 struct LayoutHelper {  // defined in Spui/SPUILayout.cpp
     void DestroyLayout();  // 0x00811fe0
@@ -540,11 +532,6 @@ struct Vec4f {
     f32 y;                          // +0x04
     f32 z;                          // +0x08
     f32 w;                          // +0x0c
-};
-struct Vec3i {
-    s32 x;                          // +0x00
-    s32 y;                          // +0x04
-    s32 z;                          // +0x08
 };
 struct Vec3iList {
     s32 mpBegin;                    // +0x00
@@ -6122,10 +6109,6 @@ virtual void s17();
 virtual void s18();
   virtual void SetFocus(int a, cWin* w);               // 0x4c
 };
-class cSpeciesProfile {
-public:
-  void GetUiName(cWStr* out);                          // 0x4da330
-};
 class cAudioMgr {
 public:
   bool Query(const cVec3* v);                          // 0xb7d4f0
@@ -6232,10 +6215,6 @@ public:
   char padAD[0xb];
   cGameUIData* mpLayout;       // 0xb8
   cStarManager_s00df_6db0* Resolve(void* key, int flag);          // 0x00de4610
-};
-class cUIHints {
-public:
-  void Next(int id, char flag);                        // 0x0067c3b0
 };
 class cPushMatrixOwner {
 public:

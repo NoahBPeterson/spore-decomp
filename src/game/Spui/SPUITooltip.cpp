@@ -11,9 +11,7 @@
 #include "EA/ResourceMan/Key.h"
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 struct WindowAreaVec4;

@@ -48,6 +48,7 @@ using EA::Messaging::IHandler;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/MissionMgr.h"
 struct RefObj3;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace SP { class cTerrainSphere; }
@@ -353,7 +354,6 @@ struct UFOThing {
     void  FUN_00c38b90();                  // 0x00c38b90
 };
 struct UFOObj     { };                 // 0x00ffc020
-struct MissionMgr { };                    // 0x00feba90
 struct TerrainSphere {
 };
 struct cTerrainEditor {

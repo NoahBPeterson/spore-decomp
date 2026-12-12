@@ -18,6 +18,7 @@
 #include "eastl/map.h"
 #include "eastl/string.h"
 #include "eastl/memory.h"
+#include "SP/SPUILayoutHelpers.h"
 struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
     V_006a40a0* init(unsigned int, int);  // 0x006a40a0
 };
@@ -37,9 +38,6 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 namespace eastl { struct rbtree_node_base; }
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 namespace EA { namespace Swarm {
 struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp

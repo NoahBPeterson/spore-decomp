@@ -10,9 +10,7 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
-struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
-    bool NextToken();  // 0x009013e0
-};
+#include "EA/XML/XmlTextReader.h"
 struct cSPPlayerInventory;
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp

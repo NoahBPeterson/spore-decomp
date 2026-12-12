@@ -4,6 +4,8 @@
 #include <string.h>
 #include <new>
 #include <xmmintrin.h>
+#include "hkThreadMemory.h"
+#include "hkVector4.h"
 struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(wchar_t const*, wchar_t const*);  // 0x00423820
 };
@@ -14,10 +16,6 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 void EASTL_allocator_deallocate(void* p);                       // 0xf47380
 extern unsigned long g_threadMemoryTls;                         // hkThreadMemory TLS slot 0x16e4174
 
-class hkThreadMemory { public:
-    void deallocateChunk(void* p, int nbytes, int cls);         // 0x107db10
-    static hkThreadMemory& getInstance() { return *(hkThreadMemory*)TlsGetValue(g_threadMemoryTls); }
-};
 template<class T> class hkArray { public:
     T* m_data; int m_size; int m_capacityAndFlags;
     hkArray() : m_data(0), m_size(0), m_capacityAndFlags(0x80000000) {}
@@ -36,11 +34,6 @@ template<class T> class hkArray { public:
             mem->deallocateChunk(m_data, cap * sizeof(T), 0x14);
         }
     }
-};
-class hkVector4 { public:
-    union { __m128 m_quad; struct { float x, y, z, w; }; };
-    void setZero4() { w = 0.0f; z = 0.0f; y = 0.0f; x = 0.0f; }
-    hkVector4& operator=(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
 };
 class hkRotation { public:
     hkVector4 m_col[3];

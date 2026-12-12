@@ -44,6 +44,10 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+using SP::cSPGameDataUFO;
+#include "SP/DirtyState.h"
+#include "SP/cTerrainEditor.h"
+using SP::cTerrainEditor;
 struct DirtyStateKey;
 struct V3_;
 struct Vec3;
@@ -69,9 +73,6 @@ struct cGameplayMarkerView {  // defined in SPGonzago/_at_00ae3ed0_b.cpp
 struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
     void f_00bb9b90(V3_ const&);  // 0x00bb9b90
 };
-struct cSPGameDataUFO {  // defined in SPGonzago/_at_00c37a90_b.cpp
-    void PopToDestination();  // 0x00c37e60
-};
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     int FUN_00c70e00();  // 0x00c70e00
 };
@@ -80,9 +81,6 @@ struct tHost_s00c7_5640 {  // defined in SPGonzago/MoreSmallFunctions.cpp
 };
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
-};
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
 };
 struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
     void SpawnHerdFromProfile(Vec3*, void*);  // 0x00acf3e0
@@ -310,9 +308,6 @@ bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
 bool  __fastcall FUN_00bfc480(void* self);                    // 0x00bfc480
 struct cTerrainSphere;
-struct cTerrainEditor {
-    cTerrainSphere* GetCurrentTerrainSphere();                // 0x00f67d90
-};
 cItemID gShieldItemID;                                 // 0x016e14d0
 cItemID gCloakItemID;                                  // 0x016e15e4
 cItemID gRallyCallItemID;                              // 0x016e17a0

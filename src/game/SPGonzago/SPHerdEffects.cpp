@@ -5,6 +5,13 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <stddef.h>
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::cPlayerCityMusicConfig cPlayerCityMusicConfig;
+typedef SP::Audio::cCityMusicNoteEditor::NoteCell NoteCell;
+typedef SP::Audio::cCityMusicNoteEditor::NoteCellVec NoteCellVec;
+typedef SP::Audio::cCityMusicNoteEditor::cPlayerCityMusic cPlayerCityMusic;
+typedef SP::Audio::cCityMusicNoteEditor::RefElem RefElem;
+typedef SP::Audio::cCityMusicNoteEditor::cNoteVec cNoteVec;
 namespace SP { namespace Audio {
 struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void FUN_00eacf70(unsigned char);  // 0x00eacf70
@@ -14,48 +21,6 @@ struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 typedef int            s32;
-struct cPlayerCityMusicConfig {
-    u8    mPad_00[0x10];
-    u32   mMinNotes_10;                  // +0x10
-    u32   mMaxNotes_14;                  // +0x14
-    u8    mPad_18[0x04];
-    float mBeatStep_1c;                  // +0x1c
-    float mBeatMax_20;                   // +0x20
-    u8    mPad_24[0x3c];
-    u32   mRangeMax_60;                  // +0x60
-};
-union NoteCell {
-    u32   mBits;
-    float mValue;
-};
-struct NoteCellVec {
-    NoteCell* mpBegin_00;
-    NoteCell* mpEnd_04;
-    s32 size() const { return (s32)(mpEnd_04 - mpBegin_00); }
-};
-struct cPlayerCityMusic {
-    void**    mpVtbl_00;                 // +0x00
-    u8        mPad_04[0x154];
-    u32       mActiveNoteId_158;         // +0x158
-    u32       mTempoBits_15c;            // +0x15c
-    u8        mPad_160[0x6c];
-    NoteCellVec mCells_1cc;              // +0x1cc / +0x1d0
-    u8        mPad_1d4[0x0c];
-    float*    mpNotePitches_1e0;         // +0x1e0
-
-    void AddRef() { ((void (__thiscall*)(cPlayerCityMusic*))mpVtbl_00[0])(this); }
-    void Release() { ((void (__thiscall*)(cPlayerCityMusic*))mpVtbl_00[1])(this); }
-};
-struct RefElem {
-    struct cUILayout* mpObject;
-};
-struct cNoteVec {
-    RefElem* mpBegin_00;
-    RefElem* mpEnd_04;
-    RefElem* mpCap_08;
-    u32      mAlloc_0c;
-    u32      mAlloc2_10;
-};
 struct cUILayout {
     void** mpVtbl_00;
 

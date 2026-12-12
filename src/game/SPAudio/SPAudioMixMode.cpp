@@ -12,6 +12,7 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cObstacleManager.h"
 struct cSPVector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c709d0();  // 0x00c709d0
@@ -52,9 +53,6 @@ namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
-struct cObstacleManager {  // defined in SPGonzago/_at_00b70000.cpp
-    int Count(ObstaclePoint*, float, char);  // 0x00b79e50
-};
 struct cIntVec {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void FUN_00eade60(unsigned int);  // 0x00eade60
 };

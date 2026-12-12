@@ -43,6 +43,7 @@ using SP::cSPEditorBudget;
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "Spui/cUIHints.h"
 void operator delete[](void*);  // 0x00f47380
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
@@ -1487,7 +1488,6 @@ class cSPUILayout_s00d0_e170 { public:                                      // 0
 };
 struct CursorAttachmentLayout { void SetWindow(IWindow_s00d0_e170* w); };   // 0x008017f0
 CursorAttachmentLayout* FUN_0067cab0();
-class cUIHints { public: uint32_t pad[0x12]; int mState; void UpdateHints(int a, bool b); }; // 0x0067c350
 cUIHints* FUN_0067cac0();
 struct cSwatchManager {
     IWindow_s00d0_e170* FUN_0080dc90();

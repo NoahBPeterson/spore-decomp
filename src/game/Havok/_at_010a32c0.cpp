@@ -3,6 +3,9 @@
 #include <math.h>
 #include <intrin.h>
 #include "types.h"
+#include "hkStepInfo.h"
+#include "hkMultiThreadLock.h"
+#include "hkMaterial.h"
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
@@ -46,7 +49,6 @@ struct __declspec(align(16)) hkVector4 { float x, y, z, w; };
 
 class hkRotation { public: hkVector4 m_col0, m_col1, m_col2; };      // 0x30
 class hkTransform { public: hkRotation m_rotation; hkVector4 m_translation; };   // 0x40
-class hkStepInfo { public: hkReal m_startTime, m_endTime, m_deltaTime, m_invDeltaTime; };
 
 namespace hkMath { float atan2fApproximation(float y, float x); }     // 0x0120adb0
 
@@ -93,7 +95,6 @@ class hkCollisionDispatcher;
 class hkContactMgrFactory;
 class hkWorldOperationQueue;
 class hkEntity;
-class hkMultiThreadLock { public: unsigned int m_threadId; int m_lockCount; };
 
 class hkWorld : public hkReferencedObject             // 0x2f0
 {
@@ -200,7 +201,6 @@ struct hkAgentNnTrack                                          // 0x18 bytes
     unsigned short m_sectorSize;   // +0x16
 };
 
-class hkMaterial { public: uint32_t m_data[3]; };
 
 class hkEntity
 {

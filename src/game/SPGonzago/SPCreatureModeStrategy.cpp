@@ -53,6 +53,12 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
+#include "SP/MissionMgr.h"
+#include "SP/DirtyState.h"
+using SP::cStaticBuffer;
+#include "nSPBehaviorTree/Stimuli.h"
+#include "SP/EastlStandIns.h"
+using eastl::random_access_iterator_tag;
 class IMission;
 struct AutoRefCountEvent;
 struct DirtyStateKey;
@@ -72,12 +78,6 @@ namespace SP { class cTerrainSphere; }
 namespace SP { struct SummaryNode; }
 namespace SP { struct Vec3; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
-    void OnStrategyGone(unsigned int);  // 0x00b700f0
-    IRefLite* AddTutorialMission(unsigned int);  // 0x00b706a0
-    bool HintClear(unsigned int);  // 0x00b707a0
-    void RefreshAll(int, int);  // 0x00b6f650
-};
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     rw::math::fpu::Vector3Template<float, 0>* GetWallsCenter(rw::math::fpu::Vector3Template<float, 0>*);  // 0x00bd9480
 };
@@ -152,16 +152,10 @@ namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
-};
 namespace SP {
 struct SummaryMap {  // defined in SPEditors/SPCollectableItems.cpp
     void DoFreeNodes(SP::SummaryNode**, unsigned int);  // 0x00597b30
 }; }
-struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
-    void Flush();  // 0x007a4710
-};
 struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void clear();  // 0x007b1950
 };
@@ -192,10 +186,6 @@ struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
     void Set10(void const*, int);  // 0x00ba4350
-};
-struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
 };
 namespace Simulator {
 struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -303,7 +293,6 @@ __forceinline uint32_t ToColor(const Vector3& c)
     uint8_t b = UnitToByte(c.z);
     return ((uint32_t)r << 8 | g) << 8 | b;
 }
-struct random_access_iterator_tag {};
 struct sp_vector_allocator {
     const char* mpName;
     uint32_t mFlags;

@@ -2,6 +2,7 @@
 #include "types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 
@@ -21,10 +22,6 @@ inline Vector3 operator*(const Vector3& a, const Vector3& b)
     return r;
 }
 struct Axis { float x; float y; float PaddingForAlignment[1]; };
-struct Matrix33 {
-    Axis xAxis; Axis yAxis; Axis zAxis;
-    Matrix33& Assign(const Matrix33& src);          // 0x0041cb40
-};
 
 float Determinant(const float* m);                  // 0x004fc680
 

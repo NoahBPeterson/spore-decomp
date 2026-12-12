@@ -7,16 +7,13 @@ extern "C" char g_14a59b4[];
 
 #include "game/types.h"
 #include <stddef.h>
+#include "hkThreadMemory.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 extern uint32_t g_hkThreadMemoryTls; // 0x016e4174
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 
-class hkThreadMemory {
-public:
-    void deallocateChunk(void* data, int size, int memoryClass); // 0x0107db10
-};
 
 struct hkMoppCodeCodeInfo {
     float m_offset[4];

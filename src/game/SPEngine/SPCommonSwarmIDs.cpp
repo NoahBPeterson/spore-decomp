@@ -8,6 +8,8 @@
 #include "eastl/map.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SPEditorManipulationUtilities.h"
+typedef D961::Entry Entry;
 struct Quat;
 struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
@@ -125,23 +127,6 @@ struct EffectDef {
     uint8_t  followFocus;     // +51
 };
 
-struct Entry {                // 0x50 bytes
-    EffectDef*   def;         // +00
-    int          state;       // +04: 0 = waiting, 1 = just started, 2 = running
-    float        radius;      // +08: distance from the planet centre the entry is kept at
-    Vec3         pos;         // +0c
-    Vec3         vel;         // +18
-    uint32_t     pad24;
-    Timer        timer;       // +28
-    EffectHandle* effect1;    // +48: primary effect, oriented every tick
-    EffectHandle* effect2;    // +4c: secondary effect created by the interaction pass
-    Entry& operator=(const Entry& o);    // 0x00ebbc10
-    __forceinline ~Entry()
-    {
-        if (effect2) effect2->Release();
-        if (effect1) effect1->Release();
-    }
-};
 
 struct Mover {                // component 0xb033b403
     uint32_t pad[0x1c5];

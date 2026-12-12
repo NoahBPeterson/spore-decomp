@@ -19,6 +19,7 @@ using EA::ArgScript::cCommandBase;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SlotMessage.h"
 struct Transform;
 struct BoundsVec3;
 struct IP_00bab900;
@@ -51,10 +52,6 @@ struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
     int* GetVelocity();  // 0x00d20610
 };
 struct Vec3;
-struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
-    SlotMessage* Construct(unsigned int);  // 0x00421c80
-    void Destruct();  // 0x00421cf0
-};
 struct PlanetWatcher {  // defined in SPGonzago/_at_00b50000.cpp
     void Update();  // 0x00b515e0
 };

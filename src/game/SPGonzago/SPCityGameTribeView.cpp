@@ -21,6 +21,7 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+using SP::cSpatialObject;
 struct Sim {  // defined in SPGonzago/_at_00ae2e20.cpp
     bool HasId(int);  // 0x00ae3d40
 };
@@ -284,35 +285,6 @@ struct EffectInfo {
     uint8_t mFlag28;                         // +0x28
     char    pad_29[0x38 - 0x29];
     cIVisualEffect* mpEffect;                // +0x38
-};
-struct cSpatialObject {
-    char pad_00[0x38];
-    uint32_t mFlags;                         // +0x38
-    uint32_t mMaterialType;                  // +0x3c
-    char pad_40[0x50 - 0x40];
-    uint8_t mIsSelected;                     // +0x50
-    uint8_t mIsRolledOver;                   // +0x51
-    uint8_t mIsInvalid;                      // +0x52
-    uint8_t mbPickable;                      // +0x53
-    char pad_54[0x5c - 0x54];
-    uint8_t mbKeepPinnedToPlanet;            // +0x5c
-    char pad_5d[0x70 - 0x5d];
-    Key mModelKey;                           // +0x70
-    char pad_7c[0xc0 - 0x7c];
-    EffectInfo* mEffectsBegin;               // +0xc0
-    EffectInfo* mEffectsEnd;                 // +0xc4
-
-    // effect-list helpers (retail methods on cSpatialObject).
-    void* FindEffectRaw(uint32_t id);        // 0x00c888e0
-    bool  GetEffect(uint32_t id);            // 0x00c88910
-    void  CreateEffect2(uint32_t id, int a, int b); // 0x00c8b130
-    void* CreateEffect3(uint32_t a, uint32_t b, uint32_t c); // 0x00c8b060
-    void  sub_b1a0(int id);                  // 0x00c8b1a0
-    void  sub_b210(int id);                  // 0x00c8b210
-    void  c88550_f(float dt);                // 0x00c88550
-    void  c8aa60_f();                        // 0x00c8aa60
-    bool  c888c0_f();                        // 0x00c888c0
-    void  c89d60_f(void* msg);               // 0x00c89d60
 };
 class cSpatialObjectView_s00e9_2ca0 {
 public:

@@ -12,12 +12,10 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 
 // unnamed retail callees and globals (address in the comment)
 extern void* GetManager();   // 0x0067dcd0

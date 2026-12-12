@@ -49,6 +49,7 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+#include "cSPUILayeredObject.h"
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
@@ -78,9 +79,6 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 struct Model;
 struct Stream;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
-};
 struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
 };

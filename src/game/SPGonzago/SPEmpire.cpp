@@ -19,6 +19,9 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
+#include "cSPUILayout.h"
+using SP::cSPTimer;
 struct Obj_s0088_5c90 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int m_885c90();  // 0x00885c90
 };
@@ -153,14 +156,8 @@ struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
 };
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
-};
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
 };
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -320,9 +317,6 @@ class cVarListSerializer {
 public:
     cVarListSerializer(void* pOwner, const void* pKey, uint id);  // 0x00692f90 (ret 0xc)
     bool SerializeStream(IStream* s);                             // 0x00693e10 (ret 4)
-};
-struct cSPTimer {
-    uint8_t m18;                  // +0x18 running flag
 };
 struct WinTextRef {
     void** m_assign(void* value);       // 0x00b5f950 (ret 4)

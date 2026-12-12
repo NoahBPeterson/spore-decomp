@@ -46,6 +46,10 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+#include "hkThreadMemory.h"
+#include "SP/SPEditorManipulationUtilities.h"
+#include "SP/cObstacleManager.h"
+typedef ObstacleMultimap::InsertResult InsertResult;
 void FUN_00b4e1d0(char*, char*);  // 0x00b4e1d0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -76,18 +80,12 @@ struct TableB {  // defined in SPGonzago/_at_00b40000.cpp
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
-struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
-    void deallocateChunk(void*, int, int);  // 0x0107db10
-};
 struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
     void removePhantom(hkPhantom_s0108_3400*);  // 0x01083400
     void addCollisionListener(void*);  // 0x010834f0
 };
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void activate();  // 0x01088ae0
-};
-struct D961 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
-    int* Find(int*, int);  // 0x00496140
 };
 struct V4 {  // defined in SPGonzago/SPCreatureBase.cpp
     void push_back(void**);  // 0x00c072f0
@@ -1597,7 +1595,6 @@ struct BodyMap : FixedHashTable<BodyNode> {
 };
 struct IntNode { IntNode* mpNodeRight; IntNode* mpNodeLeft; IntNode* mpNodeParent; u32 mColor; int mValue; };
 struct true_type_tag {};
-struct InsertResult { IntNode* mpNode; bool mbInserted; };
 struct IntSet {
     u32 pad;
     IntNode mAnchor;                                                         // 0x04 (root = mAnchor.mpNodeParent)

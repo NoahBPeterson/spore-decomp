@@ -1,6 +1,7 @@
 // Functions near 0x00ad79d0 whose own source file is not known yet.
 #include <string.h>
 #include <intrin.h>
+#include "cSPUILayout.h"
 
 typedef unsigned char uchar;
 
@@ -27,12 +28,6 @@ extern float KF_167a54c;       // 0x0167a54c
 extern float KF_167a550;       // 0x0167a550
 extern char  VT_13eb938[];     // 0x013eb938
 
-class cSPUILayout { public:
-    void* ctor();                          // 0x00810000
-    void  Init(void*, int, void*);         // 0x008120d0
-    void* FindWindowByID(int, int);        // 0x008105b0
-    void  SetVisibility(int);              // 0x00810590
-};
 struct cSPUISubtitles {
     void* ctor();                          // 0x00832900
     void  SetWindow(void*);                // 0x008329b0

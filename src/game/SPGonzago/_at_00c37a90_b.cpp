@@ -2,6 +2,8 @@
 #include "types.h"
 #include "sse_helpers.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 namespace SP {
 struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
@@ -32,9 +34,6 @@ struct Vector3 {
     Vector3 operator-(const Vector3& o) const { return Vector3(x - o.x, y - o.y, z - o.z); }
     Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
     float x, y, z;
-};
-struct Quaternion {
-    float x, y, z, w;
 };
 
 struct cKey;

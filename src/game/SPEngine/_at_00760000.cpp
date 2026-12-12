@@ -23,6 +23,7 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
 };
@@ -513,7 +514,6 @@ extern "C" extern char vtbl_140e244[];
 extern "C" extern char vtbl_140e278[];
 extern "C" extern char vtbl_140e268[];
 struct Vec3 { float x, y, z; };
-struct Matrix33 { };   // 0x0041cb40
 struct cSPTransform_s0076_acd0 {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02

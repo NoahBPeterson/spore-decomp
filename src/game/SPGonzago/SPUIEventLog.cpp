@@ -16,6 +16,7 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPUIEventLog.h"
 struct Node00d0c930;
 struct Tree00d0c930 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void Erase(Node00d0c930*);  // 0x00d0c930
@@ -242,14 +243,6 @@ class cFeedbackEvent : public IRefBase, public RefCountBase {
 struct EventNode : rbtree_node_base {
     uint32_t mKey;        // +0x10
     cFeedbackEvent* mValue;  // +0x14
-};
-struct EventMap {
-    uint32_t mCompare;            // +0x00
-    rbtree_node_base mAnchor;     // +0x04
-    uint32_t mnSize;              // +0x18
-    uint32_t mAllocator;          // +0x1c
-
-    rbtree_node_base** find(rbtree_node_base** pResult, const uint32_t* key);   // 0x00e5c780
 };
 class cSPUIEventLog {
  public:

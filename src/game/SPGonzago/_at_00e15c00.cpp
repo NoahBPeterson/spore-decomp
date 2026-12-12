@@ -1,5 +1,7 @@
 // Functions near 0x00e15c00 whose own source file is not known yet.
 #include "types.h"
+#include "SP/cString.h"
+using SP::cString;
 namespace SP {
 struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
     void UpdateCardPositions();  // 0x00e14b70
@@ -231,15 +233,4 @@ bool cUIMissionCardPanel::RemoveBadgeCard(uint32_t badgeId)
     return false;
 }
 
-class cString {
-public:
-    uint32_t m00;
-    uint32_t m04;
-    uint32_t m08;
-    uint32_t m0c;
-    uint32_t m10;
-    cString(uint32_t a, uint32_t b, const char16* c);   // 0x006b5770
-    ~cString();                                        // 0x006b5240
-    const char16* GetText();                           // 0x006b55c0
-};
 

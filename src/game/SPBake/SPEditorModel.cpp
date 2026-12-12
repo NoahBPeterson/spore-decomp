@@ -17,6 +17,8 @@
 #include "cSPTransform.h"
 #include "cSPVector3.h"
 #include "SP/Accessor.h"
+#include "SP/EastlStandIns.h"
+using eastl::random_access_iterator_tag;
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -115,7 +117,6 @@ struct false_type { false_type() {} };
 struct input_iterator_tag { input_iterator_tag() {} };
 struct forward_iterator_tag : input_iterator_tag { forward_iterator_tag() {} };
 struct bidirectional_iterator_tag : forward_iterator_tag { bidirectional_iterator_tag() {} };
-struct random_access_iterator_tag : bidirectional_iterator_tag { random_access_iterator_tag() {} };
 template<class T> struct vector {
     T* mpBegin;
     T* mpEnd;

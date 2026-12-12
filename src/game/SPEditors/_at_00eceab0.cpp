@@ -1,6 +1,7 @@
 // Functions near 0x00eceab0 whose own source file is not known yet.
 #include "types.h"
 #include <intrin.h>
+#include "cSPUILayout.h"
 namespace EA { namespace UTFWin { class IWindow; } }
 
 #define C0(p, off)      ((void(__thiscall*)(void*))((*(void***)(p))[(off) / 4]))(p)
@@ -9,10 +10,6 @@ namespace EA { namespace UTFWin { class IWindow; } }
 #define K0(p, off)      ((int(__thiscall*)(void*))((*(void***)(p))[(off) / 4]))(p)
 #define K1(p, off, a)   ((int(__thiscall*)(void*, int))((*(void***)(p))[(off) / 4]))(p, a)
 
-class cSPUILayout {
-public:
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;   // @ 0x008105b0
-};
 
 struct LayoutQuery { void* FindWindowByID(unsigned id, bool flag) const; };
 

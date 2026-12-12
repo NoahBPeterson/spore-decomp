@@ -15,6 +15,7 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+#include "hkThreadMemory.h"
 struct IP_00bab900;
 struct AgentVector_s00af_b7a0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Destroy();  // 0x00afb7a0
@@ -394,10 +395,6 @@ void _reserveMore(void* array, int elemSize);                  // 0x107f530
 namespace hkArrayUtil {
 void _reserveExactly(void* array, int count, int elemSize);    // 0x107f4a0
 }
-class hkThreadMemory {
- public:
-  void deallocateChunk(void* p, int size, int align);          // 0x107db10
-};
 namespace EA {
 template <class T>
 class AutoRefCount_s00af_9aa0 {

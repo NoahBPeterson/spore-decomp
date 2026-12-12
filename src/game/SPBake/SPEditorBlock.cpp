@@ -34,6 +34,7 @@
 #include <xmmintrin.h>
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPEditorBlockSnap.h"
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -2840,14 +2841,6 @@ struct HandleVec {
     bool empty() const;                                    // 0x00526430
     int size() const { return (int)(mpEnd - mpBegin); }
     HandleStub*& operator[](int i) { return mpBegin[i]; }
-};
-struct Bits60 {
-    uint32_t w[2];
-    bool test(unsigned pos) const {
-        if (pos < 0x3c)
-            return ((1u << (pos % 32)) & w[pos / 32]) != 0;
-        return false;
-    }
 };
 struct Blk_s0044_9ed0 {
     char pad0[0x10];

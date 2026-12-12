@@ -40,6 +40,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "cSPUILayout.h"
 struct Scenario9 {  // defined in SPGonzago/_at_00f455e0_b.cpp
     void f45970();  // 0x00f45970
     void f45a80();  // 0x00f45a80
@@ -68,9 +69,6 @@ struct SScenario_s00b3_3cf0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct CamObj_s00c3_7540 {  // defined in SPGonzago/SmallFunctions.cpp
     float f_c37540();  // 0x00c37540
-};
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
 };
 struct Vector3Vec;
 struct UI_s00ef_ee60 {  // defined in SPEditors/_at_00ef0000.cpp

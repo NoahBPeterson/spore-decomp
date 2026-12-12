@@ -23,14 +23,12 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+#include "Spui/cUIHints.h"
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x004af210
 class PropertyList_s0040_6ac0;
 bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
 struct HintConditionVector;
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    bool All(HintConditionVector*);  // 0x0067af10
-};
 namespace EA {
 namespace CallbackSystem {
 struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp

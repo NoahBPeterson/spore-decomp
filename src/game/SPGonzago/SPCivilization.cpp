@@ -42,6 +42,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+using SP::cCity;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
     void FUN_00aeb760(int, int, int, int, int, int);  // 0x00aeb760
 };
@@ -67,10 +68,6 @@ struct City_s00bd_8120 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetVehicleSpecialty();  // 0x00bd81d0
-};
-class cCity {  // defined in SPGonzago/SPLinkMissingB.cpp
-public:
-    cCity* GetCivilization();  // 0x00bd9bf0
 };
 struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetIndex();  // 0x00c75420

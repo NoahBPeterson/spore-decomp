@@ -1,11 +1,12 @@
 // Functions near 0x004248c0 whose own source file is not known yet.
 #include "types.h"
+#include "EA/Audio/Allocator.h"
+using EA::Audio::Allocator;
 
 #pragma intrinsic(memcpy)
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
-struct Allocator { const char* mpName; };
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 template<> inline void ScratchSlots<0>() {}

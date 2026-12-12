@@ -20,6 +20,9 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+#include "SP/cSPUIEventLog.h"
+using SP::cSPUIEventLog;
+#include "nSPBehaviorTree/Stimuli.h"
 struct MissionWideString;
 struct P;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
@@ -36,9 +39,6 @@ struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
 };
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
-};
-struct cSPUIEventLog {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool EventDoNotAddToHistory(unsigned int, unsigned int);  // 0x00dd67d0
 };
 struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
     bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
@@ -150,9 +150,6 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
     int FUN_00b8dec0(int);  // 0x00b8dec0
-};
-struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
 };
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3dae0(float*);  // 0x00c3dae0

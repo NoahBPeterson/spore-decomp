@@ -40,6 +40,15 @@ using SP::cSpeciesProfile;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+using SP::cCity;
+#include "SP/cObjectPool.h"
+#include "SP/EditorBaseHelpers.h"
+#include "Spui/cSPUICursorManager.h"
+#include "cSPUILayoutManager.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/SPEditorManipulationUtilities.h"
+#include "SP/cObstacle.h"
+using SP::cPlanet;
 struct VObj;
 void* FUN_00b676e0(VObj*);  // 0x00b676e0
 struct EStr;
@@ -52,10 +61,6 @@ struct cPlanetEco_s00b8_dad0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cCreatureLike_s00bc_e5c0 {  // defined in SPGonzago/SmallFunctions.cpp
     cCommunity_s00fe_2ec0* GetCommunity();  // 0x00bce5c0
-};
-class cCity {  // defined in SPGonzago/SPLinkMissingB.cpp
-public:
-    cCity* GetCivilization();  // 0x00bd9bf0
 };
 struct ObjC37710_s00c3_7710 {  // defined in SPGonzago/SmallFunctions.cpp
     void* Func_c37710();  // 0x00c37710
@@ -100,14 +105,6 @@ namespace SP { class cCivilization; }
 namespace SP { class cCivilization_s00cf_e160; }
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
 namespace eastl { struct rbtree_node_base; }
-struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
-    void Free(unsigned int);  // 0x00b72260
-    unsigned int Alloc();  // 0x00b72160
-    void Init(int, int);  // 0x00b72080
-    void* Get(unsigned int);  // 0x00b721d0
-    void* At(unsigned int);  // 0x00b72210
-    void* Next(int*);  // 0x00b72230
-};
 namespace SP {
 struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
@@ -122,22 +119,10 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 namespace SP {
 struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     bool GetMeshes(void*);  // 0x0073eb90
 }; }
-struct CursorMap {  // defined in Spui/SPUICursorManager.cpp
-    void NukeSubtree(eastl::rbtree_node_base*);  // 0x00801ef0
-};
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     int CountEmptyTurrets();  // 0x00bd9b70
 };
@@ -698,9 +683,6 @@ struct HkWorld {
 struct HkAllRayHitCollector {
     void sortHits();                              // 0x010cc160
 };
-struct D961 {
-    int* Find(int* result, int);                  // 0x00496140
-};
 struct RayInput {
     XYZW from;      // +0x00
     XYZW to;        // +0x10
@@ -1050,17 +1032,6 @@ int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 }
 extern "C" int   gTokenValue;  // 0x0158133c
 #undef VS
 #define VS(n) virtual void vs##n();
-struct IV {
-    VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
-    VS(8)  VS(9)  VS(10) VS(11) VS(12) VS(13) VS(14) VS(15)
-    VS(16) VS(17) VS(18) VS(19) VS(20) VS(21) VS(22) VS(23)
-    VS(24) VS(25) VS(26) VS(27) VS(28) VS(29) VS(30) VS(31)
-    VS(32) VS(33) VS(34) VS(35) VS(36) VS(37) VS(38) VS(39)
-    VS(40) VS(41) VS(42) VS(43) VS(44) VS(45) VS(46) VS(47)
-    VS(48) VS(49) VS(50) VS(51) VS(52) VS(53) VS(54) VS(55)
-    VS(56) VS(57) VS(58) VS(59) VS(60) VS(61) VS(62) VS(63)
-    VS(64) VS(65) VS(66) VS(67)
-};
 #define VT(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 struct Obj_s00b6_a420 {
 virtual void o00();
@@ -1375,11 +1346,6 @@ struct cPropertyManager {
     virtual void q2c(void* owner, u32 key, cProp** out);  // +0x2c
 };
 struct cPropSetter { void* mPtr; };                     // first field of 0xb8dad0()'s result
-struct cPlanet {
-    u8 pad000[0x13c];
-    cPropSetter* m13c;                                  // +0x13c
-
-};
 struct cLivingUniverse {
     u8 pad000[0x13c];
     cPlanet* mActivePlanet;                             // +0x13c

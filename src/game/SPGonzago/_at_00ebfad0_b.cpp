@@ -12,9 +12,7 @@ extern "C" char g_1601760[];
 
 #include <stddef.h>
 #include <math.h>
-struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
-    int Sub47d0();  // 0x00c047d0
-};
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
 
 typedef unsigned int   uint32;
 typedef unsigned char  uint8;

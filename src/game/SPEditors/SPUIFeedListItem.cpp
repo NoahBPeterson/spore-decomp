@@ -15,6 +15,7 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+#include "SP/SlotMessage.h"
 struct ObjT1;
 struct Obj5467_s0054_67e0 {  // defined in SPBake/SmallFunctions.cpp
     int F5467e0();  // 0x005467e0
@@ -33,9 +34,6 @@ namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
 struct wstring16 {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
     unsigned int find_first_of(wchar_t const*, unsigned int) const;  // 0x00630630
 };

@@ -4,6 +4,10 @@
 #include <math.h>
 #include <intrin.h>
 #include "types.h"
+#include "EA/Audio/Allocator.h"
+using EA::Audio::Allocator;
+#include "EA/UTFWin/ISerializer.h"
+using EA::UTFWin::ISerializer;
 
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -13,7 +17,6 @@
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 
-struct Allocator { const char* mpName; };
 
 void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x42dee0
 void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
@@ -212,10 +215,6 @@ uint32_t __cdecl WriteUint32(IStream* s, const uint32_t* p, uint32_t n, int endi
 struct IStreamHolder {
     PV4 PV2
     virtual IStream* GetStream();     // +0x18
-};
-struct ISerializer {
-    PV8
-    virtual IStreamHolder* GetHolder();   // +0x20
 };
 
 inline uint32_t WriteUint32(IStream* st, uint32_t v) { return EA::IO::WriteUint32(st, &v, 1, 0); }

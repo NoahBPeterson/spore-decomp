@@ -1,6 +1,8 @@
 // Functions near 0x00f585b0 whose own source file is not known yet.
 typedef unsigned char byte;
 #include <math.h>
+#include "EA/Swarm/SwarmMath.h"
+using EA::Swarm::cRWState;
 
 struct Vec3 {
     float x, y, z;
@@ -16,10 +18,6 @@ namespace SP {
     float RandomInRange(const Vector2_s004d_f2d0& r);   // 0x004df2d0
 }
 
-class cRWState {
-public:
-    void Init(const KeyDesc*, const Vec3*, bool);       // 0x00a79430
-};
 
 struct cListLink {
     cListLink* prev;    // +0

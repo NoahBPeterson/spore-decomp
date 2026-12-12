@@ -70,6 +70,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+#include "SP/EditorBaseHelpers.h"
 struct IStreamB;
 class cGameData_s00b2_5c30;
 struct FieldVec;
@@ -134,9 +135,6 @@ struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
 struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
     void* GetFeedback(unsigned int);  // 0x00b20750
     int ClassifyById(unsigned int);  // 0x00b20790
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
     unsigned int SortBanners();  // 0x00b8de30

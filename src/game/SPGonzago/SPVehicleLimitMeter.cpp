@@ -12,9 +12,10 @@
 extern const char   kEditorAllocName[];// 0x013eb430
 #include <math.h>
 #include <wchar.h>
-struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
-    int FUN_00bf0c60(int, int, int, bool) const;  // 0x00bf0c60
-};
+#include "SP/cCivilization.h"
+using SP::cCivilization;
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
 struct cCivilization_s00bf_1ba0 {  // defined in SPGonzago/_at_00bf0000.cpp
     int FUN_00bf1fd0(int);  // 0x00bf1fd0
 };
@@ -48,7 +49,6 @@ struct IRefS {
 struct Civ;
 struct Civ {
 };
-struct ResKey { uint a, b, c; };
 struct cSPUILayout_s00d1_df40 {
     bool  Init(const ResKey* key, int flag, uint id);  // 0x008120d0
 };

@@ -21,11 +21,8 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+using EA::Variant;
 namespace EA { struct Variant; }
-struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
-    Variant* SetChar(char const*);  // 0x00422e20
-    Variant* SetU32(unsigned int const*);  // 0x00422eb0
-};
 struct CSink {  // defined in SPEngine/_at_006b0000.cpp
     void FUN_006b4fd0(EA::Variant*);  // 0x006b4fd0
     void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0

@@ -25,6 +25,8 @@ extern "C" char g_13f6b3c[];
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/COM/IUnknown32.h"
+using EA::COM::IUnknown32;
 struct Batch2D;
 struct IRenderMode;
 struct Rec20;
@@ -233,11 +235,6 @@ extern f32 g13eb1bc;
 static const char gSimulatorName[] = "Simulator";      // 0x013f3f09 "Simulator"
 extern "C" const char kEastlAllocFile[]; // 0x013ebb38
 typedef unsigned int uint;
-struct IUnknown32 {
-    virtual int AddRef();                    // +0x00
-    virtual int Release();                   // +0x04
-    virtual void v08();                      // +0x08
-};
 class RefCountVTemplate {
  public:
     virtual ~RefCountVTemplate();            // +0x00 scalar deleting destructor

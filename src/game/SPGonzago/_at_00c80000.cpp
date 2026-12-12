@@ -38,6 +38,9 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SPUILayoutHelpers.h"
+using SP::cStarManager;
+using SP::cTerrainSphere;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -97,9 +100,6 @@ namespace eastl { struct rbtree_node_base; }
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     int CountEmptyTurrets();  // 0x00bd9b70
     int CountEmptyBuildings();  // 0x00bd9bb0
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -847,9 +847,6 @@ public:
 
     tGameDataList* GetGameDataVector(void* pF1, void* pF2, void* pF3, void* pF4, void* pAlloc); // 0x00b21340
 };
-class cStarManager {
-public:
-};
 cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
 extern "C" cGameNounManager* __cdecl SpaceGameGet() throw(...);           // 0x01002bd0
 int32_t  __cdecl GetUniverseContext();              // 0x01021080
@@ -917,9 +914,6 @@ void* __cdecl FUN_010666a0();                       // 0x010666a0
 class cSPUISpace_s0106_da70 {
 public:
     void* PushToolWindowId(uint32_t id);            // 0x0106dcd0
-};
-class cTerrainSphere {
-public:
 };
 class cSimPlanetHighLOD {
 public:

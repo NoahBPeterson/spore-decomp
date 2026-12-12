@@ -7,13 +7,14 @@
 #include "game/types.h"
 #include <math.h>
 #include <new>
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
 void* memcpy(void*, const void*, unsigned int);     // 0x011e0744
 // SP::cSPCasual_Path's canonical headers (SP/PATHNODE_STRUCT.h, cSPVector2.h, EA/RefCountVTemplate.h)
 // declare constructors, which would make the grid members non-trivial and add ctor calls the retail
 // ctor does not make.  These POD stand-ins keep the exact layout with trivial construction.
-struct Vec2 { float x, y; };
 struct PathNode {
   Vec2 mPosition;            // +0x00
   PathNode* mLinks[8];       // +0x08

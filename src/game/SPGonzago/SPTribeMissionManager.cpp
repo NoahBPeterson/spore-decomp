@@ -8,6 +8,8 @@
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/MissionMgr.h"
+#include "SP/EditorBaseHelpers.h"
 struct VObj3;
 struct VSink;
 bool FUN_00cd36c0(VSink*, VObj3**);  // 0x00cd36c0
@@ -17,18 +19,9 @@ namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
-struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
-    void RefreshAll(int, int);  // 0x00b6f650
-    void RefreshCards();  // 0x00b6f760
-    void Shutdown();  // 0x00b70070
-    void Dtor();  // 0x00b705a0
-};
 struct MMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
     void NotifyAll();  // 0x00b6f7d0
     void ClearCard(void*);  // 0x00b6f820
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 void operator delete[](void*);  // 0x00f47380
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp

@@ -32,6 +32,8 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cPlayer.h"
+using SP::cPlayer;
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -73,9 +75,6 @@ void FormatUInt64(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
     bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
-};
-struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
-    bool IsSoothingSongActive();  // 0x00c75650
 };
 struct GrowthState {  // defined in SPGonzago/_at_00fe0000.cpp
     bool ShouldGrow();  // 0x00fe8990

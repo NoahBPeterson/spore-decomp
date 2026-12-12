@@ -40,6 +40,9 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+#include "SP/cObjectPool.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct DecalCell;
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
@@ -59,12 +62,6 @@ struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
     bool Start();  // 0x0092faf0
     bool Close();  // 0x0092f9e0
     FileWatcher* Construct();  // 0x0092f960
-};
-struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
-    void* Next(int*);  // 0x00b72230
-    void* Get(unsigned int);  // 0x00b721d0
-    void Destroy();  // 0x00b720e0
-    void Free(unsigned int);  // 0x00b72260
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -218,7 +215,6 @@ struct cEntryNode {
     void* mpObject;       // +0x08
     void* mpResource;     // +0x0c
 };
-struct Vec2 { float x; float y; };
 struct Vec3 { float x; float y; float z; };
 struct Mat3 { float m[9]; };
 struct cArgScript {

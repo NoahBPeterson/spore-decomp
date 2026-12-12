@@ -18,14 +18,12 @@ uint8_t g_16046d8 = 0;
 #include "SP/cEditorsTokenTranslator.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ResourceMan/Database.h"
+#include "SP/EditorBaseHelpers.h"
 struct Matrix3_s005b_5110;
 struct Transform {  // defined in SPBake/SPEditorBaker.cpp
     void RotateY(float);  // 0x004099b0
 };
 void operator delete[](void*);  // 0x00f47380
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 namespace EA { namespace Text { struct WStr; } }
 namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const*, unsigned int, unsigned int, EA::Text::WStr*); } }  // 0x0093cfb0
 int WideSpawn(wchar_t const*, wchar_t const* const const*, bool);  // 0x00935d60

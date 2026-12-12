@@ -20,6 +20,8 @@ extern "C" char g_1446838[];
 #include <intrin.h>
 #include <string.h>
 #include <new>
+#include "EA/ResourceMan/DatabasePackedFile_v2.h"
+typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -72,11 +74,6 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
     HIter* __thiscall insert(HIter* out, const Key3* k, char flag);   // 0x8dfcd0
     HIter* __thiscall insert(HIter* out, const Key3* k, false_type);  // 0x8dfcd0
     void __thiscall DoFreeNodes(HNode** b, unsigned n);               // 0x93dc70
-};
-struct Mutex {
-    char s[0x20];
-    void __thiscall ctor(int a, int b);            // 0x9222a0
-    void __thiscall dtor();                        // 0x922130
 };
 struct PtrVec {
     void** b; void** e; void** c;

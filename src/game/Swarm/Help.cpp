@@ -18,6 +18,10 @@ using eastl::vector;
 typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
+#include "SP/EastlStandIns.h"
+using SP::string;
+#include "EA/UTFWin/Transform.h"
+using EA::UTFWin::Transform;
 namespace SP {
 namespace Pollen {
 struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
@@ -35,24 +39,6 @@ extern char gEmptyString[];                     // 0x01667bac
 // ---- items of slice s00a73110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char* gActive;          // 0x01554938 -> 0x01456170 "active"
 extern const int gZeroValue;         // 0x013ec47c (first dword of a default table)
-struct string {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    unsigned int mAlloc;
-    string() { mpBegin = &gEmptyString[0]; mpEnd = &gEmptyString[0]; mpCapacity = &gEmptyString[1]; }
-    string(const string& x);                                   // 0x0057cb10
-    ~string()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
-    }
-    string& operator=(const string& x);                        // 0x00579c60
-    unsigned int rfind(char c, unsigned int pos) const;        // 0x00609f40
-    struct string_tmp substr(unsigned int pos, unsigned int n) const;   // 0x006082a0
-    bool empty() const { return mpBegin == mpEnd; }
-    const char* c_str() const { return mpBegin; }
-};
 struct string_tmp : string {
     ~string_tmp();                                             // 0x00530670
 };
@@ -106,20 +92,6 @@ inline Vector3 operator*(const Vector3& v, const Matrix3& r)
 }
 extern const Vector3 kVector3Zero;                             // 0x01676c5c
 extern const Matrix3 kMatrix3Identity;                         // 0x01676d08
-struct Transform {
-    enum { kScale = 1, kRotation = 2, kOffset = 4 };
-    short mnFlags;                 // +0x00
-    short mnTransformCount;        // +0x02
-    Vector3 mOffset;               // +0x04
-    float mfScale;                 // +0x10
-    Matrix3 mRotation;             // +0x14
-    Transform();                                               // 0x00434040
-    Transform(const Vector3& offset, float scale, const Matrix3& rot)
-        : mnFlags(0), mnTransformCount(0), mOffset(offset), mfScale(scale), mRotation(rot) {}
-    void SetOffset(const Vector3& v) { mOffset = v; mnFlags |= kOffset; ++mnTransformCount; }
-    void SetOffset(float x, float y, float z) { mOffset.x = x; mOffset.y = y; mOffset.z = z; mnFlags |= kOffset; ++mnTransformCount; }
-    void SetScale(float sc) { mfScale = sc; ++mnTransformCount; }
-};
 struct BoundingBox {
     Vector3 mMin;
     Vector3 mMax;

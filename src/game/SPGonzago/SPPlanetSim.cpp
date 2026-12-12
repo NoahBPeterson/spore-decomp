@@ -27,14 +27,10 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/LoadSaveHelp.h"
+using SP::cTribe;
 struct cEapdMessage_s00fc_c210 {  // defined in SPMovie/SmallFunctions.cpp
     int GetType();  // 0x00fcc210
-};
-struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
-};
-struct cTribe {  // defined in SPGonzago/SPTribe.cpp
-    int GetAdultPopulation();  // 0x00c8f370
 };
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80

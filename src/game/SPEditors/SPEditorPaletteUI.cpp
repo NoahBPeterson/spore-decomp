@@ -22,9 +22,8 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
-struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
-    void Shutdown();  // 0x00663e50
-};
+using SP::cSPUIFeedListCategory;
+using SP::cSPPaletteCategoryUI;
 namespace SP {
 struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     bool IsVisible();  // 0x005c2940
@@ -166,19 +165,6 @@ class cSPUILayout_s005c_a070 {
  public:
 };
 class cSPPaletteCategory;
-class cSPPaletteCategoryUI {
- public:
-  virtual int pvIHandler0();
-  virtual int pvIHandler1();
-  virtual int AddRef();   // +8
-  virtual int Release();  // +0xc
-  cSPPaletteCategoryUI();                                                   // 0x005c3e00
-  void Init(cSPPaletteCategory* data, IWindow_s005c_a070* parent, unsigned int arg3);  // 0x005c53c0
-  void SetVisibility(bool visible);                                         // 0x005c2960
-  void Update(int deltaTime);    // 0x005c28b0
-  void Shutdown();               // 0x005c4e40
-  bool IsPaintByNumber();        // 0x005c2cd0
-};
 class cSPPaletteUI {
  public:
   char pad0[0xc];                                        // vtable + refcount bases

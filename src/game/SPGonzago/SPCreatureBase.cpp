@@ -75,6 +75,13 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SPGonzago/NodePool.h"
+#include "SP/SlotMessage.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
+using SP::cBehaviorTreeData;
+using SP::cGameNounManager;
+using SP::cTerrainSphere;
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
@@ -204,24 +211,14 @@ struct cAgentOrderManager {  // defined in SPGonzago/_at_00bc0000.cpp
     unsigned int FindSlot(int, int, int, int);  // 0x00bca0c0
     unsigned int Activate(int, int, IRefCount_s00bc_a040*, float, void*, IRefCount_s00bc_a040*);  // 0x00bca810
 };
-struct NodePool {  // defined in SPGonzago/_at_00c00000.cpp
-    void Pop();  // 0x00c05ea0
-    void AllocChunk(void*);  // 0x00c06070
-};
 struct PB {  // defined in SPGonzago/_at_00f10000.cpp
     void SetText(int);  // 0x00f1b640
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 namespace CA {
 struct Creature {  // defined in SPCreatureAnim/creature.cpp
@@ -271,10 +268,6 @@ struct State44 {  // defined in SPGonzago/_at_00bc0000.cpp
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
     void Reset();  // 0x00bcb3d0
     void SetListObject(VarSource*);  // 0x00bcb660
-};
-struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
-    float func4140(int);  // 0x00c04140
-    void* Sub4750();  // 0x00c04750
 };
 struct cGameBundle {  // defined in SPGonzago/_at_00c30000.cpp
     bool IsState0Or4();  // 0x00c35d20
@@ -3540,18 +3533,6 @@ public:
     int FUN_00c14350();     // 0x00c14350
 };
 extern "C" cPropertyBag* __cdecl FUN_00b3d310_s00c1_f580();                  // 0x00b3d310
-class cBehaviorTreeData {
-public:
-    // Class-specific allocation: the retail constructor passes the size, an
-    // allocation name and four zeroed debug/alignment parameters.
-    static void* operator new(size_t size,
-                              const char* name = "Simulator/cBehaviorTreeData",
-                              int flags = 0, unsigned align = 0,
-                              const char* file = 0, int line = 0);
-    cBehaviorTreeData();          // 0x00bcb2a0
-    virtual void bt0();
-    void FUN_00bcb3d0();          // 0x00bcb3d0
-};
 class cFieldB48 {
 public:
     void FUN_00bc9fe0();   // 0x00bc9fe0
@@ -4533,11 +4514,8 @@ struct cIdentityColorable {
 };
 struct cCivilization : public cCivilizationBase, public cIdentityColorable {
 };
-struct cGameNounManager {
-};
 void __cdecl LogEvent(uint32_t eventID, const ResourceKey_s00c0_7480* a, const ResourceKey_s00c0_7480* b,
                       const ResourceKey_s00c0_7480* c, uint32_t color, int d, int e);   // 0x00e3c7c0
-struct cTerrainSphere { };   // 0x00c756a0
 void __cdecl NotifyCreatureKilled(float value);     // 0x00d2e8a0
 struct cAudioManager {
     uint32_t pad[0x58 / 4];

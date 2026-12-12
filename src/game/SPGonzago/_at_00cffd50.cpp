@@ -1,5 +1,7 @@
 // Functions near 0x00cffd50 whose own source file is not known yet.
 #include "types.h"
+#include "SP/cVarListSerializer.h"
+using SP::cVarListSerializer;
 
 #define PV(n) virtual void s##n();
 
@@ -13,14 +15,6 @@ static __forceinline bool WriteVersion32(void* s, unsigned v)
     return EA::IO::WriteUint32(s, &v, 1, 0);
 }
 
-class cVarListSerializer {
-public:
-    int mData[0xa14 / 4];
-    cVarListSerializer(void* object, const char* fieldName, unsigned id);
-    bool Serialize(void* stream);
-    bool Read(void* stream);
-    void SerializeNode(void* data, const char* fieldName, const wchar_t* typeName);
-};
 
 class cEmpire {
 public:

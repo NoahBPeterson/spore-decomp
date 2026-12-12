@@ -57,6 +57,8 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
+#include "SP/cRelationshipManager.h"
+using SP::cRelationshipManager;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cSPCreatureAnimal; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -1084,8 +1086,6 @@ void MissionStub::FUN_00c2f5f0()
 }
 
 // @ 0x00c2f650
-struct cRelationshipManager {
-};
 float __fastcall FUN_00c2f650(int* self)
 {
     int* p = *(int**)((char*)self + 0x80);

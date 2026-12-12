@@ -15,10 +15,8 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
+#include "SP/SPUILayoutHelpers.h"
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void* FindLower(void**, unsigned int*);  // 0x00a05730
 };

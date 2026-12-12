@@ -22,6 +22,9 @@ using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPCreatureAnim/GaitRecord.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 namespace nSPCreatureAnim {
 struct GaitStyleBlender {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void BuildStops(int, void*, void*, void*, int*);  // 0x009d24c0
@@ -63,9 +66,6 @@ namespace nSPCreatureAnim {
 struct HostBC {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void ComputeFootBounds(float*, float*, float*, float*, float*, float*);  // 0x009cfdc0
 }; }
-struct GaitChannel {  // defined in SPCreatureAnim/gait_record.cpp
-    bool ValidBlocks();  // 0x009de630
-};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double iat_floor(double);  // 0x011e0906
 typedef char gait_record_size_check[(sizeof(nSPCreatureAnim::gait_record) == 0x12c0) ? 1 : -1];
@@ -414,7 +414,6 @@ static __forceinline float Sqrt(float x) { return (float)sqrt((double)x); }
 static __forceinline float Sin(float x) { return (float)sin((double)x); }
 static __forceinline float Cos(float x) { return (float)cos((double)x); }
 static __forceinline float Fabs(float x) { return (float)fabs((double)x); }
-struct Vec2 { float x, y; };
 struct Vec3Arg { float x, y, z; Vec3Arg(const Vec3Arg& v) : x(v.x), y(v.y), z(v.z) {} };
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline T Reload(const T& v) { return *(const volatile T*)&v; }

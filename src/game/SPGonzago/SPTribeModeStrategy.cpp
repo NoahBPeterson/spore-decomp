@@ -53,6 +53,12 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SlotMessage.h"
+#include "Spui/cSPUICursorManager.h"
+#include "nSPBehaviorTree/Stimuli.h"
+#include "SP/DirtyState.h"
+#include "SP/MissionMgr.h"
+using EA::Variant;
 struct cVec3;
 struct DirtyStateKey;
 struct Node00eb6280;
@@ -152,9 +158,6 @@ namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
     SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
 }; }
-struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
-    SlotMessage* Construct(unsigned int);  // 0x00421c80
-};
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
@@ -172,9 +175,6 @@ namespace SP {
 struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
 }; }
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
-};
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -255,19 +255,10 @@ struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cCreatureBase_s00c2_3f80 {  // defined in SPGonzago/SPCreatureCitizen.cpp
     bool FUN_00c24560();  // 0x00c24560
 };
-struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
-};
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
-};
 namespace SP {
 struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
     void UpdateProperty(unsigned int, EA::ResourceMan::Key const&);  // 0x0060d860
 }; }
-struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
-    void OnStrategyGone(unsigned int);  // 0x00b700f0
-};
 struct NounObj3_s00c6_a020 {  // defined in SPGonzago/SmallFunctions.cpp
     bool Func_c6a020();  // 0x00c6a020
 };
@@ -3398,16 +3389,6 @@ struct XformMsg_s00cd_bb10 {
     void SetPosition_00571d40(const Vector3_s00cd_bb10& v);
     void SetRotation(const Matrix3_s00cd_bb10& m) { rot = m; flags |= 2; ++count; }
     void SetScale(float s)             { scale = s; ++count; }
-};
-struct Variant {
-    uint32_t mData[4];
-    uint16_t mFlags;
-    uint16_t mType;
-    Variant(void* p);                    // 0x00b19c80
-    Variant(const int& v);               // 0x005bf350
-    Variant(const uint32_t* key);        // 0x00b19970 (ResourceKey)
-    void Destruct(bool reset);           // 0x0093db80
-    ~Variant() { if (mFlags & 4) Destruct(false); }
 };
 struct ResourceKey { uint32_t instance, type, group; };
 struct cGameObject {

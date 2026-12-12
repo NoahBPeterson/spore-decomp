@@ -43,6 +43,10 @@ using SP::cSPPlayModeAnimPanelInfo;
 #include "SP/cSPPlayModeAnimLoadInfo.h"
 using SP::cSPPlayModeAnimLoadInfo;
 #include "EA/COM/IRefCount.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct ResourceKey;
 struct cSPPlayModeAnimation_s0062_e7e0 {  // defined in SPEditors/SPPlayModeAnimation.cpp
     void LoadPanelInfo(ResourceKey const&);  // 0x0062efb0
@@ -187,7 +191,6 @@ __forceinline float RandomMaxB(float b)
 }
 struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) : x(a), y(b), z(c) {} };
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
-struct Quaternion { float x, y, z, w; };
 struct RandomOwner {
     virtual void v0();
     RandomOwner();
@@ -323,7 +326,6 @@ struct GridTable {
 // ---- items of slice s0062da00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
 void* memcpy(void*, const void*, unsigned int); // 0x011e0744
-struct Vec2 { float x, y; };
 inline float Length(const Vec2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
 struct PathNode {
   Vec2 mPosition;            // +0x00

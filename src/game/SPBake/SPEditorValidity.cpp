@@ -28,6 +28,7 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+using SP::cEditorResource;
 struct T12;
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
@@ -1143,10 +1144,6 @@ struct cEditorModel_s004f_3de0 {
     uint32_t GetModelType() const { return mModelType; }
 };
 }
-struct cEditorResource {
-    uint32_t pad[0x78 / 4];
-    void* mName;                                             // +0x78
-};
 extern SP::cPropertyList_s004f_3de0* sAppProperties_s004f_3de0;                    // 0x15fd918
 uint32_t kMinBlockCount = 0;                              // 0x15da6e0
 namespace SP {

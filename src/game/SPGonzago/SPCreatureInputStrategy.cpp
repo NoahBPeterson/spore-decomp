@@ -32,6 +32,10 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
+#include "SP/DirtyState.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SP/SPUILayoutHelpers.h"
+using SP::cTerrainSphere;
 class cCombatant;
 struct Vec3f;
 struct DirtyStateKey;
@@ -39,9 +43,6 @@ struct Quat;
 struct Vec3;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
-};
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
 };
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct VObj;
@@ -74,9 +75,6 @@ struct cSimulatorObject_s00c6_aa30 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct P_00c70110 {  // defined in SPGonzago/SmallFunctions.cpp
     P_00c70110& assign(O_00c70110*);  // 0x00c70110
-};
-struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
-    void* Sub4750();  // 0x00c04750
 };
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 namespace SP { class cTerrainSphere; }
@@ -123,9 +121,6 @@ struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
     void SetEnabled(unsigned char);  // 0x00c6ace0
     void SpawnAnimalsIfUnderfilled();  // 0x00c6b540
 }; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct PaintSystemHost {  // defined in SPEditors/SPPlayModeBGMgr.cpp
     bool SetPlayMode(int);  // 0x00b1e410
 };
@@ -484,7 +479,6 @@ struct cB2 { char pad[2]; char mB2; };
 struct cAvatarSystem { };
 struct cNounManager {
 };
-struct cTerrainSphere { };   // 0x00c773d0
 cNounManager* __cdecl NounManager();             // 0x00b3d300
 bool __cdecl FUN_00f0a690(ObjHdr* o);
 struct cObjB { char pad[0x38]; int mF38; };

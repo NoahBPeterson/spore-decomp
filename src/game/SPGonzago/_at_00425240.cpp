@@ -1,5 +1,7 @@
 // Functions near 0x00425240 whose own source file is not known yet.
 #include "types.h"
+#include "SP/SPEditorManipulationUtilities.h"
+typedef D961::Entry Entry;
 
 inline void* operator new(unsigned, void* p) { return p; }
 
@@ -75,12 +77,6 @@ template<int N> inline void ReserveDequeInlineFrame()
     uint32_t slots[N];
 }
 
-struct Entry {
-    uint32_t pad[11];
-    bool IsEmpty();
-    DequeIter BeginA();
-    DequeIter BeginB();
-};
 
 static inline bool NotEqual(const DequeIter& a, const DequeIter& b) { return a.cur != b.cur; }
 

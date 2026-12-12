@@ -28,6 +28,7 @@ extern const float kNodeRatioThreshold;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+using SP::cViewer;
 struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCivilization();  // 0x00bd9bf0
 };
@@ -469,8 +470,6 @@ virtual void s44();
     uint8_t m_isPlanetSurface;     // +0x77
 };
 struct cSpatialObjectComponent { uint8_t pad[0xb1c]; int m_state; };   // +0xb1c
-struct cViewer {
-};
 struct cPlanetModel {
     const Vector3* FUN_00b7e3b0(Vector3* out, const Vector3* in);          // 0x00b7e3b0
 };

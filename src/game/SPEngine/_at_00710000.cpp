@@ -200,6 +200,7 @@ void* __cdecl mem_copy(void* dst, const void* src, unsigned n);
 void* __cdecl mem_move(void* dst, const void* src, unsigned n);
 typedef RecordCmp Cmp4;
 #include "eastl/sort.h"   // the same comparator, as the quick sort helpers spell it
+#include "SP/MeshDataFunctions.h"
 void __cdecl adjust_heap(int* first, int hole, int length, int top, int value, Cmp4 cmp);
 int* __cdecl median3(int* a, int* b, int* c, Cmp4 cmp);
 static inline void ea_del(void* p)
@@ -952,24 +953,6 @@ extern Vector3 g_axis;             // 0x01536718  fixed normal for the sphere ca
 
 // ---- items of slice s0071e390 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
-struct VecInt {
-    int* mpBegin; int* mpEnd; int* mpCapacity; int mAllocPad; int* mpFixed;
-    void DoInsertValues(int* position, unsigned n, const int* value);   // 0x0071e870
-    void DoInsertValue(int* position, const int& value);               // 0x004558a0
-    void reserve(unsigned n);                                          // 0x004e0880
-    void resize(unsigned n);                                           // 0x0071ef50
-    int* erase(int* first, int* last);                                 // 0x004ce270
-    void push_back(const int& v)
-    {
-        if (mpEnd < mpCapacity) {
-            int* p = mpEnd++;
-            if (p)
-                *p = v;
-        } else {
-            DoInsertValue(mpEnd, v);
-        }
-    }
-};
 // ---- items of slice s0071e390 end
 
 // @ 0x00714050

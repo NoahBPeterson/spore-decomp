@@ -11,6 +11,8 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/cTribeTool.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/SPUILayoutHelpers.h"
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
 struct Vertex3D;
 namespace SP { class cIObjectDatabaseOStream; }
@@ -18,9 +20,6 @@ namespace SP {
 struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
 }; }
-struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
-};
 struct Vertex3DVec {  // defined in SPGonzago/SPPlanetModel.cpp
     void push_back(Vertex3D const*);  // 0x00b85db0
 };
@@ -79,9 +78,6 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
     SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
 }; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct SimHashOwner {  // defined in SPGonzago/_at_00bb0000.cpp
     bool FUN_00bbec60(int);  // 0x00bbec60
 };

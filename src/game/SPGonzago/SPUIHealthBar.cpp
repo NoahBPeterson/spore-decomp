@@ -12,6 +12,8 @@
 #include "SP/GameMode.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cIApp; }
@@ -397,7 +399,6 @@ public:
 // ---- items of slice s00e07bb0 end
 
 // ---- items of slice s00e07540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec2 { float x, y; };
 struct Vec3 { float x, y, z; };
 #define VT(obj, slot) (*(void***)(obj))[(slot) / 4]
 struct UILayout {

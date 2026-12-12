@@ -1,5 +1,7 @@
 // Functions near 0x00edcfc0 whose own source file is not known yet.
 #include "types.h"
+#include "SP/cString.h"
+using SP::cString;
 
 #define MGR()  (*(Mgr**)((char*)DAT_016c7aa4 + 0x74))
 #define SRV()  (*(void**)((char*)DAT_016c7aa4 + 0x7c))
@@ -14,17 +16,6 @@
 #define VCP2(p,off,a,b) (((void*(__thiscall*)(void*,int,int))VTP(p)[(off)/4])((void*)(p),(int)(a),(int)(b)))
 #define VCP3(vt,off,p,a,b) (((void*(__thiscall*)(void*,int,int))((void**)(vt))[(off)/4])((void*)(p),(int)(a),(int)(b)))
 
-struct cString {
-    int  f00;                        // +0x00
-    int  f04;                        // +0x04
-    int  f08;                        // +0x08
-    int  f0c;                        // +0x0c
-    int  f10;                        // +0x10
-    void Init();                     // 0x006b5060  ctor
-    void Dtor();                     // 0x006b5240  dtor
-    const wchar_t* GetText();        // 0x006b55c0  text of the current item
-    void Load(int, int, int);
-};
 
 struct Sink    { char pad[4]; int F00830d10(int); };
 

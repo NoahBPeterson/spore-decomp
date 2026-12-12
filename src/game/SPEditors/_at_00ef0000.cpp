@@ -62,6 +62,9 @@ int gGameMode;                    // 4 == in-game
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Spui/cUIHints.h"
+#include "Spui/cSPUICursorManager.h"
+#include "SP/EditorBaseHelpers.h"
 void* FUN_010408b0();  // 0x010408b0
 struct VObj;
 void* FUN_00b18e00(VObj*);  // 0x00b18e00
@@ -112,16 +115,6 @@ struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
     int DecPauseGate(unsigned int);  // 0x00b32250
     int IncPauseGate(unsigned int);  // 0x00b32220
 }; }
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void TriggerHint(unsigned int);  // 0x0067c830
-    void Update();  // 0x0067c960
-};
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    void Show();  // 0x00801360
-    void Hide();  // 0x00801380
-    bool SetCursorVisibility(unsigned char);  // 0x008013d0
-    void SetCustomCursorEnabled(bool);  // 0x00801980
-};
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     void FUN_00b104c0(float);  // 0x00b104c0
     void FUN_00b10760(float, float, float);  // 0x00b10760
@@ -152,9 +145,6 @@ struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
 }; }
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
-};
-struct cBoolVec {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void EraseAll();  // 0x005810a0
 };
 struct cSPPaletteUI {  // defined in SPEditors/SPEditorPaletteUI.cpp
     int FindCategoryIndex();  // 0x005ca9c0

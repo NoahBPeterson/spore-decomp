@@ -41,6 +41,13 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Spui/cSPUICursorManager.h"
+#include "Spui/cUIHints.h"
+using SP::cGameNounManager;
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
+#include "SP/cSPUIEventLog.h"
+using SP::cSPUIEventLog;
 struct tGameDataVectorT;
 tGameDataVectorT* FUN_00b21080();  // 0x00b21080
 struct Owner;
@@ -99,13 +106,6 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c73ff0();  // 0x00c73ff0
     void FUN_00c74280();  // 0x00c74280
     bool FUN_00c73250();  // 0x00c73250
-};
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetCursorVisibility(unsigned char);  // 0x008013d0
-    void SetCustomCursorEnabled(bool);  // 0x00801980
-    void Hide();  // 0x00801380
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
-    void Show();  // 0x00801360
 };
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
@@ -219,9 +219,6 @@ struct cSPCameraControllerSolarSystem {  // defined in SPGonzago/_at_01016540.cp
 };
 struct cTutorialManager_s0106_62c0 {  // defined in SPGonzago/SmallFunctions.cpp
     IdVector* GetTargetEmpires();  // 0x010662c0
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void UnTriggerHint(unsigned int, bool);  // 0x0067c8c0
 };
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -960,10 +957,6 @@ public:
     uint8_t mPad193;                    // 0x193
     void* mpListHead;                   // 0x194
 };
-class cGameNounManager {
-public:
-    void* GetAvatar(void* pTarget);
-};
 class cSPSimulatorPlayerUFO {
 public:
     void* GetStarRecordUnderMouse();
@@ -1605,10 +1598,6 @@ Vector3_s00fe_2ec0 OrthogonalVector(const Vector3_s00fe_2ec0& v);
 namespace SP {
 Matrix3 Matrix3FromFacingAndUp(const Vector3_s00fe_2ec0& facing, const Vector3_s00fe_2ec0& up);
 }
-struct ResKey {
-    uint32 a, b, c;
-    ResKey() : a(0), b(0), c(0) {}
-};
 struct SpaceMsg {
     uint32 pad0[2];
     uint32 p8;
@@ -2926,9 +2915,6 @@ struct cPlanetVisits {
     int GetVisitCount(const ResourceKey* key);  // 0x0103ac40
 };
 cPlanetVisits* PlanetVisits();                  // 0x00b3d3d0
-struct cSPUIEventLog {
-    void PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f);   // 0x00dd8640
-};
 cSPUIEventLog* EventLog_s00fd_eac0();                      // 0x00b3d3e0
 struct cGameTimeManager_s00fd_eac0 { void IncPauseGate(uint32_t id); };   // 0x00b32220
 cGameTimeManager_s00fd_eac0* GameTimeManager_s00fd_eac0();            // 0x00b3d380

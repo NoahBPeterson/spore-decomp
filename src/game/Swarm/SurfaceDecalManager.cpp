@@ -14,6 +14,7 @@
 #include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
 #include "EA/Swarm/tDecalType.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 void operator delete[](void*);  // 0x00f47380
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
@@ -72,9 +73,6 @@ extern void* gVtblSurfaceDecalsEx2;     // 0x01457d60
 extern void* gVtblIEventModifier;       // 0x013ef094
 
 
-struct Matrix33 {
-  float m[9];
-};
 extern Matrix33 gIdentity33;         // 0x01677818
 
 struct IntrusiveList {

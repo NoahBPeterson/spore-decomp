@@ -35,6 +35,9 @@ using SP::cVarListSerializer;
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cSPUIEventLog.h"
+using SP::cSPUIEventLog;
+using SP::cGameNounManager;
 class cNoun_s00b2_30b0;
 struct ControlDrawable;
 struct Quat;
@@ -605,8 +608,6 @@ struct cTimeOfDay {
     float FUN_00bc2b30(const Vec3* pos);                        // 0x00bc2b30
     i32   FUN_00bc24c0(float t);                                // 0x00bc24c0
 };
-struct cSPUIEventLog {
-};
 struct cSPCreatureBase_s00d4_bc60 {              // sub-object embedded at creature+8
     u8   Play(u32 a, u32 b);                                    // 0x00bc96a0
     void ClearAll(u32 a, u32 b);                                // 0x00bc98f0
@@ -773,8 +774,6 @@ struct cMeteorStrikeEvent    { bool Write(void* stream); };  // 0x00d4df40
 struct cGonzagoTimer {
     u8 m_data[0x20];
     void dtor_00b638b0();     // 0xb638b0
-};
-struct cGameNounManager {
 };
 struct cSPDramaManager_s00d4_d5c0 {
     void** m_vtbl;                // +0x00

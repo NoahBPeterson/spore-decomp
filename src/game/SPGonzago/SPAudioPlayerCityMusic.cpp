@@ -13,6 +13,7 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
+#include "SP/EditorBaseHelpers.h"
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void NoOp();  // 0x00c2e4e0
@@ -30,9 +31,6 @@ namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned in
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 namespace SP {
 namespace Audio {
 struct cEapdMessage {  // defined in SPAudio/SPAudioEapdMessage.cpp

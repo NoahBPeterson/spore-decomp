@@ -13,6 +13,7 @@ extern "C" void FUN_006ddee0();
 #include "SP/cTerrainSphereDecal.h"
 #include "rw/math/vpu/Vector3.h"
 #include "rw/graphics/IndexBuffer.h"
+using rw::graphics::IndexBuffer;
 
 // ---- items of slice s00fb0100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uint8;
@@ -56,10 +57,6 @@ struct UShortVec {
     unsigned short* end;
     unsigned short* cap;
     void grow(unsigned short* pos, const unsigned short* value);       // 0x006f5bc0
-};
-struct IndexBuffer {
-    void* Lock(unsigned int level, void* locked);                      // 0x011f4f20
-    void  Unlock(void* locked);                                        // 0x011f4fd0
 };
 UShortVec sScratchIndices;  // scratch index list rebuilt for every quad
 namespace SP {

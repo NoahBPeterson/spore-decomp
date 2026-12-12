@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+#include "EA/Audio/System.h"
+using EA::Audio::System;
 void FUN_01133450();  // 0x01133450
 
 // unnamed retail callees and globals (address in the comment)
@@ -68,10 +70,6 @@ struct Codec {               // decoder instance (this = Dec19::codec)
     void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
-};
-class System {
-public:
-    uint8_t pad00[0x14];
 };
 struct MixVoice {            // 0x5c bytes
     uint8_t state;           // +0x00

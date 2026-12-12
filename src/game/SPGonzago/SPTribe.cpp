@@ -52,6 +52,8 @@ extern "C" char g_1695460[];
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct IdVec;
 IdVec* GetRelationshipEvents();  // 0x00d026d0
 unsigned int FUN_00c00ad0(int);  // 0x00c00ad0
@@ -2207,7 +2209,6 @@ struct cBubbleNode {
 
 // ---- items of slice s00c96950 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100 4189 4244 4311 4312 4244)
-struct Vec2 { void* pBeg; void* pEnd; void* pCap; };
 void* FUN_00c929a0(u32* pOut, void* pArg);                     // 0x00c929a0
 void  FUN_00c93750(void* pOut, void* pIn);                     // 0x00c93750
 struct CalleeSet {

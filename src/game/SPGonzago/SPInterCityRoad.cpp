@@ -19,6 +19,8 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Simulator/cCityDisplayStrategy.h"
+using Simulator::cCityDisplayStrategy;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
@@ -198,8 +200,6 @@ struct cInterCityRoad : cGameData {
     bool  WriteRoad(SP::cIObjectDatabaseOStream* stream);                            // 0x00c40d40
     bool  ReadRoad(SP::cIObjectDatabaseIStream* stream);                             // 0x00c40de0
     void  RemoveOwner_00c412f0();                             // 0x00c412f0
-};
-struct cCityDisplayStrategy {
 };
 struct StreamSub {
     void* GetIO() { return (**(void* (__thiscall**)(void*))(*(void***)this + 6))(this); }

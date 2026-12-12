@@ -24,6 +24,7 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
 struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Count() const;  // 0x008d3ac0
 };
@@ -33,9 +34,6 @@ namespace EA { namespace ArgScript { class cArguments; } }
 namespace eastl { struct rbtree_node_base; }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
     void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 using EA::IO::IStream;

@@ -31,6 +31,8 @@ extern "C" char g_1667bae[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "Spui/cUIHints.h"
+using SP::cStarManager;
 namespace EA { namespace ResourceMan { class Key; } }
 struct ShadowDesc {  // defined in Spui/_at_0082f9a0_b.cpp
     void SetMode2(int);  // 0x00830150
@@ -92,9 +94,6 @@ struct cSubObj_s0107_5500 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    int SetEnabled(char, int);  // 0x0067c420
-};
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -1155,8 +1154,6 @@ struct cTutorialMgr { uint32_t pad[0x89]; cSPUIGlobalUI_s00dd_4b20* mpGlobalUI; 
 struct cEmpire {
     const ColorRGB* GetColor(ColorRGB* out);                       // 0x00c32cd0
     string16* GetEmpireName();                                     // 0x005c65e0
-};
-struct cStarManager {
 };
 cStarManager* __cdecl StarManager_s00dd_4b20();                               // 0x00b3d2a0
 cEmpire* __cdecl GetPlayerEmpire_s00dd_4b20();                                // 0x01021300

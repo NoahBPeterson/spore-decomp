@@ -26,10 +26,9 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
+#include "cSPUILayeredObject.h"
+using EA::UTFWinExtras::cXHTMLFrameSet;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
-};
 struct RefObj;
 struct RegDocument;
 struct RegElement_s008e_4b60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -683,11 +682,6 @@ struct WindowObject {
 bool  __cdecl RegistryReadString(const wchar_t* pKey, WString* pOut);        // 0x6aba80
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s0062_0bd0 { public:
-};
-struct cXHTMLFrameSet {
-  bool  HandleLocationChange(int a, const void* url, const void* p, int b);
-  int   AddRef();
-  int   Release();
 };
 struct cRegDialog {
   char pad00[0x14];

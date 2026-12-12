@@ -41,13 +41,11 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SPUILayoutHelpers.h"
 extern "C" void HelpWFun(void*, void*) throw(...);  // 0x00804ed0
 struct cTribeDisplayStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     char FUN_00cca090();  // 0x00cca090
     void FUN_00cca0a0();  // 0x00cca0a0
-};
-struct LayoutHelper {  // defined in Spui/SPUILayout.cpp
-    void DestroyLayout();  // 0x00811fe0
 };
 struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
     void Free();  // 0x008e2b20

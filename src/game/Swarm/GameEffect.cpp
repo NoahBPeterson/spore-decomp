@@ -11,6 +11,8 @@
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
 #include "cSPVector3.h"
+#include "SP/EastlStandIns.h"
+using eastl::random_access_iterator_tag;
 
 // ---- items of slice s004ad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -78,7 +80,6 @@ struct false_type { false_type() {} };
 struct input_iterator_tag { input_iterator_tag() {} };
 struct forward_iterator_tag : input_iterator_tag { forward_iterator_tag() {} };
 struct bidirectional_iterator_tag : forward_iterator_tag { bidirectional_iterator_tag() {} };
-struct random_access_iterator_tag : bidirectional_iterator_tag { random_access_iterator_tag() {} };
 template<class T> struct vector {
     T* mpBegin;
     T* mpEnd;

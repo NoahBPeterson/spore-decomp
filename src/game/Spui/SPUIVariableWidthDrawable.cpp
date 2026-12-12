@@ -19,6 +19,7 @@ extern "C" char g_154877c[];
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/MultiHeapObject.h"
+using EA::UTFWin::RenderContext;
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -39,8 +40,6 @@ struct ISerializable2 { virtual void s0(); };
 struct CustomDrawable : IDrawable, ISerializable2, MultiHeapObject {
     int mRefCount;
     CustomDrawable() : mRefCount(0) {}
-};
-struct RenderContext {
 };
 struct DrawableImage {
     uint32_t pad0[7];   // +0x00

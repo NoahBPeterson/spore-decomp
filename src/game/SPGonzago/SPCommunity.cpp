@@ -28,6 +28,7 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+#include "SP/EditorBaseHelpers.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -225,15 +226,6 @@ virtual void v31();
     void FUN_00c014c0();                                       // 0x00c014c0
     void UpdateZone(bool force);                               // 0x00c01e20
     void ClearLanes();                                         // 0x00c01e80
-};
-struct IStreamHolder {                // object returned by ISerializable::Open()
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-    virtual void* GetStream();                                 // slot 6 (+0x18)
 };
 struct ISerializableObject {
 virtual void s0();

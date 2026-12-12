@@ -8,14 +8,12 @@
 #include "SP/cInteractionAgent.h"
 #include "SP/cInteractionTarget.h"
 #include <math.h>
+#include "SP/SPUILayoutHelpers.h"
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 typedef SP::cInteraction::cAgentData cAgentData;
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)

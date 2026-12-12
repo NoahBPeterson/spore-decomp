@@ -8,15 +8,13 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <string.h>
+#include "SP/SlotMessage.h"
 void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
     char OpenByIdB(int, int);  // 0x0087d2a0
     bool ReadB(int, int, int);  // 0x0087d030
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
 };
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp

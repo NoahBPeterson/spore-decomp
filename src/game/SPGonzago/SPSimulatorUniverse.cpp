@@ -27,6 +27,9 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/cSPUIEventLog.h"
+using SP::cSPUIEventLog;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -69,9 +72,6 @@ struct cRaidEvent {  // defined in SPGonzago/SPMissionRaid.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
 };
@@ -607,9 +607,6 @@ struct cGameNounManager_s0101_37b0 {
 };
 struct cNounBase {                       // `anonymous_namespace'::BioProtectorSort
   cGameNounManager_s0101_37b0* BioProtectorSort();  // 0x00b8de30 (this = the noun)
-};
-struct cSPUIEventLog {
-  u32 PostFeedbackEvent(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);  // 0x00dd8640
 };
 struct RandomLinearCongruential_s0101_37b0 {
 };

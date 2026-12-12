@@ -21,6 +21,7 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+using SP::cSPCreatureCitizen;
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
@@ -404,9 +405,6 @@ public:
     cTribe* mpTribe;         // +0x1014
 };
 
-class cSPCreatureCitizen : public cSPCreatureBase {
-public:
-};
 
 class cTribeMember;
 

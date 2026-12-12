@@ -39,6 +39,8 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "Spui/SPUIHelpers.h"
+using SP::cSPMission;
 void FUN_00c485d0();  // 0x00c485d0
 struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void* GetArg();  // 0x009892e0
@@ -72,10 +74,6 @@ struct cScenarioPlayProgressBar_s00f1_8eb0 {  // defined in SPGonzago/_at_00f100
     int GetField2(int);  // 0x00f19c20
     bool IsKindAb(int);  // 0x00f19cc0
 }; }
-struct SFV {  // defined in Spui/SPUIHelpers.cpp
-    bool Create(int, bool, unsigned int);  // 0x0082a140
-    float GetScrollOffset();  // 0x0082a4e0
-};
 struct RefHolder {  // defined in SPEngine/SPGraphicsTextureManager.cpp
     unsigned int GetC();  // 0x008332a0
     unsigned int GetE();  // 0x008332d0
@@ -2840,8 +2838,6 @@ struct cIObject {
     virtual void vf04();
     virtual void vf08();
     virtual cSPMission* AsInterface(uint32_t iid);   // vtable +0x0c
-};
-struct cSPMission {
 };
 struct cPlanet {
     char pad00[0x13c];

@@ -15,6 +15,7 @@
 #include <string.h>
 #include <new>
 #include <float.h>
+#include "SP/SPUILayoutHelpers.h"
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace eastl { struct rbtree_node_base; }
 namespace SP {
@@ -22,9 +23,6 @@ struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipul
     void Clear();  // 0x00488980
     void Init(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
 }; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 namespace SP {
 struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
     void SetFlag(bool, int);  // 0x005d1600

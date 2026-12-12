@@ -12,6 +12,7 @@
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/MissionMgr.h"
 struct T00b19970 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     T00b19970* FUN_00b19970(int);  // 0x00b19970
 };
@@ -50,9 +51,6 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
 };
 struct cPtrVec {  // defined in SPGonzago/SPFormationUtilities.cpp
     void PushBack(void**);  // 0x00afc470
-};
-struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
-    IRefLite* AddTutorialMission(unsigned int);  // 0x00b706a0
 };
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp

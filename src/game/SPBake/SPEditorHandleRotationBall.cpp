@@ -10,10 +10,8 @@
 #include "SP/cSPEditorHandleDeform.h"
 #include "rw/math/vpu/Vector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPEditorBlockLimb.h"
 struct cSPEditorBlock;
-struct cSPEditorHandle {  // defined in SPBake/SPEditorHandle.cpp
-    void Init(cSPEditorBlock*, bool, unsigned int, unsigned int);  // 0x0047db30
-};
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cMWModel;
 

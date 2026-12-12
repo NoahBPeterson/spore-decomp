@@ -2,6 +2,10 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "types.h"
+#include "hkVector4.h"
+#include "hkStepInfo.h"
+#include "hkMultiThreadLock.h"
+#include "hkMaterial.h"
 struct hkWorldDeletionListener_s0108_2350;
 struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
     void removeWorldDeletionListener(hkWorldDeletionListener_s0108_2350*);  // 0x01082a40
@@ -24,7 +28,6 @@ public:
     int8_t m_bool;
 };
 
-class hkVector4 { public: float x, y, z, w; };
 class hkAabb { public: hkVector4 m_min; hkVector4 m_max; };      // 0x20
 
 inline void hkAabb_set(hkAabb& aabb, hkReal x0, hkReal y0, hkReal z0, hkReal x1, hkReal y1, hkReal z1)
@@ -32,7 +35,6 @@ inline void hkAabb_set(hkAabb& aabb, hkReal x0, hkReal y0, hkReal z0, hkReal x1,
     aabb.m_min.x = x0; aabb.m_min.y = y0; aabb.m_min.z = z0; aabb.m_min.w = 0;
     aabb.m_max.x = x1; aabb.m_max.y = y1; aabb.m_max.z = z1; aabb.m_max.w = 0;
 }
-class hkStepInfo { public: hkReal m_startTime, m_endTime, m_deltaTime, m_invDeltaTime; };   // 0x10
 
 class hkStatisticsCollector;
 
@@ -175,7 +177,6 @@ class hkAction;
 class hkWorldDeletionListener;
 struct hkCollidableAddedEvent;
 
-class hkMultiThreadLock { public: unsigned int m_threadId; int m_lockCount; };
 
 struct hkAgentNnTrack                                     // 0x18 bytes
 {
@@ -248,7 +249,6 @@ public:
     hkReal   m_time;                 // +0x5c (advanced by resetWorldTime)
 };
 
-class hkMaterial { public: uint32_t m_data[3]; };
 
 class hkEntity
 {

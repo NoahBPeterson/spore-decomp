@@ -11,6 +11,7 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
+using EA::Swarm::cTransform;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
@@ -171,18 +172,6 @@ struct tLerpVector3 {
 };
 }
 struct cSPMatrix3_s007d_a2d0 : rw::math::fpu::Matrix33Template_s007d_a2d0 {};   // size 0x24
-struct cTransform {
-    uint16_t mFlags;                 // +0x0
-    uint16_t mModificationCount;     // +0x2
-    cSPVector3_s007d_a2d0 mTranslation;         // +0x4
-    float mScale;                    // +0x10
-    rw::math::fpu::Matrix33Template_s007d_a2d0 mRotation;  // +0x14
-    cTransform();                            // 0x00409930
-    void SetRotation(const cSPMatrix3_s007d_a2d0&);     // 0x005b51b0
-    void RotateY(float);                     // 0x004099b0
-    void PreRotateX(float);                  // 0x005a2d90
-    void Rotate(float);                      // 0x006b9050
-};
 namespace SP {
 class cMouseCameraController_s007d_a2d0 {
 public:

@@ -2,6 +2,9 @@
 extern "C" char g_145bdcc[];
 
 #include "types.h"
+#include "SP/cGonzagoSubsystem.h"
+using SP::cGonzagoSubsystem;
+#include "cSPUIModelsAndEffectsRenderer.h"
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Attach(int);  // 0x00a02ab0
 };
@@ -70,25 +73,12 @@ void SlotHolder::FUN_00ae7e10(void* a, void* b, int slot, char flag)
     }
 }
 
-struct cGonzagoSubsystem {
-    void ctor();                            // 0xb5b960
-    void dtor();                            // 0xb5b9a0
-};
 
 struct RefCountTemplate {                   // second vtable base
     virtual void v00();                     // +0x00
     virtual int  Release();                 // +0x04
 };
 
-struct cSPUIModelsAndEffectsRenderer {
-    int  AddRef();                          // 0x80df50
-    int  Release();                         // 0x80df80
-    void Register(int id, uint32_t tag, void* obj);  // 0x80fa00 (thiscall, ret 0xc)
-    void Enable(int on);                    // 0x80d5c0 (thiscall, ret 4)
-    void* MakeArg18();                      // 0x80db90 (thiscall)
-    void* MakeArg1c(int a, int b, int c, int d);     // 0x80db70 (thiscall, ret 0x10)
-    void* Query(void* obj, int a, int b);   // 0x80d5a0 (thiscall, ret 0xc)
-};
 
 struct eGameMode {
     void** mpVtbl;                          // +0x00

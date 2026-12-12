@@ -1,14 +1,11 @@
 // Functions near 0x00c52930 whose own source file is not known yet.
 #include "types.h"
+#include "EA/ResourceMan/Key.h"
+using EA::ResourceMan::Key;
 
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 
-struct Key {
-    u32 mInstance;   // 0x00
-    u32 mType;       // 0x04
-    u32 mGroup;      // 0x08
-};
 
 extern Key gEmptyKey;                                       // 0x016907d4
 

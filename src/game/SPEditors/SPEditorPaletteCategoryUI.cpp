@@ -36,6 +36,9 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+#include "SP/SlotMessage.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 class cFeedCategory;
 struct S_005c8fc0 {  // defined in SPEditors/SmallFunctions.cpp
     int get();  // 0x005c8fc0
@@ -64,9 +67,6 @@ struct cSPEditorPageControls_s005b_fb90 {  // defined in SPEditors/SPEditorPageC
 }; }
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class Image; } }
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
 namespace SP {
 struct cSPPaletteCategory_s005c_0c00 {  // defined in SPEditors/_at_005c0000.cpp
     int CountPagesInCategory(unsigned int);  // 0x005c1d10
@@ -880,9 +880,6 @@ void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473
 void operator delete(void* p);   // 0x00f47380
 struct Rect4 {
   float x1, y1, x2, y2;
-};
-struct Vec2 {
-  float x, y;
 };
 struct TipString {
   wchar_t* mpBegin;

@@ -29,9 +29,9 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
-struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
-};
+#include "SP/LoadSaveHelp.h"
+#include "EA/Text/Typesetter.h"
+typedef EA::Text::Typesetter::Object Object;
 void* FUN_01029790();  // 0x01029790
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -167,9 +167,6 @@ inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); 
 // ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
 #pragma function(memset)
-struct Object {
-    void* Cast(int type);                        // 0x00bef670
-};
 // ---- items of slice s00beeb70 end
 
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)

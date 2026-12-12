@@ -2,6 +2,8 @@
 #include <intrin.h>
 #include <math.h>
 #include <xmmintrin.h>
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 typedef unsigned char  u8;
 
 typedef int            i32;
@@ -17,12 +19,6 @@ typedef void* (__thiscall *VF1a)(void*, void*, void*);
 typedef void  (__thiscall *VF2v)(void*, void*, void*, int);
 typedef void  (__thiscall *VF3v)(void*, void*, void*, void*, void*);
 
-struct Vec2 {
-    f32 x, y;
-    Vec2() {}
-    Vec2(f32 a, f32 b) : x(a), y(b) {}
-    Vec2(const Vec2& o) : x(o.x), y(o.y) {}
-};
 
 typedef void  (__thiscall *VFtf)(void*, void*, Vec2);
 static inline void** VT(void* o) { return *(void***)o; }

@@ -32,6 +32,8 @@
 #include "SP/FunctionalMatch/Sentinel.h"
 #include "SP/FunctionalMatch/EqualConstraint.h"
 #include "SP/FunctionalMatch/RangeConstraint.h"
+#include "SP/cObstacleManager.h"
+typedef ObstacleMultimap::InsertResult InsertResult;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s005580e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -545,7 +547,6 @@ template <typename T1, typename T2> struct pair_s0055_98b0 {
 namespace eastl {
 template <typename T1, typename T2> inline pair_s0055_98b0<T1, T2> make_pair(T1 a, T2 b) { return pair_s0055_98b0<T1, T2>(a, b); }
 }
-struct InsertResult { void* it; bool inserted; InsertResult() {} };
 struct U32Set {                 // eastl::vector_set<uint32_t>
     uint32_t pad[5];
     InsertResult insert(const uint32_t& v);                       // 0x00554020

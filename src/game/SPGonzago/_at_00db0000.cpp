@@ -10,6 +10,7 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "nSPBehaviorTree/Stimuli.h"
 struct Component;
 struct cSPPlayerInventory;
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -44,9 +45,6 @@ struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
 struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
     void FUN_00c38b10();  // 0x00c38b10
     void FUN_00c38b90();  // 0x00c38b90
-};
-struct behavior_stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    behavior_stimuli& GetAny();  // 0x00d997e0
 };
 struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatUtilities.cpp
     float LootChanceB(int);  // 0x0102a8f0

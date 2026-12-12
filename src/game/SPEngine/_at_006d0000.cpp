@@ -8,14 +8,12 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+#include "SP/SPUILayoutHelpers.h"
 struct P8;
 struct V8 {  // defined in SPGonzago/InteractionAgent.cpp
     void Insert8(P8*, unsigned int, P8 const&);  // 0x00479830
 };
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct DrawStats;
 struct Rec16 {  // defined in SPEngine/_at_006c0000.cpp
     Rec16* CopyFrom(Rec16 const*);  // 0x006c2ad0

@@ -7,6 +7,8 @@
 #include <math.h>
 #include <stdarg.h>
 #include <new>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
 };
@@ -425,11 +427,6 @@ struct Elem16Iter_s0047_9830 { P16* mIterator; Elem16Iter_s0047_9830(P16* p) : m
 // ---- items of slice s00479830 end
 
 // ---- items of slice s0047a5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Matrix44 {
-    float m[16];
-    Matrix44() {}
-    Matrix44(const Matrix44& o) { for (int i = 0; i < 16; ++i) m[i] = o.m[i]; }
-};
 struct VM44 { Matrix44* mpBegin; Matrix44* mpEnd; Matrix44* mpCapacity; void Insert(Matrix44* position, uint n, const Matrix44& value); };
 struct V16 { P16* mpBegin; P16* mpEnd; P16* mpCapacity; void Insert(P16* position, uint n, const P16& value); };
 void  ConstructM44(void* dst, uint n, const void* v);          // @ 0x0047cbe0

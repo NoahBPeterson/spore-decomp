@@ -16,14 +16,12 @@
 #include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cRelationshipManager.h"
+#include "SP/cSPPieMenu.h"
 class RetailWindow;
 struct WindowMsg;
 struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
     bool DispatchTree(WindowMsg*, bool);  // 0x009592e0
     bool DispatchUp(RetailWindow*, WindowMsg*, bool);  // 0x009593d0
-};
-struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
-    void* sub_b7c480(void*);  // 0x00b7c480
 };
 namespace SP { class cIModelManager; }
 namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80

@@ -1,5 +1,7 @@
 // Functions near 0x010414c0 whose own source file is not known yet.
 #include "types.h"
+#include "EA/Messaging/AutoHandler.h"
+using EA::Messaging::AutoHandler;
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
@@ -177,31 +179,6 @@ inline bool InvHasWormhole(Inventory* inv)
 }
 typedef int (__thiscall *VfnIUI)(void* self, uint32_t arg);
 
-struct AutoHandler {
-    void*       mHandler;          // +0x00
-    void*       mSelf;             // +0x04
-    const void* mCallback;         // +0x08
-    uint32_t    mMsg;              // +0x0c
-    uint32_t    mUserData;         // +0x10
-
-    void Remove() {
-        if (mHandler != 0) {
-            void* handler = mHandler;
-            mHandler = 0;
-            RemoveHandler(handler, mSelf, (void*)mCallback, mMsg, mUserData);
-        }
-    }
-
-    void Set(void* server, void* self, const void* cb, uint32_t msg, uint32_t ud) {
-        mHandler = server;
-        mSelf = self;
-        mCallback = cb;
-        mMsg = msg;
-        mUserData = ud;
-        if (mHandler != 0 && mSelf != 0)
-            ((VfnVUI)(*(void***)mHandler)[0x24 / 4])(mHandler, mSelf, 0xf62def);
-    }
-};
 
 struct ShaderMsgHandler {
     uint32_t mPad00;               // +0x00

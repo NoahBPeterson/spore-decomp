@@ -18,6 +18,7 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
 struct cUIMissionCardPanel_s00e1_8890 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTitle(int);  // 0x00e18890
 };
@@ -56,9 +57,6 @@ struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
     void FUN_00662c10(void*);  // 0x00662c10
     void* FUN_00662a20(unsigned int);  // 0x00662a20
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct Pair;

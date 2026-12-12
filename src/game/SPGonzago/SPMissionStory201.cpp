@@ -29,6 +29,7 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+using SP::cStar;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
     void FUN_00aeb720(int, int, int, int, int, int);  // 0x00aeb720
 };
@@ -266,8 +267,6 @@ struct cSolarSystem {
     char      pad_00[0x10];
     cPlanet** m10;   // +0x10  begin
     cPlanet** m14;   // +0x14  end
-};
-struct cStar {
 };
 struct cBioElemSort {
     cBioElemSort* SortBanners();      // 0x00b8de30

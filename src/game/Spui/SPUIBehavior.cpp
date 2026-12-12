@@ -24,6 +24,7 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+#include "SP/SlotMessage.h"
 struct Obj0059a180 {  // defined in SPEditors/MoreSmallFunctions.cpp
     Obj0059a180* init();  // 0x0059a180
 };
@@ -51,9 +52,6 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct MsgRefInit {  // defined in SPGonzago/SPFruitManager.cpp
     MsgRefInit* Ctor();  // 0x0040fd50
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
 };
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 

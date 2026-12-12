@@ -2,6 +2,12 @@
 #include "types.h"
 #include <new>
 #include <intrin.h>
+#include "SP/JobDependencyNode.h"
+using SP::JobDependencyNode;
+#include "SP/JobDependentNode.h"
+using SP::JobDependentNode;
+#include "SP/cJob.h"
+using SP::cJob;
 
 __declspec(noinline) void* EAAllocate(size_t size, const char* name, int, int, int, int);
 __declspec(noinline) void  EADeallocate(void* p);
@@ -75,22 +81,7 @@ struct cJobData;
 class cJobManager;
 struct cJobThread;
 struct cJobLink;
-struct JobDependencyNode : JobIntrusiveList {};
-struct JobDependentNode : JobIntrusiveList {};
 
-struct cJob {
-    void* mpCallback;               // +0x00
-    void* mpCallbackData;           // +0x04
-    AutoRefCount mpExtraObject;     // +0x08
-    char* mpDebugName;              // +0x0c
-    int mPriority;                  // +0x10
-    int mStatus;                    // +0x14
-    unsigned int mThreadAffinity;   // +0x18
-    int mSlot;                      // +0x1c
-    void* mpReturnValue;            // +0x20
-    void* mpCleanupReturnValue;     // +0x24
-    bool Cancel(bool b);
-};
 
 struct cJobData : JobIntrusiveList, cJob {
     cJobManager* mpManager;         // +0x30

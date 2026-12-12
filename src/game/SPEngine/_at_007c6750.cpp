@@ -1,3 +1,5 @@
+#include "SP/cCameraManager.h"
+using SP::cCameraManager;
 // Functions near 0x007c6750 whose own source file is not known yet.
 typedef unsigned char  u8;
 
@@ -77,28 +79,6 @@ struct NamesVec {                   // vector<basic_string<wchar_t>, sp_vector_a
     void push_back(const void* item);                // 0x00553f10 (thiscall, ret 4)
 };
 
-struct cCameraManager : public IMsgHandlerBase, public GmeRefCountBase {   // vptrs at +0 and +4
-    bool  mInitialized;             // +0x0c
-    u8    pad0d[3];
-    CheatStr mCheatName;            // +0x10
-    HTStr    mControllerNameIDMap;  // +0x20
-    HTPlain  mControllerTypeIDMap;  // +0x40
-    HTPlain  mControllerIDMap;      // +0x60
-    RefVecS  mControllers;          // +0x80
-    NamesVec mControllerNames;      // +0x94
-    int   mUnkA4;                   // +0xa4 (ctor leaves it alone)
-    int   mIndexA8;                 // +0xa8 (ctor -1, Shutdown/ClearControllers 0)
-    int   mUnkAC;                   // +0xac (ctor 0)
-    u32   mPropModCount;            // +0xb0 (ctor 0)
-
-    void Init(void* cmd);           // 0x7c70b0
-    bool Shutdown();                // 0x7c6db0
-    void ClearControllers();        // 0x7c6eb0
-    void LoadControllers();         // 0x7c6b80
-    void RegisterController(int id, void* controller, const wchar_t* name);   // 0x7c7270
-    virtual ~cCameraManager();      // 0x7c74a0
-    cCameraManager();               // 0x7c75e0
-};
 
 struct cWString {                 // eastl::basic_string<wchar_t>
     void* mpBegin;

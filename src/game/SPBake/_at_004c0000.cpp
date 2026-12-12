@@ -18,6 +18,8 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+#include "SP/cTribePlanner.h"
+using SP::cTribePlanner;
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
 };
@@ -740,10 +742,6 @@ struct NodeVec {
     ~NodeVec();                                    // 0x0041E5D0
     void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
-};
-class cTribePlanner {
-public:
-    void Destroy();                                // 0x00453540
 };
 struct PlannerPtr {
     cTribePlanner* mp;

@@ -2,6 +2,10 @@
 #include "types.h"
 #include <intrin.h>
 #include <string.h>
+#include "SP/Pollen/cTelemetryUploadTransaction.h"
+using SP::Pollen::cTelemetryUploadTransaction;
+#include "SP/Pollen/cFeedUnsubscribeTransaction.h"
+using SP::Pollen::cFeedUnsubscribeTransaction;
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedDecrement)
@@ -70,11 +74,6 @@ inline void FreeCountedArray(void* p)
     if (p && ((int*)p)[-1] != 0) operator delete[](p);
 }
 
-struct cTelemetryUploadTransaction {
-    void** vtbl; int mnRef;
-    IRel2* mpTelemetryStream;               // +8
-    void* Destroy(unsigned flags);          // 0x00617450
-};
 
 // @ 0x006174e0   eastl::basic_string<char>::resize(n)
 void string8::Resize0(size_type n)
@@ -268,9 +267,4 @@ static __forceinline bool BuildGetRequest(cFeedGetTx* self, uint32_t mapId, HTTP
     return false;
 }
 
-struct cFeedUnsubscribeTransaction {
-    void** vtbl; int mnRef;
-    string8 mUri;                         // +8
-    bool HandleResult(int err, cHttpResult* r, void* unused);   // 0x00617e00
-};
 

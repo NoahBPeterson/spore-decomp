@@ -13,6 +13,7 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
+using SP::cPollinator;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -320,8 +321,6 @@ void  __stdcall FUN_00d01790(int);                      // 0x00d01790
 int   __fastcall FUN_00b8dab0(void* self);              // 0x00b8dab0
 char  __fastcall FUN_00c46790(void* self);              // 0x00c46790
 struct cTribeLike {
-};
-struct cPollinator {
 };
 // ---- items of slice s00c4ef00 end
 

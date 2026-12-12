@@ -13,6 +13,7 @@
 #include "SP/cSPPlayModeBGMgr.h"
 #include "Spui/SPUIHelpers.h"
 #include "SP/Accessor.h"
+using SP::cSPPlayModeUI;
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
@@ -82,9 +83,6 @@ struct IWindow {
   virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62();
   virtual void v63(); virtual void v64();
   virtual void SetWinProc(void* proc);                 // +0x104
-};
-struct cSPPlayModeUI {
-  void SetUIGroupVisible(uint32_t group, bool visible);
 };
 struct UITooltip {
   virtual void AddRef();

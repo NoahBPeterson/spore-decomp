@@ -1,14 +1,10 @@
+#include "EA/Allocator/ICoreAllocator.h"
+using EA::Allocator::ICoreAllocator;
 // Functions near 0x00fc8450 whose own source file is not known yet.
 inline void* operator new(unsigned int, void* place) { return place; }   // placement new
 
 #define SP_MIN(a, b) ((a) <= (b) ? (a) : (b))
 
-struct ICoreAllocator {
-    virtual void  v00();
-    virtual void* Alloc(unsigned int size, const char* name, int flags, int align, void* extra); // +0x04
-    virtual void  v08();
-    virtual void  Free(void* ptr, int flags);                                                    // +0x0c
-};
 
 namespace EA { namespace Thread {
 struct Mutex { ~Mutex(); };                                        // 0x00922130

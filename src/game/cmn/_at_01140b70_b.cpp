@@ -1,6 +1,8 @@
 // Functions near 0x01140b70 whose own source file is not known yet.
 #include <intrin.h>
 #include "types.h"
+#include "EA/Audio/System.h"
+using EA::Audio::System;
 
 extern "C" void _ReadWriteBarrier(void);
 
@@ -65,12 +67,6 @@ struct SndFilter {           // decode filter object
     uint8_t      b35;        // +0x35
 };
 
-class System {               // rw::audio::core::System
-public:
-    uint8_t pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
-};
 
 // @ 0x01141150
 extern "C" uint32_t FUN_01141150(uint32_t param_1)

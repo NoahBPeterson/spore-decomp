@@ -48,14 +48,20 @@ using nSPCreatureAnim::queued_blender;
 #include "rw/math/fpu/VectorTemplates.h"
 #include <new>
 #include "eastl/memory.h"
+using SP::cJob;
+#include "SPGonzago/SPBlobShadow.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SPCreatureAnim/GaitRecord.h"
+#include "checkerlib/vector_3.h"
+using checkerlib::vector_3;
+#include "checkerlib/vector_4.h"
+using checkerlib::vector_4;
 struct VT3_00a02d80;
 void FUN_00a02d80(VT3_00a02d80*);  // 0x00a02d80
 struct creature_mesh_instance_data;
 struct Property_s0060_d280 {  // defined in SPEditors/SmallFunctions.cpp
     void* GetValueInt32Alt();  // 0x0060d280
-};
-struct cJob {  // defined in SPEngine/_at_00691680.cpp
-    bool Cancel(bool);  // 0x00692400
 };
 struct S_0099c660 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c660
@@ -91,9 +97,6 @@ namespace nSPCreatureAnim {
 struct creature_static_data_s009c_1f60 {  // defined in SPCreatureAnim/creature.cpp
     int Release();  // 0x009c26a0
 }; }
-struct ThreadedRef {  // defined in SPGonzago/SPBlobShadow.cpp
-    ThreadedRef* Assign(BlobShadowThreadedObject*);  // 0x0041d8b0
-};
 struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
     void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
 };
@@ -103,9 +106,6 @@ struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
 }; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 namespace EA { namespace Random {
 struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     double GenerateDouble();  // 0x009362d0
@@ -118,9 +118,6 @@ namespace nSPCreatureAnim {
 struct SAnim {  // defined in SPCreatureAnim/animation.cpp
     void Reset(char);  // 0x009a3080
 }; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 namespace nSPCreatureAnim {
 struct TargetFrame {  // defined in SPCreatureAnim/creature.cpp
     void Set(float const*, float const*);  // 0x009b3920
@@ -133,9 +130,6 @@ struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creatur
     void FUN_009b8d50(float);  // 0x009b8d50
     void FUN_009b8e40(float);  // 0x009b8e40
 }; }
-struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp
-    void Reset(int, int);  // 0x009e3f70
-};
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
@@ -690,16 +684,6 @@ namespace Hash {
 uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int charCase);   // 0x00932e80
 }
 }
-struct vector_3 {
-    float x, y, z;
-    vector_3() {}
-    vector_3(const vector_3& o) : x(o.x), y(o.y), z(o.z) {}
-};
-struct vector_4 {
-    float x, y, z, w;
-    vector_4() {}
-    vector_4(const vector_4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
-};
 struct ResourceKey { uint32_t instance, type, group; };
 struct IResource {
     virtual int AddRef();

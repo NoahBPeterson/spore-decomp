@@ -24,6 +24,7 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+using SP::cGameNounManager;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     void FUN_00c70aa0(float);  // 0x00c70aa0
 };
@@ -163,9 +164,6 @@ class  cRock;
 class  cSpatialObject;
 class  cSpatialObjectF;
 class  cGameNounManager;
-class cGameNounManager {
-public:
-};
 class cKeyObj {
 public:
 virtual void k00();

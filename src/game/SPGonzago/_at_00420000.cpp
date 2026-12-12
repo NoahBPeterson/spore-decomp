@@ -10,6 +10,8 @@
 #include "SPGonzago/VectorOperators.h"
 #include "SP/EditorSlotMap.h"
 #include <stdarg.h>
+#include "SP/SlotMessage.h"
+#include "SP/StrWriter.h"
 struct TextureRefPtr;
 struct ByteVector {  // defined in SPGonzago/_at_00426430.cpp
     char* DoAllocateAndCopy(unsigned int, char const*, char const*);  // 0x00426950
@@ -17,14 +19,8 @@ struct ByteVector {  // defined in SPGonzago/_at_00426430.cpp
 struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void DoInsertValue(TextureRefPtr*, TextureRefPtr const&);  // 0x00425a80
 };
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
 struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     wchar_t* erase(wchar_t*, wchar_t*);  // 0x0042e2f0
-};
-struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
-    void Free();  // 0x004c0b80
 };
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;

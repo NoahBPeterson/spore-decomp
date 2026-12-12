@@ -1,5 +1,11 @@
 // Functions near 0x00ecfb40 whose own source file is not known yet.
 #include <intrin.h>
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
+#include "cSPUILayout.h"
+#include "SP/cString.h"
+using SP::cString;
+#include "SP/EditorBaseHelpers.h"
 
 typedef void  (__thiscall *Fn0)(void*);
 typedef void  (__thiscall *Fn1)(void*, int);
@@ -19,36 +25,9 @@ struct cSettingsBlock;
 
 void __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*);         // 0x00571db0
 
-struct IWindow { void** mpVtbl; };
 
-class cSPUILayout { public:
-    void** mpVtbl;                                                      // 0x00
-    IWindow* FindWindowByID(unsigned int id, bool recurse);              // 0x008105b0
-    bool Init(const void* key, bool a, unsigned int b);                  // 0x008120d0
-    bool SetParentWin(IWindow* parent, bool a, unsigned int b);          // 0x008121b0
-    void Shutdown(unsigned int flags);                                   // 0x00811ad0
-};
 
-struct cString {
-    unsigned int mBegin;                    // 0x00
-    unsigned int mEnd;                      // 0x04
-    unsigned int mCapacity;                 // 0x08
-    int mTable;                             // 0x0c
-    int mId;                                // 0x10
-    cString(unsigned int table, unsigned int id, const wchar_t* text); // 0x006b5770
-    void Load(unsigned int table, unsigned int id, int a);              // 0x006b54b0
-    const wchar_t* GetText();                                           // 0x006b55c0
-    void Destroy();                                                     // 0x006b5240
-};
 
-struct cWString {
-    unsigned int mBegin;                    // 0x00
-    unsigned int mEnd;                      // 0x04
-    unsigned int mCapacity;                 // 0x08
-    void Construct();                          // 0x005a7810
-    void RangeInitialize(const wchar_t* text); // 0x00579a90
-    void Destroy();                            // 0x006b5240
-};
 
 struct cWString;
 

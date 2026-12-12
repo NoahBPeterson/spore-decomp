@@ -10,6 +10,16 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+#include "SP/cSPPaletteCategoryUI.h"
+using SP::cSPPaletteCategoryUI;
+#include "SP/cString.h"
+using SP::cString;
+#include "SP/cSPPaletteCategory.h"
+using SP::cSPPaletteCategory;
+#include "SP/cSPPaletteSubCategoryUI.h"
+using SP::cSPPaletteSubCategoryUI;
 struct cSPPaletteUI_s005c_ae30 {  // defined in SPEditors/SmallFunctions.cpp
     int GetCategory(int);  // 0x005cae30
 };
@@ -157,54 +167,10 @@ class ARC {
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
 };
-struct Vector2 {
-  float x, y;
-  Vector2(float x_, float y_) : x(x_), y(y_) {}
-  Vector2(const Vector2& v) : x(v.x), y(v.y) {}
-};
 extern "C" IWinButton* SPUIHelpers_SetButtonImages(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent) throw(...);  // 0x00808930
 IWindow_s005c_a070* CreateChildImageWindow(IWindow_s005c_a070* parent);                         // 0x00806370
 IWindow_s005c_a070* CreateImageWindow(Key* key, Vector2 offset, IWindow_s005c_a070* parent);    // 0x00807880
 class cSPPaletteCategory;
-class cSPPaletteCategoryUI {
- public:
-  virtual int pvIHandler0();
-  virtual int pvIHandler1();
-  virtual int AddRef();   // +8
-  virtual int Release();  // +0xc
-  cSPPaletteCategoryUI();                                                   // 0x005c3e00
-  void Init(cSPPaletteCategory* data, IWindow_s005c_a070* parent, unsigned int arg3);  // 0x005c53c0
-  void SetVisibility(bool visible);                                         // 0x005c2960
-};
-class cString {
- public:
-  const wchar_t* GetText();  // 0x006b55c0
-};
-class cSPPaletteCategory {  // retail layout (RefCountVTemplate + IUnknown32 bases)
- public:
-  char pad0[0x34];
-  eastl::sp_vec<cSPPaletteCategory*> mSubCategories;  // +0x34 (really AutoRefCount elements)
-  char pad48[0x5c - 0x48];
-  cString mCategoryName;                              // +0x5c
-  char pad6c[0x7c - 0x5c - 0x14];
-  Key mButtonImageKey;                                // +0x7c
-};
-class cSPPaletteSubCategoryUI : public IWinProc_s005c_a070 {
- public:
-  char pad04[0xc];                                       // IHandler + RefCountVTemplate bases
-  ARC<IWindow_s005c_a070> mWinRoot;                      // +0x10
-  int mCurrentOpenCategory;                              // +0x14
-  float mButtonHeight;                                   // +0x18
-  float mSubCategoryHeight;                              // +0x1c
-  Rect mRootArea;                                        // +0x20
-  eastl::sp_vec<IWinButton*> mButtons;                   // +0x30
-  eastl::sp_vec<IWindow_s005c_a070*> mArrows;            // +0x44
-  eastl::sp_vec<IWindow_s005c_a070*> mSubWindows;        // +0x58
-  eastl::sp_vec<ARC<cSPPaletteCategoryUI> > mCategoryUIs;  // +0x6c
-  eastl::sp_vec<float> mTargetAlphas;                    // +0x80
-
-  void Init(IWindow_s005c_a070* parent, cSPPaletteCategory* data, unsigned int arg3);  // 0x005ca070
-};
 // ---- items of slice s005ca070 end
 
 // @ 0x005c9dd0

@@ -26,6 +26,11 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
+#include "cSPUIPosse.h"
+using SP::cSpeciesProfile;
+#include "SP/cSPUIEventLog.h"
+using SP::cSPUIEventLog;
+using SP::cGameNounManager;
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
     void* FindItem(int);  // 0x00e24c90
 };
@@ -50,9 +55,6 @@ struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
 }; }
 struct cSPUIGlobalUI_s00e0_33d0 {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void* Construct();  // 0x00e03ab0
-};
-struct cSPUIPosse {  // defined in SPGonzago/SPUIPosse.cpp
-    cSPUIPosse* PosseCtor();  // 0x00e25710
 };
 void operator delete[](void*);  // 0x00f47380
 class cVObj;
@@ -152,8 +154,6 @@ struct cObjBase {                                       // anything with slot +0
     virtual void  b04();
     virtual void  b08();
     virtual void* b0c(u32 key);                         // +0x0c
-};
-struct cSpeciesProfile {
 };
 struct cSpeciesInfo {
     u8  pad000[0x15c];
@@ -282,10 +282,6 @@ public:
 };
 class cSPUIGlobalUI {
 public:
-};
-class cSPUIEventLog {
-public:
-    void SetVisibility(int32_t nVisible);       // 0x00dd8da0
 };
 class cAvatar {
 public:
@@ -685,9 +681,6 @@ public:
     unsigned char mPad00[0x10f0];
     float         mHeight;      // +0x10f0
     float         mHeightMax;   // +0x10f4
-};
-class cGameNounManager {
-public:
 };
 class cAvatarMood {
 public:

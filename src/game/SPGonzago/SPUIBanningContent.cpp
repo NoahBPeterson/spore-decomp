@@ -34,14 +34,12 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "Spui/cSPUICursorManager.h"
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSortTriple;
 struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp
     bool HasKey(cSortTriple const*);  // 0x00ba9f80
-};
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
 };
 struct cSPUIAssetBrowserLaunch;
 extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990

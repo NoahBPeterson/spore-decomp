@@ -28,6 +28,9 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
+#include "SP/PooledHashTable.h"
+#include "SP/cSPUIEventLog.h"
+using SP::cSPUIEventLog;
 class cSPUILayout;
 extern "C" void* GetImageFromLayout_008061c0(cSPUILayout*, int) throw(...);  // 0x008061c0
 struct Node00eb6280;
@@ -66,9 +69,6 @@ struct Model {  // defined in SPGonzago/SPFruitManager.cpp
 struct cModelInstanceSet {  // defined in SPEngine/SPGraphicsEffectUtilities.cpp
     void AddToRenderer(void*);  // 0x006f3df0
     void Update();  // 0x006f3b70
-};
-struct PooledTableAllocator {  // defined in SPGonzago/_at_00b70000.cpp
-    void FreeTable(int*, unsigned int);  // 0x00b759b0
 };
 struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
     void* e040();  // 0x00c0e040
@@ -311,9 +311,6 @@ struct Iface2B8 {                               // object stored at strategy+0x2
     virtual void pv11(int visible);             // +0x2c
     PV(12) PV(13) PV(14)
     virtual void* pv15();                       // +0x3c  animation target handle
-};
-struct cSPUIEventLog {                          // SP::cSPUIEventLog
-    void SetVisibility(int visible);            // 0x00dd8da0
 };
 namespace SP {
  cSPUIEventLog* EventLog();   // 0x00b3d3e0

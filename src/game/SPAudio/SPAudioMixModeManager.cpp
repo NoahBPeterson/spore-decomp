@@ -10,6 +10,7 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
 struct E_00c72d00;
 struct V_00c72d00 {  // defined in SPGonzago/SmallFunctions.cpp
     E_00c72d00* ins(E_00c72d00*, E_00c72d00 const&);  // 0x00c72d00
@@ -20,9 +21,6 @@ struct cMixModeDispatch_s00ea_8ec0 {  // defined in SPAudio/SmallFunctions.cpp
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 #pragma warning(disable: 4100)
 

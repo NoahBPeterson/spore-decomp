@@ -21,6 +21,8 @@
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameInputManager; class cIApp; }
 namespace SP {
@@ -120,7 +122,6 @@ extern const char  gModeCreatureB;  // 0x01654c01  creature-mode sentinel
 extern const char  gModeCreatureA;  // 0x01654c10
 extern unsigned char gUsePitchArg;  // 0x0169de80  GetPitch mode flag
 extern unsigned char gUsePitchRefine;  // 0x0169de81
-struct Vec2 { float x, y; };
 struct Vec3 { float x, y, z; };
 extern bool  gSwayEnabled;  // 0x01582784
 extern bool  gSwayMovesAnchor;  // 0x01582785

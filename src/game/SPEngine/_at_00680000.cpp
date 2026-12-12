@@ -24,6 +24,7 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+#include "SP/SPUILayoutHelpers.h"
 struct ResKey;
 void SPNameFromKeyThunk(ResKey const*, void*, int, int, char const*);  // 0x0068d1a0
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
@@ -40,9 +41,6 @@ struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
 }; } }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp

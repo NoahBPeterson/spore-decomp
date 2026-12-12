@@ -33,6 +33,7 @@ extern "C" char g_146f198[];
 #include <math.h>
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
+using SP::cSPMissionBase;
 struct MissionWideStringAlloc;
 struct cSPPlayerInventory;
 struct MissionWideString;
@@ -1123,9 +1124,6 @@ struct cSPMissionMultiDelivery_s00c5_8920 {
     f32  ReadMinRange();                                    // 0x00c45b80
     f32  ReadMaxRange();                                    // 0x00c45bd0
     u32  ReadNumJumps();                                    // 0x00c45c20
-};
-struct cSPMissionBase {
-    i32 GetTagString(u32 tag, cWString* out);       // 0x00c491c0
 };
 void __cdecl WStr_Format(cWString* dst, const wchar_t_* fmt, ...); // 0x0041e050
 void __cdecl WStr_AppendFormat(cWString* dst, const wchar_t_* fmt, ...); // 0x004e0850

@@ -13,6 +13,7 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include <ctype.h>
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
 struct cDescNode;
 namespace eastl { struct rbtree_node_base; }
 namespace EA {
@@ -22,9 +23,6 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetString8(int, char*, unsigned int*);  // 0x00a0faf0
     bool SetUint64(int, unsigned int);  // 0x00a0fcf0
 }; } }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
     void Free(cDescNode*);  // 0x00e4b990
 };

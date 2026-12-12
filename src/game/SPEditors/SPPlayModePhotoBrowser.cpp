@@ -32,6 +32,10 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "Spui/cUIHints.h"
+#include "SP/EditorBaseHelpers.h"
+using EA::IO::FileStream;
 struct IP_005c8480;
 struct cSPUITooltipWinProc_s0063_4490_b;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
@@ -53,9 +57,6 @@ namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEditorUIGroupVisible(unsigned int, bool);  // 0x00635790
 }; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 void operator delete[](void*);  // 0x00f47380
 struct UIWin;
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
@@ -69,19 +70,12 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
     void AllocateSelf(unsigned int);  // 0x00429760
 };
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void UpdateHints(char, char);  // 0x0067c350
-    int SetEnabled(char, int);  // 0x0067c420
-};
 struct RefHolder {  // defined in SPEngine/SPGraphicsTextureManager.cpp
     unsigned int GetC();  // 0x008332a0
     unsigned int GetE();  // 0x008332d0
 };
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int) throw(...); } }  // 0x0093cf60
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -343,11 +337,6 @@ struct SaveArea {
 };
 SaveArea* GetSaveArea(uint32_t id);    // 0x006b1f90
 void OperatorPlus(wstring16_s0063_2780* result, const wchar_t* lhs, const wstring16_s0063_2780* rhs);   // 0x006309e0
-struct FileStream : RefCountVBase {
-    uint32_t pad[0x22c / 4 - 3];
-    FileStream(int flags);   // 0x00931da0
-    ~FileStream();           // 0x00931e70
-};
 struct IFileStream : RefCountVBase {
     virtual void v3(); virtual void v4(); virtual void v5(); virtual void Close();   // +0x18
     virtual void v7(); virtual void v8(); virtual void v9(); virtual void va(); virtual void vb();

@@ -48,6 +48,15 @@ using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+using SP::cSPGameDataUFO;
+#include "cSPUILayeredObject.h"
+#include "SP/SlotMessage.h"
+using SP::cCivilization;
+#include "SP/cSPMissionManager.h"
+using SP::cSPMissionManager;
+using SP::cTerrainSphere;
+using SP::cSpeciesProfile;
+using SP::cStarManager;
 struct V3_;
 struct wstr;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -86,17 +95,11 @@ struct ICivilization_s00be_bdd0 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cCivilization_s00be_f8f0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetColor(V3_ const&);  // 0x00bef8f0
 };
-struct cSPGameDataUFO {  // defined in SPGonzago/_at_00c37a90_b.cpp
-    void PopToDestination();  // 0x00c37e60
-};
 struct S_00c70de0 {  // defined in SPGonzago/SmallFunctions.cpp
     void m(void*);  // 0x00c70de0
 };
 struct cVehicle_s00c9_eae0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetCivData(int);  // 0x00c9eae0
-};
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
 };
 struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
     void f_2560(int);  // 0x00ad2560
@@ -234,9 +237,6 @@ struct cCityData_s00ff_21d0;
 struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
     void IncrementCounterBy(int);  // 0x00be32f0
     bool FaceSlot(unsigned int);  // 0x00be3990
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
 };
 struct VO_s00ac_c140 {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00acc390();  // 0x00acc390
@@ -540,8 +540,6 @@ struct cGovernment {
     void FUN_01062e60(u32);            // 0x01062e60
     void FUN_01062e70(u32, void*);     // 0x01062e70
 };
-struct cCivilization {
-};
 struct cCity : RefObj {
     cCityHall*     GetCityHall();                 // 0x00bd9b40
     void           FUN_00bd7f70(Vec3*, void*);    // 0x00bd7f70
@@ -636,8 +634,6 @@ struct cSPSimulatorSpaceGame {
 struct cMissionList { void** mBegin; void** mEnd; };
 struct cSPMission {
     void  FUN_00c485e0();                 // 0x00c485e0
-};
-struct cSPMissionManager {
 };
 struct cActivePlanet {
     uint8_t mPad_000[0x13c];              // +0x000
@@ -1772,10 +1768,6 @@ class tTickHook {
 public:
     void FUN_00e0df70(cSimGameData* pNoun, void* pValue);   // 0x00e0df70
 };
-class cTerrainSphere {
-public:
-    void FUN_00c77bf0(uint32_t nKey);   // 0x00c77bf0
-};
 class tPlanetGate {
 public:
     virtual void v00();             // +0x00
@@ -2171,14 +2163,12 @@ struct cCivilization_s00ff_6a50 {
 struct cGameNounManager_s00ff_6a50 {
     cGameData* CreateNoun(uint32_t classID);                 // 0x00b20c60
 };
-struct cSpeciesProfile { };  // 0x004da330
 struct cTribeInfo { uint32_t pad[4]; int mID; };
 struct cPlanet {
     uint32_t pad00[0x13c / 4];
     int mType;                           // +13c
     cSpeciesProfile* GetSpecies();       // 0x00c70860
 };
-struct cStarManager { };         // 0x00885c90
 struct cPlanetModel_s00ff_6a50 { Vector3 DirectionToSurfacePosition(const Vector3& dir); };  // 0x00b815a0
 struct cLocaleManager { string16 GetText(uint32_t id); };   // 0x005ecf80
 class IMessageServer {

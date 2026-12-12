@@ -35,6 +35,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/SPUILayoutHelpers.h"
 struct UintArray;
 class cCity_s00bf_4170;
 class cTool;
@@ -51,9 +52,6 @@ struct cCommunityEditor {  // defined in SPGonzago/_at_00bf0000.cpp
 };
 struct VarMap {  // defined in SPEngine/SPArithmetica.cpp
     float GetVar(char const*);  // 0x007f2590
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 struct cColorSet {  // defined in SPGonzago/_at_00b60000.cpp
     void LoadNames(wstr*);  // 0x00b6f380

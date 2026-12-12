@@ -37,6 +37,7 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "nSPBehaviorTree/Stimuli.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Vec3f;
 struct cSPCreatureBase_s00c0_b750 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -72,9 +73,6 @@ namespace nSPCreatureAnim {
 struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void SetClampedRestY(float);  // 0x009ce740
 }; }
-struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
-};
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool Flag388();  // 0x00c0c0e0
 };

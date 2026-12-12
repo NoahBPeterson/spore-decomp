@@ -55,6 +55,8 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+using EA::UTFWinExtras::cXHTMLFrameSet;
+using EA::UTFWin::IWindow;
 void operator delete[](void*);  // 0x00f47380
 struct AssetInfo;
 AssetInfo* FUN_0065cdc0(AssetInfo*, AssetInfo*, AssetInfo*);  // 0x0065cdc0
@@ -111,12 +113,6 @@ typedef int(__thiscall* FnRetI2)(void*, void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct cSPUILayout_s0065_bf20 {
   void Shutdown(int a);  // 0x00811ad0 (cSPUILayout::Shutdown)
-};
-struct cXHTMLFrameSet {
-  void* GetFrame(uint32_t id);
-  bool HandleLocationChange(void* win, const wchar_t* url, void* a, int b);   // 0x00997730
-  bool HandleFormSubmit(void* win, void* form);                              // 0x009978b0
-  void FUN_00997140();
 };
 extern "C" void SetWindowImage_00807bb0(void* w, uint32_t* key, int flags) throw(...);
 void* FUN_0067de40();                                  // 0x0067de40
@@ -307,74 +303,6 @@ struct IWinLookup {
   virtual void v1();
   virtual void v2();
   virtual void* FindByKey(unsigned int key);  // slot 3 (offset 0xc)
-};
-struct IWindow {
-virtual void m00();
-virtual void m01();
-virtual void m02();
-virtual void m03();
-virtual void m04();
-virtual void m05();
-virtual void m06();
-virtual void m07();
-virtual void m08();
-virtual void m09();
-virtual void m10();
-virtual void m11();
-virtual void m12();
-virtual void m13();
-virtual void m14();
-virtual void m15();
-virtual void m16();
-virtual void m17();
-virtual void m18();
-virtual void m19();
-  virtual void m20(int);                        // 0x50
-virtual void m21();
-virtual void m22();
-virtual void m23();
-virtual void m24();
-virtual void m25();
-virtual void m26();
-virtual void m27();
-virtual void m28();
-virtual void m29();
-virtual void m30();
-  virtual void m31(int, int);                   // 0x7c
-virtual void m32();
-virtual void m33();
-virtual void m34();
-virtual void m35();
-  virtual void m36();                           // 0x90
-virtual void m37();
-virtual void m38();
-virtual void m39();
-virtual void m40();
-  virtual void m41();
-  virtual IWinLookup* GetLookup();              // 0xa8
-virtual void m43();
-virtual void m44();
-virtual void m45();
-virtual void m46();
-virtual void m47();
-virtual void m48();
-virtual void m49();
-virtual void m50();
-virtual void m51();
-virtual void m52();
-virtual void m53();
-virtual void m54();
-virtual void m55();
-virtual void m56();
-virtual void m57();
-virtual void m58();
-virtual void m59();
-virtual void m60();
-virtual void m61();
-virtual void m62();
-virtual void m63();
-virtual void m64();
-  virtual void m65(void*);                      // 0x104
 };
 void __stdcall FUN_0065dd30(const wchar_t* s);  // 0x0065dd30 (defined below; used by a stub's inline body)
 struct HashtableU64 {

@@ -17,6 +17,8 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SP/SpeciesTuningStandIns.h"
 struct ListEntry;
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -53,9 +55,6 @@ struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
 struct GObj {  // defined in SPGonzago/SPLinkMissingB.cpp
     PtrList* FUN_00c420d0();  // 0x00c420d0
 };
-struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
-    void* Sub4750();  // 0x00c04750
-};
 struct cTargetList {  // defined in SPGonzago/_at_00c70000.cpp
     void* FindTargetThunk();  // 0x00c7d930
 };
@@ -67,9 +66,6 @@ bool RingNodeMatches(cTreeRing*, unsigned int const*);  // 0x00d995c0
 void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
 struct Stimulus;
 struct StimulusTarget;
-struct TuningObj {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    float GetBound(bool);  // 0x004d3d70
-};
 struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
     bool e0c0(int);  // 0x00c0e0c0
 };
