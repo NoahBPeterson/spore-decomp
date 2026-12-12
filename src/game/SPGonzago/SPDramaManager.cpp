@@ -1183,7 +1183,7 @@ virtual void b28();
     virtual void* v2c();   // +0x2c
 };
 struct cGameNounManager_s00d4_f2e0 {
-    void* GetPlayerTribe();     // 0x00b1fe90
+    void* GetPlayerTribe();     // 0x00bfc5f0
     void  RemoveNoun(void* n);  // 0x00b225d0
 };
 struct GameTimeMgr {
