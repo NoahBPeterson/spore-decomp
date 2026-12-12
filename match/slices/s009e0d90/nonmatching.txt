@@ -11,4 +11,3 @@
 009e1470  366  Combine: complete merge of two Inner item arrays; loop rotation + register allocation differ | difftest WEAK (13 valid, 53.1% cov)
 009e1690  110  UninitCopyGait: complete construct-range loop; cl unrolls/rotates differently | difftest UNSUPPORTED (0 valid inputs: write/read faults)
 009e1760  91   ItemArr::Build: complete reserve+copy; inlined reserve/realloc differs | difftest WEAK (31 valid, 50.0% cov)
-009e17d0  88   RBTree::find_or_insert: complete tree descent + insert; branch layout differs | difftest PASS (301 valid, 100% cov)
