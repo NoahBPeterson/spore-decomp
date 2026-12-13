@@ -5627,42 +5627,52 @@ bool SP::cSPObjectTemplateDB_s0055_beb0::RandomizeFirstN(ParamVec<Key3>* v, int 
 // @ 0x0055c3c0
 bool SP::cSPObjectTemplateDB_s0055_beb0::HandleMessage(uint32_t msgID, void* msg)
 {
-    ScratchSlots_s0055_beb0<5>();
+    Key3 p;
+    void* res;
+    Key3 y;
+    IMessage* n;
+    uint32_t u;
+    MsgData* f;
+    uint32_t* idx;
+    uint32_t* tot;
+    char len[8];
+    uint32_t end[5];
+    uint32_t pad;
+    uint32_t* sum;
+    ScratchSlots_s0055_beb0<4>();
     switch (msgID) {
     case 0xca665fa7:
     case 0x1a7f758:
     case 0x165e841:
     case 0x5132ed1: {
-        Key3 key = *(Key3*)msg;
-        if (IsObjectKnown(&key))
+        p = *(Key3*)msg;
+        if (IsObjectKnown(&p))
             SP::MessageServer()->Post(0x9421c619, msg, 0);
         break;
     }
     case 0x64e331c: {
-        void* data = msg;
-        FUN_00561220(data);
+        res = msg;
+        FUN_00561220(res);
         break;
     }
     case 0x5132eec: {
-        Key3 key = *(Key3*)msg;
-        Reload(&key, 0);
+        y = *(Key3*)msg;
+        Reload(&y, 0);
         break;
     }
     case 0x264a132: {
         FUN_0055e190(1, 0);
-        IMessage* m = (IMessage*)msg;
-        m->GetSource()->Dispatch(0);
+        n = (IMessage*)msg;
+        n->GetSource()->Dispatch(0);
         break;
     }
     case 0x3743e04: {
         CheckForMinPopulations();
         if (!mVec.empty()) {
-            uint32_t* last = mVec.mpEnd;
-            uint32_t* first = mVec.mpBegin;
-            for (uint32_t* it = first; it != last; ++it) {
-                char tmp[8];
-                uint32_t holeA[5];
-                mSet.insert(tmp, it);
+            idx = mVec.mpEnd;
+            tot = mVec.mpBegin;
+            for (sum = tot; sum != idx; ++sum) {
+                mSet.insert(len, sum);
             }
             mVec.clear();
         }
@@ -5677,9 +5687,9 @@ bool SP::cSPObjectTemplateDB_s0055_beb0::HandleMessage(uint32_t msgID, void* msg
         SP::GetSaveArea_s0055_beb0(0x11ac19c)->Save();
         break;
     case 0x4c6f86a: {
-        MsgData* d = (MsgData*)msg;
-        uint32_t v = (*d)[0].a;
-        SetMode((const char*)v);
+        f = (MsgData*)msg;
+        u = (*f)[0].a;
+        SetMode((const char*)u);
         break;
     }
     }

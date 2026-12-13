@@ -4012,7 +4012,7 @@ struct DefaultRefCounted_s0041_86c0 {
     uint32_t pad0;
     int mRefCount;
     void Release();  // 0x00453540
-    void AddRef() { int r = mRefCount + 1; mRefCount = mRefCount + 1; }
+    int AddRef() { return mRefCount++ + 1; }
 };
 struct ItemA : DefaultRefCounted_s0041_86c0 {  // 0x1D0 bytes
     ItemA();  // 0x00507380
@@ -10473,42 +10473,47 @@ SubObject::~SubObject()
 // @ 0x00418ae0
 bool EditorResource::Setup(LoadHandle_s0041_86c0* pParent)
 {
+    struct H {
+        static __forceinline void Read(PropertyList_s0041_86c0* pl, float& out) {
+            PropertyListValue* pProp;
+            if (pl && pl->GetProperty(0x711306ce, &pProp) && pProp->type == 0xd)
+                out = *pProp->GetFloat();
+        }
+    };
+
     mpThreaded = new ("Editor", 0, 0, 0, 0) ThreadedObject_s0041_86c0(mpOwner.get());
     mpThreaded.get()->mpItemA = new ("Editor", 0, 0, 0, 0) ItemA;
     mpThreaded.get()->mpItemB = new ("Editor", 0, 0, 0, 0) ItemB(kDefaultItemScale);
     mTail.Reserve(mpOwner.get()->mItems.size());
-    float scale = kDefaultScale;
+    float scaleB = kDefaultScale;
     int idx = SP::Editor::GetConfigFromModelType(mpOwner.get()->f18);
     if (idx != -1) {
         const uint32_t kPropId = 0x711306ce;
         PropertyListPtr_s0041_86c0 pList;
         if (PropManager_s0041_86c0::Get()->GetPropertyList(idx, g_PropListGroup, pList.Out())) {
-            PropertyList_s0041_86c0* pl = pList.get();
-            PropertyListValue* pProp;
-            if (pl && pl->GetProperty(0x711306ce, &pProp) && pProp->type == 0xd)
-                scale = *pProp->GetFloat();
+            H::Read(pList.get(), scaleB);
         }
     }
     ConfigRoot* pCfg = GetConfigRoot();
-    LoadManager_s0041_86c0* pMgr = (LoadManager_s0041_86c0*)GetLoadManager_s0041_86c0();
-    pMgr->Lock();
+    LoadManager_s0041_86c0* pMgrz = (LoadManager_s0041_86c0*)GetLoadManager_s0041_86c0();
+    pMgrz->Lock();
     HandlePtr h1;
-    pCfg->Begin(mpThreaded.get(), scale, h1.Out());
-    HandlePtr h2;
-    ((LoadManager_s0041_86c0*)GetLoadManager_s0041_86c0())->OpenHandle(h2.Out());
-    h2->SetState(0x80000000);
-    h2->OnBegin(this);
-    h2->Add(h1.get());
-    HandlePtr h3;
-    ((LoadManager_s0041_86c0*)GetLoadManager_s0041_86c0())->OpenHandle(h3.AsPointer());
-    h3->SetState(1);
-    h3->OnEnd(this);
-    pParent->Add(h2.mpObject);
-    pParent->Add(h3.mpObject);
+    pCfg->Begin(mpThreaded.get(), scaleB, h1.Out());
+    HandlePtr h2B;
+    ((LoadManager_s0041_86c0*)GetLoadManager_s0041_86c0())->OpenHandle(h2B.Out());
+    h2B->SetState(0x80000000);
+    h2B->OnBegin(this);
+    h2B->Add(h1.get());
+    HandlePtr h3Q;
+    ((LoadManager_s0041_86c0*)GetLoadManager_s0041_86c0())->OpenHandle(h3Q.AsPointer());
+    h3Q->SetState(1);
+    h3Q->OnEnd(this);
+    pParent->Add(h2B.mpObject);
+    pParent->Add(h3Q.mpObject);
     h1->Finish();
-    h2->Finish();
-    h3->Finish();
-    pMgr->Unlock();
+    h2B->Finish();
+    h3Q->Finish();
+    pMgrz->Unlock();
     return pParent->Process(this);
 }
 

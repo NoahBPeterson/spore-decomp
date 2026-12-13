@@ -115,3 +115,5 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SaveMetadata@cEditorBase@@QAEXXZ  0057ea30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetModeModifiers@cEditorModeKeys_5855b0@@QAEXXZ  005855b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ReadIntArray6@@YA_NPAVcSerializer@@PAH@Z  00576880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SendBehaviorMessage@cAppModeEditorBase_s0057_9e20@SP@@QAEXPAUBMsg@@@Z  0057a710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?NewModel@cAppModeEditorBase_s0058_cee0@SP@@QAEX_N@Z  0058d1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

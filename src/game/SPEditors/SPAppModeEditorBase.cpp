@@ -2450,7 +2450,7 @@ struct __declspec(novtable) BMsgBase {             // UI::BehaviorMessage base
 struct __declspec(novtable) BMsg : BMsgBase {
     unsigned f38;                                  // +0x38
     unsigned pad3c;
-    __forceinline BMsg() : f38(0) { *(void**)this = vtbl_SlotMessage; }
+    __forceinline BMsg() { *(void**)this = vtbl_SlotMessage; f38 = 0; }
 };
 struct MsgServer {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
@@ -10328,9 +10328,10 @@ void SP::cAppModeEditorBase_s0057_9e20::SendBehaviorMessage(BMsg* msg)
             if (m) m->AddRef();
             char* src = *(char**)(self + 0x98);
             unsigned* dst = (unsigned*)(self + 0x1ec);
-            dst[0] = *(unsigned*)(src + 0xc);
-            dst[1] = *(unsigned*)(src + 0x10);
-            dst[2] = *(unsigned*)(src + 0x14);
+            unsigned* sp = (unsigned*)(src + 0xc);
+            dst[0] = sp[0];
+            dst[1] = sp[1];
+            dst[2] = sp[2];
             m->data = (unsigned)dst;
             MessageServer_s0057_9e20()->Post(0x4a34c11, m, 0, 0);
             m->Release();
@@ -10346,6 +10347,7 @@ void SP::cAppModeEditorBase_s0057_9e20::SendBehaviorMessage(BMsg* msg)
         MessageServer_s0057_9e20()->Post(m2->id, m2, 0, 0);
         char* cur = *(char**)(self + 0x1cc);
         if (cur && *(char**)(cur + 0x94)) {
+            _ReadWriteBarrier();
             V* sub = *(V**)(cur + 0x94);
             if (sub) {
                 void* r = (*(void*(__thiscall**)(void*, unsigned))(*(char**)sub + 0xc))(sub, 0x3a3aa3a);
@@ -10361,9 +10363,9 @@ void SP::cAppModeEditorBase_s0057_9e20::SendBehaviorMessage(BMsg* msg)
         MessageServer_s0057_9e20()->Post(m->id, m, 0, 0);
         m->Release();
     }
-    *(unsigned*)(self + 0x1d0) = 0;
-    *(unsigned*)(self + 0x1d4) = 0;
-    *(unsigned*)(self + 0x1d8) = 0;
+    struct K3 { unsigned a, b, c; K3(unsigned x, unsigned y, unsigned z) : a(x), b(y), c(z) {} };
+    *(K3*)(self + 0x1d0) = K3(0, 0, 0);
+    _ReadWriteBarrier();
     V* a = *(V**)(self + 0x1cc);
     if (a) { *(V**)(self + 0x1cc) = 0; a->s2(); }
     V* b = *(V**)(self + 0x4bc);
@@ -14688,21 +14690,31 @@ int SP::cAppModeEditorBase_s0058_cee0::LoadModel(const n58cee0::Key16* key, n58c
 // @ 0x0058d1c0
 void SP::cAppModeEditorBase_s0058_cee0::NewModel(bool randomBackground)
 {
+    struct R4 : n58cee0::Rect16 { R4(unsigned a, unsigned b, unsigned c, unsigned e) { d[0] = a; d[1] = b; d[2] = c; d[3] = e; } };
+    struct K3 { unsigned a, b, c; K3(unsigned x, unsigned y, unsigned z) : a(x), b(y), c(z) {} };
     GetCameraContext()->RefreshTerrainBinding();
     ((Cam*)GetCameraContext())->UpdatePitch();
     ResetEconomy();
 
     if (mpPropList != 0 && mpPropList->HasProperty(0x503d2f60)) {
         union { n58cee0::Key16 key; n58cee0::Bits128 mask; } tmp;
-        n58cee0::Rect16 noRect = { { 0, 0, 0, 0 } };
-        LoadModel(randomBackground == 0 ? GetNextBackground(&tmp.key) : GetRandomBackground(&tmp.key), noRect, false);
+        typedef int (SP::cAppModeEditorBase_s0058_cee0::*LM)(const n58cee0::Key16*, n58cee0::Rect16, bool);
+        const LM lm = &SP::cAppModeEditorBase_s0058_cee0::LoadModel;
+        if (randomBackground == 0)
+            (this->*lm)(GetNextBackground(&tmp.key), R4(0, 0, 0, 0), false);
+        else
+            (this->*lm)(GetRandomBackground(&tmp.key), R4(0, 0, 0, 0), false);
         mbLoadFlagB1 = 1;
-        if (mSkinManager != 0 && mSkinManager->FUN_004c49e0(1) != 0 &&
+        void* skin = mSkinManager != 0 ? mSkinManager->FUN_004c49e0(1) : 0;
+        if (skin != 0 &&
             (n58cee0::g_pPendingDownloads == 0 ||
              n58cee0::g_pPendingDownloads->mQueue.mpNext == &n58cee0::g_pPendingDownloads->mQueue))
             n58cee0::ApplySkinPaintThemeToModel(mpEditorModel, mField3c0);
         ((SP::cAppModeEditorBase_s0058_5d40*)this)->InitializeUndoList();
-        mPartMask = *BuildPartMask(&tmp.mask, mField178[-1], mpEditorModel->GetEditorObject(), 1);
+        n58cee0::cSPEditorModel* em = mpEditorModel;
+        void* fld = mField178[-1];
+        void* eo = em->GetEditorObject();
+        mPartMask = *BuildPartMask(&tmp.mask, fld, eo, 1);
         ((SP::cSPEditorUI_s005d_cd80*)mpEditorUI)->UpdateUIBasedOnModelSaveability();
     }
     else {
@@ -14721,14 +14733,14 @@ void SP::cAppModeEditorBase_s0058_cee0::NewModel(bool randomBackground)
     mbLoadFlagB3 = 0;
     mbLoadFlagB4 = 0;
     ((SP::cSPEditorUI_s005d_cd80*)mpEditorUI)->UpdateUIBasedOnModelSaveability();
-    mParentModelKey = n58cee0::Vec3();
+    *(K3*)&mParentModelKey = K3(0, 0, 0);
     mModelStartTime = ((n58cee0::cSPUIMainWin*)n58cee0::WindowManager()->GetMainWindow())->GetMouseRefs();
 
     if (mbReportStats) {
-        float size = n58cee0::CalculateModelSize(mpEditorModel);
+        float size = n58cee0::CalculateModelSize(Field<void>(this, 0x98));
         n58cee0::RecordEvent4(0x1d6253c0, 0xdef22b96, size, 0);
         if (mbReportStats) {
-            int parts = n58cee0::CountModelParts(mpEditorModel);
+            int parts = n58cee0::CountModelParts(Field<void>(this, 0x98));
             n58cee0::RecordEvent4(0x1d6253c0, 0x5ee38119, (float)parts, 0);
         }
     }

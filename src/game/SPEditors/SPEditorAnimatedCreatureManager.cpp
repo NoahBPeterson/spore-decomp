@@ -1362,8 +1362,10 @@ uint32_t SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::AddCreature(cEditorSki
         if (skinned)
             ReplaceModelsWithCopies((cModelListObj*)&block);
         if (block.mpData) {
-            for (int i = 0; i < 3; i++)
-                block.mpData->mBounds[i] = *skin->GetBound(&cSPVector3_s0059_c4c0(), i);
+            for (int i = 0; i < 3; i++) {
+                SP::cCreatureBlockData* bd = block.mpData;
+                bd->mBounds[i] = *skin->GetBound(&cSPVector3_s0059_c4c0(), i);
+            }
         }
         SP::cAnimatingCreature_s0059_c4c0* creature = mAnimWorld->CreateCreature(&block, 2, &kZeroVector_15e5b8c, kIdentityQuat, true);
         if (creature) {

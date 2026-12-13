@@ -1236,6 +1236,10 @@ struct Res {
     virtual void* QueryInterface(uint32_t id);   // +0xc
 };
 struct EditorRes { char pad[0x18]; uint32_t mType; };
+struct ResHolder {
+    Res* p;
+    Res** AsPPTypeParam();   // 0x00a16f40 (out of line: releases, returns &p)
+};
 struct ResMgr {
 virtual void v0();
 virtual void v1();
@@ -1297,7 +1301,7 @@ virtual void v20();
 struct WinObj {
     virtual void v0();
     virtual void Release();           // +4
-    char pad[0x18];
+    char pad[0x1c];
     WinObj(void* a);                  // FUN_005fe600
     uint32_t GetAccessFlags();        // 0xff0420
 };
@@ -2322,18 +2326,21 @@ void EditorUI::Update(int dt)
 {
     int t = mFade - dt;
     int zero = 0;
-    const int* pick = &t;
-    if (t <= 0)
-        pick = &zero;
+    const int* pick = (t > 0) ? &t : &zero;
     mFade = *pick;
-    Widget* w = FindWindow(this, 0x3088953b);
+    Widget* w0 = ((Widget*)((cSPUILayout*)&mLayout)->FindWindowByID(0x3088953b, 1));
+    Widget* w = w0 ? w0 : ((Widget*)((cSPUILayout*)&mCamera)->FindWindowByID(0x3088953b, 1));
     if (w) {
         unsigned c = w->GetColor();
         float f[4];
+        float t[3];
+        t[0] = (float)((c >> 16) & 0xff) * 0.003921569f;
+        t[1] = (float)((c >> 8) & 0xff) * 0.003921569f;
+        t[2] = (float)(c & 0xff) * 0.003921569f;
         f[3] = (float)mFade * 0.00014285714f;
-        f[0] = (float)((c >> 16) & 0xff) * 0.003921569f;
-        f[1] = (float)((c >> 8) & 0xff) * 0.003921569f;
-        f[2] = (float)(c & 0xff) * 0.003921569f;
+        f[0] = t[0];
+        f[1] = t[1];
+        f[2] = t[2];
         w->SetColor(ColorRGBAToU32(f));
         w->Refresh();
     }
@@ -2466,18 +2473,21 @@ void EUI::FUN_005dec10(uint32_t a)
     switch (a) {
     case 0x100: {
         ResMgr* mgr = GetManager();
-        Res* res = 0;
-        if (mgr && mgr->GetResource(&mkey, &res, 0, 0, 0, 0)) {
-            EditorRes* er = (EditorRes*)QueryA((Unknown**)&res);
+        ResHolder res;
+        res.p = 0;
+        if (mgr && mgr->GetResource(&mkey, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+            EditorRes* er = (EditorRes*)QueryA((Unknown**)&res.p);
             if (er) {
-                uint32_t cfg = SP::Editor::GetConfigFromModelType(er->mType);
+                uint32_t mt = er->mType;
+                uint32_t cfg = SP::Editor::GetConfigFromModelType(mt);
                 if (md0 && ((cEditor*)app)->CanUseModel((ResourceKeyRec const*)er)) {
                     if (((cEditor*)app)->IsLimitAllowed()) {
                         app->SetCurrentConfig(cfg, mkey);
-                    } else {
-                        ((cUIHints*)FUN_0067cac0())->TriggerHint(0xffc453c6);
+                        if (res.p) res.p->Release();
+                        return;
                     }
-                    if (res) res->Release();
+                    ((cUIHints*)FUN_0067cac0())->TriggerHint(0xffc453c6);
+                    if (res.p) res.p->Release();
                     return;
                 }
             }
@@ -2487,7 +2497,7 @@ void EUI::FUN_005dec10(uint32_t a)
         Key16* k = app->FUN_00572160(&tmp);
         app->LoadModelKey(&mkey, *k, 1);
         ((D_0045ae10*)SP::EditorEffects())->FUN_0045ae10(0x3f1bf54, 0);
-        if (res) res->Release();
+        if (res.p) res.p->Release();
         return;
     }
     case 0x102:
@@ -2495,7 +2505,7 @@ void EUI::FUN_005dec10(uint32_t a)
             mc8 = 0x61c7098;
             WinObj* o = new ("Editor", 0, 0, 0, 0) WinObj(mb4);
             me8.assign(o);
-            ((cSPUIChoiceDialog*)me8.p)->Init(mf0, mf4);
+            ((cSPUIChoiceDialog*)me8.p)->Init(mf0, *(bool*)&mf4);
             ((cSPUIChoiceDialog*)me8.p)->Show();
         } else {
             ((SP::cAppModeEditorBase_s0058_9ce0*)app)->LoadModel(1, 2, 1);

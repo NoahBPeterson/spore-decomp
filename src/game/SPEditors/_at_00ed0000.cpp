@@ -3466,18 +3466,18 @@ void InputStrategy::FUN_00edad00()
 {
     char* self = (char*)this;
     for (int i = 0; i < 4; ++i) {
-        *(uint32_t*)(self + 0x8c + i * 0xc) = 0;
-        char* e = self + 0x8c + i * 0xc;
-        *(uint32_t*)(e + 4) = 0;
-        *(uint32_t*)(e + 8) = 0;
+        struct Ent { uint32_t a; uint32_t b; uint32_t c; };
+        Ent z = {0, 0, 0};
+        *((Ent*)(self + 0x8c) + i) = z;
 
         char* t = *(char**)(*(char**)(g_pMagic + 0x74) + 0x10);
         uint8_t ok = 0;
         if (*(int*)(t + 0x68 + i * 4) == 1) {
-            struct { uint32_t a; uint32_t b; uint32_t c; } key;
-            key.a = *(uint32_t*)(t + 8);
-            key.c = (((i + 1) ^ *(uint32_t*)(t + 0x10)) & 0xff) ^ *(uint32_t*)(t + 0x10);
+            struct BF { uint32_t lo : 8; uint32_t hi : 24; };
+            struct Key { uint32_t a; uint32_t b; BF c; };
+            Key key = *(Key*)(t + 8);
             key.b = 0x2f7d0004;
+            key.c.lo = i + 1;
             ResourceMan* m = (ResourceMan*)SP::ResourceManager();
             ok = (uint8_t)m->Load(&key, 0, 0, 0, 0, 0);
         }

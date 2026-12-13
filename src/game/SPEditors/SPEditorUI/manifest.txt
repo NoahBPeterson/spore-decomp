@@ -41,3 +41,5 @@
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005de9e0@EditorUI@@QAEXXZ  005de9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005def30@EUI@@QAEXI@Z  005def30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005df8f0@EUI@@QAE_NUKey12@@@Z  005df8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?Update@EditorUI@@QAEXH@Z  005de450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005dec10@EUI@@QAEXI@Z  005dec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

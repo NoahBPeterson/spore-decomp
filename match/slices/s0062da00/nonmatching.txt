@@ -1,5 +1,4 @@
 0062dce0  275  BlockCircle: complete; orig mixes SSE subtract with x87 sqrt via stack temps, schedule differs
 0062de30  18  GetNextPathPoint: complete; load/add order of x,y differs
-0062df10  253  ExpandNode: complete; orig loop pointer lives in the param slot, constant 1 held in ebx
 0062e010  545  FindPath: complete; inlined grid lookup uses reciprocal multiply with negative stride, plus ExpandNode-style regalloc
 0062e4f0  179  GetExpansionAnimInfo: complete; orig is less optimised (hoists page*3-3 to a stack slot, reloads button id); equiv: WEAK (63.6% coverage; needs --src s0062da00_ui.cpp)
