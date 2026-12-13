@@ -1412,11 +1412,11 @@ GridEntry_s0065_35b0* UninitializedCopy(GridEntry_s0065_35b0* first, GridEntry_s
 GridEntry_s0065_35b0* DestroyRange(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* dest);           // 0x64f840
 void       CopyBackward(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* destEnd);        // 0x64f950
 GridEntry_s0065_35b0* GetPartitionA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot);          // 0x652e70
-GridEntry_s0065_35b0* GetPartitionB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot);          // 0x653110
+GridEntry_s0065_35b0* GetPartitionB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0 pivot, TypeGridEntrySort_s0065_35b0* compare = 0);  // 0x653110
 void       MakeHeapA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last);                               // 0x6533d0
 void       AdjustHeapA(GridEntry_s0065_35b0* first, int top, int heapSize, int pos, GridEntry_s0065_35b0 value);  // 0x6525d0
 extern "C" void       FUN_00653470(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last) throw(...);                               // 0x653470
-void       PartialSortB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last);         // 0x653230
+void       PartialSortB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last, TypeGridEntrySort_s0065_35b0* compare = 0);  // 0x653230
 GridEntry_s0065_35b0  MedianA(GridEntry_s0065_35b0 a, GridEntry_s0065_35b0 b, GridEntry_s0065_35b0 c);                             // 0x6515a0
 GridEntry_s0065_35b0** FUN_0064f730(GridEntry_s0065_35b0** pOut, GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last,
                          GridEntry_s0065_35b0* initial, unsigned count);                           // 0x0064f730
@@ -1454,6 +1454,18 @@ inline const GridEntry_s0065_35b0& medianRef(const GridEntry_s0065_35b0& a, cons
     } else if (cmp(a, c)) {
         return a;
     } else if (cmp(b, c)) {
+        return c;
+    }
+    return b;
+}
+inline const GridEntry_s0065_35b0& medianRef(const GridEntry_s0065_35b0& a, const GridEntry_s0065_35b0& b, const GridEntry_s0065_35b0& c, TypeGridEntrySort_s0065_35b0* compare) {
+    if ((*compare)(a, b)) {
+        if ((*compare)(b, c)) return b;
+        else if ((*compare)(a, c)) return c;
+        else return a;
+    } else if ((*compare)(a, c)) {
+        return a;
+    } else if ((*compare)(b, c)) {
         return c;
     }
     return b;
@@ -3676,17 +3688,17 @@ extern "C" void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* k
 }
 
 // @ 0x00653820
-void QuickSortImplB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, int kRecursionCount)
+void QuickSortImplB(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, int kRecursionCount, TypeGridEntrySort_s0065_35b0* compare = 0)
 {
     while (((last - first) > kQuickSortLimit) && (kRecursionCount > 0)) {
         GridEntry_s0065_35b0* mid = first + (last - first) / 2;
-        const GridEntry_s0065_35b0* p = &medianRef(*first, *mid, *(last - 1));
-        GridEntry_s0065_35b0* position = GetPartitionB(first, last, *p);
-        QuickSortImplB(position, last, --kRecursionCount);
+        const GridEntry_s0065_35b0* p = &medianRef(*first, *mid, *(last - 1), compare);
+        GridEntry_s0065_35b0* position = GetPartitionB(first, last, *p, compare);
+        QuickSortImplB(position, last, --kRecursionCount, compare);
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSortB(first, last, last);
+        PartialSortB(first, last, last, compare);
 }
 
 // @ 0x00653960

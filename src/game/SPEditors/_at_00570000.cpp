@@ -184,50 +184,59 @@ Big* Big::Init()
 // @ 0x00570c40
 float cTraitQuery::Op1(cFeatureVector* a, cFeatureVector* b)
 {
-    Key12* itA = a->begin();
-    Key12* itB = b->begin();
-    Key12* endA = a->end();
-    Key12* endB = b->end();
-    float acc = 0.0f;
-    Key12* it = mFeatures.begin();
-    Key12* end = mFeatures.end();
+    struct H {
+        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
+        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            ScratchSlots<5>();
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+        static __forceinline float Abs(float x) { return fabsf(x); }
+    };
+    Key12* p = a->begin();
+    Key12* g = b->begin();
+    Key12* v = a->end();
+    Key12* u = b->end();
+    float f = 0.0f;
+    Key12* y = mFeatures.begin();
+    Key12* q = mFeatures.end();
 
-    for (; it != end; ++it)
+    for (; y != q; ++y)
     {
-        Key12* cur = it;
-        float wA = 0.0f;
-        float wB = 0.0f;
+        Key12* w = y;
+        float weight = 0.0f;
+        float z = 0.0f;
 
-        if (itA != endA && *itA < *cur)
-            ++itA;
-        if (itB != endB && *itB < *cur)
-            ++itB;
+        if (p != v && *p < *w)
+            ++p;
+        if (g != u && *g < *w)
+            ++g;
 
-        Range r = g_traitSet_15e4a1c.FUN_00555980(*cur);
-        Key12* found = r.first != r.second ? r.first : g_traitSet_15e4a1c.mpEnd;
-        if (found == g_traitSet_15e4a1c.mpEnd)
+        if (H::Find(g_traitSet_15e4a1c, *w) == H::End(g_traitSet_15e4a1c))
             continue;
 
-        if (itA != endA && *itA == *cur)
+        if (p != v && *p == *w)
         {
-            wA = itA->mC;
-            if (itB != endB && *itB == *cur)
+            weight = p->mC;
+            if (g != u && *g == *w)
             {
-                wB = itB->mC;
-                acc = fabsf(wA - wB) * cur->mC + acc;
+                z = g->mC;
+                f = H::Abs(weight - z) * w->mC + f;
             }
             else
             {
-                acc = wA * cur->mC + acc;
+                f = weight * w->mC + f;
             }
         }
-        else if (itB != endB && *itB == *cur)
+        else if (g != u && *g == *w)
         {
-            wB = itB->mC;
-            acc = wB * cur->mC + acc;
+            z = g->mC;
+            f = z * w->mC + f;
         }
     }
-    return acc;
+    return f;
 }
 
 // @ 0x00570e50

@@ -13107,32 +13107,30 @@ static __forceinline void ResizeBits_586800(SP::cBitVec_s0058_5d40* v)
 // @ 0x00586800
 uint8_t SP::cAppModeEditorBase_s0058_5d40::FUN_00586800(void* a)
 {
-    {
-        cBitVec_s0058_5d40* v = &mBits;
-        uint8_t* begin = v->mpBegin;
-        uint8_t* end = v->mpEnd;
-        FUN_011e0744(begin, end, (uint32_t)((char*)v->mpEnd - (char*)end));
-        v->mpEnd = v->mpEnd + (begin - end);
-    }
-    for (int s = 0; s < 6; ++s) {
-        cBitVec_s0058_5d40* v = &mSlotBits[s];
-        uint8_t* begin = v->mpBegin;
-        uint8_t* end = v->mpEnd;
-        FUN_011e0744(begin, end, (uint32_t)((char*)v->mpEnd - (char*)end));
-        v->mpEnd = v->mpEnd + (begin - end);
-    }
+    struct BitVecOps : cBitVec_s0058_5d40 {
+        uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+        void erase(uint8_t* first, uint8_t* last) {
+            FUN_011e0744(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+            mpEnd -= (last - first);
+        }
+        void clear() { erase(mpBegin, mpEnd); }
+    };
+
+    ((BitVecOps*)&mBits)->clear();
+    for (int s = 0; s < 6; ++s)
+        ((BitVecOps*)&mSlotBits[s])->clear();
 
     n586800::cVarListSerializer ser;
     ser.Ctor(this, n586800::g_150d100, 0x1a80d26);
     bool ok = ser.Serialize(a);
 
-    if ((uint32_t)(mBits.mpEnd - mBits.mpBegin) != 0x23)
+    if (((BitVecOps*)&mBits)->size() != 0x23)
         ResizeBits_586800(&mBits);
     for (int s = 0; s < 6; ++s) {
-        if ((uint32_t)(mSlotBits[s].mpEnd - mSlotBits[s].mpBegin) != 0x23)
+        if (((BitVecOps*)&mSlotBits[s])->size() != 0x23)
             ResizeBits_586800(&mSlotBits[s]);
     }
-    return ok ? 1 : 0;
+    return ok;
 }
 
 namespace n586960 {

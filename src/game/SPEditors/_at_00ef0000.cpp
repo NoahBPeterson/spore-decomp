@@ -502,7 +502,7 @@ struct SAvatarObj;
 extern "C" void   FUN_00f31830(void* out, void* a, void* b);            // 0xf31830
 void RefreshUITooltips();  // 0xb6c280
 struct SSimCamera {
-    void FUN_00b76d20(float* v, float r);                                    // 0x00b76d20
+    void FUN_00b76d20(float* v, float r, int a = 0, int b = 0, int c = 0);   // 0x00b76d20
 };
 extern "C" SSimCamera* FUN_00b3d3c0_0();                                    // 0xb3d3c0 (no-arg query)
 extern float       DAT_0169e384;      // 0x169e384
@@ -572,7 +572,7 @@ struct SCtrl6C {
 struct IAvatarPart {
     V16 V8 V2 V
     virtual float* v6c(float* out);                    // +0x6c
-    virtual float v70(int a, int b, int c);            // +0x70
+    virtual float v70();                               // +0x70
     V16 V4 V
     virtual float vc8();                               // +0xc8
 };
@@ -4020,6 +4020,17 @@ u32 __thiscall Strategy::FUN_00ef0dc0()
 // @ 0x00ef0de0
 void __thiscall Strategy::FUN_00ef0de0(u32 a)
 {
+    struct Vec3 {
+        float x, y, z;
+        __forceinline Vec3() {}
+        __forceinline Vec3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    };
+    struct BBox { Vec3 mn, mx; };
+    struct Ops {
+        static __forceinline Vec3 AddV(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline Vec3 MulV(const Vec3& a, float s) { return Vec3(a.x * s, a.y * s, a.z * s); }
+    };
+
     Strategy* this_ = this;
     SNounMgr* nm = SP::NounManager();
     SAvatarObj* avatar = ((SAvatarObj*)((SP::cGameNounManager*)nm)->GetAvatar());
@@ -4032,22 +4043,17 @@ void __thiscall Strategy::FUN_00ef0de0(u32 a)
         if (DAT_0169e381 != 0 && DAT_0169e380 != 0) {
             IAvatarPart* q = &avatar->mPart;
             DAT_0169e384 = q->vc8();
-        } else
+        } else {
             DAT_0169e384 = 0.0f;
+        }
     }
 
-    if (avatar != 0) {
-        SSimCamera* s = FUN_00b3d3c0_0();
-        if (s != 0) {
-            IAvatarPart* part = &avatar->mPart;
-            float v[3];
-            float* box = part->v6c(v);
-            v[0] = (box[3] + box[0]) * g_1471064;
-            v[1] = (box[4] + box[1]) * g_1471064;
-            v[2] = (box[5] + box[2]) * g_1471064;
-            float r = part->v70(7, 1, 0);
-            s->FUN_00b76d20(v, r);
-        }
+    if (avatar != 0 && FUN_00b3d3c0_0() != 0) {
+        IAvatarPart* part = &avatar->mPart;
+        BBox box;
+        BBox* b = (BBox*)part->v6c(&box.mn.x);
+        Vec3 center = Ops::MulV(Ops::AddV(b->mx, b->mn), 0.5f);
+        FUN_00b3d3c0_0()->FUN_00b76d20(&center.x, part->v70(), 7, 1, 0);
     }
 }
 

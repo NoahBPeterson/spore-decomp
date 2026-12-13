@@ -1116,32 +1116,27 @@ void cRegDialog::SubmitRegistrationForm()
   if (pFrame == 0) return;
   RegDocument* pDoc = ((RegFrameWindow_s00cd_8000*)pFrame)->GetDocument();
   if (pDoc == 0) return;
-  RegElement* pTagged = (RegElement*)((SP::Pollen::cXHTMLRegistrationHandler*)this)->FindFirstTaggedElement((SP::Pollen::DomElement*)pDoc->mpRoot);
+  void* pRoot = pDoc->mpRoot;
+  RegElement* pTagged = (RegElement*)((SP::Pollen::cXHTMLRegistrationHandler*)this)->FindFirstTaggedElement((SP::Pollen::DomElement*)pRoot);
   if (pTagged == 0) return;
 
-  WString code;
-  code.mpBegin = (wchar_t*)gEmptyString16;
-  code.mpEnd = code.mpBegin;
-  code.mpCapacity = code.mpBegin + 1;
+  string16 code;
 
   const wchar_t* pKey = sAppProperties->mpModalSub->mModalActive ? gRegKeyModal : gRegKeyDefault;
-  if (RegistryReadString(pKey, &code)) {
-    uint32_t pos = code.find(gLineBreakSeq, 0);
+  if (RegistryReadString(pKey, (WString*)&code)) {
+    eastl::basic_string_s0061_fbd0<wchar_t>::size_type pos = code.find(gLineBreakSeq, 0);
     while (pos != 0xffffffffu) {
       code.replace(pos, 1, gSpaceSeq);
       pos = code.find(gLineBreakSeq, 0);
     }
-    code.make_upper();
+    code.Trim();
     void* pHandler = operator new[](0x50, "Pollinator/Registration/FormControl", 0, 0, 0, 0);
     RegElement* pControl = pHandler ? ((RegElement*)pHandler)->ConstructHandler(pDoc, 0x17, gRegistrationCodeName) : 0;
     ((Element*)pControl)->SetAttrValue((unsigned short const*)gTypeAttr, (unsigned short const*)(L"hidden"), 1);
     ((Element*)pControl)->SetAttrValue((unsigned short const*)gNameAttr, (unsigned short const*)gRegistrationCodeName, 1);
     void* pWindow = AllocAligned(0x20c, 4, "UI/Registration/Window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    void* pIface = 0;
-    if (pWindow) {
-      WindowObject* pObj = ((WindowObject*)pWindow)->Construct();
-      if (pObj) pIface = (char*)pObj + 4;
-    }
+    WindowObject* pObj = pWindow ? ((WindowObject*)pWindow)->Construct() : 0;
+    void* pIface = pObj ? (char*)pObj + 4 : 0;
     ((void(__thiscall*)(void*, int, int))Vt(pIface)[0x7c / 4])(pIface, 1, 0);
     ((void(__thiscall*)(void*, const wchar_t*))Vt(pIface)[0x80 / 4])(pIface, code.mpBegin);
     ((RegElement_s008e_4b60*)pControl)->SetControl((RefObj*)pIface);
@@ -1151,9 +1146,12 @@ void cRegDialog::SubmitRegistrationForm()
   ((Element*)pTagged)->GatherValues((void*)&SP::Pollen::cRegistrationDialog_s0061_fbd0::FormParamCallback, this);
   void* pFrame2 = ((EA::UTFWinExtras::cXHTMLFrameSet*)mpFrameSet)->GetFrame(gMainFrameName);
   void* pFrameBody = pFrame2 ? (char*)pFrame2 + 4 : 0;
-  if (((EA::UTFWinExtras::cXHTMLFrameSet*)mpFrameSet)->HandleFormSubmit((EA::UTFWin::IWindow*)pFrameBody, (EA::XHTML::DOM::Form*)pTagged)) ((SP::Pollen::cRegistrationDialog_s0061_fbd0*)this)->SetButtonsEnabled(false);
-  if ((((char*)code.mpCapacity - (char*)code.mpBegin) & ~1) > 2 && code.mpBegin)
-    operator delete[](code.mpBegin);
+  if (((EA::UTFWinExtras::cXHTMLFrameSet*)mpFrameSet)->HandleFormSubmit((EA::UTFWin::IWindow*)pFrameBody, (EA::XHTML::DOM::Form*)pTagged)) {
+    if ((unsigned int)this & 0x100)
+      ((SP::Pollen::cRegistrationDialog_s0061_fbd0*)this)->SetButtonsEnabled(false);
+    else
+      ((SP::Pollen::cRegistrationDialog_s0061_fbd0*)this)->SetButtonsEnabled(false);
+  }
 }
 
 // @ 0x00620dc0
