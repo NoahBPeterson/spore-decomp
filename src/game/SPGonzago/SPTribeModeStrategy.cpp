@@ -1688,18 +1688,7 @@ struct cRenderEntity {
         VTABLE_SLOT_CALL(void (__thiscall*)(cRenderEntity*, const ModelInstance*, cPropertyList*), this, 0x54)(this, pInstance, pProperties);
     }
 };
-struct cPlanetModel {
-    void** mpVtbl_00;
-    u8 mPad_004[0x20];
-    cRenderEntity* mpEntity_024;
-
-    bool RayCast(const Vec3* pStart, float fMaxDistance, Vec3* pOut,
-                 float fScale, s32 nFlagsA, s32 nFlagsB)         // 0x00b88770
-    {
-        return VTABLE_SLOT_CALL(bool (__thiscall*)(cPlanetModel*, const Vec3*, float, Vec3*, float, s32, s32),
-                     this, 0x00)(this, pStart, fMaxDistance, pOut, fScale, nFlagsA, nFlagsB);
-    }
-};
+using SP::cPlanetModel;
 Vec3 gDefaultOrigin;                                              // 0x0169b2cc
 Mat3 gDefaultRotation;                                    // 0x0169b378
 extern "C" const u8 gPrimeToolLabel;                                 // 0x0157ef54
@@ -7918,7 +7907,7 @@ s32 FUN_00cdd9c0(bool bBuildInstances)
     float fValue = gMinTribeRadius > fProperty ? gMinTribeRadius : fProperty;
 
     cPlanetModel* pModel = (cPlanetModel*)GetPlanetModel();
-    cRenderEntity* pEntity = pModel->mpEntity_024;
+    cRenderEntity* pEntity = (cRenderEntity*)pModel->mpISphere;
     cTerraformingManager* pTerra = (cTerraformingManager*)GetTerraformingManager();
 
     NounVecOut<cNoun>* pVec =
@@ -7977,8 +7966,9 @@ void FUN_00cddcf0()
         cNoun* pNoun = *pIt;
         if (pNoun->mNounType_108 == 0x57f09e5e) {
             cPlanetModel* pModel = (cPlanetModel*)GetPlanetModel();
-            if (pModel->RayCast(pNoun->mPlacement_034.GetPosition(), query.mMaxDistance,
-                                &query.mPoint, 1.0f, 1, 5))
+            typedef bool (__thiscall* RayCastFn)(cPlanetModel*, const Vec3*, float, Vec3*, float, s32, s32);   // 0x00b88770
+            if (((RayCastFn)(*(void***)pModel)[0])(pModel, pNoun->mPlacement_034.GetPosition(), query.mMaxDistance,
+                                                   &query.mPoint, 1.0f, 1, 5))
                 cTribe_SetupHotSpot(&query.mPoint, 1);
         }
         ++pIt;
