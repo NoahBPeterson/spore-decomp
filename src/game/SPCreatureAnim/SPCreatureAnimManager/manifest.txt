@@ -108,4 +108,5 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?findOrInsert@TreeMap@@QAEPAXPAI@Z  00a0d2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetRestIdleAnimHandle@cAnimatingCreature_s00a0_27a0@@QAEXXZ  00a02c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?v0a520@SL71@@QAEPAXPAX@Z  00a0a520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FeedbackJob@Mgr@@QAEPAUJob@@ID@Z  00a08090  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??4KVec@@QAEAAU0@ABU0@@Z  00a0dd90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

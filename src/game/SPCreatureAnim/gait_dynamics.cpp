@@ -2338,19 +2338,22 @@ void GaitStyleBlender::BuildStops(int n, void* a2, void* a3, void* a4, int32_t* 
 // @ 0x009d3840
 float GaitLocomotion::GetTurnFactor(Vec3f* v)
 {
-    float vlen = Sqrt(v->x * v->x + v->y * v->y + v->z * v->z);
-    float slen = Sqrt(mVelocity.x * mVelocity.x + mVelocity.y * mVelocity.y + mVelocity.z * mVelocity.z);
-    extern const float kFactorA;   // 0x15514f0
     extern const float kFactorB;   // 0x15514f4
     extern const float kFactorC;   // 0x15514f8
+    extern const float kFactorA;   // 0x15514f0
     extern const float kFactorD;   // 0x15514fc
-    float k = kFactorA;
-    if ((slen * vlen) * 0.5f < (mVelocity.y * v->y + mVelocity.z * v->z) + v->x * mVelocity.x)
-        k = kFactorB;
-    float vx = mVelocity.x;
-    float vy = mVelocity.y;
-    float f = SmoothStep5(slen, 0.0f, kFactorD, kFactorC * k, 0.0f) * vlen;
-    float ang = Atan2(vx, vy);
+    float vlen = Sqrt(v->x * v->x + v->y * v->y + v->z * v->z);
+    float slen = Sqrt(mVelocity.x * mVelocity.x + mVelocity.y * mVelocity.y + mVelocity.z * mVelocity.z);
+    Vec3f* d0 = v; Vec3f* d1 = v; Vec3f* d2 = v;
+    const Vec3f& vel = mVelocity;
+    float outMin;
+    if (v->x * vel.x + (vel.y * v->y + mVelocity.z * v->z) > (slen * vlen) * 0.5f)
+        outMin = kFactorB * kFactorC;
+    else
+        outMin = kFactorA * kFactorC;
+    float f = SmoothStep5(slen, 0.0f, kFactorD, outMin, 0.0f) * vlen;
+    _ReadWriteBarrier();
+    float ang = Atan2(mVelocity.x, mVelocity.y);
     float c = Cos(ang) * (f + 1.0f);
     float s = (f * 1.2f + 1.0f) * Sin(ang);
     return Sqrt(c * c + s * s);

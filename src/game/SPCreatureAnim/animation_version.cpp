@@ -70,39 +70,41 @@ void nSPCreatureAnim::converters::ConvertEvent_v11_v12(uint32_t* src, uint32_t* 
 // @ 0x009a8290
 void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* dst)
 {
+    struct Bits {
+        static __forceinline uint32_t Extract(uint32_t mask, uint32_t bits) {
+            uint32_t res = 0;
+            for (uint32_t bit = 1; bits != 0 && mask != 0; bit <<= 1) {
+                uint32_t nextMask = (mask - 1) & mask;
+                uint32_t lowBit = nextMask ^ mask;
+                res |= ((lowBit & bits) != 0) ? bit : 0;
+                bits &= ~lowBit;
+                mask = nextMask;
+            }
+            return res;
+        }
+        static __forceinline uint32_t Deposit(uint32_t mask, uint32_t bits) {
+            uint32_t res = 0;
+            for (uint32_t bit = 1; bits != 0 && mask != 0; bit <<= 1) {
+                uint32_t nextMask = (mask - 1) & mask;
+                uint32_t lowBit = nextMask ^ mask;
+                res |= ((bit & bits) != 0) ? lowBit : 0;
+                bits &= ~bit;
+                mask = nextMask;
+            }
+            return res;
+        }
+    };
     operator_new__(dst, 0, 0x60);
     dst[7] = src[1];
     dst[9] = src[2];
     dst[10] = src[3];
     uint32_t srcFlags = *src;
     src[3] = 0;
-    uint32_t acc = 0;
-    uint32_t bit = 1;
-    uint32_t mask = 0x420;
-    while ((srcFlags != 0) && (mask != 0)) {
-        uint32_t nextMask = (mask - 1) & mask;
-        uint32_t lowBit = nextMask ^ mask;
-        uint32_t bitVal = (uint32_t)(-(int32_t)((lowBit & srcFlags) != 0) & bit);
-        bit = bit << 1;
-        acc = acc | bitVal;
-        srcFlags = srcFlags & ~lowBit;
-        mask = nextMask;
-    }
-    uint32_t res = 0;
-    uint32_t bit2 = 1;
-    mask = 0xc0;
-    while ((acc != 0) && (mask != 0)) {
-        uint32_t nextMask = (mask - 1) & mask;
-        res = res | (uint32_t)(-(int32_t)((bit2 & acc) != 0) & (nextMask ^ mask));
-        acc = acc & ~bit2;
-        bit2 = bit2 * 2;
-        mask = nextMask;
-    }
-    *dst = *dst | res;
+    *dst |= Bits::Deposit(0xc0, Bits::Extract(0x420, srcFlags));
     uint32_t dstFlags = *dst;
     if ((*src & 0x201) == 0x201) {
         if ((*src & 0x800) != 0) {
-            dst[0xb] = src[4];
+            *(float*)(dst + 0xb) = *(float*)(src + 4);
             *dst = dstFlags | 0x200;
         }
     } else {
@@ -110,61 +112,78 @@ void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* d
         uint32_t extracted = FUN_009a4660(0x6000, *src);
         *dst = DepositBits(0x300, extracted) | dstFlags;
     }
-    if ((*src & 0xc0) == 0) {
-        *dst = *dst | 0x20;
-    } else if ((*src & 0xc0) == 0x80) {
-        *dst = *dst | 0x10;
+    switch (*src & 0xc0) {
+    case 0:
+        *dst |= 0x20;
+        break;
+    case 0x80:
+        *dst |= 0x10;
+        break;
     }
-    if ((*src & 0x100) != 0) *dst = *dst | 8;
-    if ((*src & 0x10000) != 0) *dst = *dst | 0x400;
+    if ((*src & 0x100) != 0) *dst |= 8;
+    if ((*src & 0x10000) != 0) *dst |= 0x400;
 
-    uint32_t typeBits = *src & 0x201;
-    if (typeBits > 0x200) {
-        if (typeBits != 0x201) return;
-        *dst = *dst | 3;
-        dst[1] = dst[1] | 0x12;
-        dst[2] = dst[2] | 0x4015;
+    switch (*src & 0x201) {
+    case 0x200:
+        *dst |= 2;
+        // fall through
+    case 0:
+        dst[1] |= 2;
         return;
-    }
-    if (typeBits == 0x200) {
-        *dst = *dst | 2;
-        dst[1] = dst[1] | 2;
+    case 0x201:
+        *dst |= 3;
+        dst[1] |= 0x12;
+        dst[2] |= 0x4015;
         return;
+    case 1:
+        {
+            *dst |= 1;
+            uint32_t d0 = *dst;
+            switch (*src & 6) {
+            case 0:
+                dst[1] |= 9;
+                if ((*src & 0x1000) != 0)
+                    dst[1] |= 0x180;
+                return;
+            case 6:
+                dst[1] |= 0x2000;
+                // fall through
+            case 2:
+                {
+                    dst[1] |= 2;
+                    uint32_t d1 = dst[1];
+                    switch (*src & 0x8008) {
+                    case 8:
+                        dst[1] = d1 | 0x200;
+                        break;
+                    case 0x8000:
+                        dst[1] = d1 | 0x400;
+                        break;
+                    }
+                }
+                break;
+            case 4:
+                {
+                    dst[1] |= 0x15;
+                    uint32_t d1 = dst[1];
+                    switch (*src & 0x8008) {
+                    case 8:
+                        dst[1] = d1 | 0x200;
+                        break;
+                    case 0x8000:
+                        dst[1] = d1 | 0x400;
+                        break;
+                    }
+                }
+                break;
+            default:
+                return;
+            }
+            if ((*src & 0x1000) != 0) dst[1] |= 0x180;
+            if ((*src & 0x10) != 0) *dst = d0 | 0x800;
+        }
+        break;
     }
-    if (typeBits == 0) {
-        dst[1] = dst[1] | 2;
-        return;
-    }
-    if (typeBits != 1) return;
-
-    *dst = *dst | 1;
-    uint32_t subType = *src & 6;
-    if (subType == 0) {
-        dst[1] = dst[1] | 9;
-        if ((*src & 0x1000) != 0)
-            dst[1] = dst[1] | 0x180;
-        return;
-    }
-    if (subType == 4) {
-        dst[1] = dst[1] | 0x15;
-        if ((*src & 0x8008) == 8)
-            dst[1] = dst[1] | 0x200;
-        else if ((*src & 0x8008) == 0x8000)
-            dst[1] = dst[1] | 0x400;
-    } else if (subType == 2 || subType == 6) {
-        if (subType == 6)
-            dst[1] = dst[1] | 0x2000;
-        dst[1] = dst[1] | 2;
-        if ((*src & 0x8008) == 8)
-            dst[1] = dst[1] | 0x200;
-        else if ((*src & 0x8008) == 0x8000)
-            dst[1] = dst[1] | 0x400;
-    } else {
-        return;
-    }
-
-    if ((*src & 0x1000) != 0) dst[1] = dst[1] | 0x180;
-    if ((*src & 0x10) != 0) *dst = *dst | 0x800;
 }
 
 // 0x009a85c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009a85c0/s009a85c0.cpp

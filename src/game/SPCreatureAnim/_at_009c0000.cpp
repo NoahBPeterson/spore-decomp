@@ -23,49 +23,45 @@ extern float DAT_01485720;   // 1.0f
 // @ 0x009cd580
 void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_rot)
 {
-    float local_50;
-    float local_4c;
-    float local_48;
+    struct V3 {
+        float x, y, z;
+        V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+        static V3 Add(const V3& a, const V3& b) { V3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+    };
+    struct Q4 {
+        float x, y, z, w;
+        Q4& operator=(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+        static Q4 Mul(const Q4& a, const Q4& b) {
+            Q4 r;
+            r.x = ((a.x * b.w + b.x * a.w) - a.z * b.y) + a.y * b.z;
+            r.y = ((a.y * b.w + a.z * b.x) + b.y * a.w) - b.z * a.x;
+            r.z = ((a.z * b.w - a.y * b.x) + b.y * a.x) + b.z * a.w;
+            r.w = ((b.w * a.w - a.x * b.x) - a.y * b.y) - b.z * a.z;
+            return r;
+        }
+    };
+    float local_50[3];
     float local_44[3];
     float local_38[3];
     float local_2c[3];
     float local_20[4];
     float local_10[4];
-    int mode = *(int*)(self + 0x274);
 
-    if (mode == 0) {
+    switch (*(int*)(self + 0x274)) {
+    case 0:
         if (out_pos != 0) {
-            float* p = (float*)FUN_0099c1a0(local_2c, (float*)(self + 0x3c),
-                                            (float*)(self + 0x278));
-            out_pos[2] = *(float*)(self + 0x20) + p[2];
-            out_pos[1] = *(float*)(self + 0x1c) + p[1];
-            out_pos[0] = *(float*)(self + 0x18) + p[0];
+            float* p = (float*)FUN_0099c1a0(local_2c, (float*)(self + 0x3c), (float*)(self + 0x278));
+            V3 r;
+            r.x = *(float*)(self + 0x18) + p[0];
+            r.y = *(float*)(self + 0x1c) + p[1];
+            r.z = *(float*)(self + 0x20) + p[2];
+            *(V3*)out_pos = r;
         }
         if (out_rect != 0) {
-            float q0 = *(float*)(self + 0x3c);
-            float q120 = *(float*)(self + 0x290);
-            float q1 = *(float*)(self + 0x284);
-            float f40 = *(float*)(self + 0x40);
-            float q2 = *(float*)(self + 0x28c);
-            float f44a = *(float*)(self + 0x44);
-            float q3 = *(float*)(self + 0x288);
-            float f48a = *(float*)(self + 0x48);
-            float f44b = *(float*)(self + 0x44);
-            float q1b = *(float*)(self + 0x284);
-            float q3b = *(float*)(self + 0x288);
-            float f48b = *(float*)(self + 0x48);
-            float f48c = *(float*)(self + 0x48);
-            float q1c = *(float*)(self + 0x284);
-            float q3c = *(float*)(self + 0x288);
-            float f44c = *(float*)(self + 0x44);
-            ((float*)out_rect)[0] = ((q0 * q120 + q1 * f48a) - f44a * q3) + f40 * q2;
-            ((float*)out_rect)[1] = ((f40 * q120 + f44b * q1b) + q3b * f48b) - q2 * q0;
-            ((float*)out_rect)[2] = ((f44c * q120 - f40 * q1c) + q3c * q0) + q2 * f48c;
-            ((float*)out_rect)[3] = ((q120 * f48c - q0 * q1c) - f40 * q3c) - q2 * f44c;
+            *(Q4*)out_rect = Q4::Mul(*(const Q4*)(self + 0x3c), *(const Q4*)(self + 0x284));
         }
         return;
-    }
-    if (mode == 1) {
+    case 1:
         if (out_pos != 0) {
             out_pos[0] = *(float*)(self + 0x278);
             out_pos[1] = *(float*)(self + 0x27c);
@@ -78,89 +74,96 @@ void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_ro
             ((float*)out_rect)[3] = *(float*)(self + 0x290);
         }
         return;
-    }
-    if (mode != 2 || *(int*)(self + 0x294) == 0 || **(int**)(self + 0x294) == 0
-        || nSPCreatureAnim_EvaluateContextTargetQuery(&self, 1, **(int**)(self + 0x294),
-                                                      self + 0x298, 0, 0) == 0) {
-        if (out_pos != 0) {
-            out_pos[0] = 0.0f; out_pos[1] = 0.0f; out_pos[2] = 0.0f;
-        }
-        if (out_rect != 0) {
-            ((float*)out_rect)[0] = 0.0f;
-            ((float*)out_rect)[1] = 0.0f;
-            ((float*)out_rect)[2] = 0.0f;
-            ((float*)out_rect)[3] = 1.0f;
-        }
-        return;
-    }
-    {
-        int* tgt = *(int**)(self + 0x294);
-        float* body = (float*)((char*)tgt + *(int*)(self + 0x60) * 0x2bc + 0x2e4);
-        if (out_pos != 0) {
-            if (use_rot == 0) {
-                float* p = (float*)FUN_0099c1a0(local_38, (float*)(tgt + 0xf),
-                                                body + 4);
-                out_pos[0] = p[0] + (float)tgt[6];
-                out_pos[1] = (float)tgt[7] + p[1];
-                out_pos[2] = (float)tgt[8] + p[2];
+    case 2:
+        {
+            char* tgt = *(char**)(self + 0x294);
+            if (tgt != 0 && *(int*)tgt != 0) {
+                int key = *(volatile int*)tgt;
+                int hitBody;
+                if (nSPCreatureAnim_EvaluateContextTargetQuery(&hitBody, 1, key, self + 0x298, 0, 0) != 0) {
+                    char* body = *(char**)(tgt + 0x2e4) + hitBody * 0x2bc;
+                    if (out_pos != 0) {
+                        if (use_rot != 0) {
+                            float s = ((float*)tgt)[0x1c];
+                            float* q = (float*)(*(char**)body + 0x10c);
+                            local_50[0] = q[0] * s;
+                            local_50[1] = q[1] * s;
+                            local_50[2] = q[2] * s;
+                            float* p = (float*)FUN_0099c1a0(local_44, (float*)(tgt + 0x3c), local_50);
+                            const float* pa = p + 3;
+                            const float* pb = p + 2;
+                            V3 r;
+                            r.x = pa[-3] + ((float*)tgt)[6];
+                            r.y = pb[-1] + ((float*)tgt)[7];
+                            r.z = pa[-1] + ((float*)tgt)[8];
+                            *(V3*)out_pos = r;
+                        } else {
+                            float* p = (float*)FUN_0099c1a0(local_38, (float*)(tgt + 0x3c), (float*)(body + 0x10));
+                            *(V3*)out_pos = V3::Add(*(const V3*)p, *(const V3*)(tgt + 0x18));
+                        }
+                    }
+                    if (out_rect != 0) {
+                        void* r;
+                        if (use_rot != 0) {
+                            r = FUN_0099c0b0(local_20, (float*)(tgt + 0x3c), (float*)(*(char**)body + 0x118));
+                        } else {
+                            r = FUN_0099c0b0(local_10, (float*)(tgt + 0x3c), (float*)(body + 0x1c));
+                        }
+                        ((RectF*)out_rect)->FUN_00572600(r);
+                    }
+                    return;
+                }
             }
-            else {
-                float* q = *(float**)(body);
-                local_48 = (float)tgt[0x1c];
-                local_50 = q[0x10c] * local_48;
-                local_4c = q[0x110] * local_48;
-                local_48 = q[0x114] * local_48;
-                float* p = (float*)FUN_0099c1a0(local_44, (float*)(tgt + 0xf), &local_50);
-                out_pos[0] = p[0] + (float)tgt[6];
-                out_pos[1] = p[1] + (float)tgt[7];
-                out_pos[2] = p[2] + (float)tgt[8];
-            }
         }
-        if (out_rect != 0) {
-            float* src;
-            float* dst;
-            if (use_rot == 0) { src = body + 0x40 / 4; dst = local_10; }
-            else { src = (float*)(*(int*)body + 0x118); dst = local_20; }
-            void* r = FUN_0099c0b0(dst, (float*)(tgt + 0xf), src);
-            ((RectF*)out_rect)->FUN_00572600(r);
-        }
+        break;
+    }
+    if (out_pos != 0) {
+        out_pos[0] = 0.0f; out_pos[1] = 0.0f; out_pos[2] = 0.0f;
+    }
+    if (out_rect != 0) {
+        ((float*)out_rect)[0] = 0.0f;
+        ((float*)out_rect)[1] = 0.0f;
+        ((float*)out_rect)[2] = 0.0f;
+        ((float*)out_rect)[3] = 1.0f;
     }
 }
 
 // @ 0x009cd930
 void __cdecl FUN_009cd930(char* self, float* pos)
 {
-    float local_18;
-    float local_14;
-    float local_10;
-    float local_c[3];
-
-    if (*(int*)(self + 0x274) != 2)
-        return;
-    int* tgt = *(int**)(self + 0x294);
-    if (tgt == 0 || *tgt == 0)
-        return;
-    if (nSPCreatureAnim_EvaluateContextTargetQuery(&self, 1, *tgt, self + 0x298, 0, 0) == 0)
-        return;
-    local_18 = pos[0] - (float)tgt[6];
-    int* body = (int*)(self + *(int*)(self + 0x60) * 0x2bc + 0x2e4);
-    local_14 = pos[1] - (float)tgt[7];
-    local_10 = pos[2] - (float)tgt[8];
-    float* p = (float*)FUN_0099c310(local_c, (float*)(tgt + 0xf), &local_18);
-    *(float*)((char*)body + 0x58) = *(float*)((char*)body + 0x58) + p[0];
-    *(float*)((char*)body + 0x5c) = p[1] + *(float*)((char*)body + 0x5c);
-    *(float*)((char*)body + 0x60) = p[2] + *(float*)((char*)body + 0x60);
-    *(float*)((char*)body + 0x64) = *(float*)((char*)body + 0x64) + DAT_01485720;
-    int* inst = *(int**)(body);
-    int* src = (int*)((char*)inst + 0x118);
-    ((float*)((char*)body + 0x68))[0] = ((float*)src)[0];
-    ((float*)((char*)body + 0x6c))[0] = ((float*)src)[1];
-    ((float*)((char*)body + 0x70))[0] = ((float*)src)[2];
-    ((float*)((char*)body + 0x74))[0] = ((float*)src)[3];
-    *(float*)((char*)body + 0x78) = DAT_01485720;
-    int idx = *(int*)((char*)inst + 0x1f8);
-    int eax = idx * 2;
-    unsigned char* pb = (unsigned char*)(*(int*)((char*)body + 4) + (eax >> 3) + 0x1b8);
-    unsigned char bit = (unsigned char)(1 << (eax & 7));
-    *pb |= bit;
+    switch (*(int*)(self + 0x274)) {
+    case 2:
+        {
+            char* tgt = *(char**)(self + 0x294);
+            if (tgt != 0 && *(int*)tgt != 0) {
+                int key = *(volatile int*)tgt;
+                int hitBody;
+                if (nSPCreatureAnim_EvaluateContextTargetQuery(&hitBody, 1, key, self + 0x298, 0, 0) != 0) {
+                    float v[3];
+                    float out[3];
+                    v[0] = pos[0] - ((float*)tgt)[6];
+                    char* body = *(char**)(tgt + 0x2e4) + hitBody * 0x2bc;
+                    v[1] = pos[1] - ((float*)tgt)[7];
+                    v[2] = pos[2] - ((float*)tgt)[8];
+                    float* p = (float*)FUN_0099c310(out, (float*)(tgt + 0x3c), v);
+                    *(float*)(body + 0x58) = *(float*)(body + 0x58) + p[0];
+                    *(float*)(body + 0x5c) = p[1] + *(float*)(body + 0x5c);
+                    struct ZWrap { float z; void Add(float v) { z = v + z; } };
+                    ((ZWrap*)(body + 0x60))->Add(p[2]);
+                    *(float*)(body + 0x64) = *(float*)(body + 0x64) + 1.0f;
+                    struct Quat4 {
+                        float x, y, z, w;
+                        void Set(const Quat4& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+                    };
+                    ((Quat4*)(body + 0x68))->Set(*(const Quat4*)(*(char**)body + 0x118));
+                    *(float*)(body + 0x78) = 1.0f;
+                    unsigned int bitIdx = *(unsigned int*)(*(char**)body + 0x1f8) * 2;
+                    unsigned int bitByte = bitIdx >> 3;
+                    unsigned char bit = (unsigned char)(1 << (bitIdx & 7));
+                    *(unsigned char*)(*(char**)(body + 4) + bitByte + 0x1b8) |= bit;
+                }
+            }
+        }
+        break;
+    }
 }
