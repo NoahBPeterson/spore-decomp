@@ -289,9 +289,6 @@ struct tVecData {
     int       m00;        // +0x00
     cNoun**   mItems[2];  // +0x04 begin, +0x08 end
 };
-struct cGameNounManager {
-    tVecData* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
-};
 void  FUN_00c46b80();      // 0x00c46b80
 void* FUN_01021260();      // 0x01021260  (cSPLivingUniverse::GetActivePlanet)
 void* FUN_01021230();      // 0x01021230
@@ -924,10 +921,10 @@ void* FUN_00c5fd90()
 {
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (GetUniverseContext() == 0) {
-            cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
-            tVecData* v = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                (void*)FUN_00c5fc70, (void*)FUN_00b1e500,
-                                                (void*)0x018c88e4);
+            SP::cGameNounManager* nm = SP::NounManager();
+            tVecData* v = (tVecData*)nm->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))Fn_00d3d420,
+                                                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00c5fc70, (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500,
+                                                0x018c88e4);
             cNoun*** items = &v->mItems[0];
             cNoun** begin = items[0];
             cNoun** end = items[1];

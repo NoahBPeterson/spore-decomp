@@ -18,6 +18,7 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Any;
 struct V3;
@@ -64,10 +65,6 @@ namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct cSPPlayerInventory;
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 void operator delete[](void*);  // 0x00f47380
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750

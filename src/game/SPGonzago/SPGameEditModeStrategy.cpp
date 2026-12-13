@@ -25,6 +25,8 @@ using rw::math::vpu::Quaternion;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
+#include "SP/cGameTimeManager.h"
+using SP::cGameTimeManager;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct ProfileVector; }
 struct cVec3i;
@@ -35,9 +37,6 @@ struct Ht64Owner {  // defined in SPGonzago/_at_00b20fb0.cpp
 };
 struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
-};
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNounsOfType(int);  // 0x00b22650
 };
 struct cGameNounManager_s00b2_30b0 {  // defined in SPGonzago/SPGameNounManager.cpp
     cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*);  // 0x00b23650
@@ -62,11 +61,6 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
     void SetAvatarSpecies(EA::ResourceMan::Key const&);  // 0x004df310
     int GetMatchingCreatureKeys(SP::ProfileVector&, unsigned int, int, int, bool);  // 0x004dff50
-}; }
-namespace SP {
-struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-    int DecPauseGate(unsigned int);  // 0x00b32250
-    int IncPauseGate(unsigned int);  // 0x00b32220
 }; }
 namespace vp_e770 {
 struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
@@ -181,9 +175,6 @@ struct Msg5 {
     int    mField30;                   // +0x30
 };
 struct cGameNounManager_s00d1_c010 {
-    void** mpVftable;                  // +0x00
-};
-struct cGameTimeManager {
     void** mpVftable;                  // +0x00
 };
 namespace SP {
@@ -832,7 +823,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
     if (mode == (void*)0x1654c06) {
         void* eff = SP::EffectsManager();
         ((VFnVii)VFN(eff, 0x98))(eff, 8, 1);
-        ((::cGameNounManager*)NounManager())->RemoveNounsOfType(0x36be27e);
+        static_cast<SP::cGameNounManager*>(NounManager())->RemoveAllClassNouns(static_cast<EA::COM::ClassId>(0x36be27e));
         if (g15826ac != g15826b0)
             FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
         void* cur = SP_GetGameTerrainCursor();

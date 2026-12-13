@@ -54,6 +54,7 @@ extern "C" char g_1579e2c[];
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+using SP::cVarListSerializer;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 float StarSpanRadius(int);  // 0x00c84420
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -184,7 +185,7 @@ struct PropDesc {
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" uint8_t g_1579d78;                             // 0x01579d78
+extern "C" SP::cDataSerializerGeneric g_1579d78;                            // 0x01579d78
 extern float g_147346c;                                   // 0x0147346c
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
@@ -441,11 +442,6 @@ struct StreamObj {
     virtual void v1c();
     virtual StreamSub* GetSub();                          // +0x20 (slot 8)
 };
-struct cVarListSerializer {
-    uint32_t mData[0xa14 / 4];
-    void Ctor(void* owner, void* name, uint32_t tag);     // 0x00692f90
-    bool Serialize(void* stream);                         // 0x00692900
-};
 bool __cdecl EA_IO_WriteUint32(void* io, const void* p, uint32_t count,
                                int32_t flags);            // 0x0093aa70
 struct cISerializableObject {
@@ -453,7 +449,7 @@ struct cISerializableObject {
     virtual int Release();
     virtual void vDtor();
     virtual void* AsInterface(uint32_t id);
-    virtual bool Write(void* stream);
+    virtual bool Write(SP::cIObjectDatabaseOStream& stream);
     virtual void Read(void* stream);
     void* mpOwner;                                        // +0x04
 };
@@ -1446,12 +1442,11 @@ static inline bool WriteUint32_00c83b90(void* io, uint32_t tag)
 }
 
 // @ 0x00c83b90
-bool cISerializableObject::Write(void* stream)
+bool cISerializableObject::Write(SP::cIObjectDatabaseOStream& stream)
 {
-    StreamSub* sub = ((StreamObj*)stream)->GetSub();
+    StreamSub* sub = ((StreamObj*)&stream)->GetSub();
     WriteUint32_00c83b90(sub->GetIO(), 0x38cf949);
-    cVarListSerializer ser;
-    ser.Ctor((char*)this - 8, &g_1579d78, 0x1a80d26);
+    SP::cVarListSerializer ser((char*)this - 8, &g_1579d78, 0x1a80d26);
     return ser.Serialize(stream);
 }
 

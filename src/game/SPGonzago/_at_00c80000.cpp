@@ -39,6 +39,7 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/cTerrainEditor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cStarManager;
@@ -52,11 +53,6 @@ struct Sim {  // defined in SPGonzago/_at_00bd70b0_b.cpp
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
-struct tGameDataVectorT;
-tGameDataVectorT* FUN_00b21080();  // 0x00b21080
-struct Owner;
-struct Src;
-void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 struct Vec;
 struct cCityHall;
 struct cTribeList;
@@ -92,10 +88,6 @@ struct ItemObj_s00ff_03c0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 void operator delete[](void*);  // 0x00f47380
 struct cNoun;
 namespace eastl { struct rbtree_node_base; }
@@ -771,10 +763,13 @@ extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
 extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern char g_nounListPlanet[];     // 0x018c43e8
 extern char g_nounListTribe[];      // 0x018c816a
-extern "C" void __cdecl CreateGameDataVector() throw(...);       // 0x00cd7d10
-extern "C" void __cdecl Fn_00d3d420() throw(...);        // 0x00d3d420
-extern "C" void __cdecl FUN_00b1e500() throw(...);        // 0x00b1e500
-void __cdecl FUN_00b236c0();        // 0x00b236c0
+typedef SP::cGameNounManager::tGameDataVector tNounVec;
+extern "C" tNounVec* __cdecl CreateGameDataVector() throw(...);       // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420(tNounVec*) throw(...);        // 0x00d3d420
+extern "C" bool __cdecl FUN_00b1e500(SP::cGameData*, unsigned int) throw(...);        // 0x00b1e500
+tNounVec* __cdecl FUN_00b21080();  // 0x00b21080
+void __cdecl FUN_00acdff0(tNounVec*, SP::cGameData*);  // 0x00acdff0
+void __cdecl FUN_00b236c0(tNounVec*, SP::cGameData*);        // 0x00b236c0
 class cPlanet;
 class cCivData;
 class cCity;
@@ -840,15 +835,8 @@ public:
 
     tPtrVector* GetRelatedPlanets();        // 0x00bba790
 };
-class cGameNounManager {
-public:
-    uint8_t mPad00[0x54];           // +0x000
-    void*   mpAvatar;               // +0x054
-
-    tGameDataList* GetGameDataVector(void* pF1, void* pF2, void* pF3, void* pF4, void* pAlloc); // 0x00b21340
-};
 cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
-extern "C" cGameNounManager* __cdecl SpaceGameGet() throw(...);           // 0x01002bd0
+extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);           // 0x01002bd0
 int32_t  __cdecl GetUniverseContext();              // 0x01021080
 cPlanet* __cdecl GetActivePlanetRecord();           // 0x010212a0
 class tRefRange {
@@ -1391,10 +1379,10 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
             cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
             if (GetUniverseContext() == 0 && GetActivePlanetRecord() == pCur)
             {
-                cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
-                tGameDataList* pList = pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                                   (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
-                                                                   g_nounListPlanet);
+                SP::cGameNounManager* pManager = SP::NounManager();
+                tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
+                                                                   FUN_00acdff0, FUN_00b1e500,
+                                                                   (unsigned int)(g_nounListPlanet));
                 tPtrVector* pNouns = &pList->mData;
                 int32_t nNouns = (int32_t)(pNouns->mpEnd - pNouns->mpBegin);
                 for (int32_t j = 0; j < nNouns; ++j)
@@ -1431,10 +1419,10 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
 
     if (pPlanet == GetActivePlanetRecord() && GetUniverseContext() == 0)
     {
-        cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
-        tGameDataList* pList = pManager->GetGameDataVector((void*)&FUN_00b21080, (void*)Fn_00d3d420,
-                                                           (void*)FUN_00b236c0, (void*)FUN_00b1e500,
-                                                           g_nounListTribe);
+        SP::cGameNounManager* pManager = SP::NounManager();
+        tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector(FUN_00b21080, Fn_00d3d420,
+                                                           FUN_00b236c0, FUN_00b1e500,
+                                                           (unsigned int)(g_nounListTribe));
         tRefRange range;
         range.Assign(&pList->mData.mpBegin);
         void** pBegin = range.mpBegin;
@@ -1652,8 +1640,8 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
             int32_t nRemaining = nResult;
             do
             {
-                cGameNounManager* pGame = SpaceGameGet();
-                ((cSimPlanetHighLOD*)((SP::cGameNounManager*)pGame)->GetAvatar())->CreateReplacement();
+                SP::cGameNounManager* pGame = SpaceGameGet();
+                ((cSimPlanetHighLOD*)pGame->GetAvatar())->CreateReplacement();
             } while (--nRemaining != 0);
         }
         }

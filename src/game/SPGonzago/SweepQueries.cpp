@@ -566,10 +566,7 @@ struct cGameDataArray {
     uint32_t mCount;                           // +0x00
     void*    mpBegin;                          // +0x04
 };
-struct cGameNounManager {
-    cGameDataArray* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, void* f5);  // 0x00b21340
-};
-cGameNounManager* NounManager();                                            // 0x00b3d300
+namespace SP { cGameNounManager* NounManager(); }                           // 0x00b3d300
 void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0x00ac9310
 // ---- items of slice s00af7c60 end
 
@@ -2517,10 +2514,10 @@ bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSwe
         return false;
 
     bool bHit = false;
-    cGameNounManager* mgr = NounManager();
-    cGameDataArray* vec = mgr->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                                                (void*)0x00acdff0, (void*)0x00b1e500,
-                                                (void*)0x018c43e8);
+    SP::cGameNounManager* mgr = SP::NounManager();
+    cGameDataArray* vec = (cGameDataArray*)mgr->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420,
+                                                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00acdff0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500,
+                                                0x018c43e8);
     int flag = 0;
     cNounGameData* data = (cNounGameData*)FindNounGameData(&vec->mpBegin, pos, flag);
     if (data != 0)

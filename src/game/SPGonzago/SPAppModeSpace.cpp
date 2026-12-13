@@ -47,6 +47,10 @@ using SP::cGameNounManager;
 #include "SP/Audio/cCityMusicNoteEditor.h"
 typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
 #include "SP/cSPUIEventLog.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+using SP::cSPSimulatorSpaceGame;
+#include "SP/cGameTimeManager.h"
 using SP::cSPUIEventLog;
 struct tGameDataVectorT;
 tGameDataVectorT* FUN_00b21080();  // 0x00b21080
@@ -88,18 +92,6 @@ namespace SP { class cSPEditorVerbIconData; }
 namespace SP { class cSPGameDataUFO; }
 namespace SP { class cTerrainSphere; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-    void FUN_01003230();  // 0x01003230
-    void FUN_01003620();  // 0x01003620
-    void GalaxyContextActivate();  // 0x01003490
-    void PlanetContextDeactivate();  // 0x0100a960
-    void ChangeCameraByOffset(float, float);  // 0x01003c60
-    void AddNPC_UFO(SP::cSPGameDataUFO*);  // 0x01009a40
-    void FUN_01003690();  // 0x01003690
-    void InitMiniMap();  // 0x01005130
-}; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c73b60();  // 0x00c73b60
     void FUN_00c73cf0(int);  // 0x00c73cf0
@@ -203,10 +195,6 @@ struct CommunityEditor_s00d0_9660 {  // defined in SPGonzago/SmallFunctions.cpp
 struct ISpaceModeManager_s00e3_6fa0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsReady();  // 0x00e36fa0
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 namespace SP {
 struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
@@ -964,9 +952,6 @@ class cSPSimulatorPlayerUFO {
 public:
     void* GetStarRecordUnderMouse();
     void InitForPlanet();
-};
-class cSPSimulatorSpaceGame {
-public:
 };
 class cPlanetModel {
 public:
@@ -1921,7 +1906,6 @@ virtual void v2c();
 };
 struct cA98 { };            // 0xa98020
 struct cDD4 { void Fn(); };                 // 0xadda70
-struct cGameTimeManager { char pad[0x48]; uint8 mFlags; };
 struct cUniverseContext;
 struct cWarSystem { };       // 0x100d9f0
 extern cWarSystem* g_WarSystem;             // 0x16dc798
@@ -7109,7 +7093,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         return false;
 
     case 0x6148657: {
-        if (GameTimeManager()->mFlags & 1)
+        if (GameTimeManager()->mCachedPauseState & 1)
             return false;
         if (GetUniverseContext())
             return false;
@@ -7137,7 +7121,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
     case 0x6148658:
         if (GetUniverseContext())
             return false;
-        if (!(GameTimeManager()->mFlags & 1)) {
+        if (!(GameTimeManager()->mCachedPauseState & 1)) {
             if (((EA::Stopwatch*)&mWarpTimer)->GetElapsedTime() > 250)
                 GetUFOSimulator()->SetPlanetDestination(((cPlayerInventory_s00fe_2ec0*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->m34.GetDestination(), 1, 0, 1, 0);
         }

@@ -1,6 +1,7 @@
 // Functions near 0x00b29820 whose own source file is not known yet.
 #include "types.h"
 #include <stddef.h>
+#include "SP/cGameNounManager.h"
 
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void  operator delete[](void* p);                                                                            // 0x00f47380
@@ -99,18 +100,11 @@ struct cStarManager {
 };
 cStarManager* StarManager();                                       // 0x00b3d2a0
 
-struct GameDataPtrVector { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; };
-struct tGameDataVector { uint32_t pad0; GameDataPtrVector mData; };   // vector at +4
-class cGameNounManager {
-public:
-    tGameDataVector* GetGameDataVector(void* create, void* f2, void* filter, void* f4, uint32_t typeID);  // 0x00b21340 (ret 0x14)
-    void RemoveNoun(void* noun);                                                                          // 0x00b225d0 (ret 4)
-};
-cGameNounManager* NounManager();                                   // 0x00b3d300
-void FUN_00cd7d10();
-void FUN_00d3d420();
-void FUN_00acdff0();
-void FUN_00b1e500();
+namespace SP { cGameNounManager* NounManager(); }                    // 0x00b3d300
+SP::cGameNounManager::tGameDataVector* __cdecl FUN_00cd7d10();
+void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector* pVector);
+void __cdecl FUN_00acdff0(SP::cGameNounManager::tGameDataVector* pVector, SP::cGameData* pData);
+bool __cdecl FUN_00b1e500(SP::cGameData* pData, unsigned int nType);
 
 #define V(n) virtual void s##n();
 struct IPlanetObject {
@@ -155,11 +149,10 @@ public:
     void FUN_00b28ec0(const wchar_t* name, bool flag);             // 0x00b28ec0 (ret 8)
 
     static __forceinline unsigned CountGameData() {
-        cGameNounManager* nm = NounManager();
-        GameDataPtrVector& v = nm->GetGameDataVector(
-            (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500,
-            0x018c43e8)->mData;
-        return (unsigned)(v.mpEnd - v.mpBegin);
+        SP::cGameNounManager* nm = SP::NounManager();
+        eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& v = nm->GetGameDataVector(
+            FUN_00cd7d10, FUN_00d3d420, FUN_00acdff0, FUN_00b1e500, 0x018c43e8)->mObjects;
+        return (unsigned)(v.end() - v.begin());
     }
 
     // Builds the save name from the home planet's name and appends the extension.

@@ -9,6 +9,9 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+#include "EA/Variant.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 namespace SP { class cSPSwatchManager; }
 namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP {
@@ -30,10 +33,6 @@ namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     float GetFloatProperty(unsigned int) const;  // 0x006a2710
     bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
 }; }
 struct Panel {  // defined in SPEditors/SPUIAssetVerbs.cpp
     void Update(bool, Params const*, IItem*);  // 0x006571e0
@@ -60,12 +59,6 @@ struct RefObj {
     virtual int  Release();  // +0x04
     virtual void Release2(); // +0x08
     virtual void v3();       // +0x0c
-};
-struct IWindow {
-    virtual void AddRef();                     // 0x00
-    virtual int  Release();                    // 0x04
-    virtual void v02();                        // 0x08
-    virtual IWindow* FindWindow(unsigned id);  // 0x0c
 };
 struct cSPUILayout_s0066_afd0 {
     virtual void s0();
@@ -830,7 +823,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
     {
         IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab570, 1));
         if (w) {
-            IWindow* child = w->FindWindow(0x8ed27e7a);
+            IWindow* child = static_cast<IWindow*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)));
             IWindow* old = *(IWindow**)((char*)this + 8);
             if (child != old) {
                 if (child) child->AddRef();
@@ -842,7 +835,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
     {
         IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab571, 1));
         if (w) {
-            IWindow* child = w->FindWindow(0x8ed27e7a);
+            IWindow* child = static_cast<IWindow*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)));
             IWindow* old = *(IWindow**)((char*)this + 0xc);
             if (child != old) {
                 if (child) child->AddRef();
@@ -854,7 +847,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
     {
         IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab56f, 1));
         if (w) {
-            IWindow* child = w->FindWindow(0x8ed27e7a);
+            IWindow* child = static_cast<IWindow*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)));
             IWindow* old = *(IWindow**)((char*)this + 0x10);
             if (child != old) {
                 if (child) child->AddRef();
@@ -866,7 +859,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
     {
         IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab56e, 1));
         if (w) {
-            IWindow* child = w->FindWindow(0x8ed27e7a);
+            IWindow* child = static_cast<IWindow*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)));
             IWindow* old = *(IWindow**)((char*)this + 0x14);
             if (child != old) {
                 if (child) child->AddRef();

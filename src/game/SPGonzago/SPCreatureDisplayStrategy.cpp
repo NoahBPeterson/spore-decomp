@@ -29,6 +29,7 @@ using SP::cSPTimer;
 #include "cSPUIPosse.h"
 using SP::cSpeciesProfile;
 #include "SP/cSPUIEventLog.h"
+#include "SP/cTerrainEditor.h"
 using SP::cSPUIEventLog;
 using SP::cGameNounManager;
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
@@ -49,10 +50,6 @@ struct cAvatar_s00c0_c120 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cSPUIEventLog_s00dd_5a10 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetPosition(float, float);  // 0x00dd5a10
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct cSPUIGlobalUI_s00e0_33d0 {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void* Construct();  // 0x00e03ab0
 };

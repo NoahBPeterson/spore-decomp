@@ -58,6 +58,11 @@ using SP::cPropertyList;
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "EA/Variant.h"
+using EA::Variant;
+namespace EA { namespace ResourceMan {
+Manager* GetManagerSingleton();                      // 0x0067dcd0 (symbols/ records ?GetManager@ResourceMan@EA@@ at 0x008de1a0, a different function)
+}}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
@@ -77,12 +82,6 @@ extern void* gRandomState;
 
 // ---- items of slice s00aee680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
-class cGameNounManager {
-public:
-    void* GetPlayerCivilization();
-    void* GetGameDataVector(void* pFilterA, void* pFilterB, void* pFilterC,
-                            void* pFilterD, void* pOutput);
-};
 class cUFOLocomotion : public cILocomotion {
 public:
     uint32_t* CalculateAvoidanceDestination(uint32_t* pOut, void* pTarget,
@@ -185,9 +184,6 @@ public:
     uint8_t mOtherRecords[0x20];
     BehaviorTextMap mTextRecords;                     // 0x34
 };
-namespace EA { namespace ResourceMan {
-Manager* GetManager();                               // 0x0067dcd0
-}}
 class BehaviorTextSelector {
 public:
     bool SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
@@ -2998,13 +2994,6 @@ class cB4Obj {
 public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
     virtual bool Query(uint32_t id, void** out);  // +0x24
-};
-struct Variant {
-    uint32_t m0;                                   // +0x00  value or pointer
-    uint8_t  pad04[0xc];                           // +0x04..+0x0f
-    uint8_t  mFlags10;                             // +0x10  bit 0x30 = by reference
-    uint8_t  pad11;                                // +0x11
-    uint16_t mType12;                              // +0x12  0x0d/0x10 = numeric
 };
 class cPlayerNear {
 public:
@@ -7072,7 +7061,7 @@ uint32_t* cUFOLocomotion::CalculateAvoidanceDestination(uint32_t* pOut, void* pT
     pOut[3] = 0;
     pOut[4] = 0;
 
-    cGameNounManager* pNouns = (cGameNounManager*)NounManager();
+    SP::cGameNounManager* pNouns = (SP::cGameNounManager*)NounManager();
     uint32_t* pPlayerCiv = (uint32_t*)pNouns->GetPlayerCivilization();
 
     if (pTarget != nullptr && pPlayerCiv != nullptr && pTarget != pPlayerCiv) {
@@ -7171,11 +7160,11 @@ uint32_t* cUFOLocomotion::CalculateAvoidanceDestination(uint32_t* pOut, void* pT
     if (((uint8_t*)pTarget)[0xf0] != 0)
         pOut[3] |= 0x10;
 
-    cGameNounManager* pNouns2 = (cGameNounManager*)NounManager();
+    SP::cGameNounManager* pNouns2 = (SP::cGameNounManager*)NounManager();
     cGameDataVector* pData = (cGameDataVector*)pNouns2->GetGameDataVector(
-        (void*)&gAvoidanceFilterTable[0], (void*)&gAvoidanceFilterTable[1],
-        (void*)&gAvoidanceFilterTable[2], (void*)&gAvoidanceFilterTable[3],
-        (void*)&gBehaviorResourceBlock);
+        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())&gAvoidanceFilterTable[0], (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))&gAvoidanceFilterTable[1],
+        (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))&gAvoidanceFilterTable[2], (bool (__cdecl*)(SP::cGameData*, unsigned int))&gAvoidanceFilterTable[3],
+        (unsigned int)(&gBehaviorResourceBlock));
 
     int nCityDataCount = (int)(pData->mpEnd - pData->mpBegin);
     int nOtherCivs = 0;
@@ -7219,7 +7208,7 @@ void BehaviorTextSelector::SelectResourceText(unsigned instance, int entry,
     key.mType = 0x55ada24;
     key.mGroup = 0x55ada23;
     key.mInstance = instance;
-    EA::ResourceMan::GetManager()->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
+    EA::ResourceMan::GetManagerSingleton()->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
     BehaviorTextResourceView* table = static_cast<BehaviorTextResourceView*>(resource);
     BehaviorTextMap* records = &table->mTextRecords;
     if (records->find(entry).mpNode != &table->mTextRecords.mAnchor) {
@@ -11737,12 +11726,12 @@ bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve
     Variant* info;
     float speed;
     if (strategy->mpB4 != 0 && ((cB4Obj*)strategy->mpB4)->Query(0xc4f054b6, (void**)&info)) {
-        unsigned short t = info->mType12;
+        unsigned short t = info->mTypeId;
         float* pv;
         if (t != 0xd && t != 0x10)
             pv = (float*)g_15d9c6c;
-        else if ((info->mFlags10 & 0x30) != 0)
-            pv = (float*)info->m0;
+        else if ((info->mFlags & 0x30) != 0)
+            pv = (float*)info->mPointer.mpData;
         else
             pv = (float*)((t != 0 ? -1 : 0) & (int)info);
         speed = *pv;

@@ -38,6 +38,9 @@ using SP::cSolarSystem;
 #include "SP/cSPUIEventLog.h"
 using SP::cSPUIEventLog;
 #include "SP/cCivilization.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cVarListSerializer.h"
+#include "SP/cGameTimeManager.h"
 using SP::cCivilization;
 struct cTribeList;
 namespace SP { class cIObjectDatabaseOStream; }
@@ -72,10 +75,7 @@ struct S_00c8b770 {  // defined in SPGonzago/SmallFunctions.cpp
 struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetPanel();  // 0x01067e60
 };
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
+
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
     unsigned int SortBanners();  // 0x00b8de30
 };
@@ -98,14 +98,6 @@ struct Behavior {  // defined in SPGonzago/_at_01030000.cpp
 namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
-}; }
-namespace SP {
-struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
-}; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
 }; }
 namespace SP {
 struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
@@ -1282,7 +1274,6 @@ public:
     uint8_t mUnk77f[0x31];                                              // 0x77f
     void* mpOwnerRecord;                                                // 0x7b0
 };
-class cGameNounManager;
 class cSPSimulatorSpaceGame_s0100_b430;
 class cPlayerInventory;
 class cSPSimulatorSpaceGame_s0100_b430 {
@@ -1299,7 +1290,7 @@ public:
     cPlayerInventory* GetPlayerInventory();                             // 0x00a1ad60
 };
 void GalaxyUpdateNPC_Prepass();                                         // 0x0100b0a0
-cGameNounManager* GetNounManager();                                     // 0x01021240
+SP::cGameNounManager* GetNounManager();                                     // 0x01021240
 void StarManager();                                                     // 0x00b3d2a0
 int  StarManager_GetEmpireByID();                                       // 0x00ba9370
 int  SimulatorUniverse_IsPaused();                                      // 0x00c31640
@@ -1316,10 +1307,6 @@ int  SimUniverse_CanDestroy();                                          // 0x00c
 void DestroyCreature(cSPSimPlanetUFO* pUFO, uint32_t nFlags);           // 0x0102c340
 void PlanetList_CopyOver(cSPSimPlanetUFO** pSrc, cSPSimPlanetUFO** pEnd,
                          cSPSimPlanetUFO** pDst);                       // 0x006782c0
-class cGameNounManager {
-public:
-    int GetAvatar();                                                    // 0x00b1fdb0
-};
 class cCivData_s0100_b430 {
 public:
     cVector3* GetCities();                                              // 0x005c65e0
@@ -1338,7 +1325,7 @@ inline uint32_t* VTableOf(void* pObject) { return *(uint32_t**)pObject; }
 // ---- items of slice s010021a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13eb428[];
 void* CopyImpl(void* first, void* last, void* dest);                                // 0x006782c0
-extern "C" char g_15b6618[];
+extern "C" SP::cDataSerializerGeneric g_15b6618;
 extern "C" void FUN_00c8bc10(uint32_t p);                                          // 0x00c8bc10
 namespace SP { extern "C" void FUN_00c8bc10(uint32_t p); }
 extern "C" void EA_IO_WriteUint32(void* dst, const void* src, int n, int flag);    // 0x0093aa70
@@ -1523,12 +1510,7 @@ struct SimSpace {                                                               
     char GonzagoWrite(void* io);                                                   // 0x00b5b610 cGonzagoSimulator::Write
     char GonzagoRead(void* io);                                                    // 0x00b5b650 cGonzagoSimulator::Read
 };
-struct Serializer {                                                                // cVarListSerializer
-    Serializer(void* obj, uint32_t a, uint32_t b);                                 // 0x00692f90
-    bool Serialize(void* io);                                                      // 0x00692900
-    bool Read(void* io);                                                           // 0x00693e10
-    uint32_t m[0x285];
-};
+
 struct InvSub {                                     // sub-object embedded at inventory+0x508
 virtual void i0();
 virtual void i1();
@@ -2098,9 +2080,9 @@ bool SimSpace::Write(void* pStream)
     void* writer = pl->GetWriter();
     EA_IO_WriteUint32(writer, &tag, 1, 0);
     char ok = GonzagoWrite(pStream);
-    Serializer ser((char*)this - 8, (int)g_15b6618, 0x1a80d26);
+    SP::cVarListSerializer ser((char*)this - 8, &g_15b6618, 0x1a80d26);
     if (ok != 0) {
-        if (((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream))) != 0)
+        if (ser.Serialize(*(SP::cIObjectDatabaseOStream*)pStream) != 0)
             return true;
     }
     return false;
@@ -2115,9 +2097,9 @@ bool SimSpace::Read(void* pStream)
     char tag[4];
     EA_IO_ReadInt32(reader, tag, 1, 0);
     char ok = GonzagoRead(pStream);
-    Serializer ser((char*)this - 8, (int)g_15b6618, 0x1a80d26);
+    SP::cVarListSerializer ser((char*)this - 8, &g_15b6618, 0x1a80d26);
     if (ok != 0) {
-        if (ser.Read(pStream) != 0)
+        if (ser.Serialize(*(SP::cIObjectDatabaseIStream*)pStream) != 0)
             return true;
     }
     return false;
@@ -5154,11 +5136,11 @@ void cSPSimulatorSpaceGame_s0100_b430::GalaxyUpdateNPC_UFOs(uint32_t nDeltaTicks
 {
     GalaxyUpdateNPC_Prepass();
     uint32_t nFlags = 0;
-    int nAvatar = 0;
+    SP::cSPCreatureAnimal* pAvatar = 0;
     bool bSkipProximity = false;
-    cGameNounManager* pNounManager = GetNounManager();
+    SP::cGameNounManager* pNounManager = GetNounManager();
     if (pNounManager != 0) {
-        nAvatar = pNounManager->GetAvatar();
+        pAvatar = pNounManager->GetAvatar();
         StarManager();
         int nEmpire = StarManager_GetEmpireByID();
         if (nEmpire != 0 && SimulatorUniverse_IsPaused())
@@ -5188,8 +5170,8 @@ void cSPSimulatorSpaceGame_s0100_b430::GalaxyUpdateNPC_UFOs(uint32_t nDeltaTicks
         cUpdateContext* pContext = mpUpdateContext;
         for (void** ppEntry = pContext->mpBegin; ppEntry != pContext->mpEnd;
              ++ppEntry) {
-            cGameNounManager* pEntryManager = (cGameNounManager*)*ppEntry;
-            int nEntryEmpire = pEntryManager->GetAvatar();
+            SP::cGameNounManager* pEntryManager = (SP::cGameNounManager*)*ppEntry;
+            int nEntryEmpire = (int)pEntryManager->GetAvatar();
             if (nEntryEmpire != nPlayerEmpire &&
                 !IsAllied(nEntryEmpire, nPlayerEmpire))
                 continue;
@@ -5238,9 +5220,9 @@ void cSPSimulatorSpaceGame_s0100_b430::GalaxyUpdateNPC_UFOs(uint32_t nDeltaTicks
         }
         case 9: {
             cVector3 vDelta;
-            vDelta.x = (float)pUFO->mEnd.x - (float)pUFO->mStart.x;
-            vDelta.y = (float)pUFO->mEnd.y - (float)pUFO->mStart.y;
-            vDelta.z = (float)pUFO->mEnd.z - (float)pUFO->mStart.z;
+            vDelta.x = pUFO->mEnd.x - pUFO->mStart.x;
+            vDelta.y = pUFO->mEnd.y - pUFO->mStart.y;
+            vDelta.z = pUFO->mEnd.z - pUFO->mStart.z;
             float fLength = sqrtf_c(vDelta.y * vDelta.y +
                                            vDelta.z * vDelta.z +
                                            vDelta.x * vDelta.x) * gUFOBlend;
@@ -5259,12 +5241,12 @@ void cSPSimulatorSpaceGame_s0100_b430::GalaxyUpdateNPC_UFOs(uint32_t nDeltaTicks
                                     vDirection.y * vDirection.y +
                                     vDirection.x * vDirection.x + 1e-08f);
             cVector3 vTarget;
-            vTarget.x = (vDirection.x * fNorm * fRange - (float)pUFO->mCurrent.x) *
-                            fSlide + (float)pUFO->mCurrent.x;
-            vTarget.y = (vDirection.y * fNorm * fRange - (float)pUFO->mCurrent.y) *
-                            fSlide + (float)pUFO->mCurrent.y;
-            vTarget.z = (vDirection.z * fNorm * fRange - (float)pUFO->mCurrent.z) *
-                            fSlide + (float)pUFO->mCurrent.z;
+            vTarget.x = (vDirection.x * fNorm * fRange - pUFO->mCurrent.x) *
+                            fSlide + pUFO->mCurrent.x;
+            vTarget.y = (vDirection.y * fNorm * fRange - pUFO->mCurrent.y) *
+                            fSlide + pUFO->mCurrent.y;
+            vTarget.z = (vDirection.z * fNorm * fRange - pUFO->mCurrent.z) *
+                            fSlide + pUFO->mCurrent.z;
             SimUniverse_UpdatePosition(&vTarget);
             bKeep = ((char)pUFO->mnActive) != 0;
             break;

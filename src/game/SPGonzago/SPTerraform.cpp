@@ -30,6 +30,8 @@ static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     void FUN_00c70a00(float);  // 0x00c70a00
@@ -48,10 +50,6 @@ struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.c
 struct cBiomeSub_s0097_ef00 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     float GetC();  // 0x0097ef00
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct cBiomeSub_s00fb_7ba0 {  // defined in SPTerrain/SmallFunctions.cpp
     float GetA();  // 0x00fb7ba0
 };
@@ -62,11 +60,6 @@ struct S {  // defined in SPGonzago/_at_00b90000.cpp
     void* FUN_00b90410(void*);  // 0x00b90410
 };
 namespace SP { class cSPCreatureAnimal; }
-namespace SP {
-class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-public:
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
 struct PlanetRecord;
 struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740

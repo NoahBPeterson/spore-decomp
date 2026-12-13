@@ -15,6 +15,7 @@ extern "C" char g_1667bae[];
 #include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cString.h"
+using SP::cString;
 #include "EA/DateTime/DateTime.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
@@ -74,6 +75,9 @@ using SP::cSPUIAssetBrowserCallback;
 #include "SPEditors/EditorHelpers.h"
 using SP::cSpeciesProfile;
 #include "Spui/cUIHints.h"
+#include "SP/cTerrainEditor.h"
+using SP::cVarListSerializer;
+#include "SP/cGameTimeManager.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace UTFWin { class Image; } }
@@ -134,10 +138,6 @@ struct cDownloadDialog_s00df_5420 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00df5420();  // 0x00df5420
 };
 namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
-namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
@@ -186,10 +186,6 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace SP {
-struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-    void ClearPauseGates();  // 0x00b32110
-}; }
 struct FeedbackMap {  // defined in SPGonzago/_at_00de0000.cpp
     void* FindOrInsertKey(Key const*);  // 0x00de7590
 };
@@ -1463,23 +1459,7 @@ struct tResourceKey {
     uint32_t mn04;                              // +0x04
     uint32_t mn08;                              // +0x08
 };
-class cVariant {
-public:
-    uint32_t mPad00[4];                         // +0x00
-    uint32_t mnFlags10;                         // +0x10
-
-    void FUN_005dd750(uint32_t* pOut);          // 0x005dd750
-};
-class cPropertyList {
-public:
-    virtual void* v00();                        // +0x00
-    virtual void* v04();                        // +0x04
-    virtual void* v08();                        // +0x08
-    virtual void* v0c();                        // +0x0c
-    virtual void* v10();                        // +0x10
-    virtual void* v14(uint32_t nKey, cVariant* pValue);  // +0x14
-    int32_t GetModificationCount();                       // 0x006237a0
-};
+using SP::cPropertyList;
 class cProperty {
 public:
     virtual void* v00();                        // +0x00
@@ -3325,16 +3305,6 @@ struct Hashtable_s00df_2d80 {
     unsigned   m14;              // +0x14
     unsigned   m18;              // +0x18
     unsigned*  LookupOrInsert(const void* key);  // 0x00de7630
-};
-class cString {
-public:
-    cString();                                             // 0x006b5060
-    cString(unsigned table, unsigned instance, const wchar_t* def); // 0x006b5770
-    cString& operator=(const cString& rhs);                // 0x006b5430
-    ~cString();                                            // 0x006b5240
-    const wchar_t* GetText();                              // 0x006b55c0
-private:
-    unsigned mData[7];
 };
 struct tNewGameFlow {
     char      pad00[0x20];       // +0x00..+0x1f
@@ -5195,19 +5165,12 @@ virtual void v28();
     virtual void v2c();                                 // +0x2c
     tFileStream mStream;                                // +0x04
 };
-class cVarListSerializer {
-public:
-    uint8_t m00[0x14];
-    void __thiscall ctor(void* pOwner, void* pName, uint32_t nSig);     // 0x00692f90
-    void __thiscall Serialize(void* pValue);                            // 0x00692900
-};
 class C3 {                                              // the archive stream used to write the save
 public:
     void* mpVtbl;                                       // +0x00
     void* mpState;                                      // +0x04
     void* mpSerialized;                                 // +0x08
-    cVarListSerializer mSerializer;                     // +0x0c
-    uint8_t mWork[0xa00];                               // +0x20
+    uint8_t mSerializerStorage[sizeof(SP::cVarListSerializer)];   // +0x0c, constructed in place below
     C3*  __thiscall ctorB(tFile* pFile, void* pA, void* pB, void* pC);  // 0x00693d60
     void __thiscall FUN_00693900();                     // 0x00693900
 };
@@ -10850,8 +10813,8 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4850()
         pFile->v00();
         archive.ctorB(pFile, &g_dw1897c18, &g_dw1897c18, &g_dw1897c18);
         ((C3_s0069_2ea0*)&archive)->FUN_00692ea0();
-        archive.mSerializer.ctor(this, &g_dw15a38b8, 0x1a80d26);
-        ((SP::cVarListSerializer*)&archive.mSerializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(archive.mpSerialized)));
+        SP::cVarListSerializer* pSerializer = new (archive.mSerializerStorage) SP::cVarListSerializer(this, (SP::cDataSerializerGeneric*)&g_dw15a38b8, 0x1a80d26);
+        pSerializer->Serialize(*(SP::cIObjectDatabaseOStream*)archive.mpSerialized);
         archive.FUN_00693900();
     }
     pFile->v2c();
@@ -11761,11 +11724,11 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
                     pWindow->v7c(1, 0);
 
                 uint32_t nResource = 1;
-                cVariant variant;
-                ((::T005dd750*)&variant)->FUN_005dd750((int)(&nResource));
-                pPrefs->v14(0x80d7de1, &variant);
-                if ((variant.mnFlags10 & 4) != 0)
-                    ((EA::Variant*)&variant)->Destruct(0);
+                {
+                    EA::Variant variant;
+                    ((::T005dd750*)&variant)->FUN_005dd750((int)(&nResource));
+                    pPrefs->SetProperty(0x80d7de1, variant);
+                }
                 SP_SaveResource(pPrefs, SP_GetSaveArea(0x11ac192, 0));
             }
             KillSetiEffects(GetRecorderState(), 0x6cd343dc);
@@ -12061,10 +12024,10 @@ bool cWatcherBase::FUN_00dea730()
     cSavedGameRecord* pRecord = (cSavedGameRecord*)this->mp04;
     if (pRecord != 0)
     {
-        int32_t nStamp = pRecord->mp30 != 0 ? ((SP::cPropertyList*)pRecord->mp30)->GetModificationCount() : 0;
+        int32_t nStamp = pRecord->mp30 != 0 ? pRecord->mp30->GetModificationCount() : 0;
         if (this->mn0c != (int32_t)(pRecord->mn34 + nStamp))
         {
-            int32_t nNew = pRecord->mp30 != 0 ? ((SP::cPropertyList*)pRecord->mp30)->GetModificationCount() : 0;
+            int32_t nNew = pRecord->mp30 != 0 ? pRecord->mp30->GetModificationCount() : 0;
             this->mn0c = pRecord->mn34 + nNew;
 
             void* pValue;
@@ -12105,7 +12068,7 @@ void cWatcherBase::FUN_00dea7b0(cProperty* pProperty)
     }
 
     cSavedGameRecord* pRecord = (cSavedGameRecord*)this->mp04;
-    this->mn0c = pRecord->mn34 + (pRecord->mp30 != 0 ? ((SP::cPropertyList*)pRecord->mp30)->GetModificationCount() : 0);
+    this->mn0c = pRecord->mn34 + (pRecord->mp30 != 0 ? pRecord->mp30->GetModificationCount() : 0);
 }
 
 // @ 0x00dea870
@@ -15146,7 +15109,7 @@ void StateMachine::SetLevel(int level)
     case 5: summary = cString(0x2b7a0311, 0x5b08706, 0); ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218d9); break;
     }
 
-    ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(1, 0x5b08739, (wchar_t const*)((wchar_t const*)(summary.GetText())));
+    ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(1, 0x5b08739, (wchar_t const*)((wchar_t const*)(summary.c_str())));
     ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->SelectNextState();
 
     ((cSPUILayout*)&this->mLayout)->FindWindowByID(0x5af2b91, 1);
@@ -15167,7 +15130,7 @@ void StateMachine::SetLevel(int level)
         IWindow_s00df_2d80* lw = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(e[0], 1));
         cString text(0x2b7a0311, e[1], 0);
         if (lw != 0)
-            lw->Slot80(text.GetText());
+            lw->Slot80(text.c_str());
     }
 
     ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ResetAssetButtons(1, 1, 1);

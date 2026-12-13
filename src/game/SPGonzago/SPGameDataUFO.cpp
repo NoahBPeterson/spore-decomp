@@ -51,6 +51,7 @@ using EA::Messaging::IHandler;
 #include "SP/MissionMgr.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlayerViews.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct RefObj3;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace SP { class cTerrainSphere; }
@@ -987,12 +988,6 @@ struct cUFOSimulator {
 }
 namespace SP {
 struct cPlayerInventory { };          // 0xff3f00
-}
-namespace SP {
-class cSPSimulatorSpaceGame { public:
-    cPlayerInventory* GetPlayerInventory();                 // 0xa1ad60
-    void f1005180(int);
-};
 }
 namespace SP {
 struct cSpaceCombatTuning {
@@ -3328,7 +3323,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     bool destroyed = false;
     if (mHealthPoints <= 0.0f) {
         if (mUFOType == 0) {
-            SpaceGameGet()->f1005180(10);
+            SpaceGameGet()->f5180(10);
             GetController_00675250()->Trigger(0xd456d958, 0x10, 1);
             if (!((cHud_s00a9_8020*)GameViewManager())->IsActive() && !GameViewManager()->GetAccessFlags())
                 StartPlayerDeathSequence();

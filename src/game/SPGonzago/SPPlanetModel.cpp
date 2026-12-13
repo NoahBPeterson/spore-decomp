@@ -596,10 +596,10 @@ struct NounMgrOps {
     void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
 };
 void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
-void FUN_00cd7d10(void);   // 0x00cd7d10
-void FUN_00d3d420(void);   // 0x00d3d420
-void FUN_00acdff0(void);   // 0x00acdff0
-void FUN_00b1e500(void);   // 0x00b1e500
+SP::cGameNounManager::tGameDataVector* __cdecl FUN_00cd7d10(void);   // 0x00cd7d10
+void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector* pVector);   // 0x00d3d420
+void __cdecl FUN_00acdff0(SP::cGameNounManager::tGameDataVector* pVector, SP::cGameData* pData);   // 0x00acdff0
+bool __cdecl FUN_00b1e500(SP::cGameData* pData, unsigned int nType);   // 0x00b1e500
 struct Vec3 {
     float x, y, z;  // 0x0c
 };
@@ -798,10 +798,7 @@ struct cPlanetModel {
     }
 };
 cPlanetModel* __cdecl SP_PlanetModel_s00b8_9a30();                                  // 0xb3d350
-struct cGameNounManager {
-    void GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0xb21340
-};
-cGameNounManager* __cdecl SP_NounManager();                              // 0xb3d300
+SP::cGameNounManager* __cdecl SP_NounManager();                              // 0xb3d300
 struct TileKey {
     int x, y, z;
     bool operator==(const TileKey& b) const { return x == b.x && y == b.y && z == b.z; }
@@ -4245,9 +4242,9 @@ void cNatlBoundsBuilder::Build(TileMap* tiles)
     vector<Vec3_s00b8_9a30> curve;
     curve.reserve(1000);
     ground.reserve(1000);
-    cGameNounManager* nouns = SP_NounManager();
-    nouns->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                        (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
+    SP::cGameNounManager* nouns = SP_NounManager();
+    nouns->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00acdff0, FUN_00b1e500,
+                             (unsigned int)&DAT_018c43e8);
     mpBounds = new("Simulator/NatlBounds", 0, 0, 0, 0) cNatlBounds_s00b8_9a30();
 
     for (TileIterator it(tiles->mpBucketArray); it.mpNode != tiles->end_node(); it.increment()) {
