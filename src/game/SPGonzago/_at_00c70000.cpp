@@ -193,11 +193,7 @@ public:
     void find(void* out, void* key);                                    // 0x00e5c780  (on +0x190)
     void FUN_00b2a2a0(void* rock, int flag);                            // 0x00b2a2a0
 };
-class cPlanetModel {
-public:
-    void FUN_00b83c40(void* model);                                     // 0x00b83c40
-    void FUN_00b83c40(const Vector3* pos, float radius, uint32_t flags, int z); // 0x00b83c40
-};
+using SP::cPlanetModel;
 struct cSpatialObject {
 virtual void s00();
 virtual void s04();
@@ -685,7 +681,7 @@ void cRock::UpdateModel()
     Vector3* pos = sp->GetPosition();
     float r = sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z) * 0.00390625f;
     ((cPlanetModel*)SP::PlanetModel())->FUN_00b83c40(
-        sp->GetPosition(),
+        (cSPVector3*)sp->GetPosition(),
         r + ((cSpatialObjectF*)sp)->GetDistance(),
         0x10000000,
         0);}
