@@ -3451,13 +3451,14 @@ void StatsGrid::UpdateStatsText()
 // @ 0x00652ba0
 GridVec_s0065_25d0& GridVec_s0065_25d0::operator=(const GridVec_s0065_25d0& x)
 {
-    typedef VectorCopy::Iterator<GridEntry_s0065_25d0> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_0064f730(GridEntry_s0065_25d0*, GridEntry_s0065_25d0*, GridEntry_s0065_25d0*, VectorCopy::Tag); // 0x0064f730
+    typedef GridEntry_s0065_25d0 Entry;
+    typedef VectorCopy::Iterator<Entry> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0064f730(Entry*, Entry*, Entry*, VectorCopy::Tag); // 0x0064f730
 
     if (&x != this) {
         const unsigned n = x.mpEnd - x.mpBegin;
         if (n > unsigned(mpCapacity - mpBegin)) {
-            GridEntry_s0065_25d0* data = ReallocateAndCopy(n, x.mpBegin, x.mpEnd);
+            Entry* data = ReallocateAndCopy(n, x.mpBegin, x.mpEnd);
             DoDestroyValues(mpBegin, mpEnd);
             if (VectorCopy::ownsStorage(mpBegin))
                 operator delete[](mpBegin);
@@ -3465,13 +3466,13 @@ GridVec_s0065_25d0& GridVec_s0065_25d0::operator=(const GridVec_s0065_25d0& x)
             mpCapacity = data + n;
         } else if (n > unsigned(mpEnd - mpBegin)) {
             CopyRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            GridEntry_s0065_25d0* dest = mpEnd;
-            GridEntry_s0065_25d0* last = x.mpEnd;
-            GridEntry_s0065_25d0* first = x.mpBegin + (mpEnd - mpBegin);
+            Entry* dest = mpEnd;
+            Entry* last = x.mpEnd;
+            Entry* first = x.mpBegin + (mpEnd - mpBegin);
             _ReadWriteBarrier();
             UninitializedCopy_0064f730(first, last, dest, VectorCopy::Tag());
         } else {
-            GridEntry_s0065_25d0* tail = CopyRange(x.mpBegin, x.mpEnd, mpBegin);
+            Entry* tail = CopyRange(x.mpBegin, x.mpEnd, mpBegin);
             DoDestroyValues(tail, mpEnd);
         }
         mpEnd = mpBegin + n;

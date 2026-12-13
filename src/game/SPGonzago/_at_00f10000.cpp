@@ -681,7 +681,7 @@ struct TextZoomName {
     void Setup(int r, int a, void* win, int b, int s0, int s1, int s2);  // 0x00834fa0
 };
 struct Vec12 {
-    void* mpBegin; void* mpEnd; void* mpCapacity;
+    void** mpBegin; void** mpEnd; void** mpCapacity;
     Vec12* assign(const Vec12* src);                    // 0x00f145a0
     void*  DoAllocate(int n, void* first, void* last);  // 0x00f137b0
     void   DoDestroy(void* first, void* last);          // 0x00ae6710
@@ -4849,26 +4849,26 @@ Vec12* Vec12::assign(const Vec12* src)
     extern CopyResult __cdecl UninitializedCopy_01022c60(void**, void**, void**, VectorCopy::Tag); // 0x01022c60
 
     if (src != this) {
-        const unsigned n = (void**)src->mpEnd - (void**)src->mpBegin;
-        if (n > unsigned((void**)mpCapacity - (void**)mpBegin)) {
-            void** data = (void**)DoAllocate(n, (void**)src->mpBegin, (void**)src->mpEnd);
+        const unsigned n = src->mpEnd - src->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            void** data = (void**)DoAllocate(n, src->mpBegin, src->mpEnd);
             DoDestroy(mpBegin, mpEnd);
             if (VectorCopy::ownsStorage(mpBegin))
                 operator delete[](mpBegin);
             mpBegin = data;
             mpCapacity = data + n;
-        } else if (n > unsigned((void**)mpEnd - (void**)mpBegin)) {
-            do_copy((void**)src->mpBegin, (void**)src->mpBegin + ((void**)mpEnd - (void**)mpBegin), (void**)mpBegin);
-            void** dest = (void**)mpEnd;
-            void** last = (void**)src->mpEnd;
-            void** first = (void**)src->mpBegin + ((void**)mpEnd - (void**)mpBegin);
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            do_copy(src->mpBegin, src->mpBegin + (mpEnd - mpBegin), mpBegin);
+            void** dest = mpEnd;
+            void** last = src->mpEnd;
+            void** first = src->mpBegin + (mpEnd - mpBegin);
             _ReadWriteBarrier();
             UninitializedCopy_01022c60(first, last, dest, VectorCopy::Tag());
         } else {
-            void** tail = (void**)do_copy((void**)src->mpBegin, (void**)src->mpEnd, (void**)mpBegin);
+            void** tail = (void**)do_copy(src->mpBegin, src->mpEnd, mpBegin);
             DoDestroy(tail, mpEnd);
         }
-        mpEnd = (void**)mpBegin + n;
+        mpEnd = mpBegin + n;
     }
     return this;
 }
@@ -4894,7 +4894,7 @@ Rec70* Rec70::CopyFrom(const Rec70& src)
     v18->Allocate(n, (void*)&src.mAlloc24);
     void* out;
     uninit_copy(&out, src.mVec18.mpBegin, src.mVec18.mpEnd, v18->mpBegin, (void*)&src);
-    v18->mpEnd = out;
+    v18->mpEnd = static_cast<void**>(out);
 
     mField2c = src.mField2c;
 

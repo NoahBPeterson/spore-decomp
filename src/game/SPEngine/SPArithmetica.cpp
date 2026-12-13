@@ -113,10 +113,11 @@ struct ENameVec {
   void sub_6a4950(void* a, void* b);        // erase (0x006a4950)
 };
 struct PairVec {
-  void* AllocateAndCopy(unsigned n, const void* first, const void* last); // 0x007f1980
-  void* b;  // +0
-  void* e;  // +4
-  void* c;  // +8
+  struct Pair { uint32_t first, second; };
+  Pair* AllocateAndCopy(unsigned n, const Pair* first, const Pair* last); // 0x007f1980
+  Pair* b;  // +0
+  Pair* e;  // +4
+  Pair* c;  // +8
   PairVec() : b(0), e(0), c(0) {}
   PairVec& assign(const PairVec& other);    // 0x007f1ac0
   void sub_d018d0(void* a, void* b); // erase (0x00d018d0)
@@ -275,28 +276,27 @@ extern "C" ResDerived* CreateResDerived() throw(...)
 // @ 0x007f1ac0
 PairVec& PairVec::assign(const PairVec& other)
 {
-    struct Pair8 { uint32_t first, second; };
-    typedef VectorCopy::Iterator<Pair8> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_0076ffd0(Pair8*, Pair8*, Pair8*, VectorCopy::Tag); // 0x0076ffd0
+    typedef VectorCopy::Iterator<Pair> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0076ffd0(Pair*, Pair*, Pair*, VectorCopy::Tag); // 0x0076ffd0
 
     if (&other != this) {
-        const unsigned n = (Pair8*)other.e - (Pair8*)other.b;
-        if (n > unsigned((Pair8*)c - (Pair8*)b)) {
-            Pair8* data = (Pair8*)AllocateAndCopy(n, (Pair8*)other.b, (Pair8*)other.e);
+        const unsigned n = other.e - other.b;
+        if (n > unsigned(c - b)) {
+            Pair* data = AllocateAndCopy(n, other.b, other.e);
             EastlFree(b);
             b = data;
             c = data + n;
-        } else if (n > unsigned((Pair8*)e - (Pair8*)b)) {
-            sub_ac4440((Pair8*)other.b, (Pair8*)other.b + ((Pair8*)e - (Pair8*)b), (Pair8*)b);
-            Pair8* dest = (Pair8*)e;
-            Pair8* last = (Pair8*)other.e;
-            Pair8* first = (Pair8*)other.b + ((Pair8*)e - (Pair8*)b);
+        } else if (n > unsigned(e - b)) {
+            sub_ac4440(other.b, other.b + (e - b), b);
+            Pair* dest = e;
+            Pair* last = other.e;
+            Pair* first = other.b + (e - b);
             _ReadWriteBarrier();
             UninitializedCopy_0076ffd0(first, last, dest, VectorCopy::Tag());
         } else {
-            sub_ac4440((Pair8*)other.b, (Pair8*)other.e, (Pair8*)b);
+            sub_ac4440(other.b, other.e, b);
         }
-        e = (Pair8*)b + n;
+        e = b + n;
     }
     return *this;
 }
