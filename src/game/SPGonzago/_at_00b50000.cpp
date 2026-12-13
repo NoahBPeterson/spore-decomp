@@ -1822,18 +1822,7 @@ public:
     virtual int slot6C(int);                                                 // 0x6c
     virtual float GetBoundingRadius();                                       // 0x70
 };
-class cPlanetModel {
-public:
-    u8 pad[0x20];
-    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* pos);                      // 0x00b7f190
-    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* pos, const Quaternion* orient);   // 0x00b7f1f0
-    Quaternion* BuildPitchedSurfaceOrientation(Quaternion* out, const Vector3* pos,
-                                               const Quaternion* orient, float pitch);             // 0x00b7f2b0
-    Quaternion* BuildSurfaceNormalOrientation(Quaternion* out, const Vector3* pos,
-                                              const Quaternion* orient, float pitch);              // 0x00b7f320
-    // options are bool-like dwords tested as bytes by the callee
-    Vector3* ProjectToSurface(Vector3* out, const Vector3* pos, int a, int b, int c, int d);       // 0x00b82df0
-};
+using SP::cPlanetModel;
 cPlanetModel* PlanetModel_s00b5_2690();                                                 // 0x00b3d350
 struct HNode {
     u32    mKey;            // +0x00
@@ -3024,15 +3013,15 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
     const Quaternion* r = 0;
     switch (orientMode) {
     case 3:
-        r = planet->BuildSurfaceNormalOrientation(&tmp3, &obj->GetPosition(), &obj->GetOrientation(),
+        r = (Quaternion*)planet->BuildSurfaceNormalOrientation((cSPQuaternion*)&tmp3, (cSPVector3*)&obj->GetPosition(), (cSPQuaternion*)&obj->GetOrientation(),
                                                   obj->GetBoundingRadius());
         break;
     case 2:
-        r = planet->BuildPitchedSurfaceOrientation(&tmp2, &obj->GetPosition(), &obj->GetOrientation(),
+        r = (Quaternion*)planet->BuildPitchedSurfaceOrientation((cSPQuaternion*)&tmp2, (cSPVector3*)&obj->GetPosition(), (cSPQuaternion*)&obj->GetOrientation(),
                                                    obj->GetBoundingRadius());
         break;
     case 1:
-        r = planet->BuildSurfaceOrientation(&tmp1, &obj->GetPosition(), &obj->GetOrientation());
+        r = (Quaternion*)planet->BuildSurfaceOrientation((cSPQuaternion*)&tmp1, (cSPVector3*)&obj->GetPosition(), (cSPQuaternion*)&obj->GetOrientation());
         break;
     default:
         break;
@@ -3047,7 +3036,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
 
     // rotation of the body relative to the surface orientation at its position
     Quaternion surfTmp;
-    Quaternion* sq = planet->BuildSurfaceOrientation(&surfTmp, (const Vector3*)((char*)motion + 0x40));
+    Quaternion* sq = (Quaternion*)planet->BuildSurfaceOrientation((cSPQuaternion*)&surfTmp, (const cSPVector3*)((char*)motion + 0x40));
     float ax = sq->x, ay = sq->y, az = sq->z, aw = sq->w;
     motion = body->m_motion;
     hkQuaternion_s00b5_2690 rel;
@@ -3081,7 +3070,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
     float heightOffset = aabb.m_min.z + rotatedZ;
 
     Vector3 up;
-    planet->ProjectToSurface(&up, (const Vector3*)((char*)body->m_motion + 0x40), optA, optB, optC, 0);
+    planet->ProjectToSurface((cSPVector3*)&up, (const cSPVector3*)((char*)body->m_motion + 0x40), optA, optB, optC, 0);
     float dist = (float)sqrt((double)up.y * up.y + (double)up.z * up.z + (double)up.x * up.x);
     obj->GetBoundingRadius();
     float inv = 1.0f / dist;
