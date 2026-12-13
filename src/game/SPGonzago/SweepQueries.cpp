@@ -176,15 +176,7 @@ struct cITerrainSphere {
     virtual void p2();
     virtual TerrainMap* GetMap();  // +0xc
 };
-struct cPlanetModel {
-    char pad[0x24];
-    cITerrainSphere* mpISphere;  // +0x24
-    char pad28[0xf0 - 0x28];
-    bool mbF0;                   // +0xf0
-    float __thiscall GetWaterHeight();                         // 0xb7e390
-    float __thiscall GetRadiusAt(const Vector3* p);               // 0xb7ef70
-    Vector3* __thiscall ToSurface(Vector3* out, const Vector3* in);     // 0xb81630
-};
+using SP::cPlanetModel;
 cPlanetModel* SP_PlanetModel();  // 0xb3d350
 void __cdecl FUN_00af1610(void* a, cPlanetModel* pm, Vector3* p0, Vector3* p1, Vector3* p2, Vector3* p3, Vector3* p4, float f);
 void __cdecl FUN_00af1570(void* a, cPlanetModel* pm, Vector3* p0, Vector3* p1, float f, int z0, int z1);
@@ -1319,7 +1311,7 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
   bool found = false;
   cPlanetModel* pm = SP_PlanetModel();
   float water = pm->GetWaterHeight();
-  TerrainMap* map = pm->mpISphere->GetMap();
+  TerrainMap* map = ((cITerrainSphere*)pm->mpISphere)->GetMap();
   uint16_t* heights = map->height->data;
   int dim = map->color->dim;
   uint32_t* colors = map->color->data;
@@ -1328,7 +1320,7 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
   float hscale = map->heightScale;
   if (*tMax > radius0 * 2.0f) return false;
   float fdim = (float)dim;
-  float cellLen = pm->GetRadiusAt(origin) * (1.0f / fdim);
+  float cellLen = pm->GetRadiusAt(*(cSPVector3*)origin) * (1.0f / fdim);
   float waterTop = water + waterBias;
   float a = map->minAlpha > minHeight ? map->minAlpha : minHeight;
   float b = hscale > 1.0f ? hscale : 1.0f;
@@ -1369,7 +1361,7 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
       hit = false;
     }
     bool refine;
-    if (!pm->mbF0 && water >= H) {
+    if (!*(bool*)&pm->mModeInitialized && water >= H) {
       refine = !noWaterHit;
     } else {
       refine = hit;
@@ -1382,7 +1374,7 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
       back.y = p.y - dir->y * m;
       back.z = p.z - dir->z * m;
       Vector3 out;
-      pm->ToSurface(&out, &back);
+      pm->DirectionToSurfaceOrWaterPosition((cSPVector3*)&out, (cSPVector3*)&back);
       float inv = 1.0f / sqrtf(p.x * p.x + p.z * p.z + p.y * p.y + 9.99999993922529e-09f);
       float ux = inv * p.x, uy = p.y * inv, uz = p.z * inv;
       float dx = dir->x, dy = dir->y, dz = dir->z;
@@ -1418,7 +1410,7 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
         pp.y = pr.dir.y * pr.t + out.y;
         pp.z = pr.dir.z * pr.t + out.z;
         Vector3 tmp;
-        pr.start = *pm->ToSurface(&tmp, &pp);
+        pr.start = *(Vector3*)pm->DirectionToSurfaceOrWaterPosition((cSPVector3*)&tmp, (cSPVector3*)&pp);
       }
       FUN_00af1610(ctx, pm, &out, &out, &probe[1].start, &probe[0].start, &probe[2].start, t0);
       return found;
@@ -1436,7 +1428,7 @@ bool FUN_00af4870(const Vector3* origin, const Vector3* dir, float t0, float ste
   bool found = false;
   cPlanetModel* pm = SP_PlanetModel();
   float water = pm->GetWaterHeight();
-  TerrainMap* map = pm->mpISphere->GetMap();
+  TerrainMap* map = ((cITerrainSphere*)pm->mpISphere)->GetMap();
   uint16_t* heights = map->height->data;
   int dim = map->color->dim;
   float hscale = map->heightScale;
