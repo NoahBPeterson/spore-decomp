@@ -1,0 +1,4 @@
+# 0x0064b6b0: c2's choices that make cl 15.00 build retail's bytes from SPUIAssetBrowser.cpp (tools/c2force/c2force.py)
+reg ?HandleMessage@cSPUIAssetBrowser_s0064_acd0@@QAEXPAUMsg@@@Z card edi
+scratch ?HandleMessage@cSPUIAssetBrowser_s0064_acd0@@QAEXPAUMsg@@@Z t837 eax
+scratch ?HandleMessage@cSPUIAssetBrowser_s0064_acd0@@QAEXPAUMsg@@@Z t806 edx

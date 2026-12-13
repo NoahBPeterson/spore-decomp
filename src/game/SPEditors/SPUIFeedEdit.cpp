@@ -2729,27 +2729,33 @@ bool cSPUIFeedEdit_s0065_d050::ShowAsset(int a, int b)
 // @ 0x0065d6a0
 int* HashtableU64::erase(int* out, int* node, int* bucket)
 {
-  int link = node[2];
-  out[1] = (int)bucket;
-  out[0] = link;
+  struct Node { int pad[2]; Node* mpNext; };
+  struct It { Node* mpNode; Node** mpBucket; };
+  It i = *(It*)&node;
+  It* r = (It*)out;
+  *r = i;
+  Node* __restrict p = r->mpNode;
+  Node* link = p->mpNext;
+  out[0] = (int)link;
   while (link == 0) {
     out[1] = out[1] + 4;
-    link = *(int*)out[1];
-    out[0] = link;
+    link = *(Node**)out[1];
+    out[0] = (int)link;
   }
-  link = *bucket;
-  if (link == (int)node) {
-    *bucket = *(int*)(link + 8);
+  Node* cur = *i.mpBucket;
+  if (cur == i.mpNode) {
+    *i.mpBucket = cur->mpNext;
     operator delete[](node);
     count = count - 1;
     return out;
   }
-  int nextLink = *(int*)(link + 8);
-  while (nextLink != (int)node) {
-    link = nextLink;
-    nextLink = *(int*)(nextLink + 8);
+  _ReadWriteBarrier();
+  Node* next = cur->mpNext;
+  while (next != i.mpNode) {
+    cur = next;
+    next = next->mpNext;
   }
-  *(int*)(link + 8) = *(int*)(nextLink + 8);
+  cur->mpNext = next->mpNext;
   operator delete[]((void*)node);
   count = count - 1;
   return out;

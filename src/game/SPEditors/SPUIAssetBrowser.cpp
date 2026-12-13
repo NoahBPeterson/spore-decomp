@@ -4081,7 +4081,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
         bool handled = false;
         if (hasKey && m->b30) {
             Key4 k4;
-            k4.a = key->a; k4.b = key->b; k4.c = key->c;
+            *(Key_s0064_acd0*)&k4 = *key;
             k4.d = 0;
             CardRef card;
             card.p = 0;
@@ -4103,7 +4103,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
             }
             if (c->IsAssetCard()) {
                 AssetHolder h;
-                h.Set(&card);
+                ((AssetHolder*)&h.b)->Set(&card);
                 BanVector* v = (BanVector*)&banBegin;
                 ((GridVec_s0064_7f40*)v)->ClearAssetViews();
                 v->Insert_00648ce0(key)->Finish_00645db0(&h);
@@ -4165,16 +4165,16 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
                     operator delete(t.begin);
                 ((FeedList*)e0)->FUN_00662750(f1e4, f1e8, !show);
             }
-            if (show)
-                ((cSPUIAssetGrid_s0064_f310*)grid)->Repopulate();
         } else if (show) {
             b1ed = 1;
-            ((cSPUIAssetGrid_s0064_f310*)grid)->Repopulate();
         }
+        if (show)
+            ((cSPUIAssetGrid_s0064_f310*)grid)->Repopulate();
     }
+    {
+    IProp* o2;
     if (r12) {
         bool hide = true;
-        IProp* o2;
         if (props && props->GetProperty(0x5aeeaa2, &o2) && o2->type == 1)
             hide = *o2->GetBool();
         feedList->SetHidden(hide);
@@ -4187,19 +4187,22 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
                 ((cSPUIFeedListCategory*)c)->Expand(1);
         }
     }
+    {
     FeedMsg fm;
     bool post = true;
     if (show) {
         uint32_t v = m->f10;
-        if (v) {
+        if (!v) {
+            if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x3449565e, &v)) {
+                fm.Init(v);
+                fm.flagB = 1;
+            } else {
+                post = false;
+            }
+        } else {
             fm.Init(v);
             fm.flagA = 1;
             fm.flagB = 1;
-        } else if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x3449565e, &v)) {
-            fm.Init(v);
-            fm.flagB = 1;
-        } else {
-            post = false;
         }
     } else if (p228) {
         fm.InitFromAsset(p228);
@@ -4211,13 +4214,14 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
         if (fm.p)
             fm.p->Release();
     }
+    }
     if (hasKey && grid) {
-        if (!((cSPUIAssetGrid_s0065_53b0*)grid)->SelectKey((Key const*)((Key const*)key), m->b30, 1, (Rect_s0065_53b0 const*)((Rect_s0065_53b0 const*)m->f38))) {
+        if (!((cSPUIAssetGrid_s0065_53b0*)grid)->SelectKey((Key const*)((Key const*)key), *(bool*)&m->b30, 1, (Rect_s0065_53b0 const*)((Rect_s0065_53b0 const*)m->f38))) {
             if (IsBakeableType(m->key.b, 1)) {
                 FeedMsg fm2;
                 fm2.Init(0xe2415c7d);
                 GetMessageServer_s0064_acd0()->Post(0xb3d53f95, &fm2, 0);
-                ((cSPUIAssetGrid_s0065_53b0*)grid)->SelectKey((Key const*)((Key const*)key), m->b30, 1, (Rect_s0065_53b0 const*)((Rect_s0065_53b0 const*)m->f38));
+                ((cSPUIAssetGrid_s0065_53b0*)grid)->SelectKey((Key const*)((Key const*)key), *(bool*)&m->b30, 1, (Rect_s0065_53b0 const*)((Rect_s0065_53b0 const*)m->f38));
                 if (fm2.p)
                     fm2.p->Release();
             }
@@ -4239,6 +4243,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
     }
     if (m->b31)
         feedList->FUN_00662ad0();
+    }
 }
 
 // @ 0x0064bc50
