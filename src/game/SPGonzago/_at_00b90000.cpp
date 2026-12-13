@@ -376,14 +376,7 @@ struct cSPTransformOps {
   char raw[0x40];
   void* Assign(const void* src);                         // 0x537dc0
 };
-struct cPlanetModel {
-  char raw[0x400];
-  float* FUN_00b7ee70(void* dest, void* src);            // 0xb7ee70
-  char   FUN_00b832d0(float* pos, float v);              // 0xb832d0
-  void*  FUN_00b81a40(void* dest, void* src);            // 0xb81a40
-  void*  BuildSurfaceOrientation(void* dest, void* src); // 0xb7f190
-  void*  BuildSurfaceOrientation2(void* out, void* pos, void* dir); // 0xb7f250
-};
+using SP::cPlanetModel;
 struct cTribeBase {
   char raw[0x200];
   void  ReserveToolsSlots(int n);                        // 0xc998c0
@@ -3138,12 +3131,12 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
     char* sub = (char*)tribe + 0x120;
     void* pos = (*(FnPtrFF*)(*(char**)sub + 0x2c))(sub, f1, f0);
     char buf[0x40];
-    pm->FUN_00b81a40(buf, pos);
+    pm->FUN_00b81a40((cSPVector3*)buf, (cSPVector3*)pos);
 
     char* toolSub = (char*)tool + 0x34;
     (*VtVP(toolSub, 0x38))(toolSub, buf);
     void* p2 = (*VtP(toolSub, 0x2c))(toolSub);
-    void* orient = pm->BuildSurfaceOrientation(buf, p2);
+    void* orient = pm->BuildSurfaceOrientation((cSPQuaternion*)buf, (cSPVector3*)p2);
     (*VtVP(toolSub, 0x3c))(toolSub, orient);
   }
 
@@ -3156,7 +3149,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
 {
   cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
   float local[3];
-  float* p = pm->FUN_00b7ee70(local, pos);
+  float* p = (float*)pm->FUN_00b7ee70((cSPVector3*)local, (cSPVector3*)pos);
   float len = (float)sqrt((double)p[0] * (double)p[0] +
                           (double)p[1] * (double)p[1] +
                           (double)p[2] * (double)p[2]);
@@ -3218,7 +3211,7 @@ bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, 
 {
   cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
   float local[3];
-  float* p = pm->FUN_00b7ee70(local, pos);
+  float* p = (float*)pm->FUN_00b7ee70((cSPVector3*)local, (cSPVector3*)pos);
   float len = (float)sqrt((double)p[0] * (double)p[0] +
                           (double)p[1] * (double)p[1] +
                           (double)p[2] * (double)p[2]);
