@@ -886,15 +886,7 @@ extern "C" void __cdecl Fn_00b530e0(void* pObj, void* pRec);  // 0x00b530e0
 struct Vec3f { float x, y, z; };
 struct Vec4f { float x, y, z, w; };
 extern Vec3f g_ZeroVec;                 // 0x0167eb8c
-class cPlanetModel {
-public:
-    float GetWaterHeight();                                      // 0x00b7e390
-    float GetScale();                                            // 0x00b7e490
-    Vec3f* ProjectToTangent(Vec3f* out, Vec3f* pos);             // 0x00b7e3b0 (ret 8)
-    Vec3f* DirectionToSurfacePosition(Vec3f* out, Vec3f* dir);   // 0x00b815a0 (ret 8)
-    Vec4f* OrientationAt(Vec4f* out, Vec3f* pos, Vec3f* up);     // 0x00b7f1f0 (ret 0xc)
-    float GetRadiusAt(Vec3f* pos);                               // 0x00b7ef70 (ret 4)
-};
+using SP::cPlanetModel;
 class cMoverTarget {
 public:
 virtual void v00();
@@ -4066,10 +4058,10 @@ void cSurfaceMover::Update(float dt)
         Vec3f* pv = &vel;
         if (pv->x != g_ZeroVec.x || pv->y != g_ZeroVec.y || pv->z != g_ZeroVec.z) {
             cPlanetModel* planet = PlanetModel();
-            float scale = planet->GetScale();
+            float scale = planet->GetGravityConstant();
             if (onSurface) {
                 Vec3f t1, n1, t2;
-                planet->ProjectToTangent(&t1, obj->GetPosition());
+                planet->GetNormal((cSPVector3*)&t1, (cSPVector3*)(obj->GetPosition()));
                 Normalize(&n1, &t1);
                 Vec3f* p = Normalize(&t2, obj->GetPosition());
                 float px = p->x * scale, py = p->y * scale, pz = p->z * scale;
@@ -4122,15 +4114,15 @@ void cSurfaceMover::Update(float dt)
             tgt.y = vel.y * dt + p->y;
             tgt.z = vel.z * dt + p->z;
             Vec3f surf;
-            obj->SetPosition(planet->DirectionToSurfacePosition(&surf, &tgt));
+            obj->SetPosition((Vec3f*)planet->DirectionToSurfacePosition((cSPVector3*)&surf, (cSPVector3*)&tgt));
             cMoverTarget* o = obj;
             Vec4f ori;
-            o->SetOrientation(planet->OrientationAt(&ori, o->GetPosition(), o->GetUp()));
+            o->SetOrientation((Vec4f*)planet->BuildSurfaceOrientation((cSPQuaternion*)&ori, (cSPVector3*)o->GetPosition(), (cSPQuaternion*)o->GetUp()));
             obj->flags &= 0xfffffffe;
             if (!onSurface) {
                 Vec3f* pos = obj->GetPosition();
                 float wh = planet->GetWaterHeight();
-                float rad = planet->GetRadiusAt(pos);
+                float rad = planet->GetRadiusAt(*(cSPVector3*)pos);
                 float* m = &wh;
                 if (!(wh > rad)) m = &rad;
                 onSurface = (float)fabs(*m - VectorLength(pos)) < 1.5258789e-05f;
