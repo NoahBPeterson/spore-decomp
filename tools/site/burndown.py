@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
 import readability as RD   # noqa: E402
 
-VERSION = 5           # bump when a blob's counts change meaning: the cache is then rebuilt
+VERSION = 6           # bump when a blob's counts change meaning: the cache is then rebuilt
 PATHS = ("src/game", "match/slices")   # types / readability / placement: src/game only; migration: match/slices
 AGG = 5                   # bump when what a commit's totals count changes (the blob counts stay)
 GEN = "src/game/include/"
