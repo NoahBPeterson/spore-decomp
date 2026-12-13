@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ebb38[];
 
+#include "sort_heap_by_position.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cObjectPool.h"
@@ -803,7 +804,6 @@ struct Vec3_s00b7_5f70 {
     Vec3_s00b7_5f70(const Vec3_s00b7_5f70& o) : x(o.x), y(o.y), z(o.z) {}
 };
 void  __cdecl FUN_00b75750(void* base, void* cur, Vec3_s00b7_5f70 p);      // 0xb75750
-void  __cdecl FUN_00b757b0(void* base, void* cur, Vec3_s00b7_5f70 p);      // 0xb757b0
 void  __cdecl FUN_00b74d60(void* base, int a, int b, int c, void* o, Vec3_s00b7_5f70 p); // 0xb74d60
 void  __cdecl FUN_00b75c60(void* first, void* last, void* buf, void* a4);     // 0xb75c60
 void  __cdecl FUN_00b74c20(void* buf, void* end, void* uninit); // 0xb74c20
@@ -4563,19 +4563,9 @@ void f_00b75750(int* begin, int* end, PosV3 pos)
 }
 
 // @ 0x00b757b0
-void f_00b757b0(int* begin, int* end, ObstaclePoint pos)
+void SortObstacleHeap(void** first, void** last, Vec3_s00b7_5f70 position)
 {
-    ptrdiff_t n = end - begin;
-    if (n <= 1)
-        return;
-    int* p = end;
-    do {
-        --p;
-        int v = *p;
-        *p = *begin;
-        FUN_00b74d60(begin, 0, n - 1, 0, v, *(PosV3*)&pos);
-        n = p - begin;
-    } while (n > 1);
+    GonzagoHeap::sort<void*>(first, last, position, FUN_00b74d60);
 }
 
 // @ 0x00b75820
@@ -4890,7 +4880,7 @@ void __cdecl FUN_00b76020(void** base, void** cur, void** end, Vec3_s00b7_5f70 p
             FUN_00b74d60(base, 0, (int)(cur - base), 0, o, p);
         }
     }
-    FUN_00b757b0(base, cur, p);
+    SortObstacleHeap(base, cur, p);
 }
 
 // @ 0x00b76160
