@@ -968,11 +968,8 @@ public:
 class cSPSimulatorSpaceGame {
 public:
 };
-class cPlanetModel {
-public:
-    uint32_t GetPlanetKey();
-    public: void Shutdown();  // 0x00b8c0f0
-};
+using SP::cPlanetModel;
+
 class cStarMap {
 public:
     void Init();
@@ -5036,7 +5033,7 @@ void cAppModeSpace_s00fd_bd60::TransitionFromEditorToPlanet()
             void* pView = CreatePlanetView(1, 1);
             SetPlanetViewPlanet(pView, 1, 0);
         } else {
-            uint32_t nKey = pModel->GetPlanetKey();
+            uint32_t nKey = (uint32_t)&pModel->GetPlanetKey();
             (void)nKey;
             SetLoadedPlanet();
         }
