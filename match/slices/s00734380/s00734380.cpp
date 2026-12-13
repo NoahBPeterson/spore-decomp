@@ -1,6 +1,7 @@
 // Slice s00734380 — mesh/refcount container helpers: a refcounted element builder, two vector
 // insert/assign operations and their wrappers.  The two large functions are left as skeletons.
 #include "types.h"
+#include "assign_vector.h"
 #include <string.h>
 
 struct EltArray
@@ -36,7 +37,6 @@ typedef void      (__thiscall *Fn_vv)(void*);
 typedef void      (__thiscall *Fn_vvp)(void*, void*);
 typedef void      (__thiscall *Fn_vvpp)(void*, void*, void*);
 typedef void*     (__thiscall *Fn_pvi)(void*, int);
-typedef void*     (__thiscall *Fn_pviii)(void*, uint32_t, int, int);
 typedef EltArray* (__thiscall *Fn_pav)(void*, void*);
 
 // Store an element-range handle back into a slot with the reference swap.
@@ -73,17 +73,13 @@ void* FUN_00733310(int, int, int);
 void  FUN_00733230(int, int, int, int);
 void  FUN_00733140(int*, int, int, int, int);
 void* FUN_00758630(uint32_t, int, int);
-void* FUN_007b0920(uint32_t, int, int);
-void  FUN_00b007f0(int, int);
-void* FUN_007b0040(void*, int, int, int, int);
 void  FUN_00b85090(int, int, int);
 void  FUN_00b7f6a0(int, int, void*);
-void* FUN_006782c0(void*, void*, void*);
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
     Vec3Vec* AssignInts(Vec3Vec* param_2);
-    Vec3Vec* AssignRefs(Vec3Vec* param_2); };
+};
 void  FUN_00733a50(void*);
 void  FUN_00733f20(void*);
 // callees of the two container routines
@@ -496,40 +492,23 @@ void FUN_00734d00(uint8_t* param_1, int param_2)
         EAFree((void*)vec.mBegin);
 }
 
-// @ 0x00735260
-Vec3Vec* Vec3Vec::AssignRefs(Vec3Vec* p2)
+struct RefVector {
+    typedef void* Value;
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+
+    Value* AllocateAndCopy(unsigned n, Value* first, Value* last); // 0x007b0920
+    void DestroyRange(Value* first, Value* last); // 0x00b007f0
+    static void Free(void* data); // 0x00f47380
+    static Value* Copy(Value* first, Value* last, Value* dest); // 0x006782c0
+    static VectorAssignment::Iterator<Value> UninitializedCopy(
+        Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x007b0040
+    RefVector& operator=(const RefVector& x);
+};
+
+// @ 0x00735260 ??4RefVector@@QAEAAU0@ABU0@@Z
+RefVector& RefVector::operator=(const RefVector& x)
 {
-    int* param_1 = (int*)this; int* param_2 = (int*)p2;
-    if (param_2 != param_1)
-    {
-        int iVar1 = *param_2;
-        int iVar4 = *param_1;
-        int iVar2 = param_2[1];
-        uint32_t uVar7 = (uint32_t)(iVar2 - iVar1) >> 2;
-        if ((uint32_t)(param_1[2] - iVar4) >> 2 < uVar7)
-        {
-            int nv = (int)((Fn_pviii)FUN_007b0920)((void*)param_1, uVar7, iVar1, iVar2);
-            ((Fn_vvpp)FUN_00b007f0)((void*)param_1, (void*)param_1[0], (void*)param_1[1]);
-            int t = *param_1;
-            if (t != 0 && *(int*)(t - 4) != 0)
-                EAFree((void*)t);
-            param_1[2] = nv + uVar7 * 4;
-            param_1[1] = nv + uVar7 * 4;
-            *param_1 = nv;
-            return (Vec3Vec*)param_1;
-        }
-        uint32_t uVar6 = (uint32_t)(param_1[1] - iVar4) >> 2;
-        if (uVar6 < uVar7)
-        {
-            FUN_006782c0((void*)iVar1, (void*)(iVar1 + uVar6 * 4), (void*)iVar4);
-            FUN_007b0040(&param_2, *param_2 + ((param_1[1] - *param_1) >> 2) * 4, param_2[1],
-                         param_1[1], (int)param_2);
-            param_1[1] = *param_1 + uVar7 * 4;
-            return (Vec3Vec*)param_1;
-        }
-        int p = (int)FUN_006782c0((void*)iVar1, (void*)iVar2, (void*)iVar4);
-        ((Fn_vvpp)FUN_00b007f0)((void*)param_1, (void*)p, (void*)param_1[1]);
-        param_1[1] = *param_1 + uVar7 * 4;
-    }
-    return (Vec3Vec*)param_1;
+    return VectorAssignment::assign(*this, x);
 }

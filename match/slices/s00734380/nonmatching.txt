@@ -4,4 +4,3 @@
 007348a0   178  vector assign-from-vector: complete behaviour; equiv WEAK (521 valid, 42.0% cov, no mismatch, after ecx/member fix); EASTL branch order and the copy/memcpy tails differ
 00734970   847  per-record scratch scan + handle write-back: complete behaviour; equiv WEAK (174 valid, 25.8% cov, no mismatch); SEH frame and the inlined eastl append plumbing differ
 00734d00  1213  three element passes + hashed-element application: complete behaviour; equiv WEAK (309 valid, 38.5% cov, no mismatch); SEH frame and the inlined eastl insert/reset idiom (zero-length memcpy) differ
-00735260   196  vector operator= for refcounted pointers: complete behaviour; equiv WEAK (163 valid, 69.2% cov, no mismatch); helper call shapes differ; the two helpers are thiscall (ecx = the vector) and the grow/assign helper pair order differs
