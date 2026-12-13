@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // Slice s00ac4060 -- Spore container/allocator internals (segmented deque, EASTL vectors,
 // cAStar subsystem constructor and request free-list helpers).
 //
@@ -161,30 +162,29 @@ struct GlyphVec {
 // @ 0x00ac44a0
 GlyphVec& GlyphVec::assignVec(const GlyphVec& x)
 {
-    if (this == &x)
-        return *this;
-    GlyphInfo* xb = x.mpBegin;
-    GlyphInfo* dst = mpBegin;
-    uint n = (uint)(x.mpEnd - xb);
-    if ((uint)(mpCapacity - dst) < n) {
-        GlyphInfo* nb = allocCopy(n, xb, x.mpEnd);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EA_FREE(mpBegin);
-        mpCapacity = nb + n;
-        mpBegin = nb;
-        mpEnd = nb + n;
-        return *this;
-    }
-    uint m = (uint)(mpEnd - dst);
-    if (m < n) {
-        do_copy_4440(xb, xb + m, dst);
-        void* out;
-        copy5_76ffd0(&out, xb + (mpEnd - mpBegin), x.mpEnd, mpEnd, x.mpBegin);
+    typedef VectorCopy::Iterator<GlyphInfo> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0076ffd0(GlyphInfo*, GlyphInfo*, GlyphInfo*, VectorCopy::Tag); // 0x0076ffd0
+
+    if (&x != this) {
+        const unsigned n = x.mpEnd - x.mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            GlyphInfo* data = allocCopy(n, x.mpBegin, x.mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                EA_FREE(mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            do_copy_4440(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            GlyphInfo* dest = mpEnd;
+            GlyphInfo* last = x.mpEnd;
+            GlyphInfo* first = x.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_0076ffd0(first, last, dest, VectorCopy::Tag());
+        } else {
+            do_copy_4440(x.mpBegin, x.mpEnd, mpBegin);
+        }
         mpEnd = mpBegin + n;
-        return *this;
     }
-    do_copy_4440(xb, x.mpEnd, dst);
-    mpEnd = mpBegin + n;
     return *this;
 }
 

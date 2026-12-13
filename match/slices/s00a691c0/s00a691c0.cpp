@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // Slice s00a691c0: EA/Spore framework message dispatch, serialization and
 // EASTL ref-counted-container helpers.
 // flags: /O2 /MD /Gy /EHsc /TP
@@ -27,6 +28,7 @@ struct RefVecSlot {
 };
 
 struct RefVec {
+    RefObject** AllocCopy(unsigned n, RefObject** first, RefObject** last); // 0x00a695d0
     RefObject** mpBegin;
     RefObject** mpEnd;
     RefObject** mpCapacity;
@@ -39,8 +41,7 @@ struct RefVec {
 
 void  __cdecl UninitCopyRef(void** result, RefObject** first, RefObject** last, RefObject** dest); // 0x00a69490
 void  __cdecl FillRef(RefObject** dest, unsigned n, RefObject** src);       // 0x00a695a0
-void* __stdcall AllocCopy(unsigned n, RefObject** first, RefObject** last); // 0x00a695d0
-RefObject** __cdecl CopyRefs(RefObject** dest, RefObject** end, RefObject** src);              // 0x00a69070
+RefObject** __cdecl CopyRefs(RefObject** first, RefObject** last, RefObject** dest); // 0x00d3b3c0
 RefObject** __cdecl CopyBackwardRef(RefObject** first, RefObject** last, RefObject** destEnd); // 0x00a690d0
 void* __cdecl DoFindNodeStr(void* node, const char* key);                   // 0x00555020
 
@@ -589,31 +590,30 @@ StrRec* __cdecl StrRecMoveBackward(StrRec* first, StrRec* last, StrRec* out)
 // @ 0x00a69e50
 RefVec& RefVec::assign(const RefVec& o)
 {
+    typedef VectorCopy::Iterator<RefObject*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00a69490(RefObject**, RefObject**, RefObject**, VectorCopy::Tag); // 0x00a69490
+
     if (&o != this) {
-        RefObject** srcBegin = o.mpBegin;
-        RefObject** srcEnd = o.mpEnd;
-        unsigned uVar7 = (unsigned)(srcEnd - srcBegin);
-        if ((unsigned)(mpCapacity - mpBegin) < uVar7) {
-            RefObject** buf = (RefObject**)AllocCopy(uVar7, srcBegin, srcEnd);
+        const unsigned n = o.mpEnd - o.mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            RefObject** data = AllocCopy(n, o.mpBegin, o.mpEnd);
             DestroyRange(mpBegin, mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            if (VectorCopy::ownsStorage(mpBegin))
                 operator_delete__(mpBegin);
-            mpCapacity = buf + uVar7;
-            mpEnd = buf + uVar7;
-            mpBegin = buf;
-            return *this;
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            CopyRefs(o.mpBegin, o.mpBegin + (mpEnd - mpBegin), mpBegin);
+            RefObject** dest = mpEnd;
+            RefObject** last = o.mpEnd;
+            RefObject** first = o.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00a69490(first, last, dest, VectorCopy::Tag());
+        } else {
+            RefObject** tail = CopyRefs(o.mpBegin, o.mpEnd, mpBegin);
+            DestroyRange(tail, mpEnd);
         }
-        unsigned uVar6 = (unsigned)(mpEnd - mpBegin);
-        if (uVar6 < uVar7) {
-            CopyRefs(srcBegin, srcBegin + uVar6, mpBegin);
-            void* res;
-            UninitCopyRef(&res, srcBegin + uVar6, srcEnd, mpEnd);
-            mpEnd = mpBegin + uVar7;
-            return *this;
-        }
-        CopyRefs(srcBegin, srcEnd, mpBegin);
-        DestroyRange(mpBegin + uVar7, mpEnd);
-        mpEnd = mpBegin + uVar7;
+        mpEnd = mpBegin + n;
     }
     return *this;
 }

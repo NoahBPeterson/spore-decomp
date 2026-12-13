@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPGonzago/SPCreatureModeStrategy.cpp -- migrated from slice(s) s00d39670, s00d39360, s00d391d0, s00d38f40, s00d38a30, s00d48010, s00d41a70, s00d41560, s00d3c970, s01364b20, s00d47630, s00d463a0, s00d425f0, s00d40930, s00d3f9e0, s00d3d870, s00d3b920, s00d3a830, s00d38930, s00d377f0, s00d2dd20, s00b8c330 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCreatureModeStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -5839,36 +5840,31 @@ void cCreatureModeStrategy_s00d3_b920::FUN_00d3c6a0(char flag)
 // @ 0x00d3c970
 cIntVector* cIntVector::Assign(cIntVector* pOther)
 {
-    if (pOther == this)
-        return this;
+    typedef VectorCopy::Iterator<int> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00a69490(int*, int*, int*, VectorCopy::Tag); // 0x00a69490
 
-    int* pSrcBegin = pOther->mpBegin;
-    int* pSrcEnd = pOther->mpEnd;
-    unsigned int nNew = (unsigned int)(pSrcEnd - pSrcBegin);
-    unsigned int nCap = (unsigned int)(mpCap - mpBegin);
-    if (nNew > nCap) {
-        int* pNew = AllocCopy(nNew, pSrcBegin, pSrcEnd);
-        DestroyRange(mpBegin, mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            Fn_00f47380(mpBegin);
-        mpCap = pNew + nNew;
-        mpEnd = pNew + nNew;
-        mpBegin = pNew;
-        return this;
+    if (pOther != this) {
+        const unsigned n = pOther->mpEnd - pOther->mpBegin;
+        if (n > unsigned(mpCap - mpBegin)) {
+            int* data = AllocCopy(n, pOther->mpBegin, pOther->mpEnd);
+            DestroyRange(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                Fn_00f47380(mpBegin);
+            mpBegin = data;
+            mpCap = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            Fn_00d3b3c0(pOther->mpBegin, pOther->mpBegin + (mpEnd - mpBegin), mpBegin);
+            int* dest = mpEnd;
+            int* last = pOther->mpEnd;
+            int* first = pOther->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00a69490(first, last, dest, VectorCopy::Tag());
+        } else {
+            int* tail = Fn_00d3b3c0(pOther->mpBegin, pOther->mpEnd, mpBegin);
+            DestroyRange(tail, mpEnd);
+        }
+        mpEnd = mpBegin + n;
     }
-
-    unsigned int nCur = (unsigned int)(mpEnd - mpBegin);
-    if (nNew > nCur) {
-        Fn_00d3b3c0(pSrcBegin, pSrcBegin + nCur, mpBegin);
-        Fn_00a69490((void**)&pOther, pOther->mpBegin + (mpEnd - mpBegin),
-                    pOther->mpEnd, mpEnd, pOther);
-        mpEnd = mpBegin + nNew;
-        return this;
-    }
-
-    int* pNewEnd = Fn_00d3b3c0(pSrcBegin, pSrcEnd, mpBegin);
-    DestroyRange(pNewEnd, mpEnd);
-    mpEnd = mpBegin + nNew;
     return this;
 }
 

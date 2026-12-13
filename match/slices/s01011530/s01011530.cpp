@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // Slice s01011530: 0x01011530..0x01012640 (12 functions).
 //
 //   0x01011530  eastl::partial_sort<AutoRefCount<cPlanetRecord>*, BioProtectorSort>   (497 B)
@@ -406,29 +407,31 @@ void   __cdecl operator_delete_(void* p);                                  // 0x
 // @ 0x01011cc0
 VecAutoRef* VecAutoRef::Assign(const VecAutoRef& o)
 {
-    if (&o == this)
-        return this;
-    unsigned n = (unsigned)(o.mpEnd - o.mpBegin);
-    if ((unsigned)(mpCap - mpBegin) < n) {
-        void** p = DoResize(n, o.mpBegin, o.mpEnd);
-        FreeOld(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete_(mpBegin);
-        mpCap  = p + n;
-        mpEnd  = p + n;
-        mpBegin = p;
-        return this;
-    }
-    unsigned have = (unsigned)(mpEnd - mpBegin);
-    if (have < n) {
-        copy_impl_do_copy(o.mpBegin, o.mpBegin + have, mpBegin);
-        move_range_range(&o, o.mpBegin + (mpEnd - mpBegin), o.mpEnd, mpEnd, 0);
+    typedef VectorCopy::Iterator<void*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00829110(void**, void**, void**, VectorCopy::Tag); // 0x00829110
+
+    if (&o != this) {
+        const unsigned n = o.mpEnd - o.mpBegin;
+        if (n > unsigned(mpCap - mpBegin)) {
+            void** data = DoResize(n, o.mpBegin, o.mpEnd);
+            FreeOld(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator_delete_(mpBegin);
+            mpBegin = data;
+            mpCap = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            copy_impl_do_copy(o.mpBegin, o.mpBegin + (mpEnd - mpBegin), mpBegin);
+            void** dest = mpEnd;
+            void** last = o.mpEnd;
+            void** first = o.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00829110(first, last, dest, VectorCopy::Tag());
+        } else {
+            void** tail = copy_impl_do_copy(o.mpBegin, o.mpEnd, mpBegin);
+            FreeOld(tail, mpEnd);
+        }
         mpEnd = mpBegin + n;
-        return this;
     }
-    void* p = copy_impl_do_copy(o.mpBegin, o.mpEnd, mpBegin);
-    FreeOld((void**)p, mpEnd);
-    mpEnd = mpBegin + n;
     return this;
 }
 

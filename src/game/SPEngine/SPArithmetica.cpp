@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPEngine/SPArithmetica.cpp -- migrated from slice(s) s007f2340, s007f1220 by tools/migrate/rewrite.py
 // Object file: SPEngine/SPArithmetica.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -44,8 +45,6 @@ extern "C" char     g_01601760[];                         // EA::Random::cRandom
 extern bool ArithReadThing(void* self, void* reader);
 extern "C" char DAT_013ebc58[];   // 0x013ebc58 "App"
 extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
-extern "C" void*    __stdcall sub_7f1980(unsigned n, const void* first, const void* last);  // 0x007f1980 allocate 8-byte elements and copy
-extern "C" void*    __stdcall sub_7f1b90(unsigned n, const void* first, const void* last);  // 0x007f1b90 allocate strings and copy
 extern "C" void*    __cdecl FUN_00555aa0(void* scratch, void* first, void* last, void* dest, void* extra) throw(...); // eastl::uninitialized_copy<basic_string>
 extern "C" bool     __cdecl sub_555020(const void* str, const char* key);   // eastl::operator==(string, const char*)
 extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy_00edba80 (8-byte elements)
@@ -104,6 +103,7 @@ struct EString {
   void*  alloc;  // +0xc
 };
 struct ENameVec {
+  EString* AllocateAndCopy(unsigned n, EString* first, EString* last); // 0x007f1b90
   EString* b;  // +0
   EString* e;  // +4
   EString* c;  // +8
@@ -113,6 +113,7 @@ struct ENameVec {
   void sub_6a4950(void* a, void* b);        // erase (0x006a4950)
 };
 struct PairVec {
+  void* AllocateAndCopy(unsigned n, const void* first, const void* last); // 0x007f1980
   void* b;  // +0
   void* e;  // +4
   void* c;  // +8
@@ -274,32 +275,30 @@ extern "C" ResDerived* CreateResDerived() throw(...)
 // @ 0x007f1ac0
 PairVec& PairVec::assign(const PairVec& other)
 {
-  struct Pair8 { uint32_t first, second; };
-  if (&other == this)
-    return *this;
-  Pair8* ob = (Pair8*)other.b;
-  Pair8* oe = (Pair8*)other.e;
-  Pair8* tb = (Pair8*)b;
-  unsigned n = (unsigned)(oe - ob);
-  unsigned cap = (unsigned)((Pair8*)c - tb);
-  if (n > cap) {
-    Pair8* nb = (Pair8*)sub_7f1980(n, ob, oe);
-    EastlFree(b);
-    c = nb + n;
-    b = nb;
-    e = nb + n;
-  } else {
-    unsigned size = (unsigned)((Pair8*)e - tb);
-    if (n > size) {
-      sub_ac4440(ob, ob + size, tb);
-      char scratch[16];
-      copy8(scratch, ob + size, oe, e, (void*)&other);
-    } else {
-      sub_ac4440(ob, oe, tb);
+    struct Pair8 { uint32_t first, second; };
+    typedef VectorCopy::Iterator<Pair8> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_0076ffd0(Pair8*, Pair8*, Pair8*, VectorCopy::Tag); // 0x0076ffd0
+
+    if (&other != this) {
+        const unsigned n = (Pair8*)other.e - (Pair8*)other.b;
+        if (n > unsigned((Pair8*)c - (Pair8*)b)) {
+            Pair8* data = (Pair8*)AllocateAndCopy(n, (Pair8*)other.b, (Pair8*)other.e);
+            EastlFree(b);
+            b = data;
+            c = data + n;
+        } else if (n > unsigned((Pair8*)e - (Pair8*)b)) {
+            sub_ac4440((Pair8*)other.b, (Pair8*)other.b + ((Pair8*)e - (Pair8*)b), (Pair8*)b);
+            Pair8* dest = (Pair8*)e;
+            Pair8* last = (Pair8*)other.e;
+            Pair8* first = (Pair8*)other.b + ((Pair8*)e - (Pair8*)b);
+            _ReadWriteBarrier();
+            UninitializedCopy_0076ffd0(first, last, dest, VectorCopy::Tag());
+        } else {
+            sub_ac4440((Pair8*)other.b, (Pair8*)other.e, (Pair8*)b);
+        }
+        e = (Pair8*)b + n;
     }
-    e = (Pair8*)b + n;
-  }
-  return *this;
+    return *this;
 }
 
 // @ 0x007f1bf0
@@ -385,31 +384,31 @@ void ArithCodeVec::resize(unsigned n)
 // @ 0x007f1fe0
 ENameVec& ENameVec::assign(const ENameVec& other)
 {
-  if (&other == this)
-    return *this;
-  unsigned n = (unsigned)(other.e - other.b);
-  unsigned cap = (unsigned)(c - b);
-  if (n > cap) {
-    EString* nb = (EString*)sub_7f1b90(n, other.b, other.e);
-    sub_6a4950(b, e);
-    EastlFree(b);
-    c = nb + n;
-    b = nb;
-    e = nb + n;
-  } else {
-    unsigned size = (unsigned)(e - b);
-    if (n > size) {
-      CopyStrings(other.b, other.b + size, b);
-      char scratch[16];
-      FUN_00555aa0(scratch, other.b + (e - b), other.e, e, (void*)&other);
-      e = b + n;
-    } else {
-      void* u = CopyStrings(other.b, other.e, b);
-      sub_6a4950(u, e);
-      e = b + n;
+    typedef VectorCopy::Iterator<EString> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00555aa0(EString*, EString*, EString*, VectorCopy::Tag); // 0x00555aa0
+
+    if (&other != this) {
+        const unsigned n = other.e - other.b;
+        if (n > unsigned(c - b)) {
+            EString* data = AllocateAndCopy(n, other.b, other.e);
+            sub_6a4950(b, e);
+            EastlFree(b);
+            b = data;
+            c = data + n;
+        } else if (n > unsigned(e - b)) {
+            CopyStrings(other.b, other.b + (e - b), b);
+            EString* dest = e;
+            EString* last = other.e;
+            EString* first = other.b + (e - b);
+            _ReadWriteBarrier();
+            UninitializedCopy_00555aa0(first, last, dest, VectorCopy::Tag());
+        } else {
+            EString* tail = (EString*)CopyStrings(other.b, other.e, b);
+            sub_6a4950(tail, e);
+        }
+        e = b + n;
     }
-  }
-  return *this;
+    return *this;
 }
 
 // @ 0x007f20d0

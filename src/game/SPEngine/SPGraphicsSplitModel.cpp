@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPEngine/SPGraphicsSplitModel.cpp
 // Object file: SPEngine/SPGraphicsSplitModel.obj.
 
@@ -1072,30 +1073,29 @@ UShortVec& UShortVec::CopyFrom(const UShortVec& other)
 // @ 0x0079f640
 RefVec& RefVec::Assign(const RefVec& rhs)
 {
+    typedef VectorCopy::Iterator<RefElem> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00799290(RefElem*, RefElem*, RefElem*, VectorCopy::Tag); // 0x00799290
+
     if (&rhs != this) {
-        RefElem* rb = rhs.mpBegin;
-        RefElem* re = rhs.mpEnd;
-        uint n = (uint)(re - rb);
-        if (n > (uint)(mpCap - mpBegin)) {
-            RefElem* np = DoAllocateCopy(n, rb, re);
+        const unsigned n = rhs.mpEnd - rhs.mpBegin;
+        if (n > unsigned(mpCap - mpBegin)) {
+            RefElem* data = DoAllocateCopy(n, rhs.mpBegin, rhs.mpEnd);
             DestroyRange(mpBegin, mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1])
+            if (VectorCopy::ownsStorage(mpBegin))
                 operator delete[](mpBegin);
-            mpCap = np + n;
-            mpEnd = np + n;
-            mpBegin = np;
-            return *this;
+            mpBegin = data;
+            mpCap = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            Fn8defe0((AutoRefObj*)rhs.mpBegin, (AutoRefObj*)(rhs.mpBegin + (mpEnd - mpBegin)), (AutoRefObj*)mpBegin);
+            RefElem* dest = mpEnd;
+            RefElem* last = rhs.mpEnd;
+            RefElem* first = rhs.mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00799290(first, last, dest, VectorCopy::Tag());
+        } else {
+            RefElem* tail = (RefElem*)Fn8defe0((AutoRefObj*)rhs.mpBegin, (AutoRefObj*)rhs.mpEnd, (AutoRefObj*)mpBegin);
+            DestroyRange(tail, mpEnd);
         }
-        uint size = (uint)(mpEnd - mpBegin);
-        if (n > size) {
-            Fn8defe0((AutoRefObj*)rb, (AutoRefObj*)(rb + size), (AutoRefObj*)mpBegin);
-            RefElem* out;
-            FUN_00799290(&out, rhs.mpBegin + (mpEnd - mpBegin), rhs.mpEnd, mpEnd, &rhs);
-            mpEnd = mpBegin + n;
-            return *this;
-        }
-        RefElem* p = (RefElem*)Fn8defe0((AutoRefObj*)rb, (AutoRefObj*)re, (AutoRefObj*)mpBegin);
-        DestroyRange(p, mpEnd);
         mpEnd = mpBegin + n;
     }
     return *this;

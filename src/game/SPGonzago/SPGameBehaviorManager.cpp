@@ -1,3 +1,4 @@
+#include "vector_copy.h"
 // src/game/SPGonzago/SPGameBehaviorManager.cpp -- migrated from slice(s) s00b0d2a0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPGameBehaviorManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -32,37 +33,30 @@ extern "C" void  __cdecl FUN_00dc6730(void* a, void* b, void* c, void* d, void* 
 // @ 0x00b0ddd0
 ObjVec* ObjVec::AssignVec(ObjVec* other)
 {
-    ObjVec* self = this;
+    typedef VectorCopy::Iterator<void*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00dc6730(void**, void**, void**, VectorCopy::Tag); // 0x00dc6730
 
-    if (other == self)
-        return self;
-
-    void** srcBegin = other->mpBegin;
-    void** srcEnd   = other->mpEnd;
-    u32 n = (u32)(srcEnd - srcBegin);
-
-    if ((u32)(self->mpCap - self->mpBegin) < n) {
-        void* buf = ((VecGrowStub*)self)->Realloc(n, srcBegin, srcEnd);
-        ((VecGrowStub*)self)->Assign(self->mpBegin, self->mpEnd);
-        if (self->mpBegin != 0 && *(u32*)((char*)self->mpBegin - 4) != 0)
-            operator delete[](self->mpBegin);
-        self->mpCap   = (void**)((char*)buf + n * 4);
-        self->mpEnd   = (void**)((char*)buf + n * 4);
-        self->mpBegin = (void**)buf;
-        return self;
+    if (other != this) {
+        const unsigned n = other->mpEnd - other->mpBegin;
+        if (n > unsigned(mpCap - mpBegin)) {
+            void** data = (void**)((VecGrowStub*)this)->Realloc(n, other->mpBegin, other->mpEnd);
+            ((VecGrowStub*)this)->Assign(mpBegin, mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator delete[](mpBegin);
+            mpBegin = data;
+            mpCap = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            FUN_00b0d0d0(other->mpBegin, other->mpBegin + (mpEnd - mpBegin), mpBegin);
+            void** dest = mpEnd;
+            void** last = other->mpEnd;
+            void** first = other->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00dc6730(first, last, dest, VectorCopy::Tag());
+        } else {
+            void** tail = (void**)FUN_00b0d0d0(other->mpBegin, other->mpEnd, mpBegin);
+            ((VecGrowStub*)this)->Assign(tail, mpEnd);
+        }
+        mpEnd = mpBegin + n;
     }
-
-    u32 have = (u32)(self->mpEnd - self->mpBegin);
-    if (have < n) {
-        FUN_00b0d0d0(srcBegin, (char*)srcBegin + have * 4, self->mpBegin);
-        FUN_00dc6730(&other, (char*)srcBegin + (u32)(self->mpEnd - self->mpBegin) * 4,
-                     other->mpEnd, self->mpEnd, other);
-        self->mpEnd = (void**)((char*)self->mpBegin + n * 4);
-        return self;
-    }
-
-    void* res = FUN_00b0d0d0(srcBegin, srcEnd, self->mpBegin);
-    ((VecGrowStub*)self)->Assign((void**)res, self->mpEnd);
-    self->mpEnd = (void**)((char*)self->mpBegin + n * 4);
-    return self;
+    return this;
 }

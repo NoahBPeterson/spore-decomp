@@ -2,7 +2,6 @@
 008387c0 144 cArgumentSpec::ArgTypeFromName - complete; only name/this register swap (ebx/edi); equiv: WEAK (53% cov, no mismatch, /EHsc /GS-) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00839090  358  cFileParser::AddFilePath (token split, EH, /EHsc /GS- flags) - complete; register allocation and one-store scheduling differ; equiv: WEAK (57% cov, no mismatch) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00839c00 189 complete: cArgumentSpec::AddArgDocs; fixed the final newline append to reference the original literal at 0x1401b70 via a bound symbol (the compiler pooled its own "\n" at 0x13f0ce0, so replay/import args differed); replay matches, fresh WEAK 168 valid/29.7% with no mismatch; remaining diff is append/SprintfAppend scheduling and loop register allocation (size 362 vs 376). flags /O2 /MD /Gy /EHsc /TP /GS-
-0083a740 125 complete: vector<cArgInfo>::operator=; uc first-arg handling and grow-tail scheduling differ; equiv: WEAK (443 valid, 40.2% cov) flags: /O2 /MD /Gy /EHsc /TP /GS-
 0083a9f0 73 layout: R49 (2026-11-17): header member types lack empty-string ctors/dtors (retail EH state 5); needs header approval | Earlier note: complete: cArgumentSpec ctor; EH handler residual + arg-load scheduling + EH state number differ
 0083aaa0 303 complete: ParseVectorArgument (no parser); switch dispatch/stack layout differs
 0083afc0 300 complete: ParseArgument; switch dispatch/register allocation differs
