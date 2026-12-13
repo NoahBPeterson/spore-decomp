@@ -150,19 +150,28 @@ struct ElemV3 { float x, y, z; ElemV3(const ElemV3& s) : x(s.x), y(s.y), z(s.z) 
 ElemV3* __cdecl MoveRangeV3a(ElemV3* first, ElemV3* pos, ElemV3* dest);   // FUN_004b66b0
 ElemV3* __cdecl MoveRangeV3b(ElemV3* first, ElemV3* last, ElemV3* dest); // FUN_004b6bf0
 
+// Keep the move and commit scopes separate for the inlined /Od stack layout.
+inline void CommitMoveV3(ElemV3* first, ElemV3* last, ElemV3* dest)
+{
+    TagB tag;
+    ElemV3* out = dest;
+    ElemV3* in = first;
+    // ElemV3 is trivially destructible, so the commit walk only advances the iterators.
+    for (; in != last; ++in, ++out) {}
+}
+
+inline ElemV3* UninitMoveV3Impl(ElemV3* first, ElemV3* last, ElemV3* dest)
+{
+    ElemV3* result = MoveRangeV3b(first, last, dest);
+    ScratchSlots<4>();
+    CommitMoveV3(first, last, dest);
+    return result;
+}
+
 inline ElemV3* UninitMoveV3(ElemV3* first, ElemV3* last, ElemV3* dest)
 {
-    ElemV3 *d, *f;
-    char tb;
-    ScratchSlots<4>();
-    ElemV3* r;
     ScratchSlots<8>();
-    r = MoveRangeV3b(first, last, dest);
-    tb = 0;
-    d = dest;
-    f = first;
-    for (; f != last; ++f, ++d) {}
-    return r;
+    return UninitMoveV3Impl(first, last, dest);
 }
 
 struct VecV3
