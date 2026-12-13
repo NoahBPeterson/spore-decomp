@@ -385,9 +385,7 @@ void*               CameraCtl_00b3d280();                 // 0x00b3d280
 void                CameraCtl_SetDir_00b13bb0(void*, const Vector3*, int);   // 0x00b13bb0
 bool                RayHitsObject_00b35bf0(void*, const Vector3*, class cSpatialObject*); // 0x00b35bf0
 void                FUN_007c4900(Vector3*, Vector3*);     // 0x007c4900
-class cPlanetModel { public:
-    void DirectionToSurface(Vector3* out, const Vector3* dir);        // 0x00b815a0
-};
+using SP::cPlanetModel;
 cPlanetModel*       PlanetModel_00b3d350();      // 0x00b3d350
 void                FUN_00fe5430(void*, int);             // 0x00fe5430
 void                FUN_00c8f470(void*, void*, int, int, float, int);  // 0x00c8f470 (cTribe::SetStimuli)
@@ -4851,7 +4849,7 @@ Vector3* cCommunityEditor_s00d0_91c0::SnapPointToPlanetIfNecessary(Vector3* out,
         out->x = x; out->y = y; out->z = z;
         return out;
     }
-    PlanetModel_00b3d350()->DirectionToSurface(out, (Vector3*)&x);
+    PlanetModel_00b3d350()->DirectionToSurfacePosition((cSPVector3*)out, (cSPVector3*)&x);
     return out;
 }
 
