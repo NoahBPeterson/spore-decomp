@@ -82,7 +82,7 @@ CATEGORIES = {
                re.compile(r"\b(?:arg|param|var|tmp|temp|val|stk|loc)\d+\b"),
                re.compile(r"\b[a-z]{1,4}(?:Tmp|Val|Arg|Loc|Stk)\d+\b"),
                re.compile(r"\b(?:int|uint|char|bool|ptr)(?!8\b|16\b|32\b|64\b)\d+\b")],
-    "protos": [re.compile(r"\b[A-Za-z_]\w*\s*\(\s*\.\.\.\s*\)\s*;")],
+    "protos": [re.compile(r"\b(?!throw\b)[A-Za-z_]\w*\s*\(\s*\.\.\.\s*\)\s*;")],
     # a numeric literal, after an optional C cast and minus sign
     "caselits": [re.compile(r"\bcase\s+(?:\(\s*(?:unsigned\s+|signed\s+)?\w+\s*\)\s*)?-?\s*"
                             r"(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]{0,3}\s*:(?!:)")],
