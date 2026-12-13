@@ -284,11 +284,7 @@ extern float   g_f0148fde0;          // 0x0148fde0 (10.0)
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
 
-class cPlanetModel {
-public:
-    void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
-    void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
-};
+using SP::cPlanetModel;
 cPlanetModel* PlanetModel();                                   // 0x00b3d350
 
 // ---------------------------------------------------------------------------
@@ -666,7 +662,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dest.y = selfPos->y + dirN.y * 10.0f;
                 dest.z = selfPos->z + dirN.z * 10.0f;
                 Vector3 surf;
-                PlanetModel()->DirectionToSurfacePosition(&surf, &dest);
+                *(cSPVector3*)&surf = PlanetModel()->DirectionToSurfacePosition(*(cSPVector3*)&dest);
                 ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dirN), 1.0f, 2.0f);
                 ctx->mTimer = 0.0f;
             }
