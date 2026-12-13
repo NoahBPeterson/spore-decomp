@@ -83,7 +83,7 @@ typedef hkMonitorStreamAnalyzer::Node Node;
 
 int g_15daa00 = 0;                        // 0x015daa00 (property group of the editor's lists)
 
-struct Vec3G4f { float x, y, z; };
+struct Vec3G4f { float x, y, z; Vec3G4f() {} Vec3G4f(const Vec3G4f& o) : x(o.x), y(o.y), z(o.z) {} Vec3G4f& operator=(const Vec3G4f& o) { x = o.x; y = o.y; z = o.z; return *this; } };
 struct Mat3G4f { float m[9]; };
 extern "C" const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
 extern const float g_13eb1bc;                // -1.0f
@@ -3171,7 +3171,8 @@ Mat3G4f operator*(const Mat3G4f& a, const Mat3G4f& b);    // 0x0041de20
 Vec3G4f SubVec3G4f(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041db10
 Vec3G4f AddVec3G4f(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041dc10
 Vec3G4f ScaleVec3G4f(const Vec3G4f& a, const float& s);    // 0x0041dca0
-Mat3G4f MulMat3G4f(const Mat3G4f& a, const Mat3G4f& b);    // 0x0041de20
+struct Mat3R : Mat3G4f { Mat3R() {} };   // the product's type: a user ctor makes the result a 36 x 4 object, as retail's
+Mat3R MulMat3G4f(const Mat3G4f& a, const Mat3G4f& b);    // 0x0041de20
 struct TransformG4f {
     uint16_t mFlags;                         // +0x00
     uint16_t mModCount;                      // +0x02
@@ -3205,55 +3206,67 @@ LimbOwnerG4f* GetLimbOwnerG4f();             // 0x00401010
 // or the box of its parts, then moves it by the block's transform.
 void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
 {
-    bool hasBall = false;
-    GetBoolProperty(props, 0x4ff31eecu, &hasBall);
-    bool hasSocket = false;
-    GetBoolProperty(props, 0x6ff31f12u, &hasSocket);
-    bool isVertebra = false;
-    GetBoolProperty(props, 0xafff3a14u, &isVertebra);
-    bool useSkin = false;
+    bool useSkin, hasBall4, isVertebra7, hasSocket2, capsule;
+    hasBall4 = false;
+    GetBoolProperty(props, 0x4ff31eecu, &hasBall4);
+    hasSocket2 = false;
+    GetBoolProperty(props, 0x6ff31f12u, &hasSocket2);
+    isVertebra7 = false;
+    GetBoolProperty(props, 0xafff3a14u, &isVertebra7);
+    useSkin = false;
     GetBoolProperty(props, 0x9069c7c8u, &useSkin);
-    bool capsule = hasSocket && hasBall && useSkin;
+    capsule = hasSocket2 && hasBall4 && useSkin;
     if (capsule) {
-        Vec3G4f minOffset = gDefaultSocketOffset;
-        Vec3G4f maxOffset = gDefaultSocketOffset;
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b3u, (cSPVector3*)&minOffset);
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b8u, (cSPVector3*)&maxOffset);
+        Vec3G4f minOffset4; minOffset4.x = gDefaultSocketOffset.x; minOffset4.y = gDefaultSocketOffset.y; minOffset4.z = gDefaultSocketOffset.z;
+        Vec3G4f maxOffset1; maxOffset1.x = gDefaultSocketOffset.x; maxOffset1.y = gDefaultSocketOffset.y; maxOffset1.z = gDefaultSocketOffset.z;
+        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b3u, (cSPVector3*)&minOffset4);
+        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b8u, (cSPVector3*)&maxOffset1);
         float radius = (block->mBaseJointScale + child->mBaseJointScale) * DAT_01471064;
-        float boneLength = g_13eb1bc;
-        for (int i = 0; i < block->mNumHandles; i++) {
-            if (block->mHandleAnimations[i] == 0x9310d4c0u)
-                boneLength = block->mHandlePositions[i];
+        float boneLength1 = g_13eb1bc;
+        int i4;
+        for (i4 = 0; i4 < block->mNumHandles; i4++) {
+            if (block->mHandleAnimations[i4] == 0x9310d4c0u)
+                boneLength1 = block->mHandlePositions[i4];
         }
-        if (boneLength == g_13eb1bc)
-            boneLength = block->mHandlePositions[0];
-        Vec3G4f tip = AddVec3G4f(minOffset, ScaleVec3G4f(SubVec3G4f(maxOffset, minOffset), boneLength));
+        if (boneLength1 == g_13eb1bc)
+            boneLength1 = block->mHandlePositions[0];
+        ScratchSlots<12>();
+        Vec3G4f tip; tip = AddVec3G4f(minOffset4, ScaleVec3G4f(SubVec3G4f(maxOffset1, minOffset4), boneLength1));
         float length = VectorLength((Vector3_s0040_a9c0 const*)&tip);
-        Vec3G4f* hi = &bbox->mMax;
-        float w = radius * g_13ec4cc;
-        bbox->mMin.x = -w;
-        bbox->mMin.y = -length;
-        bbox->mMin.z = -w;
-        hi->x = w;
+        struct CB { static __forceinline void Set(BBoxG4f* bb, float len, float rad) {
+        float pad; (void)pad;
+        Vec3G4f* hi = &bb->mMax;
+        float k = rad * g_13ec4cc;
+        bb->mMin.x = -k;
+        bb->mMin.y = -len;
+        bb->mMin.z = -k;
+        hi->x = k;
         hi->y = g_1485378;
-        hi->z = w;
-    } else if (isVertebra) {
-        Vec3G4f* hi = &bbox->mMax;
-        bbox->mMin.x = g_13ec4c8;
-        bbox->mMin.y = g_13ec4c4;
-        bbox->mMin.z = g_13ec484;
+        hi->z = k; } };
+        CB::Set(bbox, length, radius);
+    } else if (isVertebra7) {
+        struct VB { static __forceinline void Set(BBoxG4f* bb) {
+        Vec3G4f* hi = &bb->mMax;
+        bb->mMin.x = g_13ec4c8;
+        bb->mMin.y = g_13ec4c4;
+        bb->mMin.z = g_13ec484;
         hi->x = g_13ec4c0;
         hi->y = g_13ec4bc;
-        hi->z = g_144359c;
+        hi->z = g_144359c; } };
+        VB::Set(bbox);
     } else {
         GetLimbOwnerG4f()->BoxFromParts(block->mKeyB, block->mKeyA, block->mHandlePositions, block->mNumHandles,
                                         bbox, &bbox->mMax);
     }
-    TransformG4f t;
-    t.SetTranslation(block->mPosition);
-    t.SetRotation(MulMat3G4f(block->mUserOrientation, block->mBaseOrientation));
-    t.SetScale(block->mScale);
-    ((::BoundingBox*)bbox)->TransformBy((*(Transform const*)&(t)));
+    TransformG4f t2;
+    struct P3 { float x, y, z; };
+    struct TS { static __forceinline void Go(TransformG4f* tt, const P3* v) { *(P3*)&tt->mTranslation = *v; tt->mFlags |= 4; tt->mModCount++; } };
+    TS::Go(&t2, (const P3*)&block->mPosition);
+    struct M3 { float m[9]; __forceinline M3(const Mat3G4f& o) { *(Mat3G4f*)this = o; } };
+    struct SR { static __forceinline void Go(TransformG4f* tt, const M3& v) { tt->mRotation = *(const Mat3G4f*)&v; tt->mFlags |= 2; tt->mModCount++; } };
+    SR::Go(&t2, MulMat3G4f(block->mUserOrientation, block->mBaseOrientation));
+    t2.SetScale(block->mScale);
+    ((::BoundingBox*)bbox)->TransformBy((*(Transform const*)&(t2)));
 }
 
 // @ 0x004f31c0

@@ -1249,7 +1249,7 @@ extern uchar __cdecl FUN_008068d0(void* wnd, void* image, int flag);         // 
 extern "C" uchar __cdecl SetWindowImage_00807bb0(void* wnd, ResKey* key, int flag) throw(...);       // 0x00807bb0
 struct AutoRefCount_s00ef_40d0 {
     void* mpObject;                                     // 0x00
-    AutoRefCount_s00ef_40d0& operator=(void* p);                   // 0x00b5f950
+    __declspec(noalias) AutoRefCount_s00ef_40d0& operator=(void* p);                   // 0x00b5f950
     operator void*() const { return mpObject; }
 };
 extern uint DAT_015acdf4;      // shared resource type hash
@@ -5606,15 +5606,17 @@ void __fastcall FUN_00ef4e40(cAssetPanel* self)
         case 0xc422519e: imageId = 0x70eb3237; break;
         default: break;
         }
-        AutoRefCount_s00ef_40d0 ref;
+        struct RefD : AutoRefCount_s00ef_40d0 {
+            ~RefD() { if (mpObject) WndRelease(mpObject); }
+        };
+        RefD ref;
         ref.mpObject = 0;
         if (imageId != 0) {
-            ref = GetImageFromLayout_008061c0((cSPUILayout*)self->mpLayout, imageId);
+            cSPUILayout* layout = (cSPUILayout*)self->mpLayout;
+            (AutoRefCount_s00ef_40d0&)ref = GetImageFromLayout_008061c0(layout, imageId);
         }
-        if (ref != 0) {
-            void* img = ref;
-            FUN_008068d0(w, img, -1);
-            WndRelease(img);
+        if (ref.mpObject != 0) {
+            FUN_008068d0(w, ref.mpObject, -1);
         } else {
             FUN_008068d0(w, 0, -1);
         }

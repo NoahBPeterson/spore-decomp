@@ -3172,99 +3172,57 @@ bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063
 // @ 0x0063d2f0
 bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
 {
-    IAuthManager_s0063_caf0* auth = GetAuthManager_s0063_caf0();
-    switch (id) {
-    case 0x5b98f52:
-        if (mState != 7 && mState != 8)
-            return false;
-        Movie()->FUN_0063cd30();
-        GetUIHints_0067cac0()->SetFlag_0067c420(0, 1);
-        return false;
-    case 0x55e5212: {
-        uint32_t f10 = msg->f10;
-        uint32_t f8 = msg->f08;
-        if (f10 != 0)
-            mb2309 = true;
-        else
-            mb230c = true;
-        if (f8 != 0) {
-            if (f10 != 0) {
-                mb2308 = true;
-                return true;
-            }
-            mAuthToken.sprintf("%s", ((cStrObj*)msg->f18)->mStr);
-            mUsername.sprintf("%s", ((cStrObj*)msg->f20)->mStr);
-            mb230b = true;
-            return true;
-        }
-        mb2308 = false;
-        mb230b = false;
-        mStatusCode = msg->f18;
-        mStatusMsg.sprintf("%s", ((cStrObj*)msg->f20)->mStr);
-        return true;
-    }
-    case 0x44db12e:
-        if (msg == 0)
-            return false;
-        if (mState != 7 && mState != 8)
-            return false;
-        if (mb2349) {
-            mb234a = true;
-            return false;
-        }
-        if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-            Movie()->ShowYouTubeLoginDialog();
-            gApp15e4ef0->v58();
-            return false;
-        }
-        CreateConnectingDialog();
-        Movie()->CheckYouTubeRegistration();
-        gApp15e4ef0->v58();
-        return false;
-    case 0x5493aeb: {
-        uint32_t btn = msg->f08;
-        if (btn == 0x1510d07)
-            return false;
-        switch (mState) {
-        case 1:
+    struct S1 {
+        static __forceinline bool Run(cMovieHandler* h, IAuthManager_s0063_caf0* auth, uint32_t btn)
+        {
             switch (btn) {
             case 0x5107b17:
-                ((cSPPlayModeSubModeMovie_s0063_ba50*)Movie())->ShowMovieSavedDialog();
+                ((cSPPlayModeSubModeMovie_s0063_ba50*)h->Movie())->ShowMovieSavedDialog();
                 EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
                 break;
             case 0x5107b19:
-                mState = 0;
-                return true;
+                h->mState = 0;
+                break;
             case 0x5107b1a:
                 if (!auth->v58()) {
-                    mState = 8;
+                    h->mState = 8;
                     CalloutMessageBox(&gCalloutWhere, gKey15247ec_s0063_caf0);
                 } else if (auth->v24()) {
-                    mState = 7;
+                    h->mState = 7;
                     CalloutMessageBox(&gCalloutWhere, gKey15247e0_s0063_caf0);
                 } else {
                     if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-                        Movie()->ShowYouTubeLoginDialog();
+                        h->Movie()->ShowYouTubeLoginDialog();
                         return true;
                     }
                     CreateConnectingDialog();
-                    Movie()->CheckYouTubeRegistration();
+                    h->Movie()->CheckYouTubeRegistration();
                     return true;
                 }
                 GetUIHints_0067cac0()->SetFlag_0067c420(0, 1);
                 return true;
             }
             return true;
+        }
+    };
+    IAuthManager_s0063_caf0* auth = GetAuthManager_s0063_caf0();
+    switch (id) {
+    case 0x5493aeb: {
+        uint32_t btn = msg->f08;
+        if (btn == 0x1510d07)
+            return false;
+        switch (mState) {
+        case 1:
+            return S1::Run(this, auth, btn);
         case 2:
             switch (btn) {
             case 0x5107b19:
                 CLOSE_DIALOG;
             case 0x5107b1a:
-                Movie()->ShowYouTubeLoginDialog();
-                return true;
-            default:
+                ((cSPPlayModeSubModeMovie_s0063_d9e0*)Movie())->FUN_0063bec0();
                 return true;
             }
+            break;
         case 3:
             mState = 0;
             return true;
@@ -3276,9 +3234,8 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             case 0x5107b1a:
                 auth->v44();
                 return true;
-            default:
-                return true;
             }
+            break;
         case 5:
             switch (btn) {
             case 0x5107b19:
@@ -3286,16 +3243,17 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             case 0x5107b1a:
                 mUI->ShowSendEmail(&mURL);
                 return true;
-            default:
-                return true;
             }
+            break;
         case 10:
         case 11:
-            if (btn != 0xfffffff1)
-                return true;
+            if (btn == 0xfffffff1) {
+                mState = 0;
+                GetUIHints_0067cac0()->SetFlag_0067c420(1, 1);
+            }
+            break;
         case 4:
         case 6:
-        closeDialog:
             CLOSE_DIALOG;
         case 12:
             switch (btn) {
@@ -3322,7 +3280,55 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         default:
             return false;
         }
+        return true;
     }
+    case 0x44db12e:
+        if (msg == 0)
+            return false;
+        if (mState != 7 && mState != 8)
+            return false;
+        if (mb2349) {
+            mb234a = true;
+            return false;
+        }
+        if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
+            Movie()->ShowYouTubeLoginDialog();
+            gApp15e4ef0->v58();
+            return false;
+        }
+        CreateConnectingDialog();
+        Movie()->CheckYouTubeRegistration();
+        gApp15e4ef0->v58();
+        return false;
+    case 0x55e5212: {
+        uint32_t f10 = msg->f10;
+        uint32_t f8 = msg->f08;
+        if (f10 != 0)
+            mb2309 = true;
+        else
+            mb230c = true;
+        if (f8 != 0) {
+            if (f10 != 0) {
+                mb2308 = true;
+                return true;
+            }
+            mAuthToken.sprintf("%s", ((cStrObj*)msg->f18)->mStr);
+            mUsername.sprintf("%s", ((cStrObj*)msg->f20)->mStr);
+            mb230b = true;
+            return true;
+        }
+        mb2308 = false;
+        mb230b = false;
+        mStatusCode = msg->f18;
+        mStatusMsg.sprintf("%s", ((cStrObj*)msg->f20)->mStr);
+        return true;
+    }
+    case 0x5b96086:
+        if (!mUI->FUN_00634b00() && auth->v58()) {
+            mState = 0;
+            GetUIHints_0067cac0()->SetFlag_0067c420(1, 1);
+        }
+        return true;
     case 0x55e8be4: {
         if (msg->f08 != 0)
             mb230e = true;
@@ -3341,12 +3347,22 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         mb2310 = true;
         return true;
     }
-    case 0x5b96086:
-        if (mUI->FUN_00634b00())
-            return true;
-        if (!auth->v58())
-            return true;
-        CLOSE_DIALOG;
+    case 0x5b98f52:
+        if (mState != 7 && mState != 8)
+            return false;
+        Movie()->FUN_0063cd30();
+        GetUIHints_0067cac0()->SetFlag_0067c420(0, 1);
+        return false;
+    case 0x5d2c5c0: {
+        DestroyConnectingDialog(false);
+        ((cSPPlayModeSubModeMovie*)Movie())->SetStateB();
+        uint32_t m = 0x55e7aed;
+        GetMessageServer_s0063_caf0()->PostMessage(0x5d313c7, &m, 0);
+        return true;
+    }
+    case 0x5bd6378:
+        mb2349 = true;
+        return false;
     case 0x5dd52c7:
         mb2349 = false;
         if (mb234a) {
@@ -3362,16 +3378,6 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             return false;
         }
         return false;
-    case 0x5bd6378:
-        mb2349 = true;
-        return false;
-    case 0x5d2c5c0: {
-        DestroyConnectingDialog(false);
-        ((cSPPlayModeSubModeMovie*)Movie())->SetStateB();
-        uint32_t m = 0x55e7aed;
-        GetMessageServer_s0063_caf0()->PostMessage(0x5d313c7, &m, 0);
-        return true;
-    }
     case 0x62ff413:
         ((cSPPlayModeSubModeMovie_s0063_ba50*)Movie())->OnMovieRecorded();
         return false;
