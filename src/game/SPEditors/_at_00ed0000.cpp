@@ -18,6 +18,7 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "Simulator/cSpatialObject.h"
 struct InstanceManager_s005a_acf0 {  // defined in SPEditors/SmallFunctions.cpp
     int GetActiveCount();  // 0x005aacf0
 };
@@ -54,10 +55,6 @@ class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
 public:
     void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
-    void F00(int, float);  // 0x00c88a00
-}; }
 struct Huge {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
     void Destroy();  // 0x00dfbba0
 };

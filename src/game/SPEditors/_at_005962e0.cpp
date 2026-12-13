@@ -1,6 +1,8 @@
 // Functions near 0x005962e0 whose own source file is not known yet.
 #include "types.h"
 #include <string.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 namespace SP {
 struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
     bool IsItemUnlocked(unsigned __int64);  // 0x00595110
@@ -589,17 +591,6 @@ void fixed_vector_base<T>::DoInsertValue(T* position, const T& value)
 }
 } // namespace eastl
 
-namespace EA {
-template <typename T>
-class AutoRefCount {
-public:
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    T* operator->() const { return mpObject; }
-};
-}
 
 namespace SP {
 

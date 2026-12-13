@@ -3344,21 +3344,9 @@ struct Vec4_s0044_e460 {
 };
 struct cSPEditorBlock;
 struct Bounds_s0044_e460;
-struct cPropertyList;
+using SP::cPropertyList;
 extern void SP_GetPropertyAsKey(cPropertyList* list, unsigned int id, unsigned int* keyOut); // 0x006a1250
 extern int  FUN_0044a7e60(cSPEditorBlock* self);    // 0x004a7e60
-struct cPropertyList {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-    virtual bool HasProperty(unsigned int id);                       // slot 7  (+0x1c)
-    virtual void s8();
-    virtual bool GetProperty(unsigned int id, void** out);           // slot 9  (+0x24)
-};
 struct Bounds_s0044_e460 {
     unsigned int mData[8];
     Bounds_s0044_e460();
@@ -8683,10 +8671,10 @@ int cSPEditorBlock::CalculateSymmetrySign()
             char pb = 0;
             cPropertyList* p = mpPropList;
             if (p != 0) {
-                void* prop = 0;
+                EA::Variant const* prop = 0;
                 if (p->GetProperty(0x7bd0ca3e, &prop)) {
-                    if (*(unsigned short*)((char*)prop + 0x12) == 1)
-                        pb = *(char*)PropertyGetBool(prop);
+                    if (prop->mTypeId == 1)
+                        pb = *(char*)prop->GetBool();
                 }
             }
             if (pb)

@@ -2,6 +2,8 @@
 #include "types.h"
 #include <string.h>
 #include <math.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 #define PV(n) virtual void _pv##n();
 #define PV10(n) PV(n##0) PV(n##1) PV(n##2) PV(n##3) PV(n##4) PV(n##5) PV(n##6) PV(n##7) PV(n##8) PV(n##9)
@@ -22,17 +24,6 @@ class Key { public:
 bool operator!=(const Key& a, const Key& b);
 }  // namespace ResourceMan
 
-template <typename T>
-class AutoRefCount {
- public:
-  T* mpObject;
-  AutoRefCount() : mpObject(0) {}
-  ~AutoRefCount() {
-    if (mpObject) mpObject->Release();
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
 
 namespace UTFWin {
 class IWindow {

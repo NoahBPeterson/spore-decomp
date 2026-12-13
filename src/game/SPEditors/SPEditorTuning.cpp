@@ -13,10 +13,7 @@
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
+#include "EA/Variant.h"
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct cSPColorRGBA;

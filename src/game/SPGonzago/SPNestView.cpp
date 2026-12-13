@@ -13,16 +13,13 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "Simulator/cSpatialObject.h"
 struct cSimulatorObject_s00c6_aa30 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetSpeciesProfile();  // 0x00c6aa30
 };
 namespace SP {
 struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetPropThemeID();  // 0x0113ae10
-}; }
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void StartEffect(int, int);  // 0x00c88980
 }; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace SP {

@@ -23,6 +23,8 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "EA/Variant.h"
+#include "SP/cGameTimeManager.h"
 using SP::cGameData;
 struct V3_;
 struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -77,11 +79,6 @@ namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
-}; }
 struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
     void InitStar(cStar_s00c8_5a30*);  // 0x00c86760
 };
@@ -92,10 +89,6 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     cKey3* FUN_00b8e090();  // 0x00b8e090
     int FUN_00b8dec0(int);  // 0x00b8dec0
 };
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0

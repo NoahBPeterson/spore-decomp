@@ -14,6 +14,8 @@
 #include <intrin.h>
 #include <stdlib.h>
 #include "SP/EditorBaseHelpers.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 struct WString;
 struct WStringHolder {  // defined in UTFSpore_Win32/_at_0092b6c0.cpp
     WString* Get();  // 0x0092b6c0
@@ -208,33 +210,7 @@ struct NString {                                                    // eastl::ba
     void append(const char* p);                                     // 0x0060c4e0
 };
 NString* __cdecl ConvertToString8(NString* out, const WString_s00f4_7ed0* in);   // 0x0093c570
-struct Variant {                                                    // EA::Variant
-    char data[0x10];
-    unsigned short flags;
-    unsigned short pad;
-    Variant(const WString_s00f4_7ed0* s);                                      // 0x005a74a0
-    ~Variant()
-    {
-        if (flags & 4)
-            ((EA::Variant*)this)->Destruct(0);
-    }
-};
-template <class T>
-struct AutoRefCount {                                               // inline EA::AutoRefCount
-    T* mpObject;
-    AutoRefCount& operator=(T* pObject)
-    {
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject)
-                pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-};
+template <> EA::Variant::Variant(const WString_s00f4_7ed0& s);   // 0x005a74a0
 struct IAppObj;
 struct IProfiler {
     virtual void s00();
@@ -511,7 +487,7 @@ struct MainWinRef {
 struct cDirectPropertyList {
     void SetBoolProperty(unsigned id, bool value);                  // 0x006a17e0
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void SetProperty(unsigned id, Variant* v);              // +0x14
+    virtual void SetProperty(unsigned id, EA::Variant* v);              // +0x14
     char mPad4[0x38];
     int* mDirectProps;                                              // +0x3c
 };
@@ -1210,12 +1186,12 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     props->SetBoolProperty(0x3e, false);
     if (cmdLine->FindSwitch(L"hostIP", 0, &hostIP, 0) != -1) {
         props->SetBoolProperty(0x3e, true);
-        Variant v(&hostIP);
+        EA::Variant v(hostIP);
         props->SetProperty(0x3cf54da, &v);
     }
     if (cmdLine->FindSwitch(L"clientIP", 0, &clientIP, 0) != -1) {
         props->SetBoolProperty(0x3e, true);
-        Variant v(&clientIP);
+        EA::Variant v(clientIP);
         props->SetProperty(0x3cf54eb, &v);
     }
     if (cmdLine->FindSwitch(L"isHost", 0, 0, 0) != -1)

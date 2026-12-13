@@ -31,6 +31,7 @@ extern "C" char g_1567e48[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Text/Typesetter.h"
+#include "Simulator/cSpatialObject.h"
 typedef EA::Text::Typesetter::Object Object;
 void* FUN_01029790();  // 0x01029790
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -39,10 +40,6 @@ struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void sub_b2e0();  // 0x00c8b2e0
-}; }
 namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
 namespace EA { namespace IO { class IStream; } }

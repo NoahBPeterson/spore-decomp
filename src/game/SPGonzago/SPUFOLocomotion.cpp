@@ -30,6 +30,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "SP/cGameTimeManager.h"
 struct cUFOKinestheticsTuning_s007d_bd40 {  // defined in SPEngine/MoreSmallFunctions.cpp
     float GetNoseTiltRate();  // 0x007dbd40
 };
@@ -706,9 +707,6 @@ virtual void a19();
 };
 }
 namespace SP {
-class cGameTimeManager { public: uint8_t pad00[0x48]; uint8_t mFlags; };   // bit 0: paused
-}
-namespace SP {
 struct cGameModeState   { uint32_t pad00[0x2C / 4]; int mState; };
 }
 namespace SP {
@@ -1364,7 +1362,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     float accel = ufo->GetAcceleration();
 
     // Paused game (outside game-mode states 1 and 2): only settle vertically, then return.
-    if ((SP::GameTimeManager()->mFlags & 1) != 0) {
+    if ((SP::GameTimeManager()->mCachedPauseState & 1) != 0) {
         int state = ((cGameModeState*)SP::TribeRelationshipManager())->mState;
         if (state != 1 && state != 2) {
             Vector3_s0106_0df0 oldPos = ufo->mNextPosition;
@@ -1531,7 +1529,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float rotation = Clamp(ufo->mKeyboardRotation, -1.0f, 1.0f) * 0.5f;
         ufo->mKeyboardRotation = 0.0f;
         const Vector3_s0106_0df0* pAxisSource = &ufo->mNextPosition;
-        if (ufo->mAtDestination && (SP::GameTimeManager()->mFlags & 1) == 0)
+        if (ufo->mAtDestination && (SP::GameTimeManager()->mCachedPauseState & 1) == 0)
             pAxisSource = &ufo->mDestination;
         Vector3_s0106_0df0 axis = pAxisSource->SafeNormalized();
         Quaternion_s0106_0df0 spin = Quaternion_s0106_0df0::AxisAngle(axis, rotation).Normalized();

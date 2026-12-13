@@ -31,6 +31,7 @@ extern "C" char g_14771e0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cTerrainEditor.h"
 using SP::cCivilization;
 using SP::cPollinator;
 struct P;
@@ -90,10 +91,6 @@ namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 struct cCity_s00ca_75e0;
 struct IWindow;
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
     char* FindOrAdd(unsigned int*);  // 0x00ba4e60
 };

@@ -19,6 +19,7 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+#include "SP/cTerrainEditor.h"
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
@@ -314,11 +315,6 @@ struct ITerrainSphereRetail {
 // Retail EA::Variant float accessor (not declared in dev EA/Variant.h).
 struct PropertyVariant : public EA::Variant {
     float* GetFloat() const;  // 0x0041ea70
-};
-
-struct cTerrainEditor {
-    uint32_t mReserved[0x1c8 / 4];
-    SP::cPropertyList* mpLightingProps;  // +0x1c8
 };
 
 IImageManager* GetImageSrc();  // 0x0067dd60
@@ -1587,7 +1583,7 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (mRenderState.mpWaterPCA.mpObject)
         mRenderState.mpWaterPCA.mpObject->mShaderDataPCATexture.mFramesPerSecond = mStateParms.m1ec;
 
-    SP::cPropertyList* list = ((cTerrainEditor*)SP::TerrainEditor())->mpLightingProps;
+    SP::cPropertyList* list = ((SP::cTerrainEditor*)SP::TerrainEditor())->mpLightingProps;
     if (list)
         list->AddRef();
     SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a103, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[0]);

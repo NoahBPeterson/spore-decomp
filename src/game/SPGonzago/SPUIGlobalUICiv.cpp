@@ -10,6 +10,7 @@
 #include "SP/cCivilization.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "SP/cString.h"
+using SP::cString;
 #include "SP/cVehicle.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPUILayout.h"
@@ -155,6 +156,7 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cTerrainEditor.h"
 namespace EA { namespace UTFWin { class Image; } }
 namespace SP {
 struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
@@ -171,10 +173,6 @@ struct S_00bf01e0 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cAssetView_s00e3_52b0 {  // defined in SPGonzago/SmallFunctions.cpp
     void HideRelationship();  // 0x00e352b0
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct StarTree;
 StarTree* __fastcall StarMapInit(StarTree*);  // 0x00bf2c60
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
@@ -337,10 +335,6 @@ public:
     virtual void Release2();                        // +0x008
 };
 class cCivilization;
-class cGameNounManager {
-public:
-    void RemoveNounsOfType(int32_t nType);          // 0x00b22650
-};
 class cSPBackgroundSimManager {
 public:
     uint8_t mPad00[0x08];       // +0x00
@@ -428,7 +422,7 @@ public:
     uint8_t mPad00[0x40];       // +0x000
     IGameObject* mpOwner;       // +0x040
 };
-cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
+SP::cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
 extern "C" IGameObject* __cdecl AppModeSpace() throw(...);                                 // 0x00fd9c60
 void* __cdecl cStar_GetSolarSystem(void* pStar);                        // 0x00c8b770
 float __cdecl cStar_GetOrbitRadius(void* pSolarSystem, int32_t nIndex,
@@ -621,18 +615,11 @@ struct cSPUINewProgressBar {
         }
     }
 };
-struct cString {
-    char        mData[0x18];
-    cString();                                    // 0x006b5060
-    void Load(int key, int table, int flags);     // 0x006b54b0
-    const char* c_str(int unused, int alloc);     // 0x006b55c0
-    ~cString();                                   // 0x006b5240
-};
 struct cSPUIGlobalUI_s00e0_43c0 {
     char          mPad00[8];
     cSPUILayout*  mpLayout;                                   // +0x08
 };
-void __cdecl SPUIHelpers_SetTooltipText(void* window, const char* text);             // 0x00806de0
+void __cdecl SPUIHelpers_SetTooltipText(void* window, const wchar_t* text, int a, int b);             // 0x00806de0
 void* __cdecl SPUIHelpers_ConstructLayout(void* mem);                                // 0x00810000
 void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, void* e);             // 0x00571db0
 void* __cdecl AppAllocate(unsigned size, const char* name, int a, int b,
@@ -648,7 +635,7 @@ static inline void  WShow(void* w)                        { ((void (__thiscall*)
 static inline void  WSetFloat(void* w, float v)           { ((void (__thiscall*)(void*, float))(*(void***)w)[1])(w, v); }
 static inline void  WRelease(void* w)                     { ((void (__thiscall*)(void*))(*(void***)w)[1])(w); }
 static inline int   WGetInt(void* w, int id)              { return ((int (__thiscall*)(void*, int))(*(void***)w)[3])(w, id); }
-static inline void* WSetText10(void* w, const char* s)    { return ((void* (__thiscall*)(void*, const char*))(*(void***)w)[4])(w, s); }
+static inline void* WSetText10(void* w, const wchar_t* s) { return ((void* (__thiscall*)(void*, const wchar_t*))(*(void***)w)[4])(w, s); }
 static inline int   WGetFlags(void* w)                    { return ((int (__thiscall*)(void*))(*(void***)w)[8])(w); }
 static inline void* WCall9(void* w, void* self, void* a)  { return ((void* (__thiscall*)(void*, void*, void*))(*(void***)w)[9])(w, self, a); }
 static inline void* WGetWindow(void* w)                  { return ((void* (__thiscall*)(void*))(*(void***)w)[4])(w); }
@@ -2048,7 +2035,7 @@ void cStarManager::Shutdown()
     };
     ((Vec*)&mppAgents)->Erase(mppAgents, mppAgentsEnd);
 
-    NounManager()->RemoveNounsOfType(0x18eb9d2);
+    NounManager()->RemoveAllClassNouns((EA::COM::ClassId)0x18eb9d2);
     gCheatStarCount = 0;
 }
 
@@ -2347,9 +2334,9 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetMinimapStateFromButton(int mode)
         textId = 0x615ffa8;
     }
     text.Load(0xc0152a6d, textId, 0);
-    const char* str = text.c_str(-1, 1);
+    const wchar_t* str = text.c_str();
     void* target = WSetText10(c, str);
-    SPUIHelpers_SetTooltipText(target, str);
+    SPUIHelpers_SetTooltipText(target, str, -1, 1);
 }
 
 // 0x00e046b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e046b0/s00e046b0.cpp
@@ -2497,7 +2484,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::OnPlayerCivChanged()
 
     cString text;
     text.Load(0xc0152a6d, 0x65f79f0, 0);
-    SPUIHelpers_SetTooltipText(w, text.c_str(-1, 1));
+    SPUIHelpers_SetTooltipText(w, text.c_str(), -1, 1);
     WRefresh(w);
 }
 

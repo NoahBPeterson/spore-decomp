@@ -36,6 +36,9 @@ using SP::cVarListSerializer;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPUIEventLog.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "SP/cGameTimeManager.h"
 using SP::cSPUIEventLog;
 using SP::cGameNounManager;
 class cNoun_s00b2_30b0;
@@ -87,10 +90,6 @@ namespace Simulator { class ISerializerReadStream; }
 namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { void* CastingManager(); }  // 0x00b3d480
-namespace SP {
-struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
-}; }
 struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
     void FUN_00acd2d0(void*);  // 0x00acd2d0
 };
@@ -1340,6 +1339,16 @@ struct EffectHolder {
     virtual void h14();                                    // +0x14
     virtual void SetTransform(Transform* t);               // +0x18
 };
+// EA::AutoRefCount::AsPPVoidParam as retail inlines it (release the held object, hand out the zeroed slot)
+static inline void** AsPPVoidParam(AutoRefCount<EffectHolder>& ref)
+{
+    if (ref.mpObject) {
+        EffectHolder* const pTemp = ref.mpObject;
+        ref.mpObject = 0;
+        pTemp->Release();
+    }
+    return (void**)&ref.mpObject;
+}
 struct EffectsManager {
 virtual void v00();
 virtual void v04();
@@ -1353,22 +1362,6 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual bool CreateEffect(u32 key, u32 flags, void** out);   // +0x2c
-};
-template <class T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    void** AsPPVoidParam() {
-        if (mpObject) {
-            T* pTemp = mpObject;
-            mpObject = 0;
-            pTemp->Release();
-        }
-        return (void**)&mpObject;
-    }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
 };
 namespace SP {
 struct cPlanetModel_s00d4_f2e0 {
@@ -3228,7 +3221,7 @@ void* __stdcall FUN_00d50040(u32 effectKey, const Vec3_s00d4_f2e0& pos, float ra
     AutoRefCount<EffectHolder> holder;
 
     EffectsManager* mgr = (EffectsManager*)SP_EffectsManager();
-    bool ok = mgr->CreateEffect(effectKey, 0, holder.AsPPVoidParam());
+    bool ok = mgr->CreateEffect(effectKey, 0, AsPPVoidParam(holder));
     if (ok) {
         Vec3_s00d4_f2e0 p = pos;
         p = ((SP::cPlanetModel_s00d4_f2e0*)SP::PlanetModel())->MakeRandomWorldPosition(p, 0.0f, maxDist);

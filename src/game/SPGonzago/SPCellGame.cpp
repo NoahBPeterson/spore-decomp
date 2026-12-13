@@ -35,6 +35,8 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 Vector3 gCellWorldCenter;                         // 0x016b3c28 centre of the cell world (y at +4, z at +8)
@@ -215,43 +217,8 @@ extern "C" float  __cdecl sqrtf(float);
 extern "C" float g_1485720;      // DAT_01485720
 extern "C" float g_16b3c28_s00e5_58c0;
 uint8_t* g_16b3c0c_s00e5_58c0 = 0;       // 0x16b3c0c
-struct IWindow;
 struct cSPUILayout_s00e5_58c0 {
     IWindow* FindWindowByID(unsigned int id, bool a) const;   // 0x8105b0
-};
-struct IWindow {
-virtual int v00();
-virtual int v01();
-virtual int v02();
-virtual int v03();
-virtual int v04();
-virtual int v05();
-virtual int v06();
-virtual int v07();
-virtual int v08();
-virtual int v09();
-virtual int v10();
-virtual int v11();
-virtual int v12();
-virtual int v13();
-virtual int v14();
-virtual int v15();
-virtual int v16();
-virtual int v17();
-virtual int v18();
-virtual int v19();
-virtual int v20();
-virtual int v21();
-virtual int v22();
-virtual int v23();
-virtual int v24();
-virtual int v25();
-virtual int v26();
-virtual int v27();
-virtual int v28();
-virtual int v29();
-virtual int v30();
-virtual int v31(int, int);
 };
 // ---- items of slice s00e558c0 end
 
@@ -3730,7 +3697,7 @@ void FUN_00e567c0()
 {
     cSPUILayout_s00e5_58c0* layout = *(cSPUILayout_s00e5_58c0**)(g_16b3c0c_s00e5_58c0 + 0x90);
     IWindow* w = layout->FindWindowByID(0x5af4ae5, 1);
-    if (w) w->v31(1, 0);
+    if (w) w->SetFlag(1, 0);
     uint8_t* p = *(uint8_t**)(g_CellGame + 0x5190) + 0x80;
     g_16b3c10 = 0;
     *(int*)(p + 0) = 1;

@@ -54,7 +54,6 @@ struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
     void Free();  // 0x008e2b20
 };
 void operator delete[](void*);  // 0x00f47380
-struct Variant;
 struct AnimationStorage;
 struct Batch2D;
 struct IRenderMode;
@@ -1185,7 +1184,6 @@ struct Object_s00e2_4a50 : BaseA_s00e2_4a50, BaseB_s00e2_4a50 {
 // ---- items of slice s00e24a50 end
 
 // ---- items of slice s00e24d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Variant;
 struct cRefCounted {
     virtual void slot00();
     virtual void Release();                                    // +0x04
@@ -1197,7 +1195,7 @@ virtual void slot10();
 virtual void slot14();
 virtual void slot18();
 virtual void slot1c();
-    virtual void SetValue(int nIndex, const Variant& value);   // +0x20
+    virtual void SetValue(int nIndex, const EA::Variant& value);   // +0x20
 };
 struct cPropListFactory {
 virtual void slot00();
@@ -1224,14 +1222,8 @@ virtual void slot50();
     virtual void Submit(uint32_t nID, cPropertyList* pFirst,
                         cPropertyList* pSecond);               // +0x54
 };
-struct Variant {
-    uint32_t mData[4];                                         // +0x00 .. +0x0f
-    uint16_t mFlags;                                           // +0x10
-    uint16_t mType;                                            // +0x12
-
+struct PointerVariant : EA::Variant {
     void     SetPointer(const void* p);                        // 0x00e21b30
-    Variant* SetU32(unsigned int const*);                   // 0x00422eb0
-    void     Destruct(int bReset);                             // 0x0093db80
 };
 extern "C" cPropListFactory* GetCommandServer() throw(...);                           // 0x006895b0
 template <class T>
@@ -3047,9 +3039,8 @@ void FUN_00e24d10(uint32_t nID, void* pValue)
 {
     RefPtr<cPropertyList> pList;
     RefPtr<cPropertyList> pOwner;
-    uint32_t nZero;
+    int      nZero;
     float    vecZero[3];
-    Variant  value;
 
     cPropListFactory* pFactory = GetCommandServer();
 
@@ -3061,31 +3052,25 @@ void FUN_00e24d10(uint32_t nID, void* pValue)
 
     {
         cPropertyList* pTarget = pList.mpObject;
-        value.mFlags = 0;
-        value.mType = 0;
+        PointerVariant value;
         value.SetPointer(pValue);
         pTarget->SetValue(0, value);
-        if (value.mFlags & 4) ((EA::Variant*)&value)->Destruct(0);
     }
     {
         cPropertyList* pTarget = pList.mpObject;
         nZero = 0;
-        value.mFlags = 0;
-        value.mType = 0;
-        value.SetU32(&nZero);
+        EA::Variant value;
+        value = nZero;
         pTarget->SetValue(1, value);
-        if (value.mFlags & 4) ((EA::Variant*)&value)->Destruct(0);
     }
     {
         cPropertyList* pTarget = pList.mpObject;
         vecZero[0] = 0.0f;
         vecZero[1] = 0.0f;
         vecZero[2] = 0.0f;
-        value.mFlags = 0;
-        value.mType = 0;
+        EA::Variant value;
         ((VariantLocal*)&value)->SetVec31(vecZero);
         pTarget->SetValue(3, value);
-        if (value.mFlags & 4) ((EA::Variant*)&value)->Destruct(0);
     }
 
     pFactory->Submit(nID, pList.mpObject, pOwner.mpObject);

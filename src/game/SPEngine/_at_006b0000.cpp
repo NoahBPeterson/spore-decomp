@@ -19,10 +19,10 @@ uint8_t g_16046d8 = 0;
 #include "EA/Swarm/cTransform.h"
 #include "EA/ResourceMan/Database.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "cSPTransform.h"
 struct Matrix3_s005b_5110;
-struct Transform {  // defined in SPBake/SPEditorBaker.cpp
-    void RotateY(float);  // 0x004099b0
-};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct WStr; } }
 namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const*, unsigned int, unsigned int, EA::Text::WStr*); } }  // 0x0093cfb0
@@ -509,15 +509,8 @@ virtual void v19();
 };
 }
 namespace SP {
-struct AutoRefCount {
-    IRefCounted* mpObject;
-    explicit AutoRefCount(IRefCounted* p) : mpObject(p) { if (p) p->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-};
-}
-namespace SP {
 class cString_s006b_b1c0 { public:
-    AutoRefCount   mpTableResource;   // +0x00
+    AutoRefCount<IRefCounted>   mpTableResource;   // +0x00
     string16*      mpLocalString;     // +0x04
     const wchar16_s006b_b1c0* mpSourceCStr;      // +0x08
     unsigned       mPlaceholderId;    // +0x0c
@@ -977,7 +970,7 @@ void XForm2::PreRotateY(float angle)
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
     t.scale = DAT_01485720;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&DAT_016063f8_s006b_a2f0)));
-    ((Transform*)&t)->RotateY(angle);
+    ((cSPTransform*)&t)->PreRotateY(angle);
 
     if ((flags & 2) == 0) {
         rot = t.rot;

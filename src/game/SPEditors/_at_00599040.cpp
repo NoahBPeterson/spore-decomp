@@ -1,6 +1,12 @@
 // Functions near 0x00599040 whose own source file is not known yet.
 #include "types.h"
 #include "sse_helpers.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "SP/cPropertyList.h"
+using SP::cPropertyList;
+#include "SP/cString.h"
+using SP::cString;
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 void  operator delete(void* p);                                             // 0x00f47380
@@ -78,36 +84,7 @@ namespace eastl {
 class allocator { public: };
 }
 
-class cString {
-public:
-    uint32_t data[5];
-    cString();                                                              // 0x006b5060
-    ~cString();                                                             // 0x006b5240
-    const wchar_t* c_str() const;                                          // 0x006b55c0
-};
 
-namespace EA {
-template <typename T>
-class AutoRefCount { public:
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-    AutoRefCount& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* const pTemp = mpObject;
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-};
-}  // namespace EA
 
 class Property {
 public:
@@ -117,14 +94,6 @@ public:
     unsigned* GetUInt();                                                    // 0x0041ea00
 };
 
-class cPropertyList {
-public:
-    virtual void AddRef();                                                  // +0x00
-    virtual void Release();                                                 // +0x04
-    virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
-    virtual bool GetProperty(unsigned id, Property** out);                  // +0x24
-};
 
 class cPropertyManager {
 public:

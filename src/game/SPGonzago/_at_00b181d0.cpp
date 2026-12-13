@@ -1,6 +1,7 @@
 // Functions near 0x00b181d0 whose own source file is not known yet.
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGameData.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 typedef unsigned int u32;
@@ -93,11 +94,6 @@ class cApp { public:
   cDefTable* mpDefs;
 };
 
-class cVarListSerializer { public:
-  char mBuf[0xa14];
-  cVarListSerializer(cGameData* gd, const void* table, unsigned id);  // 0x00692f90 (ret 0xc)
-  void Serialize(IStreamB* s);                                       // 0x00692900 (ret 4)
-};
 void* __cdecl WriteUint32(void* stream, const void* p, int n, int z);  // 0x0093aa70
 
 extern void* vtbl_cGameData0;  // 0x0145d060
@@ -115,33 +111,6 @@ struct RefCountBase {  // EA::RefCountVTemplate<int> part at +4 (inline ctor sto
     vtbl1 = &vtbl_Base1;
     mRefCount = 0;
   }
-};
-
-class cGameData { public:
-  void* vtbl0;     // +0x00
-  RefCountBase mRC;  // +0x04
-  void* mpNext;    // +0x0c
-  void* mpPrev;    // +0x10
-  int mIsDestroyed;  // +0x14
-  u32 mID;           // +0x18
-  u32 mDefinitionID;  // +0x1c
-  u8 mb20;            // +0x20
-  u8 mb21;            // +0x21
-  u32 m24;            // +0x24
-  u32 mView;          // +0x28
-  IRef* mpOwner;      // +0x2c
-  u32 mPoliticalID;   // +0x30
-
-  bool WriteSerializableObjectCheck();   // 0x00b183e0
-  void NotifyDirty(bool b);              // 0x00b189a0
-  void VtableSlot40(int a);              // 0x00b183f0
-  bool Init(void* a, int b, int c);      // 0x00b18400
-  void DtorBody();                       // 0x00b184c0
-  unsigned GetDefinition();              // 0x00b18530
-  void SetOwner(IRef* o);                // 0x00b18550
-  void Write(IStreamB* s);               // 0x00b18590
-  cGameData();                           // 0x00b18660
-  cGameData* ScalarDeletingDtor(u8 f);   // 0x00b186b0
 };
 
 }  // namespace SP

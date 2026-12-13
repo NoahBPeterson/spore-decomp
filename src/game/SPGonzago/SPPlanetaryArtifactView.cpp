@@ -19,17 +19,13 @@ float g_defB = 0.0f;            // 0x016c5a68
 #include <float.h>
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGameTimeManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
-}; }
 namespace Simulator {
 struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160

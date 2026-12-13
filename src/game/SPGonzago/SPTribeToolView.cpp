@@ -14,6 +14,7 @@ using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Simulator/cSpatialObject.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 class cTool;
 struct cTribe {  // defined in SPGonzago/SPTribe.cpp
@@ -32,12 +33,6 @@ struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
 }; }
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
-    bool HasEffect(int);  // 0x00c88910
-    void DestroyEffect(int, int);  // 0x00c8ad30
-}; }
 struct cTribeTool_s00c9_c1b0 {  // defined in SPGonzago/SPTribeTool.cpp
     void ReleaseToolIcon();  // 0x00c9d030
 };

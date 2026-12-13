@@ -12,14 +12,12 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+using SP::cSPSimulatorSpaceGame;
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
 };
 struct cSPPlayerInventory;
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
@@ -149,8 +147,6 @@ struct InvMeter {
     char  pad[0x7f4];
     float mfCurrent;                        // +0x7f4
     float mfMax;                            // +0x7f8
-};
-struct cSPSimulatorSpaceGame {
 };
 void*     GetUFOSimulator();                // 0x00ffbe50
 int       GetPlayerEmpire2Int(cEmpire* e);  // 0x00c30cb0

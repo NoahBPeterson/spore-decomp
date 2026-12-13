@@ -8,10 +8,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
 #include "SP/ScratchSlots.h"
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
+#include "EA/Variant.h"
+#include "SP/cPropertyList.h"
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -32,7 +30,6 @@ extern void* g_vtblB;
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
 struct cMWModel;
-struct cPropertyList;
 struct cSPEditorBlock;
 struct IModelWorld0 { virtual void a0(); virtual void a1(); virtual void a2();
     virtual cMWModel* CreateModel(uint32_t key, uint32_t group, int flag); };
@@ -47,9 +44,7 @@ struct cMWModel {
     void SetFlag(int v);          // 0x437f70 (thiscall, ret 4)
 };
 
-struct cPropertyList {
-    void** vptr;                  // +0x00
-};
+using SP::cPropertyList;
 
 struct cSPEditorHandle {
     void** vptr;                  // +0x00
@@ -273,10 +268,9 @@ struct cSPEditorBlock_s0047_e4b0 {
 inline void GetFloatProperty_s0047_e4b0(cPropertyList* pl, uint32_t key, float* out)
 {
     if (pl) {
-        Property* prop;
-        if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))pl->vptr[9])(pl, key, (void**)&prop)
-                && prop->mType == 0xd)
-            *out = *((EA::Variant*)prop)->GetFloat();
+        EA::Variant const* prop;
+        if (pl->GetProperty(key, &prop) && prop->mTypeId == 0xd)
+            *out = *prop->GetFloat();
     }
 }
 Vector3 g_defaultHandleColor;   // 0x015d443c (equiv t2)
@@ -293,7 +287,7 @@ void cSPEditorHandle::Destroy()
     if (this->mModel)
         ((Counted*)this->mModel)->Release();
     if (this->mPropList)
-        ((void(__thiscall*)(cPropertyList*))this->mPropList->vptr[1])(this->mPropList);
+        this->mPropList->Release();
     this->vptr2 = &g_vtblC;
     this->vptr = &g_vtblA;
 }
@@ -307,7 +301,7 @@ void cSPEditorHandle::LoadProps()
     if (this->mPropList) {
         cPropertyList* temp = this->mPropList;
         this->mPropList = 0;
-        ((void(__thiscall*)(cPropertyList*))temp->vptr[1])(temp);
+        temp->Release();
     }
     ((void(__thiscall*)(void*, uint32_t, uint32_t, cPropertyList**))((void**)(*(void**)pm))[11])(pm, key[0], key[2], &this->mPropList);
 
@@ -317,19 +311,19 @@ void cSPEditorHandle::LoadProps()
         GetFloatProperty(this->mPropList, 0x050fc37c, &this->mFadeInTime);
         GetFloatProperty(this->mPropList, 0x050fc37d, &this->mFadeOutTime);
         if (this->mPropList) {
-            Property* local = 0;
-            bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc24d, (void**)&local);
-            if (ok && local->mType == 0xd) {
-                float* f = ((EA::Variant*)local)->GetFloat();
+            EA::Variant const* local = 0;
+            bool ok = this->mPropList->GetProperty(0x050fc24d, &local);
+            if (ok && local->mTypeId == 0xd) {
+                float* f = local->GetFloat();
                 this->mDefaultScale = *f;
             }
         }
         GetPropertyAsKey_006a1250(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
         GetPropertyAsKey_006a1250(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
         if (this->mPropList) {
-            Property* local = 0;
-            bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc33e, (void**)&local);
-            if (ok && local->mType == 1) {
+            EA::Variant const* local = 0;
+            bool ok = this->mPropList->GetProperty(0x050fc33e, &local);
+            if (ok && local->mTypeId == 1) {
                 bool* b = local->GetBool();
                 this->mHasOverdraw = *b;
             }
@@ -409,7 +403,7 @@ void cSPEditorHandle::Shutdown()
         cPropertyList* t = this->mPropList;
         this->mPropList = 0;
         if (t)
-            ((void(__thiscall*)(cPropertyList*))t->vptr[1])(t);
+            t->Release();
     }
     this->mBlock = 0;
 }

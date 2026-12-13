@@ -26,6 +26,8 @@ extern "C" char g_14803ac[];
 #include "SP/Accessor.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/cGameTimeManager.h"
+using SP::cGameTimeManager;
 struct Node00e19160;
 struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
     int GetCategory(int);  // 0x005c5de0
@@ -41,12 +43,6 @@ namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    int DecPauseGate(unsigned int);  // 0x00b32250
-    int IncPauseGate(unsigned int);  // 0x00b32220
-}; }
 namespace SP {
 struct cSPPalette_s005c_53c0 {  // defined in SPEditors/_at_005c0000.cpp
     void ShutdownChildren();  // 0x005c5c20
@@ -202,10 +198,6 @@ void* operator new(unsigned size, const char* pName, int flags, unsigned debugFl
 inline void* operator new(unsigned, void* p) { return p; }
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s00e1_8d40 { public:
-};
-struct cGameTimeManager {
-    bool IncPauseGate(void* k);                         // 0x00b32220
-    bool DecPauseGate(void* k);                         // 0x00b32250
 };
 struct cWinMgr {                                        // cUIWindowManager
     void FUN_00e30e20(int a, int b, int c, int d, int e); // 0x00e30e20
@@ -1056,7 +1048,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
         (*(void(__thiscall**)(void*, int, void*))((char*)Vt(wm) + 0x4c))(wm, 0, win);
     }
     cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
-    gt->IncPauseGate((void*)0x4bf38a4);
+    gt->IncPauseGate(0x4bf38a4);
     for (void* n = *(void**)((char*)this + 0x74); n != (void*)((char*)this + 0x74); n = *(void**)n) {
         ((cWinMgr*)mWinMgr)->FUN_00e30e20(*(int*)((char*)n + 8), 0x6244208, (int)0xce0a0762, 1, 0x68b5a48);
     }
@@ -1082,7 +1074,7 @@ void cPanel::FUN_00e19010()
     ((cSPUILayout*)mLayout)->SetVisibility(0);
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 0x20))(mScrollRoot);
     cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
-    gt->DecPauseGate((void*)0x4bf38a4);
+    gt->DecPauseGate(0x4bf38a4);
 }
 
 // @ 0x00e190c0

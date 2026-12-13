@@ -45,6 +45,8 @@
 #include "SP/cSPEditorVerbIcon.h"
 #include "cSPVerbIconRollover.h"
 #include <xmmintrin.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 using SP::cPropertyList;
 using SP::cString;
 
@@ -73,19 +75,6 @@ class cSPUILayout {
   IWindow* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
   void Shutdown(bool destroyWindows);  // 0x00811ad0
   char mPad04[0x14];                   // +0x04 .. +0x17
-};
-}
-namespace SP {
-template <typename T>
-class AutoRefCount {
- public:
-  T* mpObject;
-  AutoRefCount() : mpObject(0) {}
-  AutoRefCount(T* p) : mpObject(p) { if (p) p->AddRef(); }
-  AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
 };
 }
 namespace SP {

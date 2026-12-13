@@ -11,14 +11,11 @@
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Variant.h"
 struct H_00c4c2b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     unsigned int f();  // 0x00c4c2b0
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-}; }
 void* FUN_010666a0();  // 0x010666a0
 
 // unnamed retail callees and globals (address in the comment)

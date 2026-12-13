@@ -24,6 +24,8 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -34,10 +36,6 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
 }; }
 struct AutoRefCountEvent;
 struct cSPPlayerInventory;
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
     bool IsActive();  // 0x00a98020
 };
@@ -152,9 +150,6 @@ class cPlayerInventory {
 public:
     uint32_t pad00[0x34 / 4];                           // +0x00
     cSpatialObject_s0104_33e0 mPlayerShip;                         // +0x34
-};
-class cSPSimulatorSpaceGame {
-public:
 };
 cSPSimulatorSpaceGame* GetUFOSimulator();               // 0x00ffbe50
 extern "C" cSPSimulatorSpaceGame* SpaceGameGet() throw(...);                  // 0x01002bd0

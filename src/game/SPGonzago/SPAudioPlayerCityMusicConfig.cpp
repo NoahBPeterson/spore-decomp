@@ -6,6 +6,7 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 #include "SP/Accessor.h"
+#include "SP/cPropertyList.h"
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 
@@ -60,24 +61,7 @@ public:
     uint8_t  mPad011;                                           // 0x011
     uint16_t mnType;                                            // 0x012
 };
-class cPropertyList {
-public:
-    __forceinline cPropertyList()
-    {
-        _InterlockedExchange(&mnRefCount, 0);
-        mnField08 = 0;
-        mnField0C = 0;
-        mnField10 = 0;
-    }
-    virtual void p00(); virtual void p04(); virtual void p08();
-    virtual void* GetProperty(uint32_t nKey);                   // 0x00c
-    virtual void* GetPropertyValue(uint32_t nKey, void** ppValue);  // 0x024
-
-    volatile long mnRefCount;                                   // 0x004
-    uint32_t mnField08;                                         // 0x008
-    uint32_t mnField0C;                                         // 0x00c
-    uint32_t mnField10;                                         // 0x010
-};
+using SP::cPropertyList;
 
 class cAutoRefCount {
 public:
@@ -86,10 +70,10 @@ public:
         void* pOld = mpObject;
         if (pValue != pOld) {
             if (pValue != nullptr)
-                ((cPropertyList*)pValue)->p00();
+                ((cPropertyList*)pValue)->AddRef();
             mpObject = pValue;
             if (pOld != nullptr)
-                ((cPropertyList*)pOld)->p04();
+                ((cPropertyList*)pOld)->Release();
         }
     }
 
@@ -176,37 +160,37 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
                                      &mpDegreeSuggestions[i + 1]);
         }
 
-        void* pValue = nullptr;
+        EA::Variant const* pValue = nullptr;
         if (pList != nullptr &&
-            ((cPropertyList*)pList)->GetPropertyValue(0xa62de8c7, &pValue) &&
+            ((cPropertyList*)pList)->GetProperty(0xa62de8c7, &pValue) &&
             ((cPropertyValue*)pValue)->mnType == 10) {
             mMouseWheelUndoTimeMs = ((cPropertyValue*)pValue)->GetUint32();
         }
 
         pValue = nullptr;
         if (pList != nullptr &&
-            ((cPropertyList*)pList)->GetPropertyValue(0xe801bd27, &pValue) &&
+            ((cPropertyList*)pList)->GetProperty(0xe801bd27, &pValue) &&
             ((cPropertyValue*)pValue)->mnType == 10) {
             mIcons[0] = ((cPropertyValue*)pValue)->GetUint32();
         }
 
         pValue = nullptr;
         if (pList != nullptr &&
-            ((cPropertyList*)pList)->GetPropertyValue(0xbbe3fda9, &pValue) &&
+            ((cPropertyList*)pList)->GetProperty(0xbbe3fda9, &pValue) &&
             ((cPropertyValue*)pValue)->mnType == 10) {
             mIcons[1] = ((cPropertyValue*)pValue)->GetUint32();
         }
 
         pValue = nullptr;
         if (pList != nullptr &&
-            ((cPropertyList*)pList)->GetPropertyValue(0xe87f3a32, &pValue) &&
+            ((cPropertyList*)pList)->GetProperty(0xe87f3a32, &pValue) &&
             ((cPropertyValue*)pValue)->mnType == 10) {
             mIcons[2] = ((cPropertyValue*)pValue)->GetUint32();
         }
 
         pValue = nullptr;
         if (pList != nullptr &&
-            ((cPropertyList*)pList)->GetPropertyValue(0x5263c6ee, &pValue) &&
+            ((cPropertyList*)pList)->GetProperty(0x5263c6ee, &pValue) &&
             ((cPropertyValue*)pValue)->mnType == 10) {
             mpConfig = (void*)((cPropertyValue*)pValue)->GetUint32();
         }
@@ -242,7 +226,7 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
     uint32_t* pKeys = nullptr;
     uint32_t* pKeysEnd = nullptr;
     uint32_t* pKeyData = nullptr;
-    ((cPropertyList*)pList)->GetPropertyValue(0, (void**)&pKeys);
+    ((cPropertyList*)pList)->GetProperty(0, (EA::Variant const**)&pKeys);
     FUN_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, (void**)&pKeyData);
     FUN_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, (void**)&pKeyData);
 
@@ -312,7 +296,7 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     if (pLoaded != nullptr) {
         void* pPrev = pLoaded;
         pLoaded = nullptr;
-        ((cPropertyList*)pPrev)->p04();
+        ((cPropertyList*)pPrev)->Release();
     }
 
     pManager->GetResource(&g_nResourceKeyA, &pLoaded, 0, 0, 0, 0);
@@ -322,7 +306,7 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     if (pLoaded != nullptr) {
         void* pPrev = pLoaded;
         pLoaded = nullptr;
-        ((cPropertyList*)pPrev)->p04();
+        ((cPropertyList*)pPrev)->Release();
     }
 
     pManager->GetResource(&g_nResourceKeyD, &pLoaded, 0, 0, 0, 0);
@@ -332,7 +316,7 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     Reload(g_nResourceKeyD, g_nResourceKeyE, g_nResourceKeyF);
 
     if (pLoaded != nullptr)
-        ((cPropertyList*)pLoaded)->p04();
+        ((cPropertyList*)pLoaded)->Release();
 }
 
 // globals this file uses, with the values the game starts with

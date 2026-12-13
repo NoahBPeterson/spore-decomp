@@ -43,6 +43,8 @@ extern "C" char g_145c748[];
 #include "EA/Messaging/Server.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 void operator delete[](void*);  // 0x00f47380
 
@@ -90,29 +92,6 @@ namespace Messaging {
 Server* GetServer(); // 0x00883860
 }
 }
-template <class T>
-class AutoRefCount {
-public:
-    T* mpObject;                // +0x00
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount()
-    {
-        if (mpObject != 0)
-            mpObject->Release();
-    }
-    AutoRefCount& operator=(T* pObject)
-    {
-        if (mpObject != pObject) {
-            if (pObject != 0)
-                pObject->AddRef();
-            T* pOld = mpObject;
-            mpObject = pObject;
-            if (pOld != 0)
-                pOld->Release();
-        }
-        return *this;
-    }
-};
 typedef void* (__cdecl* tGetValueFn)(void* pSelf);
 class cValueHost {
 public:

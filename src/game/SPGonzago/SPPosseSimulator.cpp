@@ -18,6 +18,8 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGameNounManager.h"
+#include "EA/Variant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct RefObj4;
 struct cTurret_s00bc_e480 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -29,15 +31,6 @@ struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
 void RemovePosseMember(void*, int, char, char);  // 0x00d53490
 void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
 namespace SP { class cSPCreatureAnimal; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-    unsigned int* GetUint32() const;  // 0x0041ea00
-}; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
 void operator delete[](void*);  // 0x00f47380
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600

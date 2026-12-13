@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00e30000.cpp  ?F0e31b30@@YAXPAXPAIPAUVariant@@@Z  00e31b30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?F0e31b30@@YAXPAXPAIPAUVariant@EA@@@Z  00e31b30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?F0e31b70@@YA_NPAXPAIH@Z  00e31b70  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?SetSporepediaLargeAssetValue@@YGXPAX@Z  00e33d40  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?AddConfiguredModelKey@cSPUISwatchView@@QAEXXZ  00e33d60  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

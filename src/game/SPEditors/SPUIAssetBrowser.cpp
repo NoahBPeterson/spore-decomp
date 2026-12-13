@@ -12,6 +12,7 @@ extern "C" char g_13ff800[];
 #include "game/types.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cString.h"
+using SP::cString;
 #include "SP/cAppModeEditorBase.h"
 #include "SP/cSPEditorNaming.h"
 #include "SP/cSPEditorUI.h"
@@ -318,7 +319,7 @@ struct Browser {
     void Fn_160();
     int CanSporepediaShowSporeGuide();
     void Fn_260();
-    void SetCallToActionMessage(const short* msg);
+    void SetCallToActionMessage(const wchar_t* msg);
     uint8_t Query(const Key3* in, Key3* out);
 };
 struct StyleMgr { void* GetStyle(uint32_t id, uint32_t z); };
@@ -348,7 +349,6 @@ struct Obj6p { char pad[0x28]; uint32_t f28; };
 struct Obj6c { bool Check(); };
 struct Node12 { uint32_t a; PlainRC* b; uint32_t c; };
 struct Ent20x : Ent20 { Ent20x* Copy(const Ent20* o); };
-struct cString { char buf[20]; cString(); const short* c_str(); const short* ValueOrDefault(); };
 struct MsgHandlerObj {
 virtual void s0();
 virtual void s1();
@@ -382,7 +382,7 @@ virtual void s28();
 virtual void s29();
 virtual void s30();
 virtual void s31();
-    virtual void SetText(const short* t);
+    virtual void SetText(const wchar_t* t);
 };
 namespace __equiv_ann1 {
 struct SubA {
@@ -2393,17 +2393,16 @@ void UninitFillN(Ent20* dest, uint32_t n, const Ent20* v)
 }
 
 // @ 0x006455b0
-void Browser::SetCallToActionMessage(const short* msg)
+void Browser::SetCallToActionMessage(const wchar_t* msg)
 {
     if (AT(MsgHandlerObj*, 0xb0)) {
         cString s;
         if (!msg || *msg == 0) {
-            SP::GetPropertyAsText((SP::cPropertyList const*)(AT(void*, 0x194)), 0x344ec74e, (SP::cString*)&s);
-            msg = s.ValueOrDefault();
+            SP::GetPropertyAsText((SP::cPropertyList const*)(AT(void*, 0x194)), 0x344ec74e, &s);
+            msg = s.c_str();
         }
         AT(MsgHandlerObj*, 0xb0)->SetText(msg);
         ((SP::cSPUIAssetBrowser*)this)->Fn_eb0();
-        s.c_str();
     }
 }
 

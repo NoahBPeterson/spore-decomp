@@ -18,14 +18,12 @@ using SP::cSPPlanetaryArtifact;
 using SP::cInputStrategy;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
     bool IsActive();  // 0x00a98020
 };
 namespace SP { class cGameData; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
 namespace SP {
 struct cCreatureModeInputStrategy_s00d3_2330 {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
     void Update(unsigned int);  // 0x00d32fb0
@@ -35,10 +33,6 @@ struct Key;
 namespace SP {
 struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
-}; }
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
-    void* f5180(int);  // 0x01005180
 }; }
 struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp
     bool CreateToolFromToolID(Key const*, cSPSpaceToolData_s0104_e060**);  // 0x0104e340

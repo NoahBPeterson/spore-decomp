@@ -19,12 +19,9 @@ using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cTerrainEditor.h"
 class cTool;
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 namespace SP {
 struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
     void Append(float);  // 0x00d2d560

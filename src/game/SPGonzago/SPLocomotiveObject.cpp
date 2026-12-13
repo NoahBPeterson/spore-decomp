@@ -25,6 +25,8 @@ using SP::cCityWalls;
 using SP::cSpatialObject;
 #include "SP/cCity.h"
 #include "SP/GonzagoSystems.h"
+#include "cSPVector3.h"
+typedef cSPVector3 Vector3;
 struct Elem44;
 struct cGameObject;
 struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
@@ -104,12 +106,6 @@ extern "C" void __fastcall FUN_00c8b2e0(void*);                             // 0
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_OneThird = 0.33333334f;                     // 0x013f26dc (0.33333334f)
 extern float g_HkRealZero;                   // 0x01485378 (0.0f)
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }

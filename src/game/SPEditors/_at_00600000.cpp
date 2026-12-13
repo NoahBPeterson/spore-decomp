@@ -23,6 +23,8 @@
 #include "EA/Thread/Futex.h"
 #include "EA/Internet/HTTPHeaders.h"
 #include "eastl/allocator.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) unsigned int __stdcall GetDriveTypeA(const char* root);
@@ -462,23 +464,6 @@ class IStream_s0060_9790 {
 };
 }
 }
-namespace EA {
-namespace IO {
-template <typename T>
-class AutoRefCount {
- public:
-  T* mpObject;
-  AutoRefCount(T* p) : mpObject(p) {
-    if (mpObject) mpObject->AddRef();
-  }
-  ~AutoRefCount() {
-    if (mpObject) mpObject->Release();
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
-}
-}
 namespace SP {
 namespace Pollen {
 class cEncryptedStream : public EA::IO::IStream_s0060_9790, public EA::COM::RefCountTemplateA<EA::Thread::AtomicInt_s0060_9790<int> > {
@@ -505,7 +490,7 @@ class cEncryptedStream : public EA::IO::IStream_s0060_9790, public EA::COM::RefC
     uint32_t mData[4];
   };
   evp_cipher_ctx_st_s0060_9790 mContext;                   // +0xc
-  EA::IO::AutoRefCount<EA::IO::IStream_s0060_9790> mpStream;  // +0x98
+  EA::AutoRefCount<EA::IO::IStream_s0060_9790> mpStream;  // +0x98
   Key mKey;                                     // +0x9c
   int mState;                                   // +0xac
 };

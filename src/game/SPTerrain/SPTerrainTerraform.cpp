@@ -7,10 +7,7 @@
 #include "sse_helpers.h"
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
+#include "EA/Variant.h"
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 float kLavaThreshold = 0.85f;

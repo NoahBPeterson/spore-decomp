@@ -11,6 +11,7 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "Spui/cUIHints.h"
+#include "SP/cTerrainEditor.h"
 namespace EA { namespace ResourceMan { class Key; } }
 struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
     unsigned int GetSummary();  // 0x005508c0
@@ -38,10 +39,6 @@ struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp
 struct HashInsertResult;
 namespace EA { namespace Swarm { class cIVisualEffect; } }
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct UIntHashTable {  // defined in SPGonzago/SPAStar.cpp
     HashInsertResult* DoInsertValue(HashInsertResult*, unsigned int const*, bool);  // 0x006758a0
 };

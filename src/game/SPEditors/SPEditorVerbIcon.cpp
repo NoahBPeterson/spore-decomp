@@ -22,6 +22,8 @@
 #include <new>
 #include <math.h>
 #include "sse_helpers.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float g_1471064;   // 0x01471064 kHalf
@@ -456,28 +458,6 @@ class cSPUILayout {
   IWindow* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
   void Shutdown(bool destroyWindows);  // 0x00811ad0
   char mPad04[0x14];                   // +0x04 .. +0x17
-};
-}
-namespace SP {
-template <typename T>
-class AutoRefCount {
- public:
-  T* mpObject;
-  AutoRefCount() : mpObject(0) {}
-  AutoRefCount(T* p) : mpObject(p) { if (p) p->AddRef(); }
-  AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-  ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-  AutoRefCount& operator=(T* p) {
-    if (p != mpObject) {
-      T* old = mpObject;
-      if (p) p->AddRef();
-      mpObject = p;
-      if (old) old->Release();
-    }
-    return *this;
-  }
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
 };
 }
 namespace SP {

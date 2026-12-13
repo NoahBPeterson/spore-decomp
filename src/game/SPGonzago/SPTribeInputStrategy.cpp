@@ -13,6 +13,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
+#include "SP/cTerrainEditor.h"
 struct T00b19970 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     T00b19970* FUN_00b19970(int);  // 0x00b19970
 };
@@ -34,10 +35,6 @@ struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cDescNode;
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };

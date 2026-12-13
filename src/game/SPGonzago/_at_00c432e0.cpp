@@ -1,5 +1,7 @@
 // Functions near 0x00c432e0 whose own source file is not known yet.
 #include "types.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 void EAFree(void* p);                                        // 0x00f47380
 
@@ -10,22 +12,6 @@ struct cILocomotion {
     virtual void Release();
 };
 
-template <typename T>
-class AutoRefCount {
-public:
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-
-    void Reset()
-    {
-        T* const pTemp = mpObject;
-        if (pTemp) {
-            mpObject = 0;
-            pTemp->Release();
-        }
-    }
-
-    T* mpObject;
-};
 
 struct sp_vector {
     ~sp_vector()

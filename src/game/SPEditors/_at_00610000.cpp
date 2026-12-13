@@ -19,6 +19,7 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+#include "EA/Variant.h"
 struct cFeedManager_s00a9_adf0 {  // defined in Swarm/SmallFunctions.cpp
     bool CheckA();  // 0x00a9adf0
 };
@@ -28,11 +29,6 @@ struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
     bool Cancel();  // 0x00929c60
 }; } }
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-    void Destruct(bool);  // 0x0093db80
-}; }
 struct EntryFindData;
 extern "C" void EntryFindFinish(EntryFindData*) throw(...);  // 0x0092e9b0
 struct cJob;

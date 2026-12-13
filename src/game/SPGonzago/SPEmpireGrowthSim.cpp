@@ -33,6 +33,7 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlayer.h"
+#include "SP/cTerrainEditor.h"
 using SP::cPlayer;
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
@@ -50,10 +51,6 @@ struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
 struct Noun_s00c8_7040 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetItemInstanceID();  // 0x00c87040
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
@@ -122,22 +119,7 @@ struct Property {
     uint16_t mType;      // +0x12
     int* GetInt();       // 0x0041e990
 };
-struct cPropertyList {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual bool GetProperty(uint32_t key, Property** out); // +0x24
-    uint32_t mPad04[11];       // +0x04..0x30
-    int mModificationCount;    // +0x30
-    int mDescriptionCount;     // +0x34
-    int GetModificationCount(); // 0x006237a0
-};
+using SP::cPropertyList;
 struct IPropertyManager {
     virtual void m00();
     virtual void m04();
@@ -802,11 +784,11 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         return;
 
     cPropertyList* pl = mpPropList;
-    int mod = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
-    int stamp = pl->mDescriptionCount + mod;
+    int mod = (pl->mParent.mpObject == 0) ? 0 : pl->GetModificationCount();
+    int stamp = pl->mModificationCount + mod;
     if (stamp != mPropListModCount) {
-        int mod2 = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
-        mPropListModCount = pl->mDescriptionCount + mod2;
+        int mod2 = (pl->mParent.mpObject == 0) ? 0 : pl->GetModificationCount();
+        mPropListModCount = pl->mModificationCount + mod2;
         TryGetUIntProperty((IPropertyMap*)pl, 0x429d68c, (unsigned int*)&mMinTimeMin);
         TryGetUIntProperty((IPropertyMap*)mpPropList, 0x429d69c, (unsigned int*)&mMaxTimeMin);
     }
@@ -883,14 +865,14 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 bool FUN_00fea840(cPropertyList* manager, uint32_t key, uint16_t type, Vec* dst)
 {
     if (manager != 0) {
-        Property* prop;
+        EA::Variant const* prop;
         if (manager->GetProperty(key, &prop) &&
-            prop->mType == type &&
+            prop->mTypeId == type &&
             (prop->mFlags & 0x10) != 0) {
-            uint32_t count = (prop->mFlags & 0x30) ? prop->mCount
-                                                   : (uint32_t)(prop->mType != 0);
-            void* src = (prop->mFlags & 0x30) ? prop->mpData
-                                              : (prop->mType != 0 ? (void*)prop : 0);
+            uint32_t count = (prop->mFlags & 0x30) ? prop->mPointer.mElementCount
+                                                   : (uint32_t)(prop->mTypeId != 0);
+            void* src = (prop->mFlags & 0x30) ? prop->mPointer.mpData
+                                              : (prop->mTypeId != 0 ? (void*)prop : 0);
             dst->Reserve(count);
             memcpy(dst->mpBegin, src, count * 4);
             return true;
@@ -903,14 +885,14 @@ bool FUN_00fea840(cPropertyList* manager, uint32_t key, uint16_t type, Vec* dst)
 bool FUN_00fea8d0(cPropertyList* manager, uint32_t key, uint16_t type, StringVector* dst)
 {
     if (manager != 0) {
-        Property* prop;
+        EA::Variant const* prop;
         if (manager->GetProperty(key, &prop) &&
-            prop->mType == type &&
+            prop->mTypeId == type &&
             (prop->mFlags & 0x10) != 0) {
-            uint32_t count = (prop->mFlags & 0x30) ? prop->mCount
-                                                   : (uint32_t)(prop->mType != 0);
-            void* src = (prop->mFlags & 0x30) ? prop->mpData
-                                              : (prop->mType != 0 ? (void*)prop : 0);
+            uint32_t count = (prop->mFlags & 0x30) ? prop->mPointer.mElementCount
+                                                   : (uint32_t)(prop->mTypeId != 0);
+            void* src = (prop->mFlags & 0x30) ? prop->mPointer.mpData
+                                              : (prop->mTypeId != 0 ? (void*)prop : 0);
             dst->StringVectorResize(count);
             CopyStrings(src, (char*)src + count * 16, dst->mpBegin);
             return true;
@@ -1053,16 +1035,16 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
     pm->m2c(0x249e8357, 0x2ae0c7e, &mpPropList);
 
-    int mod = (mpPropList->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)mpPropList)->GetModificationCount();
-    mPropListModCount = mpPropList->mDescriptionCount + mod;
+    int mod = (mpPropList->mParent.mpObject == 0) ? 0 : mpPropList->GetModificationCount();
+    mPropListModCount = mpPropList->mModificationCount + mod;
 
-    Property* prop = 0;
-    if (mpPropList->GetProperty(0x429d68c, &prop) && prop->mType == 9)
-        mMinTimeMin = *((EA::Variant*)prop)->GetInt();
-    if (mpPropList->GetProperty(0x429d69c, &prop) && prop->mType == 9)
-        mMaxTimeMin = *((EA::Variant*)prop)->GetInt();
-    if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mType == 9)
-        mInitForcedTurnCount = *((EA::Variant*)prop)->GetInt();
+    EA::Variant const* prop = 0;
+    if (mpPropList->GetProperty(0x429d68c, &prop) && prop->mTypeId == 9)
+        mMinTimeMin = *prop->GetInt();
+    if (mpPropList->GetProperty(0x429d69c, &prop) && prop->mTypeId == 9)
+        mMaxTimeMin = *prop->GetInt();
+    if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mTypeId == 9)
+        mInitForcedTurnCount = *prop->GetInt();
 
     mStarColorWeights.Reserve(3);
     mStarRelationshipModifier.Reserve(9);

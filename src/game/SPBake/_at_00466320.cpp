@@ -1,5 +1,7 @@
 // Functions near 0x00466320 whose own source file is not known yet.
 #include "types.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 struct AllocTag { AllocTag() {} };
 struct ModelPtr {                                          // intrusive_ptr element
@@ -87,14 +89,6 @@ struct IRefCounted {
 
 struct IResource : IRefCounted {};
 
-template <class T>
-struct AutoRefCount {
-    T* mp;
-    ~AutoRefCount() { if (mp) mp->Release(); }
-    void** AsPPVoidParam();                                // 0x41d870
-    void** operator&() { return AsPPVoidParam(); }
-    T* operator->() const { return mp; }
-};
 
 struct TexData { int format; };
 struct Tex {

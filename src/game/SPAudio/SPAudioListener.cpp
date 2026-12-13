@@ -12,6 +12,8 @@
 // unnamed retail callees and globals (address in the comment)
 #include <math.h>
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 using EA::Audio::ResponseCurve;
 using SP::cViewer;
 using EA::Audio::IConfiguration;
@@ -68,14 +70,6 @@ public:
     ResponseCurve* CurveBoom() { return &mCurveBoom; }
     ResponseCurve* CurveOffset() { return &mCurveOffset; }
     void Update(cViewer* viewer);
-};
-template <class T>
-class AutoRefCount {
-public:
-    T* mpPtr;                                      // +0x00
-    AutoRefCount() : mpPtr(0) {}
-    ~AutoRefCount() { T* p = mpPtr; if (p) p->Release(); }
-    T* operator->() const { return mpPtr; }
 };
 struct cMicrophoneMessage {
     uint32_t mA;                                   // +0x00

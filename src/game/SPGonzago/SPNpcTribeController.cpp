@@ -14,14 +14,14 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/LoadSaveHelp.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cVarListSerializer.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
 struct Vertex3D;
 namespace SP { class cIObjectDatabaseOStream; }
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
+
 struct Vertex3DVec {  // defined in SPGonzago/SPPlanetModel.cpp
     void push_back(Vertex3D const*);  // 0x00b85db0
 };
@@ -60,18 +60,9 @@ namespace SP { class cTribe; }
 namespace SP { struct Vector3; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace eastl { struct rbtree_node_base; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
 struct S_00c8e820 {  // defined in SPGonzago/SmallFunctions.cpp
     unsigned int get(int) const;  // 0x00c8e820
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct cSList_s00fc_c200 {  // defined in SPMovie/SmallFunctions.cpp
     void SetField18(int);  // 0x00fcc200
 };
@@ -387,12 +378,7 @@ bool EA_IO_WriteUint32(EA::IO::IStream_s00cc_4fa0* pStream, const uint32_t* pVal
                        uint32_t nCount, int nFlags);      // 0x0093aa70
 bool EA_IO_ReadInt32(EA::IO::IStream_s00cc_4fa0* pStream, uint32_t* pValue,
                      uint32_t nCount, int nFlags);        // 0x0093a780
-class cVarListSerializer
-{
-public:
-    uint8_t mData[0xa14];
-    cVarListSerializer(void* pOwner, void* pVarList, const char* pszName);  // 0x00692f90
-};
+
 template <class T>
 class cSpVector
 {
@@ -1409,8 +1395,8 @@ void __declspec(noinline) cNpcTribeController::PurgeTimersAndSerialize(void* pSt
         pNode = pNext;
     }
 
-    cVarListSerializer serializer(this, (void*)0x157ea38, (const char*)0x1a80d26);
-    ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream)));
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)0x157ea38, 0x1a80d26);
+    serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pStream);
 }
 
 // @ 0x00cc5850

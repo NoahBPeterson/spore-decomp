@@ -1,16 +1,15 @@
 // Functions near 0x00576140 whose own source file is not known yet.
 #include "types.h"
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "cSPVector3.h"
+typedef cSPVector3 Vector3;
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 
 void operator delete(void* p);                                              // 0x00f47380
 
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-};
 
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 
@@ -21,27 +20,6 @@ struct ResourceKey {
 };
 
 namespace EA {
-template <typename T>
-class AutoRefCount { public:
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-    AutoRefCount& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* const pTemp = mpObject;
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-    AutoRefCount& operator=(const AutoRefCount& x);
-};
 
 class RefCountTemplate { public:
     virtual ~RefCountTemplate();

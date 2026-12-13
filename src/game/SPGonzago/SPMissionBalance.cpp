@@ -69,19 +69,7 @@ struct cProperty {
 
     bool*     GetBool();                                    // 0x0041e920
 };
-struct cPropertyList {
-    virtual void        v00();                              // +0x00
-    virtual void        v04();                              // +0x04
-    virtual void        v08();                              // +0x08
-    virtual void        v0c();                              // +0x0c
-    virtual void        v10();                              // +0x10
-    virtual void        v14();                              // +0x14
-    virtual void        v18();                              // +0x18
-    virtual void        v1c();                              // +0x1c
-    virtual void        v20();                              // +0x20
-    virtual bool        Find(uint32_t nKey, cProperty** ppOut);   // +0x24
-    virtual cProperty*  Get(uint32_t nKey);                 // +0x28
-};
+using SP::cPropertyList;
 struct cSPMission;
 struct cSPMissionMultiDelivery;
 struct cPlanetSearch;
@@ -293,9 +281,9 @@ bool cMissionBalance::Init()
         return false;
 
     if (mpPropertyList) {
-        cProperty* pProperty;
-        if (mpPropertyList->Find(0xf924ebf8, &pProperty) && pProperty->mType == 9)
-            mpData1f4 = (void*)*((EA::Variant*)pProperty)->GetInt();
+        EA::Variant const* pProperty;
+        if (mpPropertyList->GetProperty(0xf924ebf8, &pProperty) && pProperty->mTypeId == 9)
+            mpData1f4 = (void*)*pProperty->GetInt();
     }
 
     if (((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet()) == 0) {

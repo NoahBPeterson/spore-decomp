@@ -33,6 +33,8 @@ extern "C" char g_13ef094[];
 #include "SP/cEffectsRendererSystem.h"
 #include "eastl/memory.h"
 #include "SP/MeshDataFunctions.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 void operator delete[](void*);  // 0x00f47380
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
@@ -638,14 +640,6 @@ typedef void*    (__thiscall *TFp_pp)(void*, void*, void*);
 struct IRefCounted {
     virtual void AddRef() = 0;   // vtable +0
     virtual void Release() = 0;  // vtable +4
-};
-template<class T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    void Release() { T* p = mpObject; if (p) { mpObject = 0; p->Release(); } }
-    AutoRefCount& operator=(T* p) { if (mpObject) { T* old = mpObject; mpObject = p; old->Release(); } else mpObject = p; return *this; }
 };
 template<class T>
 struct evec {
@@ -5686,7 +5680,7 @@ void cEffectsModel::Reset()
     mBoxMin = v;
     mBoxMax = -v;
     mBoundingRadius = 0.0f;
-    mAsyncRequest.Release();
+    mAsyncRequest.Reset();
     mDispatchData.erase(mDispatchData.mpBegin, mDispatchData.mpEnd);
     mResourceRefs.erase(mResourceRefs.mpBegin, mResourceRefs.mpEnd);
 }
@@ -5769,7 +5763,7 @@ char cEffectsModel::Update()
             AutoRefCount<IRefCounted> local;
             if (((TFc_p)VTSLOT(mAsyncRequest.mpObject, 0x14))(mAsyncRequest.mpObject, &local.mpObject))
                 UpdateFromResource((int*)local.mpObject);
-            mAsyncRequest.Release();
+            mAsyncRequest.Reset();
             return 1;
         }
     }

@@ -1,8 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
-struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
-    Variant* SetChar(char const*);  // 0x00422e20
-};
+#include "EA/Variant.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -674,8 +672,8 @@ extern "C" void* FUN_005dc6a0(VObj* p) throw(...) {
 }
 
 // @ 0x005dd750
-struct T005dd750 { short pad[8]; unsigned short a, b; T005dd750* FUN_005dd750(int x); };
-T005dd750* T005dd750::FUN_005dd750(int x) { a = 0; b = 0; ((::Variant*)this)->SetChar((char const*)x); return this; }
+struct T005dd750 : EA::Variant { T005dd750* FUN_005dd750(int x); };
+T005dd750* T005dd750::FUN_005dd750(int x) { mFlags = 0; mTypeId = 0; EA::Variant::operator=(*(const bool*)x); return this; }
 
 // @ 0x005e1f90
 #pragma pack(push, 1)

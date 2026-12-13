@@ -58,6 +58,9 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
 #include "SP/cRelationshipManager.h"
+#include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
+using SP::cVarListSerializer;
 using SP::cRelationshipManager;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cSPCreatureAnimal; }
@@ -72,11 +75,6 @@ struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
 };
 namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-    unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
-}; }
-namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
@@ -89,10 +87,6 @@ struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
 };
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 void operator delete[](void*);  // 0x00f47380
 struct cTribeModeStrategy_s00cd_ab10 {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void FUN_00cdab10();  // 0x00cdab10
@@ -304,7 +298,6 @@ int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
 extern "C" int* g_pSList = 0;                  // 0x0169b41c
 extern "C" void* gPropertyList = 0;                 // 0x01581288
 void __fastcall FUN_00d00a10(void*);    // 0x00d00a10 (this in ECX)
-struct cVarListSerializer { char mPad[0xa14]; };   // 2580-byte stack serializer
 typedef void (__fastcall *VFn)(void*);
 struct SP_cSPTimer {
 };
@@ -537,15 +530,12 @@ void MissionStub::FUN_00c2e5a0()
 unsigned char MissionStub::FUN_00c2e6c0(int param_2)
 {
     char* self = (char*)this;
-    cVarListSerializer ser1;
-    cVarListSerializer ser2;
-
     unsigned char a = ((unsigned char(__thiscall*)(void*, int))FUN_00b18600)(self, param_2);
-    ((void(__thiscall*)(void*, void*, int, int))FUN_00692f90)(&ser1, self, (int)g_1572560, (int)0x01a80d26);
-    unsigned char b = ((unsigned char(__thiscall*)(void*, int))FUN_00693e10)(&ser1, param_2);
+    SP::cVarListSerializer ser1(self, (SP::cDataSerializerGeneric*)g_1572560, 0x01a80d26);
+    unsigned char b = ser1.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     b &= a;
-    ((void(__thiscall*)(void*, void*, int, int))FUN_00692f90)(&ser2, self, (int)&g_tbl_1572618, (int)0x01a80d26);
-    unsigned char c = ((unsigned char(__thiscall*)(void*, int))FUN_00693e10)(&ser2, param_2);
+    SP::cVarListSerializer ser2(self, (SP::cDataSerializerGeneric*)&g_tbl_1572618, 0x01a80d26);
+    unsigned char c = ser2.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     c &= b;
     return c;
 }
@@ -581,15 +571,12 @@ int SP::cSPCreatureSpeciesMission::GetRelationship()
 unsigned char MissionStub::FUN_00c2e8c0(int param_2)
 {
     char* self = (char*)this;
-    cVarListSerializer ser1;
-    cVarListSerializer ser2;
-
     unsigned char a = ((unsigned char(__thiscall*)(void*, int))FUN_00b18600)(self, param_2);
-    ((void(__thiscall*)(void*, void*, int, int))FUN_00692f90)(&ser1, self, (int)g_1572560, (int)0x01a80d26);
-    unsigned char b = ((unsigned char(__thiscall*)(void*, int))FUN_00693e10)(&ser1, param_2);
+    SP::cVarListSerializer ser1(self, (SP::cDataSerializerGeneric*)g_1572560, 0x01a80d26);
+    unsigned char b = ser1.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     b &= a;
-    ((void(__thiscall*)(void*, void*, int, int))FUN_00692f90)(&ser2, self, (int)g_1572960, (int)0x01a80d26);
-    unsigned char c = ((unsigned char(__thiscall*)(void*, int))FUN_00693e10)(&ser2, param_2);
+    SP::cVarListSerializer ser2(self, (SP::cDataSerializerGeneric*)g_1572960, 0x01a80d26);
+    unsigned char c = ser2.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     c &= b;
     return c;
 }
@@ -633,15 +620,12 @@ char MissionStub::FUN_00c2e9e0()
 unsigned char MissionStub::FUN_00c2eaa0(int param_2)
 {
     char* self = (char*)this;
-    cVarListSerializer ser1;
-    cVarListSerializer ser2;
-
     unsigned char a = ((unsigned char(__thiscall*)(void*, int))FUN_00b18600)(self, param_2);
-    ((void(__thiscall*)(void*, void*, int, int))FUN_00692f90)(&ser1, self, (int)g_1572560, (int)0x01a80d26);
-    unsigned char b = ((unsigned char(__thiscall*)(void*, int))FUN_00693e10)(&ser1, param_2);
+    SP::cVarListSerializer ser1(self, (SP::cDataSerializerGeneric*)g_1572560, 0x01a80d26);
+    unsigned char b = ser1.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     b &= a;
-    ((void(__thiscall*)(void*, void*, int, int))FUN_00692f90)(&ser2, self, (int)g_1572a18, (int)0x01a80d26);
-    unsigned char c = ((unsigned char(__thiscall*)(void*, int))FUN_00693e10)(&ser2, param_2);
+    SP::cVarListSerializer ser2(self, (SP::cDataSerializerGeneric*)g_1572a18, 0x01a80d26);
+    unsigned char c = ser2.Serialize(*(SP::cIObjectDatabaseIStream*)param_2);
     c &= b;
     return c;
 }

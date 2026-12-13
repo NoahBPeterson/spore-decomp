@@ -18,6 +18,7 @@ using SP::sMathRandom;
 #include "EA/LimitStopwatch.h"
 #include "SP/cCameraManager.h"
 #include "SP/cString.h"
+using SP::cString;
 #include <math.h>
 #include "SP/cPropertyList.h"
 #include "SP/cStarManager.h"
@@ -42,6 +43,7 @@ using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "EA/Variant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 float FUN_00cdb8b0();  // 0x00cdb8b0
@@ -416,12 +418,6 @@ struct cCameraManager {
     void* ActiveControllerIndex();                          // 0x0098f940
 };
 extern Vector2 gVacc90;                                     // 0x016acc90
-struct cString {
-    uint8_t data[0x14];
-    cString(uint32_t ns, uint32_t id, const wchar_t* s);     // 0x006b5770
-    const wchar_t* GetText();                                // 0x006b55c0
-    ~cString();                                              // 0x006b5240
-};
 static inline int ClampLoHi(int v, int lo, int hi) {
     if (v < lo) return lo;
     if (v > hi) return hi;
@@ -849,14 +845,6 @@ extern uint32_t g_variantIntDefault;   // 0x015d9c68
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct Variant {
-    union {
-        uint32_t  mData[4];
-        uint32_t* mpData;      // payload when mFlags holds kFlagByReference (0x30)
-    };
-    uint16_t mFlags;           // +0x10
-    uint16_t mTypeId;          // +0x12
-};
 class IPropertyList {
 public:
     virtual void v0();
@@ -868,7 +856,7 @@ public:
     virtual void v6();
     virtual void v7();
     virtual void v8();
-    virtual bool GetProperty(uint32_t id, Variant** ppValue);   // +0x24
+    virtual bool GetProperty(uint32_t id, EA::Variant** ppValue);   // +0x24
 };
 struct IntPropertyBinding {
     void*    mpVtbl;           // +0x00
@@ -3288,9 +3276,8 @@ void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint32_t sid = 0x694179e;
                 if (A == 0) sid = 0x6941dc0;
                 else if (A == 1) sid = 0x55496321;
-                ::cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.GetText());
-                c.~cString();
+                cString c(0x9a5acf10, sid, 0);
+                w2->SetText(c.c_str());
             }
         }
     }
@@ -3312,9 +3299,8 @@ void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = C - B;
                 if (d == 0) sid = 0x6941dc1;
                 else if (d == 1) sid = 0x55496322;
-                ::cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.GetText());
-                c.~cString();
+                cString c(0x9a5acf10, sid, 0);
+                w2->SetText(c.c_str());
             }
         }
     }
@@ -3336,9 +3322,8 @@ void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = E - D;
                 if (d == 0) sid = 0x6941dc2;
                 else if (d == 1) sid = 0x55496323;
-                ::cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.GetText());
-                c.~cString();
+                cString c(0x9a5acf10, sid, 0);
+                w2->SetText(c.c_str());
             }
         }
     }
@@ -3359,9 +3344,8 @@ void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = V - F;
                 if (d == 0) sid = 0x6941dc3;
                 else if (d == 1) sid = 0x55496324;
-                ::cString c(0x9a5acf10, sid, 0);
-                w2->SetText(c.GetText());
-                c.~cString();
+                cString c(0x9a5acf10, sid, 0);
+                w2->SetText(c.c_str());
             }
         }
     }
@@ -4354,17 +4338,17 @@ void KeyValue::ApplyTo(ChangeMessage* msg)
 // @ 0x00e39e60
 bool IntPropertyBinding::SetValue(IPropertyList* pList)
 {
-    Variant* pValue;
+    EA::Variant* pValue;
     if (!pList->GetProperty(mPropertyId, &pValue))
         return false;
     uint16_t type = pValue->mTypeId;
     uint32_t* pData;
     if (type == 9 || type == 0x10)
-        pData = (pValue->mFlags & 0x30) ? pValue->mpData
+        pData = (pValue->mFlags & 0x30) ? (uint32_t*)pValue->mPointer.mpData
               : (uint32_t*)((type != 0 ? -1 : 0) & (int32_t)pValue);
     else
         pData = &g_variantIntDefault;
-    int32_t value = (int32_t)*pData;
+    int32_t value = *pData;
     if (mValue != value) {
         mValue = value;
         return true;

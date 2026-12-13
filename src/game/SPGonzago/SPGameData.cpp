@@ -8,11 +8,9 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
+#include "SP/cVarListSerializer.h"
 namespace SP { class cIObjectDatabaseOStream; }
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
+
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
 void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
 namespace eastl { class allocator; }
@@ -73,12 +71,7 @@ class cApp { public:
   cDefTable* mpDefs;
 };
 }
-namespace SP {
-class cVarListSerializer_s00b1_81d0 { public:
-  char mBuf[0xa14];
-  cVarListSerializer_s00b1_81d0(cGameData_s00b1_81d0* gd, const void* table, unsigned id);  // 0x00692f90 (ret 0xc)
-};
-}
+
 namespace SP {
 void* __cdecl WriteUint32(void* stream, const void* p, int n, int z);  // 0x0093aa70
 }
@@ -577,8 +570,8 @@ void cGameData_s00b1_81d0::Write(IStreamB* s)
   magic = 0x17f243b;
   void* w = ww->Get18();
   SP::WriteUint32(w, &magic, 1, 0);
-  SP::cVarListSerializer_s00b1_81d0 ser(this, SP::gVarTable, 0x1a80d26);
-  ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(s)));
+  SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)SP::gVarTable, 0x1a80d26);
+  ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
 }
 
 // @ 0x00b18600

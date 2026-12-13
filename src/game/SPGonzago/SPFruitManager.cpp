@@ -31,6 +31,7 @@ namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the 
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
+#include "EA/Variant.h"
 class cRotList;
 class cSerializeMgr;
 void WriteRotationList(cSerializeMgr*, cRotList const*);  // 0x00b00450
@@ -54,10 +55,6 @@ namespace eastl { class allocator; }
 void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-}; }
 struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
     void resize(unsigned int);  // 0x00421bf0
 };

@@ -33,6 +33,7 @@ extern "C" char g_1667bae[];
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "Spui/cUIHints.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cStarManager;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -75,10 +76,6 @@ struct list_0075f3f0 {  // defined in SPEngine/SmallFunctions.cpp
 struct ReservationGrid_s0098_f5a0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void* GetReservedSpots();  // 0x0098f5a0
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct IVerbTray_s00a4_2730 {  // defined in SPAudio/SmallFunctions.cpp
     TrayData* GetData();  // 0x00a42730
 };
@@ -1023,9 +1020,6 @@ struct GameDataVector {
     void** mpBegin;                                         // +0x04
     void** mpEnd;                                           // +0x08
 };
-struct cGameNounManager {
-    GameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
-};
 struct CommTarget {
     char pad00[0x13c];
     int  mF13c;                                             // +0x13c
@@ -1036,7 +1030,7 @@ Empire* GetPlayerEmpire_s00dd_3ed0();                                  // 0x0102
 Simulator* GetUFOSimulator_s00dd_3ed0();                               // 0x00ffbe50
 StarMgr* StarManager_s00dd_3ed0();                                     // 0x00b3d2a0
 cRelationshipManager* RelationshipManager_s00dd_3ed0();                // 0x00b3d2c0
-cGameNounManager* GetNounManager();                         // 0x00b3d300
+SP::cGameNounManager* GetNounManager();                         // 0x00b3d300
 void FUN_00cd7d10();                                        // 0x00cd7d10
 void FUN_00d3d420();                                        // 0x00d3d420
 void FUN_00b1e500();                                        // 0x00b1e500
@@ -2680,9 +2674,9 @@ bool cSPUICommScreen_s00dd_3ed0::GetResponseText(void* pTarget, uint32_t* pOutTe
     if (pInv->mF540 != SubFloat(&pInv->mpSubVtbl))
         return true;
 
-    GameDataVector* v = GetNounManager()->GetGameDataVector(
-        (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ad48b0,
-        (void*)&FUN_00b1e500, (void*)0x018ebadc);
+    GameDataVector* v = (GameDataVector*)GetNounManager()->GetGameDataVector(
+        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())FUN_00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))FUN_00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ad48b0,
+        (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500, 0x018ebadc);
     int count = (int)(v->mpEnd - v->mpBegin);
     for (int i = 0; i < count; ++i) {
         GameData* gd = (GameData*)v->mpBegin[i];

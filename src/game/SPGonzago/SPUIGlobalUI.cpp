@@ -24,6 +24,7 @@ extern "C" char g_147f198[];
 #include "Spui/cSPUICursorManager.h"
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
+#include "SP/cGameTimeManager.h"
 extern "C" unsigned char FUN_00e09540();  // 0x00e09540
 extern "C" unsigned char FUN_00dd1230();  // 0x00dd1230
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
@@ -31,12 +32,6 @@ struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
 };
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    int DecPauseGate(unsigned int);  // 0x00b32250
-    int IncPauseGate(unsigned int);  // 0x00b32220
-}; }
 struct cSPUITooltipWinProc_s0083_56e0 {  // defined in Spui/SPUITooltip.cpp
     void SetText(wchar_t const*, void*, char);  // 0x00835ed0
 };
@@ -206,10 +201,6 @@ public:
 class cStopwatch {
 public:
     void Restart();                                     // va 00571e80
-};
-class cGameTimeManager {
-public:
-    void IncPauseGate(uint32_t id);                     // va 00b32220
 };
 class cCurMgr {
 public:

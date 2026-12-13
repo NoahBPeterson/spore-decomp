@@ -45,6 +45,7 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+#include "Simulator/cSpatialObject.h"
 struct FieldVec;
 struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
     void* F(unsigned int);  // 0x00ac0320
@@ -65,10 +66,6 @@ struct cGameData_s00b1_8600 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void sub_b2e0();  // 0x00c8b2e0
-}; }
 struct IStreamB;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp

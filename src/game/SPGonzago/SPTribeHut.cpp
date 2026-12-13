@@ -31,6 +31,7 @@ using rw::math::vpu::Vector3;
 #include "SP/GonzagoSystems.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/SlotMessage.h"
+#include "Simulator/cSpatialObject.h"
 using SP::cCommunity;
 struct RefObj3;
 struct IObj_s00c3_f2d0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -66,10 +67,6 @@ struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void sub_b2e0();  // 0x00c8b2e0
-}; }
 using SP::cVarListSerializer;
 using rw::math::vpu::Quaternion;
 using SP::cInteractionTarget;
@@ -471,10 +468,6 @@ void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
 bool  FUN_0059ab70(const void* p);                   // 0059ab70
 void* PlanetModel_s00c9_c1b0();                                 // 00b3d350
 void* PropertyManager();                             // 0067de30
-struct cGameNounManager {
-    void* CreateNoun(const void* key);               // 00b20c60
-    void  RemoveNoun(void* pNoun);                   // 00b225d0
-};
 class cTribeTool {
 public:
     // --- vtable (this+0x00)
@@ -1057,7 +1050,7 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
 void cTribeTool::SetupTribeHut(int arg)
 {
     if (SP::GetCurrentGameMode() == SP::kCivMode && mStrikeCount240 == 0) {
-        void* pNoun = ((cGameNounManager*)SP::NounManager())->CreateNoun((const void*)0x2e72cae);
+        void* pNoun = SP::NounManager()->CreateNoun((EA::COM::ClassId)0x2e72cae);
         void* pHut = 0;
         if (pNoun != 0)
             pHut = (void*)((void* (*)(void*, int))(*(void**)((uint8_t*)*(void**)pNoun + 0xc)))(pNoun, 0x2e71a5a);

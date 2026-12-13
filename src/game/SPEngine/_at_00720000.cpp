@@ -12,6 +12,8 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -63,35 +65,6 @@ void operator delete[](void* p);  // 0x00f47380
 struct IRC {
     virtual int AddRef() = 0;
     virtual int Release() = 0;
-};
-template <typename T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    AutoRefCount& operator=(const AutoRefCount& x)
-    {
-        T* const pObject = x.mpObject;
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    AutoRefCount& operator=(T* pObject)
-    {
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject) pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
 };
 struct VBView {
     u32 mGroup;

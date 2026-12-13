@@ -23,6 +23,7 @@ extern "C" char g_148be14[];
 #include "SP/cSPPaletteCategoryUI.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
+using SP::cString;
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/cSPCreatureBase.h"
@@ -44,6 +45,8 @@ extern "C" char g_148be14[];
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "SP/cGameTimeManager.h"
+using SP::cGameTimeManager;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 int GetRecorderState();  // 0x00435e90
 namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
@@ -668,13 +671,6 @@ extern "C" void* uninit_copy(void* out, void* first, void* last, void* dst, void
 extern "C" void  SetNumberString(int lo, int hi, wchar_t* buf, int n);                     // 0x00881ae0
 extern "C" void* GetSingleton();                                                           // 0x0067de40
 typedef int   (__thiscall *FnII)(void*, int);
-class cString {
-public:
-    uint32_t mData[5];
-    cString(uint32_t tableID, uint32_t instanceID, const wchar_t* source);  // 0x006b5770
-    ~cString();                                                             // 0x006b5240
-    const wchar_t* GetText() const;                                         // 0x006b55c0
-};
 struct TextZoomName {
     TextZoomName* Init();                                                // 0x008345c0
     void Shutdown();                                                     // 0x00834e30
@@ -2461,25 +2457,25 @@ void* FUN_00c04590(void*);                          // 0x00c04590
 void  FUN_00c06f70(void*);                          // 0x00c06f70
 uint8_t FUN_00f3b390(void*);                          // 0x00f3b390
 float* GetProperty(void* prop);                     // 0x0041ea70 (float accessor body)
-struct MapNode                                      // node of the list owned by GoalMap
+struct GoalMapNode                                      // node of the list owned by GoalMap
 {
-    MapNode* child;                                 // +0x00 subtree / payload destroyed by 0x009a9600
-    MapNode* next;                                  // +0x04
+    GoalMapNode* child;                                 // +0x00 subtree / payload destroyed by 0x009a9600
+    GoalMapNode* next;                                  // +0x04
 };
 struct GoalMap                                      // eastl container at goal+0x08 (0x1c bytes)
 {
     void*    f00; void* f04; void* f08;             // +0x00 .. +0x0b
-    MapNode* head;                                  // +0x0c first node of the list
+    GoalMapNode* head;                                  // +0x0c first node of the list
     void*    f10; void* f14; void* f18;             // +0x10 .. +0x1b
     void      Construct(const GoalMap&);            // 0x00b96560  copy-ctor body
     GoalMap&  operator=(const GoalMap&);            // 0x00b962d0  operator=
-    void      destroyNode(MapNode* n);              // 0x009a9600  recursive node/subtree release
+    void      destroyNode(GoalMapNode* n);              // 0x009a9600  recursive node/subtree release
     void      destroy()                             // release the whole node list
     {
-        MapNode* n = head;
+        GoalMapNode* n = head;
         while (n) {
             destroyNode(n->child);
-            MapNode* next = n->next;
+            GoalMapNode* next = n->next;
             operator delete[](n);
             n = next;
         }
@@ -2643,10 +2639,6 @@ struct Stopwatch_s00f1_faa0 {
     int mode;
     uint64_t GetElapsedTime();   // 0x0093a5e0
     void Stop();                 // 0x0093a2e0
-};
-struct cGameTimeManager {
-    void IncPauseGate(uint32_t gate);   // 0x00b32220
-    void DecPauseGate(uint32_t gate);   // 0x00b32250
 };
 struct AssetBrowserT { char pad[0x1c]; char flag1c; };
 struct IVisualEffect {
@@ -5033,7 +5025,7 @@ void Owner::SetLocalized(int value, const cString& name, uint32_t id)
     void* fmt = ((FnP)(*(void***)mgr)[0x20 / 4])(mgr);
     ((FnVII)(*(void***)fmt)[0x34 / 4])(fmt, (int)buf, 0);
 
-    Setup(name.GetText(), value != 0, id);
+    Setup(name.c_str(), value != 0, id);
 }
 
 // @ 0x00f14ba0
@@ -5077,7 +5069,7 @@ void Owner::SetPlain(int seconds, uint32_t id)
         nameId = 0x773632a;
 
     cString name(0xea25b547, nameId, 0);
-    Setup(name.GetText(), flag, id);
+    Setup(name.c_str(), flag, id);
 }
 
 // @ 0x00f14d90

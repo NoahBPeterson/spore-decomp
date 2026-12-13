@@ -30,6 +30,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
+#include "EA/Variant.h"
 using EA::ArgScript::cArgumentSpec;
 struct ResKey;
 bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
@@ -45,11 +46,6 @@ struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void Tick();  // 0x00fcb6e0
     void TickReverse();  // 0x00fcb710
 }; } }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 namespace rw { namespace movie {
 class MovieEncoder_Avi {  // defined in SPMovie/movieencoder_avi.cpp
 public:

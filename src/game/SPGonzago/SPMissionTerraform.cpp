@@ -16,6 +16,7 @@
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c47180(unsigned int);  // 0x00c47180
@@ -25,10 +26,6 @@ struct cSPPlayerInventory;
 struct cTool_s00a0_2d30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int GetStackCount();  // 0x00a02d30
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace SP { class cSPPaletteItem; }
@@ -66,7 +63,7 @@ class cSPMission;
 class cSPMissionTerraform;
 struct cPlanet;
 struct cProperty;
-struct cPropertyList;
+using SP::cPropertyList;
 struct wstring {
     wchar_t* mpBegin;               // +0x00
     wchar_t* mpEnd;                 // +0x04
@@ -85,10 +82,6 @@ inline bool operator!=(const ResourceKey& a, const ResourceKey& b)
 struct cProperty {
     uint16_t pad00[9];              // +0x00
     uint16_t mwType;                // +0x12 (property type tag; 9 == int)
-};
-struct cPropertyList {
-    PV8 PV
-    virtual bool Find(uint32_t id, cProperty** ppOut);     // +0x24
 };
 struct cMissionVtbl {
     PV32 PV8 PV                                             // +0x000 .. +0x0a0
@@ -304,9 +297,9 @@ int cSPMissionTerraform::GetTargetPlanetScore()
     int score = -1;
     cPropertyList* pList = mpPropertyList;
     if (pList != 0) {
-        cProperty* pProperty;
-        if (pList->Find(0xd7a6baad, &pProperty) && pProperty->mwType == 9)
-            score = *((EA::Variant*)pProperty)->GetInt();
+        EA::Variant const* pProperty;
+        if (pList->GetProperty(0xd7a6baad, &pProperty) && pProperty->mTypeId == 9)
+            score = *pProperty->GetInt();
     }
     return score;
 }
@@ -317,9 +310,9 @@ int cSPMissionTerraform::GetTargetTerraformScore()
     int score = -1;
     cPropertyList* pList = mpPropertyList;
     if (pList != 0) {
-        cProperty* pProperty;
-        if (pList->Find(0xe51c23d2, &pProperty) && pProperty->mwType == 9)
-            score = *((EA::Variant*)pProperty)->GetInt();
+        EA::Variant const* pProperty;
+        if (pList->GetProperty(0xe51c23d2, &pProperty) && pProperty->mTypeId == 9)
+            score = *pProperty->GetInt();
     }
     return score == -1 ? 3 : score;
 }

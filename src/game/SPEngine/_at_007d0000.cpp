@@ -26,6 +26,7 @@ using EA::Swarm::cEffectParams;
 #include "EA/Swarm/SerializeHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cPropertyList.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Count() const;  // 0x008d3ac0
@@ -214,8 +215,7 @@ virtual void w90();
     virtual void ReleaseModel(struct cMWModel* m, int flag);                                // +0x16c
     virtual void DestroyModel(struct cMWModel* m, unsigned char flag);                                // +0x170
 };
-struct ResKey { unsigned instanceID, typeID, groupID; };
-struct cPropertyList { int f0, f4; ResKey mKey; };                                  // key at +8,+0xc,+0x10
+using SP::cPropertyList;
 struct cMWModel {                                     // retail layout (see 0x90 property list)
     cIModelWorld* mpWorld;                            // +0
     unsigned mFlags;                                  // +4
@@ -1233,8 +1233,8 @@ void cGameModelEffect::FindGameModel()
         for (int i = 0; i < n; ++i) {
             cPropertyList* pl = found.mpBegin[i]->mPropertyList;
             if (pl) {
-                ResKey key = pl->mKey;
-                if (key.instanceID == mGameModelInstanceID || key.groupID == mGameModelGroupID) {
+                EA::ResourceMan::Key key = pl->mKey;
+                if (key.mInstance == mGameModelInstanceID || key.mGroup == mGameModelGroupID) {
                     cMWModel* cur = mGameModel.mpObject;
                     cur->mpWorld->ReleaseModel(cur, 0);
                     mGameModel.Assign(found.mpBegin[i]);

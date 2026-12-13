@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
 struct VObj3;
 struct VSink;
 bool FUN_00bca770(VSink*, VObj3**);  // 0x00bca770
@@ -32,15 +33,6 @@ namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); 
 // ---- items of slice s00422950 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec12 {
     uint32_t x, y, z;
-};
-struct Variant {
-    uint32_t data[4];
-    uint16_t flags;  // bit1: locked to type, bit2: needs reset
-    uint16_t type;
-    void SetSlow(int type, int, const void* v, int size, int);                   // 0x0093DD80
-    Variant* SetChar(const char* v);
-    Variant* SetU32(const uint32_t* v);
-    Variant* SetVec12(const Vec12* v);
 };
 // ---- items of slice s00422950 end
 
@@ -79,18 +71,19 @@ struct SimAttr {
 // ---- items of slice s013277d0 end
 
 // @ 0x00422f40
-Variant* Variant::SetVec12(const Vec12* v)
+template <>
+EA::Variant& EA::Variant::operator=<EA::ResourceMan::Key>(const EA::ResourceMan::Key& v)
 {
-    if (flags & 4)
-        ((EA::Variant*)this)->Destruct(1);
-    if (1 && (!(flags & 2) || type == 0x20)) {
-        *(Vec12*)this = *v;
-        type = 0x20;
-        flags = flags & 2;
+    if (mFlags & 4)
+        Destruct(1);
+    if (1 && (!(mFlags & 2) || mTypeId == 0x20)) {
+        *(EA::ResourceMan::Key*)this = v;
+        mTypeId = 0x20;
+        mFlags = mFlags & 2;
     } else {
-        SetSlow(0x20, 0, v, 12, 1);
+        Construct(0x20, 0, &v, 12, 1);
     }
-    return this;
+    return *this;
 }
 
 // retail addresses the tables and callbacks live at (named so the link places them)

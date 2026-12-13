@@ -18,6 +18,7 @@
 #include <stddef.h>
 #include "cSPUILayeredObject.h"
 #include "SP/Audio/cListener.h"
+#include "EA/Variant.h"
 using SP::Audio::cListener;
 struct Key12;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -53,11 +54,6 @@ struct pool_00a42fe0 {  // defined in SPAudio/SmallFunctions.cpp
 namespace SP { namespace Audio { unsigned int StaticConvertSymbolToId(char const*); } }  // 0x00a42200
 namespace SP { namespace Audio { class cEmitterModelSound; } }
 SP::Audio::cEmitterModelSound* ConstructcEmitterModelSound();  // 0x00a42190
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
     eastl::String8& assignRange(char const*, char const*);  // 0x00942e50

@@ -9,18 +9,14 @@ using SP::cAnimState;
 #include "cSPUIAnimator.h"
 typedef cSPUIAnimator::cAnimation cAnimation;
 #include "SP/cActionCircle.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 using SP::cActionCircle;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define VSLOT(n) virtual void _v##n();
 
 
-template <class T>
-class AutoRefCount {
-public:
-    T** AsPPTypeParam();                                              // 0x00a16f40
-    T* mpObject;                                                      // +0x00
-};
 
 class cPlanetModel;
 

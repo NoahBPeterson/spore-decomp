@@ -15,6 +15,8 @@
 #include "cSPUILayoutManager.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 int FUN_00921340(unsigned int);  // 0x00921340
 using EA::Random::RandomLinearCongruential;
 
@@ -393,30 +395,6 @@ namespace SP {
 
 }
 namespace SP {
-namespace EA {
-template <typename T>
-class AutoRefCount { public:
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-    AutoRefCount& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* const pTemp = mpObject;
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-};  // namespace EA
-}
-}
-namespace SP {
 class Property_s0059_9040 {
 public:
     char pad0[0x12];
@@ -455,7 +433,7 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual bool GetPropertyList(unsigned instanceID, unsigned groupID,
-                                 EA::AutoRefCount<cPropertyList_s0059_9040>& out);    // +0x2c
+                                 ::EA::AutoRefCount<cPropertyList_s0059_9040>& out);    // +0x2c
 };
 }
 namespace SP {
@@ -2002,7 +1980,7 @@ bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, in
 bool SP::cSpaceInventory::LoadConfiguration(int a, int b)
 {
     if (a != 0 && b != 0) {
-        EA::AutoRefCount<SP::cPropertyList_s0059_9040> props;
+        ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> props;
         if (SP::PropertyManager_s0059_9040()->GetPropertyList(b, a, props = 0)) {
             unsigned count = 0;
             unsigned* values = 0;
@@ -2029,7 +2007,7 @@ bool SP::cSpaceInventory::LoadConfiguration(int a, int b)
                 paletteFilter = *prop->GetUInt();
 
             if (paletteType != 0 && paletteId != 0) {
-                EA::AutoRefCount<SP::cPropertyList_s0059_9040> paletteProps;
+                ::EA::AutoRefCount<SP::cPropertyList_s0059_9040> paletteProps;
                 if (SP::PropertyManager_s0059_9040()->GetPropertyList(paletteType, *(unsigned*)0x0150d514, paletteProps = 0)) {
                     SP::ResourceKey key;
                     key.instanceID = 0;

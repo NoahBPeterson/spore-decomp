@@ -8,6 +8,7 @@
 using EA::Audio::Allocator;
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Variant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::ISerializer;
@@ -185,22 +186,12 @@ extern EA::Random::RandomLinearCongruential sMathRandom;
 uint32_t __cdecl RandomUint32(uint32_t n);
 
 namespace EA {
-struct Variant {
-    uint32_t mData[2];
-    uint32_t mValue;       // +0x08
-    uint32_t mPad;
-    uint16_t mFlags;       // +0x10
-    uint16_t mTypeId;      // +0x12
-    void Destruct(int);
-    void Clear();
-    uint32_t AsUint32() const;
-};
 
 // @ 0x00571ef0
-uint32_t Variant::AsUint32() const
+unsigned int Variant::GetElementCount() const
 {
     if (mFlags & 0x30)
-        return mValue;
+        return mPointer.mElementCount;
     return mTypeId != 0;
 }
 }

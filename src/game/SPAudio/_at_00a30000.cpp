@@ -22,6 +22,8 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 using SP::cViewer;
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     bool GetMaxInput(float*);  // 0x00a1a1a0
@@ -410,14 +412,6 @@ public:
     ResponseCurve_s00a3_bc70* CurveBoom() { return &mCurveBoom; }
     ResponseCurve_s00a3_bc70* CurveOffset() { return &mCurveOffset; }
     void Update(cViewer* viewer);
-};
-template <class T>
-class AutoRefCount {
-public:
-    T* mpPtr;                                      // +0x00
-    AutoRefCount() : mpPtr(0) {}
-    ~AutoRefCount() { if (mpPtr) { T* p = mpPtr; mpPtr = 0; p->Release(); } }
-    T* operator->() const { return mpPtr; }
 };
 class IConfiguration_s00a3_bc70 {
 public:

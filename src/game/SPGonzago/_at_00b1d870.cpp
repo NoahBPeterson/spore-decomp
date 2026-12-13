@@ -1,15 +1,12 @@
 // Functions near 0x00b1d870 whose own source file is not known yet.
 #include "types.h"
 #include "SP/cCelestialBody.h"
+#include "SP/cTerrainEditor.h"
 using SP::cCelestialBody;
 namespace SP { class cTerrainSphere; }
 struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetIndex();  // 0x00c75420
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 
 void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 

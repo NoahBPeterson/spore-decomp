@@ -7,6 +7,8 @@
 #include <setjmp.h>
 #include <intrin.h>
 #include "EA/Messaging/IHandler.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 namespace EA {
 namespace ArgScript {
 struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
@@ -128,20 +130,6 @@ class cExpression_s0084_7200 { public: Hashtable mFunctions; cExpression_s0084_7
 namespace EA {
 namespace ArgScript {
 struct IStream { virtual void v0(); virtual void v1(); virtual void Release(); };
-}
-}
-namespace EA {
-namespace ArgScript {
-template <typename T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    void Release() {
-        T* p = mpObject;
-        if (p) p->Release();
-    }
-    ~AutoRefCount() { Release(); }
-};
 }
 }
 namespace EA {

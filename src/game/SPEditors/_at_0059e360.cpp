@@ -2,6 +2,8 @@
 #include "types.h"
 #include "sse_helpers.h"
 #include <xmmintrin.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 typedef unsigned int size_t;
 
@@ -26,26 +28,6 @@ protected:
     T mnRefCount;   // +0x4
 };
 
-template <typename T>
-class AutoRefCount {
-public:
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    AutoRefCount(T* p) : mpObject(p) { if (p) p->AddRef(); }
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    T** AsPPTypeParam()
-    {
-        if (mpObject) {
-            T* const pTemp = mpObject;
-            mpObject = 0;
-            pTemp->Release();
-        }
-        return &mpObject;
-    }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-};
 
 }  // namespace EA
 

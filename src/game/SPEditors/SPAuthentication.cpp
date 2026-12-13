@@ -36,9 +36,6 @@ extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
 #include "SP/cPropertyList.h"
 #include "cSPVector4.h"
 #include "EA/Messaging/IHandler.h"
-struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
-    Variant* SetChar(char const*);  // 0x00422e20
-};
 namespace SP {
 struct cPollinator_s0060_c780 {  // defined in SPEditors/SPPollinator.cpp
     void SetEnabledState(int);  // 0x0060cec0
@@ -366,17 +363,6 @@ class cLoginHelpDialog : public EA::UTFWin::CustomWinProc_s0060_68c0 {
   cSPUILayout_s0060_68c0 mLayout;  // +0xc
 };
 }  // namespace
-}
-}
-namespace SP {
-namespace Pollen {
-class cString {
- public:
-  cString(uint32_t instanceID, uint32_t groupID, const wchar_t* defaultText);  // 0x6b5770
-  ~cString();                                                                  // 0x6b5240
-  const wchar_t* c_str();                                                      // 0x6b55c0
-  uint32_t pad[5];
-};
 }
 }
 namespace SP {
@@ -2440,17 +2426,17 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (mbSavedPrefsFlag) {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)&mbSavedPrefsFlag);
+    *(EA::Variant*)&prop = mbSavedPrefsFlag;
     pList->SetProperty(0x6390ede, &prop);
   }
   {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)&mbPlayOffline);
+    *(EA::Variant*)&prop = mbPlayOffline;
     pList->SetProperty(0x40e3d98, &prop);
   }
   {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)&mbPrompt);
+    *(EA::Variant*)&prop = mbPrompt;
     pList->SetProperty(0x440a514, &prop);
   }
   void* pSaveArea = SP_GetSaveArea(0x11ac192);

@@ -22,6 +22,9 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "EA/Variant.h"
+#include "SP/cPropertyList.h"
+#include "SP/cGameTimeManager.h"
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -48,11 +51,6 @@ struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.
 namespace SP { class cEmpire; }
 struct Quat;
 struct Vec3;
-namespace SP {
-class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-public:
-    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
-}; }
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
 };
@@ -66,10 +64,6 @@ namespace SP {
 struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     int FUN_00fe42a0() const;  // 0x00fe42a0
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
-}; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
 }; }
 struct S28 {  // defined in SPGonzago/_at_00ac0000.cpp
     void* FUN_00ac9200(S28*);  // 0x00ac9200
@@ -282,7 +276,7 @@ float g_16de11c = 0.0f;              // 0x016de11c
 extern float g_13eb1bc;              // 0x013eb1bc
 float g_140f7ac = 5000.0f;              // 0x0140f7ac
 typedef unsigned int uint;
-struct cPropertyList;
+using SP::cPropertyList;
 struct GetsFloat {
 virtual void q0();
 virtual void q1();
@@ -298,8 +292,6 @@ virtual void q7();
 struct Prop {
     char pad[0x12];
     unsigned short type;
-};
-struct cPropertyList : GetsFloat {
 };
 struct Obj4c {   // vtable slot +0x4c returns int
 virtual void a0();
@@ -645,9 +637,9 @@ int cSPSpaceCombatTuning_s0102_97e0::GetAirRaidSirenTimeMS()
     volatile float v = 0.0f;
     cPropertyList* pl = mPropList;
     if (pl) {
-        Prop* p;
-        if (pl->GetProperty(0x289453d, (void**)&p) && p->type == 0xd)
-            v = *((EA::Variant*)p)->GetFloat();
+        EA::Variant const* p;
+        if (pl->GetProperty(0x289453d, &p) && p->mTypeId == 0xd)
+            v = *p->GetFloat();
     }
     return (int)(v * g_13ec5b4);
 }
@@ -829,9 +821,9 @@ float cSPSpaceCombatTuning_s0102_97e0::LootChanceA(int type)
     }
     cPropertyList* pl = mPropList;
     if (pl) {
-        Prop* p;
-        if (pl->GetProperty(id, (void**)&p) && p->type == 0xd)
-            v = *((EA::Variant*)p)->GetFloat();
+        EA::Variant const* p;
+        if (pl->GetProperty(id, &p) && p->mTypeId == 0xd)
+            v = *p->GetFloat();
     }
     return v;
 }
@@ -852,9 +844,9 @@ float cSPSpaceCombatTuning_s0102_97e0::LootChanceB(int type)
     }
     cPropertyList* pl = mPropList;
     if (pl) {
-        Prop* p;
-        if (pl->GetProperty(id, (void**)&p) && p->type == 0xd)
-            v = *((EA::Variant*)p)->GetFloat();
+        EA::Variant const* p;
+        if (pl->GetProperty(id, &p) && p->mTypeId == 0xd)
+            v = *p->GetFloat();
     }
     return v;
 }

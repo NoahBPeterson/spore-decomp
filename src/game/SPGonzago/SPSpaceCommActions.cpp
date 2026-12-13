@@ -16,6 +16,8 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 class cSPMission;
@@ -79,17 +81,9 @@ struct cSPMission_s00c5_b390 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct S_004df400 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x004df400
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0

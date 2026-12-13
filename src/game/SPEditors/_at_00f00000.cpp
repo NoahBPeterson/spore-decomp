@@ -42,6 +42,8 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/GonzagoSystems.h"
 #include "cSPUILayout.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Scenario9 {  // defined in SPGonzago/_at_00f455e0_b.cpp
@@ -415,12 +417,6 @@ class cRefCounted {
 public:
   virtual void v00();
   virtual void Release();                                 // vtable +0x04
-};
-template <class T>
-class AutoRefCount {
-public:
-  T* mpPtr;                                               // +0x00
-  ~AutoRefCount() { if (mpPtr) mpPtr->Release(); }
 };
 struct StarVector {                                       // eastl::vector<AutoRefCount<cStarRecord>>
   void* mpBegin;                                          // +0x00
