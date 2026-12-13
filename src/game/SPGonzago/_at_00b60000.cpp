@@ -49,6 +49,7 @@ using SP::cCity;
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/cObstacle.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cPlanetModel.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cPlanet;
 struct VObj;
@@ -639,14 +640,7 @@ void __cdecl FUN_00b65710(hkVector4_s00b6_5b10* up, const RadialRay* ray);
 struct Vec3 {
     float x, y, z;
 };
-class cPlanetModel {
-public:
-    uint32_t m_pad00[0x3c];                    // +0x000 .. +0x0ef
-    uint8_t  m_useSurfaceF0;                   // +0x0f0
-    void FUN_00b816f0(Vec3* out, const void* pos);                 // 0x00b816f0 (ret 8)
-    Vec3* FUN_00b82060(Vec3* out, const void* pos, int h);         // 0x00b82060 (ret 0xc)
-    Vec3* GetNormalAt(Vec3* out, const Vec3* at);                   // 0x00b7e3b0 (ret 8)
-};
+using SP::cPlanetModel;
 struct RayObjList {
     RayObj** m_objects;                        // +0x00
     int      m_count;                          // +0x04
@@ -2669,7 +2663,7 @@ void __cdecl FUN_00b665c0(const RadialRay* r, cPlanetModel* planet, RayHitResult
 {
     Vec3 point;
     Vec3 normal;
-    planet->FUN_00b816f0(&point, r);
+    planet->FUN_00b816f0((cSPVector3*)&point, (cSPVector3*)r);
     if (out->m_distOut)
     {
         float d = (float)(sqrt(r->m_pos.x * r->m_pos.x + r->m_pos.y * r->m_pos.y +
@@ -2680,7 +2674,7 @@ void __cdecl FUN_00b665c0(const RadialRay* r, cPlanetModel* planet, RayHitResult
     if (out->m_normalOut)
     {
         hkVector4_s00b6_5b10* n = out->m_normalOut;
-        if (planet->m_useSurfaceF0 != 0)
+        if (*(uint8_t*)&planet->mModeInitialized != 0)
         {
             n->x = r->m_pos.x;
             n->y = r->m_pos.y;
@@ -2702,7 +2696,7 @@ void __cdecl FUN_00b665c0(const RadialRay* r, cPlanetModel* planet, RayHitResult
         }
         else
         {
-            Vec3* nrm = planet->GetNormalAt(&normal, &point);
+            Vec3* nrm = (Vec3*)planet->GetNormal((cSPVector3*)&normal, (cSPVector3*)&point);
             hkVector4_s00b6_5b10 nv;
             nv.x = nrm->x;
             nv.y = nrm->y;
@@ -2723,7 +2717,7 @@ void __cdecl FUN_00b66740(const RadialRay* r, float h, cPlanetModel* planet, Ray
 {
     Vec3 point;
     Vec3 normal;
-    planet->FUN_00b82060(&point, r, *(int*)&h);
+    planet->WorldRayToSurfacePosition((cSPVector3*)&point, (cSPVector3*)r, (cSPVector3*)*(int*)&h);
     if (out->m_distOut)
     {
         float d = (float)(sqrt(r->m_pos.x * r->m_pos.x + r->m_pos.y * r->m_pos.y +
@@ -2734,7 +2728,7 @@ void __cdecl FUN_00b66740(const RadialRay* r, float h, cPlanetModel* planet, Ray
     if (out->m_normalOut)
     {
         hkVector4_s00b6_5b10* n = out->m_normalOut;
-        if (planet->m_useSurfaceF0 != 0)
+        if (*(uint8_t*)&planet->mModeInitialized != 0)
         {
             n->x = r->m_pos.x;
             n->y = r->m_pos.y;
@@ -2756,7 +2750,7 @@ void __cdecl FUN_00b66740(const RadialRay* r, float h, cPlanetModel* planet, Ray
         }
         else
         {
-            Vec3* nrm = planet->GetNormalAt(&normal, &point);
+            Vec3* nrm = (Vec3*)planet->GetNormal((cSPVector3*)&normal, (cSPVector3*)&point);
             hkVector4_s00b6_5b10 nv;
             nv.x = nrm->x;
             nv.y = nrm->y;

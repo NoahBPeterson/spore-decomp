@@ -7,9 +7,9 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?GetShapeBuilderMap@@YAPAUhkShapeBuilderMap@@XZ  00b647e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?BuildShapeFromSource@@YAHPAXMPAUIShapeSource@@@Z  00b649b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?BuildShapeFromWorld@@YAHPAXM@Z  00b64a00  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b665c0@@YAXPBURadialRay@@PAVcPlanetModel@@PAURayHitResult@@@Z  00b665c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b66740@@YAXPBURadialRay@@MPAVcPlanetModel@@PAURayHitResult@@@Z  00b66740  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b668c0@@YAXPAURadialRay@@PAVcPlanetModel@@PAVhkWorld_s00b6_5b10@@PAURayObj@@_NPAURayHitResult@@4@Z  00b668c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b665c0@@YAXPBURadialRay@@PAVcPlanetModel@SP@@PAURayHitResult@@@Z  00b665c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b66740@@YAXPBURadialRay@@MPAVcPlanetModel@SP@@PAURayHitResult@@@Z  00b66740  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b668c0@@YAXPAURadialRay@@PAVcPlanetModel@SP@@PAVhkWorld_s00b6_5b10@@PAURayObj@@_NPAURayHitResult@@4@Z  00b668c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  _FUN_00b669b0  00b669b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b673c0@@YA_NPAX@Z  00b673c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b674d0@@YAHI@Z  00b674d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
