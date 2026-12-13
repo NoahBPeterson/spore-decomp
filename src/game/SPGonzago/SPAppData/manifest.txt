@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPAppData.cpp  ?DebugNameFromSPID@@YAPBDH@Z  00e4bf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4ac90@@YGIPAII@Z  00e4ac90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppData.cpp  ?FUN_00e4c330@@YADHPAX@Z  00e4c330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppData.cpp  ?Matrix33FromEulerXYZ@fpu@math@rw@@YA?AUMatrix33@@ABUVector3@@@Z  00453920  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

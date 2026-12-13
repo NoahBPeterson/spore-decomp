@@ -90,7 +90,7 @@ struct Vector3 {
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void Set(const float& ax, const float& ay, const float& az) { x = ax; y = ay; z = az; }
 };
 struct Matrix33 {
     Vector3 xAxis, yAxis, zAxis;
@@ -741,22 +741,23 @@ struct cCellAppData {                // object at g_pCellAppData
 namespace rw { namespace math { namespace fpu {
 Matrix33 Matrix33FromEulerXYZ(const Vector3& e)
 {
-    // Local names chosen for the /Od slot order (od_names fit 14; y/z still swap, see nonmatching.txt); roles in the comments.
-    float v8 = e.x;                       // x
-    float t2 = sinf(v8), elem = cosf(v8);   // sx, cx
-    float n6 = e.y;                       // y
-    float s = sinf(n6), mid = cosf(n6);   // sy, cy
-    float t33 = e.z;                       // z
-    float n5 = sinf(t33), p1 = cosf(t33);   // sz, cz
-    float n17 = elem * p1;              // cx*cz
-    float p9 = elem * n5;              // cx*sz
-    float owner = t2 * p1;              // sx*cz
-    float t23 = t2 * n5;              // sx*sz
-    float p40[9];                          // the nine elements
-    p40[0] = mid * p1; p40[1] = mid * n5; p40[2] = -s;
-    p40[3] = s * owner - p9; p40[4] = s * t23 + n17; p40[5] = mid * t2;
-    p40[6] = s * n17 + t23; p40[7] = s * p9 - owner; p40[8] = mid * elem;
-    return Matrix33(p40[0], p40[1], p40[2], p40[3], p40[4], p40[5], p40[6], p40[7], p40[8]);
+    // MSVC 2008 /Od uses local names and declaration order to lay out this frame.
+    const float xAngle = e.x;
+    const float sX = sinf(xAngle), cx = cosf(xAngle);
+    float radiansZ;
+    const float fRadY = e.y;
+    const float sinAngleY = sinf(fRadY), cosRadY = cosf(fRadY);
+    radiansZ = e.z;
+    const float sinZ = sinf(radiansZ), cosRotZ = cosf(radiansZ);
+
+    const float cX_cZ = cx * cosRotZ;
+    const float cosX_sinZ = cx * sinZ;
+    const float sinX_cosZ = sX * cosRotZ;
+    const float sXsZ = sX * sinZ;
+
+    return Matrix33(cosRadY * cosRotZ, cosRadY * sinZ, -sinAngleY,
+                    sinAngleY * sinX_cosZ - cosX_sinZ, sinAngleY * sXsZ + cX_cZ, cosRadY * sX,
+                    sinAngleY * cX_cZ + sXsZ, sinAngleY * cosX_sinZ - sinX_cosZ, cosRadY * cx);
 }
 }}}  // namespace rw::math::fpu
 

@@ -1,1 +1,0 @@
-00453920 32 complete; /Od slot order of the y/z locals and the 9-float array not reproduced; hint (#539): retail prologue (push ebp; mov ebp,esp; sub esp,0x78; argument copied through a stack slot into fld) looks /Od; /Od alone does not match yet (checked 2026-11-26)
