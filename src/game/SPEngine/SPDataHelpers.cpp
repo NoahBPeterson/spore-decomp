@@ -9,6 +9,7 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/Accessor.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cPropertyList.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -97,17 +98,7 @@ struct Elem {
         return *this;
     }
 };
-struct cPropertyList {
-    void* vtbl;                 // +0x00
-    volatile int mRef;          // +0x04
-    uint32_t f08, f0c, f10, f14;
-    uint32_t f18[6];            // +0x18 (mPropertyMap)
-    void* mModCount;            // +0x30 (retail: pointer to a refcounted object)
-    uint32_t f34;               // +0x34
-    bool Read(void* stream);    // 0x006a2f60
-    cPropertyList();            // 0x006a1c40 (Editor::cPropertyList ctor, out of slice)
-    ~cPropertyList();
-};
+using SP::cPropertyList;
 struct HashMap {
     uint32_t f0;
     int* buckets;               // +0x04
@@ -198,7 +189,7 @@ bool ReadPropRecords(void* src, int dflt) {
                 ResKey K = {0, 0, 0};
                 GetPropertyAsUint32(pl.p, 0x6ef59e7, &key);
                 if (!GetPropertyAsUint32(pl.p, 0x6ef59e7, &key)) {
-                    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x6ef59e7, (EA::ResourceMan::Key*)&K))
+                    if (SP::GetPropertyAsKey_006a1250(pl.p, 0x6ef59e7, (EA::ResourceMan::Key*)&K))
                         key = K.instance;
                 }
                 if (ok) {
@@ -232,13 +223,13 @@ bool ReadPropRecords(void* src, int dflt) {
                             if (SrcOpen(src, &B, r2.Addr())) {
                                 cPropertyList plB;
                                 if (DecodeRecord(RecStream(r2.p), 0x1402e60, 0x80, 0) &&
-                                    plB.Read(RecStream(r2.p))) {
+                                    plB.Read((EA::IO::IStream*)RecStream(r2.p))) {
                                     uint32_t u32 = 0;
                                     WStrL S1;
                                     WStrL S2;
                                     if (GetPropertyAsUint32(&plB, 0x6ef59e8, &u32) &&
-                                        SP::GetPropertyAsString16((SP::cPropertyList const*)&plB, 0x6ef59ea, (eastl::basic_string<wchar_t, eastl::allocator>*)&S1) &&
-                                        SP::GetPropertyAsString16((SP::cPropertyList const*)&plB, 0x6ef59e9, (eastl::basic_string<wchar_t, eastl::allocator>*)&S2)) {
+                                        SP::GetPropertyAsString16(&plB, 0x6ef59ea, (eastl::basic_string<wchar_t, eastl::allocator>*)&S1) &&
+                                        SP::GetPropertyAsString16(&plB, 0x6ef59e9, (eastl::basic_string<wchar_t, eastl::allocator>*)&S2)) {
                                         wchar_t buf[260];
                                         FullPath(buf, ((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src), 0, 4);
                                         uint32_t seed = 0x811c9dc5;

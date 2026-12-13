@@ -2,6 +2,8 @@
 #include "types.h"
 #include <string.h>
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);
@@ -119,27 +121,6 @@ class AtomicInt { public:
 };
 }
 
-template <typename T>
-class AutoRefCount {
-public:
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    AutoRefCount& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* const pTemp = mpObject;
-            if (p) p->AddRef();
-            mpObject = p;
-            if (pTemp) pTemp->Release();
-        }
-        return *this;
-    }
-    AutoRefCount& operator=(const AutoRefCount& x) { return operator=(x.mpObject); }
-    T* operator->() const { return mpObject; }
-    operator T*() const { return mpObject; }
-};
 
 template <typename T>
 class AutoRefCountX {

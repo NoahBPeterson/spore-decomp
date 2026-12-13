@@ -572,19 +572,7 @@ struct Property {
     const bool* GetBool();             // 0x0041e920
     const float* GetFloat();           // 0x0041ea70
 };
-class cPropertyList {
-public:
-    virtual int AddRef();
-    virtual int Release();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-    virtual bool HasProperty(uint32_t id);                       // +0x1c
-    virtual bool GetPropertyAlt(uint32_t id, Property*& result); // +0x20
-    virtual bool GetProperty(uint32_t id, Property*& result);    // +0x24
-};
+using SP::cPropertyList;
 bool GetPropertyAsKey(cPropertyList* list, uint32_t id, ResKey* value);           // 0x006a1250
 bool GetPropertyAsVector2(cPropertyList* list, uint32_t id, Vector2* value);      // 0x006a10c0
 bool GetPropertyAsVector3(cPropertyList* list, uint32_t id, Vector3* value);      // 0x006a1110
@@ -8188,8 +8176,8 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
         Transform xform(*modelXform);
         bool flag = bSpecial;
         if (props) {
-            Property* p;
-            if (props->GetProperty(0x589e78c, p) && p->mnType == 1)
+            EA::Variant const* p;
+            if (props->GetProperty(0x589e78c, &p) && p->mTypeId == 1)
                 flag = *p->GetBool();
         }
         Vector2 off = { 0.0f, 0.0f };
@@ -8261,10 +8249,10 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
                 decal->b = col[2];
             }
             if (props) {
-                Property* p;
-                if (props->GetProperty(0x3abc384, p) && p->mnType == 0xd)
+                EA::Variant const* p;
+                if (props->GetProperty(0x3abc384, &p) && p->mTypeId == 0xd)
                     decal->a = *p->GetFloat();
-                if (props->GetProperty(0x3abc385, p) && p->mnType == 1 && *p->GetBool() && mpLight) {
+                if (props->GetProperty(0x3abc385, &p) && p->mTypeId == 1 && *p->GetBool() && mpLight) {
                     float t = 1.0f;
                     GetFloatProperty(props, 0x3abc386, &t);
                     LightInfo* li = mpLight;

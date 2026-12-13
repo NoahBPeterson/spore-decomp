@@ -24,6 +24,9 @@ extern "C" char g_13ec458[];
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "Spui/cUIHints.h"
+#include "EA/Variant.h"
+#include "SP/cGameTimeManager.h"
+using SP::cGameTimeManager;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P8;
 struct cSPPlayerInventory;
@@ -48,10 +51,6 @@ struct V8 {  // defined in SPGonzago/InteractionAgent.cpp
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     float GetRadiusAt(unsigned int);  // 0x00b7ef70
 };
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 void operator delete[](void*);  // 0x00f47380
 struct ParticleSelectEntry;
 struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
@@ -207,10 +206,6 @@ public:
 extern void __cdecl FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);
 extern f32 __cdecl FUN_010433e0(void* a, u32 b, f32 c, u32 d);
 extern f32 __cdecl FUN_01043310(void* a, u32 b, f32 c, u32 d);
-struct cGameTimeManager {
-    u8 pad00[0x48];
-    u8 m48;                          // +0x48
-};
 class cPlayerInventory {
 public:
     u8 pad00[0x34];
@@ -1755,7 +1750,7 @@ void* cSPSpacePlanetCameraController::FUN_01017b70()
     cPlayerInventory* inv = (cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)MOPS(FUN_00ffbe50()))->GetPlayerInventory();
     if (inv->m74C != 0) {
         cGameTimeManager* tm = (cGameTimeManager*)FUN_00b3d380();
-        if ((tm->m48 & 1) == 0)
+        if ((tm->mCachedPauseState & 1) == 0)
             return inv->m750;
     }
     return ((void* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
@@ -1771,7 +1766,7 @@ f32 cSPSpacePlanetCameraController::FUN_01017bb0()
     cPlayerInventory* invB = (cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)MOPS(FUN_00ffbe50()))->GetPlayerInventory();
 
     f32* pos;
-    if (invB->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+    if (invB->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->mCachedPauseState & 1) == 0)
         pos = invB->m750;
     else
         pos = (f32*)((f32* (__thiscall*)(void*))VT(&invB->m34)[0x2c / 4])(&invB->m34);
@@ -1801,7 +1796,7 @@ void __stdcall FUN_01017ce0(u32 unused, cSPVector3_s0101_75b0* out)
 {
     cPlayerInventory* inv = (cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)MOPS(FUN_00ffbe50()))->GetPlayerInventory();
     cSPVector3_s0101_75b0* pos;
-    if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+    if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->mCachedPauseState & 1) == 0)
         pos = (cSPVector3_s0101_75b0*)inv->m750;
     else
         pos = (cSPVector3_s0101_75b0*)((f32* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
@@ -1835,7 +1830,7 @@ cSPVector3_s0101_75b0* __stdcall FUN_01017dd0(cSPVector3_s0101_75b0* out)
 
     if (planet != 0) {
         cSPVector3_s0101_75b0* pos;
-        if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+        if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->mCachedPauseState & 1) == 0)
             pos = (cSPVector3_s0101_75b0*)inv->m750;
         else
             pos = (cSPVector3_s0101_75b0*)((f32* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
@@ -1844,7 +1839,7 @@ cSPVector3_s0101_75b0* __stdcall FUN_01017dd0(cSPVector3_s0101_75b0* out)
     }
 
     cSPVector3_s0101_75b0* pos;
-    if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->m48 & 1) == 0)
+    if (inv->m74C != 0 && (((cGameTimeManager*)FUN_00b3d380())->mCachedPauseState & 1) == 0)
         pos = (cSPVector3_s0101_75b0*)inv->m750;
     else
         pos = (cSPVector3_s0101_75b0*)((f32* (__thiscall*)(void*))VT(&inv->m34)[0x2c / 4])(&inv->m34);
@@ -3452,7 +3447,7 @@ void cSPPlanetCameraMode::FUN_01020eb0(int percent, int arg)
 {
     FUN_0101aea0((float)MinRef(percent, 100) * DAT_013f9428);
     int clamped = MinRef(percent, 100);
-    u8 timeFlag = ((cGameTimeManager*)FUN_00b3d380())->m48 & 1;
+    u8 timeFlag = ((cGameTimeManager*)FUN_00b3d380())->mCachedPauseState & 1;
     if (timeFlag) {
         if (mMode == 0 || mMode == 3 || mMode == 4) {
             mFlagCC = 0;

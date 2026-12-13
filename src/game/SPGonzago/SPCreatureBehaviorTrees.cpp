@@ -37,6 +37,8 @@ using SP::cRelationshipManager;
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "Spui/cUIHints.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cGameNounManager;
 struct ContextInfo;
@@ -1671,26 +1673,20 @@ struct CommunityApproach {
 };
 struct Creature_s00da_1330;
 struct OrderNode;
-struct AutoRefCount {                                  // 4-byte ref-counted handle (AutoRefCount)
-    Entity* mpObj;
-    AutoRefCount(Entity* o) : mpObj(o) { if (o) o->AddRef(); }
-    AutoRefCount(const AutoRefCount& o) : mpObj(o.mpObj) { if (mpObj) mpObj->AddRef(); }
-    ~AutoRefCount() { if (mpObj) mpObj->Release(); }
-};
 struct RefVec {                                        // SPVector<AutoRefCount>
-    AutoRefCount* mpBegin;                             // +0x00
-    AutoRefCount* mpEnd;                               // +0x04
-    AutoRefCount* mpCapacity;                          // +0x08
-    void DoInsertPtr(AutoRefCount* pos, const AutoRefCount& v);   // 0x00aea5d0 (thiscall, ret 8)
+    AutoRefCount<Entity>* mpBegin;                             // +0x00
+    AutoRefCount<Entity>* mpEnd;                               // +0x04
+    AutoRefCount<Entity>* mpCapacity;                          // +0x08
+    void DoInsertPtr(AutoRefCount<Entity>* pos, const AutoRefCount<Entity>& v);   // 0x00aea5d0 (thiscall, ret 8)
 
-    void push_back(const AutoRefCount& v)
+    void push_back(const AutoRefCount<Entity>& v)
     {
-        AutoRefCount* p = mpEnd;
+        AutoRefCount<Entity>* p = mpEnd;
         if (p < mpCapacity) {
             mpEnd = p + 1;
             if (p) {
-                Entity* o = v.mpObj;
-                p->mpObj = o;
+                Entity* o = v.mpObject;
+                p->mpObject = o;
                 if (o)
                     o->AddRef();
             }
@@ -1701,7 +1697,7 @@ struct RefVec {                                        // SPVector<AutoRefCount>
 };
 __forceinline void PushCreature(RefVec& list, Entity* e)
 {
-    AutoRefCount ref(e);
+    AutoRefCount<Entity> ref(e);
     list.push_back(ref);
 }
 struct TribeSlot {                                     // 0xac-byte slot of the +0xb4c holder
@@ -3854,10 +3850,10 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
         mCount++;
         if (!mFlag58)
             mTimer = g_reactionTimer;
-        AutoRefCount* it = mListA.mpBegin;
-        AutoRefCount* end = mListA.mpEnd;
+        AutoRefCount<Entity>* it = mListA.mpBegin;
+        AutoRefCount<Entity>* end = mListA.mpEnd;
         while (it != end) {
-            Creature_s00da_1330* e = (Creature_s00da_1330*)it->mpObj;
+            Creature_s00da_1330* e = (Creature_s00da_1330*)it->mpObject;
             Creature_s00da_1330* c = FUN_00c0c380(e);
             if (c) {
                 TribeSlot* slot = TribeSlotAt(c->mTribe, c->mTribe->mIndex);
@@ -3937,7 +3933,7 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
         if (mChosen > (uint32_t)cnt)
             mChosen = (uint32_t)cnt;
         for (uint32_t i = 0; i < mChosen; ++i) {
-            Creature_s00da_1330* c = (Creature_s00da_1330*)mListB.mpBegin[i].mpObj;
+            Creature_s00da_1330* c = (Creature_s00da_1330*)mListB.mpBegin[i].mpObject;
             TribeSlot* slot = TribeSlotAt(c->mTribe, c->mTribe->mIndex);
             if (slot->mState == 5 || slot->mState == 4)
                 continue;

@@ -36,6 +36,7 @@ extern "C" char g_1567e48[];
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/cTerrainEditor.h"
 using SP::cTerrainSphere;
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
@@ -66,10 +67,6 @@ namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp

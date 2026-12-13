@@ -17,23 +17,14 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Variant.h"
+#include "Simulator/cSpatialObject.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP {
 struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
     unsigned int GetColorID() const;  // 0x006c0200
 }; }
 struct cSPVector3_s0049_cfd0;
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
-    void F00(int, float);  // 0x00c88a00
-    void DestroyEffect(int, int);  // 0x00c8ad30
-    void sub_b2e0();  // 0x00c8b2e0
-}; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 struct cSPTransform_s0049_cfd0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void TransformVector(cSPVector3_s0049_cfd0*);  // 0x0049d640
 };

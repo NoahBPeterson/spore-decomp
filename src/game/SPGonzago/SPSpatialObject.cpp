@@ -20,6 +20,7 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+#include "EA/Variant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 struct Transform;
@@ -32,10 +33,6 @@ struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)

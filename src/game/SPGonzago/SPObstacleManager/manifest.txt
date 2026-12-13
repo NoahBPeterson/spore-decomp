@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPObstacleManager.cpp  ?SetChar@Variant@@QAEPAU1@PBD@Z  00422e20  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPObstacleManager.cpp  ??$?4_N@Variant@EA@@QAEAAU01@AB_N@Z  00422e20  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -33,6 +33,8 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 namespace SP { struct KeyModePair; }
 struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x005507a0
@@ -616,23 +618,6 @@ struct allocator_s0060_f910 {
     void deallocate(void* p) { operator delete[](p); }
 };  // namespace eastl
 }
-template <class T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    AutoRefCount& operator=(const AutoRefCount& x) {
-        T* const pNew = x.mpObject;
-        if (pNew != mpObject) {
-            T* const pOld = mpObject;
-            if (pNew) pNew->AddRef();
-            mpObject = pNew;
-            if (pOld) pOld->Release();
-        }
-        return *this;
-    }
-};
 template <class T, int kSubarraySize = 64>
 struct DequeIterator_s0060_f910 {
     T* mpCurrent;

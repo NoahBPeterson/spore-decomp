@@ -8,6 +8,8 @@
 #include <string.h>
 #include <intrin.h>
 #include <ctype.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 
 // ---- items of slice s006b5770 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -249,24 +251,6 @@ struct StringSet {
 };
 }
 namespace SP {
-template <class T>
-struct AutoRefCount {
-    T* mp;
-    AutoRefCount() : mp(0) {}
-    ~AutoRefCount() { if (mp) mp->Release(); }
-    operator T*() const { return mp; }
-    AutoRefCount& operator=(T* p) {
-        T* old = mp;
-        if (p != old) {
-            if (p) p->AddRef();
-            mp = p;
-            if (old) old->Release();
-        }
-        return *this;
-    }
-};
-}
-namespace SP {
 class cStringManager { public:
     virtual ~cStringManager();               // vtable slot 0
     virtual bool AddString(cString_s006b_6920* p);      // vtable slot 1
@@ -473,7 +457,7 @@ bool SP::cStringTableResourceFactory_s006b_6920::Create(IResKeySrc* pSrc, String
     StringTable* pTable = 0;
     if (type == 0x2fac0b6) {
         ref = new ("UI/SP::cString", 0, 0, 0, 0) StringTable();
-        pTable = ref.mp;
+        pTable = ref.mpObject;
         if (ReadResource((IKeyStream*)pSrc, pTable, arg3, 0x2fac0b6)) {
             *ppOut = pTable;
             pTable->AddRef();

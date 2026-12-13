@@ -54,6 +54,7 @@
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
 #include "Spui/cSPUILayerManager.h"
+using SP::cPropertyList;
 struct RefObj;
 struct S_005c6710 {  // defined in SPEditors/SmallFunctions.cpp
     void f();  // 0x005c6710
@@ -271,17 +272,6 @@ class Property {
   uint16_t mType;  // +0x12
   bool* GetBool();  // 0x0041e920
   int* GetInt();  // 0x0041e990
-};
-}
-namespace SW {
-class cPropertyList {
- public:
-  virtual int AddRef();
-  virtual int Release();
-  PV(2) PV(3) PV(4) PV(5) PV(6)
-  virtual bool HasProperty(uint32_t id);                    // +0x1c
-  PV(8)
-  virtual bool GetProperty(uint32_t id, Property** result);  // +0x24
 };
 }
 namespace SW {

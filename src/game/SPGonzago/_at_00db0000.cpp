@@ -11,15 +11,12 @@
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPBehaviorTree/Stimuli.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct Component;
 struct cSPPlayerInventory;
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
     void* F_bddd10();  // 0x00bddd10
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetRecordType();  // 0x00b8dab0
 };

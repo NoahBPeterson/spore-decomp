@@ -7,6 +7,8 @@ using SP::JobDependencyNode;
 #include "SP/JobDependentNode.h"
 using SP::JobDependentNode;
 #include "SP/cJob.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 using SP::cJob;
 
 __declspec(noinline) void* EAAllocate(size_t size, const char* name, int, int, int, int);
@@ -76,7 +78,6 @@ struct MutexScopedLock {
     ~MutexScopedLock() { mpMutex->Unlock(); }
 };
 
-struct AutoRefCount { void* mpPtr; };
 struct cJobData;
 class cJobManager;
 struct cJobThread;

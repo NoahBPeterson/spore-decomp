@@ -9,23 +9,11 @@ void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flag
 void __cdecl EASTL_allocator_deallocate(void* p);                                                                                  // 0x00f47380
 
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+#include "EA/Variant.h"
 
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 namespace EA {
-struct Variant {
-    char mData[16];
-    uint16_t mFlags;
-    uint16_t mTypeId;
-    Variant& Assign(const Variant& x);  // 0x00542b80 (copy-assign; named Assign to avoid the
-                                        // 0x00478300 symbol collision on the same mangled name)
-    void Destruct(int);                    // 0x0093db80
-    Variant() : mFlags(0), mTypeId(0) {}
-    Variant(const Variant& x) : mFlags(0), mTypeId(0) { Assign(x); }
-    ~Variant() {
-        if (mFlags & 4) Destruct(0);
-    }
-};
 namespace IO {
 struct IStream;
 bool ReadInt32(IStream* pStream, int32_t* pData, uint32_t count, int endian);    // 0x0093a780
@@ -46,7 +34,7 @@ struct pair {
     pair(const pair& x) : first(x.first), second(x.second) {}
     pair& operator=(const pair& x) {
         first = x.first;
-        second.Assign(x.second);
+        second = x.second;
         return *this;
     }
 };

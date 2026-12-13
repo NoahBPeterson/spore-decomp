@@ -27,13 +27,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "EA/Variant.h"
 struct cCivData;
 struct cEmpire;
 struct cSPMission_s00fe_e3d0;
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 struct cEmpire {  // defined in SPGonzago/SPEmpire.cpp
     bool FUN_00c31470(cCivData*);  // 0x00c31470
 };

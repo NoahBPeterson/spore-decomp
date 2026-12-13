@@ -8,6 +8,7 @@
 #include "cSPUILayout.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/GameMode.h"
+#include "SP/cGameTimeManager.h"
 double GetTerrainHeight();  // 0x00d2e360
 
 // ---- items of slice s00e07e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -98,7 +99,6 @@ struct cGameNounManager             // 0x00b3d300 result
     PtrVector<struct cTribeNoun>* FUN_00ace2c0();
 };
 struct cSporeGuide { uint32_t pad[0x1c / 4]; bool mb1C; };
-struct cGameTimeManager { uint32_t pad[0x48 / 4]; uint8_t mFlags48; };
 struct cPosseSimulator
 {
     int FUN_00d52df0();
@@ -257,7 +257,7 @@ struct cObj_b3d4d0 { bool FUN_00ac80f0(); };
 struct cObj_67caf0 { bool FUN_00678ed0(); };
 bool                  FUN_00de4380();
 cSporeGuide*          SP_SporeGuide();                              // 0x00401040
-cGameTimeManager*     SP_GameTimeManager();                         // 0x00b3d380
+SP::cGameTimeManager* SP_GameTimeManager();                         // 0x00b3d380
 cGameNounManager*     SP_NounManager();                             // 0x00b3d300
 cPosseSimulator*      cPosseSimulator_Instance();                   // 0x00d539d0
 cApp*                 SP_App();                                     // 0x0067dd10
@@ -339,7 +339,7 @@ bool GonzagoHintConditions(unsigned int condition)
     }
     if (condition == 0xadfcd351)
     {
-        if (SP_GameTimeManager()->mFlags48 & 1)
+        if (SP_GameTimeManager()->mCachedPauseState & 1)
             SP_NounManager()->GetHintTracker()->MarkDone(0x52da205);
         return SP_NounManager()->GetHintTracker()->IsDone(0x52da205);
     }

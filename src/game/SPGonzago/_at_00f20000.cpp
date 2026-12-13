@@ -26,6 +26,7 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cObjectPool.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SPEditors/EditorHelpers.h"
+#include "Simulator/cSpatialObject.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V3_;
 namespace EA { namespace ResourceMan { class Key_s005f_7da0; } }
@@ -56,12 +57,6 @@ void operator delete[](void*);  // 0x00f47380
 class cCombatant;
 struct ObjHdr;
 namespace eastl { struct rbtree_node_base; }
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    bool HasEffect(int);  // 0x00c88910
-    void StartEffect(int, int);  // 0x00c88980
-    void CreateEffect1(void*);  // 0x00c8b080
-}; }
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     unsigned int GetDefinition();  // 0x00b18530

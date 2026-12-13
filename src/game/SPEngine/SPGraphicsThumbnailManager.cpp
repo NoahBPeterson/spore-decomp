@@ -6100,9 +6100,7 @@ struct IRtt {                                        // 0x0067dd40
 };
 IRtt* __cdecl GetRtt();                              // 0x0067dd40
 
-struct cPropertyList {
-    bool GetDescription(unsigned id);                // 0x006a25a0
-};
+using SP::cPropertyList;
 extern cPropertyList* sAppProperties;                // 0x015fd918
 
 struct cThumbnailManager_s007b_b670 {

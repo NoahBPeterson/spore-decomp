@@ -38,6 +38,8 @@ using SP::cGonzagoSubsystem;
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/LoadSaveHelp.h"
 #include "SPEditors/EditorHelpers.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 class cPropertyList;
 class Key;
 struct Quat;
@@ -47,11 +49,6 @@ struct Vec3;
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 namespace eastl { struct rbtree_node_base; }
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
-    void* f5180(int);  // 0x01005180
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 namespace SP {
 struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     bool FUN_00fe4180(unsigned int) const;  // 0x00fe4180
@@ -92,10 +89,6 @@ struct CPlanet {  // defined in SPGonzago/_at_00c71bf0.cpp
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct EapdInstance_s00ff_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetInputIface();  // 0x00ff5b80
 };

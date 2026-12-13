@@ -35,9 +35,3 @@ extern "C" int __cdecl f00eddee0(void* p, int param_2) throw(...)
 }
 
 bool __cdecl f00eddf30(int param_1, int param_2, int param_3, int param_4);
-
-namespace __equiv_ann {
-struct cString {
-    void Load(int, int, int); // 0x006b54b0
-};
-}

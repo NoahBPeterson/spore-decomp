@@ -8,6 +8,7 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+#include "EA/Variant.h"
 namespace SP { class cSPEditorBlock; }
 namespace SP {
 struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
@@ -17,10 +18,6 @@ struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-}; }
 struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
     void resize(unsigned int);  // 0x00421bf0
 };

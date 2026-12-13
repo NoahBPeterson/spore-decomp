@@ -21,6 +21,8 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+#include "cSPVector3.h"
+typedef cSPVector3 Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
 extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
@@ -1534,11 +1536,6 @@ struct Circle_s005d_53e0 {
   Vector2 mCenter;
   float mRadius;
   int Intersect(const Circle_s005d_53e0& other, Vector2* points);  // 0x005d5250
-};
-struct Vector3 {
-  float x, y, z;
-  Vector3() {}
-  Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 Vector3 GetPosition(const void* desc);  // 0x004a5d10
 class cPathShape {

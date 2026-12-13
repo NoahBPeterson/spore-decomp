@@ -22,6 +22,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+#include "Simulator/cSpatialObject.h"
 using SP::cGameNounManager;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -31,10 +32,6 @@ struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void sub_b2e0();  // 0x00c8b2e0
-}; }
 using EA::UTFWin::ISerializer;
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)

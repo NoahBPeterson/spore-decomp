@@ -35,6 +35,7 @@ extern "C" char g_147f5f4[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "Spui/cSPUICursorManager.h"
+#include "SP/cGameTimeManager.h"
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSortTriple;
@@ -410,13 +411,6 @@ AutoRefCount<IWinX> gBanDialogWindowRef;                // 0x015a2908
 void __fastcall FUN_00b5f950(AutoRefCount<IWinX>* pRef, int unused, IWinX* pObject);   // 0x00b5f950 (AutoRefCount::operator=)
 }
 namespace SP {
-}
-namespace SP {
-class cGameTimeManager {
-public:
-    int IncPauseGate(unsigned int);                 // 0x00b32220
-    int DecPauseGate(unsigned int);                 // 0x00b3...
-};
 }
 namespace SP {
 cGameTimeManager* __cdecl GameTimeManager();            // 0x00b3d380

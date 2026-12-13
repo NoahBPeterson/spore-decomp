@@ -21,6 +21,8 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
 struct O_00572620;
 struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
     P_00572620& assign(O_00572620*);  // 0x00572620
@@ -52,28 +54,6 @@ using EA::ResourceMan::Key;
 typedef void(__thiscall* FnP)(void*);
 typedef void(__thiscall* FnP2)(void*, int, int);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
-struct IWindow {
-    virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03();
-    virtual void m04(); virtual void m05(); virtual void m06(); virtual void m07();
-    virtual void m08(); virtual void m09(); virtual void m10(); virtual void m11();
-    virtual void m12(); virtual void m13(); virtual void m14(); virtual void m15();
-    virtual void m16(); virtual void m17(); virtual void m18(); virtual void m19();
-    virtual void m20(); virtual void m21(); virtual void m22(); virtual void m23();
-    virtual void m24(); virtual void m25(); virtual void m26(); virtual void m27();
-    virtual void m28(); virtual void m29(); virtual void m30();
-    virtual void Slot7c(int, int);          // 0x7c (index 31)
-    virtual void m32(); virtual void m33(); virtual void m34(); virtual void m35();
-    virtual void Slot90();                  // 0x90 (index 36)
-    virtual void m37(); virtual void m38(); virtual void m39(); virtual void m40();
-    virtual void m41(); virtual void m42(); virtual void m43(); virtual void m44();
-    virtual void m45(); virtual void m46(); virtual void m47(); virtual void m48();
-    virtual void m49(); virtual void m50(); virtual void m51(); virtual void m52();
-    virtual void m53(); virtual void m54(); virtual void m55(); virtual void m56();
-    virtual void m57(); virtual void m58(); virtual void m59();
-    virtual void* SlotF0(uint32_t id, int b);  // 0xf0 (index 60)
-    virtual void m61(); virtual void m62(); virtual void m63(); virtual void m64();
-    virtual void Slot104(void*);               // 0x104 (index 65)
-};
 struct ModeViewGetter { char* Get(bool b); };
 struct WindowSet4 {
     void* p0; void* p4; IWindow* pParent; IWindow* pC; IWindow* p10; IWindow* p14; IWindow* p18;
@@ -974,16 +954,16 @@ void WindowSet4::Set(IWindow* parent)
         if (old) (*(FnP)Vslot(old, 4))(old);
     }
     if (pParent) {
-        IWindow* a = (IWindow*)pParent->SlotF0(0xda7f4890, 1);
+        IWindow* a = (IWindow*)pParent->GetChild(0xda7f4890, 1);
         IWindow* o1 = pC;
         if (a != o1) { if (a) (*(FnP)Vslot(a, 0))(a); pC = a; if (o1) (*(FnP)Vslot(o1, 4))(o1); }
-        IWindow* b = (IWindow*)pParent->SlotF0(0xda7f4891, 1);
+        IWindow* b = (IWindow*)pParent->GetChild(0xda7f4891, 1);
         IWindow* o2 = p10;
         if (b != o2) { if (b) (*(FnP)Vslot(b, 0))(b); p10 = b; if (o2) (*(FnP)Vslot(o2, 4))(o2); }
-        IWindow* c = (IWindow*)pParent->SlotF0(0xda7f4892, 1);
+        IWindow* c = (IWindow*)pParent->GetChild(0xda7f4892, 1);
         IWindow* o3 = p14;
         if (c != o3) { if (c) (*(FnP)Vslot(c, 0))(c); p14 = c; if (o3) (*(FnP)Vslot(o3, 4))(o3); }
-        IWindow* d = (IWindow*)pParent->SlotF0(0xda7f4893, 1);
+        IWindow* d = (IWindow*)pParent->GetChild(0xda7f4893, 1);
         IWindow* o4 = p18;
         if (d != o4) { if (d) (*(FnP)Vslot(d, 0))(d); p18 = d; if (o4) (*(FnP)Vslot(o4, 4))(o4); }
         IWindow** w = (IWindow**)((char*)this + 0xc);

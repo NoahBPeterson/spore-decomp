@@ -31,6 +31,8 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c70a20();  // 0x00c70a20
@@ -43,17 +45,9 @@ struct Src;
 void FUN_00ad48b0(Owner*, Src*);  // 0x00ad48b0
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct cEmpire_s00c3_0cb0 {  // defined in SPGonzago/SmallFunctions.cpp
     int FUN_00c30cb0();  // 0x00c30cb0
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300

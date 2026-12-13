@@ -22,6 +22,7 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cString.h"
+using SP::cString;
 #include "SP/cCivData.h"
 #include "SP/cEmpire.h"
 #include "SP/cSPMission.h"
@@ -53,6 +54,7 @@ using EA::UTFWinControls::IWinText;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/cGameTimeManager.h"
+using SP::cGameTimeManager;
 #include "SP/GonzagoSystems.h"
 using SP::cViewer;
 #include "SP/cObstacleManager.h"
@@ -424,7 +426,7 @@ void* SP_GetSettingHost();                 // 0x00401090
 void* SP_GetSystemAT();                    // 0x00a206f0
 void* SP_GetPlayerEmpire();                // 0x01021300
 float FUN_00c72030(void* civ);             // 0x00c72030
-void  SetTooltipText(void* win, void* text, int a, int b);  // 0x00806de0
+void  SetTooltipText(void* win, const void* text, int a, int b);  // 0x00806de0
 extern "C" void  SetImageFromKey(void* win, void* key) throw(...);                // 0x00e2f5c0
 void  FUN_01066180(void* p, float f);      // 0x01066180
 extern "C" void* FUN_005994b0(void* win) throw(...);             // 0x005994b0
@@ -470,10 +472,6 @@ struct cSpaceGame {
     cSimManager* m18;     // +0x18
     u8 pad1c[0x50 - 0x1c];
     u32 m50;              // +0x50
-};
-struct cGameTimeManager {
-    u8 pad48[0x48];
-    u8 m48;               // +0x48
 };
 struct cGameInputManager {
     u8 pad110[0x110];
@@ -570,13 +568,6 @@ struct cUIWin {
     virtual void  w7c(u32, u32);       // 0x7c
     virtual void  w80(u32);            // 0x80
 };
-struct cString {
-    u32 m00, m04, m08, m0c;
-    u8  m10, m11, mPad0, mPad1;
-    cString(u32 a, u32 b, const wchar_t* c);   // 0x006b5770
-    ~cString();                                // 0x006b5240
-    void* GetText();                           // 0x006b55c0
-};
 typedef u32  (__thiscall *FnRetU32)(void*);
 typedef u8   (__thiscall *FnRetU8)(void*);
 typedef void (__thiscall *FnV1)(void*, u32);
@@ -635,7 +626,7 @@ public:
     void  FUN_010679f0();
     void  UpdateToolChargeBar(float f);  // 0x01067aa0 (cSPUISpace::UpdateToolChargeBar)
     u8    FUN_01067b60();
-    void  SetToolTip(void* a1, void* a2, void* a3, void* a4, void* a5);  // 0x01067c50 (cSPUISpace::SetToolTip)
+    void  SetToolTip(void* a1, void* a2, const void* a3, void* a4, void* a5);  // 0x01067c50 (cSPUISpace::SetToolTip)
     void  FUN_01067e70(void* p1, Key* key);
     Blk28* FUN_01067ef0(u32 id);
     void  FUN_01067f60(u32 on);
@@ -813,7 +804,7 @@ public:
     virtual void  w74(float, float);
     virtual void  w78();
     virtual void  w7c(u32, bool);              // 0x7c
-    virtual void  w80(void*);
+    virtual void  w80(const void*);
 };
 struct cUIWinNoArgs {                          // layout windows (slot 0x28 returns u8)
 virtual void w00();
@@ -7383,11 +7374,11 @@ void cSPUISpace_s0106_78e0::FUN_010678e0()
         if (win != 0) {
             if (0.0f > sChargeCache) {
                 cString str(0xc0152a6d, 0x4cac3d8, 0);
-                SetTooltipText(win, str.GetText(), -1, 1);
+                SetTooltipText(win, str.c_str(), -1, 1);
             } else {
                 void* saved = ((cToolGate*)gTooltipGate)->FUN_00cfe780(civ);
                 cString str(0xc0152a6d, 0x65f79f1, 0);
-                SetTooltipText(win, str.GetText(), -1, 1);
+                SetTooltipText(win, str.c_str(), -1, 1);
                 ((cToolGate*)gTooltipGate)->FUN_00cfe780(saved);
             }
         }
@@ -7449,7 +7440,7 @@ u8 cSPUISpace_s0106_78e0::FUN_01067b60()
         if (sum > 0) return 1;
     }
     cGameTimeManager* gtm = (cGameTimeManager*)SP::GameTimeManager();
-    if (gtm->m48 & 1) return 1;
+    if (gtm->mCachedPauseState & 1) return 1;
     void* win = mpGlobalUI->FindWindowByID(0x5d6aa28);
     if (win == 0) return 1;
     if ((((cUIWin*)win)->w28() & 2) == 0) return 1;
@@ -7480,7 +7471,7 @@ struct IWinArea_01067c50 {     // the window's area rectangle (vtable +0x38)
 };
 
 // @ 0x01067c50
-void cSPUISpace_s0106_78e0::SetToolTip(void* a1, void* a2, void* a3, void* a4, void* a5)
+void cSPUISpace_s0106_78e0::SetToolTip(void* a1, void* a2, const void* a3, void* a4, void* a5)
 {
     float zero = g_zero_1477fbc;
     cLayoutHolder* h = mpLayoutHolder;
@@ -7547,7 +7538,7 @@ void cSPUISpace_s0106_78e0::FUN_01067e70(void* p1, Key* key)
     tt->m14 = 0;
     tt->m24 = prof;
     void* img = *(void**)((char*)prof + 0x51c);
-    SetToolTip(p1, img, mTooltipText.GetText(), 0, &local);
+    SetToolTip(p1, img, mTooltipText.c_str(), 0, &local);
 }
 
 // 0x01067ef0: not byte-exact; the byte-exact version is the lifted one in match/slices/s01067ef0/s01067ef0.cpp
@@ -7619,7 +7610,7 @@ u8 SP::cSPUISpace_s0107_27e0::ToggleMinimapUI()
     VCallV2(pw, 0x7c, 2, (u32)on);
     ::cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
     void* host = (void*)VCallU32(btn, 0x10);
-    SetTooltipText(host, tip->GetText(), -1, 1);
+    SetTooltipText(host, tip->c_str(), -1, 1);
     return on;
 }
 
@@ -7635,7 +7626,7 @@ u8 SP::cSPUISpace_s0107_27e0::UpdateStarMapFilters()
     VCallV2(pw, 0x7c, 2, (u32)on);
     ::cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
     void* host = (void*)VCallU32(btn, 0x10);
-    SetTooltipText(host, tip->GetText(), -1, 1);
+    SetTooltipText(host, tip->c_str(), -1, 1);
     return on;
 }
 
@@ -8562,7 +8553,7 @@ void cSPUISpace_s0106_a0a0::FUN_0106a280()
 
     {
         cString s(0xf5e156f8, 0x66dde72, (const wchar_t*)0x149c250);
-        SetTooltipText(w2, s.GetText(), -1, 1);
+        SetTooltipText(w2, s.c_str(), -1, 1);
     }
     float* pf0 = (float*)w0->w38();
     float len = pf0[2] - pf0[0];
@@ -8630,7 +8621,7 @@ void cSPUISpace_s0106_a0a0::UpdateActivePlanetInfo()
                 } else if (((cEmpire*)planet)->FUN_00c30910() == 0) {
                     SetImageFromKey(w, (void*)FUN_00e2eba0((void *)pi[0x4f]));
                     cString s(0x2db6dad3, 0x473d0cf, 0);
-                    SetTooltipText(w, s.GetText(), -1, 1);
+                    SetTooltipText(w, s.c_str(), -1, 1);
                 } else {
                     SetImageFromKey(w, (void*)0x15b9118);
                 }
@@ -8645,9 +8636,9 @@ void cSPUISpace_s0106_a0a0::UpdateActivePlanetInfo()
         wa->w7c(1, 0);
     } else {
         cString s(0x2db6dad3, 0x3e81c64, 0);
-        wb->w80(s.GetText());
+        wb->w80(s.c_str());
         wb->w7c(1, 1);
-        SetTooltipText(wb, s.GetText(), -1, 1);
+        SetTooltipText(wb, s.c_str(), -1, 1);
         u32 key;
         SetImageFromKey(wa, GetDominantSpeciesThumbnailKey(&key, ((u32*)planet)[0x4f]));
         wa->w7c(1, 1);

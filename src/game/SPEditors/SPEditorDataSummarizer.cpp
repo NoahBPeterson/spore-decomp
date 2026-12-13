@@ -12,10 +12,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/Key.h"
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-}; }
+#include "EA/Variant.h"
 namespace SP { namespace Pollen {
 struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     __int64 GetAuthorServerID();  // 0x005508a0

@@ -2,6 +2,8 @@
 #include "types.h"
 #include <string.h>
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 
 #define PV(n) virtual void _pv##n();
 #define PV10(n) PV(n##0) PV(n##1) PV(n##2) PV(n##3) PV(n##4) PV(n##5) PV(n##6) PV(n##7) PV(n##8) PV(n##9)
@@ -24,28 +26,6 @@ class Key { public:
 };
 }  // namespace ResourceMan
 
-template <typename T>
-class AutoRefCount {
- public:
-  T* mpObject;
-  AutoRefCount() : mpObject(0) {}
-  ~AutoRefCount() {
-    if (mpObject) mpObject->Release();
-  }
-  AutoRefCount& operator=(T* pObject) {
-    if (pObject != mpObject) {
-      T* const pTemp = mpObject;
-      if (pObject) pObject->AddRef();
-      mpObject = pObject;
-      if (pTemp) pTemp->Release();
-    }
-    return *this;
-  }
-  // @ 0x005fe320 (AutoRefCount<cPropertyList>::Reset, emitted out of line)
-  void Reset();
-  T* operator->() const { return mpObject; }
-  operator T*() const { return mpObject; }
-};
 
 class Stopwatch {
  public:
@@ -58,7 +38,7 @@ class Stopwatch {
   static uint64_t GetStopwatchCycle() {
     int64_t t;
     QueryPerformanceCounter(&t);
-    return (uint64_t)t;
+    return t;
   }
 };
 

@@ -23,6 +23,10 @@ extern "C" char g_146f688[];
 #include "SP/cSPUIEventLog.h"
 using SP::cSPUIEventLog;
 #include "nSPBehaviorTree/Stimuli.h"
+#include "EA/Variant.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+using SP::cVarListSerializer;
 struct MissionWideString;
 struct P;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
@@ -116,21 +120,9 @@ namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
 }; }
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 void operator delete[](void*);  // 0x00f47380
 struct Stimulus;
 struct StimulusTarget;
@@ -230,12 +222,6 @@ public:
     virtual uint32_t GetType();             // 0x3c
 };
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
-class cVarListSerializer {
-public:
-    cVarListSerializer(void* pOwner, const void* pFields, int nFlags);
-    int GetFields(int nFlags);
-    uint8_t mPad00[0x414];
-};
 class cGameData : public cSpatialObject {
 public:
     uint8_t mPad34[0x100];                  // 0x34 .. 0x134
@@ -1442,8 +1428,8 @@ bool ToXml_00f29650(void* pData, const char* pName, int depth);
 bool cPlanetMission::Read(void* pData)
 {
     bool bBase = ReadMissionBase(pData);
-    cVarListSerializer serializer(this, (const void*)0x01576bc8, 0x1a80d26);
-    bool bFields = ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pData))) != 0;
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)0x01576bc8, 0x1a80d26);
+    bool bFields = serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pData) != 0;
     bool bOk = bBase && bFields;
 
     if (((ISerializer*)pData)->GetType() < 0x210014u)

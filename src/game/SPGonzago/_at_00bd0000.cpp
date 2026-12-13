@@ -54,9 +54,6 @@ namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
 }; }
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNounsOfType(int);  // 0x00b22650
-};
 struct CityFlatten {  // defined in SPGonzago/SPCity.cpp
     void Flatten5a4(PairVec*);  // 0x00bdf750
 };
@@ -1186,7 +1183,7 @@ void __fastcall FUN_00bd6890(IDirty* self)
 // @ 0x00bd68a0
 void FUN_00bd68a0()
 {
-  ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType(0x2a37e35);
+  SP::NounManager()->RemoveAllClassNouns((EA::COM::ClassId)0x2a37e35);
 }
 
 // @ 0x00bd6a60

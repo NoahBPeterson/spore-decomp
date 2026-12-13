@@ -23,6 +23,8 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
@@ -39,14 +41,6 @@ namespace SP { class cTerrainSphere; }
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
     void DtorSharedLibVec();  // 0x005c7f10
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct cPlanetRef;
 struct cSpaceInventoryItem;
 namespace SP {

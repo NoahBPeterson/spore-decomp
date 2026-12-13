@@ -34,6 +34,7 @@ extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct FieldVec;
 struct O_00c70110;
 struct Triple_004e19a0;
@@ -57,10 +58,6 @@ struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
     void DtorSharedLibVec();  // 0x005c7f10
 };
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 struct C00c86fe0 {  // defined in SPGonzago/SmallFunctions.cpp
     void g();  // 0x00c86fe0
 };

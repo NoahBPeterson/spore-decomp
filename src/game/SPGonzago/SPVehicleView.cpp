@@ -30,6 +30,10 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "SP/cGameNounManager.h"
+#include "Simulator/cSpatialObject.h"
+#include "cSPTransform.h"
+#include "SP/cGameTimeManager.h"
 namespace Simulator { struct SpatialEffect; }
 struct Vec3;
 struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
@@ -54,30 +58,11 @@ namespace SP { class cCivilization; }
 struct CommunityEditor_s00d0_9660 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsActive();  // 0x00d09660
 };
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
-}; }
 namespace Simulator {
 struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void MakeView_740(void*, void*, void*, void*);  // 0x00e92740
 }; }
 void operator delete[](void*);  // 0x00f47380
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void StartEffect(int, int);  // 0x00c88980
-    void F00(int, float);  // 0x00c88a00
-    void DestroyEffect(int, int);  // 0x00c8ad30
-    void DestroyAllEffects(int);  // 0x00c8b0a0
-    bool sub_b220(int, int, char, void**);  // 0x00c8b220
-    bool HasEffect(int);  // 0x00c88910
-    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
-    Simulator::SpatialEffect* CreateAndStartEffect(void*, int, void*);  // 0x00c8b130
-    Simulator::SpatialEffect* sub_b1b0(void*, int, void*);  // 0x00c8b1b0
-}; }
-struct Transform {  // defined in SPBake/SPEditorBaker.cpp
-    void RotateY(float);  // 0x004099b0
-};
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
 };
@@ -808,9 +793,6 @@ namespace SP {
 extern "C" cCivModeStrategy* CivModeStrategy() throw(...);                   // 0x00CF74C0
 }
 namespace SP {
-class cGameTimeManager { public: char _pad[0x48]; uint8_t mPauseFlags; };
-}
-namespace SP {
 cGameTimeManager* GameTimeManager();                   // 0x00B3D380
 }
 namespace SP {
@@ -1433,7 +1415,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
                 model->mHighlight = 2;
                 highlight = true;
             }
-        } else if ((rolledOver || underAttack) && !(GameTimeManager()->mPauseFlags & 1) && !isSpace) {
+        } else if ((rolledOver || underAttack) && !(GameTimeManager()->mCachedPauseState & 1) && !isSpace) {
             model->mHighlight = 2;
             highlight = true;
         }
@@ -1521,7 +1503,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         float s = (float)sin(angle);
         ((MatX*)&transform)->Rotate((float)(cos(angle) * roll));
         roll = s * roll;
-        ((Transform*)&transform)->RotateY(roll * 0.5f);
+        ((cSPTransform*)&transform)->PreRotateY(roll * 0.5f);
         transform.PreRotateX(roll);
         Vector3 v = { kWobbleAxisSin.x * s * amplitude, kWobbleAxisSin.y * s * amplitude,
                       kWobbleAxisSin.z * s * amplitude };

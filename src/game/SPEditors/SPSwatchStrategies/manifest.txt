@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Check@cSPSwatchPlanner@SP@@QAEHXZ  005f2180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetModel@cSPSwatchPlannerReal@SW@@QAEXAAPAVcPropertyList@2@@Z  005f21d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetModel@cSPSwatchPlannerReal@SW@@QAEXAAPAVcPropertyList@SP@@@Z  005f21d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?AsInterface@cSPOLDPaletteItemUIDragAndBuy@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  005f22a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?CheckType@cSPSwatchPlanner@SP@@QAEHXZ  005f22d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?GetDouble94@cSPSwatchPlanner@SP@@QAEMXZ  005f2310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

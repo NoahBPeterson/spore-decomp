@@ -1,6 +1,7 @@
 // Functions near 0x00612270 whose own source file is not known yet.
 #include "types.h"
 #include <string.h>
+#include "EA/Variant.h"
 
 #pragma intrinsic(_InterlockedExchange)
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -11,18 +12,6 @@ void __cdecl EASTL_allocator_deallocate(void* p);                               
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 namespace EA {
-struct Variant {
-    char mData[16];
-    uint16_t mFlags;
-    uint16_t mTypeId;
-    Variant& operator=(const Variant& x);  // 0x00542b80
-    void Destruct(int);                    // 0x0093db80
-    Variant() : mFlags(0), mTypeId(0) {}
-    Variant(const Variant& x) : mFlags(0), mTypeId(0) { *this = x; }
-    ~Variant() {
-        if (mFlags & 4) Destruct(0);
-    }
-};
 namespace IO {
 struct IStream;
 bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);  // 0x0093aa70

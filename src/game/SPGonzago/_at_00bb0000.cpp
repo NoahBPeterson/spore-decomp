@@ -404,11 +404,6 @@ struct GameDataVector {
     void**   mpBegin;   // +0x04
     void**   mpEnd;     // +0x08
 };
-struct cGameNounManager {
-    void* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type);  // 0x00b21340
-    void* CreateNoun(uint32_t type);                                             // 0x00b20c60
-};
-inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
 struct WNode {
     uint8_t  pad00[0x3c];
     void**   mpBegin;   // +0x3c
@@ -1656,7 +1651,7 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
     void** it  = mVec.mpBegin;
     void** end = mVec.mpEnd;
     for (; it != end; ++it)
-        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(*it));
+        SP::NounManager()->RemoveNoun((SP::cGameData*)(*it));
 
     void* begin = mVec.mpBegin;
     void* last  = mVec.mpEnd;
@@ -1822,9 +1817,9 @@ void SimSelf_s00bb_f630::FUN_00bbfe80()
 
 // @ 0x00bbfeb0
 void FUN_00bbfeb0(void* planet)
-{    cGameNounManager* nm = SP_NounManager();
+{    SP::cGameNounManager* nm = SP::NounManager();
     void*** p = &((GameDataVector*)nm->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
+        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())FUN_00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))FUN_00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ae5ea0, (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500, 0x403df5c))->mpBegin;
     int n = (int)(p[1] - p[0]);
 
     for (int i = 0; i < n; ++i) {
@@ -1843,9 +1838,9 @@ void FUN_00bbfeb0(void* planet)
 // @ 0x00bbff40
 void FUN_00bbff40(void* planet)
 {
-    cGameNounManager* nm = SP_NounManager();
+    SP::cGameNounManager* nm = SP::NounManager();
     void*** p = &((GameDataVector*)nm->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
+        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())FUN_00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))FUN_00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ae5ea0, (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500, 0x403df5c))->mpBegin;
 
     OtherVec* other = ((OtherVec*)((::PlanetRecord_s00c7_1020*)planet)->FUN_00c71020());
     int n = (int)(other->mpEnd - other->mpBegin);

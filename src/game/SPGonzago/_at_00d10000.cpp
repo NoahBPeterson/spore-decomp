@@ -105,13 +105,6 @@ struct cNoun {
     int32_t       mValueCount;                              // +0x118
     int32_t       mValues[64];                              // +0x11c
 };
-struct cGameNounManager {
-    void* mpVTable;                                         // +0x00
-    uint8_t mPad004[0x34];                                  // +0x04 .. +0x37
-    void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, void* pE);   // 0x00b21340
-    void  RemoveNoun();                                     // 0x00b225d0
-    void* CreateNoun(uint32_t nType);                       // 0x00b22640
-};
 struct cNounList {
     uint8_t mPad00[0x04];                                   // +0x00 .. +0x03
     cNoun** mpBegin;                                        // +0x04
@@ -317,10 +310,10 @@ void __stdcall FUN_00d15090(void* pArg)
 {
     FUN_010829f0(pArg);
     if (*(void**)0x0168d248) {
-        cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
-        cNounList* pList = (cNounList*)pManager->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                                                                   (void*)0x00acdff0, (void*)0x00b1e500,
-                                                                   (void*)0x018c43e8);
+        SP::cGameNounManager* pManager = SP::NounManager();
+        cNounList* pList = (cNounList*)pManager->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420,
+                                                                   (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00acdff0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500,
+                                                                   0x018c43e8);
         int32_t nCount = (int32_t)(pList->mpEnd - pList->mpBegin);
         cNoun*** pppBegin = &pList->mpBegin;
         for (int32_t i = 0; i < nCount; ++i)

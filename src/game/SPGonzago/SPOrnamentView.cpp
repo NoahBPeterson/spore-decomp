@@ -21,6 +21,7 @@ extern "C" char g_13f6b3c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "Simulator/cSpatialObject.h"
 struct Modifier {  // defined in SPGonzago/SPFruitManager.cpp
     void Accumulate(Modifier const&);  // 0x0040ccb0
 };
@@ -35,13 +36,6 @@ struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
 };
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
-    bool HasEffect(int);  // 0x00c88910
-    void F00(int, float);  // 0x00c88a00
-    void DestroyEffect(int, int);  // 0x00c8ad30
-}; }
 struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
     float GetPhaseRatio();  // 0x00bfdea0
 };

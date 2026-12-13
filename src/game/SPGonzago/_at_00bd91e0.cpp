@@ -19,6 +19,8 @@ using SP::cCulturalTarget;
 #include "SP/cCity.h"
 typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
 #include "SP/cAnimatingCreature.h"
+#include "SP/cGameData.h"
+using SP::cGameData;
 using SP::cAnimatingCreature;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -46,12 +48,6 @@ struct cVec {
 struct cCity;
 struct cAnimatingCreature;
 
-struct cGameData {
-    virtual void       AddRef();                            // +0x00
-    virtual void       Release();                           // +0x04
-    virtual void       v08();                               // +0x08
-    virtual cGameData* Cast(uint32_t nType);                // +0x0c
-};
 
 
 struct cStarEmpire;
@@ -374,7 +370,7 @@ void cCity::SetCultureTargetBuckets(int32_t nIndex, int32_t nFirst, int32_t nSec
 void cCity::SetTarget810(cGameData* pNew)
 {
     if (mpTarget810) {
-        mpTarget810->Cast(0);
+        mpTarget810->AsInterface((EA::COM::InterfaceId)0);
         cGameData* pReleased = mpTarget810;
         mpTarget810 = 0;
         if (pReleased)

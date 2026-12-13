@@ -7,21 +7,6 @@ struct cArguments {  // defined in Spui/_at_00837820.cpp
     bool HasArgument(char const*);  // 0x00837ee0
 };
 
-// Local Variant stand-in for the non-canonical header EA/Variant.h (module SPEngine/SPPropertyList.obj).
-struct Variant {
-    enum { kfInvariant = 2, kfDestruct = 4 };
-    enum { kTypeInt32 = 10 };
-    uint32_t data[4];
-    uint16_t flags;    // 2 = invariant/typed, 4 = needs destruct
-    uint16_t type;
-
-    void __thiscall Set(int type, int flags, const void* src, int elemSize, int count); // 0x93DD80
-
-    Variant() : flags(0), type(0) {}
-    void __thiscall SetBool(const bool* v);         // 0x422E20
-    Variant* __thiscall SetInt(const int* v);       // 0x427FD0
-    Variant* __thiscall SetFloat(const float* v);   // 0x428060
-};
 
 // ---- items of slice s00542980 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
@@ -683,18 +668,19 @@ public:
 // ---- items of slice s00b1c8d0 end
 
 // @ 0x00427fd0
-Variant* __thiscall Variant::SetInt(const int* v)
+template <>
+EA::Variant& EA::Variant::operator=<unsigned int>(const unsigned int& v)
 {
-    if (flags & kfDestruct)
-        ((EA::Variant*)this)->Destruct(1);
-    if (true && (!(flags & kfInvariant) || type == kTypeInt32)) {
-        *(int*)this = *v;
-        type = kTypeInt32;
-        flags = flags & kfInvariant;
+    if (mFlags & kfDestruct)
+        Destruct(1);
+    if (true && (!(mFlags & kfInvariant) || mTypeId == kTypeUint32)) {
+        mUint32 = v;
+        mTypeId = kTypeUint32;
+        mFlags = mFlags & kfInvariant;
     } else {
-        Set(kTypeInt32, 0, v, 4, 1);
+        Construct(kTypeUint32, 0, &v, 4, 1);
     }
-    return this;
+    return *this;
 }
 
 // @ 0x00542980

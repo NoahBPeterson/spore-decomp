@@ -16,6 +16,8 @@
 #include <wchar.h>
 #include "SP/Accessor.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Variant.h"
+using EA::Variant;
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
@@ -146,15 +148,6 @@ struct EaHeader { uint32_t mRefCount; };            // 4 bytes in front of every
 static inline void FreeOwned(void* p) {
   if (p != 0 && ((EaHeader*)p)[-1].mRefCount != 0) operator delete[](p);
 }
-struct Variant {
-  void*    mpData;      // +0x00 array payload
-  uint32_t m04;         // +0x04
-  uint32_t m08;         // +0x08 array length in 0x10-byte units
-  uint32_t m0c;         // +0x0c
-  uint16_t m10;         // +0x10 type flags (0x30 = external array)
-  uint16_t m12;         // +0x12 inline count/flag
-  uint32_t m14;         // +0x14
-};
 struct ExtEntry {                             // 0x20-byte map entry inside the variant array
   const wchar_t* mpBegin;   // +0x00
   const wchar_t* mpEnd;     // +0x04
@@ -641,19 +634,19 @@ void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
         Variant* v = file->GetVariant(0x4334f33);
         uint32_t count;
         ExtEntry* begin;
-        if ((v->m10 & 0x30) != 0) {
-          count = v->m08;
+        if ((v->mFlags & 0x30) != 0) {
+          count = v->mPointer.mElementCount;
         } else {
           count = 0;
-          if (v->m12 != 0) {
+          if (v->mTypeId != 0) {
             count = 1;
           }
         }
         count &= 0xfffffffeu;
-        if ((v->m10 & 0x30) != 0) {
-          begin = (ExtEntry*)v->mpData;
+        if ((v->mFlags & 0x30) != 0) {
+          begin = (ExtEntry*)v->mPointer.mpData;
         } else {
-          begin = v->m12 != 0 ? (ExtEntry*)v : 0;
+          begin = v->mTypeId != 0 ? (ExtEntry*)v : 0;
         }
         ExtEntry* last = (ExtEntry*)((char*)begin + count * 0x10);
         for (ExtEntry* it = begin; it < last; ++it) {

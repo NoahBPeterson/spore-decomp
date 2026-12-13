@@ -54,6 +54,7 @@ extern void* kVtbl13fc52c[];
 #include "SP/Accessor.h"
 using SP::Pollen::cAssetMetadata;
 #include "SP/Feed/FeedDescription.h"
+#include "EA/Variant.h"
 using SP::Feed::FeedDescription;
 namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
 namespace EA { namespace ResourceMan { class Key; } }
@@ -3212,14 +3213,6 @@ struct VariantMapVec {   // fixed vector<EA::Variant,N> on the stack (0x18-byte 
 }
 namespace SP {
 namespace Pollen {
-struct Variant {
-  Variant& operator=(const Variant& o);  // 0x542b80
-  void Destruct_0093db80(bool bFlag);    // 0x0093db80 (EA::Variant::Destruct)
-};
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -5481,13 +5474,13 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
             char* ap = (char*)PI(entry, 0x78);
             while (ap != (char*)PI(entry, 0x7c)) {
               unsigned h = EA::Hash::FNV1_String16(*(const wchar_t**)ap, 0x811c9dc5, 1);
-              Variant* v = (Variant*)vv.Index(&h);
-              *v = *(Variant*)(ap + 0x20);
+              EA::Variant* v = (EA::Variant*)vv.Index(&h);
+              *v = *(EA::Variant*)(ap + 0x20);
               ap += 0x34;
             }
             Pollinator_0067cb30()->mpCache->AddAsset(ka, kb, &vv);
             for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
-              if (*(unsigned char*)(vp + 0x10) & 4) ((Variant*)vp)->Destruct_0093db80(false);
+              if (*(unsigned char*)(vp + 0x10) & 4) ((EA::Variant*)vp)->Destruct(false);
             }
             if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator delete[](vv.mpBegin);
           }

@@ -24,6 +24,8 @@
 #include <wchar.h>
 #include <intrin.h>
 #include "cSPUILayeredObject.h"
+#include "cSPVector3.h"
+typedef cSPVector3 Vector3;
 class cSPUIPopupMenuItemWin;
 namespace EA { namespace UTFWin { class IWindow; } }
 class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
@@ -768,7 +770,6 @@ static const float gTextMarginUnit = 4.0f;    // 0x14853e0
 extern const float kDelayShort; // 0x15f6154
 extern const float kDelayLong;  // 0x15f627c
 extern const wchar_t gEmptyCaption[];   // L"" (0x13ec468)
-struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) : x(a), y(b), z(c) {} };
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;   // eastl::basic_string<wchar_t>
 };

@@ -6,8 +6,8 @@
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?Contribute@Scorer@@QAEXHHHPAM0PAH@Z  00fe8cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ??1cEmpireGrowthSim_s00fe_8630@@QAE@XZ  00fe8e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?resize@RuleVector@@QAEXI@Z  00fea460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00fea840@@YA_NPAUcPropertyList@@IGPAUVec@@@Z  00fea840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00fea8d0@@YA_NPAUcPropertyList@@IGPAUStringVector@@@Z  00fea8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00fea840@@YA_NPAVcPropertyList@SP@@IGPAUVec@@@Z  00fea840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00fea8d0@@YA_NPAVcPropertyList@SP@@IGPAUStringVector@@@Z  00fea8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ??0BehaviorRule@@QAE@XZ  00fea960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?Execute@BehaviorRule@@UAEXPAX@Z  00feaa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?erase@RuleVector@@QAEPAURule@@PAU2@0@Z  00fea240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

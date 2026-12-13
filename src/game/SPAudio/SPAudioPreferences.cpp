@@ -9,9 +9,6 @@
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include "SP/Accessor.h"
-struct Variant {  // defined in SPGonzago/SPGameInputManager.cpp
-    Variant* SetInt(int const*);  // 0x00427fd0
-};
 struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
     Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
 };
@@ -212,7 +209,7 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetSpeakerMode(unsigned mode)
         Variant_s00a4_0cd0 v;
         v.mTypeId = 0;
         v.mFlags = 0;
-        ((Variant*)&v)->SetInt((int const*)&mode);
+        *(EA::Variant*)&v = mode;
         p->SetProperty(0x49D4C74D, &v);
         if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
         int* sys = (int*)SP::AudioSystem();
@@ -237,7 +234,7 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetSoundQuality(int quality)
         v.mTypeId = 0;
         v.mFlags = 0;
         unsigned q = (unsigned)quality;
-        ((Variant*)&v)->SetInt((int const*)&q);
+        *(EA::Variant*)&v = q;
         p->SetProperty(0x7D8ED666, &v);
         if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
         SetGlobalProperty(0x6df5822d, (float)(unsigned)quality);

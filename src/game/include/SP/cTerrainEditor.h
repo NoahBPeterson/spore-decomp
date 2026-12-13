@@ -9,6 +9,7 @@
 namespace SP {
 
 class cTerrainSphere;
+class cPropertyList;
 
 #pragma pack(push, 1)
 class cTerrainEditor {
@@ -18,6 +19,8 @@ class cTerrainEditor {
  public:  // data (retail offsets)
   unsigned char mUnknown_0x000_0x74[0x74];                     // 0x000 bases and the render-target arrays (dev mAutoHandler .. mHeightRTPingRectID)
   EA::AutoRefCount<SP::cTerrainSphere> mpTerrainSphere;        // 0x074 (dev 0x07c) exact:s00f67d90
+  unsigned char mUnknown_0x078_0x1c8[0x150];                   // 0x078 retail-only members after the sphere pointer
+  SP::cPropertyList * mpLightingProps;                         // 0x1c8 read by SPTerrainStateMgr (retail)
 };
 #pragma pack(pop)
 

@@ -26,6 +26,8 @@
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct CtrlObj;
 struct cBBoxPOD;
@@ -2266,15 +2268,6 @@ struct cMWMesh {
             DeleteThis(1);
         }
     }
-};
-}
-namespace SP {
-template <typename T>
-struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount() : mpObject(0) {}
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    T* get() const { return mpObject; }
 };
 }
 namespace SP {

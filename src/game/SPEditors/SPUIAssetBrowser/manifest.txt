@@ -12,7 +12,7 @@
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Copy@Ent20x@@QAEPAU1@PBUEnt20@@@Z  00645390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  _UninitCopy_00645450  00645450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?DestroyRange@@YAPAUEnt20@@PAU1@00@Z  006454c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIAssetBrowser.cpp  ?SetCallToActionMessage@Browser@@QAEXPBF@Z  006455b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetBrowser.cpp  ?SetCallToActionMessage@Browser@@QAEXPB_W@Z  006455b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FUN_00645d90@cSPUIAssetBrowser@@QAEHXZ  00645d90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FUN_00645ff0@@YGXPAUElem@@0@Z  00645ff0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FUN_00646260@cSPUIAssetBrowser@@QAEXXZ  00646260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

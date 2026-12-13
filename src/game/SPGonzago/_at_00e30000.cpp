@@ -31,6 +31,7 @@ using SP::cSPAssetData;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "nSPCreatureAnim/animation_helpers.h"
+#include "cSPTransform.h"
 using nSPCreatureAnim::RefBlock;
 struct TransactionDeque_e2fd40 {  // defined in SPGonzago/_at_00e20000.cpp
     void pop_front();  // 0x00e2fd40
@@ -38,9 +39,6 @@ struct TransactionDeque_e2fd40 {  // defined in SPGonzago/_at_00e20000.cpp
 struct cSPUILayout_s0066_afd0;
 struct AnimationStorage;
 namespace EA { namespace COM { class IRefCount; } }
-struct Transform {  // defined in SPBake/SPEditorBaker.cpp
-    void RotateY(float);  // 0x004099b0
-};
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
@@ -405,15 +403,6 @@ struct CardView {
 // ---- items of slice s00e30790 end
 
 // ---- items of slice s00e31670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Variant {
-    void*   mpData;         // +0x00
-    char    mPad04[0x10 - 0x04];
-    unsigned int mFlags;    // +0x10 (bit 0x30 => by-ref/pointer)
-    unsigned short mType;   // +0x12
-    char    mPad14[0x04];
-
-    void SetFloat(const float& v);          // 0x00428060
-};
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1738,14 +1727,14 @@ void CardView::add(uint32_t a, uint32_t b)
     ((TC*)vec)->f_e63d60(end, &local);}
 
 // @ 0x00e31b30
-void F0e31b30(void* unused, unsigned int* raw, Variant* out)
+void F0e31b30(void* unused, unsigned int* raw, EA::Variant* out)
 {
     char* base;
     if ((raw[4] & 0x30) != 0)
         base = (char*)*raw;
     else
         base = (*(unsigned short*)((char*)raw + 0x12) != 0) ? (char*)raw : 0;
-    out->SetFloat(*(float*)(base + 0x94));
+    *out = *(float*)(base + 0x94);
 }
 
 // @ 0x00e31b70
@@ -1931,12 +1920,12 @@ void cSPSwatchView::Update(int32_t delta)
     cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
     if (pModel) {
         FUN_00e20f10(pModel, DAT_016ac5ec);
-        ((Transform*)&pModel->mTransform)->RotateY(angle);
+        ((cSPTransform*)&pModel->mTransform)->PreRotateY(angle);
     }
     cSPSwatchModel* pSwatch = (cSPSwatchModel*)mpSwatchRef;
     if (pSwatch) {
         FUN_00e20f10(pSwatch, DAT_016ac5ec);
-        ((Transform*)&pSwatch->mTransform)->RotateY(angle);
+        ((cSPTransform*)&pSwatch->mTransform)->PreRotateY(angle);
     }
     if (mpTarget) {
         uint32_t color[4];
@@ -1988,7 +1977,7 @@ void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, u
     if (mpCreature) {
         cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
         FUN_00e20f10(pModel, DAT_016ac5ec);
-        ((Transform*)&pModel->mTransform)->RotateY(0.0f);
+        ((cSPTransform*)&pModel->mTransform)->PreRotateY(0.0f);
     }
 }
 

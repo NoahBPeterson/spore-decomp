@@ -11,11 +11,8 @@
 #include <new>
 #include <stdarg.h>
 #include "EA/XML/XmlTextReader.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct cSPPlayerInventory;
-namespace SP {
-struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
-}; }
 namespace EA {
 namespace Allocator {
 struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp

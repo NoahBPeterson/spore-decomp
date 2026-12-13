@@ -43,6 +43,9 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "SP/cTerrainEditor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCity;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
@@ -116,10 +119,6 @@ struct cCommunityEditor {  // defined in SPGonzago/_at_00bf0000.cpp
     void DetachCity(cCity_s00bf_4170*, int);  // 0x00bf45f0
     void RebuildCityFromTerrainSphere();  // 0x00bf4eb0
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -741,20 +740,6 @@ public:
     Vec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     T* erase(T* first, T* last);     // 0x00b48e40
     void resize(int n);
-};
-template <class T>
-class AutoRefCount {
-public:
-    T* mpObject;                     // +0x00
-    AutoRefCount() : mpObject(0) {}
-    void Set(T* p) {
-        T* old = mpObject;
-        if (p != old) {
-            if (p) p->AddRef();
-            mpObject = p;
-            if (old) old->Release();
-        }
-    }
 };
 class cGameDataVector {
 public:
@@ -1520,9 +1505,9 @@ void cCivilization_s00bf_78d0::RemoveOwner()
     ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x6524f8f, 0xffffd8f1);
 
     mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
-    mp2AC.Set(0);
-    mF1.Set(0);
-    mF2.Set(0);
+    mp2AC = 0;
+    mF1 = 0;
+    mF2 = 0;
     while (mCities.mpBegin != mCities.mpEnd) {
         cCity_s00bf_78d0* city = mCities.mpEnd[-1];
         if (city) city->AddRef();
@@ -1530,7 +1515,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)city);
         if (city) city->Release();
     }
-    mp274.Set(0);
+    mp274 = 0;
     while (mUnits.mpBegin != mUnits.mpEnd) {
         cGameData_s00bf_78d0* unit = (cGameData_s00bf_78d0*)mUnits.mpEnd[-1];
         void* behavior = 0;
@@ -1674,7 +1659,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
     ((cMessageServer*)SP::MessageServer())->m20(listener, 0x20c089c);
     if (((FeedbackMgr*)pNounManager)->ClassifyById(ownerId) == 5) {
         Empire* empire = (Empire*)((StarManager*)FUN_00b3d2a0(ownerId))->GetEmpireByID();
-        mp274.Set((cGameData_s00bf_78d0*)((Empire_s00bc_e4c0*)empire)->FUN_00bce4c0());
+        mp274 = (cGameData_s00bf_78d0*)((Empire_s00bc_e4c0*)empire)->FUN_00bce4c0();
     }
     if (((FeedbackMgr*)pNounManager)->ClassifyById(ownerId) <= 4)
         ((cListenerBase*)pNounManager)->FUN_00b23560((cInteractable*)this);
@@ -1696,7 +1681,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
         return;
 
     cCivilization_s00bf_78d0* oldSelected = mp46C.mpObject;
-    mp46C.Set(0);
+    mp46C = 0;
 
     cCivilization_s00bf_78d0* best = 0;
     float bestScore = 0.0f;
@@ -1747,7 +1732,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
         }
     }
 
-    mp46C.Set(best);
+    mp46C = best;
     pTimer->Restart();
 }
 

@@ -20,6 +20,7 @@
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
 #include "cSPUILayoutManager.h"
+using SP::cPropertyList;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -59,12 +60,6 @@ class IUnknown32_s005a_5ec0 {
 namespace EA {
 class RectT_s005a_5ec0 { public: float left, top, right, bottom; RectT_s005a_5ec0() {} float Width() const { return right - left; } float Height() const { return bottom - top; } };
 }
-struct cPropertyList {
-    virtual int AddRef();
-    virtual int Release();
-    PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
-    virtual bool GetProperty(uint32_t id, Property*& result);
-};
 namespace eastl {
 struct sp_vector_allocator_s005a_5ec0 {
     uint32_t mData[2];
@@ -1401,10 +1396,10 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
 
         bool hasCustom = true;
         bool hasDefault = true;
-        Property* prop;
-        if (mColorPickerConfig && mColorPickerConfig->GetProperty(0x55a847e, prop) && prop->mType == 1)
+        EA::Variant const* prop;
+        if (mColorPickerConfig && mColorPickerConfig->GetProperty(0x55a847e, &prop) && prop->mTypeId == 1)
             hasCustom = *prop->GetBool();
-        if (mColorPickerConfig && mColorPickerConfig->GetProperty(0x55a847f, prop) && prop->mType == 1)
+        if (mColorPickerConfig && mColorPickerConfig->GetProperty(0x55a847f, &prop) && prop->mTypeId == 1)
             hasDefault = *prop->GetBool();
 
         int n = mNumColors;

@@ -9,6 +9,7 @@ extern "C" char g_1494378[];
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/cGameNounManager.h"
 class tU32Tree;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
@@ -20,10 +21,6 @@ struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
     void* GetShipList();  // 0x0108db30
 };
 namespace SP { class cSPCreatureAnimal; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
 struct EVec;
 namespace eastl { struct rbtree_node_base; }
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp

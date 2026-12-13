@@ -71,6 +71,8 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cGameNounManager.h"
+#include "Simulator/cSpatialObject.h"
 struct IStreamB;
 class cGameData_s00b2_5c30;
 struct FieldVec;
@@ -88,11 +90,6 @@ struct cGroundEditorRes_00ac79d0 {  // defined in SPGonzago/SPCityVisualizer.cpp
 struct cGameData_s00b1_8600 {  // defined in SPGonzago/SmallFunctions.cpp
     void Read(Strm*);  // 0x00b18600
 };
-namespace SP {
-class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-public:
-    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
-}; }
 struct cSpatialObject_s00c8_8b00 {  // defined in SPGonzago/SmallFunctions.cpp
     void Read(Strm*);  // 0x00c88b00
 };
@@ -148,10 +145,6 @@ struct cCommunity {  // defined in SPGonzago/_at_00c80000.cpp
 struct SpatialPos {  // defined in SPGonzago/_at_00c80000.cpp
     void Fn();  // 0x00c88870
 };
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void sub_b2e0();  // 0x00c8b2e0
-}; }
 extern "C" int FUN_00ac8fa0(int*, int, int) throw(...);  // 0x00ac8fa0
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240

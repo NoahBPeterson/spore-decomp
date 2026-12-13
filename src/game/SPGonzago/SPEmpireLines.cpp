@@ -3,11 +3,8 @@
 #include <math.h>
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+#include "SP/cGameNounManager.h"
 namespace SP { class cSPCreatureAnimal; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
 struct cTribeList;
 struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
     cTribeList* GetTribes();  // 0x00bef6c0

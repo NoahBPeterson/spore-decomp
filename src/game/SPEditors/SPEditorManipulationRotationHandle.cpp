@@ -18,6 +18,8 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
 using SP::cViewer;
 struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
     V_0066aec0* init(unsigned int, int);  // 0x0066aec0
@@ -448,26 +450,6 @@ public:
 namespace SP {
 template <class T>
 inline T* object_cast(cSPEditorHandle_s005b_5a30* p, uint32_t id) { return p ? (T*)p->Cast(id) : 0; }
-}
-namespace SP {
-template <class T>
-struct AutoRefCount {
-    T* mpObject;
-    T* get() const { return mpObject; }
-    T* operator->() const { return mpObject; }
-    AutoRefCount& operator=(T* p)
-    {
-        if (p != mpObject) {
-            T* const pTemp = mpObject;
-            if (p)
-                p->AddRef();
-            mpObject = p;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-};
 }
 namespace SP {
 class cSPEditorModel_s005b_5a30 {

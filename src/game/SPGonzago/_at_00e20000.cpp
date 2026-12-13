@@ -19,6 +19,7 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cTerrainEditor.h"
 struct cUIMissionCardPanel_s00e1_8890 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTitle(int);  // 0x00e18890
 };
@@ -39,10 +40,6 @@ struct Target_s0059_39a0 {  // defined in SPEditors/SmallFunctions.cpp
 struct S_00662a10 {  // defined in SPEditors/SmallFunctions.cpp
     int Count() const;  // 0x00662a10
 };
-namespace SP {
-struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
-    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-}; }
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     FeedItem* FUN_006646c0(int);  // 0x006646c0
 };
