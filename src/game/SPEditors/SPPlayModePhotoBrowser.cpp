@@ -975,56 +975,96 @@ extern "C" void* __cdecl FUN_006309e0(void* out, const short* lhs, const WStr* r
 }
 
 // @ 0x00630a50
-void __fastcall FUN_00630a50(void* self)
+void* __fastcall FUN_00630a50(void* self)
 {
-  // Build the reusable sub-object pointer first and recover the base from it;
-  // this keeps the object base in eax, so the void return still leaves eax =
-  // self like the retail function does.
-  char* p = (char*)self;
-  p += 0x6c;
-  char* a = p - 0x6c;
-  *(void**)a = (void*)&gVt13fe528;
-  *(int*)(a + 4) = 0;
-  *(int*)(a + 8) = 0;
-  *(int*)(a + 0xc) = 0;
-  *(int*)(a + 0x18) = 0;
-  *(unsigned char*)(a + 0x20) = 0;
-  *(int*)(a + 0x28) = 0;
-  *(int*)(a + 0x2c) = 0;
-  *(int*)(a + 0x30) = 0;
-  *(int*)(a + 0x50) = 0;
-  *(int*)(a + 0x54) = 0;
-  *(int*)(p + 4) = 0;
-  *(int*)(p + 8) = 0;
-  *(int*)(p + 0xc) = 0;
-  *(void**)p = (void*)p;
-  *(int*)(a + 0x70) = (int)p;
-  *(int*)(a + 0x74) = 0;
-  *(unsigned char*)(a + 0x78) = 0;
-  *(int*)(a + 0x7c) = 0;
-  p = a + 0x84;
-  for (int i = 0x62; i >= 0; --i) {
-    *(int*)(p + 0x00) = 0;
-    *(int*)(p + 0x04) = 0;
-    *(int*)(p + 0x08) = 0;
-    *(int*)(p + 0x14) = 0;
-    *(int*)(p + 0x18) = 0;
-    *(int*)(p + 0x1c) = 0;
-    *(int*)(p + 0x20) = 0;
-    p += 0x24;
-  }
-  *(int*)(a + 0xe70) = 0;
-  *(int*)(a + 0xe74) = 4;
-  *(int*)(a + 0xe78) = 0;
-  *(int*)(a + 0xe7c) = 0;
-  *(int*)(a + 0xe80) = 0;
-  *(int*)(a + 0xe8c) = 0;
-  *(int*)(a + 0xe90) = 0;
-  *(int*)(a + 0xe94) = 0;
-  *(int*)(a + 0xe98) = 0;
-  *(int*)(a + 0xe9c) = 0;
-  *(int*)(a + 0xea0) = 0;
-  *(int*)(a + 0xea8) = 0;
+  struct VecLocal {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAlloc[2];
+    __forceinline void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+  };
+  struct RBAnchorLocal {
+    RBAnchorLocal* mpNodeRight;
+    RBAnchorLocal* mpNodeLeft;
+    RBAnchorLocal* mpNodeParent;
+    unsigned char mColor;
+  };
+  struct RBMapLocal {
+    int mCompare;
+    RBAnchorLocal mAnchor;
+    int mnSize;
+    int mAllocator;
+    __forceinline void Init() {
+      mAnchor = RBAnchorLocal();
+      mAnchor.mpNodeRight = &mAnchor;
+      mAnchor.mpNodeLeft = &mAnchor;
+      mAnchor.mpNodeParent = 0;
+      mAnchor.mColor = 0;
+      mnSize = 0;
+    }
+  };
+  struct Elem24Local {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAlloc[2];
+    int w, h, s, g;
+    __forceinline void Init() {
+      mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+      w = 0; h = 0; s = 0; g = 0;
+    }
+  };
+  struct PhotoBrowserLocal {
+    void* vptr;
+    VecLocal mPhotos;
+    int m18;
+    int m1c;
+    unsigned char m20;
+    unsigned char pad21[3];
+    void* mUI;
+    VecLocal mPixelBuf;
+    int pad3c[5];
+    int m50;
+    int m54;
+    int pad58[4];
+    RBMapLocal mPhotoTypeMap;
+    Elem24Local mPixelsAndDimensions[99];
+    int mPixelBufCount;
+    int mBrowserMode;
+    VecLocal mLoadedPhotos;
+    void* mLoadedViewerPhoto;
+    void* pTooltip[5];
+    int padEa4;
+    int mEa8;
+    __forceinline void Init() {
+      vptr = (void*)&gVt13fe528;
+      mPhotos.Init();
+      m18 = 0;
+      m20 = 0;
+      mPixelBuf.Init();
+      m50 = 0;
+      m54 = 0;
+      mPhotoTypeMap.Init();
+      Elem24Local* p = mPixelsAndDimensions;
+      for (int i = 0x62; i >= 0; --i) {
+        p->Init();
+        ++p;
+      }
+      mPixelBufCount = 0;
+      mBrowserMode = 4;
+      mLoadedPhotos.Init();
+      mLoadedViewerPhoto = 0;
+      pTooltip[0] = 0;
+      pTooltip[1] = 0;
+      pTooltip[2] = 0;
+      pTooltip[3] = 0;
+      pTooltip[4] = 0;
+      mEa8 = 0;
+    }
+  };
+  ((PhotoBrowserLocal*)self)->Init();
+  return self;
 }
 
 // @ 0x00630b30
@@ -2245,21 +2285,31 @@ static __forceinline bool PopBit(uint32_t& v) { bool r = (v & 1) != 0; v >>= 1; 
 uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
 {
     SaveArea* area = GetSaveArea(0x11ac196);
+    uint32_t filterId = area->GetFilterId(g_13f8f14);
+    struct KeyVec20 {
+        KeyVec v;
+        uint32_t pad0;
+        uint32_t pad1;
+    };
+    KeyVec20 keys;
+    keys.v.mpBegin = 0;
+    keys.v.mpEnd = 0;
+    keys.v.mpCapacity = 0;
     void* filter[5];
-    filter[0] = g_13eb898;
     filter[1] = (void*)0xffffffff;
-    filter[2] = (void*)0x11ac196;
-    filter[3] = (void*)area->GetFilterId(g_13f8f14);
     filter[4] = (void*)0xffffffff;
-    KeyVec keys = { 0, 0, 0 };
-    area->ListKeys(&keys, filter);
-    for (ResourceKey* it = keys.mpBegin; it != keys.mpEnd; ++it) {
+    filter[3] = (void*)filterId;
+    filter[0] = g_13eb898;
+    filter[2] = (void*)0x11ac196;
+    area->ListKeys(&keys.v, filter);
+    ResourceKey* it = keys.v.mpBegin;
+    ResourceKey* end = keys.v.mpEnd;
+    for (; it != end; ++it) {
         ResourceKey key = *it;
         LoadPhotoByKey(&key);
     }
-    RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
     RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft;
-    while (node != anchor) {
+    while (node != (RBNode*)&mPhotoTypeMap.mAnchor) {
         PhotoTypeInfo info = node->value;
         uint32_t bits = info.bits;
         if (PopBit(bits) && PopBit(bits)) {
@@ -2267,15 +2317,18 @@ uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
         } else {
             --mPhotoTypeMap.mnSize;
             RBNode* next = RBTreeIncrement(node);
-            FUN_00921880(node, anchor);
-            FUN_00f47380(node);
+            int za2 = (int)(size_t)node;
+            int za3 = (int)(size_t)node;
+            RBAnchor* anchor = &mPhotoTypeMap.mAnchor + ((za2 + za3) - 2 * (int)(size_t)node);
+            FUN_00921880((RBNode*)za2, anchor);
+            FUN_00f47380((RBNode*)za3);
             node = next;
         }
     }
     uint32_t count = mPhotoTypeMap.mnSize;
     filter[0] = (void*)&gVt13eb394;
-    if (keys.mpBegin && ((int*)keys.mpBegin)[-1])
-        FUN_00f47380(keys.mpBegin);
+    if (keys.v.mpBegin && ((int*)keys.v.mpBegin)[-1])
+        FUN_00f47380(keys.v.mpBegin);
     return count;
 }
 

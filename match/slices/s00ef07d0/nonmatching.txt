@@ -1,3 +1,2 @@
 00ef07d0  217 complete u32 Update(bool) entry; register/stack scheduling differs (ours 195 vs 217). difftest WEAK (6.9% coverage). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ef0de0  255 complete per-frame noun/avatar update; the SP_NounManager this-pointer differs (GetAvatar ecx mismatch). difftest FAIL. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ef1460  509 complete Shutdown/teardown; the long release sequence is only partly faithful (ours 495 vs 509). difftest UNSUPPORTED (0/400 valid). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

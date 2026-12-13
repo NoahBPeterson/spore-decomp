@@ -22,3 +22,4 @@
 ../src/game/SPEditors/SPUIRegistration.cpp  ?DispatchB@Element@@QAEEPAX@Z  008e4ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?DispatchC@Element@@QAEXPAX@Z  008e4af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?Init@cCancelConfirmationDialog@Pollen@SP@@QAE_NXZ  00620270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIRegistration.cpp  ?SubmitRegistrationForm@cRegDialog@@QAEXXZ  00620bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
