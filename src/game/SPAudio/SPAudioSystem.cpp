@@ -16,19 +16,16 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+#include "cSPUILayeredObject.h"
+#include "SP/Audio/cListener.h"
+using SP::Audio::cListener;
 struct Key12;
 namespace EA { namespace UTFWin { class IWindow; } }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
-};
 struct Sys_s00a2_90b0 {  // defined in SPAudio/AudioSystem.cpp
     bool ReadTuningValues(Key12 const*);  // 0x00a29be0
-};
-struct cListener {  // defined in SPAudio/SPAudioListener.cpp
-    bool Init();  // 0x00a3c710
 };
 struct node_00a42fe0;
 struct Obj_s00a1_ad70 {  // defined in SPAudio/SmallFunctions.cpp

@@ -7,9 +7,7 @@
 #include "SP/cGonzagoTimer.h"
 #include "eastl/string.h"
 #include "EA/EAString.h"
-struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
-};
+#include "SP/LoadSaveHelp.h"
 
 // Type-name strings the retail XML writers receive (relocated addresses).
 extern "C" wchar_t g_13f5890[];

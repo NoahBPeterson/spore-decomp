@@ -11,6 +11,7 @@ extern "C" char g_14a181c[];
 #include <stddef.h>
 #include <math.h>
 #include <new>
+#include "hkThreadMemory.h"
 
 // ---- items of slice s01082350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -20,7 +21,6 @@ extern unsigned long g_hkThreadMemoryTlsIndex;       // 0x16e4174
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_AddressOfReturnAddress)
 struct hkArrayUtil { static void _reserveMore(void* arr, int elemSize); };
-class hkThreadMemory { public: void deallocateChunk(void* p, int nbytes, int memClass); };
 static inline hkThreadMemory* getThreadMemory() { return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 template <typename T>
 class hkArray { public:

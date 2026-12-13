@@ -2,6 +2,13 @@
 #include <string.h>
 #include <math.h>
 #include "types.h"
+#include "EA/UTFWin/IWindow.h"
+using EA::UTFWin::IWindow;
+#include "cSPUIAnimator.h"
+#include "eastl/map.h"
+using eastl::rbtree_node_base;
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 #pragma pack(push, 4)
 
@@ -11,29 +18,6 @@ struct Object {
 };
 
 struct IWinProc;
-struct IWindow : Object {
-    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
-    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
-    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
-    virtual void v48(); virtual void v4c(); virtual void v50();
-    virtual void SetCommandID(uint32_t id);                       // +0x54
-    virtual void v58();
-    virtual void SetShadeColor(uint32_t color);                   // +0x5c
-    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
-    virtual void v70(); virtual void v74(); virtual void v78();
-    virtual void SetFlag(uint32_t flag, bool value);              // +0x7c
-    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
-    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
-    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
-    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
-    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
-    virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
-    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
-    virtual IWindow* FindWindowByID(uint32_t id, bool recursive); // +0xf0
-    virtual void vf4(); virtual void vf8(); virtual void vfc(); virtual void v100();
-    virtual void AddWinProc(void* pWinProc);                      // +0x104
-};
 
 class cSPUILayout { public:
     IWindow* FindWindowByID(uint32_t id, bool recursive);         // 0x008105b0
@@ -46,10 +30,6 @@ struct cSPUIWindowAnimation : cSPUIAnimBase0, cSPUIAnimBase1 {
     virtual void f0();
     virtual void f1();
     ~cSPUIWindowAnimation() { if (mpTarget) mpTarget->Release(); }
-};
-class cSPUIAnimator { public:
-    void AddAnimation(const cSPUIWindowAnimation& anim, Object* owner, uint32_t id);  // 0x007f8d10
-    void Update();                                                    // 0x007f63b0 AnimatorS::Update
 };
 namespace SPUIHelpers {
 float GetElapsedSeconds();                                        // 0x00805080
@@ -142,12 +122,6 @@ struct EventSlot {                // AutoRefCount<cFeedbackEvent> stored in the 
     }
 };
 
-struct rbtree_node_base {
-    rbtree_node_base* mpNodeRight;
-    rbtree_node_base* mpNodeLeft;
-    rbtree_node_base* mpNodeParent;
-    char mColor;
-};
 struct EventNode : rbtree_node_base {
     uint32_t mKey;          // +0x10
     EventSlot mValue;       // +0x14
@@ -221,7 +195,6 @@ struct EAStopwatch {
 };
 
 struct Vec3 { float x, y, z; };
-struct Quaternion { float x, y, z, w; };
 
 struct cSPUIThrobber {
     uint32_t pad00[3];                  // +0x00

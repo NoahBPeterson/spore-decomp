@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+#include "EA/Audio/System.h"
+using EA::Audio::System;
 namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
 namespace rw { namespace audio { namespace core { void MpegList_Insert(void**, rw::audio::core::MpegListNode*); } } }  // 0x011596d0
 
@@ -14,9 +16,6 @@ extern "C" char g_strUserFilter[];// 0x014ce834
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct System {
-    void  Free(void* p, int flags);                                 // 0x112c850
-};
 extern "C" System* g_system;      // 0x016e61a8
 extern "C" void* g_mixvoices;     // 0x016e8174
 extern "C" char g_strUserFilter[];// 0x014ce834

@@ -11,6 +11,7 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+#include "SP/EditorBaseHelpers.h"
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
@@ -19,9 +20,6 @@ struct WinXHTMLRetail {  // defined in UTFSpore_Win32/winxhtml.cpp
     void SetDefaultCursor(int);  // 0x00992e60
     void SetLinkCursor(int);  // 0x00992ea0
     void ClearDocument();  // 0x00993390
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 namespace EA { namespace Allocator { class ICoreAllocator; } }

@@ -31,6 +31,8 @@ extern "C" char g_148f598[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::Random::RandomLinearCongruential;
@@ -1097,7 +1099,6 @@ extern float       g_16c9914;
 extern void*       g_015b0e40;   // 0x015b0e40
 #pragma intrinsic(_InterlockedExchangeAdd)
 #undef V
-struct Vec2 { float x, y; Vec2() {} Vec2(float a, float b) : x(a), y(b) {} };
 extern const u8    T_148f624[];  // 0x0148f624  ping id table (6 dwords)
 extern const u32   D_148f614;    // 0x0148f614  AutoHandler id array
 extern u8          g_16c998c[];  // 0x016c998c

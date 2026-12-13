@@ -29,6 +29,7 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
+#include "hkThreadMemory.h"
 class hkBoxBoxManifold_s0110_b3a0;
 struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000.cpp
     void calcManifold(hkBoxBoxManifold_s0110_b3a0&) const;  // 0x0110b3a0
@@ -1299,7 +1300,6 @@ class hkSymmetricAgentFlipCastCollector_s010d_f100 : public hkCdPointCollector_s
     hkSymmetricAgentFlipCastCollector_s010d_f100(const hkVector4_s010d_f100& path, hkCdPointCollector_s010d_f100* c) : m_path(path), m_original(c) { m_earlyOutDistance = HK_REAL_MAX; }
     virtual void addCdPoint(const hkCdPoint_s010d_f100& point);
 };
-class hkThreadMemory { public: void deallocateChunk(void* p, int nbytes, int memClass); };      // 0x0107db10
 struct hkReferencedObjectWithArray : hkReferencedObject_s010d_f100 {
     uint32_t m_pad8;                           // +8
     uint32_t* m_data;                          // +0xc   hkArray: data (4 byte elements)

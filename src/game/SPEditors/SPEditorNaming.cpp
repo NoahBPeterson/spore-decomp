@@ -30,13 +30,10 @@
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
+#include "cSPUILayout.h"
 namespace SP { class INameGenerator; }
 namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
-    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
-};
 void operator delete[](void*);  // 0x00f47380
 void ScreenToWindow(float, float, float*, float*);  // 0x00804f80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0

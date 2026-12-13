@@ -1,6 +1,10 @@
 // Functions near 0x00f523a0 whose own source file is not known yet.
 #include <math.h>
 #include <intrin.h>
+#include "SP/cLocalInputState.h"
+using SP::cLocalInputState;
+#include "SP/cViewer.h"
+using SP::cViewer;
 typedef unsigned int u32;
 
 struct EmitColourEntry { const char* m_name; void* m_value; };
@@ -12,9 +16,6 @@ void FUN_00f52b70(int index, const char* name)
     g_mapEmitColour[index].m_name = name;
 }
 
-struct cLocalInputState {
-    u32 OnMouseWheel(int a, float b, float c, int d);
-};
 
 namespace EA { namespace ArgScript {
 struct cArguments {
@@ -48,9 +49,4 @@ namespace SP {
     cMessageServer* MessageServer();                                 // 0x0067dcc0
 }
 
-struct cViewer {
-    void SetBasis(void* xform);      // 0x007c4d00
-    void FUN_007c4ba0(float v);      // 0x007c4ba0
-    void FUN_007c4bc0(float v);      // 0x007c4bc0
-};
 

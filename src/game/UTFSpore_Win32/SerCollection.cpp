@@ -4,11 +4,9 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/EditorBaseHelpers.h"
 struct PtrVec {  // defined in Spui/SPUILayout.cpp
     void swap(PtrVec&);  // 0x00811a20
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp

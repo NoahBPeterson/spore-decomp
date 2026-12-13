@@ -8,14 +8,10 @@
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
+#include "cSPUILayout.h"
+#include "SP/SPUILayoutHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
-};
-struct LayoutHelper {  // defined in Spui/SPUILayout.cpp
-    void DestroyLayout();  // 0x00811fe0
-};
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_164bee8 = 0.0f;

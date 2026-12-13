@@ -32,6 +32,8 @@ using eastl::rbtree_node_base;
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
@@ -126,7 +128,6 @@ struct PoolProbe
     int mPad0[6];
     unsigned grow(float f);
 };
-struct Vec2 { float x, y; };
 struct SimObj
 {
     int      mPad0[2];   // +0x00

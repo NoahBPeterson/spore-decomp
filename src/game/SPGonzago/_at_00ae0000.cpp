@@ -4,9 +4,8 @@
 
 #include "game/types.h"
 #include <math.h>
-struct D961 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
-    int* Find(int*, int);  // 0x00496140
-};
+#include "SP/SPEditorManipulationUtilities.h"
+#include "hkThreadMemory.h"
 struct hkCollisionListener;
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void removeCollisionListener(hkCollisionListener*);  // 0x01088a70
@@ -90,9 +89,6 @@ public:
     hkReal lengthSquared3() const { return x * x + y * y + z * z; }
 };
 static __forceinline hkReal hkSqrtInverse(hkReal r) { return (hkReal)(1.0f / sqrt(r)); }
-class hkThreadMemory { public:
-    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
-};
 namespace hkArrayUtil {
 void _reserveMore(void* array, int elemSize);                  // 0x0107F530
 }

@@ -27,10 +27,8 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+#include "cSPUILayoutManager.h"
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
-};
 void NoOp();  // 0x00c2e4e0
 namespace SP {
 struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp

@@ -15,6 +15,7 @@
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
 #include "eastl/allocator.h"
+#include "SPGonzago/SPMissionTypes.h"
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
@@ -802,9 +803,6 @@ struct VecF {
     void Resize4F(unsigned int n);
 };
 
-struct Elem12 {
-    int v[3];
-};
 
 struct VecAI {
     Elem12* mpBegin;   // +0x00

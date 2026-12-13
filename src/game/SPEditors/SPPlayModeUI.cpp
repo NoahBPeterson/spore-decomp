@@ -30,6 +30,8 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+#include "SP/EditorBaseHelpers.h"
+#include "Spui/cUIHints.h"
 struct cSPPlayModeSubModePhoto_s0063_ece0 {  // defined in SPEditors/SmallFunctions.cpp
     void FUN_0063ece0(bool);  // 0x0063ece0
 };
@@ -37,18 +39,12 @@ struct S_00cee370 {  // defined in SPGonzago/SmallFunctions.cpp
     int Count() const;  // 0x00cee370
 };
 void operator delete[](void*);  // 0x00f47380
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 namespace SP {
 struct cSPEditorNaming_s005b_fb90 {  // defined in SPEditors/SPEditorNaming.cpp
     void SetTagField(bool);  // 0x005bfc90
 }; }
 struct EditorUI {  // defined in SPEditors/SPEditorUI.cpp
     void EnableBasicEditorButtons(int, char);  // 0x005de690
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    int SetEnabled(char, int);  // 0x0067c420
 };
 struct EditorFrame {  // defined in SPEditors/SPEditorUI.cpp
     void FUN_005df8d0();  // 0x005df8d0

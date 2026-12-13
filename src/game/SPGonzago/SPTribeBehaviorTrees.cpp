@@ -42,6 +42,11 @@ using EA::Messaging::IHandlerRC;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/DirtyState.h"
+#include "SP/cRelationshipManager.h"
+using SP::cRelationshipManager;
+#include "SP/SpeciesTuningStandIns.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct DirtyStateKey;
 struct ListEntry;
@@ -80,9 +85,6 @@ struct Citizen_s00c9_d150 {  // defined in SPGonzago/MoreSmallFunctions.cpp
 };
 struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
-};
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
 };
 namespace SP {
 struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
@@ -213,17 +215,11 @@ struct cTribe_s00c9_d020 {  // defined in SPGonzago/SmallFunctions.cpp
 struct ReservationGrid_s00cc_7070 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetKeepClearSpots();  // 0x00cc7070
 };
-struct cRelationshipManager {  // defined in SPGonzago/_at_00cffd50.cpp
-    int Classify(float);  // 0x00d00780
-};
 struct cSList_s00fc_c200 {  // defined in SPMovie/SmallFunctions.cpp
     void SetField18(int);  // 0x00fcc200
 };
 struct cEapdMessage {  // defined in SPGonzago/SPLinkMissingB.cpp
     unsigned int GetType();  // 0x00fcc210
-};
-struct TuningObj {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    unsigned int GetAt(unsigned int);  // 0x004d3cd0
 };
 struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00aca360(void*);  // 0x00aca360
@@ -260,9 +256,6 @@ struct cAnimalTrap {  // defined in SPGonzago/_at_00bc0000.cpp
 };
 struct cTribeTool {  // defined in SPGonzago/_at_00bc0000.cpp
     void bcc010();  // 0x00bcc010
-};
-struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
-    void SetHerd(SP::cHerd*);  // 0x00c045a0
 };
 namespace Simulator {
 struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp

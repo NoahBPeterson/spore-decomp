@@ -17,11 +17,9 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/vector.h"
+#include "cSPUILayeredObject.h"
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
-};
 struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     bool HasBackground();  // 0x008fba70
 };

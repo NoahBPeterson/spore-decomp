@@ -17,6 +17,8 @@ extern "C" char g_1601760[];
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include <float.h>
 #include "SP/GonzagoSystems.h"
+#include "Spui/cUIHints.h"
+#include "SP/SpeciesTuningStandIns.h"
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
@@ -42,9 +44,6 @@ struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
 struct SVector3;
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void UpdateHints(char, char);  // 0x0067c350
-};
 struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPPlanetModel.cpp
     bool FindClosestWater(SVector3 const*, float, SVector3*);  // 0x00b8bb70
 };
@@ -410,10 +409,6 @@ struct Node {                                // FUN_00d51660 result
     char pad[0x6c];
     uint32_t flags;                           // +0x6c, bit 4 = valid
     cSPCreatureBase_s00d6_3fd0* GetOwner();              // 0x00ff0420
-};
-struct TuningObj {
-    int GetActive();                     // 0x004d3d40
-    void* FUN_004d3d20();
 };
 Node* FUN_00d51660();
 extern "C" uint32_t* CreatureFlags() throw(...);

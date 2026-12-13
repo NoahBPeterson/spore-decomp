@@ -41,6 +41,9 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "SP/DirtyState.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/SlotMessage.h"
 class cSpatialObject;
 struct DirtyStateKey;
 struct Quat;
@@ -191,9 +194,6 @@ struct SpaceToolData_s0104_cd50 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
     void* GetShipList();  // 0x0108db30
 };
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
-};
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     unsigned int FUN_00b8d8f0();  // 0x00b8d8f0
 };
@@ -230,9 +230,6 @@ struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
     bool RestartTimer(unsigned int);  // 0x00dd6a70
     bool RegisterCloseCallback(unsigned int, int);  // 0x00dd6b70
 };
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
@@ -248,10 +245,6 @@ struct Abducted {  // defined in SPGonzago/SPSpaceGameBehaviorAbducted.cpp
     void SetState(int);  // 0x01030dd0
 };
 namespace SP { class cEmpire; }
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-    SlotMessage* Construct(unsigned int);  // 0x00421c80
-};
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
     void func3dae0(float*);  // 0x00c3dae0

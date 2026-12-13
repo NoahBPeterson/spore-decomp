@@ -14,6 +14,7 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+#include "SP/EditorBaseHelpers.h"
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
@@ -23,9 +24,6 @@ struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
 };
 struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
     void clear_0060c4a0();  // 0x0060c4a0
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp

@@ -13,6 +13,7 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+#include "SP/EditorBaseHelpers.h"
 struct WString;
 struct WStringHolder {  // defined in UTFSpore_Win32/_at_0092b6c0.cpp
     WString* Get();  // 0x0092b6c0
@@ -21,9 +22,6 @@ struct IMainWin_s0077_f010 {  // defined in SPEngine/SmallFunctions.cpp
     void SetMode(int);  // 0x0077f010
 };
 namespace EA { namespace Thread { struct MutexParameters; } }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct MainWin {  // defined in Spui/_at_00810000.cpp
     void Teardown(int);  // 0x00812d30
 };

@@ -1,5 +1,7 @@
 // Functions near 0x007cf310 whose own source file is not known yet.
 #include "types.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -18,7 +20,6 @@ struct AutoRef {
 };
 
 struct Pair8   { uint32_t key, sub; };                 // 8-byte key view of a map element
-struct ResKey  { unsigned a, b, c; };                  // 12-byte resource key passed by value
 
 struct Elem16  { unsigned a, b, kind, d; };            // 16-byte property-model element
 struct Slot8   { uint32_t a, b; };

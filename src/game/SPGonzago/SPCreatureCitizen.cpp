@@ -45,6 +45,7 @@ extern "C" char g_146ad60[];
 #include "sse_helpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+using SP::cGameNounManager;
 struct VObj;
 void* FUN_00ae3390(VObj*);  // 0x00ae3390
 struct IRefCount_s00bc_a040;
@@ -687,11 +688,6 @@ struct cCreatureView_s00c2_3750 {
     cOrderMgr_s00c2_3750* mpOrders;             // 0xb4c
     void* FUN_00c0ee60();                       // 0x00c0ee60
     uint32_t GetCreatureToolInteraction();      // 0x00c23750
-};
-class cGameNounManager : public IRefCounted_s00c2_2fc0 {
-public:
-    void* GetPlayerTribe();
-    void RemoveNoun(void* pNoun);
 };
 class cTimerOwner {
 public:

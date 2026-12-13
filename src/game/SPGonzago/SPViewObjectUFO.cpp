@@ -37,6 +37,10 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "SP/EditorBaseHelpers.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+using SP::cPlanetModel;
+using SP::cViewer;
 struct Owner;
 struct Src;
 void FUN_00ad4930(Owner*, Src*);  // 0x00ad4930
@@ -71,9 +75,6 @@ struct cSpatialObjectView_s00e8_7cf0 {  // defined in SPGonzago/SPCityViews.cpp
 struct Variant;
 struct Vec3;
 struct cSPMission_s00fe_e3d0;
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct cSPGameDataUFO_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
     void UpdateDestinationFromTarget();  // 0x00c3b4d0
 };
@@ -107,11 +108,6 @@ typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
 
 // ---- items of slice s00e98bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
-struct Vector3 {
-    float x;
-    float y;
-    float z;
-};
 struct Key {
     uint32_t m_nGroup;
     uint32_t m_nType;
@@ -554,10 +550,6 @@ float __cdecl FUN_00c37530();                    // 0x00c37530
 float __cdecl FUN_00c37540();                    // 0x00c37540
 void __cdecl SP_PlanetModel(void* pOut, const Vector3* pDir);      // 0x00b3d350
 void __cdecl SP_Matrix3FromQuaternion(void* pOut, const void* pQuat);
-class cPlanetModel {
-public:
-    void BuildSurfaceOrientation(void* pQuat, const Vector3* pDir);  // 0x00b7f190
-};
 void __cdecl cSpatialObjectView_Construct();     // 0x00e92af0
 void __cdecl cGonzagoTimer_Construct();          // 0x00b63890
 // ---- items of slice s00e98bd0 end
@@ -668,9 +660,6 @@ struct cSpatialObj {                 // creature / flying-saucer spatial object
 
     u8   HasFlag(int id);            // @0xc38990
     void SetFlag(int id, int value); // @0xc389c0
-};
-struct cViewer {                     // SP::cViewer
-    void GetCameraLocationInfo(Vector3_s00e9_98d0* pos, Vector3_s00e9_98d0* dir, int a, int b); // @0x7c3d30
 };
 extern Vector3_s00e9_98d0 g_camDefault;         // @0x16c6350
 extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934

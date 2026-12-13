@@ -1,10 +1,8 @@
 // Functions near 0x004f9570 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-struct Vector3 {
-    float x, y, z;
-    const float& operator[](int i) const { return ((const float*)this)[i]; }
-};
 
 struct FieldAccumulator { void Add(const void* c); };
 

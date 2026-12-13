@@ -9,9 +9,7 @@
 #include <new>
 #include <math.h>
 #include <intrin.h>
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 
 // ---- 2D geometry helpers ---------------------------------------------------

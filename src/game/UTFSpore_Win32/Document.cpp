@@ -15,13 +15,11 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+#include "cSPUILayeredObject.h"
 struct P;
 namespace EA { namespace UTFWin { class IWindow; } }
 struct W008e3620 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void FUN_008e3620(P const&);  // 0x008e3620
-};
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
 };
 namespace EA { namespace Allocator { class cStackAllocator; } }
 namespace EA {

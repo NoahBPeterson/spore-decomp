@@ -48,6 +48,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/EditorPropertyListTypes.h"
+#include "SP/SPEditorManipulationUtilities.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #pragma intrinsic(sqrt)
 
@@ -153,7 +155,6 @@ struct LayoutMgr
     bool LookupB(void* entity, int key, float* out);
     bool LookupC(void* entity, int key, float* out);
 };
-struct ListNode { ListNode* next; ListNode* prev; u8 str[0x10]; };  // 0x18
 struct ListHead { ListNode* next; ListNode* prev; };               // 0x08
 struct TimerOwner
 {
@@ -777,17 +778,6 @@ struct cProxySource {
 struct cEntityHolder {
     uint32_t    pad00[4];   // +0x00
     hkTransform_s00af_7c60 mTransform; // +0x10
-};
-class D961 {
-public:
-    uint32_t  pad00[3];     // +0x00
-    void*     mpField0c;    // +0x0c
-    uint32_t  pad10[(0x58 - 0x10) / 4];
-    cEntityHolder* mpHolder58;   // +0x58
-
-    int* Find(int* out, int value);              // 0x00496140
-    void AddEntityListener(void* listener);           // 0x01088c20
-    void RemoveEntityListener(void* listener);        // 0x01088a20
 };
 void SurfaceHitQuery(const Vector4* pos, void* surface, cContactRecord* out);             // 0x00b665c0
 void SurfaceRayQuery(const Vector4* from, void* surface, int kind, cContactRecord* out);  // 0x00b66ed0

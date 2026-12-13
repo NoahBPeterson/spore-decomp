@@ -12,6 +12,8 @@
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+#include "EA/UTFWinTools/SerCollection.h"
+using EA::UTFWinTools::SerCollection;
 struct UShortVec;
 namespace EA {
 namespace Allocator {
@@ -340,8 +342,6 @@ struct U16Buffer {
     char mPad[0x14];
     U16Buffer() {}
     ~U16Buffer();                                           // @ 0x7A41A0
-};
-struct SerCollection {
 };
 struct DeserializeHelper {
     IStream* mpStream;                      // +0x000

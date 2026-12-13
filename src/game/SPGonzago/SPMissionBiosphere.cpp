@@ -33,6 +33,7 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+using SP::cTribe;
 struct PlanetRecord;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c709d0();  // 0x00c709d0
@@ -471,8 +472,6 @@ class cNounManager {
   public:
     void*           FUN_00f67d90();                          // 0x00f67d90
     cVoidPtrVector* FUN_00ace2f0();                          // 0x00ace2f0
-};
-struct cTribe {
 };
 struct cSpaceGame {
     void    FUN_01005d80(int a, int b);                      // 0x01005d80

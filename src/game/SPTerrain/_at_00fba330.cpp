@@ -4,6 +4,9 @@ extern "C" char g_16d6d70[];
 
 #include "types.h"
 #include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
     RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00*);  // 0x00ac9480
 };
@@ -19,13 +22,7 @@ struct Vec3 {
     float x, y, z;
 };
 
-struct Quaternion {                         // 4 dwords
-    float x, y, z, w;
-};
 
-struct Matrix33 {                           // 9 dwords, 0x24 bytes
-    float m[9];
-};
 
 struct TerrainMgr {
     char        pad00[0x34];

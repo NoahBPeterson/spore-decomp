@@ -12,6 +12,7 @@ extern "C" char g_14a181c[];
 #include <math.h>
 #include <new>
 #include <intrin.h>
+#include "hkThreadMemory.h"
 struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
     void firePhantomRemoved();  // 0x0108e300
     void firePhantomAdded();  // 0x0108e370
@@ -29,7 +30,6 @@ extern const char g_hkTimerEndTag[];   // 0x0143cd94 (timer-list end marker stri
 typedef float hkReal;
 enum { HK_ARRAY_FLAG_MASK = 0x3fffffff, HK_ARRAY_DONT_DEALLOCATE = (int)0x80000000 };
 struct hkArrayUtil { static void _reserveMore(void* arr, int elemSize); };
-class hkThreadMemory { public: void deallocateChunk(void* p, int nbytes, int memClass); };
 static inline hkThreadMemory* getThreadMemory() { return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 template <typename T>
 class hkArray { public:

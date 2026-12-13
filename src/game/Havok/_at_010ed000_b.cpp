@@ -1,17 +1,16 @@
 // Functions near 0x010ed000 whose own source file is not known yet.
 #pragma warning(disable:4234)
 #include "types.h"
+#include "hkCdBody.h"
+#include "hkCdPointCollector.h"
+#include "hkCdBodyPairCollector.h"
+#include "hkProcessCollisionInput.h"
+#include "hkShape.h"
 
 #define VFN(p, slot) (((void**)*(void**)p)[(slot)/4])
 
 struct hkCollisionInput;
 
-class hkCdBody { public:
-    void* mShape;                 // +0x00
-    void* mMotion;                // +0x04
-    void* mTransform;             // +0x08
-    float mField0c;               // +0x0c
-};
 
 struct __declspec(align(16)) hkVector4 { float x, y, z, w; };
 struct __declspec(align(16)) hkTransform {
@@ -37,17 +36,8 @@ struct hkCdPoint {
     const hkCdBody* mBodyB;       // +0x24
 };
 
-class hkCdPointCollector { public:
-    virtual void v00() = 0;
-    virtual void addCdPoint(const hkCdPoint& p) = 0;   // +0x04
-};
 
-class hkCdBodyPairCollector { public:
-    virtual void v00() = 0;
-    virtual void addCdBodyPair(const hkCdBody& a, const hkCdBody& b) = 0; // +0x04
-};
 
-struct hkProcessCollisionInput {};
 struct hkProcessCollisionOutput {};
 
 class hkGskBaseAgent {
@@ -135,11 +125,6 @@ void hkGskBaseAgent::warpTime(float a, int b, hkCollisionInput&)
     *(int*)&mField20 = 0;
 }
 
-struct hkShape {
-    virtual void v00() = 0;
-    virtual void v04() = 0;
-    virtual int getShapeType() = 0;      // +0x08
-};
 
 // @ 0x010ed2a0  
 

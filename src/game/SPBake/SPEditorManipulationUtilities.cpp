@@ -88,10 +88,6 @@ Recorder* GetRecorder();                                  // 0x00A206F0
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_threadMemoryTls;                         // hkThreadMemory TLS slot 0x16e4174
 extern const float kZero;    // 0x1485378
-class hkThreadMemory { public:
-    void deallocateChunk(void* p, int nbytes, int cls);         // 0x107db10
-    static hkThreadMemory& getInstance() { return *(hkThreadMemory*)TlsGetValue(g_threadMemoryTls); }
-};
 template<class T> class hkArray { public:
     T* m_data; int m_size; int m_capacityAndFlags;
     hkArray() : m_data(0), m_size(0), m_capacityAndFlags(0x80000000) {}
@@ -5084,6 +5080,7 @@ Big34* CopyBig34Range(Big34* first, Big34* last, Big34* dest);  // 0x004ab530 (s
 M36* CopyM36Range(M36* first, M36* last, M36* dest);  // 0x004ab280 (stays in the slice: not this object's)
 
 #include "SP/cSPEditorModelBlocks.h"
+#include "hkThreadMemory.h"
 
 // ---- items of slice s004ac610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<class T> struct CtorSlots_s004a_c610 { static void Reserve() {} static void ReserveClear() {} };

@@ -15,6 +15,7 @@
 #include "SP/cJob.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+#include "SP/EditorBaseHelpers.h"
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
@@ -26,9 +27,6 @@ struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.
 };
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580

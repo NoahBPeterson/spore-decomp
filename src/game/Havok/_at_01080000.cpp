@@ -11,6 +11,7 @@ extern "C" char g_14a181c[];
 #include <stddef.h>
 #include <math.h>
 #include <new>
+#include "hkThreadMemory.h"
 class hkGenericConstraintDataScheme;
 class hkpContactMgrFactory;
 struct hkGenericConstraintData_s008d_c790 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -42,7 +43,6 @@ typedef double hkX87Real;
 typedef float hkReal;
 enum { HK_ARRAY_FLAG_MASK = 0x3fffffff, HK_ARRAY_DONT_DEALLOCATE = (int)0x80000000 };
 struct hkArrayUtil { static void _reserveMore(void* arr, int elemSize); };
-class hkThreadMemory { public: void deallocateChunk(void* p, int nbytes, int memClass); };
 static inline hkThreadMemory* getThreadMemory() { return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 template <typename T>
 class hkArray { public:

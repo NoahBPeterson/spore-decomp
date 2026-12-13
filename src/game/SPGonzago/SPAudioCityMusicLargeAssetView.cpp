@@ -8,6 +8,8 @@
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct cPlayerCityMusic_s00ea_cda0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetState(int);  // 0x00eacda0
 };
@@ -71,10 +73,6 @@ typedef int intptr_t;
 #define nullptr 0
 inline void* operator new(size_t, void* p) { return p; }
 inline void operator delete(void*, void*) {}
-struct Vec2 {
-    float mX;
-    float mY;
-};
 class IRefCounted {
 public:
     virtual void AddRef();                      // 0x00

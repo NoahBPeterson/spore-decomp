@@ -12,6 +12,7 @@ extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+#include "SP/SlotMessage.h"
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -127,7 +128,6 @@ struct CheatCmd : CmdBase {
 
 IMessageServer* GetModeMessageServer(); // 0x00883860
 IAppViewer* CreateCameraManager();      // 0x007c7700
-struct SlotMessage { void Destruct(); };   // 0x00421cf0 (this = the message in ecx)
 void ErrorNoSuchMode(const char* fmt);
 void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest); // 0x007d8890
 void* __cdecl StaticMemmove(void* dst, const void* src, unsigned n);     // 0x011e0744

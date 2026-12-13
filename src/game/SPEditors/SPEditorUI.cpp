@@ -35,6 +35,10 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
+#include "cSPUILayoutManager.h"
+#include "SP/cSPUIChoiceDialog.h"
+#include "Spui/cUIHints.h"
+#include "Spui/cSPUICursorManager.h"
 namespace SP { class cSPEditorEffects; }
 namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 struct cHint;
@@ -54,9 +58,6 @@ struct cAchievementsController_s005c_0dd0 {  // defined in SPEditors/SmallFuncti
 };
 struct WinObj_s005f_e5f0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_005fe5f0();  // 0x005fe5f0
-};
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
 };
 struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
     P_00572620& assign(O_00572620*);  // 0x00572620
@@ -79,16 +80,6 @@ struct cEditor {  // defined in SPEditors/SPAppModeEditorBase.cpp
 };
 struct Cam {  // defined in SPEditors/_at_005a0000.cpp
     void ZoomBy(float);  // 0x005a2200
-};
-struct cSPUIChoiceDialog {  // defined in SPGonzago/MemoryMan.cpp
-    void Show();  // 0x005fe6c0
-    void Init(unsigned int, bool);  // 0x005fea60
-    void Close();  // 0x005fe650
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void TriggerHint(unsigned int);  // 0x0067c830
-    int SetEnabled(char, int);  // 0x0067c420
-    cHint* FindHint(int);  // 0x0067aee0
 };
 namespace SP {
 struct cAppModeEditorBase_s0057_18f0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -122,9 +113,6 @@ struct cAppModeEditorBase_s0058_cee0 {  // defined in SPEditors/SPAppModeEditorB
 }; }
 struct cSPUIAssetBrowser_s0064_9f60 {  // defined in SPEditors/SPUIAssetBrowser.cpp
     void Update();  // 0x0064ab20
-};
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
 };
 struct WinA {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
     void FUN_00df6740();  // 0x00df6740

@@ -53,6 +53,7 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+#include "Spui/cSPUILayerManager.h"
 struct RefObj;
 struct S_005c6710 {  // defined in SPEditors/SmallFunctions.cpp
     void f();  // 0x005c6710
@@ -116,9 +117,6 @@ public:
 }; }
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void PreRotateY(float);  // 0x006baa70
-};
-struct cSPUILayerManager {  // defined in Spui/SPUILayers.cpp
-    bool RemoveObject(LayeredObject*);  // 0x0080f7c0
 };
 namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0

@@ -1,6 +1,8 @@
 // Functions near 0x00bb4f30 whose own source file is not known yet.
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cStarRecord.h"
+using SP::cStarRecord;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 typedef unsigned int size_t;
@@ -15,16 +17,6 @@ struct RefObj {
     virtual int Release();      // 0x04
 };
 
-struct cStarRecord : RefObj {
-    uint8_t  pad04[0x38];
-    Vector3  mPosition;         // +0x3c
-    uint8_t  pad48[0x14];
-    uint32_t mFlags;            // +0x5c
-
-    const Vector3& GetPosition();                          // 0x005c65e0
-    uint32_t GetFlags();                                   // 0x00c87040
-    void SetFlag(uint32_t mask, bool on);                  // 0x00bb9b00 (ret 8)
-};
 
 template <class T> struct AutoRefCount {
     T* mpObject;

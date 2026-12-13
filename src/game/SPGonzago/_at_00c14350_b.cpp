@@ -2,6 +2,9 @@
 #include "types.h"
 #include <stdlib.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+#include "SP/cSpatialObject.h"
+using SP::cSpatialObject;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define PVCAT2(a, b) a##b
@@ -11,9 +14,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 
-struct Quaternion {
-    float x, y, z, w;
-};
 
 struct cContentValidationSummarizer {
     PV2
@@ -58,19 +58,6 @@ struct cAnimatedCreature {
     uint32_t mpCurrentAnim;                          // +0x18c
 };
 
-struct cSpatialObject {
-    PV8 PV2 PV
-    virtual const Vector3& GetPosition();            // +0x2c
-    virtual const Quaternion& GetOrientation();      // +0x30
-    virtual float GetScale();                        // +0x34
-    PV8 PV
-    virtual Vector3* GetSampleDir(Vector3* out);     // +0x5c
-    virtual void* GetLocalExtents();                 // +0x68
-    PV
-    virtual float GetFootprintRadius();              // +0x74
-
-    void FUN_c421b0(void* arg);                      // 0x00c421b0
-};
 
 struct cCreatureProfile {
     uint32_t pad00[0x61c / 4];

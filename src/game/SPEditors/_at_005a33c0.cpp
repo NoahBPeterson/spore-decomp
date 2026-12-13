@@ -2,6 +2,11 @@
 #include "types.h"
 #include <math.h>
 #include "sse_helpers.h"
+#include "cSPVector3.h"
+#include "cSPMatrix3.h"
+#include "cSPBoundingBox.h"
+#include "cSPMatrix4.h"
+#include "cSPTransform.h"
 
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
@@ -54,13 +59,6 @@ void Wrapper::FUN_005a4200(bool flag)
     }
 }
 
-struct cSPVector3 {
-    float x, y, z;
-    cSPVector3() {}
-    cSPVector3(const cSPVector3& v) : x(v.x), y(v.y), z(v.z) {}
-    float& operator[](int i) { return (&x)[i]; }
-    const float& operator[](int i) const { return (&x)[i]; }
-};
 
 struct GameInput {
     uint32_t keys[8];                    // +0x00 bitset<8*32>
@@ -73,10 +71,6 @@ struct cSwarmVec3 {
     cSwarmVec3& operator=(const cSwarmVec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 
-struct cSPMatrix3 {
-    float m[9];
-    void Assign(const void* src);        // 0x0041cb40
-};
 
 namespace EA { namespace Swarm {
 struct cTransform {
@@ -92,31 +86,8 @@ extern cSwarmVec3 gDefaultTranslation;   // 0x015e6a6c
 
 struct cSPTransform;
 
-struct cSPBoundingBox {
-    cSPVector3 mMin, mMax;
-    bool IsEmpty() const { return mMin[0] > mMax[0]; }
-    void Transform(const cSPTransform* xf);            // cSPBoundingBox::Transform 0x00409dd0
-    void Add(const cSPBoundingBox& o);                 // 0x0043f050 (out of line)
-    // the same code as Add, inlined
-    void AddInline(const cSPBoundingBox& o)
-    {
-        if (IsEmpty()) {
-            mMin = o.mMin;
-            mMax = o.mMax;
-        } else {
-            if (mMin[0] > o.mMin[0]) mMin[0] = o.mMin[0];
-            if (mMax[0] < o.mMax[0]) mMax[0] = o.mMax[0];
-            if (mMin[1] > o.mMin[1]) mMin[1] = o.mMin[1];
-            if (mMax[1] < o.mMax[1]) mMax[1] = o.mMax[1];
-            if (mMin[2] > o.mMin[2]) mMin[2] = o.mMin[2];
-            if (mMax[2] < o.mMax[2]) mMax[2] = o.mMax[2];
-        }
-    }
-};
 
-struct cSPMatrix4 { float m[16]; };
 
-struct cSPTransform { uint32_t data[0x40 / 4]; };
 
 struct cSPEditorModelObject {                          // what cSPEditorHandle::GetModel returns
     uint32_t       pad_000[8 / 4];

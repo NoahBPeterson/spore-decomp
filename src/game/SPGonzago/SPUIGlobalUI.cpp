@@ -21,6 +21,9 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "Spui/cSPUICursorManager.h"
+#include "SP/EditorBaseHelpers.h"
+#include "Spui/cUIHints.h"
 extern "C" unsigned char FUN_00e09540();  // 0x00e09540
 extern "C" unsigned char FUN_00dd1230();  // 0x00dd1230
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
@@ -34,9 +37,6 @@ public:
     int DecPauseGate(unsigned int);  // 0x00b32250
     int IncPauseGate(unsigned int);  // 0x00b32220
 }; }
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool FindGlobal(unsigned int);  // 0x00801b60
-};
 struct cSPUITooltipWinProc_s0083_56e0 {  // defined in Spui/SPUITooltip.cpp
     void SetText(wchar_t const*, void*, char);  // 0x00835ed0
 };
@@ -46,12 +46,6 @@ struct cSPUIAssetBrowser_s0064_acd0 {  // defined in SPEditors/SPUIAssetBrowser.
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void AddCondition(void*);  // 0x0067ca50
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void FUN_00e01620_impl(bool, int*);  // 0x00e01620

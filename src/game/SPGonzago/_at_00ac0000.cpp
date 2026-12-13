@@ -31,6 +31,8 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/cGameTimeManager.h"
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -45,9 +47,6 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct City_s00d6_0ce0;
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct Deque {  // defined in SPGonzago/SPTribe.cpp
     void FUN_00c92bd0(int**);  // 0x00c92bd0
 };
@@ -835,17 +834,6 @@ struct StageRec {                       // 0x0c record in a sorted map node
     uchar mActive;                      // +0x04
     uchar mPad5[3];
     void* mpStage;                      // +0x08
-};
-struct MapNode {                        // 0x20 sorted key node at this+0x88
-    int        mKey;                    // +0x00
-    uchar      mPad04[4];               // +0x04
-    uchar      mFlag8;                  // +0x08
-    uchar      mFlag9;                  // +0x09
-    uchar      mPad0a[2];
-    StageRec*  mpRecordsBegin;          // +0x0c
-    StageRec*  mpRecordsEnd;            // +0x10
-    StageRec*  mpRecordsCap;            // +0x14
-    uchar      mPad18[8];               // +0x18
 };
 struct StageGroup {                     // list of stage objects under one hash node
     uchar  mPad00[0x40];                // +0x00

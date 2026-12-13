@@ -20,6 +20,9 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
+using EA::UTFWin::RenderContext;
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
 };
@@ -864,7 +867,6 @@ float g_fxThreshold = 250.0f;                                           // 0x015
 float g_fxScale = 0.0f;                                               // 0x016a203c
 extern float    g_lastDirX, g_lastDirY, g_lastDirZ;                      // 0x016a1fa4 / a8 / ac
 struct Vec3 { float x, y, z; };
-struct Vec2 { float x, y; };
 struct Image_s00e0_d100 { char pad[0x1c]; int mW; int mH; };
 struct Vertex2D {                       // 0x14 bytes
     float x, y;
@@ -894,8 +896,6 @@ virtual void s18();
 virtual void s19();
     virtual void s20();
     virtual void DrawQuads(Vertex2D* v, int count, Image_s00e0_d100* img);          // +0x54, ret 0xc
-};
-struct RenderContext {
 };
 struct MapSet;
 struct ITerrain {

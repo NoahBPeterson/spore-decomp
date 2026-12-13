@@ -34,6 +34,7 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+#include "SP/EditorBaseHelpers.h"
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Shutdown();  // 0x007c3ba0
@@ -48,9 +49,6 @@ struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
 }; } }
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp

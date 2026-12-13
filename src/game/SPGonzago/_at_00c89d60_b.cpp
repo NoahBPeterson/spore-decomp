@@ -1,10 +1,10 @@
 // Functions near 0x00c89d60 whose own source file is not known yet.
 #include "types.h"
+#include "cSPVector3.h"
 
 typedef unsigned short u16;
 typedef unsigned int   u32;
 
-struct cSPVector3 { float x, y, z; };
 
 struct Matrix33 { float m[9]; };
 

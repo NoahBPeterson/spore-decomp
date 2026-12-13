@@ -13,10 +13,8 @@ extern "C" void* __cdecl FUN_011e073e(void* p, int nVal, unsigned int nSize);
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "EA/IO/FileStream.h"
 #include <intrin.h>
+#include "cSPUILayeredObject.h"
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
-};
 namespace EA { namespace XHTML { namespace Style { struct LengthContext; } } }
 namespace EA {
 namespace XHTML {

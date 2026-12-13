@@ -30,6 +30,7 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+using SP::cTribe;
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -401,8 +402,6 @@ class cNounManager {
   public:
     void*           FUN_00f67d90();                          // 0x00f67d90
     cVoidPtrVector* FUN_00ace2f0();                          // 0x00ace2f0
-};
-struct cTribe {
 };
 struct cSpaceGame {
     cTribe* GetPlayerTribe();                                // 0x00bfc5f0

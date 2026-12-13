@@ -1,5 +1,7 @@
 // Functions near 0x00fc7430 whose own source file is not known yet.
 #include "types.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
+using EA::ResourceMan::DatabasePackedFile;
 
 typedef int  (__thiscall* FnInt)(void*);
 typedef void (__thiscall* FnVoid2)(void*, void*, int);
@@ -21,10 +23,6 @@ struct BufferedWriter {
 };
 }}
 
-struct DatabasePackedFile {
-  int GetAccessFlags();          // 0x00ff0420
-  int FUN_006c0200();            // 0x006c0200
-};
 
 typedef void (__cdecl* FnCB5)(int, int, int, int, int);
 

@@ -24,6 +24,8 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
 struct Node00e19160;
 struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
     int GetCategory(int);  // 0x005c5de0
@@ -45,16 +47,10 @@ public:
     int DecPauseGate(unsigned int);  // 0x00b32250
     int IncPauseGate(unsigned int);  // 0x00b32220
 }; }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 namespace SP {
 struct cSPPalette_s005c_53c0 {  // defined in SPEditors/_at_005c0000.cpp
     void ShutdownChildren();  // 0x005c5c20
 }; }
-struct LayoutHelper {  // defined in Spui/SPUILayout.cpp
-    void DestroyLayout();  // 0x00811fe0
-};
 void operator delete[](void*);  // 0x00f47380
 struct cGonzagoSubsystem {  // defined in SPGonzago/SPGonzagoSubsystem.cpp
     void PostGameModeTransition(int, int);  // 0x00b5b900

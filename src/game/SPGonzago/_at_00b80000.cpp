@@ -39,6 +39,9 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+using SP::cPlanet;
+#include "SP/cTerrainEditor.h"
+using SP::cTerrainEditor;
 struct RefObj;
 struct cSPMission_s00fe_d430;
 struct cTerrainEditor_s00f6_7a60 {  // defined in SPTerrain/SmallFunctions.cpp
@@ -93,12 +96,6 @@ public:
     char     pad0d[0x24 - 0x0d];
     RCSub*   mpRefObject;                      // +0x24
     bool     mbActive;                         // +0x28
-};
-class cPlanet {
-public:
-};
-class cTerrainEditor {
-public:
 };
 class cInputManager {
 public:

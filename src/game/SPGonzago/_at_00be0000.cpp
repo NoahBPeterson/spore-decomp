@@ -34,6 +34,7 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+using SP::cCity;
 struct D_00473500 {  // defined in SPBake/_at_00473500.cpp
     int FUN_00473500(int);  // 0x00473500
 };
@@ -635,8 +636,6 @@ struct Model {
     PropList* mpProps;    // +0x90
 };
 struct Civilization { uint32_t pad[0x31]; Raw3 mColor; };   // +0xc4
-struct cCity {
-};
 struct cPlanetModel {
     void FUN_00b83c40(int arg);   // 0x00b83c40
 };

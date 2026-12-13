@@ -19,6 +19,8 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+#include "SP/cFragmentShader.h"
+using SP::cFragmentShader;
 struct TextureRefPtr;
 namespace EA { namespace IO { class IStream; } }
 struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
@@ -39,9 +41,6 @@ void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct HashStrNode;
 struct HTable {  // defined in SPEngine/SPAppStateManager.cpp
     void DoFreeNodes(HashStrNode**, unsigned int);  // 0x006a85b0
-};
-struct cFragmentShader {  // defined in SPEngine/SPGraphicsFragmentShader.cpp
-    int Release();  // 0x006fd300
 };
 struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
     void Remove(void*);  // 0x00714050

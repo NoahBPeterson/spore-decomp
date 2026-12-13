@@ -13,6 +13,8 @@ extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
 extern "C" const char g_scopeHeaps[];    // 0x1440548
 #include <intrin.h>
+#include "EA/ResourceMan/DatabasePackedFile_v2.h"
+typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -21,8 +23,6 @@ extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
 extern "C" const char g_scopeHeaps[];    // 0x1440548
-struct Mutex {
-};
 struct RLChunk { RLChunk* p0; void* p4; };
 struct DLNode { DLNode* mpNext; DLNode* mpPrev; };
 struct DisplayList : DLNode {

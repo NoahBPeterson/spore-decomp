@@ -2,6 +2,14 @@
 #include "types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cPlanetModel.h"
+using SP::cPlanetModel;
+#include "SP/cAnimState.h"
+using SP::cAnimState;
+#include "cSPUIAnimator.h"
+typedef cSPUIAnimator::cAnimation cAnimation;
+#include "SP/cActionCircle.h"
+using SP::cActionCircle;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #define VSLOT(n) virtual void _v##n();
@@ -16,15 +24,6 @@ public:
 
 class cPlanetModel;
 
-class cPlanetModel {
-public:
-    float GetWaterHeight();                                           // 0x00b7e390
-    // writes the surface orientation of a position into pOut and returns it.
-    Vector3* BuildSurfaceOrientation2(Vector3* pOut, const Vector3* pDir,
-                                      Vector3* pUp);                  // 0x00b7f250
-    Vector3 DirectionToSurfacePosition(const Vector3& pos);           // 0x00b815a0
-    Vector3 SnapToSurface(const Vector3& pos);                        // 0x00b81630
-};
 
 class cCreatureStatus {
 public:
@@ -51,22 +50,12 @@ public:
     uint8_t mOpaque[0x15];                                            // +0x00 .. +0x14
 };
 
-class cAnimState {
-public:
-    uint8_t mPad00[8];
-    float mfProgress;                                                 // +0x08
-};
 
 class cAnimationPlayer {
 public:
     cAnimState* Play(uint32_t nAnimID, uint32_t nFlags);              // 0x00bc96a0
 };
 
-class cAnimation {
-public:
-    uint8_t mPad00[8];
-    cAnimationPlayer mPlayer;                                         // +0x08
-};
 
 class cActionSlot {
 public:
@@ -76,16 +65,6 @@ public:
     Vector3 mPos;                                                     // +0x0c
 };
 
-class cActionCircle {
-public:
-    uint8_t mPad00[0x14];
-    Vector3 mPos;                                                     // +0x14
-    uint8_t mPad20[0x30];                                             // +0x20 .. +0x4f
-    cActionSlot* mpBegin;                                             // +0x50
-    cActionSlot* mpEnd;                                               // +0x54
-    uint8_t mPad58[0x0c];                                             // +0x58 .. +0x63
-    cActionSlot* SlotAt(uint32_t nIndex);                             // 0x00af9ff0
-};
 
 class cCreatureTree {
 public:

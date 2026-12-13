@@ -1,7 +1,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // Functions near 0x00401000 whose own source file is not known yet.
-struct Vector2 { float x, y; };
 
 int g_Setting0, g_Setting1, g_Setting2, g_Setting3, g_Setting4, g_Setting5,
     g_Setting6, g_Setting7, g_Setting8, g_Setting9, g_Setting10;

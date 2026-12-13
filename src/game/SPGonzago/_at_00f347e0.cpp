@@ -1,22 +1,12 @@
 // Functions near 0x00f347e0 whose own source file is not known yet.
 #include "types.h"
 #include <new>
+#include "cSPTransform.h"
 
 typedef unsigned int uint;
 void* EAAllocate(unsigned int bytes, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void  EAFree(void* p);                                                                 // 0x00f47380
 
-struct cSPTransform {
-    unsigned short mFlags;          // +0x00
-    unsigned short mModCount;       // +0x02
-    float mTranslation[3];          // +0x04
-    float mScale;                   // +0x10
-    float mRotation[9];             // +0x14
-    cSPTransform();
-    cSPTransform(const cSPTransform& other) throw();      // 0x00538000
-    cSPTransform& operator=(const cSPTransform& other);   // 0x00537dc0
-    cSPTransform* Assign(const void* src);                // 0x00537dc0
-};
 
 struct IV4Ref {
     virtual int AddRef();

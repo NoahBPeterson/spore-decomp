@@ -1,6 +1,8 @@
 // Functions near 0x00b20fb0 whose own source file is not known yet.
 #include <intrin.h>
 #include "types.h"
+#include "SP/cGameTimeManager.h"
+#include "SP/EditorPropertyListTypes.h"
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);
@@ -66,10 +68,6 @@ tGameDataVectorT* FUN_00b21080()
   return 0;
 }
 
-struct MapNode {
-  uint8_t mUnused00[0x14];
-  void*   mValue;                                         // +0x14
-};
 
 struct Ht64Node {
   uint64_t mKey;                                          // +0x00
@@ -167,9 +165,4 @@ inline void HtStrOwner::FUN_00b210d0(uint32_t* dst, uint32_t maxCount)
   }
 }
 
-struct ListNode {
-  void* mField00;                                         // +0x00
-  void* mField04;                                         // +0x04
-  void* mField08;                                         // +0x08
-};
 

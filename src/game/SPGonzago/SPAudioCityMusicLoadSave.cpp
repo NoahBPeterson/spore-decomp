@@ -14,6 +14,8 @@
 using EA::UTFWin::IWinProc;
 #include "SP/Pollen/cAssetMetadata.h"
 #include "EA/UTFWin/IWindow.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct cCityMusicEditor {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
     void UpdatePulseWindows();  // 0x00ea4610
 };
@@ -27,10 +29,6 @@ using SP::Pollen::cAssetMetadata;
 // ---- items of slice s00ea1900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
 #define nullptr 0
-struct Vec2 {
-    float mX;
-    float mY;
-};
 class IRefCounted {
 public:
     virtual void AddRef();                      // 0x00

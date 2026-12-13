@@ -3,6 +3,7 @@
 #include "types.h"
 #include <string.h>
 #include <new>
+#include "cSPUIAnimator.h"
 
 struct AInfo8c {                 // cSPUIAnimationSequence::cAnimInfo, size 0x8c
     void* vf;                    // +0
@@ -106,31 +107,4 @@ AInfo8c* Vec8c::erase(AInfo8c* first, AInfo8c* last) {
     return first;
 }
 
-class cSPUIAnimator { public:
-    // vptr at +0 (virtual destructor, slot 0)
-    Vec88    mAnimationInfos;    // +4 (begin, end, capacity, allocator)
-    float    mLastUpdate;        // +0x14
-    float    mF18;               // +0x18
-    bool     mB1c;               // +0x1c
-
-    cSPUIAnimator() : mF18(0.0f), mB1c(false) {}
-    virtual ~cSPUIAnimator();
-
-    int size()  const { return (int)((char*)mAnimationInfos.mpEnd - (char*)mAnimationInfos.mpBegin) / 0x88; }
-    int cap()   const { return (int)((char*)mAnimationInfos.mpCapacity - (char*)mAnimationInfos.mpBegin) / 0x88; }
-
-    void callAction(int i, int a, int b, int c, int d) {
-        AInfo88* e = mAnimationInfos.mpBegin + i;
-        ((void(__thiscall*)(void*, int, int, int, int))(e->animAction))((char*)e + 8, a, b, c, d);
-    }
-
-    bool Empty();                // 0x007f6340
-    void Update();               // 0x007f63b0
-    void AddAnimation(void* anim, IRef* obj, int type);
-    void ClearAll();
-
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d) {
-        return EA_operator_new((unsigned int)n, name, a, b, c, d);
-    }
-};
 

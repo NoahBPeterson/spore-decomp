@@ -29,6 +29,9 @@ using rw::math::vpu::Vector3;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "nSPBehaviorTree/Stimuli.h"
+#include "SP/SlotMessage.h"
+using SP::cCommunity;
 struct RefObj3;
 struct IObj_s00c3_f2d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void DoF3d2(RefObj3*);  // 0x00c3f2d0
@@ -56,9 +59,6 @@ namespace Simulator { bool ReadObjectPtr_4f396a66(Simulator::ISerializerReadStre
 struct Stimulus;
 struct StimulusTarget;
 namespace SP { class cSPCreatureBase; }
-struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
-};
 struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool d560(SP::cSPCreatureBase*, float, float);  // 0x00c0d560
 };
@@ -70,9 +70,6 @@ namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
 using SP::cVarListSerializer;
 using rw::math::vpu::Quaternion;
 using SP::cInteractionTarget;
@@ -477,9 +474,6 @@ void* PropertyManager();                             // 0067de30
 struct cGameNounManager {
     void* CreateNoun(const void* key);               // 00b20c60
     void  RemoveNoun(void* pNoun);                   // 00b225d0
-};
-struct cCommunity {
-    void func54h(int arg);                           // 00c88670
 };
 class cTribeTool {
 public:

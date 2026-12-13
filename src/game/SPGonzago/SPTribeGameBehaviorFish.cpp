@@ -30,6 +30,7 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/SPUILayoutHelpers.h"
 class cActionCircle;
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -46,9 +47,6 @@ struct Citizen_s00c2_2860 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetOrdersLocked(bool);  // 0x00c22860
 };
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };

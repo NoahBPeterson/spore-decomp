@@ -29,6 +29,8 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
+#include "cSPUILayout.h"
+using EA::ArgScript::cArgumentSpec;
 struct ResKey;
 bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
 namespace EA {
@@ -36,9 +38,6 @@ namespace Thread {
 struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Unlock();  // 0x00922270
 }; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    void Shutdown(bool);  // 0x00811ad0
-};
 void operator delete[](void*);  // 0x00f47380
 namespace rw { namespace movie {
 struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
@@ -420,11 +419,6 @@ public:
     bool RecordMovie(int unused, int* pInfo);       // 0x00fd8190
     void SubmitFrame(int param);                    // 0x00fd86f0
     bool PlayMovie(int unused, int* pInfo);         // 0x00fd87c0
-};
-struct cArgumentSpec {
-    char mData[0xc8];
-    cArgumentSpec(int respectHelp);                             // 0x0083a9f0
-    int  ConstructSpec(const char* name, const char* spec, ...); // 0x0083bcd0
 };
 struct cCommandBase {
     void** vtbl;            // +0x00

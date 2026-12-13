@@ -10,13 +10,11 @@
 #include "EA/Audio/VoiceContainer.h"
 #include <stdlib.h>
 #include <new>
+#include "SP/SPUILayoutHelpers.h"
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)

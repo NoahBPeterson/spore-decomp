@@ -14,6 +14,8 @@
 
 // _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
 #include <intrin.h>
+#include "SPGonzago/LayoutTables.h"
+using SP::cModelWorld;
 struct Model;
 struct RefVec;
 struct Scatter;
@@ -37,9 +39,6 @@ struct Citizen_s00c2_2860 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct MapUU {  // defined in SPGonzago/SPGameTimeManager.cpp
     unsigned int* operator_idx(unsigned int const*);  // 0x00643a40
-};
-struct LayoutTableManager {  // defined in SPGonzago/LayoutTables.cpp
-    bool LookupB(SP::cSPCreatureBase*, int, float*);  // 0x00af0bd0
 };
 struct cStateObject {  // defined in SPGonzago/SPPlanet.cpp
     void SetState(int, bool);  // 0x00b00080
@@ -214,7 +213,6 @@ class cSpecies;
 class cModelWorld;
 class cSpeciesMgr  { };    // 0x00b90410
 class cSpecies     { };// 0x00ad2830
-class cModelWorld  { };     // 0x004d9070
 class cObject {                                              // generic engine handle
  public:
     void         FUN_00ac79e0();                            // 0x00ac79e0

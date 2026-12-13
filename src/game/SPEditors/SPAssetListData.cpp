@@ -4,11 +4,9 @@
 
 #include "game/types.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+#include "SP/SPUILayoutHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0

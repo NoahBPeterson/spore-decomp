@@ -6,6 +6,12 @@
 #include <intrin.h>
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
+#include "EA/RefCounted.h"
+using EA::RefCounted;
+#include "EA/UTFWin/ISerializer.h"
+using EA::UTFWin::ISerializer;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 #pragma intrinsic(sqrt)
@@ -36,10 +42,6 @@ struct AtomicRefCounted {
     inline void AddRef() { _InterlockedIncrement(&mnRefCount); }
 };
 
-struct IRefCount {
-    virtual int AddRef();     // +0x00
-    virtual int Release();    // +0x04
-};
 
 struct IObject {
     virtual void* Cast(uint32_t id);   // +0x00
@@ -74,17 +76,6 @@ class RectT { public:
 template class RectT<float>;
 }
 
-struct RefCounted {
-    virtual ~RefCounted();
-    int mnRefCount;        // +0x04
-    inline void AddRef() { ++mnRefCount; }
-    inline void Release() {
-        if (--mnRefCount == 0) {
-            mnRefCount = 1;
-            delete this;
-        }
-    }
-};
 
 namespace SP {
 template <int N>
@@ -115,10 +106,6 @@ uint32_t __cdecl WriteUint32(IStream* s, const uint32_t* p, uint32_t n, int endi
 struct IStreamHolder {
     PV4 PV2
     virtual IStream* GetStream();     // +0x18
-};
-struct ISerializer {
-    PV8
-    virtual IStreamHolder* GetHolder();   // +0x20
 };
 
 inline uint32_t WriteUint32(IStream* st, uint32_t v) { return EA::IO::WriteUint32(st, &v, 1, 0); }

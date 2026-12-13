@@ -23,6 +23,7 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+using SP::cGameData;
 struct V3_;
 struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
     void f_00bb9b90(V3_ const&);  // 0x00bb9b90
@@ -271,8 +272,6 @@ struct cStar {
   u8         mPad_4c[0x14];
   WString    mName_60;           // 0x60
   void       Destroy();          // 0x00c8be70
-};
-struct cGameData {
 };
 void SP_GenerateNewStarName(cStar* star);        // 0x00c8bff0
 void* __cdecl FUN_00b3d450(u32 key);             // 0x00b3d450

@@ -18,6 +18,8 @@ extern "C" char g_147bdb0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+using SP::cTribe;
+#include "SP/SPUILayoutHelpers.h"
 namespace SP {
 struct cSPSpaceToolData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetMilitaryRewardCount() const;  // 0x00c9d9e0
@@ -36,14 +38,8 @@ class cTool;
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
 };
-struct cTribe {  // defined in SPGonzago/SPTribe.cpp
-    cTool* GetToolOfType(int);  // 0x00c8f6e0
-};
 namespace SP { class cGameData_s00af_9aa0; }
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
     void advance();  // 0x00abeb20
 };

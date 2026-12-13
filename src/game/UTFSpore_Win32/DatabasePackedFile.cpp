@@ -23,6 +23,10 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/SPUILayoutHelpers.h"
+#include "EA/ResourceMan/DatabasePackedFile_v2.h"
+typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
+using EA::IO::MemoryStream;
 struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int GetData();  // 0x0093ba70
 };
@@ -56,9 +60,6 @@ namespace IO {
 struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
     bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
 }; } }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
@@ -72,7 +73,6 @@ namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  /
 char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Mutex { };
 struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock); };
 // ---- items of slice s006bb1c0 end
 
@@ -663,27 +663,6 @@ virtual void v17();
     bool ReadFileSpan(void* dst, unsigned offset, int size);            // 0x8d9050
     bool WriteFileSpan(const void* src, unsigned offset, int size);     // 0x8d90e0
     bool DecompressRecord(uint16 type, unsigned src, unsigned a, unsigned b, void* out); // 0x8d9320
-};
-struct MemoryStream {
-virtual void r00();
-virtual void r01();
-virtual void r02();
-virtual void r03();
-virtual void r04();
-virtual void r05();
-virtual void r06();
-virtual int r07();
-    virtual void r08();                              // +0x20
-    virtual int  GetSize(int mode);                  // +0x24
-    virtual bool SetPosition(int delta, int mode);   // +0x28
-    virtual int  GetSize0();                         // +0x2c
-    virtual int  Read(void* buf, int len);           // +0x30
-    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc); // 0x93be30
-    void* GetData();                            // 0x93ba70
-    void  SetOption(int option, float value);   // 0x93bb40
-    void  Construct(const char* name);          // 0x93bd50
-    void  Destroy();                            // 0x93bde0
-    int   Attach(void* a, unsigned b);          // 0x93bf70
 };
 struct MemStreamW {
 virtual void w00();

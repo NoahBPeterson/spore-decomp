@@ -1,31 +1,17 @@
 // Functions near 0x00897790 whose own source file is not known yet.
 #include "types.h"
+#include "EA/Text/Font.h"
+using EA::Text::Font;
+#include "EA/Text/AnalysisInfo.h"
+using EA::Text::AnalysisInfo;
+#include "EA/Text/Typesetter.h"
+using EA::Text::Typesetter;
 
 typedef wchar_t Char;
 typedef unsigned short GlyphId;
 
-struct Font {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13();
-    // slot 14 (offset 0x38)
-    virtual unsigned int GetGlyphIds(Char const* pCharArray, unsigned int nCharArrayCount,
-                                     GlyphId* pGlyphIdArray, bool bUseReplacementGlyph,
-                                     const unsigned int nGlyphIdStride);
-};
 
-struct AnalysisInfo {
-    void* mpTextStyle;      // +0x00
-    Font* mpFont;           // +0x04
-};
 
-struct Typesetter {
-    unsigned int GetGlyphsForChar(Char const* pChar, unsigned int count,
-                                  AnalysisInfo const* pAnalysisInfo, GlyphId* pGlyphIdArray,
-                                  unsigned int& glyphIdCount, Char const* pFallbackOptions,
-                                  unsigned int fallbackOptionCount);
-};
 
 // @ 0x00897790
 unsigned int Typesetter::GetGlyphsForChar(Char const* pChar, unsigned int /*count*/,

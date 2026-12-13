@@ -9,6 +9,8 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/cObstacle.h"
+using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 struct NewPlant_s00c3_e270 {  // defined in SPGonzago/MoreSmallFunctions.cpp
@@ -25,9 +27,6 @@ struct S {  // defined in SPGonzago/_at_00b90000.cpp
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
-struct cObstacle {  // defined in SPGonzago/_at_00b70000.cpp
-    void SetFlag(bool);  // 0x00b73de0
-};
 extern "C" void AudioSetListener3(int, float, float, float) throw(...);  // 0x009fbc50
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -119,8 +118,6 @@ struct cSPSimulatorWalkAround {
     void  LoadStateMachine();                          // 0x00fe1a20
     void  ClearDirty();                                // 0x00b78860
     void  ShowCameraControls(int a);                   // 0x01065c30 ret 4
-};
-struct cGameNounManager {
 };
 struct ObstacleData_s0101_6540 {
     void* mpVtbl_00;                                   // +0x00

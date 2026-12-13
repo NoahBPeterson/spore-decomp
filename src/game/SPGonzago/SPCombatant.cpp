@@ -40,6 +40,8 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/SlotMessage.h"
 struct VObjQ;
 extern "C" bool FUN_00b187b0(VObjQ*) throw(...);  // 0x00b187b0
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -53,14 +55,7 @@ struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
 };
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 void operator delete[](void*);  // 0x00f47380
-struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
-    SlotMessage* Construct(unsigned int);  // 0x00421c80
-    void Destruct();  // 0x00421cf0
-};
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     unsigned int GetDefinition();  // 0x00b18530

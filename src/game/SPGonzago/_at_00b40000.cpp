@@ -39,6 +39,7 @@ extern float g_f1569648;   // 0x01569648
 #include <intrin.h>
 #include <stddef.h>
 #include "SP/GameMode.h"
+#include "SP/cObstacleManager.h"
 void operator delete[](void*);  // 0x00f47380
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -1890,9 +1891,6 @@ struct PoolDesc {
     void* end;         // +0x0c
     int   elem;        // +0x10
     void* alloc;       // +0x14
-};
-struct PoolBase {
-    int SizeFor(int n); // 0x9213c0
 };
 struct F2 { float a, b; F2() {} F2(float x, float y) { a = x; b = y; } };
 struct B4B060 {

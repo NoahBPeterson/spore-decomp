@@ -19,6 +19,7 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+#include "Spui/cUIHints.h"
 struct hkCdPointCollector;
 struct hkCollidable;
 struct hkLinearCastInput_s0108_2350;
@@ -34,9 +35,6 @@ namespace SP {
 struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void SetIndices(int);  // 0x004ad470
 }; }
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void TriggerHint(unsigned int);  // 0x0067c830
-};
 struct RefObj_s004a_7c30;
 struct SocketUintVector;
 void ReleaseRefs(RefObj_s004a_7c30*, SocketUintVector*);  // 0x004a8860

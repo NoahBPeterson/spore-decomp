@@ -1,5 +1,7 @@
 // Functions near 0x00b1d870 whose own source file is not known yet.
 #include "types.h"
+#include "SP/cCelestialBody.h"
+using SP::cCelestialBody;
 namespace SP { class cTerrainSphere; }
 struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetIndex();  // 0x00c75420
@@ -19,7 +21,6 @@ struct cSpaceInventoryItem {
 };
 }
 
-struct cCelestialBody { void* ctor(int a); };
 
 namespace UTFWin {
 struct Window { bool Initialize(); };

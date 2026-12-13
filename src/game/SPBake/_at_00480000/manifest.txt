@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_00480000.cpp  ?Construct@RotationBall@@QAEPAU1@XZ  00482f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?Destroy@RotationBall@@QAEXXZ  00483040  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00480000.cpp  ?GetTuningOffset@RotationBall@@QAEPAUVector3@@PAU2@@Z  00483490  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?GetTuningOffset@RotationBall@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@@Z  00483490  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?Shutdown@RotationRing@@QAEXXZ  00483d10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?Construct@RotationRing@@QAEPAU1@XZ  00483d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?GetUpperUpperJoint@cSPEditorLimbJoint_s0048_4e40@SP@@QAEPAV12@XZ  00485900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

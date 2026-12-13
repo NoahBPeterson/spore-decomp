@@ -30,6 +30,12 @@ using SP::cSolarSystem;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/SlotMessage.h"
+#include "SP/cObstacleManager.h"
+#include "SP/cSPUIEventLog.h"
+using SP::cSPUIEventLog;
+#include "SP/cCivilization.h"
+using SP::cCivilization;
 struct cTribeList;
 namespace SP { class cIObjectDatabaseOStream; }
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
@@ -102,9 +108,6 @@ namespace SP {
 struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
 }; }
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -119,9 +122,6 @@ struct BeamMgr2 {  // defined in SPGonzago/SPPlanet.cpp
 };
 struct cPlanetManager {  // defined in SPGonzago/SPPlanet.cpp
     void Unload(bool);  // 0x00b0c190
-};
-struct cObstacleManager {  // defined in SPGonzago/_at_00b70000.cpp
-    void Destroy();  // 0x00b79aa0
 };
 struct SimSelf_s00bb_f630 {  // defined in SPGonzago/_at_00bb0000.cpp
     void FUN_00bbf860();  // 0x00bbf860
@@ -153,9 +153,6 @@ struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
 };
 struct Obj48 {  // defined in SPGonzago/SPStar.cpp
     bool CanHavePlanets() const;  // 0x00c8b800
-};
-struct cSPUIEventLog {  // defined in SPGonzago/SPUIEventLog.cpp
-    cFeedbackEvent* GetEventInstanceID(unsigned int, unsigned int);  // 0x00dd5d80
 };
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     void RefreshFromMissionList();  // 0x00e184d0
@@ -1004,30 +1001,6 @@ public:
 
     int   SpaceTelemetry_Add(uint species);   // 0x00bf2100
     float FUN_00bf2ae0();                     // 0x00bf2ae0
-};
-class cCivilization : public Noun
-{
-public:
-    uint   padA8[(0xb0 - 0xa8) / 4];       // +0xa8..0xaf
-    Noun** mVehicleBegin;                  // +0xb0
-    Noun** mVehicleEnd;                    // +0xb4
-    uint   padB8[(0x274 - 0xb8) / 4];      // +0xb8..0x273
-    void*  mpCityMusic;                    // +0x274
-    uint   pad278[(0x454 - 0x278) / 4];    // +0x278..0x453
-    void*  mp454;                          // +0x454
-    uint   pad458[(0x4ac - 0x458) / 4];    // +0x458..0x4ab
-    float  mField4ac;                      // +0x4ac
-    float  mField4b0;                      // +0x4b0
-    uint   pad4b4[(0x4c4 - 0x4b4) / 4];    // +0x4b4..0x4c3
-    uint   pad4c4[(0x4fc - 0x4c4) / 4];    // +0x4c4..0x4fb
-    int    GetPoliticalID();               // vtable slot 0x4c
-
-    int   FUN_00bf1ba0();                                 // 0x00bf1ba0
-    void  FUN_00bf1cf0(IntVec* timers);                   // 0x00bf1cf0
-    int   FUN_00bf1e20();                                 // 0x00bf1e20
-    void  FUN_00bf1f40(void* music);                      // 0x00bf1f40 (ret 4)
-    int   FUN_00bf1fd0(int specialty);                    // 0x00bf1fd0 (ret 4)
-    float FUN_00bf2170(int a, int b);                     // 0x00bf2170 (ret 8)
 };
 // ---- items of slice s00bf1ba0 end
 

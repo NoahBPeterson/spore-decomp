@@ -12,6 +12,7 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+#include "SP/EditorBaseHelpers.h"
 struct cSPColorRGBA;
 struct V4_;
 struct Viewer_s007c_3d00 {  // defined in SPEngine/SmallFunctions.cpp
@@ -23,9 +24,6 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetClearColor(cSPColorRGBA const&);  // 0x007c3c20
 }; }
 void operator delete[](void*);  // 0x00f47380
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct cSPVector4;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160

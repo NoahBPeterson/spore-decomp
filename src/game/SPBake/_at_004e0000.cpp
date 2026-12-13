@@ -8,6 +8,7 @@
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
@@ -298,9 +299,6 @@ struct Key5 {
 struct NodeAlloc {
     char pad[0x18];
     Key5* Allocate(const Key5* rp); // @ 0x004e8d30
-};
-struct Matrix33 {
-    float m[9];
 };
 struct RefVtbl {
     void (__thiscall* mAddRef)(void* self);              // +0x00

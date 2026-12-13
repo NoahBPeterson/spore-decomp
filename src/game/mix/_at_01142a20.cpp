@@ -1,15 +1,11 @@
 // Functions near 0x01142a20 whose own source file is not known yet.
 #include "types.h"
 #include <string.h>
+#include "EA/Audio/System.h"
+using EA::Audio::System;
 
 struct System;
 
-class System {
-public:
-    uint8_t pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
-};
 
 extern "C" int   iSNDdetunetolinear(uint32_t);     // 0x1143310
 extern "C" void  __stdcall FUN_01143460(int, void*);  // 0x1143460

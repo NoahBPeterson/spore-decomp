@@ -35,6 +35,7 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+#include "SP/SPUILayoutHelpers.h"
 struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetPanel();  // 0x01067e60
 };
@@ -57,9 +58,6 @@ struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
     void EraseRule(int);  // 0x00b8e7d0
 };

@@ -13,6 +13,7 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+#include "Spui/SPUIHelpers.h"
 struct ObjT1;
 struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
     bool IsActive();  // 0x00a98020
@@ -24,9 +25,6 @@ struct Rect;
 struct Handler {  // defined in Spui/_at_00820000.cpp
     void Reset();  // 0x00829d30
     void Func2(ObjT1*, ObjT1*, ObjT1*, unsigned int);  // 0x00829c50
-};
-struct cPropLayout {  // defined in Spui/_at_00820000.cpp
-    void SetRect2(Rect const*, bool);  // 0x008294c0
 };
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;

@@ -18,12 +18,10 @@ extern char gStrSurfaceB[];              // 0x141c53c
 #include <ctype.h>
 #include <string.h>
 #include "SP/Audio/cListener.h"
+#include "SP/SPUILayoutHelpers.h"
 namespace eastl { struct rbtree_node_base; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 namespace EA { namespace Audio {
 struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp

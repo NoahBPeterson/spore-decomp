@@ -1,7 +1,8 @@
 // Functions near 0x004fd9a0 whose own source file is not known yet.
 #include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 
-struct Vector2 { float x, y; };
 
 // @ 0x004fddb0
 static __inline const float& ElemAt(const float* p, int i)

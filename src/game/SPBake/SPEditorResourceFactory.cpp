@@ -17,6 +17,7 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+#include "Spui/SPUIHelpers.h"
 struct IObj;
 void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
@@ -460,11 +461,6 @@ struct cSubMesh {
     SPVector<uint> indices;                              // +0x6c
     char pad2[0x80 - 0x7c];
     SPVector<cMeshVertexRef> verts;                      // +0x80
-};
-struct cVec2 {
-    float x, y;
-    cVec2() { x = 0.0f; y = 0.0f; }
-    const float& operator[](int i) const { return (&x)[i]; }
 };
 struct cSkinWeights { unsigned char bone[4]; float weight[4]; uint pad; };   // 0x14 bytes per vertex
 class cExportHelper {

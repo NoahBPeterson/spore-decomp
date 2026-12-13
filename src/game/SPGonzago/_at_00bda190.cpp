@@ -4,22 +4,16 @@ extern "C" char g_156e448[];
 #include "types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+#include "SP/cSpatialObject.h"
+using SP::cSpatialObject;
+#include "SP/cCity.h"
+typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 
-struct Vector4 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
-};
 
-struct Quaternion {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
-};
 
 struct cPtrVec {
     void*    mpBegin;                                       // +0x00
@@ -82,15 +76,6 @@ struct cSpatialVtbl {
     void*    mpSlots5C[1];                                  // +0x5c
 };
 
-struct cSpatialObject {
-    cSpatialVtbl* mVtbl;                                    // +0x00
-
-    int32_t  GetObjectCount();                              // 0x008e7f80
-    Vector3* GetPosition(const Vector4* pParams) { return mVtbl->pGetPosition(this, pParams); }
-    void     SetPosition(const Vector3* pValue) { mVtbl->pSetPosition(this, pValue); }
-    void     SetOrientation(const Quaternion* pValue) { mVtbl->pSetOrientation(this, pValue); }
-    void*    GetPlanetPosition(void* pOut) { return mVtbl->pGetPlanetPosition(this, pOut); }
-};
 
 class cCombatant {
 public:
@@ -157,24 +142,6 @@ struct cHallTarget {
     float mRadius;                                          // +0x238
 };
 
-struct tCultureTargetInfo {
-    int32_t mBucketMaxPopulation[2];                        // +0x00
-    int32_t mBucketPopulation[2];                           // +0x08
-    int32_t mBucketEmigration[2];                           // +0x10
-    int32_t mBucketImmigration[2];                          // +0x18
-    uint8_t mbClearEverything;                              // +0x20
-    char    mPad21[3];                                      // +0x21
-    float   mAngryCrowdFraction;                            // +0x24
-    float   mDancingCrowdFraction;                          // +0x28
-    float   mIndifferentCrowdFraction;                      // +0x2c
-    char    mConvertCheckTimer[0x20];                       // +0x30 .. +0x4f
-    char    mConvertedTimer[0x20];                          // +0x50 .. +0x6f
-    cGameData*    mpAttackTarget;                           // +0x70
-    uint8_t mbAttackTargetChanged;                          // +0x74
-    char    mPad75[3];                                      // +0x75
-    cGameData* mpCultureObject;                             // +0x78
-    char    mPad7c[4];                                      // +0x7c
-};
 
 typedef char tCultureTargetInfoSizeCheck[(sizeof(tCultureTargetInfo) == 0x80) ? 1 : -1];
 

@@ -24,6 +24,11 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/SpeciesTuningStandIns.h"
+#include "SP/cTerrainEditor.h"
+using SP::cTerrainEditor;
+using SP::cGameNounManager;
+using EA::Variant;
 struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
     int e6a0();  // 0x00c0e6a0
     char e8d0(int, int);  // 0x00c0e8d0
@@ -116,9 +121,6 @@ struct Sphere {
 struct AvatarProfile;
 struct SpeciesMgr {
 };
-struct TuningObj {
-    float GetBound(bool flag);                         // 0x004d3d70
-};
 typedef cSpatialObject Loco;
 struct cCreature {
     uint8_t  pad00[0xc0];
@@ -197,13 +199,6 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 static const float g_147a2d8 = 3.4028234663852886e+38f;                                      // 0x0147a2d8 FLT_MAX
 extern float g_1473c70;                                      // 0x01473c70 10.0f
 extern char  g_1582df5;                                      // 0x01582df5
-struct cTerrainEditor {
-    char  _p000[0x10fc];
-    void* mpListA;                        // +0x10fc
-    void* mpListB;                        // +0x1100
-    bool  GetFlagValue(uint32_t id, int* outValue);      // 0x00c77380
-    void  SetFlagValue(uint32_t id, uint32_t value);     // 0x00c79f00
-};
 char g_1654c01;                           // 0x01654c01  game-mode tag
 struct cAbilityEntry;
 struct cCreatureBase;
@@ -220,15 +215,8 @@ struct cCreatureList {
     cCreatureBase** mpBegin;                                 // +0x00
     cCreatureBase** mpEnd;                                   // +0x04
 };
-struct cGameNounManager {
-};
 struct cBehaviorStimuli {
     void* Play(unsigned int a, unsigned int b);                   // 0x00bc96a0
-};
-struct Variant {
-    int            mD00, mD04, mD08, mD0c;                   // +0x00
-    unsigned short mFlags;                                   // +0x10
-    unsigned short mTypeId;                                  // +0x12
 };
 struct cCitizen {
 };

@@ -11,12 +11,9 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
 #include "SP/cVarListSerializer.h"
+using SP::cCity;
 struct CObjBef8e0_s00be_f8e0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsReference();  // 0x00bef8e0
-};
-class cCity {  // defined in SPGonzago/SPLinkMissingB.cpp
-public:
-    cCity* GetCivilization();  // 0x00bd9bf0
 };
 struct CObjC8e7e0_s00c8_e7e0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsReference();  // 0x00c8e7e0

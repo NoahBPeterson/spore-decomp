@@ -23,11 +23,9 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+#include "cSPUILayeredObject.h"
 class cSPUIPopupMenuItemWin;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
-};
 class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
 public:
     void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0

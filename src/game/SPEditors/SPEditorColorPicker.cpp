@@ -19,10 +19,8 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+#include "cSPUILayoutManager.h"
 namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
-};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 #pragma intrinsic(sqrt)

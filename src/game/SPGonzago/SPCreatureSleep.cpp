@@ -11,6 +11,7 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+#include "SPGonzago/LayoutTables.h"
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
@@ -21,9 +22,6 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
     SP::Vec3 const* GetPosition();  // 0x00c6acc0
 }; }
 namespace SP { class cSPCreatureBase; }
-struct LayoutTableManager {  // defined in SPGonzago/LayoutTables.cpp
-    bool LookupA(SP::cSPCreatureBase*, int, float*);  // 0x00af0af0
-};
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };

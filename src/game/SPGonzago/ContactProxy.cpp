@@ -48,6 +48,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "EA/UTFWin/Transform.h"
+#include "hkThreadMemory.h"
 struct hkEntityListener;
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void removeEntityListener(hkEntityListener*);  // 0x01088a20
@@ -262,10 +263,6 @@ void _reserveMore(void* array, int elemSize);                  // 0x107f530
 namespace hkArrayUtil {
 void _reserveExactly(void* array, int count, int elemSize);    // 0x107f4a0
 }
-class hkThreadMemory {
- public:
-  void deallocateChunk(void* p, int size, int align);          // 0x107db10
-};
 namespace EA {
 class IRefCounted {
  public:

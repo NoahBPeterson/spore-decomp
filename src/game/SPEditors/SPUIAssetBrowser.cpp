@@ -37,6 +37,9 @@ extern "C" char g_13ff800[];
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+#include "Spui/cSPUICursorManager.h"
+using SP::cSPUIFeedListCategory;
+#include "Spui/cUIHints.h"
 namespace SP { struct cSPAssetGridEntry_s0064_eb60; }
 struct Vec;
 struct GridEntry;
@@ -53,9 +56,6 @@ struct GridVec_s0064_7f40 {  // defined in SPEditors/SPUIAssetGrid.cpp
 };
 struct Grid {  // defined in SPEditors/SPUIAssetGrid.cpp
     GridEntry* Find(unsigned int);  // 0x006505d0
-};
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    void Hide();  // 0x00801380
 };
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
@@ -108,14 +108,8 @@ struct cSPUIAssetView_s0065_6310 {  // defined in SPEditors/SPUIAssetGrid.cpp
 struct cSPUIFeedEdit_s0065_df30 {  // defined in SPEditors/SPUIFeedEdit.cpp
     void ResetPanel();  // 0x0065e720
 };
-struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
-    void Expand(bool);  // 0x00664480
-};
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
     void SetDefault(int);  // 0x00666490
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    int SetEnabled(char, int);  // 0x0067c420
 };
 struct TexPreload {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void PreloadTextureList(PropKey*);  // 0x007b1e90

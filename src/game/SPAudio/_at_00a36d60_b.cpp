@@ -1,5 +1,7 @@
 // Functions near 0x00a36d60 whose own source file is not known yet.
 #include "types.h"
+#include "EA/Audio/ResponseCurve.h"
+using EA::Audio::ResponseCurve;
 
 typedef unsigned char  u8;
 
@@ -11,12 +13,6 @@ struct SASystem;       // SP::Audio::cSystem
 
 extern "C" AudioSystem* GetSystemAT() throw(...);                 // 0x00a206f0
 
-struct ResponseCurve {
-    u8   mData[0x364];
-    void  Ctor();                                   // 0x00a1aa50
-    void  SetResponseCurveData(const void*, int);   // 0x00a1a590
-    float GetOutputValue(float in);                 // 0x00a1a110
-};
 
 struct IPrimitive {
     virtual void  v00();                 // +0x00 AddRef

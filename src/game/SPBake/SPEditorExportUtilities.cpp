@@ -94,6 +94,7 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/SPBlobShadow.h"
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
 struct B_00472b40 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_00472b40();  // 0x00472b40
@@ -121,9 +122,6 @@ struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
 };
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
-};
-struct ThreadedRef {  // defined in SPGonzago/SPBlobShadow.cpp
-    ThreadedRef* Assign(BlobShadowThreadedObject*);  // 0x0041d8b0
 };
 struct RcHolderRef {  // defined in SPGonzago/SPBlobShadow.cpp
     RcHolderRef* Assign(RcHolder*);  // 0x0041d980

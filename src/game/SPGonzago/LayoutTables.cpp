@@ -49,6 +49,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
+#include "SP/SPUILayoutHelpers.h"
 namespace SP { struct Vec3; }
 struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GetActiveTool();  // 0x00c23290
@@ -59,9 +60,6 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
 }; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 typedef EA::Allocator::StackAllocator::Block Block;

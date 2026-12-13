@@ -30,6 +30,8 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "nSPCreatureAnim/animation_helpers.h"
+using nSPCreatureAnim::RefBlock;
 struct TransactionDeque_e2fd40 {  // defined in SPGonzago/_at_00e20000.cpp
     void pop_front();  // 0x00e2fd40
 };
@@ -683,12 +685,6 @@ struct RefBlockVtbl {
     void   (*pRelease)(RefBlock*);                          // +0x04
     void*  mpUnused08[0x5a];                                // +0x08 .. +0x16c
     void (__stdcall *pDestroy)(RefBlock*, bool bDelete);    // +0x170
-};
-struct RefBlock {
-    RefBlockVtbl* mpVtbl;                                   // +0x00
-    int32_t       mFlags;                                   // +0x04
-    char          mPad08[0x38];                             // +0x08 .. +0x3f
-    int32_t       mRefCount;                                // +0x40
 };
 struct IWindow_s00e3_4290 {
     virtual void     v00();                                 // +0x00

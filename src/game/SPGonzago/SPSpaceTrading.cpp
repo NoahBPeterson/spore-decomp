@@ -35,6 +35,9 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/LoadSaveHelp.h"
+#include "SPEditors/EditorHelpers.h"
 class cPropertyList;
 class Key;
 struct Quat;
@@ -105,9 +108,6 @@ struct cSpaceEconomyTuning_s0102_ff00 {  // defined in SPGonzago/SmallFunctions.
 struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     UintArray* Self();  // 0x00572590
 };
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
     void* Find(void**, void*);  // 0x00a21dc0
 };
@@ -137,9 +137,6 @@ struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
 };
 struct cSerializerLazy {  // defined in SPEngine/_at_00690000.cpp
     bool Resolve();  // 0x00692850
-};
-struct cRegNode {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    cRegNode* Construct(void*);  // 0x00692f60
 };
 struct CStub {  // defined in SPGonzago/SPCity.cpp
     void FUN_00bdbf10();  // 0x00bdbf10
@@ -1264,7 +1261,6 @@ struct T540 {
     int* mEnd;     // +0x38
     uint scan(void* p);
 };
-struct Vec3i { int x, y, z; };
 struct HashObj { virtual void z0(); virtual void z1(); virtual void z2(); virtual int v3(uint id); };
 struct V6 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
             virtual void z4(); virtual void z5(); virtual Vec3i* get(); };

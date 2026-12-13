@@ -11,6 +11,7 @@
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+using SP::cStarManager;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c47180(unsigned int);  // 0x00c47180
@@ -242,10 +243,6 @@ struct cMissionBalance {
     long double GetBalanceFactor(void* pA, void* pB);       // 0x00c4b6c0
 };
 }
-struct cStarManager {
-    bool PickRandomAsset();                                 // 0x00bb7940
-    cGameData* GetBannerByID(uint32_t nID);                 // 0x00ba6d80
-};
 struct cTerraformingManager {
     ResourceKey* GetKey(ResourceKey* pOut, int32_t nLevel, int32_t nIndex, void* pPlanet);   // 0x00bbc950
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30

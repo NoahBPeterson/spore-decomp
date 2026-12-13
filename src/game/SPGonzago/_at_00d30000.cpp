@@ -15,6 +15,9 @@ extern "C" char g_147a96c[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cTerrainEditor.h"
+using SP::cTerrainEditor;
+using SP::cTerrainSphere;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -136,16 +139,6 @@ struct cGameNounManager {
     void*     GetAvatar();                                     // 0x00b1fdb0
     void*     CreateNoun(u32 typeID);                          // 0x00b20c60
     NounVec*  GetGameDataVector(u32,u32,u32,u32,u32);          // 0x00b21340
-};
-struct cTerrainEditor {
-    void* GetCurrentTerrainSphere();                           // 0x00f67d90
-};
-struct cTerrainSphere {
-    u32 mField0000;
-    u8  mPad0004[0x10e8 - 4];
-    void* mpSomething10e8;                 // +0x10e8
-    void  FUN_c78420(void* event);         // 0x00c78420
-    bool  FUN_00594330();                  // 0x00594330
 };
 struct cMissionCardPanel {
     void RemoveMissionCard(void* mission);                     // 0x00e17fb0

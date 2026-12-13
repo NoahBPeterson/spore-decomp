@@ -18,6 +18,7 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
+using SP::cViewer;
 struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
     V_0066aec0* init(unsigned int, int);  // 0x0066aec0
 };
@@ -687,9 +688,6 @@ struct AutoRefCount_s005b_5110 {
         }
         return *this;
     }
-};
-class cViewer {
-public:
 };
 class cApp_s005b_5110 {
 public:

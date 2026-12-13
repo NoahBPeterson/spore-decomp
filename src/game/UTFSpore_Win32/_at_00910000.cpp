@@ -15,6 +15,7 @@ extern "C" char g_143cf5c[];
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
+#include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
@@ -37,13 +38,6 @@ struct SpriteList {
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float DAT_01485720;                    // 0x01485720 (_HK_REAL_ONE)
 static const float gTwo = 2.0f;                    // 0x01470f1c (2.0f)
-struct cWString {
-    uint16_t* mpBegin;                  // +0x00
-    uint16_t* mpCapacityEnd;            // +0x04
-    uint16_t* mpEnd;                    // +0x08
-    uint16_t* mpSSOBuffer;              // +0x0c
-    void Assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
-};
 struct cLookupNode {
     cLookupNode* mpNext;                // +0x00
     cLookupNode* mpPrev;                // +0x04

@@ -54,6 +54,9 @@ using EA::UTFWinControls::IWinText;
 #include "SP/Accessor.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/GonzagoSystems.h"
+using SP::cViewer;
+#include "SP/cObstacleManager.h"
+typedef ObstacleMultimap::InsertResult InsertResult;
 void operator delete[](void*);  // 0x00f47380
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 extern "C" unsigned int TerraDistClass(float, float) throw(...);  // 0x00fc2080
@@ -2665,9 +2668,6 @@ virtual void a20();
 virtual void a21();
     virtual void* GetViewer();                // +0x58
 };
-struct cViewer {
-    void GetCameraLocationInfo(void* a, void* b, float* cam, void* c); // 0x007c3d30
-};
 struct VtP {
 virtual void p0();
 virtual void p1();
@@ -4544,7 +4544,6 @@ struct FixedStr16 {
     void sprintf(const wchar_t* fmt, ...);             // 0x0068d0b0 (variadic, this pushed)
 };
 struct true_type {};
-struct InsertResult { void* it; bool inserted; };
 struct KeySet {                                        // eastl::set<Key> (rbtree, retail layout)
     uint32_t mCompare;
     void* mpNodeRight;

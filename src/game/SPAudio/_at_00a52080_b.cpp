@@ -1,6 +1,8 @@
 // Functions near 0x00a52080 whose own source file is not known yet.
 #include "game/types.h"
 #include <math.h>
+#include "EA/Audio/Eapd/EapdClass.h"
+using EA::Audio::Eapd::t_symbol;
 namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
 namespace EA {
 namespace Audio {
@@ -9,7 +11,6 @@ struct Instance {  // defined in SPAudio/eapdinstance.cpp
     void FreeGroup(unsigned int, unsigned int, EA::Audio::Eapd::AnyGroup*);  // 0x00a65470
 }; } } }
 
-struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 
 namespace EA { namespace Audio { namespace Eapd {
 

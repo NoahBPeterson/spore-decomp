@@ -24,6 +24,7 @@ using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "SP/SlotMessage.h"
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct ProfileVector; }
 struct cVec3i;
@@ -50,9 +51,6 @@ struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
     cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
-    SlotMessage* Construct(unsigned int);  // 0x00421c80
 };
 class cGameEditInputStrategy_s00d1_afe0 {  // defined in SPGonzago/SPGameEditInputStrategy.cpp
 public:

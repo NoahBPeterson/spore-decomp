@@ -56,20 +56,17 @@ using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
+#include "Spui/cUIHints.h"
+using EA::LimitStopwatch;
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
 namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowYouTubeLoginDialog();  // 0x006360e0
     void HideYouTubeLoginDialog();  // 0x00636260
 }; }
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    int SetEnabled(char, int);  // 0x0067c420
-};
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -2494,10 +2491,6 @@ struct TempRef {                // smart-pointer wrapper (one pointer)
 };
 struct AutoRef_s00f0_6d40 {                // wrapper around PhotoHandler::m_c4
     void* F_00a16f40();                         // 0x00a16f40
-};
-struct LimitStopwatch {
-    char mData[0x10];
-    void F_0093a480(unsigned int ms, bool b);   // 0x0093a480
 };
 struct Layout_s00f0_6d40 {
     void* F_008105b0(int id, int flag);         // 0x008105b0

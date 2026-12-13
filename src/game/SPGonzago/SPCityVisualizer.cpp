@@ -113,6 +113,7 @@ using EA::Stopwatch;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+using SP::cViewer;
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 void __fastcall FUN_00afdfe0(void*, float);  // 0x00afdfe0
 void* FUN_00d598d0(void*, void*, void*);  // 0x00d598d0
@@ -380,8 +381,6 @@ struct TileMap {
 };
 struct CullEntry { float x, y, z, rx2, rz2; };   // 0x14 bytes
 struct CullVec { CullEntry* begin; CullEntry* end; CullEntry* cap; };
-struct cViewer {
-};
 struct IViewerSource {
 virtual void p0();
 virtual void p1();

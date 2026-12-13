@@ -1,3 +1,9 @@
+#include "EA/Swarm/cICameraManager.h"
+using EA::Swarm::cICameraManager;
+#include "SP/cViewer.h"
+using SP::cViewer;
+#include "EA/Messaging/AutoHandler.h"
+using EA::Messaging::AutoHandler;
 // Functions near 0x00ade8b0 whose own source file is not known yet.
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -121,7 +127,6 @@ struct RC01 {
     virtual int Release();    // 0x04
 };
 
-struct cICameraManager : RC23 {};
 struct cAppStateManager : RC01 {
     virtual void v2(); virtual void v3();
     virtual void Init(int);     // 0x10
@@ -150,13 +155,6 @@ struct cSPTutorialText : RC23 {
     void Unload();            // 0xad75c0
 };
 
-struct cViewer : RC23 {
-    u32 pad[(0x174 - 4) / 4];
-    cViewer();                // 0x7c3f70
-    void Init(int);           // 0x7c4dd0
-    void Destroy();           // 0x7c3ba0
-    ~cViewer();               // 0x7c4000
-};
 
 struct cSPApp {
     virtual void a00(); virtual void a01(); virtual void a02(); virtual void a03();
@@ -237,25 +235,6 @@ template <class T> struct AutoRef {
     operator T*() const { return mp; }
 };
 
-struct AutoHandler {
-    EA::Messaging::IMessageServer* mpServer;
-    EA::Messaging::IHandler* mpHandler;
-    const u32* mpIdArray;
-    u32 mnIdArrayCount;
-    int mnPriority;
-
-    void Init(EA::Messaging::IMessageServer* server, EA::Messaging::IHandler* handler,
-              const u32* ids, u32 count) {
-        mpServer = server;
-        mpHandler = handler;
-        mpIdArray = ids;
-        mnIdArrayCount = count;
-        mnPriority = 0;
-        if (server && handler)
-            for (u32 i = 0; i < count; i++)
-                server->AddHandler(handler, ids[i]);
-    }
-};
 
 namespace SP {
 class cIGonzagoSubsystem { public:

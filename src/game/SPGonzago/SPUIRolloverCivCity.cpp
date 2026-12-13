@@ -21,6 +21,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/SPUILayoutHelpers.h"
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -28,9 +30,6 @@ void operator delete[](void*);  // 0x00f47380
 class IRef;
 struct Variant_s0082_8c30;
 namespace eastl { struct rbtree_node_base; }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct C_801280 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
     void* Ctor();  // 0x00801280
 };
@@ -39,9 +38,6 @@ struct CPL {  // defined in Spui/_at_00820000.cpp
 };
 struct cEntryMap {  // defined in Spui/SPUIPropertyLayout.cpp
     bool Set(unsigned int, Variant_s0082_8c30 const*, unsigned int, IRef*);  // 0x00828c30
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 struct IntMap {  // defined in SPGonzago/SPCity.cpp
     int* GetOrInsert(int const*);  // 0x00be0790

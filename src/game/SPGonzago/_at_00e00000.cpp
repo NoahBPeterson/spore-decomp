@@ -21,6 +21,7 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+#include "SP/StimulusUtil.h"
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
@@ -50,8 +51,6 @@ struct cGrid;
 struct cGameObject {                                          // the caller's object (slot +0x0c query)
     PV(0) PV(1) PV(2)
     virtual void* v3(uint32_t kind);                          // +0x0c
-};
-struct cSPCreatureBase {
 };
 struct cNameProvider {                                        // queried with 0xe9cb8ba
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)

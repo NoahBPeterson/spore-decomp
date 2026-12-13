@@ -27,6 +27,9 @@ extern "C" char g_14771e0[];
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/EditorBaseHelpers.h"
+using SP::cCivilization;
+using SP::cPollinator;
 struct P;
 struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
     void FUN_00aeb760(int, int, int, int, int, int);  // 0x00aeb760
@@ -100,9 +103,6 @@ namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
     SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
 }; }
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
 struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
     char* FindOrAdd(unsigned int*);  // 0x00ba4e60
 };
@@ -1033,16 +1033,12 @@ struct GameDataList {
     uint32_t    mPad00;                                    // +0x00
     GameDataVec mEntries;                                  // +0x04
 };
-struct cCivilization {
-};
 struct SpeciesProfileKey {
     uint32_t mWords[4];
 };
 struct cSpeciesProfile {
     uint8_t           mPad000[0x504];                      // +0x000
     SpeciesProfileKey mKey;                                // +0x504
-};
-struct cPollinator {
 };
 extern "C" cPollinator* __cdecl Pollinator_0067cb30() throw(...);                       // 0x0067cb30
 struct cAppGlobal {

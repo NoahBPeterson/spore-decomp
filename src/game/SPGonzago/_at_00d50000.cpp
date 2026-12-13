@@ -7,11 +7,9 @@
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
 #include "SP/cDirectPropertyList.h"
+#include "nSPBehaviorTree/Stimuli.h"
 struct Stimulus;
 struct StimulusTarget;
-struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
-};
 struct cCreatureCitizen_s00c2_78e0 {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void SetSpecializedTool(int);  // 0x00c279a0
 };

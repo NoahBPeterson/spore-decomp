@@ -25,6 +25,7 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+using SP::cViewer;
 struct TextureRefPtr;
 struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void DoInsertValue(TextureRefPtr*, TextureRefPtr const&);  // 0x00425a80
@@ -639,11 +640,6 @@ extern "C" void __cdecl FUN_00761f90(CompiledState* cs, const void* vec, uint32_
 struct ShConst {
     char data[0x100];
     ShConst();                                                  // 0x77d170
-};
-struct cViewer {
-    char mData[0x174];
-    cViewer();    // 0x7c3f70
-    ~cViewer();   // 0x7c4000
 };
 struct cImageInfo { uint32_t pad[3]; uint16_t width; uint16_t height; };
 struct cImageRes {

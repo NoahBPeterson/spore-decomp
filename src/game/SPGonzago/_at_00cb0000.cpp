@@ -9,6 +9,7 @@
 #include <new>
 #include "EA/UTFWin/Transform.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cSPPieMenu.h"
 struct ContextInfo;
 struct cSpatialObject;
 struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
@@ -16,9 +17,6 @@ struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
 };
 struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
     int* GetVelocity();  // 0x00d20610
-};
-struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
-    void* sub_b7c360(cSpatialObject*, void*);  // 0x00b7c360
 };
 struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
     int IsEmpty();  // 0x00c90460

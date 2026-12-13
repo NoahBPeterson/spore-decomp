@@ -22,6 +22,8 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
 namespace EA { namespace COM { class IUnknown32; } }
 struct XmlReader_s0090_0680 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int FUN_00900680();  // 0x00900680
@@ -399,7 +401,6 @@ struct SerItem {
   PropInfo* FindProp(SerItem* out, uint32_t id, XmlReaderState_s0099_afe0* st);                               // 0x0095dd00
   PropInfo* FindProp(SerItem*, unsigned int, int*);                               // 0x0095dd00
 };
-struct ResKey { uint32_t a, b, c; };
 struct HandlerItem : SerItem { uint32_t extra; };
 struct INode { INode* next; INode* prev; };              // eastl::intrusive_list_node
 struct IList_s0099_afe0 {

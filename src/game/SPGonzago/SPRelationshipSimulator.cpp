@@ -34,6 +34,9 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/SlotMessage.h"
+#include "SP/SPUILayoutHelpers.h"
+using SP::cTerrainSphere;
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetCommContext();  // 0x00ce6950
 };
@@ -69,14 +72,8 @@ struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
 }; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
     int FUN_00bf0f40();  // 0x00bf0f40
@@ -296,8 +293,6 @@ struct cRelationshipManager {
   u8 IsAtWar(cEmpire* a, cEmpire* b);               // 0x00d01f50
 };
 cEmpire* __cdecl GetPlayerEmpire_s00d0_1f50();                // 0x01021300
-struct cTerrainSphere {
-};
 struct cNounManager {
   cTerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
 };

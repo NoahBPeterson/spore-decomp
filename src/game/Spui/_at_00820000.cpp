@@ -18,6 +18,11 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+using EA::UTFWin::RenderContext;
+#include "SP/Audio/cCityMusicNoteEditor.h"
+typedef SP::Audio::cCityMusicNoteEditor::Msg Msg;
+#include "SP/SPEditorManipulationUtilities.h"
+typedef D961::Value Value;
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
     void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
 };
@@ -492,9 +497,6 @@ class IRC {
 class cRender2D {
  public:
 };
-class RenderContext {
- public:
-};
 extern "C" IWin* GetDefaultMode() throw(...);   // 0x00951d50
 class cWrap : public IResBase, public IRC {
  public:
@@ -722,15 +724,6 @@ virtual void m23();
 virtual void m24();
 };
 struct ScrollHost { virtual float m0(float value); };
-struct Msg {
-  ObjT1* mSrc;       // +0x00
-  ObjT1* mDst;       // +0x04
-  unsigned mType;    // +0x08
-  int mArg1;         // +0x0c
-  int mArg2;         // +0x10
-  int mArg3;         // +0x14
-  union { int mArg4; ObjT1* mArg4p; };   // +0x18
-};
 struct IWinProc_ { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); };
 struct ISerializable_ { virtual void s0(); virtual void s1(); };
 struct MultiHeapObject_ { };   // non-polymorphic base
@@ -940,11 +933,6 @@ struct SerObject {              // Pool12 record
     const wchar_t* mpClassId;   // +0x00 "clsid"
     const wchar_t* mpAttr2;     // +0x04
     Prop* mpProps;              // +0x08
-};
-struct Value {                  // 0x20 bytes, allocated as an array by NewValues
-    char mData[0x18];
-    Prop* mpStruct;             // +0x18 (nested "struct": property list)
-    SerObject* mpObject;        // +0x1c (nested "object")
 };
 struct Prop {                   // Pool16 record
     uint32_t mId;               // +0x00 "propid"

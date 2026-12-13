@@ -25,6 +25,9 @@ extern "C" void Fn_00d3d420() throw(...);
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "Spui/cUIHints.h"
+#include "SP/MissionMgr.h"
+#include "SP/SlotMessage.h"
 struct V3_;
 namespace EA { namespace ResourceMan { class Key; } }
 struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -89,14 +92,6 @@ void operator delete[](void*);  // 0x00f47380
 struct IRefLite;
 struct cNoun;
 struct wstr;
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void TriggerHint(unsigned int);  // 0x0067c830
-    void UnTriggerHint(unsigned int, bool);  // 0x0067c8c0
-};
-struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
-    IRefLite* AddTutorialMission(unsigned int);  // 0x00b706a0
-    bool HintClear(unsigned int);  // 0x00b707a0
-};
 namespace SP {
 struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     int CountFlags();  // 0x00befab0
@@ -106,9 +101,6 @@ struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c73310();  // 0x00c73310
     void FUN_00c73330();  // 0x00c73330
-};
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
 };
 namespace SP {
 struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp

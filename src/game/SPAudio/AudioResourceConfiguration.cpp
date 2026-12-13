@@ -25,12 +25,10 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
 namespace EA {
 struct Variant_s0093_d740 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     bool Construct(unsigned short, unsigned short, void const*, unsigned int, unsigned int);  // 0x0093dd80

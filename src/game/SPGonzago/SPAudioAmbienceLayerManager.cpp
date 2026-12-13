@@ -17,6 +17,8 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/cObstacleManager.h"
 struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
@@ -25,9 +27,6 @@ struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
 namespace eastl { struct rbtree_node_base; }
 struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
     void FreeBuffer();  // 0x004237d0
-};
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 struct AmbienceTagList;
 struct ObstaclePoint;
@@ -54,9 +53,6 @@ struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
 }; }
 struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
     bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
-};
-struct cObstacleManager {  // defined in SPGonzago/_at_00b70000.cpp
-    void Query(ObstaclePoint*, PointerVec*, unsigned int, float, char, ObstaclePoint*);  // 0x00b79c30
 };
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550

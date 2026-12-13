@@ -2,22 +2,28 @@
 #include "types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+#include "SP/cGameTimeManager.h"
+using SP::cGameTimeManager;
+#include "SP/cCivilization.h"
+using SP::cCivilization;
+#include "SP/cCityWalls.h"
+using SP::cCityWalls;
+#include "SP/cTurret.h"
+using SP::cTurret;
+#include "SP/cGonzagoTimer.h"
+using SP::cGonzagoTimer;
+#include "SP/cCulturalTarget.h"
+using SP::cCulturalTarget;
+#include "SP/cCity.h"
+typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
+#include "SP/cAnimatingCreature.h"
+using SP::cAnimatingCreature;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 
-struct Vector4 {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
-};
 
-struct Quaternion {
-    float x;                                                // +0x00
-    float y;                                                // +0x04
-    float z;                                                // +0x08
-    float w;                                                // +0x0c
-};
 
 struct ResourceKey {
     uint32_t mInstanceID;                                   // +0x00
@@ -47,17 +53,9 @@ struct cGameData {
     virtual cGameData* Cast(uint32_t nType);                // +0x0c
 };
 
-struct cGameTimeManager {
-    void IncPauseGate(uint32_t nGate);                      // 0x00b32220
-};
 
 struct cStarEmpire;
 
-struct cCivilization {
-    uint8_t CanUseSuperweapon(bool bValue);                 // 0x00bf8a00
-    char    mPad000[0xc4];                                  // +0x000 .. +0xc3
-    uint8_t mDataC4;                                        // +0xc4
-};
 
 struct cSlotObjectVtbl {
     void* mpSlots00[0x30];                                  // +0x00 .. +0xbf
@@ -152,16 +150,6 @@ struct cWallsVtbl {
     int32_t (*pGetState)(void* pThis);                      // +0x6c
 };
 
-struct cCityWalls {
-    cWallsVtbl* mpVtbl;                                     // +0x000
-    char        mPad004[0x258];                             // +0x004 .. +0x25b
-    float       mRadius;                                    // +0x25c
-
-    int32_t     GetState();                                 // vtable slot +0x6c
-    void        GetCenter(Vector3* pOut);                   // 0x00bec190
-    bool        ContainsPoint(const Vector3* pPoint);       // 0x00bec0f0
-    Vector3*    RequestPosition(Vector3* pOut, int32_t nWhich);   // 0x00bec2d0
-};
 
 struct cCityObjectVtbl {
     void*    mpSlots00[0x23];                               // +0x00 .. +0x8b
@@ -178,55 +166,14 @@ struct cCityObject {
     uint8_t        mbFlag289;                               // +0x289
 };
 
-struct cTurret {
-    char           mPad000[0x34];                           // +0x000 .. +0x033
-    cHallObject    mObject34;                               // +0x034
-    char           mPad038[0x550];                          // +0x038 .. +0x587
-    cSpatialObject mSpatial588;                             // +0x588
-};
 
 struct cActionTarget {
     char    mPad000[0xc4];                                  // +0x000 .. +0xc3
     Vector3 mPosition;                                      // +0xc4
 };
 
-struct cGonzagoTimer {
-    virtual ~cGonzagoTimer();                               // +0x00
 
-    void Reset();                                           // 0x00bc3170
-    void Stop();                                            // 0x00bc3110
 
-    uint32_t mRefCount;                                     // +0x04
-    uint32_t mElapsedTime[2];                               // +0x08
-    uint32_t mField10[2];                                   // +0x10
-    uint8_t  mbRunning;                                     // +0x18
-    uint32_t mpTimeFunction;                                // +0x1c
-};
-
-struct cCulturalTarget {
-    void*   mpVtbl;                                         // +0x000
-    char    mPad004[0x1d4];                                 // +0x004 .. +0x1d7
-    int32_t mState;                                         // +0x1d8
-};
-
-struct tCultureTargetInfo {
-    int32_t mBucketMaxPopulation[2];                        // +0x00
-    int32_t mBucketPopulation[2];                           // +0x08
-    int32_t mBucketEmigration[2];                           // +0x10
-    int32_t mBucketImmigration[2];                          // +0x18
-    bool    mbClearEverything;                              // +0x20
-    char    mPad21[3];                                      // +0x21
-    float   mAngryCrowdFraction;                            // +0x24
-    float   mDancingCrowdFraction;                          // +0x28
-    float   mIndifferentCrowdFraction;                      // +0x2c
-    cGonzagoTimer mConvertCheckTimer;                       // +0x30
-    cGonzagoTimer mConvertedTimer;                          // +0x50
-    cSlotObject* mpAttackTarget;                            // +0x70
-    bool    mbAttackTargetChanged;                          // +0x74
-    char    mPad75[3];                                      // +0x75
-    void*   mpCultureObject;                                // +0x78
-    char    mPad7c[4];                                      // +0x7c
-};
 
 struct cCityPartner {
     void*   mpInterCityRoad;                                // +0x00 (first dword is the empire id)
@@ -286,9 +233,6 @@ struct cModeHelper {
     virtual cCreatureDisplay* GetDisplay();                  // +0x74
 };
 
-struct cAnimatingCreature {
-    void Release();                                         // 0x00a05270
-};
 
 struct cSectionObject {
     void OnCityChanged(cCity* pCity, int32_t nValue);       // 0x00ff2810

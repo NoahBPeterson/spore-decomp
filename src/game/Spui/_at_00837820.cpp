@@ -1,5 +1,7 @@
 // Functions near 0x00837820 whose own source file is not known yet.
 #include "types.h"
+#include "EA/ArgScript/cError.h"
+using EA::ArgScript::cError;
 
 void  __cdecl operator_delete__(void*);                                          // 0x00f47380
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -18,11 +20,6 @@ inline void CopyElems(cOptionArgInfo* first, cOptionArgInfo* last, cOptionArgInf
     CopyOptionArgInfo(first, last, dest);
 }
 
-struct cError {
-    uint32_t m0, m1, m2, m3;
-    cError(const char* fmt, ...);   // 0x0052df30 (cdecl, this pushed)
-    cError(const cError&);
-};
 
 __declspec(noreturn) void __cdecl CxxThrow(void*, void*);                  // 0x011e0912 _CxxThrowException
 

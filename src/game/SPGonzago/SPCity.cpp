@@ -74,6 +74,7 @@ using SP::cDirectPropertyList;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "cSPUIPropertyLayout.h"
 void NoOp();  // 0x00c2e4e0
 struct AnalysisVec;
 struct IStreamProvider;
@@ -206,9 +207,6 @@ struct ItemObj_s00ff_03c0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
-    EA::UTFWin::IWindow* GetRootWindow();  // 0x00828100
 };
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     int Release();  // 0x00a05270

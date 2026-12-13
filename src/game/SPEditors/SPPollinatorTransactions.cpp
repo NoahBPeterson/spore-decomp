@@ -52,6 +52,9 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+using SP::Pollen::cAssetMetadata;
+#include "SP/Feed/FeedDescription.h"
+using SP::Feed::FeedDescription;
 namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
 namespace EA { namespace ResourceMan { class Key; } }
 struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
@@ -686,12 +689,6 @@ virtual int s3();
 virtual int s4();
     virtual int GetState();               // +0x14
     virtual bool Close();                 // +0x18
-};
-struct cAssetMetadata {
-    virtual int AddRef();
-    virtual int Release();
-    virtual int slot8();
-    virtual void* Cast(uint32_t typeID);
 };
 struct cAssetDirectory {
     void AddMapping(uint32_t lo, uint32_t hi, ResourceKey_s0061_6360* key);   // 0x0054e250
@@ -1974,12 +1971,6 @@ class cYouTubeVideoURLTransaction_s0061_9150 : public cITransaction_s0061_9150 {
 };
 }
 }
-struct FeedDescription {
-  uint32_t mData[0x70 / 4];
-  FeedDescription();
-  FeedDescription(const FeedDescription& x);
-  FeedDescription& operator=(const FeedDescription& x);
-};
 struct sTimedRec_s0061_9150 {
   char pad[0x30];
   int64_t mTime;  // +0x30

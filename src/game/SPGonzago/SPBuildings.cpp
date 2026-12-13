@@ -43,6 +43,13 @@ extern "C" char gInteractableSpatialSerializerList[];  // 0x0157a1f8
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+#include "EA/AutoRefCount.h"
+using EA::AutoRefCount;
+#include "nSPSkinner/cPaintVarEvalList.h"
+typedef nSPSkinner::cPaintVarEvalList::Modifier Modifier;
+#include "eastl/deque.h"
+using eastl::DequeBase;
+#include "SP/EditorBaseHelpers.h"
 struct FieldVec;
 struct Any;
 struct IRef;
@@ -54,9 +61,6 @@ namespace SP { class cIObjectDatabaseIStream; }
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
     void Set4(float*);  // 0x00c886d0
-};
-struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
-    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
 };
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
@@ -97,12 +101,6 @@ struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct CCivStrat_s00cf_7480 {  // defined in SPGonzago/SmallFunctions.cpp
     bool M7480();  // 0x00cf7480
-};
-struct Modifier {  // defined in SPGonzago/SPFruitManager.cpp
-    void Accumulate(Modifier const&);  // 0x0040ccb0
-};
-struct DequeBase {  // defined in SPBake/_at_004a0000.cpp
-    void DequeAlloc(unsigned int);  // 0x004ab350
 };
 struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0450();  // 0x00ac0450
@@ -915,13 +913,6 @@ extern "C" void _ReadWriteBarrier(void);
 struct AABB { float minx, miny, minz, maxx, maxy, maxz; };
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
 float GetPropertyFloat(u32 id, int a, void* b, float fDef);  // 0x00bcea30
-struct cWString {
-    wchar_t* mpBegin;    // +0x00
-    wchar_t* mpEnd;      // +0x04
-    wchar_t* mpCapacity; // +0x08
-    void*    mpPool;     // +0x0c
-    cWString& assign(const wchar_t* pFirst, const wchar_t* pLast);  // 0x00423650
-};
 struct cSPMatrix3_s00bd_1820 {
     float m[9];
     void Assign(const float* pSrc);     // 0x0041cb40

@@ -3,6 +3,9 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
+#include "SP/SlotMessage.h"
+#include "EA/COM/IRefCount.h"
+using EA::COM::IRefCount;
 
 // retail vtables (address in the comment)
 extern char vtbl_App_cLocaleChangeMessage[];     // 0x013eb918
@@ -42,19 +45,7 @@ struct Listener { virtual void v0(); virtual void Release(); };
 struct Slot { Listener* listener; uint32_t extra; };
 static const int kSlotCount = 32;        // slots of 8 bytes each
 static const int kOwnedMaskIndex = 12;   // body[12] (+0x38): bit i set => slot i's listener is owned (name is a guess)
-struct SlotMessage {
-    const void* vptr;          // +0x00
-    volatile long refCount;    // +0x04
-    uint32_t body[0x2c];       // +0x08 .. : 32 slots of 8 bytes; arg lives at +0x30, listener mask at +0x38
 
-    SlotMessage* Construct(uint32_t arg);
-    void Destruct();
-};
-
-struct IRefCount {
-    virtual int AddRef();     // +0x00
-    virtual int Release();    // +0x04
-};
 namespace SP {
 template <int N>
 class MessageBasicRC_s0057_2580 { public:
