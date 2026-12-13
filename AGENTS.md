@@ -200,8 +200,9 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   makes matched code readable this way (no new match) is welcome. The check counts what still reads like machine
   code: byte offsets (`*(T*)(p + N)`, `((T*)p)[N]`, `(char*)this`), casts to built-in and pointer types, placeholder
   names by address or by tool (`FUN_00abcdef`, `DAT_0141b654`, `C_0083eb00`, `VObject`, `Foo_s0052_88f0`), machine
-  variable names (`t1001`, `param_1`, `iVar1`) and declarations without parameter types (`f(...)`). A new match matters
-  more than these, so the check only warns when a function's count rises; run
+  variable names (`t1001`, `param_1`, `iVar1`), declarations without parameter types (`f(...)`) and `extern "C"`
+  declarations of functions and globals the development build has as C++ (declare the real function from its header,
+  or in its namespace and class). A new match matters more than these, so the check only warns when a function's count rises; run
   `python3 tools/ci/readability.py origin/main HEAD` to see them (`--count <file>` for one file). A pull request that
   lowers the total and raises no function passes without a new match, as a cleanup, and the site credits each function
   it lowers as "made readable". Byte-exact C++ lifted by a tool (`match/slices/*` files that say so in their first

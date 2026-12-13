@@ -26,6 +26,10 @@ What counts, outside comments and string literals (each is one point):
            `iVar1`, `uStack_8`, `in_ECX`, `extraout_EAX`, `unaff_ESI`; and the same respelled by number (`arg2`,
            `nTmp4`, `fVal1`, `stk14`, `int2`): a name has to say what the value is.
   protos   functions declared without parameter types: `void FUN_00abcdef(...);`.
+  clinkage `extern "C"` on a real-looking name the development build does not record as a C function
+           (`extern "C" char GetPropertyAsKey_006a1250(void*, uint32_t, void*);` for `SP::GetPropertyAsKey`): the
+           declaration drops the class, namespace and signature; declare the real function (its header, or its
+           namespace and class) instead. Placeholder names are counted under names, not here.
   caselits `case` labels written as a bare number (`case 4:`, `case 0x5d68776:`, `case (int)0x80000003:`), which the
            original almost always spelled as an enum value or a named constant (an event type, a hash ID, a message
            ID, an error code). Char literals and labels that name something (`case kArray | 0x38:`) do not count.
@@ -82,11 +86,53 @@ CATEGORIES = {
                re.compile(r"\b(?:arg|param|var|tmp|temp|val|stk|loc)\d+\b"),
                re.compile(r"\b[a-z]{1,4}(?:Tmp|Val|Arg|Loc|Stk)\d+\b"),
                re.compile(r"\b(?:int|uint|char|bool|ptr)(?!8\b|16\b|32\b|64\b)\d+\b")],
-    "protos": [re.compile(r"\b[A-Za-z_]\w*\s*\(\s*\.\.\.\s*\)\s*;")],
+    "protos": [re.compile(r"\b(?!throw\b)[A-Za-z_]\w*\s*\(\s*\.\.\.\s*\)\s*;")],
     # a numeric literal, after an optional C cast and minus sign
     "caselits": [re.compile(r"\bcase\s+(?:\(\s*(?:unsigned\s+|signed\s+)?\w+\s*\)\s*)?-?\s*"
                             r"(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]{0,3}\s*:(?!:)")],
 }
+class _CLinkage:
+    """`extern "C"` on a declaration of a real-looking name the development build does not record as a C function.
+    The game is C++: a function or global declared with C linkage drops its class, namespace and signature, so the
+    file says nothing about what it calls (`extern "C" char GetPropertyAsKey_006a1250(void*, uint32_t, void*)` for
+    `SP::GetPropertyAsKey`). Not counted: `extern "C" { ... }` blocks, dllimports, placeholder names (counted under
+    names), names that start with `_` (runtime helpers) and names symbols/pdb_names.json gives as a plain C name."""
+    _DECL = re.compile(r'\bextern\s*""\s*(?!\{)([^;{]*)')
+    _FN = re.compile(r"(?:\(\s*(?:__\w+\s+)?\*\s*)?([A-Za-z_]\w*)\s*\)?\s*\(")
+    _DATA = re.compile(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(?:=.*)?$", re.S)
+    _C = None
+
+    @classmethod
+    def c_names(cls):
+        if cls._C is None:
+            import os
+            f = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                             "symbols", "pdb_names.json")
+            try:
+                d = json.load(open(f))
+            except (OSError, ValueError):
+                d = {}
+            cls._C = {v["name"] for v in d.values() if isinstance(v, dict) and
+                      re.fullmatch(r"[A-Za-z_]\w*", v.get("name", "")) and not v["name"].startswith("operator")}
+        return cls._C
+
+    def findall(self, t):
+        out = []
+        for m in self._DECL.finditer(t):
+            decl = re.sub(r"__declspec\s*\([^)]*\)", " ", m.group(1))
+            if "dllimport" in m.group(1):
+                continue
+            f = self._FN.search(decl)
+            n = f.group(1) if f else (self._DATA.search(decl.strip()) or [None, None])[1]
+            if (not n or n.startswith("_") or any(p.search(n) for p in CATEGORIES["names"])
+                    or n in self.c_names()):
+                continue
+            out.append(n)
+        return out
+
+
+CATEGORIES["clinkage"] = [_CLinkage()]
+
 _STRIP = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 
 
