@@ -1,0 +1,2 @@
+# 0x00656c70: c2's choices that make cl 15.00 build retail's bytes from s00656c70.cpp (tools/c2force/c2force.py)
+reg ?Update@Panel@@QAEX_NPBUParams@@PAUItemVec@@@Z local7 ebp

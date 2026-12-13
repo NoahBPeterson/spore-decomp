@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00656c70/s00656c70.cpp  ?Update@Panel@@QAEX_NPBUParams@@PAUItemVec@@@Z  00656c70  /O2 /MD /Gy /EHsc /TP

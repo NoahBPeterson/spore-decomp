@@ -482,14 +482,14 @@ struct cLayerObj_s0063_9bd0 {
     virtual void l31(); virtual void l32();
     virtual void SetViewer(cViewer* viewer, int a);            // +0x84
     virtual void l34(); virtual void l35(); virtual void l36(); virtual void l37(); virtual void l38(); virtual void l39();
-    virtual void* GetLayerRoot(int id, int a);                 // +0xA0
+    virtual void* GetLayerRoot();                              // +0xA0 (0x006E6C10: returns this + 0x18, no stack arguments)
 };
 struct cLayerMgr_s0063_9bd0 {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04();
     virtual void m05(); virtual void m06(); virtual void m07(); virtual void m08(); virtual void m09();
     virtual void m10(); virtual void m11(); virtual void m12(); virtual void m13(); virtual void m14();
     virtual void m15(); virtual void m16(); virtual void m17(); virtual void m18();
-    virtual void SetRoot(void* root);                          // +0x4C
+    virtual void SetRoot(void* root, int id, int a);           // +0x4C
 };
 extern "C" cLayerObj_s0063_9bd0* FUN_006eea10() throw(...);                           // 0x006EEA10
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
@@ -999,8 +999,8 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     mGIFAnimIdx = 0;
     mByte24 = 5;
     mByte25 = 10;
-    mField1c = 0;
-    if (cIVisualEffect* const pCursor = mCursorEffect.mpObject) {
+    *(void* volatile*)&mField1c = 0;
+    if (cIVisualEffect* const pCursor = *(cIVisualEffect* volatile*)&mCursorEffect.mpObject) {
         mCursorEffect.mpObject = 0;
         pCursor->Release();
     }
@@ -1059,9 +1059,9 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
         }
         mLayer->Reset(0);
         mLayer->SetViewer(mViewer, 0);
+        cLayerObj_s0063_9bd0* const pLayer = mLayer;
         cLayerMgr_s0063_9bd0* const pMgr = Renderer_0067dd50();
-        void* const pRoot = mLayer->GetLayerRoot(0x1c, 0);
-        pMgr->SetRoot(pRoot);
+        pMgr->SetRoot(pLayer->GetLayerRoot(), 0x1c, 0);
         if (!mEffectWorld) {
             mEffectWorld = ((IEffectsManager*)SP::EffectsManager())->CreateEffectWorld(0x61c8236, "Movement Cursor Effects World");
             mEffectWorld->SetOwner(mLayer);
